@@ -96,7 +96,7 @@ layer(World.layer, { buildPerTest: true })("Incoming mail", (test) => {
         Array.map(shown.replies, ({ name }) => name),
         [bo, eve],
       );
-      World.isWith(yield* lastTicket, { copies: [{ email: eve, source: "staff" }], status: "customer_reply" });
+      World.isWith(yield* lastTicket, { copies: [{ email: eve, source: "staff" }], status: "open" });
       assert.strictEqual((yield* lastEntry).outcome, "answered");
       assert.strictEqual(yield* answerOf(admin(operation(Support.admit(id, held.id, { copies: false })))), "NotFound");
       yield* send({ From: eve, Subject }, "Thank you.");
@@ -272,7 +272,7 @@ layer(World.layer, { buildPerTest: true })("Incoming mail", (test) => {
       assert.strictEqual((yield* lastTicket).status, "closed");
       yield* World.setRules({ reopenByMail: true });
       yield* send({ Subject });
-      assert.strictEqual((yield* lastTicket).status, "customer_reply");
+      assert.strictEqual((yield* lastTicket).status, "open");
     }),
   );
 

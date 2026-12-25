@@ -38,7 +38,8 @@ import {
   ProjectStatusEdit,
   ProjectStatusId,
   ProjectStatusInput,
-  ProjectStatusView,
+  ProjectStatus,
+  ProjectStatusCount,
   ProjectView,
   TaskAnswerInput,
   TaskInput,
@@ -66,6 +67,7 @@ import {
   StaffIdentity,
   WithinWebsite,
 } from "./Access.ts";
+import { orderOf } from "./Catalog.ts";
 import { Download, OnlyFiles, UploadLimit, withFiles } from "./Files.ts";
 
 const error = [Refused, NotFound];
@@ -264,7 +266,17 @@ const taskList = { id: TaskListId };
 export class ProjectSetupApi extends HttpApiGroup.make("projectSetup")
   .add(
     /** The statuses that a project can have. */
-    HttpApiEndpoint.get("statuses", "/project-statuses", { success: Schema.Array(ProjectStatusView), error }),
+    HttpApiEndpoint.get("statuses", "/project-statuses", { success: Schema.Array(ProjectStatus), error }),
+    /** How many projects have each status. One that no project has is not among them. */
+    HttpApiEndpoint.get("statusCounts", "/project-statuses/counts", {
+      success: Schema.Array(ProjectStatusCount),
+      error,
+    }).annotate(NeedsOfStaff, "settings"),
+    /** Puts the statuses of projects in another order, in which people choose among them. */
+    HttpApiEndpoint.put("arrangeStatuses", "/project-statuses", {
+      payload: orderOf(ProjectStatusId),
+      error,
+    }).annotate(NeedsOfStaff, "settings.change"),
     /** Adds a status that a project can have. */
     HttpApiEndpoint.post("addStatus", "/project-statuses", {
       payload: ProjectStatusInput,
@@ -277,10 +289,10 @@ export class ProjectSetupApi extends HttpApiGroup.make("projectSetup")
       payload: ProjectStatusEdit,
       error,
     }).annotate(NeedsOfStaff, "settings.change"),
-    /** Without a successor, the status can only be removed if no project has it. */
+    /** Removes a status. The projects that have it get another one. */
     HttpApiEndpoint.delete("removeStatus", "/project-statuses/:id", {
       params: { id: OwnProjectStatusId },
-      query: { successor: Schema.optionalKey(ProjectStatusId) },
+      query: { successor: ProjectStatusId },
       error,
     }).annotate(NeedsOfStaff, "settings.delete"),
     /** The days on which somebody works. The days of a task list are counted from the start of a project among them. */

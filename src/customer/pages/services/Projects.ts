@@ -15,7 +15,6 @@ import { ProjectBadge } from "#components/Status";
 import { nextOf } from "#components/Table";
 import { Views } from "#components/Views";
 import { Words } from "#components/Words";
-import type { ProjectMeaning } from "#domain/Vocabulary";
 import { purchaseName } from "#localization/Purchases";
 
 import { queries } from "../../Client.ts";
@@ -56,7 +55,7 @@ export const Projects = Html.component({
       const { before, state } = h.props.route.search;
       const title = texts.titles.Projects;
       const summary = AsyncResult.value(h.queries.summary);
-      const view = (label: string, meaning: ProjectMeaning | undefined) => ({
+      const view = (label: string, meaning: "done" | "open" | undefined) => ({
         label,
         href: CustomerRoute.Projects.href({ search: meaning === undefined ? {} : { state: meaning } }),
         isCurrent: state === meaning,

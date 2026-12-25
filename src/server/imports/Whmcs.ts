@@ -468,7 +468,7 @@ const unmarked = (written: string): string =>
   isMarked(written) ? written.replace(mark, (sign) => marks[sign] ?? sign) : written;
 
 /** What stands there for a status that is called otherwise here. */
-const values = { tickets: { status: { "Customer-Reply": "customer_reply" } } } satisfies ImportPlan["values"];
+const values = { tickets: { status: { "Customer-Reply": "open" } } } satisfies ImportPlan["values"];
 
 const count = (entries: ReadonlyArray<Entry>, of: (entry: Entry) => number): number =>
   Array.reduce(entries, 0, (sum, entry) => sum + of(entry));

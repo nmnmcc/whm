@@ -6,7 +6,7 @@
  */
 import { and, type AnyColumn, count, eq, inArray, isNotNull, isNull, max, or, sql, type SQLWrapper } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { Array, DateTime, Effect, Number, Option, Predicate, Record, String, Struct } from "effect";
+import { Array, DateTime, Effect, Number, Option, Predicate, Record, Result, String, Struct } from "effect";
 
 import { type CustomerSession, mayAccess } from "#domain/Access";
 import type { Activity, ProjectChange } from "#domain/Activity";
@@ -58,7 +58,7 @@ import {
   type TaskListOfProject,
   type TaskOrder,
 } from "#domain/Projects";
-import { ProjectField, type ProjectMeaning, ProjectPart } from "#domain/Vocabulary";
+import { ProjectField, ProjectPart } from "#domain/Vocabulary";
 import { workdaysUntil } from "#domain/WorkTime";
 import { purchaseName } from "#localization/Purchases";
 import { projectStatusName } from "#localization/Statuses";
@@ -1301,7 +1301,7 @@ const shownToCustomers = Effect.asVoid(partsFor({ shown: null }));
 
 /** Whether a project goes on, which then comes before those that are done. */
 const goesOn = (status: AnyColumn) =>
-  sql`(select ${projectStatuses.meaning} = 'open' from ${projectStatuses} where ${projectStatuses.id} = ${status})`;
+  sql`(select ${projectStatuses.meaning} <> 'done' from ${projectStatuses} where ${projectStatuses.id} = ${status})`;
 
 const lastSeen = alias(projects, "last_seen");
 
@@ -1357,7 +1357,7 @@ const ownEntries = Effect.fnUntraced(function* (ids: ReadonlyArray<ProjectId>) {
   });
 });
 
-const findOwn = Effect.fnUntraced(function* ({ before, state: meaning }: OwnProjectFilter) {
+const findOwn = Effect.fnUntraced(function* ({ before, state: which }: OwnProjectFilter) {
   const { read } = yield* Database;
   const { customer } = yield* Account;
   const isReached = yield* Reach.ofProjects;
@@ -1365,7 +1365,7 @@ const findOwn = Effect.fnUntraced(function* ({ before, state: meaning }: OwnProj
     where: {
       customerId: customer.id,
       AND: [{ RAW: (project) => given(isReached(project)) }],
-      ...(meaning === undefined ? {} : { state: { meaning } }),
+      ...(which === undefined ? {} : { state: { meaning: which === "done" ? "done" : { ne: "done" } } }),
       ...(before === undefined
         ? {}
         : {
@@ -1398,12 +1398,10 @@ export const ownSummary = Effect.gen(function* () {
     .innerJoin(projectStatuses, eq(projectStatuses.id, projects.status))
     .where(and(eq(projects.customerId, customer.id), (yield* Reach.ofProjects)(projects)))
     .groupBy(projectStatuses.meaning);
-  const of = (meaning: ProjectMeaning) =>
-    Option.match(
-      Array.findFirst(counted, (each) => each.meaning === meaning),
-      { onNone: () => 0, onSome: (each) => each.projects },
-    );
-  return { open: of("open"), done: of("done") } satisfies OwnProjectSummary;
+  const [open, done] = Array.partition(counted, ({ meaning, projects: some }) =>
+    meaning === "done" ? Result.fail(some) : Result.succeed(some),
+  );
+  return { open: Number.sumAll(open), done: Number.sumAll(done) } satisfies OwnProjectSummary;
 }).pipe(Effect.withSpan("Projects.ownSummary"));
 
 /** Files that a customer may see: all but those of the notes of staff. */

@@ -269,9 +269,7 @@ layer(Post.layer, { buildPerTest: true })("Ticket fields", (test) => {
       });
       yield* answer(admin, ticket, { status: shelved });
       const isStored = Effect.map(view(id, number), ({ fields }) => valuesOf(fields)[0]);
-      yield* operation(
-        TicketStatuses.edit(shelved, { name: { en: "Shelved" }, hue: null, meaning: "done", position: 9 }),
-      );
+      yield* operation(TicketStatuses.edit(shelved, { name: { en: "Shelved" }, hue: null, meaning: "done" }));
       yield* World.liveThrough("2025-03-20");
       yield* operation(TicketStatuses.remove(shelved, { successor: "closed" }));
       assert.deepStrictEqual(yield* isStored, ["root_password", { isStored: true }]);

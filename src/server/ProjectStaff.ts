@@ -1,5 +1,5 @@
 /** Those who work on projects, and who of them gets the next one. */
-import { eq, inArray, max, sql } from "drizzle-orm";
+import { eq, inArray, max, ne, sql } from "drizzle-orm";
 import { Array, Effect, Option, pipe, Struct } from "effect";
 
 import { NotFound } from "#domain/Errors";
@@ -53,7 +53,7 @@ export const leastBusy = Effect.gen(function* () {
       .where(inArray(admins.id, Array.map(yield* workers, Struct.get("id"))))
       .groupBy(admins.id)
       .orderBy(
-        sql`count(*) filter (where ${eq(projectStatuses.meaning, "open")})`,
+        sql`count(*) filter (where ${ne(projectStatuses.meaning, "done")})`,
         sql`${max(projects.createdAt)} nulls first`,
         admins.id,
       )

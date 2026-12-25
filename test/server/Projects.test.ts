@@ -8,7 +8,14 @@ import { TestClock } from "effect/testing";
 import * as Amount from "#domain/Amount";
 import { customerCookie } from "#domain/api/Access";
 import { addDays, CalendarDate } from "#domain/CalendarDate";
-import type { CustomerId, ProjectId, ProjectTaskId, TimeEntryId, UserId } from "#domain/Ids";
+import {
+  type CustomerId,
+  OwnProjectStatusId,
+  type ProjectId,
+  type ProjectTaskId,
+  type TimeEntryId,
+  type UserId,
+} from "#domain/Ids";
 import type { Related } from "#domain/Matter";
 import { Page } from "#domain/Page";
 import type { Permission } from "#domain/Permission";
@@ -41,6 +48,7 @@ import * as Mails from "#server/Mails";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as ProjectList from "#server/ProjectList";
 import * as Projects from "#server/Projects";
+import * as ProjectStatuses from "#server/ProjectStatuses";
 import * as ProjectTime from "#server/ProjectTime";
 import * as ReplyTimes from "#server/ReplyTimes";
 import * as Reports from "#server/Reports";
@@ -763,6 +771,41 @@ layer(World.layer, { buildPerTest: true })("Projects", (test) => {
       // A service that somebody else has now is no longer named, and the project stays.
       yield* World.handOver(sam, { services: [service] });
       assert.strictEqual((yield* ownView(lena, older)).service, null);
+    }),
+  );
+
+  test.effect("can wait for their customer, and are late only while somebody works on them", () =>
+    Effect.gen(function* () {
+      yield* switchOn;
+      const ada = yield* addMember("Ada");
+      const { id: customerId } = yield* World.addCustomer();
+      const [startsOn, dueOn] = [CalendarDate.make("2025-01-02"), CalendarDate.make("2025-01-13")];
+      const id = yield* begin(ada, { customerId, title: "Shop", startsOn, dueOn });
+      const resting = OwnProjectStatusId.make(
+        yield* operation(ProjectStatuses.add({ hue: null, name: { en: "With the customer" }, meaning: "resting" })),
+      );
+      const late = Effect.map(projectsFor(ada, { due: "late" }), ({ entries }) =>
+        Array.map(entries, Struct.get("title")),
+      );
+      assert.deepStrictEqual(yield* late, ["Shop"]);
+
+      const { costs: _costs, tasks: _tasks, ticketId: _ticketId, ...about } = blank;
+      const values = { ...about, customerId, title: "Shop", startsOn, dueOn };
+      yield* by(ada, (who) => Projects.edit(id, { ...values, status: resting }, who));
+      assert.deepStrictEqual(yield* late, []);
+      assert.strictEqual((yield* counted(ada)).projects.late, 0);
+      assert.lengthOf((yield* projectsFor(ada, { state: "unfinished" })).entries, 1);
+      assert.deepStrictEqual(yield* inquiry(ofAccount(customerId)(Projects.ownSummary)), { open: 1, done: 0 });
+      assert.deepStrictEqual(yield* inquiry(ProjectStatuses.counts), [{ id: resting, projects: 1 }]);
+
+      const order = Effect.map(inquiry(ProjectStatuses.list), Array.map(Struct.get("id")));
+      yield* operation(ProjectStatuses.arrange([resting, "open", "done"]));
+      assert.deepStrictEqual(yield* order, [resting, "open", "done"]);
+      const remove = (successor: typeof resting | "open") => operation(ProjectStatuses.remove(resting, { successor }));
+      assert.strictEqual(yield* Desk.answerOf(remove(resting)), "in_use");
+      yield* remove("open");
+      assert.deepStrictEqual(yield* order, ["open", "done"]);
+      assert.deepStrictEqual(yield* late, ["Shop"]);
     }),
   );
 

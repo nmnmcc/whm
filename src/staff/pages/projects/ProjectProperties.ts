@@ -19,7 +19,7 @@ import { undoable, undone } from "#components/Undo";
 import * as Wish from "#components/Wish";
 import { type Wording, Words } from "#components/Words";
 import { CalendarDate } from "#domain/CalendarDate";
-import { ProjectCosts, ProjectEdit, ProjectStatusView, type ProjectTerms, ProjectView } from "#domain/Projects";
+import { ProjectCosts, ProjectEdit, ProjectStatus, type ProjectTerms, ProjectView } from "#domain/Projects";
 import { Colleague } from "#domain/Support";
 
 import { Property } from "../../Properties.ts";
@@ -93,7 +93,7 @@ export const ProjectProperties = Html.component({
   name: "ProjectProperties",
   props: Schema.Struct({
     project: ProjectView,
-    statuses: Schema.Array(ProjectStatusView),
+    statuses: Schema.Array(ProjectStatus),
     workers: Schema.Array(Colleague),
   }),
   model: Schema.Struct({
