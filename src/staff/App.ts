@@ -20,6 +20,7 @@ import { Page } from "#components/Page";
 import { Around, Path } from "#components/Place";
 import { Figures } from "#components/Record";
 import { Rights } from "#components/Rights";
+import { SessionOver } from "#components/SessionOver";
 import { Sign } from "#components/Sign";
 import { Undo } from "#components/Undo";
 import { catalog, Words } from "#components/Words";
@@ -408,6 +409,7 @@ const Frame = Html.component({
           },
         ),
         Confirm(h, { props: { realm: "staff" } }),
+        SessionOver(h, { props: { door: StaffRoute.SignIn.href({ search: { next: StaffRoute.print(route) } }) } }),
       );
     return Telling(h, words, office, (id) => Message.TookBack({ id }));
   },

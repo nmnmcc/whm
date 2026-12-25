@@ -14,7 +14,7 @@ import { SignIn, SignInAnswer } from "#domain/Credentials";
 import { passwordPolicy } from "#domain/Errors";
 import { Email } from "#domain/Text";
 
-import { EnterPassword, RequestCode } from "./Begun.ts";
+import { EnterPassword, SendCode } from "./Begun.ts";
 import { Or } from "./Or.ts";
 import { enterWithOffered, EnterWithPasskey } from "./Passkeys.ts";
 
@@ -89,7 +89,7 @@ export const PasswordStep = Html.component({
             onNone: () => $.emit(Events.CodeWanted()),
             onSome: (email) =>
               $.set({ otherwise: pending }).run(
-                RequestCode.make({ params: { realm: "customer" }, payload: { email, isForPassword: false } }).pipe(
+                SendCode.make({ email, purpose: "sign_in", language: $.reads.words.language }).pipe(
                   Command.match({
                     onSuccess: () => Message.CodeSent(),
                     onFailure: (failure) => Message.Failed({ failure }),
@@ -142,4 +142,4 @@ export const PasswordStep = Html.component({
       });
     },
   })
-  .pipe(Component.provide([EnterPassword.layer, EnterWithPasskey.layer, RequestCode.layer]));
+  .pipe(Component.provide([EnterPassword.layer, EnterWithPasskey.layer, SendCode.layer]));

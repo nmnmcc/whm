@@ -12,10 +12,9 @@ import { hasEnded, type PayMethodEdit, type PayMethodView } from "#domain/Paymen
 import type { CountryCode } from "#domain/Text";
 import { gatewayChoices, moduleName } from "#localization/Cells";
 
-import { AddressFields } from "./Address.ts";
+import { AddressFields, blankAddress } from "./Address.ts";
 import type { Fields } from "./Fields.ts";
 import type * as Form from "./Form.ts";
-import { blankAddress } from "./Profile.ts";
 import { Day, Status } from "./Show.ts";
 import { Table } from "./Table.ts";
 import type { Wording } from "./Words.ts";

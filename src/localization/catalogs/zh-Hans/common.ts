@@ -143,6 +143,7 @@ export const common: Common = {
     question: "放弃更改",
     label: "放弃",
   },
+  signedOut: "已填写的内容保留在本页，登录在另一个窗口中进行",
   cancel: "取消",
   close: "关闭",
   /** Above the puzzle of a service that is not sure that a person sends a form. */

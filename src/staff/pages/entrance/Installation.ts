@@ -3,13 +3,13 @@ import { Redacted, Schema, String } from "effect";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { AddressFields } from "#components/Address";
+import { AddressFields, blankAddress } from "#components/Address";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Leave } from "#components/Leave";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { blankAddress, languages, OwnZoneField } from "#components/Profile";
+import { languages, OwnZoneField } from "#components/Profile";
 import { shared } from "#components/SharedClient";
 import { Words } from "#components/Words";
 import { InstallationByLink } from "#domain/Installation";

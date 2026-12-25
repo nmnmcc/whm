@@ -3,12 +3,12 @@ import { Array, Option, Schema } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { blankAddress } from "#components/Address";
 import { QuestionFields } from "#components/CustomFields";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { blankAddress } from "#components/Profile";
 import { Words } from "#components/Words";
 import { questionOf } from "#domain/CustomFields";
 import { CustomerId } from "#domain/Ids";

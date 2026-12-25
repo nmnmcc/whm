@@ -34,7 +34,7 @@ const readAlgorithm = Schema.decodeUnknownEffect(PasskeyAlgorithm);
  * Has a device make a passkey. What a browser hands over could write itself as JSON, but a password manager may have put
  * something of its own in its place, which fails at that. So the parts are taken one by one, here and below.
  */
-const made = Effect.fnUntraced(function* (offer: PasskeyOffer) {
+export const makePasskey = Effect.fnUntraced(function* (offer: PasskeyOffer) {
   const credential = yield* asking((signal) =>
     navigator.credentials.create({ signal, publicKey: PublicKeyCredential.parseCreationOptionsFromJSON(offer) }),
   );
@@ -93,7 +93,7 @@ export const adding =
   ({ input: { name } }: { readonly input: PasskeyInput }) =>
     Effect.gen(function* () {
       const offer = yield* proposePasskey();
-      return yield* addPasskey({ payload: { name, created: yield* made(offer) } });
+      return yield* addPasskey({ payload: { name, created: yield* makePasskey(offer) } });
     });
 
 /** What the command of each side for this has in common. */

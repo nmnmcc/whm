@@ -44,7 +44,7 @@ import {
   operation,
   withAccount,
 } from "./Operation.ts";
-import { linesOf } from "./Places.ts";
+import { postalOf } from "./Places.ts";
 import { ofCustomer, ofInvoice } from "./Reference.ts";
 
 type Disputed = Extract<Event, { readonly _tag: "Disputed" }>;
@@ -278,7 +278,7 @@ export const view = Effect.fn("Disputes.view")(function* (id: DisputeId) {
     productDescription: Array.join(Array.map(items, Struct.get("description")), "\n"),
     customerName: name,
     customerEmailAddress: email ?? "",
-    billingAddress: address === null ? "" : Array.join(linesOf(address), "\n"),
+    billingAddress: Array.join(postalOf(address), "\n"),
     serviceDate: Array.join(
       Array.dedupe(
         Array.map(held, ({ end, start }) => (end === null ? format.day(start) : format.period({ start, end }))),

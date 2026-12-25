@@ -4,6 +4,7 @@ import { AsyncResult } from "effect/reactivity";
 import { Component, type View } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { blankAddress } from "#components/Address";
 import { formatOptions, PeppolIdFields } from "#components/Electronic";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
@@ -11,7 +12,7 @@ import { Lines } from "#components/Lines";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { dialled } from "#components/Phone";
-import { blankAddress, languages, OwnZoneField } from "#components/Profile";
+import { languages, OwnZoneField } from "#components/Profile";
 import { RegistrantFields } from "#components/Registrant";
 import { Words } from "#components/Words";
 import { LimitedTask } from "#domain/DailyWork";

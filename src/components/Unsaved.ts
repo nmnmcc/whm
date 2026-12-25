@@ -93,11 +93,16 @@ export const Unsaved = Component.define({
   message: Message,
   shares: {
     value: ({ model }: { readonly model: { readonly holds: Holding; readonly asked: Step | null } }) => ({
+      isHolding: model.holds !== "nothing",
       // What the window keeps is on the page as well.
       asksFor: model.asked === null ? "nothing" : model.holds === "window" ? "page" : model.holds,
     }),
-    /** What somebody is about to leave. */
-    schema: Schema.Struct({ asksFor: Holding }),
+    schema: Schema.Struct({
+      /** Whether something is not saved. */
+      isHolding: Schema.Boolean,
+      /** What somebody is about to leave. */
+      asksFor: Holding,
+    }),
     receives: ["Stayed", "Left"],
     collects: { schema: Holding, onChange: (told) => Message.Told({ holds: most(told) }) },
   },

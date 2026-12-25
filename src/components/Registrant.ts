@@ -4,11 +4,10 @@ import type { Html } from "effect/ui/html";
 import { type Known, type Registrant, registrantAt } from "#domain/Registrant";
 import type { CountryCode } from "#domain/Text";
 
-import { AddressFields } from "./Address.ts";
+import { AddressFields, blankAddress } from "./Address.ts";
 import type { Fields } from "./Fields.ts";
 import * as Form from "./Form.ts";
 import { dialled } from "./Phone.ts";
-import { blankAddress } from "./Profile.ts";
 import type { Wording } from "./Words.ts";
 
 export const RegistrantFields = <M, Whole extends object>(
@@ -41,4 +40,4 @@ export const RegistrantFields = <M, Whole extends object>(
 
 /** The customer as a form proposes them. The country is where they probably are, if their address does not say it. */
 export const registrantOf = (known: Known, country: CountryCode | null): typeof Registrant.Encoded =>
-  registrantAt(known, known.address ?? blankAddress(country));
+  registrantAt(known, { ...blankAddress(country), ...known.address });

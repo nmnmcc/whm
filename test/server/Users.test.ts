@@ -3,13 +3,13 @@ import { eq } from "drizzle-orm";
 import { Array, DateTime, Effect, Option, Redacted, Schema, String, Struct } from "effect";
 import { TestClock } from "effect/testing";
 
-import type { ContactInput } from "#domain/Accounts";
+import type { AccountOpening, ContactInput } from "#domain/Accounts";
 import { Refused } from "#domain/Errors";
 import type { ContactId, CustomerId, UserId } from "#domain/Ids";
 import { Rate } from "#domain/Rate";
 import { deviceOf } from "#domain/Sessions";
 import { CountryCode, Email } from "#domain/Text";
-import type { AccountOpening, EntryRequest, InvitationAnswer } from "#domain/Users";
+import type { EntryRequest, InvitationAnswer } from "#domain/Users";
 import * as Accounts from "#server/Accounts";
 import { Actor, type ActorKind } from "#server/Actor";
 import * as Credentials from "#server/Credentials";

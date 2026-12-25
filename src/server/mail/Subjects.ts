@@ -708,6 +708,8 @@ const abouts = {
   ResetPassword: ({ link }) => Effect.succeed({ facts: () => ({ link }) }),
   SignInCode: ({ code, device, ip }) =>
     Effect.succeed({ facts: ({ messages }) => ({ code, device: messages.device(device), origin: ip }) }),
+  AccountCode: ({ code, device, ip }) =>
+    Effect.succeed({ facts: ({ messages }) => ({ code, device: messages.device(device), origin: ip }) }),
   PasswordLocked: ({ device, ip, until }) =>
     Effect.succeed({
       facts: ({ format, messages }) => ({

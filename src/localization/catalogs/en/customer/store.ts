@@ -145,7 +145,6 @@ export const store = {
     notes: "Notes",
     awaitsTaxId: "VAT number not confirmed, taxes are charged",
     toProfile: "Profile",
-    agree: "Terms of service accepted",
     order: "Order and pay",
     orderFree: "Order",
   },

@@ -282,14 +282,19 @@ interface Line {
   readonly end?: string | undefined;
 }
 
-const LineText = <M>(h: Html.H<M>, { about = "", end = "", icon, label }: Line) =>
+const LineText = <M>(
+  h: Html.H<M>,
+  { about = "", end = "", icon, label, content = [label] }: Line & { readonly content?: Ticked<M>["content"] },
+) =>
   [
     icon !== undefined && Icon(h, icon),
-    h.span.class("check-text").children(label, about !== "" && h.span.class("field-hint").children(about)),
+    h.span.class("check-text").children(...content, about !== "" && h.span.class("field-hint").children(about)),
     end !== "" && h.span.class("check-end").children(end),
   ] as const;
 
 interface Ticked<M> extends Line {
+  /** Its label where that has more in it than text, such as links. */
+  readonly content?: ReadonlyArray<View.Content<M> | string> | undefined;
   readonly name?: string | undefined;
   readonly isChecked: boolean;
   /** Some of what it stands for is chosen, and some is not. */

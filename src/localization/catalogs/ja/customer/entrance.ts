@@ -10,6 +10,10 @@ export const entrance: CustomerTexts["entrance"] = {
     create: "アカウントを作成",
     elsewhere: (provider: string) => `${provider} でログイン`,
     emailHint: "別のアドレスは確認が必要です",
+    confirmed: "確認済み",
+    details: "登録情報",
+    company: "法人",
+    companyName: "会社名",
   },
   elsewhere: {
     working: "ログイン中…",

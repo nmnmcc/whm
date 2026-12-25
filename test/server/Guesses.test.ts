@@ -3,7 +3,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { Array, DateTime, Effect, Number, Option, pipe, Redacted, Schema, String } from "effect";
 import { TestClock } from "effect/testing";
 
-import type { SecondStep } from "#domain/Credentials";
+import type { CodeRequest, SecondStep } from "#domain/Credentials";
 import { passwordPolicy, Refused, TooMany } from "#domain/Errors";
 import type { Person } from "#domain/Person";
 import { deviceOf } from "#domain/Sessions";
@@ -53,7 +53,7 @@ const isLookedAt = (answer: string) =>
   String.startsWith("credentials_wrong")(answer) || String.startsWith("code_wrong")(answer);
 
 const signIn = (typed = password, email = ada) => Entrance.signIn("customer", { email, password: typed });
-const request = (email = ada, isForPassword = false) => Entrance.requestCode(email, isForPassword);
+const request = (email = ada, purpose: CodeRequest["purpose"] = "sign_in") => Entrance.requestCode({ email, purpose });
 
 /** Asks for a code and enters it. */
 const withCode = Effect.gen(function* () {
@@ -238,14 +238,14 @@ layer(World.layer, { buildPerTest: true })("A stranger", (test) => {
         return yield* Entrance.enterCode(token, yield* World.lastCode);
       });
       assert.strictEqual(yield* outcome(entering).pipe(at(afar)), "TooMany");
-      const ways = [yield* outcome(signIn()), yield* outcome(entering), yield* outcome(request(ada, true))];
+      const ways = [yield* outcome(signIn()), yield* outcome(entering), yield* outcome(request(ada, "password"))];
       assert.deepStrictEqual(ways, ["done", "done", "done"]);
     }).pipe(at(here)),
   );
 
   test.effect("is not taken for the owner of an address with which they signed up first", () =>
     Effect.gen(function* () {
-      const { person } = yield* World.signUp({ email: ada, password }, { isProven: false }).pipe(at(afar));
+      const { person } = yield* World.comeUnproven({ email: ada, password }).pipe(at(afar));
       const before = [{ id: person.id, at: yield* DateTime.now }];
       const theirs = Effect.provideService(Arrival, { device: deviceOf(""), before });
       yield* TestClock.adjust("1 minute");

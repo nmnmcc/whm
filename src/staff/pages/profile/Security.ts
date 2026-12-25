@@ -102,6 +102,7 @@ export const Security = Html.component({
                 Protection(h, {
                   props: {
                     signIn,
+                    company: visit.site.companyName,
                     open: h.props.route.search.edit ?? null,
                     links: Entrance.linksBy((edit) => StaffRoute.Security.href({ search: { edit } })),
                     back: StaffRoute.Security.href(),

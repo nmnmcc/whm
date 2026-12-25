@@ -105,11 +105,12 @@ layer(Layer.provide(Installation.layer, Digest.layerWebCrypto), {
 
   it.effect("keeps all that was filled in, chosen and unfolded", () =>
     Effect.gen(function* () {
-      const { page, release } = yield* opening("/register");
+      const context = yield* coming();
+      yield* signedIn(context, "/login", lena);
+      const { page, release } = yield* openingIn(context, `${path}/account/contacts?edit=new`);
       const values = {
         name: "Ada Lovelace",
         email: "ada.lovelace@example.com",
-        password: "a long way to Leeds",
         company: "Analytical Engines",
       };
       yield* fill(page, values);
@@ -235,13 +236,13 @@ layer(Layer.provide(Installation.layer, Digest.layerWebCrypto), {
       yield* asked(() => plain.page.locator(link).click());
       yield* asked(() => plain.page.waitForURL("**/login/code?for=password", { waitUntil: "commit" }));
 
-      const { page, release } = yield* opening("/register");
-      yield* fill(page, { name: "Ada Lovelace" });
-      yield* asked(() => page.locator(`a[href="${path}/login"]`).first().click());
+      const { page, release } = yield* opening("/tickets/new");
+      yield* fill(page, { "guest.name": "Ada Lovelace" });
+      yield* asked(() => page.locator(`a[href="${path}/login"]`).filter({ visible: true }).first().click());
       yield* asked(() => page.getByText(notice).waitFor());
       release();
       yield* asked(() => page.getByRole("dialog").or(page.getByRole("alertdialog")).waitFor());
-      assert.deepStrictEqual(yield* holds(page, ["name"]), ["Ada Lovelace"]);
+      assert.deepStrictEqual(yield* holds(page, ["guest.name"]), ["Ada Lovelace"]);
     }).pipe(Effect.scoped),
   );
 

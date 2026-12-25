@@ -28,7 +28,10 @@ import * as Sessions from "./Sessions.ts";
 const { contacts, customers, tokens, users } = tables;
 
 type Contact = Pick<typeof contacts.$inferSelect, "customerId" | "id" | "name">;
-type Values = Pick<typeof users.$inferInsert, "email" | "language" | "name" | "passwordHash" | "verifiedAt">;
+export type Values = Pick<
+  typeof users.$inferInsert,
+  "email" | "id" | "language" | "name" | "passwordHash" | "verifiedAt"
+>;
 
 /** Takes note of someone who will sign in. */
 export const add = Effect.fn("Users.add")(function* (values: Values) {

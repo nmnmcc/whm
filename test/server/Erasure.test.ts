@@ -153,7 +153,9 @@ const lived = Effect.gen(function* () {
   const admin = yield* Desk.addAdmin("Ida");
   const desk = yield* Desk.addDepartment("Help");
   // Nobody has the address yet, so the row of this code names no person.
-  yield* Entrance.requestCode(contactEmail, false).pipe(Effect.provideService(Actor, { _tag: "Guest", ip: "::1" }));
+  yield* Entrance.requestCode({ email: contactEmail, purpose: "sign_in" }).pipe(
+    Effect.provideService(Actor, { _tag: "Guest", ip: "::1" }),
+  );
   const { id } = yield* addCustomer();
   const contact = yield* Desk.addMember(id, { email: contactEmail, name: "Barnaby Quill" });
 

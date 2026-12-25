@@ -4,7 +4,7 @@
  */
 import { Array, Effect, Predicate, Result, String } from "effect";
 
-import type { Address } from "#domain/Address";
+import type { Whereabouts } from "#domain/Address";
 import * as Amount from "#domain/Amount";
 import type { CalendarDate } from "#domain/CalendarDate";
 import type { Printed } from "#domain/CustomFields";
@@ -43,8 +43,13 @@ import { wordingFor } from "./Wording.ts";
 export const formatOf = (receiving: Receiving, { invoiceFormat }: Pick<Settings, "invoiceFormat">): Format =>
   receiving.format ?? invoiceFormat;
 
-/** An address as a document has it, with its area by its name as in its lines. */
-const placed = (address: Address) => postalOf({ ...address, area: areaOf(address, placeOf(address.country)) });
+const nothingElse = { locality: "", district: "", postcode: "", sortingCode: "", lines: [] };
+
+/** An address as a document has it, with its area by its name as in its lines. No more than the country may be known. */
+const placed = (where: Whereabouts) => {
+  const address = { ...nothingElse, ...where };
+  return postalOf({ ...address, area: areaOf(address, placeOf(address.country)) });
+};
 
 const sellerOf = (settings: Settings): SellerSource => ({
   name: settings.companyName,
