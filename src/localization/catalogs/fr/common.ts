@@ -13,6 +13,7 @@ const shape: Readonly<Record<Shape, string>> = {
   affiliate_code: "3 à 20 caractères : a à z, 0 à 9",
   iban: "Clé de contrôle de l’IBAN erronée",
   area_with_country: "État ou province sans pays",
+  whole_account: "Tout, certains droits portant sur l’ensemble du compte",
   whole_member_state: "Taux publiés uniquement pour les États membres entiers de l’Union européenne",
   cart_filled: "Rien à commander",
   cart_small: "Plus que ce qu’une commande peut contenir",

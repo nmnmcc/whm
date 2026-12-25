@@ -22,7 +22,7 @@ import { Activity } from "#domain/Activity";
 import { Address, Whereabouts } from "#domain/Address";
 import * as Amount from "#domain/Amount";
 import { Scope } from "#domain/Applications";
-import { Permissions } from "#domain/ContactRights";
+import { Rights } from "#domain/ContactRights";
 import { Receiving, receivesAsUsual } from "#domain/Electronic";
 import { NetworkNews, usualNews } from "#domain/Following";
 import type {
@@ -354,10 +354,11 @@ export const contacts = snakeCase.table(
     taxId: text().notNull().default(""),
     language: text().$type<Language>().notNull(),
     /** What they may do once they have followed the invitation. Those without any are never invited. */
-    permissions: json(Permissions),
+    rights: json(Rights),
     /** The kinds of mail copied to them. */
     copies: json(Schema.Array(ContactMailKind)).notNull(),
-    /** When they last came into this account. */
+    /** When they followed the invitation, and when they last came into this account. */
+    joinedAt: instant(),
     lastLoginAt: instant(),
     createdAt: instant()
       .notNull()
@@ -370,11 +371,11 @@ export const contacts = snakeCase.table(
     index().on(t.userId),
     index().on(t.email),
     check("contacts_email_lower", sql`${t.email} = lower(${t.email})`),
-    check("contacts_sign_in", sql`${t.permissions} is not null or ${t.userId} is null`),
-    check("contacts_permissions", sql`jsonb_array_length(${t.permissions}) > 0`),
+    check("contacts_sign_in", sql`${t.rights} is not null or ${t.userId} is null`),
+    check("contacts_joined", sql`(${t.userId} is null) = (${t.joinedAt} is null)`),
     check(
       "contacts_name",
-      sql`${t.name} is not null or (${t.permissions} is not null and ${t.userId} is null and ${t.address} is null)`,
+      sql`${t.name} is not null or (${t.rights} is not null and ${t.userId} is null and ${t.address} is null)`,
     ),
   ],
 );

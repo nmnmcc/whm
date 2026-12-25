@@ -7,6 +7,7 @@ import { OwnCorrectionFilter } from "#domain/Corrections";
 import { SignInPart } from "#domain/Credentials";
 import { OwnCreditFilter } from "#domain/Credit";
 import { Given } from "#domain/CustomFields";
+import { MemberDeeds } from "#domain/History";
 import {
   AnnouncementId,
   ArticleId,
@@ -174,9 +175,9 @@ export const CustomerRoute = Route.union({
   Security: Route.make("/account/security", { search: { edit: Schema.optionalKey(SecurityPart) } }),
   /** Where someone allows another program of the operator to learn who they are. */
   Consent: Route.make("/consent", { search: { request: Schema.String } }),
-  Contacts: Route.make("/account/contacts", {
-    search: { edit: Schema.optionalKey(Schema.Union([New, Schema.Literal("invite"), ContactId])) },
-  }),
+  Members: Route.make("/account/members", { search: { do: Schema.optionalKey(Schema.Literal("invite")) } }),
+  Member: Route.make("/account/members/:id", { params: { id: ContactId }, search: MemberDeeds.fields }),
+  Contacts: Route.make("/account/contacts", { search: { edit: Schema.optionalKey(Schema.Union([New, ContactId])) } }),
   Files: Route.make("/account/files"),
   Mails: Route.make("/account/mails", { search: MailFilter.fields }),
   Mail: Route.make("/account/mails/:id", { params: { id: EmailLogId } }),

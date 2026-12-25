@@ -11,6 +11,7 @@ const shape: Readonly<Record<Shape, string>> = {
   affiliate_code: "3 至 20 個字元，a 至 z、0 至 9",
   iban: "IBAN 檢查碼不正確",
   area_with_country: "省/州缺少所屬國家/地區",
+  whole_account: "只能選擇全部，部分權限涉及整個帳戶",
   whole_member_state: "歐盟僅公布整個成員國的稅率",
   cart_filled: "沒有可訂購的內容",
   cart_small: "超出單個訂單的上限",

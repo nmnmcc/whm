@@ -294,8 +294,6 @@ export const customers: StaffTexts["customers"] = {
     add: "Ajouter un contact",
     edit: "Modifier le contact",
     canSignIn: "Peut se connecter",
-    permissions: "Peut utiliser",
-    inDetail: "En détail",
     copies: "Reçoit une copie des e-mails concernant",
     question: (name: string) => `Supprimer le contact ${name}`,
     consequence: "Plus de connexion ni d’e-mails",

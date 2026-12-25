@@ -282,8 +282,6 @@ export const customers = {
     add: "Add contact",
     edit: "Edit contact",
     canSignIn: "May sign in",
-    permissions: "May use",
-    inDetail: "In detail",
     copies: "Gets copies of mails about",
     question: (name: string) => `Delete contact ${name}`,
     consequence: "No more sign-in and no more mails",

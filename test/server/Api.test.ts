@@ -450,7 +450,11 @@ layer(services, { buildPerTest: true })("The API", (test) => {
       const { id: customerId, ownerId } = yield* World.addCustomer();
       const contactWith = (name: string, permissions: ReadonlyArray<ContactPermission>) =>
         Effect.flatMap(
-          Desk.addMember(customerId, { name, email: Email.make(`${name}@example.org`), permissions }),
+          Desk.addMember(customerId, {
+            name,
+            email: Email.make(`${name}@example.org`),
+            rights: World.rightsTo(...permissions),
+          }),
           ({ userId }) => ofUser(userId),
         );
       const least = yield* contactWith("least", ["affiliate"]);

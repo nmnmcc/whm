@@ -90,7 +90,8 @@ const units: Readonly<Record<string, number>> = { s: 1, m: 60, h: 3600, d: 86_40
 
 /** For how long something is remembered: seconds, or numbers with units such as `1h30m`. */
 const secondsOf = (word: string): Option.Option<number> =>
-  /^(\d+[smhdw]?)+$/i.test(word)
+  // Only a unit separates two numbers, so that there is one way to read a word, however long it is.
+  /^\d+([smhdw]\d+)*[smhdw]?$/i.test(word)
     ? Option.some(
         pipe(
           Array.fromIterable(String.matchAll(/(\d+)([smhdw]?)/gi)(word)),

@@ -81,7 +81,7 @@ export const Overview = Html.component({
       query: ListProjects,
       args: ({ reads: { visit } }) =>
         visit.session?.hasProjects === true
-          ? permitted(visit.session, "projects.change", { query: { state: "open" } as const })
+          ? permitted(visit.session, "projects", { query: { state: "open" } as const })
           : undefined,
     },
     quotes: {

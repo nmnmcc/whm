@@ -11,7 +11,7 @@ import { OwnServiceView } from "#domain/Services";
 import { Visit } from "../../Visit.ts";
 import { ServiceRoute } from "./Address.ts";
 import { Cancel } from "./Cancel.ts";
-import { Mail } from "./Mail.ts";
+import { Mailboxes } from "./Mailboxes.ts";
 import { Panel } from "./Panel.ts";
 import { Plan } from "./Plan.ts";
 import { GetService, GetSite } from "./Queries.ts";
@@ -40,7 +40,7 @@ const Asked = Html.component({
     // Whoever comes to a page that says nothing about this service learns that there is none.
     if (!Array.contains(partsOf(rightsOf(h.reads.visit, service), service), params.part)) return Missing(h, {});
     return {
-      mail: () => Mail(h, { props: { service, search } }),
+      mail: () => Mailboxes(h, { props: { service, search } }),
       usage: () => UsagePage(h, { props: { service, isLimiting: search.form === "limit" } }),
       access: () => Panel(h, { props }),
       plan: () => Plan(h, { props }),

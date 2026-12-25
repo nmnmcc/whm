@@ -28,7 +28,7 @@ test still arrives.
 | ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | Welcome to a new customer                                                 | Somebody has registered                                                                                                      |
 | Invitation to an account                                                  | Staff made an account, or added a colleague                                                                                  |
-| Invitation to somebody else’s account                                     | A contact may sign in                                                                                                        |
+| Invitation to somebody else’s account                                     | Somebody is to be a member of an account                                                                                     |
 | Confirm the e-mail address, Reset the password                            | As the names say                                                                                                             |
 | Address for signing in changed                                            | Staff have changed it, or somebody took a change back. It goes to the address that counts no more                            |
 | Address for signing in changed by its owner                               | As the name says. It goes to the old address, with a link that [takes it back](security.md#whose-an-address-is)              |
@@ -465,8 +465,9 @@ to the sender what it says. Look with [`doctor`](installation.md#check-it), or a
   refused instead. Its sender is told to write a new message.
 - A message that answers no ticket opens a new one, unless the department takes no **New tickets by mail**. Then its
   sender is told to write on your website.
-- A message from the address of a customer, or of a contact who may use support, belongs to their account, once they have
-  shown that [the address is theirs](security.md#whose-an-address-is).
+- A message from the address of a customer, or of a member who may use support, belongs to their account, once they have
+  shown that [the address is theirs](security.md#whose-an-address-is). If the member is limited to [one
+  website](security.md#how-far-a-member-gets), an answer to a ticket about something else waits for a decision, like that of a stranger.
 - Mails about tickets begin with the line "Please write your answer above this line", in the language of the reader. What
   stands below it is left out, with the words by which a mail program introduces what it quotes. If somebody answers below
   the quotation, or passes a mail on, nothing is lost: the text is taken as it is.

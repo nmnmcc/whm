@@ -4,6 +4,7 @@ import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
+import { LinkButton } from "#components/Button";
 import { Heading } from "#components/Editing";
 import { Leave, within } from "#components/Leave";
 import { Loaded } from "#components/Loaded";
@@ -58,7 +59,8 @@ export const Accounts = Html.component({
     },
     view: (h) => {
       const { texts, visit, words } = h.reads;
-      const { accounts: own } = texts.account;
+      const { accounts: own, members } = texts.account;
+      const { rights } = words.messages;
       const add =
         visit.site.registration === "closed" ? null : { label: own.add, href: CustomerRoute.NewAccount.href() };
       return Page(h, {
@@ -78,18 +80,24 @@ export const Accounts = Html.component({
                       cell: ({ company, name }) =>
                         h.div(name, company !== "" && h.div.class("small faint").children(company)),
                     },
-                    { name: own.role, cell: ({ isOwner }) => (isOwner ? own.owner : own.contact) },
+                    { name: rights.role, cell: ({ isOwner }) => (isOwner ? rights.owner : members.member) },
                     {
                       name: null,
-                      cell: ({ id, isOwner, name }) =>
+                      cell: ({ id, isOwner, name, needsSecondStep }) =>
                         h.div.class("row").children(
                           visit.session?.id === id
                             ? Status(h, "good", own.isCurrent)
-                            : ChooseButton(h, {
-                                key: `choose ${id}`,
-                                props: { subject: id, label: own.choose, look: "main" },
-                                onEmit: { Done: () => Message.Chose() },
-                              }),
+                            : needsSecondStep
+                              ? LinkButton(h, {
+                                  label: own.secondStep,
+                                  href: CustomerRoute.Security.href(),
+                                  look: "main",
+                                })
+                              : ChooseButton(h, {
+                                  key: `choose ${id}`,
+                                  props: { subject: id, label: own.choose, look: "main" },
+                                  onEmit: { Done: () => Message.Chose() },
+                                }),
                           !isOwner &&
                             LeaveButton(h, {
                               key: `leave ${id}`,

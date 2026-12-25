@@ -14,8 +14,8 @@ import { Tabs } from "./Frame.ts";
 import { rightsOf } from "./Rights.ts";
 import { Settings } from "./Settings.ts";
 
-export const Security = Html.component({
-  name: "DomainSecurity",
+export const Protection = Html.component({
+  name: "DomainProtection",
   props: Schema.Struct({ domain: OwnDomainView }),
   model: Schema.Null,
   message: Schema.Never,
