@@ -131,7 +131,7 @@ export const CustomerRoute = Route.union({
   Checkout: Route.make("/checkout", {
     search: {
       /** What stands in front of the order. */
-      form: Schema.optionalKey(Schema.Literals(["signIn", "registrant"])),
+      form: Schema.optionalKey(Schema.Literals(["signIn", "registrant", "payer"])),
       /** The domain of which there is more to choose, also in front of it. */
       domain: Schema.optionalKey(HostName),
       /** Whoever comes back from another service makes their account with it. */
@@ -276,7 +276,7 @@ export const CustomerRoute = Route.union({
   Orders: Route.make("/orders", { search: OrderFilter.fields }),
   Order: Route.make("/orders/:id", {
     params: { id: OrderId },
-    search: { edit: Schema.optionalKey(Schema.Literal("notes")), payment: Schema.optional(OrderPayment) },
+    search: { edit: Schema.optionalKey(Schema.Literals(["notes", "share"])), payment: Schema.optional(OrderPayment) },
   }),
 
   Invoices: Route.make("/invoices", { search: OwnInvoiceFilter.fields }),

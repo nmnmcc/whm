@@ -105,6 +105,8 @@ layer(services, {
       yield* checkOut(page);
       const kept = asked(() => page.evaluate(() => localStorage.getItem("wsctl-cart")));
       const cart = yield* kept;
+      // Nobody else is asked to pay for somebody whom nobody knows.
+      assert.strictEqual(yield* asked(() => page.locator("main a[href*='form=payer']").count()), 0);
       // Whoever has an account and forgot about it signs in where they are, with the address that they typed.
       yield* send(
         page,
@@ -121,6 +123,21 @@ layer(services, {
       assert.strictEqual(new URL(page.url()).pathname, at("/checkout"));
       assert.strictEqual(yield* kept, cart);
       const notes = page.locator('main form [name="order.notes"]');
+      assert.strictEqual(yield* asked(() => notes.inputValue()), "As before, please.");
+
+      // Somebody else is asked to pay, and then not. What was filled in stays all the while.
+      const sum = page.locator("main .order-sum");
+      const usual = yield* asked(() => sum.locator(".button-main").innerText());
+      yield* asked(() => sum.locator("a[href*='form=payer']").click());
+      const payer = page.getByRole("dialog");
+      yield* asked(() => payer.locator("[name=recipient]").fill("books@example.net"));
+      yield* asked(() => payer.locator("button[type=submit]").click());
+      const named = page.locator("main section", { has: page.getByText("books@example.net") });
+      yield* asked(() => named.last().waitFor());
+      assert.notStrictEqual(yield* asked(() => sum.locator(".button-main").innerText()), usual);
+      yield* asked(() => named.last().getByRole("button").click());
+      yield* asked(() => page.locator("main input[name=way]").first().waitFor());
+      assert.strictEqual(yield* asked(() => sum.locator(".button-main").innerText()), usual);
       assert.strictEqual(yield* asked(() => notes.inputValue()), "As before, please.");
       yield* send(page, {}, "**/orders/*");
       yield* asked(() => page.getByText("flow.example").first().waitFor());

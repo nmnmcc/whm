@@ -189,7 +189,7 @@ of the account says who did it.
 - With the servers and ports for mail programs there is a picture that a telephone reads, and a profile with which Mail on
   iPhone, iPad and Mac sets itself up. Neither holds the password.
 - Whoever makes a mailbox can have these settings sent to an address. The mail is the template **Settings of a mailbox**.
-  A customer can have ten of them sent in an hour.
+  A customer can have ten of them sent in an hour, once they have [confirmed their own address](security.md#whose-an-address-is).
 
 wsctl changes only mailboxes and forwards that cPanel lists for the account of the very service, although the token of WHM
 could change others.
