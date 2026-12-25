@@ -4,10 +4,10 @@
  * that its prices can follow once a registrar asks something else.
  */
 import { and, count, desc, eq, ilike, inArray, isNull, lt, max, sql } from "drizzle-orm";
-import { Array, Effect, HashMap, Option, Predicate, Struct } from "effect";
+import { Array, Effect, HashMap, Option, Predicate, Record, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
-import { type Asked, Kind, type PriceRule, stepsOf, type Yearly } from "#domain/Costs";
+import { type Asked, Kind, marginOf, mostUsed, type PriceRule, stepsOf, type Yearly } from "#domain/Costs";
 import { NotFound } from "#domain/Errors";
 import type {
   CostChange,
@@ -15,23 +15,23 @@ import type {
   CostState,
   ExtensionEntry,
   ExtensionLook,
+  ExtensionOffers,
   ExtensionPricing,
   PriceProposal,
   UnsoldExtension,
 } from "#domain/ExtensionPrices";
-import { overYears } from "#domain/Extensions";
+import { type ExtensionStarts, overYears, type WantedExtensions } from "#domain/Extensions";
 import type { RegistrarName } from "#domain/Modules";
 import { convert } from "#domain/Money";
 import { pageOf, size } from "#domain/Page";
-import * as Tax from "#domain/Tax";
 import type { CurrencyCode, Extension } from "#domain/Text";
-import { LiveDomainStatus } from "#domain/Vocabulary";
+import { type DomainExtra, LiveDomainStatus } from "#domain/Vocabulary";
 
 import * as Costs from "./Costs.ts";
 import * as Currencies from "./Currencies.ts";
 import { Database, Writer } from "./database/Database.ts";
 import { last } from "./database/Position.ts";
-import { costChanges, domains, registrarCosts, tldPrices, tlds } from "./database/schema/index.ts";
+import { costChanges, domainExtras, domains, registrarCosts, tldPrices, tlds } from "./database/schema/index.ts";
 import { containing } from "./database/Search.ts";
 import * as Extensions from "./Extensions.ts";
 import { refuse } from "./Ledger.ts";
@@ -101,14 +101,12 @@ const pricesIn = (
   ),
 });
 
-/** What is left of a price without the taxes that it contains and without its cost. */
-const marginOf = ({ contained }: Books, price: Amount.Amount | null, cost: Amount.Amount | null) =>
-  Predicate.isNull(price) || Predicate.isNull(cost)
-    ? null
-    : Amount.subtract(Predicate.isNull(contained) ? price : Tax.net(contained, price), cost);
+/** What is left of a price, if both it and its cost are known. */
+const leftOf = ({ contained }: Books, price: Amount.Amount | null, cost: Amount.Amount | null) =>
+  Predicate.isNull(price) || Predicate.isNull(cost) ? null : marginOf(price, cost, contained);
 
 const marginsOf = (all: Books, prices: Yearly, costs: Yearly): Yearly =>
-  each((kind) => marginOf(all, prices[kind], costs[kind]));
+  each((kind) => leftOf(all, prices[kind], costs[kind]));
 
 /**
  * What a rule makes of the costs in one currency. A price whose cost nobody
@@ -205,6 +203,22 @@ const held = Database.use(({ read }) =>
   }),
 );
 
+/** How many domains with each extension have each extra. */
+const heldExtras = Database.use(({ read }) =>
+  read
+    .select({ tld: domains.extension, extra: domainExtras.extra, domains: count() })
+    .from(domainExtras)
+    .innerJoin(domains, eq(domains.id, domainExtras.domainId))
+    .where(and(eq(domainExtras.status, "active"), inArray(domains.status, LiveDomainStatus.literals)))
+    .groupBy(domains.extension, domainExtras.extra),
+).pipe(
+  Effect.map((found) => {
+    const all = HashMap.fromIterable(Array.map(found, (one) => [`${one.tld} ${one.extra}`, one.domains] as const));
+    return (extension: Extension, extra: DomainExtra) =>
+      Option.getOrElse(HashMap.get(all, `${extension} ${extra}`), () => 0);
+  }),
+);
+
 /** A registrar has each extension once. */
 const keyOf = ({ registrar, tld }: { readonly registrar: string | null; readonly tld: string }) =>
   `${registrar} ${tld}`;
@@ -215,6 +229,7 @@ export const list = Effect.fn("ExtensionPrices.list")(function* ({ currency, yea
   const all = yield* books;
   const to = yield* Currencies.chosen(currency);
   const domainsWith = yield* held;
+  const extrasWith = yield* heldExtras;
   const where = { currency: to.code, groupId: { isNull: true as const } };
   const found = yield* read.query.tlds.findMany({
     with: {
@@ -230,14 +245,17 @@ export const list = Effect.fn("ExtensionPrices.list")(function* ({ currency, yea
     .from(costChanges)
     .groupBy(costChanges.registrar, costChanges.tld);
   const changeOf = HashMap.fromIterable(Array.map(changed, (one) => [keyOf(one), one.changedAt] as const));
-  return Array.map(found, ({ categories, isOnSale, label, registrar, rule, tld, ...subject }): ExtensionEntry => {
+  return Array.map(found, ({ categories, registrar, rule, tld, ...subject }): ExtensionEntry => {
     const prices = pricesIn(subject, to.code, years);
     const costs = lasting(costsIn(all, subject, to), years);
+    const had = (extra: DomainExtra) => ({
+      price: subject.fees[0]?.[extra] ?? null,
+      domains: extrasWith(tld, extra),
+    });
     return {
       extension: tld,
       registrar,
-      isOnSale,
-      label,
+      ...Struct.pick(subject, ["acceptanceRequired", "authCodeRequired", "isOnSale", "label"]),
       categories: Array.map(categories, Struct.get("id")),
       prices,
       costs,
@@ -245,17 +263,14 @@ export const list = Effect.fn("ExtensionPrices.list")(function* ({ currency, yea
       changedAt: Option.getOrNull(HashMap.get(changeOf, keyOf({ registrar, tld }))),
       rule,
       domains: domainsWith(tld),
+      extras: { idProtection: had("idProtection"), records: had("records"), forwards: had("forwards") },
     };
   });
 });
 
 /** What is known about the costs of extensions, and the taxes that prices contain. */
 export const state = Effect.gen(function* () {
-  const contained = yield* Taxes.inDomains;
-  return {
-    registrars: yield* Costs.registrarsAsked,
-    taxes: Predicate.isNull(contained) ? [] : Array.filter([contained.tax1, contained.tax2], ({ rate }) => rate > 0),
-  } satisfies CostState;
+  return { registrars: yield* Costs.registrarsAsked, taxes: yield* Taxes.inDomains } satisfies CostState;
 }).pipe(Effect.withSpan("ExtensionPrices.state"));
 
 /** What a registrar has that is not sold here. */
@@ -272,6 +287,39 @@ export const unsold = Effect.fn("ExtensionPrices.unsold")(function* (registrar: 
     extension: tld,
     costs: costsIn(all, { asked: { costs }, cost: null }, all.own),
   }));
+});
+
+/** The rule that most extensions have. */
+const mostRule = Database.use(({ read }) =>
+  read.query.tlds.findMany({ columns: { rule: true }, where: { rule: { isNotNull: true } } }),
+).pipe(Effect.map((found) => mostUsed(Array.flatMap(found, ({ rule }) => Array.fromNullishOr(rule)))));
+
+/** What registrars ask for some extensions, whether these are here or not. */
+const askedFor = Effect.fnUntraced(function* (extensions: ReadonlyArray<Extension>) {
+  const { read } = yield* Database;
+  const found = yield* read.query.registrarCosts.findMany({
+    where: { tld: { in: [...extensions] } },
+    orderBy: { registrar: "asc" },
+  });
+  return (extension: Extension) => Array.filter(found, ({ tld }) => tld === extension);
+});
+
+/** What is known about extensions that somebody thinks of taking up. */
+export const offers = Effect.fn("ExtensionPrices.offers")(function* ({ extensions }: WantedExtensions) {
+  const all = yield* books;
+  const here = Array.map(yield* soldAmong(extensions), Struct.get("tld"));
+  const askedOf = yield* askedFor(extensions);
+  return {
+    rule: yield* mostRule,
+    extensions: Array.map(extensions, (extension) => ({
+      extension,
+      isHere: Array.contains(here, extension),
+      registrars: Array.map(askedOf(extension), ({ costs, registrar }) => ({
+        registrar,
+        costs: costsIn(all, { asked: { costs }, cost: null }, all.own),
+      })),
+    })),
+  } satisfies ExtensionOffers;
 });
 
 /** What registrars have changed, the latest first. */
@@ -313,7 +361,7 @@ export const changes = Effect.fn("ExtensionPrices.changes")(function* (filter: C
         before: all.exchange(was, all.own),
         after: cost,
         price,
-        margin: marginOf(all, price, cost),
+        margin: leftOf(all, price, cost),
         byRule: Predicate.isNull(rule) || Predicate.isNull(cost) ? null : stepsOf(cost, rule, context).price,
         domains: domainsWith(tld),
       };
@@ -366,13 +414,22 @@ const make = Effect.fnUntraced(function* (
       rule.redemption && Predicate.isNotNull(steps.redemption) ? [{ tld, currency, fees: { redemption } }] : [],
     ),
   );
-  yield* audit({ _tag: "PricesAdopted", extensions: extensions.length });
+  if (extensions.length > 0) yield* audit({ _tag: "PricesAdopted", extensions: extensions.length });
 });
 
 const currenciesOf = ({ asked }: Subject): ReadonlyArray<CurrencyCode> =>
   Predicate.isNull(asked)
     ? []
     : Array.flatMap(Kind.literals, (kind) => Array.fromNullishOr(asked.costs[kind]?.currency));
+
+/** Refuses costs in a currency that has no rate here, as prices could not be made from them. */
+const checkRates = Effect.fnUntraced(function* (subjects: ReadonlyArray<Subject>) {
+  const codes = Array.map(yield* Currencies.list, Struct.get("code"));
+  if (!Array.every(Array.flatMap(subjects, currenciesOf), (code) => Array.contains(codes, code))) {
+    return yield* refuse("currency_without_rate");
+  }
+  return yield* Effect.void;
+});
 
 /**
  * Gives extensions a rule and makes their prices by it. Those that are not on
@@ -384,10 +441,7 @@ export const price = Effect.fn("ExtensionPrices.price")(function* (input: Extens
   yield* writer.select({ tld: tlds.tld }).from(tlds).where(wanted).for("update");
   const { sold, unsold: fresh } = yield* subjectsOf(input);
   const subjects: ReadonlyArray<Subject> = [...sold, ...fresh];
-  const codes = Array.map(yield* Currencies.list, Struct.get("code"));
-  if (!Array.every(Array.flatMap(subjects, currenciesOf), (code) => Array.contains(codes, code))) {
-    return yield* refuse("currency_without_rate");
-  }
+  yield* checkRates(subjects);
   yield* Effect.forEach(
     Array.chunksOf(fresh, Extensions.atOnce),
     (some) =>
@@ -398,6 +452,49 @@ export const price = Effect.fn("ExtensionPrices.price")(function* (input: Extens
   );
   yield* writer.update(tlds).set({ rule: input.rule }).where(wanted);
   return yield* make(Array.map(subjects, (subject) => ({ subject, rule: input.rule })));
+});
+
+/** Takes up some extensions, which come to the end of the store. */
+export const start = Effect.fn("ExtensionPrices.start")(function* ({ extensions }: ExtensionStarts) {
+  const writer = yield* Writer;
+  const { currencies, own } = yield* books;
+  const rule = yield* mostRule;
+  const askedOf = yield* askedFor(Array.map(extensions, Struct.get("extension")));
+  const begun = Array.map(extensions, ({ categories = [], cost = null, extension, prices, registrar }) => {
+    const found = askedOf(extension);
+    const at = registrar === undefined ? (found[0]?.registrar ?? null) : registrar;
+    const asked = Option.getOrNull(Array.findFirst(found, (one) => one.registrar === at));
+    const subject: Subject = { tld: extension, asked, cost, prices: [], fees: [] };
+    return { registrar: at, categories, prices, subject };
+  });
+  const byRule = Array.filter(begun, ({ prices }) => prices === undefined);
+  yield* checkRates(Array.map(byRule, Struct.get("subject")));
+  yield* writer.insert(tlds).values(
+    Array.map(begun, ({ prices, registrar, subject: { cost, tld } }) => ({
+      tld,
+      registrar,
+      cost,
+      rule: prices === undefined ? rule : null,
+      position: last(tlds.position),
+    })),
+  );
+  yield* Effect.forEach(begun, ({ categories, subject: { tld } }) => Extensions.putInto([tld], categories), {
+    discard: true,
+  });
+  yield* Extensions.putPrices(
+    Array.flatMap(begun, ({ prices, subject: { tld } }) =>
+      prices === undefined || !Array.some(Record.values(prices), Predicate.isNotNull)
+        ? []
+        : Array.flatMap(currencies, (to) => {
+            const year = Record.map(prices, (amount) => (Predicate.isNull(amount) ? null : convert(amount, own, to)));
+            return Array.map(overYears(year, rule.years), (made) => ({ ...made, tld, currency: to.code }));
+          }),
+    ),
+  );
+  yield* Effect.forEach(begun, ({ subject: { tld } }) => audit({ _tag: "RecordSaved", record: "tld", name: tld }), {
+    discard: true,
+  });
+  if (Array.isReadonlyArrayNonEmpty(byRule)) yield* make(Array.map(byRule, ({ subject }) => ({ subject, rule })));
 });
 
 /**

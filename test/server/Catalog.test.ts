@@ -406,7 +406,7 @@ layer(World.layer, { buildPerTest: true })("The catalogue", (test) => {
     Effect.gen(function* () {
       const extension = yield* Schema.decodeEffect(Extension)("пример");
       const year = { years: 1, register: cents(900), transfer: null, renew: cents(1100) };
-      const category = yield* operation(Extensions.addCategory({ name: { en: "Cyrillic" }, position: 0 }));
+      const category = yield* operation(Extensions.addCategory({ name: { en: "Cyrillic" }, extensions: [] }));
       const input = World.anExtension({
         label: "new",
         categories: [category],
@@ -416,7 +416,11 @@ layer(World.layer, { buildPerTest: true })("The catalogue", (test) => {
       yield* operation(Extensions.add({ extension, ...input }));
       const same = yield* Schema.decodeEffect(Extension)(".ПРИМЕР");
       assert.strictEqual(yield* refusalOf(Extensions.add({ extension: same, ...input })), "tlds_pkey");
-      assert.deepStrictEqual<unknown>(yield* inquiry(Extensions.view(extension)), { extension, ...input });
+      assert.deepStrictEqual<unknown>(yield* inquiry(Extensions.view(extension)), {
+        extension,
+        ...input,
+        isOnSale: true,
+      });
 
       yield* operation(Extensions.arrange([extension, Extension.make(".com")]));
       const listed = yield* inquiry(ExtensionPrices.list({}));
@@ -431,6 +435,31 @@ layer(World.layer, { buildPerTest: true })("The catalogue", (test) => {
       yield* World.order(id, { domains: [World.cartDomain("ada.com")] });
       assert.strictEqual(yield* refusalOf(Extensions.remove(Extension.make(".com"))), "in_use");
       yield* operation(Extensions.remove(extension));
+    }),
+  );
+
+  test.effect("has categories in the order that staff give them, with the extensions of each", () =>
+    Effect.gen(function* () {
+      const com = Extension.make(".com");
+      yield* operation(World.addExtension(".org", {}));
+      const org = Extension.make(".org");
+      const usual = yield* operation(Extensions.addCategory({ name: { en: "Usual" }, extensions: [org, com] }));
+      const other = yield* operation(Extensions.addCategory({ name: { en: "Other" }, extensions: [com] }));
+      assert.deepStrictEqual<unknown>(yield* inquiry(Extensions.categories), [
+        { id: usual, name: { en: "Usual" }, extensions: [com, org] },
+        { id: other, name: { en: "Other" }, extensions: [com] },
+      ]);
+
+      yield* operation(Extensions.arrangeCategories([other, usual]));
+      yield* operation(Extensions.editCategory(usual, { name: { en: "Common" }, extensions: [org] }));
+      assert.deepStrictEqual<unknown>(yield* inquiry(Extensions.categories), [
+        { id: other, name: { en: "Other" }, extensions: [com] },
+        { id: usual, name: { en: "Common" }, extensions: [org] },
+      ]);
+      World.isWith(yield* inquiry(Extensions.view(com)), { categories: [other] });
+
+      const strange = { name: { en: "Strange" }, extensions: [Extension.make(".example")] };
+      assert.strictEqual(yield* refusalOf(Extensions.editCategory(usual, strange)), "NotFound");
     }),
   );
 

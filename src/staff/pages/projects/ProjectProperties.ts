@@ -10,11 +10,13 @@ import { ToastProvider } from "effect/ui/kit";
 import { TextField } from "#components/Control";
 import { explain, Failure } from "#components/Failure";
 import { amountsOf } from "#components/Fields";
+import { GoingOn } from "#components/GoingOn";
 import { Part } from "#components/Record";
 import { Rights } from "#components/Rights";
 import { Day, Facts } from "#components/Show";
 import { told } from "#components/Toasts";
 import { undoable, undone } from "#components/Undo";
+import * as Wish from "#components/Wish";
 import { type Wording, Words } from "#components/Words";
 import { CalendarDate } from "#domain/CalendarDate";
 import { ProjectCosts, ProjectEdit, ProjectStatusView, type ProjectTerms, ProjectView } from "#domain/Projects";
@@ -26,8 +28,18 @@ import { Visit } from "../../Visit.ts";
 import { EditProject, SetCosts, statusesIn, workersIn } from "./Queries.ts";
 
 /** What is changed at once: something of what the project is about, or how it is billed. */
-const Change = Schema.Struct({ edit: Schema.optionalKey(ProjectEdit), costs: Schema.optionalKey(ProjectCosts) });
+const Change = Schema.Struct({
+  ...Struct.pick(ProjectEdit.fields, ["assigneeId", "dueOn", "status"]),
+  costs: Schema.optionalKey(ProjectCosts),
+});
 type Change = typeof Change.Type;
+
+const propertiesOf = ({ assignee, costs, dueOn, status }: ProjectView) => ({
+  assigneeId: assignee?.id ?? null,
+  costs,
+  dueOn,
+  status: status.id,
+});
 
 const Typed = Schema.Literals(["dueOn", "hours", "rate"]);
 
@@ -39,10 +51,8 @@ const Message = UiSchema.TaggedEnum({
   /** What is typed is all of it. */
   Ended: {},
   Saved: {},
-  Failed: { failure: Failure },
+  Failed: { change: Change, before: Change, failure: Failure },
   TookBack: {},
-  /** The project has come from the server anew. */
-  Loaded: {},
 });
 const Events = UiSchema.TaggedEnum({ Priced: {} });
 
@@ -59,10 +69,10 @@ const read = (
   const isNone = String.isEmpty(String.trim(text));
   if (field === "dueOn") {
     return isNone
-      ? Option.some({ edit: { dueOn: null } })
+      ? Option.some({ dueOn: null })
       : readDay(text).pipe(
           Option.filter((day) => day >= startsOn),
-          Option.map((dueOn) => ({ edit: { dueOn } })),
+          Option.map((dueOn) => ({ dueOn })),
         );
   }
   if (field === "hours") {
@@ -87,63 +97,41 @@ export const ProjectProperties = Html.component({
     workers: Schema.Array(Colleague),
   }),
   model: Schema.Struct({
-    /** What was changed, until the server has it. */
-    changed: Change,
-    underway: Schema.Int,
-    /** What was there before the last change, which can be taken back. */
-    before: Schema.NullOr(Change),
+    wish: Wish.Wish(Change),
     typed: Schema.NullOr(Schema.Struct({ field: Typed, text: Schema.String, isWrong: Schema.Boolean })),
   }),
   message: Message,
   events: Events,
-  reads: { words: Words, texts: Texts, visit: Visit, rights: Rights },
+  reads: { words: Words, texts: Texts, visit: Visit, rights: Rights, going: GoingOn },
 })
   .make({
-    init: () => ({ changed: {}, underway: 0, before: null, typed: null }),
-    onPropsChange: ({ project }, previous) => (Equal.equals(project, previous.project) ? undefined : Message.Loaded()),
+    init: () => ({ wish: Wish.none, typed: null }),
     update: ($, message) => {
       const { model } = $;
+      const { wish } = model;
       const { project } = $.props;
-      const { words } = $.reads;
+      const { going, words } = $.reads;
       const { id } = project;
-      const costs = model.changed.costs ?? project.costs;
-      const now = {
-        dueOn: project.dueOn,
-        status: project.status.id,
-        assigneeId: project.assignee?.id ?? null,
-        ...model.changed.edit,
-      };
+      const now = propertiesOf(project);
+      const { costs } = Wish.shown(now, wish, going);
 
-      const send = (change: Change, before: Change | null) => {
+      const send = (to: Change, isBack: boolean) => {
+        const next = Wish.wished(now, wish, going, to);
+        const { before } = next;
         const outcome = {
           onSuccess: () => Message.Saved(),
-          onFailure: (failure: Failure) => Message.Failed({ failure }),
+          onFailure: (failure: Failure) => Message.Failed({ change: to, before, failure }),
         };
         const params = { id };
-        const next = $.set({
-          typed: null,
-          before,
-          changed: { ...model.changed, ...change, edit: { ...model.changed.edit, ...change.edit } },
-          underway: model.underway + 1,
-        });
-        return change.costs === undefined
-          ? next.run(EditProject.make({ params, payload: change.edit ?? {} }).pipe(Command.match(outcome)))
-          : next.run(SetCosts.make({ params, payload: change.costs }).pipe(Command.match(outcome)));
+        const step = $.set({ typed: null, wish: { ...next, before: isBack ? null : before } });
+        const { costs: agreed, ...edit } = to;
+        return agreed === undefined
+          ? step.run(EditProject.make({ params, payload: edit }).pipe(Command.match(outcome)))
+          : step.run(SetCosts.make({ params, payload: agreed }).pipe(Command.match(outcome)));
       };
       /** Changes it, unless it is so already. */
-      const change = (to: Change) => {
-        const before: Change =
-          to.costs === undefined
-            ? {
-                edit: Struct.pick(
-                  now,
-                  Array.filter(["assigneeId", "dueOn", "status"], (key) => key in (to.edit ?? {})),
-                ),
-              }
-            : { costs };
-        return Equal.equals(to, before) ? { ...model, typed: null } : send(to, before);
-      };
-      const landed = { ...model, underway: model.underway - 1 };
+      const change = (to: Change) =>
+        Equal.equals(to, Wish.wished(now, wish, going, to).before) ? { ...model, typed: null } : send(to, false);
 
       return Message.match(message, {
         Chosen: ({ change: to }) => change(to),
@@ -164,19 +152,21 @@ export const ProjectProperties = Html.component({
               });
         },
         Saved: () =>
-          $.set(landed).send(
+          $.set({ ...model, wish: Wish.granted(wish, going) }).send(
             ToastProvider,
-            model.before === null ? told(words.messages.common.undone) : undoable(words, id),
+            wish.before === null ? told(words.messages.common.undone) : undoable(words, id),
           ),
-        Failed: ({ failure }) =>
-          $.set({ ...landed, before: null, changed: {} }).send(ToastProvider, told(explain(failure, words))),
-        TookBack: () => (model.before === null ? model : send(model.before, null)),
-        Loaded: () => (model.underway === 0 ? { ...model, changed: {} } : model),
+        Failed: ({ before, change: to, failure }) =>
+          $.set({ ...model, wish: Wish.refused(wish, going, to, before) }).send(
+            ToastProvider,
+            told(explain(failure, words)),
+          ),
+        TookBack: () => (wish.before === null ? model : send(wish.before, true)),
       });
     },
     subscriptions: ({ props }) => [undone(props.project.id, () => Message.TookBack())],
-    view: (h, { changed, typed }) => {
-      const { rights, texts, visit, words } = h.reads;
+    view: (h, { typed, wish }) => {
+      const { going, rights, texts, visit, words } = h.reads;
       const { format, messages } = words;
       const { common, vocabulary } = messages;
       const { invoicing, projectField, projectTerms } = vocabulary;
@@ -184,14 +174,8 @@ export const ProjectProperties = Html.component({
       const { project: own } = texts.projects;
       const { project, statuses, workers } = h.props;
       const { assignee, billing, startsOn, watchers } = project;
-      const costs = changed.costs ?? project.costs;
-      const { hours, terms } = costs;
-      const now = {
-        dueOn: project.dueOn,
-        status: project.status.id,
-        assigneeId: assignee?.id ?? null,
-        ...changed.edit,
-      };
+      const now = Wish.shown(propertiesOf(project), wish, going);
+      const { hours, terms } = now.costs;
       const holders = workersIn(workers, visit.session);
       const former =
         assignee === null || Array.some(holders, ({ value }) => value === assignee.id)
@@ -258,14 +242,14 @@ export const ProjectProperties = Html.component({
             label: own.status,
             value: now.status,
             options: statusesIn(words, statuses),
-            onChosen: (status) => Message.Chosen({ change: { edit: { status } } }),
+            onChosen: (status) => Message.Chosen({ change: { status } }),
           }),
           Property(h, words, {
             name: "assignee",
             label: own.assignee,
             value: now.assigneeId,
             options: [{ value: null, label: own.nobody }, ...holders, ...former],
-            onChosen: (assigneeId) => Message.Chosen({ change: { edit: { assigneeId } } }),
+            onChosen: (assigneeId) => Message.Chosen({ change: { assigneeId } }),
           }),
           typing("dueOn", shown.dueOn, now.dueOn ?? "", { type: "date" }),
         ),

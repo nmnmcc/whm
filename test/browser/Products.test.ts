@@ -470,6 +470,47 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The produc
     }).pipe(Effect.scoped),
   );
 
+  it.effect("have further extensions, whose prices for several years follow one, and which are changed together", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize(wide));
+      const rowOf = (extension: string) =>
+        page.getByRole("row").filter({ has: page.getByRole("rowheader", { name: extension }) });
+      const dialog = page.getByRole("dialog");
+
+      yield* go(page, "/admin/extensions");
+      yield* follow(page, "New domain extension");
+      yield* fill(page, "extensions", ".com berlin hamburg");
+      yield* asked(() => dialog.getByText("Already in the list").waitFor());
+      yield* fill(page, "extensions", "berlin hamburg");
+      yield* fill(page, "extensions.0.cost", "30");
+      yield* fill(page, "extensions.1.prices.register", "55");
+      yield* press(page, "Add 2 extensions");
+      yield* asked(() => rowOf(".berlin").getByRole("cell", { name: "€30.00" }).waitFor());
+      yield* asked(() => rowOf(".hamburg").getByRole("cell", { name: "€55.00" }).first().waitFor());
+
+      yield* asked(() => rowOf(".berlin").getByRole("link", { name: ".berlin" }).click());
+      yield* fill(page, "prices.EUR.1.renew", "40");
+      const second = yield* asked(() => page.locator("[name='prices.EUR.2.renew']").inputValue());
+      assert.strictEqual(second, "80.00");
+      yield* press(page, "Save");
+      yield* seen(page, "Saved");
+
+      yield* go(page, "/admin/extensions");
+      yield* asked(() => rowOf(".berlin").getByRole("checkbox").click());
+      yield* asked(() => rowOf(".hamburg").getByRole("checkbox").click());
+      yield* follow(page, "Edit");
+      yield* asked(() => dialog.getByRole("heading", { name: "Edit 2 extensions" }).waitFor());
+      yield* asked(() => dialog.getByRole("checkbox", { name: "Label" }).check());
+      yield* asked(() => dialog.getByRole("combobox", { name: "Label" }).selectOption("new"));
+      yield* press(page, "Save");
+      yield* asked(() => rowOf(".hamburg").getByText("New", { exact: true }).waitFor());
+      yield* asked(() => rowOf(".berlin").getByText("New", { exact: true }).waitFor());
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("have promotions, which are tried before they are there, told by what they brought in, and ended", () =>
     Effect.gen(function* () {
       const page = yield* opened(yield* Office);

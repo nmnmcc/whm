@@ -1,13 +1,13 @@
 /** What extensions cost customers, beside what they cost the operator, and how the one is made from the other. */
-import { Schema } from "effect";
+import { Schema, Struct } from "effect";
 
 import { Amount } from "./Amount.ts";
 import { Years } from "./Cart.ts";
 import { Kind, PriceRule, PriceSteps, Yearly } from "./Costs.ts";
-import { ExtensionEdit, SomeExtensions } from "./Extensions.ts";
+import { ExtensionEdit, ExtensionView, SomeExtensions } from "./Extensions.ts";
 import { CostChangeId } from "./Ids.ts";
 import { RegistrarName } from "./Modules.ts";
-import { Level } from "./Tax.ts";
+import { Contained } from "./Tax.ts";
 import { CurrencyCode, Extension, OptionalLine } from "./Text.ts";
 
 const OptionalAmount = Schema.NullOr(Amount);
@@ -19,14 +19,15 @@ export const ExtensionLook = Schema.Struct({
 });
 export type ExtensionLook = typeof ExtensionLook.Type;
 
+const HadExtra = Schema.Struct({ price: OptionalAmount, domains: Schema.Int });
+
 /** A line in the list of extensions. */
 export const ExtensionEntry = Schema.Struct({
   extension: Extension,
   /** Nothing if staff register its domains. */
   registrar: Schema.NullOr(RegistrarName),
-  isOnSale: Schema.Boolean,
-  label: ExtensionEdit.fields.label,
-  categories: ExtensionEdit.fields.categories,
+  isOnSale: ExtensionView.fields.isOnSale,
+  ...Struct.pick(ExtensionEdit.fields, ["acceptanceRequired", "authCodeRequired", "categories", "label"]),
   /** What customers pay who are in no group. */
   prices: Yearly,
   /** What the same costs the operator by the rates of today. */
@@ -39,6 +40,8 @@ export const ExtensionEntry = Schema.Struct({
   rule: Schema.NullOr(PriceRule),
   /** How many domains customers have with it. */
   domains: Schema.Int,
+  /** What a year of each extra costs customers who are in no group, and how many of the domains have it. */
+  extras: Schema.Struct({ idProtection: HadExtra, records: HadExtra, forwards: HadExtra }),
 });
 export type ExtensionEntry = typeof ExtensionEntry.Type;
 
@@ -56,14 +59,30 @@ export const CostState = Schema.Struct({
       withoutRate: Schema.Array(CurrencyCode),
     }),
   ),
-  /** The taxes that prices contain. There are none if taxes come on top. */
-  taxes: Schema.Array(Level),
+  /** The taxes that prices contain. Nothing if they come on top. */
+  taxes: Schema.NullOr(Contained),
 });
 export type CostState = typeof CostState.Type;
 
 /** What a registrar asks for an extension that is not sold here, in the default currency. */
 export const UnsoldExtension = Schema.Struct({ extension: Extension, costs: Yearly });
 export type UnsoldExtension = typeof UnsoldExtension.Type;
+
+/** What is known about extensions that somebody thinks of taking up. */
+export const ExtensionOffers = Schema.Struct({
+  /** The rule that most extensions have. It makes the prices of those that begin without any. */
+  rule: PriceRule,
+  extensions: Schema.Array(
+    Schema.Struct({
+      extension: Extension,
+      /** Whether it is here already. */
+      isHere: Schema.Boolean,
+      /** The registrars that say what they ask for it, in the default currency. */
+      registrars: Schema.Array(Schema.Struct({ registrar: RegistrarName, costs: Yearly })),
+    }),
+  ),
+});
+export type ExtensionOffers = typeof ExtensionOffers.Type;
 
 /** A cost that a registrar has changed. */
 export const CostChange = Schema.Struct({
