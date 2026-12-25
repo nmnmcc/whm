@@ -423,7 +423,8 @@ mark: there it says `<redacted>`. The web server in front of wsctl may keep whol
 read that.
 
 **Staff can act for a customer**, with **Act for this customer**. They see what the customer sees, and the log names the
-administrator for all that is done that way. It ends when they sign out as staff.
+administrator for all that is done that way. It is a part of being signed in as staff in that browser: it ends when they sign
+out there or that session ends otherwise, and never lasts longer. Working for the customer counts as being there as staff.
 
 ### Texts that were not sent
 

@@ -1,7 +1,7 @@
 import { Effect } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
-import { CurrentStaff } from "#domain/api/Access";
+import { CurrentStaff, staffCookie } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
 import type { CustomerId } from "#domain/Ids";
 
@@ -82,7 +82,8 @@ export const CustomersLive = HttpApiBuilder.group(Api, "customers", (handlers) =
     act: (request) =>
       Effect.gen(function* () {
         const { session } = yield* CurrentStaff;
-        yield* keep("customer", yield* arriving(change(Sessions.act(session))(request)));
+        const here = yield* HttpApiBuilder.securityDecode(staffCookie);
+        yield* keep("customer", yield* arriving(change(Sessions.act(session, here))(request)));
       }),
     makeEntryLink: (request) => change(EntryLinks.make(request.payload))(request),
     consents: ({ params }) => inquiry(Logs.consents(params.id)),
