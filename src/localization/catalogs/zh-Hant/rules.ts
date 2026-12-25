@@ -66,6 +66,7 @@ export const rule: Messages["rule"] = {
   identities_taken: "帳戶已與其他人連結",
   identities_one_each: "已連結此服務的另一個帳戶",
   account_closed: "帳戶已關閉",
+  account_in_use: "帳戶仍在使用；還有服務、網域、訂單或帳單未結束",
   action_not_offered: "此機器不提供該操作",
   account_has_credit: "帳戶仍有客戶餘額",
   account_has_payouts: "仍有待匯至銀行帳戶的提取",

@@ -224,6 +224,7 @@ const ofMessages = {
   AccountsMerged: ["customer", "former", "email"],
   AccountOffered: ["customer", "owner", "until", "link"],
   OfferDeclined: ["customer", "invited"],
+  AccountClosed: ["customer"],
   OrderConfirmation: ["order", "items", "lines", "total", "link"],
   OrderCancelled: ["order", "message", "link"],
   InvoiceCreated: ofInvoice,
@@ -338,6 +339,7 @@ const isMessage = Schema.is(TemplateName);
 
 /** The messages that tell people if somebody else gets in as them. */
 const warnings: ReadonlyArray<TemplateName> = [
+  "AccountClosed",
   "AccountsMerged",
   "EmailChanged",
   "EmailReplaced",

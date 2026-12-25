@@ -167,6 +167,13 @@ export const mail: Messages["mail"] = {
         "A conta continua sendo sua. Você pode oferecê-la a outro membro.",
       ),
     },
+    AccountClosed: {
+      subject: "A conta de {{customer}} foi encerrada",
+      body: letter(
+        "A conta de {{customer}} na {{company}} foi encerrada. Ninguém mais pode entrar nela, e nada mais é cobrado.",
+        "Se você não esperava por isso, entre em contato conosco imediatamente. Podemos reabrir a conta.",
+      ),
+    },
     EmailChanged: {
       subject: "Seu endereço de acesso foi alterado",
       body: letter(

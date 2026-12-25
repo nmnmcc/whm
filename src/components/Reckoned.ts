@@ -4,7 +4,7 @@ import type { Html } from "effect/ui/html";
 import type { Amount } from "#domain/Amount";
 import type { Currency } from "#domain/Money";
 
-import { Field } from "./Control.ts";
+import { Settled } from "./Settled.ts";
 import type { Wording } from "./Words.ts";
 
 export const Reckoned = <M>(
@@ -13,8 +13,7 @@ export const Reckoned = <M>(
   {
     amount,
     currency,
-    label,
-    name,
+    ...named
   }: {
     readonly name: string;
     readonly label: string;
@@ -22,17 +21,9 @@ export const Reckoned = <M>(
     readonly amount: Amount | null;
     readonly currency: Currency;
   },
-) => {
-  const id = h.id(name);
-  return Field(
-    h,
-    words,
-    { id, label, isRequired: true },
-    h.div
-      .class("box")
-      .children(
-        h.output.id(id).children(amount === null ? "–" : words.format.amount({ amount, currency })),
-        h.span.class("box-unit").children(currency.code),
-      ),
-  );
-};
+) =>
+  Settled(h, words, {
+    ...named,
+    value: amount === null ? "" : words.format.amount({ amount, currency }),
+    unit: currency.code,
+  });

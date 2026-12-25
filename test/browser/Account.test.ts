@@ -18,6 +18,34 @@ import { at, consentOf, entryOf, send, services } from "./walk.ts";
 /** The menu at the end of the bar, which is named after the account that the page shows. */
 const menuOf = (page: Page, account: string) => page.getByRole("button", { name: `Account: ${account}`, exact: true });
 
+/** Somebody who has just made an account and has nothing in it yet. Answers the address to sign in with. */
+const newcomer = Effect.fnUntraced(function* (name: string) {
+  const { signUp } = yield* Installation;
+  const email = `${String.toLowerCase(name)}@example.com`;
+  yield* signUp({
+    name,
+    company: "",
+    email,
+    phone: null,
+    taxId: "",
+    language: "en",
+    currency: "EUR",
+    timeZone: null,
+    marketing: false,
+    answers: {},
+    address: {
+      country: "DE",
+      area: "",
+      locality: "Berlin",
+      district: "",
+      postcode: "10115",
+      sortingCode: "",
+      lines: ["Invalidenstraße 1"],
+    },
+  });
+  return email;
+});
+
 layer(services, {
   timeout: "2 minutes",
   excludeTestServices: true,
@@ -784,6 +812,74 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("fill in their profile in one form, and see beside it what follows from another country", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
+      yield* signIn(context, url, "customer", lena);
+      const page = yield* opened(context);
+      const problems = listenTo(page);
+      yield* asked(() => page.goto(at("/account"), { waitUntil: "networkidle" }));
+      const main = page.locator("main");
+      const letterhead = main.locator(".letterhead");
+      const effects = main.getByRole("heading", { name: "Auswirkungen" });
+      const country = main.getByLabel("Land oder Region");
+      assert.include(yield* asked(() => letterhead.innerText()), "Deutschland");
+      assert.strictEqual(yield* asked(() => effects.count()), 0);
+
+      yield* asked(() => country.selectOption("FR"));
+      yield* asked(() => effects.waitFor());
+      yield* asked(() => main.getByRole("row", { name: /Steuern \/ Monat/ }).waitFor());
+      yield* asked(() => letterhead.getByText("Frankreich").waitFor());
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => country.selectOption("DE"));
+      yield* asked(() => effects.waitFor({ state: "detached" }));
+
+      const company = "Schmidt & Söhne GmbH";
+      const field = main.getByLabel("Firma");
+      const before = yield* asked(() => field.inputValue());
+      yield* asked(() => field.fill(company));
+      yield* asked(() => letterhead.getByText(company).waitFor());
+      yield* asked(() => main.getByRole("button", { name: "Speichern" }).click());
+      yield* asked(() => page.locator(".toasts .toast", { hasText: "Gespeichert" }).waitFor());
+      yield* asked(() => page.reload({ waitUntil: "networkidle" }));
+      assert.strictEqual(yield* asked(() => field.inputValue()), company);
+      yield* asked(() => main.getByText("Kontodaten geändert: Firma").first().waitFor());
+      yield* asked(() => field.fill(before));
+      yield* asked(() => main.getByRole("button", { name: "Speichern" }).click());
+      yield* asked(() => page.locator(".toasts .toast", { hasText: "Gespeichert" }).waitFor());
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect(
+    "read what is still open before they can close their account, and have none any more once it is closed",
+    () =>
+      Effect.gen(function* () {
+        const { url } = yield* Installation;
+        const email = yield* newcomer("Noor");
+        const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
+        yield* signIn(context, url, "customer", lena);
+        const page = yield* opened(context);
+        yield* asked(() => page.goto(at("/account"), { waitUntil: "networkidle" }));
+        yield* asked(() => page.getByRole("link", { name: "Konto schließen" }).click());
+        const front = page.locator("dialog[open]").first();
+        yield* asked(() => front.getByText("Noch offen").first().waitFor());
+        yield* asked(() => front.getByRole("link", { name: "toechter.de" }).waitFor());
+        assert.strictEqual(yield* asked(() => front.getByRole("button", { name: "Konto schließen" }).count()), 0);
+
+        const other = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
+        yield* signIn(other, url, "customer", email);
+        const own = yield* opened(other);
+        yield* asked(() => own.goto(at("/account?edit=closing"), { waitUntil: "networkidle" }));
+        yield* asked(() => own.locator("dialog[open]").getByRole("button", { name: "Close account" }).click());
+        yield* asked(() => own.waitForURL("**/accounts"));
+        yield* asked(() => own.getByText("No accounts").waitFor());
+        yield* asked(() => own.goto(at("/account")));
+        yield* asked(() => own.waitForURL("**/accounts?*"));
+      }).pipe(Effect.scoped),
+  );
+
   it.effect("say in one table who gets which mails, and to whom invoices are written", () =>
     Effect.gen(function* () {
       const { url } = yield* Installation;
@@ -843,29 +939,8 @@ layer(services, {
 
   it.effect("show one account in each tab, and change nothing in another one", () =>
     Effect.gen(function* () {
-      const { signUp, url } = yield* Installation;
-      const email = "robin@example.com";
-      yield* signUp({
-        name: "Robin",
-        company: "",
-        email,
-        phone: null,
-        taxId: "",
-        language: "en",
-        currency: "EUR",
-        timeZone: null,
-        marketing: false,
-        answers: {},
-        address: {
-          country: "DE",
-          area: "",
-          locality: "Berlin",
-          district: "",
-          postcode: "10115",
-          sortingCode: "",
-          lines: ["Invalidenstraße 1"],
-        },
-      });
+      const { url } = yield* Installation;
+      const email = yield* newcomer("Robin");
       const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
       yield* signIn(context, url, "customer", email);
       const first = yield* opened(context);
@@ -897,10 +972,9 @@ layer(services, {
       yield* asked(() => menuOf(next, "Robin").waitFor());
 
       yield* asked(() => first.getByRole("link", { name: "Account", exact: true }).first().click());
-      const profile = first.locator("main section").filter({ hasText: "Profile" });
-      yield* asked(() => profile.getByRole("link", { name: "Edit" }).first().click());
-      yield* asked(() => form.getByLabel("Name", { exact: true }).fill(renamed));
-      yield* asked(() => form.getByRole("button", { name: "Save" }).click());
+      const profile = first.locator("main");
+      yield* asked(() => profile.getByLabel("Name", { exact: true }).fill(renamed));
+      yield* asked(() => profile.getByRole("button", { name: "Save" }).click());
       yield* asked(() => first.locator(".toasts .toast", { hasText: "Saved" }).waitFor());
       yield* asked(() => first.reload({ waitUntil: "networkidle" }));
       yield* asked(() => menuOf(first, renamed).waitFor());
@@ -924,27 +998,27 @@ layer(services, {
       // It lets nobody in again, and says that it was used.
       yield* asked(() => page.goto(entry));
       yield* asked(() => page.locator("main .status-bad").waitFor());
-      yield* asked(() => page.goto(at("/account?edit=entryLinks"), { waitUntil: "networkidle" }));
-      const choice = page.locator("dialog[open] form:has([type=checkbox])");
-      const save = asked(() => choice.locator("button[type=submit]").click());
+      yield* asked(() => page.goto(at("/account"), { waitUntil: "networkidle" }));
+      const allowed = page.getByRole("switch", { name: "Anmeldelinks" });
       const dialog = page.locator("dialog[open]:has([name=password])");
-      const allowed = choice.getByRole("checkbox");
       const before = yield* asked(() => allowed.isChecked());
-      yield* asked(() => allowed.setChecked(!before));
+      const turn = asked(() => allowed.click());
       const confirming = (shown: string) =>
         Effect.andThen(
           asked(() => dialog.locator("[name=password]").fill(shown)),
           asked(() => dialog.locator("button[type=submit]").click()),
         );
-      yield* save;
+      yield* turn;
       yield* asked(() => dialog.getByRole("button", { name: "Abbrechen" }).click());
-      yield* asked(() => choice.getByRole("alert").waitFor());
-      assert.strictEqual(yield* asked(() => allowed.isChecked()), !before);
-      yield* save;
+      yield* asked(() => page.locator(".toasts .toast").waitFor());
+      assert.strictEqual(yield* asked(() => allowed.isChecked()), before);
+      yield* turn;
       yield* confirming("something else");
       yield* asked(() => dialog.getByRole("alert").waitFor());
       yield* confirming(password);
-      yield* asked(() => page.waitForURL(`${url}/account`));
+      yield* asked(() => page.locator(".toasts .toast", { hasText: before ? "Nicht erlaubt" : "Erlaubt" }).waitFor());
+      yield* asked(() => page.reload({ waitUntil: "networkidle" }));
+      assert.strictEqual(yield* asked(() => allowed.isChecked()), !before);
       // From now on they are the person whom the link was made for.
       yield* asked(() => page.goto(at("/account/security")));
       yield* asked(() => page.getByRole("heading", { level: 1, name: "Anmeldung und Sicherheit" }).waitFor());

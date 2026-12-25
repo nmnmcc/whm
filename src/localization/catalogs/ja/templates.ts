@@ -29,6 +29,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     AccountsMerged: "アカウントの統合",
     AccountOffered: "メンバーへのアカウントの譲渡の申し出",
     OfferDeclined: "アカウントの譲受の辞退",
+    AccountClosed: "所有者によるアカウントの閉鎖",
     OrderConfirmation: "ご注文の確認",
     OrderCancelled: "ご注文の取り消し",
     InvoiceCreated: "新しい請求書",

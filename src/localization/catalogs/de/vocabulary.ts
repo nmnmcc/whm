@@ -458,6 +458,11 @@ export const vocabulary: Messages["vocabulary"] = {
     address: "Adresse",
     phone: "Telefon",
     taxId: "Steuernummer oder USt-IdNr",
+    language: "Sprache",
+    timeZone: "Zeitzone",
+    currency: "Währung",
+    gateway: "Bevorzugtes Zahlungsmittel",
+    answers: "Weitere Angaben",
   },
   actorKind: {
     system: "System",

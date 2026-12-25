@@ -87,6 +87,7 @@ export const StoredRule = Schema.Literals([
 /** Rules the program enforces. */
 export const ProgramRule = Schema.Literals([
   "account_closed",
+  "account_in_use",
   "action_not_offered",
   "account_has_credit",
   "account_has_payouts",

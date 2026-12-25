@@ -172,6 +172,13 @@ export const mail: Messages["mail"] = {
         "Das Konto gehört weiterhin Ihnen. Sie können es einem anderen Mitglied anbieten.",
       ),
     },
+    AccountClosed: {
+      subject: "Das Konto von {{customer}} ist geschlossen",
+      body: letter(
+        "das Konto von {{customer}} bei {{company}} ist geschlossen. Niemand kann sich dort mehr anmelden, und es wird nichts mehr berechnet.",
+        "Falls Sie das nicht erwartet haben, wenden Sie sich bitte umgehend an uns. Wir können das Konto wieder öffnen.",
+      ),
+    },
     EmailChanged: {
       subject: "Ihre Adresse für die Anmeldung wurde geändert",
       body: letter(

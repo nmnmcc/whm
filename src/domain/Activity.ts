@@ -49,6 +49,7 @@ import {
   Guessed,
   IssueStatus,
   PlanState,
+  ProfilePart,
   ProjectField,
   QueueKind,
   ServerCheck,
@@ -490,7 +491,8 @@ export const Activity = Schema.TaggedUnion({
   OfferDeclined: { name: Text },
   /** The account belongs to somebody else from now on. */
   OwnerChanged: { owner: Text },
-  ProfileChanged: {},
+  /** What of it is different now, where the log tells that apart. */
+  ProfileChanged: { parts: Schema.optionalKey(Schema.Array(ProfilePart)) },
   /** Staff agreed something with the customer apart from all others, or it does not hold any more. */
   TermChanged: { term: Term, on: Schema.Boolean },
   /** Staff put the customer into a group, or took them out of the one that they were in. */

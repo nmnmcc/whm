@@ -466,6 +466,17 @@ export type ProfileField = typeof ProfileField.Type;
 export const LockableField = Schema.Literals(["name", ...ProfileField.literals]);
 export type LockableField = typeof LockableField.Type;
 
+/** What the log tells apart of what customers say about themselves. The answers to custom fields count as one. */
+export const ProfilePart = Schema.Literals([
+  ...LockableField.literals,
+  "language",
+  "timeZone",
+  "currency",
+  "gateway",
+  "answers",
+]);
+export type ProfilePart = typeof ProfilePart.Type;
+
 /**
  * What became of a mail that came in. One that is `held` waits in a ticket for
  * the staff, as its sender has no part there. One that is `ignored` is of no

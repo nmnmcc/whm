@@ -66,6 +66,7 @@ export const rule: Messages["rule"] = {
   identities_taken: "账户已与其他人关联",
   identities_one_each: "已关联此服务的另一个账户",
   account_closed: "账户已关闭",
+  account_in_use: "账户仍在使用；还有服务、域名、订单或账单未结束",
   action_not_offered: "此机器不提供该操作",
   account_has_credit: "账户仍有客户余额",
   account_has_payouts: "仍有待汇至银行账户的提取",

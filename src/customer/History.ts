@@ -1,4 +1,4 @@
-/** What happened to something that the customer has, the latest first. */
+/** What happened to something that the customer has, or to their account itself, the latest first. */
 import { Array, Schema, Struct } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -21,7 +21,7 @@ export class ReadHistory extends UiHttpApi.QueryService<ReadHistory>()("customer
 
 export const History = Html.component({
   name: "History",
-  props: Schema.Struct({ about: RecordId }),
+  props: Schema.Struct({ about: Schema.optionalKey(RecordId) }),
   model: Schema.Null,
   message: Schema.Never,
   reads: { words: Words, texts: Texts },

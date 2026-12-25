@@ -486,6 +486,10 @@ their browser tells, and at the checkout goes by what they enter there.
 The rates and the names are fixed when the invoice is written, for a draft on the day of the draft. A change of a rule
 counts for the invoices that follow.
 
+Customers read in **Profile** which taxes they pay. Before they save another country, area or tax ID there, they see the
+taxes and what they pay each month with them, as it is and as it will be, and on which day the first invoice says so.
+Invoices that are issued stay as they are.
+
 ### Rates of the European Union
 
 A company in the European Union that sells to consumers in other member states charges the tax of each of them, once it
@@ -1362,13 +1366,14 @@ receives its documents in one of four ways:
 | XRechnung         | The e-invoice as XRechnung in UBL, with the mail                                                                               |
 | Peppol            | The e-invoice as Peppol BIS Billing 3.0, delivered [through your access point](#delivery-through-peppol). The mail has the PDF |
 
-Accounts receive what **Invoice format** in **Settings → E-invoices** says, unless they chose for themselves: on their
-account page under **E-invoices**, or staff for them in the **Customer details**. Peppol is there to choose once your
+Accounts receive what **Invoice format** in **Settings → E-invoices** says, unless they chose for themselves: in
+**Profile** under **Billing details**, or staff for them in the **Customer details**. Peppol is there to choose once your
 company has a **Peppol ID**.
 
 What an account gives there goes into each of its documents:
 
-- The **Leitweg-ID** is how a public buyer in Germany is reached, and only they give it out. wsctl checks its check
+- The **Leitweg-ID** is how a public buyer in Germany is reached, and only they give it out. Only customers in Germany are
+  asked for it. wsctl checks its check
   digits, and XRechnung and Peppol documents name it as the reference of the buyer.
 - The **Buyer reference** is what any other buyer wants a document to name, such as an order number. Peppol and
   XRechnung need one of the two.
@@ -1839,6 +1844,11 @@ are written to the account again.
 any more. Its unpaid invoices are cancelled, and its services, domains and pending orders end in wsctl. **Nothing is
 ended on servers or at registrars**, so end there first what shall not go on. Credit, invoices, tickets and mails stay.
 **Reopen account** lets them in again, but what has ended stays ended.
+
+Owners close their account themselves in **Profile**, once nothing is left in it: no service or domain that runs, no order
+or invoice that waits, no credit, no payout on its way and no open dispute about a payment. Until then the page lists what
+is still there, with the day on which it ends if that is set, and leads to each. They confirm that it is them, and get a
+mail that it is closed. Nothing of theirs is cancelled for them by that, and only staff reopen the account.
 
 To forget a customer for good, [erase](security.md#erasing-a-customer) the account.
 

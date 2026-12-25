@@ -115,7 +115,10 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   on: [true, false],
   order: ["ORD-17"],
   owner: ["Grace Hopper"],
-  parts: [["billing", "mails"]],
+  parts: [
+    ["billing", "mails"],
+    ["company", "language"],
+  ],
   payer: [null, "Charles Babbage"],
   payment: ["pi_1"],
   permissions: [["billing", "orders"]],
