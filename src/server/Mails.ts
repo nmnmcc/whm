@@ -291,7 +291,7 @@ export const belongings = Effect.fn("Mails.belongings")(function* (about: About)
 const repeated = Effect.fnUntraced(function* (customerId: CustomerId, id: EmailLogId, { language, to }: MailAgain) {
   const { content, occasion } = yield* entryOf(id, customerId);
   if (content === null || !isOpen(content)) return yield* refuse("mail_for_one_person");
-  const next = { recipient: { _tag: "Chosen", customerId, to: [to], language }, message: content } as const;
+  const next = { recipient: { _tag: "Again", customerId, to, language }, message: content } as const;
   const preview = yield* Postman.preview(next);
   if (Option.isNone(preview)) return yield* refuse("mail_without_reader");
   return { ...next, occasion, preview: preview.value };

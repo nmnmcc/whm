@@ -310,7 +310,7 @@ export const rule: Messages["rule"] = {
   ticket_without_message: "沒有提出者可見的訊息",
   template_list_alone: "清單被當作單一文字使用；缺少 {{#lines}} … {{/lines}}",
   mail_for_one_person: "郵件含僅供一人使用的連結或驗證碼",
-  mail_without_reader: "此類郵件已關閉，或收件者不願接收",
+  mail_without_reader: "此類郵件已關閉，或收件者不願接收，或無權閱讀",
   mail_incomplete: "郵件缺少寄件者或內文",
   termination_before_suspension: "刪除早於暫停",
   exemption_unexplained: "缺少免稅原因",

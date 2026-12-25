@@ -244,7 +244,8 @@ customer.
 
 Every mail that a customer got is under **Mails** of the customer, and among **Operations → Records → Sent mails**. **Send
 again** makes it anew from what it was about: choose who of the account gets it and in which language, and see it before it
-goes out. It has the files that it had, as they are now. Mails with a link that lets somebody in, such as those for a new
+goes out. A contact can have it if they get copies of such mails or may see in the account what it is about: a mail about an
+invoice does not go to somebody who is there for support only. It has the files that it had, as they are now. Mails with a link that lets somebody in, such as those for a new
 password, cannot go again, as nobody else may have that link: those who need one ask for a new one.
 
 Here and in **Operations → Records → Sent mails** everybody finds the mails that tell of what they may see: those about

@@ -312,7 +312,7 @@ export const rule: Messages["rule"] = {
   ticket_without_message: "Keine für die anfragende Person sichtbare Nachricht übrig",
   template_list_alone: "Liste wie ein einzelner Text verwendet; {{#lines}} … {{/lines}} fehlt",
   mail_for_one_person: "E-Mail enthielt einen Link oder Code für eine einzige Person",
-  mail_without_reader: "E-Mails dieser Art ausgeschaltet oder beim Empfänger nicht erwünscht",
+  mail_without_reader: "E-Mails dieser Art ausgeschaltet, nicht erwünscht oder nicht für diese Person bestimmt",
   mail_incomplete: "E-Mail ohne Absender oder Text",
   termination_before_suspension: "Löschung vor der Sperrung",
   exemption_unexplained: "Grund der Befreiung fehlt",

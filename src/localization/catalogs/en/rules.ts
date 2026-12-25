@@ -311,7 +311,7 @@ export const rule: Messages["rule"] = {
   ticket_without_message: "No message left that the requester can see",
   template_list_alone: "List used like a single text; {{#lines}} … {{/lines}} missing",
   mail_for_one_person: "Mail held a link or a code for one person alone",
-  mail_without_reader: "Mails of this kind switched off, or not wanted by the recipient",
+  mail_without_reader: "Mails of this kind switched off, not wanted by the recipient, or about what they may not see",
   mail_incomplete: "Mail without a sender or a text",
   termination_before_suspension: "Termination before the suspension",
   exemption_unexplained: "Reason of the exemption missing",

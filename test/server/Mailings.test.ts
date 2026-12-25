@@ -1,20 +1,27 @@
 import { assert, layer } from "@effect/vitest";
+import { eq } from "drizzle-orm";
 import { Array, Effect, Redacted, Ref, Struct } from "effect";
 
-import { allRights } from "#domain/ContactRights";
+import { CalendarDate } from "#domain/CalendarDate";
+import { allRights, type Rights } from "#domain/ContactRights";
 import type { CustomerFileId, CustomerId } from "#domain/Ids";
 import type { Addressee } from "#domain/Job";
 import type { MailAgain, Mailing } from "#domain/Mailings";
-import { Email } from "#domain/Text";
+import type { About, OpenMessage } from "#domain/Message";
+import { Email, HostName } from "#domain/Text";
+import type { AccountMailKind } from "#domain/Vocabulary";
 import * as Attachments from "#server/Attachments";
 import * as CustomerFiles from "#server/CustomerFiles";
-import { Database } from "#server/database/Database";
+import { Database, Writer } from "#server/database/Database";
+import * as tables from "#server/database/schema/index";
 import * as Mails from "#server/Mails";
-import { inquiry, operation } from "#server/Operation";
+import { inquiry, known, operation } from "#server/Operation";
+import * as Projects from "#server/Projects";
 import * as Templates from "#server/Templates";
 
-import { addContact, answerOf, upload } from "../support/desk.ts";
+import { addAdmin, addContact, addDepartment, answerOf, asAdmin, open, upload } from "../support/desk.ts";
 import * as Post from "../support/mail.ts";
+import { blank } from "../support/projects.ts";
 import * as World from "../support/world.ts";
 
 const keep = (customerId: CustomerId, name: string) =>
@@ -65,6 +72,15 @@ const tried = (mailing: Mailing) => answerOf(operation(Mails.send(mailing)));
 
 const beginningsOf = (topic: "Customer" | "Invoice") =>
   Effect.map(inquiry(Templates.beginnings(topic)), Array.map(Struct.get("message")));
+
+/** What staff have written about something. */
+const written = (topic: About): OpenMessage => ({
+  _tag: "Custom",
+  about: topic,
+  draft: { en: { subject: "Your matter", body: "It is like this." } },
+  templateId: null,
+  isMarketing: false,
+});
 
 layer(Post.layer, { buildPerTest: true })("Mails that staff write", (test) => {
   test.effect("to one customer go to whom staff choose, with files of the account", () =>
@@ -141,7 +157,7 @@ layer(Post.layer, { buildPerTest: true })("Mails that staff write", (test) => {
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer("Ada");
       const other = yield* World.addCustomer("Bob");
-      const contact = yield* addContact(id, { email: office });
+      const contact = yield* addContact(id, { email: office, copies: ["invoice"] });
       const productId = yield* World.addProduct({ prices: { monthly: 1000 } });
       const { invoice } = yield* World.order(id, { products: [World.cartProduct(productId)] });
       yield* Post.deliver({ _tag: "Owner", customerId: id }, { _tag: "InvoiceCreated", invoiceId: invoice.id });
@@ -165,6 +181,80 @@ layer(Post.layer, { buildPerTest: true })("Mails that staff write", (test) => {
       assert.isTrue(
         Array.some(told, ({ activity, customerId }) => activity._tag === "MessageSent" && customerId === id),
       );
+    }),
+  );
+
+  test.effect("go again only to contacts who may read what they tell", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer("Ada");
+      const contact = yield* addContact(id, { email: office });
+      const productId = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const [service, other] = yield* Effect.all([World.running(id, productId), World.running(id, productId)]);
+      const website = HostName.make("one.example");
+      yield* operation(
+        Writer.use((writer) =>
+          writer.update(tables.services).set({ domain: website }).where(eq(tables.services.id, service.id)),
+        ),
+      );
+      const { id: invoiceId } = yield* known(
+        Database.use(({ read }) => read.query.invoices.findFirst({ where: { customerId: id } })),
+      );
+      yield* World.setRules({ projects: true });
+      const admin = yield* addAdmin("Bea");
+      const projectId = yield* operation(
+        Projects.create({ ...blank, title: "Move", customerId: id }, { id: admin, permissions: ["all"] }),
+      ).pipe(asAdmin(admin));
+      const { replyId } = yield* open(id, yield* addDepartment("Desk"));
+
+      const invoice = written({ _tag: "Invoice", id: invoiceId });
+      const project = written({ _tag: "Project", id: projectId });
+      const ticket: OpenMessage = { _tag: "TicketOpened", replyId };
+      const ofService = (one: typeof service) => written({ _tag: "Service", id: one.id });
+
+      /** Whom a mail to the owner reaches as it goes again to the contact, who has these rights and copies by then. */
+      const reached = Effect.fnUntraced(function* (
+        message: OpenMessage,
+        rights: Rights | null,
+        copies: ReadonlyArray<AccountMailKind> = [],
+      ) {
+        yield* Post.clear;
+        yield* Post.deliver({ _tag: "Owner", customerId: id }, message);
+        const [entry] = yield* logged;
+        assert.isDefined(entry);
+        const has = (values: Pick<typeof tables.contacts.$inferInsert, "copies" | "rights">) =>
+          operation(
+            Writer.use((writer) =>
+              writer.update(tables.contacts).set(values).where(eq(tables.contacts.id, contact.id)),
+            ),
+          );
+        const again = operation(Mails.again(id, entry.id, { to: { _tag: "Contact", id: contact.id }, language: "en" }));
+        yield* has({ copies, rights });
+        const answer = yield* answerOf(again);
+        // Rights can go while the mail waits.
+        yield* has({ copies: [], rights: allRights });
+        const letters = yield* delivered(Effect.andThen(again, has({ copies, rights })));
+        assert.lengthOf(letters, answer === "done" ? 1 : 0);
+        return answer;
+      });
+      const no = "mail_without_reader";
+      const past = CalendarDate.make("2020-01-01");
+
+      assert.strictEqual(yield* reached(invoice, null), no);
+      assert.strictEqual(yield* reached(invoice, null, ["invoice"]), "done");
+      assert.strictEqual(yield* reached(invoice, World.rightsTo("support", "services", "projects")), no);
+      assert.strictEqual(yield* reached(invoice, World.rightsTo("billing")), "done");
+      assert.strictEqual(yield* reached(invoice, { ...World.rightsTo("billing"), until: past }, ["invoice"]), no);
+
+      assert.strictEqual(yield* reached(ticket, World.rightsTo("billing", "projects")), no);
+      assert.strictEqual(yield* reached(ticket, World.rightsTo("support")), "done");
+      assert.strictEqual(yield* reached(project, World.rightsTo("support", "profile")), no);
+      assert.strictEqual(yield* reached(project, World.rightsTo("projects")), "done");
+
+      const limited = { ...World.rightsTo("services", "support"), website };
+      assert.strictEqual(yield* reached(ofService(service), limited), "done");
+      assert.strictEqual(yield* reached(ofService(other), limited), no);
+      assert.strictEqual(yield* reached(ofService(other), World.rightsTo("services")), "done");
+      assert.strictEqual(yield* reached(ofService(other), World.rightsTo("support")), no);
     }),
   );
 

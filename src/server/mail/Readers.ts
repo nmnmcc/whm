@@ -1,9 +1,9 @@
 /** Who gets a message, and how they read. */
-import { Array, Effect, Option, Order, Predicate } from "effect";
+import { Array, Effect, Option, Order, Predicate, Schema } from "effect";
 
 import { noticeNeeds } from "#domain/Access";
 import { kindsOfAccount } from "#domain/Accounts";
-import { isOver } from "#domain/ContactRights";
+import { isOver, mayRead } from "#domain/ContactRights";
 import type { AdminId, ContactId, CustomerId, DomainId, JointPaymentId, QuoteId } from "#domain/Ids";
 import { Recipient } from "#domain/Job";
 import type { Language } from "#domain/Language";
@@ -13,7 +13,7 @@ import { Person } from "#domain/Person";
 import { nameOf } from "#domain/Registrant";
 import { companyCountry, type Settings } from "#domain/Settings";
 import type { Email } from "#domain/Text";
-import type { MailKind, StaffNotice } from "#domain/Vocabulary";
+import { AccountMailKind, type StaffNotice } from "#domain/Vocabulary";
 
 import { Database } from "../database/Database.ts";
 import type * as tables from "../database/schema/index.ts";
@@ -129,25 +129,38 @@ const isWithin = Effect.fnUntraced(function* (
   );
 });
 
-/** The customer, and the contacts who get copies of such messages. News and offers are only for those who want them. */
-const ofCustomer = Effect.fnUntraced(function* (id: CustomerId, message: Message) {
+/** An account with all who belong to it. */
+const accountOf = Effect.fnUntraced(function* (id: CustomerId) {
   const { read } = yield* Database;
-  const { contacts, ...stored } = yield* asked(
+  const { contacts, ...customer } = yield* asked(
     read.query.customers.findFirst({ where: { id }, with: { contacts: { orderBy: { id: "asc" } } } }),
   );
-  const customer = yield* present(stored);
+  return { contacts, customer: yield* present(customer) };
+});
+
+/** Whether a message gets to a contact at all: their time is not over, and it is about the website that they are limited to. */
+const reaches = Effect.fnUntraced(function* ({ customerId, id, rights }: Contact, message: Message) {
+  const { today } = yield* Office;
+  return !isOver(rights, today) && (yield* isWithin(customerId, message, Reach.limitOf(id, rights)));
+});
+
+const hasCopies = ({ copies }: Pick<Contact, "copies">, message: Message) =>
+  Array.some(copies, (kind) => kind === kinds[purposeOf(message)]);
+
+/** The customer, and the contacts who get copies of such messages. News and offers are only for those who want them. */
+const ofCustomer = Effect.fnUntraced(function* (id: CustomerId, message: Message) {
+  const { contacts, customer } = yield* accountOf(id);
   if (message._tag === "Custom" && message.isMarketing) {
     return customer.marketing && customer.status !== "closed" ? [ownerOf(customer)] : nobody;
   }
-  const isAbout = (chosen: ReadonlyArray<MailKind>) => Array.contains(chosen, kinds[purposeOf(message)]);
-  const { settings, today } = yield* Office;
+  const { settings } = yield* Office;
   const copied = yield* Effect.filter(
-    Array.filter(contacts, (contact) => isAbout(contact.copies) && !isOver(contact.rights, today)),
-    ({ id: contactId, rights }) => isWithin(id, message, Reach.limitOf(contactId, rights)),
+    Array.filter(contacts, (contact) => hasCopies(contact, message)),
+    (contact) => reaches(contact, message),
   );
   const isWanted =
     !settings.chooseMails ||
-    isAbout(kindsOfAccount(customer.mailKinds, copied)) ||
+    hasCopies({ copies: kindsOfAccount(customer.mailKinds, copied) }, message) ||
     // What staff write to somebody by hand is for them, whatever they have chosen.
     message._tag === "Custom";
   return [
@@ -165,26 +178,50 @@ const ofOwner = Effect.fnUntraced(function* (id: CustomerId) {
 export const addressesOf = (id: CustomerId, message: Message) =>
   Effect.map(ofCustomer(id, message), (readers) => Array.dedupe(Array.map(readers, ({ address }) => address)));
 
-/** Those of an account whom staff chose. News and offers go only to an owner who wants them, as without a choice. */
+/** Those of an account to whom staff write. News and offers go only to an owner who wants them, as without a choice. */
 const ofChosen = Effect.fnUntraced(function* (
-  { customerId: id, language, to }: Extract<Recipient, { readonly _tag: "Chosen" }>,
+  { customerId: id, to }: Extract<Recipient, { readonly _tag: "Chosen" }>,
   message: Message,
 ) {
-  const { read } = yield* Database;
-  const { contacts, ...stored } = yield* asked(
-    read.query.customers.findFirst({ where: { id }, with: { contacts: { orderBy: { id: "asc" } } } }),
-  );
-  const customer = yield* present(stored);
+  const { contacts, customer } = yield* accountOf(id);
   const isMarketing = message._tag === "Custom" && message.isMarketing;
   const isOwner = Array.some(to, ({ _tag }) => _tag === "Owner") && (!isMarketing || customer.marketing);
   const chosen = Array.filter(
     contacts,
     (contact) => !isMarketing && Array.some(to, (one) => one._tag === "Contact" && one.id === contact.id),
   );
-  return Array.map(
-    [...(isOwner ? [ownerOf(customer)] : nobody), ...Array.map(chosen, (contact) => contactOf(contact, customer))],
-    ({ reads, ...reader }): Reader => ({ ...reader, reads: { ...reads, language: language ?? reads.language } }),
+  return [...(isOwner ? [ownerOf(customer)] : nobody), ...Array.map(chosen, (contact) => contactOf(contact, customer))];
+});
+
+const isOfAccount = Schema.is(AccountMailKind);
+
+/** Whether a contact gets such messages, or could read on the pages what this one tells. */
+const mayKnow = (contact: Contact, message: Message) => {
+  const purpose = purposeOf(message);
+  const kind = kinds[purpose];
+  const permissions = contact.rights?.permissions ?? [];
+  return (
+    hasCopies(contact, message) ||
+    // Mails about projects are among the general ones, and yet not for everybody who may see the profile.
+    (needsOfMail[purpose] === "projects"
+      ? Array.contains(permissions, "mails") || Array.contains(permissions, "projects")
+      : isOfAccount(kind) && mayRead(permissions, kind))
   );
+};
+
+/** Whoever has a mail once more. A contact who may not read what it tells does not get it. */
+const ofAgain = Effect.fnUntraced(function* (
+  { customerId, language, to }: Extract<Recipient, { readonly _tag: "Again" }>,
+  message: Message,
+) {
+  const { contacts } = yield* accountOf(customerId);
+  const barred = yield* Effect.filter(
+    Array.filter(contacts, ({ id }) => to._tag === "Contact" && to.id === id),
+    (contact) => Effect.map(reaches(contact, message), (isReached) => !isReached || !mayKnow(contact, message)),
+  );
+  if (Array.isReadonlyArrayNonEmpty(barred)) return nobody;
+  const readers = yield* ofChosen({ _tag: "Chosen", customerId, to: [to] }, message);
+  return Array.map(readers, ({ reads, ...reader }): Reader => ({ ...reader, reads: { ...reads, language } }));
 });
 
 /** Those who get mails about the domains of a customer, and whoever a domain is registered for. */
@@ -436,6 +473,7 @@ export const readersOf = Effect.fn("Mail.readersOf")(function* (
     Customer: ({ id }) => ofCustomer(id, message),
     Owner: ({ customerId }) => ofOwner(customerId),
     Chosen: (chosen) => ofChosen(chosen, message),
+    Again: (again) => ofAgain(again, message),
     Registrant: ({ customerId, domainId }) => ofRegistrant(customerId, domainId, message),
     Person: ({ person }) => ofPerson(person),
     PersonAt: ({ address, person }) =>
