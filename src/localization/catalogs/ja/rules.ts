@@ -207,7 +207,6 @@ export const rule: Messages["rule"] = {
   order_brings_nothing_back: "この注文には元に戻せるものがありません",
   order_is_pending: "注文はすでに処理待ちです",
   order_label_unfit: "ラベルは別のステータスの注文用です",
-  order_not_paid: "この注文に返金できる支払いはありません",
   order_not_refunded: "注文は取り消され、代金はアカウントの残高になりました。決済サービスでの返金は失敗しました",
   order_not_withdrawn: "注文が取り消し済みでも不正注文でもありません",
   order_labels_name_taken: "この名前は別の注文ステータスで使われています",

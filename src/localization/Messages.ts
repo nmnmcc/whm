@@ -52,6 +52,7 @@ import type { Ending, MailAction, TemplateName, Variable } from "#domain/Templat
 import type { Term } from "#domain/Terms";
 import type {
   ActorKind,
+  RefusalReason,
   Closers,
   ContactPermission,
   ContactState,
@@ -342,6 +343,7 @@ export interface Vocabulary {
   /** The same for whoever placed it. */
   readonly ownOrderStatus: Names<OwnOrderStatus>;
   readonly serviceStatus: Names<ServiceStatus>;
+  readonly refusalReason: Names<RefusalReason>;
   readonly endCause: Names<EndCause>;
   readonly queueKind: Names<QueueKind>;
   readonly domainKind: Names<DomainKind>;

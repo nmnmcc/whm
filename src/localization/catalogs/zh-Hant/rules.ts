@@ -207,7 +207,6 @@ export const rule: Messages["rule"] = {
   order_brings_nothing_back: "此訂單中沒有可恢復的內容",
   order_is_pending: "訂單已處於待處理狀態",
   order_label_unfit: "此標籤用於其他狀態的訂單",
-  order_not_paid: "訂單沒有可退的付款",
   order_not_refunded: "訂單已取消，款項已轉為帳戶餘額；付款平台退款失敗",
   order_not_withdrawn: "訂單未取消，也未標記為詐騙",
   order_labels_name_taken: "名稱已被其他訂單狀態使用",

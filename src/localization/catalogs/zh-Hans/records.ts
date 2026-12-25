@@ -253,7 +253,8 @@ export const activity: Messages["activity"] = (format) => ({
   DisputeAccepted: ({ reference }) => `放弃争议 ${reference}`,
   OrderPlaced: ({ order }) => `提交订单 ${order}`,
   OrderAccepted: ({ order }) => `接受订单 ${order}`,
-  OrderCancelled: ({ order }) => `取消订单 ${order}`,
+  OrderCancelled: ({ cause, order }) =>
+    cause === undefined ? `取消订单 ${order}` : `取消订单 ${order}：${vocabulary.refusalReason[cause]}`,
   OrderMarkedFraud: ({ order }) => `将订单 ${order} 标记为欺诈`,
   OrderReopened: ({ order }) => `将订单 ${order} 恢复为待处理`,
   OrderNoted: ({ order }) => `修改订单 ${order} 的备注`,

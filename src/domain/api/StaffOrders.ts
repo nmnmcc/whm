@@ -2,6 +2,7 @@
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 
+import { Consequences } from "../Consequences.ts";
 import { Forbidden, NotFound, Refused } from "../Errors.ts";
 import { OrderId, OrderLabelId } from "../Ids.ts";
 import {
@@ -15,11 +16,10 @@ import {
   OrderLabelInput,
   OrderSequence,
   OrdersInFile,
-  Reimbursement,
+  Refusal,
   StaffOrderEntry,
   StaffOrderFilter,
   StaffOrderView,
-  Withdrawal,
 } from "../Orders.ts";
 import { Refusals, some } from "../Several.ts";
 import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
@@ -57,20 +57,14 @@ export class StaffOrdersApi extends HttpApiGroup.make("staffOrders")
       "orders.change",
     ),
     /**
-     * Cancels the order or marks it as fraud, with what was not set up yet. To have what runs deleted needs
-     * `services.commands` too.
+     * Cancels the order or marks it as fraud, with what was not set up yet, and says what becomes of what was paid. To give
+     * that back needs `billing.refunds` too, and to have what runs deleted `services.commands`.
      */
-    HttpApiEndpoint.post("withdraw", "/orders/:id/withdrawal", {
+    HttpApiEndpoint.post("refuse", "/orders/:id/refusal", {
       params,
-      payload: Withdrawal,
+      payload: Refusal,
       error: [...error, Forbidden],
     }).annotate(NeedsOfStaff, "orders.change"),
-    /** Withdraws the order and gives back what was paid for what goes with it. This needs what that needs as well. */
-    HttpApiEndpoint.post("refund", "/orders/:id/refund", {
-      params,
-      payload: Reimbursement,
-      error: [...error, Forbidden],
-    }).annotate(NeedsOfStaff, "billing.refunds"),
     /** Has the order wait for staff again. What was withdrawn with it is invoiced again if it is not paid. */
     HttpApiEndpoint.post("reopen", "/orders/:id/reopening", { params, error }).annotate(NeedsOfStaff, "orders.change"),
     /** Deletes an order that was withdrawn, with what never ran. */
@@ -91,10 +85,16 @@ export class StaffOrdersApi extends HttpApiGroup.make("staffOrders")
       payload: Schema.Struct({ orders }),
       ...several,
     }).annotate(NeedsOfStaff, "orders.change"),
-    /** Withdraws several orders, each by itself. The answer has those that were refused. */
-    HttpApiEndpoint.post("withdrawSeveral", "/order-withdrawals", {
-      payload: Schema.Struct({ orders, ...Withdrawal.fields }),
+    /** Refuses several orders, each by itself. The answer has those for which that was not possible. */
+    HttpApiEndpoint.post("refuseSeveral", "/order-refusals", {
+      payload: Schema.Struct({ orders, ...Refusal.fields }),
       ...several,
+      error: [...error, Forbidden],
+    }).annotate(NeedsOfStaff, "orders.change"),
+    /** Changes nothing. It says which credit notes and mails there would be, and which invoices would be withdrawn. */
+    HttpApiEndpoint.post("foreseeRefusal", "/order-refusals/consequences", {
+      payload: Schema.Struct({ orders, ...Refusal.fields }),
+      success: Consequences,
       error: [...error, Forbidden],
     }).annotate(NeedsOfStaff, "orders.change"),
     /** Deletes several orders that were withdrawn, each by itself. The answer has those that were refused. */

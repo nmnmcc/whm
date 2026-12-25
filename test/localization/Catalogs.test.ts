@@ -21,6 +21,7 @@ import { Term } from "#domain/Terms";
 import { CountryCode, HostName } from "#domain/Text";
 import {
   CancelKind,
+  CancelReason,
   CustomerStatus,
   DocumentKind,
   DomainExtra,
@@ -45,6 +46,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   address: ["info@example.org"],
   affiliate: ["Grace Hopper"],
   amount: [money],
+  cause: CancelReason.literals,
   checks: [["web"], ["web", "mail"]],
   correction: [null, { kind: "credit_note", number: "CN-9" }],
   count: [1, 1200],
@@ -190,6 +192,7 @@ const entries = <S extends Schema.Top & { readonly DecodingServices: never }>(
 const inWords = HashSet.make(
   "_tag",
   "action",
+  "cause",
   "checks",
   "day",
   "document",

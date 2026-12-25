@@ -205,6 +205,17 @@ export type CancelKind = typeof CancelKind.Type;
 export const EndCause = Schema.Literals(["wish", "unpaid", "abuse", "mistake", "discontinued", "other"]);
 export type EndCause = typeof EndCause.Type;
 
+/**
+ * Why staff cancel an order: the company cannot provide it, its customer does not want it any more, it was ordered twice,
+ * what the customer said of themselves is wrong or missing, or it was not paid.
+ */
+export const CancelReason = Schema.Literals(["unavailable", "wish", "duplicate", "details", "unpaid", "other"]);
+export type CancelReason = typeof CancelReason.Type;
+
+/** Why staff refuse an order. One for fraud is marked as that, and any other is cancelled. */
+export const RefusalReason = Schema.Literals([...CancelReason.literals, "fraud"]);
+export type RefusalReason = typeof RefusalReason.Type;
+
 /** When a service gets another plan or term: once what that costs is paid, with its next renewal, or at once without charge. */
 export const ChangeStart = Schema.Literals(["paid", "renewal", "now"]);
 export type ChangeStart = typeof ChangeStart.Type;

@@ -1,5 +1,5 @@
 /** What staff do with several orders of the list at once. */
-import { Array, Schema, Struct } from "effect";
+import { Array, Option, Schema, Struct } from "effect";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -10,7 +10,7 @@ import * as More from "#components/More";
 import * as Several from "#components/Several";
 import { Words } from "#components/Words";
 import { OrderId } from "#domain/Ids";
-import { Labelling, OrderLabel, StaffOrderEntry, type WithdrawnStatus } from "#domain/Orders";
+import { Labelling, OrderLabel, paymentOf, Refusal, StaffOrderEntry } from "#domain/Orders";
 import { Refusals } from "#domain/Several";
 import { addressIn } from "#domain/Site";
 
@@ -18,16 +18,17 @@ import { addresses, commands } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { firstRefusal, RefusalEffects, refusalFields, refusalIn } from "./Refusing.ts";
 
 class Accept extends UiHttpApi.CommandService<Accept>()("staff/AcceptOrders", {
   ...commands,
   group: "staffOrders",
   endpoint: "acceptSeveral",
 }) {}
-class Withdraw extends UiHttpApi.CommandService<Withdraw>()("staff/WithdrawOrders", {
+class Refuse extends UiHttpApi.CommandService<Refuse>()("staff/RefuseOrders", {
   ...commands,
   group: "staffOrders",
-  endpoint: "withdrawSeveral",
+  endpoint: "refuseSeveral",
 }) {}
 class Remove extends UiHttpApi.CommandService<Remove>()("staff/RemoveOrders", {
   ...commands,
@@ -44,13 +45,8 @@ const Orders = Schema.Array(OrderId);
 type Orders = typeof Orders.Type;
 const needs = "orders.change";
 
-const withdrawing = (as: WithdrawnStatus) =>
-  More.doing({ command: Withdraw, needs, args: (orders: Orders) => ({ payload: { orders, as, endsRunning: false } }) });
-
 const Deeds = More.make("OrdersDeeds", Orders, {
   accept: More.doing({ command: Accept, needs, args: (orders: Orders) => ({ payload: { orders } }) }),
-  cancel: withdrawing("cancelled"),
-  reject: withdrawing("fraud"),
   remove: More.doing({ command: Remove, needs: "orders.delete", args: (orders: Orders) => ({ payload: { orders } }) }),
 });
 
@@ -58,6 +54,12 @@ const LabelForm = Form.about("LabelOrdersForm", Orders, {
   input: Labelling,
   command: Label,
   args: (labelling, orders) => ({ payload: { orders, ...labelling } }),
+});
+
+const RefuseForm = Form.about("RefuseOrdersForm", Orders, {
+  input: Refusal,
+  command: Refuse,
+  args: (refusal, orders) => ({ payload: { orders, ...refusal } }),
 });
 
 const Refused = { refused: Refusals(Schema.String) };
@@ -85,7 +87,7 @@ export const OrdersActions = Html.component({
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { sales } = texts;
-      const { deeds, giveLabel, noLabel, questions, removeHint, withdrawHint } = sales.orders;
+      const { deeds, giveLabel, noLabel, refuse, remove, removeHint } = sales.orders;
       const { chosen, labels, route } = h.props;
       const subject = Array.map(chosen, Struct.get("id"));
       const isAny = (...statuses: ReadonlyArray<StaffOrderEntry["status"]>) =>
@@ -94,7 +96,56 @@ export const OrdersActions = Html.component({
       const mayLabel =
         visit.may(needs) &&
         (Array.isReadonlyArrayNonEmpty(fitting) || Array.some(chosen, ({ label }) => label !== null));
-      const isOpen = mayLabel && route.search.form === "labels";
+      const mayRefuse = visit.may(needs) && isAny("pending", "active");
+      const back = StaffRoute.Orders.href({ search: Struct.omit(route.search, ["form"]) });
+      const at = (form: "labels" | "refusals") => StaffRoute.Orders.href({ search: { ...route.search, form } });
+
+      const labelling = () =>
+        LabelForm(h, {
+          props: { subject, initial: { labelId: fitting[0]?.id ?? null }, success: null },
+          onEmit: { Sent: ({ result }) => Message.Sent({ refused: result }) },
+          view: (form) => {
+            const fields = Fields.of(h, words, form);
+            return fields.form(
+              fields.optionalSelect(fields.cell("labelId"), {
+                label: sales.order.label,
+                isDemanded: true,
+                none: noLabel,
+                options: Array.map(fitting, ({ id, name }) => ({ value: id, label: name })),
+              }),
+              fields.finish(words.messages.common.save, back),
+            );
+          },
+        });
+      const refusing = () => {
+        const { hint, several } = sales.order.money;
+        const paid =
+          visit.may("billing.refunds") && Array.some(chosen, (order) => paymentOf(order) === "paid")
+            ? { label: several.paid, hint, provider: several.provider }
+            : null;
+        return RefuseForm(h, {
+          props: { subject, initial: firstRefusal(paid), success: null },
+          onEmit: { Sent: ({ result }) => Message.Sent({ refused: result }) },
+          view: (form) => {
+            const fields = Fields.of(h, words, form);
+            const refusal = Option.getOrNull(refusalIn(form.whole.value));
+            const [first, ...others] = chosen;
+            return fields.form(
+              ...refusalFields(form.whole.value, fields, words, texts, paid),
+              refusal !== null &&
+                RefusalEffects(h, { props: { orders: [first.id, ...Array.map(others, Struct.get("id"))], refusal } }),
+              fields.finish(refuse, back, "bad"),
+            );
+          },
+        });
+      };
+      const { form: asked } = route.search;
+      const front =
+        asked === "labels" && mayLabel
+          ? { title: giveLabel, form: labelling() }
+          : asked === "refusals" && mayRefuse
+            ? { title: refuse, form: refusing() }
+            : { title: null, form: null };
 
       return h.div.class("as-is").children(
         Deeds(h, {
@@ -102,28 +153,12 @@ export const OrdersActions = Html.component({
             subject,
             entries: More.possible([
               isAny("pending") && { name: "accept", label: deeds.accept, icon: "check" },
-              isAny("pending", "active") && {
-                name: "cancel",
-                label: deeds.cancelled,
-                icon: "close",
-                doubt: { question: questions.cancelled, consequence: withdrawHint },
-              },
-              mayLabel && {
-                label: giveLabel,
-                icon: "flag",
-                href: StaffRoute.Orders.href({ search: { ...route.search, form: "labels" } }),
-              },
+              mayRefuse && { label: deeds.refuse, icon: "close", href: at("refusals") },
+              mayLabel && { label: giveLabel, icon: "flag", href: at("labels") },
               visit.sees("Mailings") && {
                 label: sales.writeToCustomers,
                 icon: "mail",
                 href: StaffRoute.Mailings.href({ search: { orders: subject } }),
-              },
-              isAny("pending", "active") && {
-                name: "reject",
-                label: deeds.fraud,
-                icon: "shield",
-                isBad: true,
-                doubt: { question: questions.fraud, consequence: withdrawHint },
               },
               {
                 label: texts.reports.exports.export,
@@ -136,44 +171,15 @@ export const OrdersActions = Html.component({
                 label: deeds.remove,
                 icon: "delete",
                 isBad: true,
-                doubt: { question: questions.remove, consequence: removeHint },
+                doubt: { question: remove, consequence: removeHint },
               },
             ]),
             shown: 4,
           },
           onEmit: { Done: ({ refused }) => Message.Done({ refused }) },
         }),
-        Front(h, {
-          props: { name: "form", title: isOpen ? giveLabel : null },
-          slots: {
-            form: isOpen
-              ? LabelForm(h, {
-                  props: {
-                    subject,
-                    initial: { labelId: fitting[0]?.id ?? null },
-                    success: null,
-                  },
-                  onEmit: { Sent: ({ result }) => Message.Sent({ refused: result }) },
-                  view: (form) => {
-                    const fields = Fields.of(h, words, form);
-                    return fields.form(
-                      fields.optionalSelect(fields.cell("labelId"), {
-                        label: sales.order.label,
-                        isDemanded: true,
-                        none: noLabel,
-                        options: Array.map(fitting, ({ id, name }) => ({ value: id, label: name })),
-                      }),
-                      fields.finish(
-                        words.messages.common.save,
-                        StaffRoute.Orders.href({ search: Struct.omit(route.search, ["form"]) }),
-                      ),
-                    );
-                  },
-                })
-              : null,
-          },
-        }),
+        Front(h, { props: { name: "form", title: front.title }, slots: { form: front.form } }),
       );
     },
   })
-  .pipe(Component.provide([Accept.layer, Withdraw.layer, Remove.layer, Label.layer, Close.layer]));
+  .pipe(Component.provide([Accept.layer, Refuse.layer, Remove.layer, Label.layer, Close.layer]));

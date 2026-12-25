@@ -101,13 +101,9 @@ export const sales: StaffTexts["sales"] = {
   },
   orders: {
     search: "Numéro, client, domaine ou IP",
-    deeds: { accept: "Accepter", cancelled: "Annuler", fraud: "Signaler comme fraude", remove: "Supprimer" },
-    questions: {
-      cancelled: "Annuler les commandes",
-      fraud: "Signaler les commandes comme fraude",
-      remove: "Supprimer les commandes",
-    },
-    withdrawHint: "Avec les factures impayées et ce qui n’est pas en place ; les services actifs restent",
+    deeds: { accept: "Accepter", refuse: "Refuser", remove: "Supprimer" },
+    refuse: "Refuser les commandes",
+    remove: "Supprimer les commandes",
     removeHint: "Seulement les annulées et les fraudes ; action définitive",
     contents: "Contenu",
     giveLabel: "Ajouter une étiquette",
@@ -115,7 +111,6 @@ export const sales: StaffTexts["sales"] = {
     unpaid: "En attente de paiement",
     payment: "Paiement",
     payments: { paid: "Payée", unpaid: "Impayée", none: "Rien à payer" },
-    provider: "Prestataire de paiement",
     placedBy: "Passée par",
     placers: {
       staff: (name: string) => `${name} (équipe)`,
@@ -146,7 +141,6 @@ export const sales: StaffTexts["sales"] = {
     welcome: "Envoyer l’e-mail de bienvenue",
     anyServer: "Celui prévu pour le produit",
     madeUp: "Vide : généré",
-    withdrawHint: "Avec la facture impayée et ce qui n’est pas en place ; les acomptes deviennent du crédit",
     endsRunning: "Supprimer aussi les services actifs",
     endsRunningHint: "Avec toutes leurs données ; les domaines enregistrés restent",
     reopen: "Remettre en attente",
@@ -157,19 +151,21 @@ export const sales: StaffTexts["sales"] = {
     removeConsequence: "Avec ce qui n’a jamais été en place ; les factures restent ; action définitive",
     label: "Étiquette",
     affiliateHint: "Reçoit la commission, y compris sur les paiements passés ; l’affilié précédent la perd",
+    refuse: "Refuser la commande",
     cancel: "Annuler la commande",
-    fraud: "Signaler comme fraude",
+    reason: "Motif",
+    message: "Message au client",
     kind: "Type",
     years: (count: Count) =>
       plural(count, { one: `${count.text} an`, many: `${count.text} d’ans`, other: `${count.text} ans` }),
     money: {
-      label: "Montant payé",
+      paid: (amount: string) => `Montant payé : ${amount}`,
       hint: "Les paiements hors prestataire ne peuvent devenir que du crédit",
-      ways: {
-        keep: "Conserver",
-        credit: "Convertir en crédit",
-        provider: "Rembourser via le prestataire de paiement",
-      },
+      to: (to: string) => `Rembourser sur ${to}`,
+      credit: "Convertir en crédit",
+      keep: "Aucun remboursement",
+      /** For several orders, which can be paid in different ways. */
+      several: { paid: "Montants payés", provider: "Rembourser par le prestataire de paiement" },
     },
     about: ({ deed, order }: { readonly deed: string; readonly order: string }) => `${deed} – ${order}`,
     ways: {
@@ -182,9 +178,11 @@ export const sales: StaffTexts["sales"] = {
       cancelled: (number: string) => `Commande ${number} annulée`,
       fraud: (number: string) => `Commande ${number} signalée comme fraude`,
     },
-    next: "Commande suivante",
-    previous: "Commande précédente",
-    place: ({ at, of }: { readonly at: string; readonly of: string }) => `${at} sur ${of}`,
+    through: "Serveur ou bureau d’enregistrement",
+    setUp: "Mise en place",
+    cycle: "Période de facturation",
+    /** When something in it is set up. */
+    awaited: { acceptance: "À l’acceptation", payment: "Après paiement", staff: "Par l’équipe" },
     account: "Serveur et accès",
     items: "Éléments",
     item: "Élément",
@@ -206,7 +204,6 @@ export const sales: StaffTexts["sales"] = {
     },
     failed: "Erreurs",
     fate: {
-      title: "À l’acceptation",
       creates: ({ email, server }: { readonly email: string | null; readonly server: string }) =>
         email === null
           ? `Compte sur ${server}, sans e-mail de bienvenue`
@@ -222,22 +219,37 @@ export const sales: StaffTexts["sales"] = {
       awaitsPayment: "En attente du paiement",
       awaitsStaff: "En attente de mise en place",
     },
-    signals: {
-      title: "Points d’attention",
-      none: "Rien d’inhabituel",
-      FirstOrder: "Première commande",
-      NewAccount: "Compte ouvert depuis moins d’un jour",
-      FreeMailbox: (domain: string) => `Messagerie gratuite chez ${domain}`,
-      SameAddress: "Même adresse IP en moins d’un jour",
-      EarlierFraud: "Commandes antérieures signalées comme fraude",
-      FailedPayments: (count: Count) =>
+    /** What there is to know before the order is accepted, one thing in each row. */
+    checks: {
+      title: "Vérifications",
+      check: "Point",
+      value: "Valeur",
+      result: "Résultat",
+      country: "Pays",
+      email: "Adresse e-mail",
+      account: "Compte ouvert",
+      earlier: "Commandes antérieures",
+      failedPayments: "Paiements échoués",
+      sameAddress: "Autres à la même adresse IP",
+      frauds: "Commandes frauduleuses",
+      owed: "Factures impayées",
+      customer: (country: string) => `Client : ${country}`,
+      card: (country: string) => `Carte : ${country}`,
+      matches: "Identique",
+      differs: "Différent",
+      confirmed: "Confirmée",
+      unconfirmed: "Non confirmée",
+      freeMailbox: (domain: string) => `Messagerie gratuite chez ${domain}`,
+      isNew: "Moins d’un jour",
+      refunded: (count: Count) =>
         plural(count, {
-          one: `${count.text} paiement échoué`,
-          many: `${count.text} de paiements échoués`,
-          other: `${count.text} paiements échoués`,
+          one: `${count.text} remboursée`,
+          many: `${count.text} remboursées`,
+          other: `${count.text} remboursées`,
         }),
-      OtherCountry: ({ card, customer }: { readonly card: string; readonly customer: string }) =>
-        `Pays de la carte : ${card}, pays de l’adresse : ${customer}`,
+      dueOn: (day: string) => `échéance le ${day}`,
+      found: "Constaté",
+      none: "Aucun",
     },
     visitor: {
       title: "À propos de cette adresse",
