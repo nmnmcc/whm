@@ -66,6 +66,7 @@ fails, so that a new page cannot forget them.
 Owners change all of that at any time, and it counts from the next page on. A member who may change members gives others nothing
 that they do not have themselves, no longer than they have it, and no way without a second step if theirs demands one. They
 have no say about a member or an invitation with more than that, so that they send no such invitation to another address either.
+What a member was [allowed for a while](#asking-for-more) counts as theirs here as long as it lasts, but not as something to give.
 Nobody changes what they may do themselves. On the page of a member is what they did in the account lately.
 
 Members can leave an account by themselves, in the menu at the end of its row in **Accounts**. Before they do, it says which mails
@@ -82,6 +83,8 @@ a member who may change them, allows or declines it:
 
 - To ask changes nothing. Whoever allows it [confirms first that it is them](#before-what-weighs-much). Nobody allows themselves
   anything, nor others what they do not have for good themselves.
+- An answer is to the request that the page shows. If the member has asked for something else meanwhile, nothing is allowed or
+  declined: the page says that the request exists no longer, and shows the new one once it is loaded again.
 - What is allowed for a while ends by itself, also where the member is signed in, at most a minute late. **End** on their page
   ends it before. With such a permission a member does what others with it do, but mails do not bring them passwords of services.
 - A request that nobody answers is void after 7 days. Whoever asks for something else before that asks for both with it, and
@@ -517,7 +520,7 @@ its secret, for an ID token signed with RS256 and a token with which it asks for
 back at once. Under **Sign-in and security** they see the applications that they have allowed and withdraw them; the
 tokens then stop working, and the application has to ask again.
 
-wsctl sends nobody to an address that the application has not named. PKCE with `S256` is used if the application sends a
+wsctl sends nobody to an address that the application has not named, or names no more when they answer. PKCE with `S256` is used if the application sends a
 challenge, and `prompt=none` and `prompt=consent` are understood. The subject is the same for every application, and the log
 says who allowed or withdrew what. **New secret** gives an application a new secret, and the old one stops working at once.
 

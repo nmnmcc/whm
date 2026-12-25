@@ -154,7 +154,12 @@ layer(World.layer, { buildPerTest: true })("Being signed in", (test) => {
       const customer = yield* World.addCustomer();
       yield* operation(Settings.save({ staffIdleMinutes: 30 })).pipe(asAdmin(boss));
       const token = yield* begin(boss);
+      // To begin with it is a use of the session as well, which is not noted every time otherwise.
+      yield* TestClock.adjust("4 minutes");
+      assert.isTrue(yield* isStaff(token));
       const acting = yield* World.onAccount(customer.id, Sessions.act(boss, token)).pipe(asAdmin(boss));
+      yield* TestClock.adjust("28 minutes");
+      assert.isTrue(Option.isSome(yield* Sessions.customerOf(acting, office)), "28 minutes after it began");
       yield* Effect.forEach(Array.range(1, 6), () =>
         Effect.gen(function* () {
           yield* TestClock.adjust("10 minutes");

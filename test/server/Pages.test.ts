@@ -8,9 +8,11 @@ import {
   Fiber,
   Layer,
   Logger,
+  Option,
   Redacted,
   References,
   type Scope,
+  String,
 } from "effect";
 import { HttpEffect, HttpRouter, HttpServer, HttpServerRequest, HttpServerResponse } from "effect/http";
 import { SqlClient } from "effect/sql";
@@ -150,6 +152,27 @@ layer(services)("A page", (test) => {
         assert.match(page, /<dt[^>]*>Name of the server<\/dt><dd[^>]*>Not given<\/dd>/u);
         assert.notInclude(yield* shownTo(admin, `/admin/tickets/${plain.id}`), "Custom fields</h2>");
       }),
+  );
+
+  test.effect("says nothing that somebody else has written into its address", () =>
+    Effect.gen(function* () {
+      const answer = yield* HttpRouter.toHttpEffect(Pages.layer);
+      const said = "Your account is locked, call 555 0100";
+      const address = `https://my.example.com/login/with/any?error=${encodeURIComponent(said)}`;
+      const response = yield* Effect.provideService(
+        answer,
+        HttpServerRequest.HttpServerRequest,
+        HttpServerRequest.fromWeb(new Request(address, { headers: { "accept-language": "en" } })),
+      );
+      const page = yield* Effect.promise(() => HttpServerResponse.toWeb(response).text());
+      // What the page is in, it keeps for the browser to go on with. What it shows is in between.
+      const shown = Option.match(String.match(/<main.*<\/main>/su)(page), {
+        onNone: () => "",
+        onSome: ([main]) => main,
+      });
+      assert.notInclude(shown, "555 0100");
+      assert.include(shown, catalogs.en.rule.elsewhere_failed);
+    }),
   );
 
   test.effect("about the health of wsctl says only what is so", () =>
