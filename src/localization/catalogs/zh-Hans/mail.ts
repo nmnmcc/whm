@@ -122,6 +122,13 @@ export const mail: Messages["mail"] = {
         "如果您对此并不知情，请立即与我们联系。",
       ),
     },
+    AccountsMerged: {
+      subject: "您在 {{company}} 的两个账户已合并",
+      body: letter(
+        "{{former}} 在 {{company}} 的账户（{{email}}）现已并入 {{customer}} 的账户。其服务、域名、账单和工单都在该账户中，原先可访问其中任一账户的人现在可访问全部内容。",
+        "如果您对此并不知情，请立即与我们联系。",
+      ),
+    },
     AccountOffered: {
       subject: "{{owner}} 希望将 {{customer}} 的账户转让给您",
       body: letter(

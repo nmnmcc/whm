@@ -587,10 +587,7 @@ layer(services, { buildPerTest: true })("The API", (test) => {
       const admin = yield* sessionOf({ _tag: "Admin", id: yield* makeAdmin("admin", ["all"]) });
       const { id } = yield* World.addCustomer();
       const customer = yield* sessionOf(yield* World.ownerOf(id));
-      const acting = yield* World.onAccount(
-        id,
-        Sessions.act({ id: yield* makeAdmin("helper", ["customers.act"]) }).pipe(Effect.orDie),
-      );
+      const acting = yield* Effect.orDie(Desk.actFor(id, yield* makeAdmin("helper", ["customers.act"])));
       assert.strictEqual(yield* statusWith("/api/staff/self", cookieOf("staff", admin)), 200);
       assert.strictEqual(yield* statusWith("/api/staff/self", cookieOf("staff", customer)), 401);
       assert.strictEqual(yield* statusWith("/api/staff/self", cookieOf("staff", acting)), 401);
@@ -760,7 +757,11 @@ layer(services, { buildPerTest: true })("The API", (test) => {
         ["DELETE", "/api/staff/mail-templates/ResetPassword/drafts/en", undefined],
         ["PUT", "/api/staff/mail-templates/SignInChanged", { disabled: true }],
         ["PUT", "/api/staff/settings/safeguards", { staffSecondStep: false }],
-        ["POST", `/api/staff/customers/${customer}/merger`, { otherId: customer, remains: "this" }],
+        [
+          "POST",
+          `/api/staff/customers/${customer}/merger`,
+          { otherId: customer, remains: "this", facts: {}, answers: {} },
+        ],
       ] as const;
       const clerk = yield* staffSession(
         yield* makeAdmin("clerk", [

@@ -27,7 +27,7 @@ import {
   type SQL,
   sql,
 } from "drizzle-orm";
-import type { PgColumn } from "drizzle-orm/pg-core";
+import { alias, type PgColumn } from "drizzle-orm/pg-core";
 import { Array, Context, DateTime, Duration, Effect, Option, Predicate, Redacted, Struct } from "effect";
 import { Base64 } from "effect/encoding";
 import type { IpNetwork } from "effect/net";
@@ -60,7 +60,7 @@ const { admins, apiKeys, contacts, customers, passkeys, portraits, projects, rol
   tables;
 
 type Session = typeof sessions.$inferSelect;
-type Seat = Pick<typeof sessions.$inferInsert, "adminId" | "customerId" | "keyId" | "userId">;
+type Seat = Pick<typeof sessions.$inferInsert, "adminId" | "customerId" | "fromId" | "keyId" | "userId">;
 
 /** For how long it is not written down that a session is still used. */
 const untold = Duration.minutes(5);
@@ -90,11 +90,18 @@ const endOf = (realm: Realm, settings: Lifetimes, createdAt: DateTime.Utc, seenA
   return DateTime.min(DateTime.addDuration(seenAt, unused), DateTime.addDuration(createdAt, total));
 };
 
-/** Whether a session has not come to its end. One that a program began has none after that of the key. */
+/** The sessions in which administrators began to act for customers. */
+const origins = alias(sessions, "origins");
+
+/**
+ * Whether a session has not come to its end. One that a program began has none after that of the key, and one in which
+ * an administrator acts for a customer none after that in which they began to.
+ */
 const lasts = (now: DateTime.Utc) =>
   and(
     gt(sessions.expiresAt, now),
     sql`not exists (select from ${apiKeys} where ${and(eq(apiKeys.id, sessions.keyId), lte(apiKeys.expiresAt, now))})`,
+    sql`not exists (select from ${sessions} ${origins} where ${and(eq(origins.id, sessions.fromId), lte(origins.expiresAt, now))})`,
   );
 
 /** Has a session come into an account, where it stays when another one is chosen. */
@@ -295,15 +302,36 @@ export const opened = Effect.fn("Sessions.opened")(function* (token: Redacted.Re
   ).pipe(Effect.orDie);
 });
 
-/** Lets an administrator act for the customer whose account it is. There they have shown nothing yet. */
-export const act = Effect.fn("Sessions.act")(function* ({ id }: Pick<StaffSession, "id">) {
+/**
+ * Lets an administrator act for the customer whose account it is. There they have shown nothing yet. It is a part of
+ * being signed in where they began it, which is `here`, and lasts no longer than that. A program has its key instead.
+ */
+export const act = Effect.fn("Sessions.act")(function* ({ id }: Pick<StaffSession, "id">, here: Redacted.Redacted) {
   const { customer } = yield* Account;
   // Nobody is signed in to an account that is closed.
   if (customer.status === "closed") return yield* refuse("account_closed");
   yield* auditAccount({ _tag: "ActingBegun" });
   const actor = yield* Actor;
   const keyId = actor._tag === "Admin" ? (actor.program?.keyId ?? null) : null;
-  return yield* start({ adminId: id, customerId: customer.id, keyId }, []);
+  if (Predicate.isNotNull(keyId)) return yield* start({ adminId: id, customerId: customer.id, keyId }, []);
+  const writer = yield* Writer;
+  const { now } = yield* Office;
+  const origin = yield* asked(
+    first(
+      writer
+        .select({ fromId: sessions.id })
+        .from(sessions)
+        .where(
+          and(
+            eq(sessions.digest, yield* Tokens.digestOf(here)),
+            eq(sessions.adminId, id),
+            isNull(sessions.customerId),
+            lasts(now),
+          ),
+        ),
+    ),
+  );
+  return yield* start({ adminId: id, customerId: customer.id, ...origin }, []);
 });
 
 const isOf = Person.match({
@@ -379,14 +407,9 @@ export const endAll = Effect.fn("Sessions.endAll")(function* (person: Person, he
   return ended.length;
 });
 
-/** Ends a session, if there is one. Who stops being an administrator also stops acting for customers. */
-const close = Effect.fnUntraced(function* (which: SQL | undefined) {
-  const writer = yield* Writer;
-  const ended = yield* first(writer.delete(sessions).where(which).returning());
-  if (ended === undefined || Predicate.isNull(ended.adminId) || Predicate.isNotNull(ended.customerId)) return ended;
-  yield* writer.delete(sessions).where(and(eq(sessions.adminId, ended.adminId), isNotNull(sessions.customerId)));
-  return ended;
-});
+/** Ends a session, if there is one, and with it those in which an administrator began to act for customers there. */
+const close = (which: SQL | undefined) =>
+  Writer.use((writer) => first(writer.delete(sessions).where(which).returning()));
 
 /** Signs out. */
 export const end = Effect.fn("Sessions.end")(function* (token: Redacted.Redacted) {
@@ -453,14 +476,19 @@ const prolong = Effect.fnUntraced(function* (session: Session) {
   const seenAt = DateTime.subtractDuration(now, yield* Idle);
   if (DateTime.isGreaterThan(DateTime.addDuration(session.seenAt, untold), seenAt)) return;
   const { settings } = yield* office;
-  const expiresAt = endOf(realmOf(session), settings, session.createdAt, seenAt);
+  const { total, unused } = lifetimeOf(realmOf(session), settings);
+  const ends = [sql.param(DateTime.addDuration(seenAt, unused), sessions.expiresAt), after(sessions.createdAt, total)];
+  // Whoever acts for a customer is there as staff as well, where they began it.
+  const used = Predicate.isNull(session.fromId)
+    ? eq(sessions.digest, session.digest)
+    : or(eq(sessions.digest, session.digest), eq(sessions.id, session.fromId));
   const { transaction } = yield* Database;
   yield* transaction(
     Writer.use((writer) =>
       writer
         .update(sessions)
-        .set({ seenAt, expiresAt })
-        .where(and(eq(sessions.digest, session.digest), lt(sessions.seenAt, seenAt), lasts(now))),
+        .set({ seenAt, expiresAt: sql`least(${sql.join(ends, sql`, `)})` })
+        .where(and(used, lt(sessions.seenAt, seenAt), lasts(now))),
     ),
   ).pipe(Effect.orDie);
 });

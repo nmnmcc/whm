@@ -1,5 +1,5 @@
 /** What an account comes to: its invoices by standing, its money, and how many of its records are still going. */
-import { Array, Number, Schema } from "effect";
+import { Schema } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -20,50 +20,6 @@ export class GetTotals extends UiHttpApi.QueryService<GetTotals>()("staff/GetCus
   group: "customers",
   endpoint: "totals",
 }) {}
-
-/** Asked only once, as the account is gone when it has given all away. */
-class CountHoldings extends UiHttpApi.QueryService<CountHoldings>()("staff/CountHoldings", {
-  ...queries,
-  tags: [],
-  group: "customers",
-  endpoint: "totals",
-}) {}
-
-/** How much an account has, for whoever is about to give all of it to another. */
-export const Holding = Html.component({
-  name: "Holding",
-  props: Schema.Struct({ id: CustomerId, title: Schema.String }),
-  model: Schema.Null,
-  message: Schema.Never,
-  reads: { words: Words, texts: Texts },
-  queries: { totals: { query: CountHoldings, args: ({ props }) => ({ params: { id: props.id } }) } },
-})
-  .make({
-    init: () => null,
-    update: ($) => $.model,
-    view: (h) => {
-      const { texts, words } = h.reads;
-      const { format } = words;
-      const { titles } = texts;
-      return Loaded(h, words, h.queries.totals, ({ domains, money, services, tickets }) => {
-        const all = (going: { readonly all: number } | undefined) =>
-          going === undefined ? null : format.number(going.all);
-        const invoices = Array.map(money?.invoices ?? [], ({ count }) => count);
-        return h.section.class("stack").children(
-          h.h3(h.props.title),
-          Facts(h, [
-            [titles.Services, all(services)],
-            [titles.Domains, all(domains)],
-            [titles.Invoices, money === undefined ? null : format.number(Number.sumAll(invoices))],
-            [texts.customers.totals.received, money === undefined ? null : format.money(money.received)],
-            [titles.Quotes, all(money?.quotes)],
-            [titles.Tickets, all(tickets)],
-          ]),
-        );
-      });
-    },
-  })
-  .pipe(Component.provide(CountHoldings.layer));
 
 /** The standings that are a status of their own, and so a filter of the list of invoices. */
 const statusOf = (standing: InvoiceStanding) => (standing === "open" || standing === "overdue" ? undefined : standing);

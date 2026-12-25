@@ -148,15 +148,11 @@ export const Duplicates = Html.component({
                 h.p.class("small faint").children(own.foundBy(foundBy(entry))),
               ),
               h.div.class("row").children(
-                visit.may("customers.delete") &&
-                  visit.may("customers.access") &&
+                visit.sees("MergeCustomers") &&
                   LinkButton(h, {
                     label: own.merge,
                     look: "text",
-                    href: StaffRoute.Customer.href({
-                      params: { id: older.id },
-                      search: { form: "merge", other: newer.id },
-                    }),
+                    href: StaffRoute.MergeCustomers.href({ params: { id: older.id }, search: { other: newer.id } }),
                   }),
                 IgnoreButton(h, { props: { subject: twoOf(entry), label: own.ignore, look: "text" } }),
               ),

@@ -11,6 +11,7 @@ export const frame: StaffTexts["frame"] = {
     never: "Sem suspensão",
     withdrawn: (number: string) => `Fatura ${number} cancelada`,
     reduced: (number: string) => `Fatura ${number} reduzida`,
+    settled: (number: string) => `Fatura ${number}, em aberto`,
     bill: (customer: string) => `Nova fatura para ${customer}`,
     creditNote: (number: string) => `Nota de crédito ${number}`,
     proposals: "Trabalhos pagos propostos excluídos",

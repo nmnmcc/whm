@@ -595,8 +595,9 @@ layer(World.layer, { buildPerTest: true })("Administrators", (test) => {
       const { id: customerId } = yield* World.addCustomer();
       const agent = yield* hire("Agent", ["customers.act"]);
       const own = yield* agent.signIn;
-      const begin = World.onAccount(customerId, Sessions.act(agent)).pipe(acting(agent.id));
-      const token = yield* begin;
+      const begin = (from: Redacted.Redacted) =>
+        World.onAccount(customerId, Sessions.act(agent, from)).pipe(acting(agent.id));
+      const token = yield* begin(own);
       const session = yield* Sessions.customerOf(token, "");
       World.isWith(Option.getOrUndefined(session), {
         id: customerId,
@@ -612,7 +613,7 @@ layer(World.layer, { buildPerTest: true })("Administrators", (test) => {
       );
       const { program } = yield* Staff.ofKey(key, here);
       const byProgram = as({ _tag: "Admin", id: agent.id, ip: here, program });
-      const begun = yield* World.onAccount(customerId, Sessions.act(agent)).pipe(byProgram);
+      const begun = yield* World.onAccount(customerId, Sessions.act(agent, Redacted.make(""))).pipe(byProgram);
       assert.isTrue(yield* isSignedIn(begun));
       // It is good where the key is, and as long as the key may do that.
       const changed = (values: Partial<typeof tables.apiKeys.$inferInsert>) =>
@@ -629,7 +630,7 @@ layer(World.layer, { buildPerTest: true })("Administrators", (test) => {
       yield* operation(Staff.removeKey(keyId));
       assert.isFalse(yield* isSignedIn(begun));
 
-      const again = yield* begin;
+      const again = yield* begin(yield* agent.signIn);
       yield* operation(
         Writer.use((writer) =>
           writer.update(tables.roles).set({ permissions: [] }).where(eq(tables.roles.id, agent.input.roleId)),
@@ -638,7 +639,7 @@ layer(World.layer, { buildPerTest: true })("Administrators", (test) => {
       assert.isFalse(yield* isSignedIn(again));
 
       yield* World.onAccount(customerId, Erasure.close());
-      assert.strictEqual(yield* answer(begin), "account_closed");
+      assert.strictEqual(yield* answer(begin(yield* agent.signIn)), "account_closed");
     }),
   );
 });

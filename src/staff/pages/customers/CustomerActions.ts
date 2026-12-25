@@ -161,7 +161,7 @@ export const CustomerActions = Html.component({
         status === "active" && { name: "deactivate", label: state.deactivate, icon: "suspend", group: account },
         ends &&
           visit.may("customers.access") && {
-            href: StaffRoute.Customer.href({ params, search: { form: "merge" } }),
+            href: StaffRoute.MergeCustomers.href({ params }),
             label: merge.open,
             icon: "link",
             group: account,

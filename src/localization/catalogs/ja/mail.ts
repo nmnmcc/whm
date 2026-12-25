@@ -125,6 +125,13 @@ export const mail: Messages["mail"] = {
         "お心当たりがない場合は、至急ご連絡ください。",
       ),
     },
+    AccountsMerged: {
+      subject: "{{company}} の 2 つのアカウントが 1 つになりました",
+      body: letter(
+        "{{company}} における {{former}} 様のアカウント（{{email}}）は、{{customer}} 様のアカウントに統合されました。サービス・ドメイン・請求書・お問い合わせはそちらにあり、どちらか一方を利用できた方は、すべてを利用できるようになりました。",
+        "お心当たりがない場合は、至急ご連絡ください。",
+      ),
+    },
     AccountOffered: {
       subject: "{{customer}} 様のアカウントの譲渡のお申し出",
       body: letter(

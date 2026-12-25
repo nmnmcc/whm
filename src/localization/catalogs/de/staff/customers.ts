@@ -280,13 +280,21 @@ export const customers: StaffTexts["customers"] = {
   /** Making two accounts one. */
   merge: {
     open: "Mit anderem Konto zusammenführen",
-    title: (name: string) => `Konto von ${name} zusammenführen`,
     hint: "Dieselbe Kundschaft, dieselbe Währung",
     other: "Anderes Konto",
     remains: "Verbleibendes Konto",
-    consequence: (from: string, to: string) =>
-      `Alles von ${from} geht an ${to} über, mit vollem Zugriff für die Person dahinter; nicht rückgängig zu machen`,
-    moves: (from: string) => `Von ${from}`,
+    this: "Dieses Konto",
+    facts: "Felder",
+    fact: "Feld",
+    counts: "Bestand",
+    kind: "Art",
+    after: "Danach",
+    comparison: "Vergleich",
+    currencies: (codes: string) => `Verschiedene Währungen: ${codes}`,
+    consequence: {
+      this: "Das andere Konto geht in diesem auf, mit vollem Zugriff für die Person dahinter; nicht rückgängig zu machen",
+      other: "Dieses Konto geht im anderen auf, mit vollem Zugriff für die Person dahinter; nicht rückgängig zu machen",
+    },
     submit: "Konten zusammenführen",
     done: "Konten zusammengeführt",
   },
