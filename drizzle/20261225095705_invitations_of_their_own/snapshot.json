@@ -1,0 +1,390 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "004fdf00-c169-4182-bbd0-528b8fbda977",
+  "prevIds": [
+    "05878369-48cc-4a30-b636-101f901e2f1f",
+    "2296bfa5-f2cd-4547-b7b0-42f040258d48",
+    "b2c67563-1adf-417e-a609-4ccc341fad80"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "invitations"
+      ],
+      "writes": [
+        "s|tbl|public.invitations",
+        "n|tbl|public.invitations",
+        "e|tbl|public.invitations",
+        "n|rel|public.invitations",
+        "n|type|public.invitations",
+        "n|rel|public.invitations_pkey",
+        "n|rel|public.invitations_digest_key"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "tokens"
+      ],
+      "writes": [
+        "s|fk|public.tokens.tokens_contact_id_contacts_id_fkey",
+        "n|fk|public.tokens.tokens_contact_id_contacts_id_fkey",
+        "e|fk|public.tokens.tokens_contact_id_contacts_id_fkey",
+        "n|con|public.tokens.tokens_contact_id_contacts_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.tokens",
+        "n|sch|public",
+        "e|col|public.tokens.contact_id"
+      ]
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "tokens",
+        "tokens_contact_id_index"
+      ],
+      "writes": [
+        "s|idx|public.tokens_contact_id_index",
+        "n|idx|public.tokens_contact_id_index",
+        "e|idx|public.tokens_contact_id_index",
+        "n|rel|public.tokens_contact_id_index"
+      ],
+      "reads": [
+        "e|tbl|public.tokens",
+        "n|sch|public",
+        "e|col|public.tokens.contact_id"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "recreate_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "token_purpose"
+      ],
+      "writes": [
+        "s|enum|public.token_purpose",
+        "n|enum|public.token_purpose",
+        "e|enum|public.token_purpose",
+        "n|type|public.token_purpose",
+        "s|colprop|public.tokens.purpose.type",
+        "s|colprop|public.tokens.purpose.default"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|tbl|public.tokens",
+        "n|sch|public",
+        "n|col|public.tokens.purpose"
+      ],
+      "sqlHash": "ced7ad65a18c5287"
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "tokens",
+        "contact_id"
+      ],
+      "writes": [
+        "s|col|public.tokens.contact_id",
+        "n|col|public.tokens.contact_id",
+        "e|col|public.tokens.contact_id"
+      ],
+      "reads": [
+        "n|tbl|public.tokens",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "invitations"
+      ],
+      "writes": [
+        "s|fk|public.invitations.invitations_contact_id_contacts_id_fkey",
+        "n|fk|public.invitations.invitations_contact_id_contacts_id_fkey",
+        "e|fk|public.invitations.invitations_contact_id_contacts_id_fkey",
+        "n|con|public.invitations.invitations_contact_id_contacts_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.invitations",
+        "n|sch|public",
+        "n|tbl|public.contacts",
+        "n|sch|public",
+        "n|col|public.invitations.contact_id",
+        "n|col|public.contacts.id",
+        "e|uniqueness|public.contacts.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "invitations"
+      ],
+      "writes": [
+        "s|fk|public.invitations.invitations_inviter_id_users_id_fkey",
+        "n|fk|public.invitations.invitations_inviter_id_users_id_fkey",
+        "e|fk|public.invitations.invitations_inviter_id_users_id_fkey",
+        "n|con|public.invitations.invitations_inviter_id_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.invitations",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.invitations.inviter_id",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "tokens"
+      ],
+      "writes": [
+        "s|ck|public.tokens.tokens_subject",
+        "n|ck|public.tokens.tokens_subject",
+        "e|ck|public.tokens.tokens_subject",
+        "n|con|public.tokens.tokens_subject"
+      ],
+      "reads": [
+        "n|tbl|public.tokens",
+        "n|sch|public",
+        "n|col|public.tokens.admin_id",
+        "n|col|public.tokens.user_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "invitations",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invitations",
+        "name": "contact_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invitations",
+        "name": "digest",
+        "type": "bytea",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invitations",
+        "name": "inviter_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invitations",
+        "name": "sent_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invitations",
+        "name": "expires_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invitations",
+        "name": "wanted_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invitations",
+        "name": "invitations_contact_id_contacts_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "contact_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "contacts",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invitations",
+        "name": "invitations_inviter_id_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "inviter_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invitations",
+        "name": "invitations_pkey",
+        "columns": [
+          "contact_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invitations",
+        "name": "invitations_digest_key",
+        "nameExplicit": false,
+        "columns": [
+          "digest"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"tokens\",\"contact_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"tokens_contact_id_index\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"tokens\",\"tokens_contact_id_contacts_id_fkey\"]"
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"token_purpose\"]",
+      "set": {
+        "values": [
+          "reset",
+          "verify",
+          "enter",
+          "totp",
+          "passkey",
+          "keep",
+          "restore",
+          "recovery_codes",
+          "phone"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"tokens\",\"tokens_subject\"]",
+      "set": {
+        "value": "num_nonnulls(\"admin_id\", \"user_id\") = 1"
+      }
+    }
+  ]
+}

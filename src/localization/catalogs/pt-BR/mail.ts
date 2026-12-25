@@ -99,11 +99,41 @@ export const mail: Messages["mail"] = {
         "Se você não esperava este convite, pode ignorar esta mensagem.",
       ),
     },
+    InvitationDeclined: {
+      subject: "{{invited}} recusou o convite",
+      body: letter(
+        "{{invited}} não quer participar da conta de {{customer}} na {{company}}.",
+        "O convite não vale mais. Você pode enviar outro pela lista de membros.",
+      ),
+    },
+    InvitationWanted: {
+      subject: "{{invited}} pede um novo convite",
+      body: letter(
+        "{{invited}} queria aceitar o convite para a conta de {{customer}}, mas ele já tinha expirado.",
+        "Você pode enviá-lo de novo pela lista de membros:\n{{link}}",
+        "Se você não quer mais dar esse acesso, não precisa fazer nada.",
+      ),
+    },
     OwnerChanged: {
       subject: "A conta de {{customer}} mudou de titular",
       body: letter(
         "A conta de {{customer}} na {{company}} agora pertence a {{owner}}.",
+        "As formas de pagamento do titular anterior foram excluídas. Até que uma nova seja adicionada, nada é cobrado automaticamente, e as novas faturas precisam ser pagas manualmente.",
         "Se você não esperava por isso, entre em contato conosco imediatamente.",
+      ),
+    },
+    AccountOffered: {
+      subject: "{{owner}} quer transferir a conta de {{customer}} para você",
+      body: letter(
+        "{{owner}} quer transferir para você a conta de {{customer}} na {{company}}.",
+        "Ela será sua assim que você aceitar. Você pode aceitar ou recusar aqui até {{until}}:\n{{link}}",
+      ),
+    },
+    OfferDeclined: {
+      subject: "{{invited}} não vai assumir a conta",
+      body: letter(
+        "{{invited}} não quer assumir a conta de {{customer}} na {{company}}.",
+        "A conta continua sendo sua. Você pode oferecê-la a outro membro.",
       ),
     },
     EmailChanged: {
@@ -898,6 +928,8 @@ export const mail: Messages["mail"] = {
   },
   action: {
     accept_invitation: "Aceitar convite",
+    see_members: "Abrir membros",
+    see_accounts: "Abrir contas",
     answer: "Responder",
     check_details: "Conferir dados",
     choose_password: "Escolher uma senha",

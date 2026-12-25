@@ -35,8 +35,12 @@ export type ContactPermission = typeof ContactPermission.Type;
 export const PermissionArea = Schema.Literals(["services", "domains", "billing", "support", "account"]);
 export type PermissionArea = typeof PermissionArea.Type;
 
-/** What somebody is let do who is invited: a set that many want, or what was chosen one by one. */
-export const PermissionSet = Schema.Literals(["everything", "billing", "technical", "look", "chosen"]);
+/** The sets of permissions that many want. */
+export const NamedSet = Schema.Literals(["everything", "billing", "technical", "look"]);
+export type NamedSet = typeof NamedSet.Type;
+
+/** What somebody is let do who is invited: one of these, or what was chosen one by one. */
+export const PermissionSet = Schema.Literals([...NamedSet.literals, "chosen"]);
 export type PermissionSet = typeof PermissionSet.Type;
 
 /**
@@ -576,7 +580,6 @@ export type CodePurpose = typeof CodePurpose.Type;
 export const TokenPurpose = Schema.Literals([
   "reset",
   "verify",
-  "invite",
   "enter",
   "totp",
   "passkey",

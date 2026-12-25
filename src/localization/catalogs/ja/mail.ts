@@ -102,11 +102,41 @@ export const mail: Messages["mail"] = {
         "お心当たりがない場合は、このメールを無視してください。",
       ),
     },
+    InvitationDeclined: {
+      subject: "{{invited}} 様が招待を辞退されました",
+      body: letter(
+        "{{invited}} 様は、{{company}} の {{customer}} 様のアカウントへの招待を辞退されました。",
+        "この招待は無効になりました。メンバーの一覧から、新しい招待を送信できます。",
+      ),
+    },
+    InvitationWanted: {
+      subject: "{{invited}} 様が新しい招待を希望されています",
+      body: letter(
+        "{{invited}} 様が {{customer}} 様のアカウントへの招待を承諾しようとされましたが、有効期限が切れていました。",
+        "メンバーの一覧から、招待を再送信できます。\n{{link}}",
+        "招待を取りやめる場合、必要な操作はありません。",
+      ),
+    },
     OwnerChanged: {
       subject: "{{customer}} 様のアカウントの所有者が変わりました",
       body: letter(
         "{{company}} における {{customer}} 様のアカウントの所有者が、{{owner}} 様に変わりました。",
+        "これまでの所有者のお支払い方法は削除されました。新しいお支払い方法が追加されるまで自動引き落としは行われませんので、新しい請求書は手動でお支払いください。",
         "お心当たりがない場合は、至急ご連絡ください。",
+      ),
+    },
+    AccountOffered: {
+      subject: "{{customer}} 様のアカウントの譲渡のお申し出",
+      body: letter(
+        "{{owner}} 様が、{{company}} の {{customer}} 様のアカウントをお客様に譲渡したいと希望されています。",
+        "承諾された時点で、アカウントはお客様のものになります。{{until}}まで、こちらで承諾または辞退できます。\n{{link}}",
+      ),
+    },
+    OfferDeclined: {
+      subject: "{{invited}} 様がアカウントの譲受を辞退されました",
+      body: letter(
+        "{{invited}} 様は、{{company}} の {{customer}} 様のアカウントの譲受を辞退されました。",
+        "アカウントは引き続きお客様のものです。ほかのメンバーに譲渡を申し出ることができます。",
       ),
     },
     EmailChanged: {
@@ -918,6 +948,8 @@ export const mail: Messages["mail"] = {
   },
   action: {
     accept_invitation: "招待を承認",
+    see_members: "メンバーを開く",
+    see_accounts: "アカウント一覧を開く",
     answer: "返信する",
     check_details: "登録情報を確認",
     choose_password: "パスワードを設定",

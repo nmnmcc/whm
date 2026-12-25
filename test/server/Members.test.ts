@@ -1,23 +1,37 @@
 import { assert, describe, it, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, Context, DateTime, Effect, Function, Layer, Option, Predicate, Redacted, Schema, String } from "effect";
+import {
+  Array,
+  Context,
+  DateTime,
+  Effect,
+  Exit,
+  Function,
+  Layer,
+  Option,
+  Predicate,
+  Redacted,
+  Schema,
+  String,
+} from "effect";
 import { HttpServer } from "effect/http";
 import { HttpApi } from "effect/http-api";
 
 import { needOfCustomer, WithinWebsite } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
 import { CalendarDate } from "#domain/CalendarDate";
-import { allRights, isOfWebsites, type Rights } from "#domain/ContactRights";
+import { allRights, isCopied, isOfWebsites, type Rights } from "#domain/ContactRights";
 import { Refused } from "#domain/Errors";
 import type { ContactId, CustomerId, ServiceId, UserId } from "#domain/Ids";
 import type { Message } from "#domain/Message";
 import { Email, HostName } from "#domain/Text";
-import { type AccountMailKind, ContactPermission } from "#domain/Vocabulary";
+import { AccountMailKind, ContactPermission } from "#domain/Vocabulary";
 import { Actor } from "#server/Actor";
 import * as Contacts from "#server/Contacts";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import { Backend } from "#server/http/Backend";
+import * as Joining from "#server/Joining";
 import { addressesOf } from "#server/mail/Readers";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Projects from "#server/Projects";
@@ -26,7 +40,6 @@ import * as SecondSteps from "#server/SecondSteps";
 import * as Totp from "#server/security/Totp";
 import * as Sessions from "#server/Sessions";
 import * as Support from "#server/Support";
-import * as Users from "#server/Users";
 
 import { cookieOf, send } from "../support/calls.ts";
 import * as Desk from "../support/desk.ts";
@@ -273,6 +286,20 @@ layer(World.layer, { buildPerTest: true })("Copies of mails for somebody who get
     }),
   );
 
+  test.effect("cannot even be written down for somebody who does not get them", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      const rights: Rights = { ...World.rightsTo("services"), website: HostName.make("shop.example") };
+      const held = yield* Effect.filter(AccountMailKind.literals, (kind) =>
+        Desk.addContact(customerId, { email: Email.make(`${kind}@example.com`), rights, copies: [kind] }).pipe(
+          Effect.exit,
+          Effect.map(Exit.isSuccess),
+        ),
+      );
+      assert.deepStrictEqual(held, Array.filter(AccountMailKind.literals, isCopied(rights)));
+    }),
+  );
+
   test.effect("get fewer when somebody is limited who was not before", () =>
     Effect.gen(function* () {
       const { id: customerId } = yield* World.addCustomer();
@@ -402,7 +429,7 @@ layer(World.layer, { buildPerTest: true })("A second step that an account demand
       const email = Email.make("charles@example.org");
       const rights: Rights = { ...allRights, needsSecondStep: true };
       yield* World.onAccount(customerId, Contacts.invite({ email, language: "en", rights }));
-      yield* operation(Users.accept(ownerId, own, yield* World.lastLink)).pipe(
+      yield* operation(Joining.accept(ownerId, own, yield* World.lastLink)).pipe(
         Effect.provideService(Actor, { _tag: "User", id: ownerId, contactId: null, ip: "" }),
       );
       const accounts = yield* accountsOf(ownerId);

@@ -13,6 +13,9 @@ import { Words } from "./Words.ts";
 
 const Message = UiSchema.TaggedEnum({ Toggled: { isOpen: Schema.Boolean }, Used: {} });
 
+/** Whoever puts something into it that is only known when asked for can wait until somebody wants to see it. */
+const Events = UiSchema.TaggedEnum({ Opened: {} });
+
 export const Menu = Html.component({
   name: "Menu",
   props: Schema.Struct({
@@ -26,12 +29,13 @@ export const Menu = Html.component({
   }),
   model: Schema.Struct({ isOpen: Schema.Boolean }),
   message: Message,
+  events: Events,
   reads: { words: Words },
   slots: ["button", "entries"],
 }).make({
   init: () => ({ isOpen: false }),
   update: {
-    Toggled: (_, { isOpen }) => ({ isOpen }),
+    Toggled: ($, { isOpen }) => (isOpen ? $.set({ isOpen }).emit(Events.Opened()) : { isOpen }),
     Used: () => ({ isOpen: false }),
   },
   view: (h, { isOpen }) => {
@@ -84,22 +88,48 @@ interface Said {
   readonly shortcut?: string | undefined;
   /** What stands at its end, such as the keys that do the same on every page. */
   readonly end?: string | undefined;
+  /** Whether it is what is shown now. */
+  readonly isCurrent?: boolean | undefined;
 }
 
 const inside = <M>(
   h: Html.H<M>,
-  { about, icon, label, shortcut, end = shortcut === undefined ? undefined : String.toUpperCase(shortcut) }: Said,
+  {
+    about,
+    icon,
+    isCurrent = false,
+    label,
+    shortcut,
+    end = shortcut === undefined ? undefined : String.toUpperCase(shortcut),
+  }: Said,
 ) =>
   [
     icon !== undefined && Icon(h, icon),
     h.span.class("menu-text").children(label, about !== undefined && h.span.class("field-hint").children(about)),
     end !== undefined && h.span.class("menu-end").children(end),
+    isCurrent && h.span.class("menu-end").children(Icon(h, "check")),
   ] as const;
 
-export const MenuLink = <M>(h: Html.H<M>, { href, ...said }: Said & { readonly href: string }) =>
+export const MenuLink = <M>(
+  h: Html.H<M>,
+  {
+    href,
+    rel,
+    ...said
+  }: Said & {
+    readonly href: string;
+    /** `external` where the browser loads the page as a whole. */
+    readonly rel?: string;
+  },
+) =>
   h.a
     .class("menu-entry")
-    .attrs({ href, "aria-keyshortcuts": said.shortcut })
+    .attrs({
+      href,
+      rel,
+      "aria-current": said.isCurrent === true ? "true" : undefined,
+      "aria-keyshortcuts": said.shortcut,
+    })
     .children(...inside(h, said));
 
 export const MenuButton = <M>(

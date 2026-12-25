@@ -16,25 +16,23 @@ import {
   type Recipients,
 } from "#domain/Accounts";
 import type { CalendarDate } from "#domain/CalendarDate";
-import { allRights, isCopied, isOver, isWithin, mayRead, type Rights } from "#domain/ContactRights";
+import { isCopied, isOver, isWithin, mayRead, type Rights } from "#domain/ContactRights";
 import type { ContactId } from "#domain/Ids";
 import { includes } from "#domain/Permission";
 import { AccountMailKind, type ContactState, isOpenDomain, isOpenService } from "#domain/Vocabulary";
 
 import * as Accounts from "./Accounts.ts";
 import { Actor, contactId } from "./Actor.ts";
-import * as Credentials from "./Credentials.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
-import { mail } from "./Jobs.ts";
+import * as Invitations from "./Invitations.ts";
 import { refuse } from "./Ledger.ts";
 import { isTwoStep, requireProvenActor } from "./Logins.ts";
 import { Account, asked, auditAccount, first, known, Office } from "./Operation.ts";
 import { verifyArea } from "./Places.ts";
-import * as Support from "./Support.ts";
 import * as Users from "./Users.ts";
 
-const { contacts, domains, services } = tables;
+const { contacts, domains, handovers, services } = tables;
 
 type Contact = typeof contacts.$inferSelect;
 
@@ -144,12 +142,14 @@ const setRights = Effect.fnUntraced(function* (before: Contact, rights: Rights |
   const writer = yield* Writer;
   if (rights === null) {
     yield* writer.update(contacts).set({ rights, userId: null, joinedAt: null }).where(eq(contacts.id, before.id));
-    return yield* Credentials.withdrawInvitation(before.id);
+    // Whoever is no member any more does not get the whole account either.
+    yield* writer.delete(handovers).where(eq(handovers.contactId, before.id));
+    return yield* Invitations.withdraw(before.id);
   }
   yield* requireGrantable(rights);
   const copies = Array.filter(before.copies, isCopied(rights));
   yield* writer.update(contacts).set({ rights, copies }).where(eq(contacts.id, before.id));
-  return Predicate.isNull(before.rights) ? yield* Credentials.inviteContact(before) : undefined;
+  return Predicate.isNull(before.rights) ? yield* Invitations.send(before) : undefined;
 });
 
 /** Adds somebody, and invites them if they are to sign in. */
@@ -170,7 +170,7 @@ export const add = Effect.fn("Contacts.add")(function* (input: ContactInput) {
     ),
   );
   yield* auditAccount({ _tag: "RecordSaved", record: "contact", name: contactName(input) });
-  if (Predicate.isNotNull(input.rights)) yield* Credentials.inviteContact(contact);
+  if (Predicate.isNotNull(input.rights)) yield* Invitations.send(contact);
   return contact.id;
 });
 
@@ -222,7 +222,7 @@ const describe = Effect.fnUntraced(function* (before: Contact, input: Omit<Conta
   yield* auditAccount({ _tag: "RecordSaved", record: "contact", name: contactName(after) });
   // Whoever has not come yet needs an invitation that reaches them.
   const isWaiting = Predicate.isNotNull(after.rights) && Predicate.isNull(after.userId);
-  return isWaiting && after.email !== before.email ? yield* Credentials.inviteContact(after) : undefined;
+  return isWaiting && after.email !== before.email ? yield* Invitations.send(after) : undefined;
 });
 
 /** Changes who a contact is and which mails they get, and leaves what they may do. */
@@ -290,7 +290,7 @@ export const inviteAgain = Effect.fn("Contacts.inviteAgain")(function* (id: Cont
   const contact = yield* managed(id);
   if (Predicate.isNull(contact.rights) || Predicate.isNotNull(contact.userId))
     return yield* refuse("invitation_not_open");
-  yield* Credentials.inviteContact(contact);
+  yield* Invitations.send(contact);
   return yield* auditAccount({ _tag: "RecordSaved", record: "contact", name: contactName(contact) });
 });
 
@@ -301,48 +301,6 @@ export const remove = Effect.fn("Contacts.remove")(function* (id: ContactId) {
   if (customer.payerId === id) yield* requireUnlocked;
   yield* writer.delete(contacts).where(eq(contacts.id, id));
   yield* auditAccount({ _tag: "RecordDeleted", record: "contact", name });
-});
-
-/**
- * Makes a contact the owner, who becomes a contact in turn and can do
- * everything that a contact can. What either has asked stays theirs.
- */
-export const handOver = Effect.fn("Contacts.handOver")(function* (id: ContactId) {
-  yield* requireProvenActor;
-  const writer = yield* Writer;
-  const { read } = yield* Database;
-  const { now } = yield* Office;
-  const { customer } = yield* Account;
-  const customerId = customer.id;
-  const next = yield* contactOf(id);
-  if (Predicate.isNull(next.userId)) return yield* refuse("contact_not_member");
-  const before = yield* known(read.query.users.findFirst({ where: { id: customer.ownerId } }));
-  const after = yield* known(read.query.users.findFirst({ where: { id: next.userId } }));
-  yield* writer.update(contacts).set({ userId: null, joinedAt: null }).where(eq(contacts.id, id));
-  yield* Accounts.update({ ownerId: after.id });
-  const former = yield* known(
-    first(
-      writer
-        .insert(contacts)
-        .values({
-          customerId,
-          userId: before.id,
-          joinedAt: now,
-          ...Struct.pick(before, ["email", "language", "lastLoginAt", "name"]),
-          rights: allRights,
-          copies: [],
-        })
-        .returning({ id: contacts.id }),
-    ),
-  );
-  yield* Support.handOver(customerId, former.id);
-  yield* writer.delete(contacts).where(eq(contacts.id, id));
-  yield* auditAccount({ _tag: "OwnerChanged", owner: after.name });
-  const message = { _tag: "OwnerChanged", customerId } as const;
-  yield* Effect.forEach([before, after], (user) =>
-    mail({ _tag: "Person", person: { _tag: "User", id: user.id } }, message),
-  );
-  return customer.email === before.email ? yield* Accounts.moveTo(after.email) : undefined;
 });
 
 const stateOf = (contact: Pick<Contact, "rights" | "userId">, isInvited: boolean, today: CalendarDate): ContactState =>

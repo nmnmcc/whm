@@ -51,9 +51,6 @@ export const pages = {
   ),
   Enter: Component.lazy("Enter", () => import("./pages/entrance/Enter.ts").then((file) => file.Enter)),
   Accounts: Component.lazy("Accounts", () => import("./pages/account/Accounts.ts").then((file) => file.Accounts)),
-  NewAccount: Component.lazy("NewAccount", () =>
-    import("./pages/account/NewAccount.ts").then((file) => file.NewAccount),
-  ),
   Unsubscribe: Component.lazy("Unsubscribe", () =>
     import("./pages/entrance/Unsubscribe.ts").then((file) => file.Unsubscribe),
   ),
@@ -151,7 +148,6 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: CustomerRoute) => {
     Invitation: (route) => pages.Invitation(h, of(route)),
     Enter: (route) => pages.Enter(h, of(route)),
     Accounts: (route) => pages.Accounts(h, of(route)),
-    NewAccount: (route) => pages.NewAccount(h, of(route)),
     Unsubscribe: (route) => pages.Unsubscribe(h, of(route)),
     Account: (route) => pages.Account(h, of(route)),
     Security: (route) => pages.Security(h, of(route)),

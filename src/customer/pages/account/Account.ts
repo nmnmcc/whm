@@ -2,26 +2,24 @@
  * What the account says of its customer, and to whom it belongs. Each of it is one line, and is changed in front of the
  * page.
  */
-import { Array, Predicate, Schema, String } from "effect";
+import { Array, Option, Predicate, Schema, String } from "effect";
+import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema, type View } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { LinkButton } from "#components/Button";
 import { QuestionFields } from "#components/CustomFields";
 import { peppolIdText, ReceivingFields } from "#components/Electronic";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Front } from "#components/Front";
-import { Leave } from "#components/Leave";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { dialled } from "#components/Phone";
 import { languages, ZoneField } from "#components/Profile";
 import { Settings } from "#components/Settings";
 import { Facts } from "#components/Show";
-import { Finish } from "#components/Submission";
 import { Words } from "#components/Words";
-import { type AccountView, contactName, Handover, Profile, ProfileChange } from "#domain/Accounts";
+import { type AccountView, Profile, ProfileChange } from "#domain/Accounts";
 import { questionsOf } from "#domain/CustomFields";
 import { Receiving } from "#domain/Electronic";
 import { endonyms } from "#domain/Language";
@@ -34,6 +32,7 @@ import { type AccountPart, CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { demands, OwnAddress } from "../entrance/Opening.ts";
+import { GetHandover, heirOf, NewOwner } from "./NewOwner.ts";
 
 class GetAccount extends UiHttpApi.QueryService<GetAccount>()("customer/GetAccount", {
   ...queries,
@@ -58,17 +57,6 @@ const ReceivingForm = Form.make("ReceivingForm", {
 });
 const receivingOf = Form.filled(Receiving);
 
-class ListHeirs extends UiHttpApi.QueryService<ListHeirs>()("customer/ListHeirs", {
-  ...queries,
-  group: "account",
-  endpoint: "contacts",
-}) {}
-class HandOver extends UiHttpApi.CommandService<HandOver>()("customer/HandOver", {
-  ...commands,
-  group: "ownership",
-  endpoint: "handOver",
-}) {}
-
 class AllowEntryLinks extends UiHttpApi.CommandService<AllowEntryLinks>()("customer/AllowEntryLinks", {
   ...commands,
   group: "ownership",
@@ -80,14 +68,7 @@ const EntryLinksForm = Form.make("EntryLinksForm", {
   command: AllowEntryLinks,
   args: (payload) => ({ payload }),
 });
-const HandoverForm = Form.make("HandoverForm", {
-  input: Handover,
-  command: HandOver,
-  args: (payload) => ({ payload }),
-  isOnceOnly: true,
-});
-
-const Message = UiSchema.TaggedEnum({ Saved: {}, HandedOver: {} });
+const Message = UiSchema.TaggedEnum({ Saved: {} });
 
 const ProfileForm = Form.make("ProfileForm", {
   input: reachable(withQuestions(ProfileChange.to.fields)),
@@ -119,8 +100,8 @@ export const Account = Html.component({
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     account: { query: GetAccount, args: () => ({}) },
-    heirs: {
-      query: ListHeirs,
+    handover: {
+      query: GetHandover,
       args: ({ reads: { visit } }) => (visit.session?.as._tag === "Owner" ? {} : undefined),
     },
   },
@@ -129,8 +110,6 @@ export const Account = Html.component({
     init: () => null,
     update: {
       Saved: ($) => $.run(address.push().pipe(Command.asNoop)),
-      // Whoever handed the account over is a contact from then on, which the whole page has to know.
-      HandedOver: ($) => $.run(Leave.make({ to: CustomerRoute.Home.href() }).pipe(Command.asNoop)),
     },
     view: (h) => {
       const { texts, visit, words } = h.reads;
@@ -139,7 +118,11 @@ export const Account = Html.component({
       const { common, vocabulary } = messages;
       const { edit } = h.props.route.search;
       const isOwner = visit.session?.as._tag === "Owner";
-      const onEmit = { Sent: () => Message.Saved() };
+      const onEmit = { Sent: () => Message.Saved(), Saved: () => Message.Saved() };
+      const offered = Option.match(Option.flatMap(AsyncResult.value(h.queries.handover), heirOf), {
+        onNone: () => own.isYours,
+        onSome: ({ name, until }) => own.offered(name, format.day(until)),
+      });
 
       const lockedFacts = (account: typeof AccountView.Type, fields: ReadonlyArray<LockableField>) => {
         const locked = Array.filter(fields, (field) => Array.contains(account.locked, field));
@@ -259,42 +242,6 @@ export const Account = Html.component({
           }),
         );
 
-      const handover = Loaded(h, words, h.queries.heirs, (contacts) => {
-        const members = Array.filter(contacts, ({ state }) => state === "member");
-        return Array.isReadonlyArrayEmpty(members)
-          ? h.div
-              .class("stack")
-              .children(
-                h.p(own.nobody),
-                Finish(
-                  h,
-                  words,
-                  back,
-                  LinkButton(h, { label: texts.titles.Contacts, href: CustomerRoute.Contacts.href() }),
-                ),
-              )
-          : h.div.class("stack").children(
-              h.p(own.intro),
-              HandoverForm(h, {
-                props: { subject: null, initial: { contactId: "" } },
-                onEmit: { Sent: () => Message.HandedOver() },
-                view: (form) => {
-                  const fields = Fields.of(h, words, form);
-                  return fields.form(
-                    fields.select(fields.cell("contactId"), {
-                      label: own.next,
-                      options: Array.map(members, (contact) => ({
-                        value: contact.id,
-                        label: `${contactName(contact)} · ${contact.email}`,
-                      })),
-                    }),
-                    fields.finish(own.save, back),
-                  );
-                },
-              }),
-            );
-      });
-
       return Page(h, {
         props: { title: texts.titles.Account },
         view: (page) =>
@@ -344,7 +291,7 @@ export const Account = Html.component({
                   isOwner && account.entryLinks !== null
                     ? { title: entryLinks.title, form: changeEntryLinks(account.entryLinks) }
                     : null,
-                handover: isOwner ? { title: own.title, form: handover } : null,
+                owner: isOwner ? { title: own.title, form: NewOwner(h, { onEmit }) } : null,
               };
               const open = edit === undefined ? null : parts[edit];
               return h.div.class("stack").children(
@@ -403,8 +350,8 @@ export const Account = Html.component({
                     {
                       name: own.title,
                       icon: "switch",
-                      state: own.isYours,
-                      href: linkTo("handover"),
+                      state: offered,
+                      href: linkTo("owner"),
                     },
                   ]),
                 Front(h, {
@@ -422,8 +369,7 @@ export const Account = Html.component({
       GetAccount.layer,
       EditAccount.layer,
       ChooseReceiving.layer,
-      ListHeirs.layer,
+      GetHandover.layer,
       AllowEntryLinks.layer,
-      HandOver.layer,
     ]),
   );

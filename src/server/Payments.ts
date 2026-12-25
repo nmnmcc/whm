@@ -5,7 +5,7 @@
  * events, each of which counts once, whether it comes with an answer, in a
  * notification or both.
  */
-import { and, eq, max, sql } from "drizzle-orm";
+import { and, eq, max, type SQL, sql } from "drizzle-orm";
 import { Array, DateTime, Duration, Effect, Option, pipe, Predicate, Redacted, Result, Schema, Struct } from "effect";
 import { Base64Url } from "effect/encoding";
 
@@ -1638,27 +1638,31 @@ export const arrange = Effect.fn("Payments.arrange")(function* (ids: PayMethodOr
   yield* auditAccount({ _tag: "PayMethodsArranged", methods: Array.map(arranged, Struct.get("label")) });
 });
 
-/** Forgets a payment method here, and has its processor forget it too. */
-export const forget = Effect.fn("Payments.forget")(function* (customerId: CustomerId, id: PayMethodId) {
+/** Forgets payment methods of the account here, and has their processors forget them too. Answers how many there were. */
+const drop = Effect.fnUntraced(function* (which?: SQL) {
   const { payMethods } = tables;
-  yield* operation(
-    withAccount(customerId)(
-      Effect.gen(function* () {
-        const writer = yield* Writer;
-        const removed = yield* asked(
-          first(
-            writer
-              .delete(payMethods)
-              .where(and(eq(payMethods.customerId, customerId), eq(payMethods.id, id)))
-              .returning(),
-          ),
-        );
-        yield* auditAccount({ _tag: "PayMethodRemoved", label: removed.label });
-        yield* Jobs.forget(removed);
-      }),
-    ),
+  const writer = yield* Writer;
+  const { customer } = yield* Account;
+  const removed = yield* writer
+    .delete(payMethods)
+    .where(and(eq(payMethods.customerId, customer.id), which))
+    .returning();
+  yield* Effect.forEach(
+    removed,
+    (method) => Effect.andThen(auditAccount({ _tag: "PayMethodRemoved", label: method.label }), Jobs.forget(method)),
+    { discard: true },
   );
+  return removed.length;
 });
+
+/** Forgets one of them. */
+export const forget = Effect.fn("Payments.forget")(function* (customerId: CustomerId, id: PayMethodId) {
+  const dropped = yield* operation(withAccount(customerId)(drop(eq(tables.payMethods.id, id))));
+  return dropped === 0 ? yield* new NotFound() : undefined;
+});
+
+/** Forgets all of them. They are those of whoever owns the account, and nobody else pays with them. */
+export const forgetAll = Effect.asVoid(drop()).pipe(Effect.withSpan("Payments.forgetAll"));
 
 /** Has a processor forget a payment method. One that was never set up has nothing to forget. */
 export const letGo = Effect.fn("Payments.letGo")(function* (gateway: GatewayName, token: Uint8Array) {

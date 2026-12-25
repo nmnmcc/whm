@@ -1,0 +1,218 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "689fa4d4-7e7e-45fd-b811-371baec6fd80",
+  "prevIds": [
+    "e5efee74-acad-49d3-87e4-d95ce6127b0a",
+    "386c144b-b7f9-47d4-8bff-98b18fc137d7",
+    "24c4fab2-3d7e-4817-b49b-ec9deeffaa3e"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "session_accounts"
+      ],
+      "writes": [
+        "s|tbl|public.session_accounts",
+        "n|tbl|public.session_accounts",
+        "e|tbl|public.session_accounts",
+        "n|rel|public.session_accounts",
+        "n|type|public.session_accounts",
+        "n|rel|public.session_accounts_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "session_accounts",
+        "session_accounts_customer_id_index"
+      ],
+      "writes": [
+        "s|idx|public.session_accounts_customer_id_index",
+        "n|idx|public.session_accounts_customer_id_index",
+        "e|idx|public.session_accounts_customer_id_index",
+        "n|rel|public.session_accounts_customer_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.session_accounts",
+        "n|sch|public",
+        "n|col|public.session_accounts.customer_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "session_accounts"
+      ],
+      "writes": [
+        "s|fk|public.session_accounts.session_accounts_digest_sessions_digest_fkey",
+        "n|fk|public.session_accounts.session_accounts_digest_sessions_digest_fkey",
+        "e|fk|public.session_accounts.session_accounts_digest_sessions_digest_fkey",
+        "n|con|public.session_accounts.session_accounts_digest_sessions_digest_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.session_accounts",
+        "n|sch|public",
+        "n|tbl|public.sessions",
+        "n|sch|public",
+        "n|col|public.session_accounts.digest",
+        "n|col|public.sessions.digest",
+        "e|uniqueness|public.sessions.digest"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "session_accounts"
+      ],
+      "writes": [
+        "s|fk|public.session_accounts.session_accounts_customer_id_customers_id_fkey",
+        "n|fk|public.session_accounts.session_accounts_customer_id_customers_id_fkey",
+        "e|fk|public.session_accounts.session_accounts_customer_id_customers_id_fkey",
+        "n|con|public.session_accounts.session_accounts_customer_id_customers_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.session_accounts",
+        "n|sch|public",
+        "n|tbl|public.customers",
+        "n|sch|public",
+        "n|col|public.session_accounts.customer_id",
+        "n|col|public.customers.id",
+        "e|uniqueness|public.customers.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "session_accounts",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "session_accounts",
+        "name": "digest",
+        "type": "bytea",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "session_accounts",
+        "name": "customer_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "session_accounts",
+        "name": "session_accounts_customer_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "customer_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "session_accounts",
+        "name": "session_accounts_digest_sessions_digest_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "digest"
+        ],
+        "schemaTo": "public",
+        "tableTo": "sessions",
+        "columnsTo": [
+          "digest"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "session_accounts",
+        "name": "session_accounts_customer_id_customers_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "customer_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "customers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "session_accounts",
+        "name": "session_accounts_pkey",
+        "columns": [
+          "digest",
+          "customer_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

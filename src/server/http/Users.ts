@@ -8,14 +8,17 @@ import type { UserId } from "#domain/Ids";
 import * as Accounts from "../Accounts.ts";
 import * as Credentials from "../Credentials.ts";
 import { beyond } from "../database/Changes.ts";
+import * as Invitations from "../Invitations.ts";
+import * as Joining from "../Joining.ts";
 import * as LettingIn from "../LettingIn.ts";
 import { asked, inquiry, operation } from "../Operation.ts";
+import * as OwnAccounts from "../OwnAccounts.ts";
 import * as PhonePins from "../PhonePins.ts";
 import * as SecondSteps from "../SecondSteps.ts";
 import * as Sessions from "../Sessions.ts";
 import * as SignInLog from "../SignInLog.ts";
 import * as Users from "../Users.ts";
-import { asStranger, enter } from "./Entrance.ts";
+import { asStranger, enter, keepUnderWay, underWay } from "./Entrance.ts";
 import { signIn } from "./SignIn.ts";
 
 /** Does something for whoever is signed in. */
@@ -53,23 +56,37 @@ export const SelfLive = HttpApiBuilder.group(Api, "self", (handlers) =>
       own((id) => Effect.map(asked(Effect.map(inquiry(PhonePins.of(id)), Option.getOrUndefined)), (pin) => ({ pin }))),
     renewPhonePin: () => own((id) => operation(PhonePins.renew(id))),
     remove: () => own((id) => operation(Users.remove(id))),
-    accounts: () => own((id) => inquiry(Sessions.memberships(id))),
+    accounts: () => Effect.flatMap(CurrentUser, ({ session }) => inquiry(OwnAccounts.list(session))),
+    leaving: ({ params }) =>
+      Effect.flatMap(CurrentUser, ({ session }) => inquiry(OwnAccounts.leaving(session, params.id))),
     openAccount: ({ payload }) =>
       Effect.flatMap(CurrentUser, ({ session: { id }, token }) =>
-        operation(Effect.flatMap(Accounts.open(id, payload), (customerId) => Sessions.choose(id, token, customerId))),
+        operation(Effect.tap(Accounts.open(id, payload), (customerId) => Sessions.choose(id, token, customerId))),
       ),
     choose: ({ params }) =>
       Effect.flatMap(CurrentUser, ({ session, token }) => operation(Sessions.choose(session.id, token, params.id))),
     leave: ({ params }) => own((id) => operation(Users.leave(id, params.id))),
     accept: ({ payload }) =>
-      Effect.flatMap(CurrentUser, ({ session, token }) => operation(Users.accept(session.id, token, payload.token))),
+      Effect.flatMap(CurrentUser, ({ session, token }) => operation(Joining.accept(session.id, token, payload.token))),
+    invitations: () => own((id) => inquiry(Joining.listOwn(id))),
+    acceptOwn: ({ params }) =>
+      Effect.flatMap(CurrentUser, ({ session, token }) => operation(Joining.acceptOwn(session.id, token, params.id))),
+    declineOwn: ({ params }) => own((id) => operation(Joining.declineOwn(id, params.id))),
   }),
 );
 
 export const InvitationsLive = HttpApiBuilder.group(Api, "invitations", (handlers) =>
   handlers.handleAll({
-    get: ({ query }) => inquiry(Users.invitation(query.token)),
-    answer: ({ payload }) => Effect.flatMap(asStranger(Users.answer(payload)), (token) => enter("customer", token)),
+    get: ({ query }) => inquiry(Invitations.view(query.token)),
+    begin: ({ payload }) => Effect.flatMap(asStranger(operation(Joining.begin(payload.token))), keepUnderWay),
+    answer: ({ payload }) =>
+      Effect.gen(function* () {
+        const { codes, token } = yield* asStranger(Joining.answer(yield* underWay, payload));
+        yield* enter("customer", token);
+        return codes;
+      }),
+    decline: ({ payload }) => asStranger(operation(Joining.decline(payload.token))),
+    askAnew: ({ payload }) => asStranger(operation(Invitations.askAnew(payload.token))),
   }),
 );
 

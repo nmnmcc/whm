@@ -145,6 +145,7 @@ export const rule: Messages["rule"] = {
   end_too_early: "End in the past",
   resumption_too_early: "Day of resumption today or in the past",
   due_day_out_of_reach: "Day not within one billing period after the next due date",
+  handover_day_out_of_reach: "Day not within the next 30 days",
   domain_not_available: "Domain no longer available",
   domain_not_in_state: "Not possible in the state of the domain",
   domain_not_renewable: "Domain outside its renewal period or in another account",

@@ -318,7 +318,8 @@ export const customers = {
     endPayer: "Use account name on invoices",
     handOver: "Make owner",
     handOverQuestion: (name: string) => `Make ${name} owner`,
-    handOverConsequence: "The present owner stays as a contact with all permissions; both are mailed",
+    handOverConsequence:
+      "The present owner stays as a contact with all permissions; their payment methods are deleted, and nothing is charged automatically until a new one is added; both are mailed",
   },
   taxIds: {
     none: "No authority to ask for this number",

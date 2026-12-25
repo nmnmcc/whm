@@ -62,6 +62,8 @@ insert into sessions (digest, user_id, customer_id, ip, device, created_at, seen
 select sha256(convert_to('bench-' || n, 'UTF8')), pg_temp.id(n), pg_temp.id(n), '127.0.0.1', '{"browser":null,"system":null}',
   now(), now(), now() + interval '1 day'
 from generate_series(1, 10000) n;
+insert into session_accounts (digest, customer_id)
+select sha256(convert_to('bench-' || n, 'UTF8')), pg_temp.id(n) from generate_series(1, 10000) n;
 insert into sessions (digest, admin_id, ip, device, created_at, seen_at, expires_at)
 select sha256('bench-staff'), id, '127.0.0.1', '{"browser":null,"system":null}', now(), now(), now() + interval '1 day'
 from admins where email = 'ada@example.com';

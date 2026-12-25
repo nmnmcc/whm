@@ -5,6 +5,7 @@ import { HttpApiClient } from "effect/http-api";
 import { PictureRoute } from "#components/Pictures";
 import { CustomerRoute, pageAt } from "#customer/routes";
 import type { Realm } from "#domain/Access";
+import { accountInAddress } from "#domain/api/Access";
 import { CustomerSide } from "#domain/api/CustomerSide";
 import type { Event } from "#domain/Hooks";
 import type {
@@ -87,23 +88,36 @@ const link = (path: () => string) => Effect.map(Site, ({ url }) => new URL(path(
 /** The address of a part of the API. */
 const call = (path: string) => Effect.map(Site, ({ url }) => new URL(addressIn({ url: url.href }, path)));
 
+/** The account that a link leads into, if whoever follows it may get into several. */
+export const Within = Context.Reference<CustomerId | null>("wsctl/server/Within", { defaultValue: () => null });
+
+/** The address of a page about something in an account. */
+const linkWithin = (path: () => string) =>
+  Effect.gen(function* () {
+    const page = yield* link(path);
+    const account = yield* Within;
+    if (account !== null) page.searchParams.set(accountInAddress, account);
+    return page;
+  });
+
 /** Any page for customers. */
-export const customerPage = (page: CustomerRoute) => link(() => CustomerRoute.print(page));
+export const customerPage = (page: CustomerRoute) => linkWithin(() => CustomerRoute.print(page));
 
 /** Where a panel asks where someone goes who follows one of the links in it. */
 export const panelEntrance = call("/panel/entrance");
 
-export const invoicePage = (id: InvoiceId) => link(() => CustomerRoute.Invoice.href({ params: { id } }));
-export const orderPage = (id: OrderId) => link(() => CustomerRoute.Order.href({ params: { id } }));
-export const statementPage = (search: Span) => link(() => CustomerRoute.Statement.href({ search }));
-export const projectPage = (id: ProjectId) => link(() => CustomerRoute.Project.href({ params: { id } }));
+export const invoicePage = (id: InvoiceId) => linkWithin(() => CustomerRoute.Invoice.href({ params: { id } }));
+export const orderPage = (id: OrderId) => linkWithin(() => CustomerRoute.Order.href({ params: { id } }));
+export const statementPage = (search: Span) => linkWithin(() => CustomerRoute.Statement.href({ search }));
+export const projectPage = (id: ProjectId) => linkWithin(() => CustomerRoute.Project.href({ params: { id } }));
 
 /** Where a customer confirms a task of a project. */
 export const taskPage = (id: ProjectId, task: ProjectTaskId) =>
-  link(() => CustomerRoute.Project.href({ params: { id }, search: { do: "accept", task } }));
+  linkWithin(() => CustomerRoute.Project.href({ params: { id }, search: { do: "accept", task } }));
 
 /** Where several invoices are paid at once. */
-export const jointPaymentPage = (id: JointPaymentId) => link(() => CustomerRoute.JointPayment.href({ params: { id } }));
+export const jointPaymentPage = (id: JointPaymentId) =>
+  linkWithin(() => CustomerRoute.JointPayment.href({ params: { id } }));
 
 /** Where a customer comes back to from the page of a payment processor, which is told of what came of it. */
 export const returnPage = (id: PayableId, gateway: GatewayName) => call(`/api/payables/${id}/return/${gateway}`);
@@ -124,9 +138,13 @@ export const notificationsPage = (gateway: GatewayName) => call(notificationsPat
 export const keptPage = (side: Side, id: CustomerId, gateway: GatewayName) =>
   call(`/api/payment-methods/${side}/${id}/return/${gateway}`);
 export const payMethodsPage = (side: Side, id: CustomerId) =>
-  link(() =>
-    side === "customer" ? CustomerRoute.PayMethods.href() : StaffRoute.CustomerPayMethods.href({ params: { id } }),
-  );
+  side === "customer"
+    ? Effect.provideService(
+        linkWithin(() => CustomerRoute.PayMethods.href()),
+        Within,
+        id,
+      )
+    : link(() => StaffRoute.CustomerPayMethods.href({ params: { id } }));
 
 /** Where customers sign in. */
 export const signInPage = link(() => CustomerRoute.SignIn.href());
@@ -135,23 +153,27 @@ export const signInPage = link(() => CustomerRoute.SignIn.href());
 export const securityPage = (realm: Realm) =>
   link(() => (realm === "staff" ? StaffRoute : CustomerRoute).Security.href());
 
-export const servicesPage = link(() => CustomerRoute.Services.href());
-export const servicePage = (id: ServiceId) => link(() => CustomerRoute.Service.href({ params: { id } }));
-export const domainPage = (name: HostName) => link(() => CustomerRoute.Domain.href({ params: { name } }));
-export const quotePage = (id: QuoteId) => link(() => CustomerRoute.Quote.href({ params: { id } }));
+export const accountsPage = link(() => CustomerRoute.Accounts.href());
+export const membersPage = linkWithin(() => CustomerRoute.Members.href());
+export const servicesPage = linkWithin(() => CustomerRoute.Services.href());
+export const servicePage = (id: ServiceId) => linkWithin(() => CustomerRoute.Service.href({ params: { id } }));
+export const domainPage = (name: HostName) => linkWithin(() => CustomerRoute.Domain.href({ params: { name } }));
+export const quotePage = (id: QuoteId) => linkWithin(() => CustomerRoute.Quote.href({ params: { id } }));
 
 /** What customers say about themselves. */
-export const profilePage = link(() => CustomerRoute.Account.href());
+export const profilePage = linkWithin(() => CustomerRoute.Account.href());
 
 /** Where affiliates see what they have earned. */
-export const affiliatePage = link(() => CustomerRoute.Affiliate.href());
+export const affiliatePage = linkWithin(() => CustomerRoute.Affiliate.href());
 
 /** What affiliates give to others. */
 export const affiliateLink = (code: string) => link(() => CustomerRoute.Referral.href({ params: { code } }));
 
 /** Customers sign in to read a ticket. A guest needs its key. */
 export const ticketPage = (number: TicketNumber, key: string | null) =>
-  link(() => CustomerRoute.Ticket.href({ params: { number }, search: key === null ? {} : { key } }));
+  key === null
+    ? linkWithin(() => CustomerRoute.Ticket.href({ params: { number } }))
+    : link(() => CustomerRoute.Ticket.href({ params: { number }, search: { key } }));
 
 /** Where someone who gets news and offers ends that, and where the program does it with which they read mail. */
 export const unsubscribePage = (token: string) => link(() => CustomerRoute.Unsubscribe.href({ params: { token } }));
@@ -159,7 +181,7 @@ export const unsubscribePage = (token: string) => link(() => CustomerRoute.Unsub
 export const confirmFollowingPage = (token: string) =>
   link(() => CustomerRoute.ConfirmFollowing.href({ params: { token } }));
 export const networkIssuePage = (id: NetworkIssueId) => link(() => CustomerRoute.NetworkIssue.href({ params: { id } }));
-export const followingPage = link(() => CustomerRoute.Status.href({ search: { do: "follow" } }));
+export const followingPage = linkWithin(() => CustomerRoute.Status.href({ search: { do: "follow" } }));
 export const unsubscribeCall = (token: string) => call(`/api/unsubscribe/${token}`);
 
 /** Where an administrator comes back to who has let wsctl into a mailbox, and the pages to go on from there. */

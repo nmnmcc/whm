@@ -7,7 +7,7 @@ import { Array, Equal, HashSet, Option, Schema, SchemaIssue, SchemaTransformatio
 import { CalendarDate } from "./CalendarDate.ts";
 import { fitting } from "./Problem.ts";
 import { HostName } from "./Text.ts";
-import { AccountMailKind, ContactPermission, type PermissionArea, PermissionSet } from "./Vocabulary.ts";
+import { AccountMailKind, ContactPermission, type NamedSet, type PermissionArea, PermissionSet } from "./Vocabulary.ts";
 
 const areas: Readonly<Record<ContactPermission, PermissionArea>> = {
   services: "services",
@@ -64,7 +64,7 @@ const WebsitePermission = ContactPermission.pick([
 export const isOfWebsites = Schema.is(WebsitePermission);
 
 /** To look is to read and nothing else: with these nobody orders, pays or changes anything. */
-export const sets: Readonly<Record<Exclude<PermissionSet, "chosen">, ReadonlyArray<ContactPermission>>> = {
+export const sets: Readonly<Record<NamedSet, ReadonlyArray<ContactPermission>>> = {
   everything: ContactPermission.literals,
   billing: ["billing"],
   technical: ["services", "services.access", "domains", "domains.change", "support", "projects"],

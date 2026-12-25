@@ -83,7 +83,7 @@ layer(Layer.merge(World.layer, HttpServer.layerServices), { buildPerTest: true }
       assert.isDefined(upgrade);
       assert.deepStrictEqual(
         Option.map(yield* asked(invoices.token), ({ href }) => href),
-        Option.some("https://my.example/invoices"),
+        Option.some(`https://my.example/invoices?account=${service.customerId}`),
       );
       assert.isTrue(Option.isNone(yield* asked(Redacted.make("guessed"))));
 

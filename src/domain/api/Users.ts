@@ -8,15 +8,19 @@ import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 import { AccountOpening } from "../Accounts.ts";
 import { AddressProof, EmailChange, LinkToken, MailCodesChoice } from "../Credentials.ts";
 import { NotFound, Refused, TooMany } from "../Errors.ts";
-import { CustomerId, LetInId, SessionId, UserId } from "../Ids.ts";
+import { ContactId, CustomerId, LetInId, SessionId, UserId } from "../Ids.ts";
 import { LetIn, LetInAnswer, LetInVerdict, SecondStepsRemoval } from "../LettingIn.ts";
 import { Page } from "../Page.ts";
+import { RecoveryCodes } from "../Password.ts";
 import { SessionView, SignInEvent } from "../Sessions.ts";
 import {
   HeardPin,
   InvitationAnswer,
+  InvitationLink,
   InvitationView,
-  Membership,
+  Leaving,
+  OwnInvitation,
+  OwnMembership,
   PhonePin,
   PinVerdict,
   UserEdit,
@@ -40,6 +44,7 @@ import { signInEndpoints } from "./SignIn.ts";
 const error = [Refused, NotFound];
 const limited = [...error, TooMany];
 const account = { id: CustomerId };
+const invitation = { id: ContactId };
 
 /** Somebody who is signed in on the side of customers, whatever accounts they get into. */
 export class SelfApi extends HttpApiGroup.make("self")
@@ -100,34 +105,67 @@ export class SelfApi extends HttpApiGroup.make("self")
     /** Forgets the person, if no account needs them any more. */
     HttpApiEndpoint.delete("remove", "/self", { error }).middleware(Confirmed),
 
-    /** The accounts that somebody gets into, as their owner or as a contact. */
-    HttpApiEndpoint.get("accounts", "/accounts", { success: Schema.Array(Membership), error }),
-    /** Opens another account, whose owner is whoever asks. */
-    HttpApiEndpoint.post("openAccount", "/accounts", { payload: AccountOpening, error: limited }),
-    /** Goes on in that account. */
+    /** The accounts that somebody gets into, as their owner or as a member, with what waits in each of them. */
+    HttpApiEndpoint.get("accounts", "/accounts", { success: Schema.Array(OwnMembership), error }),
+    /** Opens another account, whose owner is whoever asks, and goes on in it. */
+    HttpApiEndpoint.post("openAccount", "/accounts", { payload: AccountOpening, success: CustomerId, error: limited }),
+    /**
+     * Goes on in that account. The session stays in those that were chosen before: a call says with the header
+     * `wsctl-account` which of them it is about, and is about the one that was chosen last if it does not.
+     */
     HttpApiEndpoint.post("choose", "/accounts/:id/choice", { params: account, error }),
-    /** Gets out of an account in which somebody is a contact. */
+    /** What becomes of the mails of an account when whoever asks leaves it. Nobody can leave their own. */
+    HttpApiEndpoint.get("leaving", "/accounts/:id/membership", { params: account, success: Leaving, error }),
+    /** Gets out of an account in which somebody is a member. */
     HttpApiEndpoint.delete("leave", "/accounts/:id/membership", { params: account, error }),
-    /** Accepts an invitation to an account with the link from the mail. */
-    HttpApiEndpoint.post("accept", "/accounts/memberships", { payload: Schema.Struct({ token: LinkToken }), error }),
+    /** Accepts an invitation to an account with the link from the mail, and says which account it is. */
+    HttpApiEndpoint.post("accept", "/accounts/memberships", {
+      payload: InvitationLink,
+      success: CustomerId,
+      error,
+    }),
+    /** The invitations to accounts that whoever asks can still accept, and the accounts whose owner they are to be. */
+    HttpApiEndpoint.get("invitations", "/accounts/invitations", { success: Schema.Array(OwnInvitation), error }),
+    /** Accepts one of these, and says which account it is. */
+    HttpApiEndpoint.post("acceptOwn", "/accounts/invitations/:id/acceptance", {
+      params: invitation,
+      success: CustomerId,
+      error,
+    }),
+    /** Declines one of these. Whoever has made the offer is told. */
+    HttpApiEndpoint.delete("declineOwn", "/accounts/invitations/:id", { params: invitation, error }),
   )
   .annotate(NeedsOfCustomer, "self")
   .middleware(UserAccess) {}
 
-/** Invitations to an account, for those who have the link of one and have not signed in here before. */
+/** Invitations to an account, for those who have the link of one. */
 export class InvitationsApi extends HttpApiGroup.make("invitations")
   .add(
-    /** Answers with nothing if the link does not work any more. */
+    /** To what somebody is invited, or nothing if the invitation was accepted, declined or taken back. */
     HttpApiEndpoint.get("get", "/invitations", {
-      query: { token: LinkToken },
+      query: InvitationLink.fields,
       success: Schema.NullOr(InvitationView),
       error,
     }),
     /**
-     * Accepts an invitation as somebody who has not signed in here before. They choose a password and are signed in.
-     * From then on they sign in with the address to which the invitation went.
+     * Notes in the browser that the address to which an invitation went is that of whoever has the link, as a code from a
+     * mail does for any other. It comes before `answer`, for somebody who has not signed in here before.
      */
-    HttpApiEndpoint.post("answer", "/invitations", { payload: InvitationAnswer, error: limited }),
+    HttpApiEndpoint.post("begin", "/invitations/beginning", { payload: InvitationLink, error: limited }),
+    /**
+     * Accepts an invitation as somebody new, who signs in from then on with the address that their browser has shown to
+     * be theirs. They are signed in. Answers with recovery codes if they chose a passkey, for the day on which they have
+     * lost it.
+     */
+    HttpApiEndpoint.post("answer", "/invitations", {
+      payload: InvitationAnswer,
+      success: RecoveryCodes,
+      error: limited,
+    }),
+    /** Declines an invitation. Whoever sent it is told, and the link does not work again. */
+    HttpApiEndpoint.post("decline", "/invitations/refusal", { payload: InvitationLink, error: limited }),
+    /** Asks for a new link when the time of one is over. Whoever sent the invitation is told, once for each link. */
+    HttpApiEndpoint.post("askAnew", "/invitations/request", { payload: InvitationLink, error: limited }),
   )
   .middleware(VisitorAccess) {}
 

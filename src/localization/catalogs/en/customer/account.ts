@@ -1,3 +1,5 @@
+import type { Count } from "../../../Plural.ts";
+
 export const account = {
   profile: {
     group: "Details",
@@ -72,10 +74,16 @@ export const account = {
     group: "Account",
     title: "Hand over account",
     isYours: "Owner",
-    intro: "The former owner stays as a member with all permissions",
+    offered: (name: string, day: string) => `Offered to ${name} until ${day}`,
     nobody: "No other member",
     next: "New owner",
-    save: "Hand over",
+    role: (name: string) => `Role of ${name}`,
+    until: "Accept until",
+    twoStep: (isOn: boolean): string => (isOn ? "Two-step sign-in on" : "Two-step sign-in off"),
+    mails: "Mails",
+    deleted: "Deleted",
+    invoice: (number: string) => `Invoice ${number} billed to`,
+    withdraw: "Take back offer",
   },
   person: {
     title: "Person",
@@ -89,14 +97,23 @@ export const account = {
   accounts: {
     none: "No accounts",
     name: "Account",
-    choose: "Open",
     secondStep: "Set up two-step sign-in",
-    isCurrent: "Current",
     add: "New account",
     leave: "Leave",
     question: (name: string) => `Leave account ${name}`,
     consequence: "No access without a new invitation",
-    open: "Save",
+    all: "All accounts",
+    create: "Create",
+    services: "Services",
+    unpaid: "Unpaid invoices",
+    quotes: "Quotes",
+    entered: "Last visit",
+    owed: (count: Count, amount: string) => `${count.text}, ${amount}`,
+    overdue: (count: Count) => `${count.text} overdue`,
+    withdrawn: "removed",
+    mails: (kind: string) => `${kind} mails`,
+    open: "Open invitations",
+    expires: "Valid until",
   },
   members: {
     add: "Add member",

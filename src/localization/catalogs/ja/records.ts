@@ -437,6 +437,11 @@ export const activity: Messages["activity"] = (format) => ({
   AccountEntered: () => "このアカウントに切り替え",
   AccountJoined: () => "アカウントへの招待を承諾",
   AccountLeft: () => "アカウントから退出",
+  InvitationDeclined: ({ name }) => `招待を辞退：${name}`,
+  InvitationWanted: ({ name }) => `新しい招待を希望：${name}`,
+  AccountOffered: ({ name, until }) => `${name} にアカウントの譲渡を申し出（${format.day(until)}まで）`,
+  OfferWithdrawn: ({ name }) => `${name} へのアカウントの譲渡の申し出を取り消し`,
+  OfferDeclined: ({ name }) => `アカウントの譲受を辞退：${name}`,
   OwnerChanged: ({ owner }) => `アカウントを ${owner} に譲渡`,
   ProfileChanged: () => "アカウント情報を変更",
   TermChanged: ({ on, term }) =>

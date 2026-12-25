@@ -77,6 +77,14 @@ export const keepingCookie = HttpApiSecurity.apiKey({ in: "cookie", key: "__Host
  */
 export const idleHeader = "wsctl-idle";
 
+/**
+ * With this the pages say which account they show. Somebody may have several open beside each other, and a page never
+ * reads or changes anything in another one than its own. A call without it is about the account that was chosen last.
+ */
+export const accountHeader = "wsctl-account";
+/** The part of an address that says the same: that of a page, or of what a page loads or a mail leads to. */
+export const accountInAddress = "account";
+
 interface Call {
   /** The address that the call comes from. */
   readonly ip: string;

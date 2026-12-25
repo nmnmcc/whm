@@ -73,13 +73,13 @@ import { Database, Writer } from "./database/Database.ts";
 import { ordered } from "./database/Ordered.ts";
 import * as tables from "./database/schema/index.ts";
 import { containing, matching, searchable } from "./database/Search.ts";
+import * as FirstKeys from "./FirstKeys.ts";
 import * as GuestTickets from "./GuestTickets.ts";
 import { mail, mailCustomer, mailStaff } from "./Jobs.ts";
 import { balanceOf, refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
 import { isProven, isTwoStep, proof, requireProvenActor } from "./Logins.ts";
 import * as MailDomains from "./MailDomains.ts";
-import * as NewPasswords from "./NewPasswords.ts";
 import {
   Account,
   accountMoney,
@@ -94,7 +94,6 @@ import {
 } from "./Operation.ts";
 import { postalOf, verifyArea } from "./Places.ts";
 import { ofCustomer } from "./Reference.ts";
-import * as SecondSteps from "./SecondSteps.ts";
 import * as Sessions from "./Sessions.ts";
 import * as SignIns from "./SignIns.ts";
 import * as Store from "./Store.ts";
@@ -192,19 +191,15 @@ export const register = Effect.fn("Accounts.register")(function* (
   token: Redacted.Redacted,
   { key, ...values }: Registration,
 ) {
-  const { ip } = columns(yield* Actor);
   // Strangers do not make wsctl hash passwords without a code.
   const { email, id } = yield* inquiry(SignIns.newcomer(token));
-  const passwordHash = "password" in key ? yield* NewPasswords.hash(key.password, Option.none()) : null;
+  const passwordHash = yield* FirstKeys.hashOf(key);
   return yield* operation(
     Effect.gen(function* () {
       const { now: verifiedAt } = yield* Office;
       yield* SignIns.take(token, "new_account");
       const { person } = yield* welcome({ ...values, email }, { id, passwordHash, verifiedAt });
-      const codes =
-        "passkey" in key
-          ? yield* SecondSteps.keepFirstPasskey(person, values.language, key.passkey).pipe(asThemselves(person, ip))
-          : [];
+      const codes = yield* FirstKeys.keep(person, key, values.language);
       return { codes, token: yield* Sessions.begin(person, ["mail"]) };
     }),
   );
@@ -410,13 +405,13 @@ export const view = Effect.gen(function* () {
 }).pipe(Effect.withSpan("Accounts.view"));
 
 /** Those besides the owner who get copies of mails now. */
-const otherReaders = Effect.gen(function* () {
+export const otherReaders = Effect.gen(function* () {
   const { read } = yield* Database;
   const { customer } = yield* Account;
   const { today } = yield* Office;
   const contacts = yield* read.query.contacts.findMany({
     where: { customerId: customer.id },
-    columns: { copies: true, rights: true },
+    columns: { copies: true, rights: true, userId: true },
   });
   return Array.filter(contacts, ({ rights }) => !isOver(rights, today));
 });

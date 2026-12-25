@@ -167,7 +167,7 @@ export const SignInWith = Html.component({
       },
       Picked: ($, { whose }) => {
         const { params } = $.props.route;
-        return $.run(Self.replace({ params, search: whose === "new" ? { account: "new" } : {} }).pipe(Command.asNoop));
+        return $.run(Self.replace({ params, search: whose === "new" ? { do: "register" } : {} }).pipe(Command.asNoop));
       },
       Entered: ($) =>
         $.set({ isKnown: true, progress: pending }).run(
@@ -189,7 +189,7 @@ export const SignInWith = Html.component({
       const own = texts.entrance.elsewhere;
       const { params, search } = h.props.route;
       const { begun, newcomer } = h.queries;
-      const isNew = search.account === "new";
+      const isNew = search.do === "register";
       const again = h.p(h.a.attr("href", CustomerRoute.SignIn.href()).children(common.signIn));
 
       /** Which account there it is. */

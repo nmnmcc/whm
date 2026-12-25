@@ -399,6 +399,11 @@ export const activity: Messages["activity"] = (format) => ({
   AccountEntered: () => "Switched to this account",
   AccountJoined: () => "Accepted the invitation to the account",
   AccountLeft: () => "Left the account",
+  InvitationDeclined: ({ name }) => `Invitation declined: ${name}`,
+  InvitationWanted: ({ name }) => `New invitation requested: ${name}`,
+  AccountOffered: ({ name, until }) => `Offered the account to ${name}, until ${format.day(until)}`,
+  OfferWithdrawn: ({ name }) => `Took back the offer of the account to ${name}`,
+  OfferDeclined: ({ name }) => `Offer of the account declined: ${name}`,
   OwnerChanged: ({ owner }) => `Handed the account over to ${owner}`,
   ProfileChanged: () => "Changed the account details",
   TermChanged: ({ on, term }) =>
