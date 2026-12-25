@@ -25,7 +25,7 @@ type Telling = { readonly [Rule in RuleName]: (value: SettingsForm[Rule]) => Rea
 export interface Known {
   /** The first one is the default one, in which the rules have their amounts. */
   readonly currencies: ReadonlyArray<Currency>;
-  readonly departments: ReadonlyArray<Pick<typeof DepartmentView.Type, "id" | "name">>;
+  readonly departments: ReadonlyArray<Pick<DepartmentView, "id" | "name">>;
 }
 
 const text = perhaps((value: string) => value);

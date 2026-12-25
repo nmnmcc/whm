@@ -25,36 +25,40 @@ import { Texts } from "../../Texts.ts";
 
 const group = "planning";
 
-class ListNotes extends UiHttpApi.QueryService<ListNotes>()("staff/ListNotes", {
+class ListBoardNotes extends UiHttpApi.QueryService<ListBoardNotes>()("staff/ListBoardNotes", {
   ...queries,
   group,
   endpoint: "board",
 }) {}
-class AddNote extends UiHttpApi.CommandService<AddNote>()("staff/AddNote", {
+class AddBoardNote extends UiHttpApi.CommandService<AddBoardNote>()("staff/AddBoardNote", {
   ...commands,
   group,
   endpoint: "addNote",
 }) {}
-class EditNote extends UiHttpApi.CommandService<EditNote>()("staff/EditNote", {
+class EditBoardNote extends UiHttpApi.CommandService<EditBoardNote>()("staff/EditBoardNote", {
   ...commands,
   group,
   endpoint: "editNote",
 }) {}
-class RemoveNote extends UiHttpApi.CommandService<RemoveNote>()("staff/RemoveNote", {
+class RemoveBoardNote extends UiHttpApi.CommandService<RemoveBoardNote>()("staff/RemoveBoardNote", {
   ...commands,
   group,
   endpoint: "removeNote",
 }) {}
 
-const AddForm = Form.make("AddForm", { input: BoardNoteInput, command: AddNote, args: (payload) => ({ payload }) });
+const AddForm = Form.make("AddForm", {
+  input: BoardNoteInput,
+  command: AddBoardNote,
+  args: (payload) => ({ payload }),
+});
 const EditForm = Form.about("EditForm", BoardNoteId, {
   input: BoardNoteInput,
-  command: EditNote,
+  command: EditBoardNote,
   args: (payload, id) => ({ params: { id }, payload }),
 });
 const filled = Form.filled(BoardNoteInput);
 const RemoveButton = Action.make("RemoveButton", BoardNoteId, {
-  command: RemoveNote,
+  command: RemoveBoardNote,
   args: (id) => ({ params: { id } }),
 });
 
@@ -68,7 +72,7 @@ export const Board = Html.component({
   message: Message,
   reads: { words: Words, texts: Texts },
   queries: {
-    notes: { query: ListNotes, args: () => ({ query: {} }) },
+    notes: { query: ListBoardNotes, args: () => ({ query: {} }) },
     roles: { query: ListRoleNames, args: () => ({}) },
   },
 })
@@ -176,4 +180,12 @@ export const Board = Html.component({
       });
     },
   })
-  .pipe(Component.provide([ListNotes.layer, ListRoleNames.layer, AddNote.layer, EditNote.layer, RemoveNote.layer]));
+  .pipe(
+    Component.provide([
+      ListBoardNotes.layer,
+      ListRoleNames.layer,
+      AddBoardNote.layer,
+      EditBoardNote.layer,
+      RemoveBoardNote.layer,
+    ]),
+  );

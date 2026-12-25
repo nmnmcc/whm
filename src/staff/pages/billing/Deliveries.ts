@@ -15,7 +15,7 @@ import { InvoiceId } from "#domain/Ids";
 
 import { queries } from "../../Client.ts";
 
-class ListDeliveries extends UiHttpApi.QueryService<ListDeliveries>()("staff/ListDeliveries", {
+class ListInvoiceDeliveries extends UiHttpApi.QueryService<ListInvoiceDeliveries>()("staff/ListInvoiceDeliveries", {
   ...queries,
   group: "staffBilling",
   endpoint: "deliveries",
@@ -28,7 +28,7 @@ export const Deliveries = Html.component({
   message: Schema.Never,
   reads: { words: Words },
   queries: {
-    deliveries: { query: ListDeliveries, args: ({ props: { invoiceId } }) => ({ params: { id: invoiceId } }) },
+    deliveries: { query: ListInvoiceDeliveries, args: ({ props: { invoiceId } }) => ({ params: { id: invoiceId } }) },
   },
 })
   .make({
@@ -66,4 +66,4 @@ export const Deliveries = Html.component({
       );
     },
   })
-  .pipe(Component.provide([ListDeliveries.layer]));
+  .pipe(Component.provide([ListInvoiceDeliveries.layer]));

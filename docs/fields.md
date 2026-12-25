@@ -12,7 +12,7 @@ keeps it and shows it.
 | ------------ | ------------------------------------------- | ----------------------------- | ------------------------ |
 | customers    | **Settings → Custom fields**                | at the sign-up or later       | the account              |
 | a product    | **Order fields** on the page of the product | at the checkout               | each service of it       |
-| a department | **Settings → Custom fields**                | when a ticket is opened there | [the ticket](support.md) |
+| a department | its page under **Settings → Departments**   | when a ticket is opened there | [the ticket](support.md) |
 
 **Settings → Custom fields** lists all of them, those of products too, and says how many customers, services or tickets have
 filled each one in.

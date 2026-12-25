@@ -1348,6 +1348,7 @@ const publications = Effect.fn("Sample.publications")(function* (baseUrl: string
     payload: yield* given(DepartmentInput, {
       name: { en: "Technical help", de: "Technische Hilfe", ja: "技術サポート" },
       email: helpAddress,
+      aliases: [],
       description: {
         en: "Everything about your servers and sites.",
         de: "Alles zu Ihren Servern und Websites.",
@@ -1359,7 +1360,8 @@ const publications = Effect.fn("Sample.publications")(function* (baseUrl: string
       confirms: true,
       closedBy: "requester",
       asksOpinion: true,
-      position: 1,
+      targets: noTargets,
+      closesAfter: null,
     }),
   });
 });

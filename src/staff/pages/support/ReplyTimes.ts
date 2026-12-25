@@ -27,17 +27,12 @@ import {
 import type { ColleagueView } from "#domain/Support";
 import { daysOfWeek, lengthOf, RestDay, RestDays, Shift, someSunday } from "#domain/WorkTime";
 
-import { commands, queries } from "../../Client.ts";
+import { commands } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { colleaguesIn, ListColleagues } from "./Desk.ts";
+import { colleaguesIn, GetReplyTimes, ListColleagues } from "./Desk.ts";
 
-class GetReplyTimes extends UiHttpApi.QueryService<GetReplyTimes>()("staff/GetReplyTimes", {
-  ...queries,
-  group: "desk",
-  endpoint: "replyTimes",
-}) {}
 class SetReplyTimes extends UiHttpApi.CommandService<SetReplyTimes>()("staff/SetReplyTimes", {
   ...commands,
   group: "desk",

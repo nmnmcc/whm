@@ -47,7 +47,8 @@ import { ofOpenTickets } from "./TicketConditions.ts";
 import * as TicketFields from "./TicketFields.ts";
 import { troubleOf } from "./Trouble.ts";
 
-const { activities, ticketPlans, ticketReplies, ticketRuleReaders, ticketRuleRuns, ticketRules, tickets } = tables;
+const { activities, departments, ticketPlans, ticketReplies, ticketRuleReaders, ticketRuleRuns, ticketRules, tickets } =
+  tables;
 
 /**
  * Does with a ticket what a rule or a plan says. A field is one of the
@@ -273,14 +274,18 @@ const followRules = Effect.gen(function* () {
   );
 });
 
-/** Closes the tickets in which the side that asked has not answered for as long as the operator has set. */
+/**
+ * Closes the tickets in which the side that asked has not answered for as long as the operator has set, be it for all of
+ * them or for those of a department.
+ */
 const closeSilent = Effect.gen(function* () {
   const { read } = yield* Database;
   const { now, settings } = yield* office;
-  if (Predicate.isNull(settings.closeTicketsAfter)) return;
   const silent = {
     state: { meaning: "resting" },
-    lastReplyAt: { lt: DateTime.subtractDuration(now, Duration.hours(settings.closeTicketsAfter)) },
+    RAW: ({ departmentId, lastReplyAt }: typeof tickets) => sql`${lastReplyAt} < ${sql.param(now, tickets.lastReplyAt)}
+      - make_interval(hours => (select coalesce(${departments.closesAfter}, ${settings.closeTicketsAfter}::int)
+        from ${departments} where ${departments.id} = ${departmentId}))`,
   } as const;
   const close = (id: TicketId) =>
     locking(

@@ -101,6 +101,76 @@ const moveTo = Effect.fnUntraced(function* (admin: AdminId, id: TicketId, depart
 });
 
 layer(Post.layer, { buildPerTest: true })("Ticket fields", (test) => {
+  test.effect("go with their answers to the department that takes the place of theirs", () =>
+    Effect.gen(function* () {
+      const { admin, define, desk, fieldIds, id } = yield* office;
+      const sales = yield* addDepartment("Sales");
+      const server = yield* define(sales, field("server_name", matching("[a-z0-9]+")));
+      // Under the same key, customers would read there what is only for staff here.
+      yield* define(sales, field("risk"));
+      yield* define(desk, field("risk_2"));
+      const ruled = (fieldId: FieldId, value: string) =>
+        operation(
+          Automation.addRule({
+            name: value,
+            enabled: true,
+            conditions: { needs: "all", of: [{ _tag: "Department", isNot: false, departments: [desk] }] },
+            does: { ...noAction, field: { fieldId, value } },
+            tells: { adminIds: [], department: false },
+          }),
+        );
+      yield* ruled(fieldIds.server, "web9");
+      yield* ruled(fieldIds.risk, "low");
+      const ticket = yield* ask(id, desk, { server_name: text("web1"), root_password: text("hunter2") });
+      yield* staffFill(admin, ticket.id, { risk: text("high") });
+      World.isWith(yield* inquiry(Support.departmentUses(desk)), { fields: 4, rules: 2 });
+
+      yield* operation(Support.removeDepartment(desk, { successor: sales })).pipe(asAdmin(admin));
+      const seen = yield* staffView(admin, ticket.id);
+      assert.deepStrictEqual(seen.keptFields, []);
+      assert.deepStrictEqual(valuesOf(seen.fields), [
+        ["server_name", "web1"],
+        ["risk", ""],
+        ["root_password", { isStored: true }],
+        ["risk_3", "high"],
+        ["risk_2", ""],
+      ]);
+      assert.deepStrictEqual(Array.map((yield* view(id, ticket.number)).fields, Struct.get("key")), [
+        "server_name",
+        "risk",
+        "root_password",
+        "risk_2",
+      ]);
+      assert.deepStrictEqual(
+        Array.map(yield* inquiry(Automation.ruleList), ({ does }) => does.field),
+        [
+          { fieldId: server, value: "web9" },
+          { fieldId: fieldIds.risk, value: "low" },
+        ],
+      );
+    }),
+  );
+
+  test.effect("stay apart if a ticket has an answer to each of two that ask the same", () =>
+    Effect.gen(function* () {
+      const { admin, define, desk, id } = yield* office;
+      const sales = yield* addDepartment("Sales");
+      yield* define(sales, field("server_name", matching("[a-z0-9]+")));
+      const ticket = yield* ask(id, sales, { server_name: text("web1") });
+      yield* moveTo(admin, ticket.id, desk);
+      yield* staffFill(admin, ticket.id, { server_name: text("web2") });
+      yield* operation(Support.removeDepartment(desk, { successor: sales })).pipe(asAdmin(admin));
+      const { fields, keptFields } = yield* staffView(admin, ticket.id);
+      assert.deepStrictEqual(keptFields, []);
+      assert.deepStrictEqual(valuesOf(fields), [
+        ["server_name", "web1"],
+        ["root_password", { isStored: false }],
+        ["server_name_2", "web2"],
+        ["risk", ""],
+      ]);
+    }),
+  );
+
   test.effect("are asked when a ticket is opened, and bind customers and visitors but not staff", () =>
     Effect.gen(function* () {
       const { admin, desk, id } = yield* office;

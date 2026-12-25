@@ -20,7 +20,7 @@ import { commands, queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 
-class GetVerification extends UiHttpApi.QueryService<GetVerification>()("customer/GetVerification", {
+class GetVerificationLink extends UiHttpApi.QueryService<GetVerificationLink>()("customer/GetVerificationLink", {
   ...queries,
   group: "self",
   endpoint: "verificationLink",
@@ -53,7 +53,7 @@ export const VerifyEmail = Html.component({
   reads: { texts: Texts, words: Words },
   queries: {
     link: {
-      query: GetVerification,
+      query: GetVerificationLink,
       args: ({ props: { route } }) => ({ query: { token: Redacted.make(route.params.token) } }),
     },
   },
@@ -121,4 +121,4 @@ export const VerifyEmail = Html.component({
       });
     },
   })
-  .pipe(Component.provide([GetVerification.layer, Verify.layer]));
+  .pipe(Component.provide([GetVerificationLink.layer, Verify.layer]));

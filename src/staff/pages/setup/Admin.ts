@@ -103,7 +103,7 @@ const most = 5;
 
 interface Choices {
   readonly roles: ReadonlyArray<RoleView>;
-  readonly departments: ReadonlyArray<typeof DepartmentView.Type>;
+  readonly departments: ReadonlyArray<DepartmentView>;
 }
 
 export const Admin = Html.component({

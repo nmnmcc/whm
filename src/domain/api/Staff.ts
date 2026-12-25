@@ -4,7 +4,7 @@ import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import { StaffSession } from "../Access.ts";
 import { NotFound, Refused, TooMany } from "../Errors.ts";
-import { AdminId, ApiKeyId, LetInId, PortraitId, RoleId, SessionId } from "../Ids.ts";
+import { AdminId, ApiKeyId, DepartmentId, LetInId, PortraitId, RoleId, SessionId } from "../Ids.ts";
 import { ColleagueLetIn, LetInAnswer, LetInVerdict } from "../LettingIn.ts";
 import { SessionView } from "../Sessions.ts";
 import { Surroundings } from "../Site.ts";
@@ -141,6 +141,17 @@ export class AdminsApi extends HttpApiGroup.make("admins")
       .middleware(Confirmed),
     /** Changes an administrator and what they may do. */
     HttpApiEndpoint.put("edit", "/admins/:id", { params: admin, payload: AdminInput, error: limited })
+      .annotate(NeedsOfStaff, "admins.change")
+      .middleware(Confirmed),
+    /**
+     * Has an administrator belong to a department or not. They see the tickets of their departments. Whoever belongs to
+     * none sees all tickets.
+     */
+    HttpApiEndpoint.put("belong", "/admins/:id/departments/:department", {
+      params: { ...admin, department: DepartmentId },
+      payload: Schema.Struct({ belongs: Schema.Boolean }),
+      error,
+    })
       .annotate(NeedsOfStaff, "admins.change")
       .middleware(Confirmed),
     /** Sends an administrator a link to choose a new password. */

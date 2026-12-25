@@ -45,7 +45,7 @@ class SavePicture extends UiHttpApi.CommandService<SavePicture>()("staff/SavePic
   args: { files: Files },
   request: ({ files }) => ({ payload: enclosing(files) }),
 }) {}
-class RemovePicture extends UiHttpApi.CommandService<RemovePicture>()("staff/RemovePicture", {
+class RemoveOwnPicture extends UiHttpApi.CommandService<RemoveOwnPicture>()("staff/RemoveOwnPicture", {
   ...commands,
   group: "staffSelf",
   endpoint: "removePicture",
@@ -62,7 +62,7 @@ const PictureForm = Form.make("PictureForm", {
   args: ({ enclosures: { files } }) => ({ files }),
   isOnceOnly: true,
 });
-const RemoveButton = Action.make("RemovePicture", Schema.Null, { command: RemovePicture, args: () => ({}) });
+const RemoveButton = Action.make("RemovePicture", Schema.Null, { command: RemoveOwnPicture, args: () => ({}) });
 const filled = Form.filled(OwnProfile);
 
 /** The hours of a digest by what stands for them in the markup. */
@@ -221,5 +221,11 @@ export const Profile = Html.component({
     },
   })
   .pipe(
-    Component.provide([GetSelf.layer, EditSelf.layer, SavePicture.layer, RemovePicture.layer, ListPlaceholders.layer]),
+    Component.provide([
+      GetSelf.layer,
+      EditSelf.layer,
+      SavePicture.layer,
+      RemoveOwnPicture.layer,
+      ListPlaceholders.layer,
+    ]),
   );

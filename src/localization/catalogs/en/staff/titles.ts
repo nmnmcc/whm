@@ -100,6 +100,8 @@ export const titles = {
   OwnWords: "Page texts",
   Website: "Website widgets",
   Departments: "Departments",
+  Department: "Department",
+  NewDepartment: "New department",
   CustomFields: "Custom fields",
   ProductFields: "Custom fields of a product",
   Announcements: "News",
