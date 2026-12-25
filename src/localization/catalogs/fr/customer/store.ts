@@ -196,5 +196,6 @@ export const store: CustomerTexts["store"] = {
     notes: "Remarques",
     orderFree: "Commander",
     pay: (amount: string): string => `Commander et payer ${amount}`,
+    sendLink: "Commander et envoyer le lien de paiement",
   },
 };

@@ -8,6 +8,7 @@ import { answersOf, questionOf } from "#domain/CustomFields";
 import { PayMethodId } from "#domain/Ids";
 import { GatewayName } from "#domain/Modules";
 import { Placement } from "#domain/Orders";
+import { OtherPayer } from "#domain/PaymentLinks";
 import type { PayMethodView, WayToPay } from "#domain/Payments";
 import { Questions } from "#domain/Questions";
 import type { SiteView } from "#domain/Site";
@@ -52,6 +53,8 @@ export const Ordering = Schema.Struct({
   ...Struct.pick(Placement.fields, ["referrer", "registrant"]),
   total: Amount,
   ways: Schema.Array(OrderWay),
+  /** Who pays instead of them, if somebody does. */
+  payer: Schema.NullOr(Schema.toType(OtherPayer)),
 });
 
 /** What is kept comes first, as it takes the least work. */
@@ -83,10 +86,11 @@ const saidOf = <A>(all: Readonly<Record<string, A>>, key: string | undefined): O
 /** The order as it is placed, with every answer at what it is about. A code that does not count is not a part of it. */
 export const placementOf = (
   { domains, notes, products, purchaseOrder, way }: typeof OrderInput.Type,
-  { cart, ids, referrer, registrant, total, ways }: typeof Ordering.Type,
+  { cart, ids, payer, referrer, registrant, total, ways }: typeof Ordering.Type,
 ): Placement => ({
   registrant,
-  gateway: wayIn(ways, way)?.gateway ?? null,
+  gateway: payer === null ? (wayIn(ways, way)?.gateway ?? null) : null,
+  ...(payer === null ? {} : { payer }),
   notes,
   purchaseOrder,
   referrer,

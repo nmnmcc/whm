@@ -1,5 +1,5 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Layer, pipe, Redacted, Ref, String, Struct } from "effect";
+import { Array, Effect, Layer, Option, pipe, Redacted, Ref, String, Struct } from "effect";
 
 import { Actor, type ActorKind } from "#domain/Actor";
 import * as Amount from "#domain/Amount";
@@ -13,6 +13,7 @@ import * as History from "#server/History";
 import * as Invoices from "#server/Invoices";
 import type { Payable } from "#server/modules/Gateway";
 import { inquiry, ofAccount, operation } from "#server/Operation";
+import * as Orders from "#server/Orders";
 import * as OwnInvoices from "#server/OwnInvoices";
 import * as PaymentLinks from "#server/PaymentLinks";
 import * as Payments from "#server/Payments";
@@ -181,6 +182,33 @@ layer(Layer.provideMerge(Post.layer, Layer.provide(enclosures, World.layer)), { 
         assert(seen._tag === "Open");
         World.isWith(seen, { recipient: office, balance: World.dollars(3000) });
         World.isWith(seen.note ?? undefined, { from: "Ada Lovelace", text: "Please pay both by Friday." });
+      }),
+    );
+
+    test.effect("goes out with an order that somebody else pays, who can do so until its last day", () =>
+      Effect.gen(function* () {
+        yield* World.setRules({ firstInvoiceDays: 7, cancelOrdersAfter: 1 });
+        const { id: customerId } = yield* World.addCustomer();
+        const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+        const payer = {
+          recipient: office,
+          note: "For the new site.",
+          days: 30,
+          language: "en",
+          isEnclosed: true,
+        } as const;
+        const wanted = { products: [World.cartProduct(plan)] };
+        const { invoice, order } = yield* World.order(customerId, wanted, null, payer);
+        World.isWith(yield* World.invoiceNow(invoice.id), { status: "unpaid", dueOn: "2025-02-14" });
+        yield* World.work;
+        const { enclosures: files, text } = yield* Post.letterTo(office);
+        assert.include(text, payer.note);
+        assert.lengthOf(files, 1);
+        const [url] = Option.getOrThrow(String.match(/https:\/\/my\.example\/pay\/\w[\w-]*/u)(text));
+        yield* World.liveThrough("2025-02-14");
+        yield* pay(tokenOf({ url }));
+        const ordered = yield* inquiry(ofAccount(customerId)(Orders.view(order.id)));
+        World.isWith(ordered, { status: "pending", givenUpOn: "2025-02-15" });
       }),
     );
 

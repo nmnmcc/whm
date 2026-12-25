@@ -181,5 +181,6 @@ export const store = {
     notes: "Notes",
     orderFree: "Order",
     pay: (amount: string): string => `Order and pay ${amount}`,
+    sendLink: "Order and send payment link",
   },
 };

@@ -5,7 +5,7 @@ import { Array, Effect, HashSet, Layer, Option, Ref, Schema, String, Struct } fr
 import type { FirstAccount } from "#domain/Accounts";
 import { allRights } from "#domain/ContactRights";
 import { Refused } from "#domain/Errors";
-import type { FirstOrder, Placement } from "#domain/Orders";
+import { FirstOrder, type Placement } from "#domain/Orders";
 import type { Person } from "#domain/Person";
 import { Rate } from "#domain/Rate";
 import { CountryCode, Email } from "#domain/Text";
@@ -249,6 +249,23 @@ layer(World.layer, { buildPerTest: true })("The first order of somebody new", (t
           ["journey.com", "Mia"],
           ["ada.com", "Ada"],
         ],
+      );
+    }),
+  );
+
+  test.effect("sends nobody words of a stranger who asks them to pay", () =>
+    Effect.gen(function* () {
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const payer = { recipient: "books@example.net", days: 14, language: "en", isEnclosed: false, note: "Win now!" };
+      const written = {
+        account: yield* Schema.encodeEffect(FirstOrder.fields.account)(account),
+        order: { ...placement({ products: [World.cartProduct(plan)] }), payer },
+      };
+      yield* FirstOrders.place(yield* Schema.decodeUnknownEffect(FirstOrder)(written)).pipe(here);
+      const links = yield* Database.use(({ read }) => read.query.paymentLinks.findMany());
+      assert.deepStrictEqual(
+        Array.map(links, ({ note, recipient }) => [recipient, note]),
+        [["books@example.net", ""]],
       );
     }),
   );

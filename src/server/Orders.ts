@@ -5,6 +5,7 @@ import {
   Effect,
   Equal,
   HashMap,
+  Number,
   Option,
   Order,
   pipe,
@@ -85,6 +86,7 @@ import * as Ordering from "./Ordering.ts";
 import { stateOf } from "./OrderStates.ts";
 import * as OwnFiles from "./OwnFiles.ts";
 import * as PanelChoices from "./PanelChoices.ts";
+import * as PaymentLinks from "./PaymentLinks.ts";
 import * as Payments from "./Payments.ts";
 import { type PlacedRegistrant, verifyRegistrant } from "./Places.ts";
 import * as Pricing from "./Pricing.ts";
@@ -352,7 +354,7 @@ export const book = Effect.fn("Orders.book")(function* (
  * the invoice for them.
  */
 export const place = Effect.fn("Orders.place")(function* (placement: Placement) {
-  const { cart, gateway, referrer } = placement;
+  const { cart, gateway, payer, referrer } = placement;
   const actor = yield* Actor;
   const { customer } = yield* Account;
   const { settings, today } = yield* Office;
@@ -378,16 +380,21 @@ export const place = Effect.fn("Orders.place")(function* (placement: Placement) 
   yield* mailStaff({ _tag: "StaffNewOrder", orderId: order.id });
   const invoice = yield* Invoices.raise({
     lines,
-    due: CalendarDate.addDays(today, settings.firstInvoiceDays),
+    // Whoever pays for them has as long as their link says.
+    due: CalendarDate.addDays(today, Number.max(settings.firstInvoiceDays, payer?.days ?? 0)),
     orderId: order.id,
     // It takes the place of a bill that would have been charged.
     owed:
+      payer === undefined &&
       priced.products.length + priced.domains.length + priced.renewedServices.length === 0 &&
       Array.every(priced.renewals, ({ domain }) => domain.autoRenew),
     gateway: gateway ?? undefined,
     purchaseOrder: placement.purchaseOrder,
     announce: settings.mailFirstInvoice,
   });
+  if (payer !== undefined && invoice.status === "unpaid") {
+    yield* PaymentLinks.share({ ...payer, invoices: [invoice.id] });
+  }
   return { order, invoice };
 });
 

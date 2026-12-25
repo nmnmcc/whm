@@ -130,6 +130,11 @@ provider. Then they are on the page of their order, which shows what is left to 
 - **Once it is paid**, it has the receipt, how each thing in the order is getting on, and when what is paid next.
   Somebody new, who has neither a password nor a passkey yet, finds there how to get one.
 
+Somebody else can pay an order as well, such as the accounts department of the customer. **Payment link** at the checkout
+asks for their address, and they get a mail with [a link](#when-somebody-else-pays) once the order is placed. The invoice is
+then due on the last day of the link, so what they pay stays as it was ordered until then. Of a new customer, whom nobody
+knows yet, wsctl sends no message along with the link.
+
 **Mail the first invoice** says whether the invoice of an order also comes by mail.
 
 ### What staff do with an order

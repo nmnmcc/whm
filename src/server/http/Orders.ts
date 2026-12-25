@@ -16,7 +16,7 @@ import * as Orders from "../Orders.ts";
 import * as Several from "../Several.ts";
 import * as Store from "../Store.ts";
 import * as Withdrawals from "../Withdrawals.ts";
-import { permitted } from "./Access.ts";
+import { admitted, permitted } from "./Access.ts";
 import { changeOwn, readOwn } from "./Account.ts";
 import { explained } from "./Elsewhere.ts";
 import { send } from "./Reports.ts";
@@ -34,8 +34,12 @@ export const OrdersLive = HttpApiBuilder.group(Api, "orders", (handlers) =>
     summary: () => readOwn(Orders.summary),
     file: ({ query }) =>
       Effect.flatMap(CurrentCustomer, ({ session }) => Effect.map(readOwn(Orders.file(session, query)), send)),
-    place: ({ payload }) =>
-      Store.confirm(payload.cart).pipe(Effect.andThen(changeOwn(Orders.place(payload))), Effect.map(told)),
+    place: Effect.fnUntraced(function* ({ payload }) {
+      // Whoever pays sees what is billed to the account.
+      if (payload.payer !== undefined) yield* admitted((yield* CurrentCustomer).session, "billing");
+      yield* Store.confirm(payload.cart);
+      return told(yield* changeOwn(Orders.place(payload)));
+    }),
     renew: ({ payload }) => Effect.map(changeOwn(Orders.renew(payload)), told),
     get: ({ params }) => readOwn(Orders.view(params.id)),
     note: ({ params, payload }) => changeOwn(Orders.note(params.id, payload)),
