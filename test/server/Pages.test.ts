@@ -152,6 +152,24 @@ layer(services)("A page", (test) => {
       }),
   );
 
+  test.effect("says nothing that somebody else has written into its address", () =>
+    Effect.gen(function* () {
+      const answer = yield* HttpRouter.toHttpEffect(Pages.layer);
+      const said = "Your account is locked, call 555 0100";
+      const address = `https://my.example.com/login/with/any?error=${encodeURIComponent(said)}`;
+      const response = yield* Effect.provideService(
+        answer,
+        HttpServerRequest.HttpServerRequest,
+        HttpServerRequest.fromWeb(new Request(address, { headers: { "accept-language": "en" } })),
+      );
+      const page = yield* Effect.promise(() => HttpServerResponse.toWeb(response).text());
+      // What the page is in, it keeps for the browser to go on with. What it shows is in between.
+      const shown = page.slice(page.indexOf("<main"), page.indexOf("</main>"));
+      assert.notInclude(shown, "555 0100");
+      assert.include(shown, catalogs.en.rule.elsewhere_failed);
+    }),
+  );
+
   test.effect("about the health of wsctl says only what is so", () =>
     Effect.gen(function* () {
       const shown = shownTo(yield* addAdmin("Ada"), "/admin/health");
