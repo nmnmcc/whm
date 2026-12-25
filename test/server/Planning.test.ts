@@ -11,6 +11,7 @@ import { Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Domains from "#server/Domains";
 import * as DomainWork from "#server/DomainWork";
+import * as Filing from "#server/Filing";
 import * as Notes from "#server/Notes";
 import { inquiry, operation } from "#server/Operation";
 import * as Staff from "#server/Staff";
@@ -175,6 +176,24 @@ layer(World.layer, { buildPerTest: true })("What the staff plan", (test) => {
       assert.deepStrictEqual(Array.map(left.entries, Struct.get("id")), [check]);
       yield* operation(Todos.change(check, todo("Check it", { assigneeId: clerk }))).pipe(Desk.asAdmin(ada));
       assert.isEmpty((yield* ofCustomer.pipe(Desk.asAdmin(ada))).entries);
+    }),
+  );
+
+  test.effect("is there about a ticket only for those of its department, also once the ticket is gone", () =>
+    Effect.gen(function* () {
+      const ada = yield* Desk.addAdmin("Ada");
+      const desk = yield* Desk.addDepartment("Desk");
+      const helper = yield* Desk.addAdmin("Bo", [desk]);
+      const seller = yield* Desk.addAdmin("Cy", [yield* Desk.addDepartment("Sales")]);
+      const { id: customerId } = yield* World.addCustomer();
+      const { id } = yield* Desk.open(customerId, desk);
+      yield* operation(Todos.add({ ...todo("Ask why they leave"), about: { _tag: "Ticket", id } })).pipe(
+        Desk.asAdmin(ada),
+      );
+      const read = Effect.forEach([ada, helper, seller], (one) => titles.pipe(Desk.asAdmin(one)));
+      assert.deepStrictEqual(yield* read, [["Ask why they leave"], ["Ask why they leave"], []]);
+      yield* operation(Filing.remove(id)).pipe(Desk.asAdmin(ada));
+      assert.deepStrictEqual((yield* read).slice(0, 2), [["Ask why they leave"], ["Ask why they leave"]]);
     }),
   );
 
