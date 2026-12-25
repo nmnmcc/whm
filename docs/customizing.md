@@ -94,8 +94,13 @@ product shows what the table says of it.
 
 The order is that of **Products → Products**; from small to large is the easiest to read.
 
-While someone configures a product, a summary beside the form shows what it costs today and what comes after that. On a phone
-the sum and the button stay at the lower edge.
+The page of a product begins with what it has. Below that customers choose, part by part: the domain, what the product offers,
+how often they pay, and the add-ons. A new domain is looked for right there, and one is taken from the results. Domains that
+somebody has already can be transferred in the same step, or stay where they are.
+
+Beside the form stands the order as it is configured: what is due now, and what comes when after that. **12-month total** opens what
+all of it costs in the first year, item by item, beside the same in another cycle, and on which days it is paid. Renewals are told
+with the taxes of today. **Checkout** goes on at once, and **Add to cart** is for whoever wants more than that.
 
 ## Menu and foot
 

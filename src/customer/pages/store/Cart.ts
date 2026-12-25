@@ -13,19 +13,18 @@ import { Wrong } from "#components/Submission";
 import { Unfold } from "#components/Unfold";
 import { Words } from "#components/Words";
 import { type Cart as CartOrdered, KeptDomain } from "#domain/Cart";
-import type { Currency } from "#domain/Money";
-import type { CartQuote } from "#domain/Store";
 
 import { Basket, Change, changing, countOf, type Item } from "../../Basket.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { DomainForm, TermChoice, TermFields } from "./Domains.ts";
+import { DomainForm, ExtraFields, TermChoice, TermFields } from "./Domains.ts";
 import { Empty } from "./Empty.ts";
 import { inquiryOf } from "./FirstOrder.ts";
+import { Later } from "./OrderSum.ts";
 import { Promotion } from "./Promotion.ts";
 import { ListExtensions, lookOf, QuoteCart } from "./Queries.ts";
-import { Additions, cartOf, Parts, quotedFor, refusalOf, Total } from "./Quoted.ts";
+import { Additions, cartOf, Parts, Reduced, quotedFor, refusalOf, Total } from "./Quoted.ts";
 import { Trial } from "./Trial.ts";
 
 const Message = UiSchema.TaggedEnum({ Changed: { change: Change } });
@@ -73,14 +72,6 @@ export const Cart = Html.component({
           look: "text",
           onPress: Message.Changed({ change }),
         }).attr("aria-label", own.remove(name));
-      const Priced = (currency: Currency, priced: Pick<CartQuote["products"][number], "lines">, later: string | null) =>
-        h.div
-          .class("stack")
-          .children(
-            Parts(h, words, currency, priced),
-            later !== null && h.p.class("faint small").children(store.later(later)),
-          );
-
       const item = (one: Item, index: number) => {
         const { name, product, shelf } = one;
         const host = product.domain === null ? null : format.host(product.domain);
@@ -111,12 +102,7 @@ export const Cart = Html.component({
               ),
               {
                 onNone: () => host !== null && h.p(host),
-                onSome: ({ currency, cycle, lines, renewal }) =>
-                  Priced(
-                    currency,
-                    { lines },
-                    renewal === null ? null : store.price[cycle](format.money({ amount: renewal, currency })),
-                  ),
+                onSome: ({ currency, lines }) => Parts(h, words, currency, { lines }),
               },
             ),
           );
@@ -136,12 +122,7 @@ export const Cart = Html.component({
             refusalAt(`domains.${index}`),
             Option.match(priced, {
               onNone: () => h.p(words.messages.vocabulary.domainKind[one.kind]),
-              onSome: ({ currency, lines, renewal }) =>
-                Priced(
-                  currency,
-                  { lines },
-                  store.domain.term(format.money({ amount: renewal, currency }), format.count(one.years)),
-                ),
+              onSome: ({ currency, lines }) => Parts(h, words, currency, { lines }),
             }),
             // A premium name is only had year by year.
             !isPremium &&
@@ -173,8 +154,11 @@ export const Cart = Html.component({
                       name: one.name,
                       years: null,
                       authCode: fields.cell("authCode"),
-                      extras: fields.cell("extras"),
                       language: fields.cell("language"),
+                    }),
+                    ExtraFields(h, words, store, fields, look, {
+                      name: one.name,
+                      extras: fields.cell("extras"),
                     }),
                     fields.lines(fields.cell("nameservers"), {
                       label: store.domain.nameservers,
@@ -197,14 +181,21 @@ export const Cart = Html.component({
       const sum = (cart: CartOrdered) =>
         [
           h.div.class("stack sum-lines").children(
-            h.h2(own.sum),
+            h.h2(store.bill.title),
             Option.match(quoted, {
               onNone: () =>
                 Option.getOrElse(
                   hindrance,
                   () => Option.isNone(refusal) && h.p.class("loading").attr("role", "status").children(common.loading),
                 ),
-              onSome: (quote) => Additions(h, words, quote),
+              onSome: (quote) =>
+                h.div
+                  .class("stack")
+                  .children(
+                    quote.promotion !== null && h.ul.class("brief").children(Reduced(h, words, store, quote)),
+                    Additions(h, words, quote),
+                    Later(h, words, store, quote),
+                  ),
             }),
             Promotion(h, {
               props: {
@@ -230,7 +221,7 @@ export const Cart = Html.component({
           h.ul.class("stack").children(...Array.map(contents.items, item), ...Array.map(contents.domains, domain)),
           h.section
             .class("card sum")
-            .attr("aria-label", own.sum)
+            .attr("aria-label", store.bill.title)
             .children(
               ...Result.match(cartOf(contents), {
                 onFailure: (problem) => [Wrong(h, Match.valueTags(problem, common.problem(format)))] as const,

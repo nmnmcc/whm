@@ -96,7 +96,7 @@ layer(World.layer, { buildPerTest: true })("A renewal ahead of time", (test) => 
       const billed = Array.filter((yield* World.invoiceNow(invoice.id)).items, (item) => item.serviceId === service.id);
       assert.deepStrictEqual(
         renewed?.lines,
-        Array.map(billed, ({ amount, description }) => ({ amount, description })),
+        Array.map(billed, ({ amount, description }) => ({ name: description, details: [], amount })),
       );
       World.isWith(yield* World.serviceNow(service.id), { nextDue: "2025-02-15", nextInvoice: "2025-02-15" });
       assert.deepStrictEqual(yield* namesOf(id), [], "it is on an open invoice already");

@@ -514,7 +514,7 @@ const priced = Effect.fn("Pricing.product")(function* (
   const { wording } = buyer;
   const words = wording.messages.invoice;
   const listed = yield* list(product, buyer, wanted);
-  const { cycle, fees, quantity } = listed;
+  const { cycle, fees } = listed;
   const { anchorDay, first: firstOf } = beginning(cycle);
   const { amount, period } = firstOf(fees.price);
   const applied = promotion !== undefined && covers(promotion, product, cycle) ? promotion : undefined;
@@ -551,11 +551,9 @@ const priced = Effect.fn("Pricing.product")(function* (
         ]),
   ];
   return {
+    ...listed,
     product,
-    cycle,
-    quantity,
     domain: wanted.domain,
-    choices: listed.choices,
     anchorDay,
     period,
     firstAmount: Amount.subtract(Amount.sum(begun.price, begun.setup), lessenedBy),

@@ -27,8 +27,8 @@ import { moduleName, ownWayName } from "#localization/Cells";
 
 import { Agreed, Agreement } from "../../Agreement.ts";
 import { CustomerRoute } from "../../routes.ts";
-import { renewalsOf } from "./Price.ts";
-import { Additions, type Asked, laterOf, Ordered, refusalOf, Total } from "./Quoted.ts";
+import { Later } from "./OrderSum.ts";
+import { Additions, type Asked, Ordered, refusalOf, Total } from "./Quoted.ts";
 
 export const OrderInput = Schema.Struct({
   ...Struct.pick(Placement.fields, ["registrant", "gateway", "notes"]),
@@ -67,8 +67,7 @@ export const placementOf = (
 });
 
 /** What costs nothing today can still cost something later, such as after a trial. */
-const isPaidFor = ({ domains, products, total }: CartQuote): boolean =>
-  total > 0 || Array.some([...products, ...domains], ({ renewal }) => (renewal ?? 0) > 0);
+const isPaidFor = ({ later, total }: CartQuote): boolean => total > 0 || Array.isReadonlyArrayNonEmpty(later);
 
 /** What an order begins with. They pay as they did before, or in the way that the operator names first. */
 export const beginningOrder = (
@@ -200,14 +199,12 @@ export const Bill = <M, Whole extends object, C extends View.Children<M>[number]
   fields: Fields<M, Whole>,
   order: Form.Cell<OrderWritten, Whole>,
   {
-    cart,
     note,
     quote,
     quoted,
     site,
     submission,
   }: {
-    readonly cart: Cart;
     readonly quote: CartQuote;
     /** What is known of the price since something was changed that it depends on. */
     readonly quoted: Asked;
@@ -219,10 +216,9 @@ export const Bill = <M, Whole extends object, C extends View.Children<M>[number]
 ) => {
   const { store } = texts;
   const { checkout: own } = store;
-  const later = renewalsOf(words, store, quote, cart);
   return h.section
     .class("card sum")
-    .attr("aria-label", store.cart.sum)
+    .attr("aria-label", store.bill.title)
     .children(
       h.div
         .class("stack sum-lines")
@@ -230,13 +226,12 @@ export const Bill = <M, Whole extends object, C extends View.Children<M>[number]
           h.div
             .class("row-apart")
             .children(
-              h.h2(store.cart.sum),
+              h.h2(store.bill.title),
               LinkButton(h, { label: own.toCart, look: "text", href: CustomerRoute.Cart.href() }),
             ),
-          Ordered(h, words, quote),
+          Ordered(h, words, store, quote),
           Additions(h, words, quote),
-          Array.isReadonlyArrayNonEmpty(later) &&
-            h.p.class("faint small").children(laterOf(store, quote, words.format.list(later))),
+          Later(h, words, store, quote),
           note,
           Agreement(texts, fields, Form.at(order, "isAgreed"), site),
         ),

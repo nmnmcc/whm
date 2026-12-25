@@ -32,6 +32,10 @@ export const invoice: Messages["invoice"] = {
   registration: (domain, n) => `Enregistrement de ${domain} pour ${years(n)}`,
   transfer: (domain, n) => `Transfert de ${domain}, prolongé de ${years(n)}`,
   renewal: (domain, n) => `Renouvellement de ${domain} pour ${years(n)}`,
+  forYears: {
+    register: (n) => `Enregistrement, ${years(n)}`,
+    transfer: (n) => `Transfert, prolongé de ${years(n)}`,
+  },
   change: (from, to) => `Passage de ${from} à ${to}`,
   changedOptions: (name) => `Changement des options de ${name}`,
   priceThen: (price, cycle) => `Prix ensuite : ${price}, ${cycle}`,

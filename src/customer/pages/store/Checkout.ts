@@ -319,7 +319,6 @@ export const Checkout = Html.component({
                     : h.p(own.registrant.kept),
                 }),
                 Bill(h, words, texts, fields, order, {
-                  cart,
                   quote,
                   quoted: h.queries.quote,
                   site,
@@ -386,7 +385,6 @@ export const Checkout = Html.component({
             onEmit: { Said: Message.Said },
             view: () =>
               Bill(h, words, texts, fields, order, {
-                cart,
                 quote,
                 quoted: said === null ? h.queries.quote : h.queries.price,
                 site,

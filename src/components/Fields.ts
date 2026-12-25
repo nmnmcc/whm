@@ -70,6 +70,7 @@ export interface Parts<Whole> {
   readonly written: View.Part<"input", [cell: Form.Cell<string, Whole>]>;
   readonly files: View.Part<"input", [cell: Form.Cell<ReadonlyArray<File>, Whole>]>;
   readonly receives: View.Part<"div", [cell: Form.Cell<ReadonlyArray<File>, Whole>]>;
+  readonly sends: View.Part<"button", [next: Whole]>;
   readonly changes: View.Part<"button", [next: Whole]>;
 }
 
@@ -216,6 +217,7 @@ export const of = <M, Whole extends object>(
     readonly placeholder?: string | undefined;
     readonly unit?: string | undefined;
     readonly lang?: Language | undefined;
+    readonly icon?: IconName | undefined;
     /** It has several lines. */
     readonly rows?: number;
   }
@@ -282,6 +284,7 @@ export const of = <M, Whole extends object>(
   const text = (cell: Form.Cell<string, Whole>, options: Texted) =>
     plainly(cell, options, form.isRequired(cell, ""), {
       type: options.type ?? "text",
+      icon: options.type === "search" ? "search" : undefined,
       placeholder: options.none,
       ...Struct.pick(options, ["autocomplete", "unit"]),
     });
@@ -948,9 +951,12 @@ export const of = <M, Whole extends object>(
       isOff = false,
       isSwitch = sheetLook === "rows",
       content,
+      end,
       ...options
     }: Labelled & {
       readonly isOff?: boolean;
+      /** What stands at the end of its line, such as what it costs. */
+      readonly end?: string | undefined;
       /** Whether it is a switch at the end of its line, and no box before it. */
       readonly isSwitch?: boolean;
       /** Its label with links in it. */
@@ -968,6 +974,7 @@ export const of = <M, Whole extends object>(
         (isSwitch ? Switch : Check)(within, {
           label,
           content: content?.(within),
+          end,
           about: isSwitch ? undefined : hint,
           name: cell.path,
           isChecked: cell.value,
