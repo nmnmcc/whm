@@ -70,6 +70,7 @@ const shapes = {
   second_code: "a code of six digits or a recovery code",
   share: "a share of at most all",
   single_line: "a single line",
+  statement_columns: "a column with the day, and one with the amount, or two with what came and what went",
   six_weeks: "a span of at most six weeks",
   slug: "letters, digits and hyphens",
   some_action: "at least one thing to do",

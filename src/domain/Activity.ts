@@ -236,6 +236,12 @@ export const Activity = Schema.TaggedUnion({
   MoneyReturned: { amount: Money, reference: Text },
   MoneyStruck: { amount: Money, reference: Text },
   TransactionEdited: { reference: Text },
+  /** A file of a bank was read in, and so many payments in it were not known yet. */
+  BankStatementRead: { account: Text, count: Schema.Int },
+  /** Payments at a bank are from no customer. */
+  BankEntriesIgnored: { count: Schema.Int },
+  /** They are to be matched after all. */
+  BankEntriesReopened: { count: Schema.Int },
   /** Several invoices can be paid at once. */
   InvoicesGathered: { invoices: Text, amount: Money },
   /** Somebody else can pay some invoices with a link, which was sent to nobody if there is no recipient. */
