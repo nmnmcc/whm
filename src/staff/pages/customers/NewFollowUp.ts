@@ -15,7 +15,7 @@ import { conditionLayers, GetChoices } from "./Conditions.ts";
 import { AddFollowUp, AddForm, FollowUpInputs } from "./FollowUpForm.ts";
 import { Opened } from "./Writing.ts";
 
-const { FollowUps: list } = Router.navigable(StaffRoute);
+const { Mailings: list } = Router.navigable(StaffRoute);
 
 const Message = UiSchema.TaggedEnum({ Added: {}, Chosen: { language: Language } });
 

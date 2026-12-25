@@ -32,7 +32,6 @@ export const frame: StaffTexts["frame"] = {
   },
   groups: {
     notes: "Notes",
-    mailing: "Envois groupés",
     payments: "Paiements",
     balances: "Crédits et avoirs",
     files: "Fichiers",

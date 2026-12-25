@@ -6,7 +6,6 @@ import { Html } from "effect/ui/html";
 
 import type * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
-import { Facts } from "#components/Show";
 import { Unfold } from "#components/Unfold";
 import { Words, type Wording } from "#components/Words";
 import { Reach } from "#domain/Campaigns";
@@ -299,6 +298,75 @@ export const serviceFacts = (
   ] as const;
 };
 
+/** What is asked for of customers, and any of what. Of a status it says whose it is. */
+const askedOf = (
+  words: Wording,
+  texts: StaffTexts,
+  conditions: CustomerConditions,
+  choices: Choices,
+): ReadonlyArray<readonly [name: string, value: string]> => {
+  const { campaigns: own, titles } = texts;
+  const { format } = words;
+  const offers = offersOf(words, choices);
+  const names = <A extends string>(found: Offers<A>, chosen: ReadonlyArray<A>) => namesOf(words, found, chosen);
+  const day = (value: CustomerConditions["registeredFrom"]) => (value === null ? "" : format.day(value));
+  return Array.filter(
+    [
+      [own.status, names(offers.statuses, conditions.statuses)] as const,
+      [titles.CustomerGroups, names(offers.groups, conditions.groups)] as const,
+      [own.countries, names(offers.countries, conditions.countries)] as const,
+      [own.languages, names(offers.languages, conditions.languages)] as const,
+      [own.registeredFrom, day(conditions.registeredFrom)] as const,
+      [own.registeredUntil, day(conditions.registeredUntil)] as const,
+      ...Array.flatMap(conditions.services, ({ statuses, ...owned }) => [
+        [own.services, statuses.length > 0 ? names(offers.serviceStatuses, statuses) : own.any] as const,
+        ...serviceFacts(words, texts, { ...owned, statuses: [] }, choices),
+        ...between(words, own, owned),
+      ]),
+      ...Array.flatMap(conditions.domains, ({ statuses, ...owned }) => [
+        [own.domains, statuses.length > 0 ? names(offers.domainStatuses, statuses) : own.any] as const,
+        [titles.Extensions, names(offers.extensions, owned.extensions)] as const,
+        ...between(words, own, owned),
+      ]),
+      ...Array.map(conditions.fields, ({ field, is }) => {
+        const known = Array.findFirst(choices.fields, ({ id }) => id === field);
+        return [
+          Option.match(known, { onNone: () => own.field, onSome: ({ name }) => words.translate(name) }),
+          Array.isReadonlyArrayEmpty(is)
+            ? own.filledIn
+            : format.list(
+                Option.match(known, {
+                  onNone: () => is,
+                  onSome: ({ shape }) => Array.map(is, (value) => labelOf(words, shape, value)),
+                }),
+              ),
+        ] as const;
+      }),
+    ],
+    ([, value]) => value !== "",
+  );
+};
+
+/** Which customers are meant, in one line of a list. */
+export const ConditionsLine = <M>(
+  h: Html.H<M>,
+  words: Wording,
+  texts: StaffTexts,
+  conditions: CustomerConditions,
+  choices: Choices,
+) => {
+  const asked = askedOf(words, texts, conditions, choices);
+  return Array.isReadonlyArrayEmpty(asked)
+    ? texts.campaigns.everyone
+    : h.span
+        .class("asked")
+        .children(
+          ...Array.map(asked, ([name, value], index) =>
+            h.span.key(`${index}`).children(h.span.class("faint").children(name), " ", value),
+          ),
+        );
+};
+
 /** Which customers are meant, in words. */
 export const CustomerFacts = <M>(
   h: Html.H<M>,
@@ -307,58 +375,16 @@ export const CustomerFacts = <M>(
   conditions: CustomerConditions,
   choices: Choices,
 ) => {
-  const { campaigns: own, titles } = texts;
-  const { format } = words;
-  const offers = offersOf(words, choices);
-  const names = <A extends string>(found: Offers<A>, chosen: ReadonlyArray<A>) => namesOf(words, found, chosen);
-  const day = (value: CustomerConditions["registeredFrom"]) => (value === null ? "" : format.day(value));
-  const each = <A>(rows: ReadonlyArray<A>, facts: (row: A) => ReturnType<typeof Facts<M, ReadonlyArray<string>>>) =>
-    Array.isReadonlyArrayEmpty(rows)
-      ? ""
-      : h.div.class("stack").children(...Array.map(rows, (row, index) => h.div.key(`${index}`).children(facts(row))));
-  return Facts(h, [
-    [own.status, names(offers.statuses, conditions.statuses)],
-    [titles.CustomerGroups, names(offers.groups, conditions.groups)],
-    [own.countries, names(offers.countries, conditions.countries)],
-    [own.languages, names(offers.languages, conditions.languages)],
-    [own.registeredFrom, day(conditions.registeredFrom)],
-    [own.registeredUntil, day(conditions.registeredUntil)],
-    [
-      own.services,
-      each(conditions.services, (owned) =>
-        Facts(h, [...serviceFacts(words, texts, owned, choices), ...between(words, own, owned)]),
-      ),
-    ],
-    [
-      own.domains,
-      each(conditions.domains, (owned) =>
-        Facts(h, [
-          [titles.Extensions, names(offers.extensions, owned.extensions)],
-          [own.status, names(offers.domainStatuses, owned.statuses)],
-          ...between(words, own, owned),
+  const asked = askedOf(words, texts, conditions, choices);
+  return Array.isReadonlyArrayEmpty(asked)
+    ? h.p(texts.campaigns.everyone)
+    : h.dl.class("facts").children(
+        // Two services of a kind can be asked for, so that a name can be there twice.
+        ...Array.flatMap(asked, ([name, value], index) => [
+          h.dt.key(`${index} name`).children(name),
+          h.dd.key(`${index}`).children(value),
         ]),
-      ),
-    ],
-    [
-      own.fields,
-      each(conditions.fields, ({ field, is }) => {
-        const known = Array.findFirst(choices.fields, ({ id }) => id === field);
-        return Facts(h, [
-          [
-            Option.match(known, { onNone: () => own.field, onSome: ({ name }) => words.translate(name) }),
-            Array.isReadonlyArrayEmpty(is)
-              ? own.filledIn
-              : format.list(
-                  Option.match(known, {
-                    onNone: () => is,
-                    onSome: ({ shape }) => Array.map(is, (value) => labelOf(words, shape, value)),
-                  }),
-                ),
-          ],
-        ]);
-      }),
-    ],
-  ]);
+      );
 };
 
 /** How many customers some conditions mean at the moment. */
@@ -377,7 +403,18 @@ export const Fit = Html.component({
     return h.p.attr("role", "status").children(
       Option.match(AsyncResult.value(h.queries.reach), {
         onNone: () => words.messages.common.loading,
-        onSome: ({ customers }) => texts.campaigns.fit(words.format.count(customers)),
+        onSome: ({ customers, skipped }) =>
+          h.span
+            .class("asked")
+            .children(
+              h.span(texts.campaigns.fit(words.format.count(customers))),
+              skipped > 0 &&
+                h.span(
+                  h.span.class("faint").children(texts.campaigns.receipts.skipped),
+                  " ",
+                  words.format.number(skipped),
+                ),
+            ),
       }),
     );
   },

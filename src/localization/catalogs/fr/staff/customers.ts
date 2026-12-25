@@ -426,11 +426,7 @@ export const customers: StaffTexts["customers"] = {
   mailing: {
     audience: "Destinataires",
     to: {
-      Everyone: "Tous les clients",
       Customer: "Un client",
-      Group: "Un groupe de clients",
-      Product: "Les clients d’un produit actif",
-      Server: "Les clients d’un serveur",
       Service: "Le client de ce service",
       Domain: "Le client de ce domaine",
       Invoice: "Le client de cette facture",
@@ -449,7 +445,6 @@ export const customers: StaffTexts["customers"] = {
     kept: "Enregistré comme modèle",
     files: "Pièces jointes :",
     copied: "Copies à :",
-    closedHint: "Sans les comptes fermés",
     marketing: "Actualité ou offre",
     marketingHint: "Seulement avec accord, avec un lien de désabonnement",
     nobody: "Aucun destinataire",

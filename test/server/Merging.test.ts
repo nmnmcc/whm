@@ -3,6 +3,7 @@ import { assert, layer } from "@effect/vitest";
 import { Array, Effect, Option, Redacted, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
+import { anyCustomer } from "#domain/Conditions";
 import { type Answers, FieldKey } from "#domain/CustomFields";
 import type { CustomerId } from "#domain/Ids";
 import { type AccountMerger, answersApart, factsApart } from "#domain/Mergers";
@@ -10,6 +11,7 @@ import { Phone } from "#domain/Phone";
 import { Email } from "#domain/Text";
 import * as Accounts from "#server/Accounts";
 import * as Billing from "#server/Billing";
+import * as Campaigns from "#server/Campaigns";
 import * as CustomFields from "#server/CustomFields";
 import { Database } from "#server/database/Database";
 import * as Erasure from "#server/Erasure";
@@ -186,6 +188,31 @@ layer(World.layer, { buildPerTest: true })("Two accounts of one customer", (test
       yield* operation(Merging.mergeAs(id, mergerWith(otherId)));
       assert.strictEqual(yield* World.creditOf(id), 1500);
       World.isWith(yield* World.invoiceNow(invoice.id), { credit: 0 });
+    }),
+  );
+
+  test.effect("are left out of every campaign that either of them was left out of", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer("Lena Schmidt");
+      const { id: otherId } = yield* World.addCustomer("Lena Schmidt");
+      const campaign = operation(
+        Campaigns.add({
+          name: "Spring",
+          conditions: anyCustomer,
+          draft: { en: { subject: "News", body: "Something is new." } },
+          isMarketing: false,
+          portion: 2,
+          minutes: 5,
+          failureLimit: null,
+        }),
+      );
+      const [both, theirs] = yield* Effect.all([campaign, campaign]);
+      yield* operation(Campaigns.exclude(both, id, true));
+      yield* operation(Campaigns.exclude(both, otherId, true));
+      yield* operation(Campaigns.exclude(theirs, otherId, true));
+      yield* operation(Merging.mergeAs(id, mergerWith(otherId)));
+      for (const each of [both, theirs])
+        World.isWith(yield* inquiry(Campaigns.readership(each)), { customers: 0, excluded: 1 });
     }),
   );
 

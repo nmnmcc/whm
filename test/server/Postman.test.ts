@@ -86,12 +86,14 @@ layer(Post.layer, { buildPerTest: true })("Postman", (test) => {
           names: ["Ada"],
         },
       );
-      World.isWith(yield* Effect.flip(write({ _tag: "Everyone" }, "{{#lines}}{{amount}}{{/lines}}")), {
+      World.isWith(yield* Effect.flip(write({ _tag: "Customers", ids: [id] }, "{{#lines}}{{amount}}{{/lines}}")), {
         rule: "template_variable_unknown",
         detail: "lines",
       });
       const templateId = yield* addTemplate("Domain", "Domain", "{{domain}}");
-      World.isWith(yield* Effect.flip(write({ _tag: "Everyone" }, "Hello", templateId)), { _tag: "NotFound" });
+      World.isWith(yield* Effect.flip(write({ _tag: "Customers", ids: [id] }, "Hello", templateId)), {
+        _tag: "NotFound",
+      });
     }),
   );
 

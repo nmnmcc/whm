@@ -409,11 +409,7 @@ export const customers: StaffTexts["customers"] = {
   mailing: {
     audience: "送信先",
     to: {
-      Everyone: "すべての顧客",
       Customer: "顧客 1 件",
-      Group: "顧客グループ",
-      Product: "特定の商品を利用中の顧客",
-      Server: "特定のサーバーを利用中の顧客",
       Service: "このサービスの顧客",
       Domain: "このドメインの顧客",
       Invoice: "この請求書の顧客",
@@ -432,7 +428,6 @@ export const customers: StaffTexts["customers"] = {
     kept: "テンプレートとして保存済み",
     files: "添付されるファイル：",
     copied: "コピーの送信先：",
-    closedHint: "閉鎖されたアカウントを除く",
     marketing: "お知らせ・ご案内",
     marketingHint: "同意した顧客のみ、配信停止リンク付き",
     nobody: "送信先なし",

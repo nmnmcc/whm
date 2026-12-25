@@ -265,6 +265,7 @@ const makeRoom = Effect.fnUntraced(function* (
     .delete(ignoredDuplicates)
     .where(or(eq(ignoredDuplicates.olderId, mergedId), eq(ignoredDuplicates.newerId, mergedId)));
   const {
+    campaignExclusions,
     campaignRecipients,
     dailyEntries,
     fields,
@@ -276,7 +277,8 @@ const makeRoom = Effect.fnUntraced(function* (
     sessions,
     tokens,
   } = tables;
-  const [there, methods, entries, values] = [
+  const [left, there, methods, entries, values] = [
+    alias(campaignExclusions, "there"),
     alias(campaignRecipients, "there"),
     alias(payMethods, "there"),
     alias(dailyEntries, "there"),
@@ -328,6 +330,17 @@ const makeRoom = Effect.fnUntraced(function* (
           .select()
           .from(values)
           .where(and(eq(values.customerId, remainingId), eq(values.fieldId, fieldValues.fieldId))),
+      ),
+    ),
+  );
+  yield* writer.delete(campaignExclusions).where(
+    and(
+      eq(campaignExclusions.customerId, mergedId),
+      exists(
+        writer
+          .select()
+          .from(left)
+          .where(and(eq(left.customerId, remainingId), eq(left.campaignId, campaignExclusions.campaignId))),
       ),
     ),
   );

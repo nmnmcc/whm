@@ -269,7 +269,7 @@ export const OrderWork = Html.component({
       if (id === null) return Empty(h, { text: orders.allDone });
 
       const { write } = texts.customers.customer;
-      const writing = StaffRoute.Mailings.href({ search: { orders: [id] } });
+      const writing = StaffRoute.WriteMail.href({ search: { orders: [id] } });
       const at = (which?: OrderForm) => {
         const search = which === undefined ? {} : { form: which };
         return queue === null
@@ -296,7 +296,7 @@ export const OrderWork = Html.component({
               mayChange && { label: own.label, icon: "coupon", href: at("label") },
               watchEntryOf(texts, h.queries.watched, id),
               // On its own page an accepted order has a button for that.
-              visit.sees("Mailings") &&
+              visit.sees("WriteMail") &&
                 (queue !== null || status === "pending") && { label: write, icon: "mail", href: writing },
               mayChange &&
                 visit.may("billing") &&
@@ -443,7 +443,7 @@ export const OrderWork = Html.component({
           mayChange &&
             order.status === "pending" &&
             LinkButton(h, { label: orders.deeds.refuse, href: at("refuse") }).attr("aria-keyshortcuts", "r"),
-          visit.sees("Mailings") &&
+          visit.sees("WriteMail") &&
             queue === null &&
             order.status !== "pending" &&
             LinkButton(h, { label: write, href: writing }),
