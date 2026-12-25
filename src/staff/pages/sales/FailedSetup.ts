@@ -30,7 +30,7 @@ import { ServerConnection } from "../setup/ServerConnection.ts";
 import { AnswerBadge, GetServer } from "../setup/ServerForm.ts";
 import { mailTo } from "./EndingService.ts";
 import { GetCourse } from "./GetService.ts";
-import { ListPlaces } from "./ServiceFields.ts";
+import { AccountPlaceFields, ListPlaces } from "./ServiceFields.ts";
 
 class CreateAgain extends UiHttpApi.CommandService<CreateAgain>()("staff/CreateServiceAgain", {
   ...commands,
@@ -198,23 +198,39 @@ export const SetupAgain = Html.component({
       const { billing, sales, titles } = texts;
       const own = sales.service;
       const { back, service } = h.props;
-      const { domain, id, panel, parent, serverId, username } = service;
+      const { account, domain, id, panel, parent, serverId, username } = service;
       return Loaded(h, words, h.queries.places, ({ servers }) =>
         AgainForm(h, {
-          props: { subject: id, initial: filledAgain({ serverId, username, domain, isMailed: isWelcomed(service) }) },
+          props: {
+            subject: id,
+            initial: filledAgain({
+              serverId,
+              packageName: account?.packageName ?? null,
+              username,
+              domain,
+              isMailed: isWelcomed(service),
+            }),
+          },
           view: (form) => {
             const fields = Fields.of(h, words, form);
             const mayName = visit.may("services.passwords");
             const named = fields.cell("domain");
             const isMailed = fields.cell("isMailed");
+            const { value: whole } = form.whole;
+            const place = AccountPlaceFields(texts, fields, {
+              cell: {
+                ...form.whole,
+                value: { serverId: whole.serverId, packageName: whole.packageName ?? null },
+                set: (chosen) => form.whole.set({ ...whole, ...chosen }),
+              },
+              servers: Array.filter(servers, ({ module }) => module === panel),
+              account,
+              next: null,
+              none: own.failed.next,
+            });
             const short = [
-              fields.optionalSelect(fields.cell("serverId"), {
-                label: titles.Server,
-                none: own.failed.next,
-                options: Array.flatMap(servers, ({ id: value, module, name }) =>
-                  module === panel ? [{ value, label: name }] : [],
-                ),
-              }),
+              place.server,
+              place.packageName,
               // An add-on has the domain of its service.
               parent === null &&
                 fields.optionalText({ ...named, value: named.value ?? null }, { label: titles.Domain }),

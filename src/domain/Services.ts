@@ -13,6 +13,7 @@ import { DomainEntry } from "./Domains.ts";
 import { CertificateState, HostedLook } from "./Hosted.ts";
 import { CustomerId, DomainId, ModuleLogId, OrderId, ProductId, ServerId, ServiceId } from "./Ids.ts";
 import { InvoiceEntry } from "./Invoices.ts";
+import { Language } from "./Language.ts";
 import { ServiceUse } from "./Metering.ts";
 import { GatewayName, MachineAction, PanelName, Secret, Shortcut } from "./Modules.ts";
 import { Money } from "./Money.ts";
@@ -23,7 +24,7 @@ import { CustomerName, InvoiceName, OrderName, ProductName, ServiceName } from "
 import { OutlookEntry } from "./Renewals.ts";
 import { some } from "./Several.ts";
 import { Suspension } from "./Suspension.ts";
-import { HostName, Notes, OptionalLine } from "./Text.ts";
+import { HostName, Line, Notes, OptionalLine } from "./Text.ts";
 import { MaybeLine, TranslatedLine } from "./Translated.ts";
 import { Trouble } from "./Trouble.ts";
 import { CancelKind, EndCause, OptionKind, Quantities, ServiceStatus } from "./Vocabulary.ts";
@@ -482,6 +483,19 @@ export const SetupAttempt = Schema.Struct({
 });
 export type SetupAttempt = typeof SetupAttempt.Type;
 
+/** What staff can choose of the account that a service has at its panel. */
+export const AccountChoices = Schema.Struct({
+  /** The package that its product or its customer has chosen, or an empty text. Nothing at a panel without packages. */
+  usualPackage: Schema.NullOr(Schema.String),
+  /** The one that staff chose in place of that. */
+  packageName: Schema.NullOr(Schema.String),
+  /** The languages that an account can have there. */
+  languages: Schema.Array(Language),
+  /** The one that staff chose. Without one, it is that of the customer. */
+  language: Schema.NullOr(Language),
+});
+export type AccountChoices = typeof AccountChoices.Type;
+
 /** Why a service is not set up although that was tried. */
 export const FailedSetup = Schema.Struct({
   trouble: Trouble,
@@ -499,6 +513,8 @@ export type FailedSetup = typeof FailedSetup.Type;
 export const SetupInput = Schema.Struct({
   /** Without one, the next server that has room for it is taken. */
   serverId: Schema.NullOr(ServerId),
+  /** The package at the panel. Nothing is the one of its product. Left out if it shall stay. */
+  packageName: Schema.optionalKey(Schema.NullOr(Line)),
   /** The name of the account. Without one, a new one is made up. */
   username: OptionalLine,
   /** Left out if it shall stay. */
@@ -559,6 +575,8 @@ export const StaffServiceView = Schema.Struct({
   move: Schema.NullOr(Schema.Struct({ day: CalendarDate, invoice: InvoiceName })),
   /** The panel that its product is for. Staff do the work themselves if there is none. */
   panel: Schema.NullOr(PanelName),
+  /** What was chosen of its account there. Nothing without a panel. */
+  account: Schema.NullOr(AccountChoices),
   /** Why it is not set up although that was tried. */
   failedSetup: Schema.NullOr(FailedSetup),
   /** What can be done as it is now, at its panel or without one. */
@@ -569,7 +587,17 @@ export type StaffServiceView = typeof StaffServiceView.Type;
 /** What staff choose from when they edit a service. */
 export const ServicePlaces = Schema.Struct({
   products: Schema.Array(Schema.Struct({ ...ProductName.fields, module: Schema.NullOr(PanelName) })),
-  servers: Schema.Array(Schema.Struct({ id: ServerId, name: Schema.String, module: PanelName })),
+  servers: Schema.Array(
+    Schema.Struct({
+      id: ServerId,
+      name: Schema.String,
+      module: PanelName,
+      /** Whether it takes new services and has room for one. */
+      isOpen: Schema.Boolean,
+      /** The names of its packages, as far as its panel has told them. */
+      packages: Schema.Array(Schema.String),
+    }),
+  ),
 });
 export type ServicePlaces = typeof ServicePlaces.Type;
 

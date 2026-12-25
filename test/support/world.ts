@@ -62,6 +62,7 @@ import {
   UserId,
 } from "#domain/Ids";
 import { type Job, taskOf } from "#domain/Job";
+import type { Language } from "#domain/Language";
 import type { Message } from "#domain/Message";
 import type { UsagePrices } from "#domain/Metering";
 import { type GatewayName, type MachineAction, notificationsPath } from "#domain/Modules";
@@ -172,6 +173,7 @@ export interface PanelAccount {
   /** What was chosen, and what add-ons set. */
   readonly options: Panel.Account["options"];
   readonly password: string;
+  readonly language?: Language;
   /** What was filled into the custom fields of the service. */
   readonly fields?: Readonly<Record<string, string>>;
   readonly isSuspended: boolean;
@@ -356,6 +358,7 @@ const played = (outside: Outer, plan: string): Panel.Panel => ({
         domain: account.domain,
         ...limitsOf(account, plan),
         password: Redacted.value(account.password),
+        language: account.owner.language,
         fields: Record.map(account.fields, Redacted.value),
         isSuspended: false,
         links: [],
@@ -1251,6 +1254,16 @@ export const registered = (values: Partial<RegisteredDomain> = {}): RegisteredDo
   hosts: [],
   ...values,
 });
+
+/** How staff accept a service without choosing anything for it: it is set up at once. */
+export const asUsual = {
+  waitsFor: "acceptance",
+  isWelcomed: true,
+  serverId: null,
+  packageName: null,
+  language: null,
+  username: "",
+} as const;
 
 export const cartProduct = (productId: ProductId, cycle: Recurring = "monthly"): CartProduct => ({
   productId,

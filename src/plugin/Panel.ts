@@ -16,6 +16,7 @@
  */
 import { Effect } from "effect";
 
+import type { Language } from "#domain/Language";
 import type { addonPrefix, Limit, MachineAction, Shortcut } from "#domain/Modules";
 import { discreet, settingsIn, surrounded } from "#server/modules/Discretion";
 import { Visited } from "#server/modules/Http";
@@ -98,6 +99,7 @@ export const make = <
 >({
   actions = [],
   driver,
+  languages = [],
   oneUser = false,
   plan,
   reservedPrefixes = [],
@@ -123,6 +125,12 @@ export const make = <
   /** The setting that names the plan of an account, if the operator sets up plans at the panel. */
   readonly plan?: keyof S["fields"] & string;
   /**
+   * The languages that an account can have at the panel, if accounts have one there. Staff choose among them, and `create`
+   * finds what was chosen in `account.owner.language`. Without a choice that is the language of the customer, which can
+   * also be one that the panel does not have.
+   */
+  readonly languages?: ReadonlyArray<Language>;
+  /**
    * What options of a product may set, with which customers choose for
    * themselves: settings, which they override, limits, and with `addonPrefix`
    * the add-on plans of the panel.
@@ -138,6 +146,7 @@ export const make = <
   return {
     ...nature,
     actions,
+    languages,
     oneUser,
     plan: plan ?? null,
     reservedPrefixes,
