@@ -15,8 +15,7 @@ import { early, opening, Panes } from "#components/Panes";
 import { Head } from "#components/Record";
 import { PatchAddress } from "#components/Searching";
 import { Several } from "#components/Several";
-import { Breaking, Day, Empty, Pager, Status } from "#components/Show";
-import { OrderBadge } from "#components/Status";
+import { Breaking, Day, Empty, Pager } from "#components/Show";
 import { Words, type Wording } from "#components/Words";
 import { OrderId } from "#domain/Ids";
 import {
@@ -44,6 +43,7 @@ import { Visit } from "../../Visit.ts";
 import { LabelTag, ListLabels } from "./Labels.ts";
 import { OrdersActions } from "./ManyOrders.ts";
 import { OrderLabels } from "./OrderLabels.ts";
+import { StateBadge, stateNames } from "./OrderParts.ts";
 import { OrderWork, refetchInterval } from "./OrderWork.ts";
 
 class ListOrders extends UiHttpApi.QueryService<ListOrders>()("staff/ListOrders", {
@@ -125,7 +125,7 @@ export const Orders = Html.component({
     },
     view: (h) => {
       const { texts, visit, words } = h.reads;
-      const { common, document, vocabulary } = words.messages;
+      const { common, document } = words.messages;
       const { sales: own, titles } = texts;
       const { search } = h.props.route;
       const filter = filterOf(search);
@@ -134,11 +134,7 @@ export const Orders = Html.component({
 
       const sorting = OrderSequence.sorting(filter);
       const labels = Option.getOrElse(AsyncResult.value(h.queries.labels), Array.empty);
-      const states: Readonly<Record<OrderState, string>> = {
-        ...vocabulary.orderStatus,
-        failed: own.services.states.failed,
-        unpaid: own.orders.unpaid,
-      };
+      const states = stateNames(h.reads);
       const counts = AsyncResult.value(h.queries.counts);
       const hasLabels = Array.isReadonlyArrayNonEmpty(labels);
       const mayLabel = visit.may("settings.change");
@@ -352,10 +348,7 @@ export const Orders = Html.component({
                         placed,
                         {
                           name: own.state,
-                          cell: (row, { state }) =>
-                            state === "failed" || state === "unpaid"
-                              ? Status(row, state === "failed" ? "bad" : "warn", states[state])
-                              : OrderBadge(row, words, state),
+                          cell: (row, { state }) => StateBadge(row, h.reads, state),
                         },
                         ...(hasLabels ? [label] : []),
                         payment,

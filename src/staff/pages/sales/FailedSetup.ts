@@ -4,7 +4,6 @@ import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import * as Action from "#components/Action";
 import { Button } from "#components/Button";
 import { Check } from "#components/Control";
 import { Effects } from "#components/Effects";
@@ -17,7 +16,6 @@ import { InvoiceBadge, OrderBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import { type Wording, Words } from "#components/Words";
 import { FailureId, ServerId, ServiceId } from "#domain/Ids";
-import { RetryInput } from "#domain/Logs";
 import { ByHandInput, type FailedSetup, SetupInput, StaffServiceView } from "#domain/Services";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
@@ -26,6 +24,7 @@ import { CustomerLink, OrderLink, type Reader } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { RetrySomeButton } from "../logs/Retry.ts";
 import { workName } from "../logs/TroubleText.ts";
 import { ServerConnection } from "../setup/ServerConnection.ts";
 import { AnswerBadge, GetServer } from "../setup/ServerForm.ts";
@@ -54,11 +53,6 @@ class ListFailuresAt extends UiHttpApi.QueryService<ListFailuresAt>()("staff/Lis
   group: "logs",
   endpoint: "failures",
 }) {}
-class RetrySome extends UiHttpApi.CommandService<RetrySome>()("staff/RetrySomeFailures", {
-  ...commands,
-  group: "logs",
-  endpoint: "retryAll",
-}) {}
 
 /** The failure is gone after either of them, and whoever has begun at its page goes on at the service. */
 const backTo = (id: ServiceId) => StaffRoute.Service.href({ params: { id } });
@@ -81,12 +75,6 @@ const AgainForm = Form.about("SetupAgainForm", ServiceId, {
 });
 
 const filledAgain = Form.filled(SetupInput);
-
-const RetrySomeButton = Action.make("RetrySomeButton", RetryInput, {
-  command: RetrySome,
-  needs: "settings.change",
-  args: (payload) => ({ payload }),
-});
 
 /** What one wants to know first about it. */
 export const FailedFigures = <M>(
@@ -471,4 +459,4 @@ export const AtServer = Html.component({
       );
     },
   })
-  .pipe(Component.provide([GetServer.layer, ListFailuresAt.layer, RetrySome.layer]));
+  .pipe(Component.provide([GetServer.layer, ListFailuresAt.layer]));

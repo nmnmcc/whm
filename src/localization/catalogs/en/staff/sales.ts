@@ -195,7 +195,10 @@ export const sales = {
       nowhere: "Points nowhere",
       unknown: "Destination unknown",
     },
-    failed: "Errors",
+    /** How often something was tried. */
+    attempts: (count: Count) => plural(count, { one: `${count.text} attempt`, other: `${count.text} attempts` }),
+    /** What has become of the order, in a word each. */
+    steps: { placed: "Ordered", paid: "Paid", accepted: "Accepted" },
     /** What happens to each thing once the order is accepted. */
     fate: {
       creates: ({ email, server }: { readonly email: string | null; readonly server: string }) =>
