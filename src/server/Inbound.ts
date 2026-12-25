@@ -26,7 +26,7 @@ import { CliError } from "effect/cli";
 import { Base64 } from "effect/encoding";
 import PostalMime, { addressParser, type Email as Mail } from "postal-mime";
 
-import { isOver } from "#domain/ContactRights";
+import { isOver, permissionsAt } from "#domain/ContactRights";
 import type { AdminId, ContactId, CustomerId, DepartmentId, TicketId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import { grants } from "#domain/Permission";
@@ -326,7 +326,7 @@ interface Sender {
  */
 const sendersFrom = Effect.fnUntraced(function* (email: Email) {
   const { read } = yield* Database;
-  const { today } = yield* Office;
+  const { now, today } = yield* Office;
   const isOpen = { status: { ne: "closed" } } as const;
   const own = yield* read.query.customers.findMany({
     where: { ...isOpen, OR: [{ email }, { owner: { email } }] },
@@ -336,7 +336,7 @@ const sendersFrom = Effect.fnUntraced(function* (email: Email) {
   });
   const others = yield* read.query.contacts.findMany({
     where: { customer: isOpen, OR: [{ email }, { user: { email } }] },
-    columns: { id: true, customerId: true, language: true, rights: true },
+    columns: { id: true, customerId: true, language: true, rights: true, grants: true },
     with: { user: proof },
     orderBy: { id: "asc" },
   });
@@ -351,10 +351,7 @@ const sendersFrom = Effect.fnUntraced(function* (email: Email) {
     ...pipe(
       others,
       Array.filter(
-        (contact) =>
-          contact.rights !== null &&
-          Array.contains(contact.rights.permissions, "support") &&
-          !isOver(contact.rights, today),
+        (contact) => Array.contains(permissionsAt(contact, now), "support") && !isOver(contact.rights, today),
       ),
       Array.map(({ customerId, id, language, rights, user }): Sender => ({
         customerId,

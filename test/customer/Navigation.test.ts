@@ -1,11 +1,12 @@
 import { assert, describe, it } from "@effect/vitest";
 import { Array } from "effect";
 
-import { waysOn } from "#customer/Navigation";
+import { lacking, placesFor, waysOn } from "#customer/Navigation";
 import { CustomerRoute } from "#customer/routes";
 import type { CustomerSession, UserSession } from "#domain/Access";
-import { CustomerId, ServiceId, UserId } from "#domain/Ids";
-import { Email } from "#domain/Text";
+import { ContactId, CustomerId, ServiceId, UserId } from "#domain/Ids";
+import { TicketNumber } from "#domain/Support";
+import { Email, HostName } from "#domain/Text";
 import { texts } from "#localization/catalogs/de/customer/index";
 
 import { euro, reader } from "../support/reader.ts";
@@ -62,5 +63,49 @@ describe("The ways on from a page that is missing", () => {
       leads({ person: null, session: null }),
       CustomerRoute.SignIn.href({ search: { next: CustomerRoute.Services.href() } }),
     );
+  });
+});
+
+describe("The menu of a member", () => {
+  const member: CustomerSession = {
+    ...session,
+    as: {
+      _tag: "Contact",
+      id: ContactId.make("01981b6c-0000-7000-8000-000000000004"),
+      userId: id,
+      name: "Jonas Schmidt",
+    },
+    permissions: ["domains", "quotes"],
+  };
+  const invoices: CustomerRoute = { _tag: "Invoices", params: {}, search: {} };
+  const menuOf = (who: CustomerSession) =>
+    Array.map(placesFor(who, reader.site, invoices), ({ area, href, pages }) => ({
+      area,
+      href,
+      pages: Array.map(pages, ({ tag }) => tag),
+    }));
+  const billing = (who: CustomerSession) => Array.filter(menuOf(who), ({ area }) => area === "billing");
+
+  it("has what they may not see, where they ask for it, and each area leads to what they may", () => {
+    const [found] = billing(member);
+    assert.include(found?.pages ?? [], "Invoices");
+    assert.strictEqual(found?.href, CustomerRoute.Quotes.href());
+    assert.strictEqual(billing({ ...member, permissions: ["domains"] })[0]?.href, CustomerRoute.Invoices.href());
+    assert.deepStrictEqual(lacking(member, invoices), { tag: "Invoices", needed: "billing" });
+    assert.isNull(lacking(member, { _tag: "Quotes", params: {}, search: {} }));
+    assert.isNull(lacking(session, invoices), "the owner lacks nothing");
+    assert.isNull(lacking(null, invoices), "a stranger signs in first");
+  });
+
+  it("has nothing about the whole account if they get to one website only, as nobody can let them", () => {
+    const limited = { ...member, permissions: ["domains"] as const, website: HostName.make("shop.example") };
+    assert.deepStrictEqual(billing(limited), []);
+    assert.deepStrictEqual(lacking(limited, invoices), { tag: "Invoices", needed: "billing" });
+  });
+
+  it("keeps nobody from a ticket of which they have the link", () => {
+    const params = { number: TicketNumber.make("TCK-8") };
+    assert.isNotNull(lacking(member, { _tag: "Ticket", params, search: {} }));
+    assert.isNull(lacking(member, { _tag: "Ticket", params, search: { key: "abc" } }));
   });
 });

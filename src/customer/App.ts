@@ -39,7 +39,7 @@ import { LetIns } from "./LetIns.ts";
 import * as Navigation from "./Navigation.ts";
 import { OtherMakers, TellPaid } from "./OtherMakers.ts";
 import { OwnAccounts } from "./OwnAccounts.ts";
-import { show } from "./Pages.ts";
+import { deny, show } from "./Pages.ts";
 import { CustomerRoute, isSecret } from "./routes.ts";
 import { SecondStepEnding } from "./SecondStepEnding.ts";
 import { Texts } from "./Texts.ts";
@@ -226,6 +226,7 @@ const Frame = Html.component({
     }
 
     const places = session === null ? [] : Navigation.placesFor(session, site, route);
+    const lacked = Navigation.lacking(session, route);
     const links: ReadonlyArray<BarLink> = [
       ...(session === null
         ? []
@@ -390,7 +391,9 @@ const Frame = Html.component({
             main.children(
               !Navigation.isPlaced(route) && Path(h, words, Navigation.above(words, texts, places, route)),
               ...pending,
-              show(h, words, route),
+              lacked === null
+                ? show(h, words, route)
+                : deny(h, words, route, { title: titles[lacked.tag], needed: lacked.needed }),
             ),
         }),
         foot,

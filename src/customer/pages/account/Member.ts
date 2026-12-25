@@ -4,7 +4,7 @@ import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
-import { LimitFields, PermissionRows, permissionsIn, RoleSelect } from "#components/Contact";
+import { LimitFields, PermissionRows, RoleSelect } from "#components/Contact";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded, LoadedPage } from "#components/Loaded";
@@ -16,16 +16,19 @@ import { Facts, Moment, Pager } from "#components/Show";
 import { ContactBadge } from "#components/Status";
 import { nextOf } from "#components/Table";
 import { Words } from "#components/Words";
+import { includesAll } from "#domain/Access";
 import { contactName, Members } from "#domain/Accounts";
 import { RightsForm, setOf } from "#domain/ContactRights";
 import { ActivityId, ContactId } from "#domain/Ids";
 import { activityText } from "#localization/ActivityText";
+import { permissionsIn } from "#localization/Allowed";
 
 import { commands, queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { GetMembers, InviteAgain, RemoveContact } from "./MemberData.ts";
+import { Requested } from "./Requested.ts";
 
 const group = "account";
 
@@ -33,6 +36,21 @@ class EditMember extends UiHttpApi.CommandService<EditMember>()("customer/EditMe
   ...commands,
   group,
   endpoint: "editMember",
+}) {}
+class GrantRequest extends UiHttpApi.CommandService<GrantRequest>()("customer/GrantRequest", {
+  ...commands,
+  group,
+  endpoint: "grantRequest",
+}) {}
+class DeclineRequest extends UiHttpApi.CommandService<DeclineRequest>()("customer/DeclineRequest", {
+  ...commands,
+  group,
+  endpoint: "declineRequest",
+}) {}
+class EndGrants extends UiHttpApi.CommandService<EndGrants>()("customer/EndGrants", {
+  ...commands,
+  group,
+  endpoint: "endGrants",
 }) {}
 class ReadDeeds extends UiHttpApi.QueryService<ReadDeeds>()("customer/ReadDeeds", {
   ...queries,
@@ -53,6 +71,9 @@ const RemoveButton = Action.make("RemoveButton", ContactId, {
   args: about,
   backTo: () => CustomerRoute.Members.href(),
 });
+const GrantButton = Action.make("GrantButton", ContactId, { command: GrantRequest, args: about });
+const DeclineButton = Action.make("DeclineButton", ContactId, { command: DeclineRequest, args: about });
+const EndButton = Action.make("EndButton", ContactId, { command: EndGrants, args: about });
 const InviteButton = Action.make("InviteButton", ContactId, { command: InviteAgain, args: about });
 
 /** What they have done in the account, the latest first. */
@@ -115,13 +136,14 @@ const One = Html.component({
       const { texts, visit, words } = h.reads;
       const { format, messages } = words;
       const { common, rights: limits, vocabulary } = messages;
-      const { members: own } = texts.account;
+      const { access, members: own } = texts.account;
       const { others, websites } = h.props.members;
       const { params, search } = h.props.route;
       const found = Option.getOrNull(Array.findFirst(others, ({ id }) => id === params.id));
       if (found === null) return Missing(h, {});
-      const { email, id, isChangeable, isTwoStep, joinedAt, lastLoginAt, rights, state } = found;
+      const { email, grants, id, isChangeable, isTwoStep, joinedAt, lastLoginAt, request, rights, state } = found;
       const name = contactName(found);
+      const held = visit.session?.permissions ?? [];
       const deeds = Deeds(h, { props: { id, name, before: search.before } });
 
       return Page(h, {
@@ -156,13 +178,42 @@ const One = Html.component({
               [limits.twoStep, joinedAt === null ? null : isTwoStep ? limits.on : limits.off],
               [limits.until, rights.until === null ? null : format.day(rights.until)],
             ]),
+            request !== null &&
+              Part(
+                h,
+                { title: access.asked },
+                Requested(h, words, access, request),
+                isChangeable &&
+                  h.div
+                    .class("row")
+                    .children(
+                      includesAll(held, request.permissions) &&
+                        GrantButton(h, { key: "grant", props: { subject: id, label: access.grant, look: "main" } }),
+                      DeclineButton(h, { key: "decline", props: { subject: id, label: access.decline } }),
+                    ),
+              ),
+            Array.isReadonlyArrayNonEmpty(grants) &&
+              Part(
+                h,
+                {
+                  title: access.temporary,
+                  more: isChangeable && EndButton(h, { props: { subject: id, label: access.end } }),
+                },
+                Facts(
+                  h,
+                  Array.map(
+                    grants,
+                    ({ permission, until }) =>
+                      [vocabulary.contactPermission[permission], limits.untilDay(format.instant(until))] as const,
+                  ),
+                ),
+              ),
             isChangeable
               ? RightsOf(h, {
                   key: id,
                   props: { subject: id, initial: filled(rights), success: common.saved },
                   view: (form) => {
                     const fields = Fields.of(h, words, form);
-                    const held = visit.session?.permissions ?? [];
                     return fields.beside(
                       h.div.class("form form-sheet").children(PermissionRows(h, words, fields, form.whole, held)),
                       h.aside
@@ -177,7 +228,7 @@ const One = Html.component({
                                 RoleSelect(words, fields, fields.cell("permissions"), held),
                                 ...LimitFields(h, words, fields, form.whole, websites),
                               ),
-                              fields.save(),
+                              fields.save(request === null ? "main" : "side"),
                             ),
                           deeds,
                         ),
@@ -201,7 +252,16 @@ const One = Html.component({
       });
     },
   })
-  .pipe(Component.provide([EditMember.layer, RemoveContact.layer, InviteAgain.layer]));
+  .pipe(
+    Component.provide([
+      EditMember.layer,
+      RemoveContact.layer,
+      InviteAgain.layer,
+      GrantRequest.layer,
+      DeclineRequest.layer,
+      EndGrants.layer,
+    ]),
+  );
 
 export const Member = Html.component({
   name: "Member",

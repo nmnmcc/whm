@@ -6,6 +6,7 @@ import { Array, Record, type Redacted, Schema, Struct } from "effect";
 
 import { Realm } from "./Access.ts";
 import { CalendarDate } from "./CalendarDate.ts";
+import { PermissionRequest, Permissions } from "./ContactRights.ts";
 import { DisputeOutcome } from "./Disputes.ts";
 import { Rule } from "./Errors.ts";
 import {
@@ -124,6 +125,21 @@ export const Message = Schema.TaggedUnion({
   InvitationDeclined: { customerId: CustomerId, name: Schema.String },
   /** Somebody whom they have invited came when the link did not work any more, and wants another one. */
   InvitationWanted: { customerId: CustomerId, name: Schema.String },
+  /** A member of their account asks to do more there, and why. */
+  PermissionsRequested: {
+    customerId: CustomerId,
+    contactId: ContactId,
+    name: Schema.String,
+    ...PermissionRequest.fields,
+  },
+  /** They may do in an account what they have asked for, until then or from now on. */
+  PermissionsGranted: {
+    customerId: CustomerId,
+    permissions: Permissions,
+    until: Schema.NullOr(Schema.DateTimeUtc),
+  },
+  /** They may not. */
+  PermissionsDeclined: { customerId: CustomerId, permissions: Permissions },
   /** Goes to the address with which someone signed in before. */
   EmailChanged: { email: Schema.String },
   /** The same after they have changed it themselves. With the link it is taken back. */
@@ -406,6 +422,9 @@ const mails = {
   AccountInvitation: ["general", "customers"],
   InvitationDeclined: ["general", "customers"],
   InvitationWanted: ["general", "customers"],
+  PermissionsRequested: ["general", "customers"],
+  PermissionsGranted: ["general", "customers"],
+  PermissionsDeclined: ["general", "customers"],
   EmailChanged: ["general", "customers"],
   EmailReplaced: ["general", "customers"],
   SignInChanged: ["general", "customers"],

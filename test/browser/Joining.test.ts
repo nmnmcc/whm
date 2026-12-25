@@ -96,6 +96,45 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Whoever is
     }).pipe(Effect.scoped),
   );
 
+  it.effect("asks for what they may not see there, and sees it once the owner lets them", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const theirs = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
+      yield* signIn(theirs, url, "customer", joao);
+      const page = yield* opened(theirs);
+      const problems = listenTo(page);
+      yield* asked(() => page.goto(at("/accounts"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.locator("main tbody").getByRole("link", { name: account }).click());
+      yield* asked(() => menuOf(page).waitFor());
+      yield* asked(() => page.locator(".site-menu").getByRole("link", { name: "Produtos" }).click());
+      yield* asked(() => page.getByText("Sem permissão").waitFor());
+      yield* asked(() => page.waitForLoadState("networkidle"));
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => page.getByRole("textbox", { name: "Observação" }).fill("Quero ver o uso do site"));
+      yield* asked(() => page.getByRole("button", { name: "Pedir", exact: true }).click());
+      yield* asked(() => page.getByRole("heading", { name: "Pedido de permissões" }).waitFor());
+      assert.deepStrictEqual(yield* obstacles(page), []);
+
+      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
+      yield* signIn(context, url, "customer", lena);
+      const owner = yield* opened(context);
+      yield* asked(() => owner.goto(at("/account/members"), { waitUntil: "networkidle" }));
+      const row = owner.locator("main tbody tr").filter({ hasText: "Fragt Rechte an" });
+      yield* asked(() => row.getByRole("link").first().click());
+      yield* asked(() => owner.getByText("Quero ver o uso do site").waitFor());
+      yield* asked(() => owner.waitForLoadState("networkidle"));
+      assert.deepStrictEqual(yield* obstacles(owner), []);
+      yield* asked(() => owner.getByRole("button", { name: "Erlauben" }).click());
+      yield* asked(() => owner.getByRole("heading", { name: "Befristete Rechte" }).waitFor());
+      assert.deepStrictEqual(yield* obstacles(owner), []);
+
+      yield* asked(() => page.reload({ waitUntil: "networkidle" }));
+      assert.strictEqual(yield* asked(() => page.getByText("Sem permissão").count()), 0);
+      yield* asked(() => page.locator("main tbody").getByRole("link").first().waitFor());
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("finds the invitation in the menu and among their accounts, and declines it there", () =>
     Effect.gen(function* () {
       const { url } = yield* Installation;

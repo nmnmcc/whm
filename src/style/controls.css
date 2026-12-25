@@ -742,9 +742,12 @@ progress {
 
 /* What lies in front of the page. */
 
+/* It looks the same wherever it was opened, also at the end of a row, which it is a part of for the browser. */
 dialog,
 [popover] {
   border: 0;
+  text-align: start;
+  white-space: normal;
 }
 dialog::backdrop {
   background: var(--scrim);
