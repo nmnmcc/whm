@@ -173,13 +173,18 @@ export const add = Effect.fn("Todos.add")(function* ({ steps, ...input }: TodoIn
   return id;
 });
 
-const handOver = Effect.fnUntraced(function* (todo: Found, assigneeId: AdminId | null) {
-  const { assignee, doneAt, id } = todo;
-  if ((assignee?.id ?? null) === assigneeId) return;
+const hand = Effect.fnUntraced(function* (todo: Found, assigneeId: AdminId | null) {
+  const { assignee, id } = todo;
   const writer = yield* Writer;
   const to = assigneeId === null ? null : yield* Colleagues.requireAble(assigneeId, "Todo");
   yield* writer.update(todos).set({ assigneeId }).where(eq(todos.id, id));
   yield* audit({ _tag: "TodoHanded", ...said(todo), from: assignee?.name ?? null, to: to?.name ?? null });
+});
+
+const handOver = Effect.fnUntraced(function* (todo: Found, assigneeId: AdminId | null) {
+  const { assignee, doneAt, id } = todo;
+  if ((assignee?.id ?? null) === assigneeId) return;
+  yield* hand(todo, assigneeId);
   if (assigneeId !== null && doneAt === null) yield* tell(id, assigneeId);
 });
 
@@ -209,6 +214,13 @@ export const change = Effect.fn("Todos.change")(function* (id: TodoId, input: To
 /** Gives a to-do to an administrator, or to nobody. */
 export const give = Effect.fn("Todos.give")(function* (id: TodoId, assigneeId: AdminId | null) {
   yield* handOver(yield* seen(id), assigneeId);
+});
+
+/** Gives the to-dos of somebody who has left to another, or to nobody. */
+export const passOn = Effect.fn("Todos.passOn")(function* (from: AdminId, to: AdminId | null) {
+  const { read } = yield* Database;
+  const open = yield* read.query.todos.findMany({ ...ofTodo, where: { assigneeId: from, doneAt: nothing } });
+  yield* Effect.forEach(open, (todo) => hand(todo, to), { discard: true });
 });
 
 /** Says until when a to-do has to be done. */

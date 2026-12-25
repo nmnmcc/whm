@@ -171,6 +171,7 @@ export const titles: StaffTexts["titles"] = {
   NewOwnTemplate: "新建模板",
   OwnTemplate: "自定义模板",
   Admins: "管理员",
+  Admin: "管理员",
   LettingIn: "放行登录",
   FlowSimulation: "试算",
   SettingsDraft: "草稿",

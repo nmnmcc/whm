@@ -42,6 +42,7 @@ import type {
   MailId,
   PasskeyId,
   PayMethodId,
+  RoleId,
   SessionId,
   TaxIdCheckId,
   TicketId,
@@ -77,7 +78,7 @@ import { bytes, day, id, instant, json, occasion } from "../columns.ts";
 import { searchable } from "../Search.ts";
 import { currencies, customerGroups } from "./catalog.ts";
 import { gateways } from "./drivers.ts";
-import { admins, apiKeys, storeOf } from "./system.ts";
+import { admins, apiKeys, roles, storeOf } from "./system.ts";
 
 export const actorKind = pgEnum("actor_kind", ActorKind.literals);
 /** An account that was erased keeps what the books need of it, and nothing of its customer. */
@@ -690,6 +691,10 @@ export const sessions = snakeCase.table(
     customerId: uuid()
       .$type<CustomerId>()
       .references(() => customers.id, { onDelete: "cascade" }),
+    /** The role as which an administrator looks at everything, if it is another than their own. */
+    looksAsId: uuid()
+      .$type<RoleId>()
+      .references(() => roles.id, { onDelete: "set null" }),
     /** The key with which a program began it. Without the key it is no more. */
     keyId: uuid()
       .$type<ApiKeyId>()
@@ -711,6 +716,7 @@ export const sessions = snakeCase.table(
     index().on(t.adminId),
     index().on(t.userId),
     index().on(t.customerId),
+    check("sessions_look_of_staff", sql`${t.looksAsId} is null or ${t.adminId} is not null`),
     check("sessions_subject", sql`num_nonnulls(${t.adminId}, ${t.userId}) = 1`),
   ],
 );

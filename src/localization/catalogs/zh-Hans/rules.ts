@@ -354,6 +354,7 @@ export const denial: Messages["denial"] = {
     second_step: "未设置登录的两步验证",
     network: "密钥在此调用所在的网络中无效",
     read_only: "密钥仅限读取",
+    looks_as_role: "正以其他角色查看，仅限读取",
     blocked: "无法从此网络访问本网站",
     other_site: "由其他网站发送；未作更改",
   },

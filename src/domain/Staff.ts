@@ -52,20 +52,62 @@ export type OwnProfile = typeof OwnProfile.Type;
 export const Present = Schema.Struct({ id: AdminId, name: Schema.String, seenAt: Schema.DateTimeUtc });
 export type Present = typeof Present.Type;
 
-/** An account for a colleague, who gets a link to choose a password. */
-export const AdminInput = Schema.Struct({
-  ...StaffProfile.fields,
-  email: Email,
-  roleId: RoleId,
-  departments: Schema.Array(DepartmentId),
-  disabled: Schema.Boolean,
+const duties = { roleId: RoleId, departments: Schema.Array(DepartmentId) };
+
+/** Accounts for some colleagues. Each of them gets a link, and says with it what they are called and how they sign in. */
+export const Invitations = Schema.Struct({
+  emails: Schema.Array(Email).check(Schema.isMinLength(1), Schema.isMaxLength(20), Schema.isUnique()),
+  ...duties,
+  language: Language,
+  /** For how many days the links are good. */
+  days: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 30 })),
 });
+export type Invitations = typeof Invitations.Type;
+
+export const AdminInput = Schema.Struct({ ...StaffProfile.fields, email: Email, ...duties });
 export type AdminInput = typeof AdminInput.Type;
+
+/** What colleagues work on, as far as others go on with it once they are gone. */
+export const WorkKind = Schema.Literals(["tickets", "todos", "projects", "waiting"]);
+export type WorkKind = typeof WorkKind.Type;
+
+/**
+ * Who goes on with the work of a colleague: open tickets with the rules that give them some, to-dos, open projects with
+ * the tasks in them, and what else waits for the staff. With null it waits for whoever takes it.
+ */
+export const Heirs = Schema.Struct({
+  tickets: Schema.NullOr(AdminId),
+  todos: Schema.NullOr(AdminId),
+  projects: Schema.NullOr(AdminId),
+  waiting: Schema.NullOr(AdminId),
+});
+export type Heirs = typeof Heirs.Type;
+
+/** What becomes of what a colleague had. */
+export const Departure = Schema.Struct({
+  heirs: Heirs,
+  /** Whether their API keys are deleted. If not, the keys rest, and work again once the colleague is back. */
+  removesKeys: Schema.Boolean,
+});
+export type Departure = typeof Departure.Type;
+
+export const Leaving = Schema.Struct({
+  /** When the colleague leaves. With null or a moment that is over they do so now. */
+  at: Schema.NullOr(Schema.DateTimeUtc),
+  ...Departure.fields,
+});
+export type Leaving = typeof Leaving.Type;
 
 export const AdminView = Schema.Struct({
   ...AdminInput.fields,
   id: AdminId,
   role: Schema.String,
+  /** Whether nobody gets in with the account. What they have written keeps their name. */
+  disabled: Schema.Boolean,
+  /** When that is to be so, if it is planned. */
+  leavesAt: Schema.NullOr(Schema.DateTimeUtc),
+  /** Until when the link is good with which they join, if there is one. */
+  invitedUntil: Schema.NullOr(Schema.DateTimeUtc),
   /** Whether they have something to sign in with, or were only invited. */
   hasJoined: Schema.Boolean,
   /** Whether they show more than the password to sign in. */
@@ -74,6 +116,22 @@ export const AdminView = Schema.Struct({
   lastLoginAt: Schema.NullOr(Schema.DateTimeUtc),
   picture: Schema.NullOr(PortraitId),
 });
+export type AdminView = typeof AdminView.Type;
+
+/** The same with how much hangs on them. */
+export const AdminDetail = Schema.Struct({
+  ...AdminView.fields,
+  /** On how much they work. */
+  work: Schema.Record(WorkKind, Schema.Int),
+  /** How many API keys act for them. */
+  keys: Schema.Int,
+  /** What becomes of it when they leave, if that is planned. */
+  departure: Schema.NullOr(Departure),
+});
+export type AdminDetail = typeof AdminDetail.Type;
+
+/** As which role somebody wants to look at everything. */
+export const RoleLook = Schema.Struct({ roleId: RoleId });
 
 /** For how many days a key can be made. */
 export const KeyDays = Schema.Literals([30, 90, 365]);

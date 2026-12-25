@@ -171,6 +171,7 @@ export const titles: StaffTexts["titles"] = {
   NewOwnTemplate: "Nouveau modèle",
   OwnTemplate: "Modèle personnalisé",
   Admins: "Comptes d’administration",
+  Admin: "Compte d’administration",
   LettingIn: "Autorisation",
   FlowSimulation: "Simulation",
   SettingsDraft: "Brouillon",

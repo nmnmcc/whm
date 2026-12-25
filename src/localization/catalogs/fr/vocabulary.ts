@@ -567,6 +567,7 @@ export const vocabulary: Messages["vocabulary"] = {
     compare: "Comparer les comptes d’un serveur",
     endTrial: "Supprimer le compte d’un test de mise en service",
     publish: "Publier les modifications d’un produit",
+    handOver: "Transmettre le travail d’un membre de l’équipe",
     daily: "Travaux quotidiens",
     move: "Déplacer des fichiers",
     backup: "Faire une sauvegarde",

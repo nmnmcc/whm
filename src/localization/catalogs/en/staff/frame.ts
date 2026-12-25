@@ -68,4 +68,9 @@ export const frame = {
   /** What a number beside a link means, for whoever does not see where it stands. */
   waiting: (count: string) => `Waiting: ${count}`,
   closed: "Customer pages closed",
+  /** While somebody sees everything as another role does. */
+  looking: {
+    as: (role: string) => `Role ${role}, read-only`,
+    end: "Exit",
+  },
 };

@@ -53,6 +53,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   prefix: ["SPRING"],
   backup: ["wsctl-20261221T030000Z"],
   before: [24_000],
+  at: ["2026-03-31T16:00:00.000Z"],
   by: ["INV-2049"],
   changes: [[{ field: "department", from: "Desk", to: "Sales" }], [{ field: "dueOn", from: null, to: "1 Mar 2026" }]],
   country: ["FI"],
@@ -183,7 +184,9 @@ const entries = <S extends Schema.Top & { readonly DecodingServices: never }>(
   pipe(
     Record.toEntries(union.cases),
     Array.flatMap(([tag, { fields }]) => {
-      const decoded = Array.map(entriesOf(tag, Struct.keys(fields)), (entry) => Schema.decodeOption(union)(entry));
+      // As the database keeps them.
+      const read = Schema.decodeUnknownOption(Schema.toCodecJson(union));
+      const decoded = Array.map(entriesOf(tag, Struct.keys(fields)), (entry) => read(entry));
       assert.isNotEmpty(Array.getSomes(decoded), `${tag} has no sample`);
       return Array.getSomes(decoded);
     }),

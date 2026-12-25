@@ -115,6 +115,7 @@ const places: Readonly<Record<Task, Place | null>> = {
   look: null,
   daily: null,
   publish: null,
+  handOver: null,
 };
 
 /** The service that was to be set up, if it was about that. Only of this can staff correct what is tried. */

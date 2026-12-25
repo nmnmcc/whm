@@ -16,7 +16,7 @@ import {
 } from "#domain/SavedViews";
 
 import * as Accounts from "./Accounts.ts";
-import { Actor } from "./Actor.ts";
+import { Actor, inPerson } from "./Actor.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as InvoiceList from "./InvoiceList.ts";
@@ -295,7 +295,7 @@ export const tell = Effect.gen(function* () {
         operation(look(viewId)),
         // Nobody is told of a view that they may not see any more.
         Effect.catchTag("NotFound", () => operation(watch(viewId, false))),
-        Effect.provideService(Actor, { _tag: "Admin", id: adminId, ip: "", program: null }),
+        Effect.provideService(Actor, inPerson(adminId)),
         (looking) => onItsOwn(looking, "A saved view was not looked through"),
       ),
     { discard: true },

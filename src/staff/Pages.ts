@@ -348,6 +348,7 @@ export const pages = {
     import("./pages/setup/OwnTemplate.ts").then((file) => file.OwnTemplate),
   ),
   Admins: Component.lazy("Admins", () => import("./pages/setup/Admins.ts").then((file) => file.Admins)),
+  Admin: Component.lazy("Admin", () => import("./pages/setup/Admin.ts").then((file) => file.Admin)),
   LettingIn: Component.lazy("LettingIn", () => import("./pages/setup/LettingIn.ts").then((file) => file.LettingIn)),
   BillingFlow: Component.lazy("BillingFlow", () =>
     import("./pages/setup/BillingFlow.ts").then((file) => file.BillingFlow),
@@ -569,6 +570,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     NewOwnTemplate: (route) => pages.NewOwnTemplate(h, of(route)),
     OwnTemplate: (route) => pages.OwnTemplate(h, of(route)),
     Admins: (route) => pages.Admins(h, of(route)),
+    Admin: (route) => pages.Admin(h, of(route)),
     LettingIn: (route) => pages.LettingIn(h, of(route)),
     FlowSimulation: (route) => pages.FlowSimulation(h, of(route)),
     SettingsDraft: (route) => pages.SettingsDraft(h, of(route)),

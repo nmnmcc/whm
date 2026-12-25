@@ -16,7 +16,7 @@ import type { Recipient } from "#domain/Job";
 import type { DepartmentInput, GuestTicketInput, StaffReplyInput, TicketNumber } from "#domain/Support";
 import { Email } from "#domain/Text";
 import type { TicketMeaning } from "#domain/Vocabulary";
-import { Actor, type ActorKind } from "#server/Actor";
+import { Actor, type ActorKind, inPerson } from "#server/Actor";
 import type { Upload } from "#server/Attachments";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
@@ -32,7 +32,7 @@ import * as World from "./world.ts";
 export const ip = "192.0.2.1";
 
 export const as = (actor: ActorKind) => Effect.provideService(Actor, actor);
-export const asAdmin = (id: AdminId) => as({ _tag: "Admin", id, ip, program: null });
+export const asAdmin = (id: AdminId) => as(inPerson(id, ip));
 
 export const addDepartment = (name: string, values: Partial<DepartmentInput> = {}) =>
   operation(

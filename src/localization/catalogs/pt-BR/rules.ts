@@ -355,6 +355,7 @@ export const denial: Messages["denial"] = {
     second_step: "Segunda etapa de acesso não configurada",
     network: "Chave inválida na rede desta chamada",
     read_only: "Chave somente para leitura",
+    looks_as_role: "Visualização como outra função, somente para leitura",
     blocked: "Site indisponível nesta rede",
     other_site: "Enviado por outro site; nada alterado",
   },
