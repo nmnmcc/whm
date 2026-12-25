@@ -205,6 +205,17 @@ export type CancelKind = typeof CancelKind.Type;
 export const EndCause = Schema.Literals(["wish", "unpaid", "abuse", "mistake", "discontinued", "other"]);
 export type EndCause = typeof EndCause.Type;
 
+/**
+ * Why staff cancel an order: the company cannot provide it, its customer does not want it any more, it was ordered twice,
+ * what the customer said of themselves is wrong or missing, or it was not paid.
+ */
+export const CancelReason = Schema.Literals(["unavailable", "wish", "duplicate", "details", "unpaid", "other"]);
+export type CancelReason = typeof CancelReason.Type;
+
+/** Why staff refuse an order. One for fraud is marked as that, and any other is cancelled. */
+export const RefusalReason = Schema.Literals([...CancelReason.literals, "fraud"]);
+export type RefusalReason = typeof RefusalReason.Type;
+
 /** When a service gets another plan or term: once what that costs is paid, with its next renewal, or at once without charge. */
 export const ChangeStart = Schema.Literals(["paid", "renewal", "now"]);
 export type ChangeStart = typeof ChangeStart.Type;
@@ -498,6 +509,9 @@ export type StaffNotice = typeof StaffNotice.Type;
 /** What someone is told about how they sign in, in case that somebody else did it. */
 export const SignInChange = Schema.Literals([
   "password",
+  "password_removed",
+  "mail_codes_on",
+  "mail_codes_off",
   "authenticator_added",
   "authenticator_removed",
   "passkey_added",
@@ -509,8 +523,30 @@ export const SignInChange = Schema.Literals([
   "recovery_code_used",
   "second_steps_removed",
   "let_in",
+  "notices",
 ]);
 export type SignInChange = typeof SignInChange.Type;
+
+/** With what somebody has shown who they are. A mail had a code or a link in it, and a link alone is one from another site of the operator. */
+export const SignInWay = Schema.Literals([
+  "password",
+  "passkey",
+  "service",
+  "mail",
+  "link",
+  "totp",
+  "recovery_code",
+  "let_in",
+]);
+export type SignInWay = typeof SignInWay.Type;
+
+/** What can be guessed, and was wrong. */
+export const Guessed = Schema.Literals(["password", "mail_code", "second_step"]);
+export type Guessed = typeof Guessed.Type;
+
+/** What someone can have mails about, or not, that concerns how they sign in. */
+export const SignInNotice = Schema.Literals(["new_browser", "change", "wrong_tries"]);
+export type SignInNotice = typeof SignInNotice.Type;
 
 /** Who did something, for the audit log. */
 export const ActorKind = Schema.Literals(["system", "admin", "customer", "gateway", "mail"]);
@@ -533,5 +569,6 @@ export const TokenPurpose = Schema.Literals([
   "passkey",
   "keep",
   "restore",
+  "recovery_codes",
 ]);
 export type TokenPurpose = typeof TokenPurpose.Type;

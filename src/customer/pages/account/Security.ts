@@ -1,12 +1,11 @@
-/** What belongs to whoever is signed in, whichever account they are in: their name, and how they sign in. */
-import { Array, type DateTime, Effect, Predicate, Schema } from "effect";
+/** What belongs to whoever is signed in, whichever account they are in: their name, how they sign in, and where. */
+import { Array, Effect, Schema } from "effect";
 import { HttpApiClientError } from "effect/http-api";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
-import { LinkButton } from "#components/Button";
 import { changing } from "#components/Everything";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
@@ -15,19 +14,21 @@ import { Leave } from "#components/Leave";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { languages } from "#components/Profile";
+import { Beside, Part } from "#components/Record";
 import * as Revealed from "#components/Revealed";
-import { KeptOnes, Settings } from "#components/Settings";
-import { Finish } from "#components/Submission";
+import { Day } from "#components/Show";
+import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import type { AllowedApplication } from "#domain/Applications";
-import { EmailChange, SignInPart } from "#domain/Credentials";
+import { EmailChange, SignInPart, type SignInView } from "#domain/Credentials";
 import type { IdentityView } from "#domain/Identities";
 import { ApplicationId } from "#domain/Ids";
-import { endonyms } from "#domain/Language";
+import { hereAmong } from "#domain/Sessions";
 import { Slug } from "#domain/Text";
 import { UserProfile } from "#domain/Users";
 import { adding, addition } from "#entrance/Passkeys";
 import * as Entrance from "#entrance/Security";
+import { make as makeSheets } from "#entrance/Sheets";
 
 import { commands, CustomerClient, queries } from "../../Client.ts";
 import { CustomerRoute, type SecurityPart } from "../../routes.ts";
@@ -86,11 +87,9 @@ class Disconnect extends UiHttpApi.CommandService<Disconnect>()("customer/Discon
   group: "identities",
   endpoint: "disconnect",
 }) {}
-const ConnectForm = Form.make("ConnectForm", {
-  input: Schema.Struct({ slug: Slug }),
+const ConnectButton = Action.make("ConnectButton", Slug, {
   command: Connect,
-  args: (params) => ({ params }),
-  isOnceOnly: true,
+  args: (slug) => ({ params: { slug } }),
 });
 const DisconnectButton = Action.make("DisconnectButton", Slug, {
   command: Disconnect,
@@ -122,6 +121,16 @@ class GetSignIn extends UiHttpApi.QueryService<GetSignIn>()("customer/GetSignIn"
   ...queries,
   group,
   endpoint: "signIn",
+}) {}
+class ListOwnSessions extends UiHttpApi.QueryService<ListOwnSessions>()("customer/ListOwnSessions", {
+  ...queries,
+  group,
+  endpoint: "sessions",
+}) {}
+class GetSignInLog extends UiHttpApi.QueryService<GetSignInLog>()("customer/GetSignInLog", {
+  ...queries,
+  group,
+  endpoint: "signInLog",
 }) {}
 class ChangeEmail extends UiHttpApi.CommandService<ChangeEmail>()("customer/ChangeEmail", {
   ...commands,
@@ -164,20 +173,62 @@ class RemovePasskey extends UiHttpApi.CommandService<RemovePasskey>()("customer/
   group,
   endpoint: "removePasskey",
 }) {}
+class ProposeCodes extends UiHttpApi.CommandService<ProposeCodes>()("customer/ProposeCodes", {
+  ...commands,
+  group,
+  endpoint: "proposeCodes",
+}) {}
 class RenewCodes extends UiHttpApi.CommandService<RenewCodes>()("customer/RenewCodes", {
   ...commands,
   group,
   endpoint: "renewCodes",
 }) {}
+class RemovePassword extends UiHttpApi.CommandService<RemovePassword>()("customer/RemovePassword", {
+  ...commands,
+  group,
+  endpoint: "removePassword",
+}) {}
+class AllowMailCodes extends UiHttpApi.CommandService<AllowMailCodes>()("customer/AllowMailCodes", {
+  ...commands,
+  group,
+  endpoint: "allowMailCodes",
+}) {}
+class EndSession extends UiHttpApi.CommandService<EndSession>()("customer/EndSession", {
+  ...commands,
+  group,
+  endpoint: "endSession",
+}) {}
+class EndOtherSessions extends UiHttpApi.CommandService<EndOtherSessions>()("customer/EndOtherSessions", {
+  ...commands,
+  group,
+  endpoint: "endOtherSessions",
+}) {}
+class ChooseNotice extends UiHttpApi.CommandService<ChooseNotice>()("customer/ChooseNotice", {
+  ...commands,
+  group,
+  endpoint: "chooseSignInNotice",
+}) {}
 
-const Protection = Entrance.make({
+const Sheets = makeSheets({
   changePassword: ChangePassword,
   proposeTotp: ProposeTotp,
   enableTotp: EnableTotp,
-  disableTotp: DisableTotp,
   addPasskey: AddPasskey,
-  removePasskey: RemovePasskey,
+  proposeCodes: ProposeCodes,
   renewCodes: RenewCodes,
+});
+const Own = Entrance.make({
+  removePassword: RemovePassword,
+  disableTotp: DisableTotp,
+  removePasskey: RemovePasskey,
+  endSession: EndSession,
+  endOtherSessions: EndOtherSessions,
+  chooseNotice: ChooseNotice,
+});
+/** What it stands for is what shall be. */
+const MailCodesSwitch = Action.make("MailCodesSwitch", Schema.Boolean, {
+  command: AllowMailCodes,
+  args: (allowed) => ({ payload: { allowed } }),
 });
 
 const PersonForm = Form.make("PersonForm", {
@@ -189,14 +240,19 @@ const filled = Form.filled(UserProfile);
 
 const RemovalButton = Action.make("RemovalButton", Schema.Null, { command: RemoveSelf, args: () => ({}) });
 
-const Message = UiSchema.TaggedEnum({ Saved: {}, Renewed: {}, Removed: {}, Away: { url: Schema.String } });
+const Message = UiSchema.TaggedEnum({
+  Finished: {},
+  Opened: { part: SignInPart },
+  Renewed: {},
+  Removed: {},
+  Away: { url: Schema.String },
+});
 
 const { Security: address } = Router.navigable(CustomerRoute);
 const back = CustomerRoute.Security.href();
 const linkTo = (edit: SecurityPart) => CustomerRoute.Security.href({ search: { edit } });
 
-/** What is known of something, in one line. */
-const line = (...parts: ReadonlyArray<string | null>) => Array.join(Array.filter(parts, Predicate.isNotNull), " · ");
+const isSignInPart = Schema.is(SignInPart);
 
 const EmailForm = Form.make("EmailForm", {
   input: EmailChange,
@@ -215,6 +271,8 @@ export const Security = Html.component({
   queries: {
     self: { query: GetSelf, args: () => ({}) },
     signIn: { query: GetSignIn, args: () => ({}) },
+    sessions: { query: ListOwnSessions, args: () => ({}) },
+    log: { query: GetSignInLog, args: () => ({}) },
     phonePin: { query: GetPhonePin, args: ({ reads: { visit } }) => (visit.site.phonePin ? {} : undefined) },
     identities: { query: ListIdentities, args: () => ({}) },
     allowed: { query: ListAllowed, args: () => ({}) },
@@ -223,43 +281,75 @@ export const Security = Html.component({
   .make({
     init: () => ({ pins: 0 }),
     update: {
-      Saved: ($) => $.run(address.push().pipe(Command.asNoop)),
+      Finished: ($) => $.run(address.push().pipe(Command.asNoop)),
+      Opened: ($, { part }) => $.run(address.push({ search: { edit: part } }).pipe(Command.asNoop)),
       Renewed: ({ model }) => ({ pins: model.pins + 1 }),
       Removed: ($) => $.run(Leave.make({ to: CustomerRoute.Home.href() }).pipe(Command.asNoop)),
       Away: ($, { url }) => $.run(Leave.make({ to: url }).pipe(Command.asNoop)),
     },
     view: (h, { pins }) => {
       const { texts, visit, words } = h.reads;
-      const { applications: programs, connected, email, identities, person: own, phonePin, profile } = texts.account;
+      const { applications: programs, email, identities, person: own, phonePin, profile } = texts.account;
       const { format, messages } = words;
       const { edit } = h.props.route.search;
-      const hasServices = Array.isReadonlyArrayNonEmpty(visit.site.signInWith);
-      const on = (at: DateTime.Utc | null) => (at === null ? null : format.day(format.dayOf(at)));
+      const { mail, password, ways } = messages.entrance.security;
 
-      const changePerson = (self: UserProfile) =>
-        PersonForm(h, {
-          props: { subject: null, initial: filled(self) },
-          onEmit: { Sent: () => Message.Saved() },
-          view: (form) => {
-            const fields = Fields.of(h, words, form);
-            return fields.form(
-              fields.text(fields.cell("name"), { label: own.name, autocomplete: "name" }),
-              fields.select(fields.cell("language"), {
-                label: profile.language,
-                hint: own.languageHint,
-                options: languages,
-              }),
-              fields.finish(messages.common.save, back),
-            );
-          },
+      const person = (self: UserProfile) =>
+        Part(
+          h,
+          { title: own.title },
+          PersonForm(h, {
+            props: { subject: null, initial: filled(self) },
+            view: (form) => {
+              const fields = Fields.of(h, words, form);
+              return fields.form(
+                fields.text(fields.cell("name"), { label: own.name, autocomplete: "name" }),
+                fields.select(fields.cell("language"), {
+                  label: profile.language,
+                  hint: own.languageHint,
+                  options: languages,
+                }),
+                fields.submit(messages.common.save),
+              );
+            },
+          }),
+        );
+
+      const pinOf = ({ isMade }: { readonly isMade: boolean }) => {
+        const renewal = RenewPinButton(h, {
+          props: { subject: null, label: isMade ? phonePin.renew : phonePin.make, look: isMade ? "text" : "side" },
+          onEmit: { Done: () => Message.Renewed() },
         });
+        return Part(
+          h,
+          { title: phonePin.title, more: isMade && renewal },
+          h.p.class("small faint").children(phonePin.intro),
+          isMade ? PhonePin(h, { key: `${pins}`, props: { id: null, label: phonePin.show, look: "side" } }) : renewal,
+        );
+      };
+
+      const removal = () =>
+        Part(
+          h,
+          { title: own.removeTitle },
+          h.p.class("small faint").children(own.removeHint),
+          RemovalButton(h, {
+            props: {
+              subject: null,
+              label: own.remove,
+              look: "bad",
+              doubt: { question: own.removeTitle, consequence: own.removeConsequence },
+            },
+            onEmit: { Done: () => Message.Removed() },
+          }),
+        );
 
       const changeEmail = (now: string) =>
         h.div.class("stack").children(
           h.p(now),
           EmailForm(h, {
             props: { success: email.done, subject: null, initial: { email: "" } },
-            onEmit: { Sent: () => Message.Saved() },
+            onEmit: { Sent: () => Message.Finished() },
             view: (form) => {
               const fields = Fields.of(h, words, form);
               return fields.form(
@@ -275,119 +365,105 @@ export const Security = Html.component({
           }),
         );
 
-      const changePin = (isMade: boolean) =>
-        h.div.class("stack").children(
-          h.p(phonePin.intro),
-          isMade && PhonePin(h, { key: `${pins}`, props: { id: null, label: phonePin.show } }),
-          RenewPinButton(h, {
-            props: { subject: null, label: isMade ? phonePin.renew : phonePin.make },
-            onEmit: { Done: () => Message.Renewed() },
-          }),
-          Finish(h, words, back, null),
-        );
+      const byMail = ({ email: to, lastUses, mailCodes, onlyWay }: SignInView) => ({
+        key: "mail",
+        name: mail.title,
+        details: visit.person?.isVerified === false ? format.list([to, email.isUnconfirmed]) : to,
+        lastUsedAt: lastUses.mail,
+        toggle: MailCodesSwitch(h, {
+          props: {
+            subject: mailCodes !== true,
+            label: mail.title,
+            isOn: mailCodes === true,
+            isOff: onlyWay === "mail",
+            ...(mailCodes === true ? { doubt: { question: mail.question, consequence: mail.consequence } } : {}),
+          },
+        }),
+        change: Entrance.ChangeLink(h, password.change, email.title, linkTo("email")),
+      });
 
-      const removal = h.div.class("stack").children(
-        h.p(own.removeHint),
-        Finish(
-          h,
-          words,
-          back,
-          RemovalButton(h, {
-            props: {
-              subject: null,
-              label: own.remove,
-              look: "bad",
-              doubt: { question: own.removeTitle, consequence: own.removeConsequence },
-            },
-            onEmit: { Done: () => Message.Removed() },
+      const connectedTo = (onlyWay: SignInView["onlyWay"], { email: theirs, lastUsedAt, name, slug }: IdentityView) => {
+        const props = {
+          subject: slug,
+          doubt: { question: identities.question(name), consequence: identities.consequence },
+        };
+        return {
+          key: slug,
+          name,
+          details: theirs ?? "",
+          lastUsedAt,
+          toggle: DisconnectButton(h, {
+            key: `${slug} switch`,
+            props: { ...props, label: name, isOn: true, isOff: onlyWay === "service" },
           }),
-        ),
-      );
-
-      const changeIdentities = (known: ReadonlyArray<IdentityView>) => {
-        const open = Array.filter(
-          visit.site.signInWith,
-          ({ slug }) => !Array.some(known, (identity) => identity.slug === slug),
-        );
-        return h.div.class("stack").children(
-          KeptOnes(
-            h,
-            identities.title,
-            Array.map(known, ({ email: theirs, lastUsedAt, name, slug }) => ({
-              key: slug,
-              name,
-              icon: "link",
-              state: line(theirs, identities.used(on(lastUsedAt))),
-              action: DisconnectButton(h, {
-                key: slug,
-                props: {
-                  subject: slug,
-                  label: identities.disconnect,
-                  look: "text",
-                  doubt: { question: identities.question(name), consequence: identities.consequence },
-                },
-                onEmit: { Done: () => Message.Saved() },
-              }),
-            })),
-          ),
-          Array.match(open, {
-            onEmpty: () => Finish(h, words, back, null),
-            onNonEmpty: ([first]) =>
-              ConnectForm(h, {
-                props: { subject: null, initial: { slug: first.slug } },
-                onEmit: { Sent: ({ result }) => Message.Away(result) },
-                view: (form) => {
-                  const fields = Fields.of(h, words, form);
-                  return fields.form(
-                    fields.select(fields.cell("slug"), {
-                      label: identities.service,
-                      options: Array.map(open, ({ name, slug }) => ({ value: slug, label: name })),
-                    }),
-                    fields.finish(identities.connect, back),
-                  );
-                },
-              }),
+          change: DisconnectButton(h, {
+            key: slug,
+            props: { ...props, label: identities.disconnect, look: "text", isOff: onlyWay === "service" },
           }),
-        );
+        };
       };
 
-      const changeApplications = (allowed: ReadonlyArray<AllowedApplication>) =>
-        h.div.class("stack").children(
-          KeptOnes(
-            h,
-            programs.title,
-            Array.map(allowed, ({ address: site, allowedAt, id, lastUsedAt, name, scopes }) => ({
-              key: id,
-              name,
-              icon: "plan",
-              state: line(
-                format.list(Array.map(scopes, (scope) => messages.vocabulary.scope[scope])),
-                programs.used(format.day(format.dayOf(allowedAt)), on(lastUsedAt)),
-              ),
-              action: h.div.class("actions").children(
-                LinkButton(h, { label: programs.open, href: site.href, look: "text" }).attr(
-                  "rel",
-                  "external noreferrer",
-                ),
-                WithdrawButton(h, {
-                  key: id,
-                  props: {
-                    subject: id,
-                    label: programs.withdraw,
-                    look: "text",
-                    doubt: { question: programs.question(name), consequence: programs.consequence },
-                  },
-                  onEmit: { Done: () => Message.Saved() },
-                }),
-              ),
-            })),
-          ),
-          Finish(h, words, back, null),
+      const connectable = ({ name, slug }: { readonly name: string; readonly slug: Slug }) => {
+        const onEmit = { Done: ({ result }: { readonly result: { readonly url: string } }) => Message.Away(result) };
+        return {
+          key: slug,
+          name,
+          details: "",
+          lastUsedAt: null,
+          toggle: ConnectButton(h, {
+            key: `${slug} switch`,
+            props: { subject: slug, label: name, isOn: false },
+            onEmit,
+          }),
+          change: ConnectButton(h, {
+            key: slug,
+            props: { subject: slug, label: identities.connect, look: "text" },
+            onEmit,
+          }),
+        };
+      };
+
+      const programsOf = (allowed: Array.NonEmptyReadonlyArray<AllowedApplication>) =>
+        Part(
+          h,
+          { title: programs.title },
+          Table(h, words, {
+            rows: allowed,
+            key: ({ id }) => id,
+            columns: [
+              {
+                name: programs.title,
+                cell: ({ address: site, name }) =>
+                  h.a.attrs({ href: site.href, rel: "external noreferrer" }).children(name),
+              },
+              {
+                name: ways.details,
+                cell: ({ scopes }) => format.list(Array.map(scopes, (scope) => messages.vocabulary.scope[scope])),
+              },
+              { name: programs.allowed, cell: ({ allowedAt }) => Day(h, words, format.dayOf(allowedAt)) },
+              {
+                name: null,
+                isShort: true,
+                cell: ({ id, name }) =>
+                  WithdrawButton(h, {
+                    key: id,
+                    props: {
+                      subject: id,
+                      label: programs.withdraw,
+                      look: "text",
+                      doubt: { question: programs.question(name), consequence: programs.consequence },
+                    },
+                  }),
+              },
+            ],
+          }),
         );
 
       const all = AsyncResult.all({
         self: h.queries.self,
         signIn: h.queries.signIn,
+        sessions: h.queries.sessions,
+        log: h.queries.log,
         identities: h.queries.identities,
         allowed: h.queries.allowed,
         phonePin: visit.site.phonePin ? h.queries.phonePin : AsyncResult.success(null),
@@ -396,85 +472,54 @@ export const Security = Html.component({
       return Page(h, {
         props: { title: texts.titles.Security },
         view: (page) =>
-          h.section.class("narrow stack").children(
+          h.section.class("stack stack-l").children(
             page.title(h.h1),
-            Loaded(h, words, all, ({ allowed, identities: known, phonePin: pin, self, signIn }) => {
-              const parts = {
-                person: { title: own.nameAndLanguage, form: changePerson(self) },
-                email: { title: email.title, form: changeEmail(signIn.email) },
-                phonePin: pin === null ? null : { title: phonePin.title, form: changePin(pin.isMade) },
-                // The rules would refuse everyone else.
-                removal: visit.person?.accounts === 0 ? { title: own.removeTitle, form: removal } : null,
-                identities: hasServices ? { title: identities.title, form: changeIdentities(known) } : null,
-                // Who has allowed none has nothing to see here, and learns of them where a program asks.
-                applications: Array.isReadonlyArrayNonEmpty(allowed)
-                  ? { title: programs.title, form: changeApplications(allowed) }
-                  : null,
-              };
-              const isOwn = Schema.is(SignInPart);
-              const open = edit === undefined || isOwn(edit) ? null : parts[edit];
-              return h.div.class("stack").children(
-                Entrance.Demand(h, words, signIn),
-                Settings(h, words, own.title, [
-                  {
-                    name: own.nameAndLanguage,
-                    icon: "customer",
-                    state: line(self.name, endonyms[self.language]),
-                    href: linkTo("person"),
-                  },
-                  {
-                    name: email.title,
-                    icon: "mail",
-                    state: line(
-                      signIn.email,
-                      visit.person?.isVerified === true ? email.isConfirmed : email.isUnconfirmed,
-                    ),
-                    href: linkTo("email"),
-                  },
-                  pin !== null && {
-                    name: phonePin.title,
-                    icon: "phone",
-                    state: pin.isMade ? phonePin.isMade : phonePin.isMissing,
-                    href: linkTo("phonePin"),
-                  },
-                  parts.removal !== null && {
-                    name: own.removeTitle,
-                    icon: "customer",
-                    state: own.isRemovable,
-                    href: linkTo("removal"),
-                  },
-                ]),
-                Protection(h, {
+            Loaded(h, words, all, ({ allowed, identities: known, log, phonePin: pin, self, sessions, signIn }) => {
+              const open = Array.filter(
+                visit.site.signInWith,
+                ({ slug }) => !Array.some(known, (identity) => identity.slug === slug),
+              );
+              return h.div.class("stack stack-l").children(
+                Entrance.Demand(
+                  h,
+                  words,
+                  signIn,
+                  visit.person?.needsSecondStep === true ? CustomerRoute.Accounts.href() : null,
+                ),
+                Sheets(h, {
                   props: {
                     signIn,
-                    company: visit.site.companyName,
-                    open: isOwn(edit) ? edit : null,
-                    links: Entrance.linksBy(linkTo),
+                    open: isSignInPart(edit) ? edit : null,
                     back,
-                    onward: visit.person?.needsSecondStep === true ? CustomerRoute.Accounts.href() : null,
+                    device: hereAmong(sessions),
+                    company: visit.site.companyName,
                   },
-                  onEmit: { Finished: () => Message.Saved() },
+                  onEmit: { Finished: () => Message.Finished() },
                 }),
-                (parts.identities !== null || parts.applications !== null) &&
-                  Settings(h, words, connected, [
-                    parts.identities !== null && {
-                      name: identities.title,
-                      icon: "link",
-                      state: Array.isReadonlyArrayNonEmpty(known)
-                        ? format.list(Array.map(known, ({ name }) => name))
-                        : identities.none,
-                      href: linkTo("identities"),
-                    },
-                    parts.applications !== null && {
-                      name: programs.title,
-                      icon: "plan",
-                      state: format.list(Array.map(allowed, ({ name }) => name)),
-                      href: linkTo("applications"),
-                    },
+                Beside(
+                  h,
+                  [
+                    person(self),
+                    pin !== null && pinOf(pin),
+                    Own.Notices(h, words, signIn),
+                    Entrance.SignInLog(h, words, log),
+                    // The rules would refuse everyone else.
+                    visit.person?.accounts === 0 && removal(),
+                  ],
+                  Own.Passkeys(h, words, signIn, linkTo("passkey")),
+                  Entrance.Ways(h, words, [
+                    ...Own.ways(h, words, signIn, linkTo, (part) => Message.Opened({ part })),
+                    byMail(signIn),
+                    ...Array.map(known, (identity) => connectedTo(signIn.onlyWay, identity)),
+                    ...Array.map(open, connectable),
                   ]),
+                  Own.Devices(h, words, sessions),
+                  // Who has allowed none has nothing to see here, and learns of them where a program asks.
+                  Array.isReadonlyArrayNonEmpty(allowed) && programsOf(allowed),
+                ),
                 Front(h, {
-                  props: { title: open?.title ?? null, name: "edit" },
-                  slots: { form: h.div.key(edit ?? "none").children(open?.form) },
+                  props: { title: edit === "email" ? email.title : null, name: "edit" },
+                  slots: { form: edit === "email" ? changeEmail(signIn.email) : null },
                 }),
               );
             }),
@@ -496,13 +541,21 @@ export const Security = Html.component({
       RenewPhonePin.layer,
       RemoveSelf.layer,
       GetSignIn.layer,
+      ListOwnSessions.layer,
+      GetSignInLog.layer,
       ChangeEmail.layer,
       ChangePassword.layer,
+      RemovePassword.layer,
+      AllowMailCodes.layer,
       ProposeTotp.layer,
       EnableTotp.layer,
       DisableTotp.layer,
       AddPasskey.layer,
       RemovePasskey.layer,
+      ProposeCodes.layer,
       RenewCodes.layer,
+      EndSession.layer,
+      EndOtherSessions.layer,
+      ChooseNotice.layer,
     ]),
   );

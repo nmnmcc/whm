@@ -36,6 +36,7 @@ import { Language } from "#domain/Language";
 import { About as Matter, Message, type Purpose, type Returned } from "#domain/Message";
 import { Quantity } from "#domain/Metering";
 import type { Currency } from "#domain/Money";
+import { WithdrawnStatus } from "#domain/Orders";
 import type { QuoteView } from "#domain/Quotes";
 import * as Rate from "#domain/Rate";
 import { Suspension } from "#domain/Suspension";
@@ -710,6 +711,8 @@ const abouts = {
     Effect.succeed({ facts: ({ messages }) => ({ code, device: messages.device(device), origin: ip }) }),
   AccountCode: ({ code, device, ip }) =>
     Effect.succeed({ facts: ({ messages }) => ({ code, device: messages.device(device), origin: ip }) }),
+  MailCodesOff: ({ device, ip }) =>
+    Effect.succeed({ facts: ({ messages }) => ({ device: messages.device(device), origin: ip }) }),
   PasswordLocked: ({ device, ip, until }) =>
     Effect.succeed({
       facts: ({ format, messages }) => ({
@@ -764,6 +767,18 @@ const abouts = {
     const { invoice, factsOf } = yield* findOrder(orderId);
     const link = Predicate.isNull(invoice) ? "" : (yield* Site.invoicePage(invoice.id)).href;
     return { facts: (wording) => ({ ...factsOf(wording), link }) };
+  }),
+  OrderCancelled: Effect.fnUntraced(function* ({ message, orderId }) {
+    const { read } = yield* Database;
+    // It may be back before the mail is written.
+    const order = yield* asked(
+      read.query.orders.findFirst({
+        where: { id: orderId, status: { in: [...WithdrawnStatus.literals] } },
+        columns: { number: true },
+      }),
+    );
+    const link = yield* Site.orderPage(orderId);
+    return { facts: () => ({ order: order.number, message, link: link.href }) };
   }),
   InvoiceCreated: aboutInvoice("unpaid"),
   InvoiceReminder: aboutInvoice("unpaid"),

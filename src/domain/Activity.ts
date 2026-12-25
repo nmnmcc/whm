@@ -40,15 +40,19 @@ import { FileKind } from "./Stores.ts";
 import { Term } from "./Terms.ts";
 import { CountryCode, HostName } from "./Text.ts";
 import {
+  CancelReason,
   CorrectionKind,
   CustomerStatus,
   DocumentKind,
   DomainExtra,
+  Guessed,
   IssueStatus,
   PlanState,
   ProjectField,
   QueueKind,
   ServerCheck,
+  SignInNotice,
+  SignInWay,
   TicketField,
 } from "./Vocabulary.ts";
 import { ZoneChange } from "./Zone.ts";
@@ -276,7 +280,8 @@ export const Activity = Schema.TaggedUnion({
 
   OrderPlaced: Order,
   OrderAccepted: Order,
-  OrderCancelled: Order,
+  /** Without a cause, nobody said one: the customer did it, or nobody has paid. */
+  OrderCancelled: { ...Order, cause: Schema.optionalKey(CancelReason) },
   OrderMarkedFraud: Order,
   OrderReopened: Order,
   /** The customer has changed what they say about it. */
@@ -496,6 +501,10 @@ export const Activity = Schema.TaggedUnion({
   TaxIdConfirmed: { taxId: Text },
   TaxIdUnknown: { taxId: Text },
   PasswordChanged: {},
+  PasswordRemoved: {},
+  MailCodesAllowed: {},
+  MailCodesForbidden: {},
+  SignInNoticesChosen: { notices: Schema.Array(SignInNotice) },
   /** Someone who was signed in has shown again that it is them. */
   PersonConfirmed: {},
   PasswordResetRequested: {},
@@ -513,8 +522,8 @@ export const Activity = Schema.TaggedUnion({
   /** Staff take the second steps of someone away: at once, or in a day unless they are kept until then. */
   SecondStepsEnding: { reason: Text },
   SecondStepsKept: {},
-  SignedIn: { device: Device },
-  SignInFailed: { device: Device },
+  SignedIn: { device: Device, ways: Schema.Array(SignInWay) },
+  SignInFailed: { device: Device, guessed: Guessed },
   /** Somebody was signed out elsewhere, by themselves or by a colleague. */
   SessionsEnded: { name: Text, sessions: Schema.Int },
   /** Someone can come into the account with a link, for some minutes. */
@@ -585,7 +594,10 @@ export const Activity = Schema.TaggedUnion({
   /** Staff had the panel of a server set up an account as a product says, for nobody. */
   ProductTried: { productId: ProductId, name: Text, server: Text },
   /** Staff made the prices of extensions from what a registrar asks for them. */
-  PricesAdopted: { registrar: Text, extensions: Schema.Int },
+  /** A registrar asks something else for some extensions than before. */
+  CostsChanged: { registrar: Text, extensions: Schema.Int },
+  /** The prices of some extensions were made anew from what they cost. */
+  PricesAdopted: { extensions: Schema.Int },
   /** Staff changed the same of several extensions at once. */
   ExtensionsChanged: { extensions: Schema.Int },
   /** Rules for the member states of the European Union that had none. */

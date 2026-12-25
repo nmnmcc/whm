@@ -227,6 +227,15 @@ export const vocabulary: Messages["vocabulary"] = {
     cancelled: "解約済み",
     fraud: "不正",
   },
+  refusalReason: {
+    unavailable: "提供できない",
+    wish: "顧客の希望",
+    duplicate: "重複した注文",
+    details: "顧客情報の誤りまたは不足",
+    unpaid: "未払い",
+    other: "その他",
+    fraud: "不正注文",
+  },
   endCause: {
     wish: "顧客の希望",
     unpaid: "未払い",
@@ -438,6 +447,7 @@ export const vocabulary: Messages["vocabulary"] = {
   dailyTask: {
     tax_rates: "公表された税率の反映",
     exchange_rates: "欧州中央銀行の為替レートの取得",
+    costs: "レジストラからのドメイン拡張子の原価の取得",
     reprice: "プレミアムドメインの価格の更新",
     price_change: "新しい料金の通知とストアへの反映",
     change_plan: "更新時のプラン変更",
@@ -513,6 +523,7 @@ export const vocabulary: Messages["vocabulary"] = {
     taxId: "税務登録番号の確認",
     taxIds: "税務登録番号の再確認",
     taxRates: "公表された税率の反映",
+    costs: "レジストラからのドメイン拡張子の原価の取得",
     deliver: "Peppol での電子請求書の配信",
     mail: "メールの送信",
     mailbox: "メールボックスの読み込み",
@@ -579,5 +590,25 @@ export const vocabulary: Messages["vocabulary"] = {
     shutdown: "マシンをシャットダウンしました",
     reboot: "マシンを再起動しました",
     reinstall: "マシンを再インストールしました",
+  },
+  signInWay: {
+    password: "パスワード",
+    passkey: "パスキー",
+    service: "別のサービス",
+    mail: "メール",
+    link: "別のサイトのリンク",
+    totp: "認証アプリ",
+    recovery_code: "リカバリーコード",
+    let_in: "別の端末からの許可",
+  },
+  guessed: {
+    password: "誤ったパスワード",
+    mail_code: "メールのコードの誤り",
+    second_step: "誤ったコード",
+  },
+  signInNotice: {
+    new_browser: "新しいブラウザーでのログイン",
+    change: "ログイン方法の変更",
+    wrong_tries: "誤入力の繰り返し",
   },
 };

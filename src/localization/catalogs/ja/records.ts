@@ -3,7 +3,7 @@ import { Array } from "effect";
 import type { ProjectChange, RecordKind, TicketChange } from "#domain/Activity";
 import type { DailyTask } from "#domain/DailyWork";
 import { endonyms } from "#domain/Language";
-import type { ServerCheck } from "#domain/Vocabulary";
+import type { ServerCheck, SignInNotice, SignInWay } from "#domain/Vocabulary";
 import { outlineOf } from "#domain/Zone";
 
 import type { Format } from "../../Format.ts";
@@ -167,6 +167,14 @@ const dailyTasks = ({ list }: Format, tasks: ReadonlyArray<DailyTask>): string =
 const asked = ({ list }: Format, checks: ReadonlyArray<ServerCheck>): string =>
   list(Array.map(checks, (check) => vocabulary.serverPart[check]));
 
+/** With what somebody signed in, if that is known. */
+const signedInWith = ({ list }: Format, ways: ReadonlyArray<SignInWay>): string =>
+  Array.isReadonlyArrayEmpty(ways) ? "" : `（${list(Array.map(ways, (way) => vocabulary.signInWay[way]))}）`;
+
+/** What somebody has mails about that concerns how they sign in. */
+const noticed = ({ list }: Format, notices: ReadonlyArray<SignInNotice>): string =>
+  Array.isReadonlyArrayEmpty(notices) ? "なし" : list(Array.map(notices, (notice) => vocabulary.signInNotice[notice]));
+
 export const activity: Messages["activity"] = (format) => ({
   DraftCreated: ({ total }) => `${format.money(total)} の請求書の下書きを作成`,
   DraftDeleted: ({ total }) => `${format.money(total)} の請求書の下書きを削除`,
@@ -250,7 +258,8 @@ export const activity: Messages["activity"] = (format) => ({
   DisputeAccepted: ({ reference }) => `異議申し立て ${reference} を受け入れ`,
   OrderPlaced: ({ order }) => `注文 ${order} を受付`,
   OrderAccepted: ({ order }) => `注文 ${order} を承認`,
-  OrderCancelled: ({ order }) => `注文 ${order} を取消`,
+  OrderCancelled: ({ cause, order }) =>
+    cause === undefined ? `注文 ${order} を取消` : `注文 ${order} を取消：${vocabulary.refusalReason[cause]}`,
   OrderMarkedFraud: ({ order }) => `注文 ${order} を不正注文として処理`,
   OrderReopened: ({ order }) => `注文 ${order} を処理待ちに戻す`,
   OrderNoted: ({ order }) => `注文 ${order} の備考を変更`,
@@ -445,6 +454,10 @@ export const activity: Messages["activity"] = (format) => ({
   TaxIdConfirmed: ({ taxId }) => `税務当局が番号 ${taxId} を有効と確認`,
   TaxIdUnknown: ({ taxId }) => `番号 ${taxId} は税務当局に登録なし`,
   PasswordChanged: () => "パスワードを変更",
+  PasswordRemoved: () => "パスワードを削除",
+  MailCodesAllowed: () => "メールのコードによるログインをオン",
+  MailCodesForbidden: () => "メールのコードによるログインをオフ",
+  SignInNoticesChosen: ({ notices }) => `ログインに関するメールを選択：${noticed(format, notices)}`,
   PersonConfirmed: () => "本人確認を再実施",
   PasswordResetRequested: () => "パスワードの再設定を申請",
   TotpEnabled: () => "認証アプリを設定",
@@ -458,8 +471,8 @@ export const activity: Messages["activity"] = (format) => ({
   LetInRefused: ({ device: from }) => `許可を拒否：${device(from)}`,
   SecondStepsEnding: ({ reason }) => `2 段階認証の解除を受付：${reason}`,
   SecondStepsKept: () => "2 段階認証を維持",
-  SignedIn: ({ device: from }) => `ログイン：${device(from)}`,
-  SignInFailed: ({ device: from }) => `ログインに失敗：${device(from)}`,
+  SignedIn: ({ device: from, ways }) => `ログイン：${device(from)}${signedInWith(format, ways)}`,
+  SignInFailed: ({ device: from, guessed }) => `ログインに失敗：${device(from)}（${vocabulary.guessed[guessed]}）`,
   SessionsEnded: ({ name, sessions }) => `${name} を ${format.number(sessions)} か所でログアウト`,
   EntryLinkMade: ({ name }) => `${name} のログインリンクを作成`,
   PhonePinMade: () => "電話用 PIN を作成",
@@ -504,8 +517,8 @@ export const activity: Messages["activity"] = (format) => ({
   RecordsArranged: ({ record }) => `並び順を変更：${records[record]}`,
   PromotionCodesMade: ({ prefix, count }) => `${prefix} で始まるプロモーションコードを ${format.number(count)} 件作成`,
   ProductTried: ({ name, server }) => `${server} で「${name}」の開設をテスト`,
-  PricesAdopted: ({ registrar, extensions }) =>
-    `${registrar} から ${format.number(extensions)} 件の拡張子の料金を取り込み`,
+  CostsChanged: ({ registrar, extensions }) => `${registrar} で ${format.number(extensions)} 件の拡張子の原価が変更`,
+  PricesAdopted: ({ extensions }) => `${format.number(extensions)} 件の拡張子の料金を原価から計算`,
   ExtensionsChanged: ({ extensions }) => `${format.number(extensions)} 件のドメイン拡張子を一括変更`,
   UnionRulesAdded: ({ rules }) => `EU 向けの税率ルールを ${format.number(rules)} 件追加`,
   ExchangeRatesTaken: ({ day, pricesFollowed }) =>

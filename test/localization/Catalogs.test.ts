@@ -19,7 +19,16 @@ import { FileKind } from "#domain/Stores";
 import { Suspension } from "#domain/Suspension";
 import { Term } from "#domain/Terms";
 import { CountryCode, HostName } from "#domain/Text";
-import { CancelKind, CustomerStatus, DocumentKind, DomainExtra, PlanState, QueueKind } from "#domain/Vocabulary";
+import {
+  CancelKind,
+  CancelReason,
+  CustomerStatus,
+  DocumentKind,
+  DomainExtra,
+  Guessed,
+  PlanState,
+  QueueKind,
+} from "#domain/Vocabulary";
 import { catalogs } from "#localization/Catalogs";
 import * as Format from "#localization/Format";
 import { categories } from "#localization/Plural";
@@ -37,6 +46,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   address: ["info@example.org"],
   affiliate: ["Grace Hopper"],
   amount: [money],
+  cause: CancelReason.literals,
   checks: [["web"], ["web", "mail"]],
   correction: [null, { kind: "credit_note", number: "CN-9" }],
   count: [1, 1200],
@@ -77,6 +87,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   matters: [[{ _tag: "Invoice", id }]],
   method: ["Visa •••• 4242", ""],
   group: ["Agencies", null],
+  guessed: Guessed.literals,
   hold: HoldKind.literals,
   hook: ["Bookkeeping"],
   into: ["TCK-9"],
@@ -96,6 +107,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   name: ["Example"],
   network: ["203.0.113.0/24"],
   note: ["Goodwill"],
+  notices: [[], ["new_browser", "wrong_tries"]],
   of: ["Services", "Domains"],
   number: ["CN-9"],
   on: [true, false],
@@ -147,6 +159,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   todo: ["Renew the contract"],
   total: [money],
   until: ["2026-03-31", null],
+  ways: [[], ["password", "totp"]],
   where: [null, "sftp://backups@backup.example:22/wsctl"],
   words: [null, "One mail a month"],
 };
@@ -179,14 +192,17 @@ const entries = <S extends Schema.Top & { readonly DecodingServices: never }>(
 const inWords = HashSet.make(
   "_tag",
   "action",
+  "cause",
   "checks",
   "day",
   "document",
   "extra",
   "fileKind",
+  "guessed",
   "hold",
   "kind",
   "language",
+  "notices",
   "of",
   "parts",
   "record",
@@ -195,6 +211,7 @@ const inWords = HashSet.make(
   "task",
   "tasks",
   "term",
+  "ways",
 );
 
 /** What a reader must find of an entry in its text. */

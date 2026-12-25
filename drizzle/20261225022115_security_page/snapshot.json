@@ -1,0 +1,440 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "b06d96e4-e399-436b-b3f5-b3fc5b28ea7e",
+  "prevIds": [
+    "bda2231f-1748-4d75-9580-11f4121bbdf4",
+    "068c26dc-0939-4908-bee1-ae08648d55b7",
+    "8a897022-254e-4bb3-a4bb-c69cfd02bb62"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "sign_in_way"
+      ],
+      "writes": [
+        "s|enum|public.sign_in_way",
+        "n|enum|public.sign_in_way",
+        "e|enum|public.sign_in_way",
+        "n|type|public.sign_in_way"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "token_purpose"
+      ],
+      "writes": [
+        "s|enum|public.token_purpose"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "passkeys",
+        "is_verified"
+      ],
+      "writes": [
+        "s|col|public.passkeys.is_verified",
+        "n|col|public.passkeys.is_verified",
+        "e|col|public.passkeys.is_verified"
+      ],
+      "reads": [
+        "n|tbl|public.passkeys",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "sign_ins",
+        "shown"
+      ],
+      "writes": [
+        "s|col|public.sign_ins.shown",
+        "n|col|public.sign_ins.shown",
+        "e|col|public.sign_ins.shown"
+      ],
+      "reads": [
+        "n|tbl|public.sign_ins",
+        "n|sch|public",
+        "n|enum|public.sign_in_way"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "users",
+        "password_since"
+      ],
+      "writes": [
+        "s|col|public.users.password_since",
+        "n|col|public.users.password_since",
+        "e|col|public.users.password_since"
+      ],
+      "reads": [
+        "n|tbl|public.users",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "users",
+        "mail_codes"
+      ],
+      "writes": [
+        "s|col|public.users.mail_codes",
+        "n|col|public.users.mail_codes",
+        "e|col|public.users.mail_codes"
+      ],
+      "reads": [
+        "n|tbl|public.users",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "users",
+        "sign_in_notices"
+      ],
+      "writes": [
+        "s|col|public.users.sign_in_notices",
+        "n|col|public.users.sign_in_notices",
+        "e|col|public.users.sign_in_notices"
+      ],
+      "reads": [
+        "n|tbl|public.users",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "admins",
+        "password_since"
+      ],
+      "writes": [
+        "s|col|public.admins.password_since",
+        "n|col|public.admins.password_since",
+        "e|col|public.admins.password_since"
+      ],
+      "reads": [
+        "n|tbl|public.admins",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "admins",
+        "sign_in_notices"
+      ],
+      "writes": [
+        "s|col|public.admins.sign_in_notices",
+        "n|col|public.admins.sign_in_notices",
+        "e|col|public.admins.sign_in_notices"
+      ],
+      "reads": [
+        "n|tbl|public.admins",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "sign_ins"
+      ],
+      "writes": [
+        "s|ck|public.sign_ins.sign_ins_shown",
+        "n|ck|public.sign_ins.sign_ins_shown",
+        "e|ck|public.sign_ins.sign_ins_shown",
+        "n|con|public.sign_ins.sign_ins_shown"
+      ],
+      "reads": [
+        "n|tbl|public.sign_ins",
+        "n|sch|public",
+        "n|col|public.sign_ins.stage",
+        "n|col|public.sign_ins.shown"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "users"
+      ],
+      "writes": [
+        "s|ck|public.users.users_password",
+        "n|ck|public.users.users_password",
+        "e|ck|public.users.users_password",
+        "n|con|public.users.users_password"
+      ],
+      "reads": [
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.users.password_hash",
+        "n|col|public.users.password_since"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "users"
+      ],
+      "writes": [
+        "s|ck|public.users.users_mail_codes",
+        "n|ck|public.users.users_mail_codes",
+        "e|ck|public.users.users_mail_codes",
+        "n|con|public.users.users_mail_codes"
+      ],
+      "reads": [
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.users.mail_codes",
+        "n|col|public.users.verified_at"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "admins"
+      ],
+      "writes": [
+        "s|ck|public.admins.admins_password",
+        "n|ck|public.admins.admins_password",
+        "e|ck|public.admins.admins_password",
+        "n|con|public.admins.admins_password"
+      ],
+      "reads": [
+        "n|tbl|public.admins",
+        "n|sch|public",
+        "n|col|public.admins.password_hash",
+        "n|col|public.admins.password_since"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "sign_in_way",
+        "values": [
+          "password",
+          "passkey",
+          "service",
+          "mail",
+          "link",
+          "totp",
+          "recovery_code",
+          "let_in"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "passkeys",
+        "name": "is_verified",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sign_ins",
+        "name": "shown",
+        "type": "sign_in_way",
+        "typeSchema": "public",
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "users",
+        "name": "password_since",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "users",
+        "name": "mail_codes",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "true",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "users",
+        "name": "sign_in_notices",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'[\"new_browser\",\"change\",\"wrong_tries\"]'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "admins",
+        "name": "password_since",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "admins",
+        "name": "sign_in_notices",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'[\"new_browser\",\"change\",\"wrong_tries\"]'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sign_ins",
+        "name": "sign_ins_shown",
+        "value": "(\"stage\"::text = 'second_step') = (\"shown\" is not null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "users",
+        "name": "users_password",
+        "value": "(\"password_hash\" is null) = (\"password_since\" is null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "users",
+        "name": "users_mail_codes",
+        "value": "\"mail_codes\" or \"verified_at\" is not null",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "admins",
+        "name": "admins_password",
+        "value": "(\"password_hash\" is null) = (\"password_since\" is null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"token_purpose\"]",
+      "set": {
+        "values": [
+          "reset",
+          "verify",
+          "invite",
+          "enter",
+          "totp",
+          "passkey",
+          "keep",
+          "restore",
+          "recovery_codes"
+        ]
+      }
+    }
+  ]
+}

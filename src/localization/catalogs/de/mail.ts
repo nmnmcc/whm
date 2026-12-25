@@ -49,6 +49,15 @@ export const mail: Messages["mail"] = {
         "Falls Sie kein Konto möchten, können Sie diese Nachricht ignorieren. Ohne den Code wird keines angelegt.",
       ),
     },
+    MailCodesOff: {
+      subject: "Keine Codes per E-Mail bei {{company}}",
+      body: letter(
+        "für Ihre Adresse bei {{company}} wurde ein Code per E-Mail angefordert. Es gibt keinen, weil Sie die Anmeldung mit solchen Codes ausgeschaltet haben.",
+        "Bitte melden Sie sich mit Ihrem Passwort, einem Passkey oder einem verbundenen Dienst an. Falls Ihnen nichts davon mehr zur Verfügung steht, wenden Sie sich an uns. Wir helfen Ihnen weiter.",
+        "Gerät: {{device}}\nNetzadresse: {{origin}}",
+        "Falls Sie das nicht waren, ist nichts zu tun. Es hat sich niemand angemeldet.",
+      ),
+    },
     PasswordLocked: {
       subject: "Zu viele falsche Passwörter bei {{company}}",
       body: letter(
@@ -138,6 +147,14 @@ export const mail: Messages["mail"] = {
         "{{items}}",
         "Gesamtbetrag: {{total}}",
         given("link", "Die Rechnung finden Sie hier:\n{{link}}"),
+      ),
+    },
+    OrderCancelled: {
+      subject: "Ihre Bestellung {{order}} wurde storniert",
+      body: letter(
+        "Ihre Bestellung {{order}} wurde storniert.",
+        given("message", "{{message}}"),
+        "Hier sehen Sie die Bestellung:\n{{link}}",
       ),
     },
     InvoiceCreated: {
@@ -951,6 +968,11 @@ export const mail: Messages["mail"] = {
   },
   signInChange: {
     password: "Ihr Passwort wurde geändert",
+    password_removed: "Ihr Passwort wurde entfernt. Sie melden sich ab jetzt ohne es an.",
+    mail_codes_on: "Die Anmeldung mit Codes per E-Mail wurde eingeschaltet",
+    mail_codes_off:
+      "Die Anmeldung mit Codes per E-Mail wurde ausgeschaltet. Auch ein neues Passwort lässt sich nicht mehr per E-Mail festlegen.",
+    notices: "Sie erhalten ab jetzt weniger E-Mails zu Ihrer Anmeldung, wie unter „Anmeldung und Sicherheit“ gewählt",
     authenticator_added: "Eine Authenticator-App wurde eingerichtet",
     authenticator_removed: "Die Authenticator-App wurde entfernt",
     passkey_added: "Ein Passkey wurde hinzugefügt",

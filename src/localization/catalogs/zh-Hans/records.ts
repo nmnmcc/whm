@@ -3,7 +3,7 @@ import { Array } from "effect";
 import type { ProjectChange, RecordKind, TicketChange } from "#domain/Activity";
 import type { DailyTask } from "#domain/DailyWork";
 import { endonyms } from "#domain/Language";
-import type { ServerCheck } from "#domain/Vocabulary";
+import type { ServerCheck, SignInNotice, SignInWay } from "#domain/Vocabulary";
 import { outlineOf } from "#domain/Zone";
 
 import type { Format } from "../../Format.ts";
@@ -167,6 +167,14 @@ const dailyTasks = ({ list }: Format, tasks: ReadonlyArray<DailyTask>): string =
 const asked = ({ list }: Format, checks: ReadonlyArray<ServerCheck>): string =>
   list(Array.map(checks, (check) => vocabulary.serverPart[check]));
 
+/** With what somebody signed in, if that is known. */
+const signedInWith = ({ list }: Format, ways: ReadonlyArray<SignInWay>): string =>
+  Array.isReadonlyArrayEmpty(ways) ? "" : `（${list(Array.map(ways, (way) => vocabulary.signInWay[way]))}）`;
+
+/** What somebody has mails about that concerns how they sign in. */
+const noticed = ({ list }: Format, notices: ReadonlyArray<SignInNotice>): string =>
+  Array.isReadonlyArrayEmpty(notices) ? "无" : list(Array.map(notices, (notice) => vocabulary.signInNotice[notice]));
+
 export const activity: Messages["activity"] = (format) => ({
   DraftCreated: ({ total }) => `创建账单草稿，金额 ${format.money(total)}`,
   DraftDeleted: ({ total }) => `删除账单草稿，金额 ${format.money(total)}`,
@@ -245,7 +253,8 @@ export const activity: Messages["activity"] = (format) => ({
   DisputeAccepted: ({ reference }) => `放弃争议 ${reference}`,
   OrderPlaced: ({ order }) => `提交订单 ${order}`,
   OrderAccepted: ({ order }) => `接受订单 ${order}`,
-  OrderCancelled: ({ order }) => `取消订单 ${order}`,
+  OrderCancelled: ({ cause, order }) =>
+    cause === undefined ? `取消订单 ${order}` : `取消订单 ${order}：${vocabulary.refusalReason[cause]}`,
   OrderMarkedFraud: ({ order }) => `将订单 ${order} 标记为欺诈`,
   OrderReopened: ({ order }) => `将订单 ${order} 恢复为待处理`,
   OrderNoted: ({ order }) => `修改订单 ${order} 的备注`,
@@ -436,6 +445,10 @@ export const activity: Messages["activity"] = (format) => ({
   TaxIdConfirmed: ({ taxId }) => `税务机关确认税号 ${taxId} 有效`,
   TaxIdUnknown: ({ taxId }) => `税务机关查无税号 ${taxId}`,
   PasswordChanged: () => "修改密码",
+  PasswordRemoved: () => "移除密码",
+  MailCodesAllowed: () => "开启邮件验证码登录",
+  MailCodesForbidden: () => "关闭邮件验证码登录",
+  SignInNoticesChosen: ({ notices }) => `选择登录相关邮件：${noticed(format, notices)}`,
   PersonConfirmed: () => "再次验证身份",
   PasswordResetRequested: () => "申请重置密码",
   TotpEnabled: () => "设置身份验证器",
@@ -449,8 +462,8 @@ export const activity: Messages["activity"] = (format) => ({
   LetInRefused: ({ device: from }) => `拒绝放行：${device(from)}`,
   SecondStepsEnding: ({ reason }) => `已安排取消两步验证：${reason}`,
   SecondStepsKept: () => "保留两步验证",
-  SignedIn: ({ device: from }) => `登录：${device(from)}`,
-  SignInFailed: ({ device: from }) => `登录失败：${device(from)}`,
+  SignedIn: ({ device: from, ways }) => `登录：${device(from)}${signedInWith(format, ways)}`,
+  SignInFailed: ({ device: from, guessed }) => `登录失败：${device(from)}（${vocabulary.guessed[guessed]}）`,
   SessionsEnded: ({ name, sessions }) => `已让 ${name} 在 ${format.number(sessions)} 处退出登录`,
   EntryLinkMade: ({ name }) => `为 ${name} 创建登录链接`,
   PhonePinMade: () => "生成电话 PIN 码",
@@ -494,7 +507,8 @@ export const activity: Messages["activity"] = (format) => ({
   RecordsArranged: ({ record }) => `调整顺序：${records[record]}`,
   PromotionCodesMade: ({ prefix, count }) => `批量创建了 ${format.number(count)} 个以 ${prefix} 开头的优惠码`,
   ProductTried: ({ name, server }) => `在 ${server} 上试开通 ${name}`,
-  PricesAdopted: ({ registrar, extensions }) => `从 ${registrar} 导入 ${format.number(extensions)} 个后缀的价格`,
+  CostsChanged: ({ registrar, extensions }) => `${registrar} 调整了 ${format.number(extensions)} 个后缀的成本`,
+  PricesAdopted: ({ extensions }) => `按成本计算 ${format.number(extensions)} 个后缀的价格`,
   ExtensionsChanged: ({ extensions }) => `批量修改 ${format.number(extensions)} 个域名后缀`,
   UnionRulesAdded: ({ rules }) => `为欧盟添加 ${format.number(rules)} 条税务规则`,
   ExchangeRatesTaken: ({ day, pricesFollowed }) =>

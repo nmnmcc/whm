@@ -1,4 +1,4 @@
-/** The forms in front of an order: how it is accepted or withdrawn, its own status, and who has brought it. */
+/** The forms in front of an order: how it is accepted or refused, its label, and who has brought it. */
 import { Array, Option, Schema, Struct } from "effect";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -9,18 +9,10 @@ import { Loaded } from "#components/Loaded";
 import { Unfold } from "#components/Unfold";
 import { Words } from "#components/Words";
 import { OrderId } from "#domain/Ids";
-import {
-  Acceptance,
-  Attribution,
-  Labelling,
-  Reimbursement,
-  StaffOrderView,
-  Withdrawal,
-  type WithdrawnStatus,
-} from "#domain/Orders";
+import { Acceptance, Attribution, Labelling, Refusal, StaffOrderView } from "#domain/Orders";
 import type { ServicePlaces } from "#domain/Services";
 import { isLiveService } from "#domain/Vocabulary";
-import { registrarChoices } from "#localization/Cells";
+import { paymentName, registrarChoices } from "#localization/Cells";
 
 import { commands } from "../../Client.ts";
 import { CustomerField, customerQueries } from "../../CustomerField.ts";
@@ -30,6 +22,7 @@ import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { ListLabels } from "./Labels.ts";
 import { domainFate, serviceFate } from "./OrderParts.ts";
+import { firstRefusal, RefusalEffects, refusalFields, refusalIn } from "./Refusing.ts";
 import { ListPlaces } from "./ServiceFields.ts";
 
 export class AcceptOrder extends UiHttpApi.CommandService<AcceptOrder>()("staff/AcceptOrder", {
@@ -37,15 +30,10 @@ export class AcceptOrder extends UiHttpApi.CommandService<AcceptOrder>()("staff/
   group: "staffOrders",
   endpoint: "accept",
 }) {}
-class WithdrawOrder extends UiHttpApi.CommandService<WithdrawOrder>()("staff/WithdrawOrder", {
+class RefuseOrder extends UiHttpApi.CommandService<RefuseOrder>()("staff/RefuseOrder", {
   ...commands,
   group: "staffOrders",
-  endpoint: "withdraw",
-}) {}
-class RefundOrder extends UiHttpApi.CommandService<RefundOrder>()("staff/RefundOrder", {
-  ...commands,
-  group: "staffOrders",
-  endpoint: "refund",
+  endpoint: "refuse",
 }) {}
 class LabelOrder extends UiHttpApi.CommandService<LabelOrder>()("staff/LabelOrder", {
   ...commands,
@@ -64,28 +52,10 @@ const AcceptForm = Form.about("AcceptForm", OrderId, {
   args: (payload, id) => ({ params: { id }, payload }),
 });
 
-const Withdrawing = Schema.Struct({
-  ...Withdrawal.fields,
-  /** What becomes of what was paid. */
-  money: Schema.Literals(["keep", ...Reimbursement.fields.way.literals]),
-});
-
-const End: Form.Sender<
-  { readonly id: OrderId; readonly ending: typeof Withdrawing.Type },
-  void,
-  RefundOrder | WithdrawOrder
-> = {
-  success: WithdrawOrder.success,
-  make: ({ ending: { money: way, ...withdrawal }, id }) =>
-    way === "keep"
-      ? WithdrawOrder.make({ params: { id }, payload: withdrawal })
-      : RefundOrder.make({ params: { id }, payload: { ...withdrawal, way } }),
-};
-
-const WithdrawForm = Form.about("WithdrawForm", OrderId, {
-  input: Withdrawing,
-  command: End,
-  args: (ending, id) => ({ id, ending }),
+const RefuseForm = Form.about("RefuseForm", OrderId, {
+  input: Refusal,
+  command: RefuseOrder,
+  args: (payload, id) => ({ params: { id }, payload }),
 });
 
 const LabelForm = Form.about("LabelForm", OrderId, {
@@ -240,34 +210,43 @@ export const OrderForms = Html.component({
           },
         });
 
-      const withdrawing = (as: WithdrawnStatus) =>
-        WithdrawForm(h, {
-          props: { subject: id, success: null, initial: { as, endsRunning: false, money: "keep" } },
+      const refusing = () => {
+        const { payment } = order;
+        const paid =
+          payment === null || !visit.may("billing.refunds")
+            ? null
+            : {
+                label: own.money.paid(words.format.money(payment.amount)),
+                hint: payment.returnable.amount < payment.amount.amount ? own.money.hint : undefined,
+                provider:
+                  payment.returnable.amount === 0 || payment.paidBy === null
+                    ? null
+                    : own.money.to(paymentName(payment.paidBy, words.naming)),
+              };
+        return RefuseForm(h, {
+          props: { subject: id, success: null, initial: firstRefusal(paid) },
           onEmit: {
-            Sent: ({ values: { endsRunning, money } }) =>
-              Message.Ended({ deed: as, isUndoable: !endsRunning && money === "keep" }),
+            Sent: ({ values: { endsRunning, isMailed, money, reason } }) =>
+              Message.Ended({
+                deed: reason === "fraud" ? "fraud" : "cancelled",
+                // What the customer has read cannot be taken back, and neither can money that went out.
+                isUndoable: !endsRunning && !isMailed && money === "keep",
+              }),
           },
           view: (form) => {
             const fields = Fields.of(h, words, form);
+            const refusal = Option.getOrNull(refusalIn(form.whole.value));
             return fields.form(
-              h.p(own.withdrawHint),
+              ...refusalFields(form.whole.value, fields, words, texts, paid),
               Array.some(order.services, ({ status }) => isLiveService(status)) &&
                 visit.may("services.commands") &&
                 fields.checkbox(fields.cell("endsRunning"), { label: own.endsRunning, hint: own.endsRunningHint }),
-              order.invoice?.status === "paid" &&
-                visit.may("billing.refunds") &&
-                fields.select(fields.cell("money"), {
-                  label: own.money.label,
-                  hint: own.money.hint,
-                  options: Array.map(Withdrawing.fields.money.literals, (value) => ({
-                    value,
-                    label: own.money.ways[value],
-                  })),
-                }),
-              fields.finish(as === "fraud" ? own.fraud : own.cancel, back),
+              refusal !== null && RefusalEffects(h, { props: { orders: [id], refusal, email } }),
+              fields.finish(order.status === "pending" ? own.refuse : own.cancel, back, "bad"),
             );
           },
         });
+      };
 
       const labelling = () =>
         Loaded(h, words, h.queries.labels, (labels) =>
@@ -312,8 +291,7 @@ export const OrderForms = Html.component({
 
       return {
         accept: () => Loaded(h, words, h.queries.places, accepting),
-        cancel: () => withdrawing("cancelled"),
-        fraud: () => withdrawing("fraud"),
+        refuse: refusing,
         label: labelling,
         affiliate: attributing,
       }[open]();
@@ -325,8 +303,7 @@ export const OrderForms = Html.component({
       ListPlaces.layer,
       ListLabels.layer,
       AcceptOrder.layer,
-      WithdrawOrder.layer,
-      RefundOrder.layer,
+      RefuseOrder.layer,
       LabelOrder.layer,
       AttributeOrder.layer,
     ]),

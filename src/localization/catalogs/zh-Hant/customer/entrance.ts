@@ -17,10 +17,12 @@ export const entrance: CustomerTexts["entrance"] = {
   },
   elsewhere: {
     working: "正在登入…",
-    cancelled: "登入已取消",
-    unknown: "未連結任何帳戶",
-    register: "新增帳戶",
-    connectLater: "既有帳戶可在「登入與安全」中連結",
+    connect: (provider: string) => `連結 ${provider}`,
+    account: "帳戶",
+    existing: "既有帳戶",
+    new: "新帳戶",
+    email: "帳戶的電子郵件地址",
+    proof: "確認方式",
   },
   verify: {
     confirm: "驗證",

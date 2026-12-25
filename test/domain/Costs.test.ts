@@ -2,7 +2,7 @@ import { assert, describe, it } from "@effect/vitest";
 import { Array, BigDecimal } from "effect";
 
 import { Amount } from "#domain/Amount";
-import { endingWith, inCurrency, Markup, priceOf } from "#domain/Costs";
+import { endingWith, inCurrency, Markup, stepsOf } from "#domain/Costs";
 import { overYears } from "#domain/Extensions";
 import { Rate } from "#domain/Rate";
 import { CurrencyCode } from "#domain/Text";
@@ -27,10 +27,9 @@ describe("What a registrar asks for", () => {
   });
 
   it("becomes a price with a margin and an ending", () => {
-    const inEuros = { own: euro, to: euro };
     const priceIn = (to: typeof euro, amount: number, ending: number | null, markup: Markup) =>
-      priceOf(Amount.make(amount), { markup, ending }, { own: euro, to });
-    assert.strictEqual(priceOf(Amount.make(1000), { markup: share(25_000), ending: null }, inEuros), 1250);
+      stepsOf(Amount.make(amount), { markup, ending }, { own: euro, to, contained: null }).price;
+    assert.strictEqual(priceIn(euro, 1000, null, share(25_000)), 1250);
     assert.strictEqual(priceIn(euro, 1000, 95, share(250_000)), 3595);
     const fixed = Markup.cases.Fixed.make({ amount: Amount.make(200) });
     assert.strictEqual(priceIn(dollar, 1000, 99, fixed), 1299);

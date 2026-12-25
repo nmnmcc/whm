@@ -1,7 +1,7 @@
 /** The pages for staff, with what stands around each of them. */
 import { Array, Layer, Number, Option, Record, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Command, Component, Head, Router, UiHttpApi, UiSchema } from "effect/ui";
+import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html, HtmlHead, HtmlSubscription } from "effect/ui/html";
 import { ToasterRelay } from "effect/ui/kit";
 
@@ -16,7 +16,7 @@ import { Languages } from "#components/Languages";
 import { Leave } from "#components/Leave";
 import { Menu, MenuButton, MenuLink, MenuPart } from "#components/Menu";
 import { Ways } from "#components/Missing";
-import { Page } from "#components/Page";
+import { Page, titledBy } from "#components/Page";
 import { Around, Path } from "#components/Place";
 import { Figures } from "#components/Record";
 import { Rights } from "#components/Rights";
@@ -140,7 +140,7 @@ const Frame = Html.component({
       ]),
   ],
   head: ({ model: { mode }, props: { visit } }) => [
-    Head.titleTemplate((title) => `${title} · ${visit.site.companyName}`),
+    titledBy(visit.site.companyName),
     HtmlHead.lang(visit.reading.language),
     HtmlHead.htmlData("data-mode", mode),
     HtmlHead.meta({ name: "robots", content: "noindex" }),

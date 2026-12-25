@@ -30,7 +30,6 @@ export const account: CustomerTexts["account"] = {
   },
   email: {
     title: "Adresse e-mail",
-    isConfirmed: "Confirmée",
     isUnconfirmed: "Non confirmée",
     next: "Nouvelle adresse e-mail",
     hint: "Pour la connexion ; valable après confirmation par lien",
@@ -43,12 +42,7 @@ export const account: CustomerTexts["account"] = {
     done: "Modifiée ; l’ancienne adresse a été informée",
   },
   /** Above the two that follow. */
-  connected: "Services associés",
   identities: {
-    title: "Autres services",
-    none: "Aucun",
-    service: "Service",
-    used: (used: string | null) => (used === null ? "Jamais utilisé" : `Dernière utilisation le ${used}`),
     disconnect: "Dissocier",
     question: (name: string) => `Dissocier ${name}`,
     consequence: "Plus de connexion par ce service",
@@ -56,11 +50,7 @@ export const account: CustomerTexts["account"] = {
   },
   applications: {
     title: "Applications",
-    used: (allowed: string, used: string | null) =>
-      used === null
-        ? `autorisée le ${allowed}, jamais utilisée`
-        : `autorisée le ${allowed}, dernière utilisation le ${used}`,
-    open: "Ouvrir",
+    allowed: "Autorisation",
     withdraw: "Retirer",
     question: (name: string) => `Retirer l’accès de ${name}`,
     consequence: "La prochaine connexion redemandera l’accord",
@@ -73,8 +63,6 @@ export const account: CustomerTexts["account"] = {
   },
   phonePin: {
     title: "Code téléphonique",
-    isMade: "Défini",
-    isMissing: "Aucun",
     intro: "Demandé lors des appels à l’équipe",
     show: "Afficher",
     make: "Nouveau code",
@@ -104,11 +92,9 @@ export const account: CustomerTexts["account"] = {
   },
   person: {
     title: "Personne",
-    nameAndLanguage: "Nom et langue",
     name: "Nom",
     languageHint: "Pages et e-mails de connexion",
     removeTitle: "Supprimer la connexion",
-    isRemovable: "Possible",
     removeHint: "Nom, adresse et mot de passe ; seulement sans compte",
     removeConsequence: "Définitif",
     remove: "Supprimer",

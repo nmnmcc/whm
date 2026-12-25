@@ -243,6 +243,15 @@ export const vocabulary: Messages["vocabulary"] = {
     cancelled: "Cancelled",
     fraud: "Fraud",
   },
+  refusalReason: {
+    unavailable: "Cannot be provided",
+    wish: "Customer’s request",
+    duplicate: "Ordered twice",
+    details: "Customer details wrong or missing",
+    unpaid: "Not paid",
+    other: "Other",
+    fraud: "Fraud",
+  },
   endCause: {
     wish: "Customer’s request",
     unpaid: "Not paid",
@@ -291,7 +300,7 @@ export const vocabulary: Messages["vocabulary"] = {
   extensionLabel: {
     hot: "Popular",
     new: "New",
-    sale: "On sale",
+    sale: "Sale",
   },
   domainExtra: {
     idProtection: "ID protection",
@@ -455,6 +464,7 @@ export const vocabulary: Messages["vocabulary"] = {
   dailyTask: {
     tax_rates: "Published tax rates applied",
     exchange_rates: "Exchange rates taken from the European Central Bank",
+    costs: "Costs of domain extensions read from the registrars",
     reprice: "Prices of premium domains updated",
     price_change: "New prices announced and put into the store",
     change_plan: "Plans changed with their renewal",
@@ -530,6 +540,7 @@ export const vocabulary: Messages["vocabulary"] = {
     taxId: "Check a tax number",
     taxIds: "Check tax numbers again",
     taxRates: "Apply the published tax rates",
+    costs: "Ask a registrar what domain extensions cost",
     deliver: "Deliver an e-invoice through Peppol",
     mail: "Send a mail",
     mailbox: "Read a mailbox",
@@ -596,5 +607,21 @@ export const vocabulary: Messages["vocabulary"] = {
     shutdown: "Machine shut down",
     reboot: "Machine restarted",
     reinstall: "Machine reinstalled",
+  },
+  signInWay: {
+    password: "Password",
+    passkey: "Passkey",
+    service: "Other service",
+    mail: "Mail",
+    link: "Link from another site",
+    totp: "Authenticator",
+    recovery_code: "Recovery code",
+    let_in: "Let in by another device",
+  },
+  guessed: { password: "Wrong password", mail_code: "Wrong code from a mail", second_step: "Wrong code" },
+  signInNotice: {
+    new_browser: "Sign-in with a new browser",
+    change: "Changes to the sign-in",
+    wrong_tries: "Too many wrong tries",
   },
 };

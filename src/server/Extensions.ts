@@ -74,30 +74,10 @@ export const putFees = Effect.fn("Extensions.putFees")(function* (given: Readonl
   yield* Effect.forEach(Array.chunksOf(rows, atOnce), (some) => writer.insert(tldFees).values(some), { discard: true });
 });
 
-/** All extensions in the order of the store, with what a year costs in the default currency. */
-export const list = Effect.gen(function* () {
-  const { read } = yield* Database;
-  const { code: currency } = yield* Currencies.standard;
-  const found = yield* read.query.tlds.findMany({
-    columns: { tld: true, registrar: true, label: true },
-    with: {
-      categories: { columns: { id: true }, orderBy: { position: "asc", id: "asc" } },
-      prices: { where: { currency, years: 1, groupId: { isNull: true } } },
-    },
-    orderBy: { position: "asc", tld: "asc" },
-  });
-  return Array.map(found, ({ categories, prices: [price], tld, ...columns }) => ({
-    ...columns,
-    extension: tld,
-    categories: Array.map(categories, Struct.get("id")),
-    register: price?.register ?? null,
-    transfer: price?.transfer ?? null,
-    renew: price?.renew ?? null,
-  }));
-}).pipe(Effect.withSpan("Extensions.list"));
-
 /** Whether the store sells domains at all. */
-export const areSold = Database.use(({ read }) => Effect.map(read.$count(tlds), (extensions) => extensions > 0));
+export const areSold = Database.use(({ read }) =>
+  Effect.map(read.$count(tlds, eq(tlds.isOnSale, true)), (extensions) => extensions > 0),
+);
 
 /** An extension with everything that staff edit of it. */
 export const view = Effect.fn("Extensions.view")(function* (extension: Extension) {
@@ -105,6 +85,7 @@ export const view = Effect.fn("Extensions.view")(function* (extension: Extension
   const {
     tld,
     position: _,
+    rule: __,
     categories,
     fees,
     prices,

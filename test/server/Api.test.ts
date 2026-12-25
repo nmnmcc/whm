@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import {
   Array,
   Context,
+  DateTime,
   Effect,
   Function,
   Iterable,
@@ -344,6 +345,7 @@ const makeAdmin = Effect.fnUntraced(function* (name: string, permissions: Readon
               email: Email.make(String.toLowerCase(`${name}@example.com`)),
               roleId,
               passwordHash,
+              passwordSince: yield* DateTime.now,
               language: "en",
               notices: [],
             })
@@ -355,7 +357,7 @@ const makeAdmin = Effect.fnUntraced(function* (name: string, permissions: Readon
   );
 });
 
-const sessionOf = (person: Person) => operation(Sessions.begin(person));
+const sessionOf = (person: Person) => operation(Sessions.begin(person, ["password"]));
 const ofUser = (id: UserId) =>
   Effect.map(sessionOf({ _tag: "User", id }), (token) => ({ cookie: cookieOf("customer", token) }));
 const staffSession = (id: AdminId) =>
@@ -545,7 +547,10 @@ layer(services, { buildPerTest: true })("The API", (test) => {
       yield* operation(
         Effect.gen(function* () {
           const writer = yield* Writer;
-          yield* writer.update(tables.users).set({ passwordHash }).where(eq(tables.users.id, ownerId));
+          yield* writer
+            .update(tables.users)
+            .set({ passwordHash, passwordSince: yield* DateTime.now })
+            .where(eq(tables.users.id, ownerId));
         }),
       );
       const cookie = cookieOf("customer", yield* operation(Sessions.beginByLink(ownerId, customerId)));
@@ -647,12 +652,12 @@ layer(services, { buildPerTest: true })("The API", (test) => {
       const status = (name: string, permissions: ReadonlyArray<Permission>) =>
         Effect.gen(function* () {
           const headers = yield* staffSession(yield* makeAdmin(name, permissions));
-          const body = { as: "cancelled", endsRunning: false, way: "credit" };
-          return (yield* send(`/api/staff/orders/${order.id}/refund`, { method: "POST", headers, body })).status;
+          const body = { reason: "wish", money: "credit", message: "", isMailed: false, endsRunning: false };
+          return (yield* send(`/api/staff/orders/${order.id}/refusal`, { method: "POST", headers, body })).status;
         });
       assert.strictEqual(yield* status("seller", ["orders.change"]), 403);
       assert.strictEqual(yield* status("payer", ["orders", "billing", "billing.refunds"]), 403);
-      assert.strictEqual(yield* status("manager", ["orders.change", "billing.refunds"]), 409, "nothing was paid");
+      assert.strictEqual(yield* status("manager", ["orders.change", "billing.refunds"]), 204);
     }),
   );
 
@@ -698,11 +703,12 @@ layer(services, { buildPerTest: true })("The API", (test) => {
       const edit = ["PUT", `/api/staff/services/${service.id}`] as const;
       const cancel = ["POST", `/api/staff/services/${service.id}/cancellation`] as const;
       const end = { cause: "other", reason: "", isRefunded: false, stopDomain: false, isMailed: true };
-      const withdraw = ["POST", `/api/staff/orders/${order.id}/withdrawal`] as const;
+      const refuse = ["POST", `/api/staff/orders/${order.id}/refusal`] as const;
+      const refusal = { reason: "wish", money: "keep", message: "", isMailed: false };
       const usual = [
         [...edit, { ...record, notes: "Called today." }],
         [...cancel, { ...end, endsOn: "2025-02-15" }],
-        [...withdraw, { as: "cancelled", endsRunning: false }],
+        [...refuse, { ...refusal, endsRunning: false }],
         ["PATCH", `/api/staff/customers/${customer}`, { company: "Lovelace" }],
         ["PATCH", `/api/staff/customers/${customer}/terms`, { taxExempt: true }],
         ["PUT", "/api/staff/mail-templates/InvoiceCreated/drafts/en", words],
@@ -712,7 +718,8 @@ layer(services, { buildPerTest: true })("The API", (test) => {
         [...edit, { ...record, username: "somebody" }],
         [...edit, { ...record, password: "known to me" }],
         [...cancel, { ...end, endsOn: World.begin }],
-        [...withdraw, { as: "cancelled", endsRunning: true }],
+        [...refuse, { ...refusal, endsRunning: true }],
+        [...refuse, { ...refusal, money: "credit", endsRunning: false }],
         ["PUT", "/api/staff/mail-templates/ResetPassword/drafts/en", words],
         ["DELETE", "/api/staff/mail-templates/ResetPassword/drafts/en", undefined],
         ["PUT", "/api/staff/mail-templates/SignInChanged", { disabled: true }],

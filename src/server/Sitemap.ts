@@ -27,7 +27,7 @@ export const places = Effect.gen(function* () {
       },
     },
   });
-  const extension = yield* read.query.tlds.findFirst({ columns: { tld: true } });
+  const extension = yield* read.query.tlds.findFirst({ columns: { tld: true }, where: { isOnSale: true } });
   const { announcements, articles, sections } = yield* Content.readable;
   const always = [
     CustomerRoute.Home,

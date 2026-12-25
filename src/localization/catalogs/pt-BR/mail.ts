@@ -44,6 +44,15 @@ export const mail: Messages["mail"] = {
         "Se você não quer uma conta, pode ignorar esta mensagem. Nenhuma conta é criada sem o código.",
       ),
     },
+    MailCodesOff: {
+      subject: "Sem códigos por e-mail na {{company}}",
+      body: letter(
+        "Alguém pediu um código por e-mail para o seu endereço na {{company}}. Não há nenhum, porque você desativou o acesso com esses códigos.",
+        "Entre com a sua senha, uma chave de acesso ou um serviço vinculado. Se nada disso estiver mais disponível, fale conosco e nós ajudaremos.",
+        "Dispositivo: {{device}}\nEndereço de rede: {{origin}}",
+        "Se não foi você, não é preciso fazer nada. Ninguém entrou.",
+      ),
+    },
     PasswordLocked: {
       subject: "Senhas incorretas demais na {{company}}",
       body: letter(
@@ -133,6 +142,14 @@ export const mail: Messages["mail"] = {
         "{{items}}",
         "Total: {{total}}",
         given("link", "Você encontra a fatura aqui:\n{{link}}"),
+      ),
+    },
+    OrderCancelled: {
+      subject: "Seu pedido {{order}} foi cancelado",
+      body: letter(
+        "Seu pedido {{order}} foi cancelado.",
+        given("message", "{{message}}"),
+        "Você pode ver o pedido aqui:\n{{link}}",
       ),
     },
     InvoiceCreated: {
@@ -937,6 +954,11 @@ export const mail: Messages["mail"] = {
   },
   signInChange: {
     password: "Sua senha foi alterada",
+    password_removed: "Sua senha foi removida. A partir de agora, você entra sem ela.",
+    mail_codes_on: "O acesso com códigos por e-mail foi ativado",
+    mail_codes_off:
+      "O acesso com códigos por e-mail foi desativado. Também não é mais possível escolher uma nova senha por e-mail.",
+    notices: "A partir de agora, você recebe menos e-mails sobre o seu acesso, como escolhido em “Acesso e segurança”",
     authenticator_added: "Um aplicativo autenticador foi configurado",
     authenticator_removed: "O aplicativo autenticador foi removido",
     passkey_added: "Uma chave de acesso foi adicionada",

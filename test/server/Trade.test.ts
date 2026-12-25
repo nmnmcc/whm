@@ -63,7 +63,7 @@ const statusOf = (...call: Parameters<typeof answerOf>) => Effect.map(answerOf(.
 
 const customer = (id: CustomerId) =>
   Effect.map(
-    operation(Effect.flatMap(Effect.orDie(World.ownerOf(id)), Sessions.begin)),
+    operation(Effect.flatMap(Effect.orDie(World.ownerOf(id)), (person) => Sessions.begin(person, ["password"]))),
     (token) => `${customerCookie.key}=${Redacted.value(token)}`,
   );
 
@@ -71,12 +71,12 @@ const customer = (id: CustomerId) =>
 const contact = Effect.fnUntraced(function* (id: CustomerId, permissions: ReadonlyArray<ContactPermission>) {
   const email = Email.make(`kim${permissions.length}@example.org`);
   const { userId } = yield* addMember(id, { name: "Kim", email, permissions: [...permissions] });
-  const token = yield* operation(Sessions.begin({ _tag: "User", id: userId }));
+  const token = yield* operation(Sessions.begin({ _tag: "User", id: userId }, ["password"]));
   return `${customerCookie.key}=${Redacted.value(token)}`;
 });
 
 const staff = Effect.gen(function* () {
-  const token = yield* operation(Sessions.begin({ _tag: "Admin", id: yield* addAdmin("Grace") }));
+  const token = yield* operation(Sessions.begin({ _tag: "Admin", id: yield* addAdmin("Grace") }, ["password"]));
   return `${staffCookie.key}=${Redacted.value(token)}`;
 });
 

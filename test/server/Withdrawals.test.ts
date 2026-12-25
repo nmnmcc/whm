@@ -4,9 +4,10 @@ import { Array, Effect, HashMap, Redacted, Ref, String, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
+import { Consequence } from "#domain/Consequences";
 import type { Refused } from "#domain/Errors";
 import type { CustomerId, OrderId } from "#domain/Ids";
-import type { Acceptance as Choices, Reimbursement, Withdrawal } from "#domain/Orders";
+import type { Acceptance as Choices, Refusal } from "#domain/Orders";
 import * as Rate from "#domain/Rate";
 import { HostName } from "#domain/Text";
 import * as Acceptance from "#server/Acceptance";
@@ -15,6 +16,7 @@ import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Domains from "#server/Domains";
 import * as Ledger from "#server/Ledger";
+import * as Logs from "#server/Logs";
 import { inquiry, known, operation } from "#server/Operation";
 import * as OrderLabels from "#server/OrderLabels";
 import * as OrderList from "#server/OrderList";
@@ -39,11 +41,9 @@ const ruleOf = <A, E extends { readonly _tag: string }, R>(effect: Effect.Effect
     onFailure: (error) => ("rule" in error ? error.rule : error._tag),
   });
 
-const usual: Withdrawal = { as: "cancelled", endsRunning: false };
-const withdraw = (id: OrderId, values: Partial<Withdrawal> = {}) =>
-  on(id, Withdrawals.withdraw(id, { ...usual, ...values }));
-const refund = (id: OrderId, values: Partial<Reimbursement> = {}) =>
-  Withdrawals.refund(id, { ...usual, way: "credit", ...values });
+const usual: Refusal = { reason: "unavailable", money: "credit", message: "", isMailed: false, endsRunning: false };
+const withdraw = (id: OrderId) => on(id, Withdrawals.withdraw(id, { endsRunning: false }));
+const refuse = (id: OrderId, values: Partial<Refusal> = {}) => Withdrawals.refuse(id, { ...usual, ...values });
 const reopen = (id: OrderId) => on(id, Withdrawals.reopen(id));
 const remove = (id: OrderId) => on(id, Withdrawals.remove(id));
 const accept = (id: OrderId, choices?: Choices) => on(id, Acceptance.accept(id, choices));
@@ -229,13 +229,13 @@ layer(World.layer, { buildPerTest: true })("Orders in the hands of staff", (test
       World.isWith(invoice, { subtotal: 1333, total: 1600 });
       yield* World.pay(invoice, "first");
       yield* World.work;
-      yield* refund(orderId);
+      yield* refuse(orderId);
       assert.deepStrictEqual(yield* statesOf(orderId), ["active", "cancelled"]);
       // The plan that runs costs 1000 and 200 of tax.
       assert.strictEqual(yield* World.creditOf(id), 400);
       World.isWith(yield* World.invoiceNow(invoice.id), { status: "paid", paid: 1600, credit: -400 });
       assert.strictEqual(yield* stockOf(slow), 5);
-      assert.strictEqual(yield* ruleOf(refund(orderId)), "order_not_pending");
+      assert.strictEqual(yield* ruleOf(refuse(orderId)), "order_not_pending");
       assert.strictEqual(yield* World.creditOf(id), 400);
     }),
   );
@@ -250,7 +250,7 @@ layer(World.layer, { buildPerTest: true })("Orders in the hands of staff", (test
       yield* payOnline(invoice, "card-1", 200);
       yield* payOnline(invoice, "card-2", 1033);
       yield* World.work;
-      yield* refund(orderId, { endsRunning: true, way: "provider" });
+      yield* refuse(orderId, { endsRunning: true, money: "provider" });
       assert.deepStrictEqual(Array.filter(yield* Ref.get(calls), String.startsWith("refund")), [
         "refund card-1",
         "refund card-2",
@@ -280,7 +280,7 @@ layer(World.layer, { buildPerTest: true })("Orders in the hands of staff", (test
       yield* World.work;
       const domain = yield* World.onlyDomain;
       World.isWith(domain, { status: "pending_transfer" });
-      yield* refund(order.id);
+      yield* refuse(order.id);
       assert.deepStrictEqual(yield* statesOf(order.id), ["cancelled"]);
       World.isWith(yield* World.domainNow(domain.id), { status: "pending_transfer" });
       assert.strictEqual(yield* World.creditOf(id), 333, "what was paid for the transfer is kept");
@@ -333,7 +333,7 @@ layer(World.layer, { buildPerTest: true })("Orders in the hands of staff", (test
       const { id: orderId, invoice } = yield* mixed(id);
       yield* payOnline(invoice, "card", 1333);
       yield* Ref.set(trouble, World.unreachable);
-      assert.strictEqual(yield* ruleOf(refund(orderId, { as: "fraud", way: "provider" })), "order_not_refunded");
+      assert.strictEqual(yield* ruleOf(refuse(orderId, { reason: "fraud", money: "provider" })), "order_not_refunded");
       World.isWith(yield* orderNow(orderId), { status: "fraud" });
       // A credit note took the order back all the same, and what did not go back is credit.
       World.isWith(yield* World.invoiceNow(invoice.id), { status: "refunded", paid: 1333, credit: -1333 });
@@ -344,12 +344,84 @@ layer(World.layer, { buildPerTest: true })("Orders in the hands of staff", (test
     }),
   );
 
-  test.effect("give nothing back that was not paid", () =>
+  test.effect("give nothing back that was not paid, or that staff keep", () =>
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer();
-      const { id: orderId } = yield* mixed(id);
-      assert.strictEqual(yield* ruleOf(refund(orderId)), "order_not_paid");
-      World.isWith(yield* orderNow(orderId), { status: "pending" });
+      const { id: unpaid, invoice } = yield* mixed(id);
+      yield* refuse(unpaid);
+      World.isWith(yield* orderNow(unpaid), { status: "cancelled", payment: null });
+      World.isWith(yield* World.invoiceNow(invoice.id), { status: "cancelled" });
+      const { id: paid, invoice: second } = yield* mixed(id);
+      yield* World.pay(second, "first");
+      World.isWith((yield* orderNow(paid)).payment ?? undefined, {
+        amount: World.dollars(1333),
+        returnable: World.dollars(0),
+      });
+      yield* refuse(paid, { money: "keep" });
+      World.isWith(yield* orderNow(paid), { status: "cancelled" });
+      World.isWith(yield* World.invoiceNow(second.id), { status: "paid", paid: 1333, credit: 0 });
+      assert.strictEqual(yield* World.creditOf(id), 0);
+    }),
+  );
+
+  test.effect("tell the customer in the words of staff, unless these say nothing, and the log says why", () =>
+    Effect.gen(function* () {
+      const { mails } = yield* World.Outside;
+      const { id } = yield* World.addCustomer("ada");
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const place = World.order(id, { products: [World.cartProduct(plan)] });
+      const { order } = yield* place;
+      yield* refuse(order.id, { isMailed: true, message: "No server in Nuuk before spring." });
+      yield* World.work;
+      assert.deepStrictEqual(
+        Array.filter(yield* Ref.get(mails), ({ _tag }) => _tag === "OrderCancelled"),
+        [{ _tag: "OrderCancelled", orderId: order.id, message: "No server in Nuuk before spring." }],
+      );
+      const { order: other } = yield* place;
+      yield* refuse(other.id, { reason: "fraud", message: "Nobody reads this." });
+      yield* World.work;
+      assert.strictEqual(yield* World.mailsOf("OrderCancelled"), 1);
+      World.isWith(yield* orderNow(other.id), { status: "fraud" });
+      const { entries } = yield* inquiry(Logs.activities({ customerId: id }));
+      assert.deepStrictEqual(
+        Array.flatMap(entries, ({ activity }) => (activity._tag === "OrderCancelled" ? [activity.cause] : [])),
+        ["unavailable"],
+      );
+    }),
+  );
+
+  test.effect("say beforehand what comes of it, and do none of it", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer("ada");
+      yield* World.setRules({ acceptPaidOrders: false });
+      const { id: paid, invoice } = yield* mixed(id);
+      yield* World.pay(invoice, "first");
+      const { id: unpaid } = yield* mixed(id);
+      const { id: over } = yield* mixed(id);
+      yield* withdraw(over);
+      const asked = { ...usual, isMailed: true };
+      const found = yield* Withdrawals.foresee([paid, unpaid, over], asked);
+      const note = yield* Effect.fromOption(Array.findFirst(found, Consequence.guards.CreditNote));
+      World.isWith(note, { of: World.dollars(1333) });
+      // An invoice that was issued is taken back by a credit note too, whether it was paid or not.
+      assert.deepStrictEqual(Array.filter(found, Consequence.guards.Mails), [{ _tag: "Mails", count: 4 }]);
+      assert.deepStrictEqual(
+        Array.map(Array.filter(found, Consequence.guards.Relief), Struct.get("by")),
+        [World.dollars(1333)],
+        "the invoice that is not paid goes",
+      );
+      assert.strictEqual(yield* ruleOf(Withdrawals.foresee([over], asked)), "order_not_pending");
+      assert.deepStrictEqual(
+        yield* Effect.map(Effect.all([orderNow(paid), orderNow(unpaid)]), Array.map(Struct.get("status"))),
+        ["pending", "pending"],
+      );
+      yield* refuse(paid);
+      const issued = yield* known(
+        Database.use(({ read }) =>
+          read.query.corrections.findFirst({ columns: { number: true }, where: { invoiceId: invoice.id } }),
+        ),
+      );
+      World.isWith(note, issued);
     }),
   );
 

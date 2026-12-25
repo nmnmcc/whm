@@ -140,8 +140,8 @@ order it.
 
 1. Enter your account at a registrar with **Settings → All connections → New connection**, and switch on **Use for
    domains**.
-2. Choose what you sell in **Products → Domain extensions**. The quickest way is to [take the prices over from your
-   registrar](billing.md#prices-from-a-registrar) with a margin. You can also add an extension by hand, with its
+2. Choose what you sell in **Products → Domain extensions**. The quickest way is to [make prices from what your registrar
+   asks](billing.md#prices-from-a-registrar), with a markup. You can also add an extension by hand, with its
    **Registrar** and the prices to register, transfer and renew it; each price is for all the years together. There are
    also prices for [extras](billing.md#extras-of-domains), such as hiding the registrant, and fees for [domains that
    have expired](billing.md#domains-that-expire).

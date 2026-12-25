@@ -190,10 +190,7 @@ layer(World.layer, { buildPerTest: true })("An extra of a domain", (test) => {
       const other = World.cartDomain("other.com", { extras: ["idProtection"] });
       const placed = yield* World.order(domain.customerId, { domains: [other] });
       const ordered = yield* owed(domain);
-      yield* World.onAccount(
-        domain.customerId,
-        Withdrawals.withdraw(placed.order.id, { as: "cancelled", endsRunning: false }),
-      );
+      yield* World.onAccount(domain.customerId, Withdrawals.withdraw(placed.order.id, { endsRunning: false }));
       assert.deepStrictEqual(yield* owed(domain), []);
 
       // An order that comes back brings the extra with it.

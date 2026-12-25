@@ -26,7 +26,7 @@ const keep = Effect.fnUntraced(function* (own: Page, name: string) {
       },
     }),
   );
-  yield* asked(() => own.goto(at("/admin/profile/security?edit=passkeys"), { waitUntil: "networkidle" }));
+  yield* asked(() => own.goto(at("/admin/profile/security?edit=passkey"), { waitUntil: "networkidle" }));
   yield* asked(() => own.locator("dialog[open] [name=name]").fill(name));
   yield* asked(() => own.locator("dialog[open] button[type=submit]").click());
   yield* asked(() => own.locator("dialog[open] li code").first().waitFor());

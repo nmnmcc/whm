@@ -15,10 +15,12 @@ export const entrance = {
   },
   elsewhere: {
     working: "Signing in …",
-    cancelled: "Sign-in cancelled",
-    unknown: "Not connected to an account",
-    register: "Create account",
-    connectLater: "Existing accounts are connected under “Sign-in and security”",
+    connect: (provider: string) => `Connect ${provider}`,
+    account: "Account",
+    existing: "Existing account",
+    new: "New account",
+    email: "Account e-mail address",
+    proof: "Confirmation",
   },
   verify: {
     confirm: "Confirm",

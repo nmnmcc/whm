@@ -33,7 +33,7 @@ const asUser = ({ id }: { readonly id: UserId }) => as({ _tag: "User", id, conta
 
 /** Signs somebody in with a browser that has kept who used it before. */
 const begin = (person: Person, by: ReadonlyArray<string> = [person.id], ip = office) =>
-  operation(Sessions.begin(person)).pipe(
+  operation(Sessions.begin(person, ["password"])).pipe(
     as({ _tag: "Guest", ip }),
     Effect.provideService(Arrivals.Arrival, {
       device: firefox,
@@ -109,9 +109,9 @@ layer(World.layer, { buildPerTest: true })("Being signed in", (test) => {
         [
           { _tag: "SessionsEnded", name: customer.name, sessions: 1 },
           { _tag: "SessionsEnded", name: customer.name, sessions: 1 },
-          { _tag: "SignedIn", device: firefox },
-          { _tag: "SignedIn", device: firefox },
-          { _tag: "SignedIn", device: firefox },
+          { _tag: "SignedIn", device: firefox, ways: ["password"] },
+          { _tag: "SignedIn", device: firefox, ways: ["password"] },
+          { _tag: "SignedIn", device: firefox, ways: ["password"] },
         ],
       );
     }),

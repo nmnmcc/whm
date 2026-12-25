@@ -68,6 +68,7 @@ const backups: Place = { tag: "Backups", href: StaffRoute.Backups.href() };
 
 /** Where the other system is set up that has a part in a work, and so may be what stands against it. */
 const places: Readonly<Record<Task, Place | null>> = {
+  costs: connected("registrar"),
   create: panel,
   createSilently: panel,
   change: panel,
@@ -172,7 +173,7 @@ const DismissSetup = Html.component({
       /** An order is cancelled as a whole, where one sees all of it and what is paid back. */
       const cancelling = ({ order }: StaffServiceView) => {
         if (order === null || !visit.sees("Order") || !visit.may("orders.change")) return null;
-        const href = StaffRoute.Order.href({ params: { id: order.id }, search: { form: "cancel" } });
+        const href = StaffRoute.Order.href({ params: { id: order.id }, search: { form: "refuse" } });
         return h.p(h.a.attr("href", href).children(own.cancelOrder));
       };
 

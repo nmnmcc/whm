@@ -1,11 +1,9 @@
 /** Changes the same of many extensions. Whatever is not touched in the form stays as it is at each of them. */
-import { Array, pipe, Schema, Struct } from "effect";
-import { AsyncResult } from "effect/reactivity";
+import { Array, Schema, Struct } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Fields from "#components/Fields";
-import { Filter, FilterChoice } from "#components/Filter";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
@@ -22,7 +20,7 @@ import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { categoriesOf, labelsOf } from "./ExtensionForm.ts";
-import { GetCatalogChoices, ListExtensions } from "./Parts.ts";
+import { GetCatalogChoices } from "./Parts.ts";
 
 class ChangeThem extends UiHttpApi.CommandService<ChangeThem>()("staff/ChangeExtensions", {
   ...commands,
@@ -48,7 +46,6 @@ export const ChangeExtensions = Html.component({
   message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
-    extensions: { query: ListExtensions, args: () => ({}) },
     choices: { query: GetCatalogChoices, args: () => ({}) },
   },
 })
@@ -56,12 +53,11 @@ export const ChangeExtensions = Html.component({
     init: () => null,
     update: { Changed: ($) => $.run(list.push().pipe(Command.asNoop)) },
     view: (h) => {
-      const { choices: wanted, extensions: listed } = h.queries;
       const { texts, visit, words } = h.reads;
       const { extensions: extensionTexts } = texts.catalog;
       const { change: ask } = extensionTexts;
       const { domainExtra } = words.messages.vocabulary;
-      const { category, registrar } = h.props.route.search;
+      const { extensions = [] } = h.props.route.search;
       const [currency] = visit.site.currencies;
 
       /** A choice for something that can also stay as it is. */
@@ -187,44 +183,17 @@ export const ChangeExtensions = Html.component({
         view: (page) =>
           h.section.class("stack").children(
             page.title(h.h1),
-            h.p(h.a.attr("href", StaffRoute.Extensions.href()).children(texts.titles.Extensions)),
-            Loaded(h, words, AsyncResult.all({ choices: wanted, extensions: listed }), ({ choices, extensions }) => {
-              const chosen = pipe(
-                extensions,
-                Array.filter((one) => registrar === undefined || one.registrar === registrar),
-                Array.filter((one) => category === undefined || Array.contains(one.categories, category)),
-                Array.map(({ extension }) => extension),
-              );
-              return h.div.class("stack").children(
-                Filter(
-                  h,
-                  FilterChoice({
-                    label: extensionTexts.registrar,
-                    name: "registrar",
-                    value: registrar,
-                    options: Array.map(choices.registrars, (value) => ({
-                      value,
-                      label: moduleName(value, words.naming),
-                    })),
-                  }),
-                  FilterChoice({
-                    label: extensionTexts.categories,
-                    name: "category",
-                    value: category,
-                    options: categoriesOf(words, choices),
-                  }),
-                ),
-                currency !== undefined &&
-                  ChangeForm(h, {
-                    key: `${registrar} ${category}`,
-                    props: { subject: null, initial: { extensions: chosen } },
-                    onEmit: { Sent: () => Message.Changed() },
-                    view: (form) => inputs(Fields.of(h, words, form), form.whole.value, choices, currency),
-                  }),
-              );
-            }),
+            currency !== undefined &&
+              Loaded(h, words, h.queries.choices, (choices) =>
+                ChangeForm(h, {
+                  key: Array.join(extensions, " "),
+                  props: { subject: null, initial: { extensions } },
+                  onEmit: { Sent: () => Message.Changed() },
+                  view: (form) => inputs(Fields.of(h, words, form), form.whole.value, choices, currency),
+                }),
+              ),
           ),
       });
     },
   })
-  .pipe(Component.provide([ListExtensions.layer, GetCatalogChoices.layer, ChangeThem.layer]));
+  .pipe(Component.provide([GetCatalogChoices.layer, ChangeThem.layer]));

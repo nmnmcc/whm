@@ -276,6 +276,10 @@ export const needsOfEvent = {
   SignInFailed: "logs",
   ActingBegun: "logs",
   PasswordChanged: "logs",
+  PasswordRemoved: "logs",
+  MailCodesAllowed: "logs",
+  MailCodesForbidden: "logs",
+  SignInNoticesChosen: "logs",
   PersonConfirmed: "logs",
   PasswordResetRequested: "logs",
   TotpEnabled: "logs",
@@ -327,6 +331,7 @@ export const needsOfEvent = {
   DailyWorkDone: "logs",
 
   ProductTried: "catalog",
+  CostsChanged: "catalog",
   PricesAdopted: "catalog",
   PromotionCodesMade: "catalog",
   ExtensionsChanged: "catalog",

@@ -243,6 +243,15 @@ export const vocabulary: Messages["vocabulary"] = {
     cancelled: "Résilié",
     fraud: "Fraude",
   },
+  refusalReason: {
+    unavailable: "Impossible à fournir",
+    wish: "Demande du client",
+    duplicate: "Commandé deux fois",
+    details: "Coordonnées fausses ou incomplètes",
+    unpaid: "Impayé",
+    other: "Autre",
+    fraud: "Fraude",
+  },
   endCause: {
     wish: "Demande du client",
     unpaid: "Impayé",
@@ -454,6 +463,7 @@ export const vocabulary: Messages["vocabulary"] = {
   dailyTask: {
     tax_rates: "Taux de taxe publiés repris",
     exchange_rates: "Taux de change repris de la Banque centrale européenne",
+    costs: "Coûts des extensions de domaine lus auprès des bureaux d’enregistrement",
     reprice: "Prix des domaines premium mis à jour",
     price_change: "Nouveaux prix annoncés et mis en boutique",
     change_plan: "Formules changées au renouvellement",
@@ -529,6 +539,7 @@ export const vocabulary: Messages["vocabulary"] = {
     taxId: "Vérifier un numéro fiscal",
     taxIds: "Vérifier à nouveau les numéros fiscaux",
     taxRates: "Reprendre les taux de taxe publiés",
+    costs: "Lire les coûts des extensions de domaine auprès d’un bureau d’enregistrement",
     deliver: "Remettre une facture électronique par Peppol",
     mail: "Envoyer un e-mail",
     mailbox: "Relever une boîte aux lettres",
@@ -595,5 +606,25 @@ export const vocabulary: Messages["vocabulary"] = {
     shutdown: "Machine arrêtée",
     reboot: "Machine redémarrée",
     reinstall: "Machine réinstallée",
+  },
+  signInWay: {
+    password: "Mot de passe",
+    passkey: "Clé d’accès",
+    service: "Autre service",
+    mail: "E-mail",
+    link: "Lien d’un autre site",
+    totp: "Application d’authentification",
+    recovery_code: "Code de récupération",
+    let_in: "Autorisation depuis un autre appareil",
+  },
+  guessed: {
+    password: "Mot de passe incorrect",
+    mail_code: "Code d’e-mail incorrect",
+    second_step: "Code incorrect",
+  },
+  signInNotice: {
+    new_browser: "Connexion avec un nouveau navigateur",
+    change: "Changements de la connexion",
+    wrong_tries: "Trop de tentatives incorrectes",
   },
 };

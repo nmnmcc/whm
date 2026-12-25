@@ -30,7 +30,6 @@ export const account: CustomerTexts["account"] = {
   },
   email: {
     title: "电子邮箱",
-    isConfirmed: "已验证",
     isUnconfirmed: "未验证",
     next: "新的电子邮箱",
     hint: "用于登录；通过链接验证后生效",
@@ -43,12 +42,7 @@ export const account: CustomerTexts["account"] = {
     done: "已更改；已通知原地址",
   },
   /** Above the two that follow. */
-  connected: "已关联的服务",
   identities: {
-    title: "其他服务",
-    none: "无",
-    service: "服务",
-    used: (used: string | null) => (used === null ? "从未使用" : `上次使用于 ${used}`),
     disconnect: "解除关联",
     question: (name: string) => `断开 ${name}`,
     consequence: "不能再用它登录",
@@ -56,9 +50,7 @@ export const account: CustomerTexts["account"] = {
   },
   applications: {
     title: "应用",
-    used: (allowed: string, used: string | null) =>
-      used === null ? `${allowed} 授权，从未使用` : `${allowed} 授权，上次使用于 ${used}`,
-    open: "打开",
+    allowed: "授权",
     withdraw: "撤销授权",
     question: (name: string) => `撤销 ${name} 的授权`,
     consequence: "下次登录时重新询问",
@@ -71,8 +63,6 @@ export const account: CustomerTexts["account"] = {
   },
   phonePin: {
     title: "电话 PIN 码",
-    isMade: "已设置",
-    isMissing: "无",
     intro: "致电支持团队时核对",
     show: "显示",
     make: "新建 PIN",
@@ -102,11 +92,9 @@ export const account: CustomerTexts["account"] = {
   },
   person: {
     title: "个人",
-    nameAndLanguage: "姓名与语言",
     name: "姓名",
     languageHint: "页面与登录邮件",
     removeTitle: "删除登录信息",
-    isRemovable: "可删除",
     removeHint: "姓名、地址与密码；仅限没有账户时",
     removeConsequence: "不可撤销",
     remove: "删除",

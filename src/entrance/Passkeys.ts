@@ -30,6 +30,26 @@ const own = (bytes: ArrayBuffer) => new Uint8Array(bytes);
 
 const readAlgorithm = Schema.decodeUnknownEffect(PasskeyAlgorithm);
 
+/** Where a passkey is kept: on the device in front of somebody, on another that is near, or on a key to plug in. */
+const Place = Schema.Literals(["here", "elsewhere", "key"]);
+type Place = typeof Place.Type;
+
+/** What somebody says of a new passkey. */
+export const PasskeyDraft = Schema.Struct({ ...PasskeyInput.fields, place: Place });
+
+/** What a browser asks for first. The older ones know only whether it is the device itself. */
+const kinds: Readonly<Record<Place, { readonly attachment: AuthenticatorAttachment; readonly hint: string }>> = {
+  here: { attachment: "platform", hint: "client-device" },
+  elsewhere: { attachment: "cross-platform", hint: "hybrid" },
+  key: { attachment: "cross-platform", hint: "security-key" },
+};
+
+const offerFor = ({ authenticatorSelection, ...offer }: PasskeyOffer, place: Place) => ({
+  ...offer,
+  authenticatorSelection: { ...authenticatorSelection, authenticatorAttachment: kinds[place].attachment },
+  hints: [kinds[place].hint],
+});
+
 /**
  * Has a device make a passkey. What a browser hands over could write itself as JSON, but a password manager may have put
  * something of its own in its place, which fails at that. So the parts are taken one by one, here and below.
@@ -90,14 +110,14 @@ interface Calls<E> {
 /** Has a device make a passkey, once the server has agreed to it. */
 export const adding =
   <E>({ addPasskey, proposePasskey }: Calls<E>) =>
-  ({ input: { name } }: { readonly input: PasskeyInput }) =>
+  ({ input: { name, place } }: { readonly input: typeof PasskeyDraft.Type }) =>
     Effect.gen(function* () {
       const offer = yield* proposePasskey();
-      return yield* addPasskey({ payload: { name, created: yield* makePasskey(offer) } });
+      return yield* addPasskey({ payload: { name, created: yield* makePasskey(offerFor(offer, place)) } });
     });
 
 /** What the command of each side for this has in common. */
-export const addition = { args: { input: Schema.toType(PasskeyInput) }, success: RecoveryCodes, error: Failure };
+export const addition = { args: { input: Schema.toType(PasskeyDraft) }, success: RecoveryCodes, error: Failure };
 
 /** Signs in with a passkey alone, which the button for it asks for. */
 export class EnterWithPasskey extends Command.Service<EnterWithPasskey>()("entrance/EnterWithPasskey", {

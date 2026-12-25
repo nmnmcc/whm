@@ -1,5 +1,5 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, Clock, Context, Duration, Effect, Layer, Option, Redacted, Ref, Schema, String } from "effect";
+import { Array, Clock, Context, Duration, Effect, Layer, Option, Redacted, Ref, Schema, String, Struct } from "effect";
 import { Digest } from "effect/crypto";
 import { Base64Url } from "effect/encoding";
 import { Jwk, Jwt } from "effect/jose";
@@ -7,7 +7,7 @@ import { TestClock } from "effect/testing";
 
 import { NotFound, Refused } from "#domain/Errors";
 import type { ProviderInput, Return, ReturnAnswer } from "#domain/Identities";
-import type { UserId } from "#domain/Ids";
+import type { ProductId, UserId } from "#domain/Ids";
 import { Email, Slug } from "#domain/Text";
 import type { ProviderKind, SignInChange } from "#domain/Vocabulary";
 import { Actor } from "#server/Actor";
@@ -101,7 +101,7 @@ const service = Effect.gen(function* () {
   /** Sets out to the service, signs in there and comes back with what it gave. */
   const visit = Effect.fnUntraced(function* (
     visitor: Visitor,
-    options: { readonly by?: UserId; readonly isForged?: boolean; readonly to?: Slug } = {},
+    options: { readonly by?: UserId | undefined; readonly isForged?: boolean; readonly to?: Slug } = {},
   ) {
     const departed =
       options.by === undefined
@@ -166,6 +166,29 @@ const outcome = <A, E, R>(effect: Effect.Effect<{ readonly answer: ReturnAnswer 
     onSuccess: ({ answer }): string => answer._tag,
   });
 
+/** What a browser has after somebody came back who is new, or was: the note, and whether the address is known to be theirs. */
+type Arrived = Effect.Success<ReturnType<typeof arrive>>;
+
+const nothingBegun = Redacted.make("");
+
+/** Makes an account with what they came back with. The address is the one that the service made sure of, or a proven one. */
+const enroll = ({ begun, note }: Pick<Arrived, "begun" | "note">, proven = begun) =>
+  Identities.register(proven ?? nothingBegun, note, Struct.omit(newcomer, ["email"])).pipe(fromHere);
+
+/** Orders a plan with what they came back with, and makes the account for it. */
+const orderAs = (note: string | null, plan: ProductId, total: number) =>
+  FirstOrders.placeFromElsewhere(note, {
+    account: newcomer,
+    order: {
+      cart: { products: [World.cartProduct(plan)], domains: [], renewals: [], renewedServices: [], promotion: null },
+      registrant: null,
+      gateway: null,
+      notes: "",
+      referrer: null,
+      total: World.dollars(total).amount,
+    },
+  }).pipe(fromHere);
+
 const refusal = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
   Effect.match(effect, {
     onFailure: (error): string => why(error),
@@ -224,16 +247,14 @@ layer(World.layer, { buildPerTest: true })("Signing in with another service", (t
         assert.isTrue(String.startsWith("Basic ")(redeemed.headers["authorization"] ?? ""));
 
         const described = yield* Identities.newcomer(unknown.note);
-        assert.deepStrictEqual(described, { provider: "Example", name: "Ada Lovelace", email: ada, next: "/orders" });
-        const made = yield* Identities.register(unknown.note, newcomer).pipe(fromHere);
+        const said = { provider: "Example", name: "Ada Lovelace", email: ada, next: "/orders" };
+        assert.deepStrictEqual(described, { slug, ...said });
+        const made = yield* enroll(unknown);
         assert.strictEqual(made.next, "/orders");
         // The service has made sure that the address is hers, and she has no password.
         World.isWith(yield* userOf(ada), { passwordHash: null });
         assert.isNotNull((yield* userOf(ada)).verifiedAt);
-        assert.strictEqual(
-          yield* refusal(Identities.register(unknown.note, newcomer).pipe(fromHere)),
-          "users_email_taken",
-        );
+        assert.strictEqual(yield* refusal(enroll(unknown)), "sign_in_expired");
 
         const again = yield* arrive(yield* visit({ sub: "248289761001", email: "other@example.com" }));
         assert.deepStrictEqual(again.answer, { _tag: "Entered", next: "/orders" });
@@ -253,42 +274,109 @@ layer(World.layer, { buildPerTest: true })("Signing in with another service", (t
         yield* World.setRules({ verifyEmail: true });
         const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
         const { note } = yield* arrive(yield* visit({ sub: "248289761001" }));
-        const order = {
-          cart: {
-            products: [World.cartProduct(plan)],
-            domains: [],
-            renewals: [],
-            renewedServices: [],
-            promotion: null,
-          },
-          registrant: null,
-          gateway: null,
-          notes: "",
-          referrer: null,
-        };
-        const place = (total: number, back = note) =>
-          FirstOrders.placeFromElsewhere(back, {
-            account: newcomer,
-            order: { ...order, total: World.dollars(total).amount },
-          }).pipe(fromHere);
-        assert.strictEqual(yield* refusal(place(900)), "price_changed");
-        assert.strictEqual(yield* refusal(place(1000, null)), "sign_in_expired");
+        assert.strictEqual(yield* refusal(orderAs(note, plan, 900)), "price_changed");
+        assert.strictEqual(yield* refusal(orderAs(null, plan, 1000)), "sign_in_expired");
         assert.isUndefined(yield* Database.use(({ read }) => read.query.users.findFirst()));
         // The service has made sure of the address, so that she need not confirm it before.
-        World.isWith((yield* place(1000)).invoice, { total: 1000 });
+        World.isWith((yield* orderAs(note, plan, 1000)).invoice, { total: 1000 });
         const again = yield* arrive(yield* visit({ sub: "248289761001" }));
         assert.strictEqual(again.answer._tag, "Entered");
       }).pipe(asking);
     }).pipe(Effect.scoped),
   );
 
-  test.effect("asks for a confirmation of an address that the service has not made sure of", () =>
+  test.effect("makes one only with an address that is known to be theirs", () =>
     Effect.gen(function* () {
       const { asking, visit } = yield* service;
       return yield* Effect.gen(function* () {
         yield* configure();
+        const unsure = yield* arrive(yield* visit({ sub: "1", isVerified: false }));
+        assert.isNull(unsure.begun);
+        assert.strictEqual(yield* refusal(enroll(unsure)), "sign_in_expired");
+        assert.isUndefined(yield* Database.use(({ read }) => read.query.users.findFirst()));
+        yield* enroll(unsure, yield* World.introduced(ada).pipe(fromHere));
+        assert.isNotNull((yield* userOf(ada)).verifiedAt);
+        const [hers] = yield* inquiry(Identities.own((yield* userOf(ada)).id));
+        World.isWith(hers, { slug, email: ada });
+
+        // It need not be the one that they have there.
+        const lena = Email.make("lena@example.com");
+        const other = yield* arrive(yield* visit({ sub: "2", email: "other@example.com" }));
+        assert.isNotNull(other.begun);
+        yield* enroll(other, yield* World.introduced(lena).pipe(fromHere));
+        const [another] = yield* inquiry(Identities.own((yield* userOf(lena)).id));
+        World.isWith(another, { slug, email: "other@example.com" });
+      }).pipe(asking);
+    }).pipe(Effect.scoped),
+  );
+
+  test.effect("does not tell whether somebody has an account with that address, which only the mail does", () =>
+    Effect.gen(function* () {
+      const { asking, visit } = yield* service;
+      return yield* Effect.gen(function* () {
+        yield* configure();
+        const person = yield* register();
+        const taken = yield* arrive(yield* visit({ sub: "7" }));
+        const unsure = yield* arrive(yield* visit({ sub: "8", email: "lena@example.com", isVerified: false }));
+        assert.deepStrictEqual(taken.answer, unsure.answer);
+        assert.isNull(taken.begun);
+        assert.isNull(unsure.begun);
+        assert.isEmpty(yield* inquiry(Identities.own(person.id)));
+
+        // With the code that they get then they are in the account that they have, and can connect it.
+        const token = yield* Entrance.requestAccountCode({ email: ada, language: "en" }).pipe(fromHere);
+        const entered = yield* Entrance.enterCode(token, yield* World.lastCode).pipe(fromHere);
+        assert.strictEqual(entered.answer._tag, "Entered");
+        assert.deepStrictEqual(yield* operation(Identities.join(person.id, taken.note)), { next: "/orders" });
+        assert.strictEqual(yield* outcome(arrive(yield* visit({ sub: "7" }))), "Entered");
+        assert.deepStrictEqual(yield* told, ["identity_added"]);
+      }).pipe(asking);
+    }).pipe(Effect.scoped),
+  );
+
+  test.effect("connects what somebody came back with to whoever has shown who they are, and to nobody else", () =>
+    Effect.gen(function* () {
+      const { asking, visit } = yield* service;
+      return yield* Effect.gen(function* () {
+        const id = yield* configure();
+        const owner = yield* register();
+        const lena = yield* register(Email.make("lena@example.com"));
+        const joining = (person: typeof owner, note: string | null) =>
+          refusal(operation(Identities.join(person.id, note)));
+        const { note } = yield* arrive(yield* visit({ sub: "7" }));
+        assert.strictEqual(yield* joining(owner, null), "sign_in_expired");
+        assert.strictEqual(yield* joining(owner, "forged"), "sign_in_expired");
+        // Whoever is still on the way there has shown nothing of an account there yet.
+        assert.strictEqual(yield* joining(owner, (yield* visit({ sub: "7" })).note), "sign_in_expired");
+
+        // Nobody waits with it for whoever has the address, and only takes the account over once they have proven it.
+        const grace = Email.make("grace@example.com");
+        const stranger = yield* World.comeUnproven({ email: grace, password }).pipe(fromHere);
+        assert.strictEqual(yield* joining(stranger.person, note), "email_not_verified");
+
+        assert.strictEqual(yield* joining(owner, note), "done");
+        assert.strictEqual(yield* joining(lena, note), "identities_taken");
+        const second = yield* arrive(yield* visit({ sub: "8" }));
+        assert.strictEqual(yield* joining(owner, second.note), "identities_one_each");
+
+        const late = yield* arrive(yield* visit({ sub: "9" }));
+        const off = yield* arrive(yield* visit({ sub: "9" }));
+        yield* TestClock.adjust(Duration.minutes(16));
+        assert.strictEqual(yield* joining(lena, late.note), "sign_in_expired");
+        yield* operation(Identities.removeProvider(id));
+        assert.strictEqual(yield* joining(lena, off.note), "sign_in_expired");
+      }).pipe(asking);
+    }).pipe(Effect.scoped),
+  );
+
+  test.effect("lets nobody wait in an account whose address is not proven yet", () =>
+    Effect.gen(function* () {
+      const { asking, visit } = yield* service;
+      return yield* Effect.gen(function* () {
+        yield* configure();
+        const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
         const { note } = yield* arrive(yield* visit({ sub: "1", isVerified: false }));
-        yield* Identities.register(note, newcomer).pipe(fromHere);
+        yield* orderAs(note, plan, 1000);
         World.isWith(yield* userOf(ada), { verifiedAt: null });
         // Whoever reads the mails there and chooses a password is the only one who gets in then.
         const { id } = yield* userOf(ada);
@@ -297,11 +385,6 @@ layer(World.layer, { buildPerTest: true })("Signing in with another service", (t
         assert.isNotNull((yield* userOf(ada)).verifiedAt);
         const back = yield* arrive(yield* visit({ sub: "1", isVerified: false }));
         assert.strictEqual(back.answer._tag, "Unknown");
-
-        const other = Email.make("lena@example.com");
-        const second = yield* arrive(yield* visit({ sub: "2" }));
-        yield* Identities.register(second.note, { ...newcomer, email: other }).pipe(fromHere);
-        World.isWith(yield* userOf(other), { verifiedAt: null });
       }).pipe(asking);
     }).pipe(Effect.scoped),
   );
@@ -329,6 +412,29 @@ layer(World.layer, { buildPerTest: true })("Signing in with another service", (t
         const entered = yield* Entrance.showSecondStep("customer", passed.token, { code: yield* code }).pipe(fromHere);
         assert.isTrue(Option.isSome(yield* Sessions.customerOf(entered, "")));
         assert.deepStrictEqual(yield* told, ["identity_added", "authenticator_added"]);
+      }).pipe(asking);
+    }).pipe(Effect.scoped),
+  );
+
+  test.effect("lets whoever changes their mind there go on where they were", () =>
+    Effect.gen(function* () {
+      const { asking, visit } = yield* service;
+      return yield* Effect.gen(function* () {
+        yield* configure();
+        const person = yield* register();
+        const declined = Effect.fnUntraced(function* (by?: UserId) {
+          const away = yield* visit({ sub: "1" }, { by });
+          const back = { ...away, back: { ...away.back, code: null } };
+          assert.strictEqual(yield* outcome(arrive({ ...back, note: null }, by)), "sign_in_expired");
+          return yield* arrive(back, by);
+        });
+        World.isWith(yield* declined(), {
+          answer: { _tag: "Declined", next: "/login?next=%2Forders" },
+          note: null,
+          passed: null,
+        });
+        World.isWith(yield* declined(person.id), { answer: { _tag: "Declined", next: "/account/security" } });
+        assert.isEmpty(yield* inquiry(Identities.own(person.id)));
       }).pipe(asking);
     }).pipe(Effect.scoped),
   );
@@ -409,6 +515,7 @@ layer(World.layer, { buildPerTest: true })("Signing in with another service", (t
         assert.strictEqual(`${away.url.origin}${away.url.pathname}`, "https://github.com/login/oauth/authorize");
         const { note } = yield* arrive(away);
         assert.deepStrictEqual(yield* Identities.newcomer(note), {
+          slug,
           provider: "GitHub",
           name: "octocat",
           email: Email.make("octocat@example.com"),

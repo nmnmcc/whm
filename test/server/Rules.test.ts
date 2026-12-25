@@ -59,8 +59,8 @@ layer(NodeServices.layer)("The rules", (it) => {
 
 /** How columns with a secret are called. */
 const likeSecrets = /secret|token|password|credential|(^|_)(key|pin|code|grant|job)$/;
-/** What is sealed or digested, and what says only yes or no. */
-const harmless = ["bytea", "boolean"];
+/** What is sealed or digested, and what says only yes or no, or when. */
+const harmless = ["bytea", "boolean", "timestamptz"];
 
 layer(NodeServices.layer)("Secrets", (it) => {
   it.effect("are nowhere in the database as text", () =>

@@ -56,8 +56,9 @@ const methodOf = (id: CustomerId) =>
   );
 
 const signedIn = (id: CustomerId) =>
-  Effect.map(operation(Effect.flatMap(Effect.orDie(World.ownerOf(id)), Sessions.begin)), (token) =>
-    cookieOf("customer", token),
+  Effect.map(
+    operation(Effect.flatMap(Effect.orDie(World.ownerOf(id)), (person) => Sessions.begin(person, ["password"]))),
+    (token) => cookieOf("customer", token),
   );
 
 layer(World.layer, { buildPerTest: true })("The credit of an account", (test) => {
@@ -253,7 +254,7 @@ layer(services, { buildPerTest: true })("Whoever adds credit", (test) => {
 
       const permissions: ReadonlyArray<ContactPermission> = ["services"];
       const { userId } = yield* addMember(id, { permissions: [...permissions] });
-      const kim = cookieOf("customer", yield* operation(Sessions.begin({ _tag: "User", id: userId })));
+      const kim = cookieOf("customer", yield* operation(Sessions.begin({ _tag: "User", id: userId }, ["password"])));
       const answer = yield* send("/api/credit", { method: "POST", headers: { cookie: kim }, body: { amount: 2000 } });
       assert.strictEqual(answer.status, 403);
       const charging = Struct.omit(yield* chargingOf(id), ["currency"]);

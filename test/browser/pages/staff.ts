@@ -72,6 +72,9 @@ export const everything = Effect.fn("everything")(function* (part: keyof typeof 
       at(`/admin/products/${product.id}/delivery`),
       at("/admin"),
       at("/admin/search?q=lena"),
+      // To these only a list leads, once something is chosen in it.
+      at("/admin/extensions/prices?extensions=.com&extensions=.org"),
+      at("/admin/extensions/several?extensions=.com&extensions=.org"),
     ],
     isWanted,
   );

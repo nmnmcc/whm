@@ -30,7 +30,6 @@ export const account: CustomerTexts["account"] = {
   },
   email: {
     title: "メールアドレス",
-    isConfirmed: "確認済み",
     isUnconfirmed: "未確認",
     next: "新しいメールアドレス",
     hint: "ログインに使用。リンクで確認すると有効になります",
@@ -43,12 +42,7 @@ export const account: CustomerTexts["account"] = {
     done: "変更しました。以前の宛先に通知しました",
   },
   /** Above the two that follow. */
-  connected: "連携中のサービス",
   identities: {
-    title: "他のサービス",
-    none: "なし",
-    service: "サービス",
-    used: (used: string | null) => (used === null ? "未使用" : `最終使用 ${used}`),
     disconnect: "連携を解除",
     question: (name: string) => `${name} との連携を解除`,
     consequence: "このサービスではログインできなくなります",
@@ -56,9 +50,7 @@ export const account: CustomerTexts["account"] = {
   },
   applications: {
     title: "アプリケーション",
-    used: (allowed: string, used: string | null) =>
-      used === null ? `${allowed} に許可、未使用` : `${allowed} に許可、最終使用 ${used}`,
-    open: "開く",
+    allowed: "許可",
     withdraw: "許可を取り消す",
     question: (name: string) => `${name} の許可を取り消す`,
     consequence: "次回のログイン時に再度確認されます",
@@ -71,8 +63,6 @@ export const account: CustomerTexts["account"] = {
   },
   phonePin: {
     title: "電話用 PIN",
-    isMade: "設定済み",
-    isMissing: "なし",
     intro: "お電話でのご本人確認に使用",
     show: "表示",
     make: "PIN を作成",
@@ -102,11 +92,9 @@ export const account: CustomerTexts["account"] = {
   },
   person: {
     title: "ユーザー",
-    nameAndLanguage: "お名前と言語",
     name: "お名前",
     languageHint: "ページとログイン関連のメール",
     removeTitle: "ログイン情報を削除",
-    isRemovable: "削除できます",
     removeHint: "氏名、アドレス、パスワード。アカウントがない場合のみ",
     removeConsequence: "取り消しできません",
     remove: "削除",

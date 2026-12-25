@@ -110,8 +110,8 @@ which is on at first, payment accepts the order. Without it staff accept each or
 
 Some extensions need a look first, such as those whose registry asks for papers. Switch **Registration only after order
 acceptance** on for them: an order with such a domain is then not accepted by its payment but always waits for staff,
-and the domain with it. If you want to look at every order before something happens, do this for all extensions with
-**Change several extensions**, choose **When the order is accepted** for your products, and switch the automatic
+and the domain with it. If you want to look at every order before something happens, do this for [all extensions at
+once](#several-extensions-at-once), choose **When the order is accepted** for your products, and switch the automatic
 acceptance off.
 
 **Check orders of new customers** holds back more: as long as a person has neither a service that runs nor a registered
@@ -123,46 +123,61 @@ the payment provider that they chose. **Mail the first invoice** says whether th
 
 ### What staff do with an order
 
-The orders that are **Pending** are a queue. [What waits](operating.md#what-waits) leads to it, and so does the status in the list of orders: those
-who have waited longest come first, and in a window with some room the order that comes next stands beside the list. **Accept**
-does the usual with one press: it sets up everything whose time has come, and the next order takes its place. What waits for its
-payment goes on waiting.
+The orders that are **Pending** are a queue. [What waits](operating.md#what-waits) leads to it, and so does its tab in the list
+of orders: those who have waited longest come first, and in a window with some room the first of them stands beside the list.
+**Accept** does the usual with one press: it sets up everything whose time has come. What waits for its payment goes on
+waiting. The order stays where it is and shows what came of it, until you go to another one.
 
 What an order says before you decide:
 
-- **Signals** are what is worth a look: a first order, an account that is less than a day old, a mailbox at a provider where
-  anybody opens one, orders and accounts of others from the same IP address within a day, earlier orders that were marked as
-  fraud, payments that failed, and a card from another country than the address. None of them stops anything. Whether a card
-  is from elsewhere is known if Stripe or Mollie took the payment.
-- **On acceptance** has a sentence for each thing that waits: on which server the account is created and where the
-  welcome mail goes, through which registrar a domain is registered, or what it still waits for.
-- **Items** has the figures of the invoice for each thing: the price with what is paid once, the discount, the tax and
-  the total. For domains it says whether the registry has them free, and whether they point to your servers.
-- Who placed it, the payment provider and the promotion stand in the facts. The menu at the IP address leads to all orders from
-  there and blocks it, which needs the permission to change settings. In IPv6 that is the network of one customer.
+- **Items** says of each thing on which server or through which registrar it is set up, whether that happens on acceptance,
+  after payment or by staff, how often it is billed and what it costs. For domains it says whether the registry has them
+  free, and whether they point to your servers.
+- **Checks** has a line for everything that may be worth a look, also where there is nothing to see. None of it stops
+  anything:
+  - the country of the customer beside that of the card, which is known if Stripe or Mollie took the payment
+  - the e-mail address: whether somebody has opened a mail there, and whether it is at a provider where anybody opens a mailbox
+  - when the account was opened, and whether that was less than a day before
+  - how many orders came earlier, and how many of them were paid back
+  - payments for this order that failed
+  - orders and accounts of others from the same IP address within a day
+  - earlier orders that were fraud
+  - what the customer owes besides this order, and for how long
+- What the customer wrote with the order stands below.
+
+The number of the order leads to its own page. It also says who placed it, from where, and with which promotion. The menu at
+the IP address leads to all orders from there and blocks it, which needs the permission to change settings. In IPv6 that is
+the network of one customer.
 
 The arrow beside **Accept** has the rest. **Accept and set up everything** does not wait for payments either. With
 **Choose what to set up** you choose it for each service, with or without the welcome mail, on which server, and with
 which user name and password, and for each domain from which registrar. The sentences change with what you tick. What
 you leave out waits for its payment, or until you set it up on its own page.
 
-With a keyboard, `A` accepts, `C` cancels, `F` marks as fraud, and `J` and `K` go to the next and the previous order. As long as
-nothing was set up or paid back, what you did can be undone for some seconds. If a colleague accepts an order that you have
-open, you see that it is done, and it is never accepted twice.
+With a keyboard, `A` accepts, `R` refuses, and `J` and `K` go to the next and the previous order. What you accepted can be
+undone for some seconds, as long as nothing was set up. If a colleague accepts an order that you have open, you see that it is
+done, and it is never accepted twice.
 
 If a server or a registrar refuses, the order shows why, with **Try again**.
 
-**Cancel order**, and **Mark as fraud** in the menu, do the same and give the order another status. Whatever was not set up yet
-goes, and a credit note takes back what was unpaid for it:
+**Refuse** asks for the reason, which only staff read, in the log. If it is fraud, the order counts as fraudulent, and otherwise
+as cancelled. What was not set up yet goes, and a credit note takes back what was unpaid for it. An order that you have
+accepted already has the same form in its menu, as **Cancel order**.
 
+- If the order is paid, you choose what becomes of the money for what goes: it goes back to where it came from, becomes
+  credit, or you keep it. What did not come through a payment provider can only become credit. Whoever gives money back needs
+  the permission for refunds.
+- The customer gets a mail, in which your **Message to the customer** stands if you write one. Without the tick there is no
+  mail, and it is off at first if the reason is fraud. A credit note is mailed in any case.
 - What runs already stays, with its lines on the invoice. **Delete running services too** ends it as well, with
   everything on the servers, and needs the permission to have panels do something. Domains that are registered stay in
   any case, and so do those that are on their way: wsctl cannot stop a registrar, and such a domain comes all the same.
-- If the invoice is paid, you choose what becomes of the money for the parts that go: you keep it, or a credit note takes them
-  back and the money becomes credit or the payment provider pays it back. What did not come through a provider becomes
-  credit then. Whoever pays back needs the permission for refunds.
-- If the provider refuses, the order is cancelled all the same and the money becomes credit. You are told, and can pay it back
-  from the payment.
+- Before you send the form, it says what comes of it: the credit note with its number and amount, invoices that go, and who
+  gets a mail.
+- If the provider does not pay back, the order is refused all the same and the money becomes credit. You are told, and can pay
+  it back from the payment.
+
+As long as no money went back, nobody got a mail and nothing that ran was ended, this can be undone for some seconds too.
 
 **Set back to pending** takes this back: what was cancelled waits to be set up again and is taken off the stock, and what is
 not paid is invoiced once more. Accounts that were deleted do not come back. What the order was to renew or change does not
@@ -182,7 +197,7 @@ its invoice was paid. The list finds orders by their number, by the name or the 
 domain in them, and by the IP address or the network that they were placed from. You can narrow it down to those that are paid, unpaid or have nothing to pay, to a label, and to the days on
 which they were placed. **Export** downloads what the list shows then, all pages of it, for a spreadsheet.
 
-Tick some orders [in the list](first-steps.md#lists) to accept, cancel or delete them at once. Those for which a rule
+Tick some orders [in the list](first-steps.md#lists) to accept, refuse or delete them at once. Those for which a rule
 forbids it stay as they are and stay ticked, and you read why. **Write to customers** begins a
 [mail](mail.md#write-to-customers) to all who placed the chosen orders, each of them once.
 
@@ -952,7 +967,7 @@ in the years after the first: a new domain costs a registration and then renewal
 write them: `bücher` has six. The search marks names that are shorter or longer, and they cannot be ordered. Transfers bring
 names that their registry has already, of any length.
 
-A **label** (popular, new, on sale) draws attention to an extension in the store. **Categories**, such as countries, let
+A **label** (popular, new, sale) draws attention to an extension in the store. **Categories**, such as countries, let
 customers narrow the list down. You name them in every language in **Extension categories**, and an extension can be in several.
 
 ### Names in other scripts
@@ -966,27 +981,52 @@ for `bücher`, and can change it or leave it out. Staff correct it at the domain
 it with the registration. What else a registry asks, such as why somebody may have a name of `.us`, is [asked at the
 checkout](fields.md#what-registries-ask).
 
+### Costs and margins
+
+The list of extensions shows what a year of each costs you beside what customers pay for it, and the **Margin** that is left once
+the taxes in the price are taken off. A margin below nothing is red. **For** shows the prices for several years at once, and
+**Currency** those in another currency.
+
+A registrar that tells its prices gives the cost. wsctl asks every such registrar once a day. **Cost changes** at the
+list of extensions has a button that asks one at once. For all other extensions, enter the **Cost** at the extension itself. What a
+registrar asks in another currency is converted by your [exchange rates](#several-currencies). If one is missing, the page
+names the currency: add it with its rate.
+
+**Cost changes** is the list of what registrars have changed, with the old and the new cost, your price and margin, and what
+[your rule](#prices-from-a-registrar) would make of the new cost. **Cost changed** in the list of extensions has those of the last
+30 days.
+
+An extension that is **Off sale** is not in the store any more: nobody can register or transfer a domain with it. Domains that
+customers have are renewed at its prices as before. Choose extensions in the list, and **Take off sale** or **Put on sale**.
+
 ### Prices from a registrar
 
-**Prices from registrars** asks a registrar what it charges you at this moment, for everything that it sells, and shows it beside
-your own prices. What you sell for less than it costs is marked as a **Loss**. Choose some extensions, or all that are shown, and
-take the prices over:
+**Not sold here** has everything that a registrar offers and you do not. Choose some extensions there, or in the list of those that
+you sell, and then **Set prices**. The page shows at once what your rule makes of each of them:
 
-- The **Margin** is a percentage of the cost, or an amount for each year.
-- Prices can be raised to the next one with an ending, such as 95 for 12.95. A currency without cents is raised to whole units.
-- All your currencies get a price, by their [exchange rates](#several-currencies). wsctl needs the currency of the
-  registrar for that: add it if you are told that it is missing.
-- Extensions that you do not sell yet come to the end of the store. New domains are registered at that registrar from then on,
-  also those of extensions that were elsewhere before.
-- The prices of [customer groups](#customer-groups) stay as they are. Renewals that were agreed cost what was agreed.
+- The **Markup** is a percentage of the cost, or an amount for each year. The taxes that your prices contain come on top of
+  that, so that the margin stays yours.
+- A **Price ending**, such as 95, raises prices to the next one that ends so: 12.10 becomes 12.95. A currency without
+  cents is raised to whole units.
+- **Only raise prices** leaves each price as it is that is higher already.
+- **Include the redemption fee** sets what a domain costs in [redemption](#domains-that-expire) in the same way.
+- All your currencies get a price, by their [exchange rates](#several-currencies).
 
-wsctl does this only when you ask for it. Look in again when your registrar tells you about new prices.
+Take the tick from an extension that shall stay as it is. The rule is kept with the others. With **When costs change** at **By
+hand** nothing more happens until you set prices again. With **Automatic**, the prices follow by the same rule whenever a
+registrar changes the cost.
+
+- Extensions that you have not sold come to the end of the store, and are registered at the registrar in whose list you
+  chose them.
+- The prices of [customer groups](#customer-groups) stay as they are.
+- Domains that customers have keep the price that was agreed. To change that too, make a [price
+  change](#new-prices-for-what-runs).
 
 ### Several extensions at once
 
-**Change several extensions** sets the same for many of them: their registrar, label and categories, whether a transfer needs a
-code and a registration an accepted order, for how many years they are offered, and what [extras](#extras-of-domains) cost. Whatever you leave as it is stays as it is
-at each of them. Narrow the list down by registrar or category first, or enter the extensions by hand.
+Choose extensions in the list, and then **Edit**, to set the same for all of them: their registrar, label and categories,
+whether a transfer needs a code and a registration an accepted order, for how many years they are offered, and what
+[extras](#extras-of-domains) cost. Whatever you leave as it is stays as it is at each of them.
 
 ### Names that cost more
 
@@ -994,19 +1034,19 @@ For some names, registries want more than for others, sometimes much more. wsctl
 them, they are shown as such, and customers are asked to write to you.
 
 With **Settings → Domains → Sell premium names**, the store shows what your registrar asks for the name at that moment,
-with your margin. It can depend on the price: a name that costs you less than the lowest limit that fits has the margin
+with your markup. It can depend on the price: a name that costs you less than the lowest limit that fits has the markup
 of that range, and all others have the last one. wsctl asks the registrar again when the order is placed, and refuses it
 if the price has changed, so that nobody pays less than you do.
 
 - Such a name is ordered and renewed for one year at a time, also where others can be had for longer.
-- wsctl keeps what the registrar asks for a renewal. What the customer pays is made from it each day, with your margin
+- wsctl keeps what the registrar asks for a renewal. What the customer pays is made from it each day, with your markup
   and the exchange rates of that day.
 - If the registrar raises its price, it refuses the renewal, and staff are told. Enter the new price with **Edit
   domain**.
 - The store does not offer to transfer such a name here, as registrars do not say what that costs. Staff can sell the transfer at
   a price that they agree on.
 - Registering needs both prices. Where the registrar does not say what a renewal costs, the name cannot be ordered.
-- The discount of a [customer group](#customer-groups) applies to these names as well. See to it that your margin is larger.
+- The discount of a [customer group](#customer-groups) applies to these names as well. See to it that your markup is larger.
 
 ## What the search shows
 

@@ -11,6 +11,7 @@ import { Terms } from "#domain/Terms";
 import type { CountryCode } from "#domain/Text";
 
 import type * as tables from "../database/schema/index.ts";
+import * as Logins from "../Logins.ts";
 import { Office } from "../Operation.ts";
 import { located, type Placed } from "../Places.ts";
 import { isUsable } from "../security/Passwords.ts";
@@ -183,10 +184,14 @@ export const customers = Effect.fn("People.customers")(function* (ground: Ground
     // Whoever owns several accounts signs in with the first password that is told of them.
     Array.map((same) => ({
       ...Array.headNonEmpty(same),
-      passwordHash:
-        Option.getOrNull(
-          Array.findFirst(same, ({ passwordHash }) => passwordHash !== null && passwordHash !== undefined),
-        )?.passwordHash ?? null,
+      // Nobody tells since when it was theirs there.
+      ...Option.match(
+        Array.head(Array.getSomes(Array.map(same, ({ passwordHash }) => Option.fromNullishOr(passwordHash)))),
+        {
+          onNone: () => Logins.withoutPassword,
+          onSome: (passwordHash) => ({ passwordHash, passwordSince: now }),
+        },
+      ),
     })),
   );
   const find = finder(

@@ -7,7 +7,7 @@ import { differing, type DomainFacts, type DomainFinding } from "#domain/Domains
 import type { OwnInvoiceEntry } from "#domain/Invoices";
 import { endonyms } from "#domain/Language";
 import type { ModuleKind, NamedModules } from "#domain/Modules";
-import type { PaymentView, WayToPay } from "#domain/Payments";
+import type { PaidBy, PaymentView, WayToPay } from "#domain/Payments";
 import { Cell } from "#domain/Reports";
 import { Suspension } from "#domain/Suspension";
 import type { Translated } from "#domain/Translated";
@@ -77,6 +77,10 @@ export const correctionKindName = (
   kind: OwnCorrectionKind,
 ): string => (kind === "refund" ? vocabulary.transactionKind.refund : vocabulary.documentKind[kind]);
 
+/** What was charged or debited, as far as somebody told, or else the way by which it was. */
+export const paymentName = ({ gateway, method }: PaidBy, naming: Naming): string =>
+  method === "" ? moduleName(gateway, naming) : method;
+
 /** Where that is now what a credit note took back: with an invoice, with the credit, or where it was paid from. */
 export const destinationName = (
   { messages: { document, vocabulary } }: Pick<Words<Pick<Messages, "document" | "vocabulary">>, "messages">,
@@ -86,7 +90,7 @@ export const destinationName = (
   Destination.match(destination, {
     Invoice: () => vocabulary.documentKind.invoice,
     Credit: () => document.credit,
-    Refund: ({ gateway, method }) => (method === "" ? moduleName(gateway, naming) : method),
+    Refund: (payment) => paymentName(payment, naming),
   });
 
 /** With what an invoice was paid so far, in one line: with credit, and by the names of what was charged. */
@@ -97,7 +101,7 @@ export const paidWith = (
 ): string =>
   format.list([
     ...(usesCredit ? [document.credit] : []),
-    ...Array.map(paidBy, ({ gateway, method }) => (method === "" ? moduleName(gateway, naming) : method)),
+    ...Array.map(paidBy, (payment) => paymentName(payment, naming)),
   ]);
 
 /** What a change of the credit is about: what it has paid for, with what it was bought, or else why it changed. */
@@ -106,7 +110,7 @@ export const creditContents = (
   naming: Naming,
   { invoice, paidBy, reason }: Pick<OwnCreditEntry, "invoice" | "paidBy" | "reason">,
 ): string => {
-  if (paidBy !== null) return paidBy.method === "" ? moduleName(paidBy.gateway, naming) : paidBy.method;
+  if (paidBy !== null) return paymentName(paidBy, naming);
   return reason._tag === "Applied" && invoice !== null
     ? purchasesName(words, invoice.about)
     : CreditReason.match(reason, words.messages.credit(words.format));

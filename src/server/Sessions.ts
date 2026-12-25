@@ -38,7 +38,7 @@ import { Person } from "#domain/Person";
 import type { SessionView } from "#domain/Sessions";
 import type { Settings } from "#domain/Settings";
 import type { Membership } from "#domain/Users";
-import { ContactPermission } from "#domain/Vocabulary";
+import { ContactPermission, type SignInWay } from "#domain/Vocabulary";
 
 import { Actor, asThemselves, columns } from "./Actor.ts";
 import { Arrival, hasSeen } from "./Arrivals.ts";
@@ -90,13 +90,16 @@ const lasts = (now: DateTime.Utc) =>
     sql`not exists (select from ${apiKeys} where ${and(eq(apiKeys.id, sessions.keyId), lte(apiKeys.expiresAt, now))})`,
   );
 
-/** What somebody has shown who gets a session: all that is asked for, all but the second step, or nothing but a link. */
-type Shown = "all" | "first" | "link";
-
-const start = Effect.fnUntraced(function* (seat: Seat, shown: Shown) {
+/** Begins a session for somebody who has shown some of what is asked for, or all of it. */
+const start = Effect.fnUntraced(function* (seat: Seat, ways: ReadonlyArray<SignInWay>) {
   const writer = yield* Writer;
   const { now, settings } = yield* Office;
-  const how = { confirmedAt: shown === "all" ? now : null, isByLink: shown === "link" };
+  const isByLink = Array.contains(ways, "link");
+  // An administrator who was let in has no second step any more, while a customer has still to show theirs.
+  const isHalf = realmOf(seat) === "customer" && Array.contains(ways, "let_in");
+  // Whoever acts for a customer has shown nothing there yet.
+  const isWhole = Array.isReadonlyArrayNonEmpty(ways) && !isByLink && !isHalf;
+  const how = { confirmedAt: isWhole ? now : null, isByLink };
   const { ip } = columns(yield* Actor);
   const { device } = yield* Arrival;
   const { digest, token } = yield* Tokens.make;
@@ -146,6 +149,7 @@ const come = Effect.fnUntraced(function* (userId: UserId, customerId: CustomerId
 const tellIfNew = Effect.fnUntraced(function* (person: Person, lastLoginAt: DateTime.Utc | null | undefined) {
   const arriving = yield* Arrival;
   if (Predicate.isNullish(lastLoginAt) || hasSeen(arriving, person)) return;
+  if (!(yield* Logins.wants(person, "new_browser"))) return;
   const { now: at } = yield* Office;
   const { ip } = columns(yield* Actor);
   yield* mail(
@@ -154,7 +158,11 @@ const tellIfNew = Effect.fnUntraced(function* (person: Person, lastLoginAt: Date
   );
 });
 
-const signInUser = Effect.fnUntraced(function* (userId: UserId, customerId: CustomerId | null, shown: Shown) {
+const signInUser = Effect.fnUntraced(function* (
+  userId: UserId,
+  customerId: CustomerId | null,
+  ways: ReadonlyArray<SignInWay>,
+) {
   const writer = yield* Writer;
   const { now: lastLoginAt } = yield* Office;
   const { ip: lastLoginIp } = columns(yield* Actor);
@@ -162,17 +170,20 @@ const signInUser = Effect.fnUntraced(function* (userId: UserId, customerId: Cust
   yield* writer.update(users).set({ lastLoginAt, lastLoginIp }).where(eq(users.id, userId));
   if (Predicate.isNotNull(customerId)) yield* come(userId, customerId);
   const { device } = yield* Arrival;
-  yield* auditPerson(person, { _tag: "SignedIn", device }, customerId).pipe(asThemselves(person, lastLoginIp));
-  return yield* start({ userId, customerId }, shown);
+  yield* auditPerson(person, { _tag: "SignedIn", device, ways }, customerId).pipe(asThemselves(person, lastLoginIp));
+  return yield* start({ userId, customerId }, ways);
 });
 
 /**
- * Signs in someone who has shown who they are. Who has one account only is in
- * it at once. Answers the token of the session. Whoever was let in by a device
- * of theirs has not shown the second step, and is asked for it before they
- * change anything that matters.
+ * Signs in someone who has shown who they are, with what is said here. Who has
+ * one account only is in it at once. Answers the token of the session. Whoever
+ * was let in by a device of theirs has not shown the second step, and is asked
+ * for it before they change anything that matters.
  */
-export const begin = Effect.fn("Sessions.begin")(function* (person: Person, shown: "all" | "first" = "all") {
+export const begin = Effect.fn("Sessions.begin")(function* (
+  person: Person,
+  ways: Array.NonEmptyReadonlyArray<SignInWay>,
+) {
   const writer = yield* Writer;
   if (person._tag === "User") {
     const before = yield* first(
@@ -181,7 +192,7 @@ export const begin = Effect.fn("Sessions.begin")(function* (person: Person, show
     yield* tellIfNew(person, before?.lastLoginAt);
     const [only, ...others] = yield* memberships(person.id);
     const isAlone = only !== undefined && Array.isReadonlyArrayEmpty(others);
-    return yield* signInUser(person.id, isAlone ? only.id : null, shown);
+    return yield* signInUser(person.id, isAlone ? only.id : null, ways);
   }
   const { now: lastLoginAt } = yield* Office;
   const { ip } = columns(yield* Actor);
@@ -191,8 +202,8 @@ export const begin = Effect.fn("Sessions.begin")(function* (person: Person, show
   );
   yield* tellIfNew(person, before?.lastLoginAt);
   yield* writer.update(admins).set({ lastLoginAt }).where(eq(admins.id, person.id));
-  yield* auditPerson(person, { _tag: "SignedIn", device }).pipe(asThemselves(person, ip));
-  return yield* start({ adminId: person.id }, shown);
+  yield* auditPerson(person, { _tag: "SignedIn", device, ways }).pipe(asThemselves(person, ip));
+  return yield* start({ adminId: person.id }, ways);
 });
 
 /**
@@ -200,7 +211,7 @@ export const begin = Effect.fn("Sessions.begin")(function* (person: Person, show
  * that one only, and are not the person before they have shown who they are.
  */
 export const beginByLink = Effect.fn("Sessions.beginByLink")((userId: UserId, customerId: CustomerId) =>
-  signInUser(userId, customerId, "link"),
+  signInUser(userId, customerId, ["link"]),
 );
 
 /** Goes on in one of the accounts that someone gets into. */
@@ -234,7 +245,7 @@ export const act = Effect.fn("Sessions.act")(function* ({ id }: Pick<StaffSessio
   yield* auditAccount({ _tag: "ActingBegun" });
   const actor = yield* Actor;
   const keyId = actor._tag === "Admin" ? (actor.program?.keyId ?? null) : null;
-  return yield* start({ adminId: id, customerId: customer.id, keyId }, "first");
+  return yield* start({ adminId: id, customerId: customer.id, keyId }, []);
 });
 
 const isOf = Person.match({

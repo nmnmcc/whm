@@ -228,7 +228,7 @@ layer(World.layer, { buildPerTest: true })("The orders of a customer", (test) =>
       const { id } = yield* World.addCustomer();
       const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
       const { order } = yield* World.order(id, { products: [World.cartProduct(plan)] });
-      yield* World.onAccount(id, Withdrawals.withdraw(order.id, { as: "fraud", endsRunning: false }));
+      yield* World.onAccount(id, Withdrawals.withdraw(order.id, { reason: "fraud", endsRunning: false }));
       assert.deepStrictEqual(Array.map(yield* listOf(id), Struct.get("status")), ["cancelled"]);
       World.isWith(yield* viewOf(id, order.id), { status: "cancelled" });
       assert.strictEqual((yield* listOf(id, { part: "withdrawn" })).length, 1);

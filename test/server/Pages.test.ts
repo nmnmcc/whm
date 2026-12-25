@@ -50,7 +50,7 @@ const services = Layer.merge(Backend.layer, Layer.succeed(Assets, { vite: null, 
 /** What a page says to one of the staff who has just signed in. */
 const shownTo = Effect.fnUntraced(function* (admin: AdminId, path: string) {
   const answer = yield* HttpRouter.toHttpEffect(Pages.layer);
-  const token = yield* operation(Sessions.begin({ _tag: "Admin", id: admin }));
+  const token = yield* operation(Sessions.begin({ _tag: "Admin", id: admin }, ["password"]));
   const headers = { "accept-language": "en", cookie: `${staffCookie.key}=${Redacted.value(token)}` };
   const response = yield* Effect.provideService(
     answer,
