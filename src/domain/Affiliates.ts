@@ -295,9 +295,11 @@ export const CommissionPayouts = Schema.Struct({
   payouts: Schema.Array(CommissionPayout).check(
     Schema.isMinLength(1),
     Schema.isMaxLength(200),
-    Schema.makeFilter((payouts) => Array.dedupe(Array.map(payouts, ({ id }) => id)).length === payouts.length, {
-      expected: "every affiliate once",
-    }),
+    // Each affiliate once.
+    Schema.makeFilter(
+      (payouts) => Array.dedupe(Array.map(payouts, ({ id }) => id)).length === payouts.length,
+      expects("unique"),
+    ),
   ),
   /** What stands on the transfers, by which the affiliates find them. What only becomes credit needs none. */
   reference: OptionalLine,
