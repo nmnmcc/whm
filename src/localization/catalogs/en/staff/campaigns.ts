@@ -50,7 +50,7 @@ export const campaigns = {
   excluded: "Left out",
   leaveOut: "Leave out",
   takeIn: "Take in again",
-  skips: { news: "No consent to news", returned: "Last mail came back" },
+  skips: { news: "No consent to news", quarter: "Already had one this quarter", returned: "Last mail came back" },
   address: "E-mail address",
   language: "Language",
   text: "Text in",

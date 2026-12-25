@@ -205,6 +205,13 @@ const takeOver = Effect.fnUntraced(function* (merged: Customer, facts: ReadonlyA
   const told = Array.filter(facts, (fact) => fact !== "email");
   if (Array.isReadonlyArrayNonEmpty(told)) yield* Accounts.edit(Struct.pick(merged, told));
   if (Array.contains(facts, "email")) yield* Accounts.moveTo(merged.email);
+  // Whoever wants one mail with news in a quarter gets no second one because of this.
+  const writer = yield* Writer;
+  const { customer } = yield* Account;
+  yield* writer
+    .update(customers)
+    .set({ newsOn: sql`greatest(${customers.newsOn}, ${merged.newsOn}::date)` })
+    .where(eq(customers.id, customer.id));
 });
 
 /**
@@ -478,7 +485,7 @@ const rename = Effect.fnUntraced(function* (
   const json = (column: PgColumn) => sql`${renamed(column)}::jsonb`;
   yield* writer
     .update(emailLogs)
-    .set({ names: json(emailLogs.names) })
+    .set({ names: json(emailLogs.names), content: json(emailLogs.content) })
     .where(isMeant(emailLogs.id, emailLogs.names));
   yield* writer
     .update(attempts)

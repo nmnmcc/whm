@@ -209,7 +209,7 @@ const newcomer = {
   taxId: "",
   language: "en",
   timeZone: "Europe/London",
-  marketing: false,
+  marketing: "none",
   email: ada,
   currency: World.usd,
 } as const;

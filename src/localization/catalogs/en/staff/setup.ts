@@ -893,6 +893,7 @@ export const setup = {
       event: "Event",
       expiresOn: "Expiry date",
       failures: "Failures",
+      file: "File",
       other: "Other account",
       heldBack: "Waiting",
       fields: "Custom fields",

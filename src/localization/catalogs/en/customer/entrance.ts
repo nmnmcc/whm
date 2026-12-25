@@ -75,7 +75,12 @@ export const entrance = {
     show: "Show password",
   },
   unsubscribe: {
-    intro: "Invoices and messages about services are not affected",
+    others: "Other e-mails",
+    billing: "Invoices and payments",
+    changes: "Changes of prices and terms",
+    rest: "Services, domains and tickets",
+    always: "Always sent",
+    network: "Outages and planned work in the network",
     confirm: "Unsubscribe",
     done: "Unsubscribed",
   },

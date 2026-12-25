@@ -458,7 +458,10 @@ export const activity: Messages["activity"] = (format) => ({
   MailsChosen: () => "修改要接收的邮件",
   CreditUseChosen: ({ isAutomatic }) => (isAutomatic ? "新账单自动使用余额" : "新账单不再自动使用余额"),
   ReceivingChosen: () => "修改账单的接收方式",
-  ConsentGiven: ({ words }) => (words === null ? "同意接收新闻与优惠" : `同意接收新闻与优惠：“${words}”`),
+  ConsentGiven: ({ choice, words }) => {
+    const said = choice === "all" ? "同意接收新闻与优惠" : "同意每季度接收一封新闻与优惠";
+    return words === null ? said : `${said}：“${words}”`;
+  },
   ConsentWithdrawn: () => "撤回接收新闻与优惠的同意",
   EmailChanged: ({ email }) => `将电子邮箱改为 ${email}`,
   EmailChangeRequested: ({ email }) => `申请将电子邮箱改为 ${email}`,

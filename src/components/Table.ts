@@ -18,6 +18,8 @@ export interface Column<A, C> {
   readonly isNumber?: boolean;
   /** A few words that stay in one line, such as a state. What is longer beside them gives way. */
   readonly isShort?: boolean;
+  /** It stands beside the name of its row on a narrow screen, where otherwise the last column does. */
+  readonly isBeside?: boolean;
   /** A box to tick stands below its name, and in a narrow window before it. */
   readonly isBox?: boolean;
 }
@@ -88,8 +90,11 @@ export const Rows = <M, A, const Cells extends ReadonlyArray<Cell<M>>>(
   }: Shown<M, A, Cells> & { readonly rows: Array.NonEmptyReadonlyArray<A> },
 ) => {
   const all: ReadonlyArray<Column<A, Cells[number]>> = columns;
-  // On a narrow screen it stands beside the name of its row: what can be done with it, or else what it comes to.
-  const last = all.length - 1;
+  // What can be done with a row, or else what it comes to, is in the last one.
+  const beside = Option.getOrElse(
+    Array.findFirstIndex(all, ({ isBeside = false }) => isBeside),
+    () => all.length - 1,
+  );
   const isChosen = (row: A) => choosing !== undefined && Array.contains(choosing.chosen, row);
   return h.div.class("scroll", isNarrow && "scroll-narrow").children(
     h.table.class("list", isFixed && "list-fixed").children(
@@ -135,7 +140,7 @@ export const Rows = <M, A, const Cells extends ReadonlyArray<Cell<M>>>(
                     column.isNumber && "number",
                     column.isShort && "short",
                     column.isBox && "cell-box",
-                    index > 0 && index === last && !column.isBox && "cell-beside",
+                    index > 0 && index === beside && !column.isBox && "cell-beside",
                   )
                   // A narrow window has no head. There the name of the column stands before the cell.
                   .attr("data-name", column.name ?? undefined)

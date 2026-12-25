@@ -33,12 +33,8 @@ export class ConsentsApi extends HttpApiGroup.make("consents")
     HttpApiEndpoint.get("list", "/self/applications", { success: Schema.Array(AllowedApplication), error }),
     /** Its tokens do not work any more. Next time it asks again. */
     HttpApiEndpoint.delete("withdraw", "/self/applications/:id", { params, error }),
-    /** What a program asks for. Whether it is allowed already says that nobody has to be asked. */
-    HttpApiEndpoint.get("question", "/consent", {
-      query: Question,
-      success: Schema.Struct({ ...ConsentView.fields, isAllowed: Schema.Boolean }),
-      error,
-    }),
+    /** What an application asks for, and what exactly is sent to it once that is allowed. */
+    HttpApiEndpoint.get("question", "/consent", { query: Question, success: ConsentView, error }),
     /** Allows it, and answers where the browser goes back to the program, with a code. */
     HttpApiEndpoint.post("allow", "/consent", { payload: Question, success: Onward, error }),
     /** Does not let an application know who somebody is, and answers where the browser goes with that. */

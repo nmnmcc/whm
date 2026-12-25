@@ -24,7 +24,7 @@ const facts = {
   timeZone: chosen,
   /** The group of customers, with what is agreed with it. */
   groupId: chosen,
-  /** Whether news and offers are welcome. */
+  /** How many mails with news and offers are welcome. */
   marketing: chosen,
 };
 

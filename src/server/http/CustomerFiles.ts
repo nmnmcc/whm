@@ -5,7 +5,7 @@ import { Api } from "#domain/api/Api";
 
 import * as CustomerFiles from "../CustomerFiles.ts";
 import { inquiry, operation, withAccount } from "../Operation.ts";
-import { readOwn } from "./Account.ts";
+import { changeOwn, readOwn } from "./Account.ts";
 import { change } from "./Customers.ts";
 import { download, keeping } from "./Files.ts";
 
@@ -27,6 +27,7 @@ export const CustomerFilesLive = HttpApiBuilder.group(Api, "customerFiles", (han
 export const OwnFilesLive = HttpApiBuilder.group(Api, "ownFiles", (handlers) =>
   handlers.handleAll({
     list: () => readOwn(CustomerFiles.ownList),
+    send: ({ payload }) => keeping(payload, (input, files) => changeOwn(CustomerFiles.send(input, files)), "accounts"),
     download: ({ params }) => Effect.map(readOwn(CustomerFiles.ownFile(params.id)), download),
   }),
 );

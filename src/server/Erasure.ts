@@ -290,7 +290,8 @@ export const erase = Effect.fn("Erasure.erase")(function* (withUsers: boolean) {
       payerId: null,
       payoutAccount: null,
       gateway: null,
-      marketing: false,
+      marketing: "none",
+      newsOn: null,
       lastLoginAt: null,
       receiving: { ...customer.receiving, leitwegId: null, reference: "", peppolId: null },
     })

@@ -1,14 +1,14 @@
 /** What staff write to customers, and the log of everything that was sent. */
-import { and, type AnyColumn, desc, eq, getColumns, ilike, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
-import { Array, type DateTime, Effect, Option, Schema, Struct } from "effect";
+import { and, type AnyColumn, eq, inArray, isNull, or } from "drizzle-orm";
+import { Array, Effect, HashSet, Option, Schema, Struct } from "effect";
 
 import { NotFound } from "#domain/Errors";
-import { type CustomerFileId, type CustomerId, EmailLogId, type UserId } from "#domain/Ids";
+import { type CustomerFileId, type CustomerId, EmailLogId } from "#domain/Ids";
 import { IssuedStatus } from "#domain/Invoices";
 import type { Addressee } from "#domain/Job";
 import { Language } from "#domain/Language";
 import type { TimelineFilter } from "#domain/Logs";
-import type { MailFilter, StaffMailEntry } from "#domain/Mail";
+import type { StaffMailEntry } from "#domain/Mail";
 import {
   type Addressed,
   Audience,
@@ -20,23 +20,24 @@ import {
 } from "#domain/Mailings";
 import type { LogFilter } from "#domain/Matter";
 import { About, isOpen, kinds, type OpenMessage } from "#domain/Message";
+import type { Subscription } from "#domain/News";
 import { pageOf, size } from "#domain/Page";
 import { variablesOf } from "#domain/Templates";
-import type { Email } from "#domain/Text";
 import { find } from "#domain/Translated";
+import type { NewsChoice } from "#domain/Vocabulary";
 
 import * as Accounts from "./Accounts.ts";
-import { mayGet } from "./Campaigns.ts";
 import * as CustomerFiles from "./CustomerFiles.ts";
 import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
-import { containing, given, searchable, since } from "./database/Search.ts";
+import { given, searchable, since } from "./database/Search.ts";
 import * as Following from "./Following.ts";
 import * as Jobs from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import { inLog } from "./Logs.ts";
 import { subscriberOf } from "./mail/Subscribers.ts";
 import { checkAll } from "./mail/Template.ts";
+import { admit, mayGet } from "./News.ts";
 import { following } from "./Occasion.ts";
 import { Account, asked, audit, Office, operation, present, withAccount } from "./Operation.ts";
 import * as Postman from "./Postman.ts";
@@ -44,11 +45,12 @@ import { ofName } from "./Reference.ts";
 import * as Sight from "./Sight.ts";
 import { ownTemplate } from "./Templates.ts";
 
-const { customers, domains, emailLogs, invoices, orders, projects, services, users } = tables;
+const { customers, domains, emailLogs, invoices, orders, projects, services } = tables;
 
 /** Whom something goes to that staff write. */
 const readersOf = Effect.fnUntraced(function* ({ audience, isMarketing }: Meant) {
   const { read } = yield* Database;
+  const { today } = yield* Office;
   const isMeant = Audience.match(audience, {
     Customer: ({ id }) => eq(customers.id, id),
     Customers: ({ ids }) => inArray(customers.id, ids),
@@ -72,7 +74,7 @@ const readersOf = Effect.fnUntraced(function* ({ audience, isMarketing }: Meant)
   return yield* read
     .select({ id: customers.id, name: customers.name })
     .from(customers)
-    .where(and(mayGet(isMarketing), isMeant))
+    .where(and(mayGet(isMarketing, today), isMeant))
     .orderBy(customers.id);
 });
 
@@ -114,7 +116,9 @@ export const send = Effect.fn("Mails.send")(function* (mailing: Mailing) {
   const topic = topicOf(audience._tag);
   yield* checkAll(written.draft, variablesOf(topic));
   if (written.templateId !== null) yield* ownTemplate(written.templateId, topic);
-  const readers = yield* readersOf(mailing);
+  const meant = yield* readersOf(mailing);
+  const admitted = yield* admit(Array.map(meant, Struct.get("id")), mailing.isMarketing);
+  const readers = Array.filter(meant, ({ id }) => HashSet.has(admitted, id));
   const one = isAbout(audience) ? audience : undefined;
   const { files = [], to } = one ?? {};
   if (one !== undefined) yield* Effect.forEach(readers, ({ id }) => belong(id, to ?? [], files), { discard: true });
@@ -158,62 +162,6 @@ const staffEntry = {
   error: true,
 } as const;
 const ofCustomer = { customer: ofName } as const;
-
-/** What was sent to the people of an account. */
-const sentTo = (customerId: CustomerId) =>
-  and(eq(emailLogs.customerId, customerId), eq(emailLogs.isOwn, true), isNotNull(emailLogs.sentAt));
-
-/** Puts what went to whoever reads before what others got, as each gets it in their own language. */
-const theirsFirst = (reader: UserId | null) =>
-  sql`${emailLogs.recipient} = (select ${users.email} from ${users} where ${users.id} = ${reader}) desc nulls last, ${emailLogs.id}`;
-
-/**
- * The mails that the people of the account got. One that several of them got is there once, as whoever reads got it, and
- * otherwise as the first of them did.
- */
-export const ownLog = Effect.fn("Mails.ownLog")(function* (
-  { before, kind, search }: MailFilter,
-  reader: UserId | null,
-) {
-  const { read } = yield* Database;
-  const { customer } = yield* Account;
-  const id = sql<EmailLogId>`(array_agg(${emailLogs.id} order by ${emailLogs.id}))[1]`;
-  const pattern = containing(search ?? "");
-  return pageOf(
-    yield* read
-      .select({
-        id,
-        recipients: sql<ReadonlyArray<Email>>`json_agg(${emailLogs.recipient} order by ${theirsFirst(reader)})`,
-        subject: sql<string>`(array_agg(${emailLogs.subject} order by ${theirsFirst(reader)}))[1]`,
-        kind: emailLogs.kind,
-        createdAt: sql<DateTime.Utc>`min(${emailLogs.createdAt})`.mapWith(emailLogs.createdAt),
-      })
-      .from(emailLogs)
-      .where(and(sentTo(customer.id), kind === undefined ? undefined : eq(emailLogs.kind, kind)))
-      .groupBy(emailLogs.mailId, emailLogs.kind)
-      .having(
-        and(
-          sql`bool_or(${or(ilike(emailLogs.subject, pattern), ilike(emailLogs.recipient, pattern))})`,
-          before === undefined ? undefined : lt(id, before),
-        ),
-      )
-      .orderBy(desc(id))
-      .limit(size + 1),
-  );
-});
-
-export const ownMail = Effect.fn("Mails.ownMail")(function* (id: EmailLogId, reader: UserId | null) {
-  const { read } = yield* Database;
-  const { customer } = yield* Account;
-  const mail = read.select({ id: emailLogs.mailId }).from(emailLogs).where(eq(emailLogs.id, id));
-  const [first, ...others] = yield* read
-    .select(Struct.pick(getColumns(emailLogs), ["id", "recipient", "subject", "kind", "createdAt", "language", "body"]))
-    .from(emailLogs)
-    .where(and(sentTo(customer.id), eq(emailLogs.mailId, mail)))
-    .orderBy(theirsFirst(reader));
-  if (first === undefined) return yield* new NotFound();
-  return { ...first, recipients: Array.map([first, ...others], ({ recipient }) => recipient) };
-});
 
 /** Whether whoever reads the log may read a mail of it. One about a ticket or a project is for those who see that. */
 const isReadable = Effect.map(
@@ -325,13 +273,49 @@ export const again = Effect.fn("Mails.again")(function* (customerId: CustomerId,
   ).pipe(following(occasion));
 });
 
+/** Whom the link of a mail was made for. */
+const readerOf = Effect.fnUntraced(function* (token: string) {
+  const subscriber = yield* subscriberOf(token);
+  return Option.isNone(subscriber) ? yield* refuse("link_expired") : subscriber.value;
+});
+
 /** Ends the mails to which the link belongs that somebody has from one of them. */
 export const unsubscribe = Effect.fn("Mails.unsubscribe")(function* (token: string) {
-  const subscriber = yield* subscriberOf(token);
-  if (Option.isNone(subscriber)) return yield* refuse("link_expired");
+  const subscriber = yield* readerOf(token);
   return yield* operation(
-    subscriber.value._tag === "Follower"
-      ? Following.leave(subscriber.value.email)
-      : withAccount(subscriber.value.id)(Accounts.chooseNews(false)),
+    subscriber._tag === "Follower"
+      ? Following.leave(subscriber.email)
+      : withAccount(subscriber.id)(Accounts.chooseNews("none")),
+  );
+});
+
+/** What somebody gets at the address to which the mail with their link went, if there is still such a reader. */
+export const subscription = Effect.fn("Mails.subscription")(function* (token: string) {
+  const { read } = yield* Database;
+  const subscriber = Option.getOrNull(yield* subscriberOf(token));
+  if (subscriber === null) return null;
+  const { email } = subscriber;
+  if (subscriber._tag === "Follower") {
+    return { _tag: "Network", email, isFollowed: yield* Following.isFollower(email) } satisfies Subscription;
+  }
+  const found = yield* read.query.customers.findFirst({ where: { id: subscriber.id }, columns: { marketing: true } });
+  return found === undefined ? null : ({ _tag: "News", email, choice: found.marketing } satisfies Subscription);
+});
+
+/**
+ * Chooses how many mails with news go to an account, with the link from one of them. Whoever reads an address that the
+ * account has no more can end them, and nothing else.
+ */
+export const chooseNews = Effect.fn("Mails.chooseNews")(function* (token: string, choice: NewsChoice) {
+  const subscriber = yield* readerOf(token);
+  if (subscriber._tag === "Follower") return yield* new NotFound();
+  return yield* operation(
+    withAccount(subscriber.id)(
+      Effect.gen(function* () {
+        const { customer } = yield* Account;
+        if (choice !== "none" && customer.email !== subscriber.email) return yield* refuse("link_expired");
+        return yield* Accounts.chooseNews(choice);
+      }),
+    ),
   );
 });

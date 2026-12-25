@@ -161,6 +161,8 @@ export const Message = Schema.TaggedUnion({
   OfferDeclined: { customerId: CustomerId, name: Schema.String },
   /** The owner has closed the account. */
   AccountClosed: { customerId: CustomerId },
+  /** Staff want the customer to sign a file. */
+  SignatureWanted: { fileId: CustomerFileId },
   OrderConfirmation: { orderId: OrderId },
   /** With what staff have written about it, if anything. */
   OrderCancelled: { orderId: OrderId, message: Schema.String },
@@ -298,6 +300,8 @@ export const Message = Schema.TaggedUnion({
     customerId: CustomerId,
     changes: Schema.Array(Schema.Struct({ field: LockableField, before: Schema.String, after: Schema.String })),
   },
+  /** A customer has sent a file. */
+  StaffFileReceived: { fileId: CustomerFileId },
   /** Somebody waits for an answer that is due soon, or was. */
   StaffReplyDue: { replyId: TicketReplyId, dueAt: Schema.DateTimeUtc },
   /** An answer of the reader was not sent after all, for this reason, and waits as a draft. */
@@ -386,6 +390,7 @@ export const noticeOf = {
   StaffQuoteAnswered: "orders",
   StaffQuoteMessage: "orders",
   StaffProfileChanged: "customers",
+  StaffFileReceived: "customers",
   StaffHeldMail: "tickets",
   StaffReplyDue: "tickets",
   StaffFailure: "failures",
@@ -406,33 +411,36 @@ export type StaffMessage = Extract<Message, { readonly _tag: keyof typeof notice
 /** Whether a message is as good the next day, so that it can be gathered. A reminder of what is due soon is not. */
 export const canWait = (name: MessageName): boolean => name !== "StaffReplyDue";
 
+/** The messages for which wsctl has words. Staff write their own. */
+export type WordedName = Exclude<MessageName, "Custom">;
+
 /** What words are for: a message of wsctl, or whatever staff write about a topic. */
-export type Purpose = Exclude<MessageName, "Custom"> | Topic;
+export type Purpose = WordedName | Topic;
 
 export const purposeOf = (message: Message): Purpose => (message._tag === "Custom" ? message.about._tag : message._tag);
 
 export const kinds: Record<Purpose, MailKind> = {
   Welcome: "general",
-  VerifyEmail: "general",
-  ResetPassword: "general",
-  SignInCode: "general",
-  AccountCode: "general",
-  PhoneCode: "general",
-  MailCodesOff: "general",
-  PasswordLocked: "general",
-  SecondStepLocked: "general",
-  SecondStepsEnding: "general",
-  Invitation: "general",
+  VerifyEmail: "signIn",
+  ResetPassword: "signIn",
+  SignInCode: "signIn",
+  AccountCode: "signIn",
+  PhoneCode: "signIn",
+  MailCodesOff: "signIn",
+  PasswordLocked: "signIn",
+  SecondStepLocked: "signIn",
+  SecondStepsEnding: "signIn",
+  Invitation: "signIn",
   AccountInvitation: "general",
   InvitationDeclined: "general",
   InvitationWanted: "general",
   PermissionsRequested: "general",
   PermissionsGranted: "general",
   PermissionsDeclined: "general",
-  EmailChanged: "general",
-  EmailReplaced: "general",
-  SignInChanged: "general",
-  NewSignIn: "general",
+  EmailChanged: "signIn",
+  EmailReplaced: "signIn",
+  SignInChanged: "signIn",
+  NewSignIn: "signIn",
   AddressChanged: "general",
   OwnerChanged: "general",
   AccountsMerged: "general",
@@ -440,6 +448,7 @@ export const kinds: Record<Purpose, MailKind> = {
   OfferDeclined: "general",
   AccountsSplit: "general",
   AccountClosed: "general",
+  SignatureWanted: "general",
   OrderConfirmation: "product",
   OrderCancelled: "product",
   InvoiceCreated: "invoice",
@@ -519,6 +528,7 @@ export const kinds: Record<Purpose, MailKind> = {
   StaffQuoteAnswered: "staff",
   StaffQuoteMessage: "staff",
   StaffProfileChanged: "staff",
+  StaffFileReceived: "staff",
   StaffReplyDue: "staff",
   StaffAnswerUnsent: "staff",
   StaffTicketRule: "staff",

@@ -28,6 +28,7 @@ import {
   Guessed,
   PlanState,
   QueueKind,
+  NewsChoice,
 } from "#domain/Vocabulary";
 import { catalogs } from "#localization/Catalogs";
 import * as Format from "#localization/Format";
@@ -59,6 +60,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   changes: [[{ field: "department", from: "Desk", to: "Sales" }], [{ field: "dueOn", from: null, to: "1 Mar 2026" }]],
   country: ["FI"],
   customers: [1, 1200],
+  choice: NewsChoice.literals,
   day: ["2026-03-01"],
   description: ["Moving the mailboxes"],
   device: [
@@ -203,6 +205,7 @@ const inWords = HashSet.make(
   "action",
   "cause",
   "checks",
+  "choice",
   "day",
   "document",
   "extra",

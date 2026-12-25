@@ -515,10 +515,11 @@ speaks [OpenID Connect](https://openid.net/developers/how-connect-works/). wsctl
 3. The application asks for the scope `openid`, and `profile` and `email` if it wants them.
 
 The first time that somebody comes from the application, wsctl asks them, after they have signed in, whether it may
-learn what it asks for: who they are, their name and language, their address and whether they have confirmed it. A mail
+learn what it asks for: who they are, their name and language, their address and whether they have confirmed it. The page
+shows what exactly is sent, and lets them sign in as somebody else. A mail
 tells them that they allowed it, like any other change of their sign-in. They go back with a code, which the application changes once within two minutes, with
 its secret, for an ID token signed with RS256 and a token with which it asks for more for an hour. Next time they go
-back at once. Under **Sign-in and security** they see the applications that they have allowed and withdraw them; the
+back at once, unless the application asks for more than they have allowed. Under **Sign-in and security** they see the applications that they have allowed and withdraw them; the
 tokens then stop working, and the application has to ask again.
 
 wsctl sends nobody to an address that the application has not named, or names no more when they answer. PKCE with `S256` is used if the application sends a

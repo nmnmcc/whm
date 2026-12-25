@@ -3,7 +3,7 @@ import { Array, type Option, Record, Schema, Struct } from "effect";
 
 import { ProductId, TemplateFileId, TemplateId, TemplateVersionId } from "./Ids.ts";
 import { Language } from "./Language.ts";
-import { Draft, kinds, letsIn, type MessageName, type Purpose, Topic, TranslatedDraft } from "./Message.ts";
+import { Draft, kinds, letsIn, type Purpose, Topic, TranslatedDraft, type WordedName } from "./Message.ts";
 import type { Permission } from "./Permission.ts";
 import { maxAttachments } from "./Support.ts";
 import { Email, Line } from "./Text.ts";
@@ -43,6 +43,7 @@ export const Variable = Schema.Literals([
   "event",
   "expiresOn",
   "failures",
+  "file",
   "other",
   "heldBack",
   "fields",
@@ -226,6 +227,7 @@ const ofMessages = {
   AccountOffered: ["customer", "owner", "until", "link"],
   OfferDeclined: ["customer", "invited"],
   AccountClosed: ["customer"],
+  SignatureWanted: ["file", "dueOn", "link"],
   OrderConfirmation: ["order", "items", "lines", "total", "link"],
   OrderCancelled: ["order", "message", "link"],
   InvoiceCreated: ofInvoice,
@@ -300,6 +302,7 @@ const ofMessages = {
   StaffQuoteAnswered: ["quote", "subject", "customer", "event", "total", "link"],
   StaffQuoteMessage: ["quote", "subject", "customer", "event", "details", "message", "link"],
   StaffProfileChanged: ["customer", "changes", "link"],
+  StaffFileReceived: ["customer", "file", "link"],
   StaffReplyDue: ["dueBy", "ticket", "customer", "subject", "message", "link"],
   StaffAnswerUnsent: ["reason", "ticket", "customer", "subject", "message", "link"],
   StaffTicketRule: ["rule", "ticket", "customer", "subject", "message", "link"],
@@ -324,7 +327,7 @@ const ofMessages = {
   StaffVisitorBlocked: ["network", "email", "until", "link"],
   StaffDomains: ["items", "link"],
   StaffKeyEnding: ["description", "ending", "until", "at", "link"],
-} as const satisfies Record<Exclude<MessageName, "Custom">, ReadonlyArray<Variable>>;
+} as const satisfies Record<WordedName, ReadonlyArray<Variable>>;
 
 /**
  * Why somebody can choose not to get a mail: it is news and offers, or about the network, which customers follow as they
@@ -445,6 +448,7 @@ const actions = {
   ProjectMessage: "see_project",
   TaskWaiting: "see_project",
   TaskAnswered: "see_project",
+  SignatureWanted: "see_files",
   AffiliateMonthly: "see_commissions",
   Statement: "see_statement",
   TaxIdUnknown: "check_details",
@@ -461,6 +465,7 @@ const actions = {
   StaffQuoteAnswered: "see_quote",
   StaffQuoteMessage: "see_quote",
   StaffProfileChanged: "see_customer",
+  StaffFileReceived: "see_files",
   StaffReplyDue: "see_ticket",
   StaffAnswerUnsent: "see_ticket",
   StaffTicketRule: "see_ticket",

@@ -75,7 +75,7 @@ const opening: AccountOpening = {
   taxId: "",
   language: "en",
   timeZone: null,
-  marketing: false,
+  marketing: "none",
   currency: World.usd,
 };
 

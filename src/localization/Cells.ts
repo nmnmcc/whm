@@ -155,6 +155,7 @@ export const cellText = (
     Source: ({ value }) => messages.report.source[value],
     Expiring: ({ value }) => messages.report.expiring[value],
     Answer: ({ value }) => messages.report.answer[value ? "yes" : "no"],
+    NewsChoice: ({ value }) => messages.vocabulary.newsChoice[value],
     CustomerStatus: ({ value }) => messages.vocabulary.customerStatus[value],
     ServiceStatus: ({ value }) => messages.vocabulary.serviceStatus[value],
     DomainStatus: ({ value }) => messages.vocabulary.domainStatus[value],

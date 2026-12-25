@@ -15,6 +15,7 @@ import { choices } from "#server/Conditions";
 import { Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as FollowUps from "#server/FollowUps";
+import * as Mails from "#server/Mails";
 import { inquiry, operation } from "#server/Operation";
 
 import * as Desk from "../support/desk.ts";
@@ -113,10 +114,10 @@ layer(Post.layer, { buildPerTest: true })("Conditions", (test) => {
       const bob = yield* World.addCustomer("Bob", {
         address: address("DE"),
         language: "de",
-        marketing: true,
+        marketing: "all",
         createdAt: DateTime.makeUnsafe("2025-01-10T12:00:00Z"),
       });
-      yield* World.addCustomer("Cleo", { status: "closed", marketing: true });
+      yield* World.addCustomer("Cleo", { status: "closed", marketing: "all" });
       const small = yield* World.addProduct({ prices: { monthly: 1000 } });
       const large = yield* World.addProduct({ prices: { monthly: 5000 } });
       const addon = yield* World.addAddon(small, 100, 0);
@@ -260,11 +261,11 @@ layer(Post.layer, { buildPerTest: true })("Campaigns", (test) => {
     "say whom they are for before they begin, whom they pass over and why, and leave out whom staff name",
     () =>
       Effect.gen(function* () {
-        const ada = yield* World.addCustomer("Ada", { marketing: true, language: "de" });
-        const bob = yield* World.addCustomer("Bob", { marketing: true });
-        const cleo = yield* World.addCustomer("Cleo", { marketing: true });
+        const ada = yield* World.addCustomer("Ada", { marketing: "all", language: "de" });
+        const bob = yield* World.addCustomer("Bob", { marketing: "all" });
+        const cleo = yield* World.addCustomer("Cleo", { marketing: "all" });
         const dora = yield* World.addCustomer("Dora");
-        yield* World.addCustomer("Emil", { marketing: true, status: "closed" });
+        yield* World.addCustomer("Emil", { marketing: "all", status: "closed" });
         const admin = yield* Desk.addAdmin("Grace");
         const id = yield* operation(Campaigns.add(campaign({ isMarketing: true }))).pipe(Desk.asAdmin(admin));
 
@@ -427,15 +428,15 @@ layer(Post.layer, { buildPerTest: true })("Campaigns", (test) => {
 
   test.effect("leave out who does not want them any more, and try again what failed", () =>
     Effect.gen(function* () {
-      const ada = yield* World.addCustomer("Ada", { marketing: true });
-      const bob = yield* World.addCustomer("Bob", { marketing: true });
-      const cleo = yield* World.addCustomer("Cleo", { marketing: true });
-      const dora = yield* World.addCustomer("Dora", { marketing: true });
+      const ada = yield* World.addCustomer("Ada", { marketing: "all" });
+      const bob = yield* World.addCustomer("Bob", { marketing: "all" });
+      const cleo = yield* World.addCustomer("Cleo", { marketing: "all" });
+      const dora = yield* World.addCustomer("Dora", { marketing: "all" });
       yield* World.addCustomer("Emil");
       const id = yield* operation(Campaigns.add(campaign({ isMarketing: true })));
       yield* Post.answer(bob.email, "Refused");
       yield* begin(id);
-      yield* change(cleo.id, { marketing: false });
+      yield* change(cleo.id, { marketing: "none" });
       yield* change(dora.id, { status: "closed" });
       yield* pass(5);
       assert.deepStrictEqual(yield* progressOf(id), ["sent", { waiting: 0, sent: 1, failed: 1, skipped: 2 }]);
@@ -450,6 +451,77 @@ layer(Post.layer, { buildPerTest: true })("Campaigns", (test) => {
       yield* World.work;
       assert.deepStrictEqual(yield* progressOf(id), ["sent", { waiting: 0, sent: 2, failed: 0, skipped: 2 }]);
       assert.deepStrictEqual(yield* Post.addressesWritten, [ada.email, bob.email]);
+    }),
+  );
+});
+
+layer(Post.layer, { buildPerTest: true })("One mail with news in a quarter", (test) => {
+  test.effect("is all that somebody gets who wants no more, and the next one comes in the next quarter", () =>
+    Effect.gen(function* () {
+      const ada = yield* World.addCustomer("Ada", { marketing: "quarterly" });
+      const bob = yield* World.addCustomer("Bob", { marketing: "all" });
+      const send = Effect.gen(function* () {
+        const id = yield* operation(Campaigns.add(campaign({ isMarketing: true })));
+        yield* begin(id);
+        return id;
+      });
+      yield* send;
+      assert.deepStrictEqual(yield* Post.addressesWritten, [ada.email, bob.email]);
+
+      yield* Post.clear;
+      assert.deepStrictEqual(yield* inquiry(Campaigns.reach({ conditions: anyCustomer, isMarketing: true })), {
+        customers: 1,
+        skipped: 1,
+      });
+      const next = yield* operation(Campaigns.add(campaign({ isMarketing: true })));
+      const passedOver = yield* inquiry(Campaigns.readers(next, { kind: "skipped" }));
+      assert.deepStrictEqual(
+        Array.map(passedOver.entries, ({ name, skipped }) => [name, skipped]),
+        [["Ada", "quarter"]],
+      );
+      yield* begin(next);
+      assert.deepStrictEqual(yield* Post.addressesWritten, [bob.email]);
+      // What is no news goes to everybody.
+      assert.strictEqual(yield* reach(anyCustomer), 2);
+
+      yield* Post.clear;
+      yield* World.setDay("2025-03-31");
+      assert.strictEqual(yield* reach(anyCustomer, true), 1);
+      yield* World.setDay("2025-04-01");
+      yield* send;
+      assert.deepStrictEqual(yield* Post.addressesWritten, [ada.email, bob.email]);
+    }),
+  );
+
+  test.effect("does not come twice where another one is on its way, and can be tried again if it failed", () =>
+    Effect.gen(function* () {
+      const bob = yield* World.addCustomer("Bob", { marketing: "all" });
+      const ada = yield* World.addCustomer("Ada", { marketing: "quarterly" });
+      const id = yield* operation(Campaigns.add(campaign({ isMarketing: true, portion: 1 })));
+      yield* begin(id);
+      const mailing = {
+        audience: { _tag: "Customers", ids: [ada.id, bob.id] },
+        draft,
+        templateId: null,
+        isMarketing: true,
+      } as const;
+      yield* Post.answer(ada.email, "Refused");
+      assert.deepStrictEqual(yield* operation(Mails.send(mailing)), { customers: 2 });
+      yield* pass(6);
+      assert.deepStrictEqual(yield* progressOf(id), ["sent", { waiting: 0, sent: 1, failed: 0, skipped: 1 }]);
+      assert.deepStrictEqual(yield* operation(Mails.send(mailing)), { customers: 1 });
+    }),
+  );
+
+  test.effect("is not made up for by one that goes out by itself and whose day has passed", () =>
+    Effect.gen(function* () {
+      yield* World.addCustomer("Ada", { marketing: "quarterly", newsOn: CalendarDate.make("2025-01-02") });
+      yield* operation(FollowUps.add(followUp({ _tag: "Registered", days: 1 }, { isMarketing: true })));
+      yield* World.liveThrough(addDays(World.begin, 1));
+      yield* World.setDay("2025-04-01");
+      yield* World.liveThrough("2025-04-02");
+      assert.isEmpty(yield* Post.letters);
+      World.isWith((yield* inquiry(FollowUps.list))[0], { sent: 0, lastSentAt: null });
     }),
   );
 });
@@ -510,7 +582,7 @@ layer(Post.layer, { buildPerTest: true })("Follow-ups", (test) => {
 
   test.effect("do not make up for the time in which they were off, and leave out who wants no news", () =>
     Effect.gen(function* () {
-      yield* World.addCustomer("Grace", { createdAt: DateTime.makeUnsafe("2025-01-15T12:00:00Z"), marketing: true });
+      yield* World.addCustomer("Grace", { createdAt: DateTime.makeUnsafe("2025-01-15T12:00:00Z"), marketing: "all" });
       yield* World.addCustomer("Quiet", { createdAt: DateTime.makeUnsafe("2025-01-20T12:00:00Z") });
       const welcome = followUp({ _tag: "Registered", days: 1 }, { isMarketing: true });
       const id = yield* operation(FollowUps.add({ ...welcome, enabled: false }));
@@ -519,7 +591,7 @@ layer(Post.layer, { buildPerTest: true })("Follow-ups", (test) => {
       yield* operation(FollowUps.edit(id, welcome));
       yield* World.liveThrough("2025-01-21");
       assert.isEmpty(yield* Post.letters);
-      yield* World.addCustomer("New", { createdAt: DateTime.makeUnsafe("2025-01-21T12:00:00Z"), marketing: true });
+      yield* World.addCustomer("New", { createdAt: DateTime.makeUnsafe("2025-01-21T12:00:00Z"), marketing: "all" });
       yield* World.liveThrough("2025-01-22");
       assert.lengthOf(yield* Post.letters, 1);
     }),

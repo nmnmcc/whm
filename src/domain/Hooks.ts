@@ -36,6 +36,7 @@ import {
   ActorKind,
   DomainStatus,
   InvoiceStatus,
+  NewsChoice,
   OrderStatus,
   Priority,
   QuoteStage,
@@ -413,8 +414,8 @@ const EventCustomer = Schema.Struct({
       email: Email,
       language: Language,
       country: Schema.NullOr(CountryCode),
-      /** Whether the customer wants news and offers. */
-      marketing: Schema.Boolean,
+      /** How many mails with news and offers the customer wants. */
+      marketing: NewsChoice,
     }),
   ),
 });

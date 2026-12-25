@@ -31,6 +31,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     AccountOffered: "Account offered to a member",
     OfferDeclined: "Offer of an account declined",
     AccountClosed: "Account closed by its owner",
+    SignatureWanted: "File to be signed",
     OrderConfirmation: "Order confirmation",
     OrderCancelled: "Order cancelled",
     InvoiceCreated: "New invoice",
@@ -108,6 +109,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     StaffReplyDue: "To staff: answer due",
     StaffAnswerUnsent: "To staff: answer not sent",
     StaffProfileChanged: "To staff: changed details",
+    StaffFileReceived: "To staff: file from a customer",
     StaffDomains: "To staff: differences at registrars",
     StaffKeyEnding: "To staff: API key ends soon",
     StaffTicketRule: "To staff: ticket left waiting",
@@ -159,6 +161,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     holder: "The holder of a bank account",
     reference: "The reference on a transfer",
     failures: "How often something failed, if it did",
+    file: "What the file is called",
     other: "The name of the other of two accounts",
     heldBack: "What waits for approval because it is above the limit",
     fields:

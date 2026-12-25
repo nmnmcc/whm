@@ -55,7 +55,7 @@ const Page = Component.provide(
         const fields = Fields.of(h, words, form);
         return fields.form(fields.text(fields.cell("name"), { label }), fields.submit(`${label} speichern`));
       };
-      return Telling(h, words, () =>
+      return Telling(h, words, null, () =>
         h.main(
           h.button.on("click", Message.Went()).children("Weiter"),
           h.button.on("click", Message.Opened()).children("Neu"),

@@ -29,7 +29,7 @@ const about = {
   language: "en",
   timeZone: null,
   currency: "USD",
-  marketing: false,
+  marketing: "none",
 };
 const newCustomer = Schema.decodeEffect(Schema.toCodecJson(NewCustomer))(about);
 const request = Schema.decodeEffect(AccountRequest)({ email: about.email, language: "en" });

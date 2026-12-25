@@ -66,7 +66,7 @@ export const AccountLive = HttpApiBuilder.group(Api, "account", (handlers) =>
       Effect.flatMap(CurrentCustomer, ({ session }) => Effect.map(readOwn(OwnProducts.file(session, query)), send)),
     taxes: ({ query }) => Effect.flatMap(CurrentCustomer, ({ session }) => readOwn(Residence.compare(session, query))),
     edit: ({ payload }) => changeOwn(Accounts.changeProfile(payload)),
-    chooseNews: ({ payload }) => changeOwn(Accounts.chooseNews(payload.isWanted)),
+    chooseNews: ({ payload }) => changeOwn(Accounts.chooseNews(payload.choice)),
     contacts: () => readOwn(Contacts.list),
     recipients: () => readOwn(Contacts.recipients),
     addContact: ({ payload }) => changeOwn(Contacts.addOwn(payload)),

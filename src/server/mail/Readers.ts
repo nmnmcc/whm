@@ -7,6 +7,7 @@ import { isOver } from "#domain/ContactRights";
 import type { AdminId, ContactId, CustomerId, DomainId, JointPaymentId, QuoteId } from "#domain/Ids";
 import { Recipient } from "#domain/Job";
 import type { Language } from "#domain/Language";
+import { AccountMatter } from "#domain/Matter";
 import { kinds, letsIn, type Message, purposeOf } from "#domain/Message";
 import { grants, includes } from "#domain/Permission";
 import { Person } from "#domain/Person";
@@ -20,6 +21,7 @@ import type * as tables from "../database/schema/index.ts";
 import { asked, type Customer, customerOf, Office, present } from "../Operation.ts";
 import * as Reach from "../Reach.ts";
 import type { Reads } from "../Wording.ts";
+import { matterOf } from "./Matters.ts";
 import type { Subject, Ticket } from "./Subjects.ts";
 
 export interface Reader {
@@ -86,35 +88,6 @@ const adminOf = (
 
 const nobody: ReadonlyArray<Reader> = [];
 
-/** What a message is about, if it is about a service, a domain or a ticket, and not about the whole account. */
-const subjectOf = Effect.fnUntraced(function* (message: Message) {
-  const { read } = yield* Database;
-  const about = message._tag === "Custom" ? message.about : null;
-  if ("domainId" in message) return { kind: "domain", named: { id: message.domainId } } as const;
-  if (about?._tag === "Domain") return { kind: "domain", named: { id: about.id } } as const;
-  const service =
-    "serviceId" in message
-      ? message.serviceId
-      : about?._tag === "Service"
-        ? about.id
-        : "requestId" in message
-          ? (yield* read.query.cancelRequests.findFirst({ where: { id: message.requestId } }))?.serviceId
-          : "meterId" in message
-            ? (yield* read.query.meters.findFirst({ where: { id: message.meterId } }))?.serviceId
-            : undefined;
-  if (service !== undefined) return { kind: "service", named: { id: service } } as const;
-  const where =
-    "ticketId" in message
-      ? { id: message.ticketId }
-      : "replyId" in message
-        ? { replies: { id: message.replyId } }
-        : "feeId" in message
-          ? { fees: { id: message.feeId } }
-          : null;
-  const ticket = where === null ? undefined : yield* read.query.tickets.findFirst({ where, columns: { number: true } });
-  return ticket === undefined ? null : ({ kind: "ticket", named: ticket } as const);
-});
-
 /** Whether a message is about the website that somebody is limited to, if they are. */
 const isWithin = Effect.fnUntraced(function* (
   customerId: CustomerId,
@@ -122,11 +95,22 @@ const isWithin = Effect.fnUntraced(function* (
   limit: typeof Reach.OnlyWebsite.Service,
 ) {
   if (Predicate.isNull(limit)) return true;
-  const subject = yield* subjectOf(message);
-  return (
-    Predicate.isNotNull(subject) &&
-    (yield* Effect.provideService(Reach.holds(customerId, subject.kind, subject.named), Reach.OnlyWebsite, limit))
-  );
+  const matter = yield* matterOf(message);
+  if (Predicate.isNull(matter)) return false;
+  const { read } = yield* Database;
+  const holds = AccountMatter.match(matter, {
+    Service: (named) => Reach.holds(customerId, "service", named),
+    Domain: (named) => Reach.holds(customerId, "domain", named),
+    Project: (named) => Reach.holds(customerId, "project", named),
+    Ticket: ({ id }) =>
+      Effect.flatMap(read.query.tickets.findFirst({ where: { id }, columns: { number: true } }), (ticket) =>
+        Reach.holds(customerId, "ticket", { number: ticket?.number }),
+      ),
+    Invoice: () => Effect.succeed(false),
+    Order: () => Effect.succeed(false),
+    Quote: () => Effect.succeed(false),
+  });
+  return yield* Effect.provideService(holds, Reach.OnlyWebsite, limit);
 });
 
 /** The customer, and the contacts who get copies of such messages. News and offers are only for those who want them. */
@@ -137,7 +121,7 @@ const ofCustomer = Effect.fnUntraced(function* (id: CustomerId, message: Message
   );
   const customer = yield* present(stored);
   if (message._tag === "Custom" && message.isMarketing) {
-    return customer.marketing && customer.status !== "closed" ? [ownerOf(customer)] : nobody;
+    return customer.marketing !== "none" && customer.status !== "closed" ? [ownerOf(customer)] : nobody;
   }
   const isAbout = (chosen: ReadonlyArray<MailKind>) => Array.contains(chosen, kinds[purposeOf(message)]);
   const { settings, today } = yield* Office;
@@ -176,7 +160,7 @@ const ofChosen = Effect.fnUntraced(function* (
   );
   const customer = yield* present(stored);
   const isMarketing = message._tag === "Custom" && message.isMarketing;
-  const isOwner = Array.some(to, ({ _tag }) => _tag === "Owner") && (!isMarketing || customer.marketing);
+  const isOwner = Array.some(to, ({ _tag }) => _tag === "Owner") && (!isMarketing || customer.marketing !== "none");
   const chosen = Array.filter(
     contacts,
     (contact) => !isMarketing && Array.some(to, (one) => one._tag === "Contact" && one.id === contact.id),

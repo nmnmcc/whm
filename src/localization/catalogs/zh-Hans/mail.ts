@@ -181,6 +181,14 @@ export const mail: Messages["mail"] = {
         "如果您对此并不知情，请立即与我们联系。我们可以重新开启账户。",
       ),
     },
+    SignatureWanted: {
+      subject: "待签署：{{file}}",
+      body: letter(
+        "请签署“{{file}}”并发回给我们。",
+        given("dueOn", "截止日期为 {{dueOn}}。"),
+        "您可以在此下载文件并上传已签署的文件：\n{{link}}",
+      ),
+    },
     EmailChanged: {
       subject: "您的登录邮箱已更改",
       body: letter(
@@ -733,6 +741,10 @@ export const mail: Messages["mail"] = {
       subject: "{{customer}} 更改了资料",
       body: paragraphs("{{customer}} 更改了账户资料：", "{{changes}}", "客户页面：\n{{link}}"),
     },
+    StaffFileReceived: {
+      subject: "{{customer}} 上传了文件：{{file}}",
+      body: paragraphs("{{customer}} 上传了文件“{{file}}”。", "客户的文件：\n{{link}}"),
+    },
     StaffDomains: {
       subject: "与注册商的差异",
       body: paragraphs("注册商对以下域名的记录与此处不同：", "{{items}}", "{{link}}"),
@@ -950,6 +962,7 @@ export const mail: Messages["mail"] = {
     see_payment: "打开付款",
     see_pay_methods: "查看付款方式",
     see_project: "查看项目",
+    see_files: "查看文件",
     see_quote: "查看报价单",
     see_service: "查看服务",
     see_services: "查看服务",

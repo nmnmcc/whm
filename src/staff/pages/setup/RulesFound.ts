@@ -152,6 +152,7 @@ export const RulesFound = Html.component({
                           .children(labelOf(rule)),
                     },
                     { name: hub.value, cell: (rule) => controlOf(fields, rule) },
+                    { name: versions.place, isBeside: true, cell: (rule) => placeOf(texts, rule) },
                     {
                       name: permissions.before,
                       cell: (rule) =>
@@ -164,7 +165,6 @@ export const RulesFound = Html.component({
                                 fields.changes(common.undo, cell(rule).set(before[rule])),
                               ),
                     },
-                    { name: versions.place, cell: (rule) => placeOf(texts, rule) },
                   ],
                 }),
               ),

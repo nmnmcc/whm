@@ -50,7 +50,7 @@ export const campaigns: StaffTexts["campaigns"] = {
   excluded: "対象外",
   leaveOut: "対象から外す",
   takeIn: "対象に戻す",
-  skips: { news: "お知らせへの同意なし", returned: "前回のメールが不達" },
+  skips: { news: "お知らせへの同意なし", quarter: "今四半期は配信済み", returned: "前回のメールが不達" },
   address: "メールアドレス",
   language: "言語",
   text: "本文の言語",

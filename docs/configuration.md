@@ -141,7 +141,7 @@ reads](moving-in.md#from-a-whmcs). Nothing else reads them.
 - jobs that wait or have failed, as the mails among them may have a link that lets someone in,
 - the secrets of authenticators for two-step sign-in, and the PINs that people say on the phone,
 - what wsctl shows the services with which customers sign in, and the key with which it signs for your own applications,
-- the customer in the links to unsubscribe, at the end of mails with news.
+- the customer and the address in the links to unsubscribe, at the end of mails with news.
 
 It also makes the marks by which wsctl knows that an administrator [answers a mail](mail.md#staff-answer-by-mail) it has
 sent, and the [link](installation.md#with-docker) with which it is set up.

@@ -50,7 +50,7 @@ export const campaigns: StaffTexts["campaigns"] = {
   excluded: "已排除",
   leaveOut: "排除",
   takeIn: "重新加入",
-  skips: { news: "未同意接收最新消息", returned: "上一封郵件遭退回" },
+  skips: { news: "未同意接收最新消息", quarter: "本季已收到一封", returned: "上一封郵件遭退回" },
   address: "電子郵件地址",
   language: "語言",
   text: "內容語言",

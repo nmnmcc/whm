@@ -43,6 +43,7 @@ import type {
   ContactId,
   CorrectionId,
   CreditEntryId,
+  CustomerFileId,
   CustomerId,
   DisputeId,
   DomainExtraId,
@@ -103,6 +104,7 @@ import {
   DomainKind,
   DomainStatus,
   ExtraStatus,
+  type FileStanding,
   InvoiceItemKind,
   InvoiceStatus,
   PastStanding,
@@ -612,6 +614,56 @@ const exchange = () => ({
   choices: json(Choices).notNull(),
   recurringAmount: bigint({ mode: "number" }).$type<Agreed>().notNull(),
 });
+
+/** Files of an account, such as a contract. */
+export const customerFiles = snakeCase.table(
+  "customer_files",
+  {
+    id: id<CustomerFileId>(),
+    customerId: uuid()
+      .$type<CustomerId>()
+      .notNull()
+      .references(() => customers.id, { onDelete: "cascade" }),
+    adminId: uuid()
+      .$type<AdminId>()
+      .references(() => admins.id, { onDelete: "set null" }),
+    /** Whether the customer has sent it, and which contact, unless it was the owner. */
+    isSent: boolean().notNull().default(false),
+    contactId: uuid()
+      .$type<ContactId>()
+      .references(() => contacts.id, { onDelete: "set null" }),
+    serviceId: uuid()
+      .$type<ServiceId>()
+      .references(() => services.id, { onDelete: "set null" }),
+    /** The file that was to be signed, for which the customer has sent this one. */
+    answersId: uuid()
+      .$type<CustomerFileId>()
+      .references((): AnyPgColumn => customerFiles.id, { onDelete: "set null" }),
+    title: text().notNull(),
+    /** What the sender called it. */
+    name: text().notNull(),
+    size: bigint({ mode: "number" }).notNull(),
+    standing: text().$type<FileStanding>().notNull(),
+    signBy: day(),
+    /** A random name, by which its store knows it. */
+    storedAs: text().notNull(),
+    storeId: storeOf(),
+    createdAt: instant()
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [
+    index().on(t.customerId, t.id),
+    index().on(t.adminId),
+    index().on(t.contactId),
+    index().on(t.serviceId),
+    index().on(t.answersId),
+    unique().on(t.storedAs),
+    index().on(t.storeId),
+    check("customer_files_signature", sql`${t.signBy} is null or ${t.standing} = 'to_sign'`),
+    check("customer_files_sender", sql`${t.isSent} or num_nonnulls(${t.contactId}, ${t.answersId}) = 0`),
+  ],
+);
 
 /** A change of plan, cycle or options. One that costs something is made when its invoice is paid. */
 export const upgrades = snakeCase.table(

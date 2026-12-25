@@ -2,14 +2,15 @@ import { Array, Effect, Redacted } from "effect";
 import { HttpServerResponse } from "effect/http";
 import { HttpApiBuilder } from "effect/http-api";
 
+import type { CustomerSession } from "#domain/Access";
 import { CurrentCustomer } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
-import type { UserId } from "#domain/Ids";
 import { needOfTemplate, type TemplateKey } from "#domain/Templates";
 
 import * as Following from "../Following.ts";
 import * as Mails from "../Mails.ts";
 import { inquiry, operation } from "../Operation.ts";
+import * as OwnMails from "../OwnMails.ts";
 import { unsubscribePage } from "../Site.ts";
 import * as Templates from "../Templates.ts";
 import { permitted } from "./Access.ts";
@@ -68,16 +69,16 @@ export const MailLogLive = HttpApiBuilder.group(Api, "mailLog", (handlers) =>
   }),
 );
 
-/** Reads mails of the account for whoever is signed in. An administrator who acts for the customer got none of them. */
-const readFor = <A, E, R>(mails: (reader: UserId | null) => Effect.Effect<A, E, R>) =>
-  Effect.flatMap(CurrentCustomer, ({ session: { as } }) =>
-    readOwn(mails(as._tag === "Staff" ? null : as._tag === "Contact" ? as.userId : as.id)),
-  );
+/** Reads mails for whoever is signed in. */
+const readFor = <A, E, R>(mails: (session: CustomerSession) => Effect.Effect<A, E, R>) =>
+  Effect.flatMap(CurrentCustomer, ({ session }) => readOwn(mails(session)));
 
 export const OwnMailsLive = HttpApiBuilder.group(Api, "ownMails", (handlers) =>
   handlers.handleAll({
-    list: ({ query }) => readFor((reader) => Mails.ownLog(query, reader)),
-    get: ({ params }) => readFor((reader) => Mails.ownMail(params.id, reader)),
+    list: ({ query }) => readFor((session) => OwnMails.list(query, session)),
+    summary: () => readFor(OwnMails.summary),
+    get: ({ params }) => readFor((session) => OwnMails.view(params.id, session)),
+    repeat: ({ params }) => changeOwn(OwnMails.repeat(params.id)),
   }),
 );
 
@@ -96,6 +97,8 @@ export const NewsLive = HttpApiBuilder.group(Api, "news", (handlers) =>
       Effect.map(unsubscribePage(Redacted.value(params.token)), (page) => HttpServerResponse.redirect(page)),
     )
     .handle("unsubscribe", ({ params }) => Mails.unsubscribe(Redacted.value(params.token)))
+    .handle("subscription", ({ params }) => inquiry(Mails.subscription(Redacted.value(params.token))))
+    .handle("chooseNews", ({ params, payload }) => Mails.chooseNews(Redacted.value(params.token), payload.choice))
     .handle("follow", ({ payload }) => forReader(payload.language, (reader) => Following.invite(payload, reader)))
     .handle("confirmFollowing", ({ payload }) => Following.confirm(payload.token)),
 );

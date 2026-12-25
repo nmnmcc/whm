@@ -154,7 +154,7 @@ layer(World.layer, { buildPerTest: true })("An account that is erased", (test) =
       assert.deepStrictEqual(yield* jobsNaming("quillworks"), []);
       assert.deepStrictEqual(yield* activitiesOf(id), ["CustomerErased"]);
       // The files go with the daily work, as nothing names them any more. It leaves what was just written, by the real clock.
-      assert.lengthOf(yield* Desk.stored, 2);
+      assert.lengthOf(yield* Desk.stored, 3);
       yield* World.setDay("2090-01-01");
       yield* Stores.sweep;
       assert.deepStrictEqual(yield* Desk.stored, []);

@@ -55,7 +55,7 @@ const hanako = {
   taxId: "",
   language: "ja",
   timeZone: null,
-  marketing: false,
+  marketing: "none",
   currency: "JPY",
 } as const;
 

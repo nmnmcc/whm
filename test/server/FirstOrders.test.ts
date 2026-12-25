@@ -33,7 +33,7 @@ const account: FirstAccount = {
   taxId: "",
   language: "en",
   timeZone: null,
-  marketing: false,
+  marketing: "none",
   email: mia,
   password: Redacted.make("correct horse battery"),
   currency: World.usd,
