@@ -21,7 +21,7 @@ import type * as tables from "../database/schema/index.ts";
 import { asked, type Customer, customerOf, Office, present } from "../Operation.ts";
 import * as Reach from "../Reach.ts";
 import type { Reads } from "../Wording.ts";
-import { matterOf } from "./Matters.ts";
+import { isAboutOwn, matterOf } from "./Matters.ts";
 import type { Subject, Ticket } from "./Subjects.ts";
 
 export interface Reader {
@@ -442,6 +442,10 @@ const ofStaff = Effect.fnUntraced(function* (
 /** Those among whom nobody gets a mail that is meant for somebody else. */
 const alone: ReadonlyArray<Recipient["_tag"]> = ["Contact", "Follower", "Newcomer", "Owner", "Payer", "PersonAt"];
 
+/** The account to whose people something goes, if it is one. */
+const accountIn = (recipient: Recipient) =>
+  recipient._tag === "Customer" ? recipient.id : "customerId" in recipient ? recipient.customerId : null;
+
 /** Those who get a message, each of them once. */
 export const readersOf = Effect.fn("Mail.readersOf")(function* (
   recipient: Recipient,
@@ -453,6 +457,10 @@ export const readersOf = Effect.fn("Mail.readersOf")(function* (
   if (letsIn(message._tag) && !Array.contains(alone, recipient._tag)) {
     return yield* Effect.die(`${message._tag} is for one person alone.`);
   }
+  // A mail is written from what is there now. What has gone to another account since tells the former one nothing, such as
+  // the password that a service has with its new customer.
+  const account = accountIn(recipient);
+  if (account !== null && !(yield* isAboutOwn(message, account))) return nobody;
   const readers: ReadonlyArray<Reader> = yield* Recipient.match(recipient, {
     Customer: ({ id }) => ofCustomer(id, message),
     Owner: ({ customerId }) => ofOwner(customerId),
