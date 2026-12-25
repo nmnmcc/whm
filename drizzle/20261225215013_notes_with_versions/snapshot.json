@@ -1,0 +1,811 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "0ec710fa-4b59-4bd5-970d-cc9a81d9c91e",
+  "prevIds": [
+    "92a83b08-86dc-4083-b0b8-779454d904f7",
+    "fee1b5e9-3325-4d63-9322-1bb0067a5444",
+    "efe841e4-94b2-41fc-bc42-a301e295f534"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "note_reader"
+      ],
+      "writes": [
+        "s|enum|public.note_reader",
+        "n|enum|public.note_reader",
+        "e|enum|public.note_reader",
+        "n|type|public.note_reader"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "staff_note_versions"
+      ],
+      "writes": [
+        "s|tbl|public.staff_note_versions",
+        "n|tbl|public.staff_note_versions",
+        "e|tbl|public.staff_note_versions",
+        "n|rel|public.staff_note_versions",
+        "n|type|public.staff_note_versions",
+        "n|rel|public.staff_note_versions_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "staff_notes"
+      ],
+      "writes": [
+        "s|tbl|public.staff_notes",
+        "n|tbl|public.staff_notes",
+        "e|tbl|public.staff_notes",
+        "n|rel|public.staff_notes",
+        "n|type|public.staff_notes",
+        "n|rel|public.staff_notes_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.note_reader"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "board_note_roles"
+      ],
+      "writes": [
+        "s|fk|public.board_note_roles.board_note_roles_note_id_board_notes_id_fkey",
+        "n|fk|public.board_note_roles.board_note_roles_note_id_board_notes_id_fkey",
+        "e|fk|public.board_note_roles.board_note_roles_note_id_board_notes_id_fkey",
+        "n|con|public.board_note_roles.board_note_roles_note_id_board_notes_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.board_note_roles",
+        "n|sch|public",
+        "e|col|public.board_note_roles.note_id"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "board_note_roles"
+      ],
+      "writes": [
+        "s|tbl|public.board_note_roles",
+        "n|tbl|public.board_note_roles",
+        "e|tbl|public.board_note_roles",
+        "n|rel|public.board_note_roles",
+        "n|type|public.board_note_roles"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "board_notes"
+      ],
+      "writes": [
+        "s|tbl|public.board_notes",
+        "n|tbl|public.board_notes",
+        "e|tbl|public.board_notes",
+        "n|rel|public.board_notes",
+        "n|type|public.board_notes"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "notebooks"
+      ],
+      "writes": [
+        "s|tbl|public.notebooks",
+        "n|tbl|public.notebooks",
+        "e|tbl|public.notebooks",
+        "n|rel|public.notebooks",
+        "n|type|public.notebooks"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "staff_note_versions",
+        "staff_note_versions_note_id_id_index"
+      ],
+      "writes": [
+        "s|idx|public.staff_note_versions_note_id_id_index",
+        "n|idx|public.staff_note_versions_note_id_id_index",
+        "e|idx|public.staff_note_versions_note_id_id_index",
+        "n|rel|public.staff_note_versions_note_id_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.staff_note_versions",
+        "n|sch|public",
+        "n|col|public.staff_note_versions.note_id",
+        "n|col|public.staff_note_versions.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "staff_notes",
+        "staff_notes_author_id_index"
+      ],
+      "writes": [
+        "s|idx|public.staff_notes_author_id_index",
+        "n|idx|public.staff_notes_author_id_index",
+        "e|idx|public.staff_notes_author_id_index",
+        "n|rel|public.staff_notes_author_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.staff_notes",
+        "n|sch|public",
+        "n|col|public.staff_notes.author_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "staff_notes",
+        "staff_notes_about"
+      ],
+      "writes": [
+        "s|idx|public.staff_notes_about",
+        "n|idx|public.staff_notes_about",
+        "e|idx|public.staff_notes_about",
+        "n|rel|public.staff_notes_about"
+      ],
+      "reads": [
+        "n|tbl|public.staff_notes",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "staff_note_versions"
+      ],
+      "writes": [
+        "s|fk|public.staff_note_versions.staff_note_versions_note_id_staff_notes_id_fkey",
+        "n|fk|public.staff_note_versions.staff_note_versions_note_id_staff_notes_id_fkey",
+        "e|fk|public.staff_note_versions.staff_note_versions_note_id_staff_notes_id_fkey",
+        "n|con|public.staff_note_versions.staff_note_versions_note_id_staff_notes_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.staff_note_versions",
+        "n|sch|public",
+        "n|tbl|public.staff_notes",
+        "n|sch|public",
+        "n|col|public.staff_note_versions.note_id",
+        "n|col|public.staff_notes.id",
+        "e|uniqueness|public.staff_notes.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "staff_note_versions"
+      ],
+      "writes": [
+        "s|fk|public.staff_note_versions.staff_note_versions_editor_id_admins_id_fkey",
+        "n|fk|public.staff_note_versions.staff_note_versions_editor_id_admins_id_fkey",
+        "e|fk|public.staff_note_versions.staff_note_versions_editor_id_admins_id_fkey",
+        "n|con|public.staff_note_versions.staff_note_versions_editor_id_admins_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.staff_note_versions",
+        "n|sch|public",
+        "n|tbl|public.admins",
+        "n|sch|public",
+        "n|col|public.staff_note_versions.editor_id",
+        "n|col|public.admins.id",
+        "e|uniqueness|public.admins.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "staff_notes"
+      ],
+      "writes": [
+        "s|fk|public.staff_notes.staff_notes_author_id_admins_id_fkey",
+        "n|fk|public.staff_notes.staff_notes_author_id_admins_id_fkey",
+        "e|fk|public.staff_notes.staff_notes_author_id_admins_id_fkey",
+        "n|con|public.staff_notes.staff_notes_author_id_admins_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.staff_notes",
+        "n|sch|public",
+        "n|tbl|public.admins",
+        "n|sch|public",
+        "n|col|public.staff_notes.author_id",
+        "n|col|public.admins.id",
+        "e|uniqueness|public.admins.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "staff_notes"
+      ],
+      "writes": [
+        "s|fk|public.staff_notes.staff_notes_role_id_roles_id_fkey",
+        "n|fk|public.staff_notes.staff_notes_role_id_roles_id_fkey",
+        "e|fk|public.staff_notes.staff_notes_role_id_roles_id_fkey",
+        "n|con|public.staff_notes.staff_notes_role_id_roles_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.staff_notes",
+        "n|sch|public",
+        "n|tbl|public.roles",
+        "n|sch|public",
+        "n|col|public.staff_notes.role_id",
+        "n|col|public.roles.id",
+        "e|uniqueness|public.roles.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "staff_note_versions",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "staff_notes",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "note_reader",
+        "values": [
+          "Self",
+          "Role",
+          "Everyone"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "staff_note_versions",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "staff_note_versions",
+        "name": "note_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "staff_note_versions",
+        "name": "title",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "staff_note_versions",
+        "name": "text",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "staff_note_versions",
+        "name": "editor_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "staff_note_versions",
+        "name": "created_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "staff_notes",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "staff_notes",
+        "name": "author_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "staff_notes",
+        "name": "reader",
+        "type": "note_reader",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "staff_notes",
+        "name": "role_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "staff_notes",
+        "name": "readers_change",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "staff_notes",
+        "name": "pinned",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "staff_notes",
+        "name": "about",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "staff_note_versions",
+        "name": "staff_note_versions_note_id_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "note_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "staff_notes",
+        "name": "staff_notes_author_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "author_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "staff_notes",
+        "name": "staff_notes_about",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "(\"about\" ->> 'id')",
+            "isExpression": true,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "staff_note_versions",
+        "name": "staff_note_versions_note_id_staff_notes_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "note_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "staff_notes",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "staff_note_versions",
+        "name": "staff_note_versions_editor_id_admins_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "editor_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "admins",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "staff_notes",
+        "name": "staff_notes_author_id_admins_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "author_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "admins",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "staff_notes",
+        "name": "staff_notes_role_id_roles_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "role_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "roles",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "staff_note_versions",
+        "name": "staff_note_versions_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "staff_notes",
+        "name": "staff_notes_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "staff_notes",
+        "name": "staff_notes_reader",
+        "value": "(\"reader\" = 'Role') = (\"role_id\" is not null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"board_note_roles\"]"
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"board_notes\"]"
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"notebooks\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"board_note_roles\",\"note_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"board_note_roles\",\"role_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"board_note_roles\",\"may_change\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"board_notes\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"board_notes\",\"title\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"board_notes\",\"text\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"board_notes\",\"hue\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"board_notes\",\"author_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"board_notes\",\"changed_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"notebooks\",\"admin_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"notebooks\",\"text\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"board_note_roles\",\"board_note_roles_note_id_board_notes_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"board_note_roles\",\"board_note_roles_role_id_roles_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"board_notes\",\"board_notes_author_id_admins_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"notebooks\",\"notebooks_admin_id_admins_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"board_note_roles\",\"board_note_roles_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"board_notes\",\"board_notes_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"notebooks\",\"notebooks_pkey\"]"
+    }
+  ]
+}

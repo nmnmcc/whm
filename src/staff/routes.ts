@@ -44,7 +44,6 @@ import {
   BackupRunId,
   BillableId,
   BlockId,
-  BoardNoteId,
   CalendarEventId,
   CampaignId,
   CannedReplyId,
@@ -93,6 +92,8 @@ import {
   SavedViewId,
   ServerId,
   ServiceId,
+  StaffNoteId,
+  StaffNoteVersionId,
   StoreId,
   TaskListId,
   TaxRuleId,
@@ -114,6 +115,7 @@ import { Language } from "#domain/Language";
 import { TimelineFilter } from "#domain/Logs";
 import { RecordId, RelatedKind } from "#domain/Matter";
 import { AccountKind, GatewayName, ModuleName, RegistrarName } from "#domain/Modules";
+import { StaffNoteFilter } from "#domain/Notes";
 import { StaffOrderFilter } from "#domain/Orders";
 import { PayMethodsSearch, TransactionFilter } from "#domain/Payments";
 import { type Need, neededTo, Permission, PermissionArea } from "#domain/Permission";
@@ -132,7 +134,7 @@ import { KeyFilter } from "#domain/Staff";
 import { TicketFilter } from "#domain/Support";
 import { TaxIdCheckFilter } from "#domain/TaxId";
 import { needOfTemplate, TemplateName } from "#domain/Templates";
-import { CountryCode, CurrencyCode, Extension, OptionalLine } from "#domain/Text";
+import { CountryCode, CurrencyCode, Extension, Line, OptionalLine } from "#domain/Text";
 import { TicketStatusId } from "#domain/TicketStatus";
 import { TodoFilter } from "#domain/Todos";
 import { TransitionFilter } from "#domain/Transitions";
@@ -989,14 +991,30 @@ export const StaffRoute = Route.union({
       edit: asked,
       of: Schema.optionalKey(RelatedKind),
       about: Schema.optionalKey(RecordId),
+      title: Schema.optionalKey(Line),
     },
   }),
   Todo: Route.make("/admin/todos/:id", {
     params: { id: TodoId },
     search: { form: Schema.optionalKey(Schema.Literal("edit")), log: Schema.optionalKey(ActivityId) },
   }),
-  Board: Route.make("/admin/board", { search: { edit: editing(BoardNoteId) } }),
-  Notebook: Route.make("/admin/notebook", { search: { of: Schema.optionalKey(AdminId) } }),
+  Notes: Route.make("/admin/notes", {
+    search: {
+      ...StaffNoteFilter.fields,
+      /** The form for a new one, perhaps about a record from whose page somebody comes. */
+      edit: asked,
+      of: Schema.optionalKey(RelatedKind),
+    },
+  }),
+  /** With what a version changed in front of it, or the form, perhaps with what a version said. */
+  Note: Route.make("/admin/notes/:id", {
+    params: { id: StaffNoteId },
+    search: {
+      form: Schema.optionalKey(Schema.Literal("edit")),
+      from: Schema.optionalKey(StaffNoteVersionId),
+      version: Schema.optionalKey(StaffNoteVersionId),
+    },
+  }),
   /** With the work that failed before the one that is named. */
   Health: Route.make("/admin/health", { search: { before: Schema.optionalKey(FailureId) } }),
   /** With what is asked for in one of them, or for one way to pay, in front of it. */
@@ -1230,8 +1248,8 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Calendar: "any",
   Todos: "any",
   Todo: "any",
-  Board: "any",
-  Notebook: "any",
+  Notes: "any",
+  Note: "any",
   Health: "logs",
   FirstSteps: "settings",
   Failure: "logs",

@@ -1,4 +1,7 @@
+import { type Count, pluralOf } from "../../../Plural.ts";
 import type { StaffTexts } from "../../en/staff/index.ts";
+
+const plural = pluralOf("de");
 
 export const planning: StaffTexts["planning"] = {
   calendar: {
@@ -70,26 +73,39 @@ export const planning: StaffTexts["planning"] = {
     question: (title: string) => `„${title}“ löschen`,
     consequence: "Für alle weg",
   },
-  board: {
+  notes: {
     edit: "Notiz bearbeiten",
     title: "Titel",
     text: "Text",
-    hue: "Farbe",
-    plain: "Keine",
-    readers: "Lesen",
-    readersHint: "Keine: alle",
-    editors: "Bearbeiten",
-    editorsHint: "Keine: alle, die sie lesen",
+    textHint: (most: string) => `Markdown, höchstens ${most} Zeichen`,
+    author: "Verfasst von",
+    changed: "Geändert",
+    readers: "Lesbar für",
+    reader: { Self: "Privat", Role: "Eine Rolle", Everyone: "Alle im Team" },
+    role: "Rolle",
+    editors: "Änderbar für",
+    readersChange: "Änderbar für alle, die sie lesen",
+    pinned: "Oben angeheftet",
+    isPinned: "Angeheftet",
+    pin: "Anheften",
+    unpin: "Lösen",
+    about: "Betrifft",
+    boxes: "Aufgaben",
+    shared: "Geteilt",
+    search: "Titel, Text",
     none: "Keine Notizen",
-    by: (name: string) => `Von ${name}`,
-    question: (title: string) => `„${title}“ löschen`,
-    consequence: "Für alle weg",
-  },
-  notebook: {
-    text: "Notizen",
-    of: (name: string) => `Notizbuch von ${name}`,
-    empty: "Keine Notizen",
+    toTodo: (what: string) => `Neue Aufgabe: ${what}`,
+    versions: "Versionen",
+    older: "Ältere",
     saved: "Gespeichert",
-    read: "Notizbuch",
+    editor: "Team",
+    open: "Öffnen",
+    compare: "Vergleichen",
+    versionOf: (when: string) => `Version vom ${when}`,
+    restore: "Wiederherstellen",
+    question: (title: string) => `„${title}“ löschen`,
+    removal: ({ text, ...count }: Count) =>
+      plural({ text, ...count }, { one: `${text} Notiz löschen`, other: `${text} Notizen löschen` }),
+    consequence: "Für alle weg, mit allen Versionen",
   },
 };

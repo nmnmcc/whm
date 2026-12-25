@@ -44,6 +44,7 @@ const logs = [
   tables.moduleLogs,
   tables.dailyEntries,
   tables.signIns,
+  tables.staffNotes,
   tables.todos,
   tables.watches,
 ];

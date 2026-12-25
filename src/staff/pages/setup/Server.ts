@@ -19,6 +19,7 @@ import { ServerEdit } from "#domain/Servers";
 import { moduleName } from "#localization/Cells";
 
 import { commands, queries } from "../../Client.ts";
+import { NotesAbout } from "../../NotesAbout.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -248,6 +249,7 @@ export const Server = Html.component({
                         ],
                       ]),
                     ),
+                    NotesAbout(h, { props: { about: { _tag: "Server", id } } }),
                   ],
                   ServerDay(h, words, texts, systems),
                   visit.may("reports.servers") && ServerIncome(h, { key: "income", props: { id } }),

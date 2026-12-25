@@ -117,7 +117,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   application: "应用",
   accessPoint: "Peppol 接入点",
   authority: "税务机关",
-  boardNote: "便笺",
+  staffNote: "便笺",
   calendarEvent: "日程",
   campaign: "邮件活动",
   billable: "待计费项目",

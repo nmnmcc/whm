@@ -658,7 +658,7 @@ const rename = Effect.fnUntraced(function* (
 /** Has the jobs and mails that name the account that is merged name the one that remains, so that they still go out. */
 const redirectCopies = Effect.fnUntraced(function* (mergerId: MergerId, mergedId: CustomerId, remainingId: CustomerId) {
   const writer = yield* Writer;
-  const { attempts, digestEntries, emailLogs, failures, hookDeliveries, todos, watches } = tables;
+  const { attempts, digestEntries, emailLogs, failures, hookDeliveries, staffNotes, todos, watches } = tables;
   const merged = setOf([mergedId]);
   const isWatched = sql`${watches.about} ->> 'id' = ${mergedId}`;
   const watchers = yield* writer.select().from(watches).where(isWatched);
@@ -679,14 +679,16 @@ const redirectCopies = Effect.fnUntraced(function* (mergerId: MergerId, mergedId
       and(inArray(watches.adminId, admins), sql`${watches.about} ->> 'id' = ${remainingId}`),
     );
   }
-  const isTodo = sql`${todos.about} ->> 'id' = ${mergedId}`;
-  yield* noteChange(
-    mergerId,
-    todos.about,
-    sql`jsonb_build_object('_tag', 'Customer', 'id', ${remainingId}::text)`,
-    isTodo,
+  yield* Effect.forEach(
+    [staffNotes, todos],
+    Effect.fnUntraced(function* (table) {
+      const isAbout = sql`${table.about} ->> 'id' = ${mergedId}`;
+      const became = sql`jsonb_build_object('_tag', 'Customer', 'id', ${remainingId}::text)`;
+      yield* noteChange(mergerId, table.about, became, isAbout);
+      yield* writer.update(table).set({ about }).where(isAbout);
+    }),
+    { discard: true },
   );
-  yield* writer.update(todos).set({ about }).where(isTodo);
   for (const names of [attempts.names, digestEntries.names, failures.names, hookDeliveries.event])
     yield* note(mergerId, getColumnTable(names), "moved", sql`null::jsonb`, sql`mentions(${names}, ${merged})`);
   // A mail to staff can be about an account and belong to none.

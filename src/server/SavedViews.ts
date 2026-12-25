@@ -5,6 +5,7 @@ import { Array, DateTime, Duration, Effect, Equal, HashMap, HashSet, Number, Opt
 import type { AdminId, SavedViewId } from "#domain/Ids";
 import type { Matter } from "#domain/Matter";
 import { grants } from "#domain/Permission";
+import type { Reader } from "#domain/Reader";
 import {
   mostInView,
   needsOfView,
@@ -12,7 +13,6 @@ import {
   type SavedViewInput,
   ViewConditions,
   type ViewedList,
-  type ViewReader,
 } from "#domain/SavedViews";
 
 import * as Accounts from "./Accounts.ts";
@@ -96,7 +96,7 @@ export const count = Effect.fn("SavedViews.count")(function* (conditions: ViewCo
   );
 });
 
-const readerOf = ({ adminId, roleId }: Row): ViewReader => {
+const readerOf = ({ adminId, roleId }: Row): Reader => {
   if (adminId !== null) return { _tag: "Self" };
   return roleId === null ? { _tag: "Everyone" } : { _tag: "Role", roleId };
 };
