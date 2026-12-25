@@ -4,7 +4,7 @@
  */
 import { NodeHttpServer } from "@effect/platform-node";
 import { assert, layer } from "@effect/vitest";
-import { Effect, Layer, Redacted, String } from "effect";
+import { DateTime, Effect, Layer, Redacted, String } from "effect";
 import { HttpEffect } from "effect/http";
 
 import * as Amount from "#domain/Amount";
@@ -26,7 +26,7 @@ const services = Backend.layer.pipe(Layer.provide(NodeHttpServer.layerHttpServic
 
 const ask = Effect.fnUntraced(function* (person: Person, path: string, headers: Readonly<Record<string, string>> = {}) {
   const { answer } = yield* Backend;
-  const token = Redacted.value(yield* operation(Sessions.begin(person)));
+  const token = Redacted.value(yield* operation(Sessions.begin(person, ["password"])));
   const { key } = person._tag === "Admin" ? staffCookie : customerCookie;
   const request = new Request(new URL(path, "https://my.example.com"), {
     headers: { "sec-fetch-site": "same-origin", cookie: `${key}=${token}`, ...headers },
@@ -43,7 +43,15 @@ const makeAdmin = Effect.fnUntraced(function* (name: string, permissions: Readon
     first(
       writer
         .insert(tables.admins)
-        .values({ name, email, roleId, passwordHash: "", language: "de", notices: [] })
+        .values({
+          name,
+          email,
+          roleId,
+          passwordHash: "",
+          passwordSince: DateTime.makeUnsafe(0),
+          language: "de",
+          notices: [],
+        })
         .returning(),
     ),
   );

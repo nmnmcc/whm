@@ -57,6 +57,8 @@ export const make = <Subject, SubjectCode, Args, Sent, R>(
       isBare: Schema.optionalKey(Schema.Boolean),
       /** It switches something that is on or off now. Its label says what that is. */
       isOn: Schema.optionalKey(Schema.Boolean),
+      /** Nothing can be done with it now. */
+      isOff: Schema.optionalKey(Schema.Boolean),
       doubt: Schema.optionalKey(Doubt),
       /** What is told once it was done, unless the page shows that by itself. */
       success: Schema.optionalKey(Schema.String),
@@ -91,12 +93,13 @@ export const make = <Subject, SubjectCode, Args, Sent, R>(
         Failed: ({ failure }) => ({ isOpen: false, submission: failed(failure) }),
       }),
     view: (h, { isOpen, submission }) => {
-      const { doubt, icon, isBare = false, isOn, label, look = "side" } = h.props;
+      const { doubt, icon, isBare = false, isOff = false, isOn, label, look = "side" } = h.props;
       const { rights, words } = h.reads;
       if (!rights.may(needs)) return h.span.attr("hidden", "");
       const press = {
         label,
         isBusy: submission._tag === "Pending",
+        isOff,
         onPress: Predicate.isUndefined(doubt) ? Message.Pressed() : Message.Opened(),
       };
       const trigger =

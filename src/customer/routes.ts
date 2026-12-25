@@ -62,15 +62,7 @@ const AccountPart = Schema.Literals([
   "handover",
 ]);
 export type AccountPart = typeof AccountPart.Type;
-const SecurityPart = Schema.Literals([
-  "person",
-  "email",
-  "phonePin",
-  "removal",
-  ...SignInPart.literals,
-  "identities",
-  "applications",
-]);
+const SecurityPart = Schema.Literals([...SignInPart.literals, "email"]);
 export type SecurityPart = typeof SecurityPart.Type;
 
 /** The pages about a service beside its first one, some of which have a form in front of them. */

@@ -62,7 +62,12 @@ interface BarLink {
   readonly href: string;
   readonly lang?: string | undefined;
   readonly isCurrent: boolean;
-  readonly pages: ReadonlyArray<{ readonly label: string; readonly href: string; readonly isCurrent: boolean }>;
+  readonly pages: ReadonlyArray<{
+    readonly key: string;
+    readonly label: string;
+    readonly href: string;
+    readonly isCurrent: boolean;
+  }>;
 }
 
 const Frame = Html.component({
@@ -229,6 +234,8 @@ const Frame = Html.component({
         href,
         isCurrent,
         pages: Array.map(pages, ({ href: of, isCurrent: isHere, tag }) => ({
+          // In some languages, an account and all of them are called the same.
+          key: tag,
           // Beside its parts, the list of all is called so.
           label: tag === "Products" ? products.all : titles[tag],
           href: of(),
@@ -311,7 +318,7 @@ const Frame = Html.component({
                       h.ul.children(
                         ...Array.map(pages, (page) =>
                           h.li
-                            .key(page.href)
+                            .key(page.key)
                             .children(
                               h.a
                                 .attrs({ href: page.href, "aria-current": page.isCurrent ? "page" : undefined })

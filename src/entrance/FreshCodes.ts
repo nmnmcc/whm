@@ -7,6 +7,7 @@ import { Button } from "#components/Button";
 import { Check } from "#components/Control";
 import { Copyable } from "#components/Copyable";
 import { Facts } from "#components/Show";
+import { Finish } from "#components/Submission";
 import { Words } from "#components/Words";
 import { RecoveryCodes } from "#domain/Password";
 
@@ -42,6 +43,10 @@ export const FreshCodes = Html.component({
     /** Whose they are and where, as nobody knows that of a file or a paper after a year. */
     company: Schema.String,
     email: Schema.String,
+    /** Of codes that take the place of others: how many of those there are, and the way back on which they stay. */
+    instead: Schema.NullOr(Schema.Struct({ left: Schema.Int, back: Schema.String })),
+    /** What follows is on its way. */
+    isBusy: Schema.Boolean,
   }),
   model: Schema.Struct({ madeAt: Schema.NullOr(Schema.DateTimeUtc), isKept: Schema.Boolean }),
   message: Message,
@@ -58,16 +63,18 @@ export const FreshCodes = Html.component({
   },
   view: (h, { isKept, madeAt }) => {
     const { format, messages } = h.reads.words;
-    const { company, email } = h.props;
+    const { company, email, instead, isBusy } = h.props;
     const { common } = messages;
     const { codes: own } = messages.entrance.security;
     const codes = Array.map(h.props.codes, (code) => Redacted.value(code));
     const made = madeAt === null ? "" : format.instant(madeAt);
+    const finish = Button(h, { label: own.done, look: "main", isOff: !isKept, isBusy, onPress: Message.Done() });
     return h.div.class("stack fresh-codes").children(
       h.p.class("only-paper").children(`${company}, ${email}`),
       Facts(h, [
         [own.made, made],
         [own.shown, own.once],
+        [own.before, instead === null ? null : own.until(format.number(instead.left))],
       ]),
       h.ul.class("codes").children(...Array.map(codes, (code) => h.li.key(code).children(h.code(code)))),
       h.div.class("row").children(
@@ -80,7 +87,7 @@ export const FreshCodes = Html.component({
         Button(h, { label: own.print, onPress: Message.Printing() }),
       ),
       Check(h, { label: own.kept, isChecked: isKept, onToggle: (next) => Message.Ticked({ isKept: next }) }),
-      h.div(Button(h, { label: own.done, look: "main", isOff: !isKept, onPress: Message.Done() })),
+      instead === null ? h.div(finish) : Finish(h, h.reads.words, instead.back, finish),
     );
   },
 });

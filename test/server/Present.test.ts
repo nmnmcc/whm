@@ -11,7 +11,7 @@ import * as Sessions from "#server/Sessions";
 import * as Desk from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
-const sign = (person: Person) => operation(Sessions.begin(person));
+const sign = (person: Person) => operation(Sessions.begin(person, ["password"]));
 
 layer(World.layer, { buildPerTest: true })("Customers and staff who are there", (test) => {
   test.effect("are known by when they last asked for something", () =>

@@ -257,7 +257,7 @@ layer(World.layer, { buildPerTest: true })("An administrator who has lost the se
   const start = Effect.gen(function* () {
     const person = yield* World.installed({ name: "Root", email: root, password });
     yield* withAuthenticator(person);
-    const device = yield* operation(Sessions.begin(person));
+    const device = yield* operation(Sessions.begin(person, ["password"]));
     const { token } = yield* Entrance.signIn("staff", { email: root, password }).pipe(at(away));
     return { id: person.id, person, device, token };
   });
@@ -265,7 +265,7 @@ layer(World.layer, { buildPerTest: true })("An administrator who has lost the se
     Effect.gen(function* () {
       const { device, id, person, token } = yield* start;
       const boss = yield* colleague("boss", ["all"]);
-      yield* operation(Sessions.begin({ _tag: "Admin", id: boss }));
+      yield* operation(Sessions.begin({ _tag: "Admin", id: boss }, ["password"]));
       World.isWith((yield* inquiry(Entrance.recovery("staff", token)))?.colleagues[0], { name: "boss" });
       yield* asked(token);
       const [request] = yield* inquiry(Staff.letIns(id)).pipe(as(boss));
@@ -283,7 +283,7 @@ layer(World.layer, { buildPerTest: true })("An administrator who has lost the se
     Effect.gen(function* () {
       const { id, token } = yield* start;
       const clerk = yield* colleague("clerk", ["admins.change"]);
-      yield* operation(Sessions.begin({ _tag: "Admin", id: clerk }));
+      yield* operation(Sessions.begin({ _tag: "Admin", id: clerk }, ["password"]));
       assert.deepStrictEqual((yield* inquiry(Entrance.recovery("staff", token)))?.colleagues, []);
       assert.deepStrictEqual((yield* inquiry(Entrance.recovery("staff", token)))?.devices, []);
       yield* asked(token);

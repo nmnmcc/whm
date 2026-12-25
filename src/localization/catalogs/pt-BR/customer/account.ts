@@ -30,7 +30,6 @@ export const account: CustomerTexts["account"] = {
   },
   email: {
     title: "E-mail",
-    isConfirmed: "Confirmado",
     isUnconfirmed: "Não confirmado",
     next: "Novo e-mail",
     hint: "Para o acesso; vale após a confirmação por link",
@@ -43,12 +42,7 @@ export const account: CustomerTexts["account"] = {
     done: "Alterado; o endereço anterior foi avisado",
   },
   /** Above the two that follow. */
-  connected: "Serviços conectados",
   identities: {
-    title: "Outros serviços",
-    none: "Nenhum",
-    service: "Serviço",
-    used: (used: string | null) => (used === null ? "Nunca usado" : `Usado pela última vez em ${used}`),
     disconnect: "Desvincular",
     question: (name: string) => `Desconectar ${name}`,
     consequence: "Sem acesso por esse serviço",
@@ -56,11 +50,7 @@ export const account: CustomerTexts["account"] = {
   },
   applications: {
     title: "Aplicativos",
-    used: (allowed: string, used: string | null) =>
-      used === null
-        ? `permitido em ${allowed}, nunca usado`
-        : `permitido em ${allowed}, usado pela última vez em ${used}`,
-    open: "Abrir",
+    allowed: "Autorização",
     withdraw: "Revogar",
     question: (name: string) => `Revogar o acesso de ${name}`,
     consequence: "O próximo acesso pedirá de novo",
@@ -73,8 +63,6 @@ export const account: CustomerTexts["account"] = {
   },
   phonePin: {
     title: "PIN de telefone",
-    isMade: "Definido",
-    isMissing: "Nenhum",
     intro: "Solicitado em ligações à equipe",
     show: "Mostrar",
     make: "Novo PIN",
@@ -104,11 +92,9 @@ export const account: CustomerTexts["account"] = {
   },
   person: {
     title: "Pessoa",
-    nameAndLanguage: "Nome e idioma",
     name: "Nome",
     languageHint: "Páginas e e-mails de acesso",
     removeTitle: "Excluir o acesso",
-    isRemovable: "Possível",
     removeHint: "Nome, endereço e senha; somente sem conta",
     removeConsequence: "Definitivo",
     remove: "Excluir",

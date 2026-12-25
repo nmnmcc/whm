@@ -574,4 +574,16 @@ export const vocabulary: Messages["vocabulary"] = {
     reboot: "機器已重新啟動",
     reinstall: "機器已重新安裝",
   },
+  signInWay: {
+    password: "密碼",
+    passkey: "通行金鑰",
+    service: "其他服務",
+    mail: "郵件",
+    link: "其他網站的連結",
+    totp: "驗證器",
+    recovery_code: "復原碼",
+    let_in: "由其他裝置放行",
+  },
+  guessed: { password: "密碼不正確", mail_code: "郵件驗證碼不正確", second_step: "驗證碼不正確" },
+  signInNotice: { new_browser: "新瀏覽器登入", change: "登入方式變更", wrong_tries: "錯誤次數過多" },
 };

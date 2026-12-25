@@ -201,7 +201,7 @@ export const Register = Html.component({
                       set: (way) => password.set(way === "passkey" ? null : Redacted.make("")),
                     },
                     {
-                      label: security.how,
+                      label: security.ways.title,
                       options: [
                         { value: "passkey", label: signIn.passkey },
                         { value: "password", label: signIn.password },
@@ -288,7 +288,7 @@ export const Register = Html.component({
               Option.getOrElse(AsyncResult.value(begun), () => nothing),
               "account",
             )
-          : security.codes.fresh;
+          : security.codes.title;
       return Page(h, {
         props: { title },
         view: (page) =>
@@ -296,7 +296,7 @@ export const Register = Html.component({
             page.title(h.h1),
             fresh !== null
               ? FreshCodes(h, {
-                  props: { ...fresh, company: site.companyName },
+                  props: { ...fresh, company: site.companyName, instead: null, isBusy: false },
                   onEmit: { Kept: () => Message.Kept() },
                 })
               : site.registration === "closed"

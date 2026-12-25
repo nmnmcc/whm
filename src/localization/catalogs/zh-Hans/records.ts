@@ -3,7 +3,7 @@ import { Array } from "effect";
 import type { ProjectChange, RecordKind, TicketChange } from "#domain/Activity";
 import type { DailyTask } from "#domain/DailyWork";
 import { endonyms } from "#domain/Language";
-import type { ServerCheck } from "#domain/Vocabulary";
+import type { ServerCheck, SignInNotice, SignInWay } from "#domain/Vocabulary";
 import { outlineOf } from "#domain/Zone";
 
 import type { Format } from "../../Format.ts";
@@ -166,6 +166,14 @@ const dailyTasks = ({ list }: Format, tasks: ReadonlyArray<DailyTask>): string =
 /** Where a server is asked whether it works. */
 const asked = ({ list }: Format, checks: ReadonlyArray<ServerCheck>): string =>
   list(Array.map(checks, (check) => vocabulary.serverPart[check]));
+
+/** With what somebody signed in, if that is known. */
+const signedInWith = ({ list }: Format, ways: ReadonlyArray<SignInWay>): string =>
+  Array.isReadonlyArrayEmpty(ways) ? "" : `（${list(Array.map(ways, (way) => vocabulary.signInWay[way]))}）`;
+
+/** What somebody has mails about that concerns how they sign in. */
+const noticed = ({ list }: Format, notices: ReadonlyArray<SignInNotice>): string =>
+  Array.isReadonlyArrayEmpty(notices) ? "无" : list(Array.map(notices, (notice) => vocabulary.signInNotice[notice]));
 
 export const activity: Messages["activity"] = (format) => ({
   DraftCreated: ({ total }) => `创建账单草稿，金额 ${format.money(total)}`,
@@ -436,6 +444,10 @@ export const activity: Messages["activity"] = (format) => ({
   TaxIdConfirmed: ({ taxId }) => `税务机关确认税号 ${taxId} 有效`,
   TaxIdUnknown: ({ taxId }) => `税务机关查无税号 ${taxId}`,
   PasswordChanged: () => "修改密码",
+  PasswordRemoved: () => "移除密码",
+  MailCodesAllowed: () => "开启邮件验证码登录",
+  MailCodesForbidden: () => "关闭邮件验证码登录",
+  SignInNoticesChosen: ({ notices }) => `选择登录相关邮件：${noticed(format, notices)}`,
   PersonConfirmed: () => "再次验证身份",
   PasswordResetRequested: () => "申请重置密码",
   TotpEnabled: () => "设置身份验证器",
@@ -449,8 +461,8 @@ export const activity: Messages["activity"] = (format) => ({
   LetInRefused: ({ device: from }) => `拒绝放行：${device(from)}`,
   SecondStepsEnding: ({ reason }) => `已安排取消两步验证：${reason}`,
   SecondStepsKept: () => "保留两步验证",
-  SignedIn: ({ device: from }) => `登录：${device(from)}`,
-  SignInFailed: ({ device: from }) => `登录失败：${device(from)}`,
+  SignedIn: ({ device: from, ways }) => `登录：${device(from)}${signedInWith(format, ways)}`,
+  SignInFailed: ({ device: from, guessed }) => `登录失败：${device(from)}（${vocabulary.guessed[guessed]}）`,
   SessionsEnded: ({ name, sessions }) => `已让 ${name} 在 ${format.number(sessions)} 处退出登录`,
   EntryLinkMade: ({ name }) => `为 ${name} 创建登录链接`,
   PhonePinMade: () => "生成电话 PIN 码",

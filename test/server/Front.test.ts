@@ -53,7 +53,7 @@ const asked = (path: string, language = "en") =>
 /** The cookie of an administrator who is signed in. */
 const asStaff = (name: string) =>
   Effect.gen(function* () {
-    const token = yield* operation(Sessions.begin({ _tag: "Admin", id: yield* addAdmin(name) }));
+    const token = yield* operation(Sessions.begin({ _tag: "Admin", id: yield* addAdmin(name) }, ["password"]));
     return { cookie: `${staffCookie.key}=${Redacted.value(token)}` };
   });
 

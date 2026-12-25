@@ -64,8 +64,16 @@ const addPasskey = (userId: UserId, name: string) =>
       const writer = yield* Writer;
       const credential = new TextEncoder().encode(name);
       const createdAt = yield* DateTime.now;
-      const values = { userId, name, credential, publicKey: credential, algorithm: -7, counter: 0, createdAt } as const;
-      yield* writer.insert(tables.passkeys).values(values);
+      yield* writer.insert(tables.passkeys).values({
+        userId,
+        name,
+        credential,
+        publicKey: credential,
+        algorithm: -7,
+        isVerified: true,
+        counter: 0,
+        createdAt,
+      });
     }),
   );
 

@@ -266,7 +266,7 @@ const proceed = Effect.fnUntraced(function* (userId: UserId, back: Back) {
           .returning(),
       );
       // It may have been disconnected since it was looked up.
-      return yield* used === undefined ? refuse("sign_in_expired") : Entrance.pass(login, null);
+      return yield* used === undefined ? refuse("sign_in_expired") : Entrance.pass(login, "service", null);
     }),
   ).pipe(asThemselves(person, ip));
 });
@@ -352,7 +352,7 @@ export const register = Effect.fn("Identities.register")(function* (note: string
   return yield* operation(
     Effect.gen(function* () {
       const { person } = yield* welcome(back, values);
-      return { token: yield* Sessions.begin(person), next: back.next };
+      return { token: yield* Sessions.begin(person, ["service"]), next: back.next };
     }),
   );
 });
@@ -379,8 +379,10 @@ export const disconnect = Effect.fn("Identities.disconnect")(function* (userId: 
   const { read } = yield* Database;
   const writer = yield* Writer;
   const person: Person = { _tag: "User", id: userId };
-  yield* Logins.holdProven(person);
+  const login = yield* Logins.holdProven(person);
   const provider = yield* asked(read.query.identityProviders.findFirst({ where: { slug } }));
+  // One that is switched off lets nobody in, so that it can go in any case.
+  if (provider.enabled) yield* Logins.requireOther(login, "service");
   yield* asked(
     first(
       writer

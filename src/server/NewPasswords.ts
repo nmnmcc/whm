@@ -49,12 +49,12 @@ export const hash = Effect.fn("NewPasswords.hash")(function* (
   return yield* passwords.hash(password);
 });
 
-/** Gives someone a new password and keeps the hash of the one before. */
-export const replace = Effect.fn("NewPasswords.replace")(function* (login: Logins.Held, passwordHash: string) {
+/** Gives someone a new password, or none, and keeps the hash of the one before. */
+export const replace = Effect.fn("NewPasswords.replace")(function* (login: Logins.Held, passwordHash: string | null) {
   const writer = yield* Writer;
-  const { settings } = yield* Office;
+  const { now, settings } = yield* Office;
   const { person } = login;
-  yield* Logins.change(login, { passwordHash });
+  yield* Logins.change(login, passwordHash === null ? Logins.withoutPassword : { passwordHash, passwordSince: now });
   if (Predicate.isNotNull(login.passwordHash)) {
     yield* writer
       .insert(tables.formerPasswords)

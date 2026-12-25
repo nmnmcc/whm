@@ -1692,7 +1692,7 @@ export const comeUnproven = Effect.fnUntraced(function* ({ email, password: chos
   return yield* operation(
     Effect.gen(function* () {
       const { person } = yield* Accounts.welcome({ ...newcomer, email }, { passwordHash, verifiedAt: null });
-      return { person, token: yield* Sessions.begin(person) };
+      return { person, token: yield* Sessions.begin(person, ["password"]) };
     }),
   );
 });

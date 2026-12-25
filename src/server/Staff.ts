@@ -155,8 +155,7 @@ export const edit = Effect.fn("Staff.edit")(function* (id: AdminId, { department
   const hasMoved = values.email !== before.email;
   if (hasMoved) yield* Credentials.moved(person, before.email, values.email);
   if (values.disabled) yield* Credentials.shutOut(person);
-  // Whoever has chosen no password yet needs a link that still works.
-  if (!values.disabled && Predicate.isNull(before.passwordHash) && (hasMoved || before.disabled)) {
+  if (!values.disabled && (hasMoved || before.disabled) && Logins.isInvited(yield* Logins.byPerson(person))) {
     yield* Credentials.invite(person);
   }
 });
@@ -262,7 +261,7 @@ export const list = Effect.gen(function* () {
     picture: portrait?.id ?? null,
     role: role.name,
     departments: Array.map(departments, ({ id }) => id),
-    hasPassword: Predicate.isNotNull(passwordHash),
+    hasJoined: Predicate.isNotNull(passwordHash) || Array.isReadonlyArrayNonEmpty(passkeys),
     isTwoStep: Logins.isTwoStep({ passkeys, totpSecret }),
   }));
 }).pipe(Effect.withSpan("Staff.list"));

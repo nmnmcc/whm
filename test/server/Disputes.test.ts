@@ -287,7 +287,7 @@ layer(World.layer, { buildPerTest: true })("Disputes", (test) => {
       const { calls } = yield* World.Outside;
       const { customerId } = yield* paid;
       const owner = yield* World.ownerOf(customerId);
-      yield* operation(Sessions.begin(owner)).pipe(asThemselves(owner, "203.0.113.9"));
+      yield* operation(Sessions.begin(owner, ["password"])).pipe(asThemselves(owner, "203.0.113.9"));
       yield* World.tell(disputed());
       const { id } = yield* disputeOf(customerId);
       const { evidence, isAnsweredHere, link } = yield* inquiry(Disputes.view(id));

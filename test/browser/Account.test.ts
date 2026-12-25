@@ -1,6 +1,6 @@
 /** What customers do with their account and their tickets. */
 import { assert, layer } from "@effect/vitest";
-import { DateTime, Effect, Number, Option, String, Struct } from "effect";
+import { DateTime, Effect, Number, Option, Redacted, String, Struct } from "effect";
 import type { Page } from "playwright-core";
 
 import { open, password } from "#demo/Browser";
@@ -9,6 +9,7 @@ import { hanako, joao, lena, staffEmail, written } from "#demo/Sample";
 import { idleHeader } from "#domain/api/Access";
 import { NetworkIssueInput } from "#domain/NetworkIssues";
 import { StaffReplyInput } from "#domain/Support";
+import * as Totp from "#server/security/Totp";
 
 import { Installation } from "./installation.ts";
 import { asked, browsers, listenTo, obstacles, opened, signIn, visitor, wide } from "./person.ts";
@@ -496,7 +497,7 @@ layer(services, {
 
       yield* signIn(context, url, "customer", joao);
       yield* asked(() => page.goto(at("/account/security"), { waitUntil: "networkidle" }));
-      yield* asked(() => page.locator("main a[href*='edit=passkeys']").click());
+      yield* asked(() => page.locator("main a[href*='edit=passkey']").click());
       const front = page.locator("dialog[open]");
       yield* asked(() => front.locator("[name=name]").fill("Work laptop"));
       yield* asked(() => front.locator("button[type=submit]").click());
@@ -505,7 +506,7 @@ layer(services, {
       yield* asked(() => front.getByRole("checkbox", { name: "Salvos" }).check());
       yield* asked(() => front.getByRole("button", { name: "Concluir" }).click());
       yield* asked(() => page.waitForURL(`${url}/account/security`));
-      yield* asked(() => page.locator("main li:has(a[href*='edit=passkeys'])", { hasText: "Work laptop" }).waitFor());
+      yield* asked(() => page.locator("main tr", { hasText: "Work laptop" }).waitFor());
 
       yield* hold(false);
       yield* fresh;
@@ -551,6 +552,82 @@ layer(services, {
       yield* asked(() => front.getByRole("button", { name: number, exact: true }).click());
       yield* asked(() => other.waitForURL(`${url}/`));
       yield* asked(() => front.waitFor({ state: "detached" }));
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("switch on and off with what they sign in, and are never left without anything", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
+      yield* signIn(context, url, "customer", hanako);
+      const page = yield* opened(context);
+      const problems = listenTo(page);
+      yield* asked(() => page.goto(at("/account/security"), { waitUntil: "networkidle" }));
+      const front = page.locator("dialog[open]");
+      const back = asked(() => page.waitForURL(`${url}/account/security`));
+      const switchOf = (name: string) => page.getByRole("switch", { name, exact: true });
+      const isOn = (name: string, on: boolean) =>
+        asked(() => page.getByRole("switch", { name, exact: true, checked: on }).waitFor());
+      const agree = asked(() => page.getByRole("alertdialog").getByRole("button").first().click());
+      const keep = Effect.gen(function* () {
+        yield* asked(() => front.getByRole("checkbox", { name: "保存済み" }).check());
+        yield* asked(() => front.getByRole("button", { name: "完了" }).click());
+        yield* back;
+      });
+
+      yield* asked(() => switchOf("認証アプリ").click());
+      const key = yield* asked(() => front.locator("code").first().innerText());
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      const code = yield* Totp.code(Redacted.make(String.replaceAll(/\s/g, "")(key)));
+      yield* asked(() => front.locator(".digit").first().focus());
+      yield* asked(() => page.keyboard.type(code));
+      const codes = front.locator("li code");
+      const [first] = yield* asked(() =>
+        codes
+          .first()
+          .waitFor()
+          .then(() => codes.allInnerTexts()),
+      );
+      yield* keep;
+      yield* isOn("認証アプリ", true);
+
+      // Codes that take the place of others are kept or left, and until then those of before are there.
+      const renewal = page.locator("main a[href$='edit=codes']");
+      yield* asked(() => renewal.click());
+      yield* asked(() => codes.first().waitFor());
+      assert.notInclude(yield* asked(() => codes.allInnerTexts()), first);
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => front.getByRole("link", { name: "キャンセル" }).click());
+      yield* back;
+      yield* asked(() => renewal.click());
+      yield* keep;
+
+      yield* asked(() => switchOf("パスワード").click());
+      yield* agree;
+      yield* isOn("パスワード", false);
+      // What is left is a code from a mail, which stays.
+      yield* asked(() =>
+        page.getByRole("switch", { name: "メールのコード", exact: true, checked: true, disabled: true }).waitFor(),
+      );
+      yield* asked(() => switchOf("パスワード").click());
+      yield* asked(() => front.locator("[name=password]").fill("a long way to Sendai"));
+      yield* asked(() => front.locator("button[type=submit]").click());
+      yield* back;
+      yield* isOn("パスワード", true);
+
+      yield* asked(() => switchOf("メールのコード").click());
+      yield* agree;
+      yield* isOn("メールのコード", false);
+      yield* asked(() => switchOf("ログイン方法の変更").click());
+      yield* isOn("ログイン方法の変更", false);
+      yield* asked(() => switchOf("認証アプリ").click());
+      yield* agree;
+      yield* isOn("認証アプリ", false);
+      yield* asked(() => page.reload({ waitUntil: "networkidle" }));
+      yield* isOn("メールのコード", false);
+      yield* isOn("ログイン方法の変更", false);
+      assert.deepStrictEqual(yield* obstacles(page), []);
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );
@@ -602,16 +679,13 @@ layer(services, {
           yield* asked(() => page.waitForURL(`${address}/**`));
         }),
       );
-      const come = asked(() => page.goto(at("/account/security?edit=applications"), { waitUntil: "networkidle" }));
-      yield* come;
-      const allowed = page.locator("dialog[open] li");
+      yield* asked(() => page.goto(at("/account/security"), { waitUntil: "networkidle" }));
+      const allowed = page.locator("main tr:has(a[rel~=external])");
       const forum = allowed.filter({ hasText: "Forum" });
       yield* asked(() => forum.getByRole("button").click());
       yield* asked(() => page.getByRole("alertdialog").getByRole("button").first().click());
-      yield* asked(() => page.waitForURL(`${url}/account/security`));
-      yield* come;
+      yield* asked(() => forum.waitFor({ state: "detached" }));
       yield* asked(() => allowed.filter({ hasText: "Wiki" }).waitFor());
-      assert.strictEqual(yield* asked(() => forum.count()), 0);
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );

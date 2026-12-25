@@ -1,332 +1,324 @@
-/** How someone signs in, and what makes that safer. Customers, contacts and staff have the same. */
-import { Array, Redacted, Schema } from "effect";
-import { UiSchema } from "effect/ui";
-import { Html } from "effect/ui/html";
+/** How someone signs in, where they are signed in, and what makes that safer. Customers, contacts and staff have the same. */
+import { Array, type DateTime, Schema } from "effect";
+import type { View } from "effect/ui";
+import type { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
-import { LinkButton } from "#components/Button";
-import { Copyable } from "#components/Copyable";
-import * as Fields from "#components/Fields";
-import * as Form from "#components/Form";
-import { Front } from "#components/Front";
-import { QrCode } from "#components/QrCode";
-import { KeptOnes, Settings } from "#components/Settings";
-import { Finish } from "#components/Submission";
-import { type Wording, Words } from "#components/Words";
-import { PasswordChange, SignInPart, SignInView, TotpActivation, TotpProposal } from "#domain/Credentials";
-import { PasskeyId } from "#domain/Ids";
-import { PasskeyInput } from "#domain/Passkeys";
-import { RecoveryCodes } from "#domain/Password";
-import { inFours } from "#domain/Text";
+import { SwitchButton } from "#components/Button";
+import type { Sender } from "#components/Form";
+import { Log } from "#components/Log";
+import { Part } from "#components/Record";
+import { Day, Moment, Status } from "#components/Show";
+import { Table } from "#components/Table";
+import * as Toggle from "#components/Toggle";
+import type { Wording } from "#components/Words";
+import { hasSecondStep, type NoticeChoice, type SignInPart, type SignInView } from "#domain/Credentials";
+import { PasskeyId, SessionId } from "#domain/Ids";
+import { codesEach } from "#domain/Password";
+import type { SessionView, SignInEvent } from "#domain/Sessions";
+import { SignInNotice } from "#domain/Vocabulary";
 
-import { FreshCodes } from "./FreshCodes.ts";
-import { Step } from "./Step.ts";
-
-type Codes = typeof RecoveryCodes.Type;
-
-interface Calls<Change, Propose, Enable, Disable, Add, Remove, Renew> {
-  readonly changePassword: Form.Sender<{ readonly payload: typeof PasswordChange.Type }, void, Change>;
-  readonly proposeTotp: Form.Sender<{}, typeof TotpProposal.Type, Propose>;
-  readonly enableTotp: Form.Sender<{ readonly payload: TotpActivation }, Codes, Enable>;
-  readonly disableTotp: Form.Sender<{}, void, Disable>;
-  readonly addPasskey: Form.Sender<{ readonly input: PasskeyInput }, Codes, Add>;
-  readonly removePasskey: Form.Sender<{ readonly params: { readonly id: PasskeyId } }, void, Remove>;
-  readonly renewCodes: Form.Sender<{}, Codes, Renew>;
+/** What a side can do about it on the page itself. */
+interface Calls<Forget, Disable, Remove, End, EndOthers, Choose> {
+  readonly removePassword: Sender<{}, void, Forget>;
+  readonly disableTotp: Sender<{}, void, Disable>;
+  readonly removePasskey: Sender<{ readonly params: { readonly id: PasskeyId } }, void, Remove>;
+  readonly endSession: Sender<{ readonly params: { readonly id: SessionId } }, void, End>;
+  readonly endOtherSessions: Sender<{}, void, EndOthers>;
+  readonly chooseNotice: Sender<
+    { readonly params: { readonly notice: SignInNotice }; readonly payload: typeof NoticeChoice.Type },
+    void,
+    Choose
+  >;
 }
 
-const none = Redacted.make("");
+type Cell<M> = View.Children<M>[number];
 
-const hasSecondStep = ({ passkeys, totpSince }: SignInView): boolean =>
-  totpSince !== null || Array.isReadonlyArrayNonEmpty(passkeys);
+/** One way to sign in, which is on or off, and can be changed. */
+interface Way<Switch, Change> {
+  readonly key: string;
+  readonly name: string;
+  readonly details: string;
+  readonly lastUsedAt: DateTime.Utc | null;
+  readonly toggle: Switch;
+  readonly change: Change;
+}
 
-/** Says at the top of the page that someone has to set up a second step, if they were sent there for that. */
-export const Demand = <M>(h: Html.H<M>, { messages: { entrance } }: Wording, signIn: SignInView) =>
-  signIn.isDemanded && !hasSecondStep(signIn)
-    ? h.p.class("notice notice-bad").children(entrance.security.demanded)
-    : null;
-
-/** Where each part opens. */
-export const linksBy = (href: (part: SignInPart) => string): Readonly<Record<SignInPart, string>> => ({
-  password: href("password"),
-  totp: href("totp"),
-  passkeys: href("passkeys"),
-  codes: href("codes"),
-});
-
-/** Nothing is left to do in what is open in front of the page. */
-const Events = UiSchema.TaggedEnum({ Finished: {} });
-
-/** Makes it for one of the two sides, with its calls. */
-export const make = <Change, Propose, Enable, Disable, Add, Remove, Renew>(
-  calls: Calls<Change, Propose, Enable, Disable, Add, Remove, Renew>,
+/** Says at the top of the page that someone has to set up a second step, if they were sent there for that, and how to go on once they did. */
+export const Demand = <M>(
+  h: Html.H<M>,
+  { messages }: Wording,
+  signIn: SignInView,
+  /** Where someone goes on who was sent here to set up a second step before anything else. */
+  onward: string | null,
 ) => {
-  const PasswordForm = Form.make("PasswordForm", {
-    input: PasswordChange,
-    command: calls.changePassword,
-    args: (payload) => ({ payload }),
-    isOnceOnly: true,
+  const { demanded, goOn, ready } = messages.entrance.security;
+  if (!hasSecondStep(signIn)) {
+    return signIn.isDemanded ? h.p.class("notice notice-bad").children(demanded) : null;
+  }
+  return onward === null ? null : h.p(ready, " ", h.a.attrs({ href: onward, rel: "external" }).children(goOn));
+};
+
+/** A link at the end of a row, which says of what it is to whoever only hears it. */
+export const ChangeLink = <M>(h: Html.H<M>, label: string, of: string, href: string) =>
+  h.a.attrs({ href, "aria-label": `${label} ${of}` }).children(label);
+
+/** The same as one kind of thing, whatever they are switched and changed with. */
+const alike = <One extends Way<unknown, unknown>>(way: One): Way<One["toggle"], One["change"]> => way;
+
+const WaysTable = <M, Switch extends Cell<M>, Change extends Cell<M>>(
+  h: Html.H<M>,
+  words: Wording,
+  ways: ReadonlyArray<Way<Switch, Change>>,
+) => {
+  const { security } = words.messages.entrance;
+  const own = security.ways;
+  return Part(
+    h,
+    { title: own.title },
+    Table(h, words, {
+      rows: ways,
+      empty: { add: null },
+      key: ({ key }) => key,
+      columns: [
+        { name: own.way, cell: ({ name }) => name },
+        { name: own.details, cell: ({ details }) => details },
+        {
+          name: security.lastUsed,
+          cell: ({ lastUsedAt }) => (lastUsedAt === null ? null : Day(h, words, words.format.dayOf(lastUsedAt))),
+        },
+        { name: own.isOn, isShort: true, cell: ({ toggle }) => toggle },
+        { name: null, isShort: true, cell: ({ change }) => change },
+      ],
+    }),
+  );
+};
+
+export const Ways = <M, One extends Way<Cell<M>, Cell<M>>>(h: Html.H<M>, words: Wording, ways: ReadonlyArray<One>) =>
+  WaysTable(h, words, Array.map(ways, alike));
+
+/** The last times that somebody signed in or tried to. */
+export const SignInLog = <M>(h: Html.H<M>, words: Wording, events: ReadonlyArray<SignInEvent>) => {
+  const { format, messages } = words;
+  const { log } = messages.entrance.security;
+  return Part(
+    h,
+    { title: log.title },
+    Array.isReadonlyArrayEmpty(events)
+      ? h.p.class("faint").children(log.none)
+      : Log(
+          h,
+          Array.map(events, ({ at, device, id, ip, outcome }) => ({
+            key: id,
+            when: format.instant(at),
+            who: `${messages.device(device)} · ${ip}`,
+            what:
+              outcome._tag === "Entered"
+                ? Array.isReadonlyArrayNonEmpty(outcome.ways)
+                  ? format.list(Array.map(outcome.ways, (way) => messages.vocabulary.signInWay[way]))
+                  : log.unknown
+                : Status(h, "bad", messages.vocabulary.guessed[outcome.guessed]),
+          })),
+        ),
+  );
+};
+
+/** Makes what is on the page for one of the two sides, with its calls. */
+export const make = <Forget, Disable, Remove, End, EndOthers, Choose>(
+  calls: Calls<Forget, Disable, Remove, End, EndOthers, Choose>,
+) => {
+  const PasswordSwitch = Action.make("PasswordSwitch", Schema.Null, {
+    command: calls.removePassword,
+    args: () => ({}),
   });
-  const ProposeButton = Action.make("ProposeButton", Schema.Null, { command: calls.proposeTotp, args: () => ({}) });
-  const EnableForm = Form.make("EnableForm", {
-    input: TotpActivation,
-    command: calls.enableTotp,
-    args: (payload) => ({ payload }),
+  const AuthenticatorSwitch = Action.make("AuthenticatorSwitch", Schema.Null, {
+    command: calls.disableTotp,
+    args: () => ({}),
   });
-  const DisableButton = Action.make("DisableButton", Schema.Null, { command: calls.disableTotp, args: () => ({}) });
-  const PasskeyForm = Form.make("PasskeyForm", {
-    input: PasskeyInput,
-    command: calls.addPasskey,
-    args: (input) => ({ input }),
-    isOnceOnly: true,
-  });
-  const RemoveButton = Action.make("RemoveButton", PasskeyId, {
+  const PasskeyRemoval = Action.make("PasskeyRemoval", PasskeyId, {
     command: calls.removePasskey,
     args: (id) => ({ params: { id } }),
   });
-  const RenewButton = Action.make("RenewButton", Schema.Null, { command: calls.renewCodes, args: () => ({}) });
-
-  const Message = UiSchema.TaggedEnum({
-    Proposed: { proposal: TotpProposal },
-    /** Something is different now, and new codes may have come with it. */
-    Changed: { codes: RecoveryCodes },
-    Kept: {},
+  const EndSession = Action.make("EndSession", SessionId, {
+    command: calls.endSession,
+    args: (id) => ({ params: { id } }),
   });
+  const EndOtherSessions = Action.make("EndOtherSessions", Schema.Null, {
+    command: calls.endOtherSessions,
+    args: () => ({}),
+  });
+  const NoticeSwitch = Toggle.make("NoticeSwitch", SignInNotice, (notice, isWanted) =>
+    calls.chooseNotice.make({ params: { notice }, payload: { isWanted } }),
+  );
 
-  return Html.component({
-    name: "Security",
-    props: Schema.Struct({
-      signIn: SignInView,
-      /** Which part is open. */
-      open: Schema.NullOr(SignInPart),
-      /** Where each of them opens, and where none does. */
-      links: Schema.Record(SignInPart, Schema.String),
-      back: Schema.String,
-      /** At which company it is. */
-      company: Schema.String,
-      /** Where someone goes on who was sent here to set up a second step before anything else. */
-      onward: Schema.NullOr(Schema.String),
-    }),
-    /** The proposal and the codes are secrets, which keeps the whole model out of what the browser remembers. */
-    model: Schema.Struct({ proposal: Schema.NullOr(TotpProposal), codes: RecoveryCodes }),
-    message: Message,
-    events: Events,
-    reads: { words: Words },
-  }).make({
-    init: () => ({ proposal: null, codes: [] }),
-    update: {
-      Proposed: ($, { proposal }) => ({ ...$.model, proposal }),
-      // Codes that were not kept yet stay where they are, and what is open with them.
-      Changed: ($, { codes: fresh }) => {
-        const codes = Array.isReadonlyArrayNonEmpty(fresh) ? fresh : $.model.codes;
-        const next = $.set({ proposal: null, codes });
-        return Array.isReadonlyArrayNonEmpty(codes) ? next : next.emit(Events.Finished());
-      },
-      Kept: ($) => {
-        const next = $.set({ ...$.model, codes: [] });
-        return $.props.open === null ? next : next.emit(Events.Finished());
-      },
-    },
-    view: (h, { codes: fresh, proposal }) => {
-      const { words } = h.reads;
-      const { back, company, links, onward, open, signIn: own } = h.props;
+  return {
+    Passkeys: <M>(h: Html.H<M>, words: Wording, { passkeys: all }: SignInView, adding: string) => {
       const { format, messages } = words;
-      const { choose, security } = messages.entrance;
-      const { codes, goOn, passkeys, password, ready, totp } = security;
-      const isTwoStep = hasSecondStep(own);
-      const dayOf = (at: typeof own.totpSince & {}) => format.day(format.dayOf(at));
-
-      const told = () =>
-        FreshCodes(h, { props: { codes: fresh, company, email: own.email }, onEmit: { Kept: () => Message.Kept() } });
-
-      const changePassword = () =>
-        PasswordForm(h, {
-          props: {
-            success: own.hasPassword ? password.done : choose.done,
-            subject: null,
-            initial: { password: none },
-          },
-          onEmit: { Sent: () => Message.Changed({ codes: [] }) },
-          view: (form) => {
-            const fields = Fields.of(h, words, form);
-            return fields.form(
-              fields.newPassword(fields.cell("password"), password.next),
-              // Who came in by another service may have none yet.
-              fields.finish(own.hasPassword ? password.save : choose.save, back),
-            );
-          },
-        });
-
-      const enabling = ({ secret, uri }: typeof TotpProposal.Type) =>
-        h.div.class("stack").children(
-          h.div.class("scanned").children(
-            h.div.class("only-wide").children(QrCode(h, { label: totp.picture, text: Redacted.value(uri) })),
-            // A telephone cannot scan itself.
-            h.div
-              .class("only-narrow")
-              .children(LinkButton(h, { label: totp.open, icon: "external", href: Redacted.value(uri) })),
-            h.div
-              .class("stack stack-s")
-              .children(
-                h.h3.class("small").children(totp.key),
-                h.code.children(inFours(Redacted.value(secret))),
-                Copyable(h, { props: { text: Redacted.value(secret), label: messages.common.copy } }),
-              ),
-          ),
-          EnableForm(h, {
-            props: { success: null, subject: null, initial: { secret, code: none } },
-            onEmit: { Sent: ({ result }) => Message.Changed({ codes: result }) },
-            view: (form) => {
-              const fields = Fields.of(h, words, form);
-              return fields.form(
-                fields.digits(fields.cell("code"), { label: totp.confirm }),
-                fields.finish(totp.turnOn, back),
-              );
+      const { added, lastUsed, name: nameOf, never, passkeys, remove } = messages.entrance.security;
+      return Part(
+        h,
+        { title: passkeys.title, more: h.a.attr("href", adding).children(passkeys.add) },
+        Table(h, words, {
+          rows: all,
+          empty: { text: passkeys.none, add: null },
+          key: ({ id }) => id,
+          columns: [
+            { name: nameOf, cell: ({ name }) => name },
+            { name: added, cell: ({ createdAt }) => Day(h, words, format.dayOf(createdAt)) },
+            {
+              name: lastUsed,
+              cell: ({ lastUsedAt }) => (lastUsedAt === null ? never : Moment(h, words, lastUsedAt)),
             },
-          }),
-        );
-
-      const changeTotp = () =>
-        own.totpSince !== null
-          ? h.div.class("stack").children(
-              h.p(totp.isOn(dayOf(own.totpSince))),
-              Finish(
-                h,
-                words,
-                back,
-                DisableButton(h, {
-                  props: {
-                    subject: null,
-                    label: totp.turnOff,
-                    look: "bad",
-                    doubt: { question: totp.question, consequence: totp.consequence },
-                  },
-                  onEmit: { Done: () => Message.Changed({ codes: [] }) },
-                }),
-              ),
-            )
-          : proposal === null
-            ? h.div.class("stack").children(
-                h.p(totp.intro),
-                Finish(
-                  h,
-                  words,
-                  back,
-                  ProposeButton(h, {
-                    props: { subject: null, label: totp.start, look: "main" },
-                    onEmit: { Done: ({ result }) => Message.Proposed({ proposal: result }) },
-                  }),
-                ),
-              )
-            : Step(h, { slots: { step: enabling(proposal) } });
-
-      const changePasskeys = () =>
-        h.div.class("stack").children(
-          Array.isReadonlyArrayNonEmpty(own.passkeys) &&
-            KeptOnes(
-              h,
-              passkeys.title,
-              Array.map(own.passkeys, ({ createdAt, id, lastUsedAt, name }) => ({
-                key: id,
-                name,
-                icon: "key",
-                state: passkeys.about(dayOf(createdAt), lastUsedAt === null ? null : dayOf(lastUsedAt)),
-                action: RemoveButton(h, {
+            {
+              name: null,
+              isShort: true,
+              cell: ({ id, name }) =>
+                PasskeyRemoval(h, {
                   key: id,
                   props: {
                     subject: id,
-                    label: passkeys.remove,
+                    label: remove,
                     look: "text",
                     doubt: { question: passkeys.question(name), consequence: passkeys.consequence },
                   },
-                  onEmit: { Done: () => Message.Changed({ codes: [] }) },
                 }),
-              })),
-            ),
-          PasskeyForm(h, {
-            props: { success: passkeys.added, subject: null, initial: { name: "" } },
-            onEmit: { Sent: ({ result }) => Message.Changed({ codes: result }) },
-            view: (form) => {
-              const fields = Fields.of(h, words, form);
-              return fields.form(
-                fields.text(fields.cell("name"), { label: passkeys.name, hint: passkeys.nameHint }),
-                fields.finish(passkeys.add, back),
-              );
             },
-          }),
-        );
-
-      const changeCodes = () =>
-        h.div.class("stack").children(
-          h.p(codes.intro),
-          h.p(codes.left(format.number(own.codesLeft))),
-          Finish(
-            h,
-            words,
-            back,
-            RenewButton(h, {
-              props: {
-                subject: null,
-                label: codes.renew,
-                doubt: { question: codes.question, consequence: codes.consequence },
-              },
-              onEmit: { Done: ({ result }) => Message.Changed({ codes: result }) },
-            }),
-          ),
-        );
-
-      const parts = {
-        password: { title: password.title, form: changePassword },
-        totp: { title: totp.title, form: changeTotp },
-        passkeys: { title: passkeys.title, form: changePasskeys },
-        codes: { title: codes.title, form: changeCodes },
-      };
-      const hasFresh = Array.isReadonlyArrayNonEmpty(fresh);
-      const part = open === null || (open === "codes" && !isTwoStep) ? null : parts[open];
-
-      return h.div.class("stack").children(
-        // Whoever closes the window with codes that were not kept yet still finds them.
-        h.div
-          .attr("role", "status")
-          .children(
-            hasFresh &&
-              part === null &&
-              h.section.class("notice notice-good stack").children(h.h2(codes.fresh), told()),
-          ),
-        onward !== null && isTwoStep && h.p(ready, " ", h.a.attrs({ href: onward, rel: "external" }).children(goOn)),
-        Settings(h, words, security.how, [
-          {
-            name: password.title,
-            icon: "key",
-            state: own.hasPassword ? password.isSet : password.isMissing,
-            href: links.password,
-          },
-          {
-            name: totp.title,
-            icon: "lock",
-            state: own.totpSince === null ? totp.isOff : totp.isOn(dayOf(own.totpSince)),
-            href: links.totp,
-          },
-          {
-            name: passkeys.title,
-            icon: "key",
-            state: Array.isReadonlyArrayNonEmpty(own.passkeys)
-              ? format.list(Array.map(own.passkeys, ({ name }) => name))
-              : passkeys.none,
-            href: links.passkeys,
-          },
-          isTwoStep && {
-            name: codes.title,
-            icon: "key",
-            state: codes.left(format.number(own.codesLeft)),
-            href: links.codes,
-          },
-        ]),
-        Front(h, {
-          key: "sign-in",
-          props: { title: part === null ? null : hasFresh ? codes.fresh : part.title, name: "edit" },
-          slots: { form: part === null ? null : hasFresh ? told() : part.form() },
+          ],
         }),
       );
     },
-  });
+
+    /** What everybody has: a password, an authenticator, and codes for when all else is lost. */
+    ways: <M>(
+      h: Html.H<M>,
+      { format, messages: { entrance } }: Wording,
+      signIn: SignInView,
+      /** Where each is changed, and what has it open. */
+      hrefTo: (part: SignInPart) => string,
+      opening: (part: SignInPart) => M,
+    ) => {
+      const { codes, password, totp } = entrance.security;
+      const { codesLeft, lastUses, onlyWay, passwordSince, totpSince } = signIn;
+      const day = (at: DateTime.Utc) => format.day(format.dayOf(at));
+      const setUp = (label: string, part: SignInPart) =>
+        SwitchButton(h, { label, isOn: false, onPress: opening(part) });
+      return [
+        {
+          key: "password",
+          name: password.title,
+          details: passwordSince === null ? "" : password.changed(day(passwordSince)),
+          lastUsedAt: lastUses.password,
+          toggle:
+            passwordSince === null
+              ? setUp(password.title, "password")
+              : PasswordSwitch(h, {
+                  props: {
+                    subject: null,
+                    label: password.title,
+                    isOn: true,
+                    isOff: onlyWay === "password",
+                    doubt: { question: password.question, consequence: password.consequence },
+                  },
+                }),
+          change: passwordSince !== null && ChangeLink(h, password.change, password.title, hrefTo("password")),
+        },
+        {
+          key: "authenticator",
+          name: totp.title,
+          details: totpSince === null ? "" : totp.since(day(totpSince)),
+          lastUsedAt: lastUses.totp,
+          toggle:
+            totpSince === null
+              ? setUp(totp.title, "authenticator")
+              : AuthenticatorSwitch(h, {
+                  props: {
+                    subject: null,
+                    label: totp.title,
+                    isOn: true,
+                    doubt: { question: totp.question, consequence: totp.consequence },
+                  },
+                }),
+          change: totpSince !== null && ChangeLink(h, password.change, totp.title, hrefTo("authenticator")),
+        },
+        ...(hasSecondStep(signIn)
+          ? [
+              {
+                key: "codes",
+                name: codes.title,
+                details: codes.left(format.number(codesLeft), format.number(codesEach)),
+                lastUsedAt: lastUses.recovery_code,
+                toggle: null,
+                change: h.a.attr("href", hrefTo("codes")).children(codes.renew),
+              },
+            ]
+          : []),
+      ];
+    },
+
+    /** Where somebody is signed in. */
+    Devices: <M>(h: Html.H<M>, words: Wording, sessions: ReadonlyArray<SessionView>) => {
+      const { messages } = words;
+      const { devices, lastUsed } = messages.entrance.security;
+      return Part(
+        h,
+        {
+          title: devices.title,
+          more:
+            sessions.length > 1 &&
+            EndOtherSessions(h, {
+              props: {
+                subject: null,
+                label: devices.others,
+                look: "text",
+                doubt: { question: devices.question, consequence: devices.consequence },
+              },
+            }),
+        },
+        Table(h, words, {
+          rows: sessions,
+          empty: { add: null },
+          key: ({ id }) => id,
+          columns: [
+            { name: devices.device, cell: ({ device }) => messages.device(device) },
+            { name: devices.network, cell: ({ ip }) => ip },
+            { name: devices.since, cell: ({ createdAt }) => Day(h, words, words.format.dayOf(createdAt)) },
+            {
+              name: lastUsed,
+              cell: ({ isHere, seenAt }) => (isHere ? devices.isHere : Moment(h, words, seenAt)),
+            },
+            {
+              name: null,
+              isShort: true,
+              cell: ({ id, isHere }) =>
+                !isHere &&
+                EndSession(h, { key: id, props: { subject: id, label: messages.common.signOut, look: "text" } }),
+            },
+          ],
+        }),
+      );
+    },
+
+    /** What somebody has mails about that concerns all this. */
+    Notices: <M>(h: Html.H<M>, { messages: { entrance, vocabulary } }: Wording, { notices: chosen }: SignInView) => {
+      const { off, on, title } = entrance.security.notices;
+      return Part(
+        h,
+        { title },
+        h.div.class("field").children(
+          ...Array.map(SignInNotice.literals, (notice) =>
+            NoticeSwitch(h, {
+              key: notice,
+              props: {
+                subject: notice,
+                id: `sign-in ${notice}`,
+                isOn: Array.contains(chosen, notice),
+                label: vocabulary.signInNotice[notice],
+                told: { on, off },
+              },
+            }),
+          ),
+        ),
+      );
+    },
+  };
 };
