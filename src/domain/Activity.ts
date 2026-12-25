@@ -12,6 +12,7 @@ import { SomeTasks } from "./DailyWork.ts";
 import { DisputeState } from "./Disputes.ts";
 import { HoldKind } from "./Hold.ts";
 import {
+  ArticleId,
   BooksHandoverId,
   CustomerId,
   DepartmentId,
@@ -635,6 +636,12 @@ export const Activity = Schema.TaggedUnion({
   CertificateTrusted: { name: Text, fingerprint: Text },
   /** The text is the one of wsctl for which the operator has words, or had some. */
   TextReworded: { language: Language, text: Text },
+  ArticleSaved: { articleId: ArticleId, name: Text },
+  /** Somebody has written the text of an article in one language. Readers do not see it yet. */
+  ArticleWritten: { articleId: ArticleId, name: Text, language: Language },
+  /** Readers see what was written of an article from now on. */
+  ArticlePublished: { articleId: ArticleId, name: Text, languages: Schema.Array(Language) },
+  TranslationRemoved: { articleId: ArticleId, name: Text, language: Language },
   RecordDeleted: { record: RecordKind, name: Text },
   RecordsArranged: { record: RecordKind },
   /** Staff made many codes for promotions at once. */

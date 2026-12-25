@@ -36,6 +36,7 @@ export const rule: Messages["rule"] = {
   tlds_pkey: "Extension de domaine déjà dans la liste",
   blocks_network_taken: "Réseau déjà dans la liste",
   categories_tree: "Catégorie placée dans elle-même",
+  article_original: "L’original reste ; seules les traductions peuvent être supprimées",
   departments_email_taken: "Adresse déjà utilisée par un autre service d’assistance",
   ticket_statuses_name: "Statut sans nom",
   project_statuses_name: "Statut sans nom",

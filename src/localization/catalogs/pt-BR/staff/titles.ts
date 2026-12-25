@@ -107,7 +107,6 @@ export const titles: StaffTexts["titles"] = {
   Download: "Arquivo para baixar",
   NewDownload: "Novo arquivo para baixar",
   Pictures: "Imagens",
-  Categories: "Categorias de ajuda",
   NetworkIssues: "Incidentes de rede",
   NewNetworkIssue: "Novo incidente de rede",
   NetworkIssue: "Incidente de rede",

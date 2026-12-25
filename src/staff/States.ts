@@ -1,8 +1,19 @@
 /** States of the things in a list as its views, each with how many are in it, where that is known. */
 import { Array, Struct } from "effect";
 
+import type { Mood } from "#components/Show";
 import type { ViewLink } from "#components/Views";
 import type { Wording } from "#components/Words";
+import type { TranslationState } from "#domain/Translations";
+
+/** How texts look that have come so far in a language. */
+export const translationMoods = {
+  original: "info",
+  current: "good",
+  outdated: "warn",
+  incomplete: "warn",
+  missing: "quiet",
+} as const satisfies Readonly<Record<TranslationState, Mood>>;
 
 /** All of the list, and one view for each of some states. */
 export const stateViews = <State extends string>(

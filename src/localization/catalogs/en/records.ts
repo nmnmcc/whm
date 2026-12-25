@@ -514,6 +514,11 @@ export const activity: Messages["activity"] = (format) => ({
   CertificateTrusted: ({ fingerprint, name }) => `Trusted the certificate ${fingerprint} of server ${name}`,
   RecordDeleted: ({ record, name }) => `Deleted ${records[record]} ${name}`,
   TextReworded: ({ language, text }) => `Changed a page text (${endonyms[language]}): ${text}`,
+  ArticleSaved: ({ name }) => `Saved help article “${name}”`,
+  ArticleWritten: ({ language, name }) => `Wrote help article “${name}” (${endonyms[language]})`,
+  ArticlePublished: ({ languages, name }) =>
+    `Published help article “${name}” (${format.list(Array.map(languages, (language) => endonyms[language]))})`,
+  TranslationRemoved: ({ language, name }) => `Deleted a translation of help article “${name}” (${endonyms[language]})`,
   RecordsArranged: ({ record }) => `Changed the order: ${records[record]}`,
   PromotionCodesMade: ({ prefix, count }) =>
     `Made ${plural(format.count(count), { one: `${format.number(count)} promotion code`, other: `${format.number(count)} promotion codes` })} that begin with ${prefix}`,

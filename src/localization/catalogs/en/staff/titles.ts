@@ -106,7 +106,6 @@ export const titles = {
   Download: "File to download",
   NewDownload: "New file to download",
   Pictures: "Pictures",
-  Categories: "Help categories",
   NetworkIssues: "Network issues",
   NewNetworkIssue: "New network issue",
   NetworkIssue: "Network issue",

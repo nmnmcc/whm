@@ -15,6 +15,8 @@ import type { ArticleId, CategoryId, CustomerId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import { Tag } from "#domain/Text";
 import type { Found, Translated } from "#domain/Translated";
+import * as Articles from "#server/Articles";
+import * as Categories from "#server/Categories";
 import * as Content from "#server/Content";
 import { Database } from "#server/database/Database";
 import * as Downloads from "#server/Downloads";
@@ -33,20 +35,21 @@ const category = (name: string, values: Partial<CategoryInput> = {}): CategoryIn
 });
 
 const addCategory = (name: string, values?: Partial<CategoryInput>) =>
-  operation(Content.addCategory(category(name, values)));
+  operation(Categories.add(category(name, values)));
 
 const move = (id: CategoryId, parentId: CategoryId) =>
-  answerOf(operation(Content.editCategory(id, category("Moved", { parentId }))));
+  answerOf(operation(Categories.edit(id, category("Moved", { parentId }))));
 
 const addArticle = (categoryId: CategoryId, title: Translated, values: Partial<ArticleInput> = {}) =>
   operation(
-    Content.addArticle({
+    Articles.add({
       categoryId,
       title,
       body: { en: "Text" },
       readers: "everyone",
       position: 0,
       tags: [],
+      publishedAt: DateTime.makeUnsafe(0),
       ...values,
     }),
   );
@@ -277,8 +280,8 @@ layer(World.layer, { buildPerTest: true })("Content", (test) => {
       const seldom = yield* addArticle(id, { en: "One, read seldom" }, { tags: [mail, dns] });
       const often = yield* addArticle(id, { en: "One, read often" }, { tags: [mail] });
       yield* addArticle(id, { en: "Both" }, { tags: [spam, mail, dns] });
-      yield* operation(Content.setCounts(often, { views: 40, useful: 3, useless: 1 }));
-      yield* operation(Content.setCounts(seldom, { views: 4, useful: 0, useless: 0 }));
+      yield* operation(Articles.setCounts(often, { views: 40, useful: 3, useless: 1 }));
+      yield* operation(Articles.setCounts(seldom, { views: 4, useful: 0, useless: 0 }));
       const { related } = yield* inquiry(Content.article(own, stranger()));
       assert.deepStrictEqual(titlesOf(related), ["Both", "One, read often", "One, read seldom"]);
       assert.deepStrictEqual((yield* inquiry(Content.article(often, stranger()))).votes, { useful: 3, useless: 1 });

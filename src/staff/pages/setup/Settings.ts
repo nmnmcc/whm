@@ -24,7 +24,15 @@ import { PanelPage } from "#domain/PanelLinks";
 import { noNumber } from "#domain/Problem";
 import { AccountNames, isGuarded, Section, type Settings as Rules, usualSeries } from "#domain/Settings";
 import { ShareNetwork } from "#domain/Sharing";
-import { AfterOrder, LockableField, ProfileField, ProjectPart, RegistrationMode, Restart } from "#domain/Vocabulary";
+import {
+  AfterOrder,
+  LockableField,
+  OutdatedText,
+  ProfileField,
+  ProjectPart,
+  RegistrationMode,
+  Restart,
+} from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { gatewayChoices } from "#localization/Cells";
 
@@ -633,6 +641,13 @@ export const Settings = Html.component({
               fields.checks(cell("shareOn"), {
                 ...said("shareOn"),
                 options: Array.map(ShareNetwork.literals, (value) => ({ value, label: nameOfNetwork(value) })),
+              }),
+              fields.select(cell("outdatedArticles"), {
+                ...said("outdatedArticles"),
+                options: Array.map(OutdatedText.literals, (value) => ({
+                  value,
+                  label: words.messages.vocabulary.outdatedText[value],
+                })),
               }),
             ),
             group(

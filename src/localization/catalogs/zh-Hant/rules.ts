@@ -35,6 +35,7 @@ export const rule: Messages["rule"] = {
   tlds_pkey: "網域後綴已在清單中",
   blocks_network_taken: "網路已在清單中",
   categories_tree: "分類位於其自身之內",
+  article_original: "原文須保留；只能刪除譯文",
   departments_email_taken: "地址已被其他部門使用",
   ticket_statuses_name: "狀態沒有名稱",
   project_statuses_name: "狀態沒有名稱",

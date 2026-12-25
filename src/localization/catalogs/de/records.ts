@@ -600,6 +600,12 @@ export const activity: Messages["activity"] = (format) => ({
     `Zertifikat ${fingerprint} des Servers „${name}“ als vertrauenswürdig bestätigt`,
   RecordDeleted: ({ record, name }) => `${records[record]} „${name}“ gelöscht`,
   TextReworded: ({ language, text }) => `Seitentext geändert (${endonyms[language]}): ${text}`,
+  ArticleSaved: ({ name }) => `Hilfeartikel „${name}“ gespeichert`,
+  ArticleWritten: ({ language, name }) => `Hilfeartikel „${name}“ geschrieben (${endonyms[language]})`,
+  ArticlePublished: ({ languages, name }) =>
+    `Hilfeartikel „${name}“ veröffentlicht (${format.list(Array.map(languages, (language) => endonyms[language]))})`,
+  TranslationRemoved: ({ language, name }) =>
+    `Übersetzung des Hilfeartikels „${name}“ gelöscht (${endonyms[language]})`,
   RecordsArranged: ({ record }) => `Reihenfolge geändert: ${records[record]}`,
   PromotionCodesMade: ({ prefix, count }) =>
     `${plural(format.count(count), { one: `${format.number(count)} Aktionscode`, other: `${format.number(count)} Aktionscodes` })} mit dem Anfang ${prefix} angelegt`,

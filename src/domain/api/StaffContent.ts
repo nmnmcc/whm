@@ -2,13 +2,16 @@
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
+import { ArticleTextInput } from "../ArticleTexts.ts";
 import {
   AnnouncementInput,
   AnnouncementRecord,
   ArticleCounts,
+  ArticleFigures,
   ArticleFilter,
   ArticleInput,
   ArticleRecord,
+  ArticleSettings,
   CategoryInput,
   CategoryRecord,
   MissedSearch,
@@ -26,16 +29,19 @@ import {
   NetworkIssueFilter,
   NetworkIssueRecord,
 } from "../IssueRecords.ts";
+import { Language } from "../Language.ts";
 import { IssueSummaryInput, IssueUpdateInput, NetworkIssueEdit, NetworkIssueInput } from "../NetworkIssues.ts";
 import { Page } from "../Page.ts";
 import { PictureView } from "../Pictures.ts";
 import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
+import { orderOf } from "./Catalog.ts";
 import { FilesFor, OnlyFiles, UploadLimit, withFiles } from "./Files.ts";
 
 const error = [Refused, NotFound];
 const announcement = { id: AnnouncementId };
 const category = { id: CategoryId };
 const article = { id: ArticleId };
+const articleText = { ...article, language: Language };
 const download = { id: DownloadId };
 const picture = { id: PictureId };
 const networkIssue = { id: NetworkIssueId };
@@ -65,7 +71,7 @@ export class StaffContentApi extends HttpApiGroup.make("staffContent")
       NeedsOfStaff,
       "content.delete",
     ),
-    /** The categories of the knowledge base and of the downloads. */
+    /** The categories of the knowledge base and of the downloads, and how much there is in each. */
     HttpApiEndpoint.get("categories", "/categories", { success: Schema.Array(CategoryRecord), error }),
     /** Adds a category. */
     HttpApiEndpoint.post("addCategory", "/categories", { payload: CategoryInput, success: CategoryId, error }).annotate(
@@ -78,22 +84,60 @@ export class StaffContentApi extends HttpApiGroup.make("staffContent")
       payload: CategoryInput,
       error,
     }).annotate(NeedsOfStaff, "content.change"),
-    /** Deletes a category with everything that is in it. */
-    HttpApiEndpoint.delete("removeCategory", "/categories/:id", { params: category, error }).annotate(
+    /** Puts categories into the order in which readers see them. They are all in the same place. */
+    HttpApiEndpoint.put("arrangeCategories", "/categories", { payload: orderOf(CategoryId), error }).annotate(
       NeedsOfStaff,
-      "content.delete",
+      "content.change",
     ),
-    /** The articles of the knowledge base, with those that nobody can read yet. */
+    /**
+     * Deletes a category. Its articles, files and categories go to the one that `into` names. Without it, only a category that
+     * has none of them can be deleted.
+     */
+    HttpApiEndpoint.delete("removeCategory", "/categories/:id", {
+      params: category,
+      query: { into: Schema.optionalKey(CategoryId) },
+      error,
+    }).annotate(NeedsOfStaff, "content.delete"),
+    /** The articles of the knowledge base, with those that nobody can read yet, the newest first. */
     HttpApiEndpoint.get("articles", "/articles", { query: ArticleFilter, success: Page(StaffArticleEntry), error }),
+    /** How many articles are drafts, planned, published or have an outdated translation, and who has written them. */
+    HttpApiEndpoint.get("articleFigures", "/article-figures", { success: ArticleFigures, error }),
     /** Writes an article for the knowledge base. */
     HttpApiEndpoint.post("addArticle", "/articles", { payload: ArticleInput, success: ArticleId, error }).annotate(
       NeedsOfStaff,
       "content.change",
     ),
-    /** An article in all its languages. */
+    /** An article in all its languages, with what each translation was made from and what waits to be published. */
     HttpApiEndpoint.get("article", "/articles/:id", { params: article, success: ArticleRecord, error }),
-    /** Changes an article. */
+    /** Changes an article as a whole, for its readers at once. A translation with another text is one of the original as it is then. */
     HttpApiEndpoint.put("editArticle", "/articles/:id", { params: article, payload: ArticleInput, error }).annotate(
+      NeedsOfStaff,
+      "content.change",
+    ),
+    /** Changes where an article stands, who sees it and from when on, and what it is found by. Its texts stay. */
+    HttpApiEndpoint.put("editArticleSettings", "/articles/:id/settings", {
+      params: article,
+      payload: ArticleSettings,
+      error,
+    }).annotate(NeedsOfStaff, "content.change"),
+    /** Writes the text of an article in one language. If readers see the article, they see that text once it is published. */
+    HttpApiEndpoint.put("writeArticle", "/articles/:id/texts/:language", {
+      params: articleText,
+      payload: ArticleTextInput,
+      error,
+    }).annotate(NeedsOfStaff, "content.change"),
+    /** Deletes a translation of an article, with what was written of it and not published. The original stays. */
+    HttpApiEndpoint.delete("removeArticleText", "/articles/:id/texts/:language", {
+      params: articleText,
+      error,
+    }).annotate(NeedsOfStaff, "content.delete"),
+    /** Takes back what was written of an article in one language and not published. */
+    HttpApiEndpoint.delete("undoArticleText", "/articles/:id/drafts/:language", {
+      params: articleText,
+      error,
+    }).annotate(NeedsOfStaff, "content.change"),
+    /** Has readers see an article from now on, with all that was written of it since. */
+    HttpApiEndpoint.post("publishArticle", "/articles/:id/publications", { params: article, error }).annotate(
       NeedsOfStaff,
       "content.change",
     ),

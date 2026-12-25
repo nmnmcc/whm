@@ -69,7 +69,7 @@ export const NewDownload = Html.component({
                     .class("notice row")
                     .children(
                       articles.noCategories,
-                      h.a.attr("href", StaffRoute.Categories.href({ search: { edit: "new" } })).children(sections.add),
+                      h.a.attr("href", StaffRoute.Articles.href({ search: { edit: "new" } })).children(sections.add),
                     )
                 : AddForm(h, {
                     props: {

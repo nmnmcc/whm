@@ -1,21 +1,19 @@
 /**
- * What the operator publishes: announcements and the knowledge base. Staff
- * edit the texts in every language; a reader gets each in their own, or else
- * in another one that there is.
+ * What the operator publishes: announcements, and the knowledge base as its
+ * readers see it. Each gets a text in their own language, or else in another
+ * one that there is.
  */
 import { and, asc, count, desc, eq, gt, inArray, lte, ne, sql } from "drizzle-orm";
 import { Array, DateTime, Effect, HashMap, Option, Order, pipe, String, Struct } from "effect";
 
 import type { Activity, RecordKind } from "#domain/Activity";
+import { progressOf } from "#domain/ArticleTexts";
 import { addDays } from "#domain/CalendarDate";
 import type {
   AnnouncementFilter,
   AnnouncementInput,
   ArticleCounts,
   ArticleEntry,
-  ArticleFilter,
-  ArticleInput,
-  CategoryInput,
   Findings,
   Section,
 } from "#domain/Content";
@@ -30,21 +28,21 @@ import { actingAdmin, Actor, columns } from "./Actor.ts";
 import { Database, Writer } from "./database/Database.ts";
 import { isAfter } from "./database/Paging.ts";
 import * as tables from "./database/schema/index.ts";
-import { matching, searchableOf, wordsOf } from "./database/Words.ts";
+import { matching, wordsOf } from "./database/Words.ts";
 import * as Downloads from "./Downloads.ts";
 import * as Limits from "./Limits.ts";
 import { asked, audit, first, known, Office, officeWording, operation } from "./Operation.ts";
 import { admitted, audiences, type PlacedSection, type Reader, reading, shownSections } from "./Readers.ts";
 import { wordingFor } from "./Wording.ts";
 
-const { announcements, articles, categories, missedSearches } = tables;
+const { announcements, articles, missedSearches } = tables;
 
 type Change = Extract<Activity, { readonly record: RecordKind }>["_tag"];
 
-/** Writes into the log what was done to a text, by its name in the operator's own language. */
-const log = Effect.fnUntraced(function* (change: Change, record: RecordKind, name: Translated) {
+/** Writes into the log what was done to a piece of news, by its title in the operator's own language. */
+const log = Effect.fnUntraced(function* (change: Change, title: Translated) {
   const { translate } = yield* officeWording;
-  yield* audit({ _tag: change, record, name: translate(name) });
+  yield* audit({ _tag: change, record: "announcement", name: translate(title) });
 });
 
 const newest = { limit: size + 1 } as const;
@@ -59,7 +57,7 @@ export const addAnnouncement = Effect.fn("Content.addAnnouncement")(function* (i
         .returning({ id: announcements.id }),
     ),
   );
-  yield* log("RecordSaved", "announcement", input.title);
+  yield* log("RecordSaved", input.title);
   return id;
 });
 
@@ -78,7 +76,7 @@ export const editAnnouncement = Effect.fn("Content.editAnnouncement")(function* 
         .returning({ id: announcements.id }),
     ),
   );
-  yield* log("RecordSaved", "announcement", input.title);
+  yield* log("RecordSaved", input.title);
 });
 
 export const removeAnnouncement = Effect.fn("Content.removeAnnouncement")(function* (id: AnnouncementId) {
@@ -86,7 +84,7 @@ export const removeAnnouncement = Effect.fn("Content.removeAnnouncement")(functi
   const { title } = yield* asked(
     first(writer.delete(announcements).where(eq(announcements.id, id)).returning({ title: announcements.title })),
   );
-  yield* log("RecordDeleted", "announcement", title);
+  yield* log("RecordDeleted", title);
 });
 
 const announcementsAfter = (before: AnnouncementId | undefined) =>
@@ -203,86 +201,6 @@ export const announcement = Effect.fn("Content.announcement")(function* (id: Ann
   };
 });
 
-export const addCategory = Effect.fn("Content.addCategory")(function* (input: CategoryInput) {
-  const writer = yield* Writer;
-  const { id } = yield* known(first(writer.insert(categories).values(input).returning({ id: categories.id })));
-  yield* log("RecordSaved", "category", input.name);
-  return id;
-});
-
-export const editCategory = Effect.fn("Content.editCategory")(function* (id: CategoryId, input: CategoryInput) {
-  const writer = yield* Writer;
-  yield* asked(
-    first(writer.update(categories).set(input).where(eq(categories.id, id)).returning({ id: categories.id })),
-  );
-  yield* log("RecordSaved", "category", input.name);
-});
-
-/** Removes a section with all that is in it. */
-export const removeCategory = Effect.fn("Content.removeCategory")(function* (id: CategoryId) {
-  const writer = yield* Writer;
-  const { name } = yield* asked(
-    first(writer.delete(categories).where(eq(categories.id, id)).returning({ name: categories.name })),
-  );
-  yield* log("RecordDeleted", "category", name);
-});
-
-export const addArticle = Effect.fn("Content.addArticle")(function* (input: ArticleInput) {
-  const writer = yield* Writer;
-  const { now } = yield* Office;
-  const { id } = yield* known(
-    first(
-      writer
-        .insert(articles)
-        .values({ ...input, searchable: searchableOf(input), updatedAt: now })
-        .returning({ id: articles.id }),
-    ),
-  );
-  yield* log("RecordSaved", "article", input.title);
-  return id;
-});
-
-export const editArticle = Effect.fn("Content.editArticle")(function* (id: ArticleId, input: ArticleInput) {
-  const writer = yield* Writer;
-  const { now } = yield* Office;
-  yield* asked(
-    first(
-      writer
-        .update(articles)
-        .set({ ...input, searchable: searchableOf(input), updatedAt: now })
-        .where(eq(articles.id, id))
-        .returning({ id: articles.id }),
-    ),
-  );
-  yield* log("RecordSaved", "article", input.title);
-});
-
-export const removeArticle = Effect.fn("Content.removeArticle")(function* (id: ArticleId) {
-  const writer = yield* Writer;
-  const { title } = yield* asked(
-    first(writer.delete(articles).where(eq(articles.id, id)).returning({ title: articles.title })),
-  );
-  yield* log("RecordDeleted", "article", title);
-});
-
-/** The articles for staff, the newest first. */
-export const articleRecords = Effect.fn("Content.articleRecords")(function* ({ before, ...where }: ArticleFilter) {
-  const { read } = yield* Database;
-  const found = yield* read.query.articles.findMany({
-    ...newest,
-    where: { ...where, ...(before === undefined ? {} : { id: { lt: before } }) },
-    orderBy: { id: "desc" },
-    columns: { body: false, searchable: false, searchTexts: false },
-  });
-  return pageOf(found);
-});
-
-/** An article with its texts in every language, for staff. */
-export const articleRecord = Effect.fn("Content.articleRecord")(function* (id: ArticleId) {
-  const { read } = yield* Database;
-  return yield* asked(read.query.articles.findFirst({ where: { id }, columns: { searchable: false } }));
-});
-
 interface Placed {
   readonly position: number;
   readonly name: string;
@@ -298,6 +216,9 @@ const inOrder = Effect.fnUntraced(function* (language: Language) {
   );
 });
 
+/** Articles whose time has come. The others are for staff. */
+const published = Effect.map(Office, ({ now }) => ({ publishedAt: { lte: now } }));
+
 /** What a reader sees in each section: sections within sections, and the articles and files in them. */
 const shelves = Effect.fnUntraced(function* (reader: Reader) {
   const { read } = yield* Database;
@@ -305,7 +226,7 @@ const shelves = Effect.fnUntraced(function* (reader: Reader) {
   const order = yield* inOrder(reader.language);
   const shown = yield* shownSections(reader);
   const found = yield* read.query.articles.findMany({
-    where: { readers: { in: [...audiences(reader)] } },
+    where: { ...(yield* published), readers: { in: [...audiences(reader)] } },
     columns: { id: true, categoryId: true, position: true, title: true, updatedAt: true, views: true },
   });
   const files = yield* Downloads.listIn(reader, Array.map(shown, Struct.get("id")));
@@ -373,9 +294,15 @@ const entryOf = (language: Language) =>
       }),
   );
 
-/** Whether an article is in one of these sections and for a reader. */
+/** Whether readers see an article by now, and whether it is in one of these sections and for one of them. */
 const isFor = (reader: Reader, sections: ReadonlyArray<CategoryId>) =>
-  and(inArray(articles.readers, audiences(reader)), inArray(articles.categoryId, [...sections]));
+  Effect.map(Office, ({ now }) =>
+    and(
+      lte(articles.publishedAt, now),
+      inArray(articles.readers, audiences(reader)),
+      inArray(articles.categoryId, [...sections]),
+    ),
+  );
 
 /** Names for each of these sections the outermost that it is in, in the language of a reader. */
 const outermostOf = Effect.fnUntraced(function* (shown: ReadonlyArray<PlacedSection>, language: Language) {
@@ -397,7 +324,7 @@ export const search = Effect.fn("Content.search")(function* (wanted: string, rea
   const found = yield* read
     .select({ ...listed, categoryId: articles.categoryId })
     .from(articles)
-    .where(and(isFor(reader, sections), match.value.where))
+    .where(and(yield* isFor(reader, sections), match.value.where))
     .orderBy(...match.value.orderBy, asc(articles.id))
     .limit(mostFound);
   const files = yield* Downloads.search(reader, wanted, sections);
@@ -423,7 +350,7 @@ export const offered = Effect.fn("Content.offered")(function* (wanted: string, r
   const found = yield* read
     .select(Struct.pick(articles, ["body", "categoryId", "id", "title"]))
     .from(articles)
-    .where(and(isFor(reader, Array.map(shown, Struct.get("id"))), Option.getOrUndefined(match)?.where))
+    .where(and(yield* isFor(reader, Array.map(shown, Struct.get("id"))), Option.getOrUndefined(match)?.where))
     .orderBy(
       ...Option.match(match, { onNone: () => [desc(articles.views)], onSome: ({ orderBy }) => orderBy }),
       asc(articles.id),
@@ -496,7 +423,7 @@ const relatedTo = Effect.fnUntraced(function* (
   const found = yield* read
     .select(listed)
     .from(articles)
-    .where(and(ne(articles.id, id), sql`${shared} > 0`, isFor(reader, sections)))
+    .where(and(ne(articles.id, id), sql`${shared} > 0`, yield* isFor(reader, sections)))
     .orderBy(desc(shared), desc(articles.views), articles.id)
     .limit(mostRelated);
   return Array.map(found, yield* entryOf(reader.language));
@@ -512,7 +439,7 @@ export const readable = Effect.gen(function* () {
     sections: shown,
     articles: yield* read.query.articles.findMany({
       columns: { id: true, updatedAt: true },
-      where: { readers: { in: [...audiences(visitor)] }, categoryId: { in: shown } },
+      where: { ...(yield* published), readers: { in: [...audiences(visitor)] }, categoryId: { in: shown } },
       orderBy: { id: "asc" },
     }),
     announcements: yield* read.query.announcements.findMany({
@@ -526,15 +453,40 @@ export const readable = Effect.gen(function* () {
 /** An article that a reader can see, and its section. */
 const shownArticle = Effect.fnUntraced(function* (id: ArticleId, reader: Reader) {
   const { read } = yield* Database;
-  const found = yield* asked(read.query.articles.findFirst({ where: { id }, columns: { searchable: false } }));
+  const where = { id, ...(yield* published) };
+  const found = yield* asked(
+    read.query.articles.findFirst({ where, columns: { searchable: false }, with: { texts: true } }),
+  );
   const { path } = yield* admitted(found, reader);
   return { ...found, path };
 });
 
+/** The texts of an article without the translations that lack something of what they were made from. */
+const upToDate = ({
+  body,
+  texts,
+  title,
+}: Pick<typeof articles.$inferSelect, "body" | "title"> & {
+  readonly texts: ReadonlyArray<Pick<typeof tables.articleTexts.$inferSelect, "language" | "source">>;
+}) => {
+  const late = Array.filter(texts, ({ source }) => {
+    const [now, then] = source === null ? [] : [title[source.language], body[source.language]];
+    return (
+      source !== null &&
+      now !== undefined &&
+      then !== undefined &&
+      progressOf(source, { title: now, body: then }).state !== "current"
+    );
+  });
+  const languages = Array.map(late, Struct.get("language"));
+  return { title: Struct.omit(title, languages), body: Struct.omit(body, languages) };
+};
+
 export const article = Effect.fn("Content.article")(function* (id: ArticleId, reader: Reader) {
   const inLanguage = yield* reading(reader.language);
   const { settings } = yield* Office;
-  const found = yield* shownArticle(id, reader);
+  const { texts, ...shown } = yield* shownArticle(id, reader);
+  const found = settings.outdatedArticles === "translation" ? shown : { ...shown, ...upToDate({ ...shown, texts }) };
   const { searchTexts } = found;
   const written = (text: Translated) => find(text, [reader.language, settings.language])?.text ?? null;
   return {
@@ -575,12 +527,3 @@ export const countView = (id: ArticleId, reader: Reader) => counted(id, reader, 
 /** A reader says whether an article helped. */
 export const vote = (id: ArticleId, isUseful: boolean, reader: Reader) =>
   counted(id, reader, "vote", isUseful ? "useful" : "useless");
-
-/** Sets how often an article was read and helped, such as after it came from elsewhere or has become another one. */
-export const setCounts = Effect.fn("Content.setCounts")(function* (id: ArticleId, counts: ArticleCounts) {
-  const writer = yield* Writer;
-  const { title } = yield* asked(
-    first(writer.update(articles).set(counts).where(eq(articles.id, id)).returning({ title: articles.title })),
-  );
-  yield* log("RecordSaved", "article", title);
-});

@@ -538,6 +538,11 @@ export const activity: Messages["activity"] = (format) => ({
   CertificateTrusted: ({ fingerprint, name }) => `信任服务器 ${name} 的证书 ${fingerprint}`,
   RecordDeleted: ({ record, name }) => `删除${records[record]} ${name}`,
   TextReworded: ({ language, text }) => `修改页面文字（${endonyms[language]}）：${text}`,
+  ArticleSaved: ({ name }) => `保存帮助文章“${name}”`,
+  ArticleWritten: ({ language, name }) => `编写帮助文章“${name}”（${endonyms[language]}）`,
+  ArticlePublished: ({ languages, name }) =>
+    `发布帮助文章“${name}”（${format.list(Array.map(languages, (language) => endonyms[language]))}）`,
+  TranslationRemoved: ({ language, name }) => `删除帮助文章“${name}”的译文（${endonyms[language]}）`,
   RecordsArranged: ({ record }) => `调整顺序：${records[record]}`,
   PromotionCodesMade: ({ prefix, count }) => `批量创建了 ${format.number(count)} 个以 ${prefix} 开头的优惠码`,
   ProductTried: ({ name, server }) => `在 ${server} 上试开通 ${name}`,

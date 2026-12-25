@@ -46,10 +46,9 @@ export interface PlacedSection extends Category {
   readonly path: Array.NonEmptyReadonlyArray<Category>;
 }
 
-/** All sections of the help, for staff. */
-export const categoryRecords = Database.use(({ read }) =>
+const categoryRecords = Database.use(({ read }) =>
   read.query.categories.findMany({ orderBy: { position: "asc", id: "asc" } }),
-).pipe(Effect.withSpan("Readers.categoryRecords"));
+);
 
 /** All sections, each with those that lead to it. Nobody sees more of one than of those that it is in. */
 export const sections = Effect.map(categoryRecords, (all): ReadonlyArray<PlacedSection> => {

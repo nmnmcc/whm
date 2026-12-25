@@ -629,10 +629,16 @@ export const StaffRoute = Route.union({
   Announcements: Route.make("/admin/announcements", {
     search: { before: Schema.optionalKey(AnnouncementId), edit: editing(AnnouncementId) },
   }),
-  Articles: Route.make("/admin/articles", { search: ArticleFilter.fields }),
+  /** With the form for one of the sections of the help in front of it, or the question of what becomes of what is in it. */
+  Articles: Route.make("/admin/articles", {
+    search: { ...ArticleFilter.fields, edit: editing(CategoryId), remove: Schema.optionalKey(CategoryId) },
+  }),
   NewArticle: Route.make("/admin/articles/new"),
-  Article: Route.make("/admin/articles/:id", { params: { id: ArticleId } }),
-  Categories: Route.make("/admin/categories", { search: { edit: editing(CategoryId) } }),
+  /** One of its languages at a time, at first the original. */
+  Article: Route.make("/admin/articles/:id", {
+    params: { id: ArticleId },
+    search: { language: Schema.optionalKey(Language) },
+  }),
   Downloads: Route.make("/admin/downloads", { search: DownloadFilter.fields }),
   NewDownload: Route.make("/admin/downloads/new"),
   Download: Route.make("/admin/downloads/:id", { params: { id: DownloadId } }),
@@ -1088,7 +1094,6 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Articles: "content",
   NewArticle: "content.change",
   Article: "content",
-  Categories: "content",
   Downloads: "content",
   NewDownload: "content",
   Download: "content",

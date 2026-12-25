@@ -17,3 +17,14 @@ export const endonyms: Record<Language, string> = {
   fr: "Français",
   "pt-BR": "Português (Brasil)",
 };
+
+/** A sign for each where there is room for no more, such as in a row of all of them. */
+export const monograms: Record<Language, string> = {
+  en: "EN",
+  "zh-Hans": "简",
+  "zh-Hant": "繁",
+  ja: "日",
+  de: "DE",
+  fr: "FR",
+  "pt-BR": "PT",
+};

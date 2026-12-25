@@ -411,6 +411,10 @@ export const vocabulary: Messages["vocabulary"] = {
     customers: "ログイン中の顧客",
     nobody: "スタッフのみ",
   },
+  outdatedText: {
+    translation: "古い翻訳",
+    original: "原文",
+  },
   serverPart: {
     web: "Web",
     mail: "メール",

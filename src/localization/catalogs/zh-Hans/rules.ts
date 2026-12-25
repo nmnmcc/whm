@@ -35,6 +35,7 @@ export const rule: Messages["rule"] = {
   tlds_pkey: "域名后缀已在列表中",
   blocks_network_taken: "网络已在列表中",
   categories_tree: "分类位于其自身之内",
+  article_original: "原文须保留；只能删除译文",
   departments_email_taken: "地址已被其他部门使用",
   ticket_statuses_name: "状态没有名称",
   project_statuses_name: "状态没有名称",

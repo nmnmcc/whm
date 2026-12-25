@@ -35,6 +35,7 @@ export const rule: Messages["rule"] = {
   tlds_pkey: "ドメイン拡張子はすでに一覧にあります",
   blocks_network_taken: "ネットワークはすでに一覧にあります",
   categories_tree: "カテゴリーをそれ自身の中に置くことはできません",
+  article_original: "原文は削除できません。削除できるのは翻訳だけです",
   departments_email_taken: "アドレスは別の部署で使われています",
   ticket_statuses_name: "ステータスに名前がありません",
   project_statuses_name: "ステータスに名前がありません",

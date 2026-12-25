@@ -235,7 +235,7 @@ section.stack > :is(h2, .row-apart:has(> h2)):first-child:not(:last-child) {
 }
 
 /* What is done with a row, a line or a part looks like the links to what else is done with one. */
-:is(tbody, .lines-end, :is(section, .message) > .row-apart, .whose, .facts) .button-text {
+:is(tbody, .lines-end, :is(section, .message) > .row-apart, .whose, .facts, .counterpart) .button-text {
   min-block-size: 0;
   padding-block: 0;
   border: 0;
@@ -472,6 +472,168 @@ fieldset[disabled] .views {
 }
 .becomes {
   background: var(--good-soft);
+}
+
+/* The sections of the help beside the articles in them. */
+.rubrics {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sections) var(--between);
+  align-items: start;
+
+  @media (width >= 1000px) {
+    grid-template-columns: 12.5rem minmax(0, 1fr);
+  }
+}
+.rubric {
+  display: flex;
+  flex: 1;
+  gap: var(--gap-s);
+  justify-content: space-between;
+  min-inline-size: 0;
+  padding-block: 0.75rem;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+
+  &:hover > :first-child {
+    text-decoration: underline;
+  }
+  &[aria-current] {
+    font-weight: 700;
+  }
+}
+.rubric-row {
+  display: flex;
+  align-items: center;
+  min-inline-size: 0;
+}
+.rubric-within {
+  padding-inline-start: 1rem;
+}
+.rubrics .sorting {
+  gap: 0;
+
+  & > li {
+    border-block-start: 1px solid var(--line);
+  }
+}
+
+/* A column is not made narrower than the words in it. */
+.whole-words {
+  overflow-wrap: break-word;
+}
+
+/* The languages of an article: with a text, with one that is outdated, and without one. */
+.tongues,
+.tongues-key {
+  display: flex;
+  gap: 0.1875rem;
+}
+.tongues-key {
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  color: var(--dim);
+  font: 400 var(--size-14) var(--face);
+
+  & > li {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+  }
+}
+.tongue {
+  display: grid;
+  place-content: center;
+  block-size: 1.5rem;
+  min-inline-size: 1.5rem;
+  border: 1px solid transparent;
+  font: 700 0.6875rem/1 var(--face);
+}
+.tongue-has {
+  background: var(--ink);
+  color: var(--surface);
+}
+.tongue-outdated {
+  border: 2px solid var(--warn);
+  color: var(--ink);
+}
+.tongue-missing {
+  background: var(--field);
+  color: var(--faint);
+  font-weight: 400;
+}
+
+/* A text as those read it for whom it is, small beside what it is written in. */
+.as-read {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--gap-m);
+  padding: 1.25rem;
+  background: var(--field);
+  overflow-wrap: break-word;
+}
+
+/* Paragraphs of a text beside those of its translation. */
+.counterparts {
+  container: counterparts / inline-size;
+  gap: 0;
+}
+.counterpart {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--gap-s) var(--gap-m);
+  align-items: start;
+  padding-block: 0.75rem;
+
+  & + & {
+    border-block-start: 1px solid var(--line);
+  }
+}
+.counterpart-heads {
+  margin-block-start: -1rem;
+  margin-inline: -1rem;
+  padding-inline: 1rem;
+  background: var(--head);
+  font-weight: 700;
+
+  & + .counterpart {
+    border-block-start: 0;
+  }
+}
+.counterpart-number {
+  padding-block-start: 0.5rem;
+  color: var(--dim);
+  text-align: start;
+}
+.counterpart-original {
+  display: grid;
+  gap: var(--gap-s);
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+
+  & > :not(.was, .becomes) {
+    padding-block: 0.5rem;
+  }
+}
+.counterpart-text {
+  display: grid;
+  gap: 0.25rem;
+}
+@container counterparts (width < 40rem) {
+  .counterpart {
+    grid-template-columns: minmax(0, 1fr) auto;
+
+    & > .counterpart-number {
+      grid-row: 1;
+      grid-column: 2;
+    }
+    & > .counterpart-text {
+      grid-column: 1 / -1;
+    }
+  }
+  .counterpart-heads {
+    display: none;
+  }
 }
 
 /* What was changed and is not published yet. */

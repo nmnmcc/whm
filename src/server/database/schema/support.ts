@@ -19,6 +19,7 @@ import {
 import { Schema } from "effect";
 
 import { ActorKind } from "#domain/Actor";
+import { ArticleSource, ArticleText } from "#domain/ArticleTexts";
 import { FieldSetting } from "#domain/Automation";
 import type { DownloadAccess } from "#domain/Downloads";
 import { Unsent } from "#domain/Drafts";
@@ -767,7 +768,7 @@ export const categories = snakeCase.table(
     id: id<CategoryId>(),
     parentId: uuid()
       .$type<CategoryId>()
-      .references((): AnyPgColumn => categories.id, { onDelete: "cascade" }),
+      .references((): AnyPgColumn => categories.id),
     name: json(TranslatedLine).notNull(),
     readers: readers().notNull().default("everyone"),
     position: integer().notNull().default(0),
@@ -782,8 +783,9 @@ export const articles = snakeCase.table(
     categoryId: uuid()
       .$type<CategoryId>()
       .notNull()
-      .references(() => categories.id, { onDelete: "cascade" }),
+      .references(() => categories.id),
     title: json(TranslatedLine).notNull(),
+    /** One empty line stands between two paragraphs, so that a translation can be compared with the original. */
     body: json(TranslatedBody).notNull(),
     /** The title and the body in every language, in the form in which texts are compared when someone searches. */
     searchable: text().notNull(),
@@ -795,11 +797,56 @@ export const articles = snakeCase.table(
     readers: readers().notNull().default("everyone"),
     position: integer().notNull().default(0),
     tags: json(Schema.Array(Tag)).notNull().default([]),
+    /** Readers see it from then on. Without a time it is a draft. */
+    publishedAt: instant(),
     updatedAt: instant()
       .notNull()
       .default(sql`now()`),
   },
   (t) => [index().on(t.categoryId)],
+);
+
+/** Who has written an article in a language, and what of the original it was translated from. */
+export const articleTexts = snakeCase.table(
+  "article_texts",
+  {
+    articleId: uuid()
+      .$type<ArticleId>()
+      .notNull()
+      .references(() => articles.id, { onDelete: "cascade" }),
+    language: text().$type<Language>().notNull(),
+    /** The original has none. */
+    source: json(ArticleSource),
+    adminId: uuid()
+      .$type<AdminId>()
+      .references(() => admins.id, { onDelete: "set null" }),
+    changedAt: instant().notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.articleId, t.language] }),
+    uniqueIndex()
+      .on(t.articleId)
+      .where(sql`${t.source} is null`),
+    index().on(t.adminId),
+  ],
+);
+
+/** What was written of an article since readers see it, and is not published. */
+export const articleDrafts = snakeCase.table(
+  "article_drafts",
+  {
+    articleId: uuid()
+      .$type<ArticleId>()
+      .notNull()
+      .references(() => articles.id, { onDelete: "cascade" }),
+    language: text().$type<Language>().notNull(),
+    text: json(ArticleText).notNull(),
+    adminId: uuid()
+      .$type<AdminId>()
+      .references(() => admins.id, { onDelete: "set null" }),
+    changedAt: instant().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.articleId, t.language] }), index().on(t.adminId)],
 );
 
 /** What readers looked for in the help each day and did not find. */
@@ -823,7 +870,7 @@ export const downloads = snakeCase.table(
     categoryId: uuid()
       .$type<CategoryId>()
       .notNull()
-      .references(() => categories.id, { onDelete: "cascade" }),
+      .references(() => categories.id),
     title: json(TranslatedLine).notNull(),
     body: json(TranslatedNotes).notNull(),
     /** The same as for an article. */

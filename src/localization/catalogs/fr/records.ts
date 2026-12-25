@@ -608,6 +608,12 @@ export const activity: Messages["activity"] = (format) => ({
   CertificateTrusted: ({ fingerprint, name }) => `Certificat ${fingerprint} du serveur « ${name} » approuvé`,
   RecordDeleted: ({ record, name }) => `Suppression : ${records[record]} « ${name} »`,
   TextReworded: ({ language, text }) => `Texte de page modifié (${endonyms[language]}) : ${text}`,
+  ArticleSaved: ({ name }) => `Article d’aide « ${name} » enregistré`,
+  ArticleWritten: ({ language, name }) => `Article d’aide « ${name} » rédigé (${endonyms[language]})`,
+  ArticlePublished: ({ languages, name }) =>
+    `Article d’aide « ${name} » publié (${format.list(Array.map(languages, (language) => endonyms[language]))})`,
+  TranslationRemoved: ({ language, name }) =>
+    `Traduction de l’article d’aide « ${name} » supprimée (${endonyms[language]})`,
   RecordsArranged: ({ record }) => `Modification de l’ordre : ${records[record]}`,
   PromotionCodesMade: ({ prefix, count }) =>
     `Création de ${plural(format.count(count), { one: `${format.number(count)} code promotionnel`, many: `${format.number(count)} de codes promotionnels`, other: `${format.number(count)} codes promotionnels` })} au préfixe ${prefix}`,

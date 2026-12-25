@@ -665,5 +665,17 @@ export const relations = defineRelations(schema, (r) => ({
   },
   categories: { articles: r.many.articles() },
   announcements: { admin: r.one.admins({ from: r.announcements.adminId, to: r.admins.id }) },
-  articles: { category: r.one.categories({ from: r.articles.categoryId, to: r.categories.id, optional: false }) },
+  articles: {
+    category: r.one.categories({ from: r.articles.categoryId, to: r.categories.id, optional: false }),
+    texts: r.many.articleTexts(),
+    drafts: r.many.articleDrafts(),
+  },
+  articleTexts: {
+    article: r.one.articles({ from: r.articleTexts.articleId, to: r.articles.id, optional: false }),
+    admin: r.one.admins({ from: r.articleTexts.adminId, to: r.admins.id }),
+  },
+  articleDrafts: {
+    article: r.one.articles({ from: r.articleDrafts.articleId, to: r.articles.id, optional: false }),
+    admin: r.one.admins({ from: r.articleDrafts.adminId, to: r.admins.id }),
+  },
 }));
