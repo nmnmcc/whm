@@ -2,7 +2,7 @@
  * What staff see of a ticket. If others have written while they did, what was
  * said stands beside what was not sent.
  */
-import { Array, DateTime, Equal, Option, pipe, Schema, Struct } from "effect";
+import { Array, DateTime, Option, pipe, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -26,6 +26,7 @@ import { Facts, Moment, Status } from "#components/Show";
 import { TicketBadge } from "#components/Status";
 import { told } from "#components/Toasts";
 import { undoable, undone } from "#components/Undo";
+import * as Wish from "#components/Wish";
 import { Words } from "#components/Words";
 import { Drafts, Sending, Unsent } from "#domain/Drafts";
 import { ActivityId, TicketId, TicketReplyId } from "#domain/Ids";
@@ -78,10 +79,8 @@ const Message = UiSchema.TaggedEnum({
   Kept: {},
   Given: {},
   Filed: {},
-  Failed: { filing: TicketEdit, failure: Failure },
+  Failed: { filing: TicketEdit, before: TicketEdit, failure: Failure },
   TookBack: {},
-  /** The ticket has come from the server anew. */
-  Loaded: {},
   /** What was in front of the page is done. */
   Finished: {},
   /** Somebody else takes care of it now, perhaps in another department. */
@@ -101,8 +100,6 @@ const Message = UiSchema.TaggedEnum({
 
 const { Ticket: address } = Router.navigable(StaffRoute);
 
-const keysOf = Struct.keys<TicketEdit>;
-
 export const Talk = Html.component({
   name: "Talk",
   props: Schema.Struct({
@@ -115,12 +112,8 @@ export const Talk = Html.component({
   model: Schema.Struct({
     /** Why what they have written was not sent, and since when others have been faster. */
     unsent: Schema.NullOr(Unsent),
-    /** What was changed about how it is filed, until the server has it. */
-    changed: TicketEdit,
-    /** How many of these changes are on their way. */
-    underway: Schema.Int,
-    /** How it was filed before the last change, for whoever takes that back. */
-    before: Schema.NullOr(TicketEdit),
+    /** What was changed about how it is filed. */
+    wish: Wish.Wish(TicketEdit),
     /** The change that takes the ticket out of sight, and is asked for once more. */
     asked: Schema.NullOr(TicketEdit),
     /** Whether they do not see it any more, so that nothing of it is kept. */
@@ -133,6 +126,7 @@ export const Talk = Html.component({
     texts: Texts,
     visit: Visit,
     rights: Rights,
+    going: GoingOn,
     answering: {
       provider: Answering.Answering,
       report: (_, { drafts, ticket }) => ({ ticketId: ticket.id, sending: drafts.sending }),
@@ -147,19 +141,17 @@ export const Talk = Html.component({
   .make({
     init: ($) => ({
       unsent: $.props.drafts.own?.unsent ?? null,
-      changed: {},
-      underway: 0,
-      before: null,
+      wish: Wish.none,
       asked: null,
       isGone: false,
     }),
-    onPropsChange: ({ ticket }, previous) => (Equal.equals(ticket, previous.ticket) ? undefined : Message.Loaded()),
     update: ($, message) => {
       const { model } = $;
       const { ticket } = $.props;
-      const { around, visit, words } = $.reads;
+      const { wish } = model;
+      const { around, going, visit, words } = $.reads;
       const { id } = ticket;
-      const filed: TicketFiling = { ...filingOf(ticket), ...model.changed };
+      const filed = Wish.shown(filingOf(ticket), wish, going);
       /** The next ticket of the list that this one stands beside, or the list. */
       const away = goneTo(around.beside?.next ?? StaffRoute.Tickets.href());
 
@@ -171,32 +163,25 @@ export const Talk = Html.component({
           Option.getOrElse(AsyncResult.value($.queries.departments), () => []),
           departmentId,
         );
-      const file = (filing: TicketEdit, before: TicketEdit | null) => {
+      const file = (filing: TicketEdit, canBeTakenBack: boolean) => {
         const change = { params: { id }, payload: { ...filing, seen: latestOf(ticket) } };
-        return $.set({
-          ...model,
-          asked: null,
-          before,
-          changed: { ...model.changed, ...filing },
-          underway: model.underway + 1,
-        }).run(
+        const next = Wish.wished(filingOf(ticket), wish, going, filing);
+        const { before } = next;
+        return $.set({ ...model, asked: null, wish: { ...next, before: canBeTakenBack ? before : null } }).run(
           EditTicket.make(change).pipe(
             Command.match({
               onSuccess: () => Message.Filed(),
-              onFailure: (failure) => Message.Failed({ filing, failure }),
+              onFailure: (failure) => Message.Failed({ filing, before, failure }),
             }),
           ),
         );
       };
-      const landed = { ...model, underway: model.underway - 1 };
+      const landed = { ...model, wish: Wish.granted(wish, going) };
 
       return Message.match(message, {
-        Changed: ({ filing }) =>
-          isAway({ ...filed, ...filing })
-            ? { ...model, asked: filing }
-            : file(filing, Struct.pick(filed, keysOf(filing))),
+        Changed: ({ filing }) => (isAway({ ...filed, ...filing }) ? { ...model, asked: filing } : file(filing, true)),
         Kept: () => ({ ...model, asked: null }),
-        Given: () => (model.asked === null ? model : file(model.asked, null)),
+        Given: () => (model.asked === null ? model : file(model.asked, false)),
         Filed: () =>
           isAway(filed)
             ? $.set({ ...landed, isGone: true })
@@ -204,15 +189,14 @@ export const Talk = Html.component({
                 .send(ToastProvider, told(words.messages.common.saved))
             : $.set(landed).send(
                 ToastProvider,
-                model.before === null ? told(words.messages.common.undone) : undoable(words, id),
+                wish.before === null ? told(words.messages.common.undone) : undoable(words, id),
               ),
-        Failed: ({ failure, filing }) =>
-          $.set({ ...landed, before: null, changed: Struct.omit(model.changed, keysOf(filing)) }).send(
+        Failed: ({ before, failure, filing }) =>
+          $.set({ ...model, wish: Wish.refused(wish, going, filing, before) }).send(
             ToastProvider,
             told(explain(failure, words)),
           ),
-        TookBack: () => (model.before === null ? model : file(model.before, null)),
-        Loaded: () => (model.underway === 0 ? { ...model, changed: {} } : model),
+        TookBack: () => (wish.before === null ? model : file(wish.before, false)),
         Finished: () => $.run(address.push({ params: { id } }).pipe(Command.asNoop)),
         HandedOver: ({ isAway: isElsewhere }) =>
           isElsewhere
@@ -255,8 +239,8 @@ export const Talk = Html.component({
       });
     },
     subscriptions: ({ props }) => [undone(props.ticket.id, () => Message.TookBack())],
-    view: (h, { asked, changed, isGone, unsent }) => {
-      const { answering, rights, texts, visit, words } = h.reads;
+    view: (h, { asked, isGone, unsent, wish }) => {
+      const { answering, going, rights, texts, visit, words } = h.reads;
       const { composer, plans, ticket: own, tickets } = texts.support;
       const { common, vocabulary } = words.messages;
       const { drafts, isStale, search, ticket } = h.props;
@@ -266,12 +250,15 @@ export const Talk = Html.component({
       const sending = answering.sent?.ticketId === id ? answering.sent.sending : drafts.sending;
       const asking = requester._tag === "Customer" ? (requester.contact ?? requester) : requester;
       const roles = { staff: own.staff, customer: own.customer, guest: own.guest };
-      const filing: TicketFiling = {
-        ...filingOf(ticket),
+      const filed = filingOf(ticket);
+      const filing = Wish.shown(
         // It says already what it is in a moment.
-        ...(sending === null ? {} : { assigneeId: sending.assigneeId, status: sending.status ?? ticket.status.id }),
-        ...changed,
-      };
+        sending === null
+          ? filed
+          : { ...filed, assigneeId: sending.assigneeId, status: sending.status ?? ticket.status.id },
+        wish,
+        going,
+      );
 
       const voiceOf = ({ author, held, internal, name }: StaffReplyView): Voice => ({
         side: internal || held ? "note" : author === "staff" ? "staff" : "requester",
