@@ -18,6 +18,7 @@ import * as History from "../History.ts";
 import { inquiry, ofAccount, operation, withAccount } from "../Operation.ts";
 import * as Outlook from "../Outlook.ts";
 import * as OwnProducts from "../OwnProducts.ts";
+import * as PermissionRequests from "../PermissionRequests.ts";
 import * as Several from "../Several.ts";
 import { admitted } from "./Access.ts";
 import { send } from "./Reports.ts";
@@ -74,6 +75,11 @@ export const AccountLive = HttpApiBuilder.group(Api, "account", (handlers) =>
     members: () => readOwn(Contacts.members),
     inviteMember: ({ payload }) => changeOwn(Contacts.invite(payload)),
     editMember: ({ params, payload }) => changeOwn(Contacts.editRights(params.id, payload)),
+    grantRequest: ({ params }) => changeOwn(PermissionRequests.grant(params.id)),
+    declineRequest: ({ params }) => changeOwn(PermissionRequests.decline(params.id)),
+    endGrants: ({ params }) => changeOwn(PermissionRequests.end(params.id)),
+    rights: () => readOwn(PermissionRequests.own),
+    requestPermissions: ({ payload }) => changeOwn(PermissionRequests.ask(payload)),
     memberDeeds: ({ params, query }) =>
       Effect.flatMap(CurrentCustomer, ({ session }) => readOwn(History.deedsOf(session, params.id, query))),
     choosePayer: ({ payload }) => changeOwn(Contacts.choosePayer(payload.contactId)),

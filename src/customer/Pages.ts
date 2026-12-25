@@ -5,10 +5,13 @@ import type { Html } from "effect/ui/html";
 import { arriving } from "#components/Loaded";
 import { Missing } from "#components/Missing";
 import type { Wording } from "#components/Words";
+import type { ContactPermission } from "#domain/Vocabulary";
 
 import { CustomerRoute } from "./routes.ts";
 
 export const pages = {
+  /** What a member sees in place of a page that needs more than they may do. */
+  Denied: Component.lazy("Denied", () => import("./pages/account/Denied.ts").then((file) => file.Denied)),
   Home: Component.lazy("Home", () => import("./pages/home/Home.ts").then((file) => file.Home)),
   Store: Component.lazy("Store", () => import("./pages/store/Store.ts").then((file) => file.Store)),
   ProductGroup: Component.lazy("ProductGroup", () =>
@@ -119,6 +122,19 @@ export const pages = {
     import("./pages/content/NetworkIssue.ts").then((file) => file.NetworkIssue),
   ),
 };
+
+/** What is in place of a page that a member may not see. */
+export const deny = <M>(
+  h: Html.H<M>,
+  words: Wording,
+  at: CustomerRoute,
+  props: { readonly title: string; readonly needed: ContactPermission },
+) =>
+  pages.Denied(h, {
+    key: CustomerRoute.printPath(at),
+    props,
+    fallback: arriving(h, words, CustomerRoute.print(at)),
+  });
 
 /** The page for an address. One with another path is another page, and one with another search is the same. */
 export const show = <M>(h: Html.H<M>, words: Wording, at: CustomerRoute) => {

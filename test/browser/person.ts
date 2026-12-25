@@ -339,6 +339,22 @@ const sizes = [12, 14, 16, 20, 24, 32, 48, 64, 128];
 /** Regular and bold. */
 const weights = ["400", "700"];
 
+/** What lies in front of a page and looks as the place in which it was opened, such as the end of a row, and not as anywhere. */
+const swayed = (page: Page) =>
+  asked(() =>
+    page.locator("dialog, [popover]").evaluateAll((all) =>
+      // oxlint-disable-next-line effecttsgo/prefer-effect-array -- This runs in the page, which does not have it.
+      all.flatMap((front) => {
+        const { textAlign, whiteSpace } = getComputedStyle(front);
+        const closing = front.querySelector(":scope.front > .icon-button");
+        const isPlaced = closing === null || getComputedStyle(closing).position === "absolute";
+        return textAlign === "start" && whiteSpace === "normal" && isPlaced
+          ? []
+          : [`looks as where it was opened: ${front.ariaLabel ?? front.id}`];
+      }),
+    ),
+  );
+
 /**
  * What does not keep to the design of all pages: text of another size or weight, and more than one button that stands
  * out, or one that is not the first of its row. A form in front of a page has one of its own.
@@ -376,6 +392,7 @@ export const strays = Effect.fn("strays")(function* (page: Page) {
     }),
   );
   return [
+    ...Array.dedupe(yield* swayed(page)),
     ...pipe(
       texts,
       Array.filter(

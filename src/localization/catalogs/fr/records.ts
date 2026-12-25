@@ -3,7 +3,7 @@ import { Array } from "effect";
 import type { ProjectChange, RecordKind, TicketChange } from "#domain/Activity";
 import type { DailyTask } from "#domain/DailyWork";
 import { endonyms } from "#domain/Language";
-import type { ServerCheck, SignInNotice, SignInWay } from "#domain/Vocabulary";
+import type { ContactPermission, ServerCheck, SignInNotice, SignInWay } from "#domain/Vocabulary";
 import { outlineOf } from "#domain/Zone";
 
 import type { Format } from "../../Format.ts";
@@ -178,6 +178,9 @@ const signedInWith = ({ list }: Format, ways: ReadonlyArray<SignInWay>): string 
 /** What somebody has mails about that concerns how they sign in. */
 const noticed = ({ list }: Format, notices: ReadonlyArray<SignInNotice>): string =>
   Array.isReadonlyArrayEmpty(notices) ? "aucun" : list(Array.map(notices, (notice) => vocabulary.signInNotice[notice]));
+
+const allowed = (format: Format, permissions: ReadonlyArray<ContactPermission>) =>
+  format.list(Array.map(permissions, (each) => vocabulary.contactPermission[each]));
 
 export const activity: Messages["activity"] = (format) => ({
   DraftCreated: ({ total }) => `Création d’un brouillon de facture de ${format.money(total)}`,
@@ -486,6 +489,13 @@ export const activity: Messages["activity"] = (format) => ({
   AccountLeft: () => "Départ du compte",
   InvitationDeclined: ({ name }) => `Invitation refusée : ${name}`,
   InvitationWanted: ({ name }) => `Nouvelle invitation demandée : ${name}`,
+  PermissionsRequested: ({ name, permissions }) => `Droits demandés par ${name} : ${allowed(format, permissions)}`,
+  PermissionsGranted: ({ name, permissions, until }) =>
+    until === null
+      ? `Droits accordés à ${name} : ${allowed(format, permissions)}`
+      : `Droits accordés à ${name} jusqu’au ${format.instant(until)} : ${allowed(format, permissions)}`,
+  PermissionsDeclined: ({ name }) => `Droits refusés à ${name}`,
+  PermissionsEnded: ({ name }) => `Droits temporaires de ${name} retirés`,
   AccountOffered: ({ name, until }) => `Compte proposé à ${name} jusqu’au ${format.day(until)}`,
   OfferWithdrawn: ({ name }) => `Retrait de la proposition du compte à ${name}`,
   OfferDeclined: ({ name }) => `Reprise du compte refusée : ${name}`,

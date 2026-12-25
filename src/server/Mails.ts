@@ -27,8 +27,8 @@ import { inLog } from "./Logs.ts";
 import { subscriberOf } from "./mail/Subscribers.ts";
 import { checkAll } from "./mail/Template.ts";
 import { Account, asked, audit, Office, operation, present, withAccount } from "./Operation.ts";
+import * as Sight from "./Sight.ts";
 import { ownTemplate } from "./Templates.ts";
-import { sight } from "./TicketSight.ts";
 
 const { customers, domains, emailLogs, invoices, orders, projects, services, users } = tables;
 
@@ -198,11 +198,16 @@ const outcomes = {
   withheld: { sentAt: { isNull: true }, error: { isNull: true } },
 } as const satisfies Record<MailState, unknown>;
 
-/** Whether whoever reads the log may read a mail of it. One about a ticket is for those who see the ticket. */
-const isReadable = Effect.map(sight, (some) => (ticketId: AnyColumn) => {
-  const isElsewhere = isNull(ticketId);
-  return Option.match(some, { onNone: () => isElsewhere, onSome: (isSeen) => or(isElsewhere, isSeen(ticketId)) });
-});
+/** Whether whoever reads the log may read a mail of it. One about a ticket or a project is for those who see that. */
+const isReadable = Effect.map(
+  Effect.all([Sight.ofTickets, Sight.ofProjects]),
+  ([ofTicket, ofProject]) =>
+    (kept: Readonly<Record<"projectId" | "ticketId", AnyColumn>>) => {
+      const isOpen = (id: AnyColumn, sight: typeof ofTicket) =>
+        or(isNull(id), ...Array.map(Option.toArray(sight), (isSeen) => isSeen(id)));
+      return and(isOpen(kept.ticketId, ofTicket), isOpen(kept.projectId, ofProject));
+    },
+);
 
 /** All mails, or those about one customer, also if they could not be sent. */
 export const log = Effect.fn("Mails.log")(function* (filter: StaffMailFilter, customerId?: CustomerId) {
@@ -219,7 +224,7 @@ export const log = Effect.fn("Mails.log")(function* (filter: StaffMailFilter, cu
         customerId: given(customerId),
         ...(search === undefined || search === "" ? {} : { OR: [{ subject: like }, { recipient: like }] }),
         ...(state === undefined ? {} : outcomes[state]),
-        RAW: (kept) => given(and(isMeant(kept), isTheirs(kept.ticketId))),
+        RAW: (kept) => given(and(isMeant(kept), isTheirs(kept))),
       },
       orderBy: { id: "desc" },
       limit: size + 1,
@@ -234,7 +239,7 @@ export const mail = Effect.fn("Mails.mail")(function* (id: EmailLogId, customerI
   return yield* asked(
     read.query.emailLogs.findFirst({
       columns: { ...staffEntry, ...content },
-      where: { id, customerId: given(customerId), RAW: ({ ticketId }) => given(isTheirs(ticketId)) },
+      where: { id, customerId: given(customerId), RAW: (kept) => given(isTheirs(kept)) },
     }),
   );
 });

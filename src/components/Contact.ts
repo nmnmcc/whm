@@ -265,10 +265,6 @@ export const DetailFields = <M, Whole extends object>(
   ] as const;
 };
 
-/** In one line what a contact may do. */
-export const permissionsIn = ({ format, messages: { vocabulary } }: Wording, permissions: Permissions): string =>
-  format.list(Array.map(permissions, (each) => vocabulary.contactPermission[each]));
-
 /** In one line what limits somebody. */
 export const limitsIn = (
   { format, messages: { rights: own } }: Wording,

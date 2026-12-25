@@ -246,6 +246,7 @@ export const rule: Messages["rule"] = {
   permission_not_yours: "自己的角色没有此权限",
   copies_not_yours: "没有查看这些邮件内容的权限",
   copies_beyond_website: "范围仅限一个网站时，不能选择涉及整个账户的邮件",
+  permission_beyond_website: "范围仅限一个网站时，不能申请涉及整个账户的权限",
   limits_not_yours: "限制宽于自己的访问权限",
   rights_of_oneself: "自己的权限只能由他人更改",
   website_unknown: "账户中没有使用此域名的网站",
