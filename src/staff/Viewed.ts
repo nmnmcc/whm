@@ -31,13 +31,13 @@ export const addressOf = (conditions: ViewConditions, form: { readonly saving?: 
 
 type Shown<Page extends StaffRoute["_tag"]> = Extract<StaffRoute, { readonly _tag: Page }>["search"];
 
-/** What the list of tickets is asked. Whoever looks for something, or for the tickets of a customer, also wants the closed ones. */
+/** What the list of tickets is asked: what waits for staff. Whoever looks for something, or for the tickets of a customer, wants all. */
 export const ticketsAsked = ({ status, ...shown }: Shown<"Tickets">): TicketFilter => {
   const search = Struct.omit(shown, ["form", "saving"]);
   if (status === "any") return search;
   if (status !== undefined) return { ...search, status };
   const isSought = search.search !== undefined || search.customerId !== undefined || search.conditions !== undefined;
-  return isSought ? search : { ...search, status: "pending" };
+  return isSought ? search : { ...search, status: "waiting" };
 };
 
 /** What is due first matters most as long as the work goes on. */

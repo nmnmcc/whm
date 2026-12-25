@@ -5,8 +5,9 @@ const plural = pluralOf("pt-BR");
 
 export const support: StaffTexts["support"] = {
   tickets: {
+    ticket: "Chamado",
     subject: "Assunto",
-    requester: "De",
+    search: "Assunto, número ou cliente",
     department: "Departamento",
     state: "Status",
     assignee: "Responsável",
@@ -15,14 +16,24 @@ export const support: StaffTexts["support"] = {
     me: (name) => `${name} (eu)`,
     states: "Chamados por situação",
     waiting: "A responder",
+    mine: "Meus",
+    unassigned: "Sem responsável",
+    resting: "Aguardando cliente",
     pending: "Todos em aberto",
+    closed: "Encerrados",
     all: "Todos",
     pinned: "Fixado",
     high: "Prioridade alta",
     of: (name) => `Chamados de ${name}`,
     ofOne: "Chamados de um cliente",
     tag: "Etiqueta",
+    tagged: "Adicionar",
+    untagged: "Remover",
+    dueAt: "Prazo",
+    closesAt: "Encerramento automático",
     deeds: {
+      state: "Status",
+      tags: "Etiquetas",
       close: "Encerrar",
       pin: "Fixar",
       unpin: "Desafixar",
@@ -30,6 +41,24 @@ export const support: StaffTexts["support"] = {
       remove: "Excluir",
     },
     deedTitles: {
+      hand: (tickets) =>
+        plural(tickets, {
+          one: `Repassar ${tickets.text} chamado`,
+          many: `Repassar ${tickets.text} chamados`,
+          other: `Repassar ${tickets.text} chamados`,
+        }),
+      state: (tickets) =>
+        plural(tickets, {
+          one: `Status de ${tickets.text} chamado`,
+          many: `Status de ${tickets.text} chamados`,
+          other: `Status de ${tickets.text} chamados`,
+        }),
+      tags: (tickets) =>
+        plural(tickets, {
+          one: `Etiquetas de ${tickets.text} chamado`,
+          many: `Etiquetas de ${tickets.text} chamados`,
+          other: `Etiquetas de ${tickets.text} chamados`,
+        }),
       merge: (tickets) =>
         plural(tickets, {
           one: `Unir ${tickets.text} chamado`,

@@ -1558,6 +1558,7 @@ div.empty {
 .filter-end {
   display: grid;
   align-items: center;
+  justify-items: start;
   block-size: 3rem;
 }
 /* As narrow as this, the list below has turned into blocks. It is wider by the space at both edges. */

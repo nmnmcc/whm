@@ -29,11 +29,17 @@ see the ticket.
 
 ## In which order they stand
 
-Under **Support → Tickets**, the tickets that wait for staff begin with those that are pinned. Then come your own, and then all
-others, with the answer that is [due](#when-an-answer-is-due) first at the top, and where none is due whoever has waited longest. Somebody who writes again does not lose their place: what counts is the
-first message that nobody has answered. If the last message shall count, turn off **Keep the place in the queue** under
-**Settings → Support**. Open tickets that do not wait for staff stand in the same order, but with the latest message
-first. The list renews itself while it is open.
+**Support → Tickets** opens with those that need a reply. Beside them are your own, those that nobody takes care of,
+those that wait for the customer, all open ones and the closed ones, each with how many there are.
+
+Tickets that are pinned stand first. Then comes the one whose answer is [due](#when-an-answer-is-due) first, and where
+none is due whoever has waited longest. Somebody who writes again does not lose their place: what counts is the first
+message that nobody has answered. If the last message shall count, turn off **Keep the place in the queue** under
+**Settings → Support**. Open tickets that do not wait for staff come after those that do, and closed ones stand by their
+last message. The list renews itself while it is open.
+
+**Due** says until when you are to answer, in red once that has passed. **Auto-close** has the day on which a ticket
+[closes by itself](#silent-tickets) unless the customer writes.
 
 The API has more to look at them by. `GET /api/staff/ticket-desk` says how many tickets wait and since when the first one
 does, how many of these you take care of and how many nobody does, and how many are late. `GET /api/staff/ticket-desks`
@@ -44,8 +50,9 @@ What you look for again and again can be a [view](operating.md#saved-views) of i
 of tickets can ask more than the page does: what a [rule](#tickets-left-waiting) can ask, all of it or any, and besides that
 whether you take care of a ticket or watch it.
 
-Tick some tickets to close, pin, merge or delete them, all at once. **Block senders and delete** is
-for unwanted mail: wsctl ignores mail from those who asked there from now on, as **Settings → Unwanted mail** shows.
+Tick some tickets to work on them all at once: hand them over with a note, set their status, give them tags or take some
+away, pin, merge, close or delete them. When you delete unwanted mail, you can also block its senders: wsctl ignores mail
+from them from now on, as **Settings → Unwanted mail** shows.
 
 Whoever answers a ticket that nobody looks after yet looks after it from then on, whether the answer comes from the page, by
 mail or from a program. **Assigned to** below the field says so, and there you can choose somebody else. A note changes nothing about that, and neither does an automatic

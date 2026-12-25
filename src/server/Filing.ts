@@ -8,11 +8,12 @@ import { Array, DateTime, Effect, Option, Order, pipe, Predicate, Schema, String
 
 import type { TicketChange } from "#domain/Activity";
 import { NotFound } from "#domain/Errors";
-import type { CustomerId, ServiceId, TicketId, TicketReplyId } from "#domain/Ids";
+import type { AdminId, CustomerId, ServiceId, TicketId, TicketReplyId } from "#domain/Ids";
 import { type Redaction, redacted } from "#domain/Redaction";
 import type {
   CopiesInput,
   SomeTickets,
+  TicketEdit,
   TicketEditInput,
   TicketHandover,
   TicketMerger,
@@ -20,7 +21,8 @@ import type {
   TicketOwner,
   TicketPeople,
   TicketRemoval,
-  TicketsHandling,
+  TicketsEdit,
+  TicketsHandover,
   TicketSplit,
 } from "#domain/Support";
 import { withTags } from "#domain/Text";
@@ -166,29 +168,26 @@ export const changing = Effect.fnUntraced(function* <A, E, R>(ticket: Ticket, ch
   yield* askOpinion(ticket);
 });
 
-/** Files a ticket in another way. */
-export const edit = Effect.fn("Filing.edit")(function* (id: TicketId, { copies, seen, ...filing }: TicketEditInput) {
+/** Files a ticket in another way, and tells whoever takes care of it now. */
+const file = Effect.fnUntraced(function* (ticket: Ticket, adminId: AdminId, { copies, ...filing }: TicketEdit) {
+  const { id } = ticket;
   const { assigneeId, serviceId } = filing;
-  return yield* asStaff(
-    id,
-    Effect.fnUntraced(function* (ticket, adminId) {
-      if (Predicate.isNotNullish(serviceId) && serviceId !== ticket.serviceId) {
-        yield* Predicate.isNull(ticket.customerId)
-          ? new NotFound()
-          : ofAccount(ticket.customerId)(checkService(serviceId));
-      }
-      const isGiven = Predicate.isNotNullish(assigneeId) && assigneeId !== ticket.assigneeId;
-      if (isGiven) yield* Colleagues.requireAble(assigneeId, "Ticket");
-      const values = {
-        ...filing,
-        ...(copies === undefined ? {} : { copies: copiesNow(ticket.copies, "staff", copies) }),
-      };
-      yield* changing(ticket, Array.isReadonlyArrayEmpty(Struct.keys(values)) ? Effect.void : update(id, values));
-      yield* Sendings.follow(id, Struct.pick(values, ["assigneeId", "status"]));
-      if (isGiven && assigneeId !== adminId) yield* tellAssignee(id, assigneeId);
-    }),
-    seen,
-  );
+  if (Predicate.isNotNullish(serviceId) && serviceId !== ticket.serviceId) {
+    yield* Predicate.isNull(ticket.customerId) ? new NotFound() : ofAccount(ticket.customerId)(checkService(serviceId));
+  }
+  const isGiven = Predicate.isNotNullish(assigneeId) && assigneeId !== ticket.assigneeId;
+  if (isGiven) yield* Colleagues.requireAble(assigneeId, "Ticket");
+  const values = {
+    ...filing,
+    ...(copies === undefined ? {} : { copies: copiesNow(ticket.copies, "staff", copies) }),
+  };
+  yield* changing(ticket, Array.isReadonlyArrayEmpty(Struct.keys(values)) ? Effect.void : update(id, values));
+  yield* Sendings.follow(id, Struct.pick(values, ["assigneeId", "status"]));
+  if (isGiven && assigneeId !== adminId) yield* tellAssignee(id, assigneeId);
+});
+
+export const edit = Effect.fn("Filing.edit")(function* (id: TicketId, { seen, ...filing }: TicketEditInput) {
+  return yield* asStaff(id, (ticket, adminId) => file(ticket, adminId, filing), seen);
 });
 
 /**
@@ -197,14 +196,14 @@ export const edit = Effect.fn("Filing.edit")(function* (id: TicketId, { copies, 
  */
 export const handOver = Effect.fn("Filing.handOver")(function* (
   id: TicketId,
-  { assigneeId, departmentId, note, seen, watches }: TicketHandover,
+  { assigneeId, departmentId, note, seen, watches }: Omit<TicketHandover, "watches"> & { readonly watches?: boolean },
 ) {
   return yield* asStaff(
     id,
     Effect.fnUntraced(function* (ticket, adminId) {
       const isGiven = Predicate.isNotNull(assigneeId) && assigneeId !== ticket.assigneeId;
       if (isGiven) yield* Colleagues.requireAble(assigneeId, "Ticket");
-      yield* watches ? attend(id, adminId) : leave(id, adminId);
+      if (watches !== undefined) yield* watches ? attend(id, adminId) : leave(id, adminId);
       yield* changing(ticket, update(id, { assigneeId, departmentId }));
       yield* Sendings.follow(id, { assigneeId });
       if (String.isNonEmpty(note)) yield* say(ticket, adminId, { message: note, internal: true }, []);
@@ -626,20 +625,20 @@ const withEach = <A, E, R>(ids: ReadonlyArray<TicketId>, change: (id: TicketId) 
     { discard: true },
   );
 
-const handlings = {
-  close: { status: "closed" },
-  pin: { pinned: true },
-  unpin: { pinned: false },
-} as const;
+/** Files some tickets in the same way. */
+export const editSome = Effect.fn("Filing.editSome")(
+  ({ tagged = [], tickets: ids, untagged = [], ...filing }: TicketsEdit) =>
+    withEach(ids, (id) =>
+      asStaff(id, (ticket, adminId) =>
+        file(ticket, adminId, { ...filing, tags: withTags(Array.difference(ticket.tags, untagged), tagged) }),
+      ),
+    ),
+);
 
-/** Does something with some tickets at once. */
-export const handle = Effect.fn("Filing.handle")(function* ({ does, tickets: ids }: TicketsHandling) {
-  if (does !== "merge") {
-    yield* withEach(ids, (id) => asStaff(id, (ticket) => changing(ticket, update(id, handlings[does]))));
-  } else if (ids.length > 1) {
-    yield* operation(merge({ tickets: ids }));
-  }
-});
+/** Gives some tickets to a department and to somebody there. Whoever watches one of them goes on doing so. */
+export const handOverSome = Effect.fn("Filing.handOverSome")(({ tickets: ids, ...handover }: TicketsHandover) =>
+  withEach(ids, (id) => handOver(id, handover)),
+);
 
 /** The address from which whoever asked writes. */
 const senderOf = Effect.fnUntraced(function* (id: TicketId) {

@@ -621,7 +621,7 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
-  it.effect("black out what they select in a ticket, and delete some tickets that they see once more before", () =>
+  it.effect("black out what they select in a ticket, and work on some tickets at once until they delete them", () =>
     Effect.gen(function* () {
       const office = yield* Office;
       const [desk] = yield* asked(() => office.request.get(at("/api/staff/departments"))).pipe(
@@ -684,11 +684,33 @@ layer(services, {
       yield* asked(() => front.waitFor({ state: "detached" }));
 
       yield* asked(() => page.goto(list, { waitUntil: "networkidle" }));
-      yield* Effect.forEach(subjects, (subject) =>
+      const choose = Effect.forEach(subjects, (subject) =>
         asked(() => page.getByRole("row", { name: subject }).getByRole("checkbox").check()),
       );
       const bar = page.locator(".chosen");
-      yield* asked(() => bar.getByRole("button", { name: /^More/ }).click());
+      yield* choose;
+      yield* asked(() => bar.getByRole("link", { name: "Tags" }).click());
+      yield* asked(() => front.getByRole("textbox", { name: "Add" }).fill("spring offer"));
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => front.getByRole("button", { name: "Save" }).click());
+      yield* asked(() => front.waitFor({ state: "detached" }));
+      yield* choose;
+      yield* asked(() => bar.getByRole("link", { name: "Tags" }).click());
+      yield* asked(() => front.getByRole("checkbox", { name: "spring" }).check());
+      yield* asked(() => front.getByRole("button", { name: "Save" }).click());
+      yield* asked(() => front.waitFor({ state: "detached" }));
+      yield* choose;
+      yield* asked(() => bar.getByRole("link", { name: "Hand over" }).click());
+      // Who can be chosen follows from the department.
+      yield* asked(() => front.getByRole("combobox", { name: "Department" }).selectOption({ label: "Technical help" }));
+      const people = front.getByRole("radiogroup", { name: "Assigned to" });
+      yield* asked(() => people.getByRole("row", { name: "Grace Hopper" }).locator("label").click());
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => front.getByRole("button", { name: "Hand over" }).click());
+      yield* asked(() => front.waitFor({ state: "detached" }));
+      yield* asked(() => page.getByRole("row", { name: "Third offer" }).getByText("Grace Hopper").waitFor());
+
+      yield* choose;
       yield* asked(() => bar.getByRole("link", { name: "Delete" }).click());
       yield* asked(() => front.getByRole("checkbox", { name: "Block 2 senders" }).check());
       yield* asked(() => front.getByRole("checkbox", { name: "Third offer" }).uncheck());

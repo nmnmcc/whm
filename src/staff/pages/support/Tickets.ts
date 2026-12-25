@@ -1,21 +1,20 @@
-/** The tickets that staff work on, those with the latest messages first. The ones that wait for an answer are one step away. */
-import { Array, Option, pipe, Schema, Struct } from "effect";
+/** The tickets that staff work on, those that are to be answered first at the top, with what is done to several at once. */
+import { Array, DateTime, Equal, Option, pipe, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Heading } from "#components/Editing";
-import { Filter, FilterChoice, FilterText } from "#components/Filter";
+import { Filter, FilterChoice, FilterText, ofView } from "#components/Filter";
 import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Several } from "#components/Several";
-import { Status, Moment, Pager } from "#components/Show";
+import { Day, Moment, Pager, Status } from "#components/Show";
 import { TicketBadge } from "#components/Status";
 import { nextOf } from "#components/Table";
 import { Words } from "#components/Words";
 import type { Requester, TicketFilter } from "#domain/Support";
-import { statusName } from "#localization/Statuses";
 
 import { queries } from "../../Client.ts";
 import { CustomerLink } from "../../Links.ts";
@@ -26,6 +25,10 @@ import { ticketsAsked } from "../../Viewed.ts";
 import { Visit } from "../../Visit.ts";
 import { choices, choicesLayer, colleaguesIn, departmentsIn, statusesIn } from "./Desk.ts";
 import { TicketsActions } from "./Many.ts";
+
+/** What tells the usual views of the list from each other. */
+const kinds = ["status", "assigneeId"] as const;
+type Kind = Pick<TicketFilter, (typeof kinds)[number]>;
 
 /** Customers write at any time, and colleagues answer. */
 const refetchInterval = "30 seconds";
@@ -68,26 +71,92 @@ export const Tickets = Html.component({
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { format, messages, translate } = words;
-      const { tickets: own } = texts.support;
-      const filter = ticketsAsked(h.props.route.search);
+      const { common, vocabulary } = messages;
+      const { newTicket, tickets: own } = texts.support;
+      const { route } = h.props;
+      const filter = ticketsAsked(route.search);
       const { assigneeId, before, customerId, departmentId, search, status, tag } = filter;
-      const kept = Struct.omit(filter, ["before", "status"]);
+      const kept = Struct.omit(filter, ["before", ...kinds]);
       const isNarrowed = Array.isReadonlyArrayNonEmpty(Struct.keys(kept));
-      const counts = Option.getOrElse(AsyncResult.value(h.queries.counts), Array.empty);
-      const usual = Option.getOrElse(AsyncResult.value(h.queries.tags), Array.empty);
+      const counts = Option.getOrNull(AsyncResult.value(h.queries.counts));
+      const usualTags = Option.getOrElse(AsyncResult.value(h.queries.tags), Array.empty);
       const departments = Option.getOrElse(AsyncResult.value(h.queries.departments), () => []);
       const statuses = Option.getOrElse(AsyncResult.value(h.queries.statuses), Array.empty);
       const colleagues = Option.getOrElse(AsyncResult.value(h.queries.colleagues), Array.empty);
+      const now = Struct.pick(filter, kinds);
 
-      const countOf = (isCounted: (status: (typeof counts)[number]) => boolean): number =>
-        Array.reduce(counts, 0, (sum, each) => (isCounted(each) ? sum + each.count : sum));
-      const view = (value: TicketFilter["status"], label: string, count: number) => ({
+      const view = (label: string, count: number | undefined, kind: Kind) => ({
         label,
         // The numbers are those of all tickets, and would be wrong beside a list that is narrowed down.
-        count: count > 0 && !isNarrowed ? format.number(count) : undefined,
-        isCurrent: value === status,
-        href: StaffRoute.Tickets.href({ search: { ...kept, status: value ?? "any" } }),
+        count: isNarrowed || count === undefined ? undefined : format.number(count),
+        isCurrent: Equal.equals(now, kind),
+        href: StaffRoute.Tickets.href({ search: { ...kept, status: "any", ...kind } }),
       });
+      const tabs = [
+        view(own.waiting, counts?.waiting, { status: "waiting" }),
+        ...(visit.session === null
+          ? []
+          : [view(own.mine, counts?.mine, { status: "pending", assigneeId: visit.session.id })]),
+        view(own.unassigned, counts?.unassigned, { status: "pending", assigneeId: "nobody" }),
+        view(own.resting, counts?.resting, { status: "resting" }),
+        view(own.pending, counts?.all, { status: "pending" }),
+        view(own.closed, undefined, { status: "closed" }),
+        // Whoever looks for something finds it in all of them.
+        ...(status === undefined ? [view(own.all, undefined, {})] : []),
+      ];
+
+      const states = [
+        { value: "waiting", label: own.waiting },
+        { value: "resting", label: own.resting },
+        { value: "pending", label: own.pending },
+        ...statusesIn(words, statuses),
+      ];
+      const isOfTab = Array.some(tabs, ({ isCurrent }) => isCurrent);
+      const parts = (byState: ReturnType<typeof FilterChoice>) => [
+        FilterText({ label: own.search, name: "search", value: search }),
+        FilterChoice({
+          label: own.department,
+          name: "departmentId",
+          value: departmentId,
+          options: departmentsIn(words, departments),
+        }),
+        ofView(
+          isOfTab,
+          FilterChoice({
+            label: own.assignee,
+            name: "assigneeId",
+            value: assigneeId,
+            options: [{ value: "nobody", label: own.nobody }, ...colleaguesIn(colleagues, visit.session, own.me)],
+          }),
+        ),
+        ofView(isOfTab, byState),
+        ...(tag !== undefined || Array.isReadonlyArrayNonEmpty(usualTags)
+          ? [
+              FilterChoice({
+                label: own.tag,
+                name: "tag",
+                value: tag,
+                options: Array.map(Array.union(usualTags, Array.fromNullishOr(tag)), (value) => ({
+                  value,
+                  label: value,
+                })),
+              }),
+            ]
+          : []),
+      ];
+      const choice = { label: own.state, name: "status" };
+      // The list has those that wait unless it is asked for others, so that going back to them clears the choice.
+      const usual = ticketsAsked(Struct.omit(route.search, ["status"])).status;
+      const ofState =
+        usual === undefined
+          ? FilterChoice({ ...choice, value: status, options: states })
+          : FilterChoice({
+              ...choice,
+              none: own.waiting,
+              value: status === usual ? undefined : (status ?? "any"),
+              options: [{ value: "any", label: common.all }, ...Array.filter(states, ({ value }) => value !== usual)],
+            });
+
       const Asking = <M>(row: Html.H<M>, asking: Requester) =>
         asking._tag === "Guest"
           ? row.div(asking.name, row.div.class("faint small").children(asking.email))
@@ -96,46 +165,10 @@ export const Tickets = Html.component({
               asking.contact !== null && row.div.class("faint small").children(asking.contact.name),
             );
 
-      const parts = [
-        FilterText({ label: messages.common.search, name: "search", value: search }),
-        FilterChoice({
-          label: own.department,
-          name: "departmentId",
-          value: departmentId,
-          options: departmentsIn(words, departments),
-        }),
-        FilterChoice({
-          label: own.assignee,
-          name: "assigneeId",
-          value: assigneeId,
-          options: colleaguesIn(colleagues, visit.session, own.me),
-        }),
-        ...(tag !== undefined || Array.isReadonlyArrayNonEmpty(usual)
-          ? [
-              FilterChoice({
-                label: own.tag,
-                name: "tag",
-                value: tag,
-                options: Array.map(Array.union(usual, Array.fromNullishOr(tag)), (value) => ({ value, label: value })),
-              }),
-            ]
-          : []),
-      ];
-      // The tabs above the list are the same choice.
-      const stateChoice = FilterChoice({
-        label: own.state,
-        name: "status",
-        value: status,
-        options: [
-          { value: "waiting", label: own.waiting },
-          { value: "pending", label: own.pending },
-          ...statusesIn(words, statuses),
-        ],
-      });
-
       const add = {
         label: texts.titles.NewTicket,
         href: StaffRoute.NewTicket.href({ search: customerId === undefined ? {} : { customer: customerId } }),
+        isSide: true,
       };
       return Page(h, {
         props: { title: texts.titles.Tickets },
@@ -145,38 +178,14 @@ export const Tickets = Html.component({
             SavedViews(h, {
               props: {
                 label: own.states,
-                tabs: [
-                  view(
-                    "waiting",
-                    own.waiting,
-                    countOf(({ meaning }) => meaning === "waiting"),
-                  ),
-                  view(
-                    "pending",
-                    own.pending,
-                    countOf(() => true),
-                  ),
-                  ...pipe(
-                    statuses,
-                    Array.map((each) => ({ ...each, count: countOf((counted) => counted.status === each.id) })),
-                    // Those that wait are told together, and those without a ticket are not told at all.
-                    Array.filter(
-                      ({ count, id, meaning }) =>
-                        id === status || id === "closed" || (meaning !== "waiting" && count > 0),
-                    ),
-                    Array.map((each) => view(each.id, statusName(words, each), each.count)),
-                  ),
-                  ...(search !== undefined || customerId !== undefined || status === undefined
-                    ? [view(undefined, own.all, 0)]
-                    : []),
-                ],
+                tabs,
                 list: "Tickets",
                 asked: { _tag: "Tickets", filter: Struct.omit(filter, ["before"]) },
-                parts: [stateChoice, ...parts],
-                saving: h.props.route.search.saving,
+                parts: parts(FilterChoice({ ...choice, value: status, options: states })),
+                saving: route.search.saving,
               },
             }),
-            Filter(h, ...parts),
+            Filter(h, ...parts(ofState)),
             Loaded(h, words, h.queries.tickets, (tickets) =>
               h.div.class("stack").children(
                 customerId !== undefined &&
@@ -189,7 +198,7 @@ export const Tickets = Html.component({
                       .attr(
                         "href",
                         StaffRoute.Tickets.href({
-                          search: Struct.omit(h.props.route.search, ["before", "customerId", "form", "saving"]),
+                          search: Struct.omit(route.search, ["before", "customerId", "form", "saving"]),
                         }),
                       )
                       .children(own.everyone),
@@ -202,7 +211,7 @@ export const Tickets = Html.component({
                     name: ({ subject }) => subject,
                     actions:
                       visit.may("support.change") &&
-                      ((chosen) => [TicketsActions(h, { props: { route: h.props.route, chosen } })]),
+                      ((chosen) => [TicketsActions(h, { props: { route, chosen, departments, statuses } })]),
                   },
                   List(h, words, {
                     label: texts.titles.Tickets,
@@ -210,55 +219,39 @@ export const Tickets = Html.component({
                     name: ({ subject }) => subject,
                     href: ({ id }) => StaffRoute.Ticket.href({ params: { id } }),
                     empty: own.empty,
-                    first: { name: own.subject },
-                    about: (row, { number, pinned, priority, tags }) => [
-                      row.div
-                        .class("row faint small")
-                        .children(
-                          number,
-                          priority === "high" && Status(row, "bad", own.high),
-                          pinned && Status(row, "warn", own.pinned),
-                        ),
-                      // Each leads to the tickets of this list that have it.
-                      Array.isReadonlyArrayEmpty(tags)
-                        ? null
-                        : row.div
-                            .class("tags")
-                            .attrs({ role: "group", "aria-label": texts.support.ticket.tags })
-                            .children(
-                              ...Array.map(tags, (each) =>
-                                row.a
-                                  .key(each)
-                                  .class("tag")
-                                  .attr(
-                                    "href",
-                                    StaffRoute.Tickets.href({
-                                      search: { ...Struct.omit(filter, ["before"]), tag: each },
-                                    }),
-                                  )
-                                  .children(each),
-                              ),
-                            ),
+                    first: { name: own.ticket },
+                    about: (row, { number, pinned }) => [
+                      row.div.class("row faint small").children(number, pinned && Status(row, "warn", own.pinned)),
                     ],
                     columns: [
-                      { name: own.requester, cell: (row, { requester }) => Asking(row, requester) },
+                      { name: texts.titles.Customer, cell: (row, { requester }) => Asking(row, requester) },
                       { name: own.department, cell: (_, { department }) => translate(department) },
-                      {
-                        name: own.assignee,
-                        cell: (row, { assignee }) =>
-                          assignee === null ? row.span.class("faint").children(own.nobody) : assignee.name,
-                      },
-                      {
-                        name: own.lastReply,
-                        cell: (row, { lastReplyAt }) => Moment(row, words, lastReplyAt),
-                      },
                       { name: own.state, cell: (row, { status: state }) => TicketBadge(row, words, state) },
+                      { name: own.assignee, cell: (_, { assignee }) => assignee?.name ?? null },
+                      { name: newTicket.priority, cell: (_, { priority }) => vocabulary.priority[priority] },
+                      {
+                        name: own.dueAt,
+                        isNumber: true,
+                        isBeside: true,
+                        cell: (row, { dueAt }) =>
+                          dueAt === null
+                            ? null
+                            : row.span
+                                .class(DateTime.isLessThan(dueAt, words.openedAt) && "late")
+                                .children(Moment(row, words, dueAt)),
+                      },
+                      {
+                        name: own.closesAt,
+                        isNumber: true,
+                        cell: (row, { closesAt }) =>
+                          closesAt === null ? null : Day(row, words, format.dayOf(closesAt)),
+                      },
                     ],
                   }),
                 ),
                 Pager(h, words, before, nextOf(tickets), (more) =>
                   StaffRoute.Tickets.href({
-                    search: { ...Struct.omit(h.props.route.search, ["before", "saving"]), ...more },
+                    search: { ...Struct.omit(route.search, ["before", "saving"]), ...more },
                   }),
                 ),
               ),

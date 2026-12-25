@@ -346,12 +346,23 @@ export const TicketRemoval = Schema.Struct({
 });
 export type TicketRemoval = typeof TicketRemoval.Type;
 
-/** What is done with some tickets at once. To merge fewer than two does nothing. */
-export const TicketsHandling = Schema.Struct({
+/** What is changed in some tickets at once. What is left out stays as it is in each of them. */
+export const TicketsEdit = Schema.Struct({
   ...SomeTickets.fields,
-  does: Schema.Literals(["close", "pin", "unpin", "merge"]),
+  ...Struct.pick(TicketEdit.fields, ["status", "pinned"]),
+  /** Words that each of them gets besides its own, as far as there is room. */
+  tagged: Schema.optionalKey(Tags),
+  /** Words that each of them loses. */
+  untagged: Schema.optionalKey(Tags),
 });
-export type TicketsHandling = typeof TicketsHandling.Type;
+export type TicketsEdit = typeof TicketsEdit.Type;
+
+/** Who takes care of some tickets from now on. */
+export const TicketsHandover = Schema.Struct({
+  ...SomeTickets.fields,
+  ...Struct.pick(TicketHandover.fields, ["assigneeId", "departmentId", "note"]),
+});
+export type TicketsHandover = typeof TicketsHandover.Type;
 
 /** Messages of a ticket that are about something else, and the ticket that they become. */
 export const TicketSplit = Schema.Struct({
@@ -599,6 +610,7 @@ export type ColleagueView = typeof ColleagueView.Type;
 /** A line in the list of tickets that staff work on. */
 export const StaffTicketEntry = Schema.Struct({
   ...TicketEntry.fields,
+  departmentId: DepartmentId,
   requester: Requester,
   assignee: Schema.NullOr(Colleague),
   pinned: Schema.Boolean,
@@ -695,15 +707,27 @@ export const removalOf = (
 ): DateTime.Utc | null =>
   after === null || status.id !== "closed" ? null : DateTime.addDuration(lastReplyAt, Duration.days(after));
 
+/**
+ * By what tickets can stand in order: the last message, or how important they are. Without either, open ones stand as
+ * they are to be answered, and all others by the last message.
+ */
+export const TicketOrder = Schema.Literals(["lastReply", "priority"]);
+export type TicketOrder = typeof TicketOrder.Type;
+
 export const TicketFilter = Schema.Struct({
   /** Part of a subject, a name or an address, or a number. */
   search: Schema.optionalKey(OptionalLine),
-  /** `pending` stands for every ticket that is not done, `waiting` for those where the next word is with the staff. */
-  status: Schema.optionalKey(Schema.Union([Schema.Literals(["pending", "waiting"]), TicketStatusId])),
+  /**
+   * `pending` stands for every ticket that is not done, `waiting` for those where the next word is with the staff, and
+   * `resting` for those where it is with whoever has asked.
+   */
+  status: Schema.optionalKey(Schema.Union([Schema.Literals(["pending", "waiting", "resting"]), TicketStatusId])),
   departmentId: Schema.optionalKey(DepartmentId),
   customerId: Schema.optionalKey(CustomerId),
-  assigneeId: Schema.optionalKey(AdminId),
+  /** Who takes care of it, or `nobody`. */
+  assigneeId: Schema.optionalKey(Schema.Union([Schema.Literal("nobody"), AdminId])),
   tag: Schema.optionalKey(Tag),
+  order: Schema.optionalKey(TicketOrder),
   /** What a rule can ask of tickets as well, as JSON. */
   conditions: Schema.optionalKey(Schema.fromJsonString(ListConditions)),
   before: Schema.optionalKey(TicketId),
@@ -711,7 +735,19 @@ export const TicketFilter = Schema.Struct({
 export type TicketFilter = typeof TicketFilter.Type;
 
 /** How many tickets have a status. */
-export const TicketCount = Schema.Struct({ status: TicketStatusId, meaning: TicketMeaning, count: Schema.Int });
+/** How many tickets that are not done somebody sees. */
+export const TicketCounts = Schema.Struct({
+  /** The next word is with the staff. */
+  waiting: Schema.Int,
+  /** They take care of them. */
+  mine: Schema.Int,
+  /** Nobody does. */
+  unassigned: Schema.Int,
+  /** The next word is with whoever has asked. */
+  resting: Schema.Int,
+  all: Schema.Int,
+});
+export type TicketCounts = typeof TicketCounts.Type;
 
 /** How many words the list of tickets offers to choose by. */
 export const mostTags = 200;
