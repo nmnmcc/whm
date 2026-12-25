@@ -820,6 +820,10 @@ export const mail: Messages["mail"] = {
       subject: "{{actor}} からの指名：{{customer}}",
       body: paragraphs("顧客「{{customer}}」のメモで {{actor}} があなたを指名しました。", "{{message}}", "{{link}}"),
     },
+    StaffDigest: {
+      subject: "{{day}} の通知のまとめ",
+      body: "前回のまとめ以降の通知：\n\n{{#entries}}{{at}} – {{subject}}\n{{link}}\n\n{{/entries}}",
+    },
     StaffFailure: {
       subject: "失敗：{{task}}{{#subject}}（{{subject}}）{{/subject}}",
       body: paragraphs(

@@ -354,7 +354,7 @@ const makeAdmin = Effect.fnUntraced(function* (name: string, permissions: Readon
               passwordHash,
               passwordSince: yield* DateTime.now,
               language: "en",
-              notices: [],
+              notices: {},
             })
             .returning(),
         ),

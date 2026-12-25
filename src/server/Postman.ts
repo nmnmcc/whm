@@ -19,11 +19,12 @@ import { enclosed } from "./Attachments.ts";
 import * as CustomFields from "./CustomFields.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
+import * as Digests from "./Digests.ts";
 import * as JobStore from "./JobStore.ts";
 import { exclusively } from "./Lease.ts";
 import { type Enclosure, Enclosures } from "./mail/Enclosures.ts";
-import { concealed } from "./mail/Facts.ts";
-import { compose } from "./mail/Letter.ts";
+import { concealed, type Facts } from "./mail/Facts.ts";
+import { compose, isAddress } from "./mail/Letter.ts";
 import { Mailer } from "./mail/Mailer.ts";
 import * as Notices from "./mail/Notices.ts";
 import { readByPeople, type Reader, readersOf } from "./mail/Readers.ts";
@@ -162,7 +163,7 @@ const sendTo = Effect.fn("Postman.sendTo")(function* (work: Work, reader: Reader
     reader.customerId === null
       ? {}
       : yield* CustomFields.textsOf({ _tag: "Customer", customerId: reader.customerId }, "customer");
-  const facts = { ...subject.facts(wording, reader), fields };
+  const facts: Facts = { ...subject.facts(wording, reader), fields };
   const { rendition, record } = compose(
     {
       purpose: purposeOf(message),
@@ -177,6 +178,20 @@ const sendTo = Effect.fn("Postman.sendTo")(function* (work: Work, reader: Reader
     settings,
     url,
   );
+  // What a copy says others read at once.
+  if (reader.gatheredFor !== undefined && !isCopy) {
+    const { link } = facts;
+    yield* transaction(
+      Digests.keep({
+        adminId: reader.gatheredFor,
+        mailId: id,
+        subject: record.subject,
+        link: Predicate.isString(link) && isAddress(link) ? link : null,
+        names: yield* JobStore.namesOf({ _tag: "Mail", id, recipient, message }),
+      }),
+    );
+    return Result.void;
+  }
   const letter = {
     ...rendition,
     ...(yield* namesOf(work, address, isCopy)),

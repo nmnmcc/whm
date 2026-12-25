@@ -6,7 +6,7 @@ import { Language } from "./Language.ts";
 import { Network } from "./Network.ts";
 import { Permission } from "./Permission.ts";
 import { Email, Line, Notes, ZoneName } from "./Text.ts";
-import { AfterAnswer, QueueKind, StaffNotice } from "./Vocabulary.ts";
+import { AfterAnswer, DigestHour, NoticeWays, QueueKind } from "./Vocabulary.ts";
 
 export const RoleInput = Schema.Struct({
   name: Line,
@@ -31,14 +31,16 @@ export const StaffProfile = Schema.Struct({
   name: Line,
   language: Language,
   timeZone: Schema.NullOr(ZoneName),
-  /** What they want mails about. */
-  notices: Schema.Array(StaffNotice),
+  /** What they want mails about: `now` for each at once, `digest` for one mail a day, and nothing about what is not named. */
+  notices: NoticeWays,
 });
 export type StaffProfile = typeof StaffProfile.Type;
 
 /** The same with how they work on tickets. */
 export const OwnProfile = Schema.Struct({
   ...StaffProfile.fields,
+  /** At which hour of their day the mail comes that gathers those of the day. */
+  digestHour: DigestHour,
   /** What stands below each of their answers. */
   signature: Notes,
   afterAnswer: AfterAnswer,

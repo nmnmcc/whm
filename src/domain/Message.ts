@@ -10,6 +10,7 @@ import { DisputeOutcome } from "./Disputes.ts";
 import { Rule } from "./Errors.ts";
 import {
   ActivityId,
+  AdminId,
   AffiliateId,
   CancelRequestId,
   ContactId,
@@ -280,6 +281,8 @@ export const Message = Schema.TaggedUnion({
   StaffProjectMention: { messageId: ProjectMessageId },
   /** A colleague has named the reader in a note about a customer. */
   StaffNoteMention: { noteId: CustomerNoteId },
+  /** What the reader wants to be told of once a day. */
+  StaffDigest: { adminId: AdminId, toldAt: Schema.DateTimeUtcFromString },
   /** Something that wsctl was to do by itself has failed for good. */
   StaffFailure: { failureId: FailureId },
   /** Somebody has to do something. */
@@ -473,6 +476,7 @@ export const kinds: Record<Purpose, MailKind> = {
   StaffProjectNews: "staff",
   StaffProjectMention: "staff",
   StaffNoteMention: "staff",
+  StaffDigest: "staff",
   StaffFailure: "staff",
   StaffTodo: "staff",
   StaffView: "staff",

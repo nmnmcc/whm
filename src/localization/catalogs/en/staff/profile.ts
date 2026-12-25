@@ -1,5 +1,6 @@
 export const profile = {
   own: {
+    data: "Personal details",
     name: "Name",
     nameHint: "Visible to customers",
     language: "Language",
@@ -9,11 +10,13 @@ export const profile = {
     signature: "Signature in tickets",
     picture: "Picture",
     pictureHint: "Square",
-    pictureSave: "Save picture",
+    pictureChange: "Change picture",
     pictureRemove: "Delete picture",
-    afterAnswer: "After answering a ticket",
-    afterAnswers: { stay: "Stay", list: "Back to the list", next: "Next waiting ticket" },
-    notices: "Mails about",
+    afterAnswer: "After a reply, open",
+    afterAnswers: { stay: "Same ticket", list: "List", next: "Next ticket" },
+    notices: "E-mail notifications",
+    ways: { now: "At once", digest: "Digest", off: "Off" },
+    digestHour: "Digest at",
     notice: {
       tickets: "New messages in tickets",
       orders: "New orders and answers to quotes",

@@ -812,6 +812,10 @@ export const mail: Messages["mail"] = {
       subject: "{{actor}} nennt Sie: {{customer}}",
       body: paragraphs("{{actor}} nennt Sie in einer Notiz zum Kundenkonto {{customer}}:", "{{message}}", "{{link}}"),
     },
+    StaffDigest: {
+      subject: "Tagesübersicht, {{day}}",
+      body: "Seit der letzten Übersicht eingegangen:\n\n{{#entries}}{{at}} – {{subject}}\n{{link}}\n\n{{/entries}}",
+    },
     StaffFailure: {
       subject: "Fehlgeschlagen: {{task}}{{#subject}} – {{subject}}{{/subject}}",
       body: paragraphs(

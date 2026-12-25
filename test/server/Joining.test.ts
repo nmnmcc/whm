@@ -42,7 +42,7 @@ const invited = Effect.fnUntraced(function* ({ id: madeBy }: Effect.Success<type
     timeZone: null,
     roleId: yield* operation(role).pipe(asBoss),
     departments: [],
-    notices: [],
+    notices: {},
     disabled: false,
   };
   const id = yield* operation(Staff.add(input)).pipe(asBoss);

@@ -751,6 +751,10 @@ export const mail: Messages["mail"] = {
       subject: "{{actor}} 提到了您：{{customer}}",
       body: paragraphs("{{actor}} 在關於客戶「{{customer}}」的備註中提到了您：", "{{message}}", "{{link}}"),
     },
+    StaffDigest: {
+      subject: "{{day}} 通知摘要",
+      body: "上次摘要之後的通知：\n\n{{#entries}}{{at}} – {{subject}}\n{{link}}\n\n{{/entries}}",
+    },
     StaffFailure: {
       subject: "失敗：{{task}}{{#subject}} – {{subject}}{{/subject}}",
       body: paragraphs(

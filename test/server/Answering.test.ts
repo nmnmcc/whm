@@ -89,8 +89,8 @@ const ask = Effect.fnUntraced(function* (departmentId: DepartmentId, guestEmail 
 layer(Post.layer, { buildPerTest: true })("Answers by mail", (test) => {
   const staffed = Effect.gen(function* () {
     const departmentId = yield* addDepartment("Support", { email: desk });
-    const adaId = yield* addAdmin("Ada", [], { notices: ["tickets"] });
-    const charlesId = yield* addAdmin("Charles", [], { notices: ["tickets"] });
+    const adaId = yield* addAdmin("Ada", [], { notices: { tickets: "now" } });
+    const charlesId = yield* addAdmin("Charles", [], { notices: { tickets: "now" } });
     return { departmentId, adaId, charlesId };
   });
 

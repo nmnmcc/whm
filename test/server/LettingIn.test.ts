@@ -243,7 +243,7 @@ layer(World.layer, { buildPerTest: true })("Whoever was let in without the secon
 const colleague = Effect.fnUntraced(function* (name: string, permissions: ReadonlyArray<Permission>) {
   const roleId = yield* operation(Staff.addRole({ name, permissions, leavesOut: [] }));
   const email = Email.make(`${name}@example.com`);
-  const profile = { name, email, language: "en", timeZone: null, departments: [], notices: [] } as const;
+  const profile = { name, email, language: "en", timeZone: null, departments: [], notices: {} } as const;
   return yield* operation(Staff.add({ ...profile, roleId, disabled: false }));
 });
 

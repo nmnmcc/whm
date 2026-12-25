@@ -1534,6 +1534,24 @@ const abouts = {
       },
     };
   }),
+  StaffDigest: Effect.fnUntraced(function* ({ adminId, toldAt }) {
+    const { read } = yield* Database;
+    const found = yield* read.query.digestEntries.findMany({
+      where: { adminId, toldAt: { eq: toldAt } },
+      orderBy: { createdAt: "asc", id: "asc" },
+    });
+    if (!Array.isReadonlyArrayNonEmpty(found)) return yield* new NotFound();
+    return {
+      facts: ({ format }) => ({
+        day: format.day(format.dayOf(toldAt)),
+        entries: Array.map(found, ({ createdAt, link, subject }) => ({
+          at: format.instant(createdAt),
+          subject,
+          link: link ?? "",
+        })),
+      }),
+    };
+  }),
   StaffFailure: Effect.fnUntraced(function* ({ failureId: id }) {
     const { read } = yield* Database;
     const { task, subject, trouble } = yield* asked(

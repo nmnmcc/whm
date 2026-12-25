@@ -215,7 +215,8 @@ export const StaffRoute = Route.union({
   ChoosePassword: Route.make("/admin/password/:token", { params: { token: Schema.String } }),
   Installation: Route.make("/admin/installation/:token", { params: { token: Schema.String } }),
 
-  Profile: Route.make("/admin/profile"),
+  /** With a picture for others to know them by in front of it. */
+  Profile: Route.make("/admin/profile", { search: { form: Schema.optionalKey(Schema.Literal("picture")) } }),
   Security: Route.make("/admin/profile/security", { search: { edit: Schema.optionalKey(SignInPart) } }),
   OwnKeys: Route.make("/admin/profile/keys"),
   NewKey: Route.make("/admin/profile/keys/new"),

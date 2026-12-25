@@ -7,7 +7,7 @@ import { GatewayName } from "./Modules.ts";
 import { includes, Permission } from "./Permission.ts";
 import { System } from "./Sessions.ts";
 import { CountryCode, CurrencyCode, Email, HostName } from "./Text.ts";
-import { AfterAnswer, ContactPermission, QueueLook, StaffNotice } from "./Vocabulary.ts";
+import { AfterAnswer, ContactPermission, DigestHour, NoticeWays, QueueLook, type StaffNotice } from "./Vocabulary.ts";
 
 /** The two sides of wsctl, each with its own people and its own form to sign in. */
 export const Realm = Schema.Literals(["customer", "staff"]);
@@ -21,8 +21,9 @@ export const StaffSession = Schema.Struct({
   language: Language,
   timeZone: Schema.NullOr(Schema.String),
   permissions: Schema.Array(Permission),
-  /** What they want mails about. */
-  notices: Schema.Array(StaffNotice),
+  /** What they want mails about, and at which hour of their day the one comes that gathers some of them. */
+  notices: NoticeWays,
+  digestHour: DigestHour,
   /** Whether they have to set up a second step before anything else. */
   needsSecondStep: Schema.Boolean,
   signature: Schema.String,

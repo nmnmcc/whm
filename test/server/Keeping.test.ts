@@ -248,6 +248,7 @@ layer(World.layer)("The database", (test) => {
       assert.deepStrictEqual(unnoted, [
         { name: "attempts" },
         { name: "changes" },
+        { name: "digest_entries" },
         { name: "jobs" },
         { name: "jobs_migrations" },
         { name: "kept_calls" },

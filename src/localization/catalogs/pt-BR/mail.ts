@@ -800,6 +800,10 @@ export const mail: Messages["mail"] = {
       subject: "{{actor}} citou você: {{customer}}",
       body: paragraphs("{{actor}} citou você em uma nota sobre o cliente {{customer}}:", "{{message}}", "{{link}}"),
     },
+    StaffDigest: {
+      subject: "Resumo de {{day}}",
+      body: "O que chegou desde o último resumo:\n\n{{#entries}}{{at}} – {{subject}}\n{{link}}\n\n{{/entries}}",
+    },
     StaffFailure: {
       subject: "Falha: {{task}}{{#subject}} – {{subject}}{{/subject}}",
       body: paragraphs(

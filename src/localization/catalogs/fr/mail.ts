@@ -814,6 +814,10 @@ export const mail: Messages["mail"] = {
       subject: "{{actor}} vous cite : {{customer}}",
       body: paragraphs("{{actor}} vous cite dans une note sur le client {{customer}} :", "{{message}}", "{{link}}"),
     },
+    StaffDigest: {
+      subject: "Résumé du {{day}}",
+      body: "Reçu depuis le dernier résumé :\n\n{{#entries}}{{at}} – {{subject}}\n{{link}}\n\n{{/entries}}",
+    },
     StaffFailure: {
       subject: "Échec : {{task}}{{#subject}} – {{subject}}{{/subject}}",
       body: paragraphs(

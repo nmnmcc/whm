@@ -808,6 +808,10 @@ export const mail: Messages["mail"] = {
       subject: "{{actor}} names you: {{customer}}",
       body: paragraphs("{{actor}} has named you in a note about {{customer}}:", "{{message}}", "{{link}}"),
     },
+    StaffDigest: {
+      subject: "Daily digest, {{day}}",
+      body: "What came in since the last digest:\n\n{{#entries}}{{at}} – {{subject}}\n{{link}}\n\n{{/entries}}",
+    },
     StaffFailure: {
       subject: "Failed: {{task}}{{#subject}} – {{subject}}{{/subject}}",
       body: paragraphs(
