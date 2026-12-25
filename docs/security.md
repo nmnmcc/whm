@@ -20,8 +20,17 @@ An address without an account opens the one that was opened last.
 
 **Members** are the other people who get into an account, and **contacts** those who only get copies of its mails. In
 **Members**, **Add member** asks for an e-mail address, for what the member may do, and how far. wsctl sends an invitation
-that works once and for seven days. Whoever follows it signs in as who they are already, or chooses a password and says
-what they are called, and is found in the list from then on, with when they were last there and whether they have two-step sign-in.
+that works once and for seven days. It says whose account it is, what the member may do there and until when. Whoever accepts it
+is found in the list from then on, with when they were last there and whether they have two-step sign-in. They do so
+
+- as who they are signed in already,
+- as somebody new, with their name and a passkey or a password. The link has shown that the address is theirs, so no code is asked,
+- as somebody new with another address, once a code has shown that this one is theirs.
+
+Whoever signs in with the address to which an invitation went finds it in **Accounts** too, without the mail. They can also decline it,
+with the link even without signing in. Whoever sent the invitation gets a mail then. If its seven days are over, the link
+shows no more than that, and asks for a new one, which is told once. Both mails go to the owner if whoever sent it may not
+manage the members any more, or if staff did.
 
 The owner chooses **All permissions**, **Billing and payments**, **Technical**, **View only**, or one by one:
 
@@ -384,7 +393,8 @@ address has to be in the list when you save it. If your networks change and nobo
 [command line](operating.md#locked-out) helps.
 
 **Links** in mails work once: for an hour to choose a password, for a day to confirm an address, for seven days to accept an
-invitation or to take the change of an address back. A link from a portal works for five minutes. Whoever opens it once more sees
+invitation or to take the change of an address back. Once an invitation is sent again, goes to another address or
+is taken back, its old link opens nothing. A link from a portal works for five minutes. Whoever opens it once more sees
 when and with what it was used, until the next night.
 
 Neither the log of wsctl nor its traces have what lets somebody in with such an address, or what stands behind its question
@@ -542,7 +552,7 @@ customer, and that is also what the API says.
 | Asking to be let in without the second step | 5 in an hour for a person, 3 of them for one stranger          |
 | New accounts, and codes for them            | 10 in an hour for a visitor, and for a person who is signed in |
 | Invitations                                 | 20 in an hour for an account                                   |
-| Answers to an invitation                    | 20 in an hour for a visitor                                    |
+| Whatever is done with an invitation’s link  | 20 times in an hour for a visitor                              |
 | Orders, and attempts to pay                 | 30 each in an hour for a customer                              |
 | Questions about VAT numbers                 | 10 in an hour for an account, and for a visitor who orders     |
 | Search for domains                          | 60 in a minute for a visitor                                   |

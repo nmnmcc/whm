@@ -301,6 +301,8 @@ export const hooks: StaffTexts["hooks"] = {
     AccountEntered: "已進入帳戶",
     AccountJoined: "已接受帳戶邀請",
     AccountLeft: "已離開帳戶",
+    InvitationDeclined: "已拒絕帳戶邀請",
+    InvitationWanted: "已申請新的帳戶邀請",
     OwnerChanged: "帳戶已轉給其他擁有者",
     PayerChanged: "帳戶的付款人已變更",
     MailsChosen: "已選擇帳戶接收的郵件",

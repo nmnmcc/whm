@@ -20,7 +20,7 @@ export const titles: CustomerTexts["titles"] = {
   ServicePassword: "新しいパスワード",
   VerifyEmail: "メールアドレスの確認",
   RestoreEmail: "メールアドレスの変更を取り消す",
-  Invitation: "ご招待",
+  Invitation: "アカウントへの参加",
   Enter: "ログインリンク",
   Accounts: "アカウント",
   Unsubscribe: "お知らせとご案内の配信",

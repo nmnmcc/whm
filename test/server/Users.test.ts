@@ -1,6 +1,6 @@
 import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, DateTime, Effect, Option, Redacted, Schema, String, Struct } from "effect";
+import { Array, DateTime, Effect, Option, Redacted, Schema, String } from "effect";
 import { TestClock } from "effect/testing";
 
 import type { AccountOpening, ContactInput } from "#domain/Accounts";
@@ -9,7 +9,7 @@ import type { ContactId, CustomerId, UserId } from "#domain/Ids";
 import { Rate } from "#domain/Rate";
 import { deviceOf } from "#domain/Sessions";
 import { CountryCode, Email } from "#domain/Text";
-import type { EntryRequest, InvitationAnswer } from "#domain/Users";
+import type { EntryRequest } from "#domain/Users";
 import * as Accounts from "#server/Accounts";
 import { Actor, type ActorKind } from "#server/Actor";
 import * as Contacts from "#server/Contacts";
@@ -25,12 +25,11 @@ import * as Support from "#server/Support";
 import * as Users from "#server/Users";
 
 import { addDepartment, addMember } from "../support/desk.ts";
+import { charles, contact, follow as join, invite, password } from "../support/joining.ts";
 import { wholeCountry } from "../support/places.ts";
 import * as World from "../support/world.ts";
 
 const ip = "198.51.100.7";
-const charles = Email.make("charles@example.org");
-const password = Redacted.make("correct horse battery");
 
 const as = (actor: ActorKind) => Effect.provideService(Actor, actor);
 const asGuest = as({ _tag: "Guest", ip });
@@ -42,26 +41,6 @@ const outcome = <A, E extends { readonly _tag: string }, R>(effect: Effect.Effec
     onFailure: (error): string => (Schema.is(Refused)(error) ? error.rule : error._tag),
     onSuccess: () => "done",
   });
-
-const contact: ContactInput = {
-  name: "Charles Babbage",
-  company: "",
-  email: charles,
-  phone: null,
-  address: null,
-  taxId: "",
-  language: "fr",
-  rights: World.rightsTo("billing"),
-  copies: ["invoice"],
-};
-
-const invite = Effect.fnUntraced(function* (customerId: CustomerId, values: Partial<ContactInput> = {}) {
-  const id = yield* World.onAccount(customerId, Contacts.add({ ...contact, ...values }));
-  return { id, link: yield* World.lastLink };
-});
-
-const answer = (token: Redacted.Redacted, values: Partial<InvitationAnswer> = {}) =>
-  Users.answer({ name: "Charles Babbage", language: "fr", password, token, ...values }).pipe(asGuest);
 
 const signIn = (email: Email) => World.entered("customer", { email, password }).pipe(asGuest);
 
@@ -100,164 +79,6 @@ const opening: AccountOpening = {
 };
 
 layer(World.layer, { buildPerTest: true })("People who sign in", (test) => {
-  test.effect("come into the account of somebody else with an invitation, and do what they are let do", () =>
-    Effect.gen(function* () {
-      const { id: customerId } = yield* World.addCustomer();
-      const { id, link } = yield* invite(customerId);
-      World.isWith((yield* inquiry(Users.invitation(link))) ?? {}, {
-        account: "Ada Lovelace",
-        email: charles,
-        language: "fr",
-      });
-      assert.strictEqual((yield* contactsOf(customerId))[0]?.state, "invited");
-
-      const token = yield* answer(link);
-      assert.deepStrictEqual(yield* place(token), { id: customerId, as: "Contact", permissions: ["billing"] });
-      assert.isNotNull((yield* userWith(charles)).verifiedAt);
-      assert.strictEqual((yield* contactsOf(customerId))[0]?.state, "member");
-      assert.isNull(yield* inquiry(Users.invitation(link)));
-      assert.strictEqual(yield* outcome(answer(link)), "link_expired");
-
-      const { id: stranger } = yield* World.addCustomer("Mallory");
-      assert.strictEqual(yield* outcome(World.onAccount(stranger, Contacts.remove(id))), "NotFound");
-
-      yield* World.onAccount(customerId, Contacts.editAll(id, { ...contact, rights: World.rightsTo("support") }));
-      assert.deepStrictEqual((yield* place(token))?.permissions, ["support"]);
-      yield* World.onAccount(customerId, Contacts.editAll(id, { ...contact, rights: null }));
-      assert.isNull(yield* place(token));
-      assert.strictEqual((yield* contactsOf(customerId))[0]?.state, "copies");
-      // They are still someone who can sign in, and find no account there.
-      assert.isNull(yield* place(yield* signIn(charles)));
-    }),
-  );
-
-  test.effect("have to show whose their address is, unless it is the one that was invited", () =>
-    Effect.gen(function* () {
-      const { id: customerId } = yield* World.addCustomer();
-      // Whoever reads the mails there gets in wherever this person does, and may be somebody else.
-      const home = Email.make("babbage@example.net");
-      const { id: own } = yield* World.addCustomer("Charles Babbage", { email: home, isProven: false });
-      const person = yield* World.ownerOf(own);
-      const token = yield* operation(Sessions.begin(person, ["password"]));
-      const { link } = yield* invite(customerId);
-      const accept = outcome(operation(Users.accept(person.id, token, link)));
-      assert.strictEqual(yield* accept, "email_not_verified");
-      yield* operation(Credentials.prove(person, home, token));
-      assert.strictEqual(yield* accept, "done");
-      assert.deepStrictEqual((yield* place(token))?.id, customerId);
-
-      const { id: another } = yield* World.addCustomer("Grace Hopper", { email: charles, isProven: false });
-      const grace = yield* World.ownerOf(another);
-      const session = yield* operation(Sessions.begin(grace, ["password"]));
-      const { id: third } = yield* World.addCustomer("Joan Clarke");
-      const { link: second } = yield* invite(third);
-      yield* operation(Users.accept(grace.id, session, second));
-      assert.isNotNull((yield* userWith(charles)).verifiedAt);
-      assert.deepStrictEqual((yield* place(session))?.id, third);
-    }),
-  );
-
-  test.effect("cannot sign up again with the address that they have already", () =>
-    Effect.gen(function* () {
-      const { email, id: customerId } = yield* World.addCustomer();
-      const { id: other } = yield* World.addCustomer("Mallory");
-      const { link } = yield* invite(other, { email });
-      assert.strictEqual(yield* outcome(answer(link)), "users_email_taken");
-      // Nothing of it is left, and the link still works.
-      const owner = yield* World.ownerOf(customerId);
-      const token = yield* operation(Sessions.begin(owner, ["password"]));
-      assert.strictEqual(yield* outcome(operation(Users.accept(owner.id, token, link))), "done");
-    }),
-  );
-
-  test.effect("say themselves what they are called if whoever invites them has not", () =>
-    Effect.gen(function* () {
-      const { id: customerId } = yield* World.addCustomer();
-      const nameless = { name: null, language: "en" } as const;
-      const said = Effect.map(contactsOf(customerId), Array.map(Struct.pick(["name", "language"])));
-      const { id, link } = yield* invite(customerId, nameless);
-      assert.deepStrictEqual(yield* said, [{ name: null, language: "en" }]);
-      assert.isNull((yield* inquiry(Users.invitation(link)))?.name);
-      yield* answer(link, { name: "Charles B." });
-      assert.deepStrictEqual(yield* said, [{ name: "Charles B.", language: "fr" }]);
-      // Whoever takes the name away again finds the one that the person says.
-      yield* World.onAccount(customerId, Contacts.editAll(id, { ...contact, ...nameless }));
-      assert.deepStrictEqual(yield* said, [{ name: "Charles B.", language: "fr" }]);
-
-      const { ownerId } = yield* World.addCustomer("Grace Hopper");
-      const second = yield* invite(customerId, { ...nameless, email: Email.make("grace@example.org") });
-      const session = yield* operation(Sessions.begin({ _tag: "User", id: ownerId }, ["password"]));
-      yield* operation(Users.accept(ownerId, session, second.link)).pipe(asUser(ownerId));
-      assert.deepStrictEqual(yield* said, [
-        { name: "Charles B.", language: "fr" },
-        { name: "Grace Hopper", language: "en" },
-      ]);
-    }),
-  );
-
-  test.effect("follow an invitation only once, whoever is faster", () =>
-    Effect.gen(function* () {
-      const { id: customerId } = yield* World.addCustomer();
-      const grace = yield* World.addCustomer("Grace Hopper");
-      const joan = yield* World.addCustomer("Joan Clarke");
-      const { link } = yield* invite(customerId);
-      const accept = ({ ownerId: id }: typeof grace) =>
-        Effect.gen(function* () {
-          const session = yield* operation(Sessions.begin({ _tag: "User", id }, ["password"])).pipe(asUser(id));
-          const ended = yield* outcome(operation(Users.accept(id, session, link)).pipe(asUser(id)));
-          return { ended, at: (yield* place(session))?.id };
-        });
-      const both = yield* Effect.all([accept(grace), accept(joan)], { concurrency: 2 });
-      assert.sameMembers(
-        Array.map(both, ({ ended }) => ended),
-        ["done", "link_expired"],
-      );
-      // Whoever was let in goes on there, and the other stays where they were.
-      assert.strictEqual(Array.filter(both, ({ at }) => at === customerId).length, 1);
-    }),
-  );
-
-  test.effect("are in an account only once, and not beside owning it", () =>
-    Effect.gen(function* () {
-      const { id: customerId, ownerId } = yield* World.addCustomer();
-      const member = yield* addMember(customerId, {});
-      const { link } = yield* invite(customerId);
-      const accept = (id: UserId) =>
-        Effect.gen(function* () {
-          const session = yield* operation(Sessions.begin({ _tag: "User", id }, ["password"]));
-          return yield* outcome(operation(Users.accept(id, session, link)));
-        }).pipe(asUser(id));
-      assert.strictEqual(yield* accept(ownerId), "contacts_user_once");
-      assert.strictEqual(yield* accept(member.userId), "contacts_user_once");
-    }),
-  );
-
-  test.effect("have a week to follow an invitation, as long as it stands", () =>
-    Effect.gen(function* () {
-      const { id: customerId } = yield* World.addCustomer();
-      const { id, link: late } = yield* invite(customerId);
-      yield* TestClock.adjust("8 days");
-      assert.strictEqual(yield* outcome(answer(late)), "link_expired");
-      assert.strictEqual((yield* contactsOf(customerId))[0]?.state, "missed");
-
-      yield* World.onAccount(customerId, Contacts.inviteAgain(id));
-      const second = yield* World.lastLink;
-      yield* World.onAccount(customerId, Contacts.inviteAgain(id));
-      const third = yield* World.lastLink;
-      assert.isNull(yield* inquiry(Users.invitation(second)));
-      assert.isNotNull(yield* inquiry(Users.invitation(third)));
-
-      yield* World.onAccount(customerId, Contacts.editAll(id, { ...contact, rights: null }));
-      assert.strictEqual(yield* outcome(answer(third)), "link_expired");
-      assert.strictEqual(yield* outcome(World.onAccount(customerId, Contacts.inviteAgain(id))), "invitation_not_open");
-
-      yield* World.onAccount(customerId, Contacts.editAll(id, contact));
-      const fourth = yield* World.lastLink;
-      yield* World.onAccount(customerId, Erasure.close());
-      assert.strictEqual(yield* outcome(answer(fourth)), "link_expired");
-    }),
-  );
-
   test.effect("choose among their accounts, and get into no other", () =>
     Effect.gen(function* () {
       const ada = yield* World.addCustomer();
@@ -553,7 +374,7 @@ layer(World.layer, { buildPerTest: true })("People who sign in", (test) => {
     Effect.gen(function* () {
       const ada = yield* World.addCustomer();
       const { id, link } = yield* invite(ada.id);
-      yield* answer(link);
+      yield* join(link).pipe(asGuest);
       const { id: userId } = yield* userWith(charles);
       const go = outcome(operation(Users.remove(userId)).pipe(asUser(userId)));
       assert.notStrictEqual(yield* go, "done");
@@ -568,7 +389,7 @@ layer(World.layer, { buildPerTest: true })("People who sign in", (test) => {
     Effect.gen(function* () {
       const ada = yield* World.addCustomer();
       const { link } = yield* invite(ada.id);
-      yield* answer(link);
+      yield* join(link).pipe(asGuest);
       const found = yield* inquiry(Users.list({ search: "BABB" }));
       const [entry] = found.entries;
       assert(entry !== undefined);

@@ -70,6 +70,7 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
     fields: {},
     holdings: format.list([product, domain]),
     included: format.quantity(Quantity.make(100_000)),
+    invited: "reader@example.com",
     invoice,
     invoices: [{ invoice, balance, dueOn, link }],
     ip: "192.0.2.10",

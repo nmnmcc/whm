@@ -95,6 +95,21 @@ export const mail: Messages["mail"] = {
         "お心当たりがない場合は、このメールを無視してください。",
       ),
     },
+    InvitationDeclined: {
+      subject: "{{invited}} 様が招待を辞退されました",
+      body: letter(
+        "{{invited}} 様は、{{company}} の {{customer}} 様のアカウントへの招待を辞退されました。",
+        "この招待は無効になりました。メンバーの一覧から、新しい招待を送信できます。",
+      ),
+    },
+    InvitationWanted: {
+      subject: "{{invited}} 様が新しい招待を希望されています",
+      body: letter(
+        "{{invited}} 様が {{customer}} 様のアカウントへの招待を承諾しようとされましたが、有効期限が切れていました。",
+        "メンバーの一覧から、招待を再送信できます。\n{{link}}",
+        "招待を取りやめる場合、必要な操作はありません。",
+      ),
+    },
     OwnerChanged: {
       subject: "{{customer}} 様のアカウントの所有者が変わりました",
       body: letter(
@@ -899,6 +914,7 @@ export const mail: Messages["mail"] = {
   },
   action: {
     accept_invitation: "招待を承認",
+    see_members: "メンバーを開く",
     answer: "返信する",
     check_details: "登録情報を確認",
     choose_password: "パスワードを設定",

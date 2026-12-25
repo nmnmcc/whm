@@ -256,9 +256,12 @@ export const relations = defineRelations(schema, (r) => ({
   contacts: {
     customer: r.one.customers({ from: r.contacts.customerId, to: r.customers.id, optional: false }),
     user: r.one.users({ from: r.contacts.userId, to: r.users.id }),
-    invitation: r.one.tokens({ from: r.contacts.id, to: r.tokens.contactId }),
+    invitation: r.one.invitations({ from: r.contacts.id, to: r.invitations.contactId }),
   },
-  tokens: { contact: r.one.contacts({ from: r.tokens.contactId, to: r.contacts.id }) },
+  invitations: {
+    contact: r.one.contacts({ from: r.invitations.contactId, to: r.contacts.id, optional: false }),
+    inviter: r.one.users({ from: r.invitations.inviterId, to: r.users.id }),
+  },
   invoices: {
     postponements: r.many.postponements(),
     customer: r.one.customers({ from: r.invoices.customerId, to: r.customers.id, optional: false }),

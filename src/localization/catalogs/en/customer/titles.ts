@@ -19,7 +19,7 @@ export const titles = {
   ServicePassword: "New password",
   VerifyEmail: "Confirm e-mail address",
   RestoreEmail: "Take back e-mail address",
-  Invitation: "Invitation",
+  Invitation: "Join account",
   Enter: "Sign-in link",
   Accounts: "Accounts",
   Unsubscribe: "News and offers",

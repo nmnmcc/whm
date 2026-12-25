@@ -154,7 +154,11 @@ export const CustomerRoute = Route.union({
   ServicePassword: Route.make("/service-password/:token", { params: { token: Schema.String } }),
   VerifyEmail: Route.make("/verify/:token", { params: { token: Schema.String } }),
   /** Where the invitation into the account of somebody else leads. */
-  Invitation: Route.make("/invitation/:token", { params: { token: Schema.String } }),
+  Invitation: Route.make("/invitation/:token", {
+    params: { token: Schema.String },
+    /** Whoever is new can sign in with another address than the one to which the invitation went. */
+    search: { do: Schema.optionalKey(Schema.Literal("address")) },
+  }),
   /** Where a link leads with which a program of the operator signs someone in. */
   Enter: Route.make("/enter/:token", { params: { token: Schema.String }, search: { next: text } }),
   Unsubscribe: Route.make("/unsubscribe/:token", { params: { token: Schema.String } }),
@@ -365,12 +369,16 @@ export const pageAt = (address: string, place: URL): Option.Option<CustomerRoute
 /** Whether somebody comes to a ticket with its key from a mail. Without it, a visitor is asked where to send another one. */
 const hasKey = (route: CustomerRoute): boolean => route._tag === "Ticket" && route.search.key !== undefined;
 
+/** The page to which another one leads on, such as the sign-in. */
+const nextOf = ({ search }: CustomerRoute): Option.Option<CustomerRoute> =>
+  "next" in search && search.next !== undefined ? pageAt(search.next, new URL("https://here.invalid")) : Option.none();
+
 /**
  * Whether whoever has the address of a page gets in with it, as with what another service says of who comes back. Nobody
  * else learns of it, such as a script that counts visits.
  */
 export const isSecret = (route: CustomerRoute): boolean =>
-  letsIn(route.params) || hasKey(route) || route._tag === "SignInWith";
+  letsIn(route.params) || hasKey(route) || route._tag === "SignInWith" || Option.exists(nextOf(route), isSecret);
 
 /** The pages for who is signed in, whether or not they have chosen an account. */
 const personal: ReadonlyArray<Name> = ["Accounts", "Security", "Consent", "VerifyEmail"];

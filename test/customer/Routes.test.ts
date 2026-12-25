@@ -34,6 +34,12 @@ describe("Routes", () => {
     assert.isTrue(isSecret({ _tag: "VerifyEmail", params, search: {} }));
     assert.isTrue(isSecret({ _tag: "Unsubscribe", params, search: {} }));
     assert.isFalse(isSecret({ _tag: "Accounts", params: {}, search: {} }));
+    // A page that leads on to such an address names it.
+    const next = CustomerRoute.Invitation.href({ params: { token: "secret" } });
+    assert.isTrue(isSecret({ _tag: "SignIn", params: {}, search: { next } }));
+    assert.isTrue(isSecret({ _tag: "Recover", params: {}, search: { next } }));
+    assert.isFalse(isSecret({ _tag: "SignIn", params: {}, search: { next: CustomerRoute.Invoices.href() } }));
+    assert.isFalse(isSecret({ _tag: "SignIn", params: {}, search: { next: "https://elsewhere.example" } }));
   });
 
   it("calls what may be any text in an address a token, as nothing else says that it is no secret", () => {

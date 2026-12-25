@@ -1,5 +1,6 @@
 /** The accounts that whoever is signed in gets into, as the menu at the end of the bar has them. */
-import { Array, Schema } from "effect";
+import { Array, Option, Schema } from "effect";
+import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -21,6 +22,13 @@ export class ListAccounts extends UiHttpApi.QueryService<ListAccounts>()("custom
   endpoint: "accounts",
 }) {}
 
+/** The invitations that they can still accept. */
+export class ListInvitations extends UiHttpApi.QueryService<ListInvitations>()("customer/ListInvitations", {
+  ...queries,
+  group: "self",
+  endpoint: "invitations",
+}) {}
+
 /** As what somebody gets into an account. */
 export const roleIn = (
   { messages: { rights: own, vocabulary } }: Wording,
@@ -40,7 +48,10 @@ export const OwnAccounts = Html.component({
   model: Schema.Null,
   message: Schema.Never,
   reads: { words: Words, texts: Texts, visit: Visit },
-  queries: { accounts: { query: ListAccounts, args: ({ props: { isShown } }) => (isShown ? {} : undefined) } },
+  queries: {
+    accounts: { query: ListAccounts, args: ({ props: { isShown } }) => (isShown ? {} : undefined) },
+    invitations: { query: ListInvitations, args: ({ props: { isShown } }) => (isShown ? {} : undefined) },
+  },
 })
   .make({
     init: () => null,
@@ -49,6 +60,15 @@ export const OwnAccounts = Html.component({
       const { isShown } = h.props;
       const { texts, visit, words } = h.reads;
       const { accounts: own } = texts.account;
+      const { format, messages } = words;
+      const open = Option.getOrElse(AsyncResult.value(h.queries.invitations), Array.empty);
+      const invited = Array.map(open, ({ account, expiresAt, id }) =>
+        MenuLink(h, {
+          label: account,
+          about: `${messages.vocabulary.contactState.invited} · ${messages.rights.untilDay(format.day(format.dayOf(expiresAt)))}`,
+          href: CustomerRoute.Accounts.href(),
+        }).key(id),
+      );
       return h.div.class("menu-parts").children(
         MenuPart(
           h,
@@ -70,6 +90,7 @@ export const OwnAccounts = Html.component({
                     ...(needsSecondStep ? { href: CustomerRoute.Security.href() } : entryOf(id)),
                   }).key(id);
                 }),
+                ...invited,
               ),
             ),
         ),
@@ -83,4 +104,4 @@ export const OwnAccounts = Html.component({
       );
     },
   })
-  .pipe(Component.provide(ListAccounts.layer));
+  .pipe(Component.provide([ListAccounts.layer, ListInvitations.layer]));

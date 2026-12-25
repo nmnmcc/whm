@@ -31,6 +31,7 @@ import * as Contacts from "#server/Contacts";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import { Backend } from "#server/http/Backend";
+import * as Joining from "#server/Joining";
 import { addressesOf } from "#server/mail/Readers";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Projects from "#server/Projects";
@@ -39,7 +40,6 @@ import * as SecondSteps from "#server/SecondSteps";
 import * as Totp from "#server/security/Totp";
 import * as Sessions from "#server/Sessions";
 import * as Support from "#server/Support";
-import * as Users from "#server/Users";
 
 import { cookieOf, send } from "../support/calls.ts";
 import * as Desk from "../support/desk.ts";
@@ -429,7 +429,7 @@ layer(World.layer, { buildPerTest: true })("A second step that an account demand
       const email = Email.make("charles@example.org");
       const rights: Rights = { ...allRights, needsSecondStep: true };
       yield* World.onAccount(customerId, Contacts.invite({ email, language: "en", rights }));
-      yield* operation(Users.accept(ownerId, own, yield* World.lastLink)).pipe(
+      yield* operation(Joining.accept(ownerId, own, yield* World.lastLink)).pipe(
         Effect.provideService(Actor, { _tag: "User", id: ownerId, contactId: null, ip: "" }),
       );
       const accounts = yield* accountsOf(ownerId);

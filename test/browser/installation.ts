@@ -17,6 +17,7 @@ import {
   Stream,
 } from "effect";
 import type { Digest } from "effect/crypto";
+import { Base64Url } from "effect/encoding";
 import { FetchHttpClient, HttpClient } from "effect/http";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { SqlClient } from "effect/sql";
@@ -137,6 +138,21 @@ const within = Effect.fnUntraced(function* <A, E, R>(name: string, effect: Effec
   return yield* Effect.provideContext(effect, yield* Layer.build(TestDatabase.layerOf(name)));
 }, Effect.scoped);
 
+/**
+ * Nobody here has a mailbox in which to read a link, and the database has only its digest. So another one is written as
+ * wsctl would have written it.
+ */
+const linked = Effect.fnUntraced(function* (email: string) {
+  const sql = yield* SqlClient.SqlClient;
+  const token = Base64Url.encode(email);
+  const found = yield* sql`
+    UPDATE invitations SET digest = sha256(convert_to(${token}, 'UTF8'))
+    FROM contacts WHERE contacts.id = contact_id AND contacts.email = ${email} RETURNING contact_id`;
+  return Array.isReadonlyArrayNonEmpty(found)
+    ? `${path}/invitation/${token}`
+    : yield* new Cause.NoSuchElementError(`Nobody has invited ${email}`);
+});
+
 /** It is below a path of its host, so that whatever forgets about that is found. */
 export const path = "/billing";
 
@@ -146,10 +162,12 @@ export class Installation extends Context.Service<
     readonly url: string;
     /** Has the program make a link for an administrator to choose a password, as an operator does on the machine. */
     readonly recover: (email: string) => Effect.Effect<string>;
-    /** Has somebody new make an account. */
     /** Where its database is. */
     readonly database: string;
+    /** Has somebody new make an account. */
     readonly signUp: (person: typeof Introduction.Encoded) => Effect.Effect<void>;
+    /** The address of the page to which the mail leads that has invited somebody. */
+    readonly invitationTo: (email: string) => Effect.Effect<string>;
     /** Has the program run once more beside itself, at this port and for whoever comes to it by another address. */
     readonly serveAlso: (url: string, port: number) => Effect.Effect<void, never, Scope.Scope>;
   }
@@ -230,7 +248,15 @@ export class Installation extends Context.Service<
       const context = yield* Effect.context<Digest.Digest | HttpClient.HttpClient>();
       const newcomer = (person: typeof Introduction.Encoded) =>
         within(name, signUp(url, person)).pipe(Effect.provideContext(context), Effect.orDie, Effect.asVoid);
-      return Installation.of({ url, database: database.href, recover, signUp: newcomer, serveAlso: serve });
+      const invitationTo = (email: string) => Effect.orDie(within(name, linked(email)));
+      return Installation.of({
+        url,
+        database: database.href,
+        recover,
+        signUp: newcomer,
+        invitationTo,
+        serveAlso: serve,
+      });
     }),
   ).pipe(Layer.provide([NodeServices.layer, FetchHttpClient.layer, TestDatabase.copying, Whm.layer]));
 }

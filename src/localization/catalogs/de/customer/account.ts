@@ -106,6 +106,8 @@ export const account: CustomerTexts["account"] = {
     overdue: (count) => `${count.text} überfällig`,
     withdrawn: "entfallen",
     mails: (kind: string) => `E-Mails: ${kind}`,
+    open: "Offene Einladungen",
+    expires: "Gültig bis",
   },
   members: {
     add: "Mitglied hinzufügen",

@@ -640,6 +640,8 @@ export interface SharedMessages extends Pick<
     readonly until: string;
     /** The same in a line with other limits. */
     readonly untilDay: (day: string) => string;
+    /** Some of the permissions for a part of the account. */
+    readonly inArea: (area: string, permissions: string) => string;
     readonly needsSecondStep: string;
     readonly twoStep: string;
     readonly on: string;

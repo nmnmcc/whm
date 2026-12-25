@@ -106,6 +106,8 @@ export const account: CustomerTexts["account"] = {
     overdue: (count) => `${count.text} 张逾期`,
     withdrawn: "删除",
     mails: (kind: string) => `邮件：${kind}`,
+    open: "未接受的邀请",
+    expires: "有效至",
   },
   members: {
     add: "添加成员",

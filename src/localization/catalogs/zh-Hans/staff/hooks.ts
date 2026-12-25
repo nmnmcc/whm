@@ -301,6 +301,8 @@ export const hooks: StaffTexts["hooks"] = {
     AccountEntered: "已进入账户",
     AccountJoined: "已接受账户邀请",
     AccountLeft: "已离开账户",
+    InvitationDeclined: "已拒绝账户邀请",
+    InvitationWanted: "已申请新的账户邀请",
     OwnerChanged: "账户已转给其他所有者",
     PayerChanged: "账户的付款人已更改",
     MailsChosen: "已选择账户接收的邮件",

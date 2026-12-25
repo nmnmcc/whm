@@ -97,6 +97,21 @@ export const mail: Messages["mail"] = {
         "Falls Sie diese Einladung nicht erwartet haben, können Sie diese Nachricht ignorieren.",
       ),
     },
+    InvitationDeclined: {
+      subject: "{{invited}} hat die Einladung abgelehnt",
+      body: letter(
+        "{{invited}} möchte dem Konto von {{customer}} bei {{company}} nicht beitreten.",
+        "Die Einladung ist nicht mehr gültig. In der Liste der Mitglieder können Sie eine neue senden.",
+      ),
+    },
+    InvitationWanted: {
+      subject: "{{invited}} bittet um eine neue Einladung",
+      body: letter(
+        "{{invited}} wollte die Einladung zum Konto von {{customer}} annehmen, sie war aber schon abgelaufen.",
+        "In der Liste der Mitglieder können Sie die Einladung erneut senden:\n{{link}}",
+        "Falls Sie diesen Zugang nicht mehr geben möchten, brauchen Sie nichts zu tun.",
+      ),
+    },
     OwnerChanged: {
       subject: "Das Konto von {{customer}} gehört jetzt jemand anderem",
       body: letter(
@@ -891,6 +906,7 @@ export const mail: Messages["mail"] = {
   },
   action: {
     accept_invitation: "Einladung annehmen",
+    see_members: "Mitglieder öffnen",
     answer: "Antworten",
     check_details: "Angaben prüfen",
     choose_password: "Passwort festlegen",

@@ -384,6 +384,27 @@ export const contacts = snakeCase.table(
   ],
 );
 
+/**
+ * The way into an account for a contact who has not come yet. Each has one at most, and it is gone once they came or said
+ * that they do not want to. If its time is over it stays, to say so to whoever follows the link too late.
+ */
+export const invitations = snakeCase.table("invitations", {
+  contactId: uuid()
+    .$type<ContactId>()
+    .primaryKey()
+    .references(() => contacts.id, { onDelete: "cascade" }),
+  /** Of the token in the link. */
+  digest: bytes().notNull().unique(),
+  /** Who has sent it, unless that was staff. */
+  inviterId: uuid()
+    .$type<UserId>()
+    .references(() => users.id, { onDelete: "set null" }),
+  sentAt: instant().notNull(),
+  expiresAt: instant().notNull(),
+  /** When somebody asked for a new one, as they came too late. */
+  wantedAt: instant(),
+});
+
 /** A payment method kept at a gateway, of which only the gateway's token is known here. */
 export const payMethods = snakeCase.table(
   "pay_methods",
@@ -702,10 +723,6 @@ export const tokens = snakeCase.table(
     userId: uuid()
       .$type<UserId>()
       .references(() => users.id, { onDelete: "cascade" }),
-    /** Who is invited. */
-    contactId: uuid()
-      .$type<ContactId>()
-      .references(() => contacts.id, { onDelete: "cascade" }),
     /** Where someone goes on with a link that signs them in. */
     customerId: uuid()
       .$type<CustomerId>()
@@ -719,9 +736,8 @@ export const tokens = snakeCase.table(
   },
   (t) => [
     index().on(t.expiresAt),
-    index().on(t.contactId),
     index().on(t.customerId),
-    check("tokens_subject", sql`num_nonnulls(${t.adminId}, ${t.userId}, ${t.contactId}) = 1`),
+    check("tokens_subject", sql`num_nonnulls(${t.adminId}, ${t.userId}) = 1`),
     check("tokens_used", sql`(${t.usedAt} is null) = (${t.usedWith} is null)`),
     check("tokens_email", sql`(${t.email} is not null) = (${t.purpose}::text in ('reset', 'restore', 'verify'))`),
   ],

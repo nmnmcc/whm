@@ -300,6 +300,8 @@ export const hooks = {
     AccountEntered: "Account entered",
     AccountJoined: "Invitation to an account accepted",
     AccountLeft: "Account left",
+    InvitationDeclined: "Invitation to an account declined",
+    InvitationWanted: "New invitation to an account requested",
     OwnerChanged: "Account handed over to another owner",
     PayerChanged: "Payer of an account changed",
     MailsChosen: "Mails of an account chosen",

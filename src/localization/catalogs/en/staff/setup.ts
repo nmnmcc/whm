@@ -893,6 +893,7 @@ export const setup = {
       greeting: "Greeting",
       holdings: "Services and domains",
       included: "Included amount",
+      invited: "Invited person",
       invoice: "Invoice number",
       invoices: "Unpaid invoices",
       ip: "IP address",

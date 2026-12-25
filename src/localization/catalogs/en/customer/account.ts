@@ -106,6 +106,8 @@ export const account = {
     overdue: (count: Count) => `${count.text} overdue`,
     withdrawn: "removed",
     mails: (kind: string) => `${kind} mails`,
+    open: "Open invitations",
+    expires: "Valid until",
   },
   members: {
     add: "Add member",

@@ -20,7 +20,7 @@ export const titles: CustomerTexts["titles"] = {
   ServicePassword: "Neues Passwort",
   VerifyEmail: "E-Mail-Adresse bestätigen",
   RestoreEmail: "E-Mail-Adresse zurückholen",
-  Invitation: "Einladung",
+  Invitation: "Konto beitreten",
   Enter: "Anmeldelink",
   Accounts: "Konten",
   Unsubscribe: "Neuigkeiten und Angebote",

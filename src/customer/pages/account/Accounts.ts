@@ -1,5 +1,6 @@
 /** The accounts that someone gets into, with what waits in each: to go into one, to leave one, and to open another. */
 import { Array, Option, Schema } from "effect";
+import { AsyncResult } from "effect/reactivity";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -18,11 +19,11 @@ import { Page } from "#components/Page";
 import { Cut, Day, Facts, Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
-import { CustomerId } from "#domain/Ids";
-import { OwnMembership } from "#domain/Users";
+import { ContactId, CustomerId } from "#domain/Ids";
+import { type OwnInvitation, OwnMembership } from "#domain/Users";
 
 import { commands, queries } from "../../Client.ts";
-import { ListAccounts, roleIn } from "../../OwnAccounts.ts";
+import { ListAccounts, ListInvitations, roleIn } from "../../OwnAccounts.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { openedIn, opening } from "../../Tab.ts";
 import { Texts } from "../../Texts.ts";
@@ -49,6 +50,21 @@ class LeaveAccount extends UiHttpApi.CommandService<LeaveAccount>()("customer/Le
   group: "self",
   endpoint: "leave",
 }) {}
+
+class AcceptOwn extends UiHttpApi.CommandService<AcceptOwn>()("customer/AcceptOwn", {
+  ...commands,
+  group: "self",
+  endpoint: "acceptOwn",
+}) {}
+class DeclineOwn extends UiHttpApi.CommandService<DeclineOwn>()("customer/DeclineOwn", {
+  ...commands,
+  group: "self",
+  endpoint: "declineOwn",
+}) {}
+
+const ofInvitation = (id: ContactId) => ({ params: { id } });
+const AcceptButton = Action.make("AcceptOwnButton", ContactId, { command: AcceptOwn, args: ofInvitation });
+const DeclineButton = Action.make("DeclineOwnButton", ContactId, { command: DeclineOwn, args: ofInvitation });
 
 const args = (id: CustomerId) => ({ params: { id } });
 const LeaveButton = Action.make("LeaveButton", CustomerId, { command: LeaveAccount, args });
@@ -115,6 +131,7 @@ export const Accounts = Html.component({
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     accounts: { query: ListAccounts, args: () => ({}) },
+    invitations: { query: ListInvitations, args: () => ({}) },
     places: { query: ListPlaces, args: () => ({}) },
   },
 })
@@ -151,6 +168,37 @@ export const Accounts = Html.component({
           ? null
           : { label: own.add, href: CustomerRoute.Accounts.href({ search: { do: "new" } }) };
       const isOpening = add !== null && search.do === "new";
+      const open = Option.getOrElse(AsyncResult.value(h.queries.invitations), Array.empty<OwnInvitation>);
+      const invited =
+        Array.isReadonlyArrayNonEmpty(open) &&
+        h.section.class("stack").children(
+          h.h2(own.open),
+          Table(h, words, {
+            rows: open,
+            key: ({ id }) => id,
+            empty: { add: null },
+            columns: [
+              { name: own.name, cell: ({ account }) => h.strong.class("cut").attr("title", account).children(account) },
+              { name: messages.rights.role, cell: (invitation) => roleIn(words, invitation) },
+              { name: messages.rights.owner, cell: ({ owner }) => Cut(h, owner ?? "–") },
+              { name: own.expires, cell: ({ expiresAt }) => Day(h, words, format.dayOf(expiresAt)) },
+              {
+                name: null,
+                cell: ({ id }) =>
+                  h.div.class("row row-end").children(
+                    AcceptButton(h, {
+                      props: { subject: id, label: texts.entrance.invitation.accept, look: "text" },
+                      onEmit: { Done: ({ result }) => Message.Entered({ id: result }) },
+                    }),
+                    DeclineButton(h, {
+                      props: { subject: id, label: texts.entrance.invitation.decline, look: "text" },
+                      onEmit: { Done: () => Message.Stayed() },
+                    }),
+                  ),
+              },
+            ],
+          }),
+        );
       return Page(h, {
         props: { title: texts.titles.Accounts, isPrivate: true },
         view: (page) =>
@@ -267,10 +315,20 @@ export const Accounts = Html.component({
                     },
                   ],
                 }),
+                invited,
               );
             }),
           ),
       });
     },
   })
-  .pipe(Component.provide([ListAccounts.layer, ChooseAccount.layer, OpenAccount.layer]));
+  .pipe(
+    Component.provide([
+      ListAccounts.layer,
+      ListInvitations.layer,
+      ChooseAccount.layer,
+      OpenAccount.layer,
+      AcceptOwn.layer,
+      DeclineOwn.layer,
+    ]),
+  );

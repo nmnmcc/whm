@@ -95,6 +95,21 @@ export const mail: Messages["mail"] = {
         "Si vous n’attendiez pas cette invitation, vous pouvez ignorer ce message.",
       ),
     },
+    InvitationDeclined: {
+      subject: "{{invited}} a refusé l’invitation",
+      body: letter(
+        "{{invited}} ne souhaite pas rejoindre le compte de {{customer}} chez {{company}}.",
+        "L’invitation n’est plus valable. Vous pouvez en envoyer une autre depuis la liste des membres.",
+      ),
+    },
+    InvitationWanted: {
+      subject: "{{invited}} demande une nouvelle invitation",
+      body: letter(
+        "{{invited}} souhaitait accepter l’invitation au compte de {{customer}}, mais elle avait expiré.",
+        "Vous pouvez la renvoyer depuis la liste des membres :\n{{link}}",
+        "Si vous ne souhaitez plus accorder cet accès, vous n’avez rien à faire.",
+      ),
+    },
     OwnerChanged: {
       subject: "Le compte de {{customer}} a changé de titulaire",
       body: letter(
@@ -893,6 +908,7 @@ export const mail: Messages["mail"] = {
   },
   action: {
     accept_invitation: "Accepter l’invitation",
+    see_members: "Ouvrir les membres",
     answer: "Répondre",
     check_details: "Vérifier les informations",
     choose_password: "Choisir un mot de passe",

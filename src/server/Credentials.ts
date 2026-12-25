@@ -7,7 +7,7 @@ import { Array, DateTime, Duration, Effect, Option, Predicate, Redacted } from "
 
 import type { AddressProof } from "#domain/Credentials";
 import { NotFound } from "#domain/Errors";
-import type { ContactId, UserId } from "#domain/Ids";
+import type { UserId } from "#domain/Ids";
 import type { SecondStepsRemoval } from "#domain/LettingIn";
 import type { Person } from "#domain/Person";
 import type { Email } from "#domain/Text";
@@ -146,7 +146,7 @@ export const chooseNotice = Effect.fn("Credentials.chooseNotice")(function* (
   if (!isWanted) yield* SecondSteps.tell(person, "notices");
 });
 
-type Purpose = "invite" | "keep" | "reset" | "restore" | "verify";
+type Purpose = "keep" | "reset" | "restore" | "verify";
 
 /** A link that is valid once, for as long as its token is kept. */
 const linkWith = Effect.fnUntraced(function* (
@@ -184,21 +184,6 @@ export const invite = Effect.fn("Credentials.invite")(function* (person: Person)
   const { email: address } = yield* Logins.byPerson(person);
   const link = yield* makeLink(person, "reset", Duration.days(7), address);
   yield* mail({ _tag: "PersonAt", person, address }, { _tag: "Invitation", link });
-});
-
-/** Voids the invitation of a contact. */
-export const withdrawInvitation = (id: ContactId) =>
-  Writer.use((writer) => writer.delete(tokens).where(eq(tokens.contactId, id)));
-
-/** Asks a contact to come into the account. The link works for whoever follows it first. */
-export const inviteContact = Effect.fn("Credentials.inviteContact")(function* ({
-  customerId,
-  id,
-}: Pick<typeof contacts.$inferSelect, "customerId" | "id">) {
-  yield* Limits.allow(["invite", customerId], invitations);
-  yield* withdrawInvitation(id);
-  const link = yield* linkWith({ contactId: id }, "invite", Duration.days(7));
-  yield* mail({ _tag: "Contact", id }, { _tag: "AccountInvitation", contactId: id, link });
 });
 
 /** Sends someone a link to choose a new password. */

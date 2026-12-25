@@ -92,6 +92,21 @@ export const mail: Messages["mail"] = {
         "Se você não esperava este convite, pode ignorar esta mensagem.",
       ),
     },
+    InvitationDeclined: {
+      subject: "{{invited}} recusou o convite",
+      body: letter(
+        "{{invited}} não quer participar da conta de {{customer}} na {{company}}.",
+        "O convite não vale mais. Você pode enviar outro pela lista de membros.",
+      ),
+    },
+    InvitationWanted: {
+      subject: "{{invited}} pede um novo convite",
+      body: letter(
+        "{{invited}} queria aceitar o convite para a conta de {{customer}}, mas ele já tinha expirado.",
+        "Você pode enviá-lo de novo pela lista de membros:\n{{link}}",
+        "Se você não quer mais dar esse acesso, não precisa fazer nada.",
+      ),
+    },
     OwnerChanged: {
       subject: "A conta de {{customer}} mudou de titular",
       body: letter(
@@ -879,6 +894,7 @@ export const mail: Messages["mail"] = {
   },
   action: {
     accept_invitation: "Aceitar convite",
+    see_members: "Abrir membros",
     answer: "Responder",
     check_details: "Conferir dados",
     choose_password: "Escolher uma senha",

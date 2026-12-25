@@ -92,6 +92,21 @@ export const mail: Messages["mail"] = {
         "If you did not expect this invitation, you can ignore this message.",
       ),
     },
+    InvitationDeclined: {
+      subject: "{{invited}} declined the invitation",
+      body: letter(
+        "{{invited}} does not want to join the account of {{customer}} at {{company}}.",
+        "The invitation is no longer valid. You can send another one from the list of members.",
+      ),
+    },
+    InvitationWanted: {
+      subject: "{{invited}} asks for a new invitation",
+      body: letter(
+        "{{invited}} wanted to accept the invitation to the account of {{customer}}, but it had expired.",
+        "You can send it again from the list of members:\n{{link}}",
+        "If you no longer want to let them in, there is nothing to do.",
+      ),
+    },
     OwnerChanged: {
       subject: "A new owner for the account of {{customer}}",
       body: letter(
@@ -887,6 +902,7 @@ export const mail: Messages["mail"] = {
   },
   action: {
     accept_invitation: "Accept invitation",
+    see_members: "Open members",
     answer: "Reply",
     check_details: "Check details",
     choose_password: "Choose a password",

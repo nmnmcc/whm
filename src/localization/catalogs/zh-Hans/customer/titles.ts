@@ -20,7 +20,7 @@ export const titles: CustomerTexts["titles"] = {
   ServicePassword: "新密码",
   VerifyEmail: "验证电子邮箱",
   RestoreEmail: "撤回邮箱更换",
-  Invitation: "邀请",
+  Invitation: "加入账户",
   Enter: "登录链接",
   Accounts: "账户",
   Unsubscribe: "新闻与优惠",

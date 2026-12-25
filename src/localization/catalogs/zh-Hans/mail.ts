@@ -92,6 +92,21 @@ export const mail: Messages["mail"] = {
         "如果您不清楚这份邀请的来由，请忽略此邮件。",
       ),
     },
+    InvitationDeclined: {
+      subject: "{{invited}} 拒绝了邀请",
+      body: letter(
+        "{{invited}} 不加入 {{customer}} 在 {{company}} 的账户。",
+        "邀请已失效。您可以在成员列表中重新发送邀请。",
+      ),
+    },
+    InvitationWanted: {
+      subject: "{{invited}} 申请新的邀请",
+      body: letter(
+        "{{invited}} 想接受加入 {{customer}} 账户的邀请，但邀请已过期。",
+        "您可以在成员列表中重新发送邀请：\n{{link}}",
+        "如果您不再需要对方加入，无需任何操作。",
+      ),
+    },
     OwnerChanged: {
       subject: "{{customer}} 的账户已更换所有者",
       body: letter(
@@ -827,6 +842,7 @@ export const mail: Messages["mail"] = {
   },
   action: {
     accept_invitation: "接受邀请",
+    see_members: "打开成员列表",
     answer: "回复",
     check_details: "核对资料",
     choose_password: "设置密码",

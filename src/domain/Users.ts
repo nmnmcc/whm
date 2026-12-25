@@ -6,11 +6,10 @@
 import { Schema } from "effect";
 
 import { Rights } from "./ContactRights.ts";
-import { LinkToken } from "./Credentials.ts";
-import { CustomerId, UserId } from "./Ids.ts";
+import { FirstKey, LinkToken } from "./Credentials.ts";
+import { ContactId, CustomerId, UserId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { Money } from "./Money.ts";
-import { NewPassword } from "./Password.ts";
 import { Device } from "./Sessions.ts";
 import { Email, Line, OptionalLine } from "./Text.ts";
 import { AccountMailKind } from "./Vocabulary.ts";
@@ -60,23 +59,47 @@ export const Leaving = Schema.Struct({
 });
 export type Leaving = typeof Leaving.Type;
 
-/** What whoever has the link of an invitation learns of it. */
-export const InvitationView = Schema.Struct({
-  /** The name of the account, and of its company if it has one. */
+/** To what somebody is invited, by whom, and until when they can accept. */
+const invited = {
+  /** The name of the account. */
   account: Schema.String,
-  company: Schema.String,
-  /** The name of whoever is invited, if it is known. */
-  name: Schema.NullOr(Schema.String),
-  email: Email,
-  language: Language,
-});
+  owner: Schema.NullOr(Schema.String),
+  /** What they may do there, how far and until when, as whoever invites them has chosen. */
+  rights: Rights,
+  expiresAt: Schema.DateTimeUtc,
+};
 
-/** What someone fills in who follows an invitation and has not signed in here before. They sign in with the address that was invited. */
-export const InvitationAnswer = Schema.Struct({
-  ...UserProfile.fields,
-  token: LinkToken,
-  password: NewPassword,
+/** What whoever has the link of an invitation learns of it. */
+export const InvitationView = Schema.TaggedUnion({
+  Open: {
+    ...invited,
+    /** Who has sent it, if that was not the owner. */
+    inviter: Schema.NullOr(Schema.String),
+    /** The name of whoever is invited, if it is known. */
+    name: Schema.NullOr(Schema.String),
+    email: Email,
+    /** Whether somebody signs in with this address already. */
+    isKnown: Schema.Boolean,
+  },
+  /** Its time is over, and it does not say any more what it was for. */
+  Over: {
+    sentAt: Schema.DateTimeUtc,
+    expiresAt: Schema.DateTimeUtc,
+    /** Whether somebody has asked for a new link. */
+    isAsked: Schema.Boolean,
+  },
 });
+export type InvitationView = typeof InvitationView.Type;
+
+/** An invitation that went to the address with which somebody signs in. */
+export const OwnInvitation = Schema.Struct({ id: ContactId, ...invited });
+export type OwnInvitation = typeof OwnInvitation.Type;
+
+/** The link of an invitation. */
+export const InvitationLink = Schema.Struct({ token: LinkToken });
+
+/** What somebody new says who accepts an invitation. With which address they sign in, their browser has shown before. */
+export const InvitationAnswer = Schema.Struct({ ...UserProfile.fields, ...InvitationLink.fields, key: FirstKey });
 export type InvitationAnswer = typeof InvitationAnswer.Type;
 
 /** What staff change. */

@@ -562,7 +562,6 @@ export type CodePurpose = typeof CodePurpose.Type;
 export const TokenPurpose = Schema.Literals([
   "reset",
   "verify",
-  "invite",
   "enter",
   "totp",
   "passkey",

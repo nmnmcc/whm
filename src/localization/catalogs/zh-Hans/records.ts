@@ -429,6 +429,8 @@ export const activity: Messages["activity"] = (format) => ({
   AccountEntered: () => "切换到此账户",
   AccountJoined: () => "接受加入账户的邀请",
   AccountLeft: () => "退出账户",
+  InvitationDeclined: ({ name }) => `拒绝加入账户的邀请：${name}`,
+  InvitationWanted: ({ name }) => `申请新的邀请：${name}`,
   OwnerChanged: ({ owner }) => `将账户转让给 ${owner}`,
   ProfileChanged: () => "修改账户资料",
   TermChanged: ({ on, term }) => (on ? `约定：${vocabulary.term[term]}` : `取消约定：${vocabulary.term[term]}`),

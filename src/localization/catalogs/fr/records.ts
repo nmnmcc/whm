@@ -484,6 +484,8 @@ export const activity: Messages["activity"] = (format) => ({
   AccountEntered: () => "Passage à ce compte",
   AccountJoined: () => "Acceptation de l’invitation au compte",
   AccountLeft: () => "Départ du compte",
+  InvitationDeclined: ({ name }) => `Invitation refusée : ${name}`,
+  InvitationWanted: ({ name }) => `Nouvelle invitation demandée : ${name}`,
   OwnerChanged: ({ owner }) => `Compte cédé à ${owner}`,
   ProfileChanged: () => "Modification des informations du compte",
   TermChanged: ({ on, term }) =>

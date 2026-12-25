@@ -700,6 +700,12 @@ const termsOf = (quote: QuoteView, wording: Wording) => {
 
 type Uses<Name extends Purpose> = Effect.Effect<About<FactsFor<VariableOf<Name>>>, unknown, unknown>;
 
+const nameOfAccount = Effect.fnUntraced(function* (id: CustomerId) {
+  const { read } = yield* Database;
+  const { name } = yield* asked(read.query.customers.findFirst({ where: { id }, columns: { name: true } }));
+  return name;
+});
+
 const abouts = {
   Welcome: () =>
     Effect.map(Site.signInPage, ({ href: link }) => ({
@@ -739,6 +745,15 @@ const abouts = {
     const { read } = yield* Database;
     const { customer } = yield* asked(read.query.contacts.findFirst({ where: { id }, with: { customer: true } }));
     return { facts: () => ({ customer: customer.name, link }) };
+  }),
+  InvitationDeclined: Effect.fnUntraced(function* ({ customerId, name: invited }) {
+    const customer = yield* nameOfAccount(customerId);
+    return { facts: () => ({ customer, invited }) };
+  }),
+  InvitationWanted: Effect.fnUntraced(function* ({ customerId, name: invited }) {
+    const customer = yield* nameOfAccount(customerId);
+    const { href: link } = yield* Effect.provideService(Site.membersPage, Site.Within, customerId);
+    return { facts: () => ({ customer, invited, link }) };
   }),
   EmailChanged: ({ email }) => Effect.succeed({ facts: () => ({ email }) }),
   EmailReplaced: ({ email, link, until }) =>

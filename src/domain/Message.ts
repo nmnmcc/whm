@@ -115,6 +115,10 @@ export const Message = Schema.TaggedUnion({
   Invitation: { link: Link },
   /** The owner of an account asks a contact to come in. */
   AccountInvitation: { contactId: ContactId, link: Link },
+  /** Somebody whom they have invited into an account does not want to come. */
+  InvitationDeclined: { customerId: CustomerId, name: Schema.String },
+  /** Somebody whom they have invited came when the link did not work any more, and wants another one. */
+  InvitationWanted: { customerId: CustomerId, name: Schema.String },
   /** Goes to the address with which someone signed in before. */
   EmailChanged: { email: Schema.String },
   /** The same after they have changed it themselves. With the link it is taken back. */
@@ -380,6 +384,8 @@ export const kinds: Record<Purpose, MailKind> = {
   SecondStepsEnding: "general",
   Invitation: "general",
   AccountInvitation: "general",
+  InvitationDeclined: "general",
+  InvitationWanted: "general",
   EmailChanged: "general",
   EmailReplaced: "general",
   SignInChanged: "general",

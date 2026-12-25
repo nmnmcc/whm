@@ -143,7 +143,10 @@ describe("The contract", () => {
       "places.list",
       "places.get",
       "invitations.get",
+      "invitations.begin",
       "invitations.answer",
+      "invitations.decline",
+      "invitations.askAnew",
       "news.showUnsubscribe",
       "news.unsubscribe",
       "news.follow",
@@ -262,6 +265,7 @@ describe("The contract", () => {
     // These are for whoever has just made something, or shows a link that works once, and open nothing else.
     assert.deepStrictEqual(Array.map(unguarded, Struct.get("name")), [
       "entrance.register",
+      "invitations.answer",
       "tickets.open",
       "guestTickets.open",
       "services.newPassword",

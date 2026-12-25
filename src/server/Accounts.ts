@@ -65,7 +65,6 @@ import {
 } from "#domain/Vocabulary";
 
 import { Actor, asThemselves, columns } from "./Actor.ts";
-import { Arrival } from "./Arrivals.ts";
 import { dayIn } from "./Books.ts";
 import * as Credentials from "./Credentials.ts";
 import * as CustomFields from "./CustomFields.ts";
@@ -74,13 +73,13 @@ import { Database, Writer } from "./database/Database.ts";
 import { ordered } from "./database/Ordered.ts";
 import * as tables from "./database/schema/index.ts";
 import { containing, matching, searchable } from "./database/Search.ts";
+import * as FirstKeys from "./FirstKeys.ts";
 import * as GuestTickets from "./GuestTickets.ts";
 import { mail, mailCustomer, mailStaff } from "./Jobs.ts";
 import { balanceOf, refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
 import { isProven, isTwoStep, proof, requireProvenActor } from "./Logins.ts";
 import * as MailDomains from "./MailDomains.ts";
-import * as NewPasswords from "./NewPasswords.ts";
 import {
   Account,
   accountMoney,
@@ -95,13 +94,11 @@ import {
 } from "./Operation.ts";
 import { postalOf, verifyArea } from "./Places.ts";
 import { ofCustomer } from "./Reference.ts";
-import * as SecondSteps from "./SecondSteps.ts";
 import * as Sessions from "./Sessions.ts";
 import * as SignIns from "./SignIns.ts";
 import * as Store from "./Store.ts";
 import * as TaxIds from "./TaxIds.ts";
 import * as Users from "./Users.ts";
-import { wordingFor } from "./Wording.ts";
 
 const { currencies, customerGroups, customers, domains, invoices, services, sessions } = tables;
 
@@ -194,24 +191,15 @@ export const register = Effect.fn("Accounts.register")(function* (
   token: Redacted.Redacted,
   { key, ...values }: Registration,
 ) {
-  const { ip } = columns(yield* Actor);
   // Strangers do not make wsctl hash passwords without a code.
   const { email, id } = yield* inquiry(SignIns.newcomer(token));
-  const passwordHash = "password" in key ? yield* NewPasswords.hash(key.password, Option.none()) : null;
+  const passwordHash = yield* FirstKeys.hashOf(key);
   return yield* operation(
     Effect.gen(function* () {
-      const { now: verifiedAt, settings } = yield* Office;
-      const { device } = yield* Arrival;
+      const { now: verifiedAt } = yield* Office;
       yield* SignIns.take(token, "new_account");
       const { person } = yield* welcome({ ...values, email }, { id, passwordHash, verifiedAt });
-      const { messages } = wordingFor({ language: values.language, region: null, timeZone: null }, settings);
-      // Nobody is asked what to call their first passkey, so it is known by the device that made it.
-      const codes =
-        "passkey" in key
-          ? yield* SecondSteps.keepPasskey(person, { name: messages.device(device), created: key.passkey }).pipe(
-              asThemselves(person, ip),
-            )
-          : [];
+      const codes = yield* FirstKeys.keep(person, key, values.language);
       return { codes, token: yield* Sessions.begin(person, ["mail"]) };
     }),
   );

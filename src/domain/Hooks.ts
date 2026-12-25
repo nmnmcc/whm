@@ -244,6 +244,8 @@ export const needsOfEvent = {
   AccountEntered: "customers",
   AccountJoined: "customers",
   AccountLeft: "customers",
+  InvitationDeclined: "customers",
+  InvitationWanted: "customers",
   OwnerChanged: "customers",
   ProfileChanged: "customers",
   TermChanged: "customers",

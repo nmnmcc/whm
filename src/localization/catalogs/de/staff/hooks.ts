@@ -306,6 +306,8 @@ export const hooks: StaffTexts["hooks"] = {
     AccountEntered: "Konto betreten",
     AccountJoined: "Einladung in ein Konto angenommen",
     AccountLeft: "Konto verlassen",
+    InvitationDeclined: "Einladung in ein Konto abgelehnt",
+    InvitationWanted: "Neue Einladung in ein Konto angefragt",
     OwnerChanged: "Konto an eine andere Person übergeben",
     PayerChanged: "Zahlende Stelle eines Kontos geändert",
     MailsChosen: "Mails eines Kontos ausgewählt",

@@ -466,6 +466,10 @@ export const Activity = Schema.TaggedUnion({
   /** Someone has followed an invitation into the account. */
   AccountJoined: {},
   AccountLeft: {},
+  /** Somebody did not want to come into the account. */
+  InvitationDeclined: { name: Text },
+  /** Somebody asked for a new link, as they came when the time of the one before was over. */
+  InvitationWanted: { name: Text },
   /** The account belongs to somebody else from now on. */
   OwnerChanged: { owner: Text },
   ProfileChanged: {},

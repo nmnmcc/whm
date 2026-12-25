@@ -862,6 +862,7 @@ export const setup: StaffTexts["setup"] = {
       greeting: "宛名",
       holdings: "サービスとドメイン",
       included: "無料分",
+      invited: "招待された人",
       invoice: "請求書番号",
       invoices: "未払いの請求書",
       ip: "IP アドレス",

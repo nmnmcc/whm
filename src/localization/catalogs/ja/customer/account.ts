@@ -106,6 +106,8 @@ export const account: CustomerTexts["account"] = {
     overdue: (count) => `期限超過 ${count.text} 件`,
     withdrawn: "削除",
     mails: (kind: string) => `メール：${kind}`,
+    open: "未承諾の招待",
+    expires: "有効期限",
   },
   members: {
     add: "メンバーを追加",

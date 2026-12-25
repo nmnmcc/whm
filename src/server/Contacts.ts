@@ -23,9 +23,9 @@ import { AccountMailKind, type ContactState, isOpenDomain, isOpenService } from 
 
 import * as Accounts from "./Accounts.ts";
 import { Actor, contactId } from "./Actor.ts";
-import * as Credentials from "./Credentials.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
+import * as Invitations from "./Invitations.ts";
 import { mail } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import { isTwoStep, requireProvenActor } from "./Logins.ts";
@@ -144,12 +144,12 @@ const setRights = Effect.fnUntraced(function* (before: Contact, rights: Rights |
   const writer = yield* Writer;
   if (rights === null) {
     yield* writer.update(contacts).set({ rights, userId: null, joinedAt: null }).where(eq(contacts.id, before.id));
-    return yield* Credentials.withdrawInvitation(before.id);
+    return yield* Invitations.withdraw(before.id);
   }
   yield* requireGrantable(rights);
   const copies = Array.filter(before.copies, isCopied(rights));
   yield* writer.update(contacts).set({ rights, copies }).where(eq(contacts.id, before.id));
-  return Predicate.isNull(before.rights) ? yield* Credentials.inviteContact(before) : undefined;
+  return Predicate.isNull(before.rights) ? yield* Invitations.send(before) : undefined;
 });
 
 /** Adds somebody, and invites them if they are to sign in. */
@@ -170,7 +170,7 @@ export const add = Effect.fn("Contacts.add")(function* (input: ContactInput) {
     ),
   );
   yield* auditAccount({ _tag: "RecordSaved", record: "contact", name: contactName(input) });
-  if (Predicate.isNotNull(input.rights)) yield* Credentials.inviteContact(contact);
+  if (Predicate.isNotNull(input.rights)) yield* Invitations.send(contact);
   return contact.id;
 });
 
@@ -222,7 +222,7 @@ const describe = Effect.fnUntraced(function* (before: Contact, input: Omit<Conta
   yield* auditAccount({ _tag: "RecordSaved", record: "contact", name: contactName(after) });
   // Whoever has not come yet needs an invitation that reaches them.
   const isWaiting = Predicate.isNotNull(after.rights) && Predicate.isNull(after.userId);
-  return isWaiting && after.email !== before.email ? yield* Credentials.inviteContact(after) : undefined;
+  return isWaiting && after.email !== before.email ? yield* Invitations.send(after) : undefined;
 });
 
 /** Changes who a contact is and which mails they get, and leaves what they may do. */
@@ -290,7 +290,7 @@ export const inviteAgain = Effect.fn("Contacts.inviteAgain")(function* (id: Cont
   const contact = yield* managed(id);
   if (Predicate.isNull(contact.rights) || Predicate.isNotNull(contact.userId))
     return yield* refuse("invitation_not_open");
-  yield* Credentials.inviteContact(contact);
+  yield* Invitations.send(contact);
   return yield* auditAccount({ _tag: "RecordSaved", record: "contact", name: contactName(contact) });
 });
 
