@@ -24,6 +24,7 @@ import { Backend } from "#server/http/Backend";
 import * as Gateways from "#server/http/Gateways";
 import * as Pages from "#server/http/Pages";
 import * as PaymentLinks from "#server/http/PaymentLinks";
+import { routing } from "#server/http/Protocol";
 import { StaffRoute } from "#staff/routes";
 
 import * as World from "../support/world.ts";
@@ -56,7 +57,8 @@ const pages = pipe(
   ]),
 );
 
-const secret = "hush-hush-hush";
+/** One as short as a random token, and one as long as what is sealed for a link: who it is for, and until when. */
+const secrets = ["hush-hush-hush", String.repeat(40)("hush-")];
 
 layer(services)("The log", (test) => {
   test.effect("never says of an address what lets in whoever knows it", () =>
@@ -64,7 +66,9 @@ layer(services)("The log", (test) => {
       const api = HttpRouter.use((router) =>
         Effect.flatMap(Backend, ({ answer }) => router.add("*", "/api/*", answer)),
       );
-      const answer = yield* HttpRouter.toHttpEffect(Layer.merge(Pages.layer, api));
+      const answer = yield* HttpRouter.toHttpEffect(Layer.merge(Pages.layer, api)).pipe(
+        Effect.provideService(HttpRouter.RouterConfig, routing),
+      );
       type Requested = HttpServerRequest.HttpServerRequest | Scope.Scope;
       const context = yield* Effect.context<Exclude<Effect.Services<typeof answer>, Requested>>();
       const handler = HttpEffect.toWebHandler(
@@ -78,19 +82,19 @@ layer(services)("The log", (test) => {
       });
       const logging = yield* Layer.build(Logger.layer([logger]));
 
-      const secrets = Array.filter([...endpoints, ...Gateways.routes, ...PaymentLinks.routes, ...pages], ({ path }) =>
+      const places = Array.filter([...endpoints, ...Gateways.routes, ...PaymentLinks.routes, ...pages], ({ path }) =>
         String.includes(":token")(path),
       );
-      const saidOf = Effect.fnUntraced(function* ({ method, path }: Place) {
+      const saidOf = Effect.fnUntraced(function* ({ method, path }: Place, secret: string) {
         const shown = pipe(path, String.replace(":token", secret), String.replaceAll(/:\w+/gu, "other"));
         logged.length = 0;
         yield* Effect.promise(() => handler(new Request(`https://my.example.com${shown}`, { method }), logging));
-        return { method, path, logged: Array.copy(logged) };
+        return { method, path, logged: Array.copy(logged), isSaid: Array.some(logged, String.includes(secret)) };
       });
-      const said = yield* Effect.forEach(secrets, saidOf);
-      assert.isAbove(said.length, 50);
+      const said = yield* Effect.forEach(Array.cartesian(places, secrets), ([place, secret]) => saidOf(place, secret));
+      assert.isAbove(said.length, 100);
       assert.deepStrictEqual(
-        Array.filter(said, (one) => one.logged.length !== 1 || Array.some(one.logged, String.includes(secret))),
+        Array.filter(said, (one) => one.logged.length !== 1 || one.isSaid),
         [],
       );
     }),
