@@ -11,24 +11,10 @@ import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { together } from "./Holders.ts";
 import * as Invoices from "./Invoices.ts";
-import * as Ledger from "./Ledger.ts";
 import * as Mergers from "./Mergers.ts";
 import { Account, Office, withAccount } from "./Operation.ts";
 
 const { customers, mergerRecords, mergers } = tables;
-
-/** Pays the open invoices with the credit, the one that is due first before all others, if new ones are paid so too. */
-const payOpen = Effect.gen(function* () {
-  if (!(yield* Invoices.appliesCredit)) return;
-  const writer = yield* Writer;
-  const { customer } = yield* Account;
-  const open = yield* writer.query.invoices.findMany({
-    where: { customerId: customer.id, status: "unpaid" },
-    with: Ledger.withLines,
-    orderBy: { dueOn: "asc", id: "asc" },
-  });
-  yield* Effect.forEach(open, (invoice) => Invoices.payFromCredit(invoice), { discard: true });
-});
 
 /** The accounts of which the last day on which they can be split is over. */
 export const due = Effect.gen(function* () {
@@ -70,7 +56,7 @@ export const finish = Effect.fn("Finality.finish")(function* () {
     )
     .onConflictDoUpdate({ target: [affiliateId, month], set: { visitors: sql`${visitors} + excluded.visitors` } });
   yield* writer.delete(mergers).where(eq(mergers.id, id));
-  yield* payOpen;
+  yield* Invoices.payOpen;
 });
 
 /** Does so for every account that has taken in one of some people who go: nobody could have that again. */

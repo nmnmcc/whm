@@ -961,7 +961,7 @@ is removed.
 A refund is booked when Mollie has paid it, some hours after it was asked for. A chargeback cannot be answered through
 Mollie: it takes the payment back as a lost [dispute](billing.md#disputes-and-payments-taken-back), which is **Won** if
 Mollie reverses it, and then the payment is back. Mollie tells balances only to an access token of an organization, not
-to an API key, so **Billing → Credit and corrections → Balances** does not show them.
+to an API key, so **Billing → Credit and corrections → Payment providers** does not show them.
 
 The card numbers are typed into the page of Mollie alone. Mollie does not name a self-assessment of the card industry for its
 page. One to which customers are sent, as here, is what the shortest one, SAQ A, is made for; which one you fill in is still
@@ -1012,7 +1012,7 @@ A card payment is paid back from wsctl once Authorize.net has settled it, which 
 only be paid back as a whole, which voids it. A payment from a bank account is paid back in the Merchant Interface, and
 booked when Authorize.net tells. Its API tells nothing of chargebacks, nor of bank payments that come back: book those
 out with **Take out of the books** on the page of the payment, as described under [refunds](billing.md#refunds). It
-tells no balances either, so **Billing → Credit and corrections → Balances** does not show them.
+tells no balances either, so **Billing → Credit and corrections → Payment providers** does not show them.
 
 The numbers of cards and bank accounts are typed into the pages of Authorize.net alone. Authorize.net documents both, the
 one for paying (Accept Hosted) and the one for saving payment methods (Accept Customer), as keeping you at the shortest
@@ -1124,11 +1124,13 @@ in it is not saved. The customer sees each of them with the amount and the numbe
 itself. For an amount in euros to an IBAN there is a QR code as well, which banking apps in Europe read.
 
 With **Announce the transfer** the customer says that the money is on its way, and the invoice [waits for
-it](billing.md#payments-that-take-some-days). When it is there, staff open the invoice and choose **Record payment**. If one transfer is for several invoices, record it in **Billing → Payments**. wsctl does not read statements of accounts.
+it](billing.md#payments-that-take-some-days). When it is there, staff open the invoice and choose **Record payment**, or
+upload what the bank tells and [match it with the invoices](billing.md#transfers-that-your-bank-tells-of). If one transfer
+is for several invoices, record it in **Billing → Payments**.
 
 ### What the providers hold
 
-**Billing → Credit and corrections → Balances** shows what Stripe and PayPal hold for you in each currency: in all, and
+**Billing → Credit and corrections → Payment providers** shows what Stripe and PayPal hold for you in each currency: in all, and
 what can be paid out now. It needs the permission **See the balances at payment providers**. Each provider is asked at
 most once a quarter of an hour, so what is shown can be that old; **Refresh** asks at once. Stripe counts what is still
 on its way to you in the total. PayPal says that a balance can take up to three hours to appear, tells it only to an app

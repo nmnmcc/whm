@@ -375,6 +375,11 @@ export const relations = defineRelations(schema, (r) => ({
     correction: r.one.corrections({ from: r.allocations.correctionId, to: r.corrections.id }),
   },
   creditEntries: {
+    customer: r.one.customers({
+      from: r.creditEntries.customerId,
+      to: r.customers.id,
+      optional: false,
+    }),
     invoice: r.one.invoices({ from: r.creditEntries.invoiceId, to: r.invoices.id }),
     admin: r.one.admins({ from: r.creditEntries.adminId, to: r.admins.id }),
     transaction: r.one.transactions({ from: r.creditEntries.transactionId, to: r.transactions.id }),

@@ -357,6 +357,14 @@ export const mail: Messages["mail"] = {
         "您可以在此查看帳單：\n{{link}}",
       ),
     },
+    CreditChanged: {
+      subject: "您的餘額有變動：{{amount}}",
+      body: letter(
+        "我們已調整您的帳戶餘額。",
+        "變動：{{amount}}\n原因：{{reason}}\n目前餘額：{{credit}}",
+        "您可以在此查看全部變動：\n{{link}}",
+      ),
+    },
     CreditNoteIssued: {
       subject: "帳單 {{invoice}} 的貸項通知單 {{note}}",
       body: letter(
@@ -957,6 +965,7 @@ export const mail: Messages["mail"] = {
     see_domain: "查看網域",
     see_failures: "查看失敗的工作",
     see_invoice: "查看帳單",
+    see_credit: "查看餘額",
     see_notes: "查看備註",
     see_order: "開啟訂單",
     see_payment: "開啟付款",

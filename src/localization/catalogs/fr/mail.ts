@@ -367,6 +367,14 @@ export const mail: Messages["mail"] = {
         "Vous pouvez consulter la facture ici :\n{{link}}",
       ),
     },
+    CreditChanged: {
+      subject: "Votre crédit a changé : {{amount}}",
+      body: letter(
+        "Nous avons modifié le crédit de votre compte.",
+        "Modification : {{amount}}\nMotif : {{reason}}\nCrédit actuel : {{credit}}",
+        "Vous pouvez consulter toutes les modifications ici :\n{{link}}",
+      ),
+    },
     CreditNoteIssued: {
       subject: "Avoir {{note}} sur la facture {{invoice}}",
       body: letter(
@@ -1026,6 +1034,7 @@ export const mail: Messages["mail"] = {
     see_domain: "Voir le nom de domaine",
     see_failures: "Voir les tâches en échec",
     see_invoice: "Voir la facture",
+    see_credit: "Voir le crédit",
     see_notes: "Voir les notes",
     see_order: "Ouvrir la commande",
     see_payment: "Ouvrir le paiement",

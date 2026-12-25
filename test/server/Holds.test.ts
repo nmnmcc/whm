@@ -9,6 +9,7 @@ import * as Billing from "#server/Billing";
 import { Database } from "#server/database/Database";
 import * as Holds from "#server/Holds";
 import * as InvoiceList from "#server/InvoiceList";
+import * as Ledger from "#server/Ledger";
 import { inquiry, known, operation } from "#server/Operation";
 import * as Payments from "#server/Payments";
 import * as Rewriting from "#server/Rewriting";
@@ -76,7 +77,7 @@ layer(World.layer, { buildPerTest: true })("While a payment is under way", (test
       const { customerId, invoice } = yield* renewed();
       const { id } = invoice;
       yield* World.addPayMethod(customerId);
-      yield* World.onAccount(customerId, Billing.adjustCredit({ amount: World.dollars(400).amount, note: "Gift" }));
+      yield* World.onAccount(customerId, Ledger.grant(World.dollars(400).amount, { _tag: "Adjusted", note: "Gift" }));
       const { id: method } = yield* known(Effect.map(inquiry(Payments.methodsOf(customerId)), (methods) => methods[0]));
       yield* World.tell({ _tag: "Pending", payableId: id, reference: "debit-1" });
       const answers = yield* Effect.all([

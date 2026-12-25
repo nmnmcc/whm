@@ -3,7 +3,7 @@
  * is something to see on every page. What it writes into the database by
  * itself is only that people have confirmed their addresses.
  */
-import { Array, Cause, DateTime, Effect, Option, Record, Redacted, Schema } from "effect";
+import { Array, Cause, DateTime, Effect, Option, Record, Redacted, Schema, Struct } from "effect";
 import { SqlClient } from "effect/sql";
 
 import { ContactDetails, GroupInput, type Introduction, Invitation, Registration } from "#domain/Accounts";
@@ -1835,10 +1835,19 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
       notify: true,
     }),
   });
-  // Lena was given something for the trouble, and wants to have it on her bank account.
+  // Lena says herself what her credit is used for. She was given something for the trouble, and wants to have most of it on
+  // her bank account.
+  const charging = Struct.omit(yield* visitor.customer.billing.charging(), ["currency"]);
+  yield* visitor.customer.billing.chooseCharging({ payload: { ...charging, usesCredit: false } });
   yield* office.staff.staffBilling.adjustCredit({
     params: { id },
-    payload: yield* given(CreditChange, { amount: 2000, note: "Für den Ausfall am Wochenende" }),
+    payload: yield* given(CreditChange, {
+      _tag: "Given",
+      cause: "compensation",
+      amount: 3500,
+      note: "Für den Ausfall am Wochenende",
+      notify: true,
+    }),
   });
   yield* visitor.customer.billing.requestPayout({
     payload: yield* given(PayoutWish, {

@@ -4,15 +4,17 @@ import { assert, layer } from "@effect/vitest";
 import { Array, DateTime, Effect, Layer, Schema, Stream, String, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
-import { type CreditReason, type CreditSelection, PurchasedCredit } from "#domain/Credit";
+import { type CreditChange, type CreditReason, type CreditSelection, PurchasedCredit } from "#domain/Credit";
 import type { CustomerId, InvoiceId } from "#domain/Ids";
 import type { ContactPermission } from "#domain/Vocabulary";
 import * as Billing from "#server/Billing";
 import * as Charging from "#server/Charging";
+import * as Credits from "#server/Credits";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import { Backend } from "#server/http/Backend";
 import * as Invoices from "#server/Invoices";
+import * as Ledger from "#server/Ledger";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as OwnCredit from "#server/OwnCredit";
 import * as Sessions from "#server/Sessions";
@@ -31,7 +33,7 @@ const amountsOf = (id: CustomerId, selection?: CreditSelection) =>
   Effect.map(listOf(id, selection), (entries) => Array.map(entries, ({ amount }) => amount.amount));
 
 const grant = (id: CustomerId, amount: number, note = "For the trouble") =>
-  World.onAccount(id, Billing.adjustCredit({ amount: Amount.Amount.make(amount), note }));
+  World.onAccount(id, Ledger.grant(Amount.Amount.make(amount), { _tag: "Adjusted", note }));
 
 /** An invoice for some work, which has just been issued. */
 const billed = Effect.fnUntraced(function* (id: CustomerId, amount: number) {
@@ -265,6 +267,33 @@ layer(services, { buildPerTest: true })("Whoever adds credit", (test) => {
       });
       assert.strictEqual(turned.status, 403);
       assert.isTrue((yield* chargingOf(id)).usesCredit);
+    }),
+  );
+
+  test.effect("says why staff gave it, and not what they call that among themselves", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const change: CreditChange = {
+        _tag: "Given",
+        cause: "goodwill",
+        amount: Amount.Positive.make(500),
+        note: "For the trouble",
+        notify: true,
+      };
+      yield* World.onAccount(id, Credits.adjust(change));
+      const headers = { cookie: yield* signedIn(id) };
+      const answers = yield* Effect.forEach(
+        ["/api/credit", "/api/statement?from=2025-01-01&until=2029-12-31"],
+        Effect.fnUntraced(function* (path) {
+          const answer = yield* send(path, { headers });
+          assert.strictEqual(answer.status, 200, path);
+          return yield* Effect.promise(() => answer.text());
+        }),
+      );
+      for (const answer of answers) {
+        assert.include(answer, "For the trouble");
+        assert.notInclude(answer, "goodwill");
+      }
     }),
   );
 });

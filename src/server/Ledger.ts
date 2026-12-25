@@ -15,7 +15,7 @@ import { Array, Context, Effect, Option, pipe, Predicate, Struct } from "effect"
 import * as Amount from "#domain/Amount";
 import { type CalendarDate, max } from "#domain/CalendarDate";
 import { restOf } from "#domain/Corrections";
-import type { CreditReason } from "#domain/Credit";
+import type { CreditCause, CreditReason } from "#domain/Credit";
 import { Refused, type Rule } from "#domain/Errors";
 import type { CorrectionId, InvoiceId, TransactionId } from "#domain/Ids";
 import { inDecimals, type Money } from "#domain/Money";
@@ -169,7 +169,10 @@ const move = Effect.fn("Ledger.move")(function* (
 export const grant = Effect.fn("Ledger.grant")(function* (
   amount: Amount.Amount,
   reason: CreditReason,
-  transactionId: TransactionId | null = null,
+  {
+    cause = null,
+    transactionId = null,
+  }: { readonly cause?: CreditCause | null; readonly transactionId?: TransactionId | null } = {},
 ) {
   if (amount === 0) return;
   const writer = yield* Writer;
@@ -180,6 +183,7 @@ export const grant = Effect.fn("Ledger.grant")(function* (
     adminId: yield* actingAdmin,
     amount,
     reason,
+    cause,
   });
 });
 
@@ -470,7 +474,7 @@ export const receive = Effect.fn("Ledger.receive")(function* (invoice: Invoice, 
 const keepRest = Effect.fnUntraced(function* (entered: Transaction, rest: Amount.Amount, asCredit: boolean) {
   const { gateway, reference: name } = entered;
   yield* auditAccount({ _tag: "MoneyReceived", amount: yield* accountMoney(rest), gateway, reference: name });
-  if (asCredit) yield* grant(rest, { _tag: "Received", payment: name }, entered.id);
+  if (asCredit) yield* grant(rest, { _tag: "Received", payment: name }, { transactionId: entered.id });
 });
 
 /** What an invoice gets of some money: so much, or else what is left to pay of it, as far as the money goes. */
@@ -514,7 +518,11 @@ export const payOut = Effect.fn("Ledger.payOut")(function* (payment: Payment, fr
   const amount = yield* accountMoney(payment.amount);
   yield* auditAccount({ _tag: "MoneyPaidOut", amount, ...Struct.pick(entered, ["gateway", "reference"]) });
   if (fromCredit) {
-    yield* grant(Amount.negate(payment.amount), { _tag: "PaidOut", payment: entered.reference }, entered.id);
+    yield* grant(
+      Amount.negate(payment.amount),
+      { _tag: "PaidOut", payment: entered.reference },
+      { transactionId: entered.id },
+    );
   }
   return Option.some(entered.id);
 });
@@ -666,7 +674,11 @@ export const payBack = Effect.fn("Ledger.payBack")(function* (
       }
       if (yield* isCredited(payment)) {
         yield* writeOff(amount, refund);
-        yield* grant(Amount.negate(amount), { _tag: "RefundTaken", refund: refund.reference }, refund.id);
+        yield* grant(
+          Amount.negate(amount),
+          { _tag: "RefundTaken", refund: refund.reference },
+          { transactionId: refund.id },
+        );
       }
       yield* auditAccount({
         _tag: "MoneyReturned",
@@ -740,7 +752,11 @@ const retake = Effect.fnUntraced(function* (
 /** Takes back what no invoice got of money that never moved. */
 const retakeRest = Effect.fnUntraced(function* (payment: Transaction, strike: Transaction, rest: Amount.Amount) {
   if (yield* isCredited(payment)) {
-    yield* grant(Amount.negate(rest), { _tag: "PaymentStruck", payment: payment.reference }, strike.id);
+    yield* grant(
+      Amount.negate(rest),
+      { _tag: "PaymentStruck", payment: payment.reference },
+      { transactionId: strike.id },
+    );
   }
   yield* auditAccount({ _tag: "MoneyStruck", amount: yield* accountMoney(rest), reference: payment.reference });
 });

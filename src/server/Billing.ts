@@ -11,7 +11,6 @@ import {
   type StaffCorrectionFilter,
   type TimeLeft,
 } from "#domain/Corrections";
-import type { CreditChange, CreditFilter, StaffCreditEntryView } from "#domain/Credit";
 import { NotFound } from "#domain/Errors";
 import { isPaying } from "#domain/Hold";
 import type { ActivityId, CustomerId, InvoiceId, JointPaymentId, PayableId } from "#domain/Ids";
@@ -516,34 +515,6 @@ export const resend = Effect.fn("Billing.resend")(function* (id: InvoiceId) {
   if (status !== "paid" && status !== "unpaid") return yield* Ledger.refuse("invoices_transition");
   yield* mailCustomer(customerId, { _tag: status === "paid" ? "InvoicePaid" : "InvoiceCreated", invoiceId: id });
   return yield* auditAccount({ _tag: "InvoiceResent", ...Ledger.reference(invoice) });
-});
-
-/** How the credit of the account has changed, the latest first, and who has changed it. */
-export const staffCreditList = Effect.fn("Billing.staffCreditList")(function* ({ before }: CreditFilter) {
-  const { read } = yield* Database;
-  const { customer } = yield* Account;
-  const found = yield* read.query.creditEntries.findMany({
-    where: { customerId: customer.id, id: after(before) },
-    columns: { id: true, amount: true, reason: true, invoiceId: true, createdAt: true },
-    with: { admin: { columns: { name: true } } },
-    orderBy: { id: "desc" },
-    limit: size + 1,
-  });
-  return pageOf(
-    yield* Effect.forEach(found, ({ admin, amount, ...entry }) =>
-      Effect.map(accountMoney(amount), (money): StaffCreditEntryView => ({
-        ...entry,
-        amount: money,
-        admin: admin?.name ?? null,
-      })),
-    ),
-  );
-});
-
-/** Gives credit to the account, or takes it away. */
-export const adjustCredit = Effect.fn("Billing.adjustCredit")(function* ({ amount, note }: CreditChange) {
-  yield* Ledger.grant(amount, { _tag: "Adjusted", note });
-  yield* auditAccount({ _tag: "CreditAdjusted", amount: yield* accountMoney(amount), note });
 });
 
 const selectCorrections = Effect.fnUntraced(function* ({ before, customerId, kind, search }: StaffCorrectionFilter) {

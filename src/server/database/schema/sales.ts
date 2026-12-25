@@ -26,7 +26,7 @@ import { Plan, Worth } from "#domain/Billables";
 import { Charge } from "#domain/Charge";
 import { Choices } from "#domain/Choice";
 import { PremiumCosts } from "#domain/Costs";
-import { CreditReason } from "#domain/Credit";
+import { CreditCause, CreditReason } from "#domain/Credit";
 import { Printed } from "#domain/CustomFields";
 import type { Agreed } from "#domain/Discount";
 import { DisputeState, Evidence } from "#domain/Disputes";
@@ -122,6 +122,7 @@ import { actorKind, contacts, customers, users } from "./customers.ts";
 import { gateways, registrars } from "./drivers.ts";
 import { admins, documentKind, storeOf } from "./system.ts";
 
+export const creditCause = pgEnum("credit_cause", CreditCause.literals);
 export const endCause = pgEnum("end_cause", EndCause.literals);
 export const changeStart = pgEnum("change_start", ChangeStart.literals);
 export const domainExtra = pgEnum("domain_extra", DomainExtra.literals);
@@ -1423,6 +1424,8 @@ export const creditEntries = snakeCase.table(
       .references(() => admins.id),
     amount: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
     reason: json(CreditReason).notNull(),
+    /** What staff call it who have given it. It is for them alone, so it stands beside what the customer reads. */
+    cause: creditCause(),
     createdAt: instant()
       .notNull()
       .default(sql`now()`),
@@ -1433,6 +1436,7 @@ export const creditEntries = snakeCase.table(
     index().on(t.correctionId),
     index().on(t.transactionId),
     check("credit_entries_amount", sql`${t.amount} <> 0`),
+    check("credit_entries_cause", sql`${t.cause} is null or ${t.reason} ->> '_tag' = 'Adjusted'`),
     check("credit_entries_source", sql`${t.invoiceId} is null or ${t.transactionId} is null`),
   ],
 );

@@ -11,6 +11,7 @@ import * as BankTransfers from "../BankTransfers.ts";
 import * as Billables from "../Billables.ts";
 import * as Billing from "../Billing.ts";
 import * as Charging from "../Charging.ts";
+import * as Credits from "../Credits.ts";
 import { changing } from "../database/Changes.ts";
 import * as Debtors from "../Debtors.ts";
 import * as Disputes from "../Disputes.ts";
@@ -222,10 +223,12 @@ export const StaffBillingLive = HttpApiBuilder.group(Api, "staffBilling", (handl
       operation(PayoutRequests.withOwnerOf(params.id)(PayoutRequests.decline(params.id, payload))),
     balances: () => Balances.list,
     refreshBalances: () => Balances.forget,
-    credit: (request) => read(Billing.staffCreditList(request.query))(request),
-    adjustCredit: (request) => change(Billing.adjustCredit(request.payload))(request),
-    invoiceCredit: (request) =>
-      change(Effect.map(Invoices.sellCredit(request.payload.amount, true), ({ id }) => id))(request),
+    creditHoldings: ({ query }) => inquiry(Credits.list(query)),
+    creditSums: () => inquiry(Credits.sums),
+    creditMoves: ({ query }) => inquiry(Credits.changes(query)),
+    credit: (request) => read(Credits.changesOf(request.query))(request),
+    adjustCredit: (request) => change(Credits.adjust(request.payload))(request),
+    foreseeCredit: ({ params, payload }) => Credits.foresee(params.id, payload),
     payMethods: read(Payments.methods),
     payMethodKeepers: () => Payments.keepersFor("staff"),
     keepPayMethod: ({ params, payload }) =>

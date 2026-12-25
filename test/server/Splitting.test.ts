@@ -38,6 +38,7 @@ import * as Erasure from "#server/Erasure";
 import * as Handovers from "#server/Handovers";
 import * as Holders from "#server/Holders";
 import * as JobStore from "#server/JobStore";
+import * as Ledger from "#server/Ledger";
 import * as Merging from "#server/Merging";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Payments from "#server/Payments";
@@ -99,7 +100,7 @@ const twoOf = Effect.fnUntraced(function* (nth: number) {
   const theirs = yield* World.running(otherId, plan);
   const { invoice } = yield* World.order(id, { products: [World.cartProduct(plan)] });
   const { invoice: their } = yield* World.order(otherId, { products: [World.cartProduct(plan)] });
-  yield* World.onAccount(otherId, Billing.adjustCredit({ amount: amount(1500), note: "Sorry" }));
+  yield* World.onAccount(otherId, Ledger.grant(amount(1500), { _tag: "Adjusted", note: "Sorry" }));
   yield* World.work;
   return { id, invoice, otherId, plan, service, their, theirs };
 });
@@ -731,7 +732,7 @@ layer(World.layer, { buildPerTest: true })("Whatever is done in the seven days",
         yield* World.order(id, { products: [World.cartProduct(plan)] });
         return nothing;
       case "credit":
-        yield* World.onAccount(id, Billing.adjustCredit({ amount: amount(300), note: name }));
+        yield* World.onAccount(id, Ledger.grant(amount(300), { _tag: "Adjusted", note: name }));
         return nothing;
       case "write":
         yield* World.onAccount(

@@ -369,6 +369,14 @@ export const mail: Messages["mail"] = {
         "Sie finden die Rechnung hier:\n{{link}}",
       ),
     },
+    CreditChanged: {
+      subject: "Ihr Guthaben hat sich geändert: {{amount}}",
+      body: letter(
+        "wir haben das Guthaben Ihres Kundenkontos geändert.",
+        "Änderung: {{amount}}\nGrund: {{reason}}\nGuthaben jetzt: {{credit}}",
+        "Alle Änderungen finden Sie hier:\n{{link}}",
+      ),
+    },
     CreditNoteIssued: {
       subject: "Rechnungskorrektur {{note}} zu Rechnung {{invoice}}",
       body: letter(
@@ -1024,6 +1032,7 @@ export const mail: Messages["mail"] = {
     see_domain: "Domain ansehen",
     see_failures: "Fehlgeschlagene Aufgaben ansehen",
     see_invoice: "Rechnung ansehen",
+    see_credit: "Guthaben ansehen",
     see_notes: "Notizen ansehen",
     see_order: "Bestellung öffnen",
     see_payment: "Zahlung öffnen",

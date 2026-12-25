@@ -688,9 +688,13 @@ Credit is money that the customer has with you. It comes from
 - a refund that you give as credit,
 - a downgrade, if you allow it,
 - commissions that are paid out as credit,
-- staff, who enter an amount with a reason that the customer reads.
+- staff, who [enter an amount](#adjusting-credit) with a reason that the customer reads.
 
-**Credit given** under **Reports** lists day by day what came to the credit of each account, and why.
+**Billing → Credit and corrections → Customer credit** lists every customer who has any: how much, what gave it last, when it
+changed, and what will take it next, which is a draft, or the invoice of the next renewal on its day. **By hand** stands
+there if the invoices of the customer take no credit by themselves. Below are all changes of all customers. The figures
+above are in your default currency. **Credit given** under **Reports** lists day by day what came to the credit of each
+account, and why.
 
 With **Pay with credit**, which is on at first, each new invoice takes what it can from the credit. Otherwise customers
 and staff decide for each invoice. Customers can turn this on or off for their account, on their page **Credit** and on
@@ -708,8 +712,21 @@ paid in another way. Under **Proposed amounts** you enter up to six amounts that
 You decide how much credit customers can buy: the smallest and the largest amount at once, the balance up to which they can add,
 and whether only those with an active order can add any. Amounts are in your default currency and converted for the others. What
 a customer has ordered and not paid yet counts towards the balance. Credit that comes from refunds or overpayments is never
-refused. **Invoice credit** on the credit page of a customer is for staff, whom these limits do not bind: it mails the
-customer an invoice for the amount, which becomes credit once it is paid.
+refused.
+
+#### Adjusting credit
+
+**Adjust credit** is on the list of all customers' credit and on the credit page of a customer. It has three kinds:
+
+- **Add** gives an amount, with whether it is compensation, goodwill, a promotion or a correction. That word is for your
+  staff. The reason that you write is what the customer reads.
+- **Deduct** takes an amount away, never more than there is.
+- **Invoice** mails the customer an invoice for the amount, which becomes credit once it is paid. The limits above do not
+  bind staff.
+
+If the invoices of the customer take credit by themselves, credit that you give pays the open ones at once, the one that is
+due first before the others. The form shows which, and what is left, before you send it. With **Notify the customer by mail**
+a mail says what was changed, why, and how much credit there is now.
 
 ### Payouts to a bank account
 

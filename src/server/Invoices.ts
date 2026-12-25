@@ -113,6 +113,19 @@ export const payFromCredit = Effect.fn("Invoices.payFromCredit")(function* (
   return yield* Ledger.useCredit(invoice, Ledger.creditFor(invoice, credit));
 });
 
+/** Pays the open invoices with the credit, the one that is due first before all others, if new ones are paid so too. */
+export const payOpen = Effect.gen(function* () {
+  if (!(yield* appliesCredit)) return;
+  const writer = yield* Writer;
+  const { customer } = yield* Account;
+  const open = yield* writer.query.invoices.findMany({
+    where: { customerId: customer.id, status: "unpaid" },
+    with: Ledger.withLines,
+    orderBy: { dueOn: "asc", id: "asc" },
+  });
+  yield* Effect.forEach(open, (invoice) => payFromCredit(invoice), { discard: true });
+});
+
 /** Pays an invoice that was just issued from the customer's credit, and tells the customer what is left. */
 const present = Effect.fn("Invoices.present")(function* (
   invoice: Ledger.Invoice,
