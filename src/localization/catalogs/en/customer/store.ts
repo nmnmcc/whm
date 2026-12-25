@@ -179,8 +179,6 @@ export const store = {
       other: "Other details",
     },
     notes: "Notes",
-    awaitsTaxId: "VAT number not confirmed, taxes are charged",
-    toProfile: "Profile",
     orderFree: "Order",
     pay: (amount: string): string => `Order and pay ${amount}`,
   },

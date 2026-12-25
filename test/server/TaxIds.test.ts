@@ -14,6 +14,7 @@ import * as Accounts from "#server/Accounts";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import { invoicePdf } from "#server/documents/Documents";
+import * as Holds from "#server/Holds";
 import * as Invoices from "#server/Invoices";
 import * as Modules from "#server/Modules";
 import { ModuleError } from "#server/modules/ModuleError";
@@ -136,11 +137,11 @@ layer(World.layer, { buildPerTest: true })("The number of a company in another c
           { customerId: id, language: "en" },
         ),
       );
-      World.isWith(yield* quoted, { awaitsTaxId: false, total: 1200 });
+      World.isWith(yield* quoted, { taxId: null, total: 1200 });
       yield* enter(id, "ATU12345678");
-      World.isWith(yield* quoted, { awaitsTaxId: true, total: 1200 });
+      World.isWith(yield* quoted, { taxId: { state: "awaited", name: "", address: null }, total: 1200 });
       yield* World.work;
-      World.isWith(yield* quoted, { awaitsTaxId: false, total: 1000 });
+      World.isWith(yield* quoted, { taxId: { state: "confirmed", name: "", address: null }, total: 1000 });
       yield* World.liveThrough("2025-02-10");
       const [renewal] = yield* World.unpaid(id);
       World.isWith(renewal, { total: 1000, reverseCharge: true });
@@ -276,6 +277,170 @@ layer(World.layer, { buildPerTest: true })("The number of a company in another c
       yield* World.work;
       assert.isAtMost((yield* checked).length, 10);
       assert.lengthOf(yield* World.waiting, 0);
+    }),
+  );
+});
+
+/** The invoices of an account, the first one first. */
+const allOf = (customerId: CustomerId) =>
+  Database.use(({ read }) =>
+    read.query.invoices.findMany({
+      where: { customerId },
+      with: { corrections: true, items: true },
+      orderBy: { id: "asc" },
+    }),
+  );
+
+layer(World.layer, { buildPerTest: true })("An invoice with taxes, written while the number was awaited", (test) => {
+  test.effect("is issued again without them once it is confirmed, and what was paid for them is credit", () =>
+    Effect.gen(function* () {
+      yield* shop;
+      yield* knows("ATU12345678");
+      const id = yield* company("ATU12345678");
+      const product = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const { invoice, order } = yield* World.order(id, { products: [World.cartProduct(product)] });
+      World.isWith(invoice, { total: 1200, status: "unpaid" });
+      yield* World.pay(invoice, "one");
+      yield* World.work;
+
+      const [old, now, ...more] = yield* allOf(id);
+      assert.lengthOf(more, 0);
+      World.isWith(old, { status: "refunded", total: 1200, replacedById: now?.id });
+      assert.deepStrictEqual(Array.map(old?.corrections ?? [], Struct.pick(["kind", "total", "tax1", "reason"])), [
+        {
+          kind: "credit_note",
+          total: 1200,
+          tax1: 200,
+          reason: "USt-IdNr. bestätigt, Steuerschuldnerschaft des Leistungsempfängers",
+        },
+      ]);
+      World.isWith(now, { status: "paid", total: 1000, tax1: 0, reverseCharge: true });
+      assert.strictEqual(yield* World.creditOf(id), 200);
+
+      // What was ordered goes on as if nothing had happened.
+      const { read } = yield* Database;
+      World.isWith(yield* read.query.orders.findFirst({ where: { id: order.id } }), {
+        invoiceId: now?.id,
+        status: "active",
+      });
+      const services = yield* read.query.services.findMany();
+      assert.deepStrictEqual(Array.map(services, Struct.pick(["status", "nextDue"])), [
+        { status: "active", nextDue: CalendarDate.make("2025-02-15") },
+      ]);
+      const created = yield* World.Outside.use(({ calls }) => Ref.get(calls));
+      assert.lengthOf(Array.filter(created, String.startsWith("create ")), 1);
+
+      // An answer counts only once.
+      yield* TaxIds.checkNow(id);
+      assert.lengthOf(yield* allOf(id), 2);
+    }),
+  );
+
+  test.effect("is owed without them if it was not paid yet", () =>
+    Effect.gen(function* () {
+      yield* shop;
+      yield* knows("ATU12345678");
+      const id = yield* company("ATU12345678");
+      const product = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const { order } = yield* World.order(id, { products: [World.cartProduct(product)] });
+      yield* World.work;
+      const [old, now] = yield* allOf(id);
+      World.isWith(old, { status: "cancelled", replacedById: now?.id });
+      World.isWith(now, { status: "unpaid", total: 1000, reverseCharge: true, dueOn: old?.dueOn });
+      assert.strictEqual(yield* World.creditOf(id), 0);
+      const { read } = yield* Database;
+      World.isWith(yield* read.query.orders.findFirst({ where: { id: order.id } }), {
+        invoiceId: now?.id,
+        status: "pending",
+      });
+    }),
+  );
+
+  test.effect("costs what the prices are without the taxes that they contain", () =>
+    Effect.gen(function* () {
+      yield* shop;
+      yield* World.setRules({ companyAddress: addressIn("DE"), taxes: true, taxInclusive: true });
+      yield* knows("ATU12345678");
+      const id = yield* company("ATU12345678");
+      const product = yield* World.addProduct({ prices: { monthly: 1190 } });
+      const { invoice } = yield* World.order(id, { products: [World.cartProduct(product)] });
+      World.isWith(invoice, { total: 1190, subtotal: 992, tax1: 198 });
+      yield* World.pay(invoice, "one");
+      yield* World.work;
+      const [, now] = yield* allOf(id);
+      World.isWith(now, { status: "paid", total: 1000, reverseCharge: true });
+      assert.strictEqual(yield* World.creditOf(id), 190);
+    }),
+  );
+
+  test.effect("keeps them if the authority did not know the number at first, or nobody asked one", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ companyAddress: addressIn("DE"), taxes: true });
+      yield* addRule("AT", 20_000);
+      const early = yield* company("ATU12345678");
+      yield* billed(early);
+      yield* Modules.saveAuthority({ name: "vies", enabled: true, settings: {} });
+      const unknown = yield* company("ATU12345679");
+      yield* billed(unknown);
+      yield* World.work;
+      yield* knows("ATU12345678", "ATU12345679");
+      yield* TaxIds.checkNow(early);
+      yield* TaxIds.checkNow(unknown);
+      assert.deepStrictEqual(yield* Effect.forEach([early, unknown], stateOf), ["confirmed", "confirmed"]);
+      const all = yield* Effect.forEach([early, unknown], allOf);
+      assert.deepStrictEqual(
+        Array.map(Array.flatten(all), ({ status, total }) => [status, total]),
+        [
+          ["unpaid", 12_000],
+          ["unpaid", 12_000],
+        ],
+      );
+    }),
+  );
+
+  test.effect("keeps them if it was for another number, or the company has moved to the country of the shop", () =>
+    Effect.gen(function* () {
+      yield* shop;
+      yield* knows("ATU12345678", "ATU12345679");
+      const other = yield* company("ATU12345678");
+      yield* billed(other);
+      yield* enter(other, "ATU12345679");
+      const moved = yield* company("ATU12345678");
+      yield* billed(moved);
+      yield* World.onAccount(
+        moved,
+        Accounts.changeProfile({ ...profile("ATU12345678"), address: { ...address, ...addressIn("DE") } }),
+      );
+      yield* World.work;
+      const all = yield* Effect.forEach([other, moved], allOf);
+      assert.deepStrictEqual(
+        Array.map(Array.flatten(all), ({ awaitsTaxId, status, total }) => [awaitsTaxId, status, total]),
+        [
+          [false, "unpaid", 12_000],
+          [false, "unpaid", 12_000],
+        ],
+      );
+    }),
+  );
+
+  test.effect("waits for the money that is on its way, and then gives back what was too much", () =>
+    Effect.gen(function* () {
+      yield* shop;
+      yield* knows("ATU12345678");
+      const id = yield* company("ATU12345678");
+      const invoice = yield* billed(id);
+      yield* World.onAccount(id, Holds.put(invoice.id, { _tag: "Payment", until: CalendarDate.make("2025-01-25") }));
+      yield* World.work;
+      assert.strictEqual(yield* stateOf(id), "confirmed");
+      World.isWith((yield* allOf(id))[0], { status: "unpaid", total: 12_000 });
+      yield* World.pay(invoice, "one");
+      yield* World.liveThrough("2025-01-16");
+      const [old, now] = yield* allOf(id);
+      World.isWith(old, { status: "refunded", total: 12_000 });
+      World.isWith(now, { status: "paid", total: 10_000 });
+      assert.strictEqual(yield* World.creditOf(id), 2000);
+      yield* World.liveThrough("2025-01-18");
+      assert.lengthOf(yield* checked, 2);
     }),
   );
 });

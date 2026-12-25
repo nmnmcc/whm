@@ -61,6 +61,7 @@ export const invoice: Messages["invoice"] = {
   refunded: "Payment refunded",
   withdrawn: "Invoice cancelled",
   replaced: "Replaced by another invoice",
+  taxIdConfirmed: "VAT number confirmed, reverse charge",
   paidLate: "Payment overdue",
   neverPaid: "Not paid",
   waived: "Rest waived",

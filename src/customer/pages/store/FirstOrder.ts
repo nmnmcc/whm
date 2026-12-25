@@ -16,6 +16,7 @@ import type { Newcomer } from "#domain/Identities";
 import { FirstOrder, Placed } from "#domain/Orders";
 import type { CustomerVisit } from "#domain/Site";
 import { Stranger } from "#domain/Store";
+import type { TaxIdState } from "#domain/TaxId";
 import { Or } from "#entrance/Or";
 import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
 
@@ -31,9 +32,11 @@ import {
   openingOf,
   type OpeningWritten,
   PersonFields,
+  PlaceFields,
 } from "../entrance/Opening.ts";
 import { Begun } from "./Begun.ts";
-import { Ordering, OrderInput, placementOf } from "./Ordering.ts";
+import { PurchaseOrder } from "./OrderFields.ts";
+import { Ordering, OrderInput, type OrderWritten, placementOf } from "./Ordering.ts";
 import { OrderPart } from "./OrderPart.ts";
 
 /** Whoever has come back from another service signs in with it from now on, and anybody else with a code from a mail. */
@@ -64,7 +67,11 @@ export const FirstOrderForm = Form.about(
     }),
     command: PlaceFirstOrder,
     args: ({ account, email, order }, { isFromElsewhere, ...ordering }) => ({
-      first: { account: { ...openingOf(account), email }, order: placementOf(order, ordering) },
+      first: {
+        account: { ...openingOf(account), email },
+        // Only a company is asked for its number, and what is out of sight is not sent.
+        order: placementOf({ ...order, purchaseOrder: account.company === null ? "" : order.purchaseOrder }, ordering),
+      },
       isFromElsewhere,
     }),
   },
@@ -74,6 +81,8 @@ export const FirstOrderForm = Form.about(
 export const Said = Schema.Struct({
   /** Nothing for whoever has an account, or has not said yet where they are. */
   stranger: Schema.NullOr(Stranger),
+  /** Whether the invoice is for a company. */
+  isCompany: Schema.Boolean,
   /** What they have written as their address, if they had to write one. */
   email: Schema.String,
   /** What belongs to the order, and not to an account that they may have already. */
@@ -111,9 +120,14 @@ export const AccountParts = <M, Whole extends object>(
   account: Form.Cell<OpeningWritten, Whole>,
   {
     email,
+    known,
     newcomer,
+    order,
   }: {
     readonly email: Form.Cell<string, Whole>;
+    readonly order: Form.Cell<OrderWritten, Whole>;
+    /** What is known of the tax number. */
+    readonly known: TaxIdState | null;
     /** What another service has told of whoever has come back from it. */
     readonly newcomer: Newcomer | null;
   },
@@ -124,6 +138,7 @@ export const AccountParts = <M, Whole extends object>(
   } = texts;
   const { entrance } = words.messages;
   const company = companyIn(visit, account);
+  const place = PlaceFields(h, words, texts, visit, fields, account, true);
   const hasOthers = newcomer === null && Array.isReadonlyArrayNonEmpty(visit.site.signInWith);
   return [
     OrderPart(
@@ -146,7 +161,7 @@ export const AccountParts = <M, Whole extends object>(
           type: "email",
           autocomplete: "email",
         }),
-        PersonFields(h, words, texts, visit, fields, account, true),
+        PersonFields(h, words, texts, visit, fields, account, company.value === null && place),
       ),
       ConsentField(texts, words, visit, fields, account),
     ),
@@ -170,7 +185,9 @@ export const AccountParts = <M, Whole extends object>(
               ],
             },
           ),
-        CompanyFields(h, texts, visit, fields, account),
+        CompanyFields(h, texts, visit, fields, account, known),
+        company.value !== null && place,
+        company.value !== null && PurchaseOrder(words, fields, order),
       ),
     ),
   ] as const;

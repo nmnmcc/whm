@@ -60,6 +60,7 @@ export const invoice: Messages["invoice"] = {
   refunded: "Paiement remboursé",
   withdrawn: "Facture annulée",
   replaced: "Remplacée par une autre facture",
+  taxIdConfirmed: "Numéro de TVA confirmé, autoliquidation",
   paidLate: "Retard de paiement",
   neverPaid: "Non payée",
   waived: "Solde abandonné",

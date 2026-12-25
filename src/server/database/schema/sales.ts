@@ -294,6 +294,8 @@ export const invoices = snakeCase.table(
     taxPerLine: boolean().notNull(),
     /** The buyer owes the tax. */
     reverseCharge: boolean().notNull(),
+    /** The buyer owes the tax once an authority confirms their number, about which none has said anything yet. */
+    awaitsTaxId: boolean().notNull().default(false),
     /** Money received less what was paid back. */
     paid: bigint({ mode: "number" }).$type<Amount.Amount>().notNull().default(Amount.zero),
     /** What came from the customer's credit less what went there. */

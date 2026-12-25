@@ -46,18 +46,17 @@ import { Visit } from "../../Visit.ts";
 import { CheckOut } from "../billing/CheckOut.ts";
 import { Payment, payNow } from "../billing/PayNow.ts";
 import { ListPayMethods, usableIn } from "../billing/Way.ts";
-import { beginningOf } from "../entrance/Opening.ts";
 import { Begun, begunOf, goingOn, PassOn, TakeOver } from "./Begun.ts";
 import { DomainPart, type ForWhom } from "./DomainPart.ts";
 import { DomainForm, ExtraFields, TermFields } from "./Domains.ts";
 import { Empty } from "./Empty.ts";
 import { AccountParts, FirstOrderForm, PlaceFirstOrder, Said, Saying } from "./FirstOrder.ts";
 import { type Line, linesIn, Removal } from "./Lines.ts";
-import { OrderFields } from "./OrderFields.ts";
+import { OrderFields, PurchaseOrder } from "./OrderFields.ts";
 import { beginningOrder, Ordering, OrderInput, OrderWay, orderWays, placementOf, wayIn } from "./Ordering.ts";
 import { OrderPart, OrderStages } from "./OrderPart.ts";
 import { OrderSum } from "./OrderSum.ts";
-import { asking, domainIn, inquiryOf, PriceBasket, type Priced, strangerOf } from "./Priced.ts";
+import { asking, beginningWith, domainIn, inquiryOf, PriceBasket, type Priced, strangerOf } from "./Priced.ts";
 import { ListExtensions, lookOf } from "./Queries.ts";
 import { cartOf } from "./Quoted.ts";
 import { Replacement } from "./Replacement.ts";
@@ -357,6 +356,7 @@ export const Checkout = Html.component({
     },
     view: (h, { before, begun, declined, isByCode, isLeft, registrant, said }) => {
       const { basket, texts, visit, words } = h.reads;
+      const { profile } = texts.account;
       const { store, titles } = texts;
       const { cart, checkout: own, domain: domainTexts } = store;
       const { format, messages } = words;
@@ -496,8 +496,7 @@ export const Checkout = Html.component({
         registrant: Option.getOrNull(who),
         ways,
       });
-      const taxNote = (link: View.Content<typeof Message.Type>) =>
-        quote !== null && quote.awaitsTaxId && h.p.class("notice").children(own.awaitsTaxId, " ", link);
+      const taxId = quote?.taxId ?? null;
 
       /** What the form of an order is made of, once it is there. */
       const ordering = <C extends View.Content<typeof Message.Type, any>>(
@@ -541,7 +540,13 @@ export const Checkout = Html.component({
                     Facts(h, [
                       [titles.Account, reader.name],
                       [entrance.signIn.email, reader.email],
+                      [profile.taxId, taxId === null ? null : profile.taxIdState[taxId.state]],
                     ]),
+                  ),
+                  OrderPart(
+                    h,
+                    { title: own.invoice },
+                    h.div.class("order-fields").children(PurchaseOrder(words, fields, order)),
                   ),
                   ...OrderFields(h, words, texts, fields, order, {
                     contents,
@@ -554,6 +559,7 @@ export const Checkout = Html.component({
                   props: {
                     said: {
                       stranger: null,
+                      isCompany: false,
                       email: "",
                       begun: begunOf(order.value, form.known.order, registrant),
                       failure: submission._tag === "Failed" ? submission.failure : null,
@@ -561,13 +567,7 @@ export const Checkout = Html.component({
                     },
                   },
                   onEmit: { Said: Message.Said },
-                  view: () =>
-                    card(
-                      submission,
-                      payLabel,
-                      taxNote(h.a.attr("href", CustomerRoute.Account.href()).children(own.toProfile)),
-                      Agreement(texts, fields, Form.at(order, "isAgreed"), site),
-                    ),
+                  view: () => card(submission, payLabel, Agreement(texts, fields, Form.at(order, "isAgreed"), site)),
                 }),
               );
             },
@@ -577,7 +577,8 @@ export const Checkout = Html.component({
 
       const ofStranger = (newcomer: Newcomer | null) =>
         ordering(({ priced, ways }) => {
-          const asked = asking(visit, contents, registrant);
+          const isCompany = said !== null && said.isCompany;
+          const asked = asking(visit, contents, { registrant, isCompany });
           const name = newcomer?.name ?? "";
           return FirstOrderForm(h, {
             props: {
@@ -585,7 +586,10 @@ export const Checkout = Html.component({
               subject: { ...subjectOf(priced, ways), isFromElsewhere: newcomer !== null },
               initial: {
                 // The prices that they have seen are those that they pay.
-                account: { ...beginningOf(asked, name), currency: priced.quote.currency.code },
+                account: {
+                  ...beginningWith(asked, name, { isCompany, country: said?.stranger?.country ?? null }, taxId),
+                  currency: priced.quote.currency.code,
+                },
                 email: newcomer?.email ?? "",
                 order: beginningOrder(priced, ways, { site }),
               },
@@ -602,7 +606,12 @@ export const Checkout = Html.component({
               return fields.beside(
                 h.div.class("stack").children(
                   changes,
-                  ...AccountParts(h, words, texts, asked, fields, account, { email, newcomer }),
+                  ...AccountParts(h, words, texts, asked, fields, account, {
+                    email,
+                    known: taxId?.state ?? null,
+                    newcomer,
+                    order,
+                  }),
                   ...OrderFields(h, words, texts, fields, order, {
                     contents,
                     priced,
@@ -614,6 +623,7 @@ export const Checkout = Html.component({
                   props: {
                     said: {
                       stranger: strangerOf(account.value),
+                      isCompany: account.value.company !== null,
                       email: email.value,
                       begun: begunOf(order.value, form.known.order, registrant),
                       failure: submission._tag === "Failed" ? submission.failure : null,
@@ -621,13 +631,7 @@ export const Checkout = Html.component({
                     },
                   },
                   onEmit: { Said: Message.Said },
-                  view: () =>
-                    card(
-                      submission,
-                      payLabel,
-                      quote !== null && quote.awaitsTaxId && h.p.class("notice").children(own.awaitsTaxId),
-                      Agreement(texts, fields, Form.at(order, "isAgreed"), site),
-                    ),
+                  view: () => card(submission, payLabel, Agreement(texts, fields, Form.at(order, "isAgreed"), site)),
                 }),
               );
             },

@@ -11,7 +11,7 @@ export const account: CustomerTexts["account"] = {
     taxId: "稅號",
     taxIdHint: "增值稅號帶國家代碼，如 DE 或 GB",
     taxIdState: {
-      awaited: "稅務機關核驗中；照常計稅",
+      awaited: "稅務機關核驗中；照常計稅，確認後退到餘額",
       confirmed: "稅務機關已確認",
       unknown: "稅務機關查無此號；照常計稅",
     },

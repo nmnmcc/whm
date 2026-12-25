@@ -11,7 +11,8 @@ export const account: CustomerTexts["account"] = {
     taxId: "Steuernummer oder USt-IdNr",
     taxIdHint: "USt-IdNr. mit Länderkürzel, etwa DE oder GB",
     taxIdState: {
-      awaited: "Prüfung durch die Steuerbehörde läuft; Steuern werden berechnet",
+      awaited:
+        "Von der Steuerbehörde noch nicht bestätigt; Steuern werden berechnet und nach der Bestätigung gutgeschrieben",
       confirmed: "Von der Steuerbehörde bestätigt",
       unknown: "Der Steuerbehörde unbekannt; Steuern werden berechnet",
     },
