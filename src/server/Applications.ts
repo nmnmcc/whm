@@ -300,22 +300,33 @@ export const authorize = Effect.fn("Applications.authorize")(function* (
   return isSilent ? yield* back("consent_required") : yield* seal(pending);
 });
 
-/** The question that a browser has brought back, if wsctl sealed it and it is not over. */
+/**
+ * The question that a browser has brought back, and the program that asked it, if wsctl sealed it, it is not over, and
+ * the program still names the address to which it leads. Staff may have taken that away since it was sealed.
+ */
 const opened = Effect.fnUntraced(function* (request: string) {
   const sealed = Result.getOrUndefined(Base64Url.decode(request));
   const text = sealed === undefined ? Option.none() : yield* Vault.use((vault) => vault.tryOpen("application", sealed));
   const now = yield* DateTime.now;
-  const pending = Option.filter(
-    Option.flatMap(text, (plain) => Schema.decodeOption(PendingJson)(Redacted.value(plain))),
-    ({ until }) => until > now.epochMilliseconds,
+  const pending = yield* Effect.mapError(
+    Effect.fromOption(
+      Option.filter(
+        Option.flatMap(text, (plain) => Schema.decodeOption(PendingJson)(Redacted.value(plain))),
+        ({ until }) => until > now.epochMilliseconds,
+      ),
+    ),
+    () => new NotFound(),
   );
-  return yield* Effect.mapError(Effect.fromOption(pending), () => new NotFound());
+  const application = yield* asked(applicationOf(pending.applicationId));
+  return Array.contains(application.returnAddresses, pending.returnAddress)
+    ? { pending, application }
+    : yield* new NotFound();
 });
 
 /** What someone is asked, and whether they have allowed it already. */
 export const question = Effect.fn("Applications.question")(function* (request: string, userId: UserId) {
-  const pending = yield* opened(request);
-  const { address, name } = yield* asked(applicationOf(pending.applicationId));
+  const { application, pending } = yield* opened(request);
+  const { address, name } = application;
   return { name, address: new URL(address), scopes: pending.scopes, isAllowed: yield* isAllowed(pending, userId) };
 });
 
@@ -324,9 +335,9 @@ export const allow = Effect.fn("Applications.allow")(function* (request: string,
   const writer = yield* Writer;
   const person: Person = { _tag: "User", id: userId };
   yield* Logins.holdProven(person);
-  const pending = yield* opened(request);
+  const { application, pending } = yield* opened(request);
   const { applicationId } = pending;
-  const { name } = yield* asked(applicationOf(applicationId));
+  const { name } = application;
   const before = yield* consentOf(applicationId, userId);
   const scopes = Array.union(before?.scopes ?? [], pending.scopes);
   if (before === undefined || scopes.length > before.scopes.length) {
@@ -342,7 +353,7 @@ export const allow = Effect.fn("Applications.allow")(function* (request: string,
 
 /** Sends someone back to the program, which learns that they did not want it. */
 export const deny = Effect.fn("Applications.deny")(function* (request: string) {
-  const { returnAddress, state } = yield* opened(request);
+  const { returnAddress, state } = (yield* opened(request)).pending;
   return { url: (yield* backTo(returnAddress, { error: "access_denied", state })).href };
 });
 

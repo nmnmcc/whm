@@ -497,7 +497,7 @@ its secret, for an ID token signed with RS256 and a token with which it asks for
 back at once. Under **Sign-in and security** they see the applications that they have allowed and withdraw them; the
 tokens then stop working, and the application has to ask again.
 
-wsctl sends nobody to an address that the application has not named. PKCE with `S256` is used if the application sends a
+wsctl sends nobody to an address that the application has not named, or names no more when they answer. PKCE with `S256` is used if the application sends a
 challenge, and `prompt=none` and `prompt=consent` are understood. The subject is the same for every application, and the log
 says who allowed or withdrew what. **New secret** gives an application a new secret, and the old one stops working at once.
 

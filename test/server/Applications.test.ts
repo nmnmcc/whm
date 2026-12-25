@@ -1,5 +1,5 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, Duration, Effect, Layer, Redacted, Ref, Schema, String } from "effect";
+import { Array, Duration, Effect, Exit, Layer, Redacted, Ref, Schema, String } from "effect";
 import { Base64, Base64Url } from "effect/encoding";
 import { HttpRouter, HttpServer, HttpServerRequest, HttpServerResponse } from "effect/http";
 import { Jwks, Jwt } from "effect/jose";
@@ -209,6 +209,20 @@ layer(Layer.merge(World.layer, HttpServer.layerServices), { buildPerTest: true }
         assert.strictEqual(errorAt(yield* asked({ prompt: "none" })), "consent_required");
         // Strangers sign in on the way.
         assert.strictEqual(where(yield* asked({}, {})).pathname, "/consent");
+      }),
+    );
+
+    test.effect("sends nobody to an address that the application names no more", () =>
+      Effect.gen(function* () {
+        const { asked, clientId, person } = yield* forum;
+        const request = where(yield* asked()).searchParams.get("request") ?? "";
+        const moved = ["https://forum.example/elsewhere"];
+        const forumNow = { name: "Forum", address: new URL("https://forum.example"), returnAddresses: moved };
+        yield* operation(Applications.edit(clientId, forumNow));
+        const allowing = operation(asThemselves(person, "198.51.100.7")(Applications.allow(request, person.id)));
+        assert.isTrue(Exit.isFailure(yield* Effect.exit(allowing)));
+        assert.isTrue(Exit.isFailure(yield* Effect.exit(inquiry(Applications.deny(request)))));
+        assert.isTrue(Exit.isFailure(yield* Effect.exit(inquiry(Applications.question(request, person.id)))));
       }),
     );
 
