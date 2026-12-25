@@ -335,7 +335,7 @@ export const TicketMerger = Schema.Struct({
 });
 export type TicketMerger = typeof TicketMerger.Type;
 
-export const SomeTickets = Schema.Struct({ tickets: some });
+export const SomeTickets = Schema.Struct({ tickets: some.check(Schema.isNonEmpty()) });
 export type SomeTickets = typeof SomeTickets.Type;
 
 /** Some tickets to delete. */

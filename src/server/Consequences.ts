@@ -23,7 +23,8 @@ import { ofCustomer, ofInvoice, ofService, serviceName } from "./Reference.ts";
 class Undone extends Data.TaggedError("Undone") {}
 
 /** Nothing is said of what there is none of. */
-const counting = (_tag: "Mails" | "Proposals", count: number): Consequences => (count === 0 ? [] : [{ _tag, count }]);
+export const counting = (_tag: Extract<Consequence, { readonly count: number }>["_tag"], count: number): Consequences =>
+  count === 0 ? [] : [{ _tag, count }];
 
 const dayIn = (days: Ahead.Days, id: ServiceId) => Option.getOrNull(HashMap.get(days, id));
 

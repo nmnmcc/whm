@@ -276,10 +276,15 @@ wsctl lie, and can have [a bucket of their own](operating.md#where-files-are-kep
   copies of the answers, the colleagues who watch it, and who may close it. Another customer or contact is for mail from an
   address that wsctl does not know. Whoever had the ticket before has no access to it any more. What they wrote stays, and has
   their address on it instead of their name.
-- **A message can be edited**, in the menu at it, for example because there is a password in it. It is replaced in the ticket, and in the log of
-  the mails that went out with it. Customers see that it was edited, and when. Mails that were sent already are sent.
-- **A message or a whole ticket can be deleted**, with its files. This needs the permission to **Delete** in **Support**, and
-  cannot be undone. Closed tickets stay for as long as you like, so closing is usually enough.
+- **Words can be blacked out**, for example a password that somebody has written. **Black out words** is in the menu at each
+  message, and in the one of the ticket. Select them in the text of the message, and add the selection. They vanish wherever they stand in
+  the ticket: in its subject and its messages, in the log of the mails that went out with them, and in the mails that came in, which quote
+  what was written before. Before you do it you see in how many messages and mails that is. It cannot be undone. The log
+  says who did it and when, but not what the words were. Customers see a black bar in their place, and that the message was
+  edited. Mails that were sent already are sent, and files stay as they are.
+- **A message or a whole ticket can be deleted**, with its files and its mails. This needs the permission to **Delete** in **Support**, and
+  cannot be undone. To delete several, tick them in the list and choose **Delete**. There you see them once more, with what goes with
+  them, and you can block their senders. Closed tickets stay for as long as you like, so closing is usually enough.
 
 **Open as PDF**, in the menu of the ticket or beside it once the ticket is closed, makes a document of it to print or to keep: what was said to each other, with
 the names of the files that came along, in the language of whoever asked. Notes of the staff are not in it, and neither are

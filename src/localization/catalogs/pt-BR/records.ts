@@ -434,7 +434,7 @@ export const activity: Messages["activity"] = (format) => ({
   TicketDeleted: ({ ticket }) => `Chamado ${ticket} excluído`,
   TicketsMerged: ({ ticket, merged }) => `${format.list(merged)} unidos ao chamado ${ticket}`,
   TicketSplit: ({ ticket, into }) => `Mensagens do chamado ${ticket} movidas para o novo chamado ${into}`,
-  TicketMessageEdited: ({ ticket }) => `Mensagem do chamado ${ticket} editada`,
+  TicketRedacted: ({ ticket }) => `Texto do chamado ${ticket} tarjado`,
   TicketMessageDeleted: ({ ticket }) => `Mensagem do chamado ${ticket} excluída`,
   TicketRuled: ({ rule, ticket }) => `Regra “${rule}” aplicada ao chamado ${ticket}`,
   TicketPlanned: ({ ticket }) => `Ação agendada para o chamado ${ticket}`,

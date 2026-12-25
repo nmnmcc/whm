@@ -251,7 +251,7 @@ export const hooks: StaffTexts["hooks"] = {
     TicketDeleted: "お問い合わせの削除",
     TicketsMerged: "お問い合わせの統合",
     TicketSplit: "お問い合わせの分割",
-    TicketMessageEdited: "お問い合わせ内のメッセージの編集",
+    TicketRedacted: "お問い合わせ内の文字の黒塗り",
     TicketMessageDeleted: "お問い合わせ内のメッセージの削除",
     TicketRuled: "お問い合わせへのルールの適用",
     TicketPlanned: "お問い合わせへの予定の登録",

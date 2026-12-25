@@ -1,9 +1,11 @@
 /** What staff do with lists and records, all day long. */
 import { assert, layer } from "@effect/vitest";
-import { Array, DateTime, Effect, Order, Schedule, String } from "effect";
+import { Array, DateTime, Effect, Order, Schedule, Schema, String } from "effect";
 
 import { colleagueEmail, hanako, joao, lena, staffEmail } from "#demo/Sample";
 import * as CalendarDate from "#domain/CalendarDate";
+import { DepartmentId } from "#domain/Ids";
+import { block } from "#domain/Redaction";
 
 import { failedSetup } from "./failing.ts";
 import { Installation } from "./installation.ts";
@@ -23,6 +25,8 @@ import {
   wide,
 } from "./person.ts";
 import { at, Office, firstOf, send, boxOf, services } from "./walk.ts";
+
+const Departments = Schema.NonEmptyArray(Schema.Struct({ id: DepartmentId }));
 
 const collator = new Intl.Collator("en");
 const inEnglish = Order.make<string>((self, that) => {
@@ -611,6 +615,87 @@ layer(services, {
       yield* settled(page);
       yield* asked(() => main.getByRole("button", { name: "Close ticket" }).click());
       yield* asked(() => main.getByRole("button", { name: "Reopen" }).waitFor());
+      yield* settled(page);
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("black out what they select in a ticket, and delete some tickets that they see once more before", () =>
+    Effect.gen(function* () {
+      const office = yield* Office;
+      const [desk] = yield* asked(() => office.request.get(at("/api/staff/departments"))).pipe(
+        Effect.flatMap((found) => asked(() => found.json())),
+        Effect.flatMap(Schema.decodeUnknownEffect(Departments)),
+      );
+      const write = (subject: string, email: string) =>
+        asked(() =>
+          office.request.post(at("/api/staff/tickets"), {
+            headers: { "sec-fetch-site": "same-origin" },
+            multipart: {
+              input: `{
+                "departmentId": "${desk.id}",
+                "subject": "${subject}",
+                "message": "The password is sesame, and the PIN is 4711.",
+                "name": "Bo",
+                "email": "${email}",
+                "language": "en",
+                "priority": "medium",
+                "answers": {}
+              }`,
+            },
+          }),
+        );
+      const subjects = ["First offer", "Second offer", "Third offer"];
+      yield* Effect.forEach(subjects, (subject, index) =>
+        write(subject, index === 0 ? "a@spam.example" : "b@spam.example"),
+      );
+
+      const page = yield* opened(office);
+      const problems = listenTo(page);
+      const list = at("/admin/tickets?status=any&search=offer");
+      yield* asked(() => page.goto(list, { waitUntil: "networkidle" }));
+      yield* asked(() => page.getByRole("link", { name: "First offer" }).first().click());
+      yield* asked(() => page.getByRole("button", { name: /^More/ }).first().click());
+      yield* asked(() => page.getByRole("link", { name: "Black out words" }).click());
+      const front = page.locator("dialog[open]");
+      const text = front.getByRole("textbox", { name: "Text" });
+      const select = Effect.fnUntraced(function* (words: string) {
+        const start = yield* Effect.fromOption(String.indexOf(words)(yield* asked(() => text.inputValue())));
+        const range = [start, start + words.length] as const;
+        yield* asked(() =>
+          text.evaluate((field, [from, to]) => {
+            if (field instanceof HTMLTextAreaElement) field.setSelectionRange(from, to);
+          }, range),
+        );
+      });
+      const take = front.getByRole("button", { name: "Add selection" });
+      yield* select("sesame");
+      yield* asked(() => take.click());
+      yield* select("4711");
+      yield* asked(() => take.click());
+      yield* asked(() => front.getByRole("button", { name: "Black out 2 places" }).waitFor());
+      assert.strictEqual(yield* asked(() => text.inputValue()), `The password is ${block}, and the PIN is ${block}.`);
+      yield* asked(() => front.getByRole("button", { name: "Remove part 2" }).click());
+      yield* asked(() => front.getByRole("heading", { name: "Effects" }).waitFor());
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => front.getByRole("button", { name: "Black out 1 place" }).click());
+      yield* asked(() => page.locator("main").getByText(`The password is ${block}, and the PIN is 4711.`).waitFor());
+      yield* asked(() => front.waitFor({ state: "detached" }));
+
+      yield* asked(() => page.goto(list, { waitUntil: "networkidle" }));
+      yield* Effect.forEach(subjects, (subject) =>
+        asked(() => page.getByRole("row", { name: subject }).getByRole("checkbox").check()),
+      );
+      const bar = page.locator(".chosen");
+      yield* asked(() => bar.getByRole("button", { name: /^More/ }).click());
+      yield* asked(() => bar.getByRole("link", { name: "Delete" }).click());
+      yield* asked(() => front.getByRole("checkbox", { name: "Block 2 senders" }).check());
+      yield* asked(() => front.getByRole("checkbox", { name: "Third offer" }).uncheck());
+      yield* asked(() => front.getByRole("listitem").filter({ hasText: "Tickets" }).getByText("2").waitFor());
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => front.getByRole("button", { name: "Delete 2 tickets" }).click());
+      yield* asked(() => page.getByRole("link", { name: "Second offer" }).waitFor({ state: "detached" }));
+      yield* asked(() => page.getByRole("link", { name: "Third offer" }).first().waitFor());
       yield* settled(page);
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),

@@ -391,7 +391,8 @@ export const Activity = Schema.TaggedUnion({
   TicketsMerged: { ...Ticket, merged: Schema.Array(Text) },
   /** Some of its messages became a ticket of their own. */
   TicketSplit: { ...Ticket, into: Text },
-  TicketMessageEdited: Ticket,
+  /** Words were blacked out in it. Which ones is not said. */
+  TicketRedacted: Ticket,
   TicketMessageDeleted: Ticket,
   /** A rule of the operator has done something with it. */
   TicketRuled: { ...Ticket, rule: Text },

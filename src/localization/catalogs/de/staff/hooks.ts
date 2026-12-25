@@ -256,7 +256,7 @@ export const hooks: StaffTexts["hooks"] = {
     TicketDeleted: "Anfrage gelöscht",
     TicketsMerged: "Anfragen zusammengeführt",
     TicketSplit: "Anfrage aufgeteilt",
-    TicketMessageEdited: "Nachricht in einer Anfrage bearbeitet",
+    TicketRedacted: "Text in einer Anfrage geschwärzt",
     TicketMessageDeleted: "Nachricht in einer Anfrage gelöscht",
     TicketRuled: "Regel auf eine Anfrage angewandt",
     TicketPlanned: "Aktion für eine Anfrage geplant",

@@ -190,7 +190,7 @@ export const needsOfEvent = {
   TicketDeleted: "support",
   TicketsMerged: "support",
   TicketSplit: "support",
-  TicketMessageEdited: "support",
+  TicketRedacted: "support",
   TicketMessageDeleted: "support",
   TicketMailAdmitted: "support",
   TicketMailDismissed: "support",

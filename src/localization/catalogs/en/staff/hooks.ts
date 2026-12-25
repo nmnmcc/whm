@@ -250,7 +250,7 @@ export const hooks = {
     TicketDeleted: "Ticket deleted",
     TicketsMerged: "Tickets merged",
     TicketSplit: "Ticket split",
-    TicketMessageEdited: "Message in a ticket edited",
+    TicketRedacted: "Words in a ticket blacked out",
     TicketMessageDeleted: "Message in a ticket deleted",
     TicketRuled: "Rule applied to a ticket",
     TicketPlanned: "Action planned for a ticket",

@@ -256,7 +256,7 @@ export const hooks: StaffTexts["hooks"] = {
     TicketDeleted: "Chamado excluído",
     TicketsMerged: "Chamados mesclados",
     TicketSplit: "Chamado dividido",
-    TicketMessageEdited: "Mensagem de chamado editada",
+    TicketRedacted: "Texto de um chamado tarjado",
     TicketMessageDeleted: "Mensagem de chamado excluída",
     TicketRuled: "Regra aplicada a um chamado",
     TicketPlanned: "Ação planejada para um chamado",

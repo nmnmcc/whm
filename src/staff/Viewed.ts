@@ -33,7 +33,7 @@ type Shown<Page extends StaffRoute["_tag"]> = Extract<StaffRoute, { readonly _ta
 
 /** What the list of tickets is asked. Whoever looks for something, or for the tickets of a customer, also wants the closed ones. */
 export const ticketsAsked = ({ status, ...shown }: Shown<"Tickets">): TicketFilter => {
-  const search = Struct.omit(shown, ["saving"]);
+  const search = Struct.omit(shown, ["form", "saving"]);
   if (status === "any") return search;
   if (status !== undefined) return { ...search, status };
   const isSought = search.search !== undefined || search.customerId !== undefined || search.conditions !== undefined;

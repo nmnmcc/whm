@@ -465,6 +465,7 @@ export const StaffRoute = Route.union({
       ...TicketFilter.fields,
       /** Without one, those are shown that are not done, unless something is looked for. `any` shows them all. */
       status: Schema.optionalKey(Schema.Union([Schema.Literal("any"), TicketFilter.fields.status.schema])),
+      form: Schema.optionalKey(Schema.Literal("remove")),
       saving,
     },
   }),
@@ -473,7 +474,7 @@ export const StaffRoute = Route.union({
     params: { id: TicketId },
     search: {
       form: Schema.optionalKey(TicketForm),
-      /** The message that is edited. */
+      /** The message in which words are selected to be blacked out. */
       reply: Schema.optionalKey(TicketReplyId),
     },
   }),

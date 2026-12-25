@@ -441,7 +441,7 @@ export const activity: Messages["activity"] = (format) => ({
   TicketDeleted: ({ ticket }) => `Suppression de la demande ${ticket}`,
   TicketsMerged: ({ ticket, merged }) => `Fusion de ${format.list(merged)} avec la demande ${ticket}`,
   TicketSplit: ({ ticket, into }) => `Déplacement de messages de la demande ${ticket} vers la nouvelle demande ${into}`,
-  TicketMessageEdited: ({ ticket }) => `Modification d’un message de la demande ${ticket}`,
+  TicketRedacted: ({ ticket }) => `Caviardage de texte dans la demande ${ticket}`,
   TicketMessageDeleted: ({ ticket }) => `Suppression d’un message de la demande ${ticket}`,
   TicketRuled: ({ rule, ticket }) => `Application de la règle « ${rule} » à la demande ${ticket}`,
   TicketPlanned: ({ ticket }) => `Planification d’une action pour la demande ${ticket}`,

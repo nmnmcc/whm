@@ -1,6 +1,10 @@
 /** What stands around every page. */
 export const frame = {
   consequences: {
+    tickets: "Tickets",
+    messages: "Messages",
+    copies: "Copies of mails",
+    files: "Attachments",
     mails: "Mails",
     suspension: (service: string) => `Suspension of ${service}`,
     never: "Not suspended",

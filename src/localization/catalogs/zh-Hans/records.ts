@@ -393,7 +393,7 @@ export const activity: Messages["activity"] = (format) => ({
   TicketDeleted: ({ ticket }) => `删除工单 ${ticket}`,
   TicketsMerged: ({ ticket, merged }) => `将工单 ${format.list(merged)} 合并到工单 ${ticket}`,
   TicketSplit: ({ ticket, into }) => `将工单 ${ticket} 的部分消息拆分为新工单 ${into}`,
-  TicketMessageEdited: ({ ticket }) => `修改工单 ${ticket} 中的一条消息`,
+  TicketRedacted: ({ ticket }) => `抹去工单 ${ticket} 中的内容`,
   TicketMessageDeleted: ({ ticket }) => `删除工单 ${ticket} 中的一条消息`,
   TicketRuled: ({ rule, ticket }) => `对工单 ${ticket} 应用规则“${rule}”`,
   TicketPlanned: ({ ticket }) => `为工单 ${ticket} 安排计划操作`,
