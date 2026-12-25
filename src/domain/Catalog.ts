@@ -1,5 +1,5 @@
 /** What staff choose from when they edit what is on sale, whether or not they may change it in the settings. */
-import { Schema } from "effect";
+import { Schema, Struct } from "effect";
 
 import { ExtensionCategoryView } from "./Extensions.ts";
 import { CustomerGroupId, TemplateId } from "./Ids.ts";
@@ -15,6 +15,6 @@ export const CatalogChoices = Schema.Struct({
   registrars: Schema.Array(RegistrarName),
   /** The groups of customers, which can have prices of their own. */
   customerGroups: Schema.Array(Schema.Struct({ id: CustomerGroupId, name: Schema.String })),
-  extensionCategories: Schema.Array(ExtensionCategoryView),
+  extensionCategories: Schema.Array(Schema.Struct(Struct.pick(ExtensionCategoryView.fields, ["id", "name"]))),
 });
 export type CatalogChoices = typeof CatalogChoices.Type;

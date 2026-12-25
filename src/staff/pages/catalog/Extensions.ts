@@ -1,12 +1,12 @@
 /** The extensions of domains with what they cost customers and the operator, and what staff do with several of them. */
 import { Array, DateTime, Option, Schema, String, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Component, UiHttpApi, UiSchema } from "effect/ui";
+import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import * as Action from "#components/Action";
 import { LinkButton } from "#components/Button";
 import { Filter, FilterChoice, FilterText } from "#components/Filter";
+import { Front } from "#components/Front";
 import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
@@ -25,31 +25,28 @@ import type { Currency } from "#domain/Money";
 import type { Extension } from "#domain/Text";
 import { moduleName } from "#localization/Cells";
 
-import { commands, queries } from "../../Client.ts";
+import { queries } from "../../Client.ts";
 import { type ExtensionsShown, StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { ChangeExtensions } from "./ChangeExtensions.ts";
 import { categoriesOf } from "./ExtensionForm.ts";
-import { GetCatalogChoices, GetCostState, ListExtensions } from "./Parts.ts";
+import { NewExtension } from "./NewExtension.ts";
+import { GetCatalogChoices, GetCostState, ListExtensions, SellButton, SellExtensions } from "./Parts.ts";
 
 class ListUnsold extends UiHttpApi.QueryService<ListUnsold>()("staff/ListUnsoldExtensions", {
   ...queries,
   group: "catalog",
   endpoint: "unsoldExtensions",
 }) {}
-class SellExtensions extends UiHttpApi.CommandService<SellExtensions>()("staff/SellExtensions", {
-  ...commands,
-  group: "catalog",
-  endpoint: "changeExtensions",
-}) {}
-
-const Subject = Schema.Struct({ extensions: SomeExtensions, isOnSale: Schema.Boolean });
-const SellButton = Action.make("SellButton", Subject, { command: SellExtensions, args: (payload) => ({ payload }) });
 
 /** Takes the extensions that are chosen off sale, or puts them on sale again. */
 const Selling = Html.component({
   name: "SellingExtensions",
-  props: Schema.Struct({ subject: Subject, label: Schema.String }),
+  props: Schema.Struct({
+    subject: Schema.Struct({ extensions: SomeExtensions, isOnSale: Schema.Boolean }),
+    label: Schema.String,
+  }),
   model: Schema.Null,
   message: UiSchema.TaggedEnum({ Done: {} }),
 }).make({
@@ -67,11 +64,16 @@ const recently = 30;
 const withId = <A extends { readonly extension: Extension }>(rows: ReadonlyArray<A>) =>
   Array.map(rows, (row) => ({ ...row, id: row.extension }));
 
+const { Extensions: address } = Router.navigable(StaffRoute);
+
+/** What was open in front of the list is done, and the list is there without it. */
+const Message = UiSchema.TaggedEnum({ Finished: {} });
+
 export const Extensions = Html.component({
   name: "Extensions",
   props: Schema.Struct({ route: StaffRoute.subset(["Extensions"]) }),
   model: Schema.Null,
-  message: Schema.Never,
+  message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     extensions: {
@@ -91,14 +93,20 @@ export const Extensions = Html.component({
 })
   .make({
     init: () => null,
-    update: ($) => $.model,
+    update: {
+      Finished: ($) =>
+        $.run(address.push({ search: Struct.omit($.props.route.search, ["edit", "several"]) }).pipe(Command.asNoop)),
+    },
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { catalog, titles } = texts;
       const { format, messages, naming } = words;
       const own = catalog.extensions;
       const { search } = h.props.route;
-      const { category, currency: code, registrar, show } = search;
+      const { category, currency: code, edit, registrar, show } = search;
+      /** Only one form stands in front of the list, whatever the address says. */
+      const several = edit === undefined ? (search.several ?? []) : [];
+      const closed = Struct.omit(search, ["edit", "several"]);
       const at = (next: typeof search) => StaffRoute.Extensions.href({ search: next });
       // The first currency is the default one.
       const [standard] = visit.site.currencies;
@@ -109,7 +117,8 @@ export const Extensions = Html.component({
       const money = (amount: Amount | null, of: Currency | undefined = currency) =>
         amount === null || of === undefined ? "–" : format.money({ amount, currency: of });
       const mayChange = visit.may("catalog.change");
-      const add = { label: titles.NewExtension, href: StaffRoute.NewExtension.href() };
+      const add = { label: titles.NewExtension, href: at({ ...closed, edit: "new" }) };
+      const back = at(closed);
       const wantedText = String.toLowerCase(String.trim(search.search ?? ""));
       const isSought = ({ extension }: { readonly extension: Extension }) =>
         String.includes(wantedText)(format.host(extension)) || String.includes(wantedText)(extension);
@@ -144,7 +153,7 @@ export const Extensions = Html.component({
             LinkButton(h, {
               label: messages.common.edit,
               icon: "edit",
-              href: StaffRoute.ChangeExtensions.href({ search: { extensions } }),
+              href: at({ ...closed, several: extensions }),
             }),
             Array.isReadonlyArrayNonEmpty(extensions) &&
               Selling(h, { props: { subject: { extensions, isOnSale }, label: isOnSale ? own.sell : own.stop } }),
@@ -286,6 +295,31 @@ export const Extensions = Html.component({
                 LinkButton(h, { label: titles.ExtensionCategories, href: StaffRoute.ExtensionCategories.href() }),
               ],
             }),
+            Front(h, {
+              key: "new",
+              props: { title: edit === undefined ? null : titles.NewExtension, name: "edit" },
+              slots: {
+                form:
+                  edit !== undefined &&
+                  NewExtension(h, { props: { back }, onEmit: { Started: () => Message.Finished() } }),
+              },
+            }),
+            Front(h, {
+              key: "several",
+              props: {
+                title: several.length > 0 ? own.change.title(format.count(several.length)) : null,
+                name: "several",
+              },
+              slots: {
+                form:
+                  several.length > 0 &&
+                  ChangeExtensions(h, {
+                    key: Array.join(several, " "),
+                    props: { extensions: several, back },
+                    onEmit: { Changed: () => Message.Finished() },
+                  }),
+              },
+            }),
             Loaded(
               h,
               words,
@@ -319,9 +353,13 @@ export const Extensions = Html.component({
                     ),
                     [
                       own.taxes,
-                      format.list(
-                        Array.map(taxes, ({ name, rate }) => `${words.translate(name)} ${format.rate(rate)}`),
-                      ),
+                      taxes === null
+                        ? null
+                        : format.list(
+                            Array.flatMap([taxes.tax1, taxes.tax2], ({ name, rate }) =>
+                              rate > 0 ? [`${words.translate(name)} ${format.rate(rate)}`] : [],
+                            ),
+                          ),
                     ],
                   ]),
                   Array.isReadonlyArrayNonEmpty(withoutRate) &&

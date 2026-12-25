@@ -672,9 +672,11 @@ export const StaffRoute = Route.union({
       category: Schema.optionalKey(ExtensionCategoryId),
       /** In which currency the amounts are, and for how many years at once. */
       ...ExtensionLook.fields,
+      /** What is open in front of the list: further extensions, or the change of several. */
+      edit: Schema.optionalKey(Schema.Literal("new")),
+      several: Schema.optionalKey(Schema.Array(Extension)),
     },
   }),
-  NewExtension: Route.make("/admin/extensions/new"),
   /** What registrars have changed of what they ask. */
   ExtensionCosts: Route.make("/admin/extensions/costs", { search: CostChangeFilter.fields }),
   /** The rule by which prices are made from costs, for the extensions that were chosen in a list. */
@@ -686,9 +688,6 @@ export const StaffRoute = Route.union({
       /** Which prices are shown instead of those of registrations. */
       kind: Schema.optionalKey(Kind),
     },
-  }),
-  ChangeExtensions: Route.make("/admin/extensions/several", {
-    search: { extensions: Schema.optionalKey(Schema.Array(Extension)) },
   }),
   ExtensionCategories: Route.make("/admin/extension-categories", { search: { edit: editing(ExtensionCategoryId) } }),
   Extension: Route.make("/admin/extensions/:extension", { params: { extension: Extension } }),
@@ -1016,10 +1015,8 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Promotion: "catalog",
   EditPromotion: "catalog.change",
   Extensions: "catalog",
-  NewExtension: "catalog.change",
   ExtensionCosts: "catalog",
   ExtensionPrices: "catalog.change",
-  ChangeExtensions: "catalog.change",
   ExtensionCategories: "catalog",
   Extension: "catalog",
   // This and the reports have the places that somebody may get to, and no others.

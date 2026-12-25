@@ -192,11 +192,11 @@ layer(Layer.provide(Installation.layer, Digest.layerWebCrypto), {
     Effect.gen(function* () {
       const context = yield* coming();
       yield* signedIn(context, "/admin/login", staffEmail);
-      const { page, release } = yield* openingIn(context, `${path}/admin/extensions/new`);
+      const { page, release } = yield* openingIn(context, `${path}/admin/extensions/.jp`);
       const prices = {
-        "prices.EUR.all-1.register": "7",
-        "prices.EUR.all-1.renew": "8",
-        "prices.EUR.all-2.register": "14",
+        "prices.EUR.1.register": "7",
+        "prices.EUR.1.renew": "8",
+        "prices.EUR.2.register": "14",
       };
       yield* fill(page, prices);
       release();

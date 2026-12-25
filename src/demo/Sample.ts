@@ -780,7 +780,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
         "zh-Hans": "通用",
         "zh-Hant": "通用",
       },
-      position: 1,
+      extensions: [],
     }),
   });
   const countries = yield* catalog.addExtensionCategory({
@@ -794,7 +794,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
         "zh-Hans": "国家和地区",
         "zh-Hant": "國家和地區",
       },
-      position: 2,
+      extensions: [],
     }),
   });
   const labels: Readonly<Record<string, ExtensionLabel>> = { com: "hot", org: "sale" };
@@ -803,7 +803,6 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       given(ExtensionInput, {
         extension,
         registrar: null,
-        isOnSale: true,
         // Until a registrar says what it asks.
         cost: 600 + index * 200,
         authCodeRequired: true,

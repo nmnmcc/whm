@@ -6,9 +6,11 @@ import { NotFound } from "#domain/Errors";
 import {
   type DomainFees,
   type ExtensionCategoryInput,
+  type ExtensionCategoryView,
   type ExtensionEdit,
   type ExtensionInput,
   type ExtensionsChange,
+  type ExtensionView,
   overYears,
 } from "#domain/Extensions";
 import type { ExtensionCategoryId } from "#domain/Ids";
@@ -106,7 +108,7 @@ export const view = Effect.fn("Extensions.view")(function* (extension: Extension
     categories: Array.map(categories, Struct.get("id")),
     prices: Array.map(prices, Struct.pick(["currency", "groupId", "years", "register", "transfer", "renew"])),
     fees: Array.map(fees, Struct.omit(["id", "tld"])),
-  } satisfies ExtensionInput;
+  } satisfies ExtensionView;
 });
 
 const finish = Effect.fnUntraced(function* (tld: Extension, { categories, fees, prices }: ExtensionEdit) {
@@ -206,8 +208,7 @@ const priceExtras = Effect.fnUntraced(function* (
 export const change = Effect.fn("Extensions.change")(function* ({
   extensions,
   extras,
-  join = [],
-  leave = [],
+  categories: into,
   years,
   ...columns
 }: ExtensionsChange) {
@@ -216,43 +217,89 @@ export const change = Effect.fn("Extensions.change")(function* ({
   const found = yield* writer.select({ tld: tlds.tld }).from(tlds).where(chosen).for("update");
   if (found.length < extensions.length) return yield* new NotFound();
   if (Struct.keys(columns).length > 0) yield* writer.update(tlds).set(columns).where(chosen);
-  yield* putInto(extensions, join);
-  yield* writer
-    .delete(tldCategories)
-    .where(and(inArray(tldCategories.tld, [...extensions]), inArray(tldCategories.categoryId, [...leave])));
+  if (into !== undefined) {
+    yield* writer.delete(tldCategories).where(inArray(tldCategories.tld, [...extensions]));
+    yield* putInto(extensions, into);
+  }
   if (years !== undefined) yield* extend(extensions, years);
   if (extras !== undefined) yield* priceExtras(extensions, extras);
   return yield* audit({ _tag: "ExtensionsChanged", extensions: extensions.length });
 });
 
 export const categories = Database.use(({ read }) =>
-  read.query.extensionCategories.findMany({ orderBy: { position: "asc", id: "asc" } }),
-).pipe(Effect.withSpan("Extensions.categories"));
+  read.query.extensionCategories.findMany({
+    columns: { id: true, name: true },
+    with: { extensions: { columns: { tld: true }, orderBy: { position: "asc", tld: "asc" } } },
+    orderBy: { position: "asc", id: "asc" },
+  }),
+).pipe(
+  Effect.map(
+    Array.map(({ extensions, id, name }): ExtensionCategoryView => ({
+      id,
+      name,
+      extensions: Array.map(extensions, Struct.get("tld")),
+    })),
+  ),
+  Effect.withSpan("Extensions.categories"),
+);
 
-export const addCategory = Effect.fn("Extensions.addCategory")(function* (input: ExtensionCategoryInput) {
+/** Leaves these extensions in a category, and no others. */
+const fill = Effect.fnUntraced(function* (categoryId: ExtensionCategoryId, extensions: ReadonlyArray<Extension>) {
+  const writer = yield* Writer;
+  const found = yield* writer
+    .select({ tld: tlds.tld })
+    .from(tlds)
+    .where(inArray(tlds.tld, [...extensions]));
+  if (found.length < extensions.length) return yield* new NotFound();
+  yield* writer.delete(tldCategories).where(eq(tldCategories.categoryId, categoryId));
+  return yield* putInto(extensions, [categoryId]);
+});
+
+export const addCategory = Effect.fn("Extensions.addCategory")(function* ({
+  extensions,
+  name,
+}: ExtensionCategoryInput) {
   const writer = yield* Writer;
   const { id } = yield* known(
-    first(writer.insert(extensionCategories).values(input).returning({ id: extensionCategories.id })),
+    first(
+      writer
+        .insert(extensionCategories)
+        .values({ name, position: last(extensionCategories.position) })
+        .returning({ id: extensionCategories.id }),
+    ),
   );
-  yield* logged("RecordSaved", "extensionCategory", input.name);
+  yield* fill(id, extensions);
+  yield* logged("RecordSaved", "extensionCategory", name);
   return id;
+});
+
+export const arrangeCategories = Effect.fn("Extensions.arrangeCategories")(function* (
+  ids: ReadonlyArray<ExtensionCategoryId>,
+) {
+  const writer = yield* Writer;
+  yield* writer
+    .update(extensionCategories)
+    .set({ position: placeIn(ids, extensionCategories.id) })
+    .where(inArray(extensionCategories.id, [...ids]));
+  yield* audit({ _tag: "RecordsArranged", record: "extensionCategory" });
 });
 
 export const editCategory = Effect.fn("Extensions.editCategory")(function* (
   id: ExtensionCategoryId,
-  input: ExtensionCategoryInput,
+  { extensions, name }: ExtensionCategoryInput,
 ) {
   const writer = yield* Writer;
   yield* asked(
     first(
       writer
         .update(extensionCategories)
-        .set(input)
+        .set({ name })
         .where(eq(extensionCategories.id, id))
         .returning({ id: extensionCategories.id }),
     ),
   );
-  yield* logged("RecordSaved", "extensionCategory", input.name);
+  yield* fill(id, extensions);
+  yield* logged("RecordSaved", "extensionCategory", name);
 });
 
 /** Deletes a category. Its extensions stay on sale. */

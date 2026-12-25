@@ -1,5 +1,5 @@
 /** What registrars ask of the operator, and what the operator asks of customers for it. */
-import { Array, BigDecimal, Option, Order, pipe, Predicate, Schema, Struct } from "effect";
+import { Array, BigDecimal, HashMap, Option, Order, pipe, Predicate, Schema, Struct } from "effect";
 
 import * as Amount from "./Amount.ts";
 import { Years } from "./Cart.ts";
@@ -54,6 +54,10 @@ export const premiumMarkup = (cost: Amount.Amount, { beyond, ranges }: PremiumPr
     Array.head,
     Option.match({ onNone: () => beyond, onSome: Struct.get("markup") }),
   );
+
+/** What is left of a price without the taxes that it contains and without its cost. */
+export const marginOf = (price: Amount.Amount, cost: Amount.Amount, contained: Tax.Contained | null): Amount.Amount =>
+  Amount.subtract(Predicate.isNull(contained) ? price : Tax.net(contained, price), cost);
 
 /** What prices end with, in hundredths of their currency: 95 for 12.95. */
 export const Ending = Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 99 }));
@@ -141,6 +145,28 @@ export const PriceRule = Schema.Struct({
   isAutomatic: Schema.Boolean,
 });
 export type PriceRule = typeof PriceRule.Type;
+
+/** What nobody loses by, as long as staff have not said how they make their prices. */
+const cautious = PriceRule.make({
+  markup: Markup.make({ _tag: "Share", rate: Rate.Rate.make(20_000) }),
+  ending: null,
+  years: Years.make(10),
+  redemption: true,
+  onlyRaises: true,
+  isAutomatic: false,
+});
+
+/** The rule that most extensions have, by which a further one begins. */
+export const mostUsed = (rules: ReadonlyArray<PriceRule>): PriceRule =>
+  pipe(
+    Array.reduce(rules, HashMap.empty<PriceRule, number>(), (times, rule) =>
+      HashMap.set(times, rule, Option.getOrElse(HashMap.get(times, rule), () => 0) + 1),
+    ),
+    HashMap.toEntries,
+    Array.sortBy(Order.flip(Order.mapInput(Order.Number, ([, times]: readonly [PriceRule, number]) => times))),
+    Array.head,
+    Option.match({ onNone: () => cautious, onSome: ([rule]) => rule }),
+  );
 
 const OptionalAmount = Schema.NullOr(Amount.Amount);
 
