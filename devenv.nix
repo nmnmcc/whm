@@ -30,7 +30,12 @@ let
       rules =
         syntax: sha256:
         pkgs.fetchurl {
-          url = "https://raw.githubusercontent.com/OpenPEPPOL/peppol-bis-invoice-3/3.1.0/rules/sch/PEPPOL-EN16931-${syntax}.sch";
+          # GitHub answers 503 at times, so a second place that has the same files is asked then.
+          urls = map (at: "${at}/rules/sch/PEPPOL-EN16931-${syntax}.sch") [
+            "https://raw.githubusercontent.com/OpenPEPPOL/peppol-bis-invoice-3/3.1.0"
+            "https://cdn.jsdelivr.net/gh/OpenPEPPOL/peppol-bis-invoice-3@3.1.0"
+          ];
+          name = "PEPPOL-EN16931-${syntax}.sch";
           inherit sha256;
         };
       ubl = rules "UBL" "6436303f7a2c1a4bf5eddd5c89fb0c60e2d563cd725f2ab12b2fd5ad98680ad6";

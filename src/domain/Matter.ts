@@ -54,7 +54,7 @@ export type RecordId = typeof RecordId.Type;
 
 /** What can be asked of every log: the record that an entry is about, and the days on which it was written. */
 export const LogFilter = Schema.Struct({
-  /** Only what is about the record with this ID, whatever kind of record it is. Of a service or domain its invoices are part. */
+  /** Only what is about the record with this ID, whatever kind of record it is. Of a service, a domain or an order its invoices are part. */
   about: Schema.optionalKey(RecordId),
   /** The first and the last day, on the clocks of the operator. */
   from: Schema.optionalKey(CalendarDate),

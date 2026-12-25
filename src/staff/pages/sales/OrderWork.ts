@@ -3,7 +3,7 @@
  * be done. It is a page of its own and stands beside the queue, where it stays
  * once it is done, so that everybody sees what came of it.
  */
-import { Array, Option, Schema } from "effect";
+import { Array, Option, Schema, Struct } from "effect";
 import { IpNetwork } from "effect/net";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
@@ -19,8 +19,7 @@ import * as More from "#components/More";
 import { Page } from "#components/Page";
 import { Detail, Figures, Head, Part } from "#components/Record";
 import { Rights } from "#components/Rights";
-import { Breaking, Empty, Facts, Moment } from "#components/Show";
-import { OrderBadge } from "#components/Status";
+import { Day, Empty, Facts, Moment } from "#components/Show";
 import { told } from "#components/Toasts";
 import { undoable, undone } from "#components/Undo";
 import { Words } from "#components/Words";
@@ -28,20 +27,22 @@ import { BlockInput } from "#domain/Blocks";
 import { OrderId } from "#domain/Ids";
 import { networkOfVisitor } from "#domain/Network";
 import { type Acceptance, paymentOf, StaffOrderFilter, type StaffOrderView, WithdrawnStatus } from "#domain/Orders";
+import { moduleName, paymentName } from "#localization/Cells";
 
 import { commands, outside, queries } from "../../Client.ts";
 import { CustomerBeside } from "../../CustomerBar.ts";
+import { History } from "../../History.ts";
 import { CustomerLink, InvoiceNumber } from "../../Links.ts";
 import { OrderForm, StaffRoute } from "../../routes.ts";
 import { taken } from "../../Taken.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { ListWatched, watchEntryOf, watching, WatchRecord } from "../../Watch.ts";
-import { RetryButton } from "../logs/Retry.ts";
-import { TroubleText } from "../logs/TroubleText.ts";
+import { RetrySomeButton } from "../logs/Retry.ts";
 import { LabelTag } from "./Labels.ts";
+import { OrderCourse } from "./OrderCourse.ts";
 import { AcceptOrder, Ending, OrderForms } from "./OrderForms.ts";
-import { Checks, Items } from "./OrderParts.ts";
+import { Checks, Items, StateBadge } from "./OrderParts.ts";
 
 const group = "staffOrders";
 
@@ -172,7 +173,14 @@ export const OrderWork = Html.component({
         queue === null || queue.next === null ? undefined : { params: { id: queue.next } },
     },
     watched: { query: ListWatched, args: () => ({}) },
-    names: { query: LookUpNames, args: ({ props: { id } }) => (id === null ? undefined : { params: { id } }) },
+    /** Where its names lead is worth a look before it is accepted. */
+    names: {
+      query: LookUpNames,
+      args: ({ props: { id }, queries: { order } }) => {
+        const found = Option.getOrNull(AsyncResult.value(order));
+        return id !== null && found?.id === id && found.status === "pending" ? { params: { id } } : undefined;
+      },
+    },
   },
 })
   .make({
@@ -272,9 +280,12 @@ export const OrderWork = Html.component({
       const { form, id, queue } = h.props;
       const mayChange = rights.may("orders.change");
       const names = Option.getOrElse(AsyncResult.value(h.queries.names), Array.empty);
+      const none = h.span.class("faint").children("–");
 
       if (id === null) return Empty(h, { text: orders.allDone });
 
+      const { write } = texts.customers.customer;
+      const writing = StaffRoute.Mailings.href({ search: { orders: [id] } });
       const at = (which?: OrderForm) => {
         const search = which === undefined ? {} : { form: which };
         return queue === null
@@ -332,6 +343,9 @@ export const OrderWork = Html.component({
               mayChange && status === "active" && { label: own.cancel, icon: "close", href: at("refuse"), isBad: true },
               mayChange && { label: own.label, icon: "coupon", href: at("label") },
               watchEntryOf(texts, h.queries.watched, id),
+              // On its own page an accepted order has a button for that.
+              visit.sees("Mailings") &&
+                (queue !== null || status === "pending") && { label: write, icon: "mail", href: writing },
               mayChange &&
                 visit.may("billing") &&
                 Array.isReadonlyArrayNonEmpty(services) && {
@@ -398,19 +412,19 @@ export const OrderWork = Html.component({
           h,
           { title: own.source },
           Facts(h, [
-            [words.messages.entrance.signIn.email, order.email === null ? null : Breaking(h, order.email)],
-            [orders.placedBy, order.placedBy === null ? null : orders.placers[order.placedBy.as](order.placedBy.name)],
-            [sales.ip, visitor(order)],
+            [orders.placedBy, order.placedBy === null ? none : orders.placers[order.placedBy.as](order.placedBy.name)],
+            [sales.ip, visitor(order) ?? none],
             [
               titles.Promotion,
               order.promotion === null
-                ? null
+                ? none
                 : own.promotion({
                     code: order.promotion.code,
                     taken: taken(words, catalog, [order.total.currency], order.promotion.discount),
                   }),
             ],
-            [titles.Affiliate, order.affiliate === null ? null : CustomerLink(h, words, visit, order.affiliate)],
+            [titles.Affiliate, order.affiliate === null ? none : CustomerLink(h, words, visit, order.affiliate)],
+            [own.label, order.label === null ? none : LabelTag(h, order.label)],
           ]),
         );
 
@@ -421,22 +435,16 @@ export const OrderWork = Html.component({
       const aside = (order: StaffOrderView) =>
         [source(order), notesOf(order), CustomerBeside(h, { props: { customer: order.customer } })] as const;
 
-      const failed = ({ failures }: StaffOrderView) =>
-        Array.isReadonlyArrayNonEmpty(failures) &&
-        Part(
-          h,
-          { title: own.failed },
-          ...Array.map(failures, (failure) =>
-            h.div
-              .key(failure.id)
-              .class("notice notice-bad stack stack-s")
-              .children(
-                h.strong(failure.subject),
-                TroubleText(h, { texts, words }, failure.trouble),
-                RetryButton(h, { key: failure.id, props: { subject: failure.id, label: common.retry } }),
-              ),
-          ),
+      /** Has all of it done again that a server or a registrar did not do. */
+      const again = ({ failures, status }: StaffOrderView) => {
+        const ids = Array.map(failures, Struct.get("id"));
+        return (
+          Array.isReadonlyArrayNonEmpty(ids) &&
+          RetrySomeButton(h, {
+            props: { subject: { ids }, label: common.retry, look: status === "pending" ? "side" : "main" },
+          })
         );
+      };
 
       /** The forms in front of it. One for which it is too late is not there. */
       const front = (order: StaffOrderView) => {
@@ -470,30 +478,42 @@ export const OrderWork = Html.component({
       };
 
       const head = (order: StaffOrderView) => ({
-        state: h.span.class("row").children(OrderBadge(h, words, order.status), LabelTag(h, order.label)),
+        state: h.span
+          .class("row")
+          .children(StateBadge(h, h.reads, order.state), queue !== null && LabelTag(h, order.label)),
         actions: [
           mayChange && order.status === "pending" && accepting(order),
+          again(order),
           mayChange &&
             order.status === "pending" &&
             LinkButton(h, { label: orders.deeds.refuse, href: at("refuse") }).attr("aria-keyshortcuts", "r"),
+          visit.sees("Mailings") &&
+            queue === null &&
+            order.status !== "pending" &&
+            LinkButton(h, { label: write, href: writing }),
           more(order),
         ],
       });
 
-      const figures = (order: StaffOrderView) =>
-        Figures(h, [
-          [titles.Customer, CustomerLink(h, words, visit, order.customer)],
-          [sales.orderedOn, Moment(h, words, order.placedAt)],
-          [titles.Invoice, order.invoice === null ? null : InvoiceNumber(h, words, visit, order.invoice)],
-          [orders.payment, orders.payments[paymentOf(order)]],
-          [words.messages.document.total, words.format.money(order.total)],
+      const figures = (order: StaffOrderView) => {
+        const { customer, gateway, invoice, payment, placedAt, placedOn, total } = order;
+        const { naming } = words;
+        const paidWith =
+          payment !== null && payment.paidBy !== null
+            ? paymentName(payment.paidBy, naming)
+            : gateway === null
+              ? null
+              : moduleName(gateway, naming);
+        return Figures(h, [
+          [titles.Customer, CustomerLink(h, words, visit, customer)],
+          // Beside the queue there is no timeline that would say when it was.
+          [sales.orderedOn, queue === null ? Day(h, words, placedOn) : Moment(h, words, placedAt)],
+          [titles.Invoice, invoice === null ? null : InvoiceNumber(h, words, visit, invoice)],
+          [orders.payment, payment === null ? orders.payments[paymentOf(order)] : Day(h, words, payment.paidOn)],
+          [common.payMethods.method, paidWith],
+          [words.messages.document.total, words.format.money(total)],
         ]);
-
-      const parts = (order: StaffOrderView) => [
-        failed(order),
-        Items(h, h.reads, order, names),
-        order.status === "pending" && Checks(h, h.reads, order),
-      ];
+      };
 
       if (queue === null) {
         return LoadedPage(h, words, h.queries.order, (order) =>
@@ -507,9 +527,12 @@ export const OrderWork = Html.component({
                     ...head(order),
                     title: page.title(h.h1),
                     figures: figures(order),
+                    timeline: OrderCourse(h, h.reads, order),
+                    across: Items(h, h.reads, order, names),
                     aside: aside(order),
                   },
-                  ...parts(order),
+                  Checks(h, h.reads, order),
+                  History(h, { props: { kind: "Order", id: order.id } }),
                 ),
                 front(order),
               ),
@@ -527,7 +550,8 @@ export const OrderWork = Html.component({
               ),
             }),
             figures(order),
-            ...parts(order),
+            Items(h, h.reads, order, names),
+            order.status === "pending" && Checks(h, h.reads, order),
             notesOf(order),
           ),
           front(order),

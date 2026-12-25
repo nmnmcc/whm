@@ -8,58 +8,20 @@ import {
   type OrderCountsFilter,
   OrderSequence,
   type OrderState,
-  type PaymentState,
-  paymentIn,
   type StaffOrderEntry,
   type StaffOrderFilter,
 } from "#domain/Orders";
 import { size } from "#domain/Page";
-import { InvoiceStatus } from "#domain/Vocabulary";
 
 import { Database } from "./database/Database.ts";
 import { ordered } from "./database/Ordered.ts";
 import * as tables from "./database/schema/index.ts";
 import { isFrom, matching, searchable } from "./database/Search.ts";
-import { isRegistration, isSetup } from "./Failures.ts";
 import { contentsIn, placerOf } from "./Orders.ts";
+import { paidAs, stateNow } from "./OrderStates.ts";
 
-const {
-  admins,
-  currencies,
-  customerGroups,
-  customers,
-  domains,
-  failures,
-  invoices,
-  orderLabels,
-  orders,
-  services,
-  users,
-} = tables;
-
-/** Whether something in an order was to be set up, and could not be. Nobody has tried it again or done without it since. */
-const unmade = sql`(exists (
-  select from ${services} join ${failures} on ${isSetup(failures, services.id)}
-  where ${services.orderId} = ${orders.id} and ${services.status} = 'pending'
-) or exists (
-  select from ${domains} join ${failures} on ${isRegistration(failures, domains.id)}
-  where ${domains.orderId} = ${orders.id} and ${domains.status} in ('pending', 'pending_registration', 'pending_transfer')
-))`;
-
-/** What the status of an invoice has to be, for each answer to whether its order is paid. */
-const paidAs = (payment: PaymentState) =>
-  inArray(
-    invoices.status,
-    Array.filter(InvoiceStatus.literals, (status) => paymentIn[status] === payment),
-  );
-
-/** Where an order is. What a filter finds is what the list says. */
-const stateNow = sql<OrderState>`case
-  when ${orders.status} <> 'active' then ${orders.status}::text
-  when ${unmade} then 'failed'
-  when ${paidAs("unpaid")} then 'unpaid'
-  else 'active'
-end`;
+const { admins, currencies, customerGroups, customers, domains, invoices, orderLabels, orders, services, users } =
+  tables;
 
 /** Finds orders by their number, their customer, a domain in them, or the address that they came from. */
 const mentioning = Effect.fnUntraced(function* (search: string) {

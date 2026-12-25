@@ -1,4 +1,4 @@
-/** What is in an order, what there is to know before it is accepted, and what accepting it does. */
+/** Where an order is, what is in it, what there is to know before it is accepted, and what accepting it does. */
 import { Array, Option, pipe } from "effect";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
@@ -7,12 +7,13 @@ import { type Column, List } from "#components/List";
 import { Part } from "#components/Record";
 import { Several } from "#components/Several";
 import { Breaking, Day, Status } from "#components/Show";
-import { DomainBadge, ServiceBadge } from "#components/Status";
+import { DomainBadge, OrderBadge, ServiceBadge } from "#components/Status";
 import { Rows } from "#components/Table";
 import type { Wording } from "#components/Words";
 import { daysUntil } from "#domain/CalendarDate";
+import { isBeginning } from "#domain/Job";
 import type { Money } from "#domain/Money";
-import type { Awaited, Billed, NameInOrder, StaffOrderView } from "#domain/Orders";
+import type { Awaited, Billed, NameInOrder, OrderState, StaffOrderView } from "#domain/Orders";
 import type { DomainStatus, ServiceStatus } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { moduleName } from "#localization/Cells";
@@ -21,12 +22,26 @@ import { changeName } from "#localization/Ordered";
 
 import { CustomerLink, InvoiceNumber, OrderLink, type Reader, serviceTitle } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
+import { TroubleText } from "../logs/TroubleText.ts";
+import { Recurring } from "./Recurring.ts";
 
 export interface Reads {
   readonly words: Wording;
   readonly texts: StaffTexts;
   readonly visit: Reader;
 }
+
+/** What the states of orders are called. */
+export const stateNames = ({ texts, words }: Omit<Reads, "visit">): Readonly<Record<OrderState, string>> => ({
+  ...words.messages.vocabulary.orderStatus,
+  failed: texts.sales.services.states.failed,
+  unpaid: texts.sales.orders.unpaid,
+});
+
+export const StateBadge = <M>(h: Html.H<M>, reads: Omit<Reads, "visit">, state: OrderState) =>
+  state === "failed" || state === "unpaid"
+    ? Status(h, state === "failed" ? "bad" : "warn", stateNames(reads)[state])
+    : OrderBadge(h, reads.words, state);
 
 /** What becomes of something that waits, once the order is accepted. */
 interface Coming {
@@ -54,6 +69,15 @@ interface Item {
   readonly billed: Billed | null;
   /** Nothing, if it does not wait. */
   readonly coming: Coming | null;
+  readonly place: Place | null;
+  /** What each further period costs. Nothing, if there is none. */
+  readonly recurring: Money | null;
+}
+
+/** The server or the registrar where something is, with the page of a server. */
+interface Place {
+  readonly name: string;
+  readonly href: string | null;
 }
 
 const itemsOf = (
@@ -107,14 +131,21 @@ const itemsOf = (
       href: serviceAt(service.id),
       cycle: vocabulary.cycle[service.cycle],
       coming: comingOf(service.id),
-      about: [
-        // An add-on has the domain of its service.
-        ...(service.domain === null || service.parentId !== null
-          ? []
-          : [format.host(service.domain), ...saidOf(service.domain)]),
-        // Before it is accepted, nobody knows from when it runs.
-        ...(order.status === "pending" ? [] : periodOf(service.billed)),
-      ],
+      place:
+        service.server === null
+          ? null
+          : {
+              name: service.server.name,
+              href: visit.sees("Server") ? StaffRoute.Server.href({ params: { id: service.server.id } }) : null,
+            },
+      recurring: service.recurring,
+      // An add-on has the domain of its service.
+      about:
+        service.parentId !== null
+          ? [texts.customers.products.addon]
+          : service.domain === null
+            ? []
+            : [format.host(service.domain), ...saidOf(service.domain)],
       state: { of: "service" as const, status: service.status },
       billed: service.billed,
     })),
@@ -125,6 +156,8 @@ const itemsOf = (
       href: domainAt(domain.id),
       cycle: own.years(format.count(domain.years)),
       coming: comingOf(domain.id),
+      place: domain.registrar === null ? null : { name: moduleName(domain.registrar, words.naming), href: null },
+      recurring: domain.recurring,
       about: [vocabulary.domainKind[domain.kind], ...saidOf(domain.name)],
       state: { of: "domain" as const, status: domain.status },
       billed: domain.billed,
@@ -136,6 +169,8 @@ const itemsOf = (
       href: serviceAt(change.service.id),
       cycle: null,
       coming: null,
+      place: null,
+      recurring: null,
       about: [changeName(words, change), ...periodOf(change.billed)],
       state: null,
       billed: change.billed,
@@ -147,6 +182,8 @@ const itemsOf = (
       href: serviceAt(service.id),
       cycle: null,
       coming: null,
+      place: null,
+      recurring: null,
       about: [own.renewal, format.period(service.period)],
       state: null,
       billed: service.billed,
@@ -158,6 +195,8 @@ const itemsOf = (
       href: domainAt(domain.id),
       cycle: null,
       coming: null,
+      place: null,
+      recurring: null,
       about: [own.renewal, own.until(format.day(domain.until))],
       state: null,
       billed: domain.billed,
@@ -165,29 +204,88 @@ const itemsOf = (
   ];
 };
 
-/** Everything in an order: while it waits, with what accepting it does, and then with the figures of its invoice. */
+/** What sets up the things in an order, or where they are. */
+const placeName = ({ texts }: Pick<Reads, "texts">, { domains, services }: StaffOrderView) => {
+  const { managed, where } = texts.sales.enter.groups;
+  return Array.isReadonlyArrayEmpty(domains)
+    ? where
+    : Array.isReadonlyArrayEmpty(services)
+      ? managed
+      : texts.sales.order.through;
+};
+
+/**
+ * Everything in an order. While it waits, with what accepting it does, and then with what became of each thing, why
+ * something could not be done, and what comes after the first period.
+ */
 export const Items = <M>(h: Html.H<M>, reads: Reads, order: StaffOrderView, names: ReadonlyArray<NameInOrder>) => {
   const { texts, words } = reads;
   const { document } = words.messages;
-  const { order: own, price, state } = texts.sales;
+  const { order: own, state } = texts.sales;
   const items = itemsOf(reads, order, names);
-  interface Figure {
-    readonly name: string;
-    readonly isNumber: true;
-    readonly cell: (row: unknown, item: Item) => string | null;
-  }
-  const figure = (name: string, of: (billed: Billed) => Money): Figure => ({
-    name,
+  const place = placeName(reads, order);
+  const failuresOf = ({ id }: Item) => Array.filter(order.failures, ({ matter }) => matter?.id === id);
+  const amount: Column<Item, never> = {
+    name: document.total,
     isNumber: true,
-    cell: (_, { billed }) => (billed === null ? null : words.format.money(of(billed))),
-  });
+    cell: (_, { billed }) => (billed === null ? null : words.format.money(billed.total)),
+  };
+  const waiting: ReadonlyArray<Column<Item, never>> = [
+    {
+      name: place,
+      cell: (row, { coming }) =>
+        coming === null ? null : coming.isStuck ? Status(row, "bad", own.fate.full) : coming.through,
+    },
+    { name: own.setUp, cell: (_, { coming }) => (coming === null ? null : own.awaited[coming.waitsFor]) },
+    { name: own.cycle, cell: (_, { cycle }) => cycle },
+    amount,
+  ];
   /** A column that is only there if one of the items has something for it. */
-  const some = (has: (item: Item) => boolean, column: Figure): ReadonlyArray<Figure> =>
-    Array.some(items, has) ? [column] : [];
-  const isWaiting = order.status === "pending";
-  const { managed, where } = texts.sales.enter.groups;
-  const amount = figure(document.total, (billed) => billed.total);
-  const cycle: Column<Item, never> = { name: own.cycle, cell: (_, item) => item.cycle };
+  const some = (has: (item: Item) => boolean, column: Column<Item, never>) => (Array.some(items, has) ? [column] : []);
+  const accepted: ReadonlyArray<Column<Item, never>> = [
+    ...some((item) => item.state !== null, {
+      name: state,
+      cell: (row, item) =>
+        item.state === null
+          ? null
+          : Array.some(failuresOf(item), ({ task }) => isBeginning(task))
+            ? Status(row, "bad", texts.sales.services.states.failed)
+            : item.state.of === "service"
+              ? ServiceBadge(row, words, item.state.status)
+              : DomainBadge(row, words, item.state.status),
+    }),
+    ...some((item) => item.place !== null, {
+      name: place,
+      cell: (row, item) =>
+        item.place === null || item.place.href === null
+          ? (item.place?.name ?? null)
+          : row.a.attr("href", item.place.href).children(item.place.name),
+    }),
+    ...some((item) => Array.isReadonlyArrayNonEmpty(failuresOf(item)), {
+      name: words.messages.common.error,
+      cell: (row, item) =>
+        row.div
+          .class("stack stack-s")
+          .children(
+            ...Array.map(failuresOf(item), ({ id, task, tries, trouble }) =>
+              row.div
+                .key(id)
+                .children(
+                  TroubleText(row, { texts, words }, trouble, task),
+                  row.div.class("faint small").children(own.attempts(words.format.count(tries))),
+                ),
+            ),
+          ),
+    }),
+    Array.some(items, ({ recurring }) => recurring !== null)
+      ? {
+          name: own.renewal,
+          isNumber: true,
+          cell: (row, { cycle, recurring }) =>
+            recurring === null || cycle === null ? null : Recurring(row, words, recurring, cycle),
+        }
+      : amount,
+  ];
   return Part(
     h,
     { title: own.items },
@@ -205,43 +303,7 @@ export const Items = <M>(h: Html.H<M>, reads: Reads, order: StaffOrderView, name
         about: (row, { about }) => [
           row.div.class("faint small").children(...Array.map(about, (line) => row.div.key(line).children(line))),
         ],
-        columns: isWaiting
-          ? [
-              {
-                name: Array.isReadonlyArrayEmpty(order.domains)
-                  ? where
-                  : Array.isReadonlyArrayEmpty(order.services)
-                    ? managed
-                    : own.through,
-                cell: (row, { coming }) =>
-                  coming === null ? null : coming.isStuck ? Status(row, "bad", own.fate.full) : coming.through,
-              },
-              { name: own.setUp, cell: (_, { coming }) => (coming === null ? null : own.awaited[coming.waitsFor]) },
-              cycle,
-              amount,
-            ]
-          : [
-              cycle,
-              figure(price, (billed) => billed.price),
-              ...some(
-                ({ billed }) => billed !== null && billed.discount.amount !== 0,
-                figure(document.discount, (billed) => billed.discount),
-              ),
-              ...some(
-                ({ billed }) => billed !== null && billed.tax.amount !== 0,
-                figure(own.tax, (billed) => billed.tax),
-              ),
-              {
-                name: state,
-                cell: (row, item) =>
-                  item.state === null
-                    ? null
-                    : item.state.of === "service"
-                      ? ServiceBadge(row, words, item.state.status)
-                      : DomainBadge(row, words, item.state.status),
-              },
-              amount,
-            ],
+        columns: order.status === "pending" ? waiting : accepted,
       }),
     ),
   );
