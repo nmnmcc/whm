@@ -8,6 +8,7 @@ import { SqlClient } from "effect/sql";
 
 import * as Amount from "#domain/Amount";
 import { anyCustomer } from "#domain/Conditions";
+import { allRights } from "#domain/ContactRights";
 import { type Answers, FieldKey } from "#domain/CustomFields";
 import { Destination, unconditional } from "#domain/Hooks";
 import { type CustomerId, MailId } from "#domain/Ids";
@@ -16,7 +17,6 @@ import type { Message } from "#domain/Message";
 import { PayoutAccount } from "#domain/Payouts";
 import { Phone } from "#domain/Phone";
 import { CurrencyCode, Email } from "#domain/Text";
-import { ContactPermission } from "#domain/Vocabulary";
 import * as Accounts from "#server/Accounts";
 import { Actor } from "#server/Actor";
 import * as Affiliates from "#server/Affiliates";
@@ -615,7 +615,7 @@ layer(World.layer, { buildPerTest: true })("Two accounts that become one", (test
       const { read } = yield* Database;
       const people = yield* read.query.contacts.findMany({ where: { customerId: remaining } });
       assert.strictEqual(people.length, 1);
-      World.isWith(people[0], { userId: null, permissions: ContactPermission.literals });
+      World.isWith(people[0], { userId: null, rights: allRights });
     }),
   );
 

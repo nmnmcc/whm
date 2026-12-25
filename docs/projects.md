@@ -169,7 +169,7 @@ You choose what else they see: the tasks, the time worked, the files, and the me
 page of a project says it for this one alone, whatever the settings say later. Tasks cannot be hidden as long as one waits
 for the customer. Where they see messages they also
 write some, and where they see files they add their own, with the same limits as in tickets. Notes of staff are never among
-them, and the projects of others are not there for them. The contacts of an account see the projects if the owner lets them,
+them, and the projects of others are not there for them. The members of an account see the projects if the owner lets them,
 as with the other parts of the account.
 
 ## Reports

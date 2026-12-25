@@ -20,6 +20,7 @@ import * as OwnFiles from "./OwnFiles.ts";
 import * as Payments from "./Payments.ts";
 import { agreedFor, withPlanned } from "./PlannedPrices.ts";
 import * as Pricing from "./Pricing.ts";
+import * as Reach from "./Reach.ts";
 import { ofProduct, serviceName } from "./Reference.ts";
 import * as Renewals from "./Renewals.ts";
 import * as Services from "./Services.ts";
@@ -137,11 +138,13 @@ const findServices = Effect.fnUntraced(function* (id?: ServiceId) {
   const { read } = yield* Database;
   const { customer } = yield* Account;
   const { today } = yield* Office;
+  const isReached = yield* Reach.ofServices;
   const request = { where: { done: false }, columns: { cause: true, endsOn: true } } as const;
   const isLeaving = { cancelRequests: { done: false, endsOn: { lte: today } } } as const;
   return yield* read.query.services.findMany({
     where: {
       customerId: customer.id,
+      RAW: (service) => given(isReached(service)),
       status: { in: [...BilledServiceStatus.literals] },
       ...(id === undefined ? {} : { OR: [{ id }, { parentId: id }] }),
       // What ends today is not due any more.
@@ -272,8 +275,14 @@ const domains = Effect.fnUntraced(function* (lines: ReadonlyArray<Line>, buyer: 
   const { customer } = yield* Account;
   const office = yield* Office;
   const { settings } = office;
+  const isReached = yield* Reach.ofDomains;
   const all = yield* read.query.domains.findMany({
-    where: { id: given(only), customerId: customer.id, status: { in: [...LiveDomainStatus.literals] } },
+    where: {
+      id: given(only),
+      customerId: customer.id,
+      status: { in: [...LiveDomainStatus.literals] },
+      RAW: (domain) => given(isReached(domain)),
+    },
     with: { ...Renewals.withBilled("any"), ...withPlanned },
     orderBy: { id: "asc" },
   });

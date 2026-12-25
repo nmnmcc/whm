@@ -47,6 +47,7 @@ export const CustomerBadge = badge<CustomerStatus>((names) => names.customerStat
 
 export const ContactBadge = badge<ContactState>((names) => names.contactState, {
   member: "good",
+  over: "quiet",
   invited: "warn",
   missed: "bad",
   copies: "quiet",

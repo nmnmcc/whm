@@ -738,21 +738,45 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
-  it.effect("let an owner invite somebody with one address and one choice", () =>
+  it.effect("let somebody in for one website and some time, change what they may do, and take it back", () =>
     Effect.gen(function* () {
       const { url } = yield* Installation;
       const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
       yield* signIn(context, url, "customer", lena);
       const page = yield* opened(context);
       const problems = listenTo(page);
-      yield* asked(() => page.goto(at("/account/contacts"), { waitUntil: "networkidle" }));
-      yield* asked(() => page.locator("main a[href*='edit=invite']").click());
-      const front = page.locator("dialog[open]");
-      yield* asked(() => front.locator("[name=email]").fill("somebody.with.a.long.name@example.com"));
-      yield* asked(() => front.getByRole("radio").first().click());
-      yield* asked(() => front.locator("button[type=submit]").click());
-      yield* asked(() => page.waitForURL(`${url}/account/contacts`));
-      yield* asked(() => page.locator("main").getByText("somebody.with.a.long.name@example.com").first().waitFor());
+      const member = "agentur@example.com";
+      yield* asked(() => page.goto(at("/account/members"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.locator("main").getByRole("link", { name: "Mitglied hinzufügen" }).click());
+      const form = page.locator("dialog[open]");
+      yield* asked(() => form.getByLabel("E-Mail-Adresse").fill(member));
+      yield* asked(() => form.getByRole("radio", { name: "Rechnungen und Zahlungen" }).check());
+      yield* asked(() => form.getByLabel("Bereich").selectOption("toechter.example"));
+      yield* asked(() => form.getByLabel("Zugang bis").fill("2099-01-31"));
+      yield* asked(() => form.getByRole("button", { name: "Senden" }).click());
+      // Invoices are about the whole account.
+      yield* asked(() => form.locator("[aria-invalid=true]").first().waitFor());
+      yield* asked(() => form.getByRole("radio", { name: "Technik" }).check());
+      yield* asked(() => form.getByRole("button", { name: "Senden" }).click());
+      const row = page.locator("main tbody tr").filter({ hasText: member });
+      yield* asked(() => row.getByText("toechter.example").waitFor());
+      assert.include(yield* asked(() => row.innerText()), "Technik");
+
+      yield* asked(() => row.getByRole("link", { name: member }).click());
+      const may = (name: string) => page.getByRole("group", { name: "Domains" }).getByRole("checkbox", { name });
+      yield* asked(() => may("Ansehen").uncheck());
+      // Whoever does not see domains does not change them either.
+      assert.isFalse(yield* asked(() => may("Nameserver, Sperre, Verlängerung").isChecked()));
+      assert.strictEqual(yield* asked(() => page.getByLabel("Rolle").inputValue()), "chosen");
+      yield* asked(() => page.locator("main").getByRole("button", { name: "Speichern" }).click());
+      yield* asked(() => page.locator(".toasts .toast", { hasText: "Gespeichert" }).waitFor());
+      yield* asked(() => page.reload({ waitUntil: "networkidle" }));
+      assert.isFalse(yield* asked(() => may("Ansehen").isChecked()));
+
+      yield* asked(() => page.locator("main").getByRole("button", { name: "Löschen" }).click());
+      yield* asked(() => page.getByRole("alertdialog").getByRole("button", { name: "Löschen" }).click());
+      yield* asked(() => page.waitForURL("**/account/members"));
+      yield* asked(() => row.waitFor({ state: "detached" }));
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );

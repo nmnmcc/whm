@@ -27,6 +27,8 @@ export const titles = {
   Account: "Account",
   Security: "Sign-in and security",
   Consent: "Permission",
+  Members: "Members",
+  Member: "Member",
   Contacts: "Contacts",
   Mails: "Mails",
   Files: "Files",

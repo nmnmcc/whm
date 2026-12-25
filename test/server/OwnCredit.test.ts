@@ -253,7 +253,7 @@ layer(services, { buildPerTest: true })("Whoever adds credit", (test) => {
       assert.strictEqual(yield* World.creditOf(id), 0);
 
       const permissions: ReadonlyArray<ContactPermission> = ["services"];
-      const { userId } = yield* addMember(id, { permissions: [...permissions] });
+      const { userId } = yield* addMember(id, { rights: World.rightsTo(...permissions) });
       const kim = cookieOf("customer", yield* operation(Sessions.begin({ _tag: "User", id: userId }, ["password"])));
       const answer = yield* send("/api/credit", { method: "POST", headers: { cookie: kim }, body: { amount: 2000 } });
       assert.strictEqual(answer.status, 403);

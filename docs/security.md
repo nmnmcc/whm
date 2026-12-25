@@ -11,40 +11,59 @@ sign-in. An **account** has the services, the invoices and the credit, and belon
 can own several accounts and work in the accounts of others, all with the same password. Whoever has more than one account
 chooses after signing in, and can switch at any time.
 
-**Contacts** are the other people of an account. Some only get copies of mails. If one may sign in, wsctl sends an
-invitation that works once and for seven days, and whoever follows it either signs in as who they are already or chooses
-a password, and signs in with the invited address from then on.
+**Members** are the other people who get into an account, and **contacts** those who only get copies of its mails. In
+**Members**, **Add member** asks for an e-mail address, for what the member may do, and how far. wsctl sends an invitation
+that works once and for seven days. Whoever follows it signs in as who they are already, or chooses a password and says
+what they are called, and is found in the list from then on, with when they were last there and whether they have two-step sign-in.
 
-The owner decides for each contact what they may do, and can do all of it:
+The owner chooses **All permissions**, **Billing and payments**, **Technical**, **View only**, or one by one:
 
-| What a contact may do                | Looking                                  | Going further                               |
-| ------------------------------------ | ---------------------------------------- | ------------------------------------------- |
-| Services                             | See them, with their use and their price | Upgrade, cancel, restart                    |
-| Control panels                       |                                          | Sign in to the panel, set its passwords     |
-| Domains                              | See them and when they end               | Change name servers, lock and renewal       |
-| Giving domains away                  |                                          | Change who holds one, see its transfer code |
-| Invoices and payment                 | See and pay them, use the stored cards   |                                             |
-| Quotes                               | See, accept and decline them             |                                             |
-| Orders                               | Order, and see the orders                |                                             |
-| Support                              | Read and write tickets                   |                                             |
-| Projects                             | See them                                 | Write, add files, answer tasks              |
-| Affiliate programme                  | See it, and have the commission paid out |                                             |
-| Mails of the account                 | Read what was sent                       |                                             |
-| Details of the account, and contacts | Change them                              | Give others no more than one has            |
+| Part of the account  | Looking and using                          | Going further                                                                                        |
+| -------------------- | ------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| Services             | See them, with their use and their price   | Upgrade, cancel, restart. By itself: sign in to the control panel and set its passwords              |
+| Domains              | See them and when they end                 | Name servers, lock and renewal. By itself: change who holds one, see its transfer code, give it away |
+| Billing and orders   | See and pay invoices, use the stored cards | By themselves: accept and decline quotes, and place orders                                           |
+| Support and projects | Read and write tickets, work on projects   | By itself: the affiliate programme, and having its commission paid out                               |
+| Account              | Read the mails that were sent              | By themselves: the details of the account, and members and contacts                                  |
 
-In **Contacts**, **Invite** needs an e-mail address and one choice: **Everything**, **Only invoices and payments**,
-**View only: services, domains and projects**, or what the owner picks from the list above. Whoever is invited gets a
-link, chooses a password and says what they are called. **New contact** is for people who only get copies of mails, or
-whose address and tax number are needed as invoices are written to them. The list shows who has two-step sign-in and
-when each was last there.
+Whoever may change something of the services or domains sees them as well.
 
-Copies of mails say what the pages say, so nobody hands out more of them than they could read themselves: with the permission for the
-invoices, the services or what else a mail is about, or with the one for the mails of the account. The password of a
-service is only in the copies of those who may use its control panel; others read dots in its place.
+**Technical** is services with their control panels, domains with their name servers, tickets and projects. **View only** is
+seeing services and domains, and nothing that costs or changes something.
+
+### How far a member gets
+
+- **Scope** is all of the account or one website, which means what the account has under a domain: the service with its
+  add-ons, the domain of this name, and the tickets and projects about the service. Whoever is limited like that finds
+  nothing else, neither in lists and sums nor in the search or by an address that they know, and gets no copies of mails about
+  anything else. Only permissions about services, domains, tickets and projects go together with it, as invoices, mails and
+  members are about the whole account. A ticket about nothing in particular is seen by the member who opened it.
+- **Access until** is the last day. On the day after, wsctl lets the member in no more, also where they are signed in, sends them no
+  more copies, and takes their mails as those of a stranger. They stay in the list as **Access ended**, and get in again once the
+  owner chooses a later day.
+- **Two-step sign-in required** lets the member in only with [a second step](#two-steps). It counts at once. Whoever has none
+  sees the account in their list, with the way to setting it up.
+
+Each call of the API says how it keeps to one website. One that does not say so is closed to whoever is limited, and a test
+fails, so that a new page cannot forget them.
+
+Owners change all of that at any time, and it counts from the next page on. A member who may change members gives others nothing
+that they do not have themselves, no longer than they have it, and no way without a second step if theirs demands one. Nobody
+changes what they may do themselves. On the page of a member is what they did in the account lately.
+
+### Copies of mails
+
+**New contact** is for people who only get copies of mails, or whose address and tax number are needed as invoices are
+written to them. Members can get copies too. Copies say what the pages say, so nobody hands out more of them than they could
+read themselves: with the permission for the invoices, the services or what else a mail is about, or with the one for the mails
+of the account. The password of a service is only in the copies of those who may use its control panel; others read dots in its
+place.
+
+### Who owns an account
 
 Only the owner can change the address to which everything about the account is sent, and **hand the account over** to a
-contact who has accepted the invitation. For both the owner [confirms that it is them](#before-what-weighs-much), and whoever
-is concerned is told. The owner until then becomes a contact.
+member. For both the owner [confirms that it is them](#before-what-weighs-much), and whoever
+is concerned is told. The owner until then becomes a member with all permissions.
 
 Mails about signing in, such as a link for a new password, go to the person and to nobody else. Mails about an account go to
 the address of the account and its contacts.
@@ -296,7 +315,7 @@ This is so for
 
 - **everyone** who changes how they sign in: the password, the address, the second step, and other services, or who has their
   PIN for the phone shown,
-- **customers** who change contacts, the address of the account, who gets copies of mails, or the owner, and who give a domain
+- **customers** who change members and contacts, the address of the account, who gets copies of mails, or the owner, and who give a domain
   away: its registrant, its transfer code, its release and its removal, or have money sent to a bank account,
 - **staff** who have a kept password or the transfer code of a domain shown, who change administrators, roles, API keys,
   applications and web hooks, how a customer gets in, or whose a service or a domain is, who
@@ -496,7 +515,7 @@ neither sees passwords nor acts as a customer, and it deletes nothing.
 Nobody can give away more than they have: not in a role, not with an account, not with an API key. There is always at least
 one administrator who may do everything. The database refuses to let the last one go.
 
-**Customers** decide the same [for their contacts](#people-and-accounts). What belongs to other customers does not exist for a
+**Customers** decide the same [for the members of their account](#people-and-accounts). What belongs to other customers does not exist for a
 customer, and that is also what the API says.
 
 ## Limits

@@ -8,7 +8,7 @@ import { HttpApiError, HttpApiMiddleware, HttpApiSecurity } from "effect/http-ap
 import type { CustomerNeed, CustomerSession, StaffSession, UserSession } from "../Access.ts";
 import type { Actor, ActorKind } from "../Actor.ts";
 import type { CaptchaPlace } from "../Captcha.ts";
-import { Forbidden, Refused, Reused, Unauthorized, Unconfirmed, Unproven } from "../Errors.ts";
+import { Forbidden, NotFound, Refused, Reused, Unauthorized, Unconfirmed, Unproven } from "../Errors.ts";
 import type { Need, Permission } from "../Permission.ts";
 import type { Person } from "../Person.ts";
 
@@ -48,6 +48,16 @@ export class AreaOfCustomer extends Context.Service<AreaOfCustomer, CustomerNeed
 
 /** What a call needs of whoever is signed in to an account, by its method and the annotations that apply to it. */
 export const needOfCustomer = needOf(NeedsOfCustomer, AreaOfCustomer);
+
+/**
+ * How a call keeps to the one website that somebody may be limited to. Its address names a record that has to belong to
+ * the website, or the website itself, or the call sees to it by itself, such as one that answers with a list. One that
+ * does not say how is closed to them.
+ */
+export class WithinWebsite extends Context.Service<
+  WithinWebsite,
+  "domain" | "itself" | "project" | "service" | "ticket" | "website"
+>()("wsctl/api/WithinWebsite") {}
 
 /** Browsers take these cookies only over an encrypted connection, and only for this host. */
 export const customerCookie = HttpApiSecurity.apiKey({ in: "cookie", key: "__Host-wsctl-customer" });
@@ -135,12 +145,12 @@ export class StaffAccess extends HttpApiMiddleware.Service<
   { requires: StaffCaller; provides: Actor | CurrentStaff | SessionToken }
 >()("wsctl/api/StaffAccess", { error: [Forbidden, ...repeated] }) {}
 
-/** Lets in who is signed in to an account, and may do it there. */
+/** Lets in who is signed in to an account, and may do it there. What is beyond the website that they are limited to is not there. */
 export class CustomerAccess extends HttpApiMiddleware.Service<
   CustomerAccess,
   { provides: Actor | CurrentCustomer | SessionToken }
 >()("wsctl/api/CustomerAccess", {
-  error: [Unauthorized, Forbidden, ...repeated],
+  error: [Unauthorized, Forbidden, NotFound, ...repeated],
   security: { customerSession: customerCookie },
 }) {}
 

@@ -754,8 +754,8 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       const { id } = yield* World.addCustomer();
       const { id: serviceId } = yield* World.running(id, yield* World.addProduct({ prices: { monthly: 1000 } }));
       const [books, desk] = [email("books@example.com"), email("desk@example.com")];
-      yield* Desk.addContact(id, { email: books, copies: ["product"], permissions: ["services"] });
-      yield* Desk.addContact(id, { email: desk, copies: ["product"], permissions: ["services.access"] });
+      yield* Desk.addContact(id, { email: books, copies: ["product"], rights: World.rightsTo("services") });
+      yield* Desk.addContact(id, { email: desk, copies: ["product"], rights: World.rightsTo("services.access") });
       yield* Post.clear;
       yield* Post.deliver(toCustomer(id), { _tag: "ServiceWelcome", serviceId });
       const { accounts } = yield* World.Outside;

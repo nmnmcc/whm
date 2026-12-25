@@ -280,8 +280,6 @@ export const customers: StaffTexts["customers"] = {
     add: "新增聯絡人",
     edit: "編輯聯絡人",
     canSignIn: "允許登入",
-    permissions: "可以使用",
-    inDetail: "具體權限",
     copies: "接收以下郵件的副本",
     question: (name: string) => `刪除聯絡人 ${name}`,
     consequence: "不能再登入，也不再收到郵件",

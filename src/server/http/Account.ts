@@ -9,6 +9,7 @@ import type { AutomaticRenewals } from "#domain/OwnProducts";
 import type { Cancellation } from "#domain/Services";
 
 import * as Accounts from "../Accounts.ts";
+import * as Contacts from "../Contacts.ts";
 import * as Domains from "../Domains.ts";
 import * as Endings from "../Endings.ts";
 import * as EntryLinks from "../EntryLinks.ts";
@@ -62,19 +63,24 @@ export const AccountLive = HttpApiBuilder.group(Api, "account", (handlers) =>
     edit: ({ payload }) => changeOwn(Accounts.changeProfile(payload)),
     chooseNews: ({ payload }) => changeOwn(Accounts.chooseNews(payload.isWanted)),
     chooseReceiving: ({ payload }) => changeOwn(Accounts.chooseReceiving(payload)),
-    contacts: () => readOwn(Accounts.contactList),
-    addContact: ({ payload }) => changeOwn(Accounts.addContact(payload)),
-    editContact: ({ params, payload }) => changeOwn(Accounts.editContact(params.id, payload)),
-    removeContact: ({ params }) => changeOwn(Accounts.removeContact(params.id)),
-    inviteContact: ({ params }) => changeOwn(Accounts.inviteAgain(params.id)),
-    choosePayer: ({ payload }) => changeOwn(Accounts.choosePayer(payload.contactId)),
+    contacts: () => readOwn(Contacts.list),
+    addContact: ({ payload }) => changeOwn(Contacts.add({ ...payload, rights: null })),
+    editContact: ({ params, payload }) => changeOwn(Contacts.edit(params.id, payload)),
+    removeContact: ({ params }) => changeOwn(Contacts.remove(params.id)),
+    inviteContact: ({ params }) => changeOwn(Contacts.inviteAgain(params.id)),
+    members: () => readOwn(Contacts.members),
+    inviteMember: ({ payload }) => changeOwn(Contacts.invite(payload)),
+    editMember: ({ params, payload }) => changeOwn(Contacts.editRights(params.id, payload)),
+    memberDeeds: ({ params, query }) =>
+      Effect.flatMap(CurrentCustomer, ({ session }) => readOwn(History.deedsOf(session, params.id, query))),
+    choosePayer: ({ payload }) => changeOwn(Contacts.choosePayer(payload.contactId)),
   }),
 );
 
 export const OwnershipLive = HttpApiBuilder.group(Api, "ownership", (handlers) =>
   handlers.handleAll({
     changeEmail: ({ payload }) => changeOwn(Accounts.moveTo(payload.email)),
-    handOver: ({ payload }) => changeOwn(Accounts.handOver(payload.contactId)),
+    handOver: ({ payload }) => changeOwn(Contacts.handOver(payload.contactId)),
     chooseMails: ({ payload }) => changeOwn(Accounts.chooseMails(payload.kinds)),
     allowEntryLinks: ({ payload }) => changeOwn(EntryLinks.allow(payload.allowed)),
   }),

@@ -4,15 +4,16 @@ import { Array, Effect, Option, Redacted, Ref, Schema, String } from "effect";
 import { TestClock } from "effect/testing";
 
 import type { ContactInput } from "#domain/Accounts";
+import { allRights } from "#domain/ContactRights";
 import type { CodeRequest } from "#domain/Credentials";
 import { Refused } from "#domain/Errors";
 import type { CustomerId, UserId } from "#domain/Ids";
 import type { Person } from "#domain/Person";
 import { Email, Slug } from "#domain/Text";
-import { ContactPermission } from "#domain/Vocabulary";
 import * as Accounts from "#server/Accounts";
 import { Actor } from "#server/Actor";
 import * as Applications from "#server/Applications";
+import * as Contacts from "#server/Contacts";
 import * as Credentials from "#server/Credentials";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
@@ -79,7 +80,7 @@ const contact: ContactInput = {
   address: null,
   taxId: "",
   language: "en",
-  permissions: ContactPermission.literals,
+  rights: allRights,
   copies: [],
 };
 
@@ -110,7 +111,7 @@ layer(World.layer, { buildPerTest: true })("Whoever signs up with the address of
       const { id } = person;
       const customerId = yield* Effect.fromNullishOr(yield* accountOf(token));
       const own = <A, E, R>(effect: Effect.Effect<A, E, R>) => asOwner(customerId, id, effect);
-      const contactId = yield* World.onAccount(customerId, Accounts.addContact(contact));
+      const contactId = yield* World.onAccount(customerId, Contacts.add(contact));
       const secret = yield* Totp.makeSecret;
       const code = Redacted.make(yield* Totp.code(secret));
       const refused = [
@@ -122,10 +123,10 @@ layer(World.layer, { buildPerTest: true })("Whoever signs up with the address of
         yield* outcome(operation(Identities.disconnect(id, Slug.make("example")))),
         yield* outcome(operation(Applications.allow("", id))),
         yield* outcome(operation(PhonePins.renew(id))),
-        yield* outcome(own(Accounts.addContact(contact))),
-        yield* outcome(own(Accounts.editContact(contactId, contact))),
-        yield* outcome(own(Accounts.inviteAgain(contactId))),
-        yield* outcome(own(Accounts.handOver(contactId))),
+        yield* outcome(own(Contacts.add(contact))),
+        yield* outcome(own(Contacts.editAll(contactId, contact))),
+        yield* outcome(own(Contacts.inviteAgain(contactId))),
+        yield* outcome(own(Contacts.handOver(contactId))),
         yield* outcome(own(Accounts.moveTo(mallory))),
       ];
       assert.deepStrictEqual(refused, Array.replicate("email_not_verified", refused.length));
@@ -149,7 +150,7 @@ layer(World.layer, { buildPerTest: true })("Whoever signs up with the address of
       const customerId = yield* Effect.fromNullishOr(
         (yield* Database.use(({ read }) => read.query.customers.findFirst({ where: { ownerId: person.id } })))?.id,
       );
-      const inviting = asOwner(customerId, person.id, Accounts.addContact(contact)).pipe(late);
+      const inviting = asOwner(customerId, person.id, Contacts.add(contact)).pipe(late);
       assert.strictEqual(yield* outcome(inviting), "sign_in_expired");
     }),
   );

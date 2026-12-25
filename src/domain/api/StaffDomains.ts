@@ -22,6 +22,7 @@ import { lookOfDomain } from "./Hosted.ts";
 import {
   registrarViews,
   registrarWork,
+  changeMany,
   release,
   remove,
   setAutoRenew,
@@ -33,7 +34,7 @@ const error = [Refused, NotFound];
 const params = { id: DomainId };
 
 export class StaffDomainsApi extends HttpApiGroup.make("staffDomains")
-  .add(...registrarWork, setContacts, release, remove)
+  .add(changeMany, ...registrarWork, setContacts, release, remove)
   .annotateEndpoints(NeedsOfStaff, "services.commands")
   .add(
     /** The domains, the newest first. */

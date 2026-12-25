@@ -1,4 +1,5 @@
 /** The services of an account in the list that its customer sees: each with its add-ons and with how it does. */
+import { and } from "drizzle-orm";
 import { Array, Effect, HashSet, Option, Order, Predicate, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
@@ -21,6 +22,7 @@ import * as Metering from "./Metering.ts";
 import { Account, accountMoney, asked, known, Office } from "./Operation.ts";
 import * as Outlook from "./Outlook.ts";
 import * as Provisioning from "./Provisioning.ts";
+import * as Reach from "./Reach.ts";
 import { ofPayer, ofProduct, payerFrom } from "./Reference.ts";
 import * as Services from "./Services.ts";
 import * as Taxes from "./Taxes.ts";
@@ -32,6 +34,7 @@ interface Wanted extends ServiceFilter {
 
 const find = Effect.fnUntraced(function* ({ before, ids, search, status }: Wanted) {
   const { read } = yield* Database;
+  const isReached = yield* Reach.ofServices;
   const { customer } = yield* Account;
   return yield* read.query.services.findMany({
     where: {
@@ -40,7 +43,7 @@ const find = Effect.fnUntraced(function* ({ before, ids, search, status }: Wante
       // An add-on is shown with the service that it is for.
       parentId: given(ids === undefined ? { isNull: true } : undefined),
       status: given(status),
-      RAW: (service) => given(matching(search, searchable.service(service))),
+      RAW: (service) => given(and(isReached(service), matching(search, searchable.service(service)))),
     },
     columns: { ...Services.ofEntry.columns, customerId: true, productId: true, serverId: true, firstAmount: true },
     with: {

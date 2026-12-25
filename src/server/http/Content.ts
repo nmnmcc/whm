@@ -24,7 +24,13 @@ export const forReader = <A, E, R>(language: Language, run: (reader: Reader) => 
   Effect.flatMap(CurrentVisitor, ({ customer }) =>
     run({
       language,
-      customer: Predicate.isNull(customer) ? null : { id: customer.id, seesServices: mayAccess(customer, "services") },
+      customer: Predicate.isNull(customer)
+        ? null
+        : {
+            id: customer.id,
+            // What is published says of all services of an account at once what they have to do with it.
+            seesServices: mayAccess(customer, "services") && customer.website === null,
+          },
     }),
   );
 

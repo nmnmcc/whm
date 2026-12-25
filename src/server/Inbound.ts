@@ -26,6 +26,7 @@ import { CliError } from "effect/cli";
 import { Base64 } from "effect/encoding";
 import PostalMime, { addressParser, type Email as Mail } from "postal-mime";
 
+import { isOver } from "#domain/ContactRights";
 import type { AdminId, ContactId, CustomerId, DepartmentId, TicketId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import { grants } from "#domain/Permission";
@@ -46,6 +47,7 @@ import * as Notices from "./mail/Notices.ts";
 import { answerIn, isForward } from "./mail/Quoted.ts";
 import * as Returns from "./mail/Returns.ts";
 import { Office, office, operation, withAccount } from "./Operation.ts";
+import * as Reach from "./Reach.ts";
 import * as Support from "./Support.ts";
 
 /** The exit codes that tell a mail server why a message is never accepted (`sysexits.h`). */
@@ -312,6 +314,8 @@ interface Sender {
   readonly customerId: CustomerId;
   readonly contactId: ContactId | null;
   readonly language: Language;
+  /** What of the account they get to, if that is not all of it. */
+  readonly limit: typeof Reach.OnlyWebsite.Service;
   /** Whether the address is that of somebody who signs in there, and not only written down in the account. */
   readonly isProven: boolean;
 }
@@ -323,6 +327,7 @@ interface Sender {
  */
 const sendersFrom = Effect.fnUntraced(function* (email: Email) {
   const { read } = yield* Database;
+  const { today } = yield* Office;
   const isOpen = { status: { ne: "closed" } } as const;
   const own = yield* read.query.customers.findMany({
     where: { ...isOpen, OR: [{ email }, { owner: { email } }] },
@@ -332,7 +337,7 @@ const sendersFrom = Effect.fnUntraced(function* (email: Email) {
   });
   const others = yield* read.query.contacts.findMany({
     where: { customer: isOpen, OR: [{ email }, { user: { email } }] },
-    columns: { id: true, customerId: true, language: true, permissions: true },
+    columns: { id: true, customerId: true, language: true, rights: true },
     with: { user: proof },
     orderBy: { id: "asc" },
   });
@@ -341,15 +346,22 @@ const sendersFrom = Effect.fnUntraced(function* (email: Email) {
       customerId: id,
       contactId: null,
       language,
+      limit: null,
       isProven: isReached(email, owner),
     })),
     ...pipe(
       others,
-      Array.filter(({ permissions }) => permissions !== null && Array.contains(permissions, "support")),
-      Array.map(({ customerId, id, language, user }): Sender => ({
+      Array.filter(
+        (contact) =>
+          contact.rights !== null &&
+          Array.contains(contact.rights.permissions, "support") &&
+          !isOver(contact.rights, today),
+      ),
+      Array.map(({ customerId, id, language, rights, user }): Sender => ({
         customerId,
         contactId: id,
         language,
+        limit: Reach.limitOf(id, rights),
         isProven: isReached(email, user),
       })),
     ),
@@ -364,19 +376,23 @@ const ticketOf = Effect.fnUntraced(function* ({ number, thread }: Letter) {
 });
 
 /** Who the sender of a message is in a ticket, if they have a part in it. */
-const partIn = (
-  { copies, customerId, guestEmail }: Support.Ticket,
+const partIn = Effect.fnUntraced(function* (
+  { copies, customerId, guestEmail, number }: Support.Ticket,
   { from, isDoubtful: isForged }: Letter,
   senders: ReadonlyArray<Sender>,
-): Option.Option<Support.Author> => {
+): Effect.fn.Return<Option.Option<Support.Author>, never, Database> {
   if (isForged) return Option.none();
-  const sender = Array.findFirst(senders, (each) => each.customerId === customerId);
+  const sender = yield* Effect.findFirst(senders, (each) =>
+    each.customerId === customerId
+      ? Effect.provideService(Reach.holds(customerId, "ticket", { number }), Reach.OnlyWebsite, each.limit)
+      : Effect.succeed(false),
+  );
   if (Option.isSome(sender)) return Option.some({ author: "customer", contactId: sender.value.contactId });
   if (guestEmail === from) return Option.some({ author: "guest", sender: null });
   return Array.some(copies, ({ email }) => email === from)
     ? Option.some({ author: "guest", sender: from })
     : Option.none();
-};
+});
 
 /**
  * The administrator who answers a notice, and the ticket that it was about. It
@@ -456,7 +472,7 @@ const file = Effect.fnUntraced(function* (
   const ticket = yield* ticketOf(letter);
   if (Option.isSome(ticket)) {
     const { customerId, id: ticketId, state } = ticket.value;
-    const author = partIn(ticket.value, letter, senders);
+    const author = yield* partIn(ticket.value, letter, senders);
     if (Option.isNone(author)) {
       const replyId = yield* Support.hold(ticketId, from, { message }, files);
       return { outcome: "held", ticketId, replyId } satisfies Incoming.Verdict;
