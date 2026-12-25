@@ -412,6 +412,7 @@ export const sales: StaffTexts["sales"] = {
     share: (price: string, days: string, of: string) => `${price} × ${days} / ${of} Tage`,
     kept: "Nicht erstattet",
     bill: (amount: string) => `Rechnung über ${amount} ausstellen`,
+    quote: "Als Angebot speichern",
     changeNow: "Jetzt ändern",
     changeLater: "Mit der Verlängerung ändern",
     credit: "Als Guthaben",

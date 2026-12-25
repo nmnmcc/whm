@@ -243,7 +243,7 @@ layer(World.layer, { buildPerTest: true })("Whoever was let in without the secon
 const colleague = Effect.fnUntraced(function* (name: string, permissions: ReadonlyArray<Permission>) {
   const roleId = yield* operation(Staff.addRole({ name, permissions, leavesOut: [] }));
   const email = Email.make(`${name}@example.com`);
-  const profile = { name, email, language: "en", timeZone: null, departments: [], notices: [] } as const;
+  const profile = { name, email, language: "en", timeZone: null, departments: [], notices: {} } as const;
   return yield* operation(Staff.add({ ...profile, roleId, disabled: false }));
 });
 
@@ -388,6 +388,11 @@ layer(World.layer, { buildPerTest: true })("Staff who take a second step away", 
       const pin = yield* Effect.fromOption(yield* inquiry(PhonePins.of(person.id)));
       const wrong = Credentials.removeSecondSteps(person, { pin: Redacted.make("no"), reason });
       assert.strictEqual(yield* outcome(wrong), "phone_pin_wrong");
+      // Whoever reads the mails can choose another password already, and would need nothing else.
+      yield* operation(PhonePins.sendCode(person.id));
+      const code = yield* World.lastCode;
+      const withCode = Credentials.removeSecondSteps(person, { pin: code, reason });
+      assert.strictEqual(yield* outcome(withCode), "phone_pin_wrong");
       assert.isNull((yield* inquiry(Logins.byPerson(person))).secondStepsEndAt);
       yield* Credentials.removeSecondSteps(person, { pin, reason });
       assert.isFalse(yield* isTwoStep(person.id));

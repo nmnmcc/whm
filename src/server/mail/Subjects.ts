@@ -711,6 +711,7 @@ const abouts = {
     Effect.succeed({ facts: ({ messages }) => ({ code, device: messages.device(device), origin: ip }) }),
   AccountCode: ({ code, device, ip }) =>
     Effect.succeed({ facts: ({ messages }) => ({ code, device: messages.device(device), origin: ip }) }),
+  PhoneCode: ({ code }) => Effect.succeed({ facts: () => ({ code }) }),
   MailCodesOff: ({ device, ip }) =>
     Effect.succeed({ facts: ({ messages }) => ({ device: messages.device(device), origin: ip }) }),
   PasswordLocked: ({ device, ip, until }) =>
@@ -1532,6 +1533,24 @@ const abouts = {
           link,
         };
       },
+    };
+  }),
+  StaffDigest: Effect.fnUntraced(function* ({ adminId, toldAt }) {
+    const { read } = yield* Database;
+    const found = yield* read.query.digestEntries.findMany({
+      where: { adminId, toldAt: { eq: toldAt } },
+      orderBy: { createdAt: "asc", id: "asc" },
+    });
+    if (!Array.isReadonlyArrayNonEmpty(found)) return yield* new NotFound();
+    return {
+      facts: ({ format }) => ({
+        day: format.day(format.dayOf(toldAt)),
+        entries: Array.map(found, ({ createdAt, link, subject }) => ({
+          at: format.instant(createdAt),
+          subject,
+          link: link ?? "",
+        })),
+      }),
     };
   }),
   StaffFailure: Effect.fnUntraced(function* ({ failureId: id }) {

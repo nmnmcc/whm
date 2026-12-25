@@ -225,7 +225,8 @@ export const StaffRoute = Route.union({
   ChoosePassword: Route.make("/admin/password/:token", { params: { token: Schema.String } }),
   Installation: Route.make("/admin/installation/:token", { params: { token: Schema.String } }),
 
-  Profile: Route.make("/admin/profile"),
+  /** With a picture for others to know them by in front of it. */
+  Profile: Route.make("/admin/profile", { search: { form: Schema.optionalKey(Schema.Literal("picture")) } }),
   Security: Route.make("/admin/profile/security", { search: { edit: Schema.optionalKey(SignInPart) } }),
   OwnKeys: Route.make("/admin/profile/keys", { search: { state: Schema.optionalKey(KeyFilter) } }),
   NewKey: Route.make("/admin/profile/keys/new"),
@@ -253,7 +254,7 @@ export const StaffRoute = Route.union({
   Customer: Route.make("/admin/customers/:id", {
     params: { id: CustomerId },
     search: {
-      form: Schema.optionalKey(Schema.Literals(["due", "merge", "erase"])),
+      form: Schema.optionalKey(Schema.Literals(["due", "call", "merge", "erase"])),
       /** The account with which it is to be merged, if that is known already. */
       other: Schema.optionalKey(CustomerId),
     },
@@ -312,7 +313,10 @@ export const StaffRoute = Route.union({
   CustomerGroups: Route.make("/admin/customer-groups", { search: { edit: editing(CustomerGroupId) } }),
   /** The people who sign in, apart from the accounts that they get into. */
   Users: Route.make("/admin/users", { search: UserFilter.fields }),
-  User: Route.make("/admin/users/:id", { params: { id: UserId } }),
+  User: Route.make("/admin/users/:id", {
+    params: { id: UserId },
+    search: { form: Schema.optionalKey(Schema.Literal("steps")) },
+  }),
   /** The mails to many: campaigns, and those that go out by themselves. */
   Mailings: Route.make("/admin/mailing", {
     search: {

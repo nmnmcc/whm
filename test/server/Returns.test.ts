@@ -150,7 +150,7 @@ layer(Post.layer, { buildPerTest: true })("Mails that come back", (test) => {
 
   test.effect("stand at the mail alone if they were for the staff, and at the campaign that they are of", () =>
     Effect.gen(function* () {
-      const grace = yield* Post.addAdmin({ email: Email.make("grace@host.example"), notices: ["tickets"] });
+      const grace = yield* Post.addAdmin({ email: Email.make("grace@host.example"), notices: { tickets: "now" } });
       const { id: customerId } = yield* World.addCustomer("Ada");
       const desk = yield* Desk.addDepartment("Support", { email: Email.make("support@host.example") });
       yield* Desk.open(customerId, desk);

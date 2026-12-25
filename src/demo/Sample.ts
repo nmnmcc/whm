@@ -1421,7 +1421,7 @@ const helper = Effect.fn("Sample.helper")(function* (
       email: colleagueEmail,
       language: "en",
       timeZone: null,
-      notices: [],
+      notices: {},
       roleId: support.id,
       departments: [departmentId],
       disabled: false,

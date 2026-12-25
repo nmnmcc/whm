@@ -80,7 +80,7 @@ export const addAdmin = (
               passwordHash: "",
               passwordSince: DateTime.makeUnsafe(0),
               language: "en",
-              notices: [],
+              notices: {},
               ...values,
             })
             .returning(),

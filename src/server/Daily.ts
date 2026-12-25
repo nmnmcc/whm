@@ -1126,6 +1126,7 @@ const outdated = Effect.gen(function* () {
   const { accessTokens, assignments, authorizationCodes, blocks, changes, dailyRuns, failures, hookDeliveries } =
     tables;
   const {
+    digestEntries,
     domainFindings: findings,
     fieldValues,
     formerSettings,
@@ -1177,6 +1178,8 @@ const outdated = Effect.gen(function* () {
     [premiumNames, lt(premiumNames.foundAt, Premiums.outdated(now))],
     [assignments, yield* Workbench.settled],
     [ticketVisits, lt(ticketVisits.seenAt, ago(1))],
+    // The mail that has them may be sent once more for some days.
+    [digestEntries, lt(digestEntries.toldAt, ago(7))],
     // Whoever opens a ticket again after so long fills its passwords in anew.
     [
       fieldValues,

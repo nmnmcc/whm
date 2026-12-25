@@ -23,6 +23,7 @@ import * as Credentials from "./Credentials.ts";
 import * as Daily from "./Daily.ts";
 import * as DailyHistory from "./DailyHistory.ts";
 import { Database } from "./database/Database.ts";
+import * as Digests from "./Digests.ts";
 import * as DomainWork from "./DomainWork.ts";
 import * as ExtensionPrices from "./ExtensionPrices.ts";
 import * as Failures from "./Failures.ts";
@@ -321,6 +322,7 @@ export const layer = Layer.effectDiscard(
     yield* everyMoment(Sendings.run, "The answers that wait were not sent");
     yield* everyMinute(SavedViews.tell, "The saved views were not looked through");
     yield* everyMinute(Watching.run, "wsctl was not looked over");
+    yield* everyMinute(Digests.order, "Nobody was told of what was gathered for them");
     yield* everyMinute(Products.retireDue, "The sale of no product was ended");
     yield* everyMinute(Products.orderPublications, "No change of a product was ordered to be published");
     yield* everyMinute(Credentials.endDue, "Nobody lost the second steps that they have lost");

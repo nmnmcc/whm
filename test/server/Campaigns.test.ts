@@ -375,7 +375,7 @@ layer(Post.layer, { buildPerTest: true })("Campaigns", (test) => {
 
   test.effect("pause when too many mails do not arrive, and count anew once they go on", () =>
     Effect.gen(function* () {
-      yield* Desk.addAdmin("Grace", [], { notices: ["failures"] });
+      yield* Desk.addAdmin("Grace", [], { notices: { failures: "now" } });
       const customers = yield* Effect.forEach(Array.range(1, 36), (number) => World.addCustomer(`Customer ${number}`));
       yield* Effect.forEach(Array.take(customers, 3), ({ email }) => Post.answer(email, "Refused"));
       const id = yield* operation(Campaigns.add(campaign({ portion: 12, failureLimit: 25 })));
@@ -398,7 +398,7 @@ layer(Post.layer, { buildPerTest: true })("Campaigns", (test) => {
   test.effect("rest and say why if they cannot go on, and are drafts again if they could not begin", () =>
     Effect.gen(function* () {
       const sql = yield* SqlClient.SqlClient;
-      yield* Desk.addAdmin("Grace", [], { notices: ["failures"] });
+      yield* Desk.addAdmin("Grace", [], { notices: { failures: "now" } });
       yield* Effect.forEach(Array.range(1, 4), (number) => World.addCustomer(`Customer ${number}`));
       const begun = yield* operation(Campaigns.add(campaign()));
       const planned = yield* operation(Campaigns.add(campaign({ name: "Summer" })));

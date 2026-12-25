@@ -52,9 +52,10 @@ export const deviceOf = (userAgent: string): Device => {
   return { browser: named(browsers, text), system: named(systems, text) };
 };
 
-/** That somebody signed in, or tried to. */
+/** That somebody signed in, or tried to. Tries that failed one after the other from the same place are one of them. */
 export const SignInEvent = Schema.Struct({
   id: ActivityId,
+  /** The moment of the last of them, if there were several. */
   at: Schema.DateTimeUtc,
   device: Device,
   /** The address that they came from. */
@@ -62,7 +63,7 @@ export const SignInEvent = Schema.Struct({
   outcome: Schema.TaggedUnion({
     /** They are in, with what they have shown, the first thing first. */
     Entered: { ways: Schema.Array(SignInWay) },
-    Refused: { guessed: Guessed },
+    Refused: { guessed: Guessed, times: Schema.Int },
   }),
 });
 export type SignInEvent = typeof SignInEvent.Type;

@@ -593,6 +593,26 @@ export const panelEntries = snakeCase.table(
   },
   (t) => [index().on(t.serviceId)],
 );
+/** Another plan, term or other options of a service, and what it was before. */
+const exchange = () => ({
+  productId: uuid()
+    .$type<ProductId>()
+    .notNull()
+    .references(() => products.id),
+  cycle: cycle().notNull(),
+  quantity: integer().notNull().default(1),
+  previousProductId: uuid()
+    .$type<ProductId>()
+    .notNull()
+    .references(() => products.id),
+  previousCycle: cycle().notNull(),
+  previousQuantity: integer().notNull(),
+  previousChoices: json(Choices).notNull(),
+  previousAmount: bigint({ mode: "number" }).$type<Agreed>().notNull(),
+  choices: json(Choices).notNull(),
+  recurringAmount: bigint({ mode: "number" }).$type<Agreed>().notNull(),
+});
+
 /** A change of plan, cycle or options. One that costs something is made when its invoice is paid. */
 export const upgrades = snakeCase.table(
   "upgrades",
@@ -602,23 +622,7 @@ export const upgrades = snakeCase.table(
       .$type<ServiceId>()
       .notNull()
       .references(() => services.id, { onDelete: "cascade" }),
-    productId: uuid()
-      .$type<ProductId>()
-      .notNull()
-      .references(() => products.id),
-    cycle: cycle().notNull(),
-    quantity: integer().notNull().default(1),
-    /** What the service was before. */
-    previousProductId: uuid()
-      .$type<ProductId>()
-      .notNull()
-      .references(() => products.id),
-    previousCycle: cycle().notNull(),
-    previousQuantity: integer().notNull(),
-    previousChoices: json(Choices).notNull(),
-    previousAmount: bigint({ mode: "number" }).$type<Agreed>().notNull(),
-    choices: json(Choices).notNull(),
-    recurringAmount: bigint({ mode: "number" }).$type<Agreed>().notNull(),
+    ...exchange(),
     /** The day of the month on which the service is billed then. */
     anchorDay: integer().notNull(),
     starts: changeStart().notNull().default("paid"),
@@ -1466,12 +1470,36 @@ export const quoteItems = snakeCase.table(
     unitPrice: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
     discount: bigint({ mode: "number" }).$type<Rate>().notNull(),
     taxable: boolean().notNull(),
+    /** Whether it is what the change of a service costs that the quote offers. */
+    isChange: boolean().notNull().default(false),
   },
   (t) => [
     index().on(t.quoteId),
+    uniqueIndex("quote_items_change")
+      .on(t.quoteId)
+      .where(sql`${t.isChange}`),
     check("quote_items_quantity", sql`${t.quantity} > 0`),
     check("quote_items_discount", sql`${t.discount} between 0 and 100000`),
   ],
+);
+
+/** What a service becomes once the quote is accepted and paid, and what it was when the quote was written. */
+export const quoteChanges = snakeCase.table(
+  "quote_changes",
+  {
+    quoteId: uuid()
+      .$type<QuoteId>()
+      .primaryKey()
+      .references(() => quotes.id, { onDelete: "cascade" }),
+    /** Without one it is gone, and nobody can accept the quote any more. */
+    serviceId: uuid()
+      .$type<ServiceId>()
+      .references(() => services.id, { onDelete: "set null" }),
+    ...exchange(),
+    /** The day on which the service was due next. With its renewal the price is another one. */
+    previousDue: day(),
+  },
+  (t) => [index().on(t.serviceId)],
 );
 
 /** What a customer and staff write to each other about a quote. */

@@ -6,6 +6,7 @@ import { InvoiceId, QuoteFileId, QuoteId } from "../Ids.ts";
 import { Page } from "../Page.ts";
 import {
   QuoteAcceptance,
+  QuotedChange,
   QuoteInput,
   QuoteMessageInput,
   QuoteSetback,
@@ -25,6 +26,14 @@ export class StaffQuotesApi extends HttpApiGroup.make("staffQuotes")
     HttpApiEndpoint.get("list", "/quotes", { query: StaffQuoteFilter, success: Page(StaffQuoteEntry), error }),
     /** Writes a quote. The customer sees it when it is sent. */
     HttpApiEndpoint.post("add", "/quotes", { payload: QuoteInput, success: QuoteId, error }).annotate(
+      NeedsOfStaff,
+      "billing.change",
+    ),
+    /**
+     * Writes a quote for another plan, term or other options of a service, with what is to be paid for that today. It is a
+     * draft, and valid no longer than the service is paid for. Once it is accepted and paid, the service is changed.
+     */
+    HttpApiEndpoint.post("offerChange", "/quotes/changes", { payload: QuotedChange, success: QuoteId, error }).annotate(
       NeedsOfStaff,
       "billing.change",
     ),

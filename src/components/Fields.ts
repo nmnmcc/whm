@@ -116,6 +116,8 @@ interface Told<A> {
   readonly about?: string;
   /** What stands at the end of its line, such as what it costs. */
   readonly end?: string;
+  /** It is there, and cannot be chosen now. */
+  readonly isOff?: boolean;
 }
 
 export interface Counted extends Labelled {
@@ -624,11 +626,14 @@ export const of = <M, Whole extends object>(
     cell: Form.Cell<ReadonlyArray<A>, Whole>,
     {
       entry,
+      isLasting = () => false,
       isOrdered,
       isShown = () => true,
       ...options
     }: Labelled & {
       readonly entry: (cell: Form.Cell<A, Whole>) => C;
+      /** An entry that nobody can take out. */
+      readonly isLasting?: (value: A) => boolean;
       /** An entry that another field shows, such as a box to tick, is left out here. */
       readonly isShown?: (value: A) => boolean;
       /** Whether it matters which of them comes first. */
@@ -650,10 +655,12 @@ export const of = <M, Whole extends object>(
             .children(
               h.div.class("entry-fields").children(entry(each)),
               isOrdered === true
-                ? placing(cell, index, true)
+                ? placing(cell, index, !isLasting(each.value))
                 : h.div
                     .class("entry-changes")
-                    .children(changesBeside("delete", common.takeOut, Form.removed(cell, index))),
+                    .children(
+                      changesBeside("delete", common.takeOut, Form.removed(cell, index), !isLasting(each.value)),
+                    ),
             ),
       ),
       adding,

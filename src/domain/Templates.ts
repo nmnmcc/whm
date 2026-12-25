@@ -37,6 +37,7 @@ export const Variable = Schema.Literals([
   "earned",
   "email",
   "ending",
+  "entries",
   "endsOn",
   "event",
   "expiresOn",
@@ -117,6 +118,7 @@ export const common = ["company", "greeting", "name", "signature"] as const sati
  */
 export const lists = {
   domains: ["domain", "expiresOn", "link"],
+  entries: ["at", "subject", "link"],
   invoices: ["invoice", "balance", "dueOn", "link"],
   lines: ["description", "amount"],
   services: ["product", "domain", "link"],
@@ -195,6 +197,7 @@ const ofMessages = {
   ResetPassword: ["link"],
   SignInCode: ["code", "device", "origin"],
   AccountCode: ["code", "device", "origin"],
+  PhoneCode: ["code"],
   MailCodesOff: ["device", "origin"],
   PasswordLocked: ["until", "device", "origin"],
   SecondStepLocked: ["until", "device", "origin", "link"],
@@ -289,6 +292,7 @@ const ofMessages = {
   StaffProjectNews: ["actor", "event", "project", "link"],
   StaffProjectMention: ["actor", "project", "message", "link"],
   StaffNoteMention: ["actor", "customer", "message", "link"],
+  StaffDigest: ["day", "entries"],
   StaffFailure: ["task", "subject", "reason", "link"],
   StaffTodo: ["todo", "details", "dueOn", "link"],
   StaffView: ["view", "count", "details", "link"],

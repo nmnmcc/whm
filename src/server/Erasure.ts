@@ -95,6 +95,7 @@ const together = Effect.fnUntraced(function* (part: (holder: Holder) => Taken) {
 const logs = [
   tables.activities,
   tables.attempts,
+  tables.digestEntries,
   tables.emailLogs,
   tables.failures,
   tables.hookDeliveries,

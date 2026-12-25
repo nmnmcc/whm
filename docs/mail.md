@@ -37,6 +37,7 @@ test still arrives.
 | Code for signing in                                                       | Somebody wants to [sign in without the password](security.md#signing-in), or has forgotten it                                |
 | No codes by mail                                                          | Somebody asked for one who has [switched them off](security.md#signing-in)                                                   |
 | Code for a new account                                                    | Somebody wants to [make an account](security.md#who-can-make-an-account) with an address that nobody has here                |
+| Code for a call                                                           | Staff [check who is on the phone](security.md#on-the-phone) and send them a code to say                                      |
 | Too many wrong passwords                                                  | [As the name says](security.md#wrong-passwords), once in a day at most                                                       |
 | Too many wrong codes for the second step                                  | [The same](security.md#wrong-passwords). Somebody knows the password then, or reads the mails                                |
 | Sign-in with a new browser                                                | Somebody signed in with a browser that they had not used before                                                              |
@@ -84,6 +85,7 @@ test still arrives.
 | To staff: message about a quote                                           | A customer has written about a quote, or wants to have it changed or offered again                                           |
 | To staff: something to do                                                 | A domain needs work by hand, as no registrar does it                                                                         |
 | To staff: summary of the daily work                                       | The daily work that began at its hour has ended                                                                              |
+| To staff: what is gathered for a day                                      | It is 07:00 or 18:00 for somebody who wants some mails [as a digest](#what-is-sent-and-to-whom)                              |
 | To staff: ticket given to someone                                         | A colleague has chosen who looks after a ticket                                                                              |
 | To staff: answer due                                                      | An answer is due soon, or was, and you want [reminders](support.md#when-an-answer-is-due)                                    |
 | To staff: answer not sent                                                 | Your answer waited to be sent, and [something came in between](support.md#taking-an-answer-back)                             |
@@ -115,6 +117,11 @@ is lost. What staff write to somebody by hand goes there in any case. Without th
 details of customers, failed tasks, servers that no longer answer, mails to customers that come back, work on domains that is left to them, a summary of the daily work, differences
 at registrars, and [too many failed sign-ins](security.md#blocked-networks). Everybody reads
 them in their own language, and only hears of what their [role](first-steps.md#9-colleagues) lets them see.
+
+For each of these they choose **At once**, **Digest** or **Off**. The digest is one mail a day, at 07:00 or 18:00 of their own time,
+with the subject and the address of everything that was gathered since the last one. A day on which nothing happened has none. What names
+somebody, happens to a ticket that they watch, or reminds of an [answer that is due](support.md#when-an-answer-is-due) always comes
+at once.
 
 - A message in a ticket goes to all who work for its department, and to whoever works for all departments. Once someone has the
   ticket, it goes to them alone.

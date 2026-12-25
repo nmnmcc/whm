@@ -100,6 +100,8 @@ export const Recipient = Schema.TaggedUnion({
   Prospect: { quoteId: QuoteId },
   /** Somebody without an account who follows the network, or is asked whether they want to. */
   Follower: { email: Email },
+  /** An administrator, as far as they want to be told of such things. */
+  Colleague: { id: AdminId, notice: StaffNotice },
   /** Every administrator who wants to be told of such things. */
   Staff: {
     notice: StaffNotice,

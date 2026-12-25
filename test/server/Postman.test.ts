@@ -224,7 +224,7 @@ layer(Post.layer, { buildPerTest: true })("Postman", (test) => {
       assert.strictEqual(letter.from.name, "Hosting <One>");
 
       yield* Post.clear;
-      yield* Post.addAdmin({ email: email("grace@example.com"), notices: ["orders"] });
+      yield* Post.addAdmin({ email: email("grace@example.com"), notices: { orders: "now" } });
       const productId = yield* World.addProduct({ prices: { monthly: 1000 } });
       const { order } = yield* World.order(id, { products: [World.cartProduct(productId)] });
       yield* Post.deliver({ _tag: "Staff", notice: "orders" }, { _tag: "StaffNewOrder", orderId: order.id });

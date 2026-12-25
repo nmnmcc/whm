@@ -660,19 +660,23 @@ export const above = (texts: StaffTexts, here: Here | null, route: StaffRoute): 
   return Array.dedupeWith(parents, (first, second) => first.label === second.label);
 };
 
-/** The place of the menu that a page shares with others. */
-export const sharedBy = (texts: StaffTexts, here: Here | null, route: StaffRoute): Shared | null => {
+/** The place that a page shares with others: one of the menu, or that of whoever is signed in. */
+export const sharedBy = (
+  texts: StaffTexts,
+  here: Here | null,
+  route: StaffRoute,
+  session: Pick<StaffSession, "name" | keyof Session>,
+): Shared | null => {
   const path = StaffRoute.printPath(route);
-  return here === null || here.page.beside.length < 2 || !isListed(here, path)
+  const together = Array.map(here === null ? ownFor(session) : here.page.beside, ({ href, tag }) => ({
+    label: texts.titles[tag],
+    href: href(),
+    isCurrent: href() === path,
+  }));
+  const isAmong = here === null ? Array.some(together, ({ isCurrent }) => isCurrent) : isListed(here, path);
+  return together.length < 2 || !isAmong
     ? null
-    : {
-        name: pageName(texts, here.page),
-        pages: Array.map(here.page.beside, ({ href, tag }) => ({
-          label: texts.titles[tag],
-          href: href(),
-          isCurrent: href() === path,
-        })),
-      };
+    : { name: here === null ? session.name : pageName(texts, here.page), pages: together };
 };
 
 /** Where to go on from a page that is missing: to the list in which it would be, and to what finds everything. */
