@@ -17,7 +17,8 @@ import * as tables from "./database/schema/index.ts";
 import { after, containing } from "./database/Search.ts";
 import * as Erasure from "./Erasure.ts";
 import * as Logins from "./Logins.ts";
-import { asked, audit, auditPerson, first, known, Office } from "./Operation.ts";
+import { asked, audit, auditPerson, first, known, Office, withAccount } from "./Operation.ts";
+import * as Payer from "./Payer.ts";
 import * as Sessions from "./Sessions.ts";
 import * as SignInLog from "./SignInLog.ts";
 
@@ -60,13 +61,20 @@ export const introduced = Effect.fnUntraced(function* (id: UserId) {
 /** Goes out of an account that belongs to somebody else. Its owner can invite them again. */
 export const leave = Effect.fn("Users.leave")(function* (id: UserId, customerId: CustomerId) {
   const writer = yield* Writer;
-  yield* asked(
-    first(
-      writer
-        .delete(contacts)
-        .where(and(eq(contacts.customerId, customerId), eq(contacts.userId, id)))
-        .returning({ id: contacts.id }),
-    ),
+  const { read } = yield* Database;
+  const own = yield* asked(read.query.contacts.findFirst({ where: { customerId, userId: id }, columns: { id: true } }));
+  yield* withAccount(customerId)(
+    Effect.gen(function* () {
+      yield* Payer.release(own.id);
+      yield* asked(
+        first(
+          writer
+            .delete(contacts)
+            .where(and(eq(contacts.id, own.id), eq(contacts.userId, id)))
+            .returning({ id: contacts.id }),
+        ),
+      );
+    }),
   );
   yield* auditPerson({ _tag: "User", id }, { _tag: "AccountLeft" }, customerId);
 });

@@ -4,7 +4,7 @@
  * stand when some of them run from right to left. Every document is in a
  * language that runs from left to right, but the names in it may not.
  */
-import { Array, HashSet, Option, pipe, String } from "effect";
+import { Array, HashSet, Iterable, Option, pipe, String } from "effect";
 
 import type { Language } from "#domain/Language";
 
@@ -115,6 +115,10 @@ const fromRight = /^[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc\u{10800}-\u{10fff}\
 const flowOf = ({ text }: Cluster): Flow =>
   /^\p{Nd}/u.test(text) ? "number" : !/^[\p{L}\p{M}]/u.test(text) ? "neutral" : fromRight.test(text) ? "right" : "left";
 
+/** What belongs together and stands beside each other. `Array.groupWith` copies all that is left for every group. */
+const groupsOf = <A>(all: ReadonlyArray<A>, belong: (self: A, that: A) => boolean) =>
+  Array.fromIterable(Iterable.groupWith(all, belong));
+
 /** Splits a line into words of one direction. Signs within a number belong to it, and others stand alone. */
 const wordsOf = (line: Text): ReadonlyArray<Word> => {
   const flows = Array.map(line, flowOf);
@@ -125,12 +129,10 @@ const wordsOf = (line: Text): ReadonlyArray<Word> => {
         ? ("number" as const)
         : flowOf(cluster),
   }));
-  return Array.isReadonlyArrayNonEmpty(placed)
-    ? Array.map(
-        Array.groupWith(placed, (self, that) => self.flow !== "neutral" && self.flow === that.flow),
-        (group) => ({ flow: group[0].flow, text: Array.map(group, ({ cluster }) => cluster) }),
-      )
-    : [];
+  return Array.map(
+    groupsOf(placed, (self, that) => self.flow !== "neutral" && self.flow === that.flow),
+    (group) => ({ flow: group[0].flow, text: Array.map(group, ({ cluster }) => cluster) }),
+  );
 };
 
 const brackets: Readonly<Record<string, string>> = {
@@ -187,30 +189,25 @@ const turned = (words: ReadonlyArray<Word>): ReadonlyArray<Word> =>
 /** The words of a line in the order in which they stand on paper. */
 const ordered = (line: Text): ReadonlyArray<Word> => {
   if (!Array.some(line, ({ text }) => fromRight.test(text))) return [{ flow: "left", text: line }];
-  const words = wordsOf(line);
-  return Array.isReadonlyArrayNonEmpty(words)
-    ? Array.flatMap(
-        Array.groupWith(words, (self, that) => self.flow !== "left" && that.flow !== "left"),
-        turned,
-      )
-    : [];
+  return Array.flatMap(
+    groupsOf(wordsOf(line), (self, that) => self.flow !== "left" && that.flow !== "left"),
+    turned,
+  );
 };
 
 /** The pieces of a line. A word that runs to the left is drawn by itself, as a font draws a piece in one direction. */
 const lineOf = (text: Text): Line =>
   Array.flatMap(ordered(text), (word) =>
-    Array.isReadonlyArrayNonEmpty(word.text)
-      ? Array.map(
-          Array.groupWith(word.text, (self, that) => self.font.name === that.font.name),
-          (group) => ({
-            font: group[0].font,
-            text: Array.join(
-              Array.map(group, (cluster) => cluster.text),
-              "",
-            ),
-          }),
-        )
-      : [],
+    Array.map(
+      groupsOf(word.text, (self, that) => self.font.name === that.font.name),
+      (group) => ({
+        font: group[0].font,
+        text: Array.join(
+          Array.map(group, (cluster) => cluster.text),
+          "",
+        ),
+      }),
+    ),
   );
 
 const isSpace = ({ text }: Cluster): boolean => space.test(text);
@@ -235,10 +232,8 @@ const pieceOf = (text: Text) =>
 /** Breaks a paragraph into lines. What is too long for a line by itself is broken anywhere. */
 export const wrap = (text: Text, width: number, measure: Measure): ReadonlyArray<Line> => {
   const widthOf = (piece: Text) => measure(lineOf(piece));
-  const numbered = pieceOf(text);
-  if (!Array.isReadonlyArrayNonEmpty(numbered)) return [];
   const pieces = pipe(
-    Array.groupWith(numbered, (self, that) => self.piece === that.piece),
+    groupsOf(pieceOf(text), (self, that) => self.piece === that.piece),
     Array.map(Array.map(({ cluster }) => cluster)),
     Array.flatMap((piece) => (widthOf(inked(piece)) > width ? Array.map(piece, Array.of) : [piece])),
   );
@@ -249,10 +244,8 @@ export const wrap = (text: Text, width: number, measure: Measure): ReadonlyArray
       : { line: state.line + 1, used: widthOf(piece) };
     return [next, { line: next.line, piece }];
   });
-  return Array.isReadonlyArrayNonEmpty(placed)
-    ? Array.map(
-        Array.groupWith(placed, (self, that) => self.line === that.line),
-        (line) => lineOf(inked(Array.flatMap(line, ({ piece }) => piece))),
-      )
-    : [];
+  return Array.map(
+    groupsOf(placed, (self, that) => self.line === that.line),
+    (line) => lineOf(inked(Array.flatMap(line, ({ piece }) => piece))),
+  );
 };

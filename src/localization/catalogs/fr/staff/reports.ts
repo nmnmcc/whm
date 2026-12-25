@@ -130,7 +130,7 @@ export const reports: StaffTexts["reports"] = {
     files: "Fichiers",
     all: "Toutes les écritures",
     takeBack: "Annuler la remise",
-    takeBackQuestion: (day: string): string => `Annuler la remise du ${day} ?`,
+    takeBackQuestion: (day: string): string => `Annuler la remise du ${day}`,
     takeBackConsequence: (count: Count): string =>
       plural(count, {
         one: `${count.text} écriture sera considérée comme non remise`,

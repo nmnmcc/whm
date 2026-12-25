@@ -243,7 +243,7 @@ const factsOf = (entry: object, format: Format.Format): ReadonlyArray<string> =>
           : field === "country" && Schema.is(CountryCode)(value)
             ? [format.country(value)]
             : Schema.is(CalendarDate)(value)
-              ? [format.day(value)]
+              ? [field === "month" ? format.month(value) : format.day(value)]
               : Predicate.isString(value)
                 ? [value]
                 : Schema.is(Schema.Array(Schema.String))(value)

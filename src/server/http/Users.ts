@@ -71,6 +71,8 @@ export const SelfLive = HttpApiBuilder.group(Api, "self", (handlers) =>
     invitations: () => own((id) => inquiry(Joining.listOwn(id))),
     acceptOwn: ({ params }) =>
       Effect.flatMap(CurrentUser, ({ session, token }) => operation(Joining.acceptOwn(session.id, token, params.id))),
+    takeOver: ({ params }) =>
+      Effect.flatMap(CurrentUser, ({ session, token }) => operation(Joining.takeOver(session.id, token, params.id))),
     declineOwn: ({ params }) => own((id) => operation(Joining.declineOwn(id, params.id))),
   }),
 );

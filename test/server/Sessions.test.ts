@@ -32,13 +32,15 @@ const asAdmin = ({ id }: { readonly id: AdminId }, ip = office) => as(inPerson(i
 const asUser = ({ id }: { readonly id: UserId }) => as({ _tag: "User", id, contactId: null, ip: elsewhere });
 
 /** Signs somebody in with a browser that has kept who used it before. */
-const begin = (person: Person, by: ReadonlyArray<string> = [person.id], ip = office) =>
+const begin = (
+  person: Person,
+  by: ReadonlyArray<string> = [person.id],
+  ip = office,
+  at: DateTime.Utc = DateTime.makeUnsafe(0),
+) =>
   operation(Sessions.begin(person, ["password"])).pipe(
     as({ _tag: "Guest", ip }),
-    Effect.provideService(Arrivals.Arrival, {
-      device: firefox,
-      before: Array.map(by, (id) => ({ id, at: DateTime.makeUnsafe(0) })),
-    }),
+    Effect.provideService(Arrivals.Arrival, { device: firefox, before: Array.map(by, (id) => ({ id, at })) }),
   );
 
 /** Who has used a browser before, by its note. */
@@ -189,6 +191,21 @@ layer(World.layer, { buildPerTest: true })("Being signed in", (test) => {
         { device: firefox, ip: elsewhere, realm: "customer" },
         { device: firefox, ip: office, realm: "staff" },
       ]);
+    }),
+  );
+
+  test.effect("is told again of every browser once somebody was signed out everywhere", () =>
+    Effect.gen(function* () {
+      const person = yield* World.ownerOf((yield* World.addCustomer()).id);
+      const here = yield* begin(person, []);
+      yield* begin(person);
+      assert.deepStrictEqual(yield* told, []);
+      // Somebody else may have been in one of them. Its note would keep the next time from being told.
+      yield* operation(Sessions.endOthers(person, here)).pipe(asUser(person));
+      yield* begin(person);
+      assert.lengthOf(yield* told, 1);
+      yield* begin(person, [person.id], office, yield* DateTime.now);
+      assert.lengthOf(yield* told, 1);
     }),
   );
 

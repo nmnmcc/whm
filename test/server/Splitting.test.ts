@@ -2,7 +2,21 @@
 import { assert, layer } from "@effect/vitest";
 import { eq, getTableName, is, sql } from "drizzle-orm";
 import { PgTable } from "drizzle-orm/pg-core";
-import { Array, DateTime, Effect, Number, Option, Order, Random, Record, Redacted, Schema, Struct } from "effect";
+import {
+  Array,
+  DateTime,
+  Effect,
+  Number,
+  Option,
+  Order,
+  Random,
+  Record,
+  Redacted,
+  Ref,
+  Schema,
+  String,
+  Struct,
+} from "effect";
 import { SqlClient, type SqlError } from "effect/sql";
 
 import * as Amount from "#domain/Amount";
@@ -15,6 +29,7 @@ import { Email } from "#domain/Text";
 import * as Affiliates from "#server/Affiliates";
 import * as Billing from "#server/Billing";
 import * as Campaigns from "#server/Campaigns";
+import * as Contacts from "#server/Contacts";
 import * as CustomFields from "#server/CustomFields";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
@@ -25,6 +40,7 @@ import * as Holders from "#server/Holders";
 import * as JobStore from "#server/JobStore";
 import * as Merging from "#server/Merging";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
+import * as Payments from "#server/Payments";
 import * as Rewriting from "#server/Rewriting";
 import * as Users from "#server/Users";
 
@@ -261,6 +277,20 @@ layer(World.layer, { buildPerTest: true })("Two accounts that are split again", 
     }),
   );
 
+  test.effect("let nobody back in who was shown out of the one that both were", () =>
+    Effect.gen(function* () {
+      const { id, otherId } = yield* two;
+      const { read } = yield* Database;
+      const { email, id: place, userId } = yield* Desk.addMember(id, { email: Email.make("mia@example.org") });
+      const rights = World.rightsTo("support");
+      yield* Desk.addContact(otherId, { userId, email, name: "Mia", rights, joinedAt: yield* DateTime.now });
+      yield* merge(id, otherId);
+      yield* World.onAccount(id, Contacts.remove(place));
+      yield* split(id);
+      assert.deepStrictEqual(yield* read.query.contacts.findMany({ where: { userId } }), []);
+    }),
+  );
+
   test.effect("are offered to nobody any more, also not to somebody who came from the other one", () =>
     Effect.gen(function* () {
       const { id, otherId } = yield* two;
@@ -296,6 +326,130 @@ layer(World.layer, { buildPerTest: true })("Two accounts that are split again", 
       assert.lengthOf(Array.dedupe(Array.map(renewals, Struct.get("invoiceId"))), 2);
       assert.strictEqual(yield* Desk.answerOf(split(id)), "done");
       assert.strictEqual(yield* World.creditOf(otherId), 500);
+    }),
+  );
+});
+
+/** Leaves a payment method with an account, which is named like its token. */
+const keepCard = (customerId: CustomerId, name: string) =>
+  World.tell({ _tag: "Kept", customerId, kept: { token: Redacted.make(name), label: name, expires: "2030-01" } });
+
+const cardsOf = (id: CustomerId) => Effect.map(Payments.methodsOf(id), Array.map(Struct.get("label")));
+
+/** With what each of some invoices was paid. */
+const paidWith = (invoices: ReadonlyArray<InvoiceId>) =>
+  Database.use(({ read }) =>
+    Effect.forEach(invoices, (invoiceId) =>
+      Effect.map(
+        read.query.allocations.findMany({ where: { invoiceId }, with: { transaction: true } }),
+        Array.map(({ transaction }) => transaction.method),
+      ),
+    ),
+  );
+
+layer(World.layer, { buildPerTest: true })("The payment methods of two accounts that can be split", (test) => {
+  /** The invoice that is due next of each account, some days before it is charged. */
+  const dueOf = Effect.fnUntraced(function* (accounts: ReadonlyArray<CustomerId>) {
+    const { read } = yield* Database;
+    yield* World.liveThrough("2025-02-01");
+    const due = yield* Effect.forEach(accounts, (customerId) =>
+      known(read.query.invoices.findFirst({ where: { customerId, dueOn: CalendarDate.make("2025-02-15") } })),
+    );
+    yield* World.liveThrough("2025-02-12");
+    return Array.map(due, Struct.get("id"));
+  });
+
+  /** Two accounts of which each pays for a service by itself. */
+  const both = Effect.gen(function* () {
+    const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+    const { id } = yield* World.addCustomer("Lena Schmidt", { email: Email.make("lena@example.org") });
+    const { id: otherId } = yield* World.addCustomer("Schmidt & Co.", { email: Email.make("office@example.org") });
+    yield* World.running(id, plan);
+    yield* World.running(otherId, plan);
+    return { id, otherId };
+  });
+
+  test.effect("are charged by themselves each for what is theirs", () =>
+    Effect.gen(function* () {
+      const { id, otherId } = yield* both;
+      yield* keepCard(id, "Card of Lena");
+      yield* keepCard(otherId, "Card of the office");
+      const due = yield* dueOf([id, otherId]);
+      yield* merge(id, otherId);
+      yield* World.liveThrough("2025-02-15");
+      assert.deepStrictEqual(yield* paidWith(due), [["Card of Lena"], ["Card of the office"]]);
+    }),
+  );
+
+  test.effect("pay for nothing of the other one, also if that has none", () =>
+    Effect.gen(function* () {
+      const { id, otherId } = yield* both;
+      yield* keepCard(id, "Card of Lena");
+      const due = yield* dueOf([id, otherId]);
+      yield* merge(id, otherId);
+      yield* World.liveThrough("2025-02-15");
+      assert.deepStrictEqual(yield* paidWith(due), [["Card of Lena"], []]);
+    }),
+  );
+
+  test.effect("are in neither of them if one was removed that both had", () =>
+    Effect.gen(function* () {
+      const { id, otherId } = yield* both;
+      yield* Effect.forEach([id, otherId], (each) => keepCard(each, "The same card"), { discard: true });
+      yield* merge(id, otherId);
+      const [method] = yield* Payments.methodsOf(id);
+      yield* Payments.forget(id, (yield* known(Effect.succeed(method))).id);
+      yield* split(id);
+      assert.deepStrictEqual([yield* cardsOf(id), yield* cardsOf(otherId)], [[], []]);
+    }),
+  );
+
+  test.effect("pay for both if they were left with the one that both have become", () =>
+    Effect.gen(function* () {
+      const { id, otherId } = yield* both;
+      yield* keepCard(id, "Card of Lena");
+      const due = yield* dueOf([id, otherId]);
+      yield* merge(id, otherId);
+      yield* keepCard(id, "Another card");
+      yield* World.liveThrough("2025-02-15");
+      assert.deepStrictEqual(yield* paidWith(due), [["Card of Lena"], ["Another card"]]);
+    }),
+  );
+
+  test.effect("go to the account of whoever has left them since, and are forgotten if that is open", () =>
+    Effect.gen(function* () {
+      const { id, otherId } = yield* both;
+      const [mine, former] = [yield* World.ownerOf(id), yield* World.ownerOf(otherId)];
+      const member = yield* Desk.addMember(otherId, { email: Email.make("mia@example.org") });
+      const inBoth = yield* Desk.addMember(id, { email: Email.make("tom@example.org") });
+      yield* Desk.addContact(otherId, {
+        userId: inBoth.userId,
+        email: inBoth.email,
+        name: "Tom",
+        rights: World.rightsTo("billing"),
+        joinedAt: yield* DateTime.now,
+      });
+      yield* merge(id, otherId);
+      const { read } = yield* Database;
+      const people = { mine: mine.id, former: former.id, member: member.userId, both: inBoth.userId };
+      yield* Effect.forEach(Record.toEntries(people), ([name, userId]) =>
+        Effect.gen(function* () {
+          yield* keepCard(id, name);
+          yield* operation(
+            Writer.use((writer) =>
+              writer.update(tables.payMethods).set({ userId }).where(eq(tables.payMethods.label, name)),
+            ),
+          );
+        }),
+      );
+      yield* keepCard(id, "nobody");
+      yield* split(id);
+      assert.deepStrictEqual([yield* cardsOf(id), yield* cardsOf(otherId)], [["mine"], ["former", "member"]]);
+      assert.lengthOf(yield* read.query.payMethods.findMany(), 3);
+      yield* World.work;
+      const { calls } = yield* World.Outside;
+      const forgotten = Array.filter(yield* Ref.get(calls), String.startsWith("forget"));
+      assert.sameMembers(forgotten, ["forget both", "forget nobody"]);
     }),
   );
 });
@@ -608,8 +762,9 @@ layer(World.layer, { buildPerTest: true })("Whatever is done in the seven days",
     return nothing;
   });
 
-  test.effect("leaves two accounts whose books balance, or one", () =>
-    Effect.forEach(Array.range(1, 24), (seed) =>
+  // Each seed takes some seconds, so no test tries all 24 of them.
+  test.effect.each([1, 7, 13, 19])("leaves two accounts whose books balance, or one, from seed %i on", (first) =>
+    Effect.forEach(Array.range(first, first + 5), (seed) =>
       Effect.gen(function* () {
         const { id, otherId, plan } = yield* twoOf(seed);
         const { read } = yield* Database;

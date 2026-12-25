@@ -5,13 +5,11 @@
  */
 import { and, desc, eq, gt, inArray, isNull, lte, max, ne, sql } from "drizzle-orm";
 import { Array, DateTime, Duration, Effect, Option, pipe, Predicate, Redacted, String, Struct } from "effect";
-import type { IpNetwork } from "effect/net";
 
 import type { StaffSession } from "#domain/Access";
 import { addDays, ofInstant } from "#domain/CalendarDate";
 import { Forbidden, NotFound, Unauthorized } from "#domain/Errors";
 import type { AdminId, ApiKeyId, DepartmentId, LetInId, RoleId, SessionId } from "#domain/Ids";
-import { isWithin } from "#domain/Network";
 import { common, covers, grants, type Permission } from "#domain/Permission";
 import type { Person } from "#domain/Person";
 import {
@@ -75,12 +73,20 @@ export const self = Effect.gen(function* () {
   return { id: actor.id, roleId, permissions: ownOf(actor, permissions), leavesOut };
 });
 
+/** Tells of each permission whether whoever acts has it. What wsctl does by itself, it does for nobody who may not. */
+export const permitted = Effect.gen(function* () {
+  const actor = yield* Actor;
+  if (actor._tag === "System") return () => true;
+  const { permissions } = yield* self;
+  return (needed: Permission) => grants(permissions, needed);
+});
+
 /** Goes on only if whoever acts has all of these permissions themselves. */
 export const requireOwn = Effect.fnUntraced(function* (permissions: ReadonlyArray<Permission>) {
   const actor = yield* Actor;
   if (actor._tag !== "Admin") return undefined;
-  const { role } = yield* known(adminWith(actor.id));
-  return covers(ownOf(actor, role.permissions), permissions) ? undefined : yield* refuse("permission_not_yours");
+  const own = yield* known(shownRole(actor));
+  return covers(ownOf(actor, own.permissions), permissions) ? undefined : yield* refuse("permission_not_yours");
 });
 
 /** An administrator whom the one who acts may manage. */
@@ -204,6 +210,20 @@ const inviteAgain = Effect.fnUntraced(function* (person: Person) {
   const isInvited = Logins.isInvited(yield* Logins.byPerson(person));
   if (isInvited) yield* Credentials.invite(person);
   return isInvited;
+});
+
+/** Voids what lets those join whom a colleague has invited, as they may have invited themselves. Others can invite them again. */
+export const voidInvitations = Effect.fnUntraced(function* (madeById: AdminId) {
+  const { read } = yield* Database;
+  const made = yield* read.query.admins.findMany({ columns: { id: true }, where: { madeById } });
+  yield* Effect.forEach(
+    made,
+    Effect.fnUntraced(function* ({ id }) {
+      const person = personOf(id);
+      if (Logins.isInvited(yield* Logins.byPerson(person))) yield* Credentials.voidLinks(person);
+    }),
+    { discard: true },
+  );
 });
 
 export const edit = Effect.fn("Staff.edit")(function* (id: AdminId, { departments, ...values }: AdminInput) {
@@ -507,9 +527,6 @@ export const keyList = Effect.fn("Staff.keyList")(function* (adminId?: AdminId) 
   }));
 });
 
-const mayComeFrom = (networks: ReadonlyArray<IpNetwork.IpNetwork>, ip: string): boolean =>
-  Array.isReadonlyArrayEmpty(networks) || isWithin(networks, ip);
-
 /**
  * The administrator for whom a program acts that has the key, if it may be
  * used from where the program runs. It never may more than they may at the
@@ -539,8 +556,7 @@ export const ofKey = Effect.fn("Staff.ofKey")(function* (key: Redacted.Redacted,
   if (found === undefined) return yield* new Unauthorized();
   yield* KeyUses.show(found.id);
   if (keyStateAt(now, found.expiresAt) === "expired") return yield* new Unauthorized({ why: "expired" });
-  const isInPlace = mayComeFrom(found.networks, ip) && (yield* Blocks.isStaffPlace(ip));
-  if (!isInPlace) return yield* new Forbidden({ why: "network" });
+  if (!(yield* Blocks.isStaffPlace(ip, found.networks))) return yield* new Forbidden({ why: "network" });
   const session: StaffSession = {
     ...found.staff,
     permissions: common(found.permissions, found.most),

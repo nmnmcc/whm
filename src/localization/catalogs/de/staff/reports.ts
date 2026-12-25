@@ -67,7 +67,7 @@ export const reports: StaffTexts["reports"] = {
     files: "Dateien",
     all: "Alle Buchungen",
     takeBack: "Übergabe zurücknehmen",
-    takeBackQuestion: (day: string): string => `Übergabe vom ${day} zurücknehmen?`,
+    takeBackQuestion: (day: string): string => `Übergabe vom ${day} zurücknehmen`,
     takeBackConsequence: (count: Count): string =>
       plural(count, {
         one: `${count.text} Buchung gilt als nicht übergeben`,

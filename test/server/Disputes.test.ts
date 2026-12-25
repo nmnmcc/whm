@@ -141,12 +141,12 @@ layer(World.layer, { buildPerTest: true })("Disputes", (test) => {
       const viewNow = Effect.flatMap(disputeOf(customerId), ({ id }) => inquiry(Disputes.view(id)));
       const counted = Effect.gen(function* () {
         const [sums] = yield* inquiry(Transactions.sums({ customerId }));
-        const { fees, received } = yield* inquiry(ofAccount(customerId)(Totals.ofCustomer));
+        const { money } = yield* inquiry(ofAccount(customerId)(Totals.ofCustomer));
         const amounts: ReadonlyArray<number | undefined> = [
           sums?.received.amount,
           sums?.paidOut.amount,
-          received.amount,
-          fees.amount,
+          money?.received.amount,
+          money?.fees.amount,
         ];
         return amounts;
       });

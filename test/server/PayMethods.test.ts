@@ -6,9 +6,10 @@ import { HttpEffect } from "effect/http";
 import { TestClock } from "effect/testing";
 
 import { Address } from "#domain/Address";
-import type { CustomerId } from "#domain/Ids";
+import type { CustomerId, InvoiceId } from "#domain/Ids";
 import { CountryCode } from "#domain/Text";
-import { Actor } from "#server/Actor";
+import { computer } from "#plugin/Testing";
+import { Actor, type ActorKind } from "#server/Actor";
 import { Database } from "#server/database/Database";
 import { Backend } from "#server/http/Backend";
 import { ModuleError } from "#server/modules/ModuleError";
@@ -160,6 +161,55 @@ layer(services, { buildPerTest: true })("Keeping a payment method", (test) => {
           ["PayMethodsArranged", true],
         ],
       );
+    }),
+  );
+
+  test.effect("knows who has left it, also if the processor tells of it first, but not from staff", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const owner = yield* Effect.orDie(World.ownerOf(id));
+      const begin = Payments.beginKeeping(id, "stripe", "customer");
+      const { note } = yield* Effect.provideService(begin, Actor, {
+        _tag: "User",
+        id: owner.id,
+        contactId: null,
+        ip: "192.0.2.7",
+      });
+      const kept = { token: Redacted.make("tok_1"), label: "Visa •••• 4242", expires: "2030-01" };
+      yield* World.tell({ _tag: "Kept", customerId: id, kept });
+      const holders = Effect.map(methodsOf(id), Array.map(Struct.get("userId")));
+      assert.deepStrictEqual(yield* holders, [null]);
+      yield* back(id, "?session=tok_1", "customer", note);
+      assert.deepStrictEqual(yield* holders, [owner.id]);
+      const { note: ofStaff } = yield* Payments.beginKeeping(id, "stripe", "staff");
+      yield* back(id, "?session=tok_2", "staff", ofStaff);
+      assert.deepStrictEqual(yield* holders, [owner.id, null]);
+    }),
+  );
+
+  test.effect("knows who has left it with a payment, if only one person has begun that", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const owner = yield* Effect.orDie(World.ownerOf(id));
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const begin = (invoiceId: InvoiceId, actor: ActorKind) =>
+        Effect.provideService(Payments.checkout({ customerId: id, id: invoiceId }, "stripe", computer), Actor, actor);
+      const themselves: ActorKind = { _tag: "User", id: owner.id, contactId: null, ip: "192.0.2.7" };
+      const paidWith = Effect.fnUntraced(function* (token: string, ...actors: ReadonlyArray<ActorKind>) {
+        const { invoice } = yield* World.order(id, { products: [World.cartProduct(plan)] });
+        yield* Effect.forEach(actors, (actor) => begin(invoice.id, actor), { discard: true });
+        const kept = { token: Redacted.make(token), label: token, expires: "2030-01" };
+        const amount = World.dollars(1000);
+        yield* World.tell({ _tag: "Paid", payableId: invoice.id, reference: token, amount, fee: null, kept });
+      });
+      yield* paidWith("one", themselves, themselves);
+      yield* paidWith("two", themselves, { _tag: "Guest", ip: "192.0.2.8" });
+      yield* paidWith("none");
+      assert.deepStrictEqual(Array.map(yield* methodsOf(id), Struct.pick(["label", "userId"])), [
+        { label: "one", userId: owner.id },
+        { label: "two", userId: null },
+        { label: "none", userId: null },
+      ]);
     }),
   );
 

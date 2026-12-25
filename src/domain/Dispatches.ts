@@ -10,7 +10,7 @@ import {
   startOfQuarter,
   weekday,
 } from "./CalendarDate.ts";
-import { ExportKind, neededFor } from "./Exports.ts";
+import { ExportKind, needsOfExport } from "./Exports.ts";
 import { AdminId, DispatchId, ExportId } from "./Ids.ts";
 import type { Permission } from "./Permission.ts";
 import { fitting } from "./Problem.ts";
@@ -159,8 +159,8 @@ export const needsOf = ({
   reports,
 }: {
   readonly reports: ReadonlyArray<ReportName>;
-  readonly exports: ReadonlyArray<{ readonly kind: ExportKind }>;
+  readonly exports: ReadonlyArray<Parameters<typeof needsOfExport>[0]>;
 }): ReadonlyArray<Permission> => [
   ...Array.map(reports, (name): Permission => `reports.${name}`),
-  ...Array.map(exports, ({ kind }) => neededFor[kind]),
+  ...Array.flatMap(exports, needsOfExport),
 ];

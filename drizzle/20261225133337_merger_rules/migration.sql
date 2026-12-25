@@ -115,11 +115,15 @@ DECLARE
     level integer := 0;
 BEGIN
     FOR place IN
+        WITH linked AS MATERIALIZED (SELECT * FROM account_links()),
+            there AS (SELECT DISTINCT f.holder, f.depth FROM linked AS f)
         SELECT l.holder, l.depth, key_in_account(l.holder) AS key,
                 EXISTS (SELECT FROM pg_attribute a WHERE a.attrelid = l.holder AND a.attname = 'id'
                     AND a.atttypid = 'uuid'::regtype AND NOT a.attisdropped) AS has_id,
-                coalesce(string_agg(format('t.%I', l.named), ', ' ORDER BY l.named) FILTER (WHERE l.named IS NOT NULL), '') AS links
-            FROM account_links() AS l
+                coalesce(string_agg(format('t.%I', l.named), ', ' ORDER BY l.named) FILTER (WHERE l.named IS NOT NULL), '') AS links,
+                array_agg(format('t.%I IN (SELECT id FROM level_%s)', l.named, there.depth)) FILTER (WHERE there.depth < l.depth) AS ways
+            FROM linked AS l
+            LEFT JOIN there ON there.holder = l.target
             GROUP BY l.holder, l.depth
             ORDER BY l.depth, l.holder::text
     LOOP
@@ -135,10 +139,7 @@ BEGIN
             parts := parts || ARRAY(SELECT format(said, format('t.%I', a.named), format('t.%I = ANY ($1)', a.named))
                 FROM account_columns() AS a WHERE a.holder = place.holder);
         ELSE
-            parts := parts || ARRAY(SELECT format(said, 'NULL::uuid', format('t.%I IN (SELECT id FROM level_%s)', l.named, there.depth))
-                FROM account_links() AS l
-                JOIN (SELECT DISTINCT f.holder, f.depth FROM account_links() AS f) AS there ON there.holder = l.target
-                WHERE l.holder = place.holder AND there.depth < place.depth);
+            parts := parts || ARRAY(SELECT format(said, 'NULL::uuid', way) FROM unnest(place.ways) AS way);
         END IF;
     END LOOP;
     levels := levels || format('level_%s AS MATERIALIZED (%s)', level, array_to_string(parts, ' UNION '));

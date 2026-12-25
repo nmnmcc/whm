@@ -69,7 +69,7 @@ export const reports = {
     files: "Files",
     all: "All entries",
     takeBack: "Undo handover",
-    takeBackQuestion: (day: string): string => `Undo the handover of ${day}?`,
+    takeBackQuestion: (day: string): string => `Undo the handover of ${day}`,
     takeBackConsequence: (count: Count): string =>
       plural(count, {
         one: `${count.text} entry counts as not handed over`,

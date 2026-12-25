@@ -569,15 +569,15 @@ const charges = part({
     );
   }),
   about: ({ id }) => ({ invoiceId: id }),
-  act: ({ canKeep, chargesTried, customerId, gateway, id, reached }) =>
-    withAccount(customerId)(
+  act: ({ canKeep, reached, ...invoice }) =>
+    withAccount(invoice.customerId)(
       Effect.gen(function* () {
         const writer = yield* Writer;
-        yield* writer.update(tables.invoices).set({ chargesTried: reached }).where(eq(tables.invoices.id, id));
-        const methods = yield* Payments.methodsFor(customerId, gateway);
-        if (Array.isReadonlyArrayNonEmpty(methods)) yield* charge(id);
-        else if (canKeep && chargesTried === 0) {
-          yield* mailCustomer(customerId, { _tag: "ChargeImpossible", payableId: id });
+        yield* writer.update(tables.invoices).set({ chargesTried: reached }).where(eq(tables.invoices.id, invoice.id));
+        const methods = yield* Payments.methodsFor(invoice);
+        if (Array.isReadonlyArrayNonEmpty(methods)) yield* charge(invoice.id);
+        else if (canKeep && invoice.chargesTried === 0) {
+          yield* mailCustomer(invoice.customerId, { _tag: "ChargeImpossible", payableId: invoice.id });
         }
       }),
     ),

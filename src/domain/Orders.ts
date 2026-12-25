@@ -389,8 +389,8 @@ export const OrderChecks = Schema.Struct({
   ),
   /** Orders of the customer that were marked as fraud. */
   frauds: Schema.Array(OrderName),
-  /** The invoices that the customer owes, without that of the order. */
-  owed: Schema.Array(Schema.Struct({ invoice: InvoiceName, balance: Money, dueOn: CalendarDate })),
+  /** The invoices that the customer owes, without that of the order, for whoever may see billing. */
+  owed: Schema.optionalKey(Schema.Array(Schema.Struct({ invoice: InvoiceName, balance: Money, dueOn: CalendarDate }))),
 });
 export type OrderChecks = typeof OrderChecks.Type;
 

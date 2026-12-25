@@ -61,7 +61,7 @@ export const reports: StaffTexts["reports"] = {
     files: "檔案",
     all: "全部分錄",
     takeBack: "撤銷交出",
-    takeBackQuestion: (day: string): string => `撤銷 ${day} 的交出？`,
+    takeBackQuestion: (day: string): string => `撤銷 ${day} 的交出`,
     takeBackConsequence: (count: Count): string => `${count.text} 筆分錄將算作未交出`,
     omitted: (count: Count): string => `${count.text} 筆分錄不在 DATEV 檔案中`,
     reasons: { currency: "其他貨幣", two_taxes: "兩種稅" },

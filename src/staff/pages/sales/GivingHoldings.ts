@@ -70,10 +70,10 @@ const Taker = Html.component({
     view: (h) => {
       const { texts, words } = h.reads;
       const { handover } = texts.sales;
-      return Loaded(h, words, h.queries.taker, ({ createdAt, unpaid }: typeof CustomerView.Type) =>
+      return Loaded(h, words, h.queries.taker, ({ createdAt, currency, money }: typeof CustomerView.Type) =>
         Figures(h, [
-          [handover.currency, unpaid.currency.code],
-          [handover.unpaid, words.format.money(unpaid)],
+          [handover.currency, currency],
+          [handover.unpaid, money === undefined ? null : words.format.money(money.unpaid)],
           [handover.registered, Day(h, words, words.format.dayOf(createdAt))],
         ]),
       );

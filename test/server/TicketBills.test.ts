@@ -64,10 +64,12 @@ const respond = (id: CustomerId, number: TicketNumber, answer: Answer) =>
 const lastOf = (id: CustomerId, number: TicketNumber) =>
   Effect.flatMap(Desk.view(id, number), ({ fees }) => known(Effect.succeed(fees.at(-1))));
 
-const feeOf = (id: CustomerId, number: TicketNumber, fee: TicketFeeId) =>
-  inquiry(
-    ofAccount(id)(Support.asCustomer(TicketBills.view(number, fee, World.contactOf(id, ContactPermission.literals)))),
-  );
+const feeOf = (
+  id: CustomerId,
+  number: TicketNumber,
+  fee: TicketFeeId,
+  permissions: ReadonlyArray<ContactPermission> = ContactPermission.literals,
+) => inquiry(ofAccount(id)(Support.asCustomer(TicketBills.view(number, fee, World.contactOf(id, permissions)))));
 
 const standings = (id: CustomerId, number: TicketNumber) =>
   Effect.map(Desk.view(id, number), ({ fees }) => Array.map(fees, Struct.get("standing")));
@@ -136,6 +138,18 @@ layer(World.layer, { buildPerTest: true })("Paid work in a ticket", (test) => {
       assert.isNull(yield* invoiceOf(byAmount(4000, "held")));
       assert.isNull(yield* invoiceOf(byAmount(4000, "next")));
       assert.isNull(yield* invoiceOf(byHours(1, 5000)));
+    }),
+  );
+
+  test.effect("names what is charged for it only to whoever sees the invoices", () =>
+    Effect.gen(function* () {
+      const { ada, id, ticket } = yield* office;
+      yield* World.addPayMethod(id);
+      yield* propose(ada, ticket.id, byAmount(4000, "now"));
+      const { id: fee } = yield* lastOf(id, ticket.number);
+      World.isWith((yield* feeOf(id, ticket.number, fee)).invoice ?? undefined, { method: "4242" });
+      const told = yield* feeOf(id, ticket.number, fee, ["support"]);
+      World.isWith(told.invoice ?? undefined, { issuedOn: "2026-03-02", method: null });
     }),
   );
 

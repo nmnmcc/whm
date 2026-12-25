@@ -60,7 +60,7 @@ export const ExportPreview = Html.component({
         h.props.contents === null
           ? Empty(h, { text: own.waits, add: null })
           : Loaded(h, h.reads.words, h.queries.preview, ({ columns, rows }) =>
-              CellTable(h, h.reads, { columns, rows, empty: own.nothing }),
+              CellTable(h, h.reads, { columns, rows, moved: own.preview, empty: own.nothing }),
             ),
       );
     },

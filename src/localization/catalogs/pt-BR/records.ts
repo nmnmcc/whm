@@ -565,7 +565,7 @@ export const activity: Messages["activity"] = (format) => ({
   PhoneCodeHeard: () => "Código para uma ligação correto",
   EntryLinksAllowed: ({ on }) => (on ? "Links de acesso permitidos" : "Links de acesso não mais permitidos"),
   MailsSwitched: ({ on }) => (on ? "Envio de e-mails retomado" : "Envio de e-mails suspenso"),
-  MailReturned: ({ reason, recipient, subject }) => `E-mail “${subject}” para ${recipient} devolvido: ${reason}`,
+  MailReturned: ({ reason, recipient }) => `E-mail para ${recipient} devolvido: ${reason}`,
   VisitorBlocked: ({ network }) =>
     `Acesso da equipe a partir de ${network} bloqueado temporariamente: tentativas demais`,
   ActingBegun: () => "Início de ações em nome do cliente",

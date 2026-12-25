@@ -16,6 +16,7 @@ import * as Ledger from "#server/Ledger";
 import { inquiry, operation } from "#server/Operation";
 import * as Quotes from "#server/Quotes";
 
+import * as Desk from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
 const decode = Schema.decodeUnknownExit(ExportInput);
@@ -136,13 +137,21 @@ layer(World.layer, { buildPerTest: true })("Exports", (test) => {
         (filters) => keep({ name: "Some", kind: "customers", columns: ["customer"], filters }),
       );
       const id = yield* keep({ name: "Domains", kind: "domains", columns: ["domain"], filters: [] });
-      assert.sameDeepMembers(yield* inquiry(Exports.figures(["customers", "domains"])), [
+      // The number of those with credit tells of money already.
+      const rich = yield* keep({
+        name: "With credit",
+        kind: "customers",
+        columns: ["customer"],
+        filters: [{ column: "credit", test: "atLeast", value: 0 }],
+      });
+      yield* Desk.addAdmin("Ada");
+      const figures = Desk.asAdmin(yield* Desk.addClerk("Kim", ["customers", "services"]))(inquiry(Exports.figures));
+      assert.sameDeepMembers(yield* figures, [
         { id: all, count: 8 },
         { id: one, count: 1 },
         { id, count: 0 },
       ]);
-      // Whoever may not see a kind of records does not learn how many there are.
-      assert.deepStrictEqual(yield* inquiry(Exports.figures(["domains"])), [{ id, count: 0 }]);
+      assert.deepInclude(yield* inquiry(Exports.figures), { id: rich, count: 8 });
     }),
   );
 

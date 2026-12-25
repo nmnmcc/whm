@@ -123,7 +123,8 @@ curl "$WSCTL/api/staff/reports/income/file?from=2026-12-01&until=2026-12-31" \
   --header "Authorization: Bearer $KEY" --output income.csv
 ```
 
-Calls that have nothing to tell answer with status 204 and no body.
+Calls that have nothing to tell answer with status 204 and no body. Every answer says `Cache-Control: no-store`, so that no
+browser and no proxy on the way keeps what was meant for one reader. Only documents and files say something else.
 
 ## Values
 
@@ -367,7 +368,7 @@ browsers send it. They are refused with 403 otherwise.
 What wsctl has a person [confirm first](security.md#before-what-weighs-much), such as a new contact, answers such a session with
 403 and `{"_tag": "Unconfirmed"}`. The calls for staff do the same with the key alone.
 
-The session ends when the key does, when it was not used for 12 hours, and after 7 days in any case. The log names the administrator whose key
+The session works only in the networks of the key, and only as long as the key may act as a customer. It ends when the key does, when it was not used for 12 hours, and after 7 days in any case. The log names the administrator whose key
 it was.
 
 ## Lead someone in from a portal

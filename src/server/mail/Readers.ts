@@ -1,20 +1,20 @@
 /** Who gets a message, and how they read. */
-import { Array, Effect, Option, Order, Predicate } from "effect";
+import { Array, Boolean, Effect, Option, Order, Predicate, Schema } from "effect";
 
 import { noticeNeeds } from "#domain/Access";
 import { kindsOfAccount } from "#domain/Accounts";
-import { isOver } from "#domain/ContactRights";
+import { isOver, mayRead } from "#domain/ContactRights";
 import type { AdminId, ContactId, CustomerId, DispatchId, DomainId, JointPaymentId, QuoteId } from "#domain/Ids";
 import { Recipient } from "#domain/Job";
 import type { Language } from "#domain/Language";
 import { AccountMatter } from "#domain/Matter";
-import { kinds, letsIn, type Message, purposeOf } from "#domain/Message";
+import { kinds, letsIn, type Message, needsOfMail, purposeOf } from "#domain/Message";
 import { grants, includes } from "#domain/Permission";
 import { Person } from "#domain/Person";
 import { nameOf } from "#domain/Registrant";
 import { companyCountry, type Settings } from "#domain/Settings";
 import type { Email } from "#domain/Text";
-import type { MailKind, StaffNotice } from "#domain/Vocabulary";
+import { AccountMailKind, type StaffNotice } from "#domain/Vocabulary";
 
 import { Database } from "../database/Database.ts";
 import type * as tables from "../database/schema/index.ts";
@@ -22,7 +22,7 @@ import * as Dispatches from "../Dispatches.ts";
 import { asked, type Customer, customerOf, Office, present } from "../Operation.ts";
 import * as Reach from "../Reach.ts";
 import type { Reads } from "../Wording.ts";
-import { matterOf } from "./Matters.ts";
+import { isAboutOwn, matterOf } from "./Matters.ts";
 import type { Subject, Ticket } from "./Subjects.ts";
 
 export interface Reader {
@@ -114,25 +114,38 @@ const isWithin = Effect.fnUntraced(function* (
   return yield* Effect.provideService(holds, Reach.OnlyWebsite, limit);
 });
 
-/** The customer, and the contacts who get copies of such messages. News and offers are only for those who want them. */
-const ofCustomer = Effect.fnUntraced(function* (id: CustomerId, message: Message) {
+/** An account with all who belong to it. */
+const accountOf = Effect.fnUntraced(function* (id: CustomerId) {
   const { read } = yield* Database;
-  const { contacts, ...stored } = yield* asked(
+  const { contacts, ...customer } = yield* asked(
     read.query.customers.findFirst({ where: { id }, with: { contacts: { orderBy: { id: "asc" } } } }),
   );
-  const customer = yield* present(stored);
+  return { contacts, customer: yield* present(customer) };
+});
+
+/** Whether a message gets to a contact at all: their time is not over, and it is about the website that they are limited to. */
+const reaches = Effect.fnUntraced(function* ({ customerId, id, rights }: Contact, message: Message) {
+  const { today } = yield* Office;
+  return !isOver(rights, today) && (yield* isWithin(customerId, message, Reach.limitOf(id, rights)));
+});
+
+const hasCopies = ({ copies }: Pick<Contact, "copies">, message: Message) =>
+  Array.some(copies, (kind) => kind === kinds[purposeOf(message)]);
+
+/** The customer, and the contacts who get copies of such messages. News and offers are only for those who want them. */
+const ofCustomer = Effect.fnUntraced(function* (id: CustomerId, message: Message) {
+  const { contacts, customer } = yield* accountOf(id);
   if (message._tag === "Custom" && message.isMarketing) {
     return customer.marketing !== "none" && customer.status !== "closed" ? [ownerOf(customer)] : nobody;
   }
-  const isAbout = (chosen: ReadonlyArray<MailKind>) => Array.contains(chosen, kinds[purposeOf(message)]);
-  const { settings, today } = yield* Office;
+  const { settings } = yield* Office;
   const copied = yield* Effect.filter(
-    Array.filter(contacts, (contact) => isAbout(contact.copies) && !isOver(contact.rights, today)),
-    ({ id: contactId, rights }) => isWithin(id, message, Reach.limitOf(contactId, rights)),
+    Array.filter(contacts, (contact) => hasCopies(contact, message)),
+    (contact) => reaches(contact, message),
   );
   const isWanted =
     !settings.chooseMails ||
-    isAbout(kindsOfAccount(customer.mailKinds, copied)) ||
+    hasCopies({ copies: kindsOfAccount(customer.mailKinds, copied) }, message) ||
     // What staff write to somebody by hand is for them, whatever they have chosen.
     message._tag === "Custom";
   return [
@@ -150,26 +163,50 @@ const ofOwner = Effect.fnUntraced(function* (id: CustomerId) {
 export const addressesOf = (id: CustomerId, message: Message) =>
   Effect.map(ofCustomer(id, message), (readers) => Array.dedupe(Array.map(readers, ({ address }) => address)));
 
-/** Those of an account whom staff chose. News and offers go only to an owner who wants them, as without a choice. */
+/** Those of an account to whom staff write. News and offers go only to an owner who wants them, as without a choice. */
 const ofChosen = Effect.fnUntraced(function* (
-  { customerId: id, language, to }: Extract<Recipient, { readonly _tag: "Chosen" }>,
+  { customerId: id, to }: Extract<Recipient, { readonly _tag: "Chosen" }>,
   message: Message,
 ) {
-  const { read } = yield* Database;
-  const { contacts, ...stored } = yield* asked(
-    read.query.customers.findFirst({ where: { id }, with: { contacts: { orderBy: { id: "asc" } } } }),
-  );
-  const customer = yield* present(stored);
+  const { contacts, customer } = yield* accountOf(id);
   const isMarketing = message._tag === "Custom" && message.isMarketing;
   const isOwner = Array.some(to, ({ _tag }) => _tag === "Owner") && (!isMarketing || customer.marketing !== "none");
   const chosen = Array.filter(
     contacts,
     (contact) => !isMarketing && Array.some(to, (one) => one._tag === "Contact" && one.id === contact.id),
   );
-  return Array.map(
-    [...(isOwner ? [ownerOf(customer)] : nobody), ...Array.map(chosen, (contact) => contactOf(contact, customer))],
-    ({ reads, ...reader }): Reader => ({ ...reader, reads: { ...reads, language: language ?? reads.language } }),
+  return [...(isOwner ? [ownerOf(customer)] : nobody), ...Array.map(chosen, (contact) => contactOf(contact, customer))];
+});
+
+const isOfAccount = Schema.is(AccountMailKind);
+
+/** Whether a contact gets such messages, or could read on the pages what this one tells. */
+export const mayKnow = Effect.fnUntraced(function* (contact: Contact, message: Message) {
+  const purpose = purposeOf(message);
+  const kind = kinds[purpose];
+  const permissions = contact.rights?.permissions ?? [];
+  const isTheirs =
+    hasCopies(contact, message) ||
+    // Mails about projects are among the general ones, and yet not for everybody who may see the profile.
+    (needsOfMail[purpose] === "projects"
+      ? Array.contains(permissions, "mails") || Array.contains(permissions, "projects")
+      : isOfAccount(kind) && mayRead(permissions, kind));
+  return isTheirs && (yield* reaches(contact, message));
+});
+
+/** Whoever has a mail once more. A contact who may not read what it tells does not get it. */
+const ofAgain = Effect.fnUntraced(function* (
+  { customerId, language, to }: Extract<Recipient, { readonly _tag: "Again" }>,
+  message: Message,
+) {
+  const { contacts } = yield* accountOf(customerId);
+  const barred = yield* Effect.filter(
+    Array.filter(contacts, ({ id }) => to._tag === "Contact" && to.id === id),
+    (contact) => Effect.map(mayKnow(contact, message), Boolean.not),
   );
+  if (Array.isReadonlyArrayNonEmpty(barred)) return nobody;
+  const readers = yield* ofChosen({ _tag: "Chosen", customerId, to: [to] }, message);
+  return Array.map(readers, ({ reads, ...reader }): Reader => ({ ...reader, reads: { ...reads, language } }));
 });
 
 /** Those who get mails about the domains of a customer, and whoever a domain is registered for. */
@@ -347,12 +384,14 @@ const toldOf = (
   ...(admin.notices[notice] === "digest" ? { gatheredFor: admin.id } : {}),
 });
 
-/** Whether an administrator wants to be told of such things, and may see them. */
-const isFor = (notice: StaffNotice, { notices, role }: Pick<Colleague, "notices" | "role">) =>
-  notices[notice] !== undefined && grants(role.permissions, noticeNeeds[notice]);
+/** Whether an administrator wants to be told of such things, and may see them and what this message tells. */
+const isFor = (notice: StaffNotice, message: Message, { notices, role }: Pick<Colleague, "notices" | "role">) =>
+  notices[notice] !== undefined &&
+  grants(role.permissions, noticeNeeds[notice]) &&
+  grants(role.permissions, needsOfMail[purposeOf(message)]);
 
 /** An administrator, if they want to be told of such things and may see them. */
-const ofColleague = Effect.fnUntraced(function* (id: AdminId, notice: StaffNotice) {
+const ofColleague = Effect.fnUntraced(function* (id: AdminId, notice: StaffNotice, message: Message) {
   const { read } = yield* Database;
   const { settings } = yield* Office;
   const admin = yield* asked(
@@ -361,7 +400,7 @@ const ofColleague = Effect.fnUntraced(function* (id: AdminId, notice: StaffNotic
       with: { role: { columns: { permissions: true } } },
     }),
   );
-  return isFor(notice, admin) ? [toldOf(notice, admin, settings)] : nobody;
+  return isFor(notice, message, admin) ? [toldOf(notice, admin, settings)] : nobody;
 });
 
 /**
@@ -371,6 +410,7 @@ const ofColleague = Effect.fnUntraced(function* (id: AdminId, notice: StaffNotic
  */
 const ofStaff = Effect.fnUntraced(function* (
   notice: StaffNotice,
+  message: Message,
   ticket: Ticket | undefined,
   also: ReadonlyArray<AdminId>,
 ) {
@@ -378,7 +418,8 @@ const ofStaff = Effect.fnUntraced(function* (
   const told = Array.filter(
     yield* staffWithTheirWork,
     (admin) =>
-      Array.contains(also, admin.id) || (isFor(notice, admin) && (ticket === undefined || handles(admin, ticket))),
+      Array.contains(also, admin.id) ||
+      (isFor(notice, message, admin) && (ticket === undefined || handles(admin, ticket))),
   );
   const office =
     (yield* readByPeople(ticket?.department.email ?? null)) ??
@@ -413,6 +454,10 @@ const ofSubscribers = Effect.fnUntraced(function* (id: DispatchId) {
 /** Those among whom nobody gets a mail that is meant for somebody else. */
 const alone: ReadonlyArray<Recipient["_tag"]> = ["Contact", "Follower", "Newcomer", "Owner", "Payer", "PersonAt"];
 
+/** The account to whose people something goes, if it is one. */
+const accountIn = (recipient: Recipient) =>
+  recipient._tag === "Customer" ? recipient.id : "customerId" in recipient ? recipient.customerId : null;
+
 /** Those who get a message, each of them once. */
 export const readersOf = Effect.fn("Mail.readersOf")(function* (
   recipient: Recipient,
@@ -424,10 +469,15 @@ export const readersOf = Effect.fn("Mail.readersOf")(function* (
   if (letsIn(message._tag) && !Array.contains(alone, recipient._tag)) {
     return yield* Effect.die(`${message._tag} is for one person alone.`);
   }
+  // A mail is written from what is there now. What has gone to another account since tells the former one nothing, such as
+  // the password that a service has with its new customer.
+  const account = accountIn(recipient);
+  if (account !== null && !(yield* isAboutOwn(message, account))) return nobody;
   const readers: ReadonlyArray<Reader> = yield* Recipient.match(recipient, {
     Customer: ({ id }) => ofCustomer(id, message),
     Owner: ({ customerId }) => ofOwner(customerId),
     Chosen: (chosen) => ofChosen(chosen, message),
+    Again: (again) => ofAgain(again, message),
     Registrant: ({ customerId, domainId }) => ofRegistrant(customerId, domainId, message),
     Person: ({ person }) => ofPerson(person),
     PersonAt: ({ address, person }) =>
@@ -442,8 +492,8 @@ export const readersOf = Effect.fn("Mail.readersOf")(function* (
     Prospect: ({ quoteId }) => ofProspect(quoteId),
     Follower: ({ email }) => ofFollower(email, message),
     Subscribers: ({ dispatchId }) => ofSubscribers(dispatchId),
-    Colleague: ({ id, notice }) => ofColleague(id, notice),
-    Staff: ({ also = [], notice }) => ofStaff(notice, subject.ticket, also),
+    Colleague: ({ id, notice }) => ofColleague(id, notice, message),
+    Staff: ({ also = [], notice }) => ofStaff(notice, message, subject.ticket, also),
   });
   return Array.dedupeWith(readers, (one, other) => one.address === other.address);
 });

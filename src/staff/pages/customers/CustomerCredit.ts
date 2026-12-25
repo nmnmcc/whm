@@ -81,9 +81,9 @@ export const CustomerCredit = Html.component({
       const { format, messages } = words;
       const { credit: own } = texts.customers;
       const { params, search } = h.props.route;
-      return CustomerPage(h, h.reads, h.queries.customer, "CustomerCredit", ({ credit, id }) =>
+      return CustomerPage(h, h.reads, h.queries.customer, "CustomerCredit", ({ id, money }) =>
         h.div.class("stack-l stack").children(
-          h.p.class("figure").children(format.money(credit)),
+          money !== undefined && h.p.class("figure").children(format.money(money.credit)),
           visit.may("billing.change") &&
             h.div.class("row").children(
               LinkButton(h, {
@@ -95,21 +95,25 @@ export const CustomerCredit = Html.component({
           Front(h, {
             props: { title: search.form === undefined ? null : own.invoice, name: "form" },
             slots: {
-              form: InvoiceForm(h, {
-                props: { subject: id, initial: { amount: noNumber } },
-                onEmit: { Sent: ({ result }) => Message.Invoiced({ id: result }) },
-                view: (form) => {
-                  const fields = Fields.of(h, words, form);
-                  return fields.form(
-                    h.p.children(own.invoiceAbout),
-                    fields.amount(fields.cell("amount"), credit.currency, { label: own.amount }),
-                    fields.finish(own.invoiceSubmit, StaffRoute.CustomerCredit.href({ params })),
-                  );
-                },
-              }),
+              form:
+                money === undefined
+                  ? null
+                  : InvoiceForm(h, {
+                      props: { subject: id, initial: { amount: noNumber } },
+                      onEmit: { Sent: ({ result }) => Message.Invoiced({ id: result }) },
+                      view: (form) => {
+                        const fields = Fields.of(h, words, form);
+                        return fields.form(
+                          h.p.children(own.invoiceAbout),
+                          fields.amount(fields.cell("amount"), money.credit.currency, { label: own.amount }),
+                          fields.finish(own.invoiceSubmit, StaffRoute.CustomerCredit.href({ params })),
+                        );
+                      },
+                    }),
             },
           }),
-          visit.may("billing.change") &&
+          money !== undefined &&
+            visit.may("billing.change") &&
             h.section.class("card stack").children(
               h.h2(own.change),
               ChangeForm(h, {
@@ -117,7 +121,10 @@ export const CustomerCredit = Html.component({
                 view: (form) => {
                   const fields = Fields.of(h, words, form);
                   return fields.form(
-                    fields.amount(fields.cell("amount"), credit.currency, { label: own.amount, hint: own.amountHint }),
+                    fields.amount(fields.cell("amount"), money.credit.currency, {
+                      label: own.amount,
+                      hint: own.amountHint,
+                    }),
                     fields.text(fields.cell("note"), { label: own.note, hint: own.noteHint }),
                     fields.submit(own.change),
                   );

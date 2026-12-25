@@ -125,12 +125,15 @@ export const Duplicates = Html.component({
         email: side.email,
         phone: side.phone === null ? "" : format.phone(side.phone),
         address: Array.join(side.postal, ", "),
-        currency: side.credit.currency.code,
-        holdings: format.list([
-          ...productsIn(words, side.products),
-          ...(side.domains === 0 ? [] : [own.domains(format.count(side.domains))]),
-        ]),
-        credit: format.money(side.credit),
+        currency: side.currency,
+        holdings:
+          side.holdings === undefined
+            ? null
+            : format.list([
+                ...productsIn(words, side.holdings.products),
+                ...(side.holdings.domains === 0 ? [] : [own.domains(format.count(side.holdings.domains))]),
+              ]),
+        credit: side.credit === undefined ? null : format.money(side.credit),
         since: Day(h, words, format.dayOf(side.createdAt)),
         lastSignIn: side.lastLoginAt === null ? fields.never : Day(h, words, format.dayOf(side.lastLoginAt)),
       });

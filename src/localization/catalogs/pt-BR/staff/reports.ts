@@ -130,7 +130,7 @@ export const reports: StaffTexts["reports"] = {
     files: "Arquivos",
     all: "Todos os lançamentos",
     takeBack: "Desfazer a entrega",
-    takeBackQuestion: (day: string): string => `Desfazer a entrega de ${day}?`,
+    takeBackQuestion: (day: string): string => `Desfazer a entrega de ${day}`,
     takeBackConsequence: (count: Count): string =>
       plural(count, {
         one: `${count.text} lançamento passa a contar como não entregue`,

@@ -302,7 +302,8 @@ export const customers: StaffTexts["customers"] = {
     shared: "両方のアカウントに関わる記録",
     submit: "統合を解除する",
     question: (name: string) => `${name} 様のアカウントとの統合を解除する`,
-    consequence: "すべて元のアカウントに戻り、新しい記録は該当するアカウントに移ります",
+    consequence:
+      "すべて元のアカウントに戻り、新しい記録は該当するアカウントに移ります。統合後に追加されたお支払い方法は追加した人のアカウントに移り、追加した人が不明な場合は削除されます",
     done: "統合を解除済み",
   },
   /** Forgetting a customer for good. */
@@ -429,6 +430,7 @@ export const customers: StaffTexts["customers"] = {
     templateHint: "下の文章を置き換え",
     wsctl: (name: string) => `${name}（wsctl）`,
     people: "アカウント内の受信者",
+    outsider: "アカウント内でこのメールの内容を閲覧できない人です",
     owner: "所有者",
     along: "添付するアカウントのファイル",
     keep: "テンプレートとして保存",

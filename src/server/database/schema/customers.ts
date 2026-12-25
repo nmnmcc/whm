@@ -118,6 +118,11 @@ export const users = snakeCase.table(
     verifiedAt: instant(),
     /** What they say on the phone to show who they are. It is sealed, as they see it in their account. */
     phonePin: bytes(),
+    /**
+     * Since when a browser has to have been used to count as theirs. Whoever was signed out everywhere is a stranger
+     * to every browser from then on, as somebody else may have been in one of them.
+     */
+    knownSince: instant(),
     lastLoginAt: instant(),
     lastLoginIp: text().notNull().default(""),
     createdAt: instant()
@@ -195,10 +200,13 @@ export const customers = snakeCase.table(
     gateway: text()
       .$type<GatewayName>()
       .references(() => gateways.name),
-    /** The contact to whom invoices are written, if that is not the customer. */
+    /**
+     * The contact to whom invoices are written, if that is not the customer. Such a contact does not go before the
+     * account says that they are written to the customer again.
+     */
     payerId: uuid()
       .$type<ContactId>()
-      .references((): AnyPgColumn => contacts.id, { onDelete: "set null" }),
+      .references((): AnyPgColumn => contacts.id),
     /** The kinds of mail that go to the address of the account, as far as the operator lets customers choose. */
     mailKinds: json(Schema.Array(AccountMailKind)).notNull().default(AccountMailKind.literals),
     /** Of what it hears about the network. */
@@ -452,10 +460,10 @@ export const invitations = snakeCase.table("invitations", {
     .references(() => contacts.id, { onDelete: "cascade" }),
   /** Of the token in the link. */
   digest: bytes().notNull().unique(),
-  /** Who has sent it, unless that was staff. */
+  /** Who has sent it, unless that was staff. It goes with them, as it stands only while they could send it. */
   inviterId: uuid()
     .$type<UserId>()
-    .references(() => users.id, { onDelete: "set null" }),
+    .references(() => users.id, { onDelete: "cascade" }),
   sentAt: instant().notNull(),
   expiresAt: instant().notNull(),
   /** When somebody asked for a new one, as they came too late. */
@@ -494,6 +502,10 @@ export const payMethods = snakeCase.table(
       .$type<GatewayName>()
       .notNull()
       .references(() => gateways.name),
+    /** Who has left it here, if it is known to be somebody of the account. */
+    userId: uuid()
+      .$type<UserId>()
+      .references(() => users.id, { onDelete: "set null" }),
     /** Sealed for `payment`; the digest alone finds the method without revealing its token. */
     token: bytes().notNull(),
     digest: bytes().notNull(),
@@ -516,6 +528,7 @@ export const payMethods = snakeCase.table(
   (t) => [
     index("pay_methods_searchable").using("gin", sql`${searchable.payMethod(t)} gin_trgm_ops`),
     unique().on(t.customerId, t.gateway, t.digest),
+    index().on(t.userId),
     check("pay_methods_expires_month", sql`${t.expires} ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'`),
   ],
 );

@@ -12,9 +12,11 @@ import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 export const Marks = <M>(
   h: Html.H<M>,
   { texts, words }: { readonly texts: StaffTexts; readonly words: Wording },
-  { overdue, status, unpaid }: Pick<typeof CustomerView.Type, "overdue" | "status" | "unpaid">,
+  { money, status }: Pick<typeof CustomerView.Type, "money" | "status">,
 ) => {
   const { marks } = texts.customers;
+  if (money === undefined) return CustomerBadge(h, words, status);
+  const { overdue, unpaid } = money;
   const isLate = overdue.amount > 0;
   return h.span.class("row").children(
     CustomerBadge(h, words, status),
