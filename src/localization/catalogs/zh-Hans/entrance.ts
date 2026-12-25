@@ -167,6 +167,7 @@ export const entrance: Entrance = {
       title: "登录记录",
       none: "暂无记录",
       unknown: "登录",
+      times: (what: string, count: number) => (count === 1 ? what : `${what} × ${count}`),
     },
     notices: {
       title: "邮件通知",

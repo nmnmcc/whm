@@ -711,6 +711,7 @@ const abouts = {
     Effect.succeed({ facts: ({ messages }) => ({ code, device: messages.device(device), origin: ip }) }),
   AccountCode: ({ code, device, ip }) =>
     Effect.succeed({ facts: ({ messages }) => ({ code, device: messages.device(device), origin: ip }) }),
+  PhoneCode: ({ code }) => Effect.succeed({ facts: () => ({ code }) }),
   MailCodesOff: ({ device, ip }) =>
     Effect.succeed({ facts: ({ messages }) => ({ device: messages.device(device), origin: ip }) }),
   PasswordLocked: ({ device, ip, until }) =>

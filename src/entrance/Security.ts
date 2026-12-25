@@ -117,7 +117,7 @@ export const SignInLog = <M>(h: Html.H<M>, words: Wording, events: ReadonlyArray
                 ? Array.isReadonlyArrayNonEmpty(outcome.ways)
                   ? format.list(Array.map(outcome.ways, (way) => messages.vocabulary.signInWay[way]))
                   : log.unknown
-                : Status(h, "bad", messages.vocabulary.guessed[outcome.guessed]),
+                : Status(h, "bad", log.times(messages.vocabulary.guessed[outcome.guessed], outcome.times)),
           })),
         ),
   );

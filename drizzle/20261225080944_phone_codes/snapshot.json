@@ -1,0 +1,45 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "05878369-48cc-4a30-b636-101f901e2f1f",
+  "prevIds": [
+    "b9255fd4-e2d5-4440-9a8b-f883106ebb9f"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "token_purpose"
+      ],
+      "writes": [
+        "s|enum|public.token_purpose"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"token_purpose\"]",
+      "set": {
+        "values": [
+          "reset",
+          "verify",
+          "invite",
+          "enter",
+          "totp",
+          "passkey",
+          "keep",
+          "restore",
+          "recovery_codes",
+          "phone"
+        ]
+      }
+    }
+  ]
+}

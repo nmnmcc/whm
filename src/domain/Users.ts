@@ -5,8 +5,9 @@
  */
 import { Schema } from "effect";
 
+import { Rights } from "./ContactRights.ts";
 import { LinkToken } from "./Credentials.ts";
-import { CustomerId, UserId } from "./Ids.ts";
+import { CustomerId, PasskeyId, UserId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { NewPassword } from "./Password.ts";
 import { Device } from "./Sessions.ts";
@@ -59,7 +60,6 @@ export const UserEntry = Schema.Struct({
   ...UserEdit.fields,
   id: UserId,
   isVerified: Schema.Boolean,
-  hasPassword: Schema.Boolean,
   /** Whether they show more than the password to sign in. */
   isTwoStep: Schema.Boolean,
   createdAt: Schema.DateTimeUtc,
@@ -69,13 +69,30 @@ export const UserEntry = Schema.Struct({
 });
 export type UserEntry = typeof UserEntry.Type;
 
+/** An account that somebody gets into, as staff see it. */
+export const UserAccount = Schema.Struct({
+  ...Membership.fields,
+  /** What they may do there. It is `null` of the owner, who may do everything. */
+  rights: Schema.NullOr(Rights),
+  /** When they were in it for the last time. */
+  lastEnteredAt: Schema.NullOr(Schema.DateTimeUtc),
+});
+export type UserAccount = typeof UserAccount.Type;
+
 export const UserView = Schema.Struct({
   ...UserEntry.fields,
-  accounts: Schema.Array(Membership),
+  accounts: Schema.Array(UserAccount),
   /** The services with which they sign in. */
   signInWith: Schema.Array(Schema.String),
   /** When the password alone will be enough, if staff have seen to that. */
   secondStepsEndAt: Schema.NullOr(Schema.DateTimeUtc),
+  /** Since when they have the password. It is `null` if they have none. */
+  passwordSince: Schema.NullOr(Schema.DateTimeUtc),
+  /** Since when they have an authenticator. */
+  totpSince: Schema.NullOr(Schema.DateTimeUtc),
+  passkeys: Schema.Array(Schema.Struct({ id: PasskeyId, name: Schema.String, createdAt: Schema.DateTimeUtc })),
+  /** Whether they have a PIN for the phone. */
+  hasPhonePin: Schema.Boolean,
 });
 export type UserView = typeof UserView.Type;
 
@@ -114,6 +131,15 @@ export type EntryLinkEnd = typeof EntryLinkEnd.Type;
 export const PhonePin = Schema.Struct({ pin: Schema.Redacted(Schema.String) });
 
 /** What somebody has said on the phone, as staff have heard it. */
-export const HeardPin = Schema.Struct({ pin: Schema.Redacted(Schema.String.check(Schema.isMaxLength(20))) });
+export const HeardPin = Schema.Struct({
+  pin: Schema.Redacted(Schema.String.check(Schema.isNonEmpty(), Schema.isMaxLength(20))),
+});
 
-export const PinVerdict = Schema.Struct({ isRight: Schema.Boolean });
+/** With what somebody on the phone has shown who they are: their PIN, or a code that a mail has just brought them. */
+export const CallerProof = Schema.Literals(["pin", "code"]);
+export type CallerProof = typeof CallerProof.Type;
+
+export const PinVerdict = Schema.Struct({
+  /** What it was that they have said. It is `null` if it was neither, or a code that is over. */
+  shown: Schema.NullOr(CallerProof),
+});

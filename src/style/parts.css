@@ -2380,6 +2380,9 @@ summary {
   display: grid;
   gap: var(--gap-xs);
 }
+.ticks-wide {
+  grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr));
+}
 .message-end {
   display: flex;
   align-items: center;

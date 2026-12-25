@@ -569,5 +569,6 @@ export const TokenPurpose = Schema.Literals([
   "keep",
   "restore",
   "recovery_codes",
+  "phone",
 ]);
 export type TokenPurpose = typeof TokenPurpose.Type;

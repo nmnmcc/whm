@@ -9,7 +9,7 @@ import { Array, DateTime, Duration, Effect, Option, Predicate, type Redacted, St
 import { NotFound } from "#domain/Errors";
 import type { CustomerId, UserId } from "#domain/Ids";
 import { pageOf, size } from "#domain/Page";
-import type { InvitationAnswer, UserEdit, UserEntry, UserFilter, UserProfile } from "#domain/Users";
+import type { InvitationAnswer, UserEdit, UserEntry, UserFilter, UserProfile, UserView } from "#domain/Users";
 
 import { Actor, asThemselves, columns } from "./Actor.ts";
 import * as Credentials from "./Credentials.ts";
@@ -24,6 +24,7 @@ import * as NewPasswords from "./NewPasswords.ts";
 import { asked, audit, auditPerson, first, inquiry, known, Office, operation, withAccount } from "./Operation.ts";
 import * as Tokens from "./security/Tokens.ts";
 import * as Sessions from "./Sessions.ts";
+import * as SignInLog from "./SignInLog.ts";
 
 const { contacts, customers, tokens, users } = tables;
 
@@ -204,14 +205,12 @@ const devices = { passkeys: { columns: { id: true } } } as const;
 
 const shown = ({
   passkeys,
-  passwordHash,
   totpSecret,
   verifiedAt,
   ...user
 }: typeof users.$inferSelect & { readonly passkeys: ReadonlyArray<unknown> }): UserEntry => ({
-  ...user,
+  ...Struct.pick(user, ["createdAt", "email", "id", "language", "lastLoginAt", "lastLoginIp", "name"]),
   isVerified: Predicate.isNotNull(verifiedAt),
-  hasPassword: Predicate.isNotNull(passwordHash),
   isTwoStep: Logins.isTwoStep({ passkeys, totpSecret }),
 });
 
@@ -234,15 +233,32 @@ export const view = Effect.fn("Users.view")(function* (id: UserId) {
   const { identities, ...user } = yield* asked(
     read.query.users.findFirst({
       where: { id },
-      with: { ...devices, identities: { columns: {}, with: { provider: { columns: { name: true } } } } },
+      with: {
+        passkeys: { columns: { id: true, name: true, createdAt: true }, orderBy: { id: "asc" } },
+        identities: { columns: {}, with: { provider: { columns: { name: true } } } },
+      },
     }),
   );
+  const accounts = yield* Sessions.memberships(id);
+  const places = yield* read.query.contacts.findMany({
+    where: { userId: id },
+    columns: { customerId: true, rights: true },
+  });
+  const lastEntered = yield* SignInLog.lastEntries(id);
   return {
     ...shown(user),
-    accounts: yield* Sessions.memberships(id),
-    secondStepsEndAt: user.secondStepsEndAt,
+    ...Struct.pick(user, ["passkeys", "passwordSince", "secondStepsEndAt", "totpSince"]),
+    hasPhonePin: Predicate.isNotNull(user.phonePin),
+    accounts: Array.map(accounts, (account) => ({
+      ...account,
+      rights: account.isOwner
+        ? null
+        : (Option.getOrUndefined(Array.findFirst(places, ({ customerId }) => customerId === account.id))?.rights ??
+          null),
+      lastEnteredAt: lastEntered(account.id),
+    })),
     signInWith: Array.map(identities, ({ provider }) => provider.name),
-  };
+  } satisfies UserView;
 });
 
 /** Changes someone as staff see them. */

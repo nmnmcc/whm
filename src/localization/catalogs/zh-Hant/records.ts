@@ -477,6 +477,8 @@ export const activity: Messages["activity"] = (format) => ({
   SecretReplaced: ({ name, secret }) => `更換 ${name} 的「${secret}」`,
   SigningKeyReplaced: () => "更換應用程式簽章密鑰",
   PhonePinCompared: ({ isRight }) => (isRight ? "電話 PIN 碼正確" : "電話 PIN 碼錯誤"),
+  PhoneCodeSent: () => "已寄出通話驗證碼",
+  PhoneCodeHeard: () => "通話驗證碼正確",
   EntryLinksAllowed: ({ on }) => (on ? "允許登入連結" : "不再允許登入連結"),
   MailsSwitched: ({ on }) => (on ? "恢復郵件寄送" : "停止郵件寄送"),
   MailReturned: ({ reason, recipient, subject }) => `寄往 ${recipient} 的郵件「${subject}」被退回：${reason}`,
