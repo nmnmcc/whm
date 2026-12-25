@@ -56,6 +56,8 @@ import {
   officeWording,
   withAccount,
 } from "./Operation.ts";
+import * as PanelChoices from "./PanelChoices.ts";
+import { accountsAt } from "./PanelPackages.ts";
 import * as PlannedChanges from "./PlannedChanges.ts";
 import { plannedView, withPlanned } from "./PlannedPrices.ts";
 import { panelOf } from "./plugins/Registry.ts";
@@ -239,7 +241,9 @@ export const update = Effect.fnUntraced(function* (id: ServiceId, values: Values
       : values.status === "suspended"
         ? { suspendedOn: sql`coalesce(${services.suspendedOn}, ${today}::date)` }
         : notSuspended;
-  const next = { ...values, ...ofState };
+  // A package that was chosen in place of that of one product says nothing of another.
+  const ofPlan = values.productId === undefined || values.productId === before?.productId ? {} : { packageName: null };
+  const next = { ...ofPlan, ...values, ...ofState };
   // Its time goes on from where it stood still.
   const pausedOn = next.billingPausedOn === null ? (before?.billingPausedOn ?? null) : null;
   const goesOn = values.status === undefined || isLiveService(values.status);
@@ -323,10 +327,10 @@ export const paid = Effect.fn("Services.paid")(function* (id: ServiceId) {
   const product = yield* productOf(service);
   if (
     service.status === "pending" &&
-    product?.setup === "payment" &&
+    (service.setup ?? product?.setup) === "payment" &&
     !(yield* Newcomers.awaitsStaff(service.orderId))
   ) {
-    yield* provision(id, "create");
+    yield* provision(id, service.isWelcomed ? "create" : "createSilently");
   }
 });
 
@@ -793,7 +797,9 @@ const details = Effect.fnUntraced(function* (id: ServiceId, customerId?: Custome
       where: { id, customerId: given(customerId) },
       columns: { customerId: false, orderId: false, promotionId: false, moduleData: false },
       with: {
-        product: { columns: { ...ofProduct.columns, module: true, quantities: true, taxable: true } },
+        product: {
+          columns: { ...ofProduct.columns, module: true, moduleSettings: true, quantities: true, taxable: true },
+        },
         customer: ofPayer,
         order: ofOrder,
         server: { columns: { hostname: true, ip: true, nameservers: true } },
@@ -905,6 +911,7 @@ export const staffView = Effect.fn("Services.staffView")(function* (id: ServiceI
     promotion: rest.promotion?.code ?? null,
     hasPassword: Predicate.isNotNull(rest.password),
     panel,
+    account: yield* PanelChoices.view(rest, rest.product),
     failedSetup: rest.status === "pending" ? yield* Failures.setupOf(id) : null,
     // Without a panel there is only the state that can be changed. What a machine can do depends on its panel.
     actions: Array.filter(
@@ -925,9 +932,18 @@ export const places = Effect.gen(function* () {
       columns: { id: true, name: true, module },
       orderBy: { position: "asc", id: "asc" },
     }),
-    servers: yield* read.query.servers.findMany({
-      columns: { id: true, name: true, module },
-      orderBy: { groupName: "asc", name: "asc", id: "asc" },
-    }),
+    servers: Array.map(
+      yield* read.query.servers.findMany({
+        columns: { id: true, name: true, module, disabled: true, maxAccounts: true },
+        extras: { accounts: ({ id }) => accountsAt(read, id) },
+        with: { packages: { columns: { name: true }, orderBy: { name: "asc" } } },
+        orderBy: { groupName: "asc", name: "asc", id: "asc" },
+      }),
+      ({ accounts, disabled, maxAccounts, packages, ...server }) => ({
+        ...server,
+        isOpen: !disabled && (maxAccounts === null || accounts < maxAccounts),
+        packages: Array.map(packages, Struct.get("name")),
+      }),
+    ),
   } satisfies ServicePlaces;
 }).pipe(Effect.withSpan("Services.places"));

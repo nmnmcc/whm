@@ -129,8 +129,11 @@ export const sales: StaffTexts["sales"] = {
     notes: "Nachricht zur Bestellung",
     accept: "Bestellung annehmen",
     welcome: "Begrüßungs-E-Mail senden",
-    anyServer: "Wie beim Produkt eingestellt",
-    madeUp: "Leer: wird erzeugt",
+    choose: "Mit Vorgaben annehmen",
+    made: "Wird automatisch erzeugt",
+    automatic: (server: string) => `${server} (automatisch)`,
+    full: "Kein Server mit freiem Platz",
+    byServer: "Wie am Server eingestellt",
     endsRunning: "Auch laufende Dienste löschen",
     endsRunningHint: "Mit allen Daten; registrierte Domains bleiben",
     reopen: "Auf „Ausstehend“ zurücksetzen",
@@ -157,11 +160,6 @@ export const sales: StaffTexts["sales"] = {
       several: { paid: "Gezahlte Beträge", provider: "Erstattung über den Zahlungsanbieter" },
     },
     about: ({ deed, order }: { readonly deed: string; readonly order: string }) => `${deed} – ${order}`,
-    ways: {
-      title: "Anders annehmen",
-      everything: "Annehmen und alles einrichten",
-      choose: "Einzurichtendes auswählen",
-    },
     told: {
       accepted: (number: string) => `Bestellung ${number} angenommen`,
       cancelled: (number: string) => `Bestellung ${number} storniert`,
@@ -172,7 +170,6 @@ export const sales: StaffTexts["sales"] = {
     cycle: "Abrechnungszeitraum",
     /** When something in it is set up. */
     awaited: { acceptance: "Beim Annehmen", payment: "Nach Zahlung", staff: "Durch das Team" },
-    account: "Server und Zugang",
     items: "Positionen",
     item: "Position",
     tax: "Steuer",
@@ -193,22 +190,6 @@ export const sales: StaffTexts["sales"] = {
     },
     attempts: (count: Count) => plural(count, { one: `${count.text} Versuch`, other: `${count.text} Versuche` }),
     steps: { placed: "Bestellt", paid: "Bezahlt", accepted: "Angenommen" },
-    fate: {
-      creates: ({ email, server }: { readonly email: string | null; readonly server: string }) =>
-        email === null
-          ? `Konto auf ${server}, keine Begrüßungs-E-Mail`
-          : `Konto auf ${server}, Begrüßungs-E-Mail an ${email}`,
-      activates: (email: string | null) =>
-        email === null
-          ? "Aktiv, keine Begrüßungs-E-Mail; Einrichtung von Hand"
-          : `Aktiv, Begrüßungs-E-Mail an ${email}; Einrichtung von Hand`,
-      full: "Kein Server mit freiem Platz",
-      registers: (registrar: string) => `Registrierung über ${registrar}`,
-      transfers: (registrar: string) => `Transfer über ${registrar}`,
-      byHand: "Kein Registrar; Bestellung von Hand",
-      awaitsPayment: "Wartet auf Zahlung",
-      awaitsStaff: "Wartet auf Einrichtung",
-    },
     /** What there is to know before the order is accepted, one thing in each row. */
     checks: {
       title: "Prüfung",

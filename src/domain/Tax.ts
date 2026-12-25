@@ -27,7 +27,8 @@ export const Policy = Schema.Struct({
 export type Policy = typeof Policy.Type;
 
 /** What is needed of a policy to tell how much of a price is taxes. */
-export type Contained = Pick<Policy, "compound" | "tax1" | "tax2">;
+export const Contained = Schema.Struct(Struct.pick(Policy.fields, ["compound", "tax1", "tax2"]));
+export type Contained = typeof Contained.Type;
 
 /** Whether nothing is charged. */
 export const isFree = ({ tax1, tax2 }: Pick<Policy, "tax1" | "tax2">): boolean => tax1.rate === 0 && tax2.rate === 0;

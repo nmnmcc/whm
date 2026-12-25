@@ -10,6 +10,7 @@ import { Discount } from "./Discount.ts";
 import { Doer } from "./History.ts";
 import { Leading } from "./Hosted.ts";
 import { CustomerId, DomainId, OrderId, OrderLabelId, PromotionId, ServerId, ServiceId } from "./Ids.ts";
+import { Language } from "./Language.ts";
 import { FailureEntry } from "./Logs.ts";
 import { GatewayName, PanelName, RegistrarName, Secret } from "./Modules.ts";
 import { Money } from "./Money.ts";
@@ -19,6 +20,7 @@ import { PaidBy } from "./Payments.ts";
 import { Purchase, Purchases } from "./Purchases.ts";
 import { CustomerName, InvoiceName, OrderName, ServiceName } from "./Reference.ts";
 import { Registrant } from "./Registrant.ts";
+import { AccountChoices } from "./Services.ts";
 import { some } from "./Several.ts";
 import { DomainState } from "./Store.ts";
 import { CountryCode, Email, HostName, Line, Notes, OptionalLine } from "./Text.ts";
@@ -62,15 +64,23 @@ export type FirstOrder = typeof FirstOrder.Type;
 export const Placed = Schema.Struct({ ...OrderName.fields, invoice: InvoiceName });
 export type Placed = typeof Placed.Type;
 
+/** What something waits for before it is set up: that the order is accepted, that it is paid, or that staff see to it. */
+export const Awaited = Schema.Literals(["acceptance", "payment", "staff"]);
+export type Awaited = typeof Awaited.Type;
+
 /** What happens to a service of an order that is accepted. */
 const ServiceAcceptance = Schema.Struct({
   id: ServiceId,
-  /** If not, it waits until staff set it up. */
-  isSetUp: Schema.Boolean,
+  /** What it is set up after. What waits for its payment is set up at once if that has come. */
+  waitsFor: Awaited,
   /** Whether the customer gets a mail once it is set up. */
   isWelcomed: Schema.Boolean,
   /** The server of its product's panel that it will be at. Without one, wsctl chooses. */
   serverId: Schema.NullOr(ServerId),
+  /** The package at the panel. Without one, it is that of the product. */
+  packageName: Schema.NullOr(Line),
+  /** The language of the account at the panel. Without one, it is that of the customer. */
+  language: Schema.NullOr(Language),
   /** Without them, wsctl makes them up. */
   username: OptionalLine,
   password: Schema.optionalKey(Secret),
@@ -384,10 +394,6 @@ export const OrderChecks = Schema.Struct({
 });
 export type OrderChecks = typeof OrderChecks.Type;
 
-/** What something waits for before it is set up: that the order is accepted, that it is paid, or that staff see to it. */
-export const Awaited = Schema.Literals(["acceptance", "payment", "staff"]);
-export type Awaited = typeof Awaited.Type;
-
 const ServerInOrder = Schema.Struct({ id: ServerId, name: Schema.String });
 
 /** What each further period costs its customer. Nothing, if there is none. */
@@ -420,6 +426,8 @@ export const StaffOrderView = Schema.Struct({
   promotion: Schema.NullOr(Schema.Struct({ code: Schema.String, discount: Discount })),
   /** Where mails about it go. */
   email: Schema.NullOr(Schema.String),
+  /** The language of its customer. */
+  language: Language,
   /** The customer who brought it as an affiliate. */
   affiliate: Schema.NullOr(CustomerName),
   /** The address from which the customer placed it. Nothing, if staff did. */
@@ -451,6 +459,10 @@ export const StaffOrderView = Schema.Struct({
         /** The server that it goes to if none is chosen, as far as can be said now. Nothing, if none has room. */
         next: Schema.NullOr(ServerInOrder),
         username: Schema.String,
+        /** What was chosen of its account at the panel. Nothing without one. */
+        account: Schema.NullOr(AccountChoices),
+        /** Whether the customer gets a mail once it is set up. */
+        isWelcomed: Schema.Boolean,
       }),
     ),
     domains: Schema.Array(

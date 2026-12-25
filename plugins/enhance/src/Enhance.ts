@@ -11,7 +11,7 @@
  * website for its domain.
  */
 import { type Domain, Failure, Http, Panel, Setting } from "@nmnmcc/wsctl/plugin";
-import { Array, Effect, Option, Predicate, Redacted, Schema, String } from "effect";
+import { Array, Effect, Option, Predicate, Redacted, Schema, String, Struct } from "effect";
 import { HttpClientRequest } from "effect/http";
 
 const Settings = Schema.Struct({ plan: Setting.Line });
@@ -84,6 +84,7 @@ const locales: Readonly<Record<Domain.Language, string>> = {
   "zh-Hans": "zh-CN",
   "zh-Hant": "zh-TW",
 };
+const spoken = Struct.keys(locales);
 
 const failureOf = ({ status }: Http.Answer): Effect.Effect<never, Failure.ModuleError> => {
   const meaning = meanings[status];
@@ -320,6 +321,7 @@ export const enhance = Panel.make({
   usernameLength: 16,
   oneUser: true,
   plan: "plan",
+  languages: spoken,
   options: ["plan"],
   driver: Effect.map(Http.Http, (http) => ({
     test: (server) => Effect.asVoid(connect(http, server).org(server.username)),

@@ -1,5 +1,5 @@
 /** The rule by which the prices of some extensions are made from what they cost. What it would make of them stands beside it. */
-import { Array, Option, pipe, Predicate, Schema, Struct } from "effect";
+import { Array, Option, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -15,8 +15,8 @@ import { Rows } from "#components/Table";
 import { Views } from "#components/Views";
 import { Words } from "#components/Words";
 import type { Amount } from "#domain/Amount";
-import { Kind, type Markup, type PriceRule } from "#domain/Costs";
-import { ExtensionPricing, type PriceProposal } from "#domain/ExtensionPrices";
+import { Kind, type Markup, mostUsed, type PriceRule } from "#domain/Costs";
+import { type ExtensionEntry, ExtensionPricing, type PriceProposal } from "#domain/ExtensionPrices";
 import type { Currency } from "#domain/Money";
 
 import { commands, queries } from "../../Client.ts";
@@ -60,16 +60,6 @@ const Proposed = Html.component({
     },
   },
 }).make({ init: () => null, update: ($) => $.model, parts: ({ queries: { proposals } }) => proposals });
-
-/** Where nobody has given a rule yet. */
-const usual: typeof PriceRule.Encoded = {
-  markup: { _tag: "Share", rate: 20_000 },
-  ending: null,
-  years: 10,
-  redemption: true,
-  onlyRaises: true,
-  isAutomatic: false,
-};
 
 const decode = Schema.decodeOption(ExtensionPricing);
 
@@ -299,11 +289,9 @@ export const ExtensionPrices = Html.component({
               about: Array.isReadonlyArrayNonEmpty(extensions) && own.title(format.count(extensions.length)),
             }),
             Loaded(h, words, h.queries.listed, (all) => {
-              const rule = pipe(
+              const rulesOf = Array.flatMap(({ rule: kept }: ExtensionEntry) => Array.fromNullishOr(kept));
+              const [rule = mostUsed(rulesOf(all))] = rulesOf(
                 Array.filter(all, ({ extension }) => Array.contains(extensions, extension)),
-                Array.findFirst(({ rule: kept }) => Predicate.isNotNull(kept)),
-                Option.flatMap(({ rule: kept }) => Option.fromNullOr(kept)),
-                Option.getOrElse(() => usual),
               );
               return Array.isReadonlyArrayNonEmpty(extensions) && currency !== undefined
                 ? pricing(extensions, rule, currency)

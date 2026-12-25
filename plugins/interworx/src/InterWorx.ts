@@ -105,6 +105,7 @@ const languages: Readonly<Partial<Record<Domain.Language, string>>> = {
   "pt-BR": "pt",
   "zh-Hans": "zh",
 };
+const spoken = Struct.keys(languages);
 
 /** A limit as InterWorx takes it. Traffic is in gigabytes there, and switches are 1 or 0. */
 const said = (name: keyof typeof features, value: number | boolean | null): number => {
@@ -275,6 +276,7 @@ export const interworx = Panel.make({
   // Its databases and their users are named after it.
   usernameLength: 8,
   plan: "package",
+  languages: spoken,
   options: [
     "package",
     "disk",

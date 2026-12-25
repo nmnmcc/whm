@@ -86,10 +86,10 @@ export const ServiceAccount = Html.component({
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { format } = words;
-      const { sales, titles } = texts;
+      const { catalog, sales, titles } = texts;
       const own = sales.service;
       const { abilities, service } = h.props;
-      const { hasPassword, id, ip, panel, server, serverId, username } = service;
+      const { account, hasPassword, id, ip, panel, server, serverId, username } = service;
       const look = Option.getOrNull(AsyncResult.value(h.queries.look));
       const isEmpty = server === null && ip === "" && username === "" && !hasPassword && look === null;
 
@@ -132,6 +132,7 @@ export const ServiceAccount = Html.component({
                 ? h.a.attr("href", StaffRoute.Server.href({ params: { id: serverId } })).children(hostname)
                 : hostname,
             ],
+            [catalog.packages.package, account === null ? null : (account.packageName ?? account.usualPackage) || null],
             [sales.username, username === "" ? null : h.code(username)],
             [own.storedPassword, hasPassword ? StoredPassword(h, { props: { id, label: own.showPassword } }) : null],
             [sales.ip, ip === "" ? null : h.code(ip)],

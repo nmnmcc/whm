@@ -185,6 +185,12 @@ export const relations = defineRelations(schema, (r) => ({
       to: r.extensionCategories.id.through(r.tldCategories.categoryId),
     }),
   },
+  extensionCategories: {
+    extensions: r.many.tlds({
+      from: r.extensionCategories.id.through(r.tldCategories.categoryId),
+      to: r.tlds.tld.through(r.tldCategories.tld),
+    }),
+  },
   tldPrices: { extension: r.one.tlds({ from: r.tldPrices.tld, to: r.tlds.tld, optional: false }) },
   tldFees: { extension: r.one.tlds({ from: r.tldFees.tld, to: r.tlds.tld, optional: false }) },
   promotions: {

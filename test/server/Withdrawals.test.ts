@@ -114,18 +114,17 @@ layer(World.layer, { buildPerTest: true })("Orders in the hands of staff", (test
       const domain = yield* firstOf(waiting.domains);
       const { read } = yield* Database;
       const server = yield* known(read.query.servers.findFirst());
-      const asUsual = { isWelcomed: true, serverId: null, username: "" };
       yield* accept(order.id, {
         services: [
           {
+            ...World.asUsual,
             id: one.id,
-            isSetUp: true,
             isWelcomed: false,
             serverId: server.id,
             username: "countess",
             password: Redacted.make("Analytical-1843"),
           },
-          { ...asUsual, id: other.id, isSetUp: false },
+          { ...World.asUsual, id: other.id, waitsFor: "staff" },
         ],
         domains: [{ id: domain.id, isOrdered: true, registrar: "namesilo" }],
       });
@@ -145,7 +144,7 @@ layer(World.layer, { buildPerTest: true })("Orders in the hands of staff", (test
       const plan = yield* World.addProduct({ prices: { monthly: 1000 }, setup: "order" });
       const service = yield* World.running(id, plan);
       const { order } = yield* World.order(id, { products: [World.cartProduct(plan)] });
-      const choice = { isSetUp: true, isWelcomed: true, serverId: null, username: "other" };
+      const choice = { ...World.asUsual, username: "other" };
       const accepting = (chosen: typeof service.id) =>
         ruleOf(accept(order.id, { services: [{ ...choice, id: chosen }], domains: [] }));
       assert.strictEqual(yield* accepting(service.id), "NotFound");

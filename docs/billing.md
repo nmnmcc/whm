@@ -108,8 +108,8 @@ goes depends on the product, under **Time of setup**:
 Domains are registered and transferred as soon as they are paid, and never before. With **Accept paid orders automatically**,
 which is on at first, payment accepts the order. Without it staff accept each order, which holds back only what waits for that.
 
-Some extensions need a look first, such as those whose registry asks for papers. Switch **Registration only after order
-acceptance** on for them: an order with such a domain is then not accepted by its payment but always waits for staff,
+Some extensions need a look first, such as those whose registry asks for papers. Set their **Registration** to **After payment
+and order acceptance**: an order with such a domain is then not accepted by its payment but always waits for staff,
 and the domain with it. If you want to look at every order before something happens, do this for [all extensions at
 once](#several-extensions-at-once), choose **When the order is accepted** for your products, and switch the automatic
 acceptance off.
@@ -154,10 +154,13 @@ with its payments and with what could not be set up.
 Once the order is accepted, **Items** says of each thing how it stands, on which server or with which registrar it is, and what
 each further period costs, with the taxes and discounts of the customer.
 
-The arrow beside **Accept** has the rest. **Accept and set up everything** does not wait for payments either. With
-**Choose what to set up** you choose it for each service, with or without the welcome mail, on which server, and with
-which user name and password, and for each domain from which registrar. The sentences change with what you tick. What
-you leave out waits for its payment, or until you set it up on its own page.
+**Accept with options** in the menu of the order decides more. For each service you say whether it is set up on acceptance,
+after payment or manually, on which server, with which package of that server, which user name, which password and which
+language, and whether the welcome mail is sent. A server that is full or closed is in the list, but cannot be chosen, and
+languages are there for panels that wsctl can tell one. For each domain you say when it is ordered, and from which registrar.
+Below stands where something is set up at once and who gets a mail. What you leave as it is follows the product, the
+customer and [the rules for choosing a server](integrations.md#panels). What waits for its payment is set up
+later as you said it here.
 
 With a keyboard, `A` accepts, `R` refuses, and `J` and `K` go to the next and the previous order. What you accepted can be
 undone for some seconds, as long as nothing was set up. If a colleague accepts an order that you have open, you see that it is
@@ -315,7 +318,7 @@ the last invoice to what comes next if nobody pays and you change nothing: the c
 suspension and the renewal.
 
 - **Contents** has the service, its options and its add-ons, with what they cost in each period and the taxes in that.
-- **Account** has the server, the user name and the password, [where the domain leads](integrations.md#where-domains-lead),
+- **Account** has the server, the package, the user name and the password, [where the domain leads](integrations.md#where-domains-lead),
   and how much disk space and traffic is used of what is included.
 - **Unpaid invoices** is there while something is late. It has all overdue invoices of the customer, as a payment is
   often for more than one of them. **Overdue** beside it says [what comes of that](#suspension-and-deletion) for this service.
@@ -969,15 +972,24 @@ good when you choose **As usual** there.
 ## Prices of domains
 
 **Products → Domain extensions** has what you sell. Each extension has prices to register, transfer and renew a domain,
-for one to ten years and in each of your currencies. What has no price is not offered. **Calculate further years** fills
-in the years after the first: a new domain costs a registration and then renewals.
+for one to ten years and in each of your currencies. What has no price is not offered. The prices for several years follow
+those of one year: a new domain costs a registration and then renewals. They are grey as long as they do. Write another
+price for a number of years, and it stays when you change that of one year. **Longest period** says for how many years there
+are prices.
+
+With **New domain extension** you write one or several extensions at once, such as `.berlin .hamburg`. wsctl fills in what it
+knows of each: the registrar that has it, what it costs there, and prices by the rule that most of your extensions have. Where
+no registrar tells the cost, enter it, and the rule makes the prices from that. If you leave them as they are, the extension
+keeps the rule. If you change one, the prices are yours, and those in your other currencies are made from them by the [exchange
+rates](#several-currencies).
 
 **Shortest name** and **Longest name** say how many characters a new name may have before the extension, counted as people
 write them: `bücher` has six. The search marks names that are shorter or longer, and they cannot be ordered. Transfers bring
 names that their registry has already, of any length.
 
 A **label** (popular, new, sale) draws attention to an extension in the store. **Categories**, such as countries, let
-customers narrow the list down. You name them in every language in **Extension categories**, and an extension can be in several.
+customers narrow the list down. You name them in every language in **Extension categories**, say which extensions are in each,
+and put them into the order in which the store shows them. An extension can be in several.
 
 ### Names in other scripts
 
@@ -1033,9 +1045,10 @@ registrar changes the cost.
 
 ### Several extensions at once
 
-Choose extensions in the list, and then **Edit**, to set the same for all of them: their registrar, label and categories,
-whether a transfer needs a code and a registration an accepted order, for how many years they are offered, and what
-[extras](#extras-of-domains) cost. Whatever you leave as it is stays as it is at each of them.
+Choose extensions in the list, and then **Edit**, to set the same for all of them: their registrar, categories and label,
+whether a transfer needs a code and a registration an accepted order, what [extras](#extras-of-domains) cost, and for how many
+years they are offered. Below each of these stands what they have now, or **Several values**. Tick what you want to change.
+Whatever has no tick stays as it is at each of them.
 
 ### Names that cost more
 
@@ -1871,8 +1884,8 @@ Whoever has five hosting packages that cost the same reads “5 × Web hosting�
 **Group lines that are alike** in the settings. Some customers want to see each line, and so does staff on the page of the invoice.
 An invoice that is issued already stays as it is.
 
-A domain extension can have prices for a group, below those for everyone in **Products → Domain extensions**. Where a
-field is empty, the group pays what everyone pays. A domain keeps the price to renew it that was agreed when it was
+A domain extension can have prices for a group: choose the group above the prices of the extension. Where a
+field is empty, the group pays what everyone pays, which stands in the field in grey. A domain keeps the price to renew it that was agreed when it was
 ordered.
 
 ## Terms for one customer

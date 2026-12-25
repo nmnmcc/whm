@@ -5,6 +5,7 @@ import { dollars, priceList } from "#demo/Registry";
 import { Amount } from "#domain/Amount";
 import { Markup, type PriceRule } from "#domain/Costs";
 import type { CostChangeFilter, ExtensionPricing } from "#domain/ExtensionPrices";
+import type { ExtensionStart } from "#domain/Extensions";
 import { Rate } from "#domain/Rate";
 import { CurrencyCode, Extension } from "#domain/Text";
 import * as Currencies from "#server/Currencies";
@@ -35,6 +36,7 @@ const pricing = (
 ): ExtensionPricing => ({ extensions, registrar: "namesilo", rule: rule(values) });
 
 const read = ExtensionPrices.follow("namesilo");
+const start = (...extensions: ReadonlyArray<ExtensionStart>) => operation(ExtensionPrices.start({ extensions }));
 const setPrices = (input: ExtensionPricing) => operation(ExtensionPrices.price(input));
 
 /** Has the registrar ask something else for a domain with .com. */
@@ -300,11 +302,75 @@ layer(World.layer, { buildPerTest: true })("A rule for prices", (test) => {
   );
 });
 
+layer(World.layer, { buildPerTest: true })("A further extension", (test) => {
+  const dev = Extension.make(".dev");
+  const example = Extension.make(".example");
+
+  test.effect("is told of beforehand, with who has it and the rule that most have", () =>
+    Effect.gen(function* () {
+      const asked = { extensions: [com, dev, example] };
+      const unread = yield* inquiry(ExtensionPrices.offers(asked));
+      World.isWith(unread.rule, { markup: { _tag: "Share", rate: 20_000 }, years: 10, isAutomatic: false });
+      assert.deepStrictEqual<unknown>(Array.flatMap(unread.extensions, Struct.get("registrars")), []);
+
+      yield* read;
+      yield* setPrices(pricing({ years: 3 }));
+      const { extensions, rule: most } = yield* inquiry(ExtensionPrices.offers(asked));
+      assert.deepStrictEqual(most, rule({ years: 3 }));
+      assert.deepStrictEqual<unknown>(extensions, [
+        { extension: com, isHere: true, registrars: [{ registrar: "namesilo", costs: yearly(1044, 7000) }] },
+        { extension: dev, isHere: false, registrars: [{ registrar: "namesilo", costs: yearly(1120, 8000) }] },
+        { extension: example, isHere: false, registrars: [] },
+      ]);
+    }),
+  );
+
+  test.effect("gets its registrar and its prices by itself, or those that staff give it", () =>
+    Effect.gen(function* () {
+      yield* read;
+      yield* setPrices(pricing());
+      const category = yield* operation(Extensions.addCategory({ name: { en: "New" }, extensions: [] }));
+      const year = { register: Amount.make(900), transfer: null, renew: Amount.make(1100) };
+      yield* start(
+        { extension: dev, categories: [category] },
+        { extension: example, registrar: null, cost: Amount.make(700), prices: year },
+      );
+
+      World.isWith(yield* inquiry(Extensions.view(dev)), {
+        registrar: "namesilo",
+        categories: [category],
+        isOnSale: true,
+        cost: null,
+      });
+      World.isWith(yield* entryOf(dev), { rule: rule(), prices: yearly(1395, 9695) });
+      World.isWith(yield* inquiry(Extensions.view(example)), { registrar: null, cost: 700, categories: [] });
+      World.isWith(yield* entryOf(example), { rule: null });
+      assert.deepStrictEqual<unknown>(yield* pricesOf(example), [
+        ["JPY", 1, 1350, null, 1650],
+        ["JPY", 2, 3000, null, 3300],
+        ["USD", 1, 900, null, 1100],
+        ["USD", 2, 2000, null, 2200],
+      ]);
+      const listed = yield* inquiry(ExtensionPrices.list({}));
+      assert.deepStrictEqual<unknown>(Array.map(listed, Struct.get("extension")), [com, org, dev, example]);
+    }),
+  );
+
+  test.effect("is there without prices as long as nobody knows what it costs", () =>
+    Effect.gen(function* () {
+      yield* start({ extension: example });
+      World.isWith(yield* entryOf(example), { registrar: null, prices: yearly(null) });
+      assert.strictEqual(yield* ruleOf(start({ extension: dev }, { extension: example })), "tlds_pkey");
+      assert.isUndefined(yield* entryOf(dev));
+    }),
+  );
+});
+
 layer(World.layer, { buildPerTest: true })("Several extensions at once", (test) => {
   test.effect("change only in what is said", () =>
     Effect.gen(function* () {
-      const one = yield* operation(Extensions.addCategory({ name: { en: "One" }, position: 0 }));
-      const other = yield* operation(Extensions.addCategory({ name: { en: "Other" }, position: 1 }));
+      const one = yield* operation(Extensions.addCategory({ name: { en: "One" }, extensions: [] }));
+      const other = yield* operation(Extensions.addCategory({ name: { en: "Other" }, extensions: [] }));
       const year = { years: 1, register: Amount.make(1000), transfer: Amount.make(900), renew: Amount.make(1100) };
       const price = { currency: World.usd, groupId: null, ...year };
       yield* operation(
@@ -317,8 +383,7 @@ layer(World.layer, { buildPerTest: true })("Several extensions at once", (test) 
         Extensions.change({
           extensions: [com, org],
           label: "sale",
-          join: [other],
-          leave: [one],
+          categories: [other],
           years: 2,
           extras: { records: Amount.make(200), idProtection: null },
         }),

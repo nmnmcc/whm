@@ -8,16 +8,28 @@ import { at, firstOf } from "./walk.ts";
 
 const WithProduct = Schema.Struct({ item: Schema.Struct({ productId: Schema.String }) });
 
-/** Orders and accepts a service for the first customer who is found, under the name of another account at its server. */
-export const failedSetup = Effect.fn("failedSetup")(function* (
+/** Has staff do something with the API, and stops the test if they may not. */
+const posted = Effect.fnUntraced(function* (office: BrowserContext, address: string, data: object) {
+  const headers = { "sec-fetch-site": "same-origin" };
+  const answer = yield* asked(() => office.request.post(at(`/api/staff/${address}`), { headers, data }));
+  assert.isTrue(answer.ok(), yield* asked(() => answer.text()));
+});
+
+/** Takes an order back, so that nobody else meets it. */
+export const refused = (office: BrowserContext, orderId: string) =>
+  posted(office, `orders/${orderId}/refusal`, {
+    reason: "duplicate",
+    money: "keep",
+    message: "",
+    isMailed: false,
+    endsRunning: false,
+  });
+
+/** Orders a service at a panel for the first customer who is found. The order waits for staff, and nobody has paid it. */
+export const placedOrder = Effect.fn("placedOrder")(function* (
   office: BrowserContext,
   { customer, domain }: { readonly customer: string; readonly domain: string },
 ) {
-  const post = Effect.fnUntraced(function* (address: string, data: object) {
-    const headers = { "sec-fetch-site": "same-origin" };
-    const answer = yield* asked(() => office.request.post(at(`/api/staff/${address}`), { headers, data }));
-    assert.isTrue(answer.ok(), yield* asked(() => answer.text()));
-  });
   const { id: customerId } = yield* firstOf(office, `customers?search=${customer}`);
   const { id: other } = yield* firstOf(office, "services?search=hanako.example");
   const like = yield* asked(() => office.request.get(at(`/api/staff/services/${other}`)));
@@ -31,7 +43,7 @@ export const failedSetup = Effect.fn("failedSetup")(function* (
     addons: [],
     fees: null,
   };
-  yield* post(`customers/${customerId}/orders`, {
+  yield* posted(office, `customers/${customerId}/orders`, {
     cart: { products: [{ ...product, domain }], domains: [], reduction: null },
     registrant: null,
     gateway: null,
@@ -40,13 +52,29 @@ export const failedSetup = Effect.fn("failedSetup")(function* (
     isConfirmed: false,
     invoicing: "silent",
   });
-  const { id } = yield* firstOf(office, `services?search=${domain}`);
+  const service = yield* firstOf(office, `services?search=${domain}`);
   const order = yield* firstOf(office, `orders?search=${domain}`);
-  // The name is that of another account there.
-  const chosen = { id, isSetUp: true, isWelcomed: false, serverId: null, username: "toechter" };
-  yield* post(`orders/${order.id}/acceptance`, { services: [chosen], domains: [] });
-  const failed = yield* firstOf(office, `services?search=${domain}&status=failed`).pipe(
+  return { serviceId: service.id, orderId: order.id };
+});
+
+/** The same, accepted, under the name of another account at its server. */
+export const failedSetup = Effect.fn("failedSetup")(function* (
+  office: BrowserContext,
+  asking: { readonly customer: string; readonly domain: string },
+) {
+  const { orderId, serviceId } = yield* placedOrder(office, asking);
+  const chosen = {
+    id: serviceId,
+    waitsFor: "acceptance",
+    isWelcomed: false,
+    serverId: null,
+    packageName: null,
+    language: null,
+    username: "toechter",
+  };
+  yield* posted(office, `orders/${orderId}/acceptance`, { services: [chosen], domains: [] });
+  const failed = yield* firstOf(office, `services?search=${asking.domain}&status=failed`).pipe(
     Effect.retry({ schedule: Schedule.spaced("200 millis"), times: 50 }),
   );
-  return { ...failed, orderId: order.id };
+  return { ...failed, orderId };
 });

@@ -2,7 +2,7 @@ import { assert, describe, it } from "@effect/vitest";
 import { Array, BigDecimal } from "effect";
 
 import { Amount } from "#domain/Amount";
-import { endingWith, inCurrency, Markup, stepsOf } from "#domain/Costs";
+import { endingWith, inCurrency, marginOf, Markup, mostUsed, type PriceRule, stepsOf } from "#domain/Costs";
 import { overYears } from "#domain/Extensions";
 import { Rate } from "#domain/Rate";
 import { CurrencyCode } from "#domain/Text";
@@ -15,6 +15,15 @@ const dinar = quoted("KWD", 3, 0.33);
 
 const cost = (amount: string) => ({ amount: BigDecimal.fromStringUnsafe(amount) });
 const share = (rate: number) => Markup.cases.Share.make({ rate: Rate.make(rate) });
+
+const rule = (rate: number): PriceRule => ({
+  markup: share(rate),
+  ending: null,
+  years: 1,
+  redemption: false,
+  onlyRaises: false,
+  isAutomatic: false,
+});
 
 describe("What a registrar asks for", () => {
   it("is never less in another currency", () => {
@@ -53,6 +62,19 @@ describe("The prices for several years", () => {
       { years: 2, register: 1300, transfer: null, renew: 2000 },
       { years: 3, register: 2300, transfer: null, renew: 3000 },
     ]);
+  });
+
+  it("begin with the rule that most have", () => {
+    assert.deepStrictEqual(mostUsed([rule(10_000), rule(30_000), rule(10_000)]), rule(10_000));
+    assert.isFalse(mostUsed([]).isAutomatic);
+  });
+
+  it("leave what remains without taxes and costs", () => {
+    const [price, asked] = [Amount.make(1200), Amount.make(700)];
+    const vat = { name: { en: "VAT" }, rate: Rate.make(20_000), follows: false };
+    const none = { name: {}, rate: Rate.make(0), follows: false };
+    assert.strictEqual(marginOf(price, asked, null), 500);
+    assert.strictEqual(marginOf(price, asked, { compound: false, tax1: vat, tax2: none }), 300);
   });
 
   it("are missing where a domain cannot be renewed", () => {
