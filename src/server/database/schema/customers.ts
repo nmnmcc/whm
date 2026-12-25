@@ -376,6 +376,11 @@ export const contacts = snakeCase.table(
       "contacts_name",
       sql`${t.name} is not null or (${t.rights} is not null and ${t.userId} is null and ${t.address} is null)`,
     ),
+    // Whoever gets to one website only gets no mails about the whole account. `isCopied` says the same.
+    check(
+      "contacts_copies_of_website",
+      sql`${t.rights} ->> 'website' is null or ${t.copies} <@ '["product", "domain", "support"]'::jsonb`,
+    ),
   ],
 );
 

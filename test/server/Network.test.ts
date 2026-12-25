@@ -26,7 +26,7 @@ import {
 } from "#domain/NetworkIssues";
 import type { ServerEdit, Vitals } from "#domain/Servers";
 import { slotsShown } from "#domain/Systems";
-import { Email } from "#domain/Text";
+import { Email, HostName } from "#domain/Text";
 import { Database, Writer } from "#server/database/Database";
 import { serverSoundings, services } from "#server/database/schema/index";
 import * as Feeds from "#server/Feeds";
@@ -37,7 +37,7 @@ import * as Mails from "#server/Mails";
 import { unreachable } from "#server/modules/ModuleError";
 import { Probe } from "#server/modules/Probe";
 import * as Network from "#server/Network";
-import { inquiry, known, ofAccount, operation } from "#server/Operation";
+import { inquiry, known, ofAccount, Office, operation } from "#server/Operation";
 import type { Reader } from "#server/Readers";
 import * as Servers from "#server/Servers";
 import * as Systems from "#server/Systems";
@@ -755,6 +755,38 @@ layer(Post.layer, { buildPerTest: true })("Mails about the network", (test) => {
       yield* choose(ada, { readers: [] });
       yield* wantsMail(id);
       assert.deepStrictEqual(yield* reached, ["ada@example.com"]);
+    }),
+  );
+
+  test.effect("are offered only to those who can get them, and go to the owner if nobody else does", () =>
+    Effect.gen(function* () {
+      const { ada, serverId } = yield* company;
+      yield* World.setRules({ chooseMails: true });
+      const website = HostName.make("shop.example");
+      const limited = yield* Desk.addMember(ada, { rights: { ...World.rightsTo("services"), website } });
+      const { today } = yield* inquiry(Office);
+      const kim = yield* Desk.addContact(ada, {
+        email: Email.make("kim@example.com"),
+        rights: { ...World.rightsTo("services"), until: today },
+        copies: ["network"],
+      });
+      const { people } = yield* following(ada);
+      assert.deepStrictEqual(Array.map(people, Struct.get("id")), ["owner", kim.id]);
+      assert.strictEqual(yield* answerOf(choose(ada, { readers: [limited.id] })), "NotFound");
+      yield* choose(ada, { readers: [kim.id] });
+
+      // Once the time of the only reader is over, somebody has to hear of it nevertheless.
+      yield* TestClock.adjust("2 days");
+      const id = yield* begin(serverId);
+      yield* World.onAccount(ada, Following.follow(id, true));
+      yield* wantsMail(id);
+      assert.deepStrictEqual(yield* reached, ["ada@example.com"]);
+      // What was chosen for them stays for the day on which they are let in again.
+      yield* choose(ada, { readers: ["owner"] });
+      const contact = yield* known(
+        Database.use(({ read }) => read.query.contacts.findFirst({ where: { id: kim.id } })),
+      );
+      assert.deepStrictEqual(contact.copies, ["network"]);
     }),
   );
 

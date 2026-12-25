@@ -1,18 +1,31 @@
 import { assert, describe, it, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, Context, DateTime, Effect, Function, Layer, Option, Predicate, Redacted, Schema, String } from "effect";
+import {
+  Array,
+  Context,
+  DateTime,
+  Effect,
+  Exit,
+  Function,
+  Layer,
+  Option,
+  Predicate,
+  Redacted,
+  Schema,
+  String,
+} from "effect";
 import { HttpServer } from "effect/http";
 import { HttpApi } from "effect/http-api";
 
 import { needOfCustomer, WithinWebsite } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
 import { CalendarDate } from "#domain/CalendarDate";
-import { allRights, isOfWebsites, type Rights } from "#domain/ContactRights";
+import { allRights, isCopied, isOfWebsites, type Rights } from "#domain/ContactRights";
 import { Refused } from "#domain/Errors";
 import type { ContactId, CustomerId, ServiceId, UserId } from "#domain/Ids";
 import type { Message } from "#domain/Message";
 import { Email, HostName } from "#domain/Text";
-import { type AccountMailKind, ContactPermission } from "#domain/Vocabulary";
+import { AccountMailKind, ContactPermission } from "#domain/Vocabulary";
 import { Actor } from "#server/Actor";
 import * as Contacts from "#server/Contacts";
 import { Database, Writer } from "#server/database/Database";
@@ -270,6 +283,20 @@ layer(World.layer, { buildPerTest: true })("Copies of mails for somebody who get
         outcome(World.onAccount(customerId, Contacts.edit(id, { ...details, copies })));
       assert.strictEqual(yield* choosing(["invoice"]), "copies_beyond_website");
       assert.strictEqual(yield* choosing(["domain"]), "done");
+    }),
+  );
+
+  test.effect("cannot even be written down for somebody who does not get them", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      const rights: Rights = { ...World.rightsTo("services"), website: HostName.make("shop.example") };
+      const held = yield* Effect.filter(AccountMailKind.literals, (kind) =>
+        Desk.addContact(customerId, { email: Email.make(`${kind}@example.com`), rights, copies: [kind] }).pipe(
+          Effect.exit,
+          Effect.map(Exit.isSuccess),
+        ),
+      );
+      assert.deepStrictEqual(held, Array.filter(AccountMailKind.literals, isCopied(rights)));
     }),
   );
 
