@@ -173,7 +173,7 @@ const DismissSetup = Html.component({
       /** An order is cancelled as a whole, where one sees all of it and what is paid back. */
       const cancelling = ({ order }: StaffServiceView) => {
         if (order === null || !visit.sees("Order") || !visit.may("orders.change")) return null;
-        const href = StaffRoute.Order.href({ params: { id: order.id }, search: { form: "cancel" } });
+        const href = StaffRoute.Order.href({ params: { id: order.id }, search: { form: "refuse" } });
         return h.p(h.a.attr("href", href).children(own.cancelOrder));
       };
 

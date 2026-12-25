@@ -23,6 +23,8 @@ export const Consequence = Schema.TaggedUnion({
   Relief: { invoice: InvoiceName, by: Money, isWhole: Schema.Boolean },
   /** A customer gets an invoice of so much. */
   Bill: { customer: CustomerName, of: Money },
+  /** So much is taken back of an invoice that was paid, with a credit note. */
+  CreditNote: { number: Schema.String, of: Money },
   /** Somebody becomes a customer. */
   Customer: { name: Schema.String, email: Email },
   /** A service is billed from a day on, first with so much. */

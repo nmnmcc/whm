@@ -941,7 +941,8 @@ export const staffView = Effect.fn("Orders.staffView")(function* (id: OrderId) {
       Option.map(Struct.omit(["money"])),
       Option.getOrNull,
     ),
-    signals: yield* Judging.signalsOf(order),
+    checks: yield* Judging.checksOf(order),
+    payment: yield* Judging.paymentOf(order),
     failures: yield* Failures.about([
       ...Array.map(services, Struct.get("id")),
       ...Array.map(domains, Struct.get("id")),

@@ -1,19 +1,12 @@
 import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, DateTime, Effect, HashMap, Option, Predicate, Ref, Schema, Stream, String, Struct } from "effect";
+import { Array, DateTime, Effect, HashMap, Predicate, Ref, Schema, Stream, String, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import type { Cart } from "#domain/Cart";
 import type { AdminId, CustomerId, OrderId, UserId } from "#domain/Ids";
-import {
-  type OrdersInFile,
-  OrderSequence,
-  Signal,
-  StaffOrderEntry,
-  StaffOrderFilter,
-  StaffOrderView,
-} from "#domain/Orders";
+import { type OrdersInFile, OrderSequence, StaffOrderEntry, StaffOrderFilter, StaffOrderView } from "#domain/Orders";
 import { PromotionCode } from "#domain/Promotions";
 import * as Rate from "#domain/Rate";
 import { CountryCode, Email, HostName } from "#domain/Text";
@@ -48,10 +41,7 @@ const found = (asked: Asked) => Effect.map(list(asked), ({ entries }) => Array.m
 const viewOf = (id: OrderId) =>
   Effect.tap(inquiry(Orders.staffView(id)), (view) => Schema.decodeEffect(Schema.toType(StaffOrderView), exact)(view));
 
-/** What a signal is about, with nothing of what it says besides. */
-const signalsOf = (id: OrderId) => Effect.map(viewOf(id), ({ signals }) => Array.map(signals, Struct.get("_tag")));
-const signalOf = <Tag extends Signal["_tag"]>(id: OrderId, tag: Tag) =>
-  Effect.flatMap(viewOf(id), ({ signals }) => Effect.fromOption(Array.findFirst(signals, Signal.isAnyOf([tag]))));
+const checksOf = (id: OrderId) => Effect.map(viewOf(id), Struct.get("checks"));
 
 /** Someone who signs in to an account, at an address. */
 const asUser = (id: UserId | null, ip: string) =>
@@ -125,9 +115,7 @@ layer(World.layer, { buildPerTest: true })("The orders that staff work off", (te
       const unpaid = yield* place;
       const withdrawn = yield* place;
       yield* operation(
-        Orders.withOwnerOf(withdrawn.order.id)(
-          Withdrawals.withdraw(withdrawn.order.id, { as: "cancelled", endsRunning: false }),
-        ),
+        Orders.withOwnerOf(withdrawn.order.id)(Withdrawals.withdraw(withdrawn.order.id, { endsRunning: false })),
       );
       assert.deepStrictEqual(yield* found({ payment: "paid" }), [paid.order.id]);
       assert.deepStrictEqual(yield* found({ payment: "unpaid" }), [unpaid.order.id]);
@@ -152,7 +140,7 @@ layer(World.layer, { buildPerTest: true })("The orders that staff work off", (te
       const unmade = yield* accepted(hosted(plan, "d.example"), false);
       const unregistered = yield* accepted({ domains: [World.cartDomain("ada.com")] });
       const withdrawn = (yield* World.order(id, hosted(plan, "e.example"))).order.id;
-      yield* World.onAccount(id, Withdrawals.withdraw(withdrawn, { as: "fraud", endsRunning: false }));
+      yield* World.onAccount(id, Withdrawals.withdraw(withdrawn, { reason: "fraud", endsRunning: false }));
 
       const { read } = yield* Database;
       const service = yield* known(read.query.services.findFirst({ where: { orderId: unmade } }));
@@ -310,17 +298,32 @@ layer(World.layer, { buildPerTest: true })("What an order is made of", (test) =>
   );
 });
 
-layer(World.layer, { buildPerTest: true })("What is unusual about an order", (test) => {
+layer(World.layer, { buildPerTest: true })("What there is to know of an order", (test) => {
   const here = "198.51.100.7";
 
-  test.effect("is nothing if a customer of old orders once more", () =>
+  test.effect("is little if a customer of old orders once more", () =>
     Effect.gen(function* () {
       const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
       const { id, ownerId } = yield* regular("ada");
       const place = World.order(id, hosted(plan, "ada.example"));
-      assert.deepStrictEqual(yield* signalsOf((yield* place).order.id), ["FirstOrder"]);
+      const { invoice } = yield* place;
       const again = yield* place.pipe(asUser(ownerId, here));
-      assert.deepStrictEqual(yield* signalsOf(again.order.id), []);
+      assert.deepStrictEqual(yield* checksOf(again.order.id), {
+        country: { customer: null, card: null },
+        email: { address: Email.make("ada@ada.example"), isConfirmed: true, freeAt: null },
+        account: { openedAt: longAgo, isNew: false },
+        earlier: { count: 1, refunded: 0 },
+        failedPayments: 0,
+        sameAddress: { customers: [], orders: [] },
+        frauds: [],
+        owed: [
+          {
+            invoice: { id: invoice.id, number: invoice.number, status: "unpaid" },
+            balance: World.dollars(1000),
+            dueOn: World.begin,
+          },
+        ],
+      });
     }),
   );
 
@@ -329,8 +332,11 @@ layer(World.layer, { buildPerTest: true })("What is unusual about an order", (te
       const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
       const { id } = yield* World.addCustomer("Ada", { email: Email.make("ada1843@yahoo.co.uk") });
       const { order } = yield* World.order(id, hosted(plan, "ada.example"));
-      assert.deepStrictEqual(yield* signalsOf(order.id), ["NewAccount", "FirstOrder", "FreeMailbox"]);
-      World.isWith(yield* signalOf(order.id, "FreeMailbox"), { domain: "yahoo.co.uk" });
+      const { account, earlier, email, sameAddress } = yield* checksOf(order.id);
+      assert.isTrue(account.isNew);
+      World.isWith(earlier, { count: 0 });
+      World.isWith(email ?? undefined, { freeAt: "yahoo.co.uk" });
+      assert.isNull(sameAddress, "nobody knows from where it came");
     }),
   );
 
@@ -370,13 +376,14 @@ layer(World.layer, { buildPerTest: true })("What is unusual about an order", (te
       yield* operation(Accounts.create({ ...registration, name: "Carl", email: Email.make("carl@carl.example") })).pipe(
         as({ _tag: "Admin", id: grete, ip: "2001:db8:1:2::9", program: null }),
       );
-      const signal = yield* signalOf(one.order.id, "SameAddress");
-      assert.deepStrictEqual(Array.map(signal.orders, Struct.get("id")), [other.order.id]);
+      const { sameAddress } = yield* checksOf(one.order.id);
+      assert(sameAddress !== null);
+      assert.deepStrictEqual(Array.map(sameAddress.orders, Struct.get("id")), [other.order.id]);
       // The list finds them by an address, or by where several addresses are.
       assert.deepStrictEqual(yield* found({ search: "2001:db8:1:2:ffff::1" }), [other.order.id]);
       assert.lengthOf(yield* found({ search: "2001:db8:1:2::/64" }), 4);
-      assert.deepStrictEqual(Array.map(signal.customers, Struct.get("id")), [eve]);
-      World.isWith(signal.orders[0], { customer: { id: bob.id, name: "bob", group: null } });
+      assert.deepStrictEqual(Array.map(sameAddress.customers, Struct.get("id")), [eve]);
+      World.isWith(sameAddress.orders[0], { customer: { id: bob.id, name: "bob", group: null } });
     }),
   );
 
@@ -385,13 +392,12 @@ layer(World.layer, { buildPerTest: true })("What is unusual about an order", (te
       const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
       const { id } = yield* regular("ada");
       const { order: bad } = yield* World.order(id, hosted(plan, "ada.example"));
-      yield* operation(Orders.withOwnerOf(bad.id)(Withdrawals.withdraw(bad.id, { as: "fraud", endsRunning: false })));
+      yield* operation(
+        Orders.withOwnerOf(bad.id)(Withdrawals.withdraw(bad.id, { reason: "fraud", endsRunning: false })),
+      );
       const { order } = yield* World.order(id, hosted(plan, "ada.example"));
-      assert.deepStrictEqual(yield* signalOf(order.id, "EarlierFraud"), {
-        _tag: "EarlierFraud",
-        orders: [{ id: bad.id, number: bad.number }],
-      });
-      assert.notInclude(yield* signalsOf(bad.id), "EarlierFraud");
+      World.isWith(yield* checksOf(order.id), { frauds: [{ id: bad.id, number: bad.number }] });
+      World.isWith(yield* checksOf(bad.id), { frauds: [] });
     }),
   );
 
@@ -403,7 +409,7 @@ layer(World.layer, { buildPerTest: true })("What is unusual about an order", (te
       const about = { payableId: invoice.id };
       yield* World.tell({ _tag: "Pending", ...about, reference: "try" });
       yield* World.tell({ _tag: "Failed", ...about, reference: "try", reason: "Not honoured" });
-      World.isWith(yield* signalOf(order.id, "FailedPayments"), { count: 1 });
+      World.isWith(yield* checksOf(order.id), { failedPayments: 1, country: { customer: "GB", card: null } });
       yield* World.tell({
         _tag: "Paid",
         ...about,
@@ -413,9 +419,9 @@ layer(World.layer, { buildPerTest: true })("What is unusual about an order", (te
         kept: null,
         cardCountry: CountryCode.make("BR"),
       });
-      World.isWith(yield* signalOf(order.id, "OtherCountry"), { card: "BR", customer: "GB" });
+      World.isWith(yield* checksOf(order.id), { country: { customer: "GB", card: "BR" } });
       yield* change(id, { address: placed(addressIn("BR")) });
-      assert.isTrue(Option.isNone(yield* Effect.option(signalOf(order.id, "OtherCountry"))));
+      World.isWith(yield* checksOf(order.id), { country: { customer: "BR", card: "BR" } });
     }),
   );
 });

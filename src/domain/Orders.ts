@@ -15,12 +15,13 @@ import { GatewayName, PanelName, RegistrarName, Secret } from "./Modules.ts";
 import { Money } from "./Money.ts";
 import { Network } from "./Network.ts";
 import { ordering } from "./Page.ts";
+import { PaidBy } from "./Payments.ts";
 import { Purchase, Purchases } from "./Purchases.ts";
 import { CustomerName, InvoiceName, OrderName, ServiceName } from "./Reference.ts";
 import { Registrant } from "./Registrant.ts";
 import { some } from "./Several.ts";
 import { DomainState } from "./Store.ts";
-import { CountryCode, HostName, Line, Notes, OptionalLine } from "./Text.ts";
+import { CountryCode, Email, HostName, Line, Notes, OptionalLine } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
 import {
   DomainKind,
@@ -29,6 +30,7 @@ import {
   type InvoiceStatus,
   OrderStatus,
   OwnOrderStatus,
+  RefusalReason,
   ServiceStatus,
 } from "./Vocabulary.ts";
 
@@ -90,25 +92,26 @@ export const Acceptance = Schema.Struct({
 });
 export type Acceptance = typeof Acceptance.Type;
 
-/** Why staff withdraw an order. */
+/** What an order has become that was refused, or that its customer took back. */
 export const WithdrawnStatus = OrderStatus.pick(["cancelled", "fraud"]);
 export type WithdrawnStatus = typeof WithdrawnStatus.Type;
 
-/** How staff withdraw an order. */
-export const Withdrawal = Schema.Struct({
-  as: WithdrawnStatus,
+/** How staff refuse an order, whether it still waits for them or was accepted already. */
+export const Refusal = Schema.Struct({
+  reason: RefusalReason,
+  /**
+   * What becomes of what was paid for what goes with the order: it is kept, becomes credit, or goes back through the
+   * payment provider as far as it was paid there. What cannot go back becomes credit.
+   */
+  money: Schema.Literals(["provider", "credit", "keep"]),
+  /** What the customer reads in the mail, in the words of staff. */
+  message: Notes,
+  /** Whether the customer gets a mail about it. A credit note goes out in any case. */
+  isMailed: Schema.Boolean,
   /** Whether what runs already is deleted. If not, it goes on and is owed for. */
   endsRunning: Schema.Boolean,
 });
-export type Withdrawal = typeof Withdrawal.Type;
-
-/** How staff withdraw an order and give back what was paid for it. */
-export const Reimbursement = Schema.Struct({
-  ...Withdrawal.fields,
-  /** As credit, or through the payment provider as far as it was paid there. The rest becomes credit. */
-  way: Schema.Literals(["credit", "provider"]),
-});
-export type Reimbursement = typeof Reimbursement.Type;
+export type Refusal = typeof Refusal.Type;
 
 /** What the operator calls some of the orders that have a status. Only staff see it. */
 export const OrderLabelInput = Schema.Struct({
@@ -328,27 +331,42 @@ const forStaff = {
 export const StaffOrderEntry = Schema.Struct({ ...forStaff, state: OrderState, ...contained });
 export type StaffOrderEntry = typeof StaffOrderEntry.Type;
 
-/** What staff may want to look at before they accept an order. None of it says that something is wrong. */
-export const Signal = Schema.TaggedUnion({
-  /** The customer has ordered nothing before. */
-  FirstOrder: {},
-  /** The account was opened less than a day before the order. */
-  NewAccount: {},
-  /** The address of the customer is at a provider where anybody opens a mailbox. */
-  FreeMailbox: { domain: Schema.String },
-  /** Others came from the same address within a day: with orders, and to open an account. */
-  SameAddress: {
-    orders: Schema.Array(Schema.Struct({ ...OrderName.fields, customer: CustomerName })),
-    customers: Schema.Array(CustomerName),
-  },
+/** What there is to know of an order and its customer before staff accept it. Nothing of it says that something is wrong. */
+export const OrderChecks = Schema.Struct({
+  /** Where the customer is, and where the card is from that paid. Nothing, if nobody has told. */
+  country: Schema.Struct({ customer: Schema.NullOr(CountryCode), card: Schema.NullOr(CountryCode) }),
+  /** Where the customer gets mails. */
+  email: Schema.NullOr(
+    Schema.Struct({
+      address: Email,
+      /** Whether somebody has opened a mail there. */
+      isConfirmed: Schema.Boolean,
+      /** The provider, if anybody opens a mailbox there for nothing. */
+      freeAt: Schema.NullOr(Schema.String),
+    }),
+  ),
+  /** When the account was opened, and whether that was less than a day before the order. */
+  account: Schema.Struct({ openedAt: Schema.DateTimeUtc, isNew: Schema.Boolean }),
+  /** The orders that the customer has placed before, and how many of them were paid back. */
+  earlier: Schema.Struct({ count: Schema.Int, refunded: Schema.Int }),
+  /** How many payments for the invoice of the order did not go through. */
+  failedPayments: Schema.Int,
+  /**
+   * Others who came from the same address within a day: with orders, and to open an account. Nothing, if it is not known
+   * from where the order came.
+   */
+  sameAddress: Schema.NullOr(
+    Schema.Struct({
+      orders: Schema.Array(Schema.Struct({ ...OrderName.fields, customer: CustomerName })),
+      customers: Schema.Array(CustomerName),
+    }),
+  ),
   /** Orders of the customer that were marked as fraud. */
-  EarlierFraud: { orders: Schema.Array(OrderName) },
-  /** Payments for the invoice of the order that did not go through. */
-  FailedPayments: { count: Schema.Int },
-  /** The card that paid for it is from another country than the address of the customer. */
-  OtherCountry: { card: CountryCode, customer: CountryCode },
+  frauds: Schema.Array(OrderName),
+  /** The invoices that the customer owes, without that of the order. */
+  owed: Schema.Array(Schema.Struct({ invoice: InvoiceName, balance: Money, dueOn: CalendarDate })),
 });
-export type Signal = typeof Signal.Type;
+export type OrderChecks = typeof OrderChecks.Type;
 
 /** What something waits for before it is set up: that the order is accepted, that it is paid, or that staff see to it. */
 export const Awaited = Schema.Literals(["acceptance", "payment", "staff"]);
@@ -368,7 +386,18 @@ export const StaffOrderView = Schema.Struct({
   affiliate: Schema.NullOr(CustomerName),
   /** The address from which the customer placed it. Nothing, if staff did. */
   ip: Schema.NullOr(Schema.String),
-  signals: Schema.Array(Signal),
+  checks: OrderChecks,
+  /** What was paid for it, unless its invoice is not paid or was for nothing. */
+  payment: Schema.NullOr(
+    Schema.Struct({
+      amount: Money,
+      paidOn: CalendarDate,
+      /** What came last. Nothing, if credit paid for all of it. */
+      paidBy: Schema.NullOr(PaidBy),
+      /** How much of it can go back through the payment provider. */
+      returnable: Money,
+    }),
+  ),
   /** What could not be done for its services and domains, and can be tried again. */
   failures: Schema.Array(FailureEntry),
   /** What waits to be set up, with what is known of it so far. */

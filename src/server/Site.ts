@@ -93,6 +93,7 @@ export const customerPage = (page: CustomerRoute) => link(() => CustomerRoute.pr
 export const panelEntrance = call("/panel/entrance");
 
 export const invoicePage = (id: InvoiceId) => link(() => CustomerRoute.Invoice.href({ params: { id } }));
+export const orderPage = (id: OrderId) => link(() => CustomerRoute.Order.href({ params: { id } }));
 export const statementPage = (search: Span) => link(() => CustomerRoute.Statement.href({ search }));
 export const projectPage = (id: ProjectId) => link(() => CustomerRoute.Project.href({ params: { id } }));
 

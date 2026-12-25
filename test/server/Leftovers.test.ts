@@ -36,10 +36,7 @@ const names = Effect.flatMap(World.Outside, ({ accounts }) =>
 );
 
 const withdraw = (id: OrderId) =>
-  Effect.andThen(
-    operation(Orders.withOwnerOf(id)(Withdrawals.withdraw(id, { as: "cancelled", endsRunning: false }))),
-    World.work,
-  );
+  Effect.andThen(operation(Orders.withOwnerOf(id)(Withdrawals.withdraw(id, { endsRunning: false }))), World.work);
 
 /** An order of a customer that waits for staff. */
 const ordered = Effect.gen(function* () {

@@ -162,9 +162,7 @@ layer(World.layer, { buildPerTest: true })("A domain that its customer renews", 
       assert.deepStrictEqual(yield* owed(domain), [["domain_renew 1200"]]);
       yield* World.onAccount(domain.customerId, Domains.setAutoRenew(domain.id, true));
 
-      yield* operation(
-        Orders.withOwnerOf(next.order.id)(Withdrawals.withdraw(next.order.id, { as: "cancelled", endsRunning: false })),
-      );
+      yield* operation(Orders.withOwnerOf(next.order.id)(Withdrawals.withdraw(next.order.id, { endsRunning: false })));
       assert.deepStrictEqual(yield* owed(domain), []);
       yield* World.liveThrough("2026-01-04");
       assert.deepStrictEqual(yield* owed(domain), [["domain_renew 1200"]]);

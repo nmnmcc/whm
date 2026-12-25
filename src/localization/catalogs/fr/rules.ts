@@ -212,7 +212,6 @@ export const rule: Messages["rule"] = {
   order_brings_nothing_back: "Rien dans cette commande ne peut être rétabli",
   order_is_pending: "Commande déjà en attente",
   order_label_unfit: "Étiquette réservée aux commandes d’un autre statut",
-  order_not_paid: "Aucun paiement à rembourser pour cette commande",
   order_not_refunded:
     "Commande annulée, montant ajouté au crédit du compte ; échec du remboursement par le prestataire de paiement",
   order_not_withdrawn: "Commande ni annulée ni signalée comme frauduleuse",

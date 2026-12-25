@@ -144,6 +144,14 @@ export const mail: Messages["mail"] = {
         given("link", "You can see the invoice here:\n{{link}}"),
       ),
     },
+    OrderCancelled: {
+      subject: "Your order {{order}} has been cancelled",
+      body: letter(
+        "Your order {{order}} has been cancelled.",
+        given("message", "{{message}}"),
+        "You can see the order here:\n{{link}}",
+      ),
+    },
     InvoiceCreated: {
       subject: "Invoice {{invoice}}",
       body: letter(

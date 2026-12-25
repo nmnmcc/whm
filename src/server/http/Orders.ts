@@ -4,7 +4,7 @@ import { HttpApiBuilder } from "effect/http-api";
 import { CurrentCustomer, CurrentStaff } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
 import type { OrderId } from "#domain/Ids";
-import type { Withdrawal } from "#domain/Orders";
+import type { Refusal } from "#domain/Orders";
 
 import * as Acceptance from "../Acceptance.ts";
 import * as Exports from "../Exports.ts";
@@ -44,12 +44,13 @@ export const OrdersLive = HttpApiBuilder.group(Api, "orders", (handlers) =>
   }),
 );
 
-/**
- * Whoever may pay back money does not thereby get to withdraw orders, nor
- * whoever may do that to have panels delete what runs.
- */
-const mayWithdraw = ({ endsRunning }: Pick<Withdrawal, "endsRunning">) =>
-  permitted("orders.change", ...(endsRunning ? (["services.commands"] as const) : []));
+/** Whoever may refuse orders does not thereby get to pay back money, nor to have panels delete what runs. */
+const mayRefuse = ({ endsRunning, money }: Pick<Refusal, "endsRunning" | "money">) =>
+  permitted(
+    "orders.change",
+    ...(money === "keep" ? [] : (["billing.refunds"] as const)),
+    ...(endsRunning ? (["services.commands"] as const) : []),
+  );
 
 /** Runs an operation on the account whose order it is. */
 const on = <A, E, R>(id: OrderId, effect: Effect.Effect<A, E, R>) => operation(Orders.withOwnerOf(id)(effect));
@@ -63,20 +64,20 @@ export const StaffOrdersLive = HttpApiBuilder.group(Api, "staffOrders", (handler
     get: ({ params }) => inquiry(Orders.staffView(params.id)),
     names: ({ params }) => Judging.namesIn(params.id),
     accept: ({ params: { id }, payload }) => on(id, Acceptance.accept(id, payload)),
-    withdraw: ({ params: { id }, payload }) =>
-      Effect.andThen(mayWithdraw(payload), Effect.asVoid(on(id, Withdrawals.withdraw(id, payload)))),
-    refund: ({ params, payload }) =>
-      Effect.andThen(mayWithdraw(payload), explained(Withdrawals.refund(params.id, payload))),
+    refuse: ({ params, payload }) =>
+      Effect.andThen(mayRefuse(payload), explained(Withdrawals.refuse(params.id, payload))),
     reopen: ({ params: { id } }) => on(id, Withdrawals.reopen(id)),
     remove: ({ params: { id } }) => on(id, Withdrawals.remove(id)),
     label: ({ params: { id }, payload }) => on(id, OrderLabels.give(id, payload.labelId)),
     attribute: ({ params: { id }, payload }) => on(id, Orders.attribute(id, payload)),
     acceptSeveral: ({ payload }) => Several.each(payload.orders, (id) => on(id, Acceptance.accept(id))),
-    withdrawSeveral: ({ payload: { orders, ...withdrawal } }) =>
+    refuseSeveral: ({ payload: { orders, ...refusal } }) =>
       Effect.andThen(
-        mayWithdraw(withdrawal),
-        Several.each(orders, (id) => on(id, Withdrawals.withdraw(id, withdrawal))),
+        mayRefuse(refusal),
+        Several.each(orders, (id) => explained(Withdrawals.refuse(id, refusal))),
       ),
+    foreseeRefusal: ({ payload: { orders, ...refusal } }) =>
+      Effect.andThen(mayRefuse(refusal), explained(Withdrawals.foresee(orders, refusal))),
     removeSeveral: ({ payload }) => Several.each(payload.orders, (id) => on(id, Withdrawals.remove(id))),
     labelSeveral: ({ payload: { labelId, orders } }) =>
       Several.each(orders, (id) => on(id, OrderLabels.give(id, labelId))),

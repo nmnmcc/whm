@@ -101,13 +101,9 @@ export const sales: StaffTexts["sales"] = {
   },
   orders: {
     search: "Número, cliente, domínio ou IP",
-    deeds: { accept: "Aceitar", cancelled: "Cancelar", fraud: "Marcar como fraude", remove: "Excluir" },
-    questions: {
-      cancelled: "Cancelar pedidos",
-      fraud: "Marcar pedidos como fraude",
-      remove: "Excluir pedidos",
-    },
-    withdrawHint: "Com faturas em aberto e o que não foi instalado; serviços ativos continuam",
+    deeds: { accept: "Aceitar", refuse: "Recusar", remove: "Excluir" },
+    refuse: "Recusar pedidos",
+    remove: "Excluir pedidos",
     removeHint: "Só cancelados e fraudes; não pode ser desfeito",
     contents: "Conteúdo",
     giveLabel: "Adicionar etiqueta",
@@ -115,7 +111,6 @@ export const sales: StaffTexts["sales"] = {
     unpaid: "Aguardando pagamento",
     payment: "Pagamento",
     payments: { paid: "Pago", unpaid: "Em aberto", none: "Nada a pagar" },
-    provider: "Provedor de pagamento",
     placedBy: "Feito por",
     placers: {
       staff: (name: string) => `${name} (equipe)`,
@@ -146,7 +141,6 @@ export const sales: StaffTexts["sales"] = {
     welcome: "Enviar e-mail de boas-vindas",
     anyServer: "O definido no produto",
     madeUp: "Vazio: gerado",
-    withdrawHint: "Com a fatura em aberto e o que não foi instalado; pagamentos parciais viram crédito",
     endsRunning: "Excluir também os serviços ativos",
     endsRunningHint: "Com todos os dados; domínios registrados permanecem",
     reopen: "Voltar para pendente",
@@ -157,19 +151,21 @@ export const sales: StaffTexts["sales"] = {
     removeConsequence: "Com o que nunca foi instalado; as faturas permanecem; não pode ser desfeito",
     label: "Etiqueta",
     affiliateHint: "Recebe a comissão, também por pagamentos passados; o afiliado anterior a perde",
+    refuse: "Recusar pedido",
     cancel: "Cancelar pedido",
-    fraud: "Marcar como fraude",
+    reason: "Motivo",
+    message: "Mensagem ao cliente",
     kind: "Tipo",
     years: (count: Count) =>
       plural(count, { one: `${count.text} ano`, many: `${count.text} de anos`, other: `${count.text} anos` }),
     money: {
-      label: "Valor pago",
+      paid: (amount: string) => `Valor pago: ${amount}`,
       hint: "Pagamentos fora de um provedor só podem virar crédito",
-      ways: {
-        keep: "Ficar com o valor",
-        credit: "Converter em crédito",
-        provider: "Reembolsar pelo provedor de pagamento",
-      },
+      to: (to: string) => `Reembolsar em ${to}`,
+      credit: "Converter em crédito",
+      keep: "Sem reembolso",
+      /** For several orders, which can be paid in different ways. */
+      several: { paid: "Valores pagos", provider: "Reembolsar pelo provedor de pagamento" },
     },
     about: ({ deed, order }: { readonly deed: string; readonly order: string }) => `${deed} – ${order}`,
     ways: {
@@ -182,9 +178,11 @@ export const sales: StaffTexts["sales"] = {
       cancelled: (number: string) => `Pedido ${number} cancelado`,
       fraud: (number: string) => `Pedido ${number} marcado como fraude`,
     },
-    next: "Próximo pedido",
-    previous: "Pedido anterior",
-    place: ({ at, of }: { readonly at: string; readonly of: string }) => `${at} de ${of}`,
+    through: "Servidor ou registrador",
+    setUp: "Instalação",
+    cycle: "Ciclo de cobrança",
+    /** When something in it is set up. */
+    awaited: { acceptance: "Ao aceitar", payment: "Após o pagamento", staff: "Pela equipe" },
     account: "Servidor e acesso",
     items: "Itens",
     item: "Item",
@@ -206,7 +204,6 @@ export const sales: StaffTexts["sales"] = {
     },
     failed: "Erros",
     fate: {
-      title: "Ao aceitar",
       creates: ({ email, server }: { readonly email: string | null; readonly server: string }) =>
         email === null
           ? `Conta em ${server}, sem e-mail de boas-vindas`
@@ -222,22 +219,37 @@ export const sales: StaffTexts["sales"] = {
       awaitsPayment: "Aguarda o pagamento",
       awaitsStaff: "Aguarda a instalação",
     },
-    signals: {
-      title: "Pontos de atenção",
-      none: "Nada incomum",
-      FirstOrder: "Primeiro pedido",
-      NewAccount: "Conta com menos de um dia",
-      FreeMailbox: (domain: string) => `E-mail gratuito em ${domain}`,
-      SameAddress: "Mesmo endereço IP em menos de um dia",
-      EarlierFraud: "Pedidos anteriores marcados como fraude",
-      FailedPayments: (count: Count) =>
+    /** What there is to know before the order is accepted, one thing in each row. */
+    checks: {
+      title: "Verificações",
+      check: "Item",
+      value: "Valor",
+      result: "Resultado",
+      country: "País",
+      email: "Endereço de e-mail",
+      account: "Conta aberta",
+      earlier: "Pedidos anteriores",
+      failedPayments: "Pagamentos com falha",
+      sameAddress: "Outros no mesmo endereço IP",
+      frauds: "Pedidos fraudulentos",
+      owed: "Faturas em aberto",
+      customer: (country: string) => `Cliente: ${country}`,
+      card: (country: string) => `Cartão: ${country}`,
+      matches: "Igual",
+      differs: "Diferente",
+      confirmed: "Confirmado",
+      unconfirmed: "Não confirmado",
+      freeMailbox: (domain: string) => `E-mail gratuito em ${domain}`,
+      isNew: "Menos de um dia",
+      refunded: (count: Count) =>
         plural(count, {
-          one: `${count.text} pagamento recusado`,
-          many: `${count.text} de pagamentos recusados`,
-          other: `${count.text} pagamentos recusados`,
+          one: `${count.text} reembolsado`,
+          many: `${count.text} reembolsados`,
+          other: `${count.text} reembolsados`,
         }),
-      OtherCountry: ({ card, customer }: { readonly card: string; readonly customer: string }) =>
-        `País do cartão: ${card}, país do endereço: ${customer}`,
+      dueOn: (day: string) => `vence em ${day}`,
+      found: "Encontrado",
+      none: "Nenhum",
     },
     visitor: {
       title: "Mais sobre este endereço",

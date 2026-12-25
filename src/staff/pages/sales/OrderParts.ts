@@ -1,22 +1,25 @@
-/** What is in an order, what is worth a look before it is accepted, and what accepting it does. */
-import { Array, pipe } from "effect";
+/** What is in an order, what there is to know before it is accepted, and what accepting it does. */
+import { Array, Option, pipe } from "effect";
+import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
-import { List } from "#components/List";
+import { type Column, List } from "#components/List";
 import { Part } from "#components/Record";
 import { Several } from "#components/Several";
-import { Status } from "#components/Show";
+import { Breaking, Day, Status } from "#components/Show";
 import { DomainBadge, ServiceBadge } from "#components/Status";
+import { Rows } from "#components/Table";
 import type { Wording } from "#components/Words";
+import { daysUntil } from "#domain/CalendarDate";
 import type { Money } from "#domain/Money";
-import { type Billed, type NameInOrder, Signal, type StaffOrderView } from "#domain/Orders";
+import type { Awaited, Billed, NameInOrder, StaffOrderView } from "#domain/Orders";
 import type { DomainStatus, ServiceStatus } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { moduleName } from "#localization/Cells";
 import { counted } from "#localization/Counted";
 import { changeName } from "#localization/Ordered";
 
-import { CustomerLink, OrderLink, type Reader, serviceTitle } from "../../Links.ts";
+import { CustomerLink, InvoiceNumber, OrderLink, type Reader, serviceTitle } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 
 export interface Reads {
@@ -25,17 +28,32 @@ export interface Reads {
   readonly visit: Reader;
 }
 
+/** What becomes of something that waits, once the order is accepted. */
+interface Coming {
+  readonly waitsFor: Awaited;
+  /** The server or the registrar that sets it up, or null if staff do. */
+  readonly through: string | null;
+  /** Whether there is none that could. */
+  readonly isStuck: boolean;
+}
+
 interface Item {
   readonly id: string;
   readonly name: string;
+  /** The name without its domain, which stands below it. */
+  readonly title: string;
   readonly href: string | null;
-  /** What it is, for how long, and what the internet says of its name. */
+  /** How often it is billed, or for how long it is. */
+  readonly cycle: string | null;
+  /** What else it is, and what the internet says of its name. */
   readonly about: ReadonlyArray<string>;
   readonly state:
     | { readonly of: "domain"; readonly status: DomainStatus }
     | { readonly of: "service"; readonly status: ServiceStatus }
     | null;
   readonly billed: Billed | null;
+  /** Nothing, if it does not wait. */
+  readonly coming: Coming | null;
 }
 
 const itemsOf = (
@@ -61,16 +79,41 @@ const itemsOf = (
         own.leading[leading],
       ]),
     );
+  const comingOf = (id: string): Coming | null =>
+    pipe(
+      Array.findFirst(order.waiting.services, (service) => service.id === id),
+      Option.map(({ next, panel, server, waitsFor }) => ({
+        waitsFor,
+        through: (server ?? next)?.name ?? null,
+        isStuck: panel !== null && server === null && next === null,
+      })),
+      Option.orElse(() =>
+        pipe(
+          Array.findFirst(order.waiting.domains, (domain) => domain.id === id),
+          Option.map(({ registrar, waitsFor }) => ({
+            waitsFor,
+            through: registrar === null ? null : moduleName(registrar, words.naming),
+            isStuck: false,
+          })),
+        ),
+      ),
+      Option.getOrNull,
+    );
   return [
     ...Array.map(order.services, (service) => ({
       id: service.id,
       name: counted(words, serviceTitle(words, texts, service), service.quantity),
+      title: counted(words, words.translate(service.product), service.quantity),
       href: serviceAt(service.id),
+      cycle: vocabulary.cycle[service.cycle],
+      coming: comingOf(service.id),
       about: [
-        vocabulary.cycle[service.cycle],
-        ...periodOf(service.billed),
         // An add-on has the domain of its service.
-        ...(service.domain === null || service.parentId !== null ? [] : saidOf(service.domain)),
+        ...(service.domain === null || service.parentId !== null
+          ? []
+          : [format.host(service.domain), ...saidOf(service.domain)]),
+        // Before it is accepted, nobody knows from when it runs.
+        ...(order.status === "pending" ? [] : periodOf(service.billed)),
       ],
       state: { of: "service" as const, status: service.status },
       billed: service.billed,
@@ -78,15 +121,21 @@ const itemsOf = (
     ...Array.map(order.domains, (domain) => ({
       id: domain.id,
       name: format.host(domain.name),
+      title: format.host(domain.name),
       href: domainAt(domain.id),
-      about: [vocabulary.domainKind[domain.kind], own.years(format.count(domain.years)), ...saidOf(domain.name)],
+      cycle: own.years(format.count(domain.years)),
+      coming: comingOf(domain.id),
+      about: [vocabulary.domainKind[domain.kind], ...saidOf(domain.name)],
       state: { of: "domain" as const, status: domain.status },
       billed: domain.billed,
     })),
     ...Array.map(Array.fromNullishOr(order.change), (change) => ({
       id: change.service.id,
       name: serviceTitle(words, texts, change.service),
+      title: serviceTitle(words, texts, change.service),
       href: serviceAt(change.service.id),
+      cycle: null,
+      coming: null,
       about: [changeName(words, change), ...periodOf(change.billed)],
       state: null,
       billed: change.billed,
@@ -94,7 +143,10 @@ const itemsOf = (
     ...Array.map(order.renewedServices, (service) => ({
       id: service.id,
       name: serviceTitle(words, texts, service),
+      title: serviceTitle(words, texts, service),
       href: serviceAt(service.id),
+      cycle: null,
+      coming: null,
       about: [own.renewal, format.period(service.period)],
       state: null,
       billed: service.billed,
@@ -102,7 +154,10 @@ const itemsOf = (
     ...Array.map(order.renewals, (domain) => ({
       id: domain.id,
       name: format.host(domain.name),
+      title: format.host(domain.name),
       href: domainAt(domain.id),
+      cycle: null,
+      coming: null,
       about: [own.renewal, own.until(format.day(domain.until))],
       state: null,
       billed: domain.billed,
@@ -110,7 +165,7 @@ const itemsOf = (
   ];
 };
 
-/** Everything in an order, with the figures of its invoice. */
+/** Everything in an order: while it waits, with what accepting it does, and then with the figures of its invoice. */
 export const Items = <M>(h: Html.H<M>, reads: Reads, order: StaffOrderView, names: ReadonlyArray<NameInOrder>) => {
   const { texts, words } = reads;
   const { document } = words.messages;
@@ -129,6 +184,10 @@ export const Items = <M>(h: Html.H<M>, reads: Reads, order: StaffOrderView, name
   /** A column that is only there if one of the items has something for it. */
   const some = (has: (item: Item) => boolean, column: Figure): ReadonlyArray<Figure> =>
     Array.some(items, has) ? [column] : [];
+  const isWaiting = order.status === "pending";
+  const { managed, where } = texts.sales.enter.groups;
+  const amount = figure(document.total, (billed) => billed.total);
+  const cycle: Column<Item, never> = { name: own.cycle, cell: (_, item) => item.cycle };
   return Part(
     h,
     { title: own.items },
@@ -140,79 +199,171 @@ export const Items = <M>(h: Html.H<M>, reads: Reads, order: StaffOrderView, name
         label: own.items,
         rows: items,
         name: ({ name }) => name,
+        title: ({ title }) => title,
         href: ({ href }) => href,
         first: { name: own.item },
         about: (row, { about }) => [
           row.div.class("faint small").children(...Array.map(about, (line) => row.div.key(line).children(line))),
         ],
-        columns: [
-          figure(price, (billed) => billed.price),
-          ...some(
-            ({ billed }) => billed !== null && billed.discount.amount !== 0,
-            figure(document.discount, (billed) => billed.discount),
-          ),
-          ...some(
-            ({ billed }) => billed !== null && billed.tax.amount !== 0,
-            figure(own.tax, (billed) => billed.tax),
-          ),
-          {
-            name: state,
-            cell: (row, item) =>
-              item.state === null
-                ? null
-                : item.state.of === "service"
-                  ? ServiceBadge(row, words, item.state.status)
-                  : DomainBadge(row, words, item.state.status),
-          },
-          figure(document.total, (billed) => billed.total),
-        ],
+        columns: isWaiting
+          ? [
+              {
+                name: Array.isReadonlyArrayEmpty(order.domains)
+                  ? where
+                  : Array.isReadonlyArrayEmpty(order.services)
+                    ? managed
+                    : own.through,
+                cell: (row, { coming }) =>
+                  coming === null ? null : coming.isStuck ? Status(row, "bad", own.fate.full) : coming.through,
+              },
+              { name: own.setUp, cell: (_, { coming }) => (coming === null ? null : own.awaited[coming.waitsFor]) },
+              cycle,
+              amount,
+            ]
+          : [
+              cycle,
+              figure(price, (billed) => billed.price),
+              ...some(
+                ({ billed }) => billed !== null && billed.discount.amount !== 0,
+                figure(document.discount, (billed) => billed.discount),
+              ),
+              ...some(
+                ({ billed }) => billed !== null && billed.tax.amount !== 0,
+                figure(own.tax, (billed) => billed.tax),
+              ),
+              {
+                name: state,
+                cell: (row, item) =>
+                  item.state === null
+                    ? null
+                    : item.state.of === "service"
+                      ? ServiceBadge(row, words, item.state.status)
+                      : DomainBadge(row, words, item.state.status),
+              },
+              amount,
+            ],
       }),
     ),
   );
 };
 
-/** What is worth a look before the order is accepted. */
-export const Signals = <M>(
-  h: Html.H<M>,
-  { texts, visit, words }: Reads,
-  { signals }: Pick<StaffOrderView, "signals">,
-) => {
-  const { signals: own } = texts.sales.order;
-  const said = (text: string) => Status(h, "warn", text);
-  const line = (signal: Signal) =>
-    Signal.match(signal, {
-      FirstOrder: () => [said(own.FirstOrder)],
-      NewAccount: () => [said(own.NewAccount)],
-      FreeMailbox: ({ domain }) => [said(own.FreeMailbox(domain))],
-      SameAddress: ({ customers, orders }) => [
-        said(own.SameAddress),
-        ...Array.map(orders, ({ customer, ...order }) =>
-          h.span
-            .key(order.id)
-            .class("row")
-            .children(OrderLink(h, visit, order), CustomerLink(h, words, visit, customer)),
-        ),
-        ...Array.map(customers, (customer) =>
-          h.span.key(customer.id).children(CustomerLink(h, words, visit, customer)),
-        ),
-      ],
-      EarlierFraud: ({ orders }) => [
-        said(own.EarlierFraud),
-        ...Array.map(orders, (order) => h.span.key(order.id).children(OrderLink(h, visit, order))),
-      ],
-      FailedPayments: ({ count }) => [said(own.FailedPayments(words.format.count(count)))],
-      OtherCountry: ({ card, customer }) => [
-        said(own.OtherCountry({ card: words.format.country(card), customer: words.format.country(customer) })),
-      ],
-    });
+/** What there is to know before the order is accepted. What nothing is known of is there too. */
+export const Checks = <M>(h: Html.H<M>, { texts, visit, words }: Reads, { checks }: Pick<StaffOrderView, "checks">) => {
+  const { checks: own } = texts.sales.order;
+  const { format } = words;
+  const { account, country, earlier, email, failedPayments, frauds, owed, sameAddress } = checks;
+  const nothing = h.span.class("faint").children("–");
+  const found = (isFound: boolean) => (isFound ? Status(h, "bad", own.found) : Status(h, "good", own.none));
+  const lines = <C extends View.Children<M>[number]>(all: ReadonlyArray<readonly [key: string, line: C]>) =>
+    Array.isReadonlyArrayEmpty(all)
+      ? format.number(0)
+      : h.div.children(...Array.map(all, ([key, line]) => h.div.key(key).children(line)));
+
+  const places = Array.filter(
+    [
+      country.customer !== null && own.customer(format.country(country.customer)),
+      country.card !== null && own.card(format.country(country.card)),
+    ],
+    (place) => place !== false,
+  );
+  const same = sameAddress ?? { customers: [], orders: [] };
+  const from = [
+    ...Array.map(
+      same.orders,
+      ({ customer, ...order }) =>
+        [
+          order.id,
+          h.span.class("row").children(OrderLink(h, visit, order), CustomerLink(h, words, visit, customer)),
+        ] as const,
+    ),
+    ...Array.map(same.customers, (customer) => [customer.id, CustomerLink(h, words, visit, customer)] as const),
+  ];
+  const dueFirst = Array.head(owed);
+  const openedOn = format.dayOf(account.openedAt);
+
   return Part(
     h,
     { title: own.title },
-    Array.isReadonlyArrayEmpty(signals)
-      ? h.p.class("faint").children(own.none)
-      : h.ul
-          .class("signals")
-          .children(...Array.map(signals, (signal) => h.li.key(signal._tag).children(...line(signal)))),
+    Rows(h, words, {
+      key: ({ name }) => name,
+      rows: Array.make(
+        {
+          name: own.country,
+          value: Array.isReadonlyArrayEmpty(places) ? nothing : Array.join(places, " · "),
+          result:
+            country.customer === null || country.card === null
+              ? nothing
+              : country.customer === country.card
+                ? Status(h, "good", own.matches)
+                : Status(h, "bad", own.differs),
+        },
+        {
+          name: own.email,
+          value:
+            email === null
+              ? nothing
+              : h.div.children(
+                  Breaking(h, email.address),
+                  email.freeAt !== null && h.div.class("faint small").children(own.freeMailbox(email.freeAt)),
+                ),
+          result:
+            email === null
+              ? nothing
+              : email.isConfirmed
+                ? Status(h, "good", own.confirmed)
+                : Status(h, "warn", own.unconfirmed),
+        },
+        {
+          name: own.account,
+          value: h.div.children(
+            Day(h, words, openedOn),
+            openedOn < words.today && [" · ", format.days(daysUntil(openedOn, words.today))],
+          ),
+          result: account.isNew ? Status(h, "warn", own.isNew) : nothing,
+        },
+        {
+          name: own.earlier,
+          value: format.number(earlier.count),
+          result: earlier.refunded === 0 ? nothing : Status(h, "warn", own.refunded(format.count(earlier.refunded))),
+        },
+        { name: own.failedPayments, value: format.number(failedPayments), result: found(failedPayments > 0) },
+        {
+          name: own.sameAddress,
+          value: sameAddress === null ? nothing : lines(from),
+          result: sameAddress === null ? nothing : found(Array.isReadonlyArrayNonEmpty(from)),
+        },
+        {
+          name: own.frauds,
+          value: lines(Array.map(frauds, (order) => [order.id, OrderLink(h, visit, order)] as const)),
+          result: found(Array.isReadonlyArrayNonEmpty(frauds)),
+        },
+        {
+          name: own.owed,
+          value: lines(
+            Array.map(
+              owed,
+              ({ balance, invoice }) =>
+                [
+                  invoice.id,
+                  h.span.class("row").children(InvoiceNumber(h, words, visit, invoice), h.span(format.money(balance))),
+                ] as const,
+            ),
+          ),
+          result: Option.match(dueFirst, {
+            onNone: () => found(false),
+            onSome: ({ dueOn }) =>
+              dueOn < words.today
+                ? Status(h, "bad", texts.billing.invoices.late(format.count(daysUntil(dueOn, words.today))))
+                : Status(h, "warn", own.dueOn(format.day(dueOn))),
+          }),
+        },
+      ),
+      columns: [
+        { name: own.check, cell: ({ name }) => name },
+        { name: own.value, cell: ({ value }) => value },
+        { name: own.result, isNumber: true, cell: ({ result }) => result },
+      ],
+    }),
   );
 };
 
@@ -251,36 +402,4 @@ export const domainFate = (
   if (registrar === null) return fate.byHand;
   const through = moduleName(registrar, words.naming);
   return domain.kind === "register" ? fate.registers(through) : fate.transfers(through);
-};
-
-/** What accepting the order does, if nobody chooses anything else. */
-export const Fates = <M>(h: Html.H<M>, reads: Reads, { email, waiting }: StaffOrderView) => {
-  const { texts, words } = reads;
-  const own = texts.sales.order;
-  const lines = [
-    ...Array.map(waiting.services, (service) => ({
-      id: service.id,
-      name: serviceTitle(words, texts, service),
-      fate: serviceFate(reads, service, {
-        isSetUp: service.waitsFor === "acceptance",
-        email,
-        server: (service.server ?? service.next)?.name ?? null,
-      }),
-    })),
-    ...Array.map(waiting.domains, (domain) => ({
-      id: domain.id,
-      name: words.format.host(domain.name),
-      fate: domainFate(reads, domain, { isOrdered: domain.waitsFor === "acceptance", registrar: domain.registrar }),
-    })),
-  ];
-  return (
-    Array.isReadonlyArrayNonEmpty(lines) &&
-    Part(
-      h,
-      { title: own.fate.title },
-      h.ul
-        .class("signals")
-        .children(...Array.map(lines, ({ fate, id, name }) => h.li.key(id).children(h.strong(name), h.span(fate)))),
-    )
-  );
 };

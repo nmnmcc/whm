@@ -243,6 +243,15 @@ export const vocabulary: Messages["vocabulary"] = {
     cancelled: "Cancelled",
     fraud: "Fraud",
   },
+  refusalReason: {
+    unavailable: "Cannot be provided",
+    wish: "Customer’s request",
+    duplicate: "Ordered twice",
+    details: "Customer details wrong or missing",
+    unpaid: "Not paid",
+    other: "Other",
+    fraud: "Fraud",
+  },
   endCause: {
     wish: "Customer’s request",
     unpaid: "Not paid",

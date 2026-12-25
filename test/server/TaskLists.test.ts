@@ -123,7 +123,7 @@ layer(World.layer, { buildPerTest: true })("Task lists", (test) => {
       const { read } = yield* Database;
       assert.lengthOf(yield* read.query.billables.findMany(), 0);
 
-      yield* World.onAccount(lena, Withdrawals.withdraw(order.id, { as: "cancelled", endsRunning: false }));
+      yield* World.onAccount(lena, Withdrawals.withdraw(order.id, { endsRunning: false }));
       yield* World.onAccount(lena, Withdrawals.reopen(order.id));
       yield* World.onAccount(lena, Acceptance.accept(order.id));
       assert.lengthOf(yield* projectsOf(lena), 1);

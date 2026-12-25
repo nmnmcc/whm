@@ -1,21 +1,26 @@
-/** What staff want to know of an order before they accept it: what is unusual about it, and what the internet says of its names. */
-import { and, between, eq, inArray, ne, sql } from "drizzle-orm";
+/** What staff want to know of an order before they accept it: who ordered it, how it was paid, and what the internet says of its names. */
+import { and, between, count, desc, eq, gt, inArray, isNotNull, lt, ne, sql } from "drizzle-orm";
 import { Array, DateTime, Effect, HashMap, Option, pipe, Predicate, Struct } from "effect";
 import type { IpNetwork } from "effect/net";
 
+import * as Amount from "#domain/Amount";
 import { freeMailboxAt } from "#domain/FreeMail";
 import type { CustomerId, InvoiceId, OrderId } from "#domain/Ids";
+import type { Currency } from "#domain/Money";
 import { isWithin, networkOfVisitor } from "#domain/Network";
-import type { NameInOrder, Signal } from "#domain/Orders";
+import type { NameInOrder, OrderChecks } from "#domain/Orders";
 import type { CountryCode, Email } from "#domain/Text";
+import type { InvoiceStatus } from "#domain/Vocabulary";
 
 import { beyond } from "./database/Changes.ts";
 import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { isFrom, naming } from "./database/Search.ts";
 import * as Hosted from "./Hosted.ts";
-import { asked, inquiry } from "./Operation.ts";
-import { ofName } from "./Reference.ts";
+import * as Ledger from "./Ledger.ts";
+import { asked, inquiry, known } from "./Operation.ts";
+import * as Payments from "./Payments.ts";
+import { ofInvoice, ofName } from "./Reference.ts";
 import * as Registration from "./Registration.ts";
 
 /** What has to be known of an order to judge it. */
@@ -23,16 +28,17 @@ interface Judged {
   readonly id: OrderId;
   readonly createdAt: DateTime.Utc;
   readonly ip: string | null;
-  readonly invoice: { readonly id: InvoiceId } | null;
+  readonly invoice: { readonly id: InvoiceId; readonly status: InvoiceStatus } | null;
   readonly customer: {
     readonly id: CustomerId;
     readonly address: { readonly country: CountryCode } | null;
     readonly createdAt: DateTime.Utc;
     readonly email: Email | null;
+    readonly money: Currency;
   };
 }
 
-/** So much is shown of what came from one address. More of it says nothing more. */
+/** So much is shown of what is alike. More of it says nothing more. */
 const most = 10;
 
 /** What others did from the same address within a day of the order. That the customer orders from it again is nothing unusual. */
@@ -76,17 +82,15 @@ const fromSameAddress = Effect.fnUntraced(function* ({ createdAt, customer }: Ju
     orderBy: { id: "desc" },
     limit: most,
   });
-  return Array.isReadonlyArrayEmpty(orders) && Array.isReadonlyArrayEmpty(customers)
-    ? []
-    : [{ _tag: "SameAddress", orders: Array.map(orders, Struct.omit(["customerId"])), customers } satisfies Signal];
+  return { orders: Array.map(orders, Struct.omit(["customerId"])), customers };
 });
 
-/** What went wrong with the payment of an invoice, or is strange about it. */
+/** How often the payment of an invoice failed, and where the card is from that paid it. One from elsewhere counts more. */
 const inPayment = Effect.fnUntraced(function* ({ customer }: Judged, invoiceId: InvoiceId) {
   const { read } = yield* Database;
   const { activities, allocations, transactions } = tables;
   const { activity } = activities;
-  const count = yield* read.$count(
+  const failures = yield* read.$count(
     activities,
     and(
       eq(activities.customerId, customer.id),
@@ -94,48 +98,115 @@ const inPayment = Effect.fnUntraced(function* ({ customer }: Judged, invoiceId: 
       naming(activities.names, [invoiceId]),
     ),
   );
-  const home = customer.address?.country;
-  const [paid] =
-    home === undefined
-      ? []
-      : yield* read
-          .select({ card: transactions.cardCountry })
-          .from(allocations)
-          .innerJoin(transactions, eq(transactions.id, allocations.transactionId))
-          .where(and(eq(allocations.invoiceId, invoiceId), ne(transactions.cardCountry, home)))
-          .limit(1);
-  const card = paid?.card ?? null;
-  return [
-    ...(count === 0 ? [] : [{ _tag: "FailedPayments", count } satisfies Signal]),
-    ...(card === null || home === undefined ? [] : [{ _tag: "OtherCountry", card, customer: home } satisfies Signal]),
-  ];
+  const [paid] = yield* (
+    read
+      .select({ card: transactions.cardCountry })
+      .from(allocations)
+      .innerJoin(transactions, eq(transactions.id, allocations.transactionId))
+      .where(and(eq(allocations.invoiceId, invoiceId), isNotNull(transactions.cardCountry)))
+      // Of several cards, one from elsewhere counts more.
+      .orderBy(...(customer.address === null ? [] : [eq(transactions.cardCountry, customer.address.country)]))
+      .limit(1)
+  );
+  return { failures, card: paid?.card ?? null };
 });
 
-/** What is unusual about an order. Each is a reason to look closer, and none to refuse it. */
-export const signalsOf = Effect.fn("Judging.signalsOf")(function* (order: Judged) {
+/** Where the customer gets mails, and whether somebody reads them there. */
+const mailboxOf = Effect.fnUntraced(function* (address: Email) {
   const { read } = yield* Database;
-  const { createdAt, customer, id, invoice, ip } = order;
-  const before = yield* read.query.orders.findFirst({
-    where: { customerId: customer.id, id: { lt: id } },
+  const reader = yield* read.query.users.findFirst({
+    where: { email: address, verifiedAt: { isNotNull: true } },
     columns: { id: true },
   });
+  return { address, isConfirmed: reader !== undefined, freeAt: freeMailboxAt(address) };
+});
+
+/** What the customer had ordered before, and how much of that was paid back. */
+const before = Effect.fnUntraced(function* ({ customer, id }: Judged) {
+  const { read } = yield* Database;
+  const { invoices, orders } = tables;
+  const [found] = yield* read
+    .select({ count: count(), refunded: count(sql`case when ${eq(invoices.status, "refunded")} then 1 end`) })
+    .from(orders)
+    .leftJoin(invoices, eq(invoices.id, orders.invoiceId))
+    .where(and(eq(orders.customerId, customer.id), lt(orders.id, id)));
+  return found ?? { count: 0, refunded: 0 };
+});
+
+/** What the customer owes besides the order, beginning with what is due first. */
+const owedBy = Effect.fnUntraced(function* ({ customer, invoice }: Judged) {
+  const { read } = yield* Database;
+  const found = yield* read.query.invoices.findMany({
+    ...ofInvoice,
+    columns: { ...ofInvoice.columns, credit: true, paid: true, payable: true, dueOn: true },
+    where: { customerId: customer.id, status: "unpaid", ...(invoice === null ? {} : { id: { ne: invoice.id } }) },
+    orderBy: { dueOn: "asc", id: "asc" },
+    limit: most,
+  });
+  return Array.map(found, ({ credit, dueOn, paid, payable, ...own }) => ({
+    invoice: own,
+    balance: { amount: Ledger.balanceOf({ credit, paid, payable }), currency: customer.money },
+    dueOn,
+  }));
+});
+
+/** What there is to know of an order and its customer. Each may be a reason to look closer, and none is one to refuse it. */
+export const checksOf = Effect.fn("Judging.checksOf")(function* (order: Judged) {
+  const { read } = yield* Database;
+  const { createdAt, customer, id, invoice, ip } = order;
   const frauds = yield* read.query.orders.findMany({
     where: { customerId: customer.id, status: "fraud", id: { ne: id } },
     columns: { id: true, number: true },
     orderBy: { id: "desc" },
     limit: most,
   });
-  const mailbox = customer.email === null ? null : freeMailboxAt(customer.email);
-  const isNew = DateTime.isLessThan(createdAt, DateTime.add(customer.createdAt, { days: 1 }));
   const visitor = ip === null ? Option.none() : networkOfVisitor(ip);
-  return [
-    ...(frauds.length === 0 ? [] : [{ _tag: "EarlierFraud", orders: frauds } satisfies Signal]),
-    ...(invoice === null ? [] : yield* inPayment(order, invoice.id)),
-    ...(Option.isNone(visitor) ? [] : yield* fromSameAddress(order, visitor.value)),
-    ...(isNew ? [{ _tag: "NewAccount" } satisfies Signal] : []),
-    ...(before === undefined ? [{ _tag: "FirstOrder" } satisfies Signal] : []),
-    ...(mailbox === null ? [] : [{ _tag: "FreeMailbox", domain: mailbox } satisfies Signal]),
-  ];
+  const { card, failures } = invoice === null ? { card: null, failures: 0 } : yield* inPayment(order, invoice.id);
+  return {
+    country: { customer: customer.address?.country ?? null, card },
+    email: customer.email === null ? null : yield* mailboxOf(customer.email),
+    account: {
+      openedAt: customer.createdAt,
+      isNew: DateTime.isLessThan(createdAt, DateTime.add(customer.createdAt, { days: 1 })),
+    },
+    earlier: yield* before(order),
+    failedPayments: failures,
+    sameAddress: Option.isNone(visitor) ? null : yield* fromSameAddress(order, visitor.value),
+    frauds,
+    owed: yield* owedBy(order),
+  } satisfies OrderChecks;
+});
+
+/** What was paid for an order, and how much of that can go back to where it came from. */
+export const paymentOf = Effect.fn("Judging.paymentOf")(function* ({ customer, invoice }: Judged) {
+  if (invoice?.status !== "paid") return null;
+  const { read } = yield* Database;
+  const { paidOn, ...held } = yield* known(
+    read.query.invoices.findFirst({
+      where: { id: invoice.id },
+      columns: { credit: true, paid: true, paidOn: true },
+    }),
+  );
+  const amount = Ledger.heldBy(held);
+  if (amount <= 0 || paidOn === null) return null;
+  const { allocations, transactions } = tables;
+  const [last] = yield* read
+    .select({ gateway: transactions.gateway, method: transactions.method })
+    .from(allocations)
+    .innerJoin(transactions, eq(transactions.id, allocations.transactionId))
+    .where(and(eq(allocations.invoiceId, invoice.id), gt(allocations.amount, Amount.zero)))
+    .orderBy(desc(transactions.id))
+    .limit(1);
+  // A provider whose settings are wrong pays nothing back, and the order is worth a look all the same.
+  const parts = yield* Payments.returnable(invoice, amount).pipe(
+    Effect.catchTag("ModuleError", () => Effect.succeed([])),
+  );
+  return {
+    amount: { amount, currency: customer.money },
+    paidOn,
+    paidBy: last ?? null,
+    returnable: { amount: Amount.sumAll(Array.map(parts, Struct.get("amount"))), currency: customer.money },
+  };
 });
 
 /** Asks a few at a time, as name servers and registries limit how often they are asked. */

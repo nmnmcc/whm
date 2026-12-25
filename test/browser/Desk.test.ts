@@ -1103,7 +1103,10 @@ layer(services, {
       const rows = page.locator(".pane-list .records tbody tr");
       const shown = page.locator(".pane-entry").getByRole("heading", { name: /^Order \d+$/u });
       const told = page.getByText(/^Order \d+ accepted$/u);
+      const inFront = page.getByRole("dialog");
       const press = (key: string) => asked(() => page.keyboard.press(key));
+      const stands = (status: string) =>
+        asked(() => page.locator(".pane-entry .head .status").getByText(status, { exact: true }).waitFor());
       const title = asked(() => shown.innerText());
       const shows = (name: string) =>
         asked(() => page.locator(".pane-entry").getByRole("heading", { name, exact: true }).waitFor());
@@ -1120,27 +1123,38 @@ layer(services, {
       yield* asked(() => page.setViewportSize(wide));
       yield* shows(first);
 
-      yield* press("j");
-      yield* asked(() => page.getByText(`2 of ${waiting}`, { exact: true }).waitFor());
-      const second = yield* title;
+      const second = yield* asked(() => rows.nth(1).getByRole("link").innerText());
       assert.notStrictEqual(second, first);
+      yield* press("j");
+      yield* shows(second);
       yield* press("k");
       yield* shows(first);
 
-      yield* press("c");
-      yield* asked(() => page.getByRole("dialog", { name: /^Cancel order/u }).waitFor());
-      yield* press("Escape");
-      yield* asked(() => page.getByRole("dialog").waitFor({ state: "detached" }));
+      // Nobody is told and no money goes back, so that it can be undone.
+      yield* press("r");
+      yield* asked(() => inFront.getByRole("combobox", { name: "Reason" }).selectOption({ label: "Other" }));
+      const keeping = inFront.getByRole("radio", { name: "No refund" });
+      if ((yield* asked(() => keeping.count())) > 0) yield* asked(() => keeping.check());
+      yield* asked(() => inFront.getByRole("heading", { name: "Effects" }).waitFor());
+      yield* asked(() => inFront.getByRole("checkbox", { name: "Notify the customer by mail" }).uncheck());
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => inFront.getByRole("button", { name: "Refuse" }).click());
+      yield* asked(() => page.getByText(/^Order \d+ cancelled$/u).waitFor());
+      yield* shows(first);
+      yield* stands("Cancelled");
+      yield* asked(() => page.getByRole("button", { name: "Undo" }).click());
+      yield* stands("Pending");
 
-      // Whoever presses twice does not accept an order that they have not seen.
+      // Whoever presses twice accepts it once, and it stays where it is.
       yield* press("a");
       yield* press("a");
       yield* asked(() => told.waitFor());
-      yield* shows(second);
       yield* asked(() => rows.nth(waiting - 1).waitFor({ state: "detached" }));
       assert.strictEqual(yield* asked(() => rows.count()), waiting - 1);
-      yield* asked(() => page.getByRole("button", { name: "Undo" }).click());
       yield* shows(first);
+      yield* asked(() => page.getByRole("button", { name: "Undo" }).click());
+      yield* stands("Pending");
       yield* asked(() => rows.nth(waiting - 1).waitFor());
 
       // Where there is no room for both, the order is there alone, and the list one step back.
