@@ -483,6 +483,9 @@ account at a time like that. Working for the customer counts as being there as s
 Whoever only looks changes nothing. The buttons are off, and the server refuses each call that would change something, whatever
 sends it.
 
+Whoever can change something does so by the rules for customers. What the operator does not let customers do, such as to
+cancel a service or to reinstall a server, staff cannot do there either; they do it on their own pages.
+
 Some things are for the customer alone, and staff cannot do them there even if they can change something:
 
 - let somebody in, change what a member may do or who gets copies, answer a request for permission, or take the account over,

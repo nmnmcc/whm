@@ -49,7 +49,7 @@ import {
   type ServiceStatus,
 } from "#domain/Vocabulary";
 
-import { Actor, columns } from "./Actor.ts";
+import { Actor, asCustomer, columns } from "./Actor.ts";
 import * as CustomFields from "./CustomFields.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -963,7 +963,7 @@ export const links = Effect.fn("Provisioning.links")(function* ({ customerId, id
 const mayDo = Effect.fnUntraced(function* (action: MachineAction) {
   const actor = yield* Actor;
   const { settings } = yield* inquiry(Office.use(Effect.succeed));
-  return actor._tag !== "User" || Array.contains(settings.customerActions, action);
+  return !asCustomer(actor) || Array.contains(settings.customerActions, action);
 });
 
 const none: PanelAbilities = {
