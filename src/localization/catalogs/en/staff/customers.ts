@@ -308,7 +308,7 @@ export const customers = {
     submit: "Split accounts",
     question: (name: string) => `Split off the account of ${name}`,
     consequence:
-      "Everything goes back to the account that it came from, and what is new to the one that it belongs to; payment methods added since are deleted",
+      "Everything goes back to the account that it came from, and what is new to the one that it belongs to; payment methods added since go to the account of whoever added them, or are deleted if that is not known",
     done: "Accounts split",
   },
   /** Forgetting a customer for good. */

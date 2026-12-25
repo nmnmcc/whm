@@ -317,7 +317,7 @@ export const customers: StaffTexts["customers"] = {
     submit: "Separar contas",
     question: (name: string) => `Separar a conta de ${name}`,
     consequence:
-      "Tudo volta para a conta de origem, e o que é novo vai para a conta à qual pertence; as formas de pagamento adicionadas desde então são excluídas",
+      "Tudo volta para a conta de origem, e o que é novo vai para a conta à qual pertence; as formas de pagamento adicionadas desde então vão para a conta de quem as adicionou, ou são excluídas se não se souber quem foi",
     done: "Contas separadas",
   },
   /** Forgetting a customer for good. */

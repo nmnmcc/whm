@@ -2,7 +2,21 @@
 import { assert, layer } from "@effect/vitest";
 import { eq, getTableName, is, sql } from "drizzle-orm";
 import { PgTable } from "drizzle-orm/pg-core";
-import { Array, DateTime, Effect, Number, Option, Order, Random, Record, Redacted, Ref, Schema, Struct } from "effect";
+import {
+  Array,
+  DateTime,
+  Effect,
+  Number,
+  Option,
+  Order,
+  Random,
+  Record,
+  Redacted,
+  Ref,
+  Schema,
+  String,
+  Struct,
+} from "effect";
 import { SqlClient, type SqlError } from "effect/sql";
 
 import * as Amount from "#domain/Amount";
@@ -385,7 +399,7 @@ layer(World.layer, { buildPerTest: true })("The payment methods of two accounts 
     }),
   );
 
-  test.effect("pay for both if they were left with the one that both have become, and are nobody's after that", () =>
+  test.effect("pay for both if they were left with the one that both have become", () =>
     Effect.gen(function* () {
       const { id, otherId } = yield* both;
       yield* keepCard(id, "Card of Lena");
@@ -394,11 +408,43 @@ layer(World.layer, { buildPerTest: true })("The payment methods of two accounts 
       yield* keepCard(id, "Another card");
       yield* World.liveThrough("2025-02-15");
       assert.deepStrictEqual(yield* paid, [["Card of Lena"], ["Another card"]]);
+    }),
+  );
+
+  test.effect("go to the account of whoever has left them since, and are forgotten if that is open", () =>
+    Effect.gen(function* () {
+      const { id, otherId } = yield* both;
+      const [mine, former] = [yield* World.ownerOf(id), yield* World.ownerOf(otherId)];
+      const member = yield* Desk.addMember(otherId, { email: Email.make("mia@example.org") });
+      const inBoth = yield* Desk.addMember(id, { email: Email.make("tom@example.org") });
+      yield* Desk.addContact(otherId, {
+        userId: inBoth.userId,
+        email: inBoth.email,
+        name: "Tom",
+        rights: World.rightsTo("billing"),
+        joinedAt: yield* DateTime.now,
+      });
+      yield* merge(id, otherId);
+      const { read } = yield* Database;
+      const people = { mine: mine.id, former: former.id, member: member.userId, both: inBoth.userId };
+      yield* Effect.forEach(Record.toEntries(people), ([name, userId]) =>
+        Effect.gen(function* () {
+          yield* keepCard(id, name);
+          yield* operation(
+            Writer.use((writer) =>
+              writer.update(tables.payMethods).set({ userId }).where(eq(tables.payMethods.label, name)),
+            ),
+          );
+        }),
+      );
+      yield* keepCard(id, "nobody");
       yield* split(id);
-      assert.deepStrictEqual([yield* cardsOf(id), yield* cardsOf(otherId)], [["Card of Lena"], []]);
+      assert.deepStrictEqual([yield* cardsOf(id), yield* cardsOf(otherId)], [["mine"], ["former", "member"]]);
+      assert.lengthOf(yield* read.query.payMethods.findMany(), 3);
       yield* World.work;
       const { calls } = yield* World.Outside;
-      assert.include(yield* Ref.get(calls), "forget Another card");
+      const forgotten = Array.filter(yield* Ref.get(calls), String.startsWith("forget"));
+      assert.sameMembers(forgotten, ["forget both", "forget nobody"]);
     }),
   );
 });

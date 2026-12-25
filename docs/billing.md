@@ -1876,7 +1876,8 @@ For seven days the two can be split again: the page of the customer says until w
 accounts**. Each account then gets back what it had, as it is by then: an invoice that was paid meanwhile stays paid. What
 is new goes with what it belongs to, such as a payment with its invoice or a ticket with its service, and what belongs to
 nothing of the other account stays. Whoever came in with the other account gets into that one alone, and both owners get a
-mail. Payment methods that were added meanwhile are deleted, as nobody can say who of the two pays with them. Somebody who
+mail. A payment method that was added meanwhile goes to the account of whoever added it. It is deleted if nobody can say
+who pays with it: because staff added it, or because whoever did is in both accounts and owns neither. Somebody who
 was in both accounts and was removed meanwhile gets into neither, and a payment method that both had and that was removed
 is in neither.
 

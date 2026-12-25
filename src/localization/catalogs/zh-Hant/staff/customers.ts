@@ -303,7 +303,7 @@ export const customers: StaffTexts["customers"] = {
     shared: "同時屬於兩個帳戶",
     submit: "拆分帳戶",
     question: (name: string) => `拆分出 ${name} 的帳戶`,
-    consequence: "所有內容回到原帳戶，新內容歸入所屬帳戶；此後新增的付款方式將被刪除",
+    consequence: "所有內容回到原帳戶，新內容歸入所屬帳戶；此後新增的付款方式歸入新增者的帳戶，無法確定新增者時將被刪除",
     done: "帳戶已拆分",
   },
   /** Forgetting a customer for good. */

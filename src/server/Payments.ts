@@ -5,7 +5,7 @@
  * events, each of which counts once, whether it comes with an answer, in a
  * notification or both.
  */
-import { and, eq, inArray, max, type SQL, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, max, type SQL, sql } from "drizzle-orm";
 import { Array, DateTime, Duration, Effect, Option, pipe, Predicate, Redacted, Result, Schema, Struct } from "effect";
 import { Base64Url } from "effect/encoding";
 
@@ -21,6 +21,7 @@ import {
   type PayableId,
   type PayMethodId,
   type TransactionId,
+  UserId,
 } from "#domain/Ids";
 import { Language } from "#domain/Language";
 import { GatewayName, type ModuleInput } from "#domain/Modules";
@@ -46,7 +47,7 @@ import {
 } from "#domain/Payments";
 import type { CurrencyCode, Email } from "#domain/Text";
 
-import { Actor, ActorKind } from "./Actor.ts";
+import { Actor, ActorKind, system } from "./Actor.ts";
 import * as Currencies from "./Currencies.ts";
 import { beyond, remembering } from "./database/Changes.ts";
 import { Database, Writer } from "./database/Database.ts";
@@ -118,8 +119,12 @@ export interface Subject {
   };
 }
 
-/** Keeps a payment method for later. It is charged after those that are there already. */
-const keep = Effect.fnUntraced(function* (gateway: GatewayName, { token, label, expires }: Kept) {
+/** Keeps a payment method for later, with who has left it if that is known. It is charged after those that are there already. */
+const keep = Effect.fnUntraced(function* (
+  gateway: GatewayName,
+  { token, label, expires }: Kept,
+  userId: UserId | null = null,
+) {
   const writer = yield* Writer;
   const { customer } = yield* Account;
   const { payMethods } = tables;
@@ -134,6 +139,7 @@ const keep = Effect.fnUntraced(function* (gateway: GatewayName, { token, label, 
       .values({
         customerId: customer.id,
         gateway,
+        userId,
         ...stored,
         label,
         expires,
@@ -235,6 +241,22 @@ const settled = Effect.fnUntraced(function* (gateway: GatewayName, payableId: Pa
   };
 });
 
+/** Who has begun to pay some invoices at a provider, if that is one person of the account and nobody else. */
+const payerOf = Effect.fnUntraced(function* (ids: ReadonlyArray<InvoiceId>, gateway: GatewayName) {
+  const writer = yield* Writer;
+  const begun = yield* writer.query.activities.findMany({
+    columns: { actor: true, actorId: true },
+    where: {
+      RAW: ({ activity, names }) =>
+        sql`${naming(names, ids)} and ${activity}->>'_tag' = 'PaymentBegun' and ${activity}->>'gateway' = ${gateway}`,
+    },
+  });
+  const people = Array.dedupe(
+    Array.map(begun, ({ actor, actorId }) => (actor === "customer" && actorId !== null ? UserId.make(actorId) : null)),
+  );
+  return people.length === 1 ? (people[0] ?? null) : null;
+});
+
 const bookPayment = Effect.fnUntraced(function* (gateway: GatewayName, event: Extract<Event, { _tag: "Paid" }>) {
   const { payableId, reference } = event;
   const { currency } = yield* Account;
@@ -258,7 +280,7 @@ const bookPayment = Effect.fnUntraced(function* (gateway: GatewayName, event: Ex
   yield* Option.isSome(only)
     ? Ledger.receive(yield* Ledger.invoiceOf(only.value), payment)
     : Ledger.distribute(ids, payment, true);
-  if (Predicate.isNotNull(event.kept)) yield* keep(gateway, event.kept);
+  if (Predicate.isNotNull(event.kept)) yield* keep(gateway, event.kept, yield* payerOf(ids, gateway));
 });
 
 /** Tells the customer that a payment takes some days, or that it did not go through. */
@@ -1462,8 +1484,9 @@ const keepingOf = Effect.fnUntraced(function* (gateway: GatewayName, side: Side)
 /** What is to be known again when someone comes back who has a payment method kept: what the processor holds, and what they want. */
 const Held = Schema.Struct({
   held: Schema.NullOr(Schema.String),
-  /** The log names who had them, as whoever comes back may be anybody. */
-  wishes: Schema.NullOr(Schema.Struct({ ...KeepingWishes.fields, by: ActorKind })),
+  wishes: Schema.NullOr(KeepingWishes),
+  /** Who has begun it. Whoever comes back may be anybody. */
+  by: ActorKind,
 });
 /** It is good for an hour, for one customer. */
 const Note = Schema.fromJsonString(
@@ -1485,7 +1508,7 @@ const noteOf = Effect.fnUntraced(function* (gateway: GatewayName, customerId: Cu
 /** What a note holds, if wsctl wrote it for this customer and this processor, and not too long ago. */
 const heldIn = Effect.fnUntraced(function* (note: string | null, gateway: GatewayName, customerId: CustomerId) {
   const sealed = Option.flatMap(Option.fromNullOr(note), (text) => Result.getSuccess(Base64Url.decode(text)));
-  const nothing: typeof Held.Type = { held: null, wishes: null };
+  const nothing: typeof Held.Type = { held: null, wishes: null, by: system };
   if (Option.isNone(sealed)) return nothing;
   const opened = yield* Vault.use((vault) => vault.tryOpen("keeping", sealed.value));
   const now = yield* DateTime.now;
@@ -1502,7 +1525,7 @@ const heldIn = Effect.fnUntraced(function* (note: string | null, gateway: Gatewa
 /**
  * Begins to keep a payment method without a payment: where the customer
  * gives it, on the page or at the processor. Answers also the note that the
- * browser keeps until it comes back, if there is something to know again.
+ * browser keeps until it comes back.
  */
 export const beginKeeping = Effect.fn("Payments.beginKeeping")(function* (
   customerId: CustomerId,
@@ -1521,12 +1544,33 @@ export const beginKeeping = Effect.fn("Payments.beginKeeping")(function* (
     .keep(keeping)
     .pipe(Modules.logged(gateway, "keep", customerId, { customerId, matters: [] }));
   const begun: KeepingView = way._tag === "Posted" ? yield* forwarded(way, keeping.customer.language) : way;
-  const by = yield* Actor;
-  const about = { held, wishes: wanted === null ? null : { ...wanted, by } };
-  return {
-    begun,
-    note: held === null && wanted === null ? null : yield* noteOf(gateway, customerId, about),
-  };
+  return { begun, note: yield* noteOf(gateway, customerId, { held, wishes: wanted, by: yield* Actor }) };
+});
+
+/** Writes down who has left a payment method. The processor may have told of it before they came back, but not of whom. */
+const attribute = Effect.fnUntraced(function* (
+  customerId: CustomerId,
+  gateway: GatewayName,
+  { token }: Kept,
+  userId: UserId,
+) {
+  const digest = yield* PaymentTokens.digestOf(token);
+  const { payMethods } = tables;
+  yield* operation(
+    Writer.use((writer) =>
+      writer
+        .update(payMethods)
+        .set({ userId })
+        .where(
+          and(
+            eq(payMethods.customerId, customerId),
+            eq(payMethods.gateway, gateway),
+            eq(payMethods.digest, digest),
+            isNull(payMethods.userId),
+          ),
+        ),
+    ),
+  );
 });
 
 /** Gives a payment method that was just kept the name, the address and the place that somebody wanted for it. */
@@ -1575,17 +1619,18 @@ export const finishKeeping = Effect.fn("Payments.finishKeeping")(function* (
   const opened = yield* Modules.formerGateway(gateway);
   if (opened.kept === undefined) return "pending" satisfies KeptOutcome;
   const customer = yield* holder.pipe(ofAccount(customerId), inquiry);
-  const { held, wishes } = yield* heldIn(note, gateway, customerId);
+  const { by, held, wishes } = yield* heldIn(note, gateway, customerId);
   const events = yield* opened
     .kept(customer, parameters, held)
     .pipe(Modules.logged(gateway, "kept", customerId, { customerId, matters: [] }));
   yield* book(gateway, events);
   const added = Array.flatMap(events, (event) => (event._tag === "Kept" ? [event.kept] : []));
+  if (by._tag === "User") yield* Effect.forEach(added, (kept) => attribute(customerId, gateway, kept, by.id));
   if (wishes !== null) {
     // It is kept in any case. If the processor does not take the address, the page shows what is missing.
     yield* Effect.forEach(added, (kept) => fulfil(customerId, gateway, kept, wishes), { discard: true }).pipe(
       Effect.catchTag("ModuleError", () => Effect.void),
-      Effect.provideService(Actor, wishes.by),
+      Effect.provideService(Actor, by),
     );
   }
   const outcome: KeptOutcome = Array.isReadonlyArrayEmpty(added) ? "pending" : "kept";
@@ -1677,16 +1722,10 @@ export const forget = Effect.fn("Payments.forget")(function* (customerId: Custom
 /** Forgets all of them. They are those of whoever owns the account, and nobody else pays with them. */
 export const forgetAll = Effect.asVoid(drop()).pipe(Effect.withSpan("Payments.forgetAll"));
 
-/**
- * Forgets those that were left with the account since it has taken in another one. Whoever did that is in one of the two
- * once they are split, and nobody can say in which.
- */
-export const forgetShared = Effect.gen(function* () {
-  const { customer } = yield* Account;
-  const isShared = yield* Mergers.sharedBy(customer.id);
-  const shared = Array.filter(Array.map(yield* keptBy(customer.id), Struct.get("id")), isShared);
-  if (Array.isReadonlyArrayNonEmpty(shared)) yield* drop(inArray(tables.payMethods.id, shared));
-}).pipe(Effect.withSpan("Payments.forgetShared"));
+/** Forgets some of them. */
+export const forgetSome = Effect.fn("Payments.forgetSome")((ids: Array.NonEmptyReadonlyArray<PayMethodId>) =>
+  drop(inArray(tables.payMethods.id, ids)),
+);
 
 /** Has a processor forget a payment method. One that was never set up has nothing to forget. */
 export const letGo = Effect.fn("Payments.letGo")(function* (gateway: GatewayName, token: Uint8Array) {

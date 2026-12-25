@@ -303,7 +303,7 @@ export const customers: StaffTexts["customers"] = {
     shared: "同时属于两个账户",
     submit: "拆分账户",
     question: (name: string) => `拆分出 ${name} 的账户`,
-    consequence: "所有内容回到原账户，新内容归入所属账户；此后添加的付款方式将被删除",
+    consequence: "所有内容回到原账户，新内容归入所属账户；此后添加的付款方式归入添加者的账户，无法确定添加者时将被删除",
     done: "账户已拆分",
   },
   /** Forgetting a customer for good. */

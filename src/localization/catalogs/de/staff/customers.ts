@@ -305,7 +305,7 @@ export const customers: StaffTexts["customers"] = {
     submit: "Konten trennen",
     question: (name: string) => `Konto von ${name} wieder abtrennen`,
     consequence:
-      "Alles kehrt in das Konto zurück, aus dem es kam, und Neues geht in das, zu dem es gehört; seither hinterlegte Zahlungsmittel werden gelöscht",
+      "Alles kehrt in das Konto zurück, aus dem es kam, und Neues geht in das, zu dem es gehört; seither hinterlegte Zahlungsmittel gehen in das Konto der Person, die sie hinterlegt hat, oder werden gelöscht, wenn diese nicht bekannt ist",
     done: "Konten getrennt",
   },
   /** Forgetting a customer for good. */
