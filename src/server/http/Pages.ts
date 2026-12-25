@@ -59,7 +59,7 @@ import * as Sessions from "../Sessions.ts";
 import { Site } from "../Site.ts";
 import { siteView } from "../Surroundings.ts";
 import { address } from "./Access.ts";
-import { Assets } from "./Assets.ts";
+import { Assets, type Wanted } from "./Assets.ts";
 import * as Backend from "./Backend.ts";
 import * as Blocking from "./Blocking.ts";
 import * as Look from "./Look.ts";
@@ -113,7 +113,7 @@ interface Side<A extends { readonly _tag: string }, Viewer, Clients, R, Admittin
   /** What of other makers may run on a page. Staff are never at the mercy of any of them. */
   readonly admitted: (viewer: Viewer, route: A, settings: Settings) => Effect.Effect<Admitted, never, Admitting>;
   /** The folder with the script that takes over in the browser. */
-  readonly folder: string;
+  readonly folder: Wanted["side"];
   /** What the head of a page says of the look. */
   readonly head: (url: URL, settings: Settings) => string;
   readonly render: (
@@ -268,10 +268,9 @@ const answerOf = <A extends { readonly _tag: string }, Viewer, Clients, R, Admit
     });
     const { tags, vite } = yield* Assets;
     const captcha = yield* Captcha.admitted;
-    const wanted = [`/${route._tag}.ts`, `/${reading.language}/${side.folder}/index.ts`];
     const head = [
       zoneOf(reading),
-      tags(`${side.folder}/main.ts`, (source) => Array.some(wanted, (end) => String.endsWith(end)(source))),
+      tags({ side: side.folder, page: route._tag, language: reading.language }),
       isOpen && isKnown ? addressesOf(new URL(here, url)) : "",
       side.head(url, settings),
     ];

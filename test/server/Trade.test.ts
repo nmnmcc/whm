@@ -70,7 +70,7 @@ const customer = (id: CustomerId) =>
 /** Somebody who may do only some things in the account. */
 const contact = Effect.fnUntraced(function* (id: CustomerId, permissions: ReadonlyArray<ContactPermission>) {
   const email = Email.make(`kim${permissions.length}@example.org`);
-  const { userId } = yield* addMember(id, { name: "Kim", email, permissions: [...permissions] });
+  const { userId } = yield* addMember(id, { name: "Kim", email, rights: World.rightsTo(...permissions) });
   const token = yield* operation(Sessions.begin({ _tag: "User", id: userId }, ["password"]));
   return `${customerCookie.key}=${Redacted.value(token)}`;
 });

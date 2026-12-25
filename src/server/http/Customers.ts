@@ -6,6 +6,7 @@ import { Api } from "#domain/api/Api";
 import type { CustomerId } from "#domain/Ids";
 
 import * as Accounts from "../Accounts.ts";
+import * as Contacts from "../Contacts.ts";
 import * as CustomFields from "../CustomFields.ts";
 import * as Duplicates from "../Duplicates.ts";
 import * as EntryLinks from "../EntryLinks.ts";
@@ -76,7 +77,7 @@ export const CustomersLive = HttpApiBuilder.group(Api, "customers", (handlers) =
         operation(remains === "this" ? Erasure.merge(otherId, params.id) : Erasure.merge(params.id, otherId)),
       ),
     erase: (request) => change(Erasure.erase(request.payload.withUsers))(request),
-    handOver: (request) => change(Accounts.handOver(request.payload.contactId))(request),
+    handOver: (request) => change(Contacts.handOver(request.payload.contactId))(request),
     act: (request) =>
       Effect.gen(function* () {
         const { session } = yield* CurrentStaff;
@@ -84,13 +85,13 @@ export const CustomersLive = HttpApiBuilder.group(Api, "customers", (handlers) =
       }),
     makeEntryLink: (request) => change(EntryLinks.make(request.payload))(request),
     consents: ({ params }) => inquiry(Logs.consents(params.id)),
-    choosePayer: (request) => change(Accounts.choosePayer(request.payload.contactId))(request),
+    choosePayer: (request) => change(Contacts.choosePayer(request.payload.contactId))(request),
     showPassword: (request) => change(Accounts.answeredPassword(request.params.key))(request),
-    contacts: read(Accounts.contactList),
-    addContact: (request) => change(Accounts.addContact(request.payload))(request),
-    editContact: (request) => change(Accounts.editContact(request.params.contactId, request.payload))(request),
-    removeContact: (request) => change(Accounts.removeContact(request.params.contactId))(request),
-    inviteContact: (request) => change(Accounts.inviteAgain(request.params.contactId))(request),
+    contacts: read(Contacts.list),
+    addContact: (request) => change(Contacts.add(request.payload))(request),
+    editContact: (request) => change(Contacts.editAll(request.params.contactId, request.payload))(request),
+    removeContact: (request) => change(Contacts.remove(request.params.contactId))(request),
+    inviteContact: (request) => change(Contacts.inviteAgain(request.params.contactId))(request),
     taxIdChecks: (request) => read(TaxIds.list(request.query))(request),
     checkTaxId: ({ params }) => explained(TaxIds.checkNow(params.id)),
     cards: ({ query }) => inquiry(Accounts.cards(query.search)),

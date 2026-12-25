@@ -61,8 +61,8 @@ const rowsOf = ({ forwards, mailboxes }: SiteMail, host: string): ReadonlyArray<
   })),
 ];
 
-export const Mail = Html.component({
-  name: "Mail",
+export const Mailboxes = Html.component({
+  name: "Mailboxes",
   props: Schema.Struct({ service: OwnServiceView, search: ServicePartSearch }),
   model: Schema.Null,
   message: Schema.Never,

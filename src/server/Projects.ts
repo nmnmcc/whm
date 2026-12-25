@@ -88,6 +88,7 @@ import {
 } from "./Operation.ts";
 import * as Outlook from "./Outlook.ts";
 import { stillWorking, worker, workers } from "./ProjectStaff.ts";
+import * as Reach from "./Reach.ts";
 import { ofName, ofService, serviceName } from "./Reference.ts";
 import * as Renewals from "./Renewals.ts";
 import * as ReplyTimes from "./ReplyTimes.ts";
@@ -1343,9 +1344,11 @@ const ownEntries = Effect.fnUntraced(function* (ids: ReadonlyArray<ProjectId>) {
 const findOwn = Effect.fnUntraced(function* ({ before, state: meaning }: OwnProjectFilter) {
   const { read } = yield* Database;
   const { customer } = yield* Account;
+  const isReached = yield* Reach.ofProjects;
   return yield* read.query.projects.findMany({
     where: {
       customerId: customer.id,
+      AND: [{ RAW: (project) => given(isReached(project)) }],
       ...(meaning === undefined ? {} : { state: { meaning } }),
       ...(before === undefined
         ? {}
@@ -1377,7 +1380,7 @@ export const ownSummary = Effect.gen(function* () {
     .select({ meaning: projectStatuses.meaning, projects: count() })
     .from(projects)
     .innerJoin(projectStatuses, eq(projectStatuses.id, projects.status))
-    .where(eq(projects.customerId, customer.id))
+    .where(and(eq(projects.customerId, customer.id), (yield* Reach.ofProjects)(projects)))
     .groupBy(projectStatuses.meaning);
   const of = (meaning: ProjectMeaning) =>
     Option.match(
@@ -1395,6 +1398,7 @@ export const ownView = Effect.fn("Projects.ownView")(function* (id: ProjectId, s
   const { read } = yield* Database;
   const { customer } = yield* Account;
   const { settings } = yield* Office;
+  const isReached = yield* Reach.ofTickets;
   const { files, messages, tickets, time, ...project } = yield* asked(
     read.query.projects.findFirst({
       where: { id, customerId: customer.id },
@@ -1408,7 +1412,7 @@ export const ownView = Effect.fn("Projects.ownView")(function* (id: ProjectId, s
         files: { where: forCustomer, orderBy: { id: "desc" }, with: ofAuthor },
         messages: { where: { toCustomer: true }, orderBy: { id: "asc" }, with: ofAuthor },
         tickets: {
-          where: { customerId: customer.id },
+          where: { customerId: customer.id, RAW: (ticket) => given(isReached(ticket)) },
           columns: { number: true, subject: true, createdAt: true },
           orderBy: { id: "asc" },
         },

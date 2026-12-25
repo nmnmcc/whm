@@ -1,5 +1,5 @@
 /** All that a customer has and had, with no more of each than decides about its place in a list. */
-import { sql } from "drizzle-orm";
+import { and, sql } from "drizzle-orm";
 import { Array, Effect, Order, String, Struct } from "effect";
 
 import type { CustomerId, DomainId, ServiceId } from "#domain/Ids";
@@ -8,15 +8,18 @@ import { isLiveDomain, isOpenDomain, isOpenService } from "#domain/Vocabulary";
 
 import { Database } from "./database/Database.ts";
 import { given, inAnyLanguage, matching, searchable } from "./database/Search.ts";
+import * as Reach from "./Reach.ts";
 import { itemTaxable, ofProduct } from "./Reference.ts";
 import * as Services from "./Services.ts";
 
 /** The services of a customer with their add-ons, found by what they are called as well. */
 export const services = Effect.fn("Held.services")(function* (customerId: CustomerId, search = "") {
   const { read } = yield* Database;
+  const isReached = yield* Reach.ofServices;
   const found = yield* read.query.services.findMany({
     where: {
       customerId,
+      RAW: (service) => given(isReached(service)),
       ...(String.isEmpty(search)
         ? {}
         : {
@@ -67,8 +70,12 @@ export type HeldService = Effect.Success<ReturnType<typeof services>>[number];
 /** The same of domains. */
 export const domains = Effect.fn("Held.domains")(function* (customerId: CustomerId, search = "") {
   const { read } = yield* Database;
+  const isReached = yield* Reach.ofDomains;
   const found = yield* read.query.domains.findMany({
-    where: { customerId, RAW: (domain) => given(matching(search, searchable.domain(domain))) },
+    where: {
+      customerId,
+      RAW: (domain) => given(and(isReached(domain), matching(search, searchable.domain(domain)))),
+    },
     columns: {
       id: true,
       extension: true,

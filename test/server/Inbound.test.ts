@@ -4,14 +4,14 @@ import { Array, Effect, Exit, Fiber, pipe, Record, Runtime, Schema, Stream, Stri
 import { Base64 } from "effect/encoding";
 
 import { ticketTag } from "#domain/Support";
-import { Email } from "#domain/Text";
+import { Email, HostName } from "#domain/Text";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Inbound from "#server/Inbound";
 import { known, operation } from "#server/Operation";
 import * as Support from "#server/Support";
 
-import { addContact, addDepartment, addMember, share, stored, telling } from "../support/desk.ts";
+import { addContact, addDepartment, addMember, open, share, stored, telling } from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
 const desk = Email.make("support@host.example");
@@ -97,13 +97,32 @@ layer(World.layer, { buildPerTest: true })("Inbound", (test) => {
     }),
   );
 
+  test.effect("holds what somebody writes about a website that they do not get to", () =>
+    Effect.gen(function* () {
+      const department = yield* addDepartment("Desk", { email: desk });
+      const { id: customerId } = yield* World.addCustomer();
+      const { number } = yield* open(customerId, department);
+      const website = HostName.make("one.com");
+      yield* addMember(customerId, {
+        email: Email.make("grace@example.org"),
+        rights: { ...World.rightsTo("support"), website },
+      });
+      const written = Database.use(({ read }) =>
+        read.query.ticketReplies.findMany({ where: { ticket: { number } }, orderBy: { id: "asc" } }),
+      );
+      const before = (yield* written).length;
+      yield* receive(letter({ Subject: `Re: [${number}] No mail` }));
+      assert.lengthOf(yield* written, before);
+    }),
+  );
+
   test.effect("knows customers, and contacts who may ask for support", () =>
     Effect.gen(function* () {
       yield* addDepartment("Desk", { email: desk, customersOnly: true });
       const customer = yield* World.addCustomer("Ada", { email: ada });
       const contact = yield* addMember(customer.id, { email: Email.make("grace@example.org"), language: "fr" });
       // Somebody has entered this address, and would read what its holder writes to others.
-      yield* addContact(customer.id, { email: Email.make("charles@example.org"), permissions: ["support"] });
+      yield* addContact(customer.id, { email: Email.make("charles@example.org"), rights: World.rightsTo("support") });
       yield* receive(letter({ From: "charles@example.org" }));
       World.isWith(yield* last, { customerId: null, guestEmail: "charles@example.org" });
       yield* receive(letter({ From: ada }));
@@ -114,7 +133,7 @@ layer(World.layer, { buildPerTest: true })("Inbound", (test) => {
         Writer.use((writer) =>
           writer
             .update(tables.contacts)
-            .set({ permissions: ["billing"] })
+            .set({ rights: World.rightsTo("billing") })
             .where(eq(tables.contacts.id, contact.id)),
         ),
       );

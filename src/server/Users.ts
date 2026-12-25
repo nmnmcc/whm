@@ -93,14 +93,15 @@ export const introduced = Effect.fnUntraced(function* (id: UserId) {
 /** Lets someone into the account that they were invited to. The link does not work again. */
 const join = Effect.fnUntraced(function* (id: UserId, { customerId, id: contactId, name }: Contact) {
   const writer = yield* Writer;
+  const { now } = yield* Office;
   const own = Predicate.isNull(name) ? yield* introduced(id) : {};
   yield* withAccount(customerId)(
     Effect.gen(function* () {
       // Of two who follow the link at the same time, only one finds the contact still without a person.
       const joined = yield* writer
         .update(contacts)
-        .set({ ...own, userId: id })
-        .where(and(eq(contacts.id, contactId), isNotNull(contacts.permissions), isNull(contacts.userId)))
+        .set({ ...own, userId: id, joinedAt: now })
+        .where(and(eq(contacts.id, contactId), isNotNull(contacts.rights), isNull(contacts.userId)))
         .returning({ id: contacts.id });
       if (Array.isReadonlyArrayEmpty(joined)) return yield* refuse("link_expired");
       yield* Credentials.withdrawInvitation(contactId);
@@ -124,7 +125,10 @@ export const accept = Effect.fn("Users.accept")(function* (
   const person = { _tag: "User", id } as const;
   yield* Credentials.prove(person, contact.email, session);
   yield* Logins.holdProven(person);
-  yield* Sessions.choose(id, session, yield* join(id, contact));
+  const customerId = yield* join(id, contact);
+  const { needsSecondStep } = yield* Sessions.membershipOf(id, customerId);
+  // An account that demands a second step waits until they have set one up.
+  if (!needsSecondStep) yield* Sessions.choose(id, session, customerId);
 });
 
 const answers: Limits.Limit = { limit: 20, window: "1 hour" };

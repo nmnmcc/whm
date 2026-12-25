@@ -105,7 +105,7 @@ export const addContact = (customerId: CustomerId, values: Partial<typeof tables
               email: Email.make("contact@example.com"),
               name: "Charles Babbage",
               language: "en",
-              permissions: null,
+              rights: null,
               copies: [],
               ...values,
             })
@@ -120,12 +120,14 @@ export const addMember = Effect.fnUntraced(function* (
   customerId: CustomerId,
   values: Partial<typeof tables.contacts.$inferInsert>,
 ) {
-  const { id, ...contact } = yield* addContact(customerId, { permissions: ["support"], ...values });
+  const { id, ...contact } = yield* addContact(customerId, { rights: World.rightsTo("support"), ...values });
   const { email, language } = contact;
   const verifiedAt = yield* DateTime.now;
   const { id: userId } = yield* operation(Users.add({ email, language, name: contactName(contact), verifiedAt }));
   yield* operation(
-    Writer.use((writer) => writer.update(tables.contacts).set({ userId }).where(eq(tables.contacts.id, id))),
+    Writer.use((writer) =>
+      writer.update(tables.contacts).set({ userId, joinedAt: verifiedAt }).where(eq(tables.contacts.id, id)),
+    ),
   );
   return { id, email, userId };
 });

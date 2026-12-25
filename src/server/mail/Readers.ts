@@ -2,6 +2,7 @@
 import { Array, Effect, Option, Order, Predicate } from "effect";
 
 import { noticeNeeds } from "#domain/Access";
+import { isOver } from "#domain/ContactRights";
 import type { AdminId, ContactId, CustomerId, DomainId, JointPaymentId, QuoteId } from "#domain/Ids";
 import { type Addressee, Recipient } from "#domain/Job";
 import type { Language } from "#domain/Language";
@@ -16,6 +17,7 @@ import type { MailKind, StaffNotice } from "#domain/Vocabulary";
 import { Database } from "../database/Database.ts";
 import type * as tables from "../database/schema/index.ts";
 import { asked, type Customer, customerOf, Office, present } from "../Operation.ts";
+import * as Reach from "../Reach.ts";
 import type { Reads } from "../Wording.ts";
 import type { Subject, Ticket } from "./Subjects.ts";
 
@@ -50,12 +52,12 @@ const ownerOf = (customer: Customer): Reader => ({
 });
 
 /** Contacts have a language of their own, and live where the customer does. */
-const contactOf = ({ customerId, email, language, name, permissions }: Contact, customer: Reading): Reader => ({
+const contactOf = ({ customerId, email, language, name, rights }: Contact, customer: Reading): Reader => ({
   address: email,
   name,
   reads: { ...customerReads(customer), language },
   customerId,
-  getsIn: permissions !== null && includes(permissions, "services.access"),
+  getsIn: rights !== null && includes(rights.permissions, "services.access"),
 });
 
 /** People read for themselves in their own language. They have no other conventions than the operator. */
@@ -80,6 +82,49 @@ const adminOf = (
 
 const nobody: ReadonlyArray<Reader> = [];
 
+/** What a message is about, if it is about a service, a domain or a ticket, and not about the whole account. */
+const subjectOf = Effect.fnUntraced(function* (message: Message) {
+  const { read } = yield* Database;
+  const about = message._tag === "Custom" ? message.about : null;
+  if ("domainId" in message) return { kind: "domain", named: { id: message.domainId } } as const;
+  if (about?._tag === "Domain") return { kind: "domain", named: { id: about.id } } as const;
+  const service =
+    "serviceId" in message
+      ? message.serviceId
+      : about?._tag === "Service"
+        ? about.id
+        : "requestId" in message
+          ? (yield* read.query.cancelRequests.findFirst({ where: { id: message.requestId } }))?.serviceId
+          : "meterId" in message
+            ? (yield* read.query.meters.findFirst({ where: { id: message.meterId } }))?.serviceId
+            : undefined;
+  if (service !== undefined) return { kind: "service", named: { id: service } } as const;
+  const where =
+    "ticketId" in message
+      ? { id: message.ticketId }
+      : "replyId" in message
+        ? { replies: { id: message.replyId } }
+        : "feeId" in message
+          ? { fees: { id: message.feeId } }
+          : null;
+  const ticket = where === null ? undefined : yield* read.query.tickets.findFirst({ where, columns: { number: true } });
+  return ticket === undefined ? null : ({ kind: "ticket", named: ticket } as const);
+});
+
+/** Whether a message is about the website that somebody is limited to, if they are. */
+const isWithin = Effect.fnUntraced(function* (
+  customerId: CustomerId,
+  message: Message,
+  limit: typeof Reach.OnlyWebsite.Service,
+) {
+  if (Predicate.isNull(limit)) return true;
+  const subject = yield* subjectOf(message);
+  return (
+    Predicate.isNotNull(subject) &&
+    (yield* Effect.provideService(Reach.holds(customerId, subject.kind, subject.named), Reach.OnlyWebsite, limit))
+  );
+});
+
 /** The customer, and the contacts who get copies of such messages. News and offers are only for those who want them. */
 const ofCustomer = Effect.fnUntraced(function* (id: CustomerId, message: Message) {
   const { read } = yield* Database;
@@ -91,8 +136,11 @@ const ofCustomer = Effect.fnUntraced(function* (id: CustomerId, message: Message
     return customer.marketing && customer.status !== "closed" ? [ownerOf(customer)] : nobody;
   }
   const isAbout = (chosen: ReadonlyArray<MailKind>) => Array.contains(chosen, kinds[purposeOf(message)]);
-  const { settings } = yield* Office;
-  const copied = Array.filter(contacts, ({ copies }) => isAbout(copies));
+  const { settings, today } = yield* Office;
+  const copied = yield* Effect.filter(
+    Array.filter(contacts, (contact) => isAbout(contact.copies) && !isOver(contact.rights, today)),
+    ({ id: contactId, rights }) => isWithin(id, message, Reach.limitOf(contactId, rights)),
+  );
   const isWanted =
     !settings.chooseMails ||
     isAbout(customer.mailKinds) ||
@@ -169,7 +217,7 @@ const ofContact = Effect.fnUntraced(function* (id: ContactId) {
   const { read } = yield* Database;
   const { customer, ...contact } = yield* asked(
     read.query.contacts.findFirst({
-      where: { id, permissions: { isNotNull: true }, customer: { status: { ne: "closed" } } },
+      where: { id, rights: { isNotNull: true }, customer: { status: { ne: "closed" } } },
       with: { customer: true },
     }),
   );

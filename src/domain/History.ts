@@ -69,6 +69,18 @@ export const HistoryEntry = Schema.Struct({
 });
 export type HistoryEntry = typeof HistoryEntry.Type;
 
+/** What somebody has done who was let in to an account. That they came is told as well. */
+export const MemberDeed = Schema.Struct({
+  id: ActivityId,
+  activity: Schema.Union([...HistoryEntry.fields.activity.members, Activity.cases.AccountJoined]),
+  createdAt: Schema.DateTimeUtc,
+});
+export type MemberDeed = typeof MemberDeed.Type;
+
+/** Which part of what they have done: the first, or what comes after an entry. */
+export const MemberDeeds = Schema.Struct({ before: Schema.optionalKey(ActivityId) });
+export type MemberDeeds = typeof MemberDeeds.Type;
+
 export const HistoryOfOwn = Schema.Struct({
   /** The ID of a service, a domain, an order or an invoice of the account. */
   about: RecordId,

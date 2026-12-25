@@ -11,6 +11,7 @@ const shape: Readonly<Record<Shape, string>> = {
   affiliate_code: "3〜20 文字（a〜z、0〜9）",
   iban: "IBAN のチェックディジットが正しくありません",
   area_with_country: "都道府県・州に対応する国が未選択",
+  whole_account: "アカウント全体に関わる権限があるため、すべてのみ選択可",
   whole_member_state: "税率の公表は欧州連合の加盟国単位のみ",
   cart_filled: "注文するものがありません",
   cart_small: "1 回の注文の上限を超えています",

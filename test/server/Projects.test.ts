@@ -1008,12 +1008,18 @@ layer(services, { buildPerTest: true })("Projects of customers", (test) => {
       yield* post(ada, shop, "Ready.", true);
       // Jo works in both accounts and may see projects there. Max is in Lena's account, but may not.
       const email = Email.make("jo@example.org");
-      const { userId: jo } = yield* Desk.addMember(lena, { name: "Jo", email, permissions: ["projects"] });
-      yield* Desk.addContact(sam, { name: "Jo", email, permissions: ["projects"], userId: jo });
+      const { userId: jo } = yield* Desk.addMember(lena, { name: "Jo", email, rights: World.rightsTo("projects") });
+      yield* Desk.addContact(sam, {
+        name: "Jo",
+        email,
+        rights: World.rightsTo("projects"),
+        userId: jo,
+        joinedAt: yield* DateTime.now,
+      });
       const { userId: max } = yield* Desk.addMember(lena, {
         name: "Max",
         email: Email.make("max@example.org"),
-        permissions: ["services", "support"],
+        rights: World.rightsTo("services", "support"),
       });
 
       assert.deepStrictEqual(yield* listed(jo, lena), ["Shop"]);

@@ -282,8 +282,6 @@ export const customers: StaffTexts["customers"] = {
     add: "担当者を追加する",
     edit: "担当者の編集",
     canSignIn: "ログインを許可",
-    permissions: "利用できる項目",
-    inDetail: "個別の権限",
     copies: "控えを受け取るメール",
     question: (name: string) => `担当者 ${name} を削除する`,
     consequence: "ログイン不可、メールも停止",

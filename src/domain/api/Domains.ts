@@ -10,9 +10,10 @@ import { Page } from "../Page.ts";
 import { InvoiceName } from "../Reference.ts";
 import { HostName } from "../Text.ts";
 import { DomainExtra } from "../Vocabulary.ts";
-import { AreaOfCustomer, Confirmed, CustomerAccess, NeedsOfCustomer } from "./Access.ts";
+import { AreaOfCustomer, Confirmed, CustomerAccess, NeedsOfCustomer, WithinWebsite } from "./Access.ts";
 import { lookOfDomain } from "./Hosted.ts";
 import {
+  changeMany,
   registrarViews,
   registrarWork,
   release,
@@ -27,15 +28,22 @@ const limited = [...error, TooMany];
 const params = { id: DomainId };
 
 export class DomainsApi extends HttpApiGroup.make("domains")
-  .add(...registrarWork)
+  .add(changeMany.annotate(WithinWebsite, "itself"), ...registrarWork)
   .annotateEndpoints(NeedsOfCustomer, "domains.change")
   .add(
     /** The domains of the account. */
-    HttpApiEndpoint.get("list", "/domains", { query: DomainFilter, success: Page(DomainEntry), error }),
+    HttpApiEndpoint.get("list", "/domains", { query: DomainFilter, success: Page(DomainEntry), error }).annotate(
+      WithinWebsite,
+      "itself",
+    ),
     /** A domain, and what can be done with it. */
     HttpApiEndpoint.get("get", "/domains/:id", { params, success: OwnDomainView, error }),
     /** The same by its name. If the account had it more than once, the one that goes on. */
-    HttpApiEndpoint.get("named", "/domains/named/:name", { params: { name: HostName }, success: OwnDomainView, error }),
+    HttpApiEndpoint.get("named", "/domains/named/:name", {
+      params: { name: HostName },
+      success: OwnDomainView,
+      error,
+    }).annotate(WithinWebsite, "website"),
     /** What can be renewed, the domains that expire first before the others. A renewal is ordered by itself or in a cart. */
     HttpApiEndpoint.get("renewals", "/domains/renewals", {
       query: RenewableFilter,
@@ -69,4 +77,5 @@ export class DomainsApi extends HttpApiGroup.make("domains")
     }).annotate(NeedsOfCustomer, "domains.change"),
   )
   .annotate(AreaOfCustomer, "domains")
+  .annotate(WithinWebsite, "domain")
   .middleware(CustomerAccess) {}
