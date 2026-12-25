@@ -1022,7 +1022,8 @@ div.empty {
       margin-inline-start: 0.5rem;
     }
   }
-  & tbody :is(a, button, label:not(.field-label), summary, .action, .menu) {
+  /* What a row opens in front of the page is no part of it any more. */
+  & tbody :is(a, button, label:not(.field-label), summary, .action, .menu):not(:where(dialog, [popover]) *) {
     position: relative;
     z-index: 1;
   }
