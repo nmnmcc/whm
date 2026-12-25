@@ -1,4 +1,4 @@
-import { Array, Record } from "effect";
+import { Array, Order, String } from "effect";
 import { configDefaults, defineConfig } from "vitest/config";
 import { BaseSequencer, type TestSpecification } from "vitest/node";
 
@@ -13,13 +13,35 @@ const shared = {
 const together = { isolate: false, setupFiles: ["test/support/unchanged.ts"] };
 
 /**
- * How CI spreads the files over its machines: those of each project by themselves. A file with a browser takes minutes and
- * the others take seconds, so one machine would get several of them by chance and all others would wait for it.
+ * What a file takes, roughly, in times of a file without a browser. The walks through all pages of a side take longer
+ * than any other.
+ */
+const weightOf = ({ moduleId, project }: TestSpecification): number => {
+  if (String.includes("/test/browser/pages/")(moduleId)) return 120;
+  return project.name === "browser" ? 20 : 1;
+};
+
+/**
+ * How CI spreads the files over its machines: the heaviest first, each to the machine that has the least to do. By chance
+ * one machine would get several of the long ones, and all others would wait for it.
  */
 class Spread extends BaseSequencer {
   override shard(files: TestSpecification[]) {
-    const projects = Record.values(Array.groupBy(files, ({ project }) => project.name));
-    return Promise.all(Array.map(projects, (ofProject) => super.shard(ofProject))).then(Array.flatten);
+    const { index, count } = this.ctx.config.shard ?? { index: 1, count: 1 };
+    const heaviestFirst = Array.sort(
+      files,
+      Order.combine(
+        Order.mapInput(Order.flip(Order.Number), weightOf),
+        Order.mapInput(Order.String, ({ moduleId }: TestSpecification) => moduleId),
+      ),
+    );
+    const machines = Array.makeBy(count, (): { load: number; files: TestSpecification[] } => ({ load: 0, files: [] }));
+    for (const file of heaviestFirst) {
+      const least = Array.reduce(machines, machines[0], (best, next) => (next.load < best.load ? next : best));
+      least.load += weightOf(file);
+      least.files.push(file);
+    }
+    return Promise.resolve(machines[index - 1]?.files ?? []);
   }
 }
 
