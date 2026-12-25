@@ -190,7 +190,8 @@ export const sales: StaffTexts["sales"] = {
       nowhere: "向き先なし",
       unknown: "向き先不明",
     },
-    failed: "エラー",
+    attempts: (count: Count) => plural(count, { other: `${count.text} 回試行` }),
+    steps: { placed: "注文", paid: "支払い", accepted: "承認" },
     fate: {
       creates: ({ email, server }: { readonly email: string | null; readonly server: string }) =>
         email === null

@@ -4,7 +4,6 @@ import { Effect, Option } from "effect";
 import type { Amount } from "#domain/Amount";
 import type { PromotionId, UpgradeId } from "#domain/Ids";
 import { visitorAt } from "#domain/Network";
-import type { OrderStatus } from "#domain/Vocabulary";
 
 import { Actor, type ActorKind } from "./Actor.ts";
 import { Writer } from "./database/Database.ts";
@@ -20,9 +19,13 @@ const placedBy = (actor: ActorKind) => {
 };
 
 /** Writes down what is ordered, by whom and when. */
-export const enter = Effect.fn("Ordering.enter")(function* (ordered: {
+export const enter = Effect.fn("Ordering.enter")(function* ({
+  isAccepted = false,
+  ...ordered
+}: {
   readonly total: Amount;
-  readonly status?: OrderStatus;
+  /** Whether nobody has to look at it first. */
+  readonly isAccepted?: boolean;
   readonly promotionId?: PromotionId | null;
   readonly upgradeId?: UpgradeId;
   readonly notes?: string;
@@ -30,13 +33,14 @@ export const enter = Effect.fn("Ordering.enter")(function* (ordered: {
 }) {
   const writer = yield* Writer;
   const { customer } = yield* Account;
-  const { today } = yield* Office;
+  const { now, today } = yield* Office;
   const order = yield* known(
     first(
       writer
         .insert(tables.orders)
         .values({
           ...ordered,
+          ...(isAccepted ? { status: "active", acceptedAt: now } : {}),
           customerId: customer.id,
           number: yield* Tokens.text(10, "0123456789"),
           placedOn: today,

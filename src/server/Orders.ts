@@ -1,6 +1,19 @@
 /** From a cart to services, domains and the invoice that pays for them. */
 import { and, eq, exists, inArray, sql } from "drizzle-orm";
-import { Array, Effect, Equal, HashMap, Option, pipe, Predicate, Redacted, Result, String, Struct } from "effect";
+import {
+  Array,
+  Effect,
+  Equal,
+  HashMap,
+  Option,
+  Order,
+  pipe,
+  Predicate,
+  Redacted,
+  Result,
+  String,
+  Struct,
+} from "effect";
 
 import type { CustomerSession } from "#domain/Access";
 import * as Amount from "#domain/Amount";
@@ -37,13 +50,14 @@ import { ownRegistrant, type Registrant } from "#domain/Registrant";
 import type { Cell } from "#domain/Reports";
 import * as Tax from "#domain/Tax";
 import { resolve, type Translated } from "#domain/Translated";
-import type {
-  DomainStatus,
-  InvoiceStatus,
-  OrderStatus,
-  OwnOrderStatus,
-  ServiceStatus,
-  Setup,
+import {
+  type DomainStatus,
+  type InvoiceStatus,
+  isOpenDomain,
+  type OrderStatus,
+  type OwnOrderStatus,
+  type ServiceStatus,
+  type Setup,
 } from "#domain/Vocabulary";
 import { contentsName } from "#localization/Ordered";
 import { placesName } from "#localization/Purchases";
@@ -66,17 +80,30 @@ import * as Limits from "./Limits.ts";
 import * as Newcomers from "./Newcomers.ts";
 import { Account, asked, auditAccount, first, known, Office, withAccount } from "./Operation.ts";
 import * as Ordering from "./Ordering.ts";
+import { stateOf } from "./OrderStates.ts";
 import * as OwnFiles from "./OwnFiles.ts";
 import * as Payments from "./Payments.ts";
 import { type PlacedRegistrant, verifyRegistrant } from "./Places.ts";
 import * as Pricing from "./Pricing.ts";
 import * as Provisioning from "./Provisioning.ts";
 import { aboutDomain, aboutService, ofOwnDomain, ofOwnService, ofPurchase, purchasesIn } from "./Purchases.ts";
-import { itemName, ofCustomer, ofInvoice, ofProduct, ofService, serviceName } from "./Reference.ts";
+import {
+  itemName,
+  itemTaxable,
+  ofCustomer,
+  ofInvoice,
+  ofPayer,
+  ofProduct,
+  ofService,
+  payerFrom,
+  serviceName,
+} from "./Reference.ts";
 import * as RegistryFields from "./RegistryFields.ts";
 import * as Renewals from "./Renewals.ts";
 import { Vault } from "./security/Vault.ts";
+import * as Services from "./Services.ts";
 import * as Stock from "./Stock.ts";
+import * as Taxes from "./Taxes.ts";
 
 /** What everything in an order has from it. */
 interface Ordered {
@@ -721,6 +748,8 @@ const ofBill = {
   },
 } as const;
 
+const ofServer = { columns: { id: true, name: true } } as const;
+
 const details = Effect.fnUntraced(function* (id: OrderId, customerId?: CustomerId) {
   const { read } = yield* Database;
   return yield* asked(
@@ -734,13 +763,11 @@ const details = Effect.fnUntraced(function* (id: OrderId, customerId?: CustomerI
         placedOn: true,
         notes: true,
         ip: true,
+        acceptedAt: true,
         createdAt: true,
       },
       with: {
-        customer: {
-          ...ofCustomer,
-          columns: { ...ofCustomer.columns, address: true, createdAt: true, email: true, ownerId: true },
-        },
+        customer: { ...ofPayer, columns: { ...ofPayer.columns, createdAt: true, email: true, ownerId: true } },
         admin: { columns: { name: true } },
         user: { columns: { id: true, name: true } },
         invoice: ofBill,
@@ -754,11 +781,15 @@ const details = Effect.fnUntraced(function* (id: OrderId, customerId?: CustomerI
             quantity: true,
             cycle: true,
             username: true,
+            recurringAmount: true,
+            nextDue: true,
+            completesOn: true,
+            endsOn: true,
           },
           with: {
-            product: { columns: { name: true, module: true, serverGroup: true, setup: true } },
-            server: { columns: { id: true, name: true } },
-            parent: { columns: { serverId: true } },
+            product: { columns: { name: true, module: true, serverGroup: true, setup: true, taxable: true } },
+            server: ofServer,
+            parent: { columns: { serverId: true }, with: { server: ofServer } },
             referral: { columns: {}, with: { affiliate: { columns: {}, with: { customer: ofCustomer } } } },
           },
           orderBy: { id: "asc" },
@@ -772,6 +803,9 @@ const details = Effect.fnUntraced(function* (id: OrderId, customerId?: CustomerI
             status: true,
             registrar: true,
             orderedFrom: true,
+            recurringAmount: true,
+            nextDue: true,
+            autoRenew: true,
           },
           orderBy: { id: "asc" },
         },
@@ -875,7 +909,7 @@ const told = (order: Details) => {
     services: Array.map(services, (service) =>
       billed({ ...serviceName(service), ...Struct.pick(service, ["parentId", "status", "quantity", "cycle"]) }),
     ),
-    domains: Array.map(domains, (domain) => billed(Struct.omit(domain, ["registrar", "orderedFrom"]))),
+    domains: Array.map(domains, (domain) => billed(Struct.pick(domain, ["id", "name", "kind", "years", "status"]))),
     change:
       upgrade === null || !isOwn(upgrade.service)
         ? null
@@ -919,13 +953,56 @@ export const note = Effect.fn("Orders.note")(function* (id: OrderId, { notes }: 
   return yield* auditAccount({ _tag: "OrderNoted", ...reference(order) });
 });
 
+/** The day from which more is due for a service. That of one that is not set up yet begins with its order. */
+const renewalOf = (service: Details["services"][number]) =>
+  isPending(service) ? service.nextDue : Services.nextPayment(service);
+
+/** What the things in an order cost from now on, and where they are. */
+const goingOn = Effect.fnUntraced(function* ({ customer, domains, services, status }: Details) {
+  const { settings, today } = yield* Office;
+  const { due } = payerFrom(customer, yield* Taxes.now);
+  const days = [
+    ...Array.map(services, renewalOf),
+    ...Array.map(domains, (domain) => (isOpenDomain(domain.status) && domain.autoRenew ? domain.nextDue : null)),
+  ];
+  return {
+    // Before it is accepted, nobody knows from when it runs.
+    renewsOn:
+      status === "active"
+        ? pipe(
+            Array.filter(days, Predicate.isNotNull),
+            Array.filter((day) => CalendarDate.isAfter(day, today)),
+            Array.sortWith((day) => day, Order.String),
+            Array.head,
+            Option.getOrNull,
+          )
+        : null,
+    keptFor: (service: Details["services"][number]) => ({
+      server: service.server ?? service.parent?.server ?? null,
+      recurring: renewalOf(service) === null ? null : due(service.recurringAmount, itemTaxable(service)),
+    }),
+    heldFor: ({ recurringAmount, registrar, status: now }: Details["domains"][number]) => ({
+      registrar,
+      recurring: isOpenDomain(now) ? due(recurringAmount, { taxable: settings.taxDomains }) : null,
+    }),
+  };
+});
+
 /** An order as staff see it. */
 export const staffView = Effect.fn("Orders.staffView")(function* (id: OrderId) {
   const order = yield* details(id);
   const { admin, customer, domains, invoice, ip, label, promotion, services, user } = order;
+  const seen = told(order);
+  const { heldFor, keptFor, renewsOn } = yield* goingOn(order);
   return {
-    ...told(order),
+    ...seen,
+    services: Array.zipWith(seen.services, services, (service, kept) => ({ ...service, ...keptFor(kept) })),
+    domains: Array.zipWith(seen.domains, domains, (domain, held) => ({ ...domain, ...heldFor(held) })),
     status: order.status,
+    state: yield* stateOf(id),
+    acceptedAt: order.acceptedAt,
+    dueOn: invoice?.status === "unpaid" ? invoice.dueOn : null,
+    renewsOn,
     placedAt: order.createdAt,
     promotion,
     label,

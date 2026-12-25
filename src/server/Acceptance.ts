@@ -50,7 +50,11 @@ const prepareDomain = Effect.fnUntraced(function* (
 
 const activate = Effect.fnUntraced(function* (order: Found, { domains, services }: Acceptance = asUsual) {
   const writer = yield* Writer;
-  yield* writer.update(tables.orders).set({ status: "active", labelId: null }).where(eq(tables.orders.id, order.id));
+  const { now: acceptedAt } = yield* Office;
+  yield* writer
+    .update(tables.orders)
+    .set({ status: "active", acceptedAt, labelId: null })
+    .where(eq(tables.orders.id, order.id));
   yield* Effect.forEach(order.services, (service) => {
     const { isSetUp, isWelcomed } = Option.getOrElse(
       Array.findFirst(services, ({ id }) => id === service.id),

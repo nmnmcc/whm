@@ -490,6 +490,7 @@ fieldset[disabled] .views {
   display: inline-flex;
   align-items: baseline;
   gap: 0.375rem;
+  max-inline-size: 100%;
   overflow-wrap: break-word;
   /* Also where words have no spaces between them, a line ends after a word. */
   word-break: keep-all;
@@ -501,6 +502,9 @@ fieldset[disabled] .views {
     block-size: 1rem;
     margin-block-start: 0.25rem;
     color: var(--mood);
+  }
+  & > :not(.icon) {
+    min-inline-size: 0;
   }
 }
 .status-none {
