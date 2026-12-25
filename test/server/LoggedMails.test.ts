@@ -1,10 +1,8 @@
 import { assert, layer } from "@effect/vitest";
-import { eq } from "drizzle-orm";
 import { Array, Context, Effect, Layer, Ref, Stream, Struct } from "effect";
 
 import { type AdminId, OrderId, QuoteId, type TicketId, TodoId } from "#domain/Ids";
 import type { Message } from "#domain/Message";
-import type { Permission } from "#domain/Permission";
 import { Email } from "#domain/Text";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
@@ -17,7 +15,7 @@ import * as Mails from "#server/Mails";
 import { inquiry, known, operation } from "#server/Operation";
 import { Postman } from "#server/Postman";
 
-import { addAdmin, addDepartment, asAdmin, open } from "../support/desk.ts";
+import { addAdmin, addColleague, addDepartment, asAdmin, open } from "../support/desk.ts";
 import * as Post from "../support/mail.ts";
 import * as World from "../support/world.ts";
 
@@ -43,26 +41,6 @@ const office = Postman.layer.pipe(
   Layer.provide(busyMailer),
   Layer.provideMerge(Layer.merge(World.layer, Meanwhile.layer)),
 );
-
-/** Somebody of the staff who may do only this. */
-const addColleague = (
-  name: string,
-  permissions: ReadonlyArray<Permission>,
-  values?: Partial<typeof tables.admins.$inferInsert>,
-) =>
-  Effect.gen(function* () {
-    const id = yield* addAdmin(name, [], values);
-    const { roleId } = yield* Database.use(({ read }) => known(read.query.admins.findFirst({ where: { id } })));
-    yield* operation(
-      Writer.use((writer) =>
-        writer
-          .update(tables.roles)
-          .set({ permissions: [...permissions] })
-          .where(eq(tables.roles.id, roleId)),
-      ),
-    );
-    return id;
-  });
 
 const subjectsFor = (id: AdminId) =>
   Effect.map(inquiry(Mails.log({})).pipe(asAdmin(id)), ({ entries }) => Array.map(entries, Struct.get("message")));
@@ -146,8 +124,8 @@ layer(office, { buildPerTest: true })("The log of mails", (test) => {
       Effect.gen(function* () {
         yield* addAdmin("Root");
         const hear = { notices: { orders: "now" } } as const;
-        const seller = yield* addColleague("Seller", ["orders"], hear);
-        yield* addColleague("Books", ["orders", "billing"], hear);
+        const seller = yield* addColleague("Seller", ["orders"], [], hear);
+        yield* addColleague("Books", ["orders", "billing"], [], hear);
         const quoteId = QuoteId.make("6f0c1d2e-3b4a-7c5d-8e6f-7a8b9c0d1eff");
         const orderId = OrderId.make("6f0c1d2e-3b4a-7c5d-8e6f-7a8b9c0d1eff");
         const [sales, books] = [Email.make("seller@staff.example"), Email.make("books@staff.example")];

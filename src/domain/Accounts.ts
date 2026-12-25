@@ -189,8 +189,8 @@ export type InvoiceStanding = typeof InvoiceStanding.Type;
 /** How many records of a kind are still going, such as live services or tickets that are not done, and how many there are. */
 const Going = Schema.Struct({ going: Schema.Int, all: Schema.Int });
 
-/** What an account comes to, for staff. */
-export const CustomerTotals = Schema.Struct({
+/** The money of an account. */
+const MoneyTotals = Schema.Struct({
   /** Each standing once, in its order, with how many invoices and what they were issued for. */
   invoices: Schema.Array(Schema.Struct({ standing: InvoiceStanding, count: Schema.Int, sum: Money })),
   /** Money that came in, went back and was kept by providers. A payment that was struck is in none of them. */
@@ -198,10 +198,18 @@ export const CustomerTotals = Schema.Struct({
   refunded: Money,
   fees: Money,
   net: Money,
-  services: Going,
-  domains: Going,
   quotes: Going,
-  tickets: Going,
+});
+
+/** What an account comes to, for staff, as far as whoever asks may see it. */
+export const CustomerTotals = Schema.Struct({
+  /** For whoever may see billing. */
+  money: Schema.optionalKey(MoneyTotals),
+  /** For whoever may see services. */
+  services: Schema.optionalKey(Going),
+  domains: Schema.optionalKey(Going),
+  /** For whoever may see tickets, and of those that they see. */
+  tickets: Schema.optionalKey(Going),
   /** Whole months since the account was opened. */
   months: Schema.Int,
 });

@@ -79,7 +79,7 @@ const Standing = Html.component({
         { title: titles.Customer },
         Facts(h, [
           [customers.fields.since, Day(h, words, words.format.dayOf(customer.createdAt))],
-          [customers.totals.received, words.format.money(totals.received)],
+          [customers.totals.received, totals.money === undefined ? null : words.format.money(totals.money.received)],
           [customers.fields.unpaid, words.format.money(customer.unpaid)],
           [
             titles.Disputes,

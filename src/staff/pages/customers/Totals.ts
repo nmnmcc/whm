@@ -45,19 +45,22 @@ export const Holding = Html.component({
       const { texts, words } = h.reads;
       const { format } = words;
       const { titles } = texts;
-      return Loaded(h, words, h.queries.totals, ({ domains, invoices, quotes, received, services, tickets }) =>
-        h.section.class("stack").children(
+      return Loaded(h, words, h.queries.totals, ({ domains, money, services, tickets }) => {
+        const all = (going: { readonly all: number } | undefined) =>
+          going === undefined ? null : format.number(going.all);
+        const invoices = Array.map(money?.invoices ?? [], ({ count }) => count);
+        return h.section.class("stack").children(
           h.h3(h.props.title),
           Facts(h, [
-            [titles.Services, format.number(services.all)],
-            [titles.Domains, format.number(domains.all)],
-            [titles.Invoices, format.number(Number.sumAll(Array.map(invoices, ({ count }) => count)))],
-            [texts.customers.totals.received, format.money(received)],
-            [titles.Quotes, format.number(quotes.all)],
-            [titles.Tickets, format.number(tickets.all)],
+            [titles.Services, all(services)],
+            [titles.Domains, all(domains)],
+            [titles.Invoices, money === undefined ? null : format.number(Number.sumAll(invoices))],
+            [texts.customers.totals.received, money === undefined ? null : format.money(money.received)],
+            [titles.Quotes, all(money?.quotes)],
+            [titles.Tickets, all(tickets)],
           ]),
-        ),
-      );
+        );
+      });
     },
   })
   .pipe(Component.provide(CountHoldings.layer));
@@ -82,43 +85,50 @@ export const Totals = Html.component({
       const own = texts.customers.totals;
       const { titles } = texts;
       const { id } = h.props;
-      return Loaded(h, words, h.queries.totals, (totals) => {
-        const going = ({ all, going: current }: { readonly going: number; readonly all: number }) =>
-          [format.count(current), format.count(all)] as const;
+      return Loaded(h, words, h.queries.totals, ({ domains, money, months, services, tickets }) => {
+        const said = (of: typeof services, inWords: typeof own.open) =>
+          of === undefined ? null : inWords(format.count(of.going), format.count(of.all));
+        const sums =
+          money === undefined
+            ? []
+            : [
+                [own.received, format.money(money.received)] as const,
+                [own.refunded, format.money(money.refunded)] as const,
+                [own.fees, format.money(money.fees)] as const,
+                [own.net, h.strong(format.money(money.net))] as const,
+              ];
         return h.section.class("stack").children(
           h.h2(own.title),
           h.div.class("columns columns-l").children(
-            Table(h, words, {
-              rows: totals.invoices,
-              key: ({ standing }) => standing,
-              empty: { add: null },
-              isFixed: true,
-              columns: [
-                {
-                  name: titles.Invoices,
-                  cell: ({ count, standing }) => {
-                    const status = statusOf(standing);
-                    return status === undefined || count === 0 || !visit.sees("Invoices")
-                      ? own.standing[standing]
-                      : h.a
-                          .attr("href", StaffRoute.Invoices.href({ search: { customerId: id, status } }))
-                          .children(own.standing[standing]);
+            money !== undefined &&
+              Table(h, words, {
+                rows: money.invoices,
+                key: ({ standing }) => standing,
+                empty: { add: null },
+                isFixed: true,
+                columns: [
+                  {
+                    name: titles.Invoices,
+                    cell: ({ count, standing }) => {
+                      const status = statusOf(standing);
+                      return status === undefined || count === 0 || !visit.sees("Invoices")
+                        ? own.standing[standing]
+                        : h.a
+                            .attr("href", StaffRoute.Invoices.href({ search: { customerId: id, status } }))
+                            .children(own.standing[standing]);
+                    },
                   },
-                },
-                { name: own.count, cell: ({ count }) => format.number(count), isNumber: true },
-                { name: own.sum, cell: ({ sum }) => format.money(sum), isNumber: true },
-              ],
-            }),
+                  { name: own.count, cell: ({ count }) => format.number(count), isNumber: true },
+                  { name: own.sum, cell: ({ sum }) => format.money(sum), isNumber: true },
+                ],
+              }),
             Facts(h, [
-              [own.received, format.money(totals.received)],
-              [own.refunded, format.money(totals.refunded)],
-              [own.fees, format.money(totals.fees)],
-              [own.net, h.strong(format.money(totals.net))],
-              [titles.Services, own.live(...going(totals.services))],
-              [titles.Domains, own.live(...going(totals.domains))],
-              [titles.Quotes, own.open(...going(totals.quotes))],
-              [titles.Tickets, own.open(...going(totals.tickets))],
-              [own.months, format.number(totals.months)],
+              ...sums,
+              [titles.Services, said(services, own.live)],
+              [titles.Domains, said(domains, own.live)],
+              [titles.Quotes, said(money?.quotes, own.open)],
+              [titles.Tickets, said(tickets, own.open)],
+              [own.months, format.number(months)],
             ]),
           ),
         );

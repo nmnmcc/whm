@@ -94,7 +94,8 @@ export const DailyLate = Html.component({
     view: (h) =>
       Loaded(h, h.reads.words, h.queries.counts, ({ daily }) =>
         h.div(
-          daily.isLate && h.p.class("notice notice-bad").attr("role", "alert").children(h.reads.texts.logs.daily.late),
+          daily?.isLate === true &&
+            h.p.class("notice notice-bad").attr("role", "alert").children(h.reads.texts.logs.daily.late),
         ),
       ),
   })

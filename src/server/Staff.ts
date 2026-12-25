@@ -60,6 +60,14 @@ export const self = Effect.gen(function* () {
   return { id: actor.id, roleId, permissions: ownOf(actor, role.permissions), leavesOut: role.leavesOut };
 });
 
+/** Tells of each permission whether whoever acts has it. What wsctl does by itself, it does for nobody who may not. */
+export const permitted = Effect.gen(function* () {
+  const actor = yield* Actor;
+  if (actor._tag === "System") return () => true;
+  const { permissions } = yield* self;
+  return (needed: Permission) => grants(permissions, needed);
+});
+
 /** Goes on only if whoever acts has all of these permissions themselves. */
 export const requireOwn = Effect.fnUntraced(function* (permissions: ReadonlyArray<Permission>) {
   const actor = yield* Actor;

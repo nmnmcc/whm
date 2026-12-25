@@ -3,14 +3,17 @@ import { and, type AnyColumn, eq, inArray, isNotNull, isNull, or, sql, type SQL 
 import { Array, Effect, Option } from "effect";
 
 import { kinds, MessageName, needsOfMail, type Purpose, Topic } from "#domain/Message";
-import { grants, type Permission } from "#domain/Permission";
+import type { Permission } from "#domain/Permission";
 
 import { Actor } from "./Actor.ts";
 import { Database } from "./database/Database.ts";
 import { projects, tickets } from "./database/schema/index.ts";
 import * as Projects from "./Projects.ts";
-import { self } from "./Staff.ts";
+import { permitted } from "./Staff.ts";
 import * as Support from "./Support.ts";
+
+/** Which tickets whoever acts sees, as a condition on their table. Nothing is said if these are all. */
+export const ticketsSeen = Effect.flatMap(Actor, ({ _tag }) => (_tag === "System" ? Effect.undefined : Support.isSeen));
 
 /** Whether whoever acts sees the record that an entry names. Nothing, if they may look at none of its kind. */
 const sightOf = <E, R>(
@@ -22,8 +25,8 @@ const sightOf = <E, R>(
     const { read } = yield* Database;
     const actor = yield* Actor;
     if (actor._tag === "System") return Option.some((id: AnyColumn) => isNotNull(id));
-    const { permissions } = yield* self;
-    if (!grants(permissions, needed)) return Option.none();
+    const may = yield* permitted;
+    if (!may(needed)) return Option.none();
     const theirs = read
       .select({ id: table.id })
       .from(table)
@@ -39,12 +42,10 @@ type Sent = Readonly<Record<"kind" | "message" | "projectId" | "ticketId", AnyCo
 
 /** The mails that whoever acts may read: of a ticket or a project those of whoever sees that one, and others by what they tell of. */
 export const ofMails = Effect.gen(function* () {
-  const actor = yield* Actor;
-  if (actor._tag === "System") return () => undefined;
-  const { permissions } = yield* self;
+  const may = yield* permitted;
   const inTickets = yield* ofTickets;
   const inProjects = yield* ofProjects;
-  const mayRead = (purpose: Purpose) => grants(permissions, needsOfMail[purpose]);
+  const mayRead = (purpose: Purpose) => may(needsOfMail[purpose]);
   const messages = Array.filter(MessageName.literals, (name) => name !== "Custom" && mayRead(name));
   // What staff have written themselves is known by its kind. That about a project belongs to the project.
   const written = Array.flatMap(Topic.literals, (topic) =>
