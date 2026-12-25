@@ -147,17 +147,22 @@ layer(services, {
       yield* asked(() => page.getByRole("link", { name: "Compare with default text" }).click());
       const row = (passage: string) => page.getByRole("row").filter({ hasText: passage });
       yield* asked(() => row("Sundays").getByText("Removed").waitFor());
+      // What was said about saving lies over the page for a while.
+      yield* asked(() => page.reload({ waitUntil: "networkidle" }));
       assert.deepStrictEqual(yield* obstacles(page), []);
       yield* asked(() => page.setViewportSize(wide));
       yield* asked(() => row("Sundays").getByRole("checkbox").check());
       yield* press("Save");
       yield* asked(() => page.waitForURL((url) => url.searchParams.get("form") === null));
+      yield* asked(() => page.waitForFunction(`!document.querySelector("textarea")?.value.includes("Sundays")`));
       assert.strictEqual(String.trim(yield* said), `Good day\n${before}`);
 
       // It is known by whom it was changed, and all of it can be taken back at once.
       yield* asked(() => page.goto(at("/admin/mail-templates?view=all&state=changed"), { waitUntil: "networkidle" }));
       yield* asked(() => row("Payment reminder").getByRole("checkbox").check());
       yield* press("Restore default text");
+      const doubt = page.locator("dialog[open]");
+      yield* asked(() => doubt.getByRole("button", { name: "Restore default text" }).click());
       yield* asked(() => row("Payment reminder").waitFor({ state: "detached" }));
       yield* asked(() => page.goto(at("/admin/mail-templates/InvoiceReminder"), { waitUntil: "networkidle" }));
       assert.strictEqual(yield* said, before);
