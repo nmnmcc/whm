@@ -56,7 +56,7 @@ export const Promotion = Html.component({
       if (cart.promotion === null) {
         return CodeForm(h, {
           props: { success: null, subject: { cart, look }, initial: { code: null } },
-          onEmit: { Sent: ({ result }) => Message.Chosen({ promotion: result.promotion }) },
+          onEmit: { Sent: ({ result }) => Message.Chosen({ promotion: result.promotion?.code ?? null }) },
           view: (form) => {
             const fields = Fields.of(h, words, form);
             return fields.form(

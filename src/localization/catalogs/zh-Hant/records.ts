@@ -28,6 +28,10 @@ export const invoice: Messages["invoice"] = {
   registration: (domain, n) => `註冊網域 ${domain}，${n.text} 年`,
   transfer: (domain, n) => `轉入網域 ${domain}，延長 ${n.text} 年`,
   renewal: (domain, n) => `續費網域 ${domain}，${n.text} 年`,
+  forYears: {
+    register: (n) => `註冊，${n.text} 年`,
+    transfer: (n) => `轉入，延長 ${n.text} 年`,
+  },
   change: (from, to) => `由 ${from} 變更為 ${to}`,
   changedOptions: (name) => `變更 ${name} 的選項`,
   priceThen: (price, cycle) => `之後的價格：${price}，${cycle}`,

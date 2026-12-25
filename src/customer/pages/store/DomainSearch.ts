@@ -22,7 +22,7 @@ import { Basket, Change, changing } from "../../Basket.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { canOrder, DomainForm, Finds, PriceList, TermFields, usualDomain } from "./Domains.ts";
+import { canOrder, DomainForm, ExtraFields, Finds, PriceList, TermFields, usualDomain } from "./Domains.ts";
 import { FindDomains, ListExtensions, lookOf, SuggestDomains } from "./Queries.ts";
 import { SearchForm } from "./SearchForm.ts";
 import { Trial } from "./Trial.ts";
@@ -167,8 +167,11 @@ export const DomainSearch = Html.component({
                         name: transfer,
                         years: fields.cell("years"),
                         authCode: fields.cell("authCode"),
-                        extras: fields.cell("extras"),
                         language: fields.cell("language"),
+                      }),
+                      ExtraFields(h, words, store, fields, look, {
+                        name: transfer,
+                        extras: fields.cell("extras"),
                       }),
                       fields.submit(store.put, "side"),
                     );
@@ -211,7 +214,7 @@ export const DomainSearch = Html.component({
                       .class("stack")
                       .children(
                         (Array.isReadonlyArrayNonEmpty(all) || AsyncResult.isSuccess(h.queries.ideas)) &&
-                          Finds(h, words, store, { currency, domains: all }, action),
+                          Finds(h, words, store, { currency, domains: all }, { action }),
                         !AsyncResult.isSuccess(h.queries.ideas) && Loaded(h, words, h.queries.ideas, () => h.div()),
                       );
                   }),

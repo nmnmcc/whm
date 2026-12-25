@@ -15,7 +15,7 @@ import * as Amount from "#domain/Amount";
 import type { Cart } from "#domain/Cart";
 import type { PremiumCosts } from "#domain/Costs";
 import * as Cycle from "#domain/Cycle";
-import { charged, due, type Fees, type Taxable } from "#domain/Discount";
+import { charged, type Fees, type Taxable } from "#domain/Discount";
 import { nameWith, type WantedDomain, wholeName } from "#domain/DomainIdeas";
 import { Refused } from "#domain/Errors";
 import { fits, lengthOf } from "#domain/Extensions";
@@ -24,7 +24,6 @@ import type { Currency } from "#domain/Money";
 import * as Rate from "#domain/Rate";
 import type { SearchTexts } from "#domain/SearchTexts";
 import {
-  type CartQuote,
   comparedBy,
   type DomainState,
   type FoundDomain,
@@ -57,8 +56,8 @@ import { SoldProductStatus } from "#domain/Vocabulary";
 import { quantityText } from "#localization/Measures";
 
 import { Actor, columns } from "./Actor.ts";
+import * as CartQuotes from "./CartQuotes.ts";
 import * as Currencies from "./Currencies.ts";
-import * as CustomFields from "./CustomFields.ts";
 import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Limits from "./Limits.ts";
@@ -66,10 +65,8 @@ import { asked, first, inquiry, known, Office } from "./Operation.ts";
 import * as Premiums from "./Premiums.ts";
 import * as Pricing from "./Pricing.ts";
 import * as Registration from "./Registration.ts";
-import * as RegistryFields from "./RegistryFields.ts";
 import * as Renewals from "./Renewals.ts";
 import * as Taxes from "./Taxes.ts";
-import * as TaxIds from "./TaxIds.ts";
 import * as Traits from "./Traits.ts";
 import * as UsagePrices from "./UsagePrices.ts";
 import * as Whois from "./Whois.ts";
@@ -214,16 +211,6 @@ const entryOf = (
         isSoldOut: Predicate.isNotNull(product.stock) && product.stock <= 0,
       })
     : Option.none();
-};
-
-/** What the second payment for something comes to with its add-ons; nothing if there is none. */
-const renewalOf = (item: Pricing.PricedItem, buyer: Pricing.Buyer) => {
-  const renewed = Array.filter([item, ...item.addons], ({ product }) => product.periods !== 1);
-  if (!Cycle.isRecurring(item.cycle) || Array.isArrayEmpty(renewed)) return null;
-  return Amount.times(
-    Amount.sumAll(Array.map(renewed, ({ product, recurringAmount }) => due(recurringAmount, buyer.terms, product))),
-    item.services,
-  );
 };
 
 type Entry = Parameters<typeof entryOf>[0];
@@ -762,61 +749,6 @@ export const confirm = Effect.fn("Store.confirm")(function* ({ domains }: Pick<C
   );
 });
 
-const shownLine = ({ description, amount }: CartQuote["products"][number]["lines"][number]) => ({
-  description,
-  amount,
-});
-
-/** What a cart that is priced costs whoever wants it. */
-export const quoteOf = Effect.fnUntraced(function* (
-  { domains, products, promotion, renewals, renewedServices, taxes, taxInclusive, totals }: Renewals.PricedCart,
-  buyer: Pricing.Buyer,
-  currency: Currency,
-  taxed: Taxed,
-) {
-  const questions = yield* Effect.forEach(products, (item) =>
-    CustomFields.askedFields({ _tag: "Product", productId: item.product.id }, "first"),
-  );
-  return {
-    currency,
-    products: Array.map(Array.zip(products, questions), ([item, fields]) => ({
-      productId: item.product.id,
-      cycle: item.cycle,
-      lines: Array.map(Pricing.linesOf(item), shownLine),
-      period: item.period ?? null,
-      renewal: renewalOf(item, buyer),
-      fields,
-      hasRoot: item.product.kind === "server",
-    })),
-    domains: yield* Effect.forEach(domains, ({ extras, item, line, premium, recurringAmount, tld }) =>
-      Effect.map(RegistryFields.askedAt({ registrar: tld.registrar, extension: tld.tld }), (fields) => ({
-        fields: Array.map(fields, RegistryFields.readBy(buyer.wording)),
-        name: item.name,
-        kind: item.kind,
-        premium: Predicate.isNotNull(premium),
-        lines: Array.map([line, ...Array.map(extras, Struct.get("line"))], shownLine),
-        renewal: Amount.sumAll([
-          due(recurringAmount, buyer.terms, line),
-          ...Array.map(extras, (extra) =>
-            Amount.times(due(extra.recurringAmount, buyer.terms, extra.line), item.years),
-          ),
-        ]),
-      })),
-    ),
-    renewals: Array.map(renewals, ({ domain, lines }) => ({ domainId: domain.id, lines: Array.map(lines, shownLine) })),
-    renewedServices: Array.map(renewedServices, ({ line, service }) => ({
-      serviceId: service.id,
-      lines: [shownLine(line)],
-    })),
-    promotion: promotion?.code ?? null,
-    subtotal: totals.subtotal,
-    taxes,
-    taxInclusive,
-    awaitsTaxId: yield* TaxIds.isAwaited(taxed),
-    total: totals.total,
-  } satisfies CartQuote;
-});
-
 const codes: Limits.Limit = { limit: 60, window: "1 minute" };
 
 /** What a cart costs, without ordering it. */
@@ -825,5 +757,5 @@ export const quote = Effect.fn("Store.quote")(function* (cart: Cart, visitor: Vi
   const { ip } = columns(yield* Actor);
   if (Predicate.isNotNull(cart.promotion)) yield* Limits.allow(["promotion", Limits.visitorOf(ip)], codes);
   const { buyer, currency, taxed } = yield* shopperOf(visitor);
-  return yield* quoteOf(yield* Renewals.cart(cart, buyer), buyer, currency, taxed);
+  return yield* CartQuotes.quoteOf(yield* Renewals.cart(cart, buyer), buyer, currency, taxed);
 });

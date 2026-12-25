@@ -198,7 +198,7 @@ layer(World.layer, { buildPerTest: true })("Orders and payments", (test) => {
       const { products, total } = yield* inquiry(Store.quote(cart, { customerId: null, language: "en" }));
       assert.strictEqual(total, 1000);
       const lines = Array.flatMap(products, Struct.get("lines"));
-      assert.match(Array.join(Array.map(lines, Struct.get("description")), "\n"), /^Plan 1 \(.+\)$/u);
+      assert.match(Array.join(Array.map(lines, Struct.get("name")), "\n"), /^Plan 1$/u);
       const refused = yield* Effect.flip(World.order(id, cart));
       World.isWith(refused, { _tag: "Refused", rule: "domain_required", part: "products.0" });
       assert.deepStrictEqual(yield* World.unpaid(id), []);

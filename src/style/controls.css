@@ -628,6 +628,33 @@ textarea {
   }
 }
 
+/* One of few, each in a box of its own. */
+.radio-boxes {
+  display: grid;
+  gap: 0.5rem;
+
+  & > .check {
+    margin-inline-start: -2px;
+    padding-block: 0.875rem;
+    padding-inline: 0.875rem 1rem;
+    border-inline-start: 4px solid var(--next);
+    background: var(--next);
+  }
+  & > .check:has(> :checked) {
+    border-color: var(--ink);
+    font-weight: 700;
+  }
+  & .field-hint {
+    display: block;
+    font-weight: 400;
+  }
+}
+@media (width >= 600px) {
+  .radio-boxes-paired {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 /* What one can hear of, each with its ways beside it. */
 .notice-ways > * {
   border-block-end: 1px solid var(--line);

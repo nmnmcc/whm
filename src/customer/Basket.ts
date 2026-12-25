@@ -69,7 +69,8 @@ export const Change = UiSchema.TaggedEnum({
   ItemRemoved: { item: Item },
   DomainRemoved: { name: HostName },
   PromotionChosen: { promotion: Schema.NullOr(PromotionCode) },
-  Referred: { referral: Referral },
+  /** Nobody has brought the customer, if they say so. */
+  Referred: { referral: Schema.NullOr(Referral) },
   Ordered: {},
 });
 export type Change = typeof Change.Type;

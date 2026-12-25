@@ -2,7 +2,7 @@ import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
 import { Array, Effect, HashMap, Ref, Schema, String, Struct } from "effect";
 
-import { Amount, zero } from "#domain/Amount";
+import { Amount, negate, sumAll, zero } from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import type { Cart } from "#domain/Cart";
 import type { Cycle } from "#domain/Cycle";
@@ -396,9 +396,10 @@ layer(World.layer, { buildPerTest: true })("A quote for a cart", (test) => {
       const billed = yield* World.invoiceNow(invoice.id);
 
       const lines = Array.flatMap([...quoted.products, ...quoted.domains], Struct.get("lines"));
-      const items = Array.map(billed.items, ({ description, amount }) => ({ description, amount }));
-      assert.strictEqual(items.length, 5);
-      assert.sameDeepMembers([...lines], items);
+      const amounts = Array.map(billed.items, Struct.get("amount"));
+      assert.strictEqual(amounts.length, 5);
+      assert(quoted.promotion !== null);
+      assert.sameMembers([...Array.map(lines, Struct.get("amount")), negate(quoted.promotion.off)], amounts);
       assert.deepStrictEqual(
         { subtotal: quoted.subtotal, total: quoted.total, tax: quoted.taxes[0]?.amount },
         { subtotal: billed.subtotal, total: billed.total, tax: billed.tax1 },
@@ -409,10 +410,94 @@ layer(World.layer, { buildPerTest: true })("A quote for a cart", (test) => {
       );
       assert(service !== undefined && extra !== undefined);
       const terms = { discount: Rate.make(20_000), relief: null };
-      assert.strictEqual(
-        quoted.products[0]?.renewal,
-        due(service.recurringAmount, terms, { taxable: true }) + due(extra.recurringAmount, terms, { taxable: true }),
+      const net = Array.map([service, extra], ({ recurringAmount }) => due(recurringAmount, terms, { taxable: true }));
+      const [first, yearly] = quoted.later;
+      World.isWith(first, {
+        months: 1,
+        amount: Amount.make(Math.round(sumAll(net) * 1.19)),
+        from: "2025-02-01",
+      });
+      assert.strictEqual(yearly?.months, 12);
+    }),
+  );
+
+  test.effect("tells what is paid in the first year, which is what its invoices come to", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ taxes: true, taxDomains: true });
+      yield* operation(
+        TaxRules.add({
+          level: 1,
+          name: { en: "VAT" },
+          country: null,
+          area: null,
+          rate: Rate.make(19_000),
+          follows: false,
+        }),
       );
+      const { id } = yield* addReseller;
+      const product = yield* World.addProduct({ prices: { monthly: 1099 } });
+      const addon = yield* World.addAddon(product, 333, 100);
+      const code = PromotionCode.make("TENTH");
+      yield* operation(Promotions.add({ ...promotion, code, renewals: 3 }));
+      const cart: Cart = {
+        products: [
+          {
+            ...World.cartProduct(product),
+            addons: [{ productId: addon, quantity: 1 }],
+            domain: HostName.make("ada.com"),
+          },
+        ],
+        domains: [World.cartDomain("ada.com")],
+        renewals: [],
+        renewedServices: [],
+        promotion: code,
+      };
+      const { later, year } = yield* inquiry(Store.quote(cart, as(id)));
+      const { invoice } = yield* World.order(id, cart);
+      yield* World.pay(invoice, "0");
+      yield* World.work;
+      const days = Array.makeBy(11, (month) =>
+        CalendarDate.addMonths(CalendarDate.CalendarDate.make("2025-02-15"), month, 15),
+      );
+      const billed = yield* Effect.forEach(days, (day) =>
+        Effect.gen(function* () {
+          yield* World.liveThrough(day);
+          const [renewal, ...others] = yield* World.unpaid(id);
+          assert(renewal !== undefined);
+          assert.deepStrictEqual(others, []);
+          yield* World.pay(renewal, day);
+          return { day, total: renewal.total };
+        }),
+      );
+
+      const payments = Array.flatMap(year.payments, ({ count, each }) => Array.replicate(each, count));
+      assert.deepStrictEqual(payments, [invoice.total, ...Array.map(billed, Struct.get("total"))]);
+      assert.strictEqual(year.total, sumAll(payments));
+      const [first] = billed;
+      const last = Array.lastNonEmpty(billed);
+      assert.deepStrictEqual(
+        Array.map(later, ({ amount, from, months, until }) => [months, from, until, amount]),
+        [
+          [1, "2025-02-15", "2025-04-15", first.total],
+          [1, "2025-05-15", null, last.total],
+          [12, "2026-01-15", null, later[2]?.amount],
+        ],
+      );
+      const items = sumAll(Array.map(year.items, Struct.get("amount")));
+      assert.strictEqual(items - year.off + sumAll(Array.map(year.taxes, Struct.get("amount"))), year.total);
+    }),
+  );
+
+  test.effect("ends when something is paid for in full, and tells nothing of what comes only once", () =>
+    Effect.gen(function* () {
+      const told = Effect.fnUntraced(function* (periods: number | null, cycle: "monthly" | "onetime") {
+        const product = yield* World.addProduct({ prices: { [cycle]: 1000 }, values: { periods } });
+        const { later, year } = yield* quote({ products: [{ ...World.cartProduct(product), cycle }] });
+        return [...Array.map(later, ({ from, until }) => `${from} to ${until}`), `${year.total} in all`];
+      });
+      assert.deepStrictEqual(yield* told(3, "monthly"), ["2025-02-15 to 2025-03-15", "3000 in all"]);
+      assert.deepStrictEqual(yield* told(1, "monthly"), ["1000 in all"]);
+      assert.deepStrictEqual(yield* told(null, "onetime"), ["1000 in all"]);
     }),
   );
 
