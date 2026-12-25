@@ -208,7 +208,7 @@ export const SharedPayment = Html.component({
                       back: null,
                       link: { token, recipient },
                     },
-                    onEmit: { Begun: () => Message.Begun(), Paid: () => Message.Paid() },
+                    onEmit: { Begun: () => Message.Begun(), Done: () => Message.Paid() },
                   }),
                 ),
             );

@@ -8,7 +8,7 @@ import { Array, Effect, Struct } from "effect";
 import * as Amount from "#domain/Amount";
 import { NotFound } from "#domain/Errors";
 import { isPaying } from "#domain/Hold";
-import { type CustomerId, InvoiceId, JointPaymentId, type PayableId } from "#domain/Ids";
+import { type CustomerId, InvoiceId, JointPaymentId, type OrderId, type PayableId } from "#domain/Ids";
 import type { InvoiceGathering } from "#domain/Payments";
 
 import { Database, Writer } from "./database/Database.ts";
@@ -17,7 +17,7 @@ import * as Ledger from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
 import type { Concern } from "./Modules.ts";
 import { Account, accountMoney, asked, auditAccount, first, inquiry, known, Office } from "./Operation.ts";
-import { invoicePage, jointPaymentPage, Within } from "./Site.ts";
+import { invoicePage, jointPaymentPage, orderPage, Within } from "./Site.ts";
 
 const paidWith = (id: PayableId) => ({
   OR: [{ id: InvoiceId.make(id) }, { jointPayments: { id: JointPaymentId.make(id) } }],
@@ -76,12 +76,30 @@ export const nameOf = (invoices: ReadonlyArray<Ledger.Invoice>): string => {
   return Array.join([...Array.take(names, fitting.length), ...(fitting.length < names.length ? ["…"] : [])], ", ");
 };
 
-/** The page where the customer pays it. */
-export const pageOf = Effect.fn("Payables.pageOf")(function* (id: PayableId) {
+/** What is paid, and the order that it is the first payment of, if whoever pays goes on with that. */
+export interface Payment {
+  readonly id: PayableId;
+  readonly order?: OrderId | undefined;
+}
+
+/** The first payment of an order. */
+export const ofOrder = Effect.fn("Payables.ofOrder")(function* (order: OrderId) {
+  const { read } = yield* Database;
+  const { invoiceId: id } = yield* asked(
+    read.query.orders.findFirst({ where: { id: order }, columns: { invoiceId: true } }),
+  );
+  return id === null ? yield* new NotFound() : { id, order };
+}, inquiry);
+
+/** The page where the customer pays it, and goes on when it is paid. */
+export const pageOf = Effect.fn("Payables.pageOf")(function* ({ id, order }: Payment) {
   const { read } = yield* Database;
   const columns = { id: true, customerId: true } as const;
   const invoice = yield* read.query.invoices.findFirst({ where: { id: InvoiceId.make(id) }, columns });
-  if (invoice !== undefined) return yield* Effect.provideService(invoicePage(invoice.id), Within, invoice.customerId);
+  if (invoice !== undefined) {
+    const page = order === undefined ? invoicePage(invoice.id) : orderPage(order);
+    return yield* Effect.provideService(page, Within, invoice.customerId);
+  }
   const joint = yield* asked(read.query.jointPayments.findFirst({ where: { id: JointPaymentId.make(id) }, columns }));
   return yield* Effect.provideService(jointPaymentPage(joint.id), Within, joint.customerId);
 });

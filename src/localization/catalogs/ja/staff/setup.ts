@@ -100,7 +100,6 @@ export const setup: StaffTexts["setup"] = {
     kind: "金額の決め方",
     rate: "割合",
     amount: "金額",
-    afterOrder: { order: "注文", invoice: "請求書", payment: "決済サービス" },
     when: "時期",
     objectionDays: "請求書を保留する期間",
     lateFeeMinimum: "最低額",

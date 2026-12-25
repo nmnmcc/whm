@@ -460,12 +460,15 @@ layer(database())("Notifications of Stripe", (it) => {
       const states = [
         [{ status: '"processing"' }, { _tag: "Pending", ...payment }],
         [
-          { status: '"requires_payment_method"', last_payment_error: '{"message":"The account is closed."}' },
-          { _tag: "Failed", ...payment, reason: "The account is closed." },
+          {
+            status: '"requires_payment_method"',
+            last_payment_error: '{"code":"account_closed","message":"The account is closed."}',
+          },
+          { _tag: "Failed", ...payment, reason: "The account is closed.", cause: "closed" },
         ],
         [
           { status: '"canceled"', last_payment_error: "null" },
-          { _tag: "Failed", ...payment, reason: "canceled" },
+          { _tag: "Failed", ...payment, reason: "canceled", cause: undefined },
         ],
       ] as const;
       const bodies = [
@@ -786,6 +789,25 @@ layer(database())("Charging a card that Stripe keeps", (it) => {
         reason: "Refused",
         detail: "The payment needs the customer (requires_action).",
       });
+    }),
+  );
+
+  it.effect.each([
+    ["insufficient_funds", "funds"],
+    ["authentication_required", "unconfirmed"],
+    ["do_not_honor", "declined"],
+    // Whoever has it in hand shall not learn that it was reported.
+    ["stolen_card", "declined"],
+    ["__proto__", "declined"],
+  ])("says of a card that was declined with %s only what its holder can act on", ([code, cause]) =>
+    Effect.gen(function* () {
+      const body = `{"error":{"type":"card_error","code":"card_declined","decline_code":"${code}","message":"No."}}`;
+      const { gateway } = yield* play(stripe, settings, {
+        ...none,
+        "POST /v1/payment_intents": { status: 402, body },
+      });
+      const failure = yield* Effect.flip(gateway.charge(payable, token, "renewal"));
+      assert.strictEqual(failure.cause, cause);
     }),
   );
 

@@ -330,9 +330,45 @@ layer(services, { buildPerTest: true })("The way back from a processor", (test) 
     }),
   );
 
+  test.effect("leads to the order if the payment was begun there, whether it is paid or not", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const { invoice, order } = yield* World.order(customerId, { products: [World.cartProduct(plan)] });
+      const { id } = invoice;
+      const led = yield* Ref.make<ReadonlyArray<string>>([]);
+      yield* Payments.checkout({ customerId, id, order: order.id }, "stripe", computer).pipe(
+        World.stripeWith({
+          checkout: ({ cancelUrl, returnUrl }) =>
+            Effect.as(Ref.set(led, [returnUrl.pathname, cancelUrl.href]), { _tag: "Redirect", url: cancelUrl }),
+        }),
+      );
+      const [path = "", givenUp] = yield* Ref.get(led);
+      const own = `https://my.example/orders/${order.id}?account=${customerId}`;
+      assert.deepStrictEqual([path, givenUp], [`/api/orders/${order.id}/return/stripe`, own]);
+      const come = (search: string) =>
+        Effect.map(ask(path + search), ({ headers, status }) => ({ status, location: headers.get("location") }));
+      assert.deepStrictEqual(yield* come(""), { status: 303, location: `${own}&payment=pending` });
+      assert.deepStrictEqual(yield* come("?session=one"), { status: 303, location: own });
+      World.isWith(yield* World.invoiceNow(id), { status: "paid" });
+    }),
+  );
+
+  test.effect("leads to no order that something else is paid for", () =>
+    Effect.gen(function* () {
+      const { customerId, id } = yield* invoiced;
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const { order } = yield* World.order(customerId, { products: [World.cartProduct(plan)] });
+      const error = yield* Effect.flip(Payments.checkout({ customerId, id, order: order.id }, "stripe", computer));
+      assert.strictEqual(error._tag, "NotFound");
+    }),
+  );
+
   test.effect("leads nowhere for what does not exist", () =>
     Effect.gen(function* () {
       const { id } = yield* invoiced;
+      assert.strictEqual((yield* ask(`/api/orders/${id}/return/stripe`)).status, 404);
+      assert.strictEqual((yield* ask("/api/orders/1/return/stripe")).status, 404);
       assert.strictEqual((yield* back(nobody)).status, 404);
       assert.strictEqual((yield* ask("/api/payables/1/return/stripe")).status, 404);
       // No provider can have that name.

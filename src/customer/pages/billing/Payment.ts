@@ -19,7 +19,7 @@ import { Facts } from "#components/Show";
 import { Finish } from "#components/Submission";
 import { Words } from "#components/Words";
 import * as Amount from "#domain/Amount";
-import { PayableId, PayMethodId } from "#domain/Ids";
+import { OrderId, PayableId, PayMethodId } from "#domain/Ids";
 import { OwnInvoiceEntry } from "#domain/Invoices";
 import { GatewayName } from "#domain/Modules";
 import { Money } from "#domain/Money";
@@ -32,6 +32,7 @@ import { Visit } from "../../Visit.ts";
 import { Entry } from "../store/Quoted.ts";
 import { CheckOut } from "./CheckOut.ts";
 import { OtherPayment, SharedLink } from "./OtherPayment.ts";
+import { AnnounceTransfer } from "./Transferring.ts";
 import { taking, takenBy, wayAmong, waysIn } from "./Ways.ts";
 
 /** Whether a code was paid, asked every three seconds while it is shown, until it is. */
@@ -61,13 +62,17 @@ class PayFromCredit extends UiHttpApi.CommandService<PayFromCredit>()("customer/
 
 const { BankTransfer, SharedTransfer } = Router.navigable(CustomerRoute);
 
+/** For what somebody has just ordered, if it is that. They come back to it from the page of a provider. */
+const order = Schema.optionalKey(OrderId);
+
 /** How much the credit pays before this way does, if it pays anything. */
 const credit = Schema.optionalKey(Amount.Positive);
 
-const CheckOutButton = Action.make("CheckOutButton", Schema.Struct({ id: PayableId, gateway: GatewayName, credit }), {
-  command: CheckOut,
-  args: ({ id, ...payload }) => ({ params: { id }, payload }),
-});
+const CheckOutButton = Action.make(
+  "CheckOutButton",
+  Schema.Struct({ id: PayableId, gateway: GatewayName, credit, order }),
+  { command: CheckOut, args: ({ id, ...payload }) => ({ params: { id }, payload }) },
+);
 const PayButton = Action.make("PayButton", Schema.Struct({ id: PayableId, payMethodId: PayMethodId, credit }), {
   command: Pay,
   args: ({ id, ...payload }) => ({ params: { id }, payload }),
@@ -85,6 +90,8 @@ export const Begun = Schema.Struct({ gateway: GatewayName, shown: Shown });
 const Message = UiSchema.TaggedEnum({
   CheckedOut: { checkout: Checkout, gateway: GatewayName },
   Charged: { isBooked: Schema.Boolean },
+  /** The money of an order is waited for now, or else its customer has to say when they have sent it. */
+  Announced: { gateway: GatewayName, isAwaited: Schema.Boolean },
   ChoseWay: { way: Schema.String },
   SwitchedCredit: { isOn: Schema.Boolean },
 });
@@ -92,7 +99,8 @@ const Message = UiSchema.TaggedEnum({
 const Events = UiSchema.TaggedEnum({
   /** The processor tells later what became of it. The page waits as it does for someone who comes back from there. */
   Begun: {},
-  Paid: {},
+  /** It is paid, or the money that the customer sends themselves is waited for. */
+  Done: {},
 });
 
 export const Payment = Html.component({
@@ -107,6 +115,9 @@ export const Payment = Html.component({
     charge: OwnInvoiceEntry.fields.charge,
     /** What was begun already, and goes on here. */
     begun: Schema.optionalKey(Begun),
+    order,
+    /** Whether it begins by itself, in the way that they have chosen with their order. */
+    begins: Schema.optionalKey(Schema.Boolean),
     /** The page that this is in front of, if it is. */
     back: Schema.NullOr(Schema.String),
     /** With what somebody pays who is not the customer. */
@@ -139,12 +150,27 @@ export const Payment = Html.component({
   },
 })
   .make({
-    init: ({ props: { begun } }) => ({
-      way: begun?.gateway ?? null,
-      usesCredit: true,
-      shown: begun?.shown ?? null,
-      gateway: begun?.gateway ?? null,
-    }),
+    init: ($) => {
+      const { begins = false, begun, id, order: ordered, ways } = $.props;
+      const next = $.set({
+        way: begun?.gateway ?? null,
+        usesCredit: true,
+        shown: begun?.shown ?? null,
+        gateway: begun?.gateway ?? null,
+      });
+      const chosen = Array.head(ways.gateways);
+      if (!begins || ordered === undefined || Option.isNone(chosen)) return next;
+      const { gateway } = chosen.value;
+      return next.run(
+        CheckOut.make({ params: { id }, payload: { gateway, order: ordered } }).pipe(
+          Command.match({
+            onSuccess: (checkout) => Message.CheckedOut({ checkout, gateway }),
+            // The button is still there, and tells what stands in the way.
+            onFailure: () => Message.ChoseWay({ way: gateway }),
+          }),
+        ),
+      );
+    },
     update: {
       // What another way has shown is no longer what the customer wants to do.
       ChoseWay: ($, { way }) => ({ ...$.model, way, shown: null, gateway: null }),
@@ -154,7 +180,17 @@ export const Payment = Html.component({
           Redirect: ({ url }) => $.run(Leave.make({ to: url.href }).pipe(Command.asNoop)),
           Embedded: (shown) => ({ ...$.model, shown, gateway }),
           Transfer: () => {
-            const { id, link } = $.props;
+            const { id, link, order: ordered } = $.props;
+            if (ordered !== undefined) {
+              return $.run(
+                AnnounceTransfer.make({ params: { id, gateway } }).pipe(
+                  Command.match({
+                    onSuccess: () => Message.Announced({ gateway, isAwaited: true }),
+                    onFailure: () => Message.Announced({ gateway, isAwaited: false }),
+                  }),
+                ),
+              );
+            }
             return $.run(
               (link === undefined
                 ? BankTransfer.push({ params: { id, gateway } })
@@ -165,7 +201,12 @@ export const Payment = Html.component({
           Scan: (shown) => ({ ...$.model, shown, gateway }),
           Elsewhere: (shown) => ({ ...$.model, shown, gateway }),
         }),
-      Charged: ($, { isBooked }) => $.emit(isBooked ? Events.Paid() : Events.Begun()),
+      // The page of an order says itself where the money goes that is waited for.
+      Announced: ($, { gateway, isAwaited }) =>
+        isAwaited
+          ? $.emit(Events.Done())
+          : $.run(BankTransfer.push({ params: { id: $.props.id, gateway } }).pipe(Command.asNoop)),
+      Charged: ($, { isBooked }) => $.emit(isBooked ? Events.Done() : Events.Begun()),
     },
     // Once the code is paid, the page shows the invoice as it shows one that was paid elsewhere.
     subscriptions: ({ queries: { scanned, scannedByOther } }) => [
@@ -177,7 +218,7 @@ export const Payment = Html.component({
       const { format } = words;
       const { common, document } = words.messages;
       const { invoice: own } = texts.billing;
-      const { about, back, balance, charge, id, link, ways } = h.props;
+      const { about, back, balance, charge, id, link, order: ordered, ways } = h.props;
       const money = (amount: Amount.Amount) => format.money({ ...balance, amount });
 
       const offered = waysIn(words, ways);
@@ -203,7 +244,11 @@ export const Payment = Html.component({
         return "gateway" in by
           ? CheckOutButton(h, {
               key: by.gateway,
-              props: { subject: { ...paid, ...by }, label, look: "main" },
+              props: {
+                subject: { ...paid, ...by, ...(ordered === undefined ? {} : { order: ordered }) },
+                label,
+                look: "main",
+              },
               onEmit: { Done: ({ result }) => Message.CheckedOut({ checkout: result, gateway: by.gateway }) },
             })
           : PayButton(h, {
@@ -305,4 +350,13 @@ export const Payment = Html.component({
       );
     },
   })
-  .pipe(Component.provide([CheckOut.layer, Scanned.layer, ScannedByOther.layer, Pay.layer, PayFromCredit.layer]));
+  .pipe(
+    Component.provide([
+      CheckOut.layer,
+      AnnounceTransfer.layer,
+      Scanned.layer,
+      ScannedByOther.layer,
+      Pay.layer,
+      PayFromCredit.layer,
+    ]),
+  );

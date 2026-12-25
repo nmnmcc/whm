@@ -6,7 +6,7 @@ import { HttpIncomingMessage, HttpRouter, HttpServerRequest, HttpServerResponse 
 import { HttpApiBuilder } from "effect/http-api";
 
 import { keepingCookie } from "#domain/api/Access";
-import { CustomerId, PayableId } from "#domain/Ids";
+import { CustomerId, OrderId, PayableId } from "#domain/Ids";
 import { GatewayName, notificationsPath } from "#domain/Modules";
 import { type KeptOutcome, Side, type Unpaid } from "#domain/Payments";
 import { catalogs } from "#localization/Catalogs";
@@ -15,7 +15,7 @@ import { escaped } from "../Markup.ts";
 import type { Visitor } from "../modules/Gateway.ts";
 import { isRefusal, type ModuleError } from "../modules/ModuleError.ts";
 import { inquiry } from "../Operation.ts";
-import { pageOf } from "../Payables.ts";
+import { ofOrder, pageOf, type Payment } from "../Payables.ts";
 import * as Payments from "../Payments.ts";
 import { Registry } from "../plugins/Registry.ts";
 import { payMethodsPage, Site } from "../Site.ts";
@@ -65,13 +65,26 @@ export const unpaidAfter = {
  * not paid yet. They need not be signed in, since their session may have
  * ended meanwhile: the processor tells what the payment is for.
  */
-const returned = Effect.gen(function* () {
-  const { gateway, id } = yield* HttpRouter.schemaPathParams(Schema.Struct({ id: PayableId, gateway: GatewayName }));
-  const unpaid = yield* Payments.returned(id, gateway, yield* parametersOfReturn).pipe(Effect.catchTags(unpaidAfter));
-  const page = yield* inquiry(pageOf(id));
-  if (Predicate.isNotNull(unpaid)) page.searchParams.set("payment", unpaid);
-  return HttpServerResponse.redirect(page, { status: 303 });
-}).pipe(Effect.catchTag(["SchemaError", "NotFound", "Refused"], () => answer(404)));
+const returned = Effect.fnUntraced(
+  function* (payment: Payment, gateway: GatewayName) {
+    const unpaid = yield* Payments.returned(payment, gateway, yield* parametersOfReturn).pipe(
+      Effect.catchTags(unpaidAfter),
+    );
+    const page = yield* inquiry(pageOf(payment));
+    if (Predicate.isNotNull(unpaid)) page.searchParams.set("payment", unpaid);
+    return HttpServerResponse.redirect(page, { status: 303 });
+  },
+  Effect.catchTag(["NotFound", "Refused"], () => answer(404)),
+);
+
+const returnedToInvoices = HttpRouter.schemaPathParams(Schema.Struct({ id: PayableId, gateway: GatewayName })).pipe(
+  Effect.flatMap(({ gateway, id }) => returned({ id }, gateway)),
+  Effect.catchTag("SchemaError", () => answer(404)),
+);
+const returnedToOrder = HttpRouter.schemaPathParams(Schema.Struct({ id: OrderId, gateway: GatewayName })).pipe(
+  Effect.flatMap(({ gateway, id }) => Effect.flatMap(ofOrder(id), (payment) => returned(payment, gateway))),
+  Effect.catchTag(["SchemaError", "NotFound", "Refused"], () => answer(404)),
+);
 
 /**
  * Has the browser keep what the provider holds until it comes back from
@@ -198,8 +211,10 @@ const forward = Effect.gen(function* () {
 );
 
 export const routes = [
-  HttpRouter.route("GET", "/api/payables/:id/return/:gateway", returned),
-  HttpRouter.route("POST", "/api/payables/:id/return/:gateway", returned),
+  HttpRouter.route("GET", "/api/payables/:id/return/:gateway", returnedToInvoices),
+  HttpRouter.route("POST", "/api/payables/:id/return/:gateway", returnedToInvoices),
+  HttpRouter.route("GET", "/api/orders/:id/return/:gateway", returnedToOrder),
+  HttpRouter.route("POST", "/api/orders/:id/return/:gateway", returnedToOrder),
   HttpRouter.route("GET", "/api/payment-methods/:side/:id/return/:gateway", kept),
   HttpRouter.route("POST", notificationsPath(":gateway"), notified),
   HttpRouter.route("GET", "/api/forward", forward),

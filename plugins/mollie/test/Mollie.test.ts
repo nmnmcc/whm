@@ -204,8 +204,8 @@ layer(database())("Mollie", (it) => {
       assert.deepStrictEqual(all, [
         [paid],
         [{ _tag: "Pending", payableId: invoiceId, reference: id }],
-        [{ _tag: "Failed", payableId: invoiceId, reference: id, reason: "insufficient_funds" }],
-        [{ _tag: "Failed", payableId: invoiceId, reference: id, reason: "expired" }],
+        [{ _tag: "Failed", payableId: invoiceId, reference: id, reason: "insufficient_funds", cause: "funds" }],
+        [{ _tag: "Failed", payableId: invoiceId, reference: id, reason: "expired", cause: "abandoned" }],
         [],
         // Mollie knows payments that are not of wsctl, such as those of a shop of the operator.
         [],

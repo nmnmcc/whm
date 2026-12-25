@@ -35,6 +35,7 @@ import type { OrderColumn } from "#domain/Orders";
 import type { OwnProductColumn } from "#domain/OwnProducts";
 import type { Measure } from "#domain/Packages";
 import type { PanelPage } from "#domain/PanelLinks";
+import type { FailureCause } from "#domain/Payments";
 import type { PayoutSource, PayoutState } from "#domain/Payouts";
 import type { DeliveryState } from "#domain/Peppol";
 import type { ProjectTerms } from "#domain/Projects";
@@ -360,6 +361,8 @@ export interface Vocabulary {
   readonly orderStatus: Names<OrderStatus>;
   /** The same for whoever placed it. */
   readonly ownOrderStatus: Names<OwnOrderStatus>;
+  /** Why a payment did not go through, for whoever has paid. */
+  readonly failureCause: Names<FailureCause>;
   readonly serviceStatus: Names<ServiceStatus>;
   readonly refusalReason: Names<RefusalReason>;
   readonly endCause: Names<EndCause>;

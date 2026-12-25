@@ -262,6 +262,16 @@ export const vocabulary: Messages["vocabulary"] = {
     signed: "Signed",
   },
   newsChoice: { all: "All", quarterly: "One per quarter", none: "None" },
+  failureCause: {
+    funds: "Not enough money or no credit left",
+    expired: "Card expired",
+    details: "Wrong card or account details",
+    unconfirmed: "Not confirmed with the bank",
+    disallowed: "Payments of this kind not allowed by the bank",
+    closed: "Account closed or mandate withdrawn",
+    abandoned: "Not finished",
+    declined: "Declined by the bank",
+  },
   ownOrderStatus: {
     pending: "In progress",
     active: "Completed",
