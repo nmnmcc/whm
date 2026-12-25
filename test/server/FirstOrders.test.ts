@@ -95,8 +95,8 @@ const onlyAccount = Database.use(({ read }) => known(read.query.customers.findFi
 /** What a cart costs somebody who is only a visitor yet, as the page of the checkout asks. */
 const quoted = (order: Placement, values: Partial<Pick<FirstAccount, "address" | "taxId">> = {}) =>
   Effect.gen(function* () {
-    const stranger = yield* TaxIds.vouch({ ...Struct.pick(account, ["address", "taxId"]), ...values });
-    return yield* inquiry(Store.quote(order.cart, { customerId: null, language: "en", currency: World.usd, stranger }));
+    const vouch = yield* TaxIds.vouch({ ...Struct.pick(account, ["address", "taxId"]), ...values });
+    return yield* inquiry(Store.quote(order.cart, { customerId: null, language: "en", currency: World.usd, ...vouch }));
   }).pipe(here);
 
 const addRule = (country: string, rate: number) =>
@@ -128,12 +128,12 @@ layer(World.layer, { buildPerTest: true })("The first order of somebody new", (t
     Effect.gen(function* () {
       const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
       const { invoice, order, token } = yield* place(
-        placement({ products: [World.cartProduct(plan)] }, { notes: "Hi" }),
+        placement({ products: [World.cartProduct(plan)] }, { notes: "Hi", purchaseOrder: "KA-31" }),
       );
       const customer = yield* onlyAccount;
       World.isWith(customer, { name: "Mia Journey", email: mia });
       World.isWith(order, { customerId: customer.id, notes: "Hi", userId: customer.ownerId, ip: "198.51.100.7" });
-      World.isWith(invoice, { customerId: customer.id, total: 1000, status: "unpaid" });
+      World.isWith(invoice, { customerId: customer.id, total: 1000, status: "unpaid", purchaseOrder: "KA-31" });
       World.isWith(Option.getOrUndefined(yield* Sessions.customerOf(token, "")), { id: customer.id });
       yield* World.work;
       assert.strictEqual(yield* World.mailsOf("Welcome"), 1);
@@ -261,7 +261,7 @@ layer(World.layer, { buildPerTest: true })("The first order of somebody new", (t
       const there = { address: { ...address, ...addressIn("AT") } };
       World.isWith(yield* quoted(order, { address: { country: CountryCode.make("DE"), area: "" } }), {
         total: 1190,
-        awaitsTaxId: false,
+        taxId: null,
       });
       const { total } = yield* quoted(order, there);
       assert.strictEqual(total, 1200);
@@ -280,8 +280,14 @@ layer(World.layer, { buildPerTest: true })("The first order of somebody new", (t
       const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
       const order = placement({ products: [World.cartProduct(plan)] });
       const company = { address: { ...address, ...addressIn("AT") }, taxId: "atu 123 456 78" };
-      const { awaitsTaxId, total } = yield* quoted(order, company);
-      assert.deepStrictEqual([awaitsTaxId, total], [false, 1000]);
+      const { taxId, total } = yield* quoted(order, company);
+      assert.strictEqual(total, 1000);
+      // It tells whose number it is, so that they need not write that.
+      assert.deepStrictEqual(taxId, {
+        state: "confirmed",
+        name: "Ada Ltd",
+        address: { ...address, ...addressIn("AT"), lines: ["RING 1"], postcode: "1010", locality: "WIEN" },
+      });
       const { invoice } = yield* place({ ...order, total }, company);
       World.isWith(invoice, { total: 1000, reverseCharge: true });
       // The answer is evidence for the account now, and nobody asks a second time.
@@ -300,7 +306,10 @@ layer(World.layer, { buildPerTest: true })("The first order of somebody new", (t
       const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
       const order = placement({ products: [World.cartProduct(plan)] });
       const company = { address: { ...address, ...addressIn("AT") }, taxId: "ATU99999999" };
-      World.isWith(yield* quoted(order, company), { awaitsTaxId: true, total: 1200 });
+      World.isWith(yield* quoted(order, company), {
+        taxId: { state: "unknown", name: "", address: null },
+        total: 1200,
+      });
       World.isWith((yield* place(order, company)).invoice, { total: 1200, reverseCharge: false });
       // One without a number that would change something is no reason to ask.
       yield* World.Outside.use(({ calls }) => Ref.set(calls, []));
@@ -337,7 +346,10 @@ layer(TaxIds.Vouched.layer.pipe(Layer.provideMerge(broken), Layer.provideMerge(W
         const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
         const order = placement({ products: [World.cartProduct(plan)] });
         const company = { address: { ...address, ...addressIn("AT") }, taxId: "ATU99999999" };
-        World.isWith(yield* quoted(order, company), { awaitsTaxId: true, total: 1200 });
+        World.isWith(yield* quoted(order, company), {
+          taxId: { state: "awaited", name: "", address: null },
+          total: 1200,
+        });
         World.isWith((yield* place(order, company)).invoice, { total: 1200, reverseCharge: false });
       }),
     );

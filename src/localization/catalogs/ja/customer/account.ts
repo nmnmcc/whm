@@ -11,7 +11,7 @@ export const account: CustomerTexts["account"] = {
     taxId: "税務登録番号",
     taxIdHint: "VAT 番号は DE や GB などの国コード付き",
     taxIdState: {
-      awaited: "税務当局に照会中。税金がかかります",
+      awaited: "税務当局に照会中。税金がかかりますが、確認後に残高へ戻ります",
       confirmed: "税務当局が確認済み",
       unknown: "税務当局に登録なし。税金がかかります",
     },

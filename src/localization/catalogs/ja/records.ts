@@ -56,6 +56,7 @@ export const invoice: Messages["invoice"] = {
   refunded: "お支払いの返金",
   withdrawn: "請求書の取消",
   replaced: "別の請求書への差し替え",
+  taxIdConfirmed: "VAT 番号の確認によるリバースチャージの適用",
   paidLate: "お支払いの遅延",
   neverPaid: "未入金",
   waived: "残額の免除",

@@ -31,6 +31,7 @@ import { PromotionCode } from "./Promotions.ts";
 import { Rate } from "./Rate.ts";
 import { SearchTextsView } from "./SearchTexts.ts";
 import { Charged } from "./Tax.ts";
+import { TaxIdState } from "./TaxId.ts";
 import { CountryCode, CurrencyCode, Extension, HostName, OptionalLine, Slug } from "./Text.ts";
 import { FoundText } from "./Translated.ts";
 import { DomainExtra, DomainKind, ExtensionLabel, OptionKind, PayType, Quantities } from "./Vocabulary.ts";
@@ -71,6 +72,16 @@ export type ListedTaxes = typeof ListedTaxes.Type;
  */
 export const Stranger = Schema.Struct({ ...Struct.pick(Address.fields, ["country", "area"]), taxId: OptionalLine });
 export type Stranger = typeof Stranger.Type;
+
+/** What is known of the number of a buyer who would owe the taxes themselves with it. */
+const QuotedTaxId = Schema.Struct({
+  /** Taxes are charged unless it is confirmed. */
+  state: TaxIdState,
+  /** Whose it is, for somebody without an account, if the authority tells that. */
+  name: Schema.String,
+  /** The same of the address, as far as it can be read as one of its country. */
+  address: Schema.NullOr(Address),
+});
 
 /** A cart of which somebody wants to know what it costs. */
 export const QuoteRequest = Schema.Struct({
@@ -366,8 +377,8 @@ export const CartQuote = Schema.Struct({
   subtotal: Amount,
   taxes: Schema.Array(Charged),
   taxInclusive: Schema.Boolean,
-  /** Whether taxes are charged only because the number of the buyer is not confirmed yet. */
-  awaitsTaxId: Schema.Boolean,
+  /** The tax number of the buyer. Nothing if it changes nothing about the taxes. */
+  taxId: Schema.NullOr(QuotedTaxId),
   total: Amount,
   later: Schema.Array(Returning),
   year: FirstYear,

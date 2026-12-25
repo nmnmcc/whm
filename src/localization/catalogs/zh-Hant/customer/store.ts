@@ -167,8 +167,6 @@ export const store: CustomerTexts["store"] = {
       other: "其他資料",
     },
     notes: "備註",
-    awaitsTaxId: "增值稅號未確認，照常計稅",
-    toProfile: "資料",
     orderFree: "提交訂單",
     pay: (amount: string): string => `付款 ${amount}`,
   },

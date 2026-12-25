@@ -175,6 +175,7 @@ export interface InvoiceWords {
   readonly refunded: string;
   readonly withdrawn: string;
   readonly replaced: string;
+  readonly taxIdConfirmed: string;
   readonly paidLate: string;
   readonly neverPaid: string;
   /** Why a small rest need not be paid. */

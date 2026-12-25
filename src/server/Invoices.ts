@@ -36,6 +36,7 @@ import * as Ledger from "./Ledger.ts";
 import * as Mergers from "./Mergers.ts";
 import { Account, accountMoney, accountWording, asked, auditAccount, first, known, Office } from "./Operation.ts";
 import * as Taxes from "./Taxes.ts";
+import * as TaxIdStates from "./TaxIdStates.ts";
 import { termsOf } from "./Terms.ts";
 
 /** What a line is for. Its kind says what it names. */
@@ -177,6 +178,7 @@ export const raise = Effect.fn("Invoices.raise")(function* (bill: Bill) {
           groupsLines: settings.groupLines && !separateLines,
           taxPerLine: policy.perLine,
           reverseCharge: policy.reverseCharge,
+          awaitsTaxId: (yield* TaxIdStates.ofPayer)?.state === "awaited",
           gateway: bill.gateway ?? null,
           language: customer.language,
           ...(yield* Issuing.parties),
