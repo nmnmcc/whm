@@ -82,13 +82,14 @@ A member finds the pages in the menu that they may not see. In place of such a p
 and a form with which they **request permission**: which, whether for 24 hours, 7 days, 30 days or without an end, and why.
 What nobody can let them has no place in the menu, such as the invoices for a member who gets to one website only.
 
-The request is a mail to the owner. In **Members** the member is marked with **Requests permission**. On their page the owner, or
-a member who may change them, allows or declines it:
+The request is a mail to the owner. In **Members** the member is marked with **Requests permission** for the owner and for the
+members who may change them, and nobody else reads what is asked for or why. On the page of the member they allow or decline it:
 
 - To ask changes nothing. Whoever allows it [confirms first that it is them](#before-what-weighs-much). Nobody allows themselves
-  anything, nor others what they do not have for good themselves.
+  anything, nor others what they do not have for good themselves: such a member can only decline it, and the page has no
+  **Allow** for them.
 - An answer is to the request that the page shows. If the member has asked for something else meanwhile, nothing is allowed or
-  declined: the page says that the request exists no longer, and shows the new one once it is loaded again.
+  declined: the page says that the request exists no longer, and shows the new one.
 - What is allowed for a while ends by itself, also where the member is signed in, at most a minute late. **End** on their page
   ends it before. With such a permission a member does what others with it do, but mails do not bring them passwords of services.
 - A request that nobody answers is void after 7 days. Whoever asks for something else before that asks for both with it, and
