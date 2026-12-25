@@ -32,6 +32,7 @@ import { AboutCustomer } from "./About.ts";
 import { Calling } from "./Calling.ts";
 import { CustomerActions } from "./CustomerActions.ts";
 import { Erasing } from "./Erasing.ts";
+import { ErrandForm } from "./ErrandForm.ts";
 import { type Customer as Found, CustomerPage, GetCustomer } from "./Frame.ts";
 import { mayCheckCallers } from "./PinCheck.ts";
 import * as Records from "./Records.ts";
@@ -455,6 +456,7 @@ export const Customer = Html.component({
         if (search.form === undefined) return null;
         if (search.form === "due") return visit.may("billing.change") ? billing.ahead.due : null;
         if (search.form === "call") return mayCheckCallers(visit) ? call.open : null;
+        if (search.form !== "erase") return visit.may("customers.act") ? own.act : null;
         return visit.may("customers.delete") ? erase.title(name) : null;
       };
 
@@ -479,7 +481,15 @@ export const Customer = Html.component({
                       ? DueInvoices(h, { props: { id: params.id } })
                       : search.form === "call"
                         ? Calling(h, { props: { customer: found } })
-                        : Erasing(h, { props: { id: params.id } }),
+                        : search.form === "erase"
+                          ? Erasing(h, { props: { id: params.id } })
+                          : ErrandForm(h, {
+                              props: {
+                                customer: found,
+                                as: search.as ?? null,
+                                mayChange: search.form === "act",
+                              },
+                            }),
               },
             }),
           ),

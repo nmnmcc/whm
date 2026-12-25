@@ -173,6 +173,17 @@ export const account: CustomerTexts["account"] = {
     limits: "限制",
     question: (name: string) => `移除成员 ${name}`,
     consequence: "不能再访问此账户",
+    /** What staff did in the account. */
+    staff: {
+      title: "员工访问",
+      at: "时间",
+      who: "员工",
+      time: "时长",
+      reason: "原因",
+      changes: "更改",
+      others: (count) => `另有 ${count.text} 项`,
+      readOnly: "只读",
+    },
   },
   contacts: {
     add: "新建联系人",

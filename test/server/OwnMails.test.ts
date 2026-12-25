@@ -3,7 +3,7 @@ import { Array, DateTime, Effect, flow, Ref, String, Struct } from "effect";
 import { TestClock } from "effect/testing";
 
 import type { CustomerSession } from "#domain/Access";
-import type { AdminId, ContactId, CustomerId, EmailLogId, UserId } from "#domain/Ids";
+import { type AdminId, type ContactId, type CustomerId, type EmailLogId, ErrandId, type UserId } from "#domain/Ids";
 import type { MailFilter } from "#domain/Mail";
 import { Email } from "#domain/Text";
 import { ContactPermission } from "#domain/Vocabulary";
@@ -31,9 +31,15 @@ const memberOf = (
   ...World.contactOf(id, permissions),
   as: { _tag: "Contact", id: member.id, userId: member.userId, name: "Kim" },
 });
-const staffIn = (id: CustomerId, admin: AdminId): CustomerSession => ({
-  ...World.contactOf(id, all),
-  as: { _tag: "Staff", id: admin, name: "Grace" },
+/** The same account and person, when staff are there in their place. */
+const visited = (session: CustomerSession, admin: AdminId): CustomerSession => ({
+  ...session,
+  errand: {
+    id: ErrandId.make("0199a0b2-0000-7000-8000-000000000003"),
+    staff: { id: admin, name: "Grace" },
+    mayChange: true,
+    endsAt: DateTime.makeUnsafe(0),
+  },
 });
 
 const list = (session: CustomerSession, filter: MailFilter = {}) =>
@@ -138,7 +144,7 @@ layer(Post.layer, { buildPerTest: true })("The mails of an account", (test) => {
       const { id: secret } = yield* newest(theirs, { kind: "signIn" });
       World.isWith(yield* read(theirs, secret), { recipients: [kim], isRepeatable: false });
       assert.strictEqual(yield* Desk.answerOf(repeat(id, secret)), "NotFound");
-      for (const session of [owner, staffIn(id, admin.id)]) {
+      for (const session of [owner, visited(owner, admin.id), visited(theirs, admin.id)]) {
         assert.deepStrictEqual(yield* kindsOf(session), ["invoice", "general"]);
         const { kinds, recipients } = yield* summary(session);
         assert.sameMembers(Array.map(kinds, Struct.get("kind")), ["invoice", "general"]);

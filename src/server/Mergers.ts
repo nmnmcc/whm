@@ -4,14 +4,15 @@
  * pays for the one with nothing of the other, so that what staff may want to split does not grow together.
  */
 import { eq, sql } from "drizzle-orm";
-import { Array, Effect, Option, Schema, Struct } from "effect";
+import { Array, Effect, Option, Order, Schema, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import type { CustomerId, MergerId } from "#domain/Ids";
 import { Related } from "#domain/Matter";
+import { NewsChoice } from "#domain/Vocabulary";
 
-import { Database } from "./database/Database.ts";
-import { creditEntries } from "./database/schema/index.ts";
+import { Database, Writer } from "./database/Database.ts";
+import { creditEntries, mergers } from "./database/schema/index.ts";
 import * as Ledger from "./Ledger.ts";
 import { Account } from "./Operation.ts";
 
@@ -19,6 +20,31 @@ import { Account } from "./Operation.ts";
 export const openOf = Effect.fnUntraced(function* (customerId: CustomerId) {
   const { read } = yield* Database;
   return yield* read.query.mergers.findFirst({ where: { customerId } });
+});
+
+const byFewness = Order.mapInput(Order.Number, (choice: NewsChoice) => NewsChoice.literals.indexOf(choice));
+
+/** Of two choices the one of fewer mails with news. */
+export const fewest = Order.max(byFewness);
+
+/**
+ * Keeps in mind how many mails with news somebody wants as long as two accounts are one. Whoever ends them wants none from
+ * either, also once the two are split again.
+ */
+export const limitNews = Effect.fnUntraced(function* (choice: NewsChoice) {
+  const writer = yield* Writer;
+  const { customer } = yield* Account;
+  const merger = yield* openOf(customer.id);
+  if (merger === undefined) return;
+  const news = merger.news === null ? choice : fewest(merger.news, choice);
+  yield* writer.update(mergers).set({ news }).where(eq(mergers.id, merger.id));
+});
+
+/** The account that somebody means by a number, as the one that had it may have become part of another one since. */
+export const remainingOf = Effect.fnUntraced(function* (id: CustomerId) {
+  const { read } = yield* Database;
+  const former = yield* read.query.formerAccounts.findFirst({ where: { id } });
+  return former?.customerId ?? id;
 });
 
 /** Tells of the ID of a record whether that came to the account with another one, or goes with what did. */

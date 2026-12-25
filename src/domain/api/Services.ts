@@ -26,7 +26,14 @@ import {
 import { MailboxEdit, NewMailbox, OwnMailbox, SiteForwardsChange, SiteMail, Unmatched } from "../SiteMail.ts";
 import { HostName } from "../Text.ts";
 import { AddonOffer, ChangeQuote, PlanOffer, ServiceChange } from "../Upgrades.ts";
-import { AreaOfCustomer, CustomerAccess, NeedsOfCustomer, VisitorAccess, WithinWebsite } from "./Access.ts";
+import {
+  AreaOfCustomer,
+  CustomerAccess,
+  NeedsOfCustomer,
+  VisitorAccess,
+  WhileLooking,
+  WithinWebsite,
+} from "./Access.ts";
 
 const error = [Refused, NotFound];
 const limited = [...error, TooMany];
@@ -50,10 +57,9 @@ export class ServicesApi extends HttpApiGroup.make("services")
       error,
     }).annotate(WithinWebsite, "website"),
     /** Looks at once where its domain leads, and which certificate its website shows. */
-    HttpApiEndpoint.post("look", "/services/:id/looks", { params, error: limited }).annotate(
-      NeedsOfCustomer,
-      "services.change",
-    ),
+    HttpApiEndpoint.post("look", "/services/:id/looks", { params, error: limited })
+      .annotate(NeedsOfCustomer, "services.change")
+      .annotate(WhileLooking, true),
     /** What is wrong with the servers of services, or soon will be. */
     HttpApiEndpoint.get("issues", "/service-issues", {
       query: { language: Language },
@@ -94,10 +100,9 @@ export class ServicesApi extends HttpApiGroup.make("services")
     /** The same day by day as a CSV file, in the language of whoever asks. */
     HttpApiEndpoint.get("usageFile", "/services/:id/usage/file", { params, success: csv, error }),
     /** Asks the panel at once how much is used. */
-    HttpApiEndpoint.post("readUsage", "/services/:id/usage", { params, error: limited }).annotate(
-      NeedsOfCustomer,
-      "services.change",
-    ),
+    HttpApiEndpoint.post("readUsage", "/services/:id/usage", { params, error: limited })
+      .annotate(NeedsOfCustomer, "services.change")
+      .annotate(WhileLooking, true),
     /** What it uses in this month, and has used, of what is paid for by how much of it is used, and what that costs. */
     HttpApiEndpoint.get("metering", "/services/:id/metering", { params, success: ServiceUse, error }),
     /**
@@ -185,7 +190,9 @@ export class ServicesApi extends HttpApiGroup.make("services")
       payload: ServiceChange,
       success: ChangeQuote,
       error,
-    }).annotate(NeedsOfCustomer, "services.change"),
+    })
+      .annotate(NeedsOfCustomer, "services.change")
+      .annotate(WhileLooking, true),
     /** Answers with the invoice after whose payment it is made, or with nothing if it is made already. */
     HttpApiEndpoint.post("change", "/services/:id/changes", {
       params,

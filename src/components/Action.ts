@@ -99,7 +99,7 @@ export const make = <Subject, SubjectCode, Args, Sent, R>(
       const press = {
         label,
         isBusy: submission._tag === "Pending",
-        isOff,
+        isOff: isOff || rights.looksOnly,
         onPress: Predicate.isUndefined(doubt) ? Message.Pressed() : Message.Opened(),
       };
       const trigger =

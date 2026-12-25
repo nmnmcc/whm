@@ -19,7 +19,6 @@ import { Around, Path } from "#components/Place";
 import { foreign, Prose } from "#components/Prose";
 import { Rights } from "#components/Rights";
 import { SessionOver } from "#components/SessionOver";
-import { SignOut } from "#components/SignOut";
 import { Undo } from "#components/Undo";
 import * as Unsent from "#components/Unsent";
 import { Views } from "#components/Views";
@@ -30,11 +29,11 @@ import type { Found } from "#domain/Translated";
 import { Confirm } from "#entrance/Confirm";
 import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
 import type { SharedMessages } from "#localization/Messages";
-import { StaffRoute } from "#staff/routes";
 
 import * as Basket from "./Basket.ts";
 import { CartLink } from "./CartLink.ts";
 import { CurrentIssues } from "./CurrentIssues.ts";
+import { ErrandBar } from "./ErrandBar.ts";
 import { LetIns } from "./LetIns.ts";
 import * as Navigation from "./Navigation.ts";
 import { OtherMakers, TellPaid } from "./OtherMakers.ts";
@@ -52,7 +51,6 @@ const Message = UiSchema.TaggedEnum({
   SawAccounts: {},
   ChoseMode: { mode: Mode },
   SignedOut: {},
-  StoppedActing: {},
   /** What was just done, by the name under which it was told. */
   TookBack: { id: Schema.String },
 });
@@ -74,6 +72,9 @@ interface BarLink {
     readonly isCurrent: boolean;
   }>;
 }
+
+/** Where only the customer themselves change something: who gets into the account, and who gets its mails. */
+const inPerson: ReadonlyArray<CustomerRoute["_tag"]> = ["Members", "Member", "Contacts"];
 
 const Frame = Html.component({
   name: "App",
@@ -106,12 +107,6 @@ const Frame = Html.component({
     SawAccounts: ($) => ({ ...$.model, hasSeenAccounts: true }),
     ChoseMode: ($, { mode }) => ({ ...$.model, mode }),
     SignedOut: ($) => $.run(Leave.make({ to: CustomerRoute.Home.href() }).pipe(Command.asNoop)),
-    StoppedActing: ($) => {
-      const { session } = $.reads.visit;
-      const to =
-        session === null ? StaffRoute.Customers.href() : StaffRoute.Customer.href({ params: { id: session.id } });
-      return $.run(Leave.make({ to }).pipe(Command.asNoop));
-    },
     TookBack: ($, { id }) => $.run(Undo.make({ id }).pipe(Command.asNoop)),
   },
   subscriptions: ({ model }) => [
@@ -122,6 +117,9 @@ const Frame = Html.component({
     const { closed, frame: own, person, session, site } = visit;
     const { common } = words.messages;
     const { frame, products, titles } = texts;
+    const errand = session?.errand ?? null;
+    /** Who works here. Whoever came in by a link for one account can still sign in. */
+    const whose = person !== null || errand !== null ? (session ?? person) : null;
 
     const skip = h.a.class("skip").attr("href", "#content").children(common.skip);
     const brand = Brand(h, site, CustomerRoute.Home.href());
@@ -290,6 +288,7 @@ const Frame = Html.component({
       h.div.class("shop").children(
         ToasterRelay(h, {}),
         skip,
+        errand !== null && session !== null && ErrandBar(h, { props: { account: session.id, errand } }),
         h.header.class("bar").children(
           brand,
           h.nav
@@ -348,7 +347,7 @@ const Frame = Html.component({
                 }),
               ),
             CartLink(h, { props: { isCurrent: route._tag === "Cart" } }),
-            person === null
+            whose === null
               ? h.span
                   .class("only-wide")
                   .children(LinkButton(h, { label: common.signIn, look: "text", href: CustomerRoute.SignIn.href() }))
@@ -356,12 +355,18 @@ const Frame = Html.component({
                   props: {
                     id: h.id("account"),
                     realm: "customer",
-                    name: session?.name ?? person.name,
-                    links: [{ label: titles.Security, icon: "lock", href: CustomerRoute.Security.href() }],
+                    name: whose.name,
+                    links:
+                      errand === null
+                        ? [{ label: titles.Security, icon: "lock", href: CustomerRoute.Security.href() }]
+                        : [],
                     mode,
-                    hasSignOut: true,
+                    hasSignOut: errand === null,
                   },
-                  slots: { first: OwnAccounts(h, { props: { isShown: hasSeenAccounts } }), more: null },
+                  slots: {
+                    first: errand === null ? OwnAccounts(h, { props: { isShown: hasSeenAccounts } }) : null,
+                    more: null,
+                  },
                   onEmit: {
                     Opened: () => Message.SawAccounts(),
                     ChoseMode: ({ mode: chosen }) => Message.ChoseMode({ mode: chosen }),
@@ -377,27 +382,21 @@ const Frame = Html.component({
           ),
         ),
         area !== null && h.div.class("bar-beside").children(Views(h, area.label, area.pages)),
-        session !== null &&
-          session.as._tag === "Staff" &&
-          h.div.class("notice notice-warn").children(
-            Icon(h, "team"),
-            h.p(frame.acting(session.as.name, session.name)),
-            SignOut(h, {
-              props: { subject: "customer", label: frame.stopActing },
-              onEmit: { Done: () => Message.StoppedActing() },
-            }),
-          ),
         ...above,
-        Ways(h, {
-          props: waysOn,
+        Rights(h, {
+          props: { looksOnly: errand !== null && (!errand.mayChange || Array.contains(inPerson, route._tag)) },
           view: () =>
-            main.children(
-              !Navigation.isPlaced(route) && Path(h, words, Navigation.above(words, texts, places, route)),
-              ...pending,
-              lacked === null
-                ? show(h, words, route)
-                : deny(h, words, route, { title: titles[lacked.tag], needed: lacked.needed }),
-            ),
+            Ways(h, {
+              props: waysOn,
+              view: () =>
+                main.children(
+                  !Navigation.isPlaced(route) && Path(h, words, Navigation.above(words, texts, places, route)),
+                  ...pending,
+                  lacked === null
+                    ? show(h, words, route)
+                    : deny(h, words, route, { title: titles[lacked.tag], needed: lacked.needed }),
+                ),
+            }),
         }),
         foot,
         Confirm(h, { props: { realm: "customer" } }),

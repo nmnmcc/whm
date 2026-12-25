@@ -147,8 +147,8 @@ export interface Change<Whole> {
 /** Makes such a change. */
 export type Tell<Whole> = (values: Whole, draft?: Readonly<Record<string, string>>) => Change<Whole>;
 
-/** What controls need besides the form: the words for the reader, and to live as long as they are there. */
-type Needs = Component.Shared.Of<typeof Words> | Scope.Scope;
+/** What controls need besides the form: the words for the reader, what they may do, and to live as long as they are there. */
+type Needs = Component.Shared.Of<typeof Rights | typeof Words> | Scope.Scope;
 
 /** What fields draw within a form. */
 export type Drawn<M> = View.Content<M, Needs | Component.Shared<string>>;
@@ -450,12 +450,12 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
           Equal.equals($.model.values, $.model.known)
             ? { ...$.model, values: withKept(values, $.props.kept), known: values, drafts: {} }
             : $.model,
-        // Nothing is sent while the last thing is on its way.
+        // Nothing is sent while the last thing is on its way, or by whoever only looks.
         Pressed: ({ along }) => {
           const held = Struct.pick($.model, ["values", "drafts"]);
           const all = along === null ? held : changed(along.from, along.to, held);
           const { values } = isHeld(all) ? all : held;
-          return $.model.submission._tag === "Pending"
+          return $.reads.rights.looksOnly || $.model.submission._tag === "Pending"
             ? $.model
             : Result.match(decode(values), {
                 onFailure: () =>

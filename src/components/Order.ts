@@ -80,7 +80,7 @@ export const make = <Id extends string, IdCode, About, AboutCode, Args, Sent, R>
           icon: to,
           label: order[to](label),
           isBare: true,
-          isOff: now === last || submission._tag === "Pending",
+          isOff: rights.looksOnly || now === last || submission._tag === "Pending",
           onPress: Message.Pressed({ to }),
         });
       return h.div.class("action").children(

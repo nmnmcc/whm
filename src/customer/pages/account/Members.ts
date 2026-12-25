@@ -27,6 +27,7 @@ import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { GetMembers, InviteAgain, RemoveContact } from "./MemberData.ts";
+import { StaffAccess } from "./StaffAccess.ts";
 
 class InviteMember extends UiHttpApi.CommandService<InviteMember>()("customer/InviteMember", {
   ...commands,
@@ -121,7 +122,8 @@ export const Members = Html.component({
       const { texts, visit, words } = h.reads;
       const { common, entrance, rights } = words.messages;
       const { members: own } = texts.account;
-      const isInviting = h.props.route.search.do === "invite";
+      const { before, do: doing } = h.props.route.search;
+      const isInviting = doing === "invite";
 
       return Page(h, {
         props: { title: texts.titles.Members },
@@ -230,6 +232,7 @@ export const Members = Html.component({
                 }),
               ),
             ),
+            StaffAccess(h, { props: before === undefined ? {} : { before } }),
           ),
       });
     },

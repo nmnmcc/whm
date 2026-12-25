@@ -1114,6 +1114,7 @@ export const contactOf = (id: CustomerId, permissions: ReadonlyArray<ContactPerm
     userId: UserId.make("0199a0b2-0000-7000-8000-000000000002"),
     name: "Grace",
   },
+  errand: null,
   permissions,
   website: null,
   currency: usd,

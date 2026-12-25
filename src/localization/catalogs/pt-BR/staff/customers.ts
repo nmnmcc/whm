@@ -158,7 +158,7 @@ export const customers: StaffTexts["customers"] = {
     consequence: "Some também para o cliente; não pode ser desfeito",
   },
   customer: {
-    act: "Agir em nome do cliente",
+    act: "Ver como cliente",
     write: "Escrever e-mail",
     about: "Sobre o cliente",
     due: (name: string) => `Vence em ${name}`,
@@ -181,6 +181,18 @@ export const customers: StaffTexts["customers"] = {
       mails: "Todos os e-mails",
       activities: "Todas as atividades",
     },
+  },
+  /** Into the account of a customer for a while. */
+  errand: {
+    who: "Ver como",
+    access: "Acesso",
+    readOnly: "Somente leitura",
+    mayChange: "Com alterações",
+    time: "Duração",
+    minutes: "minutos",
+    reason: "Motivo",
+    reasonHint: "Número do chamado ou algumas palavras; visível para o cliente",
+    open: "Abrir",
   },
   terms: {
     title: "Condições",

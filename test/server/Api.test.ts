@@ -22,7 +22,15 @@ import { HttpServer } from "effect/http";
 import { HttpApi, HttpApiError } from "effect/http-api";
 import { TestClock } from "effect/testing";
 
-import { AreaOfStaff, Confirmed, needOfCustomer, needOfStaff, NeedsOfStaff } from "#domain/api/Access";
+import {
+  AreaOfStaff,
+  Confirmed,
+  CustomerInPerson,
+  needOfCustomer,
+  needOfStaff,
+  NeedsOfStaff,
+  WhileLooking,
+} from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
 import { proofHeader } from "#domain/Captcha";
 import { sets } from "#domain/ContactRights";
@@ -60,6 +68,8 @@ interface Called {
   readonly annotations: Context.Context<never>;
   /** Whether it has whoever is signed in show again that it is them. */
   readonly isGuarded: boolean;
+  /** Whether nobody but the customer calls it, and no staff in their place. */
+  readonly isPersonal: boolean;
   /** Whether it answers with something secret. */
   readonly isRevealing: boolean;
 }
@@ -85,14 +95,15 @@ HttpApi.reflect(Api, {
     middleware,
     successes,
   }) => {
-    const isGuarded = Iterable.some(middleware, ({ key }) => key === Confirmed.key);
+    const has = (one: string) => Iterable.some(middleware, ({ key }) => key === one);
     all.push({
       name: `${group.identifier}.${identifier}`,
       group: group.identifier,
       method,
       path,
       annotations,
-      isGuarded,
+      isGuarded: has(Confirmed.key),
+      isPersonal: has(CustomerInPerson.key),
       isRevealing: Iterable.some(
         successes.values(),
         Array.some(({ ast }) => holdsSecret(ast)),
@@ -325,6 +336,21 @@ const askedAt = (calls: ReadonlyArray<Called>, headers: Readonly<Record<string, 
 
 const statusWith = (path: string, cookie: string) =>
   Effect.map(send(path, { headers: { cookie } }), ({ status }) => status);
+
+/** Why a call is refused, if that is because of who makes it. */
+const whyNot = Effect.fnUntraced(function* (called: Called, headers: Readonly<Record<string, string>>) {
+  const answer = yield* call(called, headers);
+  if (answer.status === 401) return "signed_out";
+  if (answer.status !== 403) return null;
+  return (yield* bodyOf(answer, Schema.Struct({ why: Schema.optional(Schema.String) }))).why ?? null;
+});
+
+/** Whether something in an account is for the customer alone: what they are asked for again, and who gets in or does what. */
+const isInPerson = (called: Called) => {
+  const need = Option.getOrNull(ofCustomer(called));
+  const isAboutPeople = called.method !== "GET" && need === "contacts";
+  return need === "self" || called.isGuarded || called.isPersonal || isAboutPeople;
+};
 
 /** The exports that someone is shown. */
 const listed = (headers: Readonly<Record<string, string>>) =>
@@ -603,6 +629,66 @@ layer(services, { buildPerTest: true })("The API", (test) => {
       // Whoever acts for a customer does not touch how the customer signs in.
       assert.strictEqual(yield* statusWith("/api/sign-in", cookieOf("customer", customer)), 200);
       assert.strictEqual(yield* statusWith("/api/sign-in", cookieOf("customer", acting)), 401);
+    }),
+  );
+
+  test.effect("has staff who only look at the account of a customer change nothing there", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      const id = yield* makeAdmin("looking", ["customers.act"]);
+      const headers = { cookie: cookieOf("customer", yield* Desk.actFor(customerId, id)) };
+      const changing = Array.filter(
+        all,
+        (called) =>
+          called.method !== "GET" && !Array.contains(forStaff, called) && !String.startsWith("entrance.")(called.name),
+      );
+      const found = yield* Effect.forEach(changing, (called) =>
+        Effect.map(whyNot(called, headers), (why) => ({ called, why })),
+      );
+      const [open, refused] = Array.partition(found, (one) =>
+        one.why === null ? Result.succeed(one) : Result.fail(one),
+      );
+      // What is left changes nothing that they look at. Whoever adds a call that belongs here is sure of that.
+      assert.deepStrictEqual(
+        Array.map(open, ({ called }) => called.name),
+        [
+          "content.missed",
+          "content.countView",
+          "store.quote",
+          "services.look",
+          "services.readUsage",
+          "services.quoteChange",
+          "elsewhere.setOut",
+          "elsewhere.arrive",
+          "elsewhere.register",
+          "elsewhere.order",
+        ],
+      );
+      assert.isTrue(Array.every(open, ({ called }) => Context.get(called.annotations, WhileLooking)));
+      Array.forEach(refused, ({ called, why }) => {
+        const isOwn = Option.contains(ofCustomer(called), "self");
+        assert.include(isOwn ? ["in_person", "signed_out"] : ["looks_only"], why, called.name);
+      });
+    }),
+  );
+
+  test.effect("has staff in the account of a customer let nobody in, and give and take no rights", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      const id = yield* makeAdmin("helping", ["customers.act"]);
+      const token = yield* Desk.actFor(customerId, id, { mayChange: true, reason: "They asked on the phone" });
+      const headers = { cookie: cookieOf("customer", token) };
+      const found = yield* Effect.forEach(forCustomers, (called) =>
+        Effect.map(whyNot(called, headers), (why) => ({ called, why })),
+      );
+      const [refused, open] = Array.partition(found, (one) =>
+        isInPerson(one.called) ? Result.succeed(one) : Result.fail(one),
+      );
+      Array.forEach(refused, ({ called, why }) => assert.include(["in_person", "signed_out"], why, called.name));
+      Array.forEach(open, ({ called, why }) => assert.isNull(why, called.name));
+      // Of what only the owner does, staff do nothing but choose of what of the network the account hears.
+      const inPlaceOfOwner = Array.filter(open, ({ called }) => Option.contains(ofCustomer(called), "owner"));
+      assert.deepStrictEqual(Array.dedupe(Array.map(inPlaceOfOwner, ({ called }) => called.group)), ["following"]);
     }),
   );
 

@@ -146,7 +146,7 @@ export const customers: StaffTexts["customers"] = {
     consequence: "客戶也不再可見；無法復原",
   },
   customer: {
-    act: "代客戶操作",
+    act: "以客戶身分檢視",
     write: "寫郵件",
     about: "客戶資訊",
     due: (name: string) => `到期日：${name}`,
@@ -169,6 +169,18 @@ export const customers: StaffTexts["customers"] = {
       mails: "所有郵件",
       activities: "所有活動",
     },
+  },
+  /** Into the account of a customer for a while. */
+  errand: {
+    who: "身分",
+    access: "權限",
+    readOnly: "唯讀",
+    mayChange: "可編輯",
+    time: "時長",
+    minutes: "分鐘",
+    reason: "原因",
+    reasonHint: "工單編號或簡短說明，客戶可見",
+    open: "開啟",
   },
   terms: {
     title: "約定條款",

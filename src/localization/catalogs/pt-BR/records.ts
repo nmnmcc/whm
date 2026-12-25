@@ -565,7 +565,10 @@ export const activity: Messages["activity"] = (format) => ({
   MailReturned: ({ reason, recipient, subject }) => `E-mail “${subject}” para ${recipient} devolvido: ${reason}`,
   VisitorBlocked: ({ network }) =>
     `Acesso da equipe a partir de ${network} bloqueado temporariamente: tentativas demais`,
-  ActingBegun: () => "Início de ações em nome do cliente",
+  ErrandBegun: ({ as, mayChange, minutes, reason }) => {
+    const errand = `Conta aberta como ${as} por ${format.minutes(minutes)}, ${mayChange ? "com alterações" : "somente para leitura"}`;
+    return reason === "" ? errand : `${errand}: ${reason}`;
+  },
   TodoAdded: ({ todo }) => `Tarefa “${todo}” adicionada`,
   TodoEdited: ({ todo }) => `Tarefa “${todo}” editada`,
   TodoHanded: ({ from, to, todo }) => {

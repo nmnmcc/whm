@@ -185,7 +185,7 @@ export const hooks: StaffTexts["hooks"] = {
     SignedIn: "Connexion",
     SessionsEnded: "Déconnexion à d’autres endroits",
     SignInFailed: "Échec d’une connexion",
-    ActingBegun: "L’équipe intervient au nom d’un client",
+    ErrandBegun: "L’équipe ouvre le compte d’un client",
     PasswordChanged: "Mot de passe changé",
     PasswordRemoved: "Mot de passe retiré",
     MailCodesAllowed: "Codes par e-mail activés",

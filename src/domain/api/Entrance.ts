@@ -29,7 +29,7 @@ import { FirstOrder, Placed } from "../Orders.ts";
 import { PasskeyOffer, PasskeyProof, PasskeyRequest } from "../Passkeys.ts";
 import { RecoveryCodes } from "../Password.ts";
 import { EntryLinkEnd } from "../Users.ts";
-import { HumanCheck, ProvenHuman, VisitorAccess } from "./Access.ts";
+import { HumanCheck, ProvenHuman, VisitorAccess, WhileLooking } from "./Access.ts";
 
 const error = [Refused, NotFound];
 const limited = [...error, TooMany];
@@ -245,4 +245,5 @@ export class EntranceApi extends HttpApiGroup.make("entrance")
      */
     HttpApiEndpoint.post("install", "/installation", { payload: InstallationByLink, success: RecoveryCodes, error }),
   )
+  .annotate(WhileLooking, true)
   .middleware(VisitorAccess) {}

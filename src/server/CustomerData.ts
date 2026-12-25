@@ -28,8 +28,10 @@ const {
   customers,
   disputes,
   domains,
+  errands,
   emailLogs,
   fieldValues,
+  formerAccounts,
   invoiceItems,
   invoices,
   jointPayments,
@@ -98,6 +100,7 @@ const sourcesOf = (id: CustomerId): Readonly<Record<DataPart, Readonly<Record<st
       fields: own(fieldValues, fieldValues.customerId),
       // What another account said that has become part of this one, as long as it can be had back.
       mergers: own(mergers, mergers.customerId),
+      formerAccounts: own(formerAccounts, formerAccounts.customerId),
     },
     orders: { orders: own(orders, orders.customerId) },
     services: {
@@ -146,7 +149,11 @@ const sourcesOf = (id: CustomerId): Readonly<Record<DataPart, Readonly<Record<st
       files: of(projectFiles, projectFiles.projectId, projectsOf),
     },
     mails: { mails: own(emailLogs, emailLogs.customerId) },
-    activity: { activities: own(activities, activities.customerId) },
+    activity: {
+      activities: own(activities, activities.customerId),
+      // When staff were in the account in the place of its customer.
+      errands: own(errands, errands.customerId),
+    },
   };
 };
 

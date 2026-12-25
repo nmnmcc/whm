@@ -292,6 +292,8 @@ const empty = `(async () => {
   }
 })()`;
 
+const sendable = "form:not([method=get]):has(button):not(:has(button[type=submit][aria-disabled=true]))";
+
 /** Fields that do not tell the truth about whether they may be blank. Each that may says so, and no other. */
 export const untrueFields = Effect.fn("untrueFields")(function* (page: Page) {
   // Nothing reaches the server, which has other work.
@@ -301,8 +303,8 @@ export const untrueFields = Effect.fn("untrueFields")(function* (page: Page) {
   yield* asked(() => page.evaluate(empty));
   yield* settled(page);
   const found = yield* asked(() =>
-    // What takes one word at a time has no button, and leaves nothing blank.
-    page.locator(`form:not([method=get]):has(button) :is(${typed}, select:enabled)`).evaluateAll((all) =>
+    // What takes one word at a time has no button, and leaves nothing blank. What cannot be sent complains about nothing.
+    page.locator(`${sendable} :is(${typed}, select:enabled)`).evaluateAll((all) =>
       // oxlint-disable-next-line effecttsgo/prefer-effect-array -- This runs in the page, which does not have it.
       all.map((field) => {
         const isField =

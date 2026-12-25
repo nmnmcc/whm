@@ -383,7 +383,7 @@ layer(World.layer, { buildPerTest: true })("Two accounts that become one", (test
       yield* operation(Merging.merge(id, remaining));
       assert.isUndefined(yield* statusOf(id));
       // Only what tells of the merger itself still knows which account that was.
-      assert.deepStrictEqual(yield* tablesWith([id]), ["activities", "merger_records", "mergers"]);
+      assert.deepStrictEqual(yield* tablesWith([id]), ["activities", "former_accounts", "merger_records", "mergers"]);
       assert.isTrue(Array.every(yield* rowsOf(id), (rows) => rows === 0));
       assert.strictEqual((yield* World.invoiceNow(owed.id)).customerId, remaining);
       assert.strictEqual((yield* World.invoiceNow(owed.id)).buyer.name, "Zenobia Quill");
@@ -407,7 +407,7 @@ layer(World.layer, { buildPerTest: true })("Two accounts that become one", (test
       // Once they are one for good, the credit of both pays what is open.
       assert.strictEqual(yield* World.creditOf(remaining), 350);
       yield* World.onAccount(remaining, Finality.finish());
-      assert.deepStrictEqual(yield* tablesWith([id]), ["activities"]);
+      assert.deepStrictEqual(yield* tablesWith([id]), ["activities", "former_accounts"]);
       assert.strictEqual(yield* World.creditOf(remaining), 0);
       assert.strictEqual((yield* World.invoiceNow(owed.id)).credit, 350);
     }),

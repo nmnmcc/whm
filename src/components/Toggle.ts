@@ -87,7 +87,7 @@ export const make = <Subject, SubjectCode, R>(
     subscriptions: ({ props }) => [undone(props.id, () => Message.TookBack())],
     view: (h, wish) => {
       const { going, rights } = h.reads;
-      const { about, isBare = false, isBox = false, isOff = !rights.may(), isOn, label } = h.props;
+      const { about, isBare = false, isBox = false, isOff = !rights.may() || rights.looksOnly, isOn, label } = h.props;
       return (isBox ? (isBare ? BareCheck : Check) : isBare ? BareSwitch : Switch)(h, {
         label,
         about,

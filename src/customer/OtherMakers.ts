@@ -12,7 +12,7 @@ import { Html } from "effect/ui/html";
 import { Button } from "#components/Button";
 import { loadScript } from "#components/Script";
 import { Words } from "#components/Words";
-import type { CustomerSession } from "#domain/Access";
+import { type CustomerSession, isOnErrand } from "#domain/Access";
 import { OthersView, PaidOrder } from "#domain/Others";
 
 import { commands } from "./Client.ts";
@@ -95,7 +95,7 @@ const Load = Command.make(
 
 /** The person who is signed in, with the address of their account. Staff who act for one are nobody to other makers. */
 const customerOf = (session: CustomerSession | null) =>
-  session === null || session.as._tag === "Staff" ? null : { name: session.as.name, email: session.email };
+  session === null || isOnErrand(session) ? null : { name: session.as.name, email: session.email };
 
 const load = (scripts: ReadonlyArray<Script>, session: CustomerSession | null) =>
   Load.make({

@@ -67,8 +67,12 @@ export const make = <Answer extends boolean | number | string, Subject, SubjectC
             ...Array.map(answers, (each) =>
               h.button
                 .key(each.label)
-                .attrs({ type: "button", "aria-pressed": `${each.value === given}` })
-                .on("click", () => Message.Pressed({ answer: each.value }))
+                .attrs({
+                  type: "button",
+                  "aria-pressed": `${each.value === given}`,
+                  "aria-disabled": rights.looksOnly ? "true" : undefined,
+                })
+                .on("click", () => (rights.looksOnly ? undefined : Message.Pressed({ answer: each.value })))
                 .children(each.label),
             ),
           ),

@@ -1,12 +1,13 @@
 /** How far something is that was sent to the server. */
 import { type DateTime, Schema } from "effect";
 import type { View } from "effect/ui";
-import type { Html } from "effect/ui/html";
+import { Html } from "effect/ui/html";
 
-import { Button, LinkButton, type Look } from "./Button.ts";
+import { Button, LinkButton, Look } from "./Button.ts";
 import { wayBack } from "./Doubt.ts";
 import { explain, Failure } from "./Failure.ts";
 import { Icon } from "./Icon.ts";
+import { Rights } from "./Rights.ts";
 import type { Wording } from "./Words.ts";
 
 export const Submission = Schema.TaggedUnion({
@@ -34,15 +35,30 @@ export const Wrong = <M>(h: Html.H<M>, text: string) =>
 export const Outcome = <M>(h: Html.H<M>, words: Wording, submission: Submission) =>
   submission._tag === "Failed" ? Wrong(h, explain(submission.failure, words)) : null;
 
+const Sending = Html.component({
+  name: "Sending",
+  props: Schema.Struct({ label: Schema.String, submission: Submission, look: Look }),
+  model: Schema.Null,
+  message: Schema.Never,
+  reads: { rights: Rights },
+}).make({
+  init: () => null,
+  update: ($) => $.model,
+  view: (h) => {
+    const { label, look, submission } = h.props;
+    return Button(h, {
+      label,
+      look,
+      type: "submit",
+      isBusy: submission._tag === "Pending",
+      isOff: h.reads.rights.looksOnly || restsUntil(submission) !== null,
+    });
+  },
+});
+
 /** The button that sends a form. It stands out less where the way on is another one. */
 export const Submit = <M>(h: Html.H<M>, label: string, submission: Submission, look: Look = "main") =>
-  Button(h, {
-    label,
-    look,
-    type: "submit",
-    isBusy: submission._tag === "Pending",
-    isOff: restsUntil(submission) !== null,
-  });
+  Sending(h, { props: { label, submission, look } });
 
 /** The end of what stands in front of a page: the way on if there is one, with what that says, the way back, and other ways. */
 export const Finish = <M, C extends View.Content<M, any> | null, More extends View.Children<M> = []>(

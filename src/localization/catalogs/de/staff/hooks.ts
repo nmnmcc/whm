@@ -190,7 +190,7 @@ export const hooks: StaffTexts["hooks"] = {
     SignedIn: "Anmeldung",
     SessionsEnded: "Abmeldung an anderen Orten",
     SignInFailed: "Fehlgeschlagene Anmeldung",
-    ActingBegun: "Team handelt im Namen eines Kundenkontos",
+    ErrandBegun: "Team öffnet ein Kundenkonto",
     PasswordChanged: "Passwort geändert",
     PasswordRemoved: "Passwort entfernt",
     MailCodesAllowed: "Codes per E-Mail eingeschaltet",

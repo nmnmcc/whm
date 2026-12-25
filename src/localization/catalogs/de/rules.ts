@@ -361,6 +361,7 @@ export const denial: Messages["denial"] = {
     second_step: "Zweiter Schritt für die Anmeldung nicht eingerichtet",
     network: "Schlüssel im Netz dieses Aufrufs nicht gültig",
     read_only: "Schlüssel nur zum Lesen",
+    looks_only: "Konto nur zum Lesen geöffnet",
     looks_as_role: "Ansicht als andere Rolle, nur zum Lesen",
     blocked: "Website aus diesem Netz nicht erreichbar",
     other_site: "Von einer anderen Website gesendet; nichts geändert",

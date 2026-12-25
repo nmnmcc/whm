@@ -146,7 +146,7 @@ export const customers = {
     consequence: "Also gone for the customer; cannot be undone",
   },
   customer: {
-    act: "Act for this customer",
+    act: "View as customer",
     write: "Write mail",
     about: "About the customer",
     due: (name: string) => `Due on ${name}`,
@@ -169,6 +169,18 @@ export const customers = {
       mails: "All mails",
       activities: "All activities",
     },
+  },
+  /** Into the account of a customer for a while. */
+  errand: {
+    who: "View as",
+    access: "Access",
+    readOnly: "Read-only",
+    mayChange: "Can edit",
+    time: "Duration",
+    minutes: "minutes",
+    reason: "Reason",
+    reasonHint: "Ticket number or a few words; shown to the customer",
+    open: "Open",
   },
   terms: {
     title: "Terms",

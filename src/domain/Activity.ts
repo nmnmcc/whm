@@ -581,8 +581,8 @@ export const Activity = Schema.TaggedUnion({
   MailReturned: { recipient: Text, subject: Text, reason: Text },
   /** Nobody signs in as staff from there for a while, as too many have failed. */
   VisitorBlocked: { network: Text },
-  /** An administrator began to act for the customer. */
-  ActingBegun: {},
+  /** An administrator went into the account, as whom, for how long and why. */
+  ErrandBegun: { as: Text, mayChange: Schema.Boolean, minutes: Schema.Int, reason: Text },
 
   /** Staff let the numbers of a kind of document go on from a higher one. */
   NumberAdvanced: { document: DocumentKind, number: Text },

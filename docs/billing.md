@@ -1889,7 +1889,9 @@ customer [do not take it by themselves](#credit) either.
 
 What an account can have only once, and was not chosen, is that of the one that remains: its details, its terms and its
 settings, and its code as an affiliate, which gets what the other one has earned. Its payment methods are charged before
-those that come to it. A custom field that was filled in only for the other comes along.
+those that come to it. A custom field that was filled in only for the other comes along. If the account gets [one mail with
+news per quarter](mail.md#news-and-offers), the one that either of them has had counts. The link in a mail with news that went to
+the other account before is for the one that remains from then on, and after a split for the other one again.
 
 Both accounts must have the same currency, as wsctl converts no amounts. Services stay as they are at their panels, where
 they may still have the name of the account that is gone. Merging needs the permission to **Delete** customers and, as people

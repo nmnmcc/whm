@@ -30,6 +30,7 @@ import {
   StaffIdentity,
   UserAccess,
   VisitorAccess,
+  WhileLooking,
 } from "./Access.ts";
 
 const error = [Refused, NotFound];
@@ -78,6 +79,7 @@ export class ElsewhereApi extends HttpApiGroup.make("elsewhere")
       .middleware(HumanCheck)
       .annotate(ProvenHuman, ["registration", "checkout"]),
   )
+  .annotate(WhileLooking, true)
   .middleware(VisitorAccess) {}
 
 /** The accounts at other services with which somebody signs in here. */

@@ -36,6 +36,7 @@ import type {
   CustomerNoteId,
   EmailLogId,
   FormerPasswordId,
+  ErrandId,
   IdentityProviderId,
   LetInId,
   MailId,
@@ -286,6 +287,8 @@ export const mergers = snakeCase.table(
     former: json(Schema.Struct({ name: Schema.String, email: Schema.String })).notNull(),
     /** The last day on which they can be split. */
     until: day().notNull(),
+    /** The fewest mails with news that somebody has chosen since, which the other account does not exceed after a split either. */
+    news: text().$type<NewsChoice>(),
   },
   // An account that takes in another one, or goes itself, does so after the last merger is final.
   (t) => [
@@ -293,6 +296,22 @@ export const mergers = snakeCase.table(
     unique("mergers_former_once").on(t.formerId),
     index().on(t.ownerId),
   ],
+);
+
+/**
+ * The number of an account that has become part of this one, also once nobody can split them any more. The mails that went
+ * to it still name it.
+ */
+export const formerAccounts = snakeCase.table(
+  "former_accounts",
+  {
+    id: uuid().$type<CustomerId>().primaryKey(),
+    customerId: uuid()
+      .$type<CustomerId>()
+      .notNull()
+      .references(() => customers.id, { onDelete: "cascade" }),
+  },
+  (t) => [index().on(t.customerId)],
 );
 
 /** Where a record was when two accounts became one. */
@@ -720,8 +739,47 @@ export const formerPasswords = snakeCase.table(
 );
 
 /**
+ * An errand of staff in the account of a customer. Its session is gone soon after, while this stays for the customer to
+ * read: who was there, as whom, why and until when.
+ */
+export const errands = snakeCase.table(
+  "errands",
+  {
+    id: id<ErrandId>(),
+    customerId: uuid()
+      .$type<CustomerId>()
+      .notNull()
+      .references(() => customers.id, { onDelete: "cascade" }),
+    adminId: uuid()
+      .$type<AdminId>()
+      .notNull()
+      .references(() => admins.id, { onDelete: "cascade" }),
+    /** Whether they saw it as its owner. Otherwise it was as a member, who may not be one any more. */
+    asOwner: boolean().notNull(),
+    contactId: uuid()
+      .$type<ContactId>()
+      .references(() => contacts.id, { onDelete: "set null" }),
+    /** Whether they could change something, and not only look. */
+    mayChange: boolean().notNull(),
+    reason: text().notNull(),
+    /** The ticket that the reason names. It may be gone by now. */
+    ticketId: uuid().$type<TicketId>(),
+    createdAt: instant().notNull(),
+    /** When they were there last, to a minute. */
+    seenAt: instant().notNull(),
+  },
+  (t) => [
+    index().on(t.customerId, t.id),
+    index().on(t.adminId),
+    index().on(t.contactId),
+    check("errands_as", sql`not (${t.asOwner} and ${t.contactId} is not null)`),
+    check("errands_reason", sql`${t.reason} <> '' or not ${t.mayChange}`),
+  ],
+);
+
+/**
  * Someone signed in: an administrator, or a person with the account that they
- * have chosen. An administrator with an account acts for the customer.
+ * have chosen. An administrator with an account is there on an errand.
  */
 export const sessions = snakeCase.table(
   "sessions",
@@ -751,7 +809,11 @@ export const sessions = snakeCase.table(
     keyId: uuid()
       .$type<ApiKeyId>()
       .references(() => apiKeys.id, { onDelete: "cascade" }),
-    /** The session of an administrator in which they began to act for a customer. Without it this one is no more. */
+    /** What an administrator is in the account for. */
+    errandId: uuid()
+      .$type<ErrandId>()
+      .references(() => errands.id, { onDelete: "cascade" }),
+    /** The session of an administrator in which they began the errand. Without it this one is no more. */
     fromId: uuid()
       .$type<SessionId>()
       .references((): AnyPgColumn => sessions.id, { onDelete: "cascade" }),
@@ -774,12 +836,13 @@ export const sessions = snakeCase.table(
     index().on(t.customerId),
     check("sessions_look_of_staff", sql`${t.looksAsId} is null or ${t.adminId} is not null`),
     check("sessions_subject", sql`num_nonnulls(${t.adminId}, ${t.userId}) = 1`),
-    // Nobody acts for a customer by themselves: an administrator began it where they are signed in, or a program did.
+    // Staff are in an account on an errand only, which they began where they are signed in, or a program did.
     check(
-      "sessions_acting",
-      sql`case when ${t.adminId} is not null and ${t.customerId} is not null then num_nonnulls(${t.keyId}, ${t.fromId}) = 1 else ${t.fromId} is null end`,
+      "sessions_errand",
+      sql`case when ${t.adminId} is not null and ${t.customerId} is not null then ${t.errandId} is not null and num_nonnulls(${t.keyId}, ${t.fromId}) = 1 else num_nonnulls(${t.errandId}, ${t.fromId}) = 0 end`,
     ),
     index().on(t.fromId),
+    index().on(t.errandId),
   ],
 );
 
@@ -936,12 +999,20 @@ export const activities = snakeCase.table(
       ),
     ip: text().notNull().default(""),
     occasion: occasion(),
+    /**
+     * On which errand in the account of the customer staff did it. It refers to nothing, as the account may be split and
+     * the errand be there with one part and this with the other.
+     */
+    errandId: uuid().$type<ErrandId>(),
     createdAt: instant()
       .notNull()
       .default(sql`now()`),
   },
   (t) => [
     index().on(t.occasion),
+    index()
+      .on(t.errandId, t.id)
+      .where(sql`${t.errandId} is not null`),
     index().on(t.customerId, t.id),
     index().on(t.userId, t.id),
     index().on(t.actorId, t.id),

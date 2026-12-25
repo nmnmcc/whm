@@ -184,7 +184,7 @@ export const hooks = {
     SignedIn: "Signed in",
     SessionsEnded: "Signed out elsewhere",
     SignInFailed: "Failed attempt to sign in",
-    ActingBegun: "Staff began to act for a customer",
+    ErrandBegun: "Staff opened the account of a customer",
     PasswordChanged: "Password changed",
     PasswordRemoved: "Password removed",
     MailCodesAllowed: "Codes by mail turned on",

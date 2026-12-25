@@ -177,6 +177,8 @@ export const lived = Effect.gen(function* () {
     (files) => World.onAccount(id, CustomerFiles.send({ answersId: null, serviceId: service.id }, files)),
     "accounts",
   );
+  yield* Desk.actFor(id, admin, { mayChange: true, reason: "Zenobia asked for it" });
+  yield* Desk.actFor(id, admin, { as: contact.id });
   yield* World.onAccount(id, CustomerNotes.add({ text: "Zenobia calls often.", sticky: true })).pipe(
     Desk.asAdmin(admin),
   );

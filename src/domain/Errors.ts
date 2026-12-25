@@ -450,6 +450,8 @@ export const Obstacle = Schema.Literals([
   "network",
   /** The key may only look, and this changes something. */
   "read_only",
+  /** Staff are in the account of a customer only to look, and this changes something. */
+  "looks_only",
   /** They look at everything as another role would, and this changes something. */
   "looks_as_role",
   /** Nobody in the network that the call comes from gets an answer. */

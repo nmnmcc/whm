@@ -8,8 +8,10 @@
  * what they may do there. That is looked up each time, so that whoever is let
  * out of an account is out at once.
  *
- * An administrator who acts for a customer has a session of that customer
- * besides their own. It names the administrator, and so does the log.
+ * An administrator who is in the account of a customer on an errand has a
+ * session there besides their own. It names the administrator, and so does the
+ * log. What there is to see and to do is that of the owner, or of the member as
+ * whom they see it, and it is over when the errand is.
  */
 import {
   and,
@@ -35,7 +37,7 @@ import { type CustomerSession, Realm, type StaffSession, type UserSession } from
 import type { CalendarDate } from "#domain/CalendarDate";
 import { permissionsAt } from "#domain/ContactRights";
 import { NotFound } from "#domain/Errors";
-import type { CustomerId, PortraitId, RoleId, SessionId, UserId } from "#domain/Ids";
+import type { CustomerId, ErrandId, PortraitId, RoleId, SessionId, UserId } from "#domain/Ids";
 import { common, grants } from "#domain/Permission";
 import { Person } from "#domain/Person";
 import type { SessionView } from "#domain/Sessions";
@@ -52,18 +54,30 @@ import * as tables from "./database/schema/index.ts";
 import { mail } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import * as Logins from "./Logins.ts";
-import { Account, asked, auditAccount, auditPerson, first, Office, office } from "./Operation.ts";
+import { asked, auditPerson, first, Office, office } from "./Operation.ts";
 import * as Tokens from "./security/Tokens.ts";
 import * as SignIns from "./SignIns.ts";
 
-const { admins, apiKeys, contacts, customers, passkeys, portraits, projects, roles, sessionAccounts, sessions, users } =
-  tables;
+const {
+  admins,
+  apiKeys,
+  contacts,
+  customers,
+  errands,
+  passkeys,
+  portraits,
+  projects,
+  roles,
+  sessionAccounts,
+  sessions,
+  users,
+} = tables;
 
 type Session = typeof sessions.$inferSelect;
-type Seat = Pick<typeof sessions.$inferInsert, "adminId" | "customerId" | "fromId" | "keyId" | "userId">;
+type Seat = Pick<typeof sessions.$inferInsert, "adminId" | "customerId" | "errandId" | "fromId" | "keyId" | "userId">;
 
-/** For how long it is not written down that a session is still used. */
-const untold = Duration.minutes(5);
+/** For how long it is not written down that a session is still used. The customer reads how long an errand was. */
+const untold = ({ errandId }: Pick<Session, "errandId">) => Duration.minutes(errandId === null ? 5 : 1);
 
 /** How long ago whoever asks was there. Unless their browser tells it, they are there now. */
 export const Idle = Context.Reference<Duration.Duration>("wsctl/server/Idle", { defaultValue: () => Duration.zero });
@@ -97,12 +111,12 @@ const after = (moment: PgColumn, duration: Duration.Duration) =>
 const endAfter = (seenAt: DateTime.Utc, { total, unused }: ReturnType<typeof lifetimeOf>) =>
   sql`least(${sql.param(DateTime.addDuration(seenAt, unused), sessions.expiresAt)}, ${after(sessions.createdAt, total)})`;
 
-/** The sessions in which administrators began to act for customers. */
+/** The sessions in which administrators began their errands. */
 const origins = alias(sessions, "origins");
 
 /**
- * Whether a session has not come to its end. One that a program began has none after that of the key, and one in which
- * an administrator acts for a customer none after that in which they began to.
+ * Whether a session has not come to its end. One that a program began has none after that of the key, and that of an
+ * errand none after that in which it was begun.
  */
 const lasts = (now: DateTime.Utc) =>
   and(
@@ -117,20 +131,27 @@ const enter = Effect.fnUntraced(function* (digest: Uint8Array, customerId: Custo
   yield* writer.insert(sessionAccounts).values({ digest, customerId }).onConflictDoNothing();
 });
 
-/** Begins a session for somebody who has shown some of what is asked for, or all of it. */
-const start = Effect.fnUntraced(function* (seat: Seat, ways: ReadonlyArray<SignInWay>) {
+/**
+ * Begins a session for somebody who has shown some of what is asked for, or all of it. That of an errand ends at a
+ * certain moment, and all others the later the longer they are used.
+ */
+const start = Effect.fnUntraced(function* (
+  seat: Seat,
+  ways: ReadonlyArray<SignInWay>,
+  endsAt: DateTime.Utc | null = null,
+) {
   const writer = yield* Writer;
   const { now, settings } = yield* Office;
   const isByLink = Array.contains(ways, "link");
   // An administrator who was let in has no second step any more, while a customer has still to show theirs.
   const isHalf = realmOf(seat) === "customer" && Array.contains(ways, "let_in");
-  // Whoever acts for a customer has shown nothing there yet.
+  // Staff in the account of a customer have shown nothing there.
   const isWhole = Array.isReadonlyArrayNonEmpty(ways) && !isByLink && !isHalf;
   const how = { confirmedAt: isWhole ? now : null, isByLink };
   const { ip } = columns(yield* Actor);
   const { device } = yield* Arrival;
   const { digest, token } = yield* Tokens.make;
-  const expiresAt = endOf(realmOf(seat), settings, now, now);
+  const expiresAt = endsAt ?? endOf(realmOf(seat), settings, now, now);
   yield* writer
     .insert(sessions)
     .values({ ...seat, ...how, digest, ip, device, createdAt: now, seenAt: now, expiresAt });
@@ -144,13 +165,13 @@ const isTwoStep = {
   user: sql<boolean>`(${users.totpSecret} is not null or exists (select from ${passkeys} where ${passkeys.userId} = ${users.id}))`,
 };
 
-/** The place that someone has in an account to which they were let in, unless the time for that is over. */
+/** Whether the time is not over for which a contact of an account was let in. */
+const isLetIn = (today: CalendarDate) =>
+  and(eq(contacts.customerId, customers.id), sql`coalesce((${contacts.rights} ->> 'until')::date >= ${today}, true)`);
+
+/** The place that someone has in an account to which they were let in. */
 const isPlaceOf = (userId: UserId | typeof users.id | typeof sessions.userId, today: CalendarDate) =>
-  and(
-    eq(contacts.customerId, customers.id),
-    eq(contacts.userId, userId),
-    sql`coalesce((${contacts.rights} ->> 'until')::date >= ${today}, true)`,
-  );
+  and(eq(contacts.userId, userId), isLetIn(today));
 
 /** The open accounts that someone gets into: their own, and those to which they were let in. */
 const isIn = (userId: UserId | typeof users.id, today: CalendarDate): SQL | undefined =>
@@ -310,21 +331,22 @@ export const opened = Effect.fn("Sessions.opened")(function* (token: Redacted.Re
 });
 
 /**
- * Lets an administrator act for the customer whose account it is. There they have shown nothing yet. It is a part of
- * being signed in where they began it, which is `here`, and lasts no longer than that. A program has its key instead.
+ * Begins the session of an errand, for the administrator who acts. It is a part of being signed in where they began it,
+ * which is `here`, and lasts no longer than that. A program has its key instead.
  */
-export const act = Effect.fn("Sessions.act")(function* ({ id }: Pick<StaffSession, "id">, here: Redacted.Redacted) {
-  const { customer } = yield* Account;
-  // Nobody is signed in to an account that is closed.
-  if (customer.status === "closed") return yield* refuse("account_closed");
-  yield* auditAccount({ _tag: "ActingBegun" });
+export const beginErrand = Effect.fn("Sessions.beginErrand")(function* (
+  { adminId, customerId, id: errandId }: Pick<typeof errands.$inferSelect, "adminId" | "customerId" | "id">,
+  endsAt: DateTime.Utc,
+  here: Redacted.Redacted,
+) {
+  const seat = { adminId, customerId, errandId };
   const actor = yield* Actor;
   const keyId = actor._tag === "Admin" ? (actor.program?.keyId ?? null) : null;
-  if (Predicate.isNotNull(keyId)) return yield* start({ adminId: id, customerId: customer.id, keyId }, []);
+  if (Predicate.isNotNull(keyId)) return yield* start({ ...seat, keyId }, [], endsAt);
   const writer = yield* Writer;
   const { now, settings } = yield* Office;
   // To begin it is a use of that session, which is not noted with every request otherwise.
-  const origin = yield* asked(
+  const { id: fromId } = yield* asked(
     first(
       writer
         .update(sessions)
@@ -332,15 +354,17 @@ export const act = Effect.fn("Sessions.act")(function* ({ id }: Pick<StaffSessio
         .where(
           and(
             eq(sessions.digest, yield* Tokens.digestOf(here)),
-            eq(sessions.adminId, id),
+            eq(sessions.adminId, adminId),
             isNull(sessions.customerId),
             lasts(now),
           ),
         )
-        .returning({ fromId: sessions.id }),
+        .returning({ id: sessions.id }),
     ),
   );
-  return yield* start({ adminId: id, customerId: customer.id, ...origin }, []);
+  // A browser is in one account at a time for whoever is there on an errand, so that the one before is over.
+  yield* writer.delete(sessions).where(eq(sessions.fromId, fromId));
+  return yield* start({ ...seat, fromId }, [], endsAt);
 });
 
 const isOf = Person.match({
@@ -359,7 +383,7 @@ export const isConfirmed = Effect.fn("Sessions.isConfirmed")(function* (token: R
   return (yield* Effect.orDie(read.$count(sessions, its))) > 0;
 });
 
-/** Who signed in with the session that has the token. An administrator who acts for a customer stays one. */
+/** Who signed in with the session that has the token. An administrator on an errand stays one. */
 export const holderOf = Effect.fn("Sessions.holderOf")(function* (token: Redacted.Redacted) {
   const { read } = yield* Database;
   const now = yield* DateTime.now;
@@ -416,13 +440,24 @@ export const endAll = Effect.fn("Sessions.endAll")(function* (person: Person, he
   return ended.length;
 });
 
-/** Ends a session, if there is one, and with it those in which an administrator began to act for customers there. */
+/** Ends a session, if there is one, and with it those of the errands that an administrator began there. */
 const close = (which: SQL | undefined) =>
   Writer.use((writer) => first(writer.delete(sessions).where(which).returning()));
 
-/** Signs out. */
+/** Notes until when an errand was, as far as is known. */
+const noteErrand = Effect.fnUntraced(function* (id: ErrandId, seenAt: DateTime.Utc) {
+  const writer = yield* Writer;
+  yield* writer
+    .update(errands)
+    .set({ seenAt })
+    .where(and(eq(errands.id, id), lt(errands.seenAt, seenAt)));
+});
+
+/** Signs out, which ends an errand. */
 export const end = Effect.fn("Sessions.end")(function* (token: Redacted.Redacted) {
-  yield* close(eq(sessions.digest, yield* Tokens.digestOf(token)));
+  const { now } = yield* Office;
+  const ended = yield* close(eq(sessions.digest, yield* Tokens.digestOf(token)));
+  if (ended !== undefined && ended.errandId !== null) yield* noteErrand(ended.errandId, now);
 });
 
 /** Everywhere that somebody is signed in, the place used last first. Whoever asks may be in one of them. */
@@ -474,26 +509,33 @@ export const shorten = Effect.fn("Sessions.shorten")(function* (settings: Lifeti
 });
 
 /**
- * Notes when a session was last used, every few minutes and not with every request, and gives it more time from then on.
- * Whatever a browser tells, that moment never goes back, and a session that is over by now stays so.
+ * Notes when a session was last used, every few minutes and not with every request, and gives it more time from then on,
+ * unless it is that of an errand. Whatever a browser tells, that moment never goes back, and a session that is over by
+ * now stays so.
  */
 const prolong = Effect.fnUntraced(function* (session: Session) {
   const now = yield* DateTime.now;
   const seenAt = DateTime.subtractDuration(now, yield* Idle);
-  if (DateTime.isGreaterThan(DateTime.addDuration(session.seenAt, untold), seenAt)) return;
+  if (DateTime.isGreaterThan(DateTime.addDuration(session.seenAt, untold(session)), seenAt)) return;
   const { settings } = yield* office;
-  // Whoever acts for a customer is there as staff as well, where they began it.
+  // Whoever is there on an errand is there as staff as well, where they began it.
   const used = Predicate.isNull(session.fromId)
     ? eq(sessions.digest, session.digest)
     : or(eq(sessions.digest, session.digest), eq(sessions.id, session.fromId));
+  const later = endAfter(seenAt, lifetimeOf(realmOf(session), settings));
   const { transaction } = yield* Database;
   yield* transaction(
-    Writer.use((writer) =>
-      writer
+    Effect.gen(function* () {
+      const writer = yield* Writer;
+      yield* writer
         .update(sessions)
-        .set({ seenAt, expiresAt: endAfter(seenAt, lifetimeOf(realmOf(session), settings)) })
-        .where(and(used, lt(sessions.seenAt, seenAt), lasts(now))),
-    ),
+        .set({
+          seenAt,
+          expiresAt: sql`case when ${sessions.errandId} is null then ${later} else ${sessions.expiresAt} end`,
+        })
+        .where(and(used, lt(sessions.seenAt, seenAt), lasts(now)));
+      if (session.errandId !== null) yield* noteErrand(session.errandId, seenAt);
+    }),
   ).pipe(Effect.orDie);
 });
 
@@ -596,6 +638,29 @@ const findUser = Effect.fn("Sessions.userOf")(function* (digest: Uint8Array) {
   });
 });
 
+/** As whom somebody is in an account, and what that one may do there. Only a contact with rights has a person who comes in. */
+const placeOf = (
+  { id: userId, name }: Pick<typeof users.$inferSelect, "id" | "name">,
+  ownerId: UserId | null,
+  contact: Pick<typeof contacts.$inferSelect, "grants" | "id" | "rights"> | null,
+  now: DateTime.Utc,
+) =>
+  userId === ownerId
+    ? {
+        as: { _tag: "Owner", id: userId, name } as const,
+        permissions: ContactPermission.literals,
+        website: null,
+        needsSecondStep: false,
+      }
+    : contact === null || contact.rights === null
+      ? null
+      : {
+          as: { _tag: "Contact", id: contact.id, userId, name } as const,
+          permissions: permissionsAt(contact, now),
+          website: contact.rights.website,
+          needsSecondStep: contact.rights.needsSecondStep,
+        };
+
 const findCustomer = Effect.fn("Sessions.customerOf")(function* (digest: Uint8Array) {
   const { read } = yield* Database;
   const { now, settings, today } = yield* office;
@@ -616,9 +681,11 @@ const findCustomer = Effect.fn("Sessions.customerOf")(function* (digest: Uint8Ar
           timeZone: customers.timeZone,
           gateway: customers.gateway,
         },
+        /** As whom somebody is there, who is somebody else on an errand. */
         user: { id: users.id, name: users.name, language: users.language },
         isTwoStep: isTwoStep.user,
         contact: { id: contacts.id, rights: contacts.rights, grants: contacts.grants },
+        errand: { id: errands.id, mayChange: errands.mayChange },
         staff: staffColumns,
         staffPermissions: roles.permissions,
         isTwoStepStaff: isTwoStep.admin,
@@ -630,51 +697,47 @@ const findCustomer = Effect.fn("Sessions.customerOf")(function* (digest: Uint8Ar
         and(eq(sessionAccounts.digest, sessions.digest), eq(sessionAccounts.customerId, named ?? sessions.customerId)),
       )
       .innerJoin(customers, and(eq(customers.id, sessionAccounts.customerId), ne(customers.status, "closed")))
-      .leftJoin(users, eq(users.id, sessions.userId))
-      .leftJoin(contacts, isPlaceOf(sessions.userId, today))
+      .leftJoin(errands, eq(errands.id, sessions.errandId))
+      .leftJoin(
+        contacts,
+        or(isPlaceOf(sessions.userId, today), and(eq(contacts.id, errands.contactId), isLetIn(today))),
+      )
+      .leftJoin(
+        users,
+        sql`${users.id} = coalesce(${sessions.userId}, case when ${errands.asOwner} then ${customers.ownerId} else ${contacts.userId} end)`,
+      )
       .leftJoin(admins, and(eq(admins.id, sessions.adminId), eq(admins.disabled, false)))
       .leftJoin(roles, eq(roles.id, admins.roleId))
       .where(and(eq(sessions.digest, digest), lasts(now))),
   ).pipe(Effect.orDie);
   // An erased account has no address any more, and nobody gets into it.
-  if (found === undefined || found.email === null) return Option.none<Found<CustomerSession>>();
-  const { address, contact, customer, email, isTwoStepStaff, ownerId, session, staff, staffPermissions, user } = found;
+  if (found === undefined || found.email === null || found.user === null) return Option.none<Found<CustomerSession>>();
+  const { address, contact, customer, email, errand, isTwoStepStaff, ownerId, session, staff, staffPermissions, user } =
+    found;
+  const place = placeOf(user, ownerId, contact, now);
+  if (place === null) return Option.none<Found<CustomerSession>>();
+  const { needsSecondStep, ...seat } = place;
   const account = {
     ...customer,
+    ...seat,
     email,
     region: address?.country ?? null,
-    permissions: ContactPermission.literals,
-    website: null,
     hasProjects: settings.projects && settings.projectsShown !== null && found.projects > 0,
   };
-  // Who has to set up a second step gets into no account before.
-  if (Predicate.isNotNull(staff)) {
-    const { id, language, name } = staff;
-    return grants(staffPermissions ?? [], "customers.act") && !(settings.staffSecondStep && !isTwoStepStaff)
-      ? Option.some<Found<CustomerSession>>({
-          session,
-          who: { ...account, language, as: { _tag: "Staff", id, name } },
-        })
-      : Option.none<Found<CustomerSession>>();
+  if (session.adminId === null) {
+    // Who has to set up a second step gets into no account before.
+    return (settings.customerSecondStep || needsSecondStep) && !found.isTwoStep
+      ? Option.none<Found<CustomerSession>>()
+      : Option.some<Found<CustomerSession>>({ session, who: { ...account, language: user.language, errand: null } });
   }
-  if (Predicate.isNull(user) || (settings.customerSecondStep && !found.isTwoStep))
-    return Option.none<Found<CustomerSession>>();
-  const { id: userId, language, name } = user;
-  if (userId === ownerId) {
-    return Option.some<Found<CustomerSession>>({
-      session,
-      who: { ...account, language, as: { _tag: "Owner", id: userId, name } },
-    });
-  }
-  // Only a contact with rights has a person who comes in.
-  if (contact === null || contact.rights === null) return Option.none<Found<CustomerSession>>();
-  const { id: contactId, rights } = contact;
-  if (rights.needsSecondStep && !found.isTwoStep) return Option.none<Found<CustomerSession>>();
-  const { website } = rights;
-  const permissions = permissionsAt(contact, now);
+  const mayGo = grants(staffPermissions ?? [], "customers.act") && !(settings.staffSecondStep && !isTwoStepStaff);
+  if (errand === null || staff === null || !mayGo) return Option.none<Found<CustomerSession>>();
+  // The pages are in the language of whoever reads them.
+  const { id, language, name } = staff;
+  const endsAt = session.expiresAt;
   return Option.some<Found<CustomerSession>>({
     session,
-    who: { ...account, language, permissions, website, as: { _tag: "Contact", id: contactId, userId, name } },
+    who: { ...account, language, errand: { ...errand, staff: { id, name }, endsAt } },
   });
 });
 
@@ -700,9 +763,14 @@ export const staffOf = Effect.fnUntraced(function* (token: Redacted.Redacted, ip
 /** The person whose session has the token, whether or not they have chosen an account. */
 export const userOf = finding(findUser);
 
-/** The account in which whoever has the token works, and who that is. An administrator is where staff may be. */
+/**
+ * The account in which whoever has the token works, and who that is. Staff are where staff may be, and out at the very
+ * moment at which their errand is over.
+ */
 export const customerOf = Effect.fnUntraced(function* (token: Redacted.Redacted, ip: string) {
   const found = yield* customerWith(token);
-  const isAway = Option.exists(found, ({ as }) => as._tag === "Staff") && !(yield* Blocks.isStaffPlace(ip));
-  return isAway ? Option.none<CustomerSession>() : found;
+  const errand = Option.getOrNull(Option.map(found, Struct.get("errand")));
+  if (errand === null) return found;
+  const isOver = DateTime.isLessThanOrEqualTo(errand.endsAt, yield* DateTime.now);
+  return isOver || !(yield* Blocks.isStaffPlace(ip)) ? Option.none<CustomerSession>() : found;
 });

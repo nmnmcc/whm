@@ -1,13 +1,11 @@
 /** What can be done for a customer: an order at once, acting for them beside it, and everything else in one menu. */
 import { Schema } from "effect";
-import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
+import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { LinkButton } from "#components/Button";
-import { Leave } from "#components/Leave";
 import * as More from "#components/More";
 import { Words } from "#components/Words";
-import { CustomerRoute } from "#customer/routes";
 import { CustomerView } from "#domain/Accounts";
 import { CustomerId } from "#domain/Ids";
 
@@ -19,12 +17,6 @@ import { ListWatched, watchEntryOf, watching, WatchRecord } from "../../Watch.ts
 import { mayCheckCallers } from "./PinCheck.ts";
 import { MarkCustomer } from "./Standing.ts";
 
-class Act extends UiHttpApi.CommandService<Act>()("staff/ActForCustomer", {
-  ...commands,
-  invalidates: () => [],
-  group: "customers",
-  endpoint: "act",
-}) {}
 class CloseCustomer extends UiHttpApi.CommandService<CloseCustomer>()("staff/CloseCustomer", {
   ...commands,
   group: "customers",
@@ -33,7 +25,6 @@ class CloseCustomer extends UiHttpApi.CommandService<CloseCustomer>()("staff/Clo
 
 const CustomerMenu = More.make("CustomerMenu", CustomerId, {
   ...watching((id: CustomerId) => ({ _tag: "Customer", id })),
-  act: More.doing({ command: Act, needs: "customers.act", args: (id: CustomerId) => ({ params: { id } }) }),
   deactivate: More.doing({
     command: MarkCustomer,
     args: (id: CustomerId) => ({ params: { id }, payload: { status: "inactive" as const } }),
@@ -45,22 +36,17 @@ const CustomerMenu = More.make("CustomerMenu", CustomerId, {
   }),
 });
 
-const Message = UiSchema.TaggedEnum({ Did: { name: Schema.String } });
-
 export const CustomerActions = Html.component({
   name: "CustomerActions",
   props: CustomerView.mapFields(({ id, name, status }) => ({ id, name, status })),
   model: Schema.Null,
-  message: Message,
+  message: Schema.Never,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: { watched: { query: ListWatched, args: () => ({}) } },
 })
   .make({
     init: () => null,
-    update: {
-      Did: ($, { name }) =>
-        name === "act" ? $.run(Leave.make({ to: CustomerRoute.Home.href() }).pipe(Command.asNoop)) : $.model,
-    },
+    update: ($) => $.model,
     view: (h) => {
       const { texts, visit } = h.reads;
       const { id, name, status } = h.props;
@@ -78,7 +64,11 @@ export const CustomerActions = Html.component({
 
       const watched = watchEntryOf(texts, h.queries.watched, id);
       const entries: ReadonlyArray<More.Entry | false> = [
-        canAct && { name: "act", label: own.act, icon: "switch" },
+        canAct && {
+          href: StaffRoute.Customer.href({ params, search: { form: "look" } }),
+          label: own.act,
+          icon: "switch",
+        },
         page("NewService", {
           href: StaffRoute.NewService.href({ params }),
           label: titles.NewService,
@@ -183,15 +173,14 @@ export const CustomerActions = Html.component({
         },
       ];
 
-      return h.div.class("actions").children(
-        isOpen &&
-          visit.sees("NewOrder") &&
-          LinkButton(h, { label: titles.NewOrder, href: StaffRoute.NewOrder.href({ params }), look: "main" }),
-        CustomerMenu(h, {
-          props: { subject: id, entries, shown: canAct ? 1 : 0 },
-          onEmit: { Done: ({ name: done }) => Message.Did({ name: done }) },
-        }),
-      );
+      return h.div
+        .class("actions")
+        .children(
+          isOpen &&
+            visit.sees("NewOrder") &&
+            LinkButton(h, { label: titles.NewOrder, href: StaffRoute.NewOrder.href({ params }), look: "main" }),
+          CustomerMenu(h, { props: { subject: id, entries, shown: canAct ? 1 : 0 } }),
+        );
     },
   })
-  .pipe(Component.provide([ListWatched.layer, WatchRecord.layer, Act.layer, MarkCustomer.layer, CloseCustomer.layer]));
+  .pipe(Component.provide([ListWatched.layer, WatchRecord.layer, MarkCustomer.layer, CloseCustomer.layer]));

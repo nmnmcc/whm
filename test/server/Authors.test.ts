@@ -161,8 +161,9 @@ layer(World.layer, { buildPerTest: true })("What is said for an account", (test)
         ),
         Array.map(Struct.get("name")),
       );
-      // An account names to whom its invoices are written, and says nothing by that.
-      assert.sameMembers(naming, ["customers", ...covered]);
+      // An account names to whom its invoices are written, and says nothing by that. An errand of staff says of itself
+      // whether it was in the place of the owner.
+      assert.sameMembers(naming, ["customers", "errands", ...covered]);
     }),
   );
 });

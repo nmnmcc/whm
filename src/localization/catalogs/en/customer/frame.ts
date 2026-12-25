@@ -33,6 +33,13 @@ export const frame = {
   unverified: "E-mail address not confirmed",
   sendAgain: "Send link again",
   sent: "Link sent",
-  stopActing: "Back to the customer",
-  acting: (staff: string, customer: string) => `${staff} for ${customer}`,
+  /** What stands above every page while staff see the account as its customer does. */
+  errand: {
+    title: "Staff access",
+    readOnly: "Read-only",
+    mayChange: "Can edit",
+    left: (time: string) => `${time} left`,
+    allow: "Allow editing",
+    end: "End",
+  },
 };
