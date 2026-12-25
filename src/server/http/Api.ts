@@ -10,7 +10,7 @@ import { AffiliateLinksLive, AffiliateLive, StaffAffiliatesLive } from "./Affili
 import { ApplicationsLive, ConsentsLive } from "./Applications.ts";
 import { BackupsLive } from "./Backups.ts";
 import { BankLive } from "./Bank.ts";
-import { BillingLive, GatewaysLive, StaffBillingLive } from "./Billing.ts";
+import { BillingLive, StaffBillingLive } from "./Billing.ts";
 import { CampaignsLive, FollowUpsLive } from "./Campaigns.ts";
 import { CatalogLive } from "./Catalog.ts";
 import { ComparisonLive } from "./Comparison.ts";
@@ -88,7 +88,6 @@ export const layer = HttpApiBuilder.layer(Api).pipe(
     ContentLive,
     StaffContentLive,
     BillingLive,
-    GatewaysLive,
     PaymentLinksLive,
     StaffBillingLive,
     AffiliateLive,

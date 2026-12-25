@@ -50,11 +50,10 @@ import {
   OwnCharge,
   OwnChargeFilter,
   OwnCharging,
-  WayToPay,
 } from "../Payments.ts";
 import { PayoutWish } from "../Payouts.ts";
 import { MadeTicket } from "../Support.ts";
-import { AreaOfCustomer, Confirmed, CustomerAccess, NeedsOfCustomer, VisitorAccess } from "./Access.ts";
+import { AreaOfCustomer, Confirmed, CustomerAccess, NeedsOfCustomer } from "./Access.ts";
 import { UploadLimit, withFiles } from "./Files.ts";
 
 const error = [Refused, NotFound];
@@ -271,11 +270,3 @@ export class BillingApi extends HttpApiGroup.make("billing")
   )
   .annotate(AreaOfCustomer, "billing")
   .middleware(CustomerAccess) {}
-
-/** The ways to pay for an order, also for somebody who has no account yet. */
-export class GatewaysApi extends HttpApiGroup.make("gateways")
-  .add(
-    /** The ways to pay that can be chosen for an order. */
-    HttpApiEndpoint.get("list", "/gateways", { success: Schema.Array(WayToPay), error }),
-  )
-  .middleware(VisitorAccess) {}

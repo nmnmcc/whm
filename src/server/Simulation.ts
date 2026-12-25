@@ -13,9 +13,9 @@ import { Database } from "./database/Database.ts";
 import { after } from "./database/Search.ts";
 import * as Ledger from "./Ledger.ts";
 import { asked, Office } from "./Operation.ts";
-import * as Payments from "./Payments.ts";
 import { ofCustomer, ofInvoice, ofName, ofService, serviceName } from "./Reference.ts";
 import * as Settings from "./Settings.ts";
+import * as Ways from "./Ways.ts";
 
 /** So many invoices are looked at in one go. */
 const several = 200;
@@ -101,8 +101,8 @@ export const simulateInvoice = Effect.fn("Simulation.simulateInvoice")(function*
     read.query.invoices.findFirst({ ...ofInvoice, where: { id, status: "unpaid" }, with: { customer: ofCustomer } }),
   );
   const unpaid = yield* asked(Effect.succeed(found));
-  const usable = yield* Payments.available;
-  const isCharged = Ahead.isCharged(unpaid, usable, today);
+  const inUse = yield* Ways.inUse;
+  const isCharged = Ahead.isCharged(unpaid, inUse, today);
   const { money: currency, ...customer } = named.customer;
   return {
     ...Struct.pick(named, ["id", "number", "status"]),

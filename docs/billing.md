@@ -825,15 +825,35 @@ and what is kept with it is charged no more, but another kept payment method is.
 
 ### How customers see the ways to pay
 
-**Settings → Payment methods** has the providers that are set up, in the order in which customers see them. Choose one to
-change how it looks to them:
+**Settings → Payment methods** has the providers that are set up, in the order in which customers see them. Drag them into
+another order, or move them with the arrow keys. The boxes in the table say what each way is for, and both hold at once:
 
-- **Position**: the ways are offered in this order, on the invoice and in the order form.
+- **Orders**: the order form offers it.
+- **Invoices**: invoices that are paid by hand offer it. A way that was already chosen for an invoice still pays it.
+- **Renewals**: wsctl charges what the customer left with this provider when an invoice falls due. If it is off, the
+  customer can still pay with it by hand.
+
+Choose a way to change more about it:
+
 - **Name for customers**, in each language that you want. The button then says "Pay with" and the name, and the order form
   lists the name. In a language without one, customers read the usual text, such as "Pay with PayPal", which is one of the
   [texts of the pages](customizing.md#say-it-in-your-words).
-- **Offer for orders**: if it is off, the order form does not offer it, but invoices can be paid that way.
+- **Currencies of the invoices**: it is only for invoices in these currencies. None chosen means all that the provider takes.
 - **Payment currency**: a currency that the provider takes instead of the currency of the invoice.
+- **Customer groups**: it is only for customers in these groups. None chosen means everybody. Visitors who are not signed
+  in are in no group, so the order form does not show them such a way.
+- **Minimum amount** and **Maximum amount**, in your default currency. In another currency they are converted at the
+  [exchange rate](#several-currencies) of the moment. They hold for what is paid at once, so for several invoices together
+  their sum counts.
+
+What a way is not for, it neither offers nor charges by itself, whatever the customer left with it. As long as a way is only
+for a currency or a group, that currency or group cannot be deleted, as the way would then be for everybody.
+
+The boxes are for customers. Staff who enter an order can also agree on a way that the order form does not offer, and staff
+can choose any for an invoice, but none takes what it is not for.
+
+**Preview** shows what a customer is offered: choose one, and each way says whether it is available, or whether the currency
+or the group is in the way.
 
 ### Payments in another currency
 
@@ -2126,9 +2146,9 @@ With **Affiliate program** on, customers can get a link of their own, or staff m
 in **Customers → Affiliates**. When someone orders through it, they earn a **Commission**: a share of the price without
 taxes or a fixed amount, for the first payment of each service, or for renewals too if you allow it. What you agree with an
 affiliate with **Edit** on their page holds for all that they bring from the next payment on, and the code of their link can
-be changed there as well. For all others, a product can have a commission of its own or none, as there is less left of a
-certificate than of a server. The [API](api.md) sets it, and the page has no field for it yet. What the settings say is for
-the rest, and changes for all of them at once. Nobody earns by their own orders, whichever of their accounts they are for.
+be changed there as well. For all others, a product can have a **Commission** of its own or none, as there is less left of a
+certificate than of a server: it stands on the **Prices** page of the product, and holds from the next payment on. What the
+settings say is for the rest, and changes for all of them at once. Nobody earns by their own orders, whichever of their accounts they are for.
 
 A commission can be paid out after the **Waiting period**, from the **Minimum payout** on. Affiliates turn it into credit or
 [have it sent to their bank account](#payouts-to-a-bank-account), or [staff pay it](#paying-commissions). At the beginning of

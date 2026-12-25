@@ -51,19 +51,22 @@ export const Ordering = Schema.Struct({
   ways: Schema.Array(OrderWay),
 });
 
-/** What is kept comes first, as it takes the least work. */
+/** The ways that take the order, and what is kept with any of them, which comes first, as it takes the least work. */
 export const orderWays = (
   words: Wording,
   methods: ReadonlyArray<PayMethodView>,
-  gateways: ReadonlyArray<WayToPay>,
+  ways: ReadonlyArray<WayToPay>,
 ): ReadonlyArray<OrderWay> => [
-  ...Array.map(methods, (method) => ({
-    value: method.id,
-    label: methodName(method),
-    gateway: method.gateway,
-    payMethodId: method.id,
-  })),
-  ...Array.map(gateways, (way) => ({
+  ...Array.map(
+    Array.filter(methods, (method) => Array.some(ways, ({ gateway }) => gateway === method.gateway)),
+    (method) => ({
+      value: method.id,
+      label: methodName(method),
+      gateway: method.gateway,
+      payMethodId: method.id,
+    }),
+  ),
+  ...Array.map(ways, (way) => ({
     value: way.gateway,
     label: ownWayName(way, words) ?? moduleName(way.gateway, words.naming),
     gateway: way.gateway,

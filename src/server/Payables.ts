@@ -50,13 +50,18 @@ export const invoicesOf = Effect.fn("Payables.invoicesOf")(function* (id: Payabl
   return Array.isReadonlyArrayNonEmpty(found) ? found : yield* new NotFound();
 });
 
-/** Those that can be paid now. Nobody pays again while another payment is under way. */
+/** Whether an invoice can be paid now. Nobody pays again while another payment is under way. */
+export const isOpen = ({ hold, status }: Pick<Ledger.Invoice, "hold" | "status">): boolean =>
+  status === "unpaid" && !isPaying(hold?._tag);
+
+/** Those that can be paid now. */
 export const openOf = Effect.fn("Payables.openOf")(function* (id: PayableId) {
   const { customer } = yield* Account;
-  const unpaid = Array.filter(yield* invoicesOf(id, customer.id), ({ status }) => status === "unpaid");
-  const open = Array.filter(unpaid, ({ hold }) => !isPaying(hold?._tag));
+  const invoices = yield* invoicesOf(id, customer.id);
+  const open = Array.filter(invoices, isOpen);
   if (Array.isReadonlyArrayNonEmpty(open)) return open;
-  return yield* Ledger.refuse(Array.isReadonlyArrayEmpty(unpaid) ? "invoice_not_unpaid" : "payment_under_way");
+  const isUnderWay = Array.some(invoices, ({ status }) => status === "unpaid");
+  return yield* Ledger.refuse(isUnderWay ? "payment_under_way" : "invoice_not_unpaid");
 });
 
 export const balanceOf = (invoices: ReadonlyArray<Parameters<typeof Ledger.balanceOf>[0]>): Amount.Amount =>

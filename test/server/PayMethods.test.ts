@@ -282,7 +282,7 @@ layer(services, { buildPerTest: true })("Keeping a payment method", (test) => {
       const { id } = yield* World.addCustomer();
       const admin = yield* Desk.addAdmin("Grace");
       const fromHolder = World.stripeWith({ keepsFromHolder: true });
-      const offered = Effect.map(inquiry(Payments.keepersFor("customer")), Struct.get("gateways"));
+      const offered = Effect.map(inquiry(ofAccount(id)(Payments.keepersFor("customer"))), Struct.get("gateways"));
       assert.deepStrictEqual(yield* fromHolder(offered), ["stripe"]);
       // Such as staff who are in the account of the customer.
       assert.deepStrictEqual(yield* fromHolder(offered.pipe(Desk.asAdmin(admin))), []);
@@ -296,16 +296,16 @@ layer(services, { buildPerTest: true })("Keeping a payment method", (test) => {
       const { id } = yield* World.addCustomer();
       yield* World.addPayMethod(id);
       const method = yield* onlyMethod(id);
-      assert.deepStrictEqual(yield* inquiry(Payments.keepersFor("customer")), {
+      assert.deepStrictEqual(yield* inquiry(ofAccount(id)(Payments.keepersFor("customer"))), {
         gateways: ["stripe"],
         canRemove: true,
       });
       yield* World.setRules({ payMethodsRemovable: false });
-      assert.deepStrictEqual(yield* inquiry(Payments.keepersFor("customer")), {
+      assert.deepStrictEqual(yield* inquiry(ofAccount(id)(Payments.keepersFor("customer"))), {
         gateways: ["stripe"],
         canRemove: false,
       });
-      assert.isTrue((yield* inquiry(Payments.keepersFor("staff"))).canRemove);
+      assert.isTrue((yield* inquiry(ofAccount(id)(Payments.keepersFor("staff")))).canRemove);
       const refusal = yield* Effect.flip(inquiry(Payments.forgetOwn(id, method.id)));
       assert.deepInclude(refusal, { _tag: "Refused", rule: "pay_method_removal_closed" });
       yield* Payments.forget(id, method.id);

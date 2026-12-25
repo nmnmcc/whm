@@ -912,7 +912,7 @@ const abouts = {
       invoices: [invoice],
     } = yield* aboutPayable({ payableId: invoiceId });
     const day = Invoices.nextCharge(invoice, yield* Office);
-    const [method] = yield* Payments.methodsFor(invoice);
+    const [method] = yield* ofAccount(invoice.customerId)(Payments.methodsFor(invoice));
     // It may have been moved or paid, and the payment method removed, before the mail is written.
     if (day === null || method === undefined) return yield* new NotFound();
     return {

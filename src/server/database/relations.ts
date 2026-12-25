@@ -222,6 +222,9 @@ export const relations = defineRelations(schema, (r) => ({
       to: r.customerGroups.id.through(r.promotionGroups.groupId),
     }),
   },
+  ways: { currencies: r.many.wayCurrencies(), groups: r.many.wayGroups() },
+  wayCurrencies: { way: r.one.ways({ from: r.wayCurrencies.gateway, to: r.ways.gateway }) },
+  wayGroups: { way: r.one.ways({ from: r.wayGroups.gateway, to: r.ways.gateway }) },
   users: {
     owned: r.many.customers(),
     contacts: r.many.contacts(),

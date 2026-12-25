@@ -843,7 +843,10 @@ export const StaffRoute = Route.union({
       secret: Schema.optionalKey(Schema.String),
     },
   }),
-  Ways: Route.make("/admin/payment-methods", { search: { edit: Schema.optionalKey(GatewayName) } }),
+  /** With the customer for whom the ways to pay are tried. */
+  Ways: Route.make("/admin/payment-methods", {
+    search: { edit: Schema.optionalKey(GatewayName), customer: Schema.optionalKey(CustomerId) },
+  }),
   Files: Route.make("/admin/files", { search: { edit: editing(StoreId) } }),
   /** With the settings in front of the list. */
   Backups: Route.make("/admin/backups", {

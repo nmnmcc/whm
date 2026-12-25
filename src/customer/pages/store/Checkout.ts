@@ -68,11 +68,6 @@ class GetBuyer extends UiHttpApi.QueryService<GetBuyer>()("customer/GetBuyer", {
   group: "account",
   endpoint: "get",
 }) {}
-class ListGateways extends UiHttpApi.QueryService<ListGateways>()("customer/ListGateways", {
-  ...queries,
-  group: "gateways",
-  endpoint: "list",
-}) {}
 class PlaceOrder extends UiHttpApi.CommandService<PlaceOrder>()("customer/PlaceOrder", {
   ...commands,
   group: "orders",
@@ -234,7 +229,6 @@ export const Checkout = Html.component({
           : inquiryOf(visit, orderable(basket.contents, declined), said.stranger),
       debounce: "300 millis",
     },
-    gateways: { query: ListGateways, args: () => ({}) },
     methods: {
       query: ListPayMethods,
       args: ({ reads: { visit } }) => (visit.session !== null && mayAccess(visit.session, "billing") ? {} : undefined),
@@ -503,14 +497,10 @@ export const Checkout = Html.component({
       const ordering = <C extends View.Content<typeof Message.Type, any>>(
         view: (parts: { readonly priced: Priced; readonly ways: ReadonlyArray<OrderWay> }) => C,
       ) =>
-        Loaded(h, words, h.queries.priced, (first) =>
-          Loaded(h, words, h.queries.gateways, (gateways) =>
-            view({
-              priced: Option.getOrElse(known, () => first),
-              ways: orderWays(words, usableIn(h.queries.methods), gateways),
-            }),
-          ),
-        );
+        Loaded(h, words, h.queries.priced, (first) => {
+          const priced = Option.getOrElse(known, () => first);
+          return view({ priced, ways: orderWays(words, usableIn(h.queries.methods), priced.quote.ways) });
+        });
 
       const ofCustomer = (reader: CustomerSession, buyer: Known) => {
         const mayKnow = mayAccess(reader, "profile");
@@ -862,7 +852,6 @@ export const Checkout = Html.component({
       ListExtensions.layer,
       Trial.layer,
       GetBuyer.layer,
-      ListGateways.layer,
       ListPayMethods.layer,
       GetNewcomer.layer,
       GetBegun.layer,

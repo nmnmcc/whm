@@ -62,7 +62,7 @@ import {
 import { contentsName } from "#localization/Ordered";
 import { placesName } from "#localization/Purchases";
 
-import { Actor } from "./Actor.ts";
+import { Actor, asCustomer } from "./Actor.ts";
 import * as Affiliates from "./Affiliates.ts";
 import * as Corrections from "./Corrections.ts";
 import { isVerified } from "./Credentials.ts";
@@ -355,9 +355,6 @@ export const place = Effect.fn("Orders.place")(function* (placement: Placement) 
   const { customer } = yield* Account;
   const { settings, today } = yield* Office;
   yield* Limits.allowOrder(customer.id);
-  if (gateway !== null && !Array.contains(yield* Payments.orderable, gateway)) {
-    return yield* Ledger.refuse("gateway_disabled");
-  }
   if (actor._tag === "User" && settings.verifyEmail && !(yield* isVerified(actor.id))) {
     return yield* Ledger.refuse("email_not_verified");
   }
@@ -365,6 +362,9 @@ export const place = Effect.fn("Orders.place")(function* (placement: Placement) 
   const priced = yield* Renewals.cart(cart, yield* Pricing.buyerOf(customer));
   const { total } = priced.totals;
   if (placement.total !== undefined && placement.total !== total) return yield* Ledger.refuse("price_changed");
+  const isAgreed = actor._tag === "Admin" && !asCustomer(actor);
+  const ways = yield* Payments.forOrder(customer, total, isAgreed);
+  if (gateway !== null && !Array.contains(ways, gateway)) return yield* Ledger.refuse("way_not_offered");
   const { lines, order, services } = yield* book(priced, { ...placement, isPaid: false, asking: "first" });
   const affiliate = yield* Affiliates.referrerOf(referrer);
   if (affiliate !== undefined) {

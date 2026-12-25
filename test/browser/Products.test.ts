@@ -271,6 +271,35 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The produc
     }).pipe(Effect.scoped),
   );
 
+  it.effect("earn affiliates what the settings say, a commission of their own, or none", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* go(page, "/admin/products");
+      yield* follow(page, "Business");
+      yield* follow(page, "Prices");
+      const kind = page.getByLabel("Calculation");
+      const chosen = asked(() => kind.locator("option:checked").innerText());
+      const save = Effect.gen(function* () {
+        yield* asked(() => page.locator("form").filter({ has: kind }).getByRole("button", { name: "Save" }).click());
+        yield* seen(page, "Saved");
+        yield* asked(() => page.reload({ waitUntil: "networkidle" }));
+      });
+      assert.strictEqual(yield* chosen, "As in the settings");
+      yield* asked(() => kind.selectOption({ label: "Share of each payment" }));
+      yield* asked(() => page.getByLabel("Commission", { exact: true }).fill("12.5"));
+      yield* save;
+      assert.strictEqual(yield* chosen, "Share of each payment");
+      assert.strictEqual(yield* asked(() => page.getByLabel("Commission", { exact: true }).inputValue()), "12.5");
+      yield* asked(() => kind.selectOption({ label: "No commission" }));
+      yield* save;
+      assert.strictEqual(yield* chosen, "No commission");
+      assert.strictEqual(yield* asked(() => page.getByLabel("Commission", { exact: true }).count()), 0);
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("get new prices on a day, which staff see before, plan, and can withdraw until then", () =>
     Effect.gen(function* () {
       const page = yield* opened(yield* Office);

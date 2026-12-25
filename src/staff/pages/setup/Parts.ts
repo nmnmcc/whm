@@ -1,7 +1,7 @@
 /** What several pages of the setup ask for. */
 import { UiHttpApi } from "effect/ui";
 
-import { queries } from "../../Client.ts";
+import { commands, queries } from "../../Client.ts";
 
 export class GetSettings extends UiHttpApi.QueryService<GetSettings>()("staff/GetSettings", {
   ...queries,
@@ -60,6 +60,16 @@ export class ListGateways extends UiHttpApi.QueryService<ListGateways>()("staff/
   ...queries,
   group: "setup",
   endpoint: "gateways",
+}) {}
+export class SaveWay extends UiHttpApi.CommandService<SaveWay>()("staff/SaveWay", {
+  ...commands,
+  group: "setup",
+  endpoint: "saveWay",
+}) {}
+export class ArrangeWays extends UiHttpApi.CommandService<ArrangeWays>()("staff/ArrangeWays", {
+  ...commands,
+  group: "setup",
+  endpoint: "arrangeWays",
 }) {}
 /** Every connection with another system, whatever kind it is of. */
 export class ListConnections extends UiHttpApi.QueryService<ListConnections>()("staff/ListConnections", {
