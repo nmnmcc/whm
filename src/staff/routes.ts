@@ -486,7 +486,7 @@ export const StaffRoute = Route.union({
       refund: Schema.optionalKey(TransactionId),
     },
   }),
-  Corrections: Route.make("/admin/corrections", { search: StaffCorrectionFilter.fields }),
+  Corrections: Route.make("/admin/corrections", { search: { ...StaffCorrectionFilter.fields, saving } }),
   Transactions: Route.make("/admin/transactions", { search: { ...TransactionFilter.fields, edit: asked } }),
   BankEntries: Route.make("/admin/transactions/bank", {
     search: {
@@ -637,7 +637,10 @@ export const StaffRoute = Route.union({
   TicketStatuses: Route.make("/admin/ticket-statuses", {
     search: { edit: editing(TicketStatusId), remove: Schema.optionalKey(OwnTicketStatusId) },
   }),
-  TicketRules: Route.make("/admin/ticket-rules", { search: { edit: editing(TicketRuleId) } }),
+  ReplyTimes: Route.make("/admin/reply-times"),
+  TicketRules: Route.make("/admin/ticket-rules"),
+  NewTicketRule: Route.make("/admin/ticket-rules/new"),
+  TicketRule: Route.make("/admin/ticket-rules/:id", { params: { id: TicketRuleId } }),
   ProjectStatuses: Route.make("/admin/project-statuses", {
     search: { edit: editing(ProjectStatusId), remove: Schema.optionalKey(OwnProjectStatusId) },
   }),
@@ -1127,7 +1130,10 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Departments: "settings",
   CustomFields: "settings",
   TicketStatuses: "settings",
+  ReplyTimes: "settings",
   TicketRules: "settings",
+  NewTicketRule: "settings.change",
+  TicketRule: "settings",
   Announcements: "content",
   NewAnnouncement: "content.change",
   Announcement: "content",

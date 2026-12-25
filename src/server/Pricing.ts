@@ -827,6 +827,16 @@ export const about =
       error._tag === "Refused" ? new Refused({ ...Struct.pick(error, ["rule", "detail"]), part }) : error,
     );
 
+/** Keeps why it is refused beside what is not, so that the rest of a cart has its price all the same. */
+const judged =
+  (part: string) =>
+  <A, R>(effect: Effect.Effect<A, Failure | Refused, R>): Effect.Effect<Result.Result<A, Refused>, Failure, R> =>
+    effect.pipe(
+      about(part),
+      Effect.map((item) => Result.succeed(item)),
+      Effect.catchTag("Refused", (refused) => Effect.succeed(Result.fail(refused))),
+    );
+
 /** The service that an add-on is ordered for, with its product. */
 const parentFor = Effect.fnUntraced(function* (id: ServiceId, buyer: Buyer) {
   const { read } = yield* Database;
@@ -954,15 +964,19 @@ export interface WantedCart {
   readonly promotion: Promotion | PromotionCode | null;
 }
 
-/** Prices what is new in a cart, and sums it up with the lines for what is renewed. */
-export const cart = Effect.fn("Pricing.cart")(function* (
+/**
+ * Prices what is new in a cart, as far as it can be ordered, and sums it up with the lines for what is renewed. Whatever
+ * cannot be ordered says why.
+ */
+export const quoted = Effect.fn("Pricing.quoted")(function* (
   given: WantedCart,
   buyer: Buyer,
   renewed: ReadonlyArray<Tax.Line>,
 ) {
-  const promotion = Predicate.isString(given.promotion)
-    ? yield* usablePromotion(given.promotion, buyer).pipe(about("promotion"))
-    : (given.promotion ?? undefined);
+  const usable = Predicate.isString(given.promotion)
+    ? yield* usablePromotion(given.promotion, buyer).pipe(judged("promotion"))
+    : Result.succeed(given.promotion ?? undefined);
+  const promotion = Result.getOrUndefined(usable);
   const all = Array.flatMap(given.products, (item) => [item, ...item.addons]);
   const found = yield* findProducts(Array.map(all, Struct.get("productId")), buyer.currency);
   const wanted = (id: ProductId) =>
@@ -972,38 +986,52 @@ export const cart = Effect.fn("Pricing.cart")(function* (
         Struct.get("quantity"),
       ),
     );
-  const products = yield* Effect.forEach(given.products, (item, index) =>
-    pricedItem(item, found, wanted, buyer, promotion).pipe(about(`products.${index}`)),
+  const eachProduct = yield* Effect.forEach(given.products, (item, index) =>
+    pricedItem(item, found, wanted, buyer, promotion).pipe(judged(`products.${index}`)),
   );
   const extensions = yield* findExtensions(
     buyer,
     Array.getSomes(Array.map(given.domains, ({ name }) => extensionOf(name))),
   );
   const premiums = yield* premiumsOf(given.domains, buyer);
-  const domains = yield* Effect.forEach(given.domains, (item, index) =>
-    pricedDomain(extensions, premiums, item, buyer, promotion).pipe(about(`domains.${index}`)),
+  const eachDomain = yield* Effect.forEach(given.domains, (item, index) =>
+    pricedDomain(extensions, premiums, item, buyer, promotion).pipe(judged(`domains.${index}`)),
   );
+  const products = Array.getSuccesses(eachProduct);
+  const domains = Array.getSuccesses(eachDomain);
   const isUsed =
     Array.some(domains, Struct.get("isDiscounted")) ||
     Array.some(products, ({ addons, isDiscounted }) => isDiscounted || Array.some(addons, Struct.get("isDiscounted")));
-  if (promotion !== undefined && !isUsed) {
+  const unused = Effect.gen(function* () {
+    if (promotion === undefined || isUsed) return usable;
     // Of what it is for, there may be something in another cycle.
     const isNamed = Array.some(found, (product) => names(promotion, product));
     const others = promotion.domains === null ? "promotion_other_products" : "promotion_other_domains";
-    return yield* refuse(isNamed ? "promotion_other_cycle" : others).pipe(about("promotion"));
-  }
+    return yield* refuse(isNamed ? "promotion_other_cycle" : others).pipe(judged("promotion"));
+  });
   const lines = [
     ...Array.flatMap(products, linesOf),
     ...Array.flatMap(domains, ({ extras, line }) => [line, ...Array.map(extras, Struct.get("line"))]),
     ...renewed,
   ];
   return {
-    products,
-    domains,
-    promotion,
+    products: eachProduct,
+    domains: eachDomain,
+    promotion: yield* unused,
     totals: Tax.compute(buyer.taxes, lines),
     taxes: Tax.charges(buyer.taxes, lines, buyer.wording.translate),
     taxInclusive: buyer.taxes.inclusive,
+  };
+});
+
+/** Prices a cart that is ordered as a whole or not at all. */
+export const cart = Effect.fn("Pricing.cart")(function* (...wanted: Parameters<typeof quoted>) {
+  const { domains, products, promotion, ...sums } = yield* quoted(...wanted);
+  return {
+    ...sums,
+    products: yield* Effect.forEach(products, Effect.fromResult),
+    domains: yield* Effect.forEach(domains, Effect.fromResult),
+    promotion: yield* Effect.fromResult(promotion),
   };
 });
 export type PricedCart = Effect.Success<ReturnType<typeof cart>>;

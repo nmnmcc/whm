@@ -111,6 +111,7 @@ export const PictureTiles = Html.component({
                   href: StaffRoute.Pictures.href({ search: { ...search, replace: id } }),
                 }),
               RemoveButton(h, {
+                key: id,
                 props: {
                   subject: id,
                   label: common.remove,

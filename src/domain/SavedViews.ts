@@ -2,6 +2,7 @@
 import { Schema, Struct } from "effect";
 
 import { CustomerFilter } from "./Accounts.ts";
+import { StaffCorrectionFilter } from "./Corrections.ts";
 import { RoleId, SavedViewId } from "./Ids.ts";
 import { StaffInvoiceFilter } from "./Invoices.ts";
 import { StaffOrderFilter } from "./Orders.ts";
@@ -31,6 +32,7 @@ export const ViewConditions = Schema.TaggedUnion({
   Services: { filter: Schema.Struct(asking(StaffServiceFilter.fields)) },
   Changes: { filter: Schema.Struct(asking(TransitionFilter.fields)) },
   Invoices: { filter: Schema.Struct(asking(StaffInvoiceFilter.fields)) },
+  Corrections: { filter: Schema.Struct(asking(StaffCorrectionFilter.fields)) },
   Projects: { filter: Schema.Struct(asking(ProjectFilter.fields)) },
   /** What is still to be done on projects. */
   Tasks: { filter: Schema.Struct(asking(ProjectTaskFilter.fields)) },
@@ -54,6 +56,7 @@ export const needsOfView: Readonly<Record<ViewedList, Permission | "any">> = {
   Services: "services",
   Changes: "services",
   Invoices: "billing",
+  Corrections: "billing",
   Tickets: "support",
   Projects: "projects",
   Tasks: "projects",

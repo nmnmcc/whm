@@ -14,7 +14,6 @@ import { Language } from "./Language.ts";
 import { GatewayName } from "./Modules.ts";
 import { Currency, Money } from "./Money.ts";
 import { ordering } from "./Page.ts";
-import { NewPassword } from "./Password.ts";
 import { Phone, reachable } from "./Phone.ts";
 import { Share } from "./Rate.ts";
 import { CustomerName, GroupName } from "./Reference.ts";
@@ -97,8 +96,11 @@ export type RegistrationElsewhere = typeof RegistrationElsewhere.Type;
 export const Introduction = reachable(Schema.Struct({ ...opening, ...intent, email: Email }));
 export type Introduction = typeof Introduction.Type;
 
-/** What of it goes along with a first order, whose cart is in the order. */
-export const FirstAccount = reachable(Schema.Struct({ ...opening, email: Email, password: NewPassword }));
+/**
+ * What of it goes along with a first order, whose cart is in the order. They choose no password: until they set one up,
+ * they sign in with a code from a mail, or with the service from which they have come.
+ */
+export const FirstAccount = reachable(Schema.Struct({ ...opening, email: Email }));
 export type FirstAccount = typeof FirstAccount.Type;
 
 /**

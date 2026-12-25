@@ -109,7 +109,7 @@ export const startOfQuarter = (self: CalendarDate): CalendarDate =>
   addMonths(self, -((DateTime.getPartUtc(midnight(self), "month") - 1) % 3), 1);
 
 /** A year alone, as addresses have it. */
-export const Year = Schema.String.check(Schema.isPattern(/^[12]\d{3}$/));
+export const Year = Schema.String.check(Schema.isPattern(/^[12]\d{3}$/, expects("year")));
 
 /** A month of a year, as addresses have it: `2026-11`. */
 export const Month = Schema.String.check(Schema.isPattern(/^[12]\d{3}-(?:0[1-9]|1[0-2])$/));

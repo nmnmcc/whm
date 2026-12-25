@@ -1,6 +1,7 @@
 /** Someone who looks at a component in a test, and reads German. */
-import { DateTime } from "effect";
+import { DateTime, Function, Layer } from "effect";
 import { type Component, Router } from "effect/ui";
+import { HtmlSubscription } from "effect/ui/html";
 
 import type { Words } from "#components/Words";
 import type { Currency } from "#domain/Money";
@@ -71,3 +72,12 @@ export const reader: Component.Props<typeof Words> = {
 
 /** Where they are at first. */
 export const router = Router.memory({ routes: StaffRoute, url: StaffRoute.Queue.href() });
+
+/** Frames that come at once, as nothing is drawn that one could wait for. A question is asked only after two of them. */
+export const frames = Layer.succeed(HtmlSubscription.AnimationFrames, {
+  now: () => 0,
+  listen: (listener) => {
+    queueMicrotask(() => listener(0));
+    return Function.constVoid;
+  },
+});

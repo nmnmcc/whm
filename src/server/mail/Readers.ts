@@ -357,8 +357,11 @@ const staffWithTheirWork = Database.use(({ read }) =>
 );
 type Colleague = Effect.Success<typeof staffWithTheirWork>[number];
 
+/** What says whose matter a ticket is. */
+type Whereabouts = Pick<Ticket, "assigneeId" | "department">;
+
 /** A ticket is the matter of whoever it is given to, or else of all who work for its department. */
-const handles = ({ departments, id }: Colleague, { assigneeId, department }: Ticket) =>
+const handles = ({ departments, id }: Colleague, { assigneeId, department }: Whereabouts) =>
   Predicate.isNotNull(assigneeId)
     ? id === assigneeId
     : Array.isReadonlyArrayEmpty(departments) || Array.some(departments, (own) => own.id === department.id);
@@ -408,10 +411,10 @@ const ofColleague = Effect.fnUntraced(function* (id: AdminId, notice: StaffNotic
  * and the department if it has an address. What nobody would get otherwise
  * goes to the company.
  */
-const ofStaff = Effect.fnUntraced(function* (
+export const ofStaff = Effect.fnUntraced(function* (
   notice: StaffNotice,
   message: Message,
-  ticket: Ticket | undefined,
+  ticket: Whereabouts | undefined,
   also: ReadonlyArray<AdminId>,
 ) {
   const { settings } = yield* Office;

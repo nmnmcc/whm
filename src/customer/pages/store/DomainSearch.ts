@@ -19,6 +19,7 @@ import * as Problem from "#domain/Problem";
 import type { FoundDomain, Narrowing, StoreExtension } from "#domain/Store";
 
 import { Basket, Change, changing } from "../../Basket.ts";
+import { cartHref } from "../../CartSheet.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -104,7 +105,7 @@ export const DomainSearch = Html.component({
       const action = (found: FoundDomain) => {
         const { extension, name: host, state } = found;
         if (Array.some(basket.contents.domains, (one) => one.name === host)) {
-          return h.a.attr("href", CustomerRoute.Cart.href()).children(store.cart.inside);
+          return h.a.attr("href", cartHref).children(store.cart.inside);
         }
         if (state === "premium" && !canOrder(found))
           return h.a.attr("href", CustomerRoute.NewTicket.href()).children(domain.ask);

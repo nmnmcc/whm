@@ -47,7 +47,7 @@ export class Trial extends Command.Service<Trial>()("customer/Trial", {
           );
           if (Array.contains(found, true)) return yield* new Refused({ rule: "domain_not_available" });
           const products = Array.map(wanted.items, Struct.get("product"));
-          yield* store.quote({
+          const quote = yield* store.quote({
             query: look,
             payload: {
               products,
@@ -57,7 +57,11 @@ export class Trial extends Command.Service<Trial>()("customer/Trial", {
               promotion: null,
             },
           });
-          return wanted;
+          const refusal = Array.findFirst([...quote.products, ...quote.domains], (one) => one.refusal !== null);
+          return yield* Option.match(Option.flatMapNullishOr(refusal, Struct.get("refusal")), {
+            onNone: () => Effect.succeed(wanted),
+            onSome: (reason) => Effect.fail(new Refused(reason)),
+          });
         }).pipe(HttpApiClientError.wrap);
     }),
   );

@@ -1343,7 +1343,11 @@ documents correct it, with numbers, a reason, lines, taxes and a PDF, and they a
   choose.
 
 Staff issue both from the invoice, and find all of them under **Billing → Credit and corrections → Credit and debit
-notes**. wsctl issues them by itself where something changes an invoice:
+notes**. That list says who issued each, and what became of it: whether it was deducted from the invoice, became credit, was
+paid back, or cancelled the invoice, which another one may have replaced, and whether a debit note is paid. It can be
+narrowed down by kind, year, issuer and currency, kept as a view, and exported as a CSV file.
+
+wsctl issues them by itself where something changes an invoice:
 
 | What happens                                                       | The document                              |
 | ------------------------------------------------------------------ | ----------------------------------------- |

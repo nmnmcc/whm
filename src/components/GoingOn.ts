@@ -101,22 +101,38 @@ export const GoingOn = Component.define({
 /** What a page tells `GoingOn` once its thing is gone. */
 export const goneTo = (href: string) => Message.Gone({ href });
 
-const Turn = UiSchema.TaggedEnum({ Arrived: {}, Answered: {} });
+const Turn = UiSchema.TaggedEnum({ Arrived: {}, Released: {}, Answered: {} });
 const Renewed = UiSchema.TaggedEnum({ Asked: {}, Answered: {} });
 
-/** Makes all that the pages know old, once nobody is on the way any more, and waits until it is there anew. */
+const arriving = Arrive.make({}).pipe(Command.as(Turn.Arrived()));
+
+/**
+ * Makes all that the pages know old, once nobody is on the way any more, and waits until it is there anew. It does not
+ * begin while a step waits for an answer. What it has begun goes on, also if a step is stopped meanwhile: it stays on
+ * the page, as what it runs would end with it.
+ */
 const Renewing = Html.component({
   name: "Renewing",
-  model: Schema.Null,
+  props: Schema.Struct({ isHeld: Schema.Boolean }),
+  /** Whether it has begun. */
+  model: Schema.Boolean,
   message: Turn,
   events: Renewed,
 }).make({
-  init: ($) => $.set(null).run(Arrive.make({}).pipe(Command.as(Turn.Arrived()))),
-  update: {
-    Arrived: ($) =>
-      $.emit(Renewed.Asked()).run(Renew.make({}).pipe(Command.as(Turn.Answered()), Command.afterRefetch("Infinity"))),
-    Answered: ($) => $.emit(Renewed.Answered()),
-  },
+  init: ($) => $.set(false).run(arriving),
+  onPropsChange: ({ isHeld }, previous) => (previous.isHeld && !isHeld ? Turn.Released() : undefined),
+  update: ($, message) =>
+    Turn.match(message, {
+      Arrived: () =>
+        $.model || $.props.isHeld
+          ? $.model
+          : $.set(true)
+              .emit(Renewed.Asked())
+              .run(Renew.make({}).pipe(Command.as(Turn.Answered()), Command.afterRefetch("Infinity"))),
+      // Whoever was asked may have left, so somebody may be on the way again.
+      Released: () => ($.model ? $.model : $.run(arriving)),
+      Answered: () => $.emit(Renewed.Answered()),
+    }),
   view: (h) => h.span,
 });
 
@@ -147,10 +163,10 @@ export const Renewal = Html.component({
     const isDue = going.leaving === "left" || (going.leaving === "nothing" && count > going.answered);
     return h.span.attr("hidden", "").children(
       isDue &&
-        unsaved.asksFor === "nothing" &&
         // What was changed meanwhile is not in the answers that are on their way, so another one begins.
         Renewing(h, {
           key: `${count}`,
+          props: { isHeld: unsaved.isStopped },
           onEmit: { Asked: () => Renewals.Asked({ count }), Answered: () => Renewals.Answered({ count }) },
         }),
     );

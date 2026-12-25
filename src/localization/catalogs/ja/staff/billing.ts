@@ -104,7 +104,7 @@ export const billing: StaffTexts["billing"] = {
     moreWays: "その他のお支払い方法",
   },
   corrections: {
-    search: "番号または顧客",
+    search: "番号、顧客、理由",
     credit: "返還請求書を発行する",
     creditHint: "支払い済みの分は残高に入ります",
     debit: "追加請求書を発行する",
@@ -112,6 +112,11 @@ export const billing: StaffTexts["billing"] = {
     notify: "顧客に送信する",
     takenBack: "取消額",
     empty: "返還請求書・追加請求書なし",
+    by: "発行者",
+    result: "結果",
+    deducted: "請求額から差し引き",
+    credited: "残高に加算",
+    replaced: (number: string) => `${number} に差し替え`,
   },
   newInvoice: {
     save: "下書きを保存",

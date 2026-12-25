@@ -82,6 +82,17 @@ export const entriesOf = <A, Whole>({
     set: (next) => set(Array.map(value, (other, position) => (position === index ? next : other))),
   }));
 
+/** The entry of a part that has one for each of several things, if it has one for this. */
+export const entryOf = <A, Whole>(
+  { path, set, value }: Cell<Readonly<Record<string, A>>, Whole>,
+  key: string,
+): Option.Option<Cell<A, Whole>> =>
+  Option.map(Record.get(value, key), (entry) => ({
+    path: `${path}.${key}`,
+    value: entry,
+    set: (next) => set(Record.set(value, key, next)),
+  }));
+
 export const added = <A, Whole>({ set, value }: Cell<ReadonlyArray<A>, Whole>, entry: A): Whole =>
   set([...value, entry]);
 
@@ -102,13 +113,16 @@ export const arranged = <A, Whole>({ set, value }: Cell<ReadonlyArray<A>, Whole>
 export const moved = <A, Whole>(cell: Cell<ReadonlyArray<A>, Whole>, index: number, by: -1 | 1): Whole =>
   arranged(cell, index, index + by);
 
-/** The same with something else at a path, whether or not it may stand there. */
-const placed = (whole: unknown, [key, ...within]: ReadonlyArray<string>, value: unknown): unknown => {
-  if (key === undefined) return value;
-  if (Array.isArray(whole)) {
-    return Array.map(whole, (entry, index) => (`${index}` === key ? placed(entry, within, value) : entry));
-  }
-  return Predicate.hasProperty(whole, key) ? { ...whole, [key]: placed(whole[key], within, value) } : whole;
+/**
+ * The same with something else at a path, whether or not it may stand there. The part that a path leads through is one that
+ * is there, as its name can have dots itself, such as that of a domain.
+ */
+const placed = (whole: unknown, path: string, value: unknown): unknown => {
+  if (path === "") return value;
+  const within = (key: string, part: unknown) =>
+    path === key || String.startsWith(`${key}.`)(path) ? placed(part, String.slice(key.length + 1)(path), value) : part;
+  if (Array.isArray(whole)) return Array.map(whole, (entry, index) => within(`${index}`, entry));
+  return Predicate.isReadonlyObject(whole) ? Record.map(whole, (part, key) => within(key, part)) : whole;
 };
 
 /** How a value is written as text, and read again. */
@@ -184,7 +198,10 @@ const differences = (one: unknown, other: unknown): number =>
 const hasParts = (value: unknown): value is Readonly<Record<string, unknown>> =>
   Predicate.isReadonlyObject(value) && Object.getPrototypeOf(value) === Object.prototype;
 
-/** What is there now, with the change that made one thing of another. Where nothing was changed, it stays as it is. */
+/**
+ * What is there now, with the change that made one thing of another. Where nothing was changed, it stays as it is, and what
+ * is gone by now stays gone.
+ */
 const changed = (from: unknown, to: unknown, now: unknown): unknown => {
   if (Equal.equals(from, to)) return now;
   if (Equal.equals(from, now)) return to;
@@ -192,9 +209,11 @@ const changed = (from: unknown, to: unknown, now: unknown): unknown => {
     return Array.reduce(Array.union(Record.keys(from), Record.keys(to)), now, (whole, key) =>
       Equal.equals(from[key], to[key])
         ? whole
-        : Record.has(to, key)
-          ? { ...whole, [key]: changed(from[key], to[key], now[key]) }
-          : Record.remove(whole, key),
+        : !Record.has(to, key)
+          ? Record.remove(whole, key)
+          : Record.has(from, key) && !Record.has(now, key)
+            ? whole
+            : { ...whole, [key]: changed(from[key], to[key], now[key]) },
     );
   }
   // An entry that was added or removed has moved the others, and then the whole list is what was changed.
@@ -206,6 +225,9 @@ const changed = (from: unknown, to: unknown, now: unknown): unknown => {
     ? Array.map(to, (entry, index) => changed(from[index], entry, now[index]))
     : to;
 };
+
+/** Ends the path of the choice that decides what the thing around it is. */
+const tag = "._tag";
 
 /** A browser would leave the page for a file that is dropped beside. */
 const dropping: Html.DropTargetOptions = { accepts: ["Files"], dropEffect: "copy", preventDefault: "always" };
@@ -316,6 +338,7 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
   const Drafts = Schema.Record(Schema.String, Schema.String);
   const Held = Schema.Struct({ values: Values, drafts: Drafts });
   const isHeld = Schema.is(Held);
+  const isWhole = Schema.is(Values);
   const Changing = Schema.Struct({ from: Held, to: Held });
   const Message = UiSchema.TaggedEnum({
     Changed: Changing.fields,
@@ -450,10 +473,14 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
           return Predicate.isNullish(kept) ? next : next.send(Unsent, unsentIn(kept, held.values, known));
         },
         // What the form is about has changed elsewhere. Only what someone has typed here stays.
-        Refreshed: ({ values }) =>
-          Equal.equals($.model.values, $.model.known)
-            ? { ...$.model, values: withKept(values, $.props.kept), known: values, drafts: {} }
-            : $.model,
+        Refreshed: ({ values: next }) => {
+          const { known, values } = $.model;
+          if (Equal.equals(values, known)) {
+            return { ...$.model, values: withKept(next, $.props.kept), known: next, drafts: {} };
+          }
+          const merged = changed(known, values, next);
+          return isWhole(merged) ? { ...$.model, values: merged, known: next } : $.model;
+        },
         // Nothing is sent while the last thing is on its way, or by whoever only looks.
         Pressed: ({ along }) => {
           const held = Struct.pick($.model, ["values", "drafts"]);
@@ -505,6 +532,16 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
       const whole = wholeOf(values);
       const change = (next: Whole, written = drafts) =>
         Message.Changed({ from: { values, drafts }, to: { values: next, drafts: written } });
+      /**
+       * What stands in a field whose value is written in some notation. What was typed stays as it is, also if it does not
+       * read as one, for as long as it says what the form holds. Another field or the server may have changed that.
+       */
+      const draft = ({ path, set, value }: Cell<string, Whole>): string =>
+        pipe(
+          Record.get(drafts, path),
+          Option.filter((typed) => Equal.equals(set(typed), values)),
+          Option.getOrElse(() => value),
+        );
       return {
         whole,
         submission,
@@ -538,9 +575,8 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
          * the thing around it is, the problem is that of the thing.
          */
         refuses: (path: string, blank: unknown): boolean => {
-          const parts = String.split(".")(path);
-          const found = problemsOf(placed(values, parts, blank));
-          return found.has(path) || (parts.at(-1) === "_tag" && found.has(Array.join(parts.slice(0, -1), ".")));
+          const found = problemsOf(placed(values, path, blank));
+          return found.has(path) || (String.endsWith(tag)(path) && found.has(String.slice(0, -tag.length)(path)));
         },
         /**
          * A form that is sent before the script runs does not put what was filled in into an address. What the browser
@@ -556,11 +592,9 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
         control: ((h, key, draw) =>
           Control(h, {
             key,
-            props: { draw: (within) => draw(within, (next, draft) => change(next, { ...drafts, ...draft })) },
+            props: { draw: (within) => draw(within, (next, written) => change(next, { ...drafts, ...written })) },
           })) satisfies Within<Whole>,
-        /** What stands in a field whose value is written in some notation. What does not read as one stays as it is. */
-        draft: ({ path, value }: Cell<string, Whole>): string =>
-          Option.getOrElse(Record.get(drafts, path), () => value),
+        draft,
         lines: p.part("textarea", (b, cell: Cell<string, Whole>) =>
           b
             .attr("id", p.id(cell.path))
@@ -571,14 +605,7 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
         written: p.part("input", (b, { path, set, value }: Cell<string, Whole>) =>
           b
             .attr("id", p.id(path))
-            // What was typed shows as long as it says what the form holds, which another field may have changed.
-            .value(
-              pipe(
-                Record.get(drafts, path),
-                Option.filter((draft) => Equal.equals(set(draft), values)),
-                Option.getOrElse(() => value),
-              ),
-            )
+            .value(draft({ path, set, value }))
             .on("input", ({ value: text }) => change(set(text), { ...drafts, [path]: text })),
         ),
         /** Adds files. It is emptied each time, so that a file that was removed can be chosen again. */

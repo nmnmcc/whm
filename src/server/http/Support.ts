@@ -163,6 +163,7 @@ export const DeskLive = HttpApiBuilder.group(Api, "desk", (handlers) =>
     editStatus: ({ params, payload }) => operation(TicketStatuses.edit(params.id, payload)),
     removeStatus: ({ params, query }) => operation(TicketStatuses.remove(params.id, query)),
     rules: () => inquiry(Automation.ruleList),
+    rule: ({ params }) => inquiry(Automation.ruleView(params.id)),
     addRule: ({ payload }) => operation(Automation.addRule(payload)),
     arrangeRules: ({ payload }) => operation(Automation.arrangeRules(payload)),
     // Whoever tries a rule reads what the tickets are about.

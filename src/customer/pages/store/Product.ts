@@ -14,6 +14,7 @@ import type { StoreProduct } from "#domain/Store";
 
 import * as About from "../../About.ts";
 import { Basket, Change, changing } from "../../Basket.ts";
+import { OpenCart } from "../../CartSheet.ts";
 import * as Navigation from "../../Navigation.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -38,7 +39,7 @@ const Message = UiSchema.TaggedEnum({
   Unreferred: {},
 });
 
-const { Cart, Checkout } = Router.navigable(CustomerRoute);
+const { Checkout } = Router.navigable(CustomerRoute);
 
 /** What there is to know of a product before one configures it. */
 const Told = <M>(h: Html.H<M>, words: Wording, texts: StoreTexts, product: StoreProduct) => {
@@ -85,7 +86,7 @@ export const Product = Html.component({
     update: {
       Configured: ($, { leadsTo, wanted }) =>
         $.send(Basket, changing(Change.Added(wanted))).run(
-          { cart: Cart, checkout: Checkout }[leadsTo].push().pipe(Command.asNoop),
+          (leadsTo === "cart" ? OpenCart.make() : Checkout.push()).pipe(Command.asNoop),
         ),
       Unreferred: ($) => $.send(Basket, changing(Change.Referred({ referral: null }))),
     },
@@ -160,4 +161,13 @@ export const Product = Html.component({
       });
     },
   })
-  .pipe(Component.provide([ShowProduct.layer, FindDomains.layer, ListExtensions.layer, QuoteCart.layer, Trial.layer]));
+  .pipe(
+    Component.provide([
+      ShowProduct.layer,
+      FindDomains.layer,
+      ListExtensions.layer,
+      QuoteCart.layer,
+      Trial.layer,
+      OpenCart.layer,
+    ]),
+  );

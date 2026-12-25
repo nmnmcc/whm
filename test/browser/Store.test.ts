@@ -1,6 +1,6 @@
 /** What visitors do in the store, from the first look to an order. */
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, String } from "effect";
+import { Array, Effect, Record, String } from "effect";
 import type { Locator } from "playwright-core";
 
 import { password } from "#demo/Browser";
@@ -8,7 +8,7 @@ import { lena, staffEmail } from "#demo/Sample";
 
 import { Installation, path } from "./installation.ts";
 import { asked, browsers, isInSight, listenTo, opened, settled, signIn, visitor, wide } from "./person.ts";
-import { at, affiliateOf, send, follow, fillCart, services } from "./walk.ts";
+import { at, affiliateOf, checkOut, fillCart, send, services } from "./walk.ts";
 
 layer(services, {
   timeout: "2 minutes",
@@ -24,16 +24,11 @@ layer(services, {
       yield* asked(() => page.goto(at(`/a/${code}`)));
       yield* asked(() => page.waitForURL("**/store"));
       yield* fillCart(page);
-      yield* follow(page, at("/checkout"));
+      yield* checkOut(page);
       // Who they are and what they order is one form, so nobody is held back for something that is not sent.
       yield* send(
         page,
-        {
-          "account.name": "Sam Reed",
-          email: "sam@example.com",
-          password,
-          "order.notes": "The old site goes on 1 March.",
-        },
+        { "account.name": "Sam Reed", email: "sam@example.com", "order.notes": "The old site goes on 1 March." },
         "**/invoices/*",
       );
       const invoice = String.slice(path.length)(new URL(page.url()).pathname);
@@ -56,28 +51,61 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
-  it.effect("let somebody sign in at the checkout, and go on there with the same cart", () =>
+  it.effect("keep the cart in front of every page, where one thing at a time is taken out and put back", () =>
     Effect.gen(function* () {
       const { url } = yield* Installation;
       const page = yield* opened(yield* visitor(yield* browsers, { baseURL: url, locale: "en" }));
       const problems = listenTo(page);
       yield* asked(() => page.goto(at("/store")));
       yield* fillCart(page);
+      const cart = page.getByRole("dialog", { name: "Cart" });
+      const plan = cart.getByRole("row", { name: /^Starter Monthly €5\.00/u });
+      yield* asked(() => plan.waitFor());
       // There is one way on, whatever else can be done with the cart.
-      const filled = page.locator("main .button-main");
-      yield* asked(() => filled.first().waitFor());
-      assert.deepStrictEqual(yield* asked(() => filled.allInnerTexts()), ["Checkout"]);
-      yield* follow(page, at("/checkout"));
+      assert.deepStrictEqual(yield* asked(() => cart.locator(".button-main").allInnerTexts()), ["Checkout €15.40"]);
+
+      // A code that is worth nothing stands in nobody's way.
+      yield* asked(() => cart.getByRole("textbox", { name: "Promotion code" }).fill("NOTHING"));
+      yield* asked(() => page.keyboard.press("Enter"));
+      yield* asked(() => cart.getByText("Promotion code unknown or no longer valid").waitFor());
+      yield* asked(() => cart.getByRole("link", { name: "Checkout €15.40" }).waitFor());
+
+      yield* asked(() => cart.getByRole("button", { name: "Remove Starter", exact: true }).click());
+      yield* asked(() => cart.getByText("Cart empty").waitFor());
+      yield* asked(() => cart.getByRole("button", { name: "Undo" }).click());
+      yield* asked(() => plan.waitFor());
+
+      yield* asked(() => page.keyboard.press("Escape"));
+      yield* asked(() => cart.waitFor({ state: "detached" }));
+      assert.strictEqual(new URL(page.url()).pathname, at("/store/web-hosting/starter"));
+      yield* asked(() => page.goto(at("/news")));
+      yield* asked(() => page.locator("header").getByRole("link", { name: /^Cart/u }).click());
+      yield* asked(() => plan.waitFor());
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("let somebody sign in at the checkout, and go on there with the same cart", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const page = yield* opened(yield* visitor(yield* browsers, { baseURL: url, locale: "en-GB" }));
+      yield* asked(() => page.goto(at("/store")));
+      yield* fillCart(page);
+      yield* checkOut(page);
       const kept = asked(() => page.evaluate(() => localStorage.getItem("wsctl-cart")));
       const cart = yield* kept;
+      // Whoever has an account and forgot about it signs in where they are, with the address that they typed.
+      yield* send(
+        page,
+        { "account.name": "Lena", email: lena, "order.notes": "As before, please." },
+        `**${at("/checkout?form=signIn")}`,
+      );
+      const own = page.locator("main form:visible");
+      yield* asked(() => own.locator("[name=password]").waitFor());
+      assert.strictEqual(yield* asked(() => own.locator("[name=email]").inputValue()), lena);
+      yield* asked(() => own.locator("[name=password]").fill(password));
+      yield* asked(() => own.locator("button[type=submit]").click());
       // What was filled in for a new account is not needed any more, and what belongs to the order stays.
-      yield* asked(() => page.locator('main form [name="email"]').fill(lena));
-      yield* asked(() => page.locator('main form [name="order.notes"]').fill("As before, please."));
-      yield* asked(() => page.locator("main").getByRole("link", { name: "Sign in", exact: true }).click());
-      const dialog = page.getByRole("dialog");
-      yield* asked(() => dialog.locator("[name=email]").fill(lena));
-      yield* asked(() => dialog.locator("[name=password]").fill(password));
-      yield* asked(() => dialog.locator("button[type=submit]").click());
       yield* asked(() => page.locator('main form:not(:has([name="email"])) [name="order.notes"]').waitFor());
       assert.strictEqual(new URL(page.url()).pathname, at("/checkout"));
       assert.strictEqual(yield* kept, cart);
@@ -85,7 +113,52 @@ layer(services, {
       assert.strictEqual(yield* asked(() => notes.inputValue()), "As before, please.");
       yield* send(page, {}, "**/invoices/*");
       yield* asked(() => page.getByText("flow.example").first().waitFor());
-      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("go on with another name if somebody was faster, with all that was filled in", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const page = yield* opened(yield* visitor(yield* browsers, { baseURL: url, locale: "en-GB" }));
+      yield* asked(() => page.goto(at("/store/web-hosting/business"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.locator('main form [name="domain.wanted"]').fill("camille-cuisine"));
+      const found = page.getByRole("row", { name: /camille-cuisine\.com/u });
+      yield* asked(() => found.getByRole("button", { name: "Choose" }).click());
+      yield* asked(() => page.locator("main .order-ways button[type=button]").click());
+      yield* asked(() => page.getByRole("dialog", { name: "Cart" }).getByText("camille-cuisine.com").waitFor());
+      // The name was free when it was looked for.
+      const free = yield* asked(() => page.evaluate(() => localStorage.getItem("wsctl-cart") ?? ""));
+      const taken = String.replaceAll("camille-cuisine.com", "schmidt-und-toechter.com")(free);
+      yield* asked(() => page.evaluate((cart) => localStorage.setItem("wsctl-cart", cart), taken));
+      yield* asked(() => page.goto(at("/checkout"), { waitUntil: "networkidle" }));
+
+      // The domain is for somebody else.
+      yield* asked(() => page.getByLabel("Registrant of the domains").selectOption({ label: "Other details" }));
+      const sheet = page.getByRole("dialog", { name: "Registrant of the domains" });
+      const person = { givenName: "Elif", familyName: "Aydin", email: "elif@example.com", phone: "+49301234567" };
+      yield* Effect.forEach(Record.toEntries(person), ([name, value]) =>
+        asked(() => sheet.locator(`[name="${name}"]`).fill(value)),
+      );
+      yield* asked(() => sheet.locator('[name="address.country"]').selectOption("DE"));
+      yield* asked(() => sheet.locator("textarea").first().fill("Marktplatz 9"));
+      yield* asked(() => sheet.locator("button[type=submit]").click());
+      yield* asked(() => sheet.waitFor({ state: "detached" }));
+
+      const field = (name: string) => page.locator(`main form [name="${name}"]`);
+      yield* asked(() => field("account.name").fill("Camille Moreau"));
+      yield* asked(() => field("email").fill("camille@example.com"));
+      const place = page.locator("main .order-sum button[type=submit]");
+      yield* asked(() => place.click());
+      yield* asked(() => page.getByText("Nothing charged, 1 item cannot be ordered").waitFor());
+      assert.isTrue(yield* asked(() => place.getAttribute("aria-disabled").then((is) => is === "true")));
+      const others = page.locator("main .order-wrong");
+      yield* asked(() => others.getByRole("searchbox").fill("camille-cuisine"));
+      yield* asked(() => others.getByRole("button", { name: "Replace by camille-cuisine.org" }).click());
+      yield* asked(() => others.waitFor({ state: "detached" }));
+      yield* asked(() => page.locator("main .order-sum").getByText("camille-cuisine.org").waitFor());
+      assert.strictEqual(yield* asked(() => field("account.name").inputValue()), "Camille Moreau");
+      yield* asked(() => place.click());
+      yield* asked(() => page.waitForURL("**/invoices/*"));
     }).pipe(Effect.scoped),
   );
 
@@ -95,10 +168,10 @@ layer(services, {
       const page = yield* opened(yield* visitor(yield* browsers, { baseURL: url, locale: "en-GB" }));
       yield* asked(() => page.goto(at("/store")));
       yield* fillCart(page);
-      yield* follow(page, at("/checkout"));
+      yield* checkOut(page);
       const field = (name: string) => page.locator(`main form [name="${name}"]`);
       yield* asked(() => field("account.name").fill("Sam Reed"));
-      yield* asked(() => page.getByRole("switch", { name: "Company" }).click());
+      yield* asked(() => page.getByRole("combobox", { name: "Buyer" }).selectOption({ label: "Company" }));
       // The price depends on the number, so it is asked for anew.
       const quotes = "**/api/store/quotes*";
       yield* asked(() => page.route(quotes, (route) => route.abort()));
@@ -117,12 +190,11 @@ layer(services, {
     Effect.gen(function* () {
       const { url } = yield* Installation;
       const page = yield* opened(yield* visitor(yield* browsers, { baseURL: url, locale: "en" }));
-      yield* Effect.forEach([at("/cart"), at("/checkout")], (address) =>
+      yield* Effect.forEach([at("/news#cart"), at("/checkout")], (address) =>
         Effect.gen(function* () {
           yield* asked(() => page.goto(address));
-          yield* Effect.forEach(["Find domain", "Store"], (name) =>
-            asked(() => page.locator("main .empty").getByRole("link", { name, exact: true }).waitFor()),
-          );
+          yield* asked(() => page.getByRole("link", { name: "Order", exact: true }).click());
+          yield* asked(() => page.waitForURL(`**${at("/store")}`));
         }),
       );
     }).pipe(Effect.scoped),
@@ -266,7 +338,7 @@ layer(services, {
         const page = yield* opened(yield* visitor(browser, { baseURL: url, locale }));
         yield* asked(() => page.goto(at("/store")));
         yield* fillCart(page);
-        yield* follow(page, at("/checkout"));
+        yield* checkOut(page);
         const country = page.getByRole("combobox", { name: "Land" });
         // Nothing is chosen before the list has come.
         const first = yield* asked(() => country.locator("option:not([value=''])").first().textContent());

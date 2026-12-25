@@ -93,6 +93,7 @@ const own = [
   "Board",
   "Calendar",
   "Changes",
+  "Corrections",
   "Customer",
   "CustomerProducts",
   "Customers",

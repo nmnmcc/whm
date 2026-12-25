@@ -1179,6 +1179,12 @@ const renews = (invoiceId: InvoiceId) =>
     }),
   ).pipe(Effect.map(Predicate.isNotUndefined));
 
+/**
+ * Whether whoever acts can be the holder of a way to pay. Staff cannot, also where they are in the account of a customer
+ * and use its pages, on which what they do looks like what the customer does.
+ */
+const isHolder = Effect.map(Actor, ({ _tag }) => _tag !== "Admin");
+
 /** Pays with a kept payment method while someone waits for the answer, which is whether it is booked. */
 const chargeNow = Effect.fn("Payments.chargeNow")(function* (subject: Subject, id: PayMethodId, started: Started) {
   const method = yield* inquiry(asked(methodOf(subject.customerId, id)));
@@ -1189,13 +1195,14 @@ const chargeNow = Effect.fn("Payments.chargeNow")(function* (subject: Subject, i
   );
 }, alone);
 
-/** Has a customer pay with a payment method that they chose. */
+/** Pays with a payment method that the customer chose, or staff who are there for them. */
 export const pay = Effect.fn("Payments.pay")(function* (subject: Subject, id: PayMethodId) {
   yield* allow(subject.customerId);
   const { gateway } = yield* inquiry(asked(methodOf(subject.customerId, id)));
   if (!Array.contains(yield* payingWays, gateway)) return yield* Ledger.refuse("gateway_disabled");
   yield* inquiry(holdTo(subject, gateway));
-  return yield* chargeNow(subject, id, "customer").pipe(
+  // The bank of the holder is told who started the charge.
+  return yield* chargeNow(subject, id, (yield* isHolder) ? "customer" : "unscheduled").pipe(
     Effect.mapError((error) =>
       error._tag === "ModuleError" && isRefusal(error) ? new Refused({ rule: "payment_declined" }) : error,
     ),
@@ -1436,12 +1443,13 @@ export const waysForOthers = remembering<ReadonlyArray<GatewayName>>()(
 
 /**
  * What someone on a side can do to the kept payment methods of a customer.
- * Staff can remove them in any case, and add only those that the customer
+ * Staff can remove them in any case, and add only those that the holder
  * need not give themselves.
  */
 export const keepersFor = Effect.fn("Payments.keepersFor")(function* (side: Side) {
   const { settings } = yield* office;
-  const offered = Array.filter(yield* keepingWays, ({ fromHolder }) => side === "customer" || !fromHolder);
+  const byHolder = yield* isHolder;
+  const offered = Array.filter(yield* keepingWays, ({ fromHolder }) => byHolder || !fromHolder);
   return {
     gateways: Array.map(offered, Struct.get("name")),
     canRemove: side === "staff" || settings.payMethodsRemovable,
@@ -1547,7 +1555,7 @@ export const beginKeeping = Effect.fn("Payments.beginKeeping")(function* (
 ) {
   yield* allow(customerId);
   const opened = yield* Modules.gateway(gateway);
-  if (opened.keep === undefined || (side === "staff" && opened.keepsFromHolder === true))
+  if (opened.keep === undefined || (opened.keepsFromHolder === true && !(yield* isHolder)))
     return yield* Ledger.refuse("gateway_disabled");
   // Nobody is sent to a processor with an address that would be refused afterwards.
   const wanted = wishes === null ? null : { ...wishes, address: yield* verifyArea(wishes.address) };

@@ -122,11 +122,11 @@ export const Pictures = Html.component({
                 value: search.type,
                 options: Array.map(PictureType.literals, (value) => ({ value, label: formats[value] })),
               }),
-              FilterOrder(PictureOrder.sorting(h.props.route.search), {
-                added: own.added,
-                name: own.name,
-                size: own.size,
-              }),
+              FilterOrder(
+                PictureOrder.sorting(h.props.route.search),
+                { added: own.added, name: own.name, size: own.size },
+                false,
+              ),
             ),
             Loaded(h, words, h.queries.pictures, ({ entries, next }) =>
               h.div.class("stack").children(

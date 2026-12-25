@@ -80,8 +80,8 @@ export const beginningOf = (
   };
 };
 
-/** Whom the account is for. What else belongs to it, such as how they sign in, stands around these. */
-export const AccountFields = <M, Whole extends object>(
+/** Who has the account, and where they are. */
+export const PersonFields = <M, Whole extends object>(
   h: Html.H<M>,
   words: Wording,
   texts: CustomerTexts,
@@ -95,17 +95,9 @@ export const AccountFields = <M, Whole extends object>(
     account: { profile },
     entrance: { register },
   } = texts;
-  const { address, company, currency, phone } = account.value;
+  const { address, currency, phone } = account.value;
   const choosesCurrency = !isPriced && site.currencies.length > 1;
   const isOffered = (code: string) => Array.some(site.currencies, (offered) => offered.code === code);
-  const companyField = (name: Cell<string, Whole>) =>
-    fields.text(name, { label: register.companyName, autocomplete: "organization" });
-  const taxIdField = () =>
-    fields.text(at(account, "taxId"), {
-      label: profile.taxId,
-      hint: profile.taxIdHint,
-      isDemanded: demands(site, "taxId"),
-    });
   return h.div.class("stack").children(
     fields.text(at(account, "name"), { label: profile.name, autocomplete: "name" }),
     h.div.class("columns").children(
@@ -136,25 +128,65 @@ export const AccountFields = <M, Whole extends object>(
         isDemanded: true,
       }),
     ...QuestionFields(h, words, fields, at(account, "questions"), site.signUpFields),
-    // Where there has to be one, nobody is asked whether.
-    demands(site, "company")
-      ? companyField({ ...at(account, "company"), value: company ?? "" })
-      : fields.switched(
-          {
-            path: `${account.path}.company`,
-            value: company,
-            set: (name) =>
-              account.set({
-                ...account.value,
-                company: name,
-                // Only that of a company is asked for besides, and what is out of sight is not sent.
-                taxId: name === null && !demands(site, "taxId") ? "" : account.value.taxId,
-              }),
-          },
-          { label: register.company, start: "", isSwitch: true },
-          (name) => h.div.class("stack").children(companyField(name), !demands(site, "taxId") && taxIdField()),
+  );
+};
+
+/** What the company is called that the account is for, or that it is for none. */
+export const companyIn = <Whole extends object>(
+  { site }: CustomerVisit,
+  account: Cell<OpeningWritten, Whole>,
+): Cell<string | null, Whole> => ({
+  path: `${account.path}.company`,
+  value: account.value.company,
+  set: (company) =>
+    account.set({
+      ...account.value,
+      company,
+      // Only that of a company is asked for besides, and what is out of sight is not sent.
+      taxId: company === null && !demands(site, "taxId") ? "" : account.value.taxId,
+    }),
+});
+
+/** The company if the account is for one, and the tax ID where one is asked for. */
+export const CompanyFields = <M, Whole extends object>(
+  h: Html.H<M>,
+  { account: { profile }, entrance: { register } }: CustomerTexts,
+  visit: CustomerVisit,
+  fields: Fields<M, Whole>,
+  account: Cell<OpeningWritten, Whole>,
+) => {
+  const company = companyIn(visit, account);
+  const isDemanded = demands(visit.site, "taxId");
+  return h.div
+    .class("stack")
+    .children(
+      company.value !== null &&
+        fields.text(
+          { ...company, value: company.value },
+          { label: register.companyName, autocomplete: "organization" },
         ),
-    (demands(site, "taxId") || demands(site, "company")) && taxIdField(),
+      (company.value !== null || isDemanded) &&
+        fields.text(at(account, "taxId"), { label: profile.taxId, hint: profile.taxIdHint, isDemanded }),
+    );
+};
+
+/** Whom the account is for. What else belongs to it, such as how they sign in, stands around these. */
+export const AccountFields = <M, Whole extends object>(
+  h: Html.H<M>,
+  words: Wording,
+  texts: CustomerTexts,
+  visit: CustomerVisit,
+  fields: Fields<M, Whole>,
+  account: Cell<OpeningWritten, Whole>,
+) => {
+  const inquiry = CompanyFields(h, texts, visit, fields, account);
+  const company = companyIn(visit, account);
+  return h.div.class("stack").children(
+    PersonFields(h, words, texts, visit, fields, account),
+    // Where there has to be one, nobody is asked whether.
+    !demands(visit.site, "company") &&
+      fields.switched(company, { label: texts.entrance.register.company, start: "", isSwitch: true }, () => inquiry),
+    (company.value === null || demands(visit.site, "company")) && inquiry,
   );
 };
 

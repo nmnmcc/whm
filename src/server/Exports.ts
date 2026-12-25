@@ -7,6 +7,7 @@ import { eq, inArray, type SQL, sql, type SQLWrapper, type Table } from "drizzle
 import { Array, DateTime, Effect, Option, Record, Stream, Struct } from "effect";
 
 import type { CustomersInFile } from "#domain/Accounts";
+import type { StaffCorrectionSelection } from "#domain/Corrections";
 import {
   columnOf,
   columnsOf,
@@ -28,6 +29,7 @@ import type { ServicesInFile } from "#domain/Services";
 import { companyCountry } from "#domain/Settings";
 
 import * as Accounts from "./Accounts.ts";
+import * as CorrectionList from "./CorrectionList.ts";
 import { encode } from "./Csv.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -481,6 +483,18 @@ export const ofOrders = Effect.fn("Exports.ofOrders")(function* (
     reader,
     inArray(orders.id, yield* OrderList.thoseThatMatch(filter)),
     ...(chosen === undefined ? [] : [inArray(orders.id, chosen)]),
+  );
+});
+
+/** The same of the credit notes and debit notes that match. */
+export const ofCorrections = Effect.fn("Exports.ofCorrections")(function* (
+  filter: StaffCorrectionSelection,
+  reader: Omit<Reads, "region">,
+) {
+  return yield* written(
+    { name: "corrections", kind: "corrections", columns: Struct.keys(kinds.corrections), filters: [] },
+    reader,
+    inArray(corrections.id, yield* CorrectionList.thoseThatMatch(filter)),
   );
 });
 

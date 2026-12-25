@@ -5,16 +5,13 @@ import type { Html } from "effect/ui/html";
 
 import { explain, type Failure } from "#components/Failure";
 import type { Wording } from "#components/Words";
-import * as Amount from "#domain/Amount";
 import { Cart } from "#domain/Cart";
-import { Refused } from "#domain/Errors";
-import type { Currency } from "#domain/Money";
 import * as Problem from "#domain/Problem";
 import type { CartQuote } from "#domain/Store";
+import { refusalText } from "#localization/Refusals";
 import { sumsOf, type Summed } from "#localization/Sums";
 
 import type { Contents } from "../../Basket.ts";
-import type { StoreTexts } from "./Shelf.ts";
 
 const decode = Schema.decodeUnknownResult(Schema.toType(Cart), { reportInput: true });
 
@@ -34,27 +31,26 @@ export const cartOf = ({ domains, items, promotion }: Contents): Result.Result<C
 
 export type Asked = AsyncResult.AsyncResult<CartQuote, Failure>;
 
-/** The price, unless it is the one of another cart that was there before. */
-export const quotedFor = (result: Asked, { domains, items }: Contents): Option.Option<CartQuote> =>
-  AsyncResult.isSuccess(result) &&
-  result.value.products.length === items.length &&
-  result.value.domains.length === domains.length
-    ? Option.some(result.value)
-    : Option.none();
-
-const isRefused = Schema.is(Refused);
-
-export interface Refusal {
-  /** The part of the cart that is refused, such as `products.1`. Nothing if it is the whole, or if something else is wrong. */
-  readonly part: string | undefined;
-  readonly text: string;
-}
-
-export const refusalOf = (words: Wording, result: Asked): Option.Option<Refusal> =>
-  pipe(
-    AsyncResult.error(result),
-    Option.map((error) => ({ part: isRefused(error) ? error.part : undefined, text: explain(error, words) })),
+/** Why it cannot be ordered: all of it, or the first part that cannot. */
+export const refusalOf = (words: Wording, result: Asked): Option.Option<string> =>
+  Option.orElse(
+    Option.map(AsyncResult.error(result), (error) => explain(error, words)),
+    () =>
+      Option.flatMap(AsyncResult.value(result), ({ domains, products }) =>
+        pipe(
+          Array.flatMap([...products, ...domains], ({ refusal }) => (refusal === null ? [] : [refusal])),
+          Array.head,
+          Option.map((refusal) => refusalText(refusal, words.messages)),
+        ),
+      ),
   );
+
+/** The price of all of it, if there is one. */
+export const wholePrice = (result: Asked): CartQuote | null =>
+  AsyncResult.isSuccess(result) &&
+  !Array.some([...result.value.products, ...result.value.domains], ({ refusal }) => refusal !== null)
+    ? result.value
+    : null;
 
 /** A line of a sum, with what else there is to say of it. */
 export const Entry = <M>(h: Html.H<M>, key: string, name: string, value: string, details: ReadonlyArray<string> = []) =>
@@ -69,36 +65,6 @@ export const Entry = <M>(h: Html.H<M>, key: string, name: string, value: string,
         ),
       h.span.class("number").children(value),
     );
-
-type Priced = Pick<CartQuote["products"][number], "lines">;
-
-/** The lines of everything that is ordered. */
-export const orderedOf = ({ domains, products }: CartQuote): Priced["lines"] =>
-  Array.flatMap<Priced, Priced["lines"][number]>([...products, ...domains], ({ lines }) => lines);
-
-export const entriesOf = <M>(h: Html.H<M>, { format }: Wording, currency: Currency, lines: Priced["lines"]) =>
-  Array.map(lines, ({ amount, details, name }, index) =>
-    Entry(h, `${index}`, name, format.money({ amount, currency }), details),
-  );
-
-/** What one thing in the cart is made of. */
-export const Parts = <M>(h: Html.H<M>, words: Wording, currency: Currency, { lines }: Priced) =>
-  h.ul.class("brief").children(...entriesOf(h, words, currency, lines));
-
-/** What a promotion takes off all of it. */
-export const Reduced = <M>(
-  h: Html.H<M>,
-  { format }: Wording,
-  { cart }: StoreTexts,
-  { currency, promotion }: Pick<CartQuote, "currency" | "promotion">,
-) =>
-  promotion !== null &&
-  Entry(
-    h,
-    "promotion",
-    cart.codeUsed(promotion.code),
-    format.money({ amount: Amount.negate(promotion.off), currency }),
-  );
 
 /** What stands between the prices and what there is to pay, such as taxes. */
 export const Additions = <M>(h: Html.H<M>, words: Wording, quote: Summed) => {
@@ -118,9 +84,3 @@ export const Total = <M>(h: Html.H<M>, words: Wording, quote: Summed, { waiting 
         h.p.key(label).class("sum-total").children(h.span(label), h.strong.class("figure").children(value)),
       ),
     );
-
-/** Everything that is ordered. */
-export const Ordered = <M>(h: Html.H<M>, words: Wording, texts: StoreTexts, quote: CartQuote) =>
-  h.ul
-    .class("brief")
-    .children(...entriesOf(h, words, quote.currency, orderedOf(quote)), Reduced(h, words, texts, quote));

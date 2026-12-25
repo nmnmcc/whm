@@ -387,7 +387,13 @@ export const fillCart = Effect.fn("fillCart")(function* (page: Page) {
   yield* asked(() => page.locator('main form [name="domain.name"]').fill("flow.example"));
   // The other button leads to the checkout at once.
   yield* asked(() => page.locator("main .order-ways button[type=button]").click());
-  yield* asked(() => page.waitForURL("**/cart"));
+  yield* asked(() => page.locator(`dialog[open] a[href="${at("/checkout")}"]`).waitFor());
+});
+
+/** Goes on from the cart that is open in front of a page. */
+export const checkOut = Effect.fn("checkOut")(function* (page: Page) {
+  yield* asked(() => page.locator(`dialog[open] a[href="${at("/checkout")}"]`).click());
+  yield* asked(() => page.waitForURL(`**${at("/checkout")}`));
 });
 
 /** An installation with the sample in it, and staff who are signed in. */

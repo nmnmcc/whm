@@ -108,26 +108,30 @@ const devices = { passkeys: { columns: { credential: true, isVerified: true } } 
 
 /** What tells whether the address of someone is theirs. */
 export const proof = {
-  columns: { id: true, email: true, verifiedAt: true, passwordHash: true },
+  columns: { id: true, email: true, verifiedAt: true, passwordHash: true, lastLoginAt: true },
   with: { passkeys: { columns: { id: true } }, identities: { columns: { subject: true } } },
 } as const;
 
 interface Proof {
   readonly verifiedAt: DateTime.Utc | null;
   readonly passwordHash: string | null;
+  readonly lastLoginAt: DateTime.Utc | null;
   readonly passkeys: ReadonlyArray<unknown>;
   readonly identities: ReadonlyArray<unknown>;
 }
 
 /**
- * Whether an address is that of whoever signs in with it. Anybody can sign up
+ * Whether an address is that of whoever signs in with it. Anybody can order
  * with the address of somebody else, so it says nothing of who they are until
- * they have shown that they read what is sent there. Who has nothing to sign in
- * with yet can come in only by a link that is sent there.
+ * they have shown that they read what is sent there. Who was never here and has
+ * nothing to sign in with can come in only by a link that is sent there.
  */
-export const isProven = ({ identities, passkeys, passwordHash, verifiedAt }: Proof): boolean =>
+export const isProven = ({ identities, lastLoginAt, passkeys, passwordHash, verifiedAt }: Proof): boolean =>
   Predicate.isNotNull(verifiedAt) ||
-  (Predicate.isNull(passwordHash) && Array.isReadonlyArrayEmpty(passkeys) && Array.isReadonlyArrayEmpty(identities));
+  (Predicate.isNull(lastLoginAt) &&
+    Predicate.isNull(passwordHash) &&
+    Array.isReadonlyArrayEmpty(passkeys) &&
+    Array.isReadonlyArrayEmpty(identities));
 
 /**
  * Whether the address of an account is that of its owner, so that what else has

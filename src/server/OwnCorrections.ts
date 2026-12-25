@@ -55,10 +55,6 @@ const destinationOf = ({ granted, kind, returned }: Note): Destination | null =>
   return Array.isReadonlyArrayNonEmpty(granted) ? { _tag: "Credit" } : { _tag: "Invoice" };
 };
 
-/** What a note does to what there is to pay: a credit note takes from it, and a debit note adds to it. */
-const changeOf = (kind: CorrectionKind, total: Amount.Amount): Amount.Amount =>
-  kind === "credit_note" ? Amount.negate(total) : total;
-
 const yearOf = (day: AnyColumn) => sql<string>`to_char(${day}, 'YYYY')`;
 
 /** What comes after an entry of the list, whichever of the two it is, and is of a year. */
@@ -125,7 +121,7 @@ const find = Effect.fnUntraced(function* (filter: OwnCorrectionFilter, limit?: n
       Effect.fnUntraced(function* (note) {
         return {
           ...Struct.pick(note, ["id", "kind", "number", "issuedOn", "reason", "invoice"]),
-          amount: yield* accountMoney(changeOf(note.kind, note.total)),
+          amount: yield* accountMoney(Corrections.changeOf(note.kind, note.total)),
           destination: destinationOf(note),
         } satisfies OwnCorrectionEntry;
       }),
@@ -268,7 +264,7 @@ export const view = Effect.fn("OwnCorrections.view")(function* (id: CorrectionId
   return {
     ...Struct.pick(note, ["id", "kind", "number", "issuedOn", "reason"]),
     invoice: Struct.pick(invoice, ["id", "number", "status"]),
-    amount: yield* accountMoney(changeOf(note.kind, note.total)),
+    amount: yield* accountMoney(Corrections.changeOf(note.kind, note.total)),
     destination: destinationOf(note),
     lines: Array.map(shown(invoice, lines, wording), Struct.pick(["description", "amount"])),
     subtotal: change("subtotal"),

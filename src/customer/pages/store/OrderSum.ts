@@ -5,11 +5,12 @@ import type { Html } from "effect/ui/html";
 
 import { Button } from "#components/Button";
 import type { Wording } from "#components/Words";
-import type * as Amount from "#domain/Amount";
+import * as Amount from "#domain/Amount";
 import * as Cycle from "#domain/Cycle";
 import type { CartQuote } from "#domain/Store";
 
-import { entriesOf, Entry, orderedOf, Reduced } from "./Quoted.ts";
+import { type Line, LineEntry, type Removal } from "./Lines.ts";
+import { Entry } from "./Quoted.ts";
 import type { StoreTexts } from "./Shelf.ts";
 
 /** What the taxes of an order are called, whether they are in its prices or come on top. */
@@ -69,41 +70,79 @@ export const Later = <M>(
   );
 };
 
+/** What a promotion takes off, if it counts, and what the taxes are. */
+export const Changes = <M>(h: Html.H<M>, words: Wording, texts: StoreTexts, quote: CartQuote) => {
+  const { currency, promotion, taxes } = quote;
+  const money = (amount: Amount.Amount) => words.format.money({ amount, currency });
+  return [
+    promotion !== null &&
+      promotion.refusal === null &&
+      Entry(h, "promotion", promotion.code, money(Amount.negate(promotion.off))),
+    ...Array.map(taxes, (tax, index) =>
+      Entry(h, `tax ${index}`, taxName(words, texts, quote, tax), money(tax.amount)).class("faint"),
+    ),
+  ] as const;
+};
+
+/** What there is to pay now. */
+export const Due = <M>(
+  h: Html.H<M>,
+  { format }: Wording,
+  { bill }: StoreTexts,
+  quote: Pick<CartQuote, "currency" | "total"> | null,
+  isWaiting: boolean,
+) =>
+  h.p
+    .class("order-due")
+    .attrs({ "aria-live": "polite", "aria-busy": isWaiting ? "true" : undefined })
+    .children(
+      h.span(bill.due),
+      h.strong(quote === null ? "–" : format.money({ amount: quote.total, currency: quote.currency })),
+    );
+
 export const OrderSum = <M, C extends View.Children<M>>(
   h: Html.H<M>,
   words: Wording,
   texts: StoreTexts,
   {
     isWaiting,
+    lines,
+    onRemove = null,
     quote,
-    referral,
-    toYear,
+    referral = null,
+    toEdit = null,
+    toYear = null,
   }: {
+    readonly lines: ReadonlyArray<Line>;
+    /** What takes one of them out, where the page can do that. */
+    readonly onRemove?: ((removal: Removal) => M) | null;
     /** Nothing as long as nobody can say what it costs. */
     readonly quote: CartQuote | null;
     readonly isWaiting: boolean;
     /** Who has brought the customer, and what takes that back. */
-    readonly referral: { readonly code: string; readonly removed: M } | null;
+    readonly referral?: { readonly code: string; readonly removed: M } | null | undefined;
+    /** Where all of it can be changed. */
+    readonly toEdit?: string | null;
     /** Where the costs of the first year are told one by one. */
-    readonly toYear: string;
+    readonly toYear?: string | null;
   },
   ...ways: C
 ) => {
   const { bill, cart } = texts;
   const { common } = words.messages;
-  const money = ({ currency }: CartQuote, amount: Amount.Amount) => words.format.money({ amount, currency });
   const brought = referral === null ? null : bill.referral(referral.code);
   return h.section
     .class("order-sum")
     .attr("aria-label", bill.title)
     .children(
-      h.h2(bill.title),
-      quote !== null &&
+      toEdit === null
+        ? h.h2(bill.title)
+        : h.div.class("row-apart").children(h.h2(bill.title), h.a.attr("href", toEdit).children(common.edit)),
+      (quote !== null || Array.isReadonlyArrayNonEmpty(lines)) &&
         h.ul
           .class("brief")
           .children(
-            ...entriesOf(h, words, quote.currency, orderedOf(quote)),
-            Reduced(h, words, texts, quote),
+            ...Array.map(lines, (line) => LineEntry(h, words, texts, line, onRemove)),
             referral !== null &&
               brought !== null &&
               h.li
@@ -115,14 +154,9 @@ export const OrderSum = <M, C extends View.Children<M>>(
                     cart.remove(brought),
                   ),
                 ),
-            ...Array.map(quote.taxes, (tax, index) =>
-              Entry(h, `tax ${index}`, taxName(words, texts, quote, tax), money(quote, tax.amount)).class("faint"),
-            ),
+            ...(quote === null ? [] : Changes(h, words, texts, quote)),
           ),
-      h.p
-        .class("order-due")
-        .attrs({ "aria-live": "polite", "aria-busy": isWaiting ? "true" : undefined })
-        .children(h.span(bill.due), h.strong(quote === null ? "–" : money(quote, quote.total))),
+      Due(h, words, texts, quote, isWaiting),
       quote !== null && Later(h, words, texts, quote, toYear),
       ...ways,
     );

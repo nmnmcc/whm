@@ -53,6 +53,8 @@ export const PasswordStep = Html.component({
     realm: Realm,
     /** Where the way back leads if it stands in front of a page. */
     back: Schema.NullOr(Schema.String),
+    /** Their address, if they have written it somewhere already. */
+    email: Schema.optionalKey(Schema.String),
   }),
   /** How far it is with what is there in place of the password. */
   model: Schema.Struct({ otherwise: Submission }),
@@ -105,11 +107,11 @@ export const PasswordStep = Html.component({
       }),
     view: (h, { otherwise }) => {
       const { words } = h.reads;
-      const { back, realm } = h.props;
+      const { back, email = "", realm } = h.props;
       const { signIn } = words.messages.entrance;
       const isBusy = otherwise._tag === "Pending";
       return PasswordForm(h, {
-        props: { success: null, subject: realm, initial: { email: "", password: Redacted.make("") } },
+        props: { success: null, subject: realm, initial: { email, password: Redacted.make("") } },
         onEmit: { Sent: ({ result }) => Message.Answered({ answer: result }) },
         view: (form) => {
           const fields = Fields.of(h, words, form);

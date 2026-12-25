@@ -8,32 +8,34 @@ import { KeyValueStore } from "effect/persistence";
 import { Command } from "effect/ui";
 
 import { unfinished } from "#components/Form";
+import { Registrant } from "#domain/Registrant";
 
-import { OrderInput, type OrderWritten } from "./OrderFields.ts";
+import { OrderInput, type OrderWritten } from "./Ordering.ts";
 
 /** As it stands in the form, which nobody has checked yet. */
 export const Begun = unfinished(
   Schema.Struct({
-    ...Struct.map(Struct.pick(OrderInput.fields, ["registrant", "notes", "isAgreed"]), Schema.toEncoded),
+    ...Struct.map(Struct.pick(OrderInput.fields, ["notes", "isAgreed"]), Schema.toEncoded),
     /** Only if it was chosen, as a customer may have a way to pay that is usual for them. */
-    gateway: Schema.optionalKey(Schema.toEncoded(OrderInput.fields.gateway)),
+    way: Schema.optionalKey(Schema.toEncoded(OrderInput.fields.way)),
+    /** For whom the domains are, if that is not who the account is for. */
+    registrant: Schema.NullOr(Schema.toEncoded(Registrant)),
   }),
 );
 export type Begun = typeof Begun.Type;
 
-export const begunOf = ({ gateway, isAgreed, notes, registrant }: OrderWritten, known: OrderWritten): Begun => ({
-  registrant,
-  notes,
-  isAgreed,
-  ...(gateway === known.gateway ? {} : { gateway }),
-});
+export const begunOf = (
+  { isAgreed, notes, way }: OrderWritten,
+  known: OrderWritten,
+  registrant: Begun["registrant"],
+): Begun => ({ registrant, notes, isAgreed, ...(way === known.way ? {} : { way }) });
 
-/** An order that goes on with it. If nobody was named for the domains, that says nothing of what the account lacks. */
-export const goingOn = (order: OrderWritten, begun: Begun | null): OrderWritten => ({
-  ...order,
-  ...begun,
-  registrant: begun?.registrant ?? order.registrant,
-});
+/** An order that goes on with it. */
+export const goingOn = (order: OrderWritten, begun: Begun | null): OrderWritten => {
+  if (begun === null) return order;
+  const { registrant: _, ...said } = begun;
+  return { ...order, ...said };
+};
 
 const key = "wsctl-order-begun";
 

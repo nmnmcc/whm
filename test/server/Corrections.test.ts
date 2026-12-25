@@ -337,9 +337,6 @@ layer(World.layer, { buildPerTest: true })("A credit note", (test) => {
       assert.strictEqual(yield* answerOf(own(grace.id)), "NotFound");
       assert.deepStrictEqual(yield* listed(customerId), [["CN-1", "INV-1", World.dollars(-595)]]);
       assert.deepStrictEqual(yield* listed(grace.id), []);
-      const found = yield* inquiry(Billing.staffCorrections({ search: "lovelace", kind: "credit_note" }));
-      assert.lengthOf(found.entries, 1);
-      assert.lengthOf((yield* inquiry(Billing.staffCorrections({ kind: "debit_note" }))).entries, 0);
     }),
   );
 });

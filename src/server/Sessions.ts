@@ -263,12 +263,10 @@ const signInUser = Effect.fnUntraced(function* (
  * Signs in someone who has shown who they are, with what is said here. Who has
  * one account only is in it at once. Answers the token of the session. Whoever
  * was let in by a device of theirs has not shown the second step, and is asked
- * for it before they change anything that matters.
+ * for it before they change anything that matters. So is somebody new who has
+ * shown nothing, as their account was made with an order.
  */
-export const begin = Effect.fn("Sessions.begin")(function* (
-  person: Person,
-  ways: Array.NonEmptyReadonlyArray<SignInWay>,
-) {
+export const begin = Effect.fn("Sessions.begin")(function* (person: Person, ways: ReadonlyArray<SignInWay>) {
   const writer = yield* Writer;
   if (person._tag === "User") {
     const before = yield* known(

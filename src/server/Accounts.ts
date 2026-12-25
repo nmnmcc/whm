@@ -157,7 +157,7 @@ const expectOrder = Effect.fnUntraced(function* (
   { currency, language }: Pick<Introduction, "currency" | "language">,
 ) {
   if (cart === undefined) return yield* refuse("registration_with_order");
-  return yield* Store.quote(cart, { currency, customerId: null, language });
+  return yield* Store.expectOrderable(cart, { currency, customerId: null, language });
 });
 
 /** What a visitor has to pass before wsctl does anything for an account. */

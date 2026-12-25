@@ -83,9 +83,9 @@ const addPromotion = (code: string, values: Partial<PromotionInput>) =>
 /** Why an order of a product cannot have a promotion. */
 const reasonOf = (code: string, product: ProductId) =>
   Effect.map(
-    Effect.flip(quote({ products: [World.cartProduct(product)], promotion: PromotionCode.make(code) })),
-    (error) => ("rule" in error ? error.rule : error._tag),
-  );
+    quote({ products: [World.cartProduct(product)], promotion: PromotionCode.make(code) }),
+    Struct.get("promotion"),
+  ).pipe(Effect.map((applied) => applied?.refusal?.rule));
 
 layer(World.layer, { buildPerTest: true })("The store", (test) => {
   test.effect("shows what is for sale in the chosen currency, and nothing that is hidden", () =>
@@ -395,11 +395,13 @@ layer(World.layer, { buildPerTest: true })("A quote for a cart", (test) => {
       const { invoice, order } = yield* World.order(id, cart);
       const billed = yield* World.invoiceNow(invoice.id);
 
-      const lines = Array.flatMap([...quoted.products, ...quoted.domains], Struct.get("lines"));
+      const listed = Array.flatMap([...quoted.products, ...quoted.domains], ({ lines }) =>
+        Array.map(lines, ({ amount }) => amount),
+      );
       const amounts = Array.map(billed.items, Struct.get("amount"));
       assert.strictEqual(amounts.length, 5);
       assert(quoted.promotion !== null);
-      assert.sameMembers([...Array.map(lines, Struct.get("amount")), negate(quoted.promotion.off)], amounts);
+      assert.sameMembers([...listed, negate(quoted.promotion.off)], amounts);
       assert.deepStrictEqual(
         { subtotal: quoted.subtotal, total: quoted.total, tax: quoted.taxes[0]?.amount },
         { subtotal: billed.subtotal, total: billed.total, tax: billed.tax1 },
@@ -512,11 +514,14 @@ layer(World.layer, { buildPerTest: true })("A quote for a cart", (test) => {
       yield* operation(Promotions.add({ ...promotion, code: first, newCustomersOnly: true }));
       yield* World.order(id, { products, promotion: once });
       const refused = yield* Effect.forEach([id, second.id], (one) =>
-        Effect.forEach([once, first], (code) => Effect.flip(quote({ products, promotion: code }, as(one)))),
+        Effect.forEach([once, first], (code) => quote({ products, promotion: code }, as(one))),
       );
       for (const [ofOnce, ofFirst] of refused) {
-        World.isWith(ofOnce, { rule: "promotion_once", part: "promotion" });
-        World.isWith(ofFirst, { rule: "promotion_new_customers", part: "promotion" });
+        World.isWith(ofOnce, { total: 1000, promotion: { code: once, off: 0, refusal: { rule: "promotion_once" } } });
+        World.isWith(ofFirst, {
+          total: 1000,
+          promotion: { code: first, off: 0, refusal: { rule: "promotion_new_customers" } },
+        });
       }
       World.isWith(yield* quote({ products, promotion: first }, as(other.id)), { total: 900 });
     }),
@@ -537,8 +542,7 @@ layer(World.layer, { buildPerTest: true })("A quote for a cart", (test) => {
       const answers = yield* Effect.forEach(["PRESENT", "FRIENDS"], (code) =>
         Effect.forEach([as(present.id), as(friend.id), as(stranger.id), guest], (buyer) =>
           quote({ products, promotion: PromotionCode.make(code) }, buyer).pipe(
-            Effect.map(({ total }): number | string => total),
-            Effect.catchTag("Refused", ({ rule }) => Effect.succeed(rule)),
+            Effect.map(({ promotion: applied, total }) => applied?.refusal?.rule ?? total),
           ),
         ),
       );
@@ -563,10 +567,14 @@ layer(World.layer, { buildPerTest: true })("A quote for a cart", (test) => {
 
       const products = [World.cartProduct(yield* World.addProduct({ prices: { monthly: 1000 } }))];
       const others: ReadonlyArray<Partial<Cart>> = [{ products }, { domains: [World.cartDomain("two.net")] }];
-      const refused = yield* Effect.forEach(others, (cart) =>
-        Effect.flip(quote({ ...cart, promotion: promoted }, as(id))),
-      );
-      for (const one of refused) World.isWith(one, { rule: "promotion_other_domains", part: "promotion" });
+      const refused = yield* Effect.forEach(others, (cart) => quote({ ...cart, promotion: promoted }, as(id)));
+      for (const { promotion: applied } of refused) {
+        assert.deepStrictEqual<unknown>(applied, {
+          code: promoted,
+          off: 0,
+          refusal: { rule: "promotion_other_domains" },
+        });
+      }
 
       const { invoice } = yield* World.order(id, { domains, promotion: promoted });
       World.isWith(yield* World.invoiceNow(invoice.id), { total: 2280 });
@@ -603,25 +611,53 @@ layer(World.layer, { buildPerTest: true })("A quote for a cart", (test) => {
     }),
   );
 
-  test.effect("changes nothing, and refuses what an order would refuse", () =>
+  test.effect("says of each part why it cannot be ordered, and what the rest costs without it", () =>
     Effect.gen(function* () {
-      const product = yield* World.addProduct({ prices: { monthly: 1000 }, values: { stock: 1 } });
-      const item = World.cartProduct(product);
-      const refusals = yield* Effect.all([
-        Effect.flip(quote({ products: [item, item] })),
-        Effect.flip(quote({ products: [item], promotion: PromotionCode.make("NONE") })),
-        Effect.flip(quote({ domains: [World.cartDomain("ada.com"), World.cartDomain("ada.org")] })),
-        Effect.flip(quote({ domains: [World.cartDomain("ada.com", { kind: "transfer" })] })),
-      ]);
-      assert.deepStrictEqual(
-        Array.map(refusals, (error) => (error._tag === "Refused" ? [error.rule, error.part] : error._tag)),
-        [
-          ["products_in_stock", "products.0"],
-          ["promotion_not_valid", "promotion"],
-          ["domain_not_offered", "domains.1"],
-          ["auth_code_required", "domains.0"],
-        ],
+      const [scarce, plan] = [
+        yield* World.addProduct({ prices: { monthly: 1000 }, values: { stock: 1 } }),
+        yield* World.addProduct({ prices: { monthly: 700 } }),
+      ];
+      const [item, other] = [World.cartProduct(scarce), World.cartProduct(plan)];
+      const carts: ReadonlyArray<Partial<Cart>> = [
+        { products: [item, item, other] },
+        { products: [other], promotion: PromotionCode.make("NONE") },
+        {
+          products: [other],
+          domains: [World.cartDomain("ada.org"), World.cartDomain("ada.com", { kind: "transfer" })],
+        },
+      ];
+      const { id } = yield* World.addCustomer();
+      const answers = yield* Effect.forEach(carts, (cart) =>
+        Effect.gen(function* () {
+          const { domains, products, promotion: applied, total } = yield* quote(cart, as(id));
+          const refusals = Array.map([...products, ...domains], ({ refusal }) => refusal?.rule ?? null);
+          const error = yield* Effect.flip(World.order(id, cart));
+          return {
+            refusals: [...refusals, applied?.refusal?.rule ?? null],
+            total,
+            ordered: error._tag === "Refused" ? [error.rule, error.part] : error._tag,
+          };
+        }),
       );
+      assert.deepStrictEqual<unknown>(answers, [
+        {
+          refusals: ["products_in_stock", "products_in_stock", null, null],
+          total: 700,
+          ordered: ["products_in_stock", "products.0"],
+        },
+        { refusals: [null, "promotion_not_valid"], total: 700, ordered: ["promotion_not_valid", "promotion"] },
+        {
+          refusals: [null, "domain_not_offered", "auth_code_required", null],
+          total: 700,
+          ordered: ["domain_not_offered", "domains.0"],
+        },
+      ]);
+    }),
+  );
+
+  test.effect("changes nothing", () =>
+    Effect.gen(function* () {
+      const item = World.cartProduct(yield* World.addProduct({ prices: { monthly: 1000 }, values: { stock: 1 } }));
       World.isWith(yield* quote({ products: [item] }), { total: 1000, taxes: [] });
       World.isWith(yield* quote({ products: [item] }), { total: 1000, taxes: [] });
     }),

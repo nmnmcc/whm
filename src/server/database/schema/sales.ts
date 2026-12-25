@@ -965,6 +965,10 @@ export const corrections = snakeCase.table(
       .$type<InvoiceId>()
       .notNull()
       .references(() => invoices.id),
+    /** Who issued it. Without anyone, wsctl did, by itself or for what the customer has done. */
+    adminId: uuid()
+      .$type<AdminId>()
+      .references(() => admins.id),
     kind: documentKind().$type<CorrectionKind>().notNull(),
     number: text().notNull(),
     issuedOn: day().notNull(),
@@ -979,6 +983,7 @@ export const corrections = snakeCase.table(
   (t) => [
     unique("corrections_number_taken").on(t.number),
     index().on(t.invoiceId),
+    index().on(t.adminId),
     check("corrections_kind", sql`${t.kind} in ('credit_note', 'debit_note')`),
     check("corrections_total", sql`${t.total} >= 0 and ${t.total} = ${t.subtotal} + ${t.tax1} + ${t.tax2}`),
   ],

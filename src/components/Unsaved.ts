@@ -5,7 +5,7 @@
  */
 import { Array, Context, Effect, Exit, Option, pipe, Schema, Scope, Stream } from "effect";
 import { Command, Component, Router, Subscription, UiSchema } from "effect/ui";
-import { Html } from "effect/ui/html";
+import { Html, HtmlCommand } from "effect/ui/html";
 
 import { Doubting } from "./Doubt.ts";
 import { Words } from "./Words.ts";
@@ -24,6 +24,7 @@ type Step = typeof Step.Type;
 const Message = UiSchema.TaggedEnum({
   Told: { holds: Holding },
   Tried: { step: Step },
+  Waited: {},
   Stayed: {},
   Left: {},
   Gone: {},
@@ -87,8 +88,13 @@ export const Unsaved = Component.define({
   }),
   model: Schema.Struct({
     holds: Holding,
-    /** The step that waits for an answer. */
+    /** The step that was stopped and waits. */
     asked: Schema.NullOr(Step),
+    /**
+     * Whether somebody is asked about it. A step that a sent form leads to is stopped too, until the form has told with
+     * the next drawing that nothing is lost: nobody is asked about that one, not even for a moment.
+     */
+    isAsking: Schema.Boolean,
     /** The step that is let through. */
     passes: Schema.NullOr(Router.Attempt),
   }),
@@ -98,19 +104,22 @@ export const Unsaved = Component.define({
       model,
       props: { title = null },
     }: {
-      readonly model: { readonly holds: Holding; readonly asked: Step | null };
+      readonly model: { readonly holds: Holding; readonly asked: Step | null; readonly isAsking: boolean };
       readonly props: { readonly title?: string | null };
     }) => ({
       title,
       isHolding: model.holds !== "nothing",
+      isStopped: model.asked !== null,
       // What the window keeps is on the page as well.
-      asksFor: model.asked === null ? "nothing" : model.holds === "window" ? "page" : model.holds,
+      asksFor: model.asked === null || !model.isAsking ? "nothing" : model.holds === "window" ? "page" : model.holds,
     }),
     schema: Schema.Struct({
       title: Schema.NullOr(Schema.String),
       /** Whether something is not saved. */
       isHolding: Schema.Boolean,
-      /** What somebody is about to leave. */
+      /** Whether a step waits, asked about yet or not. */
+      isStopped: Schema.Boolean,
+      /** What somebody is asked whether to leave. */
       asksFor: Holding,
     }),
     receives: ["Stayed", "Left"],
@@ -124,22 +133,27 @@ export const Unsaved = Component.define({
     },
   },
 }).make({
-  init: () => ({ holds: "nothing", asked: null, passes: null }),
+  init: () => ({ holds: "nothing", asked: null, isAsking: false, passes: null }),
   update: ($, message) => {
     const { asked } = $.model;
     /** Lets a step through that was stopped. Another one that waits for an answer goes on waiting. */
     const go = (step: Step, holds = $.model.holds) => {
       const { attempt } = step;
       const taken = Router.Retry.make({ attempt });
-      return $.set({ holds, asked: step === asked ? null : asked, passes: attempt }).run(
+      const isThat = step === asked;
+      return $.set({ holds, asked: isThat ? null : asked, isAsking: !isThat && $.model.isAsking, passes: attempt }).run(
         isTakenLater(attempt) ? Command.asNoop(taken) : Command.map(taken, () => Message.Gone()),
       );
     };
     return Message.match(message, {
       // What a step was stopped for may be saved by now, and then there is nothing to ask about.
       Told: ({ holds }) => (asked === null || stops(holds, asked) ? { ...$.model, holds } : go(asked, holds)),
-      Tried: ({ step }) => (stops($.model.holds, step) ? { ...$.model, asked: step } : go(step)),
-      Stayed: () => ({ ...$.model, asked: null }),
+      Tried: ({ step }) =>
+        stops($.model.holds, step)
+          ? $.set({ ...$.model, asked: step }).run(HtmlCommand.waitForPaint(() => Message.Waited()))
+          : go(step),
+      Waited: () => ({ ...$.model, isAsking: asked !== null }),
+      Stayed: () => ({ ...$.model, asked: null, isAsking: false }),
       Left: () => (asked === null ? $.model : go(asked)),
       Gone: () => ({ ...$.model, passes: null }),
     });

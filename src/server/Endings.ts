@@ -15,7 +15,7 @@ import * as Proration from "#domain/Proration";
 import type { Cancellation, EndingQuote, EndingQuotes, ServiceEnding } from "#domain/Services";
 import { isLiveService } from "#domain/Vocabulary";
 
-import { Actor, columns } from "./Actor.ts";
+import { Actor, asCustomer, columns } from "./Actor.ts";
 import * as Corrections from "./Corrections.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -81,10 +81,10 @@ export const request = Effect.fn("Endings.request")(function* (
   const writer = yield* Writer;
   const actor = yield* Actor;
   const { settings, today } = yield* Office;
-  if (actor._tag === "User" && !settings.cancellation) return yield* Ledger.refuse("cancellation_not_offered");
+  if (asCustomer(actor) && !settings.cancellation) return yield* Ledger.refuse("cancellation_not_offered");
   const service = yield* liveOf(id);
   const endsOn = kind === "immediate" ? today : CalendarDate.max(service.nextDue ?? today, today);
-  if (actor._tag === "User") yield* mailStaff({ _tag: "StaffCancellation", serviceId: id });
+  if (asCustomer(actor)) yield* mailStaff({ _tag: "StaffCancellation", serviceId: id });
   return yield* end(
     service,
     { endsOn, stopDomain },
@@ -134,10 +134,10 @@ export const dismiss = Effect.fn("Endings.dismiss")(function* (id: ServiceId) {
   const writer = yield* Writer;
   const actor = yield* Actor;
   const { settings, today } = yield* Office;
-  if (actor._tag === "User" && !settings.cancellation) return yield* Ledger.refuse("cancellation_not_offered");
+  if (asCustomer(actor) && !settings.cancellation) return yield* Ledger.refuse("cancellation_not_offered");
   const service = yield* Services.serviceOf(id);
   const { cause } = yield* asked(openOf(id));
-  if (actor._tag === "User" && cause !== "wish") return yield* Ledger.refuse("end_decided");
+  if (asCustomer(actor) && cause !== "wish") return yield* Ledger.refuse("end_decided");
   yield* Services.following(
     service,
     writer

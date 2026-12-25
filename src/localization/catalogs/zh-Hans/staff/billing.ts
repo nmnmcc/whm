@@ -104,7 +104,7 @@ export const billing: StaffTexts["billing"] = {
     moreWays: "其他付款方式",
   },
   corrections: {
-    search: "编号或客户",
+    search: "编号、客户或原因",
     credit: "开具贷项通知单",
     creditHint: "已付金额转为余额",
     debit: "开具借项通知单",
@@ -112,6 +112,11 @@ export const billing: StaffTexts["billing"] = {
     notify: "发送给客户",
     takenBack: "已冲减",
     empty: "没有贷项或借项通知单",
+    by: "开具人",
+    result: "结果",
+    deducted: "已从账单扣减",
+    credited: "已转为余额",
+    replaced: (number: string) => `替换为 ${number}`,
   },
   newInvoice: {
     save: "保存草稿",

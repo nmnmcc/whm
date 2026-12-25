@@ -7,7 +7,6 @@ export const titles: CustomerTexts["titles"] = {
   Product: "商品",
   DomainSearch: "ドメイン検索",
   Whois: "WHOIS",
-  Cart: "カート",
   Referral: "紹介",
   Checkout: "ご注文手続き",
   SignIn: "ログイン",

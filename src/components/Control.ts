@@ -3,7 +3,7 @@
  * switched. A field says above the control what it is called, and below it
  * what is wrong with it, or in which form it is written.
  */
-import { Array, Option, pipe, Schema } from "effect";
+import { Array, Option, pipe, Schema, Struct } from "effect";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
@@ -278,6 +278,67 @@ export const BareSelect = <M, A extends string>(h: Html.H<M>, chosen: Chosen<M, 
 
 export const SelectField = <M, A extends string>(h: Html.H<M>, words: Texts, chosen: Chosen<M, A>) =>
   Field(h, words, chosen, Select(h, chosen));
+
+/** Any number of choices, which open below the names of those that were made. A press beside them closes them. */
+export const Several = <M, A extends string>(
+  h: Html.H<M>,
+  { format, messages: { common } }: Pick<Wording, "format" | "messages">,
+  {
+    label,
+    name,
+    onChosen,
+    options,
+    value,
+    ...about
+  }: About & {
+    readonly name: string;
+    readonly options: ReadonlyArray<Offer<A>>;
+    readonly value: ReadonlyArray<A>;
+    readonly onChosen: (value: ReadonlyArray<A>) => M;
+  },
+) => {
+  const chosen = format.list(
+    Array.flatMap(options, (option) => (Array.contains(value, option.value) ? [option.label] : [])),
+  );
+  const list = `${about.id}-choices`;
+  return h.div.class("menu").children(
+    Box(
+      h,
+      h.button
+        .attrs({
+          ...Struct.omit(saying(about), ["required"]),
+          type: "button",
+          popovertarget: list,
+          "aria-label": common.about(label, chosen),
+        })
+        .children(chosen),
+      Icon(h, "down"),
+    ),
+    h.div
+      .class("menu-body menu-choices")
+      .attrs({ id: list, popover: "auto", role: "group", "aria-label": label })
+      .children(
+        h.div.class("menu-head").children(
+          h.strong(label),
+          IconButton(h, { icon: "close", label: common.close, isBare: true }).attrs({
+            popovertarget: list,
+            popovertargetaction: "hide",
+          }),
+        ),
+        ...Array.map(options, (option) =>
+          h.div.key(option.value).children(
+            Check(h, {
+              label: option.label,
+              name: `${name}.${option.value}`,
+              isChecked: Array.contains(value, option.value),
+              onToggle: (isChecked) =>
+                onChosen(isChecked ? [...value, option.value] : Array.filter(value, (other) => other !== option.value)),
+            }),
+          ),
+        ),
+      ),
+  );
+};
 
 /** The parts of a line that can be chosen: its name, a line about it, and what stands at its end. */
 interface Line {
