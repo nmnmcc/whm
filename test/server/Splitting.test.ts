@@ -336,22 +336,27 @@ const keepCard = (customerId: CustomerId, name: string) =>
 
 const cardsOf = (id: CustomerId) => Effect.map(Payments.methodsOf(id), Array.map(Struct.get("label")));
 
+/** With what each of some invoices was paid. */
+const paidWith = (invoices: ReadonlyArray<InvoiceId>) =>
+  Database.use(({ read }) =>
+    Effect.forEach(invoices, (invoiceId) =>
+      Effect.map(
+        read.query.allocations.findMany({ where: { invoiceId }, with: { transaction: true } }),
+        Array.map(({ transaction }) => transaction.method),
+      ),
+    ),
+  );
+
 layer(World.layer, { buildPerTest: true })("The payment methods of two accounts that can be split", (test) => {
-  /** With what each of the invoices was paid that were due, by the account that they were for before. */
-  const paidWith = Effect.fnUntraced(function* (accounts: ReadonlyArray<CustomerId>) {
+  /** The invoice that is due next of each account, some days before it is charged. */
+  const dueOf = Effect.fnUntraced(function* (accounts: ReadonlyArray<CustomerId>) {
     const { read } = yield* Database;
     yield* World.liveThrough("2025-02-01");
     const due = yield* Effect.forEach(accounts, (customerId) =>
       known(read.query.invoices.findFirst({ where: { customerId, dueOn: CalendarDate.make("2025-02-15") } })),
     );
-    // They are one from then on, and can still be split on the day on which the invoices are charged.
     yield* World.liveThrough("2025-02-12");
-    return Effect.forEach(due, ({ id }) =>
-      Effect.map(
-        read.query.allocations.findMany({ where: { invoiceId: id }, with: { transaction: true } }),
-        Array.map(({ transaction }) => transaction.method),
-      ),
-    );
+    return Array.map(due, Struct.get("id"));
   });
 
   /** Two accounts of which each pays for a service by itself. */
@@ -369,10 +374,10 @@ layer(World.layer, { buildPerTest: true })("The payment methods of two accounts 
       const { id, otherId } = yield* both;
       yield* keepCard(id, "Card of Lena");
       yield* keepCard(otherId, "Card of the office");
-      const paid = yield* paidWith([id, otherId]);
+      const due = yield* dueOf([id, otherId]);
       yield* merge(id, otherId);
       yield* World.liveThrough("2025-02-15");
-      assert.deepStrictEqual(yield* paid, [["Card of Lena"], ["Card of the office"]]);
+      assert.deepStrictEqual(yield* paidWith(due), [["Card of Lena"], ["Card of the office"]]);
     }),
   );
 
@@ -380,10 +385,10 @@ layer(World.layer, { buildPerTest: true })("The payment methods of two accounts 
     Effect.gen(function* () {
       const { id, otherId } = yield* both;
       yield* keepCard(id, "Card of Lena");
-      const paid = yield* paidWith([id, otherId]);
+      const due = yield* dueOf([id, otherId]);
       yield* merge(id, otherId);
       yield* World.liveThrough("2025-02-15");
-      assert.deepStrictEqual(yield* paid, [["Card of Lena"], []]);
+      assert.deepStrictEqual(yield* paidWith(due), [["Card of Lena"], []]);
     }),
   );
 
@@ -403,11 +408,11 @@ layer(World.layer, { buildPerTest: true })("The payment methods of two accounts 
     Effect.gen(function* () {
       const { id, otherId } = yield* both;
       yield* keepCard(id, "Card of Lena");
-      const paid = yield* paidWith([id, otherId]);
+      const due = yield* dueOf([id, otherId]);
       yield* merge(id, otherId);
       yield* keepCard(id, "Another card");
       yield* World.liveThrough("2025-02-15");
-      assert.deepStrictEqual(yield* paid, [["Card of Lena"], ["Another card"]]);
+      assert.deepStrictEqual(yield* paidWith(due), [["Card of Lena"], ["Another card"]]);
     }),
   );
 
