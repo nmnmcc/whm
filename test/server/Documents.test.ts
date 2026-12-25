@@ -1,7 +1,9 @@
+import { inflateSync } from "node:zlib";
+
 import { NodeServices } from "@effect/platform-node";
 import { assert, describe, it, layer, vi } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, Effect, Layer, Number, Predicate, Record, Redacted, Schema, String, Struct } from "effect";
+import { Array, Effect, Layer, Number, Option, Predicate, Record, Redacted, Schema, String, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
@@ -578,6 +580,39 @@ const withRows = (rows: Table["rows"]): Sheet => ({ ...sample, items: { columns,
 const pagesOf = (pdf: Uint8Array) =>
   Array.fromIterable(String.matchAll(/\/Type \/Page\b/g)(new TextDecoder("latin1").decode(pdf))).length;
 
+/** The first two parts of everything that a pattern finds. */
+const all = (pattern: RegExp, text: string) =>
+  Array.map(Array.fromIterable(String.matchAll(pattern)(text)), ([, one = "", other = ""]) => [one, other] as const);
+
+/** What somebody finds, copies or has read to them: each sign that is drawn, as the table of its font says it in text. */
+const textIn = (pdf: Uint8Array) => {
+  const unknown = "fffd";
+  const file = Buffer.from(pdf).toString("latin1");
+  const object = (id: string) =>
+    Option.getOrThrow(String.match(new RegExp(`(?:^|\\n)${id} 0 obj\\n(.*?)\\nendobj`, "s"))(file))[1] ?? "";
+  const stream = (id: string) => {
+    const [, packed = ""] = Option.getOrThrow(String.match(/\nstream\n(.*)\nendstream/s)(object(id)));
+    return inflateSync(Buffer.from(packed, "latin1")).toString("latin1");
+  };
+  const texts = Record.fromEntries(
+    Array.map(all(/\/(F\d+) (\d+) 0 R/g, file), ([name, font]) => {
+      const [[table] = [""]] = all(/\/ToUnicode (\d+) 0 R/g, object(font));
+      const entries = Array.flatMap(all(/\[(.*)\]/g, stream(table)), ([some]) => all(/<([^>]*)>/g, some));
+      // Programs differ in what they make of anything but digits here, so nothing else may be there.
+      return [name, Array.map(entries, ([text]) => (/^(?:[\da-f]{4})+$/.test(text) ? text : unknown))] as const;
+    }),
+  );
+  const drawn = Array.flatMap(all(/\/Contents (\d+) 0 R/g, file), ([contents]) =>
+    Array.flatMap(all(/\/(F\d+) [\d.]+ Tf\n(.*) TJ/g, stream(contents)), ([font, glyphs]) =>
+      Array.map(
+        all(/([\da-f]{4})(?=[\da-f]*>)/g, glyphs),
+        ([glyph]) => texts[font]?.[globalThis.Number(`0x${glyph}`)] ?? unknown,
+      ),
+    ),
+  );
+  return Buffer.from(Array.join(drawn, ""), "hex").swap16().toString("utf16le");
+};
+
 /** As `node --watch` has it, which asks threads to tell about their modules. */
 const watched = Layer.effectDiscard(
   Effect.acquireRelease(
@@ -600,6 +635,16 @@ layer(printer, { timeout: "60 seconds" })("The printer", (test) => {
       assert.deepStrictEqual(one, other);
       assert.notDeepEqual(one, changed);
       assert.strictEqual(pagesOf(one), 1);
+    }),
+  );
+
+  test.effect("writes what can be found and copied as it was given", () =>
+    Effect.gen(function* () {
+      const { print } = yield* Printer;
+      // Some letters are drawn as one sign, and some characters take two units.
+      const given = ["Eröffnet", "effizient", "Office", "𠮷野"];
+      const text = textIn(yield* print(alone(withRows(Array.map(given, (each) => [each, "$1.00"])))));
+      for (const each of given) assert.include(text, each);
     }),
   );
 

@@ -1,4 +1,4 @@
-/** The statuses that the operator gives to orders, besides those that wsctl knows. */
+/** The labels that staff give to orders, each for those of one status. */
 import { and, eq, ne } from "drizzle-orm";
 import { Effect, Predicate } from "effect";
 
@@ -7,6 +7,7 @@ import type { OrderLabelInput } from "#domain/Orders";
 
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
+import { refuse } from "./Ledger.ts";
 import { asked, audit, auditAccount, first } from "./Operation.ts";
 import { find, reference } from "./Orders.ts";
 
@@ -43,14 +44,15 @@ export const remove = Effect.fn("OrderLabels.remove")(function* (id: OrderLabelI
   yield* audit({ _tag: "RecordDeleted", record: "orderLabel", name });
 });
 
-/** Gives an order one of them, or takes it away. It has to count as the status that the order has. */
+/** Gives an order one of them, or takes it away. */
 export const give = Effect.fn("OrderLabels.give")(function* (id: OrderId, labelId: OrderLabelId | null) {
   const { read } = yield* Database;
   const writer = yield* Writer;
   const order = yield* asked(find(id));
   const label = Predicate.isNull(labelId)
     ? null
-    : yield* asked(read.query.orderLabels.findFirst({ where: { id: labelId, status: order.status } }));
+    : yield* asked(read.query.orderLabels.findFirst({ where: { id: labelId } }));
+  if (label !== null && label.status !== order.status) return yield* refuse("order_label_unfit");
   yield* writer.update(orders).set({ labelId }).where(eq(orders.id, id));
-  yield* auditAccount({ _tag: "OrderLabelled", ...reference(order), label: label?.name ?? null });
+  return yield* auditAccount({ _tag: "OrderLabelled", ...reference(order), label: label?.name ?? null });
 });

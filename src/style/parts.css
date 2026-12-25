@@ -1409,6 +1409,12 @@ div.empty {
     block-size: 3rem;
   }
 }
+/* A search and four choices stand in one line beside the menu of a laptop too. */
+@container filter (58rem <= width < 70rem) {
+  .filter-fields {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
 /* A field on its own says itself what it is for. */
 .filter-fields:has(> .filter-text:only-child) {
   grid-template-columns: minmax(0, 1fr);

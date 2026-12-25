@@ -206,6 +206,7 @@ export const rule: Messages["rule"] = {
   order_not_cancellable: "订单已无法取消",
   order_brings_nothing_back: "此订单中没有可恢复的内容",
   order_is_pending: "订单已处于待处理状态",
+  order_label_unfit: "该标签用于其他状态的订单",
   order_not_paid: "订单没有可退的付款",
   order_not_refunded: "订单已取消，款项已转为账户余额；支付平台退款失败",
   order_not_withdrawn: "订单未取消，也未标记为欺诈",

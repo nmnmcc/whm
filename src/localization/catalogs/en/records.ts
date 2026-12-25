@@ -610,7 +610,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   networkIssue: "network issue",
   optionGroup: "option group",
   order: "order",
-  orderLabel: "order status",
+  orderLabel: "order label",
   plugin: "plugin",
   picture: "picture",
   product: "product",

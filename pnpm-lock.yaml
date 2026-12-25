@@ -325,6 +325,9 @@ catalogs:
       specifier: ^5.1.2
       version: 5.1.2
 
+patchedDependencies:
+  pdfkit@0.21.0: 16acecac1e3344454fd6e27689a00d8dd1f9570200033acf27a0eb1a032576df
+
 importers:
 
   .:
@@ -469,7 +472,7 @@ importers:
         version: 10.6.8
       pdfkit:
         specifier: 'catalog:'
-        version: 0.21.0
+        version: 0.21.0(patch_hash=16acecac1e3344454fd6e27689a00d8dd1f9570200033acf27a0eb1a032576df)
       postal-mime:
         specifier: 'catalog:'
         version: 4.2.1
@@ -4278,7 +4281,7 @@ snapshots:
       lru-cache: 11.6.3
       minipass: 7.1.3
 
-  pdfkit@0.21.0:
+  pdfkit@0.21.0(patch_hash=16acecac1e3344454fd6e27689a00d8dd1f9570200033acf27a0eb1a032576df):
     dependencies:
       '@noble/ciphers': 2.5.0
       '@noble/hashes': 2.5.1

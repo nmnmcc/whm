@@ -70,3 +70,8 @@ ignoredOptionalDependencies:
 
 minimumReleaseAgeExclude:
   - nodemailer@10.6.8
+
+# It writes the text of ligatures and of rarer characters with a blank inside, and many programs then lose letters when
+# somebody searches or copies.
+patchedDependencies:
+  pdfkit@0.21.0: patches/pdfkit@0.21.0.patch
