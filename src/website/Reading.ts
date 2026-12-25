@@ -16,12 +16,16 @@ export const saidIn = (words: string) => Result.map(MarkdownParser.parseMarkdown
 export const read = Effect.fn("Reading.read")(function* <
   Fields extends { readonly [name: string]: Schema.Codec<unknown, string | undefined> },
 >(file: string, text: string, fields: Schema.Struct<Fields>, islands: MarkdownParser.Options["islands"] = {}) {
-  const parsed = yield* Effect.fromResult(
+  const { document, frontmatter } = yield* Effect.fromResult(
     Result.mapError(
       MarkdownParser.parseMarkdownWithFrontmatter(text, { frontmatter: fields, islands }),
       ({ line, message }) => new Unreadable({ file, line, message }),
     ),
   );
-  const before = yield* Schema.decodeUnknownEffect(fields)(Option.getOrElse(parsed.frontmatter, () => ({})));
-  return { ...before, document: parsed.document };
+  // A file without such a block has none of the fields, which is enough only where none is asked for.
+  const before = yield* Option.match(frontmatter, {
+    onNone: () => Schema.decodeUnknownEffect(fields)({}),
+    onSome: Effect.succeed,
+  });
+  return { ...before, document };
 });
