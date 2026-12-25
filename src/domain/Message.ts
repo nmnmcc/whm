@@ -23,6 +23,7 @@ import {
   CustomerNoteId,
   DailyRunId,
   DeliveryId,
+  DispatchId,
   DisputeId,
   DomainId,
   EmailLogId,
@@ -327,6 +328,8 @@ export const Message = Schema.TaggedUnion({
   StaffTodo: { todoId: TodoId },
   /** Something has come into a view that the reader watches. The names are those of the entries made last. */
   StaffView: { viewId: SavedViewId, count: Schema.Int, names: Schema.Array(Schema.String) },
+  /** Reports and exports that go out by themselves, on the day from which their time is counted. */
+  StaffReports: { dispatchId: DispatchId, day: CalendarDate },
   /** What the daily work has done on a day. */
   StaffSummary: { runId: DailyRunId },
   /** Goes to the addresses that a hook leads to. */
@@ -543,6 +546,8 @@ const mails = {
   StaffFailure: ["staff", "logs"],
   StaffTodo: ["staff", "services"],
   StaffView: ["staff", "all"],
+  // It can have figures of any area.
+  StaffReports: ["staff", "all"],
   StaffSummary: ["staff", "logs"],
   StaffEvent: ["staff", "all"],
   StaffDispute: ["staff", "billing.disputes"],

@@ -1,5 +1,6 @@
 /** The exports that staff have put together, each to be downloaded again with what is there today. */
-import { Array, Schema } from "effect";
+import { Array, Option, pipe, Schema } from "effect";
+import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -9,18 +10,21 @@ import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
-import { columnsOf, kindsFor } from "#domain/Exports";
+import { kindsFor } from "#domain/Exports";
+import type { ExportId } from "#domain/Ids";
 import { addressIn } from "#domain/Site";
 
 import { addresses, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { ListDispatches, scheduleOf } from "./Dispatches.ts";
+import { filterText, ListExports } from "./ExportForm.ts";
 
-class ListExports extends UiHttpApi.QueryService<ListExports>()("staff/ListExports", {
+class CountExports extends UiHttpApi.QueryService<CountExports>()("staff/CountExports", {
   ...queries,
   group: "reports",
-  endpoint: "exports",
+  endpoint: "exportFigures",
 }) {}
 
 export const Exports = Html.component({
@@ -29,7 +33,11 @@ export const Exports = Html.component({
   model: Schema.Null,
   message: Schema.Never,
   reads: { words: Words, texts: Texts, visit: Visit },
-  queries: { exports: { query: ListExports, args: () => ({}) } },
+  queries: {
+    exports: { query: ListExports, args: () => ({}) },
+    figures: { query: CountExports, args: () => ({}) },
+    dispatches: { query: ListDispatches, args: () => ({}) },
+  },
 })
   .make({
     init: () => null,
@@ -38,7 +46,14 @@ export const Exports = Html.component({
       const { texts, visit, words } = h.reads;
       const { titles } = texts;
       const own = texts.reports.exports;
-      const { column: columnTitles } = texts.report;
+      const { sending } = texts.reports;
+      const dispatches = Option.getOrElse(AsyncResult.value(h.queries.dispatches), () => []);
+      const countOf = (id: ExportId) =>
+        pipe(
+          AsyncResult.value(h.queries.figures),
+          Option.flatMap(Array.findFirst((figure) => figure.id === id)),
+          Option.match({ onNone: () => "", onSome: ({ count }) => words.format.number(count) }),
+        );
       const add = { label: titles.NewExport, href: StaffRoute.NewExport.href() };
       // Who may change none of the kinds of records makes no export.
       const mayAdd = Array.isReadonlyArrayNonEmpty(kindsFor(visit.may));
@@ -59,9 +74,40 @@ export const Exports = Html.component({
                   },
                   { name: own.kind, cell: ({ kind }) => own.kinds[kind] },
                   {
-                    name: own.columns,
-                    cell: ({ columns, kind }) =>
-                      words.format.list(Array.map(columnsOf(kind, columns), ([column]) => columnTitles[column])),
+                    name: own.filters,
+                    cell: ({ filters, kind }) =>
+                      Array.isReadonlyArrayNonEmpty(filters) &&
+                      h.ul
+                        .class("stack stack-s")
+                        .children(
+                          ...Array.map(filters, (filter, index) =>
+                            h.li.key(`${index}`).children(filterText(h.reads, kind, filter)),
+                          ),
+                        ),
+                  },
+                  { name: own.rows, isNumber: true, cell: ({ id }) => countOf(id) },
+                  {
+                    name: sending.title,
+                    cell: ({ id }) => {
+                      const sent = Array.filter(dispatches, ({ exports: all }) =>
+                        Array.some(all, (one) => one.id === id),
+                      );
+                      return (
+                        Array.isReadonlyArrayNonEmpty(sent) &&
+                        h.ul
+                          .class("stack stack-s")
+                          .children(
+                            ...Array.map(sent, (dispatch) =>
+                              h.li
+                                .key(dispatch.id)
+                                .children(
+                                  scheduleOf(h.reads, dispatch),
+                                  !dispatch.enabled && h.div.class("faint small").children(sending.paused),
+                                ),
+                            ),
+                          )
+                      );
+                    },
                   },
                   {
                     name: null,
@@ -82,4 +128,4 @@ export const Exports = Html.component({
       });
     },
   })
-  .pipe(Component.provide(ListExports.layer));
+  .pipe(Component.provide([ListExports.layer, CountExports.layer, ListDispatches.layer]));

@@ -94,6 +94,7 @@ test still arrives.
 | To staff: message about a quote                                           | A customer has written about a quote, or wants to have it changed or offered again                                                |
 | To staff: something to do                                                 | A domain needs work by hand, as no registrar does it                                                                              |
 | To staff: summary of the daily work                                       | The daily work that began at its hour has ended                                                                                   |
+| To staff: reports that are sent regularly                                 | It is the hour of a [mail with reports](operating.md#reports-by-email). It also goes to the other addresses that it has           |
 | To staff: what is gathered for a day                                      | It is 07:00 or 18:00 for somebody who wants some mails [as a digest](#what-is-sent-and-to-whom)                                   |
 | To staff: ticket given to someone                                         | A colleague has chosen who looks after a ticket                                                                                   |
 | To staff: answer due                                                      | An answer is due soon, or was, and you want [reminders](support.md#when-an-answer-is-due)                                         |

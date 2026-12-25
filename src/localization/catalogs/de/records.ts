@@ -133,6 +133,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   customer: "Kundenkonto",
   customerGroup: "Kundengruppe",
   department: "Abteilung",
+  dispatch: "regelmäßiger Versand",
   domain: "Domain",
   followUp: "Folgemail",
   extensionCategory: "Kategorie von Endungen",
@@ -663,6 +664,7 @@ export const activity: Messages["activity"] = (format) => ({
       ? "Tägliche Arbeiten von Hand gestartet"
       : `Aufgaben der täglichen Arbeiten von Hand gestartet: ${dailyTasks(format, tasks)}`,
   HookTested: ({ hook }) => `Test über die Benachrichtigung ${hook} gesendet`,
+  ReportsSent: ({ reports }) => `Berichte versendet: ${reports}`,
   DailyWorkDone: ({ failures, tasks }) => {
     const failed = plural(format.count(failures), {
       one: `${format.number(failures)} Fehler`,

@@ -234,6 +234,7 @@ export const hooks: StaffTexts["hooks"] = {
     JobDismissed: "失敗した処理の破棄",
     TaskPostponed: "自動タスクの延期",
     DailyWorkOrdered: "日次処理の手動実行",
+    ReportsSent: "レポートの送信",
     DailyWorkDone: "日次処理の完了",
     InvoiceDeferred: "請求書のお支払い期限の延長",
     InvoiceResent: "請求書の再送信",

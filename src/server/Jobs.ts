@@ -304,11 +304,13 @@ export const handOn = (work: Omit<Extract<Job, { _tag: "HandOver" }>, "_tag">) =
 export const publishProduct = (due: Omit<Extract<Job, { _tag: "Publish" }>, "_tag">) =>
   Jobs.use((jobs) => jobs.offer({ _tag: "Publish", ...due }));
 
-/** Has the tax rules follow the rates that are published. */
 /** Has a registrar asked what extensions cost. */
 export const askCosts = (name: RegistrarName) =>
   Jobs.use((jobs) => jobs.offer({ _tag: "Costs", registrar: name }, { id: `costs:${name}` }));
+
+/** Has the tax rules follow the rates that are published. */
 export const askTaxRates = Jobs.use((jobs) => jobs.offer({ _tag: "TaxRates" }, { id: "taxRates" }));
+
 /** Has a delivery through Peppol go on, unless that is about to happen already. */
 export const deliver = (deliveryId: DeliveryId, invoiceId: InvoiceId) =>
   Jobs.use((jobs) => jobs.offer({ _tag: "Deliver", deliveryId, invoiceId }, { id: `deliver:${deliveryId}` }));

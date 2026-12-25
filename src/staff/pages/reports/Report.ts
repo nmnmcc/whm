@@ -1,17 +1,18 @@
 /** One report: what its figures add up to, a picture where it says more, all of them as a table and as a file, and what belongs to it. */
-import { Array, Option, Schema } from "effect";
+import { Array, Option, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Component } from "effect/ui";
+import { Command, Component, Router, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { LinkButton } from "#components/Button";
+import { Front } from "#components/Front";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Head } from "#components/Record";
 import { SpanViews } from "#components/SpanViews";
 import { Words } from "#components/Words";
 import type { CalendarDate } from "#domain/CalendarDate";
-import { type ColumnName, reports } from "#domain/Reports";
+import { type ColumnName, reports, totals } from "#domain/Reports";
 import { addressIn } from "#domain/Site";
 import { before, type Span, spanOf } from "#domain/Spans";
 
@@ -20,6 +21,8 @@ import { addresses } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { needs } from "./Dispatches.ts";
+import { DispatchForm } from "./DispatchForm.ts";
 import {
   asCell,
   courseOf,
@@ -29,7 +32,7 @@ import {
   monthFrom,
   picturesOf,
   type Row,
-  shapes,
+  shapeOf,
   sumsOf,
 } from "./Figures.ts";
 import { GetReport, ReportPart } from "./ReportPart.ts";
@@ -44,23 +47,28 @@ const daysOf = (
   return span === null ? null : spanOf(search, today, span);
 };
 
+const Message = UiSchema.TaggedEnum({ Sent: {} });
+
+/** Where all stands that goes out regularly. */
+const { Reports: list } = Router.navigable(StaffRoute);
+
 export const Report = Html.component({
   name: "Report",
   props: Schema.Struct({ route: StaffRoute.subset(["Report"]) }),
   model: Schema.Null,
-  message: Schema.Never,
+  message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     report: {
       query: GetReport,
-      args: ({ props: { route } }) => ({ params: route.params, query: route.search }),
+      args: ({ props: { route } }) => ({ params: route.params, query: Struct.omit(route.search, ["do"]) }),
     },
     /** The same about the time before, to compare its sums with. */
     earlier: {
       query: GetReport,
       args: ({ props: { route }, reads: { words } }) => {
         const span = daysOf(route, words.today);
-        return span !== null && Array.isReadonlyArrayNonEmpty(shapes[route.params.name].totals)
+        return span !== null && Array.isReadonlyArrayNonEmpty(totals[route.params.name])
           ? { params: route.params, query: before(span) }
           : undefined;
       },
@@ -78,15 +86,19 @@ export const Report = Html.component({
 })
   .make({
     init: () => null,
-    update: ($) => $.model,
+    update: { Sent: ($) => $.run(list.push({}).pipe(Command.asNoop)) },
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { format, today } = words;
       const { report, reports: own } = texts;
       const { route } = h.props;
-      const { params, search } = route;
+      const { params } = route;
+      const { do: doing, ...search } = route.search;
       const { name } = params;
-      const { more = [], totals } = shapes[name];
+      const maySend = visit.may(needs);
+      const isSending = maySend && doing === "send";
+      const { more = [] } = shapeOf(name);
+      const summed = totals[name];
       const span = daysOf(route, today);
       const written = writtenIn(h.reads);
 
@@ -107,7 +119,7 @@ export const Report = Html.component({
 
       const sums = (rows: ReadonlyArray<Row>) =>
         h.ul.class("tiles").children(
-          ...Array.map(totals, (column) =>
+          ...Array.map(summed, (column) =>
             h.li
               .key(column)
               .class("tile")
@@ -151,6 +163,12 @@ export const Report = Html.component({
                   icon: "download",
                   href: addressIn(visit.site, addresses.reports.file({ params, query: search })),
                 }).attrs({ rel: "external", download: "" }),
+                maySend &&
+                  LinkButton(h, {
+                    label: own.sending.open,
+                    icon: "schedule",
+                    href: StaffRoute.Report.href({ params, search: { ...search, do: "send" } }),
+                  }),
               ],
             }),
             h.div.class("stack stack-s").children(
@@ -173,7 +191,7 @@ export const Report = Html.component({
             ),
             Loaded(h, words, h.queries.report, ({ isComplete, rows }) =>
               h.div.class("stack stack-l").children(
-                isComplete && Array.isReadonlyArrayNonEmpty(totals) && rows.length > 0 && sums(rows),
+                isComplete && Array.isReadonlyArrayNonEmpty(summed) && rows.length > 0 && sums(rows),
                 isDrawnAround
                   ? Option.match(around, {
                       onNone: () => null,
@@ -198,6 +216,22 @@ export const Report = Html.component({
                     ),
                   ),
             ),
+            Front(h, {
+              props: { name: "do", title: isSending ? own.sending.open : null },
+              slots: {
+                form: isSending
+                  ? DispatchForm(h, {
+                      props: {
+                        known: null,
+                        reports: [name],
+                        exports: [],
+                        back: StaffRoute.Report.href({ params, search }),
+                      },
+                      onEmit: { Finished: () => Message.Sent() },
+                    })
+                  : null,
+              },
+            }),
           ),
       });
     },

@@ -19,6 +19,7 @@ import { Schema } from "effect";
 import { Jwk } from "effect/jose";
 
 import { type CopyName, SftpTarget, StepTaken } from "#domain/Backups";
+import { type Period, Rhythm } from "#domain/Dispatches";
 import { ExportColumn, type ExportKind, Filter } from "#domain/Exports";
 import { Attempt, DeliveryStatus, Event, EventName, HookConditions } from "#domain/Hooks";
 import {
@@ -26,6 +27,7 @@ import {
   type ApiKeyId,
   type BackupRunId,
   type BlockId,
+  type DispatchId,
   type HookDeliveryId,
   type ExportId,
   type FailureId,
@@ -46,11 +48,12 @@ import { Matter } from "#domain/Matter";
 import { Draft, Drafts, type Topic } from "#domain/Message";
 import { Permission } from "#domain/Permission";
 import type { PictureType } from "#domain/Pictures";
+import { ReportName } from "#domain/Reports";
 import type { RuleName } from "#domain/SettingsVersions";
 import { Departure } from "#domain/Staff";
 import { FileKind } from "#domain/Stores";
 import { Delivery, type TemplateName, usualDelivery } from "#domain/Templates";
-import type { Email, HostName } from "#domain/Text";
+import { Email, type HostName } from "#domain/Text";
 import { Trouble } from "#domain/Trouble";
 import {
   type AfterAnswer,
@@ -614,6 +617,55 @@ export const exports = snakeCase.table("exports", {
   columns: json(Schema.Array(ExportColumn)).notNull(),
   filters: json(Schema.Array(Filter)).notNull(),
 });
+
+/** Reports and exports that go out by themselves as one mail again and again. */
+export const dispatches = snakeCase.table("dispatches", {
+  id: id<DispatchId>(),
+  reports: json(Schema.Array(ReportName)).notNull(),
+  rhythm: json(Rhythm).notNull(),
+  /** The hour of the day where the operator is. */
+  hour: integer().notNull(),
+  period: text().$type<Period>().notNull(),
+  withFiles: boolean().notNull(),
+  /** Those who get it and do not work here. */
+  addresses: json(Schema.Array(Email)).notNull(),
+  enabled: boolean().notNull().default(true),
+  /** What was due until then has gone out, or nobody wanted it. */
+  settledAt: instant().notNull(),
+  sentAt: instant(),
+});
+
+/** The exports that go out with one. As long as there is such a one, an export cannot be deleted. */
+export const dispatchExports = snakeCase.table(
+  "dispatch_exports",
+  {
+    dispatchId: uuid()
+      .$type<DispatchId>()
+      .notNull()
+      .references(() => dispatches.id, { onDelete: "cascade" }),
+    exportId: uuid()
+      .$type<ExportId>()
+      .notNull()
+      .references(() => exports.id),
+  },
+  (t) => [primaryKey({ columns: [t.dispatchId, t.exportId] }), index().on(t.exportId)],
+);
+
+/** The administrators who get one. */
+export const dispatchAdmins = snakeCase.table(
+  "dispatch_admins",
+  {
+    dispatchId: uuid()
+      .$type<DispatchId>()
+      .notNull()
+      .references(() => dispatches.id, { onDelete: "cascade" }),
+    adminId: uuid()
+      .$type<AdminId>()
+      .notNull()
+      .references(() => admins.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.dispatchId, t.adminId] }), index().on(t.adminId)],
+);
 
 /** Has a program, a channel or someone told of what happens. Triggers keep what its conditions name from being deleted. */
 export const hooks = snakeCase.table(

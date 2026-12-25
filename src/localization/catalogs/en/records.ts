@@ -576,6 +576,7 @@ export const activity: Messages["activity"] = (format) => ({
       ? "Started the daily work by hand"
       : `Started tasks of the daily work by hand: ${dailyTasks(format, tasks)}`,
   HookTested: ({ hook }) => `Sent a test through the notification ${hook}`,
+  ReportsSent: ({ reports }) => `Sent reports: ${reports}`,
   DailyWorkDone: ({ failures, tasks }) => {
     const failed = plural(format.count(failures), {
       one: `${format.number(failures)} failure`,
@@ -661,6 +662,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   customer: "customer",
   customerGroup: "customer group",
   department: "department",
+  dispatch: "regular sending",
   domain: "domain",
   followUp: "follow-up",
   extensionCategory: "extension category",

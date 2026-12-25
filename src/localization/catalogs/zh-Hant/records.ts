@@ -128,6 +128,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   customer: "客戶",
   customerGroup: "客戶群組",
   department: "部門",
+  dispatch: "定期寄送",
   domain: "網域",
   followUp: "後續郵件",
   extensionCategory: "後綴分類",
@@ -581,6 +582,7 @@ export const activity: Messages["activity"] = (format) => ({
   DailyWorkOrdered: ({ tasks }) =>
     tasks === null ? "手動啟動每日工作" : `手動啟動部分每日工作：${dailyTasks(format, tasks)}`,
   HookTested: ({ hook }) => `透過通知 ${hook} 傳送測試`,
+  ReportsSent: ({ reports }) => `已寄送報表：${reports}`,
   DailyWorkDone: ({ failures, tasks }) => {
     if (tasks === null) return failures === 0 ? "完成每日工作" : `完成每日工作，其中 ${format.number(failures)} 項失敗`;
     return failures === 0

@@ -56,7 +56,7 @@ import {
   ServiceStatus,
 } from "#domain/Vocabulary";
 import { permissionsIn } from "#localization/Allowed";
-import { differencesOf, moduleName } from "#localization/Cells";
+import { cellText, differencesOf, moduleName } from "#localization/Cells";
 import { counted } from "#localization/Counted";
 import { haltText, troubleText } from "#localization/Refusals";
 import { projectStatusName } from "#localization/Statuses";
@@ -71,6 +71,7 @@ import * as CustomFields from "../CustomFields.ts";
 import * as DailyHistory from "../DailyHistory.ts";
 import { Database } from "../database/Database.ts";
 import type * as tables from "../database/schema/index.ts";
+import * as Dispatches from "../Dispatches.ts";
 import * as Domains from "../Domains.ts";
 import * as Fees from "../Fees.ts";
 import * as GuestKeys from "../GuestKeys.ts";
@@ -93,6 +94,7 @@ import * as Site from "../Site.ts";
 import { shared } from "../Support.ts";
 import * as Taxes from "../Taxes.ts";
 import type { Wording } from "../Wording.ts";
+import type { Enclosure } from "./Enclosures.ts";
 import { type Fact, type Facts, type FactsFor, hidden, itemsOf } from "./Facts.ts";
 import { drawn, type Passage, passageOf } from "./Passage.ts";
 import type { Reader } from "./Readers.ts";
@@ -121,6 +123,8 @@ interface About<Told extends Facts> {
   readonly ticket?: Ticket;
   /** What those read whom wsctl does not know, if not the language of the operator. */
   readonly language?: Language;
+  /** Files that say what the mail says, and are made with it. */
+  readonly enclosures?: ReadonlyArray<Enclosure>;
 }
 export type Subject = About<Facts>;
 
@@ -1624,6 +1628,35 @@ const abouts = {
     const { conditions, name: view } = yield* asked(read.query.savedViews.findFirst({ where: { id } }));
     const { href: link } = yield* Site.staffViewPage(conditions);
     return { facts: ({ format }) => ({ view, count: format.number(count), details: Array.join(names, "\n"), link }) };
+  }),
+  StaffReports: Effect.fnUntraced(function* ({ day, dispatchId }) {
+    const { comeIn, parts, span } = yield* Dispatches.contentOf(dispatchId, day);
+    const modules = yield* Modules.named;
+    return {
+      enclosures: Array.filter(Array.map(parts, Struct.get("file")), Predicate.isNotNull),
+      facts: (wording, { address }) => {
+        const { format, messages } = wording;
+        const { entries, tooLarge } = messages.mail.reports;
+        return {
+          period: span === null ? format.day(day) : format.span(span),
+          reports: Array.map(parts, ({ isTooLarge, link, name, sums }) => ({
+            report: name._tag === "Report" ? messages.report.report[name.name].title : name.name,
+            // Who reads the log may not see the figures.
+            details: Redacted.make(
+              itemsOf(
+                Array.map(sums, ({ cells, column }) => ({
+                  description: column === null ? entries : messages.report.column[column],
+                  amount: format.list(Array.map(cells, (cell) => cellText(cell, wording, modules))),
+                })),
+                messages,
+              ),
+            ),
+            reason: isTooLarge ? tooLarge : "",
+            link: Array.contains(comeIn, address) ? link.href : "",
+          })),
+        };
+      },
+    };
   }),
   StaffSummary: Effect.fnUntraced(function* ({ runId }) {
     const { counts, run } = yield* DailyHistory.summary(runId);
