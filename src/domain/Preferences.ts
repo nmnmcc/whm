@@ -10,6 +10,8 @@ import { Cookies } from "effect/http";
 export const cookieNames = {
   language: "wsctl_language",
   currency: "wsctl_currency",
+  country: "wsctl_country",
+  prices: "wsctl_prices",
   timeZone: "wsctl_time_zone",
   mode: "wsctl_mode",
   /** The issues of the network that are not told of any more on every page, by their IDs. */

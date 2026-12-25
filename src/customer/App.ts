@@ -32,6 +32,7 @@ import type { SharedMessages } from "#localization/Messages";
 
 import * as Basket from "./Basket.ts";
 import { CartLink } from "./CartLink.ts";
+import { Currencies } from "./Currencies.ts";
 import { CurrentIssues } from "./CurrentIssues.ts";
 import { ErrandBar } from "./ErrandBar.ts";
 import { LetIns } from "./LetIns.ts";
@@ -165,6 +166,7 @@ const Frame = Html.component({
             ),
           ),
       session === null && person === null && Languages(h, words, CustomerRoute.print(route)),
+      session === null && person === null && Currencies(h, words, texts.store, visit, CustomerRoute.print(route)),
     );
 
     /** What they have still to see to, above whatever the page is about. */
@@ -266,7 +268,7 @@ const Frame = Html.component({
           entry._tag === "Page"
             ? {
                 key: entry.page,
-                label: titles[entry.page],
+                label: Navigation.nameOf(texts, session, entry.page),
                 href: Navigation.open[entry.page].href(),
                 isCurrent: route._tag === entry.page,
                 pages: [],

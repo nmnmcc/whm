@@ -13,7 +13,7 @@ import { SpanName, usualSpans } from "#domain/Spans";
 
 import { Button, IconButton } from "./Button.ts";
 import { Input, SearchInput, Select } from "./Control.ts";
-import { PatchAddress } from "./Searching.ts";
+import { Choose, Lasting, PatchAddress } from "./Searching.ts";
 import { Words } from "./Words.ts";
 
 const about = { label: Schema.String, name: Schema.String, value: Schema.UndefinedOr(Schema.String) };
@@ -44,6 +44,13 @@ export const Part = Schema.TaggedUnion({
     /** Whether a view above the filter asks it. It is not cleared with the rest, or the view would be another one. */
     isOfView: Schema.Boolean,
   },
+  /** Something that the reader has chosen for every page, such as a currency. There is always one, so that it is never cleared. */
+  Lasting: {
+    label: Schema.String,
+    choice: Lasting,
+    value: Schema.String,
+    options: Schema.Array(Schema.Struct({ value: Schema.String, label: Schema.String })),
+  },
   /** The order that the list is in. On a wide screen the heads of its columns have that. */
   Order: { now: Schema.String, columns: Schema.Array(Schema.Struct({ by: Schema.String, label: Schema.String })) },
 });
@@ -51,7 +58,7 @@ export type Part = typeof Part.Type;
 
 /** What the address has of it that leaves something out of the list: one name, or two for the ends of a span. */
 const entriesOf = (part: Part): ReadonlyArray<{ readonly name: string; readonly value: string | undefined }> =>
-  part._tag === "Order" ? [] : part._tag === "Span" ? [part.from, part.until] : [part];
+  part._tag === "Order" || part._tag === "Lasting" ? [] : part._tag === "Span" ? [part.from, part.until] : [part];
 
 /** What of it is cleared. */
 const clearedOf = (part: Part) => (part._tag === "Choice" && part.isOfView ? [] : entriesOf(part));
@@ -92,6 +99,11 @@ export const FilterChoice = <A extends string>({
   readonly none?: string;
 }): Part => ({ _tag: "Choice", none, isOfView: false, ...choice });
 
+export const FilterLasting = (lasting: Omit<Extract<Part, { readonly _tag: "Lasting" }>, "_tag">): Part => ({
+  _tag: "Lasting",
+  ...lasting,
+});
+
 /** The same choice below views, one of which asks it if that is the one that is shown. */
 export const ofView = (isOfView: boolean, part: Part): Part => (part._tag === "Choice" ? { ...part, isOfView } : part);
 
@@ -115,6 +127,7 @@ const Message = UiSchema.TaggedEnum({
     patch: Schema.Record(Schema.String, Schema.UndefinedOr(Schema.String)),
     byDays: Schema.NullOr(Schema.String),
   },
+  ChosenForAll: { choice: Lasting, value: Schema.String },
   /** Somebody wants to choose the days of a span one by one. */
   WantedDays: { name: Schema.String },
   Unfolded: {},
@@ -163,6 +176,7 @@ const Bar = Html.component({
             : $.evolve({ typed: () => null }).run(narrow({ [typed.name]: given(typed.text) }));
         },
         Chosen: ({ byDays, patch }) => $.evolve({ byDays: () => byDays }).run(narrow(patch)),
+        ChosenForAll: (chosen) => $.run(Choose.make(chosen).pipe(Command.asNoop)),
         WantedDays: ({ name }) => $.evolve({ byDays: () => name }),
         Unfolded: () => $.evolve({ isUnfolded: (isUnfolded) => !isUnfolded }),
         Emptied: () =>
@@ -288,6 +302,17 @@ const Bar = Html.component({
           choice(name, label, { none, options, value }, (picked) =>
             Message.Chosen({ patch: { [name]: picked }, byDays }),
           ),
+        Lasting: ({ choice: name, label, options, value }) =>
+          named(
+            name,
+            label,
+            Select(h, {
+              ...field(name, label),
+              value,
+              options,
+              onPick: (picked) => Message.ChosenForAll({ choice: name, value: picked }),
+            }),
+          ),
         Order: ({ columns, now }) =>
           named(
             "order",
@@ -337,7 +362,7 @@ const Bar = Html.component({
         );
     },
   })
-  .pipe(Component.provide(PatchAddress.layer));
+  .pipe(Component.provide([PatchAddress.layer, Choose.layer]));
 
 /** Parts that do not apply are left out. */
 export const Filter = <M>(h: Html.H<M>, ...parts: ReadonlyArray<Part | false>) =>

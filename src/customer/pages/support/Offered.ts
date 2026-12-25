@@ -94,7 +94,7 @@ export const Offered = Html.component({
               isSoldOut
                 ? Status(h, "quiet", store.soldOut)
                 : LinkButton(h, {
-                    label: store.choose(name.text),
+                    label: store.orderOne(name.text),
                     href: CustomerRoute.Product.href({ params: { group: group.slug, product: slug } }),
                   }),
             ),

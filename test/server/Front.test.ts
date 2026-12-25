@@ -92,7 +92,7 @@ layer(services)("What visitors find", (test) => {
     Effect.gen(function* () {
       yield* World.setRules({ companyName: "One Hosting" });
       assert.include(yield* asked("/"), "<title data-eui>One Hosting</title>");
-      assert.include(yield* asked("/store"), "<title data-eui>Store · One Hosting</title>");
+      assert.include(yield* asked("/store"), "<title data-eui>Products · One Hosting</title>");
     }),
   );
 
@@ -133,11 +133,11 @@ layer(services)("What visitors find", (test) => {
   test.effect("says what the operator says, if it has what the text of wsctl has", () =>
     Effect.gen(function* () {
       yield* World.setRules({});
-      yield* save("pages.titles.Store", "Our offers");
+      yield* save("pages.titles.ProductGroup", "Our offers");
       assert.include(yield* asked("/store"), "Our offers</h1>");
       assert.notInclude(yield* asked("/store", "de"), "Our offers");
       assert.deepStrictEqual((yield* found("our OFFERS")).texts, [
-        { id: "pages.titles.Store", usual: "Store", own: "Our offers" },
+        { id: "pages.titles.ProductGroup", usual: "Products", own: "Our offers" },
       ]);
 
       const about = "pages.home.about";
@@ -149,7 +149,7 @@ layer(services)("What visitors find", (test) => {
       yield* save(about, "Everything of {{1}}");
       assert.match(yield* asked("/"), /content="Everything of [^"{]+"/);
 
-      yield* save("pages.titles.Store", "");
+      yield* save("pages.titles.ProductGroup", "");
       assert.notInclude(yield* asked("/store"), "Our offers");
       assert.strictEqual((yield* Effect.flip(save("pages.titles.Nowhere", "Here")))._tag, "NotFound");
     }),

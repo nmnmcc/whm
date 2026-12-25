@@ -296,6 +296,7 @@ export const setup = {
       panels: "Panels",
       domains: "Domain search",
       products: "Products",
+      status: "Network status",
       news: "News",
       help: "Help",
     },

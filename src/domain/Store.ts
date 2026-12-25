@@ -8,7 +8,7 @@ import { Address } from "./Address.ts";
 import { Amount, Price } from "./Amount.ts";
 import { Cart, isOrderable } from "./Cart.ts";
 import { AskedField } from "./CustomFields.ts";
-import { Cycle, isRecurring, monthsOf, Period } from "./Cycle.ts";
+import { Cycle, Period } from "./Cycle.ts";
 import { DomainPrices, LateTerm, NameLength } from "./Extensions.ts";
 import {
   DomainId,
@@ -26,9 +26,10 @@ import { Currency } from "./Money.ts";
 import { Range } from "./Options.ts";
 import { OwnWords } from "./OwnWords.ts";
 import { PromotionCode } from "./Promotions.ts";
+import { Rate } from "./Rate.ts";
 import { SearchTextsView } from "./SearchTexts.ts";
 import { Charged } from "./Tax.ts";
-import { CurrencyCode, Extension, HostName, OptionalLine, Slug } from "./Text.ts";
+import { CountryCode, CurrencyCode, Extension, HostName, OptionalLine, Slug } from "./Text.ts";
 import { FoundText } from "./Translated.ts";
 import { DomainExtra, DomainKind, ExtensionLabel, OptionKind, PayType, Quantities } from "./Vocabulary.ts";
 
@@ -37,8 +38,30 @@ export const Look = Schema.Struct({
   language: Language,
   /** The currency that a visitor has chosen before. One that is not on offer any more is the default one. */
   currency: Schema.optionalKey(CurrencyCode),
+  /** Where a visitor is, which decides the taxes. Without it, that is the country of the operator. */
+  country: Schema.optionalKey(CountryCode),
 });
 export type Look = typeof Look.Type;
+
+/** Whether prices are listed with the taxes of the reader in them. */
+export const PricesListed = Schema.Literals(["with_taxes", "without_taxes"]);
+export type PricesListed = typeof PricesListed.Type;
+
+/** How someone looks at a list of prices. */
+export const ListLook = Schema.Struct({
+  ...Look.fields,
+  /** Without it, prices are listed as the operator sets them. */
+  prices: Schema.optionalKey(PricesListed),
+});
+export type ListLook = typeof ListLook.Type;
+
+/** The taxes of the reader on what is listed, and whether the prices contain them. */
+export const ListedTaxes = Schema.Struct({
+  areIncluded: Schema.Boolean,
+  /** None if the reader pays none. */
+  levels: Schema.Array(Schema.Struct({ name: Schema.String, rate: Rate })),
+});
+export type ListedTaxes = typeof ListedTaxes.Type;
 
 /**
  * What decides the taxes of somebody who has no account yet: where they are, and the tax number of their company. An
@@ -110,25 +133,23 @@ export const comparedBy = ({ products, traits }: Pick<StoreGroup, "products" | "
     Array.map(Struct.get("trait")),
   );
 
-/** What the cheapest product costs that can be had now. What is free, such as a trial, says nothing about the others. */
-export const leastOf = ({ products }: Pick<StoreGroup, "products">): Option.Option<Offer> =>
-  pipe(
-    products,
-    Array.filter(({ isSoldOut }) => !isSoldOut),
-    Array.map(({ offers: [shortest] }) => shortest),
-    Array.filter(({ price }) => price > 0),
-    // What is paid once is no measure for what is paid again and again, and only a month is the same in every cycle.
-    Array.sortBy(
-      Order.mapInput(Order.Boolean, ({ cycle }: Offer) => !isRecurring(cycle)),
-      Order.mapInput(Order.Number, ({ cycle, price }: Offer) => price / (isRecurring(cycle) ? monthsOf(cycle) : 1)),
-    ),
-    Array.head,
-  );
+/** What some products can have for more money: an add-on, or something that can be chosen for them. */
+export const StoreExtra = Schema.Struct({
+  id: Schema.Union([ProductId, OptionValueId]),
+  name: FoundText,
+  /** What is chosen, such as "50 GB". An add-on has nothing like that. */
+  value: Schema.NullOr(FoundText),
+  products: Schema.Array(ProductId),
+  offers: Schema.NonEmptyArray(Offer),
+});
+export type StoreExtra = typeof StoreExtra.Type;
 
-export const Storefront = Schema.Struct({ currency: Currency, groups: Schema.Array(StoreGroup) });
+const listed = { currency: Currency, taxes: ListedTaxes, extras: Schema.Array(StoreExtra) };
+
+export const Storefront = Schema.Struct({ ...listed, groups: Schema.Array(StoreGroup) });
 export type Storefront = typeof Storefront.Type;
 
-export const StoreSection = Schema.Struct({ currency: Currency, group: StoreGroup });
+export const StoreSection = Schema.Struct({ ...listed, group: StoreGroup });
 export type StoreSection = typeof StoreSection.Type;
 
 /** A product alone in its section, for staff who look at it before customers do. */
@@ -206,6 +227,7 @@ export type StoreExtension = typeof StoreExtension.Type;
 
 export const StoreExtensions = Schema.Struct({
   currency: Currency,
+  taxes: ListedTaxes,
   extensions: Schema.Array(StoreExtension),
   /** What the extensions can be looked for by. */
   categories: Schema.Array(Schema.Struct({ id: ExtensionCategoryId, name: FoundText })),
@@ -226,11 +248,9 @@ export type Narrowing = typeof Narrowing.Type;
 /**
  * Whether a domain can be had: the registry wants more for `premium` ones,
  * `unknown` ones are checked by staff, and those `not_offered` have an
- * extension that is not on sale.
- */
-/**
- * `misfit` names are shorter or longer than names of their extension may be,
- * and `ascii_only` ones have other letters than a to z where nobody sells such.
+ * extension that is not on sale. `misfit` names are shorter or longer than
+ * names of their extension may be, and `ascii_only` ones have other letters
+ * than a to z where nobody sells such.
  */
 export const DomainState = Schema.Literals([
   "available",

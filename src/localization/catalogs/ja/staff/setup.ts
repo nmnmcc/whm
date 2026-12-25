@@ -278,6 +278,7 @@ export const setup: StaffTexts["setup"] = {
       panels: "パネル",
       domains: "ドメイン検索",
       products: "商品",
+      status: "ネットワーク状況",
       news: "お知らせ",
       help: "ヘルプ",
     },

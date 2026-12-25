@@ -8,6 +8,7 @@ import { SignInPart } from "#domain/Credentials";
 import { OwnCreditFilter } from "#domain/Credit";
 import { OwnFileFilter } from "#domain/CustomerFiles";
 import { Given } from "#domain/CustomFields";
+import { Cycle } from "#domain/Cycle";
 import { MemberDeeds } from "#domain/History";
 import {
   AnnouncementId,
@@ -93,9 +94,16 @@ export type ProductPath = typeof ProductPath.Type;
 export const CustomerRoute = Route.union({
   Home: Route.make("/"),
 
-  Store: Route.make("/store"),
-  ProductGroup: Route.make("/store/:group", { params: { group: Slug } }),
-  Product: Route.make("/store/:group/:product", { params: { group: Slug, product: Slug } }),
+  Store: Route.make("/store", { search: { name: text } }),
+  ProductGroup: Route.make("/store/:group", {
+    params: { group: Slug },
+    /** How often one wants to pay. */
+    search: { cycle: Schema.optionalKey(Cycle) },
+  }),
+  Product: Route.make("/store/:group/:product", {
+    params: { group: Slug, product: Slug },
+    search: { cycle: Schema.optionalKey(Cycle) },
+  }),
   /** Whoever has a domain elsewhere can bring it here. */
   DomainSearch: Route.make("/domain-search", {
     search: {

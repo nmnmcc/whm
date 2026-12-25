@@ -2,7 +2,7 @@
 import { UiHttpApi } from "effect/ui";
 
 import type { Reading } from "#domain/Site";
-import type { Look } from "#domain/Store";
+import type { ListLook, Look } from "#domain/Store";
 
 import { outside, queries } from "../../Client.ts";
 
@@ -45,7 +45,14 @@ export class QuoteCart extends UiHttpApi.QueryService<QuoteCart>()("customer/Quo
 }) {}
 
 /** How the reader of a page looks at the store. */
-export const lookOf = ({ currency, language }: Reading): Look => ({
+export const lookOf = ({ country, currency, language }: Reading): Look => ({
   language,
+  ...(country === null ? {} : { country }),
   ...(currency === null ? {} : { currency }),
+});
+
+/** The same for a list of prices. */
+export const listLookOf = (reading: Reading): ListLook => ({
+  ...lookOf(reading),
+  ...(reading.prices === null ? {} : { prices: reading.prices }),
 });
