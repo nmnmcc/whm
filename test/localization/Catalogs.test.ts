@@ -99,6 +99,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   isRight: [true, false],
   isSubmitted: [true, false],
   label: ["Visa 4242", null],
+  labels: [["Called", "Waits for papers"], []],
   language: Language.literals,
   limit: [null, money],
   list: ["Move of a website"],

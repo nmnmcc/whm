@@ -123,15 +123,9 @@ export const sales: StaffTexts["sales"] = {
   /** Statuses of the operator. */
   labels: {
     title: "Étiquettes",
-    none: "Aucune étiquette",
     add: "Nouvelle étiquette",
-    edit: "Modifier l’étiquette",
     name: "Nom",
     status: "Statut",
-    position: "Position",
-    orders: "Voir les commandes",
-    question: (name: string) => `Supprimer l’étiquette « ${name} »`,
-    consequence: "Ses commandes gardent leur statut",
   },
   order: {
     source: "Origine",

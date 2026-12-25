@@ -181,7 +181,7 @@ export const list = Effect.fn("OrderList.list")(function* (filter: StaffOrderFil
       group: { name: customerGroups.name, hue: customerGroups.hue },
       invoice: { id: invoices.id, number: invoices.number, status: invoices.status },
       gateway: invoices.gateway,
-      label: orderLabels,
+      label: { id: orderLabels.id, name: orderLabels.name, status: orderLabels.status },
       admin: { name: admins.name },
       user: { id: users.id, name: users.name },
       place: sequence.place,

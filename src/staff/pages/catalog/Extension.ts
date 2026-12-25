@@ -79,6 +79,9 @@ const Message = UiSchema.TaggedEnum({
   GroupPicked: { group: Schema.String },
 });
 
+/** The choice of no group in particular. */
+const everyone = "everyone";
+
 export const Extension = Html.component({
   name: "Extension",
   props: Schema.Struct({ route: StaffRoute.subset(["Extension"]) }),
@@ -98,7 +101,7 @@ export const Extension = Html.component({
     init: () => ({ currency: null, group: null }),
     update: {
       CurrencyPicked: ($, { currency }) => $.set({ ...$.model, currency }),
-      GroupPicked: ($, { group }) => $.set({ ...$.model, group: group === "" ? null : group }),
+      GroupPicked: ($, { group }) => $.set({ ...$.model, group: group === everyone ? null : group }),
     },
     view: (h, model) => {
       const { texts, words } = h.reads;
@@ -168,10 +171,10 @@ export const Extension = Html.component({
                 label: own.payers,
                 isRequired: true,
                 options: [
-                  { value: "", label: own.everyone },
+                  { value: everyone, label: own.everyone },
                   ...Array.map(customerGroups, (group) => ({ value: group.id, label: group.name })),
                 ],
-                value: model.group ?? "",
+                value: model.group ?? everyone,
                 onPick: (group) => Message.GroupPicked({ group }),
               }),
           );

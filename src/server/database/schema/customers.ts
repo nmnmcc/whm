@@ -60,7 +60,6 @@ import type { CurrencyCode, Email, Slug } from "#domain/Text";
 import {
   AccountMailKind,
   ActorKind,
-  ContactMailKind,
   CustomerStatus,
   type MailKind,
   ProviderKind,
@@ -356,7 +355,7 @@ export const contacts = snakeCase.table(
     /** What they may do once they have followed the invitation. Those without any are never invited. */
     rights: json(Rights),
     /** The kinds of mail copied to them. */
-    copies: json(Schema.Array(ContactMailKind)).notNull(),
+    copies: json(Schema.Array(AccountMailKind)).notNull(),
     /** When they followed the invitation, and when they last came into this account. */
     joinedAt: instant(),
     lastLoginAt: instant(),

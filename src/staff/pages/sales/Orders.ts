@@ -6,6 +6,7 @@ import { Html, HtmlSubscription } from "effect/ui/html";
 
 import { LinkButton } from "#components/Button";
 import { Filter, FilterChoice, FilterOrder, FilterSpan, FilterText } from "#components/Filter";
+import { Front } from "#components/Front";
 import { type Column, List } from "#components/List";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
@@ -34,7 +35,7 @@ import { placesName } from "#localization/Purchases";
 import { addresses, queries } from "../../Client.ts";
 import { ForWhom } from "../../ForWhom.ts";
 import { CustomerLink } from "../../Links.ts";
-import { StaffRoute } from "../../routes.ts";
+import { OrderForm, StaffRoute } from "../../routes.ts";
 import { SavedViews } from "../../SavedViews.ts";
 import { Selection } from "../../Selection.ts";
 import { stateViews } from "../../States.ts";
@@ -42,6 +43,7 @@ import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { LabelTag, ListLabels } from "./Labels.ts";
 import { OrdersActions } from "./ManyOrders.ts";
+import { OrderLabels } from "./OrderLabels.ts";
 import { OrderWork, refetchInterval } from "./OrderWork.ts";
 
 class ListOrders extends UiHttpApi.QueryService<ListOrders>()("staff/ListOrders", {
@@ -67,6 +69,8 @@ const filterOf = (search: Extract<StaffRoute, { readonly _tag: "Orders" }>["sear
 
 const isNamed = (purchase: Purchase) =>
   purchase._tag === "Domain" || (purchase._tag === "Service" && purchase.domain !== null);
+
+const isOrderForm = Schema.is(OrderForm);
 
 /** The domains that an order is for. What has none is told by what it is. */
 const hostsIn = (words: Wording, { count, first }: Purchases) => {
@@ -137,6 +141,8 @@ export const Orders = Html.component({
       };
       const counts = AsyncResult.value(h.queries.counts);
       const hasLabels = Array.isReadonlyArrayNonEmpty(labels);
+      const mayLabel = visit.may("settings.change");
+      const isLabelling = search.form === "labels" && mayLabel && AsyncResult.isSuccess(h.queries.labels);
       const parts = [
         FilterText({ label: own.orders.search, name: "search", value: search.search }),
         FilterChoice({
@@ -250,11 +256,28 @@ export const Orders = Html.component({
                     ),
                   }).attrs({ rel: "external", download: "" }),
                 !isQueue &&
-                  visit.sees("OrderLabels") &&
-                  LinkButton(h, { label: own.labels.title, look: "side", href: StaffRoute.OrderLabels.href() }),
+                  mayLabel &&
+                  LinkButton(h, {
+                    label: own.labels.title,
+                    look: "side",
+                    href: StaffRoute.Orders.href({
+                      search: { ...Struct.omit(search, ["edit", "saving"]), form: "labels" },
+                    }),
+                  }),
               ],
             }),
             ForWhom(h, { props: { of: "NewOrder", isOpen: search.edit === "new" } }),
+            Front(h, {
+              key: "labels",
+              props: { name: "form", title: isLabelling ? own.labels.title : null },
+              slots: {
+                form:
+                  isLabelling &&
+                  OrderLabels(h, {
+                    props: { labels, back: StaffRoute.Orders.href({ search: Struct.omit(search, ["form"]) }) },
+                  }),
+              },
+            }),
             SavedViews(h, {
               props: {
                 label: own.state,
@@ -413,9 +436,7 @@ export const Orders = Html.component({
                 entry: OrderWork(h, {
                   props: {
                     id: open,
-                    ...(search.form === undefined || search.form === "labels" || search.form === "refusals"
-                      ? {}
-                      : { form: search.form }),
+                    ...(isOrderForm(search.form) ? { form: search.form } : {}),
                     queue: {
                       search: filter,
                       // One that is gone from the queue is followed by the first of those that still wait.

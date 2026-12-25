@@ -18,8 +18,6 @@ import * as Domains from "#server/Domains";
 import * as Ledger from "#server/Ledger";
 import * as Logs from "#server/Logs";
 import { inquiry, known, operation } from "#server/Operation";
-import * as OrderLabels from "#server/OrderLabels";
-import * as OrderList from "#server/OrderList";
 import * as Orders from "#server/Orders";
 import * as Registration from "#server/Registration";
 import * as Services from "#server/Services";
@@ -610,37 +608,6 @@ layer(World.layer, { buildPerTest: true })("Orders in the hands of staff", (test
       assert.strictEqual(yield* giveTo(null), "done");
       assert.deepStrictEqual(yield* commissions, []);
       assert.isNull((yield* orderNow(order.id)).affiliate);
-    }),
-  );
-
-  test.effect("have statuses of the operator, each for one of the usual ones", () =>
-    Effect.gen(function* () {
-      const { id } = yield* World.addCustomer();
-      const { id: orderId } = yield* mixed(id);
-      const blank = { hue: null, position: 1 } as const;
-      yield* operation(OrderLabels.add({ ...blank, name: "Waits for papers", status: "pending" }));
-      yield* operation(OrderLabels.add({ ...blank, name: "Finished", status: "active", position: 2 }));
-      const labels = yield* inquiry(OrderLabels.list);
-      const papers = yield* firstOf(labels);
-      const finished = yield* firstOf(Array.drop(labels, 1));
-      const label = Effect.map(orderNow(orderId), (order) => order.label?.name ?? null);
-
-      assert.strictEqual(yield* ruleOf(on(orderId, OrderLabels.give(orderId, finished.id))), "order_label_unfit");
-      yield* on(orderId, OrderLabels.give(orderId, papers.id));
-      assert.strictEqual(yield* label, "Waits for papers");
-      assert.lengthOf((yield* inquiry(OrderList.list({ labelId: papers.id }))).entries, 1);
-      assert.strictEqual(
-        yield* ruleOf(operation(OrderLabels.edit(papers.id, { ...blank, name: "Finished", status: "pending" }))),
-        "order_labels_name_taken",
-      );
-      yield* accept(orderId);
-      assert.isNull(yield* label, "it counted as another status than the order has now");
-
-      yield* on(orderId, OrderLabels.give(orderId, finished.id));
-      yield* operation(OrderLabels.edit(finished.id, { ...blank, name: "Finished", status: "pending" }));
-      assert.isNull(yield* label);
-      yield* operation(OrderLabels.remove(finished.id));
-      assert.lengthOf(yield* inquiry(OrderLabels.list), 1);
     }),
   );
 

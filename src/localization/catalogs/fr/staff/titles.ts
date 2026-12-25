@@ -39,7 +39,6 @@ export const titles: StaffTexts["titles"] = {
   NewFollowUp: "Nouveau message de suivi",
   FollowUp: "Message de suivi",
   Orders: "Commandes",
-  OrderLabels: "Étiquettes de commande",
   Order: "Commande",
   Services: "Services",
   Service: "Service",

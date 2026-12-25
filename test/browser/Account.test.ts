@@ -781,6 +781,63 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("say in one table who gets which mails, and to whom invoices are written", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
+      yield* signIn(context, url, "customer", lena);
+      const page = yield* opened(context);
+      const problems = listenTo(page);
+      const contact = "Buchhaltung Nord";
+      yield* asked(() => page.goto(at("/account/contacts"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.locator("main").getByRole("link", { name: "Neuer Kontakt" }).click());
+      const form = page.locator("dialog[open]");
+      yield* asked(() => form.getByLabel("Name oder Firma").fill(contact));
+      yield* asked(() => form.getByLabel("E-Mail-Adresse").fill("nord@example.com"));
+      yield* asked(() => form.getByRole("checkbox", { name: "Support" }).check());
+      yield* asked(() => form.getByRole("switch", { name: "Name auf Rechnungen" }).check());
+      yield* asked(() => form.getByRole("button", { name: "Speichern" }).click());
+      // Without an address nobody can write an invoice to them.
+      yield* asked(() => form.locator("[aria-invalid=true]").first().waitFor());
+      yield* asked(() => form.getByLabel("Straße und Hausnummer").fill("Hafenstraße 3"));
+      yield* asked(() => form.getByLabel("Postleitzahl").fill("50667"));
+      yield* asked(() => form.locator("[autocomplete=address-level2]").fill("Köln"));
+      yield* asked(() => form.getByRole("button", { name: "Speichern" }).click());
+
+      const row = page.locator("main tbody tr").filter({ hasText: contact });
+      yield* asked(() => row.waitFor());
+      const payer = page.locator("main").getByLabel("Name auf Rechnungen");
+      const chosen = asked(() => payer.locator("option:checked").innerText());
+      assert.strictEqual(yield* chosen, contact);
+
+      const box = (kind: string, name: string) => page.getByRole("checkbox", { name: `${kind} an ${name}` });
+      // The whole cell belongs to the box.
+      const press = (kind: string, name: string) => asked(() => page.getByTitle(`${kind} an ${name}`).click());
+      const toast = (text: string) => page.locator(".toasts .toast", { hasText: text });
+      assert.isTrue(yield* asked(() => box("Support", contact).isChecked()));
+      yield* press("Domains", contact);
+      yield* asked(() => toast(`${contact} erhält jetzt: Domains`).waitFor());
+      yield* press("Support", contact);
+      const stopped = toast(`${contact} erhält nicht mehr: Support`);
+      yield* asked(() => stopped.getByRole("button", { name: "Rückgängig" }).click());
+      yield* asked(() => page.reload({ waitUntil: "networkidle" }));
+      assert.isTrue(yield* asked(() => box("Domains", contact).isChecked()));
+      assert.isTrue(yield* asked(() => box("Support", contact).isChecked()));
+      // The operator leaves no choice, so the address of the account gets everything.
+      assert.isTrue(yield* asked(() => page.getByTitle("Domains: immer an diese Adresse").isDisabled()));
+
+      yield* asked(() => payer.selectOption({ label: "Lena Schmidt" }));
+      yield* asked(() => page.locator("main").getByRole("button", { name: "Speichern" }).click());
+      yield* asked(() => toast("Gespeichert").waitFor());
+      yield* asked(() => row.getByRole("button", { name: contact }).click());
+      yield* asked(() => row.getByRole("button", { name: "Löschen" }).click());
+      yield* asked(() => page.getByRole("alertdialog").getByRole("button", { name: "Löschen" }).click());
+      yield* asked(() => row.waitFor({ state: "detached" }));
+      assert.strictEqual(yield* chosen, "Lena Schmidt");
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("ask who came in by a link who they are, before they do what weighs much", () =>
     Effect.gen(function* () {
       const { url } = yield* Installation;

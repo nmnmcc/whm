@@ -120,15 +120,9 @@ export const sales = {
   /** Statuses of the operator. */
   labels: {
     title: "Labels",
-    none: "No labels",
     add: "New label",
-    edit: "Edit label",
     name: "Name",
     status: "Status",
-    position: "Position",
-    orders: "Show orders",
-    question: (name: string) => `Delete label ${name}`,
-    consequence: "Its orders keep their status",
   },
   order: {
     source: "Source",

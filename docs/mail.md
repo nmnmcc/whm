@@ -99,15 +99,17 @@ test still arrives.
 | To staff: failed refund                                                   | A provider tells that a refund it took has failed, such as one to a closed account                                           |
 | To staff: e-invoice delivered or failed                                   | An e-invoice, credit note or debit note [went through Peppol](billing.md#delivery-through-peppol), or could not              |
 
-**Customers** get mails in their language. **Contacts** get copies of the kinds that are chosen for them: general, invoices,
-services, domains, support and network. Mails about signing in go to the person alone.
+**Customers** get mails in their language. In **Contacts** they see in one table who gets what: the address of the account,
+its members and its contacts below each other, and invoices, services, domains, support, affiliate programme and general
+beside each other. A tick counts at once. Who hears of the [network](content.md#network-status) is chosen on its page. Mails about signing
+in go to the person alone, and so are not in the table.
 
 In **Mails** of their account they read again what was sent to it and to its contacts. Each mail stands there once, with everybody
 who got it, and is found by its subject, by an address or by its kind.
 
-With **Choice of mails by customers** in the settings, the owner of an account says in it which kinds go to its address. What
-staff write to somebody by hand goes in any case. Mails about domains still go to the account if no contact gets copies of
-them, as a domain can be lost if nobody reads them.
+With **Choice of mails by customers** in the settings, the owner of an account can take a tick from its address too, as soon
+as somebody else gets that kind. If nobody else gets it any more, it goes to the address of the account again, so that no mail
+is lost. What staff write to somebody by hand goes there in any case. Without the setting the address gets everything.
 
 **Staff** choose in their profile what they get mails about: messages in tickets, new orders, cancellations and changed
 details of customers, failed tasks, servers that no longer answer, mails to customers that come back, work on domains that is left to them, a summary of the daily work, differences

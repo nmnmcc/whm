@@ -2,10 +2,10 @@
 import { UiHttpApi } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
+import { Tag } from "#components/Show";
 import type { OrderLabel } from "#domain/Orders";
 
 import { queries } from "../../Client.ts";
-import { GroupTag } from "../../Links.ts";
 
 export class ListLabels extends UiHttpApi.QueryService<ListLabels>()("staff/ListOrderLabels", {
   ...queries,
@@ -13,4 +13,5 @@ export class ListLabels extends UiHttpApi.QueryService<ListLabels>()("staff/List
   endpoint: "labels",
 }) {}
 
-export const LabelTag = <M>(h: Html.H<M>, label: OrderLabel | null) => (label === null ? null : GroupTag(h, label));
+export const LabelTag = <M>(h: Html.H<M>, label: OrderLabel | null) =>
+  label === null ? null : Tag(h, null, label.name);

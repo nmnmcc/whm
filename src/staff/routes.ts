@@ -73,7 +73,6 @@ import {
   NetworkIssueId,
   OptionGroupId,
   OrderId,
-  OrderLabelId,
   OwnProjectStatusId,
   OwnTicketStatusId,
   PayoutId,
@@ -181,8 +180,8 @@ export type ProjectForm = typeof ProjectForm.Type;
 export const OrderForm = Schema.Literals(["accept", "refuse", "label", "affiliate"]);
 export type OrderForm = typeof OrderForm.Type;
 
-/** The forms in front of the list of orders: those of the one that is open, and those for all that are chosen. */
-const OrdersForm = Schema.Literals([...OrderForm.literals, "labels", "refusals"]);
+/** The forms in front of the list of orders: those of the one that is open, the labels, and those for all that are chosen. */
+const OrdersForm = Schema.Literals([...OrderForm.literals, "labels", "labellings", "refusals"]);
 
 /** The forms that can be in front of the queue, for what is chosen there. */
 export const QueueForm = Schema.Literals(["assign", "plan"]);
@@ -336,7 +335,6 @@ export const StaffRoute = Route.union({
     params: { id: OrderId },
     search: { form: Schema.optionalKey(OrderForm) },
   }),
-  OrderLabels: Route.make("/admin/order-labels", { search: { edit: editing(OrderLabelId) } }),
   Services: Route.make("/admin/services", {
     search: { ...StaffServiceFilter.fields, edit: asked, form: Schema.optionalKey(HoldingsDeed), saving },
   }),
@@ -919,7 +917,6 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   NewFollowUp: "customers.change",
   FollowUp: "customers",
   Orders: "orders",
-  OrderLabels: "settings",
   NewOrder: "orders.change",
   Order: "orders",
   Services: "services",

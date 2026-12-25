@@ -34,11 +34,6 @@ export const account = {
     save: "Save",
     done: "Confirmation link sent; the old address stays until then",
   },
-  address: {
-    title: "Address for mails",
-    save: "Save",
-    done: "Changed; the former address was told",
-  },
   /** Above the two that follow. */
   identities: {
     disconnect: "Disconnect",
@@ -65,12 +60,6 @@ export const account = {
     show: "Show",
     make: "New PIN",
     renew: "New PIN",
-  },
-  mailKinds: {
-    title: "Mails to this address",
-    none: "Only the necessary ones",
-    intro: "Domain mails without a contact of their own and sign-in mails always arrive",
-    kinds: "Mails about",
   },
   entryLinks: {
     title: "Sign-in links",
@@ -127,16 +116,23 @@ export const account = {
   contacts: {
     add: "New contact",
     edit: "Edit contact",
-    kind: "Kind",
     contact: "Contact",
     member: "Member",
-    copies: "Gets copies of mails about",
-    isPayer: "Name on invoices",
-    makePayer: "Use name on invoices",
-    endPayer: "Use account name on invoices",
-    none: "No contacts",
     question: (name: string) => `Delete contact ${name}`,
     consequence: "No more mails",
+    name: "Name or company",
+    recipient: "Recipient",
+    kinds: "Kinds of mail",
+    isPayer: "Name on invoices",
+    correspondence: "Invoices and account e-mail address",
+    email: "Account e-mail address",
+    saved: "Saved; the former address was told",
+    goesTo: (kind: string, name: string) => `${kind} to ${name}`,
+    /** Why mails of a kind cannot stop going to the address of the account. */
+    alone: (kind: string) => `${kind}: only recipient`,
+    always: (kind: string) => `${kind}: always to this address`,
+    gets: (name: string, kind: string) => `${name} now gets: ${kind}`,
+    getsNoMore: (name: string, kind: string) => `${name} no longer gets: ${kind}`,
   },
   mails: {
     subject: "Subject",

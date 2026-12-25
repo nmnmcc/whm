@@ -98,7 +98,7 @@ export const OrdersActions = Html.component({
         (Array.isReadonlyArrayNonEmpty(fitting) || Array.some(chosen, ({ label }) => label !== null));
       const mayRefuse = visit.may(needs) && isAny("pending", "active");
       const back = StaffRoute.Orders.href({ search: Struct.omit(route.search, ["form"]) });
-      const at = (form: "labels" | "refusals") => StaffRoute.Orders.href({ search: { ...route.search, form } });
+      const at = (form: "labellings" | "refusals") => StaffRoute.Orders.href({ search: { ...route.search, form } });
 
       const labelling = () =>
         LabelForm(h, {
@@ -141,7 +141,7 @@ export const OrdersActions = Html.component({
       };
       const { form: asked } = route.search;
       const front =
-        asked === "labels" && mayLabel
+        asked === "labellings" && mayLabel
           ? { title: giveLabel, form: labelling() }
           : asked === "refusals" && mayRefuse
             ? { title: refuse, form: refusing() }
@@ -154,7 +154,7 @@ export const OrdersActions = Html.component({
             entries: More.possible([
               isAny("pending") && { name: "accept", label: deeds.accept, icon: "check" },
               mayRefuse && { label: deeds.refuse, icon: "close", href: at("refusals") },
-              mayLabel && { label: giveLabel, icon: "flag", href: at("labels") },
+              mayLabel && { label: giveLabel, icon: "flag", href: at("labellings") },
               visit.sees("Mailings") && {
                 label: sales.writeToCustomers,
                 icon: "mail",
