@@ -35,8 +35,8 @@ import { type CustomerSession, Realm, type StaffSession, type UserSession } from
 import type { CalendarDate } from "#domain/CalendarDate";
 import { permissionsAt } from "#domain/ContactRights";
 import { NotFound } from "#domain/Errors";
-import type { CustomerId, PortraitId, SessionId, UserId } from "#domain/Ids";
-import { grants } from "#domain/Permission";
+import type { CustomerId, PortraitId, RoleId, SessionId, UserId } from "#domain/Ids";
+import { common, grants } from "#domain/Permission";
 import { Person } from "#domain/Person";
 import type { SessionView } from "#domain/Sessions";
 import type { Settings } from "#domain/Settings";
@@ -518,6 +518,18 @@ export const staffColumns = {
   picture: sql<PortraitId | null>`(select ${portraits.id} from ${portraits} where ${portraits.adminId} = ${admins.id})`,
 };
 
+/** The role as which somebody looks. */
+const looked = alias(roles, "looked");
+
+/** Has an administrator look at everything as a role does, wherever the session is used, or as they do themselves. */
+export const lookAs = Effect.fn("Sessions.lookAs")(function* (token: Redacted.Redacted, looksAsId: RoleId | null) {
+  const writer = yield* Writer;
+  yield* writer
+    .update(sessions)
+    .set({ looksAsId })
+    .where(eq(sessions.digest, yield* Tokens.digestOf(token)));
+});
+
 const findStaff = Effect.fn("Sessions.staffOf")(function* (digest: Uint8Array) {
   const { read } = yield* Database;
   const now = yield* DateTime.now;
@@ -527,20 +539,29 @@ const findStaff = Effect.fn("Sessions.staffOf")(function* (digest: Uint8Array) {
         session: sessions,
         staff: staffColumns,
         permissions: roles.permissions,
+        looked: Struct.pick(getTableColumns(looked), ["id", "name", "permissions"]),
         isTwoStep: isTwoStep.admin,
       })
       .from(sessions)
       .innerJoin(admins, and(eq(admins.id, sessions.adminId), eq(admins.disabled, false)))
       .innerJoin(roles, eq(roles.id, admins.roleId))
+      .leftJoin(looked, eq(looked.id, sessions.looksAsId))
       .where(and(eq(sessions.digest, digest), isNull(sessions.customerId), lasts(now))),
   ).pipe(Effect.orDie);
   if (found === undefined) return Option.none<Found<StaffSession>>();
-  const { isTwoStep: hasTwoSteps, permissions, session, staff } = found;
+  const { isTwoStep: hasTwoSteps, looked: as, permissions, session, staff } = found;
   const { settings } = yield* office;
   const needsSecondStep = settings.staffSecondStep && !hasTwoSteps;
   return Option.some<Found<StaffSession>>({
     session,
-    who: { ...staff, permissions, needsSecondStep, system: session.device.system },
+    who: {
+      ...staff,
+      // Another role never shows more than one may see oneself.
+      permissions: as === null ? permissions : common(permissions, as.permissions),
+      looksAs: as === null ? null : Struct.pick(as, ["id", "name"]),
+      needsSecondStep,
+      system: session.device.system,
+    },
   });
 });
 

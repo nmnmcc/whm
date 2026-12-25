@@ -7,7 +7,7 @@ import { given, open, password, signIn as enter } from "#demo/Browser";
 import { lena, staffEmail } from "#demo/Sample";
 import { PasswordReset } from "#domain/Credentials";
 import { looking } from "#domain/Permission";
-import { AdminInput, RoleInput } from "#domain/Staff";
+import { Invitations, RoleInput } from "#domain/Staff";
 import { needs, StaffRoute } from "#staff/routes";
 
 import { failedSetup } from "../failing.ts";
@@ -86,7 +86,7 @@ export const everything = Effect.fn("everything")(function* (part: keyof typeof 
 /**
  * These are about whoever looks, and the planning of their own work, which every colleague does. Whoever sees a list may
  * keep views of it, whoever sees a record may watch it, and whoever sees what payment providers hold also has them asked
- * anew, which changes nothing there.
+ * anew, which changes nothing there. Whoever sees a role that may do no more than they do may look at the pages as it does.
  */
 const own = [
   "Balances",
@@ -107,6 +107,7 @@ const own = [
   "Projects",
   "Queue",
   "Quote",
+  "Role",
   "Security",
   "Service",
   "Services",
@@ -126,17 +127,8 @@ export const auditor = Effect.fn("auditor")(function* () {
     payload: yield* given(RoleInput, { name: "Auditors", permissions: looking, leavesOut: [] }),
   });
   const email = "nia@example.com";
-  yield* admins.add({
-    payload: yield* given(AdminInput, {
-      name: "Nia",
-      email,
-      language: "en",
-      timeZone: null,
-      notices: {},
-      roleId,
-      departments: [],
-      disabled: false,
-    }),
+  yield* admins.invite({
+    payload: yield* given(Invitations, { emails: [email], language: "en", roleId, departments: [], days: 7 }),
   });
   const token = pipe(yield* recover(email), String.trim, String.split("/"), Array.lastNonEmpty);
   yield* office.shared.entrance.resetPassword({

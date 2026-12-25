@@ -129,7 +129,12 @@ export const ChoosePassword = Html.component({
             [own.until, Moment(h, words, expiresAt)],
           ]),
           JoinForm(h, {
-            props: { success: null, subject: token, initial: { name, password: null } },
+            props: {
+              success: null,
+              subject: token,
+              // Until somebody says what they are called, they are listed by their address.
+              initial: { name: name === email ? "" : name, password: null },
+            },
             onEmit: { Sent: ({ result }) => Message.Joined({ codes: result, email }) },
             view: (form) => {
               const fields = Fields.of(h, words, form, "rows");

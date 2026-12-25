@@ -1,11 +1,12 @@
 /** A role: who has it, what it may do, and what waits for those who have it. */
 import { Array, Schema } from "effect";
-import { Component, UiHttpApi } from "effect/ui";
+import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
+import { Leave } from "#components/Leave";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Figures, Head, Part } from "#components/Record";
@@ -38,6 +39,14 @@ class RemoveRole extends UiHttpApi.CommandService<RemoveRole>()("staff/RemoveRol
   endpoint: "removeRole",
 }) {}
 
+class LookAs extends UiHttpApi.CommandService<LookAs>()("staff/LookAs", {
+  ...commands,
+  // The page before it is not for that role. Another one is loaded as a whole.
+  invalidates: () => [],
+  group: "staffSignIn",
+  endpoint: "lookAs",
+}) {}
+
 const EditForm = Form.about("EditForm", RoleId, {
   input: RoleInput,
   command: EditRole,
@@ -45,6 +54,11 @@ const EditForm = Form.about("EditForm", RoleId, {
 });
 type Values = typeof RoleInput.Encoded;
 
+const LookButton = Action.make("LookButton", RoleId, {
+  command: LookAs,
+  needs: "admins",
+  args: (roleId) => ({ payload: { roleId } }),
+});
 const RemoveButton = Action.make("RemoveButton", RoleId, {
   command: RemoveRole,
   needs: "admins.delete",
@@ -122,17 +136,19 @@ export const roleFields = <M>(
   );
 };
 
+const Message = UiSchema.TaggedEnum({ Looked: {} });
+
 export const Role = Html.component({
   name: "Role",
   props: Schema.Struct({ route: StaffRoute.subset(["Role"]) }),
   model: Schema.Null,
-  message: Schema.Never,
+  message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: { role: { query: GetRole, args: ({ props: { route } }) => ({ params: route.params }) } },
 })
   .make({
     init: () => null,
-    update: ($) => $.model,
+    update: { Looked: ($) => $.run(Leave.make({ to: StaffRoute.Queue.href() }).pipe(Command.asNoop)) },
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { catalog, setup } = texts;
@@ -149,6 +165,11 @@ export const Role = Html.component({
               Head(h, {
                 title: page.title(h.h1),
                 actions: [
+                  mayChange &&
+                    LookButton(h, {
+                      props: { subject: id, label: own.look, icon: "eye", look: "side" },
+                      onEmit: { Done: () => Message.Looked() },
+                    }),
                   mayChange &&
                     Array.isReadonlyArrayEmpty(admins) &&
                     RemoveButton(h, {
@@ -171,7 +192,7 @@ export const Role = Html.component({
                             .key(admin.id)
                             .children(
                               h.a
-                                .attr("href", StaffRoute.Admins.href({ search: { edit: admin.id } }))
+                                .attr("href", StaffRoute.Admin.href({ params: { id: admin.id } }))
                                 .children(admin.name),
                             ),
                         ),
@@ -191,4 +212,4 @@ export const Role = Html.component({
       });
     },
   })
-  .pipe(Component.provide([GetRole.layer, EditRole.layer, RemoveRole.layer]));
+  .pipe(Component.provide([GetRole.layer, EditRole.layer, RemoveRole.layer, LookAs.layer]));

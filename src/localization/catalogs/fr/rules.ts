@@ -362,6 +362,7 @@ export const denial: Messages["denial"] = {
     second_step: "Deuxième étape de connexion non configurée",
     network: "Clé non valable depuis le réseau de cet appel",
     read_only: "Clé en lecture seule",
+    looks_as_role: "Affichage selon un autre rôle, en lecture seule",
     blocked: "Site non accessible depuis ce réseau",
     other_site: "Envoyé par un autre site ; rien de modifié",
   },

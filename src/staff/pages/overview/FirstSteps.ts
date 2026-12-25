@@ -71,7 +71,7 @@ const places: Readonly<Record<Step, Place>> = {
   colleagues: {
     icon: "team",
     tag: "Admins",
-    href: (isDone) => StaffRoute.Admins.href(isDone ? {} : { search: { edit: "new" } }),
+    href: (isDone) => StaffRoute.Admins.href(isDone ? {} : { search: { form: "invite" } }),
   },
   order: {
     icon: "order",

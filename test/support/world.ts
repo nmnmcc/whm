@@ -59,6 +59,7 @@ import {
   PayableId,
   type OccasionId,
   type ProductId,
+  type RoleId,
   type ServiceId,
   UserId,
 } from "#domain/Ids";
@@ -141,6 +142,7 @@ import { Vault } from "#server/security/Vault";
 import * as Sessions from "#server/Sessions";
 import { keep as keepVersion } from "#server/Settings";
 import { Site } from "#server/Site";
+import * as Staff from "#server/Staff";
 import * as Ssh from "#server/stores/Ssh";
 import { Storage } from "#server/stores/Storage";
 import * as TaxIds from "#server/TaxIds";
@@ -1424,6 +1426,15 @@ export const waiting = Outside.use(({ waiting: all }) =>
     ),
   ),
 );
+
+/** Has whoever acts make an account for a colleague, who is invited at this address. */
+export const invite = (email: Email, roleId: RoleId) =>
+  operation(
+    Effect.gen(function* () {
+      const [id] = yield* Staff.invite({ emails: [email], roleId, departments: [], language: "en", days: 7 });
+      return yield* known(Effect.succeed(id));
+    }),
+  );
 
 /** Does a job as a worker does that takes it out of the queue, for the first time or once more. */
 export const handle = (job: Job, attempt: number) => Worker.handle(job, { id: "job", attempt, occasion: null });

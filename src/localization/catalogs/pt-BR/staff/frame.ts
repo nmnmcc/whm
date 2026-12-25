@@ -64,4 +64,8 @@ export const frame: StaffTexts["frame"] = {
   },
   waiting: (count) => `Pendentes: ${count}`,
   closed: "Páginas dos clientes fechadas",
+  looking: {
+    as: (role) => `Função ${role}, somente leitura`,
+    end: "Sair",
+  },
 };

@@ -31,7 +31,7 @@ import {
 import { resolve } from "#domain/Translated";
 import { LiveServiceStatus, type SoldProductStatus } from "#domain/Vocabulary";
 
-import { Actor, system } from "./Actor.ts";
+import { Actor, inPerson, system } from "./Actor.ts";
 import { freeSlug, logged, savePrices, shownPrice } from "./Catalog.ts";
 import * as Currencies from "./Currencies.ts";
 import * as CustomFields from "./CustomFields.ts";
@@ -478,7 +478,7 @@ export const publishDue = ({ adminId, dueAt, parts, productId }: Extract<Job, { 
       );
     }),
   ).pipe(
-    Effect.provideService(Actor, adminId === null ? system : { _tag: "Admin", id: adminId, ip: "", program: null }),
+    Effect.provideService(Actor, adminId === null ? system : inPerson(adminId)),
     Effect.withSpan("Products.publishDue"),
   );
 

@@ -15,6 +15,7 @@ import { soleDepartment } from "#domain/TicketConditions";
 import { hitsDays, type TicketRuleInput, type TicketRuleView } from "#domain/TicketRules";
 
 import { Actor, system } from "./Actor.ts";
+import * as Colleagues from "./Colleagues.ts";
 import { Database, Writer } from "./database/Database.ts";
 import { last, placeIn } from "./database/Position.ts";
 import * as tables from "./database/schema/index.ts";
@@ -62,7 +63,7 @@ const act = Effect.fnUntraced(function* (
   const assigneeId = Predicate.isNull(assignment)
     ? ticket.assigneeId
     : assignment._tag === "Person"
-      ? assignment.adminId
+      ? ((yield* Colleagues.still(assignment.adminId, "Ticket")) ?? ticket.assigneeId)
       : (ticket.assigneeId ?? (yield* nextTaker(then.departmentId, assignment._tag)));
   yield* changing(
     ticket,
@@ -174,6 +175,16 @@ export const editRule = Effect.fn("Automation.editRule")(function* (id: TicketRu
 });
 
 /** Puts the rules in another order. */
+/** Has rules give tickets to another that they gave to somebody who has left. */
+export const passOn = Effect.fn("Automation.passOn")(function* (from: AdminId, assigneeId: AdminId) {
+  const writer = yield* Writer;
+  const { assigneeId: given, name } = ticketRules;
+  const changed = yield* writer.update(ticketRules).set({ assigneeId }).where(eq(given, from)).returning({ name });
+  yield* Effect.forEach(changed, (rule) => audit({ _tag: "RecordSaved", record: "ticketRule", name: rule.name }), {
+    discard: true,
+  });
+});
+
 export const arrangeRules = Effect.fn("Automation.arrangeRules")(function* (ids: ReadonlyArray<TicketRuleId>) {
   const writer = yield* Writer;
   yield* writer

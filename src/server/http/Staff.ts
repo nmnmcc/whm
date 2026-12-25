@@ -1,14 +1,16 @@
-import { Effect } from "effect";
+import { Effect, type Redacted } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
-import { CurrentStaff } from "#domain/api/Access";
+import { CurrentPerson, CurrentStaff } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
 import type { AdminId } from "#domain/Ids";
 
 import { withFiles } from "../Attachments.ts";
 import { beyond } from "../database/Changes.ts";
+import * as Departures from "../Departures.ts";
 import { inquiry, operation } from "../Operation.ts";
 import * as Portraits from "../Portraits.ts";
+import * as Sessions from "../Sessions.ts";
 import * as Staff from "../Staff.ts";
 import * as Surroundings from "../Surroundings.ts";
 import { picture, uploadsOf } from "./Files.ts";
@@ -16,6 +18,10 @@ import { signIn } from "./SignIn.ts";
 
 const own = <A, E, R>(run: (id: AdminId) => Effect.Effect<A, E, R>) =>
   Effect.flatMap(CurrentStaff, ({ session }) => run(session.id));
+
+/** Does something with the session of the browser that asks. */
+const inBrowser = <A, E, R>(run: (here: Redacted.Redacted) => Effect.Effect<A, E, R>) =>
+  Effect.flatMap(CurrentPerson, ({ token }) => run(token));
 
 export const StaffSelfLive = HttpApiBuilder.group(Api, "staffSelf", (handlers) =>
   handlers.handleAll({
@@ -40,13 +46,19 @@ export const StaffSignInLive = HttpApiBuilder.group(Api, "staffSignIn", (handler
     addKey: ({ payload }) => own((id) => operation(Staff.addKey(id, payload))),
     replaceKey: ({ params, payload }) => own((id) => operation(Staff.replaceKey(id, params.id, payload))),
     removeKey: ({ params }) => own((id) => operation(Staff.removeKey(params.id, id))),
+    lookAs: ({ payload }) => inBrowser((here) => operation(Staff.lookAs(payload.roleId, here))),
+    lookNormally: () => inBrowser((here) => operation(Sessions.lookAs(here, null))),
   }),
 );
 
 export const AdminsLive = HttpApiBuilder.group(Api, "admins", (handlers) =>
   handlers.handleAll({
-    list: () => inquiry(Staff.list),
-    add: ({ payload }) => operation(Staff.add(payload)),
+    list: () => inquiry(Staff.adminViews()),
+    get: ({ params }) => inquiry(Departures.view(params.id)),
+    invite: ({ payload }) => operation(Staff.invite(payload)),
+    leave: ({ params, payload }) => operation(Departures.leave(params.id, payload)),
+    stay: ({ params }) => operation(Departures.stay(params.id)),
+    return: ({ params }) => operation(Staff.comeBack(params.id)),
     edit: ({ params, payload }) => operation(Staff.edit(params.id, payload)),
     sendReset: ({ params }) => operation(Staff.sendReset(params.id)),
     sessions: ({ params }) => Effect.flatMap(CurrentStaff, ({ token }) => inquiry(Staff.sessions(params.id, token))),

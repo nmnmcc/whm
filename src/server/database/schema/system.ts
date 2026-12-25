@@ -21,22 +21,22 @@ import { Jwk } from "effect/jose";
 import { type CopyName, SftpTarget, StepTaken } from "#domain/Backups";
 import { ExportColumn, type ExportKind, Filter } from "#domain/Exports";
 import { Attempt, DeliveryStatus, Event, EventName, HookConditions } from "#domain/Hooks";
-import type {
+import {
   AdminId,
-  ApiKeyId,
-  BackupRunId,
-  BlockId,
-  HookDeliveryId,
-  ExportId,
-  FailureId,
-  HookId,
-  MailId,
-  PortraitId,
-  RoleId,
-  StoreId,
-  TemplateFileId,
-  TemplateId,
-  VersionId,
+  type ApiKeyId,
+  type BackupRunId,
+  type BlockId,
+  type HookDeliveryId,
+  type ExportId,
+  type FailureId,
+  type HookId,
+  type MailId,
+  type PortraitId,
+  type RoleId,
+  type StoreId,
+  type TemplateFileId,
+  type TemplateId,
+  type VersionId,
 } from "#domain/Ids";
 import { Names, Task } from "#domain/Job";
 import type { Language } from "#domain/Language";
@@ -46,6 +46,7 @@ import { Drafts, type Topic } from "#domain/Message";
 import { Permission } from "#domain/Permission";
 import type { PictureType } from "#domain/Pictures";
 import type { RuleName } from "#domain/SettingsVersions";
+import { Departure } from "#domain/Staff";
 import { FileKind } from "#domain/Stores";
 import { Delivery, type TemplateName, usualDelivery } from "#domain/Templates";
 import type { Email, HostName } from "#domain/Text";
@@ -225,6 +226,9 @@ export const admins = snakeCase.table(
     afterAnswer: text().$type<AfterAnswer>().notNull().default("stay"),
     queueLook: text().$type<QueueLook>().notNull().default("list"),
     disabled: boolean().notNull().default(false),
+    /** When they are to be shut out, and what becomes then of what they had, by the word of a colleague. */
+    leavesAt: instant(),
+    departure: json(Schema.Struct({ ...Departure.fields, byId: Schema.NullOr(AdminId) })),
     /** The colleague who has made the account. Nobody has for the first one. */
     madeById: uuid().$type<AdminId>(),
     /** Up to where they have read what they are told, and the newest release that they were told of. */
@@ -242,6 +246,8 @@ export const admins = snakeCase.table(
     foreignKey({ columns: [t.madeById], foreignColumns: [t.id] }).onDelete("set null"),
     check("admins_email_lower", sql`${t.email} = lower(${t.email})`),
     check("admins_password", sql`(${t.passwordHash} is null) = (${t.passwordSince} is null)`),
+    check("admins_leaves_once", sql`(${t.leavesAt} is null) = (${t.departure} is null)`),
+    check("admins_stays_out", sql`${t.leavesAt} is null or not ${t.disabled}`),
     check("admins_totp", sql`(${t.totpSecret} is null) = (${t.totpSince} is null)`),
   ],
 );

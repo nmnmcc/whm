@@ -4,7 +4,7 @@
  * given, have a task of, or watch, and with a permission all of them.
  * Customers see their own as far as the operator shows them.
  */
-import { and, type AnyColumn, count, eq, inArray, isNotNull, max, or, sql, type SQLWrapper } from "drizzle-orm";
+import { and, type AnyColumn, count, eq, inArray, isNotNull, isNull, max, or, sql, type SQLWrapper } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { Array, DateTime, Effect, Number, Option, Predicate, Record, String, Struct } from "effect";
 
@@ -764,6 +764,28 @@ export const editTask = Effect.fn("Projects.editTask")(function* (
   if (holder.assigneeId !== task.assigneeId) yield* addWatchers(id, [holder.assigneeId]);
   if (holder.isForCustomer && !task.isForCustomer && task.doneAt === null) yield* askCustomer(project, taskId);
   yield* record(project, { _tag: "TaskEdited", ...named(project), projectTask: input.title });
+});
+
+/** Gives a project of somebody who has left to another, or to nobody, with what they had to do in it or in one of others. */
+export const passOn = Effect.fn("Projects.passOn")(function* (id: ProjectId, from: AdminId, to: AdminId | null) {
+  const writer = yield* Writer;
+  const project = yield* asked(first(writer.select().from(projects).where(eq(projects.id, id)).for("update")));
+  yield* addWatchers(id, [to]);
+  if (project.assigneeId === from) {
+    yield* writer.update(projects).set({ assigneeId: to }).where(eq(projects.id, id));
+    yield* recordChanges(project, { ...project, assigneeId: to });
+  }
+  const { assigneeId, doneAt, projectId, title } = projectTasks;
+  const handedOn = yield* writer
+    .update(projectTasks)
+    .set({ assigneeId: to })
+    .where(and(eq(projectId, id), eq(assigneeId, from), isNull(doneAt)))
+    .returning({ title });
+  yield* Effect.forEach(
+    handedOn,
+    (task) => audit({ _tag: "TaskEdited", ...named(project), projectTask: task.title }, project.customerId),
+    { discard: true },
+  );
 });
 
 /** Marks a task as done, or as not done after all. */

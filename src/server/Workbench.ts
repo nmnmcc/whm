@@ -4,7 +4,7 @@
  * to look at. What waits is read from the records themselves, so nothing has
  * to be put into the list or taken from it.
  */
-import { and, eq, isNotNull, isNull, lt, or, type SQL, sql, type SQLWrapper } from "drizzle-orm";
+import { and, eq, isNotNull, isNull, lt, not, or, type SQL, sql, type SQLWrapper } from "drizzle-orm";
 import { Array, DateTime, Effect, HashMap, Option, Schema, Stream, Struct } from "effect";
 
 import { addDays, CalendarDate } from "#domain/CalendarDate";
@@ -498,6 +498,21 @@ export const assign = Effect.fn("Workbench.assign")(({ assigneeId, entries }: As
   ),
 );
 
+/** Gives what waits and somebody had who has left to another, as far as that one may see it, and the rest to nobody. */
+export const passOn = Effect.fn("Workbench.passOn")(function* (from: AdminId, to: AdminId | null) {
+  const writer = yield* Writer;
+  yield* Effect.forEach(
+    QueueKind.literals,
+    Effect.fnUntraced(function* (kind) {
+      yield* writer
+        .update(assignments)
+        .set({ assigneeId: yield* Colleagues.still(to, kind) })
+        .where(and(eq(assignments.assigneeId, from), eq(assignments.kind, kind)));
+    }),
+    { discard: true },
+  );
+});
+
 const plan = Effect.fnUntraced(function* (entry: Entry, dueOn: CalendarDate | null) {
   const { work } = yield* standing(entry);
   yield* say(entry, { dueOn });
@@ -518,15 +533,18 @@ export const lookAt = Effect.fn("Workbench.lookAt")(function* (queueLook: QueueL
   yield* writer.update(admins).set({ queueLook }).where(eq(admins.id, id));
 });
 
-/** What was said of something that does not wait any more. */
-export const settled = Effect.gen(function* () {
+/** What was said of something that still waits. */
+export const standsYet = Effect.gen(function* () {
   const all: Readonly<Record<QueueKind, Source>> = yield* sources({ ticket: undefined, todo: undefined });
   const ids = Array.map(QueueKind.literals, (kind) => {
     const { from, id, where } = all[kind];
     return sql`select ${id} from ${from} where ${where ?? sql`true`}`;
   });
-  return sql`${assignments.id} not in (${sql.join(ids, sql` union all `)})`;
+  return sql`${assignments.id} in (${sql.join(ids, sql` union all `)})`;
 });
+
+/** What was said of something that does not wait any more. */
+export const settled = Effect.map(standsYet, (stands) => not(stands));
 
 /** What the staff did on a day, the latest first, of what the one who asks may see. */
 export const done = Effect.fn("Workbench.done")(function* ({ adminId, before, day, search }: DoneFilter) {

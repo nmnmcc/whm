@@ -34,6 +34,11 @@ export const requireAble = Effect.fn("Colleagues.requireAble")(function* (id: Ad
   return yield* Effect.fromOption(one).pipe(Effect.catch(() => refuse("not_for_assignee")));
 });
 
+/** Somebody to whom something was to be given at some time, or nobody if they may not see it any more. */
+export const still = Effect.fn("Colleagues.still")(function* (id: AdminId | null, kind: QueueKind) {
+  return Array.some(yield* able(kind), (colleague) => colleague.id === id) ? id : null;
+});
+
 /** Those who are there, as everybody in an office sees who else is. */
 export const present = Effect.gen(function* () {
   // Sessions do not tell that they are used, so this is asked each time.

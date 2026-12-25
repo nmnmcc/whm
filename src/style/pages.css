@@ -526,6 +526,10 @@
   object-fit: cover;
   color: var(--dim);
 }
+/* A long name goes on beside the picture, and not below it. */
+.row:has(> .face) {
+  flex-wrap: nowrap;
+}
 .portrait {
   display: grid;
   place-items: center;
