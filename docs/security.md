@@ -66,6 +66,7 @@ fails, so that a new page cannot forget them.
 Owners change all of that at any time, and it counts from the next page on. A member who may change members gives others nothing
 that they do not have themselves, no longer than they have it, and no way without a second step if theirs demands one. They
 have no say about a member or an invitation with more than that, so that they send no such invitation to another address either.
+What a member was [allowed for a while](#asking-for-more) counts as theirs here as long as it lasts, but not as something to give.
 Nobody changes what they may do themselves. On the page of a member is what they did in the account lately.
 
 Members can leave an account by themselves, in the menu at the end of its row in **Accounts**. Before they do, it says which mails

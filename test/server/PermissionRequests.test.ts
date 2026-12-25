@@ -237,6 +237,28 @@ layer(services, { buildPerTest: true })("Whoever answers what a member asks for"
     }),
   );
 
+  test.effect("has no say about a member who may do more for a while than they may themselves", () =>
+    Effect.gen(function* () {
+      const { ada, may, member } = yield* looking;
+      const joan = yield* addMember(ada.id, {
+        email: Email.make("joan@example.org"),
+        rights: World.rightsTo("contacts", ...sets.look),
+      });
+      yield* ask(ada.id, member);
+      yield* grant(ada.id, member.id).pipe(asOwner(ada.ownerId));
+      const tried = [
+        PermissionRequests.end(member.id),
+        Contacts.editRights(member.id, World.rightsTo("support")),
+        Contacts.remove(member.id),
+      ];
+      assert.deepStrictEqual(
+        yield* Effect.forEach(tried, (each) => outcome(World.onAccount(ada.id, each)).pipe(asMember(joan))),
+        ["permission_not_yours", "permission_not_yours", "permission_not_yours"],
+      );
+      assert.include(yield* may, "billing");
+    }),
+  );
+
   test.effect("finds no member of another account, and nobody asks who is none", () =>
     Effect.gen(function* () {
       const { ada, member } = yield* looking;
