@@ -580,6 +580,42 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("see how a closed ticket went, keep it as a document, and open it again", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      const subject = "Rechnungen an meine Kanzlei";
+      yield* asked(() =>
+        page.goto(at(`/admin/tickets?status=closed&search=${encodeURIComponent(subject)}`), {
+          waitUntil: "networkidle",
+        }),
+      );
+      yield* asked(() => page.getByRole("link", { name: subject }).first().click());
+      const main = page.locator("main");
+      yield* asked(() => main.getByText("5 / 5", { exact: true }).waitFor());
+      assert.deepStrictEqual(yield* asked(() => main.locator(".timeline li > span").allInnerTexts()), [
+        "Opened",
+        "First reply",
+        "Closed",
+        "Rated",
+      ]);
+      assert.deepStrictEqual(yield* obstacles(page), []);
+
+      const pdf = main.getByRole("link", { name: "Open as PDF" });
+      const [file] = yield* asked(() => Promise.all([page.waitForEvent("download"), pdf.click()]));
+      assert.match(file.suggestedFilename(), /\.pdf$/u);
+
+      yield* asked(() => main.getByRole("button", { name: "Reopen" }).click());
+      yield* asked(() => main.getByRole("button", { name: "Close ticket" }).waitFor());
+      yield* asked(() => main.getByText("5 / 5", { exact: true }).waitFor({ state: "detached" }));
+      yield* settled(page);
+      yield* asked(() => main.getByRole("button", { name: "Close ticket" }).click());
+      yield* asked(() => main.getByRole("button", { name: "Reopen" }).waitFor());
+      yield* settled(page);
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("keep the way to save a long form in view as long as something is not saved", () =>
     Effect.gen(function* () {
       const session = yield* Office;

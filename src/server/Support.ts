@@ -47,6 +47,7 @@ import {
 import { contactName } from "#domain/Accounts";
 import type { Activity } from "#domain/Activity";
 import type { FieldSetting, TicketAction } from "#domain/Automation";
+import * as CalendarDate from "#domain/CalendarDate";
 import { NotFound } from "#domain/Errors";
 import type {
   ActivityId,
@@ -92,6 +93,7 @@ import {
   type OwnTicketSearch,
   type OwnTicketSummary,
   Rating,
+  removalOf,
   type ReplyInput,
   type Requester as RequesterView,
   type StaffFieldsInput,
@@ -2034,6 +2036,8 @@ export const staffView = Effect.fn("Support.staffView")(function* (name: TicketI
   const id = yield* sighted(who, name);
   const ticket = yield* load(id, "for staff");
   const { assignee, replies } = ticket;
+  const entry = entryOf(settings)(ticket);
+  const removal = removalOf(entry, settings.deleteTicketsAfter);
   const events = yield* read.query.activities.findMany({
     where: { RAW: ({ names }) => naming(names, [id, ...Array.map(ticket.aliases, (former) => former.id)]) },
     columns: { id: true, actor: true, activity: true, createdAt: true },
@@ -2048,14 +2052,25 @@ export const staffView = Effect.fn("Support.staffView")(function* (name: TicketI
     orderBy: { dueAt: "asc", id: "asc" },
   });
   return {
-    ...entryOf(settings)(ticket),
+    ...entry,
     ...(yield* TicketFields.shown(ticket, "staff")),
     requester: yield* requesterOf(ticket),
     userId: (Predicate.isNull(ticket.contact) ? ticket.customer?.ownerId : ticket.contact.userId) ?? null,
     service: serviceIn(ticket),
     invoices: ticket.invoices,
     assignee,
-    ...Struct.pick(ticket, ["closedBy", "createdAt", "departmentId", "pinned", "source", "tags", "watchers"]),
+    ...Struct.pick(ticket, [
+      "closedAt",
+      "closedBy",
+      "createdAt",
+      "departmentId",
+      "pinned",
+      "source",
+      "tags",
+      "watchers",
+    ]),
+    ratedAt: ticket.opinion?.createdAt ?? null,
+    removedOn: removal === null ? null : CalendarDate.ofInstant(DateTime.setZone(removal, settings.timeZone)),
     copies: Array.map(ticket.copies, Struct.get("email")),
     opinion: Predicate.isNull(ticket.opinion) ? null : opinionIn(ticket),
     fees: yield* Fees.entries(id),

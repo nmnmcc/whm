@@ -23,11 +23,12 @@ import {
   ownQuotePdf,
   quotePdf,
   samplePdf,
+  ticketPdf,
 } from "#server/documents/Documents";
 import * as Fonts from "#server/documents/Fonts";
 import { type Block, paginate } from "#server/documents/Pages";
 import { Printer } from "#server/documents/Printer";
-import type { Printable, Sheet } from "#server/documents/Sheet";
+import type { Printable, Sheet, Table } from "#server/documents/Sheet";
 import * as Thread from "#server/documents/Thread";
 import { type Line, typeset, wrap } from "#server/documents/Typesetting";
 import * as Invoices from "#server/Invoices";
@@ -35,6 +36,7 @@ import { Enclosures } from "#server/mail/Enclosures";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Quotes from "#server/Quotes";
 
+import * as Desk from "../support/desk.ts";
 import { addressIn } from "../support/places.ts";
 import * as World from "../support/world.ts";
 
@@ -72,7 +74,7 @@ const typed = (values: Readonly<Record<string, string | boolean>>) =>
 
 /** What an invoice says of the first custom field of its customer, and in its first line. */
 const saidBy = (invoiceId: InvoiceId) =>
-  Effect.map(sheetOf(invoicePdf(invoiceId)), ({ buyer, items }) => [buyer.lines[3], items.rows[0]?.[0]]);
+  Effect.map(sheetOf(invoicePdf(invoiceId)), ({ buyer, items }) => [buyer.lines[3], items?.rows[0]?.[0]]);
 
 /** A customer who writes German with three services of a product, and answers to custom fields that invoices print and to some that they do not. */
 const asked = Effect.gen(function* () {
@@ -133,7 +135,7 @@ const asked = Effect.gen(function* () {
 });
 
 const rowsOf = (invoiceId: InvoiceId) =>
-  Effect.map(sheetOf(invoicePdf(invoiceId)), ({ items }) => Array.map(items.rows, Array.join(": ")));
+  Effect.map(sheetOf(invoicePdf(invoiceId)), ({ items }) => Array.map(items?.rows ?? [], Array.join(": ")));
 
 const missing = <A, E extends object, R>(effect: Effect.Effect<A, E, R>) =>
   Effect.map(Effect.flip(effect), (error) => World.isWith(error, { _tag: "NotFound" }));
@@ -293,7 +295,7 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
       ]);
       const lines = ["2 × Server\nSystem: Debian", "Server\nSystem: Ubuntu", "Server"];
       assert.deepStrictEqual(
-        Array.map(sheet.items.rows, ([what]) => what),
+        Array.map(sheet.items?.rows ?? [], ([what]) => what),
         lines,
       );
       const { fields, lines: seen } = yield* inquiry(ofAccount(id)(Billing.view(invoice.id)));
@@ -318,7 +320,7 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
       const credited = yield* sheetOf(correctionPdf(note));
       assert.deepStrictEqual(credited.buyer, sheet.buyer);
       assert.deepStrictEqual(
-        Array.map(credited.items.rows, ([what]) => what),
+        Array.map(credited.items?.rows ?? [], ([what]) => what),
         ["Server\nSystem: Debian"],
       );
       const later = yield* World.onAccount(id, Invoices.raise(bill));
@@ -332,7 +334,7 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
         "zweifach",
       ]);
       assert.deepStrictEqual(
-        Array.map(items.rows, ([what]) => what),
+        Array.map(items?.rows ?? [], ([what]) => what),
         ["3 × Server\nRenamed: Windows", "Server"],
       );
     }),
@@ -418,7 +420,7 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
       assert.strictEqual(sheet.further?.title, "スケジュール");
       assert.deepStrictEqual(sheet.further?.table.rows, [["Copy", "Payment", "2 days"]]);
       World.isWith(sheet.buyer, { name: "青木商店　御中" });
-      assert.deepStrictEqual(sheet.items.rows, [["デザイン\n三案まで", "3", "￥10,000", "10%", "￥27,000"]]);
+      assert.deepStrictEqual(sheet.items?.rows, [["デザイン\n三案まで", "3", "￥10,000", "10%", "￥27,000"]]);
       assert.strictEqual(sheet.introduction, "ご提案いたします。");
       assert.deepStrictEqual(Array.takeRight(sheet.sums, 2), [
         { label: "前払い金 30%（承諾時）", value: "￥9,639", isTotal: false },
@@ -436,6 +438,28 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
       assert.deepStrictEqual(Array.map(enclosed, Array.length), [1, 1, 0]);
       yield* World.setRules({ mailsCarryDocuments: false });
       assert.deepStrictEqual(yield* enclosuresOf({ _tag: "QuoteDelivered", quoteId: quote }), []);
+    }),
+  );
+
+  test.effect("a ticket is what was said to each other, in the language of whoever asked", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer("Ada Lovelace", { language: "de" });
+      const admin = yield* Desk.addAdmin("Grace");
+      const desk = yield* Desk.addDepartment("Desk");
+      const ticket = yield* Desk.open(id, desk);
+      yield* Desk.answer(admin, ticket.id, { internal: true, message: "They always ask that." });
+      yield* Desk.answer(admin, ticket.id, { message: "See [the guide](https://example.com/guide)." });
+      yield* World.setRules({ latestMessageFirst: true });
+      const sheet = yield* sheetOf(ticketPdf(ticket.id).pipe(Desk.asAdmin(admin)));
+      World.isWith(sheet, { language: "de", title: "Anfrage", number: ticket.number, items: null, notes: null });
+      assert.deepStrictEqual(Array.map(sheet.talk, Struct.pick(["name", "text", "files"])), [
+        { name: "Ada Lovelace", text: Desk.question.message, files: "" },
+        { name: "Grace", text: "See the guide (https://example.com/guide).", files: "" },
+      ]);
+      // Who sees nothing of the ticket gets no document of it either.
+      const elsewhere = yield* Desk.addDepartment("Sales");
+      const alan = yield* Desk.addAdmin("Alan", [elsewhere]);
+      yield* missing(inquiry(ticketPdf(ticket.id)).pipe(Desk.asAdmin(alan)));
     }),
   );
 
@@ -501,6 +525,11 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
   );
 });
 
+const columns: Table["columns"] = [
+  { title: "Description", kind: "text" },
+  { title: "Amount", kind: "number" },
+];
+
 const sample: Sheet = {
   language: "en",
   paper: "A4",
@@ -516,17 +545,12 @@ const sample: Sheet = {
   facts: [{ label: "Date", value: "15 Jan 2025" }],
   subject: "",
   introduction: "",
-  items: {
-    columns: [
-      { title: "Description", kind: "text" },
-      { title: "Amount", kind: "number" },
-    ],
-    rows: [["Hosting", "$10.00"]],
-  },
+  items: { columns, rows: [["Hosting", "$10.00"]] },
   sums: [{ label: "Total", value: "$10.00", isTotal: true }],
   payTo: null,
   further: null,
   notes: null,
+  talk: [],
 };
 
 const alone = (sheet: Sheet): Printable => ({
@@ -539,7 +563,7 @@ const alone = (sheet: Sheet): Printable => ({
 const pixel =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC";
 
-const withRows = (rows: Sheet["items"]["rows"]): Sheet => ({ ...sample, items: { ...sample.items, rows } });
+const withRows = (rows: Table["rows"]): Sheet => ({ ...sample, items: { columns, rows } });
 
 const pagesOf = (pdf: Uint8Array) =>
   Array.fromIterable(String.matchAll(/\/Type \/Page\b/g)(new TextDecoder("latin1").decode(pdf))).length;
@@ -566,6 +590,17 @@ layer(printer, { timeout: "60 seconds" })("The printer", (test) => {
       assert.deepStrictEqual(one, other);
       assert.notDeepEqual(one, changed);
       assert.strictEqual(pagesOf(one), 1);
+    }),
+  );
+
+  test.effect("prints a long conversation on several pages", () =>
+    Effect.gen(function* () {
+      const { print } = yield* Printer;
+      const said = { name: "Ada", when: "15 Jan 2025", text: String.repeat(12)("Still nothing.\n"), files: "log.txt" };
+      const pages = (count: number) =>
+        Effect.map(print(alone({ ...sample, items: null, sums: [], talk: Array.replicate(said, count) })), pagesOf);
+      assert.strictEqual(yield* pages(1), 1);
+      assert.isAbove(yield* pages(12), 2);
     }),
   );
 

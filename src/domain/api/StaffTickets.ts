@@ -1,6 +1,6 @@
 /** Tickets, for the staff who answer them. */
 import { Schema } from "effect";
-import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
+import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 
 import { TicketPlanInput } from "../Automation.ts";
 import { Consequences } from "../Consequences.ts";
@@ -113,6 +113,12 @@ export class StaffTicketsApi extends HttpApiGroup.make("staffTickets")
       .middleware(UploadLimit),
     /** A ticket with everything that was written in it. */
     HttpApiEndpoint.get("get", "/tickets/:id", { params, success: StaffTicketView, error }),
+    /** What was said in a ticket, as a PDF in the language of whoever asked. Notes and mails that wait are not in it. */
+    HttpApiEndpoint.get("document", "/tickets/:id/document", {
+      params,
+      success: HttpApiSchema.StreamUint8Array({ contentType: "application/pdf" }),
+      error,
+    }),
     /** Changes how the ticket is filed, in what is given. What is left out stays as it is. */
     HttpApiEndpoint.patch("edit", "/tickets/:id", {
       params,

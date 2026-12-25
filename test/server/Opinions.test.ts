@@ -82,6 +82,27 @@ layer(Post.layer, { buildPerTest: true })("An opinion", (test) => {
     }),
   );
 
+  test.effect("stands with how the ticket went and when it is deleted, for staff", () =>
+    Effect.gen(function* () {
+      const { admin, desk, id } = yield* office;
+      const ticket = yield* open(id, desk);
+      yield* answer(admin, ticket.id);
+      World.isWith(yield* staffView(admin, ticket.id), { closedAt: null, ratedAt: null, removedOn: null });
+      yield* TestClock.adjust("1 day");
+      yield* closeByStaff(admin, ticket.id);
+      yield* judge(id, ticket.number, { scores: [{ adminId: admin, score: 5 }] });
+      const kept = yield* staffView(admin, ticket.id);
+      assert.isNotNull(kept.closedAt);
+      assert.isNotNull(kept.ratedAt);
+      assert.isNull(kept.removedOn);
+      yield* World.setRules({ deleteTicketsAfter: 30 });
+      // The last word was said on the 15th of January.
+      assert.strictEqual((yield* staffView(admin, ticket.id)).removedOn, "2025-02-14");
+      yield* reply(id, ticket.number, "One more thing.");
+      World.isWith(yield* staffView(admin, ticket.id), { closedAt: null, removedOn: null });
+    }),
+  );
+
   test.effect("is about everybody who has answered, can be changed, and is read by staff", () =>
     Effect.gen(function* () {
       const { admin, desk, id } = yield* office;
@@ -95,7 +116,9 @@ layer(Post.layer, { buildPerTest: true })("An opinion", (test) => {
       yield* judge(id, ticket.number, { scores: [{ adminId: admin, score: 4 }] });
       // What was not said again stays.
       const said: OpinionView = { comment: "Quick.", scores: [{ adminId: admin, name: "Grace", score: 4 }] };
-      assert.deepStrictEqual((yield* staffView(admin, ticket.id)).opinion, said);
+      const seen = yield* staffView(admin, ticket.id);
+      assert.deepStrictEqual(seen.opinion, said);
+      assert.isNotNull(seen.ratedAt);
       assert.deepStrictEqual((yield* view(id, ticket.number)).opinion, said);
       const { entries } = yield* inquiry(ofAccount(id)(Support.list()));
       assert.deepStrictEqual(Array.map(entries, Struct.get("rating")), [4]);

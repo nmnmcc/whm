@@ -1,7 +1,7 @@
 import { assert, describe, it } from "@effect/vitest";
 import { Array } from "effect";
 
-import { beginningOf, chaptersOf, linksOf, read } from "#domain/Markdown";
+import { beginningOf, chaptersOf, linksOf, plainOf, read } from "#domain/Markdown";
 
 describe("The links of a text", () => {
   it("are found wherever they stand, and each of them once", () => {
@@ -21,6 +21,34 @@ describe("The links of a text", () => {
       "https://example.com/two",
       "https://example.com/three",
     ]);
+  });
+});
+
+describe("A text for paper", () => {
+  it("keeps its paragraphs, its lists and where its links lead", () => {
+    const text = Array.join(
+      [
+        "**Two** ways, see [example.com](https://www.example.com) or https://example.com:",
+        "- one\n- two",
+        "3. three\n4. four",
+        "> Is it\n> down?",
+        "```\nping *\n```",
+      ],
+      "\n\n",
+    );
+    assert.strictEqual(
+      plainOf(text),
+      Array.join(
+        [
+          "Two ways, see example.com (https://www.example.com) or https://example.com:",
+          "• one\n• two",
+          "3. three\n4. four",
+          "> Is it\n> down?",
+          "ping *",
+        ],
+        "\n\n",
+      ),
+    );
   });
 });
 

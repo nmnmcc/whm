@@ -920,6 +920,7 @@ div.empty {
   /* Words of ours, which end a line only between two of them. */
   & .words {
     overflow-wrap: break-word;
+    hyphens: manual;
   }
   & .number {
     overflow-wrap: normal;
@@ -934,6 +935,11 @@ div.empty {
     font-weight: 700;
     overflow-wrap: break-word;
     vertical-align: bottom;
+  }
+  /* Numbers stay whole, but what they are called may take a line for each word. */
+  & thead .number {
+    white-space: normal;
+    hyphens: manual;
   }
   & tbody tr {
     position: relative;

@@ -68,12 +68,12 @@ const ProjectRows = Html.component({
         },
         {
           name: own.state,
-          cell: (row, { isWaiting, status }) => {
-            const waiting = Status(row, "quiet", own.waiting);
-            if (!isWaiting) return ProjectBadge(row, words, status);
-            // A status of the operator says more than that the work goes on.
-            return status.id === "open" ? waiting : row.div(ProjectBadge(row, words, status), row.div(waiting));
-          },
+          cell: (row, { isWaiting, status }) =>
+            row.div.class("words").children(
+              // A status of the operator says more than that the work goes on.
+              (!isWaiting || status.id !== "open") && ProjectBadge(row, words, status),
+              isWaiting && row.div(Status(row, "quiet", own.waiting)),
+            ),
         },
         { name: own.tasks, cell: (row, { progress }) => ProgressLine(row, words, progress) },
         {

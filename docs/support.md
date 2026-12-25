@@ -281,7 +281,15 @@ wsctl lie, and can have [a bucket of their own](operating.md#where-files-are-kep
 - **A message or a whole ticket can be deleted**, with its files. This needs the permission to **Delete** in **Support**, and
   cannot be undone. Closed tickets stay for as long as you like, so closing is usually enough.
 
+**Open as PDF**, in the menu of the ticket or beside it once the ticket is closed, makes a document of it to print or to keep: what was said to each other, with
+the names of the files that came along, in the language of whoever asked. Notes of the staff are not in it, and neither are
+mails that wait to be admitted.
+
 What was changed, by whom and when is beside the ticket under **Log**, and in the **Activity log**.
+
+At the top of a closed ticket stands how long the first answer took, how long the ticket was open, how good the help was if
+somebody said so, and on which day it is deleted if **Data retention** has an age for tickets. **Reopen** opens it again, and
+so does any answer of the customer.
 
 With a keyboard, `W` watches a ticket, `P` pins it, `S` plans an action, `M` merges it with another one, and `B` makes a new
 billable item. The menu of the ticket shows them.

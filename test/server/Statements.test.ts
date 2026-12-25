@@ -299,7 +299,7 @@ layer(world, { buildPerTest: true })("The statement of an account", (test) => {
       } = yield* Effect.orDie(Schema.decodeEffect(World.Printed)(new TextDecoder().decode(content)));
       World.isWith(sheet, { title: "Kontoauszug", language: "de" });
       assert.deepStrictEqual(
-        Array.map(sheet.items.rows, (row) => Array.map(row, String.replace(/\u00A0/g, " "))),
+        Array.map(sheet.items?.rows ?? [], (row) => Array.map(row, String.replace(/\u00A0/g, " "))),
         [["15.01.2025", "Rechnung INV-1", "100,00 $", "", "100,00 $"]],
       );
       assert.deepStrictEqual(
