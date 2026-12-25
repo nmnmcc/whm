@@ -1,16 +1,15 @@
 /**
- * What something costs, in one table for all currencies and terms. A field
- * that is left empty means that it is not offered there. The terms stand
- * beside each other, or below each other where they are ways to pay.
+ * What something costs, in a table with a row for each term, such as a cycle or
+ * some years. A field that is left empty means that it is not offered there.
  *
  * Only the prices themselves are in the form. A field finds its own by the
  * currency and the term, so that the table stays the same while prices come
  * and go.
  */
-import { Array, Match, Option, pipe, Schema, Struct } from "effect";
+import { Array, Option, pipe, Schema, Struct } from "effect";
+import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
-import { nameOf } from "#components/Control";
 import * as Fields from "#components/Fields";
 import type * as Form from "#components/Form";
 import { Part } from "#components/Record";
@@ -19,12 +18,11 @@ import type { Wording } from "#components/Words";
 import { Amount, zero } from "#domain/Amount";
 import type { CurrencyView } from "#domain/Currencies";
 import { isRecurring, monthsOf, Recurring } from "#domain/Cycle";
-import { DomainPrices, type ExtensionEdit, overYears } from "#domain/Extensions";
+import { DomainPrices, type ExtensionEdit, following, overYears } from "#domain/Extensions";
 import { convert } from "#domain/Money";
 import { PaidCycle, type Prices } from "#domain/Prices";
 import { noNumber } from "#domain/Problem";
 import type { CurrencyCode } from "#domain/Text";
-import type { DomainExtra } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 interface Priced {
@@ -50,8 +48,6 @@ interface Term<Price> {
 }
 
 interface Options<Price extends Priced> {
-  readonly label: string;
-  readonly hint: string;
   readonly currencies: ReadonlyArray<CurrencyView>;
   readonly terms: ReadonlyArray<Term<Price>>;
   readonly termOf: (price: Price) => string;
@@ -135,88 +131,6 @@ const amountsIn = <Whole extends object, Price extends Priced>(
   };
 };
 
-const PriceTable = <M, Whole extends object, Price extends Priced>(
-  h: Html.H<M>,
-  words: Wording,
-  { catalog: { prices: texts } }: StaffTexts,
-  form: Fields.Parts<Whole>,
-  cell: Form.Cell<ReadonlyArray<Price>, Whole>,
-  options: Options<Price>,
-) => {
-  const { amounts, currencies, hint, label, terms } = options;
-  const { common } = words.messages;
-  const { at } = amountsIn(form, cell, options);
-  const missing = fillings(cell.value, options);
-  const idOf = (name: string): string => form.id(`${cell.path}.${name}`);
-
-  return h.fieldset.class("field").children(
-    h.legend.class("field-label").children(...nameOf(h, words, { label, isRequired: false })),
-    h.p.class("field-hint").children(hint),
-    h.div
-      .class("scroll")
-      .attr("tabindex", "0")
-      .children(
-        h.table.class("prices").children(
-          h.thead(
-            h.tr(
-              h.td,
-              ...Array.map(terms, (term) =>
-                h.th.key(term.name).id(idOf(term.name)).attr("scope", "col").children(term.label),
-              ),
-            ),
-          ),
-          ...Array.map(currencies, (currency) => {
-            const notation = Fields.amountsOf(words, currency);
-            return h.tbody.key(currency.code).children(
-              ...Array.map(amounts, (amount) =>
-                h.tr.key(amount.name).children(
-                  h.th
-                    .id(idOf(slot(currency.code, amount.name)))
-                    .attr("scope", "row")
-                    .children(h.span.class("prices-currency").children(currency.code), " ", amount.label),
-                  ...Array.map(terms, (term) => {
-                    const { path, problem, set, value } = at(currency, term, amount);
-                    return h.td
-                      .key(term.name)
-                      .attr("data-label", term.label)
-                      .children(
-                        form.written(
-                          h.input.attrs({
-                            name: path,
-                            type: "text",
-                            inputmode: "decimal",
-                            autocomplete: "off",
-                            "aria-labelledby": `${idOf(slot(currency.code, amount.name))} ${idOf(term.name)}`,
-                            "aria-invalid": problem === undefined ? undefined : "true",
-                            "aria-describedby": problem === undefined ? undefined : form.id(`${path}-problem`),
-                          }),
-                          {
-                            path,
-                            value: value === null ? "" : notation.show(value),
-                            set: (typed) => {
-                              const amountTyped = notation.read(typed);
-                              return set(Number.isNaN(amountTyped) ? null : amountTyped);
-                            },
-                          },
-                        ),
-                        problem !== undefined &&
-                          h.p
-                            .class("field-problem")
-                            .id(form.id(`${path}-problem`))
-                            .children(Match.valueTags(problem, common.problem(words.format))),
-                      );
-                  }),
-                ),
-              ),
-            );
-          }),
-        ),
-      ),
-    Array.isReadonlyArrayNonEmpty(missing) &&
-      h.div(form.changes(h.button.class("button"), cell.set([...cell.value, ...missing])).children(texts.fill)),
-  );
-};
-
 type PriceOf<Cycle> = Omit<(typeof Prices.Encoded)[number], "cycle"> & { readonly cycle: Cycle };
 
 /** The prices of something that is paid once or in cycles, with the fee for its setup. */
@@ -227,8 +141,6 @@ const byCycle = <Cycle extends PaidCycle>(
   currencies: ReadonlyArray<CurrencyView>,
 ) =>
   ({
-    label: own.label,
-    hint: own.hint,
     currencies,
     terms: Array.map(cycles, (cycle) => ({
       name: cycle,
@@ -438,84 +350,200 @@ export const inAllCurrencies = (
 type ExtensionPrice = (typeof ExtensionEdit.Encoded)["prices"][number];
 type ExtensionFees = (typeof ExtensionEdit.Encoded)["fees"][number];
 
-/** For whom prices are: the customers of a group, or everyone. */
-type Payers = { readonly id: string; readonly name: string } | null;
+/** Which prices of an extension are shown: those in one currency, for everyone or for the customers of a group. */
+export interface PricesShown {
+  readonly currency: CurrencyView;
+  readonly groupId: string | null;
+}
+
+/** For how many years at most prices are. */
+export const longestOf = (prices: ReadonlyArray<ExtensionPrice>): number =>
+  Array.reduce(prices, 1, (most, { years }) => Math.max(most, years));
+
+/** What is there to pay for, in the order in which it comes in the life of a domain. */
+const paidFor = ["register", "renew", "transfer"] as const;
+
+const nothingPaid = { register: null, transfer: null, renew: null };
+
+const extensionPrices = (words: Wording, texts: StaffTexts, { currency, groupId }: PricesShown, longest: number) => {
+  const own = texts.catalog.extensions;
+  return {
+    currencies: [currency],
+    terms: Array.makeBy(longest, (index) => ({
+      name: `${index + 1}`,
+      label: own.years(words.format.count(index + 1)),
+      years: index + 1,
+      blank: (code: CurrencyCode): ExtensionPrice => ({ currency: code, groupId, years: index + 1, ...nothingPaid }),
+    })),
+    // The prices of others have no place in the table.
+    termOf: (price) => (price.groupId === groupId ? `${price.years}` : ""),
+    amounts: Array.map(paidFor, (name) => ({
+      name,
+      label: own[name],
+      read: (price: ExtensionPrice) => price[name],
+      write: (price: ExtensionPrice, value: number | null) => {
+        const changed = { ...price, [name]: value };
+        return Array.every(paidFor, (kind) => changed[kind] === null) ? undefined : changed;
+      },
+    })),
+  } as const satisfies Options<ExtensionPrice> & { readonly terms: ReadonlyArray<{ readonly years: number }> };
+};
+
+const readable = Schema.decodeUnknownOption(DomainPrices);
+const readableOnes = (prices: ReadonlyArray<ExtensionPrice>) =>
+  Array.flatMap(prices, (price) => Option.toArray(readable(price)));
+
+/** The prices with those for other years that one year makes, wherever none was set for them. */
+const upTo = (prices: ReadonlyArray<ExtensionPrice>, years: number): ReadonlyArray<ExtensionPrice> => {
+  const kept = Array.filter(prices, (price) => price.years <= years);
+  return [
+    ...kept,
+    ...Array.flatMap(kept, (first) =>
+      first.years > 1
+        ? []
+        : pipe(
+            Array.flatMap(Option.toArray(readable(first)), (year) => overYears(year, years)),
+            Array.filter(
+              (made) =>
+                !Array.some(
+                  kept,
+                  (one) => one.years === made.years && one.currency === first.currency && one.groupId === first.groupId,
+                ),
+            ),
+            Array.map((made) => ({ ...made, currency: first.currency, groupId: first.groupId })),
+          ),
+    ),
+  ];
+};
 
 /**
- * What domains with an extension cost, by the years that are paid for at
- * once: for everyone, or for the customers of a group.
+ * What domains with an extension cost by the years that are paid for at once. Longer times follow from a single year, as
+ * long as nobody sets them by hand.
  */
-export const ExtensionPriceFields = <M, Whole extends object>(
+export const ExtensionPriceFields = <M, Whole extends object, Picks extends View.Children<M>[number]>(
   h: Html.H<M>,
   words: Wording,
   texts: StaffTexts,
   form: Fields.Parts<Whole>,
   cell: Form.Cell<ReadonlyArray<ExtensionPrice>, Whole>,
   currencies: ReadonlyArray<CurrencyView>,
-  group: Payers,
+  shown: PricesShown,
+  /** What changes which prices are shown. */
+  picks: Picks,
 ) => {
-  const groupId = group?.id ?? null;
-  const termOf = (price: Pick<ExtensionPrice, "groupId" | "years">) => `${price.groupId ?? "all"}-${price.years}`;
-  const own = texts.catalog.extensions;
-  const amount = (name: "register" | "renew" | "transfer"): Amounts<ExtensionPrice> => ({
-    name,
-    label: own[name],
-    read: (price) => price[name],
-    write: (price, value) => {
-      const changed = { ...price, [name]: value };
-      return changed.register === null && changed.transfer === null && changed.renew === null ? undefined : changed;
+  const fields = Fields.of(h, words, form);
+  const { extensions: own, prices: common } = texts.catalog;
+  const { currency, groupId } = shown;
+  const longest = longestOf(cell.value);
+  const options = extensionPrices(words, texts, shown, longest);
+  const { at } = amountsIn(form, cell, options);
+  const everyones = amountsIn(form, cell, extensionPrices(words, texts, { currency, groupId: null }, longest));
+  const isShown = (price: ExtensionPrice) => price.currency === currency.code && price.groupId === groupId;
+  const mine = Array.filter(cell.value, isShown);
+  const read = readableOnes(mine);
+  const year = Option.getOrElse(
+    Array.findFirst(read, ({ years }) => years === 1),
+    () => nothingPaid,
+  );
+  const made = overYears(year, longest);
+
+  /** The prices with another one for a year, which the longer times follow. */
+  const withYear = (kind: (typeof paidFor)[number], value: number | null) => {
+    const first = {
+      ...Option.getOrElse(
+        Array.findFirst(mine, ({ years }) => years === 1),
+        () => ({ currency: currency.code, groupId, years: 1, ...nothingPaid }),
+      ),
+      [kind]: value,
+    };
+    // While something is typed that is no price yet, the others are as if there were none.
+    const to = Option.getOrElse(Array.head(readableOnes([first])), () => nothingPaid);
+    const others = Array.flatMap(following(read, { from: year, to }, longest), (price) =>
+      price.years === 1 || Array.every(paidFor, (one) => price[one] === null)
+        ? []
+        : [{ ...price, currency: currency.code, groupId }],
+    );
+    return [
+      ...Array.filter(cell.value, (price) => !isShown(price)),
+      ...(Array.every(paidFor, (one) => first[one] === null) ? [] : [first]),
+      ...others,
+    ];
+  };
+
+  const missing =
+    groupId === null
+      ? fillings(cell.value, {
+          ...options,
+          currencies: Array.filter(currencies, (one) => one.isDefault || one === currency),
+        })
+      : [];
+
+  return Part(
+    h,
+    {
+      title: common.label,
+      more: h.div
+        .class("row unlabelled")
+        .children(
+          Array.isReadonlyArrayNonEmpty(missing) && fields.changes(common.fill, cell.set([...cell.value, ...missing])),
+          picks,
+        ),
     },
-  });
-  // Where a year has a price, the further ones follow from it.
-  const extended = pipe(
-    cell.value,
-    Array.filter((price) => price.groupId === groupId && price.years === 1),
-    Array.flatMap(({ currency, ...price }) =>
-      Option.match(Schema.decodeOption(DomainPrices)(price), {
-        onNone: () => [],
-        onSome: (first) => Array.map(overYears(first, 10), (prices) => ({ ...prices, currency, groupId })),
-      }),
+    Table(h, words, {
+      rows: options.terms,
+      empty: { add: null },
+      key: ({ name }) => name,
+      columns: [
+        { name: own.period, cell: ({ label }) => label },
+        ...Array.map(options.amounts, (amount) => ({
+          name: amount.label,
+          cell: (term: (typeof options.terms)[number]) => {
+            const { path, problem, set, value } = at(currency, term, amount);
+            const isMade = term.years > 1 && value !== null && value === made[term.years - 1]?.[amount.name];
+            const general = groupId === null ? null : everyones.at(currency, term, amount).value;
+            // A transfer comes with one year.
+            if (amount.name === "transfer" && term.years > 1 && value === null) {
+              return h.div.class("cell-field").children("–");
+            }
+            return h.div.class("cell-field cell-price", isMade && "is-made").children(
+              fields.optionalAmount(
+                {
+                  path,
+                  value,
+                  set: (next) => (term.years === 1 ? cell.set(withYear(amount.name, next)) : set(next)),
+                },
+                currency,
+                {
+                  label: `${amount.label} · ${term.label}`,
+                  wrong: problem,
+                  ...(general === null ? {} : { none: Fields.amountsOf(words, currency).show(general) }),
+                },
+              ),
+            );
+          },
+        })),
+      ],
+    }),
+    h.div.class("form-pairs").children(
+      h.div.class("stack").children(
+        fields.select(
+          {
+            path: `${cell.path}.longest`,
+            value: `${longest}`,
+            set: (next) => cell.set(upTo(cell.value, Number.parseInt(next, 10))),
+          },
+          {
+            label: own.longestPeriod,
+            hint: groupId === null ? own.pricesHint : own.groupPricesHint,
+            options: Array.makeBy(10, (index) => ({
+              value: `${index + 1}`,
+              label: own.years(words.format.count(index + 1)),
+            })),
+          },
+        ),
+      ),
     ),
   );
-  const isExtended = (price: ExtensionPrice) =>
-    price.groupId === groupId && Array.some(extended, ({ currency }) => currency === price.currency);
-  const table = PriceTable(h, words, texts, form, cell, {
-    label: group === null ? texts.catalog.prices.label : own.groupPrices(group.name),
-    hint: group === null ? own.pricesHint : own.groupPricesHint,
-    currencies,
-    terms: Array.makeBy(10, (index) => {
-      const years = index + 1;
-      return {
-        name: termOf({ groupId, years }),
-        label: own.years(words.format.count(years)),
-        blank: (currency: CurrencyCode): ExtensionPrice => ({
-          currency,
-          groupId,
-          years,
-          register: null,
-          transfer: null,
-          renew: null,
-        }),
-      };
-    }),
-    termOf,
-    amounts: [amount("register"), amount("transfer"), amount("renew")],
-  });
-  return h.div
-    .class("stack")
-    .children(
-      table,
-      extended.length > 0 &&
-        h.div(
-          form
-            .changes(
-              h.button.class("button"),
-              cell.set([...Array.filter(cell.value, (price) => !isExtended(price)), ...extended]),
-            )
-            .children(own.fillYears),
-          h.p.class("field-hint").children(own.fillYearsHint),
-        ),
-    );
 };
 
 const nothing = {
@@ -526,48 +554,34 @@ const nothing = {
   redemption: null,
 } satisfies Omit<ExtensionFees, "currency" | "groupId">;
 
-const fee = (name: keyof typeof nothing, label: string): Amounts<ExtensionFees> => ({
-  name,
-  label,
-  read: (fees) => fees[name],
-  write: (fees, value) => {
-    const changed = { ...fees, [name]: value };
-    return Array.every(Struct.keys(nothing), (key) => changed[key] === null) ? undefined : changed;
-  },
-});
-
-/** What else domains with an extension cost: their extras, and renewals after they have expired. */
-export const ExtensionFeeFields = <M, Whole extends object>(
-  h: Html.H<M>,
-  words: Wording,
-  texts: StaffTexts,
+/** The place of one fee of an extension in its form, and what everyone pays where a group is shown. */
+export const extensionFee = <Whole extends object>(
   form: Fields.Parts<Whole>,
   cell: Form.Cell<ReadonlyArray<ExtensionFees>, Whole>,
-  currencies: ReadonlyArray<CurrencyView>,
-  group: Payers,
-  /** Only what the registrar of the extension can do. */
-  extras: ReadonlyArray<DomainExtra>,
+  { currency, groupId }: PricesShown,
+  name: keyof typeof nothing,
 ) => {
-  const groupId = group?.id ?? null;
-  const own = texts.catalog.extensions;
-  const { domainExtra } = words.messages.vocabulary;
-  const termOf = (fees: Pick<ExtensionFees, "groupId">) => `${fees.groupId ?? "all"}-fees`;
-  return PriceTable(h, words, texts, form, cell, {
-    label: group === null ? own.fees : own.groupFees(group.name),
-    hint: group === null ? own.feesHint : own.groupPricesHint,
-    currencies,
-    terms: [
-      {
-        name: termOf({ groupId }),
-        label: own.fee,
-        blank: (currency: CurrencyCode): ExtensionFees => ({ currency, groupId, ...nothing }),
+  const placeFor = (group: string | null) => {
+    const term = {
+      name: "fees",
+      label: "",
+      blank: (code: CurrencyCode): ExtensionFees => ({ currency: code, groupId: group, ...nothing }),
+    };
+    const amount: Amounts<ExtensionFees> = {
+      name,
+      label: "",
+      read: (fees) => fees[name],
+      write: (fees, value) => {
+        const changed = { ...fees, [name]: value };
+        return Array.every(Struct.keys(nothing), (key) => changed[key] === null) ? undefined : changed;
       },
-    ],
-    termOf,
-    amounts: [
-      ...Array.map(extras, (extra) => fee(extra, own.extraFee(domainExtra[extra]))),
-      fee("grace", own.graceFee),
-      fee("redemption", own.redemptionFee),
-    ],
-  });
+    };
+    return amountsIn(form, cell, {
+      currencies: [currency],
+      terms: [term],
+      termOf: (fees) => (fees.groupId === group ? term.name : ""),
+      amounts: [amount],
+    }).at(currency, term, amount);
+  };
+  return { ...placeFor(groupId), general: groupId === null ? null : placeFor(null).value };
 };

@@ -1,12 +1,14 @@
 /** What the pages of the catalogue have in common. */
-import { Array, pipe } from "effect";
+import { Array, pipe, Schema } from "effect";
 import { UiHttpApi } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
+import * as Action from "#components/Action";
 import type { Fields } from "#components/Fields";
 import type * as Form from "#components/Form";
 import { type Mood, Status } from "#components/Show";
 import type { Wording } from "#components/Words";
+import { SomeExtensions } from "#domain/Extensions";
 import type { ProductGroupEntry } from "#domain/ProductGroups";
 import type { ProductEntry, Shelf } from "#domain/Products";
 import { slugOf } from "#domain/Text";
@@ -14,7 +16,7 @@ import type { InEach } from "#domain/Translated";
 import { isSold, type ProductStatus } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
-import { queries } from "../../Client.ts";
+import { commands, queries } from "../../Client.ts";
 
 export class GetProduct extends UiHttpApi.QueryService<GetProduct>()("staff/GetProduct", {
   ...queries,
@@ -51,6 +53,17 @@ export class ListExtensions extends UiHttpApi.QueryService<ListExtensions>()("st
   group: "catalog",
   endpoint: "extensions",
 }) {}
+export class SellExtensions extends UiHttpApi.CommandService<SellExtensions>()("staff/SellExtensions", {
+  ...commands,
+  group: "catalog",
+  endpoint: "changeExtensions",
+}) {}
+/** Takes extensions off sale, or puts them on sale again. */
+export const SellButton = Action.make(
+  "SellButton",
+  Schema.Struct({ extensions: SomeExtensions, isOnSale: Schema.Boolean }),
+  { command: SellExtensions, args: (payload) => ({ payload }) },
+);
 /** What is known of the costs of extensions, and from whom. */
 export class GetCostState extends UiHttpApi.QueryService<GetCostState>()("staff/GetCostState", {
   ...queries,

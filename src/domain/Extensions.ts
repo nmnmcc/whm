@@ -34,6 +34,26 @@ export const overYears = (
     renew: renew === null ? null : times(renew, more + 1),
   }));
 
+type OneYear = Omit<DomainPrices, "years">;
+
+/**
+ * Prices for up to so many years after those for one year have changed. What one year had made of them follows it. What
+ * somebody has set by hand stays, and so does what is not offered.
+ */
+export const following = (
+  before: ReadonlyArray<DomainPrices>,
+  { from, to }: { readonly from: OneYear; readonly to: OneYear },
+  years: number,
+): ReadonlyArray<DomainPrices> =>
+  Array.zipWith(overYears(from, years), overYears(to, years), (made, next): DomainPrices => {
+    const now = Array.findFirst(before, (price) => price.years === next.years);
+    const kept = (kind: keyof OneYear) => {
+      const price = Option.getOrNull(Option.map(now, Struct.get(kind)));
+      return price === made[kind] ? next[kind] : price;
+    };
+    return { years: next.years, register: kept("register"), transfer: kept("transfer"), renew: kept("renew") };
+  });
+
 /** What an expired domain goes through, as long as it can be renewed. */
 export const LateStage = DomainStatus.pick(["grace", "redemption"]);
 export type LateStage = typeof LateStage.Type;
@@ -76,7 +96,11 @@ const oneEach = <A>(keyOf: (price: A) => string) =>
 const Categories = Schema.UniqueArray(ExtensionCategoryId).check(Schema.isMaxLength(50));
 
 /** Something that extensions have in common, such as a country, by which customers look for them. */
-export const ExtensionCategoryInput = Schema.Struct({ name: TranslatedLine, position: Schema.Int });
+export const ExtensionCategoryInput = Schema.Struct({
+  name: TranslatedLine,
+  /** The extensions that are in it. Each can be in several. */
+  extensions: Schema.UniqueArray(Extension).check(Schema.isMaxLength(2000)),
+});
 export type ExtensionCategoryInput = typeof ExtensionCategoryInput.Type;
 
 export const ExtensionCategoryView = Schema.Struct({ id: ExtensionCategoryId, ...ExtensionCategoryInput.fields });
@@ -112,8 +136,6 @@ const lengths = fitting<{ readonly shortest: number; readonly longest: number }>
 export const ExtensionEdit = Schema.Struct({
   /** The registrar that its domains are registered at; staff register them if there is none. */
   registrar: Schema.NullOr(RegistrarName),
-  /** Whether customers can get domains with it. Those that they have are renewed either way. */
-  isOnSale: Schema.Boolean,
   /** Whether a transfer needs a code from the registrar before. */
   authCodeRequired: Schema.Boolean,
   /** Whether a domain is ordered at its registrar only once its order is accepted, beside being paid for. */
@@ -146,6 +168,46 @@ export type ExtensionEdit = typeof ExtensionEdit.Type;
 export const ExtensionInput = Schema.Struct({ extension: Extension, ...ExtensionEdit.fields }).check(lengths);
 export type ExtensionInput = typeof ExtensionInput.Type;
 
+/** Whether customers can get domains with an extension. Those that they have are renewed either way. */
+const isOnSale = Schema.Boolean;
+
+export const ExtensionView = Schema.Struct({ ...ExtensionInput.fields, isOnSale });
+export type ExtensionView = typeof ExtensionView.Type;
+
+/** How many extensions are taken up at once by hand. A rule for prices takes up as many as a registrar has. */
+const some = 50;
+
+/** A further extension. Everything that is not said here is as usual until somebody changes it. */
+export const ExtensionStart = Schema.Struct({
+  extension: Extension,
+  /** Where its domains are registered. Without this, it is the first registrar that is known to have it, or else staff register them. */
+  registrar: Schema.optionalKey(ExtensionEdit.fields.registrar),
+  /** What a year costs the operator in the default currency, as long as no registrar says so. */
+  cost: Schema.optionalKey(ExtensionEdit.fields.cost),
+  /**
+   * What a year costs customers in the default currency. Others follow by their rates. Without this, the rule that most
+   * extensions have makes the prices from the costs, and stays with the extension.
+   */
+  prices: Schema.optionalKey(Schema.Struct(prices)),
+  categories: Schema.optionalKey(Categories),
+});
+export type ExtensionStart = typeof ExtensionStart.Type;
+
+export const ExtensionStarts = Schema.Struct({
+  extensions: Schema.Array(ExtensionStart).check(
+    Schema.isMinLength(1),
+    Schema.isMaxLength(some),
+    oneEach(({ extension }) => extension),
+  ),
+});
+export type ExtensionStarts = typeof ExtensionStarts.Type;
+
+/** Extensions that somebody thinks of taking up. */
+export const WantedExtensions = Schema.Struct({
+  extensions: Schema.UniqueArray(Extension).check(Schema.isMaxLength(some)),
+});
+export type WantedExtensions = typeof WantedExtensions.Type;
+
 /** Extensions with which the same is done. */
 export const SomeExtensions = Schema.UniqueArray(Extension).check(Schema.isMinLength(1), Schema.isMaxLength(2000));
 
@@ -153,13 +215,12 @@ export const SomeExtensions = Schema.UniqueArray(Extension).check(Schema.isMinLe
 export const ExtensionsChange = Schema.Struct({
   extensions: SomeExtensions,
   registrar: Schema.optionalKey(ExtensionEdit.fields.registrar),
-  isOnSale: Schema.optionalKey(Schema.Boolean),
+  isOnSale: Schema.optionalKey(isOnSale),
   authCodeRequired: Schema.optionalKey(Schema.Boolean),
   acceptanceRequired: Schema.optionalKey(Schema.Boolean),
   label: Schema.optionalKey(ExtensionEdit.fields.label),
-  /** The categories that they come into, and those that they leave. */
-  join: Schema.optionalKey(Categories),
-  leave: Schema.optionalKey(Categories),
+  /** The categories that they are in from then on, and no others. */
+  categories: Schema.optionalKey(Categories),
   /** Offers them for up to so many years, at what `overYears` makes of the prices for one. */
   years: Schema.optionalKey(Years),
   /** What a year of an extra costs in the default currency. Others follow by their rates. Without a price it is not offered. */

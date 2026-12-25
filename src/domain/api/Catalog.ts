@@ -11,6 +11,7 @@ import {
   CostState,
   ExtensionEntry,
   ExtensionLook,
+  ExtensionOffers,
   ExtensionPricing,
   PriceProposal,
   UnsoldExtension,
@@ -21,6 +22,9 @@ import {
   ExtensionEdit,
   ExtensionInput,
   ExtensionsChange,
+  ExtensionStarts,
+  ExtensionView,
+  WantedExtensions,
 } from "../Extensions.ts";
 import { ExtensionCategoryId, OptionGroupId, ProductGroupId, ProductId, PromotionId } from "../Ids.ts";
 import { UsagePrices } from "../Metering.ts";
@@ -385,6 +389,23 @@ export class CatalogApi extends HttpApiGroup.make("catalog")
       NeedsOfStaff,
       "catalog.change",
     ),
+    /**
+     * What is known about extensions that somebody thinks of taking up: whether they are here already, which registrars
+     * have them and what those ask, and the rule by which their prices would be made.
+     */
+    HttpApiEndpoint.post("offeredExtensions", "/extension-starts/preview", {
+      payload: WantedExtensions,
+      success: ExtensionOffers,
+      error,
+    }).annotate(NeedsOfStaff, "catalog.change"),
+    /**
+     * Begins to sell domains with some extensions. What is not said comes from the registrar that has them and from the rule
+     * that most extensions have.
+     */
+    HttpApiEndpoint.post("startExtensions", "/extension-starts", { payload: ExtensionStarts, error }).annotate(
+      NeedsOfStaff,
+      "catalog.change",
+    ),
     /** Puts the extensions in another order. */
     HttpApiEndpoint.put("arrangeExtensions", "/extensions", { payload: orderOf(Extension), error }).annotate(
       NeedsOfStaff,
@@ -396,7 +417,7 @@ export class CatalogApi extends HttpApiGroup.make("catalog")
       "catalog.change",
     ),
     /** An extension: its registrar, its prices, and what its registry asks for. */
-    HttpApiEndpoint.get("extension", "/extensions/:extension", { params: extension, success: ExtensionInput, error }),
+    HttpApiEndpoint.get("extension", "/extensions/:extension", { params: extension, success: ExtensionView, error }),
     /** Changes an extension. */
     HttpApiEndpoint.put("editExtension", "/extensions/:extension", {
       params: extension,
@@ -420,7 +441,12 @@ export class CatalogApi extends HttpApiGroup.make("catalog")
       success: ExtensionCategoryId,
       error,
     }).annotate(NeedsOfStaff, "catalog.change"),
-    /** Changes a category of extensions. */
+    /** Puts the categories in another order, in which visitors see them. */
+    HttpApiEndpoint.put("arrangeExtensionCategories", "/extension-categories", {
+      payload: orderOf(ExtensionCategoryId),
+      error,
+    }).annotate(NeedsOfStaff, "catalog.change"),
+    /** Changes a category of extensions, and which are in it. */
     HttpApiEndpoint.put("editExtensionCategory", "/extension-categories/:id", {
       params: extensionCategory,
       payload: ExtensionCategoryInput,

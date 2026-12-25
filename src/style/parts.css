@@ -1388,6 +1388,10 @@ div.empty {
   display: grid;
   gap: var(--gap-s);
 }
+/* What follows from another field as long as nobody writes something else into it. */
+.is-made {
+  color: var(--dim);
+}
 /* Whether there is something at all, and beside the switch what there is to say of it. */
 .cell-had {
   display: flex;

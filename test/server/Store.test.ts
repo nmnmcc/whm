@@ -480,15 +480,14 @@ layer(World.layer, { buildPerTest: true })("The list of extensions", (test) => {
   test.effect("tells the categories that have something in them, and is searched by them", () =>
     Effect.gen(function* () {
       yield* sell(".co.uk", "namesilo");
-      const country = yield* operation(
-        Extensions.addCategory({ name: { en: "Countries", de: "Länder" }, position: 1 }),
-      );
-      yield* operation(Extensions.addCategory({ name: { en: "Nothing" }, position: 0 }));
-      yield* operation(Extensions.change({ extensions: [Extension.make(".co.uk")], join: [country], label: "hot" }));
+      const extensions = [Extension.make(".co.uk")];
+      yield* operation(Extensions.addCategory({ name: { en: "Nothing" }, extensions: [] }));
+      const country = yield* operation(Extensions.addCategory({ name: { en: "Countries", de: "Länder" }, extensions }));
+      yield* operation(Extensions.change({ extensions, label: "hot" }));
       const german: Store.Visitor = { ...guest, language: "de" };
-      const { categories, extensions } = yield* inquiry(Store.extensions(german));
+      const { categories, extensions: sold } = yield* inquiry(Store.extensions(german));
       assert.deepStrictEqual<unknown>(categories, [{ id: country, name: { text: "Länder", language: "de" } }]);
-      assert.deepStrictEqual<unknown>(Array.map(extensions, Struct.pick(["extension", "label", "categories"])), [
+      assert.deepStrictEqual<unknown>(Array.map(sold, Struct.pick(["extension", "label", "categories"])), [
         { extension: ".com", label: null, categories: [] },
         { extension: ".co.uk", label: "hot", categories: [country] },
       ]);

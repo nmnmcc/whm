@@ -1,5 +1,5 @@
 /** What customers narrow the list of extensions down by. */
-import { Schema } from "effect";
+import { Array, Schema, String, Struct } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -8,6 +8,7 @@ import { Editing, Heading } from "#components/Editing";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
+import * as Order from "#components/Order";
 import { Page } from "#components/Page";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
@@ -54,6 +55,18 @@ const RemoveButton = Action.make("RemoveButton", ExtensionCategoryId, {
   args: (id) => ({ params: { id } }),
 });
 
+class ArrangeCategories extends UiHttpApi.CommandService<ArrangeCategories>()("staff/ArrangeExtensionCategories", {
+  ...commands,
+  group: "catalog",
+  endpoint: "arrangeExtensionCategories",
+}) {}
+/** Its place in the filter of the store. */
+const CategoryOrder = Order.make(
+  "ExtensionCategoryOrder",
+  { id: ExtensionCategoryId, about: Schema.Null },
+  { command: ArrangeCategories, args: (payload) => ({ payload }) },
+);
+
 const Message = UiSchema.TaggedEnum({ Saved: {} });
 
 const { ExtensionCategories: address } = Router.navigable(StaffRoute);
@@ -74,12 +87,17 @@ export const ExtensionCategories = Html.component({
       const { common } = words.messages;
       const own = texts.catalog.extensions.category;
 
-      const inputs = (fields: Fields.Fields<typeof Message.Type, typeof ExtensionCategoryInput.Encoded>) =>
-        fields.form(
+      const inputs = (fields: Fields.Fields<typeof Message.Type, typeof ExtensionCategoryInput.Encoded>) => {
+        const { path, set, value } = fields.cell("extensions");
+        return fields.form(
           fields.translated(fields.cell("name"), { label: own.name }),
-          fields.integer(fields.cell("position"), { label: own.position }),
+          fields.names(
+            { path, value, set: (next) => set(Array.map(next, String.replace(/^\./u, ""))) },
+            { label: texts.titles.Extensions, hint: texts.catalog.extensions.start.hint },
+          ),
           fields.finish(common.save, address.href()),
         );
+      };
 
       const add = { label: own.add, href: address.href({ search: { edit: "new" } }) };
       return Page(h, {
@@ -95,7 +113,7 @@ export const ExtensionCategories = Html.component({
                     title: own.add,
                     form: () =>
                       AddForm(h, {
-                        props: { subject: null, initial: { name: {}, position: 0 } },
+                        props: { subject: null, initial: { name: {}, extensions: [] } },
                         onEmit: { Sent: () => Message.Saved() },
                         view: (form) => inputs(Fields.of(h, words, form)),
                       }),
@@ -119,6 +137,23 @@ export const ExtensionCategories = Html.component({
                       name: own.name,
                       cell: ({ id, name }) =>
                         h.a.attr("href", address.href({ search: { edit: id } })).children(words.translate(name)),
+                    },
+                    {
+                      name: texts.titles.Extensions,
+                      cell: ({ extensions }) => words.format.list(Array.map(extensions, words.format.host)),
+                    },
+                    {
+                      name: own.order,
+                      cell: ({ id, name }) =>
+                        CategoryOrder(h, {
+                          key: `order-${id}`,
+                          props: {
+                            id,
+                            about: null,
+                            all: Array.map(categories, Struct.get("id")),
+                            label: words.translate(name),
+                          },
+                        }),
                     },
                     {
                       name: null,
@@ -150,5 +185,6 @@ export const ExtensionCategories = Html.component({
       AddExtensionCategory.layer,
       EditExtensionCategory.layer,
       RemoveExtensionCategory.layer,
+      ArrangeCategories.layer,
     ]),
   );

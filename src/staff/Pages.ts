@@ -273,17 +273,11 @@ export const pages = {
   Extensions: Component.lazy("Extensions", () =>
     import("./pages/catalog/Extensions.ts").then((file) => file.Extensions),
   ),
-  NewExtension: Component.lazy("NewExtension", () =>
-    import("./pages/catalog/NewExtension.ts").then((file) => file.NewExtension),
-  ),
   ExtensionCosts: Component.lazy("ExtensionCosts", () =>
     import("./pages/catalog/ExtensionCosts.ts").then((file) => file.ExtensionCosts),
   ),
   ExtensionPrices: Component.lazy("ExtensionPrices", () =>
     import("./pages/catalog/ExtensionPrices.ts").then((file) => file.ExtensionPrices),
-  ),
-  ChangeExtensions: Component.lazy("ChangeExtensions", () =>
-    import("./pages/catalog/ChangeExtensions.ts").then((file) => file.ChangeExtensions),
   ),
   ExtensionCategories: Component.lazy("ExtensionCategories", () =>
     import("./pages/catalog/ExtensionCategories.ts").then((file) => file.ExtensionCategories),
@@ -542,10 +536,8 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     Promotion: (route) => pages.Promotion(h, of(route)),
     EditPromotion: (route) => pages.EditPromotion(h, of(route)),
     Extensions: (route) => pages.Extensions(h, of(route)),
-    NewExtension: (route) => pages.NewExtension(h, of(route)),
     ExtensionCosts: (route) => pages.ExtensionCosts(h, of(route)),
     ExtensionPrices: (route) => pages.ExtensionPrices(h, of(route)),
-    ChangeExtensions: (route) => pages.ChangeExtensions(h, of(route)),
     ExtensionCategories: (route) => pages.ExtensionCategories(h, of(route)),
     Extension: (route) => pages.Extension(h, of(route)),
     Setup: (route) => pages.Setup(h, of(route)),

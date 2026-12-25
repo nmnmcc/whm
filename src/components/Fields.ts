@@ -1,5 +1,5 @@
 /** The fields of forms, with their labels and with what is wrong with them. */
-import { Array, type DateTime, Match, Option, pipe, Predicate, Redacted, String, Struct } from "effect";
+import { Array, type DateTime, identity, Match, Option, pipe, Predicate, Redacted, String, Struct } from "effect";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
@@ -1148,6 +1148,9 @@ export const of = <M, Whole extends object>(
     /** Whole numbers in one line, with spaces or commas between them. */
     integers: (cell: Form.Cell<ReadonlyArray<number>, Whole>, options: Counted) =>
       series(cell, { ...integers, show: format.decimal }, options),
+    /** Names in one line, with spaces or commas between them. */
+    names: (cell: Form.Cell<ReadonlyArray<string>, Whole>, options: Counted) =>
+      series(cell, { read: identity, show: identity }, options),
     checkbox,
     member,
     everyone,
@@ -1177,7 +1180,7 @@ export const of = <M, Whole extends object>(
       written(optionally(unitPrices(currency)), null)(cell, options),
     amount: (cell: Form.Cell<number, Whole>, currency: Currency, options: Leading) =>
       written(amounts(currency), noNumber)(cell, { ...options, unit: currency.code }),
-    optionalAmount: (cell: Form.Cell<number | null, Whole>, currency: Currency, options: Counted) =>
+    optionalAmount: (cell: Form.Cell<number | null, Whole>, currency: Currency, options: Counted & Leading) =>
       written(optionally(amounts(currency)), null)(cell, { ...options, unit: currency.code }),
     /** A choice of one. It can be left out only where nothing is a choice, or nothing was chosen yet. */
     select: <A extends string>(cell: Form.Cell<A, Whole>, options: Offered<A>) =>

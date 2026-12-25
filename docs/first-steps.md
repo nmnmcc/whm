@@ -141,10 +141,10 @@ order it.
 1. Enter your account at a registrar with **Settings → All connections → New connection**, and switch on **Use for
    domains**.
 2. Choose what you sell in **Products → Domain extensions**. The quickest way is to [make prices from what your registrar
-   asks](billing.md#prices-from-a-registrar), with a markup. You can also add an extension by hand, with its
-   **Registrar** and the prices to register, transfer and renew it; each price is for all the years together. There are
-   also prices for [extras](billing.md#extras-of-domains), such as hiding the registrant, and fees for [domains that
-   have expired](billing.md#domains-that-expire).
+   asks](billing.md#prices-from-a-registrar), with a markup. You can also write some with **New
+   domain extension**, each with its **Registrar** and what a year costs to register, transfer and renew. The extension
+   itself has the prices for several years, those for [extras](billing.md#extras-of-domains), such as hiding the
+   registrant, and fees for [domains that have expired](billing.md#domains-that-expire).
 3. The **Default name servers** are in **Settings → Domains**.
 
 As long as you sell no extension, the store does not offer to register or transfer domains: whoever orders hosting names
