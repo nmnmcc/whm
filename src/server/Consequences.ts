@@ -69,19 +69,25 @@ const owedBy = Effect.fnUntraced(function* (customers: ReadonlyArray<CustomerId>
 });
 type Owed = Effect.Success<ReturnType<typeof owedBy>>;
 
-/** The invoices that were withdrawn or reduced since. */
+/** The invoices that were withdrawn, reduced or paid since. */
 const reliefs = Effect.fnUntraced(function* (before: Owed) {
   const { read } = yield* Database;
   const now = yield* read.query.invoices.findMany({
     where: { id: { in: Array.map(before, ({ invoice }) => invoice.id) } },
-    columns: { id: true, status: true, payable: true },
+    columns: { id: true, status: true, credit: true, paid: true, payable: true },
   });
   return Array.flatMap(before, ({ balance, currency, invoice, payable }): Consequences => {
     const after = Array.findFirst(now, ({ id }) => id === invoice.id);
     if (Option.isNone(after)) return [];
     const isWhole = after.value.status === "cancelled";
     const by = isWhole ? balance : Amount.subtract(payable, after.value.payable);
-    return by > 0 ? [{ _tag: "Relief", invoice, by: { amount: by, currency }, isWhole }] : [];
+    const left = isWhole || after.value.status === "paid" ? Amount.zero : balanceOf(after.value);
+    return [
+      ...(by > 0 ? [{ _tag: "Relief", invoice, by: { amount: by, currency }, isWhole } as const] : []),
+      ...(by === 0 && left < balance
+        ? [{ _tag: "Settled", invoice, from: { amount: balance, currency }, to: { amount: left, currency } } as const]
+        : []),
+    ];
   });
 });
 
@@ -168,7 +174,7 @@ export const together = (found: ReadonlyArray<Consequences>): Consequences => {
   const suspended = Array.filter(all, Consequence.guards.Suspension);
   const mails = Array.filter(all, Consequence.guards.Mails);
   const proposals = Array.filter(all, Consequence.guards.Proposals);
-  const others = Array.filter(all, Consequence.isAnyOf(["Customer", "Renewal", "Relief", "Bill"]));
+  const others = Array.filter(all, Consequence.isAnyOf(["Customer", "Renewal", "Relief", "Settled", "Bill"]));
   return [
     ...others,
     ...counting("Proposals", sumOf(proposals)),

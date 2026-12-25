@@ -280,13 +280,21 @@ export const customers: StaffTexts["customers"] = {
   /** Making two accounts one. */
   merge: {
     open: "ほかのアカウントと統合する",
-    title: (name: string) => `${name} 様のアカウントを統合する`,
     hint: "同じ顧客・同じ通貨",
     other: "もう一方のアカウント",
     remains: "残すアカウント",
-    consequence: (from: string, to: string) =>
-      `${from} 様のすべてが ${to} 様へ移り、所有者も全項目を利用可能、元に戻せません`,
-    moves: (from: string) => `${from} 様から`,
+    this: "このアカウント",
+    facts: "項目",
+    fact: "項目",
+    counts: "件数",
+    kind: "種類",
+    after: "統合後",
+    comparison: "比較",
+    currencies: (codes: string) => `通貨が異なります：${codes}`,
+    consequence: {
+      this: "もう一方のアカウントをこのアカウントに統合、その所有者も全項目を利用可能、元に戻せません",
+      other: "このアカウントをもう一方のアカウントに統合、その所有者も全項目を利用可能、元に戻せません",
+    },
     submit: "アカウントを統合する",
     done: "アカウントを統合済み",
   },

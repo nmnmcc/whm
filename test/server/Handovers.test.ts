@@ -14,9 +14,9 @@ import { Actor } from "#server/Actor";
 import * as Contacts from "#server/Contacts";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
-import * as Erasure from "#server/Erasure";
 import * as Handovers from "#server/Handovers";
 import * as Joining from "#server/Joining";
+import * as Merging from "#server/Merging";
 import { inquiry, known, ofAccount, Office, operation } from "#server/Operation";
 import * as Sessions from "#server/Sessions";
 
@@ -273,7 +273,7 @@ layer(World.layer, { buildPerTest: true })("An account that is offered to a memb
       const grace = yield* World.addCustomer("Grace Hopper");
       const { id: contactId, userId } = yield* addMember(ada.id, { email: charles });
       yield* offer(ada, contactId);
-      yield* operation(Erasure.merge(ada.id, grace.id));
+      yield* operation(Merging.merge(ada.id, grace.id));
       // They are a member of the other one now, which nobody has offered them.
       assert.strictEqual(yield* accept(userId, contactId), "NotFound");
       assert.strictEqual((yield* customer(grace.id)).ownerId, grace.ownerId);
@@ -281,7 +281,7 @@ layer(World.layer, { buildPerTest: true })("An account that is offered to a memb
       // Nor does its own offer hold for what has come to it.
       const { id: more } = yield* World.addCustomer("Rose Dieng", { email: Email.make("rose@example.org") });
       yield* offer(grace, contactId);
-      yield* operation(Erasure.merge(more, grace.id));
+      yield* operation(Merging.merge(more, grace.id));
       assert.strictEqual(yield* accept(userId, contactId), "NotFound");
       assert.strictEqual((yield* customer(grace.id)).ownerId, grace.ownerId);
     }),

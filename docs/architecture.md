@@ -116,8 +116,8 @@ corrected before anything is taken over.
 
 ## Accounts that are erased or merged
 
-`Erasure.ts` forgets a customer and makes one account of two. It has no list of tables, as a list would be missing the next one.
-The database is asked which columns refer to `customers`, and the rows there are deleted or given to the other account. So a table with something
+`Erasure.ts` forgets a customer, and `Merging.ts` makes one account of two. They have no list of tables, as a list would be
+missing the next one. The database is asked which columns refer to `customers`, and the rows there are deleted or given to the other account. So a table with something
 of a customer needs such a reference and nothing else, wherever it is. What the books keep is named, and nothing more.
 
 The logs hold copies: an activity, a sent mail, a job, a failure. Each row is looked through as a whole for the IDs and the addresses
@@ -133,7 +133,8 @@ const points: Erasure.Holder = {
 };
 ```
 
-It runs in the same transaction, while everything is still there. If it refuses, nothing has happened. A
+It runs in the same transaction, while everything is still there. If it refuses, nothing has happened. When staff only want to
+know what a merger would bring, it is not asked, as what it does elsewhere could not be taken back. A
 [plugin](plugins.md#what-it-keeps-of-customers) says in its definition what it `holds`, and the loader makes that one of them.
 
 ## Answers that are kept

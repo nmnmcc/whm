@@ -779,8 +779,15 @@ const abouts = {
     const { name: ownerName } = yield* asked(Effect.succeed(owner ?? undefined));
     return { facts: () => ({ customer: name, owner: ownerName }) };
   }),
+  AccountsMerged: Effect.fnUntraced(function* ({ customerId: id, email, former }) {
+    const { read } = yield* Database;
+    const { name } = yield* asked(read.query.customers.findFirst({ where: { id } }));
+    return { facts: () => ({ customer: name, former, email }) };
+  }),
   AccountOffered: Effect.fnUntraced(function* ({ customerId: id, until }) {
     const { read } = yield* Database;
+    // It may have ended before the mail is written.
+    yield* asked(read.query.handovers.findFirst({ where: { customerId: id, until } }));
     const { name, owner } = yield* asked(read.query.customers.findFirst({ where: { id }, with: { owner: true } }));
     const { name: ownerName } = yield* asked(Effect.succeed(owner ?? undefined));
     const { href: link } = yield* Site.accountsPage;
