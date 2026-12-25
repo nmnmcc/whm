@@ -31,7 +31,6 @@ import type {
   FailureId,
   HookId,
   MailId,
-  MistakeId,
   PortraitId,
   RoleId,
   StoreId,
@@ -62,8 +61,7 @@ import {
   SignInNotice,
 } from "#domain/Vocabulary";
 
-import { address, bytes, day, id, instant, json, network } from "../columns.ts";
-import { searchable } from "../Search.ts";
+import { address, bytes, day, id, instant, json, network, occasion } from "../columns.ts";
 
 export const deliveryStatus = pgEnum("delivery_status", DeliveryStatus.literals);
 
@@ -536,27 +534,6 @@ export const templateFiles = snakeCase.table(
   (t) => [index().on(t.templateId), unique().on(t.storedAs), index().on(t.storeId)],
 );
 
-/**
- * At what wsctl itself has failed, so that staff find what somebody tells them
- * the code of. The cause is not here, as it can name anything.
- */
-export const mistakes = snakeCase.table(
-  "mistakes",
-  {
-    id: id<MistakeId>(),
-    trace: text().notNull().unique(),
-    method: text().notNull(),
-    path: text().notNull(),
-    createdAt: instant()
-      .notNull()
-      .default(sql`now()`),
-  },
-  (t) => [
-    index().on(t.createdAt),
-    index("mistakes_searchable").using("gin", sql`${searchable.mistake(t)} gin_trgm_ops`),
-  ],
-);
-
 /** A job that was given up. Staff have it done again, or do without. */
 export const failures = snakeCase.table("failures", {
   id: id<FailureId>(),
@@ -574,6 +551,7 @@ export const failures = snakeCase.table("failures", {
   /** Why it was given up, when it was tried the last time and how many milliseconds that took. */
   trouble: json(Trouble).notNull(),
   took: integer(),
+  occasion: occasion(),
   createdAt: instant()
     .notNull()
     .default(sql`now()`),

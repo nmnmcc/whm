@@ -21,7 +21,8 @@ import { MailService } from "#domain/MailAccounts";
 import type { Email } from "#domain/Text";
 import { MailFilterKind, MailOutcome } from "#domain/Vocabulary";
 
-import { bytes, id, instant, json } from "../columns.ts";
+import { bytes, id, instant, json, occasion } from "../columns.ts";
+import { searchable } from "../Search.ts";
 import { departments, ticketReplies, tickets } from "./support.ts";
 
 export const mailFilterKind = pgEnum("mail_filter_kind", MailFilterKind.literals);
@@ -52,11 +53,14 @@ export const incomingMails = snakeCase.table(
     replyId: uuid()
       .$type<TicketReplyId>()
       .references(() => ticketReplies.id, { onDelete: "set null" }),
+    occasion: occasion(),
     createdAt: instant()
       .notNull()
       .default(sql`now()`),
   },
   (t) => [
+    index().on(t.occasion),
+    index("incoming_mails_searchable").using("gin", sql`${searchable.incoming(t)} gin_trgm_ops`),
     index().on(t.sender, t.createdAt),
     index().on(t.departmentId),
     index().on(t.ticketId),

@@ -22,7 +22,7 @@ const edit = (admin: AdminId, id: CustomerId, change: CustomerEdit) =>
 
 /** What staff did with the account, the newest first. */
 const logged = (id: CustomerId) =>
-  Effect.map(inquiry(Logs.activities({ customerId: id })), ({ entries }) =>
+  Effect.map(inquiry(Logs.activities({ about: id })), ({ entries }) =>
     Array.map(entries, ({ activity, name }) =>
       activity._tag === "TermChanged" ? `${name}: ${activity.term} ${activity.on ? "on" : "off"}` : activity._tag,
     ),

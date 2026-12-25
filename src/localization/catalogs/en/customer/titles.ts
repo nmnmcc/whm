@@ -23,7 +23,7 @@ export const titles = {
   Enter: "Sign-in link",
   Accounts: "Accounts",
   Unsubscribe: "News and offers",
-  Account: "Account",
+  Account: "Profile",
   Security: "Sign-in and security",
   Consent: "Permission",
   Members: "Members",

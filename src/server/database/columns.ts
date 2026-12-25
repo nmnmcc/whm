@@ -9,6 +9,7 @@ import { DateTime, Schema } from "effect";
 import { IpNetwork } from "effect/net";
 
 import type { CalendarDate } from "#domain/CalendarDate";
+import type { OccasionId } from "#domain/Ids";
 
 /** The identity of a record, which the database gives it. */
 export const id = <Id extends string>() =>
@@ -16,6 +17,9 @@ export const id = <Id extends string>() =>
     .$type<Id>()
     .primaryKey()
     .default(sql`uuidv7()`);
+
+/** What began that of which an entry of a log tells. Entries of all logs that have the same one belong together. */
+export const occasion = () => uuid().$type<OccasionId>();
 
 /** A moment in time. */
 export const instant = customType<{ data: DateTime.Utc; driverData: Date; jsonData: string }>({

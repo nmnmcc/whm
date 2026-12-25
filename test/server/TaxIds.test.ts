@@ -2,10 +2,11 @@ import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
 import { Array, Effect, Exit, HashSet, Option, Ref, String, Struct } from "effect";
 
-import type { Profile } from "#domain/Accounts";
+import type { ProfileChange } from "#domain/Accounts";
 import type { Address } from "#domain/Address";
 import { Amount } from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
+import { receivesAsUsual } from "#domain/Electronic";
 import type { CustomerId } from "#domain/Ids";
 import { Rate } from "#domain/Rate";
 import { CountryCode } from "#domain/Text";
@@ -58,7 +59,7 @@ const knows = (...numbers: ReadonlyArray<string>) =>
   World.Outside.use(({ taxIds }) => Ref.set(taxIds, HashSet.fromIterable(numbers)));
 
 /** What a customer sends who has entered `taxId`. */
-const profile = (taxId: string): Profile => ({
+const profile = (taxId: string): ProfileChange => ({
   name: "Ada",
   company: "Ada GmbH",
   address,
@@ -67,6 +68,7 @@ const profile = (taxId: string): Profile => ({
   language: "de",
   timeZone: null,
   marketing: false,
+  receiving: receivesAsUsual,
 });
 
 const enter = (id: CustomerId, taxId: string) => World.onAccount(id, Accounts.changeProfile(profile(taxId)));

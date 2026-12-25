@@ -67,10 +67,8 @@ import {
   HookId,
   IdentityProviderId,
   ExtensionCategoryId,
-  IncomingMailId,
   InvoiceId,
   MailAccountId,
-  ModuleLogId,
   NetworkIssueId,
   OptionGroupId,
   OrderId,
@@ -105,12 +103,10 @@ import {
   UserId,
   TrialId,
 } from "#domain/Ids";
-import { IncomingFilter } from "#domain/Incoming";
 import { StaffInvoiceFilter } from "#domain/Invoices";
 import { NetworkIssueFilter } from "#domain/IssueRecords";
 import { Language } from "#domain/Language";
-import { ActivityFilter, MistakeFilter, ModuleLogFilter } from "#domain/Logs";
-import { StaffMailFilter } from "#domain/Mail";
+import { TimelineFilter } from "#domain/Logs";
 import { RecordId, RelatedKind } from "#domain/Matter";
 import { AccountKind, GatewayName, ModuleName, RegistrarName } from "#domain/Modules";
 import { StaffOrderFilter } from "#domain/Orders";
@@ -153,6 +149,8 @@ const editing = <Id extends Schema.Codec<string, string>>(id: Id) => Schema.opti
 
 /** The form in front of a list that keeps what it is narrowed down to: under a new name, or in place of what a view had. */
 const saving = editing(SavedViewId);
+/** Whether a mail is about to go out once more. */
+const resending = { do: Schema.optionalKey(Schema.Literal("resend")) };
 
 /** How much the calendar shows at once. */
 export const CalendarView = Schema.Literals(["month", "week", "day"]);
@@ -310,8 +308,7 @@ export const StaffRoute = Route.union({
   }),
   CustomerMail: Route.make("/admin/customers/:id/mails/:mail", {
     params: { id: CustomerId, mail: EmailLogId },
-    /** Whether it is being written again. */
-    search: { form: Schema.optionalKey(Schema.Literal("again")) },
+    search: resending,
   }),
   CustomerGroups: Route.make("/admin/customer-groups", { search: { edit: editing(CustomerGroupId) } }),
   /** The people who sign in, apart from the accounts that they get into. */
@@ -848,16 +845,9 @@ export const StaffRoute = Route.union({
   NewExport: Route.make("/admin/exports/new"),
   Export: Route.make("/admin/exports/:id", { params: { id: ExportId } }),
 
-  Activities: Route.make("/admin/activities", { search: ActivityFilter.fields }),
-  ModuleCalls: Route.make("/admin/module-calls", {
-    search: { ...ModuleLogFilter.fields, open: Schema.optionalKey(ModuleLogId) },
-  }),
-  Mails: Route.make("/admin/mails", {
-    search: { ...StaffMailFilter.fields, open: Schema.optionalKey(EmailLogId) },
-  }),
-  IncomingMails: Route.make("/admin/incoming-mails", {
-    search: { ...IncomingFilter.fields, open: Schema.optionalKey(IncomingMailId) },
-  }),
+  /** All logs in one list. */
+  Log: Route.make("/admin/records", { search: TimelineFilter.fields }),
+  LogEntry: Route.make("/admin/records/:id", { params: { id: RecordId }, search: resending }),
   Calendar: Route.make("/admin/calendar", {
     search: {
       view: Schema.optionalKey(CalendarView),
@@ -893,7 +883,6 @@ export const StaffRoute = Route.union({
     params: { id: FailureId },
     search: { do: Schema.optionalKey(Schema.Literals(["retry", "dismiss"])) },
   }),
-  Mistakes: Route.make("/admin/errors", { search: MistakeFilter.fields }),
   /** What the daily work will do, with what is put off in front of it: what is chosen in the list, or one thing. */
   Automation: Route.make("/admin/automation", {
     search: {
@@ -1104,10 +1093,8 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Books: "billing",
   NewExport: "reports",
   Export: "reports",
-  Activities: "logs",
-  ModuleCalls: "logs",
-  Mistakes: "logs",
-  Mails: "logs",
+  Log: "logs",
+  LogEntry: "logs",
   Calendar: "any",
   Todos: "any",
   Todo: "any",
@@ -1115,7 +1102,6 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Notebook: "any",
   Health: "logs",
   FirstSteps: "settings",
-  IncomingMails: "logs",
   Failure: "logs",
   Automation: "logs",
   DailyWork: "logs",

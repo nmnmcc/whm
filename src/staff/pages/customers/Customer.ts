@@ -15,7 +15,6 @@ import { Breaking, Day, Moment } from "#components/Show";
 import { DomainBadge, OrderBadge, ProjectBadge, QuoteBadge, ServiceBadge, TicketBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
-import { activityText } from "#localization/ActivityText";
 import { moduleName } from "#localization/Cells";
 
 import { InvoiceNumber, OrderLink, ServiceLink } from "../../Links.ts";
@@ -25,6 +24,7 @@ import { Visit } from "../../Visit.ts";
 import { planText } from "../billing/BillableFields.ts";
 import { DueInvoices } from "../billing/DueInvoices.ts";
 import { InvoiceState } from "../billing/InvoiceState.ts";
+import { actorOf, entryName, ListTimeline } from "../logs/LogParts.ts";
 import { ListProjects } from "../projects/Queries.ts";
 import { Recurring } from "../sales/Recurring.ts";
 import { AboutCustomer } from "./About.ts";
@@ -112,9 +112,9 @@ export const Customer = Html.component({
       args: ({ props }) => ({ params: { customerId: props.route.params.id }, query: {} }),
     },
     activities: {
-      query: Records.ListCustomerActivities,
+      query: ListTimeline,
       args: ({ props: { route }, reads: { visit } }) =>
-        visit.sees("Activities") ? { query: { customerId: route.params.id } } : undefined,
+        visit.sees("Log") ? { query: { kind: "Activity" as const, about: route.params.id } } : undefined,
     },
   },
 })
@@ -380,23 +380,23 @@ export const Customer = Html.component({
               state: () => null,
             }),
           CustomerTerms(h, { props: { id: found.id, terms: found.terms, group: found.group } }),
-          visit.sees("Activities") &&
+          visit.sees("Log") &&
             Part(
               h,
               {
-                title: titles.Activities,
+                title: texts.logs.views.Activity,
                 more: h.a
-                  .attr("href", StaffRoute.Activities.href({ search: ofCustomer }))
+                  .attr("href", StaffRoute.Log.href({ search: { kind: "Activity", about: params.id } }))
                   .children(messages.common.all),
               },
               Loaded(h, words, activities, ({ entries }) =>
                 Log(
                   h,
-                  Array.map(Array.take(entries, most), ({ activity, actor, createdAt, id, name }) => ({
-                    key: id,
-                    when: format.instant(createdAt),
-                    who: name ?? messages.vocabulary.actorKind[actor],
-                    what: activityText(h.reads.words, activity),
+                  Array.map(Array.take(entries, most), (entry) => ({
+                    key: entry.id,
+                    when: format.instant(entry.createdAt),
+                    who: actorOf(h.reads, entry),
+                    what: entryName(h.reads)(entry),
                   })),
                 ),
               ),
@@ -489,6 +489,6 @@ export const Customer = Html.component({
       Records.ListCustomerOrders.layer,
       Records.ListCustomerTickets.layer,
       Records.ListCustomerMails.layer,
-      Records.ListCustomerActivities.layer,
+      ListTimeline.layer,
     ]),
   );

@@ -453,7 +453,10 @@ export const activity: Messages["activity"] = (format) => ({
   OfferWithdrawn: ({ name }) => `${name} へのアカウントの譲渡の申し出を取り消し`,
   OfferDeclined: ({ name }) => `アカウントの譲受を辞退：${name}`,
   OwnerChanged: ({ owner }) => `アカウントを ${owner} に譲渡`,
-  ProfileChanged: () => "アカウント情報を変更",
+  ProfileChanged: ({ parts }) =>
+    parts === undefined
+      ? "アカウント情報を変更"
+      : `アカウント情報を変更：${format.list(Array.map(parts, (part) => vocabulary.profileField[part]))}`,
   TermChanged: ({ on, term }) =>
     on ? `取引条件を設定：${vocabulary.term[term]}` : `取引条件を解除：${vocabulary.term[term]}`,
   GroupChanged: ({ group }) => (group === null ? "顧客グループから除外" : `顧客グループ「${group}」に追加`),

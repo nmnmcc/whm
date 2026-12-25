@@ -295,10 +295,10 @@ export const Domain = Html.component({
                         { name: own.notices.days, cell: ({ days }) => format.number(days), isNumber: true },
                         { name: logs.mails.to, cell: ({ mail }) => mail.recipient },
                         {
-                          name: logs.mails.date,
+                          name: logs.when,
                           cell: ({ createdAt, mail }) => Moment(h, words, mail.sentAt ?? createdAt),
                         },
-                        { name: logs.mails.state, cell: ({ mail }) => MailBadge(h, texts, mail) },
+                        { name: logs.calls.result, cell: ({ mail }) => MailBadge(h, texts, mail) },
                       ],
                     }),
                   ),

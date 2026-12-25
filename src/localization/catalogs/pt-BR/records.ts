@@ -491,7 +491,10 @@ export const activity: Messages["activity"] = (format) => ({
   OfferWithdrawn: ({ name }) => `Oferta da conta a ${name} retirada`,
   OfferDeclined: ({ name }) => `Oferta da conta recusada: ${name}`,
   OwnerChanged: ({ owner }) => `Conta transferida para ${owner}`,
-  ProfileChanged: () => "Dados da conta alterados",
+  ProfileChanged: ({ parts }) =>
+    parts === undefined
+      ? "Dados da conta alterados"
+      : `Dados da conta alterados: ${format.list(Array.map(parts, (part) => vocabulary.profileField[part]))}`,
   TermChanged: ({ on, term }) =>
     on ? `Condição combinada: ${vocabulary.term[term]}` : `Condição retirada: ${vocabulary.term[term]}`,
   GroupChanged: ({ group }) => (group === null ? "Cliente retirado do grupo" : `Cliente incluído no grupo ${group}`),

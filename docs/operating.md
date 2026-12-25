@@ -380,22 +380,32 @@ timestamp=2026-12-20T13:43:49.553Z level=INFO fiber=#190 message="Sent HTTP resp
 
 Addresses are there without what is behind the question mark. `--log-level` after `serve` changes how much is written.
 
-**The pages** under **Operations → Records** say what people and wsctl did (**Activity log**), what other systems were
-asked (**Module calls**), which mails were sent (**Sent mails**), and [which came in](mail.md#what-became-of-a-mail)
-(**Received mails**).
+**Operations → Records** has everything that happened in one list, the latest first: what people and wsctl did (**Activity
+log**), what other systems were asked (**Module calls**), which mails were sent (**Sent mails**), and
+[which came in](mail.md#what-became-of-a-mail) (**Received mails**), which work was given up (**Failed work**), and at what
+wsctl itself has failed (**Errors of wsctl**). You can search all of them at once, or only one, and leave out what went
+well or what is of other days.
+
+**What belongs together** is on the page of each entry, below **From the same cause**. When a customer pays, wsctl books the
+payment, asks the panel for an account and sends a mail, perhaps minutes later, if the panel did not answer at first.
+Whoever opens one of these entries finds the others: from a mail to the payment that led to it, and from a call that failed
+to whoever ordered what it was for. Each record that the daily work deals with is a cause of its own.
 
 **What happened to one record**, such as a service whose panel did not create it, is in all of these under its ID. What
 happened to an invoice is also among what happened to the services and domains on it.
 [The API](api.md) has it as one list, the latest first: `GET /api/staff/history/Service/<ID>` says who did what with the
-service, what its panel was asked and answered, which mails went out about it, and which work for it was given up. It
+service, what its panel was asked, which mails went out about it, and which work for it was given up. It
 answers the same for a `Customer`, `Domain`, `Invoice`, `Order`, `Quote`, `Ticket`, `Project`, `Payment` or `Server`. With
 `?only=deeds` it leaves out what other systems were asked, as the page of a service does.
-`GET /api/staff/timeline` has everything of everyone, by days or by words. Whoever may not read the logs gets from a
-history only what was done, as far as they may see such things.
+`GET /api/staff/timeline` has everything of everyone, by days or by words, and `GET /api/staff/timeline/<ID>` one entry
+with all that it says, such as what a panel has answered, and what else has the same cause. Whoever may not read the logs
+gets from a history only what was done, as far as they may see such things.
 
 **A code** such as `4f2a1b3c` is what people see when wsctl itself fails. Enter it in the search at the top of the pages: it
-leads to **Errors of wsctl**, which has the page or the call, the time and the trace. The cause is only in the journal, as it can
-name anything: `journalctl -u wsctl --grep=code=4f2a1b3c`.
+leads to the page of that error, which says at which page or call it was, for which customer, with which browser and in
+which version of wsctl, how often the same has happened there and to how many customers, and what else belongs to it.
+**Copy** has all that you need to report it. The cause is only in the journal, as it can name anything:
+`journalctl -u wsctl --grep=code=4f2a1b3c`.
 
 **[Notifications](notifications.md)** tell a program, a chat or an address of failed payments and whatever else you want to
 know of at once.

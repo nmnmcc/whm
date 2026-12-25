@@ -830,6 +830,10 @@ const abouts = {
     const customer = yield* nameOfAccount(customerId);
     return { facts: () => ({ customer, invited }) };
   }),
+  AccountClosed: Effect.fnUntraced(function* ({ customerId }) {
+    const customer = yield* nameOfAccount(customerId);
+    return { facts: () => ({ customer }) };
+  }),
   OrderConfirmation: Effect.fnUntraced(function* ({ orderId }) {
     const { invoice, factsOf } = yield* findOrder(orderId);
     const link = Predicate.isNull(invoice) ? "" : (yield* Site.invoicePage(invoice.id)).href;

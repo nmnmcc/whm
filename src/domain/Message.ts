@@ -158,6 +158,8 @@ export const Message = Schema.TaggedUnion({
   AccountOffered: { customerId: CustomerId, until: CalendarDate },
   /** A member does not want to own the account. */
   OfferDeclined: { customerId: CustomerId, name: Schema.String },
+  /** The owner has closed the account. */
+  AccountClosed: { customerId: CustomerId },
   OrderConfirmation: { orderId: OrderId },
   /** With what staff have written about it, if anything. */
   OrderCancelled: { orderId: OrderId, message: Schema.String },
@@ -370,6 +372,8 @@ export const letsIn = (name: MessageName): boolean => {
   return "link" in fields || "code" in fields;
 };
 
+export const isOpen = (message: Message): message is OpenMessage => !letsIn(message._tag);
+
 /** The messages about the state of the network, which go to whoever follows it. */
 export type NetworkMessage = Extract<Message, { readonly _tag: "IssueSummary" | "IssueTold" | "WorkAhead" }>;
 
@@ -432,6 +436,7 @@ const mails = {
   AddressChanged: ["general", "customers"],
   OwnerChanged: ["general", "customers"],
   AccountsMerged: ["general", "customers"],
+  AccountClosed: ["general", "customers"],
   AccountOffered: ["general", "customers"],
   OfferDeclined: ["general", "customers"],
   OrderConfirmation: ["product", "orders"],

@@ -445,7 +445,10 @@ export const activity: Messages["activity"] = (format) => ({
   OfferWithdrawn: ({ name }) => `取消向 ${name} 轉讓帳戶`,
   OfferDeclined: ({ name }) => `拒絕接受帳戶轉讓：${name}`,
   OwnerChanged: ({ owner }) => `將帳戶轉讓給 ${owner}`,
-  ProfileChanged: () => "修改帳戶資料",
+  ProfileChanged: ({ parts }) =>
+    parts === undefined
+      ? "修改帳戶資料"
+      : `修改帳戶資料：${format.list(Array.map(parts, (part) => vocabulary.profileField[part]))}`,
   TermChanged: ({ on, term }) => (on ? `約定：${vocabulary.term[term]}` : `取消約定：${vocabulary.term[term]}`),
   GroupChanged: ({ group }) => (group === null ? "將客戶移出群組" : `將客戶加入群組「${group}」`),
   FieldPasswordShown: ({ field }) => `查看「${field}」中的密碼`,

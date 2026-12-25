@@ -5,12 +5,14 @@
  * are sent when the job is done again.
  */
 import { eq } from "drizzle-orm";
-import { Array, Context, DateTime, Effect, Layer, pipe, Predicate, Result } from "effect";
+import { Array, Context, DateTime, Effect, Layer, Option, pipe, Predicate, Result, Struct } from "effect";
 
 import type { Refused } from "#domain/Errors";
 import type { CustomerId } from "#domain/Ids";
 import type { Job } from "#domain/Job";
-import { canWait, isAnswerable, kinds, type Message, purposeOf } from "#domain/Message";
+import type { Language } from "#domain/Language";
+import type { MailPreview } from "#domain/Mailings";
+import { canWait, isAnswerable, isOpen, kinds, type Message, purposeOf } from "#domain/Message";
 import type { Settings } from "#domain/Settings";
 import { type Delivery, usualDelivery } from "#domain/Templates";
 import type { Email } from "#domain/Text";
@@ -37,6 +39,7 @@ import { inUse } from "./mail/Template.ts";
 import { outgoing } from "./MailAccounts.ts";
 import type { Http } from "./modules/Http.ts";
 import { ModuleError } from "./modules/ModuleError.ts";
+import { Occasion } from "./Occasion.ts";
 import { asked, first, type Herald, inquiry, Office } from "./Operation.ts";
 import type { Registry } from "./plugins/Registry.ts";
 import type { Vault } from "./security/Vault.ts";
@@ -46,9 +49,11 @@ import { wordingFor } from "./Wording.ts";
 
 /** A message and who is to get it. */
 export type Mail = Pick<Extract<Job, { readonly _tag: "Mail" }>, "id" | "message" | "recipient">;
+/** The same before anybody has ordered it. */
+type Draft = Omit<Mail, "id">;
 
 /** Who can end the mails to which a message belongs without signing in, and why they get them. */
-const subscriptionTo = ({ message, recipient }: Mail, { customerId }: Reader) => {
+const subscriptionTo = ({ message, recipient }: Draft, { customerId }: Reader) => {
   if (message._tag === "Custom" && message.isMarketing && customerId !== null) {
     return { why: "news", subscriber: { _tag: "Customer", id: customerId } } as const;
   }
@@ -58,7 +63,7 @@ const subscriptionTo = ({ message, recipient }: Mail, { customerId }: Reader) =>
 };
 
 /** Where somebody ends mails of a kind that nobody has to get: a page for people, and the same for their programs. */
-const endingOf = Effect.fnUntraced(function* (mail: Mail, reader: Reader) {
+const endingOf = Effect.fnUntraced(function* (mail: Draft, reader: Reader) {
   const subscription = subscriptionTo(mail, reader);
   if (subscription !== null) {
     const token = yield* tokenOf(subscription.subscriber);
@@ -73,7 +78,7 @@ const endingOf = Effect.fnUntraced(function* (mail: Mail, reader: Reader) {
 });
 
 /** The words for a reader. Those of an own template may not be there in their language. */
-const draftFor = Effect.fnUntraced(function* ({ mail, subject, template }: Work, { reads }: Reader) {
+const draftFor = Effect.fnUntraced(function* ({ mail, subject, template }: Written, { reads }: Reader) {
   const { settings } = yield* Office;
   const { message } = mail;
   const { language } = reads;
@@ -87,7 +92,7 @@ const draftFor = Effect.fnUntraced(function* ({ mail, subject, template }: Work,
 });
 
 /** Whether an answer by mail can get into the ticket. It goes to the address of the department. */
-const reachesTicket = ({ message }: Mail, { ticket }: Subject): boolean =>
+const reachesTicket = ({ message }: Draft, { ticket }: Subject): boolean =>
   ticket !== undefined && ticket.department.email !== null && isAnswerable(purposeOf(message));
 
 /**
@@ -123,11 +128,16 @@ const way = outgoing.pipe(
 );
 type Way = Effect.Success<typeof way>;
 
-/** What all mails about one message have in common. */
-interface Work {
-  readonly mail: Mail;
+/** From what the mails about one message are written. */
+interface Written {
+  readonly mail: Draft;
   readonly subject: Subject;
   readonly template: Template;
+}
+
+/** What all mails about one message have in common. */
+interface Work extends Written {
+  readonly mail: Mail;
   /** Who gets a copy, and may be seen to get it. */
   readonly copies: ReadonlyArray<Email>;
   readonly enclosures: ReadonlyArray<Enclosure>;
@@ -188,20 +198,13 @@ const placeOf = Effect.fnUntraced(function* (customerId: CustomerId | null, { pr
 });
 
 /**
- * Writes the mail of one reader and sends it, or a copy of it to somebody
- * else. A copy lacks what only the reader may know, and what only they can do.
- * The log has the mail before anything else can happen.
+ * What a reader gets to read, or somebody else who gets a copy of it. That
+ * lacks what only the reader may know, and what only they can do.
  */
-const sendTo = Effect.fn("Postman.sendTo")(function* (work: Work, reader: Reader, address: Email) {
-  const { transaction } = yield* Database;
+const written = Effect.fnUntraced(function* (work: Written, reader: Reader, isCopy: boolean) {
   const { settings } = yield* Office;
   const { url } = yield* Site;
-  const mailer = yield* Mailer;
-  const { copies, enclosures, mail, subject, template, way: taken } = work;
-  const { id, message, recipient } = mail;
-  const { ticket } = subject;
-  const { delivery } = template;
-  const isCopy = address !== reader.address;
+  const { mail, subject } = work;
   const { language, text: draft } = yield* draftFor(work, reader);
   const wording = wordingFor({ ...reader.reads, language }, settings);
   const ending = isCopy ? null : yield* endingOf(mail, reader);
@@ -210,13 +213,13 @@ const sendTo = Effect.fn("Postman.sendTo")(function* (work: Work, reader: Reader
       ? {}
       : yield* CustomFields.textsOf({ _tag: "Customer", customerId: reader.customerId }, "customer");
   const facts: Facts = { ...subject.facts(wording, reader), fields };
-  const { rendition, record } = compose(
+  const composed = compose(
     {
-      purpose: purposeOf(message),
+      purpose: purposeOf(mail.message),
       draft,
       facts: isCopy ? concealed(facts) : facts,
       reader: reader.name,
-      ticket: ticket?.number,
+      ticket: subject.ticket?.number,
       isAnswerable: !isCopy && reachesTicket(mail, subject),
       ending,
     },
@@ -224,6 +227,23 @@ const sendTo = Effect.fn("Postman.sendTo")(function* (work: Work, reader: Reader
     settings,
     url,
   );
+  return { ...composed, language, facts, ending };
+});
+
+/**
+ * Writes the mail of one reader and sends it, or a copy of it to somebody
+ * else. The log has the mail before anything else can happen.
+ */
+const sendTo = Effect.fn("Postman.sendTo")(function* (work: Work, reader: Reader, address: Email) {
+  const { transaction } = yield* Database;
+  const { settings } = yield* Office;
+  const mailer = yield* Mailer;
+  const { copies, enclosures, mail, subject, template, way: taken } = work;
+  const { id, message, recipient } = mail;
+  const { ticket } = subject;
+  const { delivery } = template;
+  const isCopy = address !== reader.address;
+  const { ending, facts, language, record, rendition } = yield* written(work, reader, isCopy);
   // What a copy says others read at once.
   if (reader.gatheredFor !== undefined && !isCopy && canWait(message._tag)) {
     const { link } = facts;
@@ -261,6 +281,7 @@ const sendTo = Effect.fn("Postman.sendTo")(function* (work: Work, reader: Reader
   const customerId = "customerId" in recipient ? recipient.customerId : reader.customerId;
   const entry = { language, subject: record.subject, body: record.text, ...outcome };
   const names = yield* JobStore.namesOf({ _tag: "Mail", id, recipient, message });
+  const occasion = yield* Occasion;
   yield* transaction(
     Effect.gen(function* () {
       const writer = yield* Writer;
@@ -274,15 +295,25 @@ const sendTo = Effect.fn("Postman.sendTo")(function* (work: Work, reader: Reader
           isOwn: !isCopy && customerId !== null && reader.customerId === customerId,
           mailId: id,
           message: message._tag,
+          content: customerId === null ? null : keptOf(message, language),
           kind: kinds[purposeOf(message)],
           names,
           recipient: address,
+          occasion,
         })
         .onConflictDoUpdate({ target: [tables.emailLogs.mailId, tables.emailLogs.recipient], set: entry });
     }),
   ).pipe(Effect.catchTag("NotFound", () => Effect.void));
   return Result.mapError(result, ({ reason, detail }) => ({ reason, detail: `${address}: ${detail}` }));
 }, Effect.uninterruptible);
+
+/** What the log keeps of a message, from which it is written again. Of what staff have written, that is what they said here. */
+const keptOf = (message: Message, language: Language) =>
+  !isOpen(message)
+    ? null
+    : message._tag === "Custom"
+      ? { ...message, draft: Struct.pick(message.draft, [language]) }
+      : message;
 
 /** Who gets a copy besides the readers. In a mailbox that wsctl empties, a copy would become a ticket. */
 const copiesFor = Effect.fnUntraced(function* (wanted: ReadonlyArray<Email>, readers: ReadonlyArray<Reader>) {
@@ -295,21 +326,53 @@ const copiesFor = Effect.fnUntraced(function* (wanted: ReadonlyArray<Email>, rea
 
 const unchanged: Template = { delivery: usualDelivery, drafts: {}, files: [] };
 
-const deliver = Effect.fn("Postman.deliver")(function* (mail: Mail) {
-  const { id, message, recipient } = mail;
+/** From what the mails about a message are written, and for whom. There are none if the operator does without them. */
+const begun = Effect.fnUntraced(function* <Meant extends Draft>(mail: Meant) {
+  const { message, recipient } = mail;
   const { read } = yield* Database;
-  const { settings } = yield* Office;
-  const enclosuresOf = yield* Enclosures;
   const changed =
     message._tag === "Custom"
       ? undefined
       : yield* read.query.mailTemplates.findFirst({ where: { message: message._tag }, with: { files: true } });
-  if (changed?.disabled === true) return undefined;
+  if (changed?.disabled === true) return Option.none();
   const account = "customerId" in recipient ? recipient.customerId : null;
   const subject: Subject = yield* Effect.provideService(subjectOf(message), Within, account);
-  const template = subject.template ?? changed ?? unchanged;
-  const { delivery, files } = template;
-  const readers = yield* readersOf(recipient, message, subject);
+  const template: Template = subject.template ?? changed ?? unchanged;
+  return Option.some({ mail, subject, template, readers: yield* readersOf(recipient, message, subject) });
+});
+
+/** The files that go along with a message. */
+const enclosuresOf = Effect.fnUntraced(function* (message: Message, { files }: Template) {
+  const made = yield* Enclosures;
+  return [...(yield* made(message)), ...(yield* Effect.forEach(files, enclosed))];
+});
+
+/** What the first who gets a message would read if it was sent now, without what is secret in it. */
+export const preview = Effect.fn("Postman.preview")(function* (mail: Draft) {
+  const found = yield* begun(mail);
+  if (Option.isNone(found)) return Option.none();
+  const { readers, ...work } = found.value;
+  const [reader] = readers;
+  if (reader === undefined) return Option.none();
+  const { language, record } = yield* written(work, reader, false);
+  const files = yield* enclosuresOf(mail.message, work.template);
+  return Option.some<MailPreview>({
+    recipient: reader.address,
+    language,
+    subject: record.subject,
+    body: record.text,
+    files: Array.map(files, ({ name }) => name),
+  });
+});
+
+const deliver = Effect.fn("Postman.deliver")(function* (mail: Mail) {
+  const { id, message } = mail;
+  const { read } = yield* Database;
+  const { settings } = yield* Office;
+  const found = yield* begun(mail);
+  if (Option.isNone(found)) return undefined;
+  const { readers, ...common } = found.value;
+  const { delivery } = common.template;
   const copies = yield* copiesFor(delivery.copies, readers);
   const blind = yield* copiesFor([...delivery.blindCopies, ...Array.fromNullishOr(settings.copyOfAll)], readers);
   const done = yield* read.query.emailLogs.findMany({
@@ -317,11 +380,9 @@ const deliver = Effect.fn("Postman.deliver")(function* (mail: Mail) {
     where: { mailId: id, error: { isNull: true } },
   });
   const work: Work = {
-    mail,
-    subject,
-    template,
+    ...common,
     copies,
-    enclosures: [...(yield* enclosuresOf(message)), ...(yield* Effect.forEach(files, enclosed))],
+    enclosures: yield* enclosuresOf(message, common.template),
     way: yield* way,
   };
   const all = [

@@ -415,7 +415,10 @@ export const activity: Messages["activity"] = (format) => ({
   OfferWithdrawn: ({ name }) => `Took back the offer of the account to ${name}`,
   OfferDeclined: ({ name }) => `Offer of the account declined: ${name}`,
   OwnerChanged: ({ owner }) => `Handed the account over to ${owner}`,
-  ProfileChanged: () => "Changed the account details",
+  ProfileChanged: ({ parts }) =>
+    parts === undefined
+      ? "Changed the account details"
+      : `Changed in the account details: ${format.list(Array.map(parts, (part) => vocabulary.profileField[part]))}`,
   TermChanged: ({ on, term }) =>
     on ? `Agreed: ${vocabulary.term[term]}` : `No longer agreed: ${vocabulary.term[term]}`,
   GroupChanged: ({ group }) =>

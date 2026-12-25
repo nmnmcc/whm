@@ -18,6 +18,7 @@ import {
   Option,
   pipe,
   Predicate,
+  Redacted,
   Result,
   Schema,
   SchemaIssue,
@@ -25,6 +26,7 @@ import {
   Struct,
   type Types,
 } from "effect";
+import { Digest } from "effect/crypto";
 import {
   FindMyWay,
   HttpEffect,
@@ -36,19 +38,27 @@ import {
 } from "effect/http";
 import { type HttpApiEndpoint, HttpApiError } from "effect/http-api";
 
-import { StaffIdentity } from "#domain/api/Access";
+import type { Realm } from "#domain/Access";
+import { customerCookie, StaffIdentity } from "#domain/api/Access";
 import { NoSuchCall, Protocol, TooLarge, WrongMediaType, WrongMethod } from "#domain/api/Protocol";
 import { openapiPath } from "#domain/api/StaffSide";
 import { Denial } from "#domain/Errors";
 import { codeOf } from "#domain/Logs";
+import { deviceOf } from "#domain/Sessions";
 import { catalogs } from "#localization/Catalogs";
 import { denialText } from "#localization/Refusals";
 
 import { Database } from "../database/Database.ts";
 import * as Mistakes from "../Mistakes.ts";
+import { begun } from "../Occasion.ts";
 import { office } from "../Operation.ts";
 import { wordingFor } from "../Wording.ts";
 import { languageOf, readingOf } from "./Reader.ts";
+import { address } from "./Whence.ts";
+
+/** Whether only staff may call it. */
+const isOfStaff = ({ middlewares }: HttpApiEndpoint.Top) =>
+  Iterable.some(middlewares, ({ key }) => key === StaffIdentity.key);
 
 export const isDenial = Schema.is(Denial);
 const encodeDenial = Schema.encodeEffect(Denial);
@@ -75,11 +85,7 @@ const headersOf = (denial: Denial, endpoint: HttpApiEndpoint.Top, now: DateTime.
         ratelimit: `"${policy}";a=0;w=${wait}`,
       };
     }),
-    Match.tag("Unauthorized", () =>
-      Iterable.some(endpoint.middlewares, ({ key }) => key === StaffIdentity.key)
-        ? { "www-authenticate": "Bearer" }
-        : {},
-    ),
+    Match.tag("Unauthorized", () => (isOfStaff(endpoint) ? { "www-authenticate": "Bearer" } : {})),
     Match.orElse(() => ({})),
   );
 
@@ -153,12 +159,15 @@ const unread = ({ payload }: HttpApiEndpoint.Top) => {
  */
 export const routing = { maxParamLength: 1000 };
 
-/** Tells whoever asked the trace of their request, by which others who take part in it, and the log, know it. */
+/**
+ * Tells whoever asked the trace of their request, by which others who take part in it, and the log, know it. The logs of
+ * the staff do not go by that: whoever asks can name one that somebody else has.
+ */
 export const traced = HttpMiddleware.make((httpEffect) =>
   Effect.gen(function* () {
     const span = yield* Effect.currentSpan;
     yield* alongside(Struct.pick(HttpTraceContext.toHeaders(span), ["traceparent"]));
-    return yield* httpEffect;
+    return yield* begun(httpEffect);
   }),
 );
 
@@ -167,18 +176,25 @@ export const traced = HttpMiddleware.make((httpEffect) =>
  * can do about it. Staff find it under the code. The texts
  * are not those of the operator, as the database may be what does not work.
  */
-export const apology = Effect.fnUntraced(function* (cause: Cause.Cause<unknown>) {
+export const apology = Effect.fnUntraced(function* (cause: Cause.Cause<unknown>, realm: Realm) {
   const { traceId } = yield* Effect.orDie(Effect.currentSpan);
-  const { method, originalUrl } = yield* HttpServerRequest.HttpServerRequest;
+  const { cookies, headers, method, originalUrl } = yield* HttpServerRequest.HttpServerRequest;
   const code = codeOf(traceId);
   yield* Effect.annotateLogs(Effect.logError("A request failed", cause), { code });
-  yield* Mistakes.note(traceId, method, originalUrl);
+  yield* Mistakes.note(traceId, {
+    method,
+    address: originalUrl,
+    device: deviceOf(headers["user-agent"] ?? ""),
+    ip: yield* address,
+    // Staff can be signed in as a customer in the same browser, who has nothing to do with it.
+    token: realm === "staff" ? Redacted.make("") : Redacted.make(cookies[customerCookie.key] ?? ""),
+  });
   const language = languageOf(yield* HttpServerRequest.HttpServerRequest, "en");
   return { code, language, text: catalogs[language].denial.broken(code) };
 }, Effect.withSpan("mistake"));
 
-const broken = Effect.fnUntraced(function* (cause: Cause.Cause<unknown>) {
-  const { code: instance, text: detail } = yield* apology(cause);
+const broken = Effect.fnUntraced(function* (cause: Cause.Cause<unknown>, endpoint: HttpApiEndpoint.Top) {
+  const { code: instance, text: detail } = yield* apology(cause, isOfStaff(endpoint) ? "staff" : "customer");
   return yield* new HttpApiError.InternalServerErrorProblem({ instance, detail });
 });
 
@@ -188,7 +204,7 @@ const silent = HttpServerResponse.empty({ status: 500 });
  * What comes of a mistake, which is all that is no error of the contract. Some are of who sent the request, such as a
  * body without an end, and say so by themselves.
  */
-const failed = Effect.fnUntraced(function* <E>(cause: Cause.Cause<E>) {
+const failed = Effect.fnUntraced(function* <E>(cause: Cause.Cause<E>, endpoint: HttpApiEndpoint.Top) {
   const defect = Cause.findDefect(cause);
   const isAnswered = Result.match(defect, {
     onFailure: () => Option.isSome(Cause.findErrorOption(cause)),
@@ -198,13 +214,13 @@ const failed = Effect.fnUntraced(function* <E>(cause: Cause.Cause<E>) {
   const mistake = Result.getOrElse(defect, () => Cause.squash(cause));
   const response = yield* HttpServerRespondable.toResponseOrElseDefect(mistake, silent);
   if (response.status === 413) return yield* new TooLarge();
-  return response.status < 500 ? response : yield* broken(cause);
+  return response.status < 500 ? response : yield* broken(cause, endpoint);
 });
 
 export const layer = Layer.effect(
   Protocol,
   Effect.map(
-    Effect.map(Effect.context<Database>(), Context.pick(Database)),
+    Effect.map(Effect.context<Database | Digest.Digest>(), Context.pick(Database, Digest.Digest)),
     (services) =>
       (httpEffect, { endpoint }) =>
         Effect.gen(function* () {
@@ -219,7 +235,7 @@ export const layer = Layer.effect(
               return yield* ErrorReporter.isIgnored(error) ? misfit(error, endpoint) : Effect.die(error);
             }),
           ),
-          Effect.catchCause(failed),
+          Effect.catchCause((cause) => failed(cause, endpoint)),
           Effect.provideContext(services),
         ),
   ),

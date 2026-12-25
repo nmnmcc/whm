@@ -4,7 +4,7 @@ import { Array, DateTime, Effect, Schema } from "effect";
 
 import { CalendarDate } from "#domain/CalendarDate";
 import { TransactionId } from "#domain/Ids";
-import type { ActivityFilter, HistoryFilter, TimelineEntry, TimelineFilter } from "#domain/Logs";
+import { type HistoryFilter, TimelineEntry, type TimelineFilter } from "#domain/Logs";
 import type { RelatedKind } from "#domain/Matter";
 import { Network } from "#domain/Network";
 import type { Permission } from "#domain/Permission";
@@ -23,20 +23,20 @@ import * as Desk from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
 /** What an entry of any log says, in one word. */
-const wordOf = (entry: TimelineEntry) =>
-  entry._tag === "Activity"
-    ? entry.activity._tag
-    : entry._tag === "Call"
-      ? entry.action
-      : entry._tag === "Mail"
-        ? entry.message
-        : entry.task;
+const wordOf = TimelineEntry.match({
+  Activity: ({ activity }): string => activity._tag,
+  Call: ({ action }): string => action,
+  Mail: ({ message }): string => message,
+  Incoming: ({ subject }): string => subject,
+  Failure: ({ task }): string => task,
+  Mistake: ({ path }): string => path,
+});
 const words = ({ entries }: { readonly entries: ReadonlyArray<TimelineEntry> }) => Array.map(entries, wordOf);
 
 const timeline = (filter: TimelineFilter) => Effect.map(inquiry(Timeline.list(filter)), words);
 const history = (kind: RelatedKind, id: string, filter: HistoryFilter = {}) =>
   Effect.map(inquiry(Timeline.of(kind, id, filter)), words);
-const activities = (filter: ActivityFilter) =>
+const activities = (filter: TimelineFilter) =>
   Effect.map(inquiry(Logs.activities(filter)), ({ entries }) => Array.map(entries, ({ activity }) => activity._tag));
 
 /** An administrator who may do no more than this. */
@@ -178,7 +178,7 @@ layer(World.layer, { buildPerTest: true })("What happened", (test) => {
       assert.deepStrictEqual(yield* activities({ adminId: admin, from: CalendarDate.make("2025-03-02") }), changed);
       const first = CalendarDate.make("2025-03-01");
       assert.deepStrictEqual(yield* activities({ from: first, until: first }), gathered);
-      assert.deepStrictEqual(yield* activities({ customerId: id, area: "billing" }), gathered);
+      assert.deepStrictEqual(yield* activities({ about: id, area: "billing" }), gathered);
       assert.deepStrictEqual(yield* activities({ event: "ProfileChanged" }), changed);
       const from = (text: string) =>
         Effect.flatMap(Schema.decodeEffect(Network)(text), (network) => activities({ network }));

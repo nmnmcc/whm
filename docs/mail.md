@@ -46,6 +46,7 @@ test still arrives.
 | Permissions given, Permissions declined                                   | The answer to that. It goes to the member                                                                                         |
 | Accounts merged                                                           | Staff have [made one account of two](billing.md#two-accounts-of-one-customer)                                                     |
 | Account offered to a member, Offer of an account declined                 | [An owner wants to hand the account over](security.md#who-owns-an-account). The first goes to the member, the second to the owner |
+| Account closed by its owner                                               | [The owner closes the account](security.md#who-owns-an-account)                                                                   |
 | Address of the account changed, New owner of the account                  | As the names say                                                                                                                  |
 | Order confirmation                                                        | An order was placed                                                                                                               |
 | New invoice                                                               | An invoice was issued on which something is left to pay                                                                           |
@@ -241,9 +242,10 @@ customer.
 
 ### Send a mail again
 
-Every mail that a customer got is under **Mails** of the customer. **Send again** sends it once more to the address that it
-went to, after you have changed it if you want. What was secret in it, such as a link to sign in, is not kept, so it is not
-sent either.
+Every mail that a customer got is under **Mails** of the customer, and among **Operations → Records → Sent mails**. **Send
+again** makes it anew from what it was about: choose who of the account gets it and in which language, and see it before it
+goes out. It has the files that it had, as they are now. Mails with a link that lets somebody in, such as those for a new
+password, cannot go again, as nobody else may have that link: those who need one ask for a new one.
 
 Here and in **Operations → Records → Sent mails** everybody finds the mails that tell of what they may see: those about
 invoices, payments and quotes need **Billing**, those about services and domains **Services**, those about orders **Orders**, and
@@ -520,6 +522,12 @@ to the sender what it says. Look with [`doctor`](installation.md#check-it), or a
 - **Ignored**: a program wrote it, it says that a mail of yours [came back](#mails-that-come-back), it came from an address of your own, it is [unwanted](#unwanted-mail), or its sender has
   written ten mails within 15 minutes already.
 - **Refused**: the mail server has told its sender why, or a mail has. The files of such a mail are not kept.
+
+A mail that was ignored or refused can still become a ticket. On its page, choose the customer whom it is from, or take its
+sender for a guest, and then the department and who takes care of it. The department is the one that the mail was sent to.
+If the sender is not known in the account, **Save the sender as a contact** has wsctl recognise them from then on, with no
+rights in the account. Otherwise they get only copies of this ticket. **Block sender** ignores what the address sends from
+then on.
 
 Whoever works for some departments finds only the mails to those, and the ones in tickets that they see. A mail that was
 written to no department is for those who work for all of them.

@@ -3,7 +3,7 @@ import { Array, Cause, Effect, Redacted, Ref, Schema, Struct } from "effect";
 
 import { InvoiceId, MailId } from "#domain/Ids";
 import { type Job, matterOf, taskOf } from "#domain/Job";
-import { type ActivityFilter, FailureEntry, type ModuleLogFilter } from "#domain/Logs";
+import { FailureEntry, type TimelineFilter } from "#domain/Logs";
 import * as Daily from "#server/Daily";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
@@ -19,12 +19,12 @@ import { troubleOf } from "#server/Trouble";
 import { addAdmin, addMember, as, asAdmin, ip } from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
-const actors = (filter: ActivityFilter) =>
+const actors = (filter: TimelineFilter) =>
   Effect.map(inquiry(Logs.activities(filter)), ({ entries }) =>
     Array.map(entries, ({ actor, customer, name }) => [actor, name, customer?.name]),
   );
-const requests = (filter: ModuleLogFilter) =>
-  Effect.map(inquiry(Logs.calls(filter)), ({ entries }) => Array.map(entries, Struct.get("request")));
+const asked = (filter: TimelineFilter) =>
+  Effect.map(inquiry(Logs.calls(filter)), ({ entries }) => Array.map(entries, Struct.get("action")));
 const noOpen = () => Effect.die("A failure view opened a sealed job.");
 
 layer(World.layer, { buildPerTest: true })("The log", (test) => {
@@ -47,11 +47,11 @@ layer(World.layer, { buildPerTest: true })("The log", (test) => {
         ["customer", "Ada Lovelace", "Ada Lovelace"],
         byAdmin,
       ];
-      assert.deepStrictEqual(yield* actors({ customerId: ada.id }), onAda);
+      assert.deepStrictEqual(yield* actors({ about: ada.id }), onAda);
       assert.deepStrictEqual(yield* actors({ adminId: admin }), [byAdmin]);
       assert.deepStrictEqual(yield* actors({ actor: "admin" }), [byAdmin]);
       assert.deepStrictEqual(yield* actors({ actor: "customer", adminId: admin }), []);
-      assert.deepStrictEqual(yield* actors({ customerId: grace.id }), [["system", null, "Grace Hopper"]]);
+      assert.deepStrictEqual(yield* actors({ about: grace.id }), [["system", null, "Grace Hopper"]]);
     }),
   );
 
@@ -68,12 +68,12 @@ layer(World.layer, { buildPerTest: true })("The log", (test) => {
       yield* Effect.void.pipe(Modules.logged("stripe", "charge", "1", Modules.nothing));
       yield* Effect.exit(refused("No.").pipe(Modules.logged("stripe", "refund", "2", Modules.nothing)));
       yield* Effect.void.pipe(Modules.logged("cpanel", "create", "3", Modules.nothing));
-      assert.deepStrictEqual(yield* requests({}), ["3", "2", "1"]);
-      assert.deepStrictEqual(yield* requests({ module: "stripe" }), ["2", "1"]);
-      assert.deepStrictEqual(yield* requests({ only: "failed" }), ["2"]);
-      assert.deepStrictEqual(yield* requests({ search: "REFUND" }), ["2"]);
-      assert.deepStrictEqual(yield* requests({ search: "no." }), ["2"]);
-      assert.deepStrictEqual(yield* requests({ search: "%" }), []);
+      assert.deepStrictEqual(yield* asked({}), ["create", "refund", "charge"]);
+      assert.deepStrictEqual(yield* asked({ module: "stripe" }), ["refund", "charge"]);
+      assert.deepStrictEqual(yield* asked({ only: "failed" }), ["refund"]);
+      assert.deepStrictEqual(yield* asked({ search: "REFUND" }), ["refund"]);
+      assert.deepStrictEqual(yield* asked({ search: "no." }), ["refund"]);
+      assert.deepStrictEqual(yield* asked({ search: "%" }), []);
     }),
   );
 

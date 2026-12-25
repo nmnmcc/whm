@@ -11,7 +11,7 @@ import { Words } from "#components/Words";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { Days, LogLine } from "../logs/Log.ts";
+import { Days, LogLine } from "../logs/LogParts.ts";
 import { mailLine } from "../logs/MailParts.ts";
 import { CustomerPage, GetCustomer } from "./Frame.ts";
 import { ListCustomerMails } from "./Records.ts";

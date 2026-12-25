@@ -33,7 +33,6 @@ import {
 } from "#domain/api/Access";
 import { proofHeader } from "#domain/Captcha";
 import { Forbidden, NotFound, Unauthorized, Unconfirmed } from "#domain/Errors";
-import { visitorAt } from "#domain/Network";
 import { grants, type Need, onlyLooks } from "#domain/Permission";
 
 import * as Captcha from "../Captcha.ts";
@@ -46,6 +45,7 @@ import * as Sessions from "../Sessions.ts";
 import { Site } from "../Site.ts";
 import * as Staff from "../Staff.ts";
 import { byStranger, once } from "./Once.ts";
+import { address } from "./Whence.ts";
 
 const changesNothing = ["GET", "HEAD", "OPTIONS"];
 
@@ -56,11 +56,6 @@ interface Called {
 
 /** What an endpoint says of itself comes before what its group says of all. */
 const annotationsOf = ({ endpoint, group }: Called) => Context.merge(group.annotations, endpoint.annotations);
-
-/** Where a call comes from. */
-export const address = Effect.map(HttpServerRequest.HttpServerRequest, ({ remoteAddress }) =>
-  Option.getOrElse(Option.flatMap(remoteAddress, visitorAt), () => ""),
-);
 
 /** Nobody has the empty credential, which stands for none. */
 const given = <A, E, R>(credential: Redacted.Redacted, find: Effect.Effect<Option.Option<A>, E, R>) =>

@@ -29,6 +29,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     AccountsMerged: "Comptes fusionnés",
     AccountOffered: "Compte proposé à un membre",
     OfferDeclined: "Reprise d’un compte refusée",
+    AccountClosed: "Compte fermé par son titulaire",
     OrderConfirmation: "Confirmation de commande",
     OrderCancelled: "Commande annulée",
     InvoiceCreated: "Nouvelle facture",

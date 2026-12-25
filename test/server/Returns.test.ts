@@ -1,11 +1,11 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Ref, Stream, String, Struct } from "effect";
+import { Array, Effect, Ref, Stream, String } from "effect";
 import { Base64Url } from "effect/encoding";
 import { TestClock } from "effect/testing";
 
 import { anyCustomer } from "#domain/Conditions";
 import { MailId } from "#domain/Ids";
-import type { StaffMailFilter } from "#domain/Mail";
+import { type MailState, mailStateOf } from "#domain/Mail";
 import { Email } from "#domain/Text";
 import * as Campaigns from "#server/Campaigns";
 import * as Health from "#server/Health";
@@ -64,7 +64,9 @@ const report = ({ id, recipient, subject }: Pick<Letter, "id" | "recipient" | "s
 
 const receive = (text: string) => Inbound.receive(Stream.succeed(encoder.encode(text)));
 
-const log = (filter: StaffMailFilter = {}) => Effect.map(inquiry(Mails.log(filter)), Struct.get("entries"));
+/** The mails that went as far as this. */
+const log = (state: MailState) =>
+  Effect.map(inquiry(Mails.log({})), ({ entries }) => Array.filter(entries, (mail) => mailStateOf(mail) === state));
 
 /** Why the last mail that came in is in no ticket. */
 const reason = Effect.map(inquiry(Incoming.list({})), ({ entries }) => entries[0]?.reason);
@@ -96,9 +98,10 @@ layer(Post.layer, { buildPerTest: true })("Mails that come back", (test) => {
       yield* receive(report(letter));
 
       const why = `550 5.1.1 <${email}>: No such user`;
-      const [mail] = yield* log({ state: "returned" });
-      World.isWith(mail ?? {}, { recipient: email, customerId: id, returned: why, error: null });
-      assert.deepStrictEqual(yield* log({ state: "sent" }), []);
+      const [mail] = yield* log("returned");
+      World.isWith(mail ?? {}, { recipient: email, returned: why, error: null });
+      assert.strictEqual(mail?.customer?.id, id);
+      assert.deepStrictEqual(yield* log("sent"), []);
       assert.strictEqual(yield* reason, "returned");
       const news = { _tag: "MailReturned", recipient: email, reason: why } as const;
       assert.deepStrictEqual(yield* told, [news]);
@@ -143,7 +146,7 @@ layer(Post.layer, { buildPerTest: true })("Mails that come back", (test) => {
             Effect.map(reason, (why) => assert.strictEqual(why, "automatic")),
           ),
       );
-      assert.lengthOf(yield* log({ state: "sent" }), 1);
+      assert.lengthOf(yield* log("sent"), 1);
       assert.deepStrictEqual(yield* told, []);
     }),
   );
@@ -156,7 +159,7 @@ layer(Post.layer, { buildPerTest: true })("Mails that come back", (test) => {
       yield* Desk.open(customerId, desk);
       yield* World.work;
       yield* receive(report(yield* Post.letterTo(grace.email)));
-      const [notice] = yield* log({ state: "returned" });
+      const [notice] = yield* log("returned");
       World.isWith(notice ?? {}, { recipient: grace.email, message: "StaffTicket" });
       assert.deepStrictEqual(yield* told, []);
 
@@ -182,7 +185,7 @@ layer(Post.layer, { buildPerTest: true })("Mails that come back", (test) => {
         Array.map(entries, ({ customer, error }) => [customer.name, error]),
         [["Bob", `550 5.1.1 <${email}>: No such user`]],
       );
-      assert.lengthOf(yield* log({ state: "returned" }), 2);
+      assert.lengthOf(yield* log("returned"), 2);
       assert.deepStrictEqual(yield* ordered, []);
     }),
   );
