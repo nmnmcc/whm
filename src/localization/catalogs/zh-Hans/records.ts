@@ -516,7 +516,10 @@ export const activity: Messages["activity"] = (format) => ({
   MailsSwitched: ({ on }) => (on ? "恢复邮件发送" : "停止邮件发送"),
   MailReturned: ({ reason, recipient }) => `发往 ${recipient} 的邮件被退回：${reason}`,
   VisitorBlocked: ({ network }) => `暂时禁止从 ${network} 登录员工后台：失败次数过多`,
-  ActingBegun: () => "开始代客户操作",
+  ErrandBegun: ({ as, mayChange, minutes, reason }) => {
+    const errand = `以 ${as} 的身份打开账户（${format.minutes(minutes)}，${mayChange ? "可编辑" : "只读"}）`;
+    return reason === "" ? errand : `${errand}：${reason}`;
+  },
   TodoAdded: ({ todo }) => `添加待办事项“${todo}”`,
   TodoEdited: ({ todo }) => `修改待办事项“${todo}”`,
   TodoHanded: ({ from, to, todo }) => {

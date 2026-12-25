@@ -236,6 +236,7 @@ export const Invitation = Html.component({
                 email: "",
                 back: here,
                 lost: CustomerRoute.Recover.href({ search: { next: here } }),
+                company: site.companyName,
                 entered: Message.Changed({ to: here }),
               }),
         );

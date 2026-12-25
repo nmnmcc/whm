@@ -157,10 +157,12 @@ export const EntranceLive = HttpApiBuilder.group(Api, "entrance", (handlers) =>
     signOut: ({ params: { realm } }) => Effect.andThen(leave(realm), Effect.andThen(forget(realm), forgetBegun)),
     requestReset: ({ payload: { email } }) => asStranger(Entrance.requestReset(email)),
     passwordLink: ({ query: { token } }) => Effect.andThen(beyond, inquiry(Entrance.passwordLink(token))),
+    proposePasskeyInstead: ({ payload: { token } }) =>
+      Effect.flatMap(underWay, (begun) => asStranger(inquiry(Entrance.proposePasskeyInstead(token, begun)))),
     resetPassword: ({ payload }) =>
       Effect.gen(function* () {
-        const { realm, ...outcome } = yield* asStranger(Entrance.resetPassword(payload, yield* underWay));
-        return yield* goOn(realm, outcome);
+        const { codes, realm, ...outcome } = yield* asStranger(Entrance.resetPassword(payload, yield* underWay));
+        return { answer: yield* goOn(realm, outcome), codes };
       }),
     staffLink: ({ query: { token } }) => Effect.andThen(beyond, inquiry(Entrance.staffLink(token))),
     proposeColleaguePasskey: ({ payload: { token } }) => asStranger(inquiry(Entrance.proposeColleaguePasskey(token))),

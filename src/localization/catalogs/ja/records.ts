@@ -525,7 +525,10 @@ export const activity: Messages["activity"] = (format) => ({
   MailsSwitched: ({ on }) => (on ? "メールの送信を再開" : "メールの送信を停止"),
   MailReturned: ({ reason, recipient }) => `${recipient} 宛のメールが不達：${reason}`,
   VisitorBlocked: ({ network }) => `${network} からのスタッフのログインを一時的に停止：失敗が多すぎるため`,
-  ActingBegun: () => "顧客の代理操作を開始",
+  ErrandBegun: ({ as, mayChange, minutes, reason }) => {
+    const errand = `${as} としてアカウントを表示（${format.minutes(minutes)}、${mayChange ? "変更可" : "閲覧のみ"}）`;
+    return reason === "" ? errand : `${errand}：${reason}`;
+  },
   TodoAdded: ({ todo }) => `タスク「${todo}」を追加`,
   TodoEdited: ({ todo }) => `タスク「${todo}」を編集`,
   TodoHanded: ({ from, to, todo }) => {

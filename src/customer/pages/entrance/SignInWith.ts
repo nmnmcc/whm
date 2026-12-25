@@ -257,6 +257,7 @@ export const SignInWith = Html.component({
             email: email ?? "",
             back: CustomerRoute.SignIn.href(),
             lost: CustomerRoute.Recover.href({ search: { next: CustomerRoute.SignInWith.href({ params }) } }),
+            company: visit.site.companyName,
             entered: Message.Entered(),
           });
         // The form for a new account begins with what the service has told of them, and shows all of it.

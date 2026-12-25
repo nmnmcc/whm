@@ -14,6 +14,7 @@ import * as Contacts from "../Contacts.ts";
 import * as Domains from "../Domains.ts";
 import * as Endings from "../Endings.ts";
 import * as EntryLinks from "../EntryLinks.ts";
+import * as Errands from "../Errands.ts";
 import * as Handovers from "../Handovers.ts";
 import * as History from "../History.ts";
 import { inquiry, ofAccount, operation, withAccount } from "../Operation.ts";
@@ -84,6 +85,8 @@ export const AccountLive = HttpApiBuilder.group(Api, "account", (handlers) =>
     requestPermissions: ({ payload }) => changeOwn(PermissionRequests.ask(payload)),
     memberDeeds: ({ params, query }) =>
       Effect.flatMap(CurrentCustomer, ({ session }) => readOwn(History.deedsOf(session, params.id, query))),
+    errands: ({ query }) =>
+      Effect.flatMap(CurrentCustomer, ({ session }) => readOwn(Errands.ofAccount(session, query))),
     choosePayer: ({ payload }) => changeOwn(Contacts.choosePayer(payload.contactId)),
   }),
 );

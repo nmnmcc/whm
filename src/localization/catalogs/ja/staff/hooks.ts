@@ -193,7 +193,7 @@ export const hooks: StaffTexts["hooks"] = {
     SignedIn: "ログイン",
     SessionsEnded: "ほかの場所でのログアウト",
     SignInFailed: "ログインの失敗",
-    ActingBegun: "スタッフによる顧客の代理操作の開始",
+    ErrandBegun: "スタッフによる顧客アカウントの表示",
     PasswordChanged: "パスワードの変更",
     PasswordRemoved: "パスワードの削除",
     MailCodesAllowed: "メールのコードの有効化",

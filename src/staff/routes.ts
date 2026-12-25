@@ -271,7 +271,10 @@ export const StaffRoute = Route.union({
   Customer: Route.make("/admin/customers/:id", {
     params: { id: CustomerId },
     search: {
-      form: Schema.optionalKey(Schema.Literals(["due", "call", "erase"])),
+      /** With `look` and `act` there is how staff get into the account, to see it or to change something. */
+      form: Schema.optionalKey(Schema.Literals(["due", "call", "erase", "look", "act"])),
+      /** The member as whom they do. */
+      as: Schema.optionalKey(ContactId),
     },
   }),
   MergeCustomers: Route.make("/admin/customers/:id/merge", {

@@ -30,6 +30,7 @@ const session: CustomerSession = {
   name: "Schmidt & Töchter",
   email,
   as: { _tag: "Owner", id, name: "Lena Schmidt" },
+  errand: null,
   permissions: [],
   website: null,
   currency: euro.code,

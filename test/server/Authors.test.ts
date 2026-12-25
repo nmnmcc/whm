@@ -161,7 +161,8 @@ layer(World.layer, { buildPerTest: true })("What is said for an account", (test)
         ),
         Array.map(Struct.get("name")),
       );
-      assert.sameMembers(naming, covered);
+      // An errand of staff says of itself whether it was in the place of the owner.
+      assert.sameMembers(naming, ["errands", ...covered]);
     }),
   );
 });

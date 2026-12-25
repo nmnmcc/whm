@@ -26,7 +26,7 @@ import type {
 import { Refused, Unauthorized } from "#domain/Errors";
 import type { Recovery } from "#domain/LettingIn";
 import type { Message } from "#domain/Message";
-import type { PasskeyProof } from "#domain/Passkeys";
+import type { PasskeyCreated, PasskeyProof } from "#domain/Passkeys";
 import type { Person } from "#domain/Person";
 import type { Email } from "#domain/Text";
 import type { CodePurpose, SignInWay } from "#domain/Vocabulary";
@@ -409,7 +409,8 @@ export const restoreEmail = Effect.fn("Entrance.restoreEmail")(function* (token:
 });
 
 /** With what somebody may choose a password, and what they see of whose it is. */
-const choiceOf = Effect.fnUntraced(function* ({ email, person }: Login, expiresAt: DateTime.Utc) {
+const choiceOf = Effect.fnUntraced(function* (login: Login, expiresAt: DateTime.Utc) {
+  const { email, person } = login;
   const { read } = yield* Database;
   const { now } = yield* Office;
   const devices = known(
@@ -420,7 +421,7 @@ const choiceOf = Effect.fnUntraced(function* ({ email, person }: Login, expiresA
         .where(and(Logins.isOf(sessions, person), gt(sessions.expiresAt, now))),
     ),
   );
-  return { email, expiresAt, devices: (yield* devices).count };
+  return { email, expiresAt, devices: (yield* devices).count, hasSecondStep: Logins.isTwoStep(login) };
 });
 
 /** How far a browser has come. */
@@ -518,9 +519,9 @@ export const join = Effect.fn("Entrance.join")(function* ({ key, name, token }: 
         const held = yield* Logins.hold(person);
         // Somebody else may have followed another link meanwhile, or the address may be another one now.
         if (!Logins.isInvited(held) || held.email !== login.email) return yield* refuse("link_expired");
-        const language = yield* Staff.rename(person.id, name);
+        yield* Staff.rename(person.id, name);
         if (passwordHash !== null) yield* NewPasswords.replace(held, passwordHash);
-        const codes = yield* FirstKeys.keep(person, key, language);
+        const codes = yield* FirstKeys.keep(person, key);
         yield* auditPerson(person, { _tag: "AccountJoined" });
         return { codes, token: yield* Sessions.begin(person, ["mail"]) };
       }),
@@ -529,24 +530,66 @@ export const join = Effect.fn("Entrance.join")(function* ({ key, name, token }: 
   return yield* accepted.pipe(asThemselves(person, ip));
 });
 
+/** Who chooses a new password, with the link from a mail or with a code that was just entered. */
+const chooserOf = Effect.fnUntraced(function* (token: Redacted.Redacted | null, begunHere: Redacted.Redacted) {
+  return yield* token === null ? holderOf("customer", begunHere, "new_password") : Credentials.linkOf(token, "reset");
+});
+
+/** A passkey stands for both steps. Whoever has set up a second one has to show that, and not to make another. */
+const requireOneStep = (login: Login) => (Logins.isTwoStep(login) ? refuse("second_step_first") : Effect.void);
+
+/** What a browser needs to have a device make a passkey that takes the place of a password. */
+export const proposePasskeyInstead = Effect.fn("Entrance.proposePasskeyInstead")(function* (
+  token: Redacted.Redacted | null,
+  begunHere: Redacted.Redacted,
+) {
+  const { login } = yield* chooserOf(token, begunHere);
+  yield* requireOneStep(login);
+  return yield* SecondSteps.offerTo(login.person, login);
+});
+
+/** Has a passkey take the place of the password, which somebody else may know if they have forgotten it. */
+const replaceByPasskey = Effect.fnUntraced(function* (login: Held, created: PasskeyCreated) {
+  yield* requireOneStep(login);
+  const { passwordHash, person } = login;
+  const codes = yield* SecondSteps.keepFirstPasskey(person, created);
+  yield* SecondSteps.tell(person, "passkey_added");
+  if (Predicate.isNotNull(passwordHash)) {
+    const current = yield* Logins.hold(person);
+    yield* Logins.requireOther(current, "password");
+    yield* NewPasswords.replace(current, null);
+    yield* auditPerson(person, { _tag: "PasswordRemoved" });
+    yield* SecondSteps.tell(person, "password_removed");
+  }
+  return codes;
+});
+
+const replaceByPassword = Effect.fnUntraced(function* (login: Held, passwordHash: string) {
+  const { person } = login;
+  yield* NewPasswords.replace(login, passwordHash);
+  yield* auditPerson(person, { _tag: "PasswordChanged" });
+  // Who chooses the first one was asked to by a mail just before.
+  if (Predicate.isNotNull(login.passwordHash)) yield* SecondSteps.tell(person, "password");
+  return [];
+});
+
 /**
- * Chooses a password with the link from a mail, or with a code that was just
- * entered, and signs in with it. Answers in which realm, and how far they are.
+ * Chooses a password with the link from a mail, or with a code that was just entered, or a passkey instead, and signs in
+ * with it. Answers in which realm, how far they are, and recovery codes for a passkey.
  */
 export const resetPassword = Effect.fn("Entrance.resetPassword")(function* (
-  { endsOthers, password, token }: PasswordReset,
+  { endsOthers, key, token }: PasswordReset,
   begunHere: Redacted.Redacted,
 ) {
   // Strangers do not make wsctl hash passwords without a link or a code.
-  const { email, login } = yield* token === null
-    ? inquiry(holderOf("customer", begunHere, "new_password"))
-    : inquiry(Credentials.linkOf(token, "reset"));
+  const { email, login } = yield* inquiry(chooserOf(token, begunHere));
   const { person } = login;
   const realm = Logins.realmOf(person);
   const ip = yield* welcome(realm);
-  const chosen = Effect.gen(function* () {
+  const kept = Effect.gen(function* () {
     if (!login.isOpen) return yield* refuse("account_closed");
-    const passwordHash = yield* NewPasswords.hash(password, Option.some(login));
+    const chosen =
+      "passkey" in key ? key : { passwordHash: yield* NewPasswords.hash(key.password, Option.some(login)) };
     return yield* operation(
       Effect.gen(function* () {
         // That took long. What somebody has done meanwhile counts.
@@ -556,17 +599,16 @@ export const resetPassword = Effect.fn("Entrance.resetPassword")(function* (
         // With a second step it may still be somebody else, who has to show that first.
         if (!Logins.isTwoStep(held)) yield* Credentials.prove(person, email, null);
         const current = yield* Logins.hold(person);
-        yield* NewPasswords.replace(current, passwordHash);
+        const codes = yield* "passkey" in chosen
+          ? replaceByPasskey(current, chosen.passkey)
+          : replaceByPassword(current, chosen.passwordHash);
         yield* Credentials.voidLinks(person);
         if (endsOthers) yield* Sessions.endAll(person);
-        yield* auditPerson(person, { _tag: "PasswordChanged" });
-        // Who chooses the first one was asked to by a mail just before.
-        if (Predicate.isNotNull(current.passwordHash)) yield* SecondSteps.tell(person, "password");
-        return { realm, ...(yield* pass(current, "mail", email)) };
+        return { realm, codes, ...(yield* pass(current, "mail", email)) };
       }),
     );
   });
-  return yield* chosen.pipe(asThemselves(person, ip));
+  return yield* kept.pipe(asThemselves(person, ip));
 });
 
 /**

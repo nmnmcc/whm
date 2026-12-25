@@ -1,7 +1,7 @@
 /** What whoever looks can do with a service as it is now, and which pages about it there are for them. */
 import { Array } from "effect";
 
-import { type CustomerNeed, mayAccess } from "#domain/Access";
+import { type CustomerNeed, isOnErrand, mayAccess } from "#domain/Access";
 import type { OwnServiceView, ServicePart } from "#domain/Services";
 import type { CustomerVisit } from "#domain/Site";
 import { isLiveService, isRunningService } from "#domain/Vocabulary";
@@ -13,8 +13,8 @@ export const rightsOf = (
   const may = (needed: CustomerNeed) => session !== null && mayAccess(session, needed);
   const isOpen = isRunningService(status) && cancellation === null;
   const opens = may("services.access");
-  const isStaff = session?.as._tag === "Staff";
-  /** Staff who act for the customer can end a service also where customers cannot. */
+  const isStaff = isOnErrand(session);
+  /** Staff who are there for the customer can end a service also where customers cannot. */
   const ends = isLiveService(status) && may("services.change") && (site.cancellation || isStaff);
   return {
     may,

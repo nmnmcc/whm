@@ -90,7 +90,8 @@ export const entrance = {
   /** Where someone who is signed in shows again that it is them. */
   confirm: {
     title: "Confirm identity",
-    intro: "Valid for ten minutes",
+    operation: "Operation",
+    object: "For",
     confirm: "Confirm",
     nothing: "Neither password nor passkey; only a new sign-in confirms the identity",
     again: "Sign in again",

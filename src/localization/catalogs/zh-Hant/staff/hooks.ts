@@ -193,7 +193,7 @@ export const hooks: StaffTexts["hooks"] = {
     SignedIn: "已登入",
     SessionsEnded: "在其他位置登出",
     SignInFailed: "登入失敗",
-    ActingBegun: "員工開始代客戶操作",
+    ErrandBegun: "員工開啟客戶帳戶",
     PasswordChanged: "已變更密碼",
     PasswordRemoved: "已移除密碼",
     MailCodesAllowed: "已開啟郵件驗證碼",

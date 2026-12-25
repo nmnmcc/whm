@@ -30,7 +30,7 @@ import { includes } from "#domain/Permission";
 import { AccountMailKind, ContactPermission, type ContactState, isOpenDomain, isOpenService } from "#domain/Vocabulary";
 
 import * as Accounts from "./Accounts.ts";
-import { Actor, contactId } from "./Actor.ts";
+import { Actor, seenAs } from "./Actor.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Invitations from "./Invitations.ts";
@@ -56,9 +56,9 @@ export const contactOf = Effect.fnUntraced(function* (id: ContactId) {
 const heldBy = (own: Pick<Contact, "rights"> | null): ReadonlyArray<ContactPermission> =>
   own === null ? ContactPermission.literals : (own.rights?.permissions ?? []);
 
-/** The contact as whom somebody acts, unless they are the owner or staff. */
+/** The contact as whom somebody is in the account, unless it is as its owner or staff decide about it. */
 export const acting = Effect.gen(function* () {
-  const id = contactId(yield* Actor);
+  const id = seenAs(yield* Actor);
   return Predicate.isNull(id) ? null : yield* contactOf(id);
 });
 

@@ -292,7 +292,7 @@ export const needsOfEvent = {
   SignedIn: "logs",
   SessionsEnded: "logs",
   SignInFailed: "logs",
-  ActingBegun: "logs",
+  ErrandBegun: "logs",
   PasswordChanged: "logs",
   PasswordRemoved: "logs",
   MailCodesAllowed: "logs",

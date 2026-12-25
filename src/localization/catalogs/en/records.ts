@@ -504,7 +504,10 @@ export const activity: Messages["activity"] = (format) => ({
   MailsSwitched: ({ on }) => (on ? "Resumed all mails" : "Stopped all mails"),
   MailReturned: ({ reason, recipient }) => `Mail to ${recipient} returned: ${reason}`,
   VisitorBlocked: ({ network }) => `Staff sign-in from ${network} blocked for a while: too many failed attempts`,
-  ActingBegun: () => "Started acting for the customer",
+  ErrandBegun: ({ as, mayChange, minutes, reason }) => {
+    const errand = `Opened the account as ${as} for ${format.minutes(minutes)}, ${mayChange ? "with changes" : "read-only"}`;
+    return reason === "" ? errand : `${errand}: ${reason}`;
+  },
   TodoAdded: ({ todo }) => `Added the to-do “${todo}”`,
   TodoEdited: ({ todo }) => `Edited the to-do “${todo}”`,
   TodoHanded: ({ from, to, todo }) => {

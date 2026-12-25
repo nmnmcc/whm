@@ -28,6 +28,7 @@ import { Consequences } from "../Consequences.ts";
 import { EmailChange } from "../Credentials.ts";
 import { AskedField, FieldKey } from "../CustomFields.ts";
 import { DuplicateFilter, DuplicatePage } from "../Duplicates.ts";
+import { ErrandRequest } from "../Errands.ts";
 import { Forbidden, NotFound, Refused, TooMany } from "../Errors.ts";
 import { ContactId, CustomerGroupId, CustomerId } from "../Ids.ts";
 import { ActivityEntry } from "../Logs.ts";
@@ -202,10 +203,14 @@ export class CustomersApi extends HttpApiGroup.make("customers")
       .annotate(NeedsOfStaff, "customers.access")
       .middleware(Confirmed),
     /**
-     * Begins a session in the account, as its owner would have one. The log names the administrator with all that is
-     * done in it.
+     * Begins a session in the account, as its owner or a member of it would have one, which is over after the time that
+     * was asked for. The log and the customer read who it was, and what was changed. Nobody lets anybody else in with
+     * it, or gives them more to do.
      */
-    HttpApiEndpoint.post("act", "/customers/:id/session", { params, error }).annotate(NeedsOfStaff, "customers.act"),
+    HttpApiEndpoint.post("act", "/customers/:id/session", { params, payload: ErrandRequest, error }).annotate(
+      NeedsOfStaff,
+      "customers.act",
+    ),
     /** Makes a link with which a program of the operator, such as a portal, lets someone in whom it knows already. */
     HttpApiEndpoint.post("makeEntryLink", "/customers/:id/entry-links", {
       params,
@@ -213,7 +218,7 @@ export class CustomersApi extends HttpApiGroup.make("customers")
       success: EntryLink,
       error,
     })
-      .annotate(NeedsOfStaff, "customers.act")
+      .annotate(NeedsOfStaff, "customers.access")
       .middleware(Confirmed),
     /** What the customer has agreed to or taken back, and when. */
     HttpApiEndpoint.get("consents", "/customers/:id/consents", {

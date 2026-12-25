@@ -253,8 +253,8 @@ still names it. The form with which you give the ticket away says so before.
 The page of a customer answers what one needs to know while they are on the telephone. Its head has their state, their
 address and their number, which write a mail and call them where a program does that. Below are what they owe, their
 credit and when they last signed in, then what they have and what is open: services, domains, invoices, tickets and
-orders. What there is nothing of has only its name and the way to the first of it. **New order** and **Act for this
-customer** are at the top, and the menu beside them has everything else that can be done.
+orders. What there is nothing of has only its name and the way to the first of it. **New order** and [**View as
+customer**](security.md#staff-in-the-account-of-a-customer) are at the top, and the menu beside them has everything else that can be done.
 
 The **Customer details** are in parts, such as **Contact** and **Billing**, and each is changed by itself. If two of you
 change different parts at the same time, both changes stay.

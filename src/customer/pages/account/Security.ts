@@ -1,5 +1,5 @@
 /** What belongs to whoever is signed in, whichever account they are in: their name, how they sign in, and where. */
-import { Array, Effect, Schema } from "effect";
+import { Array, Effect, Schema, Struct } from "effect";
 import { HttpApiClientError } from "effect/http-api";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
@@ -258,6 +258,7 @@ const EmailForm = Form.make("EmailForm", {
   input: EmailChange,
   command: ChangeEmail,
   args: (payload) => ({ payload }),
+  names: Struct.get("email"),
   isOnceOnly: true,
 });
 
@@ -417,7 +418,7 @@ export const Security = Html.component({
           }),
           change: ConnectButton(h, {
             key: slug,
-            props: { subject: slug, label: identities.connect, look: "text" },
+            props: { subject: slug, object: name, label: identities.connect, look: "text" },
             onEmit,
           }),
         };

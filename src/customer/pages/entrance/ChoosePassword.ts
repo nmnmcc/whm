@@ -13,6 +13,7 @@ import { SignInAnswer } from "#domain/Credentials";
 import { NewPassword } from "#entrance/NewPassword";
 
 import { CustomerRoute } from "../../routes.ts";
+import { Visit } from "../../Visit.ts";
 
 class GetChoice extends UiHttpApi.QueryService<GetChoice>()("customer/GetChoice", {
   ...shared,
@@ -28,7 +29,7 @@ export const ChoosePassword = Html.component({
   props: Schema.Struct({ route: CustomerRoute.subset(["ChoosePassword"]) }),
   model: Schema.Null,
   message: Message,
-  reads: { words: Words },
+  reads: { words: Words, visit: Visit },
   queries: {
     choice: {
       query: GetChoice,
@@ -46,7 +47,7 @@ export const ChoosePassword = Html.component({
       },
     },
     view: (h) => {
-      const { words } = h.reads;
+      const { visit, words } = h.reads;
       return Page(h, {
         props: { title: words.messages.entrance.choose.title, isPrivate: true },
         view: (page) =>
@@ -63,7 +64,12 @@ export const ChoosePassword = Html.component({
                     }),
                   )
                 : NewPassword(h, {
-                    props: { choice, token: Redacted.make(h.props.route.params.token), back: null },
+                    props: {
+                      choice,
+                      token: Redacted.make(h.props.route.params.token),
+                      back: null,
+                      company: visit.site.companyName,
+                    },
                     onEmit: { Chosen: (chosen) => Message.Chosen(chosen) },
                   }),
             ),

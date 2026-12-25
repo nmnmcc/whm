@@ -11,9 +11,13 @@ import { Command, UiHttpApi } from "effect/ui";
 import { changing, known } from "#components/Everything";
 import { Failure } from "#components/Failure";
 import { shared, SharedClient } from "#components/SharedClient";
+import { LinkToken, PasswordChosen } from "#domain/Credentials";
 import { Language } from "#domain/Language";
 import { Email } from "#domain/Text";
 import { CodePurpose } from "#domain/Vocabulary";
+
+import { KeyInput } from "./FirstKey.ts";
+import { makePasskey } from "./Passkeys.ts";
 
 const group = "entrance";
 const step = { ...shared, ...changing, group } as const;
@@ -80,10 +84,32 @@ export class EnterLetIn extends UiHttpApi.CommandService<EnterLetIn>()("entrance
   endpoint: "enterLetIn",
 }) {}
 
-export class ChoosePassword extends UiHttpApi.CommandService<ChoosePassword>()("entrance/ChoosePassword", {
-  ...step,
-  endpoint: "resetPassword",
-}) {}
+/** Chooses a new password. Who gives none has their device make a passkey, which takes its place. */
+export class ChoosePassword extends Command.Service<ChoosePassword>()("entrance/ChoosePassword", {
+  args: {
+    token: Schema.toType(Schema.NullOr(LinkToken)),
+    password: Schema.toType(KeyInput),
+    endsOthers: Schema.Boolean,
+  },
+  success: Schema.toType(PasswordChosen),
+  error: Failure,
+  // The recovery codes for a passkey stay on the page until they are kept, although nothing is under way any more.
+  invalidates: ({ password }) => (password === null ? [] : changing.invalidates()),
+}) {
+  static readonly layer = this.toLayer(
+    Effect.gen(function* () {
+      const { entrance } = yield* SharedClient;
+      return ({ endsOthers, password, token }) =>
+        Effect.gen(function* () {
+          const key =
+            password === null
+              ? { passkey: yield* makePasskey(yield* entrance.proposePasskeyInstead({ payload: { token } })) }
+              : { password };
+          return yield* entrance.resetPassword({ payload: { token, key, endsOthers } });
+        }).pipe(HttpApiClientError.wrap);
+    }),
+  );
+}
 
 /** Has somebody begin with another address. */
 export class StartAnew extends UiHttpApi.CommandService<StartAnew>()("entrance/StartAnew", {

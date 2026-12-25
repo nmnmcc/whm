@@ -71,6 +71,7 @@ const meant: Readonly<Record<string, ReadonlyArray<Json>>> = {
   "mailbox.address": ["info@example.com"],
   message: ["Every page has taken ten seconds since this morning."],
   messages: [["InvoiceReminder", "InvoiceOverdue"]],
+  minutes: [30],
   name: ["Kim Lee", "stripe"],
   note: [""],
   notes: [""],
