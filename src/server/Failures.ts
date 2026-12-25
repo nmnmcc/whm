@@ -2,7 +2,7 @@
 import { and, eq, sql, type SQLWrapper } from "drizzle-orm";
 import { Array, DateTime, Effect, Option, String, Struct } from "effect";
 
-import { FailureId, type ServerId, type ServiceId } from "#domain/Ids";
+import { type DomainId, FailureId, type ServerId, type ServiceId } from "#domain/Ids";
 import { isBeginning, matterOf, type Job, type Task, taskOf } from "#domain/Job";
 import type { JobAttempt, FailureEntry, FailureFilter, FailureView, RetryInput } from "#domain/Logs";
 import type { Matter, RecordId } from "#domain/Matter";
@@ -251,7 +251,7 @@ export const isSetup = ({ matter, task }: Pick<typeof failures, "matter" | "task
   sql`(${matter} ->> 'id' = ${id}::text and ${task} in ('"create"'::jsonb, '"createSilently"'::jsonb))`;
 
 /** The same of a domain that was to be registered or to come from another registrar. */
-export const isRegistration = ({ matter, task }: Pick<typeof failures, "matter" | "task">, id: SQLWrapper) =>
+export const isRegistration = ({ matter, task }: Pick<typeof failures, "matter" | "task">, id: SQLWrapper | DomainId) =>
   sql`(${matter} ->> 'id' = ${id}::text and ${task} in ('"register"'::jsonb, '"transfer"'::jsonb))`;
 
 /** So many attempts are shown with a service. The log of calls has all of them. */
@@ -323,6 +323,12 @@ export const isSilent = Effect.fn("Failures.isSilent")(function* (id: ServiceId)
 export const settleSetup = Effect.fn("Failures.settleSetup")(function* (ids: ReadonlyArray<ServiceId>) {
   const writer = yield* Writer;
   yield* Effect.forEach(ids, (id) => writer.delete(failures).where(isSetup(failures, id)), { discard: true });
+});
+
+/** Forgets that a domain did not come, as it is on its way now or here. */
+export const settleRegistration = Effect.fn("Failures.settleRegistration")(function* (id: DomainId) {
+  const writer = yield* Writer;
+  yield* writer.delete(failures).where(isRegistration(failures, id));
 });
 
 /** Forgets that a task of wsctl itself came to nothing, as it has been done since. */

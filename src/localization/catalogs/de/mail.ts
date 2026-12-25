@@ -515,6 +515,13 @@ export const mail: Messages["mail"] = {
         "Hier können Sie die Domain verwalten:\n{{link}}",
       ),
     },
+    TransferCodeMissing: {
+      subject: "Für den Transfer der Domain {{domain}} fehlt der Transfercode",
+      body: letter(
+        "der Transfer der Domain {{domain}} zu uns kann beginnen, sobald uns der Transfercode vorliegt. Sie erhalten ihn beim bisherigen Registrar, wo er auch Auth-Code oder EPP-Code heißt. Die Domain darf dort nicht gesperrt sein.",
+        "Den Code können Sie hier eintragen:\n{{link}}",
+      ),
+    },
     DomainTransferBegun: {
       subject: "Transfer der Domain {{domain}} hat begonnen",
       body: letter(
@@ -533,8 +540,8 @@ export const mail: Messages["mail"] = {
       subject: "Transfer der Domain {{domain}} fehlgeschlagen",
       body: letter(
         "die Domain {{domain}} konnte nicht zu uns transferiert werden.{{#reason}} Der Registrar nennt diesen Grund:\n{{reason}}{{/reason}}",
-        "Oft ist die Domain noch beim bisherigen Registrar gesperrt, oder der Transfercode ist nicht mehr gültig. Bitte geben Sie uns Bescheid, wenn das geklärt ist. Dann starten wir den Transfer erneut.",
-        "Die Domain finden Sie hier:\n{{link}}",
+        "Oft ist die Domain noch beim bisherigen Registrar gesperrt, oder der Transfercode ist nicht mehr gültig. Sobald das geklärt ist, können Sie den Transfer mit einem neuen Code erneut starten.",
+        "Das geht hier:\n{{link}}",
       ),
     },
     DomainRenewed: {

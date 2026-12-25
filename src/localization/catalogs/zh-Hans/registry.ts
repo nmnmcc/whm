@@ -150,6 +150,7 @@ export const registry: RegistryWords = {
     hidden: "未公开",
     registeredOn: "注册日期",
     changedOn: "最后更改日期",
+    transferredOn: "上次转移",
     expiresOn: "到期日期",
     statuses: "注册局状态",
     nameservers: "域名服务器",

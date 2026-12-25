@@ -494,6 +494,13 @@ export const mail: Messages["mail"] = {
         "您可以在此管理網域：\n{{link}}",
       ),
     },
+    TransferCodeMissing: {
+      subject: "轉入網域 {{domain}} 需要轉移碼",
+      body: letter(
+        "收到轉移碼後，網域 {{domain}} 即可開始轉入。轉移碼由原註冊商提供，也稱為授權碼、Auth Code 或 EPP Code。網域在原註冊商處不能處於鎖定狀態。",
+        "您可以在此填寫轉移碼：\n{{link}}",
+      ),
+    },
     DomainTransferBegun: {
       subject: "網域 {{domain}} 已開始轉入",
       body: letter(
@@ -512,8 +519,8 @@ export const mail: Messages["mail"] = {
       subject: "網域 {{domain}} 轉入失敗",
       body: letter(
         "網域 {{domain}} 未能轉入。{{#reason}}註冊商提供的原因：\n{{reason}}{{/reason}}",
-        "常見的原因是網域在原註冊商處仍處於鎖定狀態，或移轉碼已失效。問題解決後請告訴我們，我們會重新開始轉入。",
-        "您可以在此查看網域：\n{{link}}",
+        "常見的原因是網域在原註冊商處仍處於鎖定狀態，或轉移碼已失效。問題解決後，您可以用新的轉移碼重新開始轉入。",
+        "您可以在此操作：\n{{link}}",
       ),
     },
     DomainRenewed: {

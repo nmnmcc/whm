@@ -23,6 +23,7 @@ export const Whois = <M>(h: Html.H<M>, { format, messages }: Wording, record: Do
           [whois.registrant, found.registrant ?? whois.hidden],
           [whois.registeredOn, found.registeredOn === null ? null : format.day(found.registeredOn)],
           [whois.changedOn, found.changedOn === null ? null : format.day(found.changedOn)],
+          [whois.transferredOn, found.transferredOn === null ? null : format.day(found.transferredOn)],
           [whois.expiresOn, found.expiresOn === null ? null : format.day(found.expiresOn)],
           [whois.statuses, format.list(found.statuses)],
           [whois.nameservers, format.list(Array.map(found.nameservers, format.host))],

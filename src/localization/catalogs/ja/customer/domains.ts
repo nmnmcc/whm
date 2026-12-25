@@ -88,6 +88,9 @@ export const domains: CustomerTexts["domains"] = {
       register: (domain) => `${domain} の登録`,
       transfer: (domain) => `${domain} の移管`,
     },
+    begin: "移管を開始",
+    failed: "移管に失敗しました",
+    codeSaved: "認証コードを保存しました",
   },
   dns: {
     kind: "種類",

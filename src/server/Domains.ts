@@ -35,7 +35,7 @@ import * as tables from "./database/schema/index.ts";
 import { after, given, matching, searchable } from "./database/Search.ts";
 import * as DomainWork from "./DomainWork.ts";
 import * as Invoices from "./Invoices.ts";
-import { mail, registrar } from "./Jobs.ts";
+import { mail, mailCustomer, registrar } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import * as Newcomers from "./Newcomers.ts";
 import { Account, accountWording, asked, auditAccount, first, known, Office, withAccount } from "./Operation.ts";
@@ -146,6 +146,26 @@ export const withOwnerOf =
   <A, E, R>(effect: Effect.Effect<A, E, R>) =>
     Effect.flatMap(subjectOf(id), ({ customerId }) => withAccount(customerId)(effect));
 
+/** Whether a domain is ordered whose transfer has not begun. */
+const isToCome = ({ kind, status }: Pick<Domain, "kind" | "status">): boolean =>
+  status === "pending" && kind === "transfer";
+
+/** Whether a domain cannot come from its registrar yet because nobody has said the code of its transfer. */
+export const lacksCode = ({
+  authCode,
+  tld,
+  ...domain
+}: Pick<Domain, "authCode" | "kind" | "status"> & { readonly tld: { readonly authCodeRequired: boolean } }): boolean =>
+  isToCome(domain) && tld.authCodeRequired && Predicate.isNull(authCode);
+
+/** What the extension of a domain says of its transfer. */
+export const termsOf = ({ extension: tld }: Pick<Domain, "extension">) =>
+  Database.use(({ read }) => known(read.query.tlds.findFirst({ columns: { authCodeRequired: true }, where: { tld } })));
+
+/** Whether the transfer of a domain begins with its code, as it is paid for or accepted, or began before. */
+export const isTransferDue = ({ codeAskedAt, transferFailure }: Pick<Domain, "codeAskedAt" | "transferFailure">) =>
+  Predicate.isNotNull(codeAskedAt) || Predicate.isNotNull(transferFailure);
+
 /** Whether an action makes sense for a domain as it is now. */
 export const isInState = (
   action: DomainAction,
@@ -157,7 +177,7 @@ export const isInState = (
   const isOpen = isLive && status !== "redemption";
   return {
     register: status === "pending" && kind === "register",
-    transfer: status === "pending" && kind === "transfer",
+    transfer: isToCome(domain),
     renew: awaitsRenewal(domain),
     sync: isLive || status === "expired" || isComingDomain(status),
     nameservers: isOpen,
@@ -232,6 +252,17 @@ const awaitsStaff = Effect.fnUntraced(function* (id: DomainId) {
   return Predicate.isNotUndefined(waiting);
 });
 
+/** Has the registrar get a domain that was ordered, or asks its customer for the code without which it cannot. */
+export const bring = Effect.fn("Domains.bring")(function* (id: DomainId) {
+  const { now } = yield* Office;
+  const { customer } = yield* Account;
+  const domain = yield* domainFrom(id);
+  if (!lacksCode({ ...domain, tld: yield* termsOf(domain) })) return yield* registrar(id, domain.kind);
+  if (Predicate.isNotNull(domain.codeAskedAt)) return undefined;
+  yield* update(id, { codeAskedAt: now });
+  return yield* mailCustomer(customer.id, { _tag: "TransferCodeMissing", domainId: id });
+});
+
 /** Gives a domain the time that is paid for, and has its registrar do the same. */
 export const paid = Effect.fn("Domains.paid")(function* (id: DomainId) {
   const { read } = yield* Database;
@@ -240,7 +271,7 @@ export const paid = Effect.fn("Domains.paid")(function* (id: DomainId) {
   const days = Invoices.advance(domain, lines);
   yield* update(id, days);
   if (domain.status === "pending" && !(yield* awaitsStaff(id)) && !(yield* Newcomers.awaitsStaff(domain.orderId))) {
-    yield* registrar(id, domain.kind);
+    yield* bring(id);
   }
   if (awaitsRenewal({ ...domain, ...days })) yield* registrar(id, "renew");
 });
@@ -515,8 +546,9 @@ const details = Effect.fnUntraced(function* (
   const domain = yield* asked(
     read.query.domains.findFirst({
       where: { id, customerId: given(customerId) },
-      columns: { authCode: false, customerId: false, orderId: false },
+      columns: { customerId: false, orderId: false },
       with: {
+        tld: { columns: { authCodeRequired: true } },
         ...withExtras,
         ...withPlanned,
         customer: ofPayer,
@@ -580,6 +612,14 @@ const details = Effect.fnUntraced(function* (
       actions,
       (action) => isOffered(action) && isInState(action, domain) && isPaidFor(action, domain),
     ),
+    transfer: isToCome(domain)
+      ? {
+          needsCode: domain.tld.authCodeRequired,
+          lacksCode: lacksCode(domain),
+          isDue: isTransferDue(domain),
+          failure: domain.transferFailure,
+        }
+      : null,
   };
   return { own, domain, customer, first: money(domain.firstAmount) };
 });

@@ -22,6 +22,7 @@ export const Progress = <M>(
   { progress: own, services: { list } }: CustomerTexts,
   {
     last,
+    missing = null,
     operator,
     order,
     what,
@@ -33,6 +34,8 @@ export const Progress = <M>(
     readonly last: string;
     /** The same as a task. */
     readonly what: string;
+    /** What the customer still has to say for it. */
+    readonly missing?: string | null;
   },
 ) => {
   const { format, messages } = words;
@@ -62,7 +65,17 @@ export const Progress = <M>(
             state: stage === "payment" ? waiting : stage === "review" ? underWay : done,
           },
         ]),
-    { key: "setup", what, by: operator, state: stage === "setup" ? underWay : waiting },
+    ...(missing === null
+      ? []
+      : [
+          {
+            key: "missing",
+            what: missing,
+            by: messages.vocabulary.actorKind.customer,
+            state: () => Status(h, "warn", own.missing),
+          },
+        ]),
+    { key: "setup", what, by: operator, state: stage === "setup" && missing === null ? underWay : waiting },
   ];
   return h.div.class("as-is").children(
     order !== null &&
