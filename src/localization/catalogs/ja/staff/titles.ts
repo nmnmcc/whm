@@ -96,6 +96,8 @@ export const titles: StaffTexts["titles"] = {
   TaskLists: "タスクリスト",
   ReplyTimes: "回答時間",
   TicketRules: "お問い合わせのルール",
+  NewTicketRule: "新しいルール",
+  TicketRule: "ルール",
   MailFilters: "迷惑メール",
   OwnWords: "ページの文言",
   Website: "サイト用パーツ",

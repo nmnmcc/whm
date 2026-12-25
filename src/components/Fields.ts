@@ -20,6 +20,7 @@ import {
   BareCheck,
   BareSwitch,
   Check,
+  Field,
   FieldSet,
   Note,
   noteOf,
@@ -27,6 +28,7 @@ import {
   saying,
   Segments,
   SelectField,
+  Several,
   Switch,
   TextArea,
   TextField,
@@ -42,6 +44,9 @@ import { Finish, Outcome, type Submission, Submit } from "./Submission.ts";
 import { Unfold } from "./Unfold.ts";
 import type { Wording } from "./Words.ts";
 import { type Ready, type Tools, Writing } from "./Writing.ts";
+
+/** A text that stands as it is. */
+const plain: Form.Notation<string> = { read: identity, show: identity };
 
 /** What a form gives to whoever draws it. */
 export interface Parts<Whole> {
@@ -778,13 +783,21 @@ export const of = <M, Whole extends object>(
     cell: Form.Cell<ReadonlyArray<A>, Whole>,
     { read, show }: Form.Notation<A>,
     { none, unit, ...options }: Counted,
+    between = /[\s,;、]+/,
   ) =>
     inNotation(
       cell,
       {
         show: (values) => Array.join(Array.map(values, show), ", "),
         read: (line) =>
-          pipe(line, normalized("NFKC"), String.split(/[\s,;、]+/), Array.filter(String.isNonEmpty), Array.map(read)),
+          pipe(
+            line,
+            normalized("NFKC"),
+            String.split(between),
+            Array.map(String.trim),
+            Array.filter(String.isNonEmpty),
+            Array.map(read),
+          ),
       },
       options,
       form.isRequired(cell, []),
@@ -1165,8 +1178,10 @@ export const of = <M, Whole extends object>(
     integers: (cell: Form.Cell<ReadonlyArray<number>, Whole>, options: Counted) =>
       series(cell, { ...integers, show: format.decimal }, options),
     /** Names in one line, with spaces or commas between them. */
-    names: (cell: Form.Cell<ReadonlyArray<string>, Whole>, options: Counted) =>
-      series(cell, { read: identity, show: identity }, options),
+    names: (cell: Form.Cell<ReadonlyArray<string>, Whole>, options: Counted) => series(cell, plain, options),
+    /** The same with names of several words, which only commas divide. */
+    phrases: (cell: Form.Cell<ReadonlyArray<string>, Whole>, options: Counted) =>
+      series(cell, plain, options, /[,;、]/),
     checkbox,
     member,
     everyone,
@@ -1234,6 +1249,24 @@ export const of = <M, Whole extends object>(
       ),
     looking,
     lookup,
+    /** Any number of choices, which only show once somebody opens them. */
+    several: <A extends string>(cell: Form.Cell<ReadonlyArray<A>, Whole>, { options, ...labelled }: Offered<A>) => {
+      const own = about(cell.path, labelled, form.isRequired(cell, []), Array.isReadonlyArrayEmpty(cell.value));
+      return form.control(h, cell.path, (within, tell) =>
+        Field(
+          within,
+          words,
+          own,
+          Several(within, words, {
+            ...own,
+            name: cell.path,
+            options,
+            value: cell.value,
+            onChosen: (value) => tell(cell.set(value)),
+          }),
+        ),
+      );
+    },
     /** Any number of choices. */
     checks: <A extends string>(
       cell: Form.Cell<ReadonlyArray<A>, Whole>,

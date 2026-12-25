@@ -39,6 +39,23 @@ export interface Choosing<M, A> {
   readonly name: (row: A) => string;
 }
 
+/** An element that has something of its own already, before it stands in the table. */
+type Begun<M, Tag extends "button" | "tbody" | "tr"> = Html.Element<
+  M,
+  never,
+  Html.EventsOf<Tag>,
+  HTMLElementTagNameMap[Tag],
+  Tag
+>;
+
+/** Makes the rows of a list such that they can be dragged into another order (`SortedTable.ts`). */
+export interface Sorting<M, A> {
+  readonly body: Begun<M, "tbody">;
+  readonly row: (of: A) => Begun<M, "tr">;
+  /** By what a row is dragged. */
+  readonly grip: (of: A) => Begun<M, "button">;
+}
+
 /** Whether nobody can choose it now. */
 const isShut = <M, A>({ areAlike, chosen, isOff }: Choosing<M, A>, row: A): boolean =>
   isOff?.(row) === true ||
@@ -73,6 +90,7 @@ interface Shown<M, A, Cells> {
   readonly key: (row: A) => string;
   readonly columns: { readonly [Index in keyof Cells]: Column<A, Cells[Index]> };
   readonly choosing?: Choosing<M, A>;
+  readonly sorting?: Sorting<M, A>;
   /** The key of the row that the page tells more about. */
   readonly current?: string | undefined;
   /** Figures to compare keep their columns on a narrow screen, where one moves the table instead. */
@@ -103,6 +121,7 @@ export const Rows = <M, A, const Cells extends ReadonlyArray<Cell<M>>>(
     key,
     moved,
     rows,
+    sorting,
     sums = [],
     total,
   }: Shown<M, A, Cells> & { readonly rows: Array.NonEmptyReadonlyArray<A> },
@@ -125,6 +144,7 @@ export const Rows = <M, A, const Cells extends ReadonlyArray<Cell<M>>>(
       h.thead(
         h.tr(
           choosing !== undefined && h.td.class("tick").children(AllChosen(h, common, rows, choosing)),
+          sorting !== undefined && h.td.class("grip"),
           ...Array.map(all, ({ isBox, isNumber, name }, index) =>
             name === null
               ? h.td.key(`${index}`)
@@ -136,10 +156,9 @@ export const Rows = <M, A, const Cells extends ReadonlyArray<Cell<M>>>(
           ),
         ),
       ),
-      h.tbody(
+      (sorting === undefined ? h.tbody.attrs({}) : sorting.body).children(
         ...Array.map(rows, (row) =>
-          h.tr
-            .key(key(row))
+          (sorting === undefined ? h.tr.key(key(row)) : sorting.row(row))
             .class(isChosen(row) && "row-chosen")
             .attr("aria-current", key(row) === current ? "true" : undefined)
             .children(
@@ -157,6 +176,7 @@ export const Rows = <M, A, const Cells extends ReadonlyArray<Cell<M>>>(
                       ),
                   }),
                 ),
+              sorting !== undefined && h.td.class("grip").children(sorting.grip(row)),
               ...Array.map(all, (column, index) =>
                 (index === naming ? h.th.attr("scope", "row") : h.td)
                   .key(`${index}`)

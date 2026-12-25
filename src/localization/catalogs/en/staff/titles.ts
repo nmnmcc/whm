@@ -95,6 +95,8 @@ export const titles = {
   TaskLists: "Task lists",
   ReplyTimes: "Reply times",
   TicketRules: "Rules for tickets",
+  NewTicketRule: "New rule",
+  TicketRule: "Rule",
   MailFilters: "Unwanted mail",
   OwnWords: "Page texts",
   Website: "Website widgets",

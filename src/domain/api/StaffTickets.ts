@@ -411,6 +411,12 @@ export class DeskApi extends HttpApiGroup.make("desk")
       NeedsOfStaff,
       "settings",
     ),
+    /** One of the rules for tickets. */
+    HttpApiEndpoint.get("rule", "/ticket-rules/:id", {
+      params: { id: TicketRuleId },
+      success: TicketRuleView,
+      error,
+    }).annotate(NeedsOfStaff, "settings"),
     /** Adds a rule for tickets after all others. It is about the tickets that are opened from then on. */
     HttpApiEndpoint.post("addRule", "/ticket-rules", {
       payload: TicketRuleInput,
@@ -423,8 +429,9 @@ export class DeskApi extends HttpApiGroup.make("desk")
       error,
     }).annotate(NeedsOfStaff, "settings.change"),
     /**
-     * Which of the tickets of the last days a rule would have been about, beside what it is about now. It changes
-     * nothing, and nobody gets a mail. Whoever asks sees only the tickets of their departments.
+     * Which of the tickets of the last days a rule would have been about, beside what it is about now, and how many mails
+     * it would have sent. It changes nothing, and nobody gets a mail. Whoever asks sees only the tickets of their
+     * departments.
      */
     HttpApiEndpoint.post("tryRule", "/ticket-rule-trials", {
       payload: TicketRuleTrial,

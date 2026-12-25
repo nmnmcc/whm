@@ -1,5 +1,5 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Struct } from "effect";
+import { Array, DateTime, Effect, Struct } from "effect";
 import { SqlClient } from "effect/sql";
 import { TestClock } from "effect/testing";
 
@@ -8,7 +8,7 @@ import type { AdminId, TicketId } from "#domain/Ids";
 import { Rate } from "#domain/Rate";
 import { Tag } from "#domain/Text";
 import type { TicketCondition, TicketConditions } from "#domain/TicketConditions";
-import type { TicketRuleInput } from "#domain/TicketRules";
+import type { TicketRuleInput, TicketRuleTrial } from "#domain/TicketRules";
 import * as Automation from "#server/Automation";
 import { Writer } from "#server/database/Database";
 import { customerGroups, customers, tickets } from "#server/database/schema/index";
@@ -53,6 +53,9 @@ const alone = (...of: ReadonlyArray<TicketCondition>): TicketConditions => ({
 });
 
 const isNot = false;
+
+/** What a rule does that is only tried for the tickets that it finds. */
+const idle = { does: noAction, tells: { adminIds: [], department: false } };
 
 const inverse = (condition: TicketCondition) => ({ ...condition, isNot: true });
 
@@ -524,11 +527,11 @@ layer(Post.layer, { buildPerTest: true })("Automation", (test) => {
       World.isWith(yield* staffView(admin, ticket), { priority: "low", pinned: false, tags: ["calm"] });
       const rules = yield* inquiry(Automation.ruleList);
       assert.deepStrictEqual(
-        Array.map(rules, ({ hits, name }) => [name, hits]),
+        Array.map(rules, ({ hits, lastAt, name }) => [name, hits, lastAt]),
         [
-          ["First", 1],
-          ["Second", 1],
-          ["Rests", 0],
+          ["First", 1, yield* DateTime.now],
+          ["Second", 1, yield* DateTime.now],
+          ["Rests", 0, null],
         ],
       );
       // One that is switched on is not about what was opened while it rested.
@@ -552,9 +555,9 @@ layer(Post.layer, { buildPerTest: true })("Automation", (test) => {
       const before = yield* status(slow.id);
       const attempt = (conditions: TicketConditions, ruleId: typeof rule | null = rule, days = 7) =>
         Effect.map(
-          inquiry(RuleTrial.trial({ conditions, ruleId, days })).pipe(asAdmin(admin)),
+          inquiry(RuleTrial.trial({ ...idle, conditions, ruleId, days })).pipe(asAdmin(admin)),
           ({ tickets: hits, ...all }) => ({
-            ...all,
+            ...Struct.omit(all, ["mails"]),
             hits: Array.map(hits, ({ id: ticket, isHit, wasHit }) => [ticket, isHit, wasHit]),
           }),
         );
@@ -576,8 +579,55 @@ layer(Post.layer, { buildPerTest: true })("Automation", (test) => {
       assert.strictEqual(yield* status(slow.id), before);
       // Nobody reads of the tickets of a department that is not theirs.
       const outsider = yield* addAdmin("Olga", [yield* addDepartment("Sales")]);
-      const seen = inquiry(RuleTrial.trial({ conditions: { needs: "all", of: [] }, ruleId: null, days: 7 }));
+      const seen = inquiry(RuleTrial.trial({ ...idle, conditions: { needs: "all", of: [] }, ruleId: null, days: 7 }));
       assert.strictEqual((yield* seen.pipe(asAdmin(outsider))).count, 0);
+    }),
+  );
+
+  test.effect("says of a trial when each ticket would have been hit, and how many mails would have gone out", () =>
+    Effect.gen(function* () {
+      const { admin, desk, id } = yield* office;
+      const sales = yield* addDepartment("Sales");
+      const seller = yield* addAdmin("Sam", [sales]);
+      const opened = yield* open(id, desk);
+      const openedAt = yield* DateTime.now;
+      yield* TestClock.adjust("2 hours");
+      yield* answer(admin, opened.id, { status: "closed" });
+      const answeredAt = yield* DateTime.now;
+      const later = yield* open(id, desk);
+      yield* TestClock.adjust("90 minutes");
+      const attempt = (trial: Partial<TicketRuleTrial>) =>
+        inquiry(RuleTrial.trial({ ...idle, conditions: alone(), ruleId: null, days: 7, ...trial })).pipe(
+          asAdmin(admin),
+        );
+
+      const { mails, tickets: hits } = yield* attempt({});
+      assert.strictEqual(mails, 0);
+      const requester = { name: "Ada Lovelace", customerId: id };
+      assert.deepStrictEqual(Array.map(hits, Struct.pick(["id", "requester", "departmentId", "hitAt", "answeredAt"])), [
+        {
+          id: later.id,
+          requester,
+          departmentId: desk,
+          hitAt: DateTime.addDuration(answeredAt, "1 hour"),
+          answeredAt: null,
+        },
+        { id: opened.id, requester, departmentId: desk, hitAt: DateTime.addDuration(openedAt, "1 hour"), answeredAt },
+      ]);
+      // One that was not silent for so long was right from the beginning.
+      const quick: TicketCondition = { _tag: "Silence", isNot: true, minutes: 100, inWorkTime: false };
+      assert.deepStrictEqual(
+        Array.map((yield* attempt({ conditions: { needs: "any", of: [quick] } })).tickets, Struct.get("hitAt")),
+        [answeredAt],
+      );
+
+      const answered = { ...noAction, answer: "We are at it." };
+      const tells = { adminIds: [admin, seller], department: false };
+      // Sam does not see the tickets of the other department, unless the rule brings them to his own.
+      assert.strictEqual((yield* attempt({ does: answered, tells })).mails, 4);
+      assert.strictEqual((yield* attempt({ does: { ...answered, departmentId: sales }, tells })).mails, 6);
+      // Those who are told in any case are not counted twice, and nobody else wants such mails.
+      assert.strictEqual((yield* attempt({ tells: { adminIds: [admin], department: true } })).mails, 2);
     }),
   );
 
