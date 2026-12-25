@@ -377,6 +377,9 @@ layer(services, {
       assert.deepStrictEqual(yield* obstacles(page), []);
       yield* asked(() => form.getByRole("button", { name: "Pay out €50.00" }).click());
       yield* asked(() => form.waitFor({ state: "detached" }));
+      // Nobody is left who is to be paid, so the affiliate is among all of them only.
+      yield* asked(() => page.getByRole("link", { name: "Lena Schmidt" }).waitFor({ state: "detached" }));
+      yield* asked(() => page.goto(at("/admin/affiliates"), { waitUntil: "networkidle" }));
       yield* asked(() => page.getByRole("link", { name: "Lena Schmidt" }).first().click());
       yield* asked(() => page.waitForURL("**/admin/affiliates/*"));
       yield* asked(() => page.getByRole("cell", { name: "PP-7788" }).waitFor());
