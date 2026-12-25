@@ -1682,6 +1682,44 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("offer another plan in a quote, whose form keeps what has to stay", () =>
+    Effect.gen(function* () {
+      const office = yield* Office;
+      const page = yield* opened(office);
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize(wide));
+      const list = at("/admin/services?search=toechter.example&status=active");
+      yield* asked(() => page.goto(list, { waitUntil: "networkidle" }));
+      yield* asked(() =>
+        page
+          .getByRole("link", { name: /^Starter/u })
+          .first()
+          .click(),
+      );
+      yield* asked(() => page.getByRole("link", { name: "Change plan or options" }).click());
+      yield* asked(() => page.locator("label.check-row", { hasText: "Business" }).click());
+      yield* asked(() => page.getByRole("button", { name: "Save as quote" }).click());
+      yield* asked(() => page.waitForURL(/\/admin\/quotes\/[\da-f-]{36}$/u));
+      // It speaks the language of its customer.
+      const name = /^Wechsel von Starter zu Business/u;
+      yield* asked(() => page.getByRole("heading", { level: 1, name }).waitFor());
+      yield* asked(() => page.getByText(/^Preis danach: /u).waitFor());
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => page.setViewportSize(wide));
+
+      yield* asked(() => page.getByRole("link", { name: "Edit", exact: true }).click());
+      const subject = page.getByRole("textbox", { name: "Subject" });
+      yield* asked(() => subject.fill("More room for the shop"));
+      const takeOut = page.getByRole("button", { name: "Remove", exact: true });
+      assert.isTrue(yield* asked(() => takeOut.first().isDisabled()));
+      assert.strictEqual(yield* asked(() => page.getByLabel("With deposit").count()), 0);
+      yield* asked(() => page.getByRole("button", { name: "Save", exact: true }).click());
+      yield* asked(() => page.getByRole("heading", { level: 1, name: "More room for the shop" }).waitFor());
+      yield* asked(() => page.locator("aside, .beside").getByRole("link", { name: "Starter" }).first().waitFor());
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("show what becomes of services, with all that ends with one, and keep in the list what is taken back", () =>
     Effect.gen(function* () {
       const office = yield* Office;

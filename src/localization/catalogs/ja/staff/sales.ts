@@ -411,6 +411,7 @@ export const sales: StaffTexts["sales"] = {
     share: (price: string, days: string, of: string) => `${price} × ${days} / ${of} 日`,
     kept: "返金なし",
     bill: (amount: string) => `${amount} の請求書を発行する`,
+    quote: "見積書として保存する",
     changeNow: "今すぐ変更する",
     changeLater: "更新時に変更する",
     credit: "残高に追加",

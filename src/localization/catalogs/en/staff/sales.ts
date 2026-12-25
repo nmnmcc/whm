@@ -433,6 +433,7 @@ export const sales = {
     share: (price: string, days: string, of: string) => `${price} × ${days} / ${of} days`,
     kept: "Not refunded",
     bill: (amount: string) => `Issue invoice for ${amount}`,
+    quote: "Save as quote",
     changeNow: "Change now",
     changeLater: "Change with the renewal",
     credit: "Added to credit",

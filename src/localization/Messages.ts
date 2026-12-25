@@ -142,6 +142,8 @@ export interface InvoiceWords {
   readonly renewal: (domain: string, years: Count) => string;
   readonly change: (from: string, to: string) => string;
   readonly changedOptions: (name: string) => string;
+  /** What each period costs after a change. */
+  readonly priceThen: (price: string, cycle: string) => string;
   /** One period more of a service, and of a domain that stands beside it. */
   readonly serviceGoesOn: (name: string) => string;
   readonly domainGoesOn: string;
