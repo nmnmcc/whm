@@ -97,13 +97,9 @@ export const sales: StaffTexts["sales"] = {
   },
   orders: {
     search: "Nummer, Kunde, Domain oder IP",
-    deeds: { accept: "Annehmen", cancelled: "Stornieren", fraud: "Als Betrug markieren", remove: "Löschen" },
-    questions: {
-      cancelled: "Bestellungen stornieren",
-      fraud: "Bestellungen als Betrug markieren",
-      remove: "Bestellungen löschen",
-    },
-    withdrawHint: "Mit offenen Rechnungen und nicht Eingerichtetem; laufende Dienste bleiben",
+    deeds: { accept: "Annehmen", refuse: "Ablehnen", remove: "Löschen" },
+    refuse: "Bestellungen ablehnen",
+    remove: "Bestellungen löschen",
     removeHint: "Nur stornierte und betrügerische; nicht rückgängig zu machen",
     contents: "Inhalt",
     giveLabel: "Label hinzufügen",
@@ -111,7 +107,6 @@ export const sales: StaffTexts["sales"] = {
     unpaid: "Wartet auf Zahlung",
     payment: "Zahlung",
     payments: { paid: "Bezahlt", unpaid: "Offen", none: "Nichts zu zahlen" },
-    provider: "Zahlungsanbieter",
     placedBy: "Bestellt von",
     placers: {
       staff: (name: string) => `${name} (Team)`,
@@ -142,7 +137,6 @@ export const sales: StaffTexts["sales"] = {
     welcome: "Begrüßungs-E-Mail senden",
     anyServer: "Wie beim Produkt eingestellt",
     madeUp: "Leer: wird erzeugt",
-    withdrawHint: "Mit der offenen Rechnung und nicht Eingerichtetem; Teilzahlungen werden Guthaben",
     endsRunning: "Auch laufende Dienste löschen",
     endsRunningHint: "Mit allen Daten; registrierte Domains bleiben",
     reopen: "Auf „Ausstehend“ zurücksetzen",
@@ -153,14 +147,20 @@ export const sales: StaffTexts["sales"] = {
     removeConsequence: "Mit nie Eingerichtetem; Rechnungen bleiben; nicht rückgängig zu machen",
     label: "Label",
     affiliateHint: "Erhält die Provision, auch für bereits Gezahltes; das bisherige Partnerkonto verliert sie",
+    refuse: "Bestellung ablehnen",
     cancel: "Bestellung stornieren",
-    fraud: "Als Betrug markieren",
+    reason: "Grund",
+    message: "Nachricht an die Kundschaft",
     kind: "Art",
     years: (count: Count) => plural(count, { one: `${count.text} Jahr`, other: `${count.text} Jahre` }),
     money: {
-      label: "Gezahlter Betrag",
+      paid: (amount: string) => `Gezahlter Betrag: ${amount}`,
       hint: "Zahlungen ohne Zahlungsanbieter können nur Guthaben werden",
-      ways: { keep: "Behalten", credit: "In Guthaben umwandeln", provider: "Über den Zahlungsanbieter erstatten" },
+      to: (to: string) => `Erstattung an ${to}`,
+      credit: "In Guthaben umwandeln",
+      keep: "Keine Erstattung",
+      /** For several orders, which can be paid in different ways. */
+      several: { paid: "Gezahlte Beträge", provider: "Erstattung über den Zahlungsanbieter" },
     },
     about: ({ deed, order }: { readonly deed: string; readonly order: string }) => `${deed} – ${order}`,
     ways: {
@@ -173,9 +173,11 @@ export const sales: StaffTexts["sales"] = {
       cancelled: (number: string) => `Bestellung ${number} storniert`,
       fraud: (number: string) => `Bestellung ${number} als Betrug markiert`,
     },
-    next: "Nächste Bestellung",
-    previous: "Vorherige Bestellung",
-    place: ({ at, of }: { readonly at: string; readonly of: string }) => `${at} von ${of}`,
+    through: "Server oder Registrar",
+    setUp: "Einrichtung",
+    cycle: "Abrechnungszeitraum",
+    /** When something in it is set up. */
+    awaited: { acceptance: "Beim Annehmen", payment: "Nach Zahlung", staff: "Durch das Team" },
     account: "Server und Zugang",
     items: "Positionen",
     item: "Position",
@@ -197,7 +199,6 @@ export const sales: StaffTexts["sales"] = {
     },
     failed: "Fehler",
     fate: {
-      title: "Beim Annehmen",
       creates: ({ email, server }: { readonly email: string | null; readonly server: string }) =>
         email === null
           ? `Konto auf ${server}, keine Begrüßungs-E-Mail`
@@ -213,21 +214,32 @@ export const sales: StaffTexts["sales"] = {
       awaitsPayment: "Wartet auf Zahlung",
       awaitsStaff: "Wartet auf Einrichtung",
     },
-    signals: {
-      title: "Auffälligkeiten",
-      none: "Nichts Ungewöhnliches",
-      FirstOrder: "Erste Bestellung",
-      NewAccount: "Konto keinen Tag alt",
-      FreeMailbox: (domain: string) => `Kostenloses Postfach bei ${domain}`,
-      SameAddress: "Dieselbe IP-Adresse innerhalb eines Tages",
-      EarlierFraud: "Frühere Bestellungen als Betrug markiert",
-      FailedPayments: (count: Count) =>
-        plural(count, {
-          one: `${count.text} fehlgeschlagene Zahlung`,
-          other: `${count.text} fehlgeschlagene Zahlungen`,
-        }),
-      OtherCountry: ({ card, customer }: { readonly card: string; readonly customer: string }) =>
-        `Land der Karte: ${card}, Land der Adresse: ${customer}`,
+    /** What there is to know before the order is accepted, one thing in each row. */
+    checks: {
+      title: "Prüfung",
+      check: "Prüfpunkt",
+      value: "Wert",
+      result: "Ergebnis",
+      country: "Land",
+      email: "E-Mail-Adresse",
+      account: "Konto eröffnet",
+      earlier: "Frühere Bestellungen",
+      failedPayments: "Fehlgeschlagene Zahlungen",
+      sameAddress: "Andere mit derselben IP-Adresse",
+      frauds: "Betrügerische Bestellungen",
+      owed: "Offene Rechnungen",
+      customer: (country: string) => `Kundenkonto: ${country}`,
+      card: (country: string) => `Karte: ${country}`,
+      matches: "Stimmt überein",
+      differs: "Abweichend",
+      confirmed: "Bestätigt",
+      unconfirmed: "Nicht bestätigt",
+      freeMailbox: (domain: string) => `Kostenloses Postfach bei ${domain}`,
+      isNew: "Jünger als ein Tag",
+      refunded: (count: Count) => `${count.text} erstattet`,
+      dueOn: (day: string) => `fällig am ${day}`,
+      found: "Vorhanden",
+      none: "Keine",
     },
     visitor: {
       title: "Mehr zu dieser Adresse",

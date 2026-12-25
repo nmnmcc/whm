@@ -544,7 +544,7 @@ layer(World.layer, { buildPerTest: true })("Renewals", (test) => {
       yield* World.work;
       yield* World.liveThrough("2025-01-17");
       World.isWith(yield* World.invoiceNow(invoice.id), { status: "unpaid", total: 1000 });
-      yield* World.onAccount(id, Withdrawals.withdraw(mixed.order.id, { as: "cancelled", endsRunning: false }));
+      yield* World.onAccount(id, Withdrawals.withdraw(mixed.order.id, { endsRunning: false }));
       World.isWith(yield* World.invoiceNow(mixed.invoice.id), { status: "unpaid", total: 1500, payable: 1000 });
 
       const ofOrder = Database.use(({ read }) => read.query.services.findFirst({ where: { orderId: order.id } }));

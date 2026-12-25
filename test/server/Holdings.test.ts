@@ -322,6 +322,7 @@ layer(Post.layer, { buildPerTest: true })("A handover", (test) => {
         Consequence.match({
           Relief: ({ by, isWhole }) => `${isWhole ? "withdrawn" : "reduced"}: ${by.amount}`,
           Bill: ({ customer, of }) => `${customer.name}: ${of.amount}`,
+          CreditNote: ({ number }) => `credit note: ${number}`,
           Proposals: ({ count }) => `proposals: ${count}`,
           Tickets: ({ count }) => `tickets: ${count}`,
           Messages: ({ count }) => `messages: ${count}`,

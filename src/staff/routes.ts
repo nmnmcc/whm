@@ -179,11 +179,11 @@ export const ProjectForm = Schema.Literals(["edit", "costs", "price", "bill", "k
 export type ProjectForm = typeof ProjectForm.Type;
 
 /** The forms that can be in front of an order. */
-export const OrderForm = Schema.Literals(["accept", "cancel", "fraud", "label", "affiliate"]);
+export const OrderForm = Schema.Literals(["accept", "refuse", "label", "affiliate"]);
 export type OrderForm = typeof OrderForm.Type;
 
-/** The forms in front of the list of orders: those of the one that is open, and the one for all that are chosen. */
-const OrdersForm = Schema.Literals([...OrderForm.literals, "labels"]);
+/** The forms in front of the list of orders: those of the one that is open, and those for all that are chosen. */
+const OrdersForm = Schema.Literals([...OrderForm.literals, "labels", "refusals"]);
 
 /** The forms that can be in front of the queue, for what is chosen there. */
 export const QueueForm = Schema.Literals(["assign", "plan"]);

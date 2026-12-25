@@ -2080,18 +2080,6 @@ summary {
   }
 }
 
-.signals {
-  display: grid;
-  gap: var(--gap-s);
-
-  & > li {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: var(--gap-xs) var(--gap-m);
-  }
-}
-
 /* Numbers as bars. */
 .chart {
   container: chart / inline-size;

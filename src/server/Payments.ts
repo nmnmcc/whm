@@ -1171,7 +1171,10 @@ const providerNamed = Effect.gen(function* () {
 });
 
 /** The payments of an invoice through which an amount can go back to where it came from, and how much of it through each. */
-export const returnable = Effect.fn("Payments.returnable")(function* (invoice: Ledger.Invoice, amount: Amount.Amount) {
+export const returnable = Effect.fn("Payments.returnable")(function* (
+  invoice: Pick<Ledger.Invoice, "id">,
+  amount: Amount.Amount,
+) {
   const { read } = yield* Database;
   const shares = yield* read.query.allocations.findMany({
     where: { invoiceId: invoice.id },

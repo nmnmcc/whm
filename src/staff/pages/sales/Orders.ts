@@ -14,7 +14,7 @@ import { early, opening, Panes } from "#components/Panes";
 import { Head } from "#components/Record";
 import { PatchAddress } from "#components/Searching";
 import { Several } from "#components/Several";
-import { Breaking, Day, Pager, Status } from "#components/Show";
+import { Breaking, Day, Empty, Pager, Status } from "#components/Show";
 import { OrderBadge } from "#components/Status";
 import { Words, type Wording } from "#components/Words";
 import { OrderId } from "#domain/Ids";
@@ -209,6 +209,20 @@ export const Orders = Html.component({
         cell: (row, order) => LabelTag(row, order.label),
       };
 
+      const adding = {
+        label: titles.NewOrder,
+        href:
+          search.customerId === undefined
+            ? StaffRoute.Orders.href({ search: { ...Struct.omit(search, ["form", "saving"]), edit: "new" } })
+            : StaffRoute.NewOrder.href({ params: { id: search.customerId } }),
+      };
+      /** Nothing of the queue is there, and nothing is open that was just done. */
+      const isBare =
+        isQueue &&
+        search.open === undefined &&
+        search.before === undefined &&
+        Option.exists(AsyncResult.value(h.queries.orders), ({ entries }) => Array.isReadonlyArrayEmpty(entries));
+
       const shared = {
         label: titles.Orders,
         name: ({ number }: StaffOrderEntry) => number,
@@ -224,19 +238,7 @@ export const Orders = Html.component({
             Head(h, {
               title: page.title(h.h1),
               actions: [
-                Opening(h, {
-                  props: {
-                    label: titles.NewOrder,
-                    icon: "add",
-                    look: "side",
-                    href:
-                      search.customerId === undefined
-                        ? StaffRoute.Orders.href({
-                            search: { ...Struct.omit(search, ["form", "saving"]), edit: "new" },
-                          })
-                        : StaffRoute.NewOrder.href({ params: { id: search.customerId } }),
-                  },
-                }),
+                (!isBare || isNarrowed) && Opening(h, { props: { ...adding, icon: "add", look: "side" } }),
                 !isQueue &&
                   LinkButton(h, {
                     label: texts.reports.exports.export,
@@ -346,6 +348,17 @@ export const Orders = Html.component({
                   pager,
                 );
               }
+              if (isBare) {
+                return h.div.class("stack").children(
+                  filters,
+                  selection,
+                  Empty(h, {
+                    text: shared.empty,
+                    // The way to a new order is not what whoever looks for one of those that wait needs.
+                    add: isNarrowed ? null : { ...adding, look: "main" },
+                  }),
+                );
+              }
               const open = search.open ?? Option.getOrNull(Option.map(Array.head(entries), Struct.get("id")));
               const place = Array.findFirstIndex(entries, ({ id }) => id === open);
               const idAt = (index: number) => Option.getOrNull(Option.map(Array.get(entries, index), Struct.get("id")));
@@ -367,16 +380,26 @@ export const Orders = Html.component({
                         rows: entries,
                         href: ({ id }) => StaffRoute.Orders.href({ search: { ...filter, open: id } }),
                         open: isWide ? open : undefined,
+                        title: ({ number }) => own.order.title(number),
+                        about: (row, order) => {
+                          const state = paymentOf(order);
+                          return [
+                            row.div
+                              .class("faint small")
+                              .children(
+                                Array.join(
+                                  [
+                                    order.customer.name,
+                                    contentsName(words, order.contents),
+                                    ...(state === "none" ? [] : [own.orders.payments[state]]),
+                                  ],
+                                  " · ",
+                                ),
+                              ),
+                            ...(order.label === null ? [] : [row.div.children(LabelTag(row, order.label))]),
+                          ];
+                        },
                         columns: [
-                          {
-                            name: titles.Customer,
-                            by: "customer",
-                            cell: (_, { customer }) => customer.name,
-                          },
-                          contents,
-                          placed,
-                          payment,
-                          label,
                           {
                             name: document.total,
                             by: "total",
@@ -390,16 +413,14 @@ export const Orders = Html.component({
                 entry: OrderWork(h, {
                   props: {
                     id: open,
-                    ...(search.form === undefined || search.form === "labels" ? {} : { form: search.form }),
+                    ...(search.form === undefined || search.form === "labels" || search.form === "refusals"
+                      ? {}
+                      : { form: search.form }),
                     queue: {
                       search: filter,
                       // One that is gone from the queue is followed by the first of those that still wait.
                       previous: Option.match(place, { onNone: () => null, onSome: (index) => idAt(index - 1) }),
                       next: idAt(Option.match(place, { onNone: () => 0, onSome: Number.increment })),
-                      place: Option.match(place, {
-                        onNone: () => null,
-                        onSome: (index) => ({ at: index + 1, of: entries.length }),
-                      }),
                     },
                   },
                 }),

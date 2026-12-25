@@ -137,9 +137,7 @@ layer(World.layer, { buildPerTest: true })("What a customer has", (test) => {
     Effect.gen(function* () {
       const { domain, id, plan, service } = yield* furnished;
       const { order } = yield* World.order(id, { products: [World.cartProduct(plan)] });
-      yield* operation(
-        Orders.withOwnerOf(order.id)(Withdrawals.withdraw(order.id, { as: "cancelled", endsRunning: false })),
-      );
+      yield* operation(Orders.withOwnerOf(order.id)(Withdrawals.withdraw(order.id, { endsRunning: false })));
       const { read } = yield* Database;
       const withdrawn = Array.map(
         yield* read.query.services.findMany({ where: { orderId: order.id } }),

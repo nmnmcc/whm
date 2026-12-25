@@ -96,13 +96,9 @@ export const sales = {
   },
   orders: {
     search: "Number, customer, domain or IP",
-    deeds: { accept: "Accept", cancelled: "Cancel", fraud: "Mark as fraud", remove: "Delete" },
-    questions: {
-      cancelled: "Cancel orders",
-      fraud: "Mark orders as fraud",
-      remove: "Delete orders",
-    },
-    withdrawHint: "With unpaid invoices and what is not set up; running services stay",
+    deeds: { accept: "Accept", refuse: "Refuse", remove: "Delete" },
+    refuse: "Refuse orders",
+    remove: "Delete orders",
     removeHint: "Only cancelled orders and fraud; cannot be undone",
     contents: "Contents",
     giveLabel: "Add label",
@@ -111,7 +107,6 @@ export const sales = {
     unpaid: "Waiting for payment",
     payment: "Payment",
     payments: { paid: "Paid", unpaid: "Unpaid", none: "Nothing to pay" },
-    provider: "Payment provider",
     placedBy: "Placed by",
     placers: {
       staff: (name: string) => `${name} (staff)`,
@@ -143,7 +138,6 @@ export const sales = {
     welcome: "Send welcome mail",
     anyServer: "As set for the product",
     madeUp: "Generated if empty",
-    withdrawHint: "With the unpaid invoice and what is not set up; partial payments become credit",
     endsRunning: "Delete running services too",
     endsRunningHint: "With all their data; registered domains stay",
     reopen: "Set back to pending",
@@ -154,14 +148,20 @@ export const sales = {
     removeConsequence: "With what was never set up; invoices stay; cannot be undone",
     label: "Label",
     affiliateHint: "Gets the commission, also for past payments; the previous affiliate loses it",
+    refuse: "Refuse order",
     cancel: "Cancel order",
-    fraud: "Mark as fraud",
+    reason: "Reason",
+    message: "Message to the customer",
     kind: "Kind",
     years: (count: Count) => plural(count, { one: `${count.text} year`, other: `${count.text} years` }),
     money: {
-      label: "Amount paid",
+      paid: (amount: string) => `Amount paid: ${amount}`,
       hint: "Payments outside a payment provider can only become credit",
-      ways: { keep: "Keep", credit: "Turn into credit", provider: "Refund through the payment provider" },
+      to: (to: string) => `Refund to ${to}`,
+      credit: "Turn into credit",
+      keep: "No refund",
+      /** For several orders, which can be paid in different ways. */
+      several: { paid: "Amounts paid", provider: "Refund through the payment provider" },
     },
     /** Above a form in front of the order. */
     about: ({ deed, order }: { readonly deed: string; readonly order: string }) => `${deed} – ${order}`,
@@ -175,9 +175,12 @@ export const sales = {
       cancelled: (number: string) => `Order ${number} cancelled`,
       fraud: (number: string) => `Order ${number} marked as fraud`,
     },
-    next: "Next order",
-    previous: "Previous order",
-    place: ({ at, of }: { readonly at: string; readonly of: string }) => `${at} of ${of}`,
+    /** What sets up the things of an order that has both services and domains. */
+    through: "Server or registrar",
+    setUp: "Set-up",
+    cycle: "Billing cycle",
+    /** When something in it is set up. */
+    awaited: { acceptance: "On acceptance", payment: "After payment", staff: "By staff" },
     account: "Server and access",
     items: "Items",
     item: "Item",
@@ -201,7 +204,6 @@ export const sales = {
     failed: "Errors",
     /** What happens to each thing once the order is accepted. */
     fate: {
-      title: "On acceptance",
       creates: ({ email, server }: { readonly email: string | null; readonly server: string }) =>
         email === null ? `Account at ${server}, no welcome mail` : `Account at ${server}, welcome mail to ${email}`,
       activates: (email: string | null) =>
@@ -213,18 +215,32 @@ export const sales = {
       awaitsPayment: "Waits for payment",
       awaitsStaff: "Waits for setup",
     },
-    signals: {
-      title: "Signals",
-      none: "Nothing unusual",
-      FirstOrder: "First order",
-      NewAccount: "Account less than a day old",
-      FreeMailbox: (domain: string) => `Free mailbox at ${domain}`,
-      SameAddress: "Same IP address within a day",
-      EarlierFraud: "Earlier orders marked as fraud",
-      FailedPayments: (count: Count) =>
-        plural(count, { one: `${count.text} failed payment`, other: `${count.text} failed payments` }),
-      OtherCountry: ({ card, customer }: { readonly card: string; readonly customer: string }) =>
-        `Card from ${card}, address in ${customer}`,
+    /** What there is to know before the order is accepted, one thing in each row. */
+    checks: {
+      title: "Checks",
+      check: "Check",
+      value: "Value",
+      result: "Result",
+      country: "Country",
+      email: "E-mail address",
+      account: "Account opened",
+      earlier: "Earlier orders",
+      failedPayments: "Failed payments",
+      sameAddress: "Others at the same IP address",
+      frauds: "Fraudulent orders",
+      owed: "Unpaid invoices",
+      customer: (country: string) => `Customer: ${country}`,
+      card: (country: string) => `Card: ${country}`,
+      matches: "Match",
+      differs: "Different",
+      confirmed: "Confirmed",
+      unconfirmed: "Not confirmed",
+      freeMailbox: (domain: string) => `Free mailbox at ${domain}`,
+      isNew: "Less than a day old",
+      refunded: (count: Count) => `${count.text} refunded`,
+      dueOn: (day: string) => `due on ${day}`,
+      found: "Found",
+      none: "None",
     },
     /** The address that an order came from. */
     visitor: {

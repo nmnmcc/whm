@@ -357,23 +357,6 @@
   }
 }
 
-/* The keys for what can be done here, for whoever has some. */
-.keys {
-  display: none;
-  flex-wrap: wrap;
-  gap: var(--gap-xs) var(--gap-m);
-  color: var(--dim);
-  font: 400 var(--size-14) var(--face);
-}
-@media (width >= 840px) and (hover: hover) {
-  .keys {
-    display: flex;
-  }
-  .turning > .keys {
-    margin-inline-start: auto;
-  }
-}
-
 /*
  * A ticket: what was said takes the room that is left, and the field for the
  * answer is always there below it. It is one line until somebody writes.
