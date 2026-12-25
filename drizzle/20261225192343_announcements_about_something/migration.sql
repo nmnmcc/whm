@@ -1,5 +1,5 @@
 ALTER TABLE "announcements" ADD COLUMN "searchable" text;--> statement-breakpoint
-UPDATE "announcements" SET "searchable" = lower("title"::text || ' ' || "body"::text);--> statement-breakpoint
+UPDATE "announcements" SET "searchable" = upper("title"::text || ' ' || "body"::text);--> statement-breakpoint
 ALTER TABLE "announcements" ALTER COLUMN "searchable" SET NOT NULL;--> statement-breakpoint
 ALTER TABLE "announcements" ADD COLUMN "readers" "readers" DEFAULT 'everyone'::"readers" NOT NULL;--> statement-breakpoint
 ALTER TABLE "announcements" ADD COLUMN "places" jsonb DEFAULT '["page","home","feed"]' NOT NULL;--> statement-breakpoint
