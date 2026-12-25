@@ -32,11 +32,19 @@ see the ticket.
 **Support → Tickets** opens with those that need a reply. Beside them are your own, those that nobody takes care of,
 those that wait for the customer, all open ones and the closed ones, each with how many there are.
 
+**Split** has the list at one side and the ticket that is open at the other: its messages, the field for your answer, its
+properties, and what you need to know of the customer. Nothing is opened for you in a narrow window, where the list is alone
+and each ticket has its own page. `J` and `K` lead to the next ticket and to the one before. A ticket that you have dealt with
+stays open until you go on, even if it is not in the list any more. **Open** leads to the page of the ticket, with its history, its
+fields and everything that can be done with it. **Table** shows more about each ticket and works on
+several at once. What the list is narrowed down to stays the same in both.
+
 Tickets that are pinned stand first. Then comes the one whose answer is [due](#when-an-answer-is-due) first, and where
 none is due whoever has waited longest. Somebody who writes again does not lose their place: what counts is the first
 message that nobody has answered. If the last message shall count, turn off **Keep the place in the queue** under
 **Settings → Support**. Open tickets that do not wait for staff come after those that do, and closed ones stand by their
-last message. The list renews itself while it is open.
+last message. The field beside the search puts them in the order of their last message, or of their priority. The list renews
+itself while it is open.
 
 **Due** says until when you are to answer, in red once that has passed. **Auto-close** has the day on which a ticket
 [closes by itself](#silent-tickets) unless the customer writes.
@@ -50,7 +58,7 @@ What you look for again and again can be a [view](operating.md#saved-views) of i
 of tickets can ask more than the page does: what a [rule](#tickets-left-waiting) can ask, all of it or any, and besides that
 whether you take care of a ticket or watch it.
 
-Tick some tickets to work on them all at once: hand them over with a note, set their status, give them tags or take some
+Tick some tickets in the **Table** to work on them all at once: hand them over with a note, set their status, give them tags or take some
 away, pin, merge, close or delete them. When you delete unwanted mail, you can also block its senders: wsctl ignores mail
 from them from now on, as **Settings → Unwanted mail** shows.
 
@@ -153,7 +161,8 @@ should send them by accident. A canned reply, a rule or a plan with a placeholde
 the form says which one it is. In an answer such a word stays as you typed it.
 
 Everybody has a **signature** in their profile, which is put below each of their answers. There they also say where they want to
-be **once they have answered a ticket**: still there, back at the list, or at the first ticket that waits.
+be **once they have answered a ticket**: still there, back at the list, or at the first ticket that waits. Beside a list, the
+ticket stays.
 
 Below the text you say which status the ticket gets with the answer and who takes care of it from then on. **Send and close**
 closes it. A note changes neither. Whoever is about to leave a page on which something would be lost that is typed and not

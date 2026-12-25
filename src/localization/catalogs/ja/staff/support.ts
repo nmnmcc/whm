@@ -28,6 +28,7 @@ export const support: StaffTexts["support"] = {
     untagged: "外す",
     dueAt: "期限",
     closesAt: "自動終了",
+    look: { label: "表示", split: "分割", table: "表" },
     deeds: {
       state: "ステータス",
       tags: "タグ",

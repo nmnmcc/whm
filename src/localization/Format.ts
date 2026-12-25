@@ -280,6 +280,15 @@ const build = (reader: Reader) => {
     /** The days of a span, the last included. */
     span: ({ from, until }: Span): string => days.formatRange(midnight(from), midnight(until)),
     instant: (instant: DateTime.Utc): string => instants.format(DateTime.toEpochMillis(instant)),
+    /** A moment without its year, where many stand beside each other. */
+    instantInShort: (instant: DateTime.Utc): string =>
+      new Intl.DateTimeFormat(locale, {
+        month: "short",
+        day: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+        timeZone,
+      }).format(DateTime.toEpochMillis(instant)),
     /** A moment of a day that is known. */
     time: (instant: DateTime.Utc): string => times.format(DateTime.toEpochMillis(instant)),
     /** From one moment to another, mostly of the same day. */

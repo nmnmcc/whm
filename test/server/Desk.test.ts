@@ -144,8 +144,9 @@ layer(World.layer, { buildPerTest: true })("The desk", (test) => {
       assert.deepStrictEqual(yield* idsIn(ann, { conditions, before: earliest.id }), [second.id]);
       assert.deepStrictEqual(yield* idsIn(ann, { conditions, departmentId: sales }), [second.id]);
       assert.deepStrictEqual(yield* idsIn(ann, { conditions: allOf({ _tag: "Own", isNot }) }), [third.id]);
+      // One that waits again waits since then, also for whoever takes care of it.
       yield* reply(id, third.number);
-      assert.deepStrictEqual(yield* idsIn(ann, { conditions }), [third.id, earliest.id, second.id]);
+      assert.deepStrictEqual(yield* idsIn(ann, { conditions }), [earliest.id, second.id, third.id]);
     }),
   );
 });

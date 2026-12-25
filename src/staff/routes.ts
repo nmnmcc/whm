@@ -505,6 +505,9 @@ export const StaffRoute = Route.union({
       ...TicketFilter.fields,
       /** Without one, those are shown that wait for staff, unless something is looked for. `any` shows them all. */
       status: Schema.optionalKey(Schema.Union([Schema.Literal("any"), TicketFilter.fields.status.schema])),
+      /** Without one, the list has the ticket that is open beside it. */
+      as: Schema.optionalKey(Schema.Literal("table")),
+      open: Schema.optionalKey(TicketId),
       /** What is done with those that are chosen. */
       form: Schema.optionalKey(Schema.Literals(["hand", "remove", "status", "tags"])),
       saving,

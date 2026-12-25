@@ -9,9 +9,7 @@ import { Html } from "effect/ui/html";
 import { LinkButton } from "#components/Button";
 import { Arriving } from "#components/Loaded";
 import { opening } from "#components/Panes";
-import { Around } from "#components/Place";
 import { Figures } from "#components/Record";
-import { Rights } from "#components/Rights";
 import { PatchAddress } from "#components/Searching";
 import { Empty } from "#components/Show";
 import { Wrong } from "#components/Submission";
@@ -19,8 +17,9 @@ import { Words } from "#components/Words";
 import { RecordId } from "#domain/Matter";
 import { QueueEntry, Waiting } from "#domain/Workbench";
 
+import { Beside } from "../../Beside.ts";
 import { shown } from "../../Hits.ts";
-import { StaffRoute, usualOn } from "../../routes.ts";
+import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { aboutOf, customerOf, placeOf } from "./Entries.ts";
@@ -122,28 +121,20 @@ export const Preview = Html.component({
             ]),
           ),
         onSome: (at) =>
-          Rights(h, {
-            props: { granted: visit.session?.permissions ?? [], usual: usualOn(at) },
-            view: () =>
-              Around(h, {
-                props: { beside: { title: texts.titles.Queue, next: h.props.next, open } },
-                view: () =>
-                  h.div.class("as-is").children(
-                    Previewed.match(at, {
-                      Ticket: (one) => pages.Ticket(h, of(one)),
-                      Order: (one) => pages.Order(h, of(one)),
-                      Service: (one) => pages.Service(h, of(one)),
-                      Domain: (one) => pages.Domain(h, of(one)),
-                      Invoice: (one) => pages.Invoice(h, of(one)),
-                      Dispute: (one) => pages.Dispute(h, of(one)),
-                      PayoutRequest: (one) => pages.PayoutRequest(h, of(one)),
-                      Quote: (one) => pages.Quote(h, of(one)),
-                      Todo: (one) => pages.Todo(h, of(one)),
-                      Failure: (one) => pages.Failure(h, of(one)),
-                    }),
-                  ),
-              }),
-          }),
+          Beside(h, visit.session, at, { title: texts.titles.Queue, next: h.props.next, open }, () =>
+            Previewed.match(at, {
+              Ticket: (one) => pages.Ticket(h, of(one)),
+              Order: (one) => pages.Order(h, of(one)),
+              Service: (one) => pages.Service(h, of(one)),
+              Domain: (one) => pages.Domain(h, of(one)),
+              Invoice: (one) => pages.Invoice(h, of(one)),
+              Dispute: (one) => pages.Dispute(h, of(one)),
+              PayoutRequest: (one) => pages.PayoutRequest(h, of(one)),
+              Quote: (one) => pages.Quote(h, of(one)),
+              Todo: (one) => pages.Todo(h, of(one)),
+              Failure: (one) => pages.Failure(h, of(one)),
+            }),
+          ),
       });
     },
   })

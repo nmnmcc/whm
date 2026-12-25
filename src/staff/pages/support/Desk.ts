@@ -1,6 +1,7 @@
 /** What the pages about tickets need alike. */
-import { Array, Layer, pipe, Schema } from "effect";
+import { Array, DateTime, Layer, pipe, Schema } from "effect";
 import { UiHttpApi } from "effect/ui";
+import type { Html } from "effect/ui/html";
 
 import type { Wording } from "#components/Words";
 import type { Ready } from "#components/Writing";
@@ -54,6 +55,18 @@ export class ListStatuses extends UiHttpApi.QueryService<ListStatuses>()("staff/
   group: "desk",
   endpoint: "statuses",
 }) {}
+
+/** Until when somebody waits for an answer. What is late stands out. */
+export const DueBy = <M>(
+  h: Html.H<M>,
+  { format, openedAt }: Wording,
+  at: DateTime.Utc,
+  write: (at: DateTime.Utc) => string = format.instant,
+) =>
+  h.time
+    .class("due", DateTime.isLessThan(at, openedAt) && "late")
+    .attr("datetime", DateTime.formatIso(at))
+    .children(write(at));
 
 /** The last thing that has happened to a ticket, of those that the page shows. */
 export const latestOf = ({ events }: StaffTicketView) => events[0]?.id ?? null;

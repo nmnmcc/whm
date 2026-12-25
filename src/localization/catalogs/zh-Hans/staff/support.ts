@@ -28,6 +28,7 @@ export const support: StaffTexts["support"] = {
     untagged: "移除",
     dueAt: "期限",
     closesAt: "自动关闭",
+    look: { label: "视图", split: "分栏", table: "表格" },
     deeds: {
       state: "状态",
       tags: "标签",

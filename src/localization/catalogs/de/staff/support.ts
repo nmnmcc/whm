@@ -31,6 +31,7 @@ export const support: StaffTexts["support"] = {
     untagged: "Entfernen",
     dueAt: "Fällig",
     closesAt: "Schließt automatisch",
+    look: { label: "Ansicht", split: "Geteilt", table: "Tabelle" },
     deeds: {
       state: "Status",
       tags: "Schlagwörter",

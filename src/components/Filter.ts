@@ -130,7 +130,11 @@ const narrow = (patch: Readonly<Record<string, string | undefined>>) =>
 
 const Bar = Html.component({
   name: "Filter",
-  props: Schema.Struct({ parts: Schema.Array(Part) }),
+  props: Schema.Struct({
+    parts: Schema.Array(Part),
+    /** Whether it stands above a list with little room: the first two beside each other, and all of them open. */
+    isBrief: Schema.Boolean,
+  }),
   model: Schema.Struct({
     /** What is in a field, and not in the address yet. */
     typed: Schema.NullOr(Schema.Struct({ name: Schema.String, text: Schema.String })),
@@ -173,7 +177,7 @@ const Bar = Html.component({
         ),
     ],
     view: (h, { byDays, isUnfolded, typed }) => {
-      const { parts } = h.props;
+      const { isBrief, parts } = h.props;
       const { messages, today } = h.reads.words;
       const { common } = messages;
       const field = (name: string, label: string) => ({ id: h.id(name), name, label, isRequired: false });
@@ -299,15 +303,16 @@ const Bar = Html.component({
       const isAlone = Array.isReadonlyArrayEmpty(texts) || Array.isReadonlyArrayEmpty(others);
       const isNarrowed = Array.some(Array.flatMap(parts, clearedOf), ({ value }) => value !== undefined);
       return h.div
-        .class("filter")
+        .class("filter", isBrief && "filter-brief")
         .attr("role", "search")
         .children(
           h.div
             .class("filter-fields")
-            .attr("data-open", isUnfolded || isAlone ? "" : undefined)
+            .attr("data-open", isUnfolded || isAlone || isBrief ? "" : undefined)
             .children(
               ...Array.map(texts, part),
               !isAlone &&
+                !isBrief &&
                 h.div
                   .class("filter-more")
                   .children(
@@ -331,4 +336,8 @@ const Bar = Html.component({
 
 /** Parts that do not apply are left out. */
 export const Filter = <M>(h: Html.H<M>, ...parts: ReadonlyArray<Part | false>) =>
-  Bar(h, { props: { parts: Array.filter(parts, (part) => part !== false) } });
+  Bar(h, { props: { parts: Array.filter(parts, (part) => part !== false), isBrief: false } });
+
+/** The same above a list with little room, with those parts that matter there. */
+export const BriefFilter = <M>(h: Html.H<M>, ...parts: ReadonlyArray<Part | false>) =>
+  Bar(h, { props: { parts: Array.filter(parts, (part) => part !== false), isBrief: true } });

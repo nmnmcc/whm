@@ -32,6 +32,7 @@ export const support = {
     untagged: "Remove",
     dueAt: "Due",
     closesAt: "Auto-close",
+    look: { label: "View", split: "Split", table: "Table" },
     deeds: {
       state: "Status",
       tags: "Tags",
