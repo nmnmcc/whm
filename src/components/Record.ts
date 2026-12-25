@@ -93,9 +93,11 @@ export const Detail = <
   const Notices extends View.Children<M> = [],
   Known extends Content<M> = null,
   Times extends Content<M> = null,
+  Wide extends Content<M> = null,
 >(
   h: Html.H<M>,
   {
+    across,
     aside,
     figures,
     notices,
@@ -113,10 +115,12 @@ export const Detail = <
     readonly notices?: Notices;
     readonly figures?: Known;
     readonly timeline?: Times;
+    /** A part that needs the whole width, such as a table with many columns. */
+    readonly across?: Wide;
     readonly aside: Aside;
   },
   ...children: C
 ) =>
   h.article
     .class("stack stack-l")
-    .children(Head(h, head), views, ...(notices ?? []), figures, timeline, Beside(h, aside, ...children));
+    .children(Head(h, head), views, ...(notices ?? []), figures, timeline, across, Beside(h, aside, ...children));

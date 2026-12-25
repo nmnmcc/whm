@@ -45,7 +45,8 @@ export const failedSetup = Effect.fn("failedSetup")(function* (
   // The name is that of another account there.
   const chosen = { id, isSetUp: true, isWelcomed: false, serverId: null, username: "toechter" };
   yield* post(`orders/${order.id}/acceptance`, { services: [chosen], domains: [] });
-  return yield* firstOf(office, `services?search=${domain}&status=failed`).pipe(
+  const failed = yield* firstOf(office, `services?search=${domain}&status=failed`).pipe(
     Effect.retry({ schedule: Schedule.spaced("200 millis"), times: 50 }),
   );
+  return { ...failed, orderId: order.id };
 });

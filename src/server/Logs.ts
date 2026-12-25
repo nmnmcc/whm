@@ -16,7 +16,7 @@ import type { LogFilter, RecordId } from "#domain/Matter";
 import { pageOf, size } from "#domain/Page";
 
 import { Database } from "./database/Database.ts";
-import { invoiceItems } from "./database/schema/index.ts";
+import { invoiceItems, orders } from "./database/schema/index.ts";
 import { after, containing, given, isFrom, matching, searchable, within } from "./database/Search.ts";
 import { Office } from "./Operation.ts";
 import { ofName } from "./Reference.ts";
@@ -33,6 +33,7 @@ interface Kept {
 /** Whether an entry names a record, or an invoice for it: what is done about that is done about what it is for. */
 const namingAny = (names: SQLWrapper, about: RecordId) =>
   sql`${names} ?| array(select ${about}::text union all
+    select ${orders.invoiceId}::text from ${orders} where ${orders.id} = ${about} union all
     select ${invoiceItems.invoiceId}::text from ${invoiceItems}
     where ${or(sql`${invoiceItems.serviceId} = ${about}`, sql`${invoiceItems.domainId} = ${about}`)})`;
 

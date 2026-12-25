@@ -190,7 +190,8 @@ export const sales: StaffTexts["sales"] = {
       nowhere: "未指向任何位址",
       unknown: "指向未知",
     },
-    failed: "錯誤",
+    attempts: (count: Count) => plural(count, { other: `已嘗試 ${count.text} 次` }),
+    steps: { placed: "下單", paid: "付款", accepted: "接受" },
     fate: {
       creates: ({ email, server }: { readonly email: string | null; readonly server: string }) =>
         email === null ? `在 ${server} 上建立帳戶，不寄送歡迎郵件` : `在 ${server} 上建立帳戶，歡迎郵件寄至 ${email}`,

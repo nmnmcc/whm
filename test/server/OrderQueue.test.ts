@@ -1,6 +1,7 @@
 import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
 import { Array, DateTime, Effect, HashMap, Predicate, Ref, Schema, Stream, String, Struct } from "effect";
+import { TestClock } from "effect/testing";
 
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
@@ -21,6 +22,7 @@ import { inquiry, known, operation } from "#server/Operation";
 import * as OrderList from "#server/OrderList";
 import * as Orders from "#server/Orders";
 import * as Selling from "#server/Selling";
+import * as Timeline from "#server/Timeline";
 import * as Withdrawals from "#server/Withdrawals";
 
 import { addAdmin, as, asAdmin } from "../support/desk.ts";
@@ -40,6 +42,9 @@ const found = (asked: Asked) => Effect.map(list(asked), ({ entries }) => Array.m
 
 const viewOf = (id: OrderId) =>
   Effect.tap(inquiry(Orders.staffView(id)), (view) => Schema.decodeEffect(Schema.toType(StaffOrderView), exact)(view));
+
+const stepsOf = (id: OrderId) =>
+  Effect.map(viewOf(id), (view) => Struct.pick(view, ["state", "acceptedAt", "dueOn", "renewsOn"]));
 
 const checksOf = (id: OrderId) => Effect.map(viewOf(id), Struct.get("checks"));
 
@@ -509,6 +514,90 @@ layer(World.layer, { buildPerTest: true })("What accepting an order does", (test
         { name: HostName.make("gone.com"), registry: "taken", leading: "here" },
         { name: HostName.make("moved.example"), registry: null, leading: "elsewhere" },
       ]);
+    }),
+  );
+});
+
+layer(World.layer, { buildPerTest: true })("What has become of an order", (test) => {
+  test.effect("is told with its days: when it is due, when it was accepted, and when it is renewed", () =>
+    Effect.gen(function* () {
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const { id } = yield* regular("ada");
+      const { invoice, order } = yield* World.order(id, hosted(plan, "ada.example"));
+      const waiting = { state: "pending", acceptedAt: null, dueOn: World.begin, renewsOn: null };
+      World.isWith(yield* stepsOf(order.id), waiting);
+
+      yield* TestClock.adjust("1 hour");
+      const accept = World.onAccount(id, Acceptance.accept(order.id));
+      yield* accept;
+      const acceptedAt = yield* DateTime.now;
+      World.isWith(yield* stepsOf(order.id), { state: "unpaid", acceptedAt, dueOn: World.begin, renewsOn: null });
+      yield* World.pay(invoice, "first");
+      yield* World.work;
+      const renewsOn = CalendarDate.make("2025-02-15");
+      World.isWith(yield* stepsOf(order.id), { state: "active", acceptedAt, dueOn: null, renewsOn });
+
+      yield* World.onAccount(id, Withdrawals.withdraw(order.id, { endsRunning: false }));
+      World.isWith(yield* stepsOf(order.id), { state: "cancelled", acceptedAt });
+      yield* World.onAccount(id, Withdrawals.reopen(order.id));
+      World.isWith(yield* stepsOf(order.id), { state: "pending", acceptedAt: null });
+    }),
+  );
+
+  test.effect("is told of each thing: where it is, and what it costs from now on", () =>
+    Effect.gen(function* () {
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 }, setup: "accept" });
+      const backup = yield* World.addAddon(plan, 300, 0);
+      const once = yield* World.addProduct({ prices: { onetime: 5000 }, values: { module: null, moduleSettings: {} } });
+      const { id } = yield* regular("ada");
+      const cart = World.cartProduct(plan);
+      const { invoice, order } = yield* World.order(id, {
+        products: [
+          { ...cart, domain: HostName.make("ada.example"), addons: [{ productId: backup, quantity: 1 }] },
+          { ...World.cartProduct(once), cycle: "onetime" },
+        ],
+        domains: [World.cartDomain("ada.com")],
+      });
+      yield* World.pay(invoice, "first");
+      yield* World.work;
+      const { domains, services } = yield* viewOf(order.id);
+      const told = Array.map(services, ({ recurring, server }) => ({ at: server?.name, each: recurring }));
+      assert.deepStrictEqual(told, [
+        { at: "One", each: World.dollars(1000) },
+        { at: "One", each: World.dollars(300) },
+        { at: undefined, each: null },
+      ]);
+      assert.isAbove(domains[0]?.recurring?.amount ?? 0, 0);
+      assert.isNotNull(domains[0]?.registrar);
+    }),
+  );
+
+  test.effect("is in its log, with its payment and with what could not be set up", () =>
+    Effect.gen(function* () {
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 }, setup: "accept" });
+      const { id } = yield* regular("ada");
+      const admin = yield* addAdmin("Grete");
+      const { invoice, order } = yield* World.order(id, hosted(plan, "ada.example"));
+      const [service] = (yield* viewOf(order.id)).services;
+      assert(service !== undefined);
+      yield* World.pay(invoice, "first");
+      const fails = (work: "create" | "suspendOverdue") =>
+        operation(
+          Failures.record({ _tag: "Provision", serviceId: service.id, work }, "ada.example", {
+            _tag: "Elsewhere",
+            detail: "No answer.",
+          }),
+        );
+      const failure = yield* known(fails("create"));
+      // What happens to the service later has nothing to do with how it was ordered.
+      yield* fails("suspendOverdue");
+      World.isWith(yield* stepsOf(order.id), { state: "failed" });
+
+      const { entries } = yield* inquiry(Timeline.of("Order", order.id, { only: "deeds" })).pipe(asAdmin(admin));
+      const failed = Array.filter(entries, ({ _tag }) => _tag === "Failure");
+      assert.deepStrictEqual(Array.map(failed, Struct.get("id")), [failure]);
+      const deeds = Array.flatMap(entries, (entry) => (entry._tag === "Activity" ? [entry.activity._tag] : []));
+      assert.includeMembers(deeds, ["OrderPlaced", "OrderAccepted", "PaymentReceived"]);
     }),
   );
 });

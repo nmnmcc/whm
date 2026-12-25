@@ -202,7 +202,16 @@ layer(World.layer, { buildPerTest: true })("What waits for the staff", (test) =>
 
       const orderId = pending.order.id;
       const logged = yield* inquiry(Logs.activities({ about: orderId, event: "WorkAssigned" }));
-      World.isWith(logged.entries[0]?.activity, { subject: pending.order.number, from: null, to: "Bo" });
+      // The log of an order has what is done with its invoice too.
+      assert.sameDeepMembers(
+        Array.flatMap(logged.entries, ({ activity }) =>
+          activity._tag === "WorkAssigned" ? [Struct.pick(activity, ["subject", "from", "to"])] : [],
+        ),
+        [
+          { subject: pending.order.number, from: null, to: "Bo" },
+          { subject: "INV-2", from: null, to: "Bo" },
+        ],
+      );
 
       yield* accept(other, orderId, bo);
       const kept = Database.use(({ read }) => read.$count(tables.assignments, eq(tables.assignments.id, orderId)));
