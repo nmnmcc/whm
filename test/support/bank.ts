@@ -1,6 +1,7 @@
 /** What a bank writes about the money that came to an account of the operator, or went from it. */
 import { Array, Effect } from "effect";
 
+import * as Bank from "#demo/Bank";
 import * as Amount from "#domain/Amount";
 import type { StatementReading } from "#domain/BankEntries";
 import * as BankEntries from "#server/BankEntries";
@@ -8,29 +9,16 @@ import type * as Ledger from "#server/Ledger";
 
 import * as World from "./world.ts";
 
-export interface Line {
-  readonly name: string;
-  readonly account?: string;
-  /** As the bank writes it, with a minus if the money went away. */
-  readonly amount: string;
-  readonly text?: string;
-  readonly on?: string;
-  readonly reference?: string;
-}
-
-const entryOf = (currency: string) =>
-  function ({ account = "", amount, name, on = "2025-01-14", reference = "", text = "" }: Line) {
-    const [, minus, figures = ""] = /^(-?)(.*)$/.exec(amount) ?? [];
-    return `<Ntry><Amt Ccy="${currency}">${figures}</Amt><CdtDbtInd>${minus === "-" ? "DBIT" : "CRDT"}</CdtDbtInd>
-      <Sts>BOOK</Sts><BookgDt><Dt>${on}</Dt></BookgDt><AcctSvcrRef>${reference}</AcctSvcrRef><NtryDtls><TxDtls>
-      <RltdPties><Dbtr><Nm>${name}</Nm></Dbtr><DbtrAcct><Id><IBAN>${account}</IBAN></Id></DbtrAcct></RltdPties>
-      <RmtInf><Ustrd>${text}</Ustrd></RmtInf></TxDtls></NtryDtls></Ntry>`;
-  };
+/** Without a day, it is the one before the company of the tests begins. */
+export type Line = Omit<Bank.Transfer, "on"> & Partial<Pick<Bank.Transfer, "on">>;
 
 export const statement = (lines: ReadonlyArray<Line>, currency = "USD") =>
-  new TextEncoder().encode(`<Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.02"><BkToCstmrStmt><Stmt>
-    <Acct><Id><IBAN>DE02120300000000202051</IBAN></Id><Ccy>${currency}</Ccy><Nm>Business account</Nm></Acct>
-    ${Array.join(Array.map(lines, entryOf(currency)), "\n")}</Stmt></BkToCstmrStmt></Document>`);
+  new TextEncoder().encode(
+    Bank.statement(
+      Array.map(lines, (line) => ({ on: "2025-01-14", ...line })),
+      currency,
+    ),
+  );
 
 export const byHand: StatementReading = { gateway: "Bank", isAutomatic: false };
 

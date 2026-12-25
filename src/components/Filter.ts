@@ -298,38 +298,41 @@ const Bar = Html.component({
             }),
           ).class("filter-order"),
       });
-      const texts = Array.filter(parts, ({ _tag }) => _tag === "Text");
+      const texts = Array.filter(parts, Part.guards.Text);
       const others = Array.filter(parts, ({ _tag }) => _tag !== "Text");
       const isAlone = Array.isReadonlyArrayEmpty(texts) || Array.isReadonlyArrayEmpty(others);
       const isNarrowed = Array.some(Array.flatMap(parts, clearedOf), ({ value }) => value !== undefined);
-      return h.div
-        .class("filter", isBrief && "filter-brief")
-        .attr("role", "search")
-        .children(
-          h.div
-            .class("filter-fields")
-            .attr("data-open", isUnfolded || isAlone || isBrief ? "" : undefined)
-            .children(
-              ...Array.map(texts, part),
-              !isAlone &&
-                !isBrief &&
-                h.div
-                  .class("filter-more")
-                  .children(
-                    IconButton(h, { icon: "filter", label: common.filter, onPress: Message.Unfolded() }).attr(
-                      "aria-expanded",
-                      `${isUnfolded}`,
+      return (
+        h.div
+          .class("filter", isBrief && "filter-brief")
+          // Beside another one it says which it is.
+          .attrs({ role: "search", "aria-label": isBrief ? texts[0]?.label : undefined })
+          .children(
+            h.div
+              .class("filter-fields")
+              .attr("data-open", isUnfolded || isAlone || isBrief ? "" : undefined)
+              .children(
+                ...Array.map(texts, part),
+                !isAlone &&
+                  !isBrief &&
+                  h.div
+                    .class("filter-more")
+                    .children(
+                      IconButton(h, { icon: "filter", label: common.filter, onPress: Message.Unfolded() }).attr(
+                        "aria-expanded",
+                        `${isUnfolded}`,
+                      ),
                     ),
-                  ),
-              ...Array.map(others, part),
-              // A field on its own is emptied itself.
-              isNarrowed &&
-                parts.length > 1 &&
-                h.div
-                  .class("filter-end")
-                  .children(Button(h, { label: common.clearAll, look: "text", onPress: Message.Emptied() })),
-            ),
-        );
+                ...Array.map(others, part),
+                // A field on its own is emptied itself.
+                isNarrowed &&
+                  parts.length > 1 &&
+                  h.div
+                    .class("filter-end")
+                    .children(Button(h, { label: common.clearAll, look: "text", onPress: Message.Emptied() })),
+              ),
+          )
+      );
     },
   })
   .pipe(Component.provide(PatchAddress.layer));
@@ -339,5 +342,9 @@ export const Filter = <M>(h: Html.H<M>, ...parts: ReadonlyArray<Part | false>) =
   Bar(h, { props: { parts: Array.filter(parts, (part) => part !== false), isBrief: false } });
 
 /** The same above a list with little room, with those parts that matter there. */
-export const BriefFilter = <M>(h: Html.H<M>, ...parts: ReadonlyArray<Part | false>) =>
-  Bar(h, { props: { parts: Array.filter(parts, (part) => part !== false), isBrief: true } });
+export const BriefFilter = <M>(h: Html.H<M>, ...parts: ReadonlyArray<Part | false>) => {
+  const shown = Array.filter(parts, (part) => part !== false);
+  // Lists beside each other have one each, which are told apart by what they begin with.
+  const [first] = Array.flatMap(shown, clearedOf);
+  return Bar(h, { key: first?.name ?? "", props: { parts: shown, isBrief: true } });
+};

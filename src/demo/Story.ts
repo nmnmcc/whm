@@ -7,19 +7,19 @@ import * as Antom from "@nmnmcc/wsctl-alipay-global/fake";
 import { Array, DateTime, Duration, Effect, Option, pipe, Record, Redacted, Schema, Stream } from "effect";
 import { HttpClientRequest } from "effect/http";
 
-import { Amount } from "#domain/Amount";
+import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import { Agreed } from "#domain/Discount";
 import { AccountInput } from "#domain/Modules";
 import { IssueSummaryInput, IssueUpdateInput, NetworkIssueInput } from "#domain/NetworkIssues";
 import { Placement } from "#domain/Orders";
-import { ReceivedPayment } from "#domain/Payments";
 import { Cancellation } from "#domain/Services";
 import { CurrencyCode, type HostName, Slug } from "#domain/Text";
 import type { ChangeStart } from "#domain/Vocabulary";
 import { ForwardsChange, ZoneChange } from "#domain/Zone";
 import * as Inbound from "#server/Inbound";
 
+import * as Bank from "./Bank.ts";
 import { type Browser, given, open, signIn } from "./Browser.ts";
 import { Channels, pay, putEarlier, scan } from "./Elsewhere.ts";
 import { furnish, people, placeHosting, signUp, staffEmail } from "./Sample.ts";
@@ -286,7 +286,11 @@ const connect = Effect.fnUntraced(function* ({ staff: { catalog, connections, se
     Effect.gen(function* () {
       const params = { extension };
       const before = yield* catalog.extension({ params });
-      const fees = Array.map(before.fees, (each) => ({ ...each, records: Amount.make(0), forwards: Amount.make(100) }));
+      const fees = Array.map(before.fees, (each) => ({
+        ...each,
+        records: Amount.zero,
+        forwards: Amount.Amount.make(100),
+      }));
       yield* catalog.editExtension({ params, payload: { ...before, fees, registrar: "namesilo" } });
     }),
   );
@@ -405,31 +409,32 @@ const arrive = Effect.fnUntraced(function* (newcomer: Newcomer) {
   }
 });
 
-/** Who sends their money by themselves. Staff look at the bank account and book it. */
+/** Who sends their money by themselves. The bank tells of it, and as they write which invoice they pay, it is booked then. */
 const transferring = [
   people[0].name,
   ...Array.flatMap(newcomers, ({ name, pays }) => (pays === "transfer" ? [name] : [])),
 ];
 
-/** Books the transfers for what is due. */
-const bookTransfers = Effect.fnUntraced(function* ({ staff: { staffBilling } }: Browser) {
-  const today = yield* DateTime.withCurrentZoneOffset(CalendarDate.today, 0);
-  const query = { status: "unpaid", lateBy: 0 } as const;
-  const { entries } = yield* staffBilling.invoices({ query });
-  yield* Effect.forEach(entries, ({ balance, customer, id, number }) =>
-    Array.contains(transferring, customer.name)
-      ? Effect.flatMap(
-          given(ReceivedPayment, {
-            paidOn: today,
-            gateway: "banktransfer",
-            reference: `SEPA ${number}`,
-            amount: balance.amount,
-            fee: 0,
-            note: "",
-          }),
-          (payload) => staffBilling.addPayment({ params: { id }, payload }),
-        )
-      : Effect.void,
+/** Reads in what the bank tells of the transfers for what is due. */
+const bookTransfers = Effect.fnUntraced(function* (office: Browser) {
+  const on = yield* DateTime.withCurrentZoneOffset(CalendarDate.today, 0);
+  const { entries } = yield* office.staff.staffBilling.invoices({ query: { status: "unpaid", lateBy: 0 } });
+  const paid = Array.groupBy(
+    Array.filter(entries, ({ customer }) => Array.contains(transferring, customer.name)),
+    ({ balance }) => balance.currency.code,
+  );
+  yield* Effect.forEach(Record.toEntries(paid), ([currency, invoices]) =>
+    Bank.readIn(
+      office,
+      Array.map(invoices, ({ balance, customer, number }) => ({
+        on,
+        name: customer.name,
+        text: number ?? "",
+        reference: `SEPA ${number ?? ""}`,
+        amount: Amount.format(balance.amount, balance.currency.decimals),
+      })),
+      currency,
+    ),
   );
 });
 
@@ -599,4 +604,5 @@ export const live = Effect.gen(function* () {
   yield* tidyUp(office);
   yield* reconsider(office);
   yield* announce(office);
+  yield* Bank.puzzle(office);
 });

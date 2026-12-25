@@ -1,3 +1,4 @@
+import type { BankEntryState } from "#domain/BankEntries";
 import type { Step } from "#domain/Billables";
 
 import { type Count, pluralOf } from "../../../Plural.ts";
@@ -205,6 +206,53 @@ export const billing = {
     directions: { in: "Received", out: "Paid out" },
     fees: "Fees",
     sums: "Total",
+  },
+  bank: {
+    upload: "Upload statement",
+    none: "No bank payments",
+    states: { open: "Unmatched", matched: "Matched", ignored: "Ignored" } satisfies Readonly<
+      Record<BankEntryState, string>
+    >,
+    /** Which account of the bank was read last, and when. */
+    readAt: (account: string, moment: string) => `${account}, ${moment}`,
+    account: "Account",
+    search: "Payer, text or amount",
+    payer: "Payer",
+    unpaid: "Unpaid invoices",
+    /** The list beside the money once somebody looks for a customer there. */
+    sought: "Invoices and credit",
+    nothingUnpaid: "No unpaid invoices",
+    /** What the money is for: an invoice, a draft or the credit of a customer. */
+    target: "For",
+    credit: "Customer credit",
+    /** How much of the money an invoice gets. */
+    share: "Allocation",
+    shareOf: (number: string) => `Allocation to ${number}`,
+    received: "Received",
+    open: "Balance due",
+    shared: "Allocated",
+    difference: "Difference",
+    /** What becomes of the little that is missing. */
+    waive: "Waive",
+    leave: "Leave unpaid",
+    remember: (payers: string) => `Remember payer ${payers}`,
+    match: (amount: string) => `Match ${amount}`,
+    ignore: "Ignore",
+    reopen: "Reopen",
+    file: "File",
+    formats: (size: string) => `CAMT.052, CAMT.053, CAMT.054 or MT940, up to ${size}`,
+    format: "Format",
+    fresh: "New payments",
+    known: "Already imported",
+    outgoing: "Money out, not imported",
+    unreadable: "Unreadable",
+    enterAs: "Record as",
+    matching: "Matching",
+    automatic: "Automatic",
+    automaticHint: "If number, payer and amount agree",
+    byHand: "By hand",
+    importing: (n: Count) => plural(n, { one: `Import ${n.text} payment`, other: `Import ${n.text} payments` }),
+    entered: (fresh: Count, matched: Count) => `${fresh.text} imported, ${matched.text} matched`,
   },
   money: {
     edit: "Edit payment",
