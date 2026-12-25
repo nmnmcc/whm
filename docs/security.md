@@ -506,7 +506,9 @@ A second step is asked for as after a password. The browser goes to the service 
 challenge, and the note that binds them to it lives for 15 minutes in a cookie that no other site gets. wsctl keeps who
 somebody is at the service, the issuer and the address it told, and nothing else. A mail goes to the person when a service is
 connected or disconnected. If you remove a service, everybody who signed in with it signs in otherwise from then on. Whoever has
-nothing else gets in with a [code from a mail](#signing-in), also if they had switched those off.
+nothing else gets in with a [code from a mail](#signing-in), also if they had switched those off. The same holds once you
+make a connection one to another service or another issuer: the accounts that people connected were accounts there, so they
+are forgotten, and people connect the ones that they have at the new place.
 
 Staff do not sign in with other services.
 

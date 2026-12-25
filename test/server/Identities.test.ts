@@ -552,6 +552,30 @@ layer(World.layer, { buildPerTest: true })("Signing in with another service", (t
     }).pipe(Effect.scoped),
   );
 
+  test.effect("keeps nobody out who came in by it, once staff say that it is another service", () =>
+    Effect.gen(function* () {
+      const { asking, visit } = yield* service;
+      return yield* Effect.gen(function* () {
+        const id = yield* configure();
+        yield* enroll(yield* arrive(yield* visit({ sub: "7" })));
+        const { id: userId } = yield* userOf(ada);
+        const same = { kind: "oidc", name: "Renamed", slug, issuer: new URL(issuer), clientId, enabled: true } as const;
+        yield* Identities.editProvider(id, same);
+        assert.lengthOf(yield* inquiry(Identities.own(userId)), 1);
+        // She wants no codes by mail, as she has her account there.
+        yield* operation(Credentials.allowMailCodes(userId, false));
+
+        // At GitHub she is somebody else, or nobody. What she connected is of no use, so it does not count as a way in.
+        yield* Identities.editProvider(id, { ...same, kind: "github", issuer: null, secret: Redacted.make("other") });
+        const token = yield* Entrance.requestAccountCode({ email: ada, language: "en" }).pipe(fromHere);
+        const entered = yield* Entrance.enterCode(token, yield* World.lastCode).pipe(fromHere);
+        assert.strictEqual(entered.answer._tag, "Entered");
+        assert.isEmpty(yield* inquiry(Identities.own(userId)));
+        World.isWith(yield* inquiry(Identities.providerOf(id)), { people: 0 });
+      }).pipe(asking);
+    }).pipe(Effect.scoped),
+  );
+
   test.effect("are set up by staff only where they can be found", () =>
     Effect.gen(function* () {
       const { asking } = yield* service;
