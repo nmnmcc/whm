@@ -18,6 +18,9 @@ export const layer = Postman.layer.pipe(Layer.provideMerge(World.layer));
 
 export const someMail = MailId.make("6f0c1d2e-3b4a-7c5d-8e6f-7a8b9c0d1e2f");
 
+/** Another mail for each number from 0 to 9. */
+export const mailOf = (number: number) => MailId.make(`6f0c1d2e-3b4a-7c5d-8e6f-7a8b9c0d1e0${number}`);
+
 /** Delivers a message, as if for the first time unless the mail is named. */
 export const deliver = (recipient: Recipient, message: Message, id = someMail) =>
   Postman.use((postman) => postman.deliver({ id, recipient, message }));

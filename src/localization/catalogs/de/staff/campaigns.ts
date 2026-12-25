@@ -4,8 +4,13 @@ import type { StaffTexts } from "../../en/staff/index.ts";
 const plural = pluralOf("de");
 
 export const campaigns: StaffTexts["campaigns"] = {
-  none: "Keine Kampagnen",
+  none: "Keine Rundschreiben",
   add: "Neue Kampagne",
+  type: "Art",
+  types: { campaign: "Kampagne", followUp: "Folgemail" },
+  views: { all: "Alle", ongoing: "Laufend", followUps: "Folgemails", draft: "Entwürfe", over: "Gesendet" },
+  by: "Verfasst von",
+  handled: "Bearbeitet",
   state: "Status",
   starts: "Beginn",
   ends: "Ende",
@@ -35,13 +40,32 @@ export const campaigns: StaffTexts["campaigns"] = {
   fit: (count: Count) =>
     plural(count, { one: `${count.text} passendes Kundenkonto`, other: `${count.text} passende Kundenkonten` }),
   everyone: "Alle Kundenkonten",
+  any: "beliebig",
   portions: "Portionen",
   portion: "Konten pro Portion",
   minutes: "Minuten zwischen Portionen",
-  start: "Versand",
+  failureLimit: "Fehlergrenze",
+  failureHint: "Pausiert, sobald so viele E-Mails nicht ankommen",
+  overLimit: (failed: string, of: string, limit: string) =>
+    `${failed} von ${of} E-Mails fehlgeschlagen; Grenze ${limit}`,
+  matching: "Treffer",
+  excluded: "Ausgenommen",
+  leaveOut: "Ausnehmen",
+  takeIn: "Wieder aufnehmen",
+  skips: { news: "Keine Einwilligung für Neuigkeiten", returned: "Letzte E-Mail kam zurück" },
+  address: "E-Mail-Adresse",
+  language: "Sprache",
+  text: "Text auf",
+  duration: "Dauer",
   at: "Startzeit",
-  atHint: "Leer: sofort",
-  begin: "Senden",
+  atHint: "Leer: in 2 Minuten, bis dahin widerrufbar",
+  send: (count: Count) => plural(count, { one: `${count.text} E-Mail senden`, other: `${count.text} E-Mails senden` }),
+  inPortion: "Portion",
+  portionOf: (number: string, count: Count) =>
+    plural(count, {
+      one: `Portion ${number}: ${count.text} E-Mail`,
+      other: `Portion ${number}: ${count.text} E-Mails`,
+    }),
   steps: {
     withdraw: "Zurück zum Entwurf",
     pause: "Anhalten",
@@ -68,7 +92,6 @@ export const campaigns: StaffTexts["campaigns"] = {
   question: (name: string) => `${name} löschen`,
   consequence: "Empfängerliste wird mitgelöscht; gesendete E-Mails bleiben im Protokoll",
   followUps: {
-    none: "Keine Folgemails",
     add: "Neue Folgemail",
     enabled: "Ein",
     off: "Aus",

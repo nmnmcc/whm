@@ -5,8 +5,9 @@ import type { Html } from "effect/ui/html";
 
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
+import { Part } from "#components/Record";
 import type { Wording } from "#components/Words";
-import { CampaignInput, Reach } from "#domain/Campaigns";
+import { CampaignInput, type CampaignPace, Reach } from "#domain/Campaigns";
 import type { Choices } from "#domain/Conditions";
 import { CampaignId } from "#domain/Ids";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
@@ -50,6 +51,23 @@ export const filled = Form.filled(CampaignInput);
 
 const readReach = Schema.decodeOption(Reach);
 
+/** How fast a campaign goes out, and when it stops by itself. */
+export const PaceInputs = <M, Whole extends typeof CampaignPace.Encoded>(
+  h: Html.H<M>,
+  { campaigns: own }: StaffTexts,
+  fields: Fields.Fields<M, Whole>,
+) =>
+  h.div.class("columns columns-s").children(
+    fields.integer(fields.cell("portion"), { label: own.portion }),
+    fields.integer(fields.cell("minutes"), { label: own.minutes }),
+    fields.optionalInteger(fields.cell("failureLimit"), {
+      label: own.failureLimit,
+      hint: own.failureHint,
+      unit: "%",
+      none: own.noLimit,
+    }),
+  );
+
 /** Everything about a campaign but when it goes out. */
 export const CampaignInputs = <M, Whole extends typeof CampaignInput.Encoded>(
   h: Html.H<M>,
@@ -58,32 +76,34 @@ export const CampaignInputs = <M, Whole extends typeof CampaignInput.Encoded>(
   form: Fields.Parts<Whole>,
   choices: Choices,
   writing: Writes<M>,
-  finish: string,
+  isNew: boolean,
 ) => {
   const { campaigns: own, customers } = texts;
   const fields = Fields.of(h, words, form);
   const conditions = fields.cell("conditions");
   const isMarketing = fields.cell("isMarketing");
-  return fields.form(
-    fields.text(fields.cell("name"), { label: own.name }),
-    CustomerInputs(h, words, texts, fields, conditions, choices),
-    fields.checkbox(isMarketing, { label: customers.mailing.marketing, hint: customers.mailing.marketingHint }),
-    Option.match(readReach({ conditions: conditions.value, isMarketing: isMarketing.value }), {
-      onNone: () => null,
-      onSome: (reach) => Fit(h, { props: reach }),
-    }),
-    fields.group(
-      "portion",
-      { label: own.portions },
+  return fields.sections(
+    h.div.class("columns columns-l").children(
       h.div
-        .class("row")
+        .class("stack")
         .children(
-          fields.integer(fields.cell("portion"), { label: own.portion }),
-          fields.integer(fields.cell("minutes"), { label: own.minutes }),
+          fields.text(fields.cell("name"), { label: own.name }),
+          fields.checkbox(isMarketing, { label: customers.mailing.marketing, hint: customers.mailing.marketingHint }),
+          Part(h, { title: own.portions }, PaceInputs(h, texts, fields)),
         ),
+      h.div.class("stack").children(
+        CustomerInputs(h, words, texts, fields, conditions, choices),
+        Option.match(readReach({ conditions: conditions.value, isMarketing: isMarketing.value }), {
+          onNone: () => null,
+          onSome: (reach) => Fit(h, { props: reach }),
+        }),
+      ),
     ),
-    h.h2(own.mail),
-    Writing(h, texts, words, form, fields, fields.cell("draft"), { ...writing, purpose: "Customer" }),
-    fields.submit(finish),
+    Part(
+      h,
+      { title: own.mail },
+      Writing(h, texts, words, form, fields, fields.cell("draft"), { ...writing, purpose: "Customer" }),
+    ),
+    isNew ? fields.submit(words.messages.common.save) : form.unsaved > 0 && fields.save(),
   );
 };

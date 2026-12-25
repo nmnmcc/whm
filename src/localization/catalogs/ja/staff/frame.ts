@@ -31,7 +31,6 @@ export const frame: StaffTexts["frame"] = {
   },
   groups: {
     notes: "メモ",
-    mailing: "一斉配信",
     payments: "入出金",
     balances: "残高と返還・追加請求",
     files: "ファイル",

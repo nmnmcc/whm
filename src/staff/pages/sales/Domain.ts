@@ -145,10 +145,10 @@ export const Domain = Html.component({
                 icon: "edit",
                 href: StaffRoute.EditDomain.href({ params: { id } }),
               },
-              visit.sees("Mailings") && {
+              visit.sees("WriteMail") && {
                 label: texts.customers.customer.write,
                 icon: "mail",
-                href: StaffRoute.Mailings.href({ search: { domain: id } }),
+                href: StaffRoute.WriteMail.href({ search: { domain: id } }),
               },
               visit.sees("Whois") && {
                 label: sales.whois.record,

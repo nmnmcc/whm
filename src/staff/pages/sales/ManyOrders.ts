@@ -155,10 +155,10 @@ export const OrdersActions = Html.component({
               isAny("pending") && { name: "accept", label: deeds.accept, icon: "check" },
               mayRefuse && { label: deeds.refuse, icon: "close", href: at("refusals") },
               mayLabel && { label: giveLabel, icon: "flag", href: at("labellings") },
-              visit.sees("Mailings") && {
+              visit.sees("WriteMail") && {
                 label: sales.writeToCustomers,
                 icon: "mail",
-                href: StaffRoute.Mailings.href({ search: { orders: subject } }),
+                href: StaffRoute.WriteMail.href({ search: { orders: subject } }),
               },
               {
                 label: texts.reports.exports.export,

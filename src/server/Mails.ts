@@ -1,19 +1,5 @@
 /** What staff write to customers, and the log of everything that was sent. */
-import {
-  and,
-  type AnyColumn,
-  desc,
-  eq,
-  getColumns,
-  ilike,
-  inArray,
-  isNotNull,
-  isNull,
-  lt,
-  or,
-  type SQL,
-  sql,
-} from "drizzle-orm";
+import { and, type AnyColumn, desc, eq, getColumns, ilike, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import { Array, type DateTime, Effect, Option, Record, Schema, Struct } from "effect";
 
 import { NotFound } from "#domain/Errors";
@@ -27,7 +13,6 @@ import { pageOf, size } from "#domain/Page";
 import { variablesOf } from "#domain/Templates";
 import type { Email } from "#domain/Text";
 import { find } from "#domain/Translated";
-import { LiveServiceStatus } from "#domain/Vocabulary";
 
 import * as Accounts from "./Accounts.ts";
 import { mayGet } from "./Campaigns.ts";
@@ -50,23 +35,11 @@ const { customers, domains, emailLogs, invoices, orders, projects, services, use
 /** Whom something goes to that staff write. */
 const readersOf = Effect.fnUntraced(function* ({ audience, isMarketing }: Meant) {
   const { read } = yield* Database;
-  const having = (condition: SQL) =>
-    inArray(
-      customers.id,
-      read
-        .select({ id: services.customerId })
-        .from(services)
-        .where(and(inArray(services.status, LiveServiceStatus.literals), condition)),
-    );
   const isMeant = Audience.match(audience, {
     Customer: ({ id }) => eq(customers.id, id),
-    Group: ({ id }) => eq(customers.groupId, id),
-    Product: ({ id }) => having(eq(services.productId, id)),
-    Server: ({ id }) => having(eq(services.serverId, id)),
     Customers: ({ ids }) => inArray(customers.id, ids),
     Orders: ({ ids }) =>
       inArray(customers.id, read.select({ id: orders.customerId }).from(orders).where(inArray(orders.id, ids))),
-    Everyone: () => undefined,
     Service: ({ id }) =>
       inArray(customers.id, read.select({ id: services.customerId }).from(services).where(eq(services.id, id))),
     Domain: ({ id }) =>
