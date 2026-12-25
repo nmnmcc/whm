@@ -16,10 +16,12 @@ import {
 } from "effect/http";
 
 import { proofHeader } from "#domain/Captcha";
+import type { ApiKeyId } from "#domain/Ids";
 
 import * as Blocks from "../Blocks.ts";
 import { Changes, type Evidence, longest } from "../database/Changes.ts";
 import type { Database } from "../database/Database.ts";
+import * as KeyUses from "../KeyUses.ts";
 
 /** In bytes, of one answer and of all. The oldest goes first. */
 const largest = 256 * 1024;
@@ -43,6 +45,8 @@ interface Kept {
   readonly response: HttpServerResponse.HttpServerResponse;
   readonly evidence: Evidence;
   readonly until: number;
+  /** The key of the program that it was made for, which has asked again with every request for it. */
+  readonly keyId: ApiKeyId | null;
   readonly size: number;
 }
 
@@ -101,6 +105,7 @@ export const layer = HttpRouter.middleware(
         const now = clock.currentTimeMillisUnsafe();
         if (Option.isSome(found) && now < found.value.until && changes.holds(found.value.evidence)) {
           yield* Metric.update(kept, 1);
+          if (found.value.keyId !== null) yield* KeyUses.show(found.value.keyId);
           yield* Effect.annotateCurrentSpan("wsctl.answer", "kept");
           return yield* HttpMiddleware.withLoggerDisabled(Effect.succeed(found.value.response));
         }
@@ -113,12 +118,13 @@ export const layer = HttpRouter.middleware(
           since,
           Effect.provideService(httpEffect, HttpServerRequest.HttpServerRequest, asked),
         );
+        const keyId = yield* KeyUses.shown;
         pipe(
           Option.all({ evidence, content: sizeOf(response) }),
           Option.match({
             onNone: () => remove(key),
             onSome: ({ content, evidence: seen }) =>
-              keep(key, { evidence: seen, response, until: now + longest }, content, now),
+              keep(key, { evidence: seen, response, until: now + longest, keyId }, content, now),
           }),
         );
         return response;

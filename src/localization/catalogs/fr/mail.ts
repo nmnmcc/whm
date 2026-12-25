@@ -709,6 +709,14 @@ export const mail: Messages["mail"] = {
         "{{link}}",
       ),
     },
+    StaffKeyEnding: {
+      subject: "La clé d’API « {{description}} » expire le {{until}}",
+      body: paragraphs(
+        "Votre clé d’API « {{description}} », qui se termine par {{ending}}, est valable jusqu’au {{until}}. Les programmes qui l’utilisent seront ensuite refusés.",
+        given("at", "Dernière utilisation : {{at}}"),
+        "La clé qui la remplace a les mêmes droits. L’ancienne reste valable quelques jours, le temps d’installer la nouvelle :\n{{link}}",
+      ),
+    },
     StaffTicketRule: {
       subject: "Demande en attente : {{subject}} ({{rule}})",
       body: paragraphs(
@@ -913,6 +921,7 @@ export const mail: Messages["mail"] = {
     see_commissions: "Voir les commissions",
     see_customer: "Ouvrir le client",
     see_day: "Voir les tâches quotidiennes",
+    replace_key: "Remplacer la clé",
     see_differences: "Voir les écarts",
     see_dispute: "Ouvrir le litige",
     see_domain: "Voir le nom de domaine",

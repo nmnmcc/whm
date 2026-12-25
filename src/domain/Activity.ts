@@ -536,6 +536,8 @@ export const Activity = Schema.TaggedUnion({
   ApplicationAllowed: { name: Text },
   ApplicationWithdrawn: { name: Text },
   ApplicationSecretRenewed: { name: Text },
+  /** A key of the API got a successor, and works on until then. */
+  ApiKeyReplaced: { name: Text, until: CalendarDate },
   /** Staff put a new key into the place of all with which wsctl signs for other programs. */
   SigningKeyReplaced: {},
   PhonePinMade: {},

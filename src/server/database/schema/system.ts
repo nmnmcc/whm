@@ -267,9 +267,43 @@ export const apiKeys = snakeCase.table(
       .default(sql`now()`),
     /** From when on it does nothing any more. Without one it has no end. It stays, so that a program can be told why. */
     expiresAt: instant(),
-    lastUsedAt: instant(),
+    /** Its last characters, by which whoever has it finds it. */
+    ending: text().notNull(),
+    /** The key that was made to take its place. */
+    successorId: uuid().$type<ApiKeyId>(),
+    /** Whether its owner has got the mail that it ends soon. */
+    isEndTold: boolean().notNull().default(false),
   },
-  (t) => [unique("api_keys_digest_taken").on(t.digest)],
+  (t) => [
+    unique("api_keys_digest_taken").on(t.digest),
+    foreignKey({ columns: [t.successorId], foreignColumns: [t.id] }).onDelete("set null"),
+  ],
+);
+
+/**
+ * What a program did with its key on a day, and its last call then. This is written every few seconds while programs
+ * work, so it stands apart from the keys, on which every answer to a program depends.
+ */
+export const keyDays = snakeCase.table(
+  "key_days",
+  {
+    keyId: uuid()
+      .$type<ApiKeyId>()
+      .notNull()
+      .references(() => apiKeys.id, { onDelete: "cascade" }),
+    day: day().notNull(),
+    calls: integer().notNull(),
+    refused: integer().notNull(),
+    /** In milliseconds, all of them together. */
+    took: bigint({ mode: "number" }).notNull(),
+    lastAt: instant().notNull(),
+    lastFrom: text().notNull(),
+    lastStatus: integer().notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.keyId, t.day] }),
+    check("key_days_refused", sql`${t.refused} between 0 and ${t.calls}`),
+  ],
 );
 
 /** The keys with which wsctl signs who somebody is, for other programs. Their age says which of them does so now. */

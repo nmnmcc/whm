@@ -341,6 +341,7 @@ export const needsOfEvent = {
   TaxRateChanged: "settings",
   ExchangeRatesTaken: "settings",
   ApplicationSecretRenewed: "settings",
+  ApiKeyReplaced: "admins",
   SecretReplaced: "settings",
   SigningKeyReplaced: "settings",
   EntryLinksAllowed: "settings",

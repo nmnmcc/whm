@@ -1602,6 +1602,32 @@ const abouts = {
     const { href: link } = yield* Site.staffCampaignPage(id);
     return { facts: (wording) => ({ event: name, reason: haltText(halt, wording), link }) };
   }),
+  StaffKeyEnding: Effect.fnUntraced(function* ({ keyId }) {
+    const { read } = yield* Database;
+    const found = yield* asked(
+      read.query.apiKeys.findFirst({
+        where: { id: keyId },
+        columns: { description: true, ending: true, expiresAt: true, successorId: true },
+        with: { days: { columns: { lastAt: true }, orderBy: { day: "desc" }, limit: 1 } },
+      }),
+    );
+    const { days, description, ending, expiresAt, successorId } = found;
+    // Whoever has replaced it meanwhile knows.
+    if (expiresAt === null || successorId !== null) return yield* new NotFound();
+    const { href: link } = yield* Site.ownKeyPage(keyId);
+    return {
+      facts: ({ format }) => ({
+        description,
+        ending,
+        until: format.instantWithZone(expiresAt),
+        at: Option.match(Array.head(days), {
+          onNone: () => "",
+          onSome: ({ lastAt }) => format.instantWithZone(lastAt),
+        }),
+        link,
+      }),
+    };
+  }),
   StaffServer: Effect.fnUntraced(function* ({ checks, isAnswering, name, serverId }) {
     const { href: link } = yield* Site.staffServersPage;
     const activity = Activity.cases[isAnswering ? "ServerAnswering" : "ServerSilent"].make({ serverId, name, checks });

@@ -12,6 +12,7 @@ import {
   ActivityId,
   AdminId,
   AffiliateId,
+  ApiKeyId,
   CancelRequestId,
   ContactId,
   CampaignId,
@@ -315,6 +316,8 @@ export const Message = Schema.TaggedUnion({
   StaffVisitorBlocked: { network: Schema.String, email: Schema.String, until: Schema.DateTimeUtc },
   /** Where registrars knew something else of domains than what was recorded here, as it was summed up on a day. */
   StaffDomains: { day: CalendarDate },
+  /** A key of the API that an administrator has made ends soon. */
+  StaffKeyEnding: { keyId: ApiKeyId },
 });
 export type Message = typeof Message.Type;
 
@@ -491,6 +494,7 @@ export const kinds: Record<Purpose, MailKind> = {
   StaffServer: "staff",
   StaffVisitorBlocked: "staff",
   StaffDomains: "staff",
+  StaffKeyEnding: "staff",
 };
 
 /**

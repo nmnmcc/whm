@@ -699,6 +699,14 @@ export const mail: Messages["mail"] = {
         "{{link}}",
       ),
     },
+    StaffKeyEnding: {
+      subject: "A chave de API “{{description}}” expira em {{until}}",
+      body: paragraphs(
+        "Sua chave de API “{{description}}”, que termina em {{ending}}, é válida até {{until}}. Depois disso, os programas que a usam serão recusados.",
+        given("at", "Último uso: {{at}}"),
+        "A chave que a substitui tem os mesmos direitos. A anterior continua válida por alguns dias, para que você possa configurar a nova com calma:\n{{link}}",
+      ),
+    },
     StaffTicketRule: {
       subject: "Chamado à espera: {{subject}} ({{rule}})",
       body: paragraphs(
@@ -899,6 +907,7 @@ export const mail: Messages["mail"] = {
     see_commissions: "Ver comissões",
     see_customer: "Abrir cliente",
     see_day: "Ver tarefas diárias",
+    replace_key: "Substituir chave",
     see_differences: "Ver diferenças",
     see_dispute: "Abrir disputa",
     see_domain: "Ver domínio",

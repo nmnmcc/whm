@@ -244,7 +244,7 @@ layer(World.layer)("The database", (test) => {
         WHERE c.relkind IN ('r', 'p') AND n.nspname NOT IN ('pg_catalog', 'information_schema', 'drizzle')
           AND NOT EXISTS (SELECT FROM pg_trigger t WHERE t.tgrelid = c.oid AND t.tgfoid = 'note_change'::regproc)
         ORDER BY name`;
-      // No answer shows what these say.
+      // No answer that shows what these say is kept.
       assert.deepStrictEqual(unnoted, [
         { name: "attempts" },
         { name: "changes" },
@@ -252,6 +252,7 @@ layer(World.layer)("The database", (test) => {
         { name: "jobs" },
         { name: "jobs_migrations" },
         { name: "kept_calls" },
+        { name: "key_days" },
         { name: "server_soundings" },
         { name: "tries" },
       ]);

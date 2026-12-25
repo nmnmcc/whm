@@ -655,6 +655,14 @@ export const mail: Messages["mail"] = {
       subject: "與註冊商的差異",
       body: paragraphs("註冊商對以下網域的記錄與此處不同：", "{{items}}", "{{link}}"),
     },
+    StaffKeyEnding: {
+      subject: "API 金鑰「{{description}}」將於 {{until}} 到期",
+      body: paragraphs(
+        "您末四位為 {{ending}} 的 API 金鑰「{{description}}」有效期限至 {{until}}，之後使用該金鑰的程式將被拒絕。",
+        given("at", "上次使用：{{at}}"),
+        "更換後的新金鑰權限相同，舊金鑰會繼續有效幾天，方便您完成替換：\n{{link}}",
+      ),
+    },
     StaffTicketRule: {
       subject: "工單等待處理：{{subject}}（{{rule}}）",
       body: paragraphs(
@@ -847,6 +855,7 @@ export const mail: Messages["mail"] = {
     see_commissions: "查看佣金",
     see_customer: "開啟客戶",
     see_day: "查看每日工作",
+    replace_key: "更換金鑰",
     see_differences: "查看差異",
     see_dispute: "開啟爭議",
     see_domain: "查看網域",

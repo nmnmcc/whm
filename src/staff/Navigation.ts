@@ -634,7 +634,15 @@ const isListed = ({ page: one }: Here, path: string) => Array.some([one, ...one.
 /** The pages above one that is not in the menu itself. */
 export const above = (texts: StaffTexts, here: Here | null, route: StaffRoute): ReadonlyArray<Step> => {
   const path = StaffRoute.printPath(route);
-  if (here === null || isListed(here, path)) return [];
+  // The menu has nothing about whoever is signed in. That is beside it, below their name.
+  if (here === null) {
+    return pipe(
+      own,
+      Array.filter((each) => currentFor(each, path) === "true"),
+      Array.map(({ href, tag }) => ({ label: texts.titles[tag], href: href() })),
+    );
+  }
+  if (isListed(here, path)) return [];
   const { area, page: one } = here;
   // The address of one can begin like that of another, so the longest is the nearest.
   const near = Array.reduce<Entry, Entry>(
@@ -648,10 +656,10 @@ export const above = (texts: StaffTexts, here: Here | null, route: StaffRoute): 
     ...(area === "setup" ? [] : [{ label: texts.frame.areas[area], href: one.href() }]),
     { label: texts.titles[near.tag], href: near.href() },
     ...Array.map(Option.toArray(under), ({ href, tag }) => ({ label: texts.titles[tag], href: href() })),
-    ...Array.map(Option.toArray(group), ({ group: name }) => ({
-      label: texts.setup.hub.groups[name],
-      href: `${StaffRoute.Setup.href()}#${name}`,
-    })),
+    ...Array.flatMap(Option.toArray(group), ({ group: name, place: at }) => [
+      { label: texts.setup.hub.groups[name], href: `${StaffRoute.Setup.href()}#${name}` },
+      ...(at.tag === route._tag ? [] : [{ label: placeName(texts, at), href: at.href() }]),
+    ]),
   ];
   // An area is often called like its first page.
   return Array.dedupeWith(parents, (first, second) => first.label === second.label);

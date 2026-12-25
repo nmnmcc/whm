@@ -240,6 +240,7 @@ export const permissionFields = <M, Whole extends object>(
     everything,
     label,
     may,
+    templates = [],
   }: {
     readonly label: string;
     readonly may: (permission: Permission) => boolean;
@@ -247,31 +248,44 @@ export const permissionFields = <M, Whole extends object>(
     readonly everything: string | null;
     /** Where something is not saved yet. */
     readonly changed?: ReadonlyArray<PermissionArea>;
+    /** What is often granted together. Whoever chooses gives away of it what they can. */
+    readonly templates?: ReadonlyArray<{ readonly label: string; readonly grants: Permissions }>;
   },
 ) => {
-  const { onlyLook, presets } = texts.permissions;
+  const { onlyLook, ownChoice, template } = texts.permissions;
   const offered = Array.filter(Permission.literals, (each) => each !== "all" && may(each));
   const ready: ReadonlyArray<{ readonly label: string; readonly grants: Permissions }> = [
     ...(everything === null ? [] : [{ label: everything, grants: ["all" as const] }]),
     { label: onlyLook, grants: looksIn(offered) },
+    ...Array.map(templates, ({ grants: all, label: name }) => ({
+      label: name,
+      grants: Array.intersection(offered, all),
+    })),
   ];
+  const chosen = Array.findFirstIndex(ready, (one) => areSame(cell.value, one.grants));
   return fields.group(
     cell.path,
     { label },
-    fields.drawn({ ...cell, path: `${cell.path}.presets` }, (inside, tell) =>
-      inside.div
-        .class("segments")
-        .attrs({ role: "group", "aria-label": presets })
-        .children(
-          ...Array.map(ready, ({ grants: all, label: name }) => {
-            const isChosen = areSame(cell.value, all);
-            return inside.button
-              .key(name)
-              .attrs({ type: "button", "aria-pressed": `${isChosen}` })
-              .on("click", () => tell(cell.set(isChosen ? [] : all)))
-              .children(name);
-          }),
-        ),
+    fields.select<string>(
+      {
+        path: `${cell.path}.template`,
+        value: Option.match(chosen, { onNone: () => "own", onSome: (index) => `${index}` }),
+        set: (key) =>
+          cell.set(
+            Option.match(
+              Array.findFirst(ready, (_, index) => `${index}` === key),
+              { onNone: () => [], onSome: (one) => one.grants },
+            ),
+          ),
+      },
+      {
+        label: template,
+        isDemanded: true,
+        options: [
+          { value: "own", label: ownChoice },
+          ...Array.map(ready, ({ label: name }, index) => ({ value: `${index}`, label: name })),
+        ],
+      },
     ),
     // Whoever may do everything needs nothing else.
     !Array.contains(cell.value, "all") && RightsTable(h, words, fields, texts, cell, { changed, offered }),

@@ -707,6 +707,14 @@ export const mail: Messages["mail"] = {
       subject: "Abweichungen bei Registraren",
       body: paragraphs("Registrare wissen über diese Domains etwas anderes, als hier stand:", "{{items}}", "{{link}}"),
     },
+    StaffKeyEnding: {
+      subject: "API-Schlüssel „{{description}}“ endet am {{until}}",
+      body: paragraphs(
+        "Ihr API-Schlüssel „{{description}}“ mit den letzten Zeichen {{ending}} gilt bis {{until}}. Danach werden Programme, die ihn verwenden, abgewiesen.",
+        given("at", "Zuletzt verwendet: {{at}}"),
+        "Ein Schlüssel, der ihn ersetzt, hat dieselben Rechte. Der bisherige gilt noch einige Tage weiter, damit Sie den neuen in Ruhe eintragen können:\n{{link}}",
+      ),
+    },
     StaffTicketRule: {
       subject: "Anfrage wartet: {{subject}} ({{rule}})",
       body: paragraphs(
@@ -911,6 +919,7 @@ export const mail: Messages["mail"] = {
     see_commissions: "Provisionen ansehen",
     see_customer: "Kundenkonto öffnen",
     see_day: "Tägliche Arbeiten ansehen",
+    replace_key: "Schlüssel ersetzen",
     see_differences: "Abweichungen ansehen",
     see_dispute: "Streitfall öffnen",
     see_domain: "Domain ansehen",
