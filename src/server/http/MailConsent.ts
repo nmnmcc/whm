@@ -11,7 +11,6 @@ import { Actor } from "../Actor.ts";
 import * as MailAccounts from "../MailAccounts.ts";
 import * as Sessions from "../Sessions.ts";
 import { mailAccountPage, mailAccountsPage } from "../Site.ts";
-import { address } from "./Access.ts";
 
 /**
  * Keeps what the administrator has brought along, and sends them to the page
@@ -33,3 +32,4 @@ const returned = Effect.gen(function* () {
 }).pipe(Effect.map((page) => HttpServerResponse.redirect(page, { status: 303 })));
 
 export const route = HttpRouter.route("GET", consentPath, returned);
+import { address } from "./Whence.ts";

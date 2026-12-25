@@ -459,7 +459,7 @@ export const Composer = Html.component({
                           ? [h.span(about.noteHint)]
                           : [
                               h.span.class("faint small").children(about.recipient),
-                              h.span(words.format.list([email, ...copies])),
+                              h.span(words.format.list(Array.dedupe([email, ...copies]))),
                               language !== words.language && h.span.class("faint small").children(endonyms[language]),
                               h.a
                                 .class("faint small")

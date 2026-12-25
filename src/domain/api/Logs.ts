@@ -21,19 +21,14 @@ import { NotFound, Refused } from "../Errors.ts";
 import { Health, StepState } from "../Health.ts";
 import { DailyRunId, FailureId } from "../Ids.ts";
 import {
-  ActivityEntry,
-  ActivityFilter,
   FailureEntry,
   FailureFilter,
   FailureView,
   HistoryFilter,
-  MistakeEntry,
-  MistakeFilter,
-  ModuleLogEntry,
-  ModuleLogFilter,
   RetryInput,
   TimelineEntry,
   TimelineFilter,
+  TimelineRecord,
 } from "../Logs.ts";
 import { RecordId, RelatedKind, Watchable } from "../Matter.ts";
 import { Notice, Reading } from "../Notices.ts";
@@ -51,17 +46,16 @@ const failure = { id: FailureId };
 /** What happened, and what went wrong. */
 export class LogsApi extends HttpApiGroup.make("logs")
   .add(
-    /** What was done, by whom and when, the newest first. */
-    HttpApiEndpoint.get("activities", "/activities", { query: ActivityFilter, success: Page(ActivityEntry), error }),
-    /** What wsctl has asked other systems and what they have answered, the newest first. */
-    HttpApiEndpoint.get("calls", "/module-calls", { query: ModuleLogFilter, success: Page(ModuleLogEntry), error }),
-    /** What wsctl itself has failed at, the newest first, with the codes that people were told. */
-    HttpApiEndpoint.get("mistakes", "/mistakes", { query: MistakeFilter, success: Page(MistakeEntry), error }),
     /**
      * What happened, from all logs in one list, the newest first: who did what, what other systems were asked, which
-     * mails went out, and which work was given up.
+     * mails went out and came in, which work was given up, and at what wsctl itself has failed.
      */
     HttpApiEndpoint.get("timeline", "/timeline", { query: TimelineFilter, success: Page(TimelineEntry), error }),
+    /**
+     * An entry of any log with all that it says, such as what another system was asked and what it has answered, and what
+     * else follows from the same request.
+     */
+    HttpApiEndpoint.get("timelineEntry", "/timeline/:id", { params: { id: RecordId }, success: TimelineRecord, error }),
     /** The jobs that wsctl has given up, the newest first. */
     HttpApiEndpoint.get("failures", "/failures", { query: FailureFilter, success: Page(FailureEntry), error }),
     /** A job that wsctl has given up: each time that it was tried, what it was to do, and what was answered. */

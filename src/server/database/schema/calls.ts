@@ -1,13 +1,19 @@
-/** What modules were asked by wsctl and what they answered, the tests of all connections, and the secrets of modules. */
+/**
+ * What modules were asked by wsctl and what they answered, the tests of all
+ * connections, the secrets of modules, and what was asked of wsctl itself
+ * without an answer.
+ */
 import { sql } from "drizzle-orm";
 import { boolean, index, integer, primaryKey, snakeCase, text, uuid } from "drizzle-orm/pg-core";
 import { Schema } from "effect";
 
-import type { AdminId, ConnectionTestId, CustomerId, ModuleLogId } from "#domain/Ids";
+import type { AdminId, ConnectionTestId, CustomerId, MistakeId, ModuleLogId } from "#domain/Ids";
 import { Names } from "#domain/Job";
 import { Matter } from "#domain/Matter";
+import { Device } from "#domain/Sessions";
 
-import { bytes, id, instant, json } from "../columns.ts";
+import { bytes, id, instant, json, occasion } from "../columns.ts";
+import { searchable } from "../Search.ts";
 import { customers } from "./customers.ts";
 import { admins, settings } from "./system.ts";
 
@@ -33,11 +39,13 @@ export const moduleLogs = snakeCase.table(
     failed: boolean().notNull(),
     /** How long the answer took, in milliseconds. What another system tells by itself took none. */
     took: integer(),
+    occasion: occasion(),
     createdAt: instant()
       .notNull()
       .default(sql`now()`),
   },
   (t) => [
+    index().on(t.occasion),
     index().on(t.customerId),
     index().on(t.createdAt),
     index().on(t.module, t.id),
@@ -89,3 +97,35 @@ export const formerSettings = snakeCase.table("former_settings", {
   sealed: bytes().notNull(),
   until: instant().notNull(),
 });
+
+/**
+ * At what wsctl itself has failed, so that staff find what somebody tells them
+ * the code of. The cause is not here, as it can name anything.
+ */
+export const mistakes = snakeCase.table(
+  "mistakes",
+  {
+    id: id<MistakeId>(),
+    trace: text().notNull().unique(),
+    method: text().notNull(),
+    path: text().notNull(),
+    /** Whose account whoever asked had open. */
+    customerId: uuid()
+      .$type<CustomerId>()
+      .references(() => customers.id, { onDelete: "cascade" }),
+    /** With what they came. */
+    device: json(Device).notNull(),
+    /** The version of wsctl that has failed. */
+    version: text().notNull(),
+    occasion: occasion(),
+    createdAt: instant()
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [
+    index().on(t.occasion),
+    index().on(t.customerId),
+    index().on(t.createdAt),
+    index("mistakes_searchable").using("gin", sql`${searchable.mistake(t)} gin_trgm_ops`),
+  ],
+);

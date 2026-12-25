@@ -29,6 +29,7 @@ import { Actor, type ActorKind, columns } from "./Actor.ts";
 import { remembering } from "./database/Changes.ts";
 import { Database, explain, type Failure, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
+import { following, Occasion } from "./Occasion.ts";
 import { KeptArea, KeptCountry } from "./Places.ts";
 import { wordingFor } from "./Wording.ts";
 
@@ -128,6 +129,7 @@ export const operation = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
   Effect.gen(function* () {
     const { transaction } = yield* Database;
     const { tell } = yield* Herald;
+    const occasion = yield* Occasion;
     return yield* transaction(
       Effect.gen(function* () {
         yield* yield* Claim;
@@ -135,7 +137,7 @@ export const operation = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
         const result = yield* Effect.provideService(effect, Newsdesk, desk);
         yield* Effect.forEach(yield* Ref.get(desk), tell, { discard: true });
         return result;
-      }).pipe(Effect.provideService(Office, yield* office)),
+      }).pipe(Effect.provideService(Office, yield* office), following(occasion)),
     );
   });
 
@@ -261,7 +263,7 @@ const note = Effect.fn("audit")(function* (activity: Activity, concerned: Concer
     first(
       writer
         .insert(activities)
-        .values({ ...columns(actor), ...concerned, activity })
+        .values({ ...columns(actor), ...concerned, activity, occasion: yield* Occasion })
         .returning({ id: activities.id, ids: sql`(${waiting})` }),
     ),
   );

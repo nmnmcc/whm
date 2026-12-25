@@ -2,10 +2,10 @@
 import { and, eq, sql, type SQLWrapper } from "drizzle-orm";
 import { Array, DateTime, Effect, Option, String, Struct } from "effect";
 
-import type { FailureId, ServerId, ServiceId } from "#domain/Ids";
+import { FailureId, type ServerId, type ServiceId } from "#domain/Ids";
 import { isBeginning, matterOf, type Job, type Task, taskOf } from "#domain/Job";
 import type { JobAttempt, FailureEntry, FailureFilter, FailureView, RetryInput } from "#domain/Logs";
-import type { Matter } from "#domain/Matter";
+import type { Matter, RecordId } from "#domain/Matter";
 import type { GatewayName } from "#domain/Modules";
 import { MoneyMoved } from "#domain/MoneyMoved";
 import { pageOf, size } from "#domain/Page";
@@ -17,12 +17,13 @@ import * as Attempts from "./Attempts.ts";
 import { Database, Writer } from "./database/Database.ts";
 import { holderOf } from "./database/Holders.ts";
 import * as tables from "./database/schema/index.ts";
-import { after, containing, given, naming } from "./database/Search.ts";
+import { after, given, joined, naming } from "./database/Search.ts";
 import * as DomainWork from "./DomainWork.ts";
 import { Jobs, mailStaff } from "./Jobs.ts";
 import * as JobStore from "./JobStore.ts";
 import { balanceOf } from "./Ledger.ts";
 import { inLog } from "./Logs.ts";
+import { following, Occasion } from "./Occasion.ts";
 import { asked, audit, first } from "./Operation.ts";
 import { ofName, ofOrder } from "./Reference.ts";
 
@@ -98,6 +99,7 @@ export const record = Effect.fn("Failures.record")(function* (
         moved,
         trouble,
         ...tried,
+        occasion: yield* Occasion,
       })
       .onConflictDoNothing({ target: failures.moved })
       .returning({ id: failures.id }),
@@ -166,6 +168,46 @@ const askedFor = Effect.fnUntraced(function* (matter: Matter) {
   return nowhere;
 });
 
+/** Whose accounts some jobs are about, by the IDs of the records that they were to be done for. */
+const customersOf = Effect.fnUntraced(function* (ids: ReadonlyArray<string>) {
+  const { read } = yield* Database;
+  const owned = yield* read
+    .select({ id: sql<string>`matter`, customerId: customers.id })
+    .from(customers)
+    .innerJoin(sql`unnest(${sql.param([...ids])}::uuid[]) as matter`, eq(customers.id, holderOf(sql`matter`)));
+  const found = yield* read.query.customers.findMany({
+    ...ofName,
+    where: { id: { in: Array.map(owned, Struct.get("customerId")) } },
+  });
+  return (matter: Matter | null) =>
+    Array.findFirst(owned, ({ id }) => id === matter?.id).pipe(
+      Option.flatMap(({ customerId }) => Array.findFirst(found, ({ id }) => id === customerId)),
+      Option.getOrNull,
+    );
+});
+
+/** The same as `list`, each with whose account it is about, for the list of all logs. */
+export const logged = Effect.fn("Failures.logged")(function* (filter: FailureFilter) {
+  const { entries, isLast } = yield* list(filter);
+  const customerOf = yield* customersOf(Array.flatMap(entries, ({ matter }) => (matter === null ? [] : [matter.id])));
+  return { entries: Array.map(entries, (failure) => ({ ...failure, customer: customerOf(failure.matter) })), isLast };
+});
+
+/** One of them, for the page of an entry of any log. */
+export const one = Effect.fn("Failures.one")(function* (id: RecordId) {
+  const { read } = yield* Database;
+  const { occasion, ...found } = yield* asked(
+    read.query.failures.findFirst({
+      ...shown,
+      columns: { ...shown.columns, occasion: true },
+      where: { id: FailureId.make(id) },
+    }),
+  );
+  const { matter } = found;
+  const customerOf = yield* customersOf(matter === null ? [] : [matter.id]);
+  return { occasion, entry: { ...found, customer: customerOf(matter) } };
+});
+
 /** A job that was given up, with each time that it was tried. */
 export const view = Effect.fn("Failures.view")(function* (id: FailureId) {
   const { read } = yield* Database;
@@ -177,24 +219,21 @@ export const view = Effect.fn("Failures.view")(function* (id: FailureId) {
     }),
   );
   const { createdAt, matter, trouble } = failure;
-  const [customerId] = matter === null ? [] : yield* accountOf(matter);
-  const customer =
-    customerId === undefined
-      ? undefined
-      : yield* read.query.customers.findFirst({ ...ofName, where: { id: customerId } });
+  const customerOf = yield* customersOf(matter === null ? [] : [matter.id]);
   // Without an answer of another system there is none to show.
   const call =
     matter === null || trouble._tag !== "Elsewhere"
       ? undefined
       : yield* read.query.moduleLogs.findFirst({
-          columns: { names: false },
+          columns: { names: false, occasion: false },
+          with: { customer: ofName },
           where: { failed: true, createdAt: { lte: createdAt }, RAW: ({ names }) => naming(names, [matter.id]) },
           orderBy: { id: "desc" },
         });
   return {
     ...failure,
     ...(matter === null ? nowhere : yield* askedFor(matter)),
-    customer: customer ?? null,
+    customer: customerOf(matter),
     attempts: [{ at: createdAt, took, trouble }, ...Array.reverse(earlier)],
     call: call ?? null,
   } satisfies FailureView;
@@ -315,15 +354,27 @@ export const givenUpAt = Effect.fn("Failures.givenUpAt")(function* (
 /** The jobs that were given up, the latest first. */
 export const list = Effect.fn("Failures.list")(function* (filter: FailureFilter) {
   const { read } = yield* Database;
-  const { search, serverId } = filter;
+  const { serverId } = filter;
   const isMeant = yield* inLog(filter);
   const found = yield* read.query.failures.findMany({
     ...shown,
     where: {
       id: after(filter.before),
-      ...(search === undefined || search === "" ? {} : { subject: { ilike: containing(search) } }),
       RAW: (failure) =>
-        given(and(isMeant(failure), serverId === undefined ? undefined : isFor(failure.matter, serverId))),
+        given(
+          and(
+            isMeant(
+              {
+                createdAt: failure.createdAt,
+                occasion: failure.occasion,
+                names: failure.names,
+                customerId: holderOf(sql`(${failure.matter} ->> 'id')::uuid`),
+              },
+              joined(failure.subject),
+            ),
+            serverId === undefined ? undefined : isFor(failure.matter, serverId),
+          ),
+        ),
     },
     orderBy: { id: "desc" },
     limit: size + 1,
@@ -340,11 +391,17 @@ const take = Effect.fnUntraced(function* (id: FailureId) {
 /** Has a job done again that was given up. If it comes to nothing once more, staff see the tries before that as well. */
 export const retry = Effect.fn("Failures.retry")(function* (id: FailureId) {
   const jobs = yield* Jobs;
-  const { createdAt: at, earlier, job: sealed, matter, names, task, subject, took, trouble } = yield* take(id);
+  const taken = yield* take(id);
+  const { createdAt: at, earlier, job: sealed, matter, names, occasion, task, subject, took, trouble } = taken;
   const job = yield* JobStore.open(sealed);
   yield* Attempts.add(Attempts.again(id), names, [...earlier, { at, took, trouble }]);
-  yield* jobs.offer(job, { id: Attempts.again(id) });
-  yield* audit({ _tag: "JobRetried", task, subject, matter });
+  // It goes on with what the job was ordered for.
+  yield* following(occasion)(
+    Effect.gen(function* () {
+      yield* jobs.offer(job, { id: Attempts.again(id) });
+      yield* audit({ _tag: "JobRetried", task, subject, matter });
+    }),
+  );
 });
 
 /** The same with all of them or with some, as after a server was away for an hour. */

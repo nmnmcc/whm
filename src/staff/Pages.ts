@@ -375,12 +375,8 @@ export const pages = {
   Books: Component.lazy("Books", () => import("./pages/reports/Books.ts").then((file) => file.Books)),
   NewExport: Component.lazy("NewExport", () => import("./pages/reports/NewExport.ts").then((file) => file.NewExport)),
   Export: Component.lazy("Export", () => import("./pages/reports/Export.ts").then((file) => file.Export)),
-  Activities: Component.lazy("Activities", () => import("./pages/logs/Activities.ts").then((file) => file.Activities)),
-  Mistakes: Component.lazy("Mistakes", () => import("./pages/logs/Mistakes.ts").then((file) => file.Mistakes)),
-  ModuleCalls: Component.lazy("ModuleCalls", () =>
-    import("./pages/logs/ModuleCalls.ts").then((file) => file.ModuleCalls),
-  ),
-  Mails: Component.lazy("Mails", () => import("./pages/logs/Mails.ts").then((file) => file.Mails)),
+  Log: Component.lazy("Log", () => import("./pages/logs/Log.ts").then((file) => file.Log)),
+  LogEntry: Component.lazy("LogEntry", () => import("./pages/logs/LogEntry.ts").then((file) => file.LogEntry)),
   Calendar: Component.lazy("Calendar", () => import("./pages/planning/Calendar.ts").then((file) => file.Calendar)),
   Todos: Component.lazy("Todos", () => import("./pages/planning/Todos.ts").then((file) => file.Todos)),
   Todo: Component.lazy("Todo", () => import("./pages/planning/Todo.ts").then((file) => file.Todo)),
@@ -396,9 +392,6 @@ export const pages = {
   DailyRun: Component.lazy("DailyRun", () => import("./pages/logs/DailyRun.ts").then((file) => file.DailyRun)),
   DailyTasks: Component.lazy("DailyTasks", () => import("./pages/logs/DailyTasks.ts").then((file) => file.DailyTasks)),
   DailyTask: Component.lazy("DailyTask", () => import("./pages/logs/DailyTask.ts").then((file) => file.DailyTask)),
-  IncomingMails: Component.lazy("IncomingMails", () =>
-    import("./pages/logs/IncomingMails.ts").then((file) => file.IncomingMails),
-  ),
   Failure: Component.lazy("Failure", () => import("./pages/logs/Failure.ts").then((file) => file.Failure)),
 };
 
@@ -595,10 +588,8 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     Books: (route) => pages.Books(h, of(route)),
     NewExport: (route) => pages.NewExport(h, of(route)),
     Export: (route) => pages.Export(h, of(route)),
-    Activities: (route) => pages.Activities(h, of(route)),
-    Mistakes: (route) => pages.Mistakes(h, of(route)),
-    ModuleCalls: (route) => pages.ModuleCalls(h, of(route)),
-    Mails: (route) => pages.Mails(h, of(route)),
+    Log: (route) => pages.Log(h, of(route)),
+    LogEntry: (route) => pages.LogEntry(h, of(route)),
     Calendar: (route) => pages.Calendar(h, of(route)),
     Todos: (route) => pages.Todos(h, of(route)),
     Todo: (route) => pages.Todo(h, of(route)),
@@ -612,7 +603,6 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     DailyRun: (route) => pages.DailyRun(h, of(route)),
     DailyTasks: (route) => pages.DailyTasks(h, of(route)),
     DailyTask: (route) => pages.DailyTask(h, of(route)),
-    IncomingMails: (route) => pages.IncomingMails(h, of(route)),
     Failure: (route) => pages.Failure(h, of(route)),
     NotFound: () => Missing(h, { key }),
   });

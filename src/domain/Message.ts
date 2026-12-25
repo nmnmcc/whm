@@ -371,6 +371,8 @@ export const letsIn = (name: MessageName): boolean => {
   return "link" in fields || "code" in fields;
 };
 
+export const isOpen = (message: Message): message is OpenMessage => !letsIn(message._tag);
+
 /** The messages about the state of the network, which go to whoever follows it. */
 export type NetworkMessage = Extract<Message, { readonly _tag: "IssueSummary" | "IssueTold" | "WorkAhead" }>;
 

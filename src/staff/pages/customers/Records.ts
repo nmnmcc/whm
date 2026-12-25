@@ -42,7 +42,3 @@ export class ListCustomerTickets extends UiHttpApi.QueryService<ListCustomerTick
   group: "staffTickets",
   endpoint: "list",
 }) {}
-export class ListCustomerActivities extends UiHttpApi.QueryService<ListCustomerActivities>()(
-  "staff/ListCustomerActivities",
-  { ...queries, group: "logs", endpoint: "activities" },
-) {}

@@ -24,7 +24,7 @@ import { Recurring } from "./pages/sales/Recurring.ts";
 import { StaffRoute } from "./routes.ts";
 
 /** The name of each kind is that of its page, if it has one. */
-export const kindNames = ({ search, titles }: StaffTexts): Readonly<Record<HitKind, string>> => ({
+export const kindNames = ({ logs, search, titles }: StaffTexts): Readonly<Record<HitKind, string>> => ({
   Customer: titles.Customers,
   Contact: titles.CustomerContacts,
   Service: titles.Services,
@@ -38,7 +38,7 @@ export const kindNames = ({ search, titles }: StaffTexts): Readonly<Record<HitKi
   Payment: titles.Transactions,
   Card: search.cards,
   Dispute: titles.Disputes,
-  Mistake: titles.Mistakes,
+  Mistake: logs.kinds.Mistake,
 });
 
 /** What one of each kind is called. */
@@ -153,8 +153,8 @@ export const shown = ({ format, messages, translate }: Wording): ((hit: Hit) => 
       name: label,
       about: "",
     }),
-    Mistake: ({ createdAt, method, path, trace }) => ({
-      href: StaffRoute.Mistakes.href({ search: { search: trace } }),
+    Mistake: ({ createdAt, id, method, path, trace }) => ({
+      href: StaffRoute.LogEntry.href({ params: { id } }),
       name: codeOf(trace),
       about: joined(`${method} ${path}`, format.instant(createdAt)),
     }),

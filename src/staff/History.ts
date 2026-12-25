@@ -8,12 +8,10 @@ import { Log } from "#components/Log";
 import { Part } from "#components/Record";
 import { Status } from "#components/Show";
 import { Words } from "#components/Words";
-import { TimelineEntry } from "#domain/Logs";
 import { RecordId, RelatedKind } from "#domain/Matter";
-import { activityText } from "#localization/ActivityText";
 
 import { queries } from "./Client.ts";
-import { workName } from "./pages/logs/TroubleText.ts";
+import { actorOf, entryName } from "./pages/logs/LogParts.ts";
 import { StaffRoute } from "./routes.ts";
 import { Texts } from "./Texts.ts";
 import { Visit } from "./Visit.ts";
@@ -43,39 +41,27 @@ export const History = Html.component({
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { common, vocabulary } = words.messages;
-      const byItself = vocabulary.actorKind.system;
-      const told = TimelineEntry.match({
-        Activity: ({ activity, actor, name }) => ({
-          who: name ?? vocabulary.actorKind[actor],
-          what: activityText(words, activity),
-        }),
-        Mail: ({ subject }) => ({ who: byItself, what: subject }),
-        Failure: (failure) => ({ who: byItself, what: workName({ texts, words }, failure) }),
-        Call: ({ action }) => ({ who: byItself, what: action }),
-      });
+      const what = entryName(h.reads);
       return Part(
         h,
         {
-          title: texts.titles.Activities,
+          title: texts.logs.views.Activity,
           more:
-            visit.sees("Activities") &&
-            h.a.attr("href", StaffRoute.Activities.href({ search: { about: h.props.id } })).children(common.all),
+            visit.sees("Log") &&
+            h.a.attr("href", StaffRoute.Log.href({ search: { about: h.props.id } })).children(common.all),
         },
         Loaded(h, words, h.queries.history, ({ entries }) =>
           Array.isReadonlyArrayNonEmpty(entries)
             ? Log(
                 h,
-                Array.map(Array.take(entries, most), (entry) => {
-                  const { what, who } = told(entry);
-                  return {
-                    key: entry.id,
-                    when: words.format.instant(entry.createdAt),
-                    who,
-                    what: h.span
-                      .class("row")
-                      .children(entry._tag === "Failure" && Status(h, "bad", vocabulary.queueKind.Failure), what),
-                  };
-                }),
+                Array.map(Array.take(entries, most), (entry) => ({
+                  key: entry.id,
+                  when: words.format.instant(entry.createdAt),
+                  who: actorOf(h.reads, entry),
+                  what: h.span
+                    .class("row")
+                    .children(entry._tag === "Failure" && Status(h, "bad", vocabulary.queueKind.Failure), what(entry)),
+                })),
               )
             : h.p.class("faint").children(common.nothing),
         ),

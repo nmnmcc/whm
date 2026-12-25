@@ -5,7 +5,7 @@ import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 import { TicketPlanInput } from "../Automation.ts";
 import { Consequences } from "../Consequences.ts";
 import { DraftInput, DraftOwner, Drafts, DraftView, Present, PresentInTicket, Sending } from "../Drafts.ts";
-import { Forbidden, NotFound, Refused } from "../Errors.ts";
+import { Forbidden, NotFound, Refused, TooMany } from "../Errors.ts";
 import { TicketBill, TicketPayer } from "../Fees.ts";
 import {
   AttachmentId,
@@ -13,14 +13,16 @@ import {
   CustomerId,
   DepartmentId,
   FieldId,
+  IncomingMailId,
   MailFilterId,
   OwnTicketStatusId,
-  TicketId,
   TicketFeeId,
+  TicketId,
   TicketPlanId,
   TicketReplyId,
   TicketRuleId,
 } from "../Ids.ts";
+import { TicketFromMail } from "../Incoming.ts";
 import { Page } from "../Page.ts";
 import { ShownPassword } from "../Password.ts";
 import { Redaction } from "../Redaction.ts";
@@ -112,6 +114,16 @@ export class StaffTicketsApi extends HttpApiGroup.make("staffTickets")
     })
       .annotate(NeedsOfStaff, "support.change")
       .middleware(UploadLimit),
+    /**
+     * Opens a ticket with what a mail said that nobody got to read. The answers go to its sender. That needs `logs` too,
+     * and `customers.change` if the sender becomes a contact.
+     */
+    HttpApiEndpoint.post("openFromMail", "/incoming-mails/:id/ticket", {
+      params: { id: IncomingMailId },
+      payload: TicketFromMail,
+      success: MadeTicket,
+      error: [...error, Forbidden, TooMany],
+    }).annotate(NeedsOfStaff, "support.change"),
     /** A ticket with everything that was written in it. */
     HttpApiEndpoint.get("get", "/tickets/:id", { params, success: StaffTicketView, error }),
     /** What was said in a ticket, as a PDF in the language of whoever asked. Notes and mails that wait are not in it. */

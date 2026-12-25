@@ -3,11 +3,10 @@ import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import { Forbidden, NotFound, Refused } from "../Errors.ts";
-import { CustomerId, EmailLogId, IncomingMailId, TemplateId } from "../Ids.ts";
-import { IncomingEntry, IncomingFilter, IncomingView } from "../Incoming.ts";
+import { CustomerId, EmailLogId, TemplateId } from "../Ids.ts";
 import { Language } from "../Language.ts";
-import { StaffMailEntry, StaffMailFilter, StaffMailView } from "../Mail.ts";
-import { Belongings, Mailed, Mailing, Meant, Reach } from "../Mailings.ts";
+import { StaffMailEntry, StaffMailView } from "../Mail.ts";
+import { Belongings, MailAgain, Mailed, Mailing, MailPreview, Meant, Reach } from "../Mailings.ts";
 import { About, Draft, Topic } from "../Message.ts";
 import { Page } from "../Page.ts";
 import {
@@ -129,12 +128,22 @@ export class MailingsApi extends HttpApiGroup.make("mailings")
       success: Schema.Array(Beginning),
       error,
     }),
-    /** Sends a mail of the log once more to whom it went, as it was or changed. */
+    /**
+     * Sends a mail of the log once more, to anybody of the account and in any of its languages. It is written anew, so
+     * that it says how things are now. The one that went out before stays in the log.
+     */
     HttpApiEndpoint.post("again", "/customers/:customerId/mails/:id/again", {
       params: { customerId: CustomerId, id: EmailLogId },
-      payload: Draft,
+      payload: MailAgain,
       error,
     }).annotate(NeedsOfStaff, "customers.change"),
+    /** Sends nothing. It says what they would read. */
+    HttpApiEndpoint.post("previewAgain", "/customers/:customerId/mails/:id/again/preview", {
+      params: { customerId: CustomerId, id: EmailLogId },
+      payload: MailAgain,
+      success: MailPreview,
+      error,
+    }).annotate(NeedsOfStaff, "customers"),
   )
   .annotate(AreaOfStaff, "customers")
   .middleware(StaffAccess)
@@ -143,40 +152,24 @@ export class MailingsApi extends HttpApiGroup.make("mailings")
 
 const customer = { customerId: CustomerId };
 
-/** The log of the mails that were sent and that arrived. */
+/** The mails about a customer. Those of everybody are in the timeline. */
 export class MailLogApi extends HttpApiGroup.make("mailLog")
   .add(
-    /** The mails that wsctl has sent or could not send, the newest first. */
-    HttpApiEndpoint.get("list", "/mails", { query: StaffMailFilter, success: Page(StaffMailEntry), error }),
-    /** A mail that wsctl has sent or could not send, with its text. */
-    HttpApiEndpoint.get("get", "/mails/:id", { params: { id: EmailLogId }, success: StaffMailView, error }),
     /** The mails about a customer, the newest first, also those that could not be sent. */
     HttpApiEndpoint.get("ofCustomer", "/customers/:customerId/mails", {
       params: customer,
       query,
       success: Page(StaffMailEntry),
       error,
-    }).annotate(NeedsOfStaff, "customers"),
+    }),
     /** A mail about a customer, also if it could not be sent. */
     HttpApiEndpoint.get("getOfCustomer", "/customers/:customerId/mails/:id", {
       params: { ...customer, id: EmailLogId },
       success: StaffMailView,
       error,
-    }).annotate(NeedsOfStaff, "customers"),
-    /** The mails that people have sent to the departments. */
-    HttpApiEndpoint.get("incoming", "/incoming-mails", {
-      query: IncomingFilter,
-      success: Page(IncomingEntry),
-      error,
-    }),
-    /** A mail that has arrived, and what became of it. */
-    HttpApiEndpoint.get("getIncoming", "/incoming-mails/:id", {
-      params: { id: IncomingMailId },
-      success: IncomingView,
-      error,
     }),
   )
-  .annotate(AreaOfStaff, "logs")
+  .annotate(AreaOfStaff, "customers")
   .middleware(StaffAccess)
   .middleware(StaffIdentity)
   .prefix("/staff") {}
