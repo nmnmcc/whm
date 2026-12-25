@@ -483,7 +483,8 @@ Sign-in**:
    - At GitHub, among the _OAuth Apps_ of the _Developer settings_, with the return address as the _Authorization callback
      URL_.
    - Any other service needs its issuer, the address under which it describes itself at
-     `/.well-known/openid-configuration`. wsctl looks for it there when you save, and only over HTTPS.
+     `/.well-known/openid-configuration`. wsctl looks for it there when you save, and only over HTTPS. A service that
+     describes one of its own addresses without HTTPS is refused.
 3. Enter the client ID and the secret that the service gives you. wsctl keeps the secret sealed.
 
 Buttons for the services then stand on the pages to sign in and to make an account. Whoever comes back from one with
