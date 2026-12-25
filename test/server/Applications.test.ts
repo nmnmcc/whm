@@ -73,7 +73,7 @@ const forum = Effect.gen(function* () {
   );
   const { id } = yield* World.addCustomer();
   const person = yield* World.ownerOf(id);
-  const token = yield* operation(Sessions.begin(person));
+  const token = yield* operation(Sessions.begin(person, ["password"]));
   const cookie = `${customerCookie.key}=${Redacted.value(token)}`;
   const asked = (more: Readonly<Record<string, string>> = {}, headers: Readonly<Record<string, string>> = { cookie }) =>
     ask(

@@ -53,7 +53,7 @@ const asked = (path: string, language = "en") =>
 /** The cookie of an administrator who is signed in. */
 const asStaff = (name: string) =>
   Effect.gen(function* () {
-    const token = yield* operation(Sessions.begin({ _tag: "Admin", id: yield* addAdmin(name) }));
+    const token = yield* operation(Sessions.begin({ _tag: "Admin", id: yield* addAdmin(name) }, ["password"]));
     return { cookie: `${staffCookie.key}=${Redacted.value(token)}` };
   });
 
@@ -85,6 +85,14 @@ layer(services)("What visitors find", (test) => {
       assert.include(page, "Hosting, das läuft</h1>");
       assert.include(page, '<a href="https://one.example/move">Moved for free</a>');
       assert.notInclude(page, "/admin");
+    }),
+  );
+
+  test.effect("names the operator once in the window, also where that is all that a page is called", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ companyName: "One Hosting" });
+      assert.include(yield* asked("/"), "<title data-eui>One Hosting</title>");
+      assert.include(yield* asked("/store"), "<title data-eui>Store · One Hosting</title>");
     }),
   );
 

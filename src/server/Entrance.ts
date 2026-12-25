@@ -9,7 +9,7 @@
  * whether an address belongs to somebody.
  */
 import { and, count, gt } from "drizzle-orm";
-import { type DateTime, Effect, Option, Predicate, type Redacted } from "effect";
+import { Array, type DateTime, Effect, Option, Predicate, type Redacted } from "effect";
 
 import type { Realm } from "#domain/Access";
 import type {
@@ -27,7 +27,7 @@ import type { Message } from "#domain/Message";
 import type { PasskeyProof } from "#domain/Passkeys";
 import type { Person } from "#domain/Person";
 import type { Email } from "#domain/Text";
-import type { CodePurpose } from "#domain/Vocabulary";
+import type { CodePurpose, SignInWay } from "#domain/Vocabulary";
 
 import * as Accounts from "./Accounts.ts";
 import { Actor, asThemselves, columns } from "./Actor.ts";
@@ -75,7 +75,7 @@ const welcome = Effect.fnUntraced(function* (realm: Realm, what: "passkey" | "si
  * show another. If the first was something from a mail, `readAt` is the address
  * where they read it, which is theirs once they have shown the other as well.
  */
-export const pass = Effect.fn("Entrance.pass")(function* (login: Held, readAt: Email | null) {
+export const pass = Effect.fn("Entrance.pass")(function* (login: Held, shown: SignInWay, readAt: Email | null) {
   const { email, isOpen, person } = login;
   if (!isOpen) return yield* refuse("account_closed");
   const isAsked = Logins.isTwoStep(login);
@@ -84,7 +84,9 @@ export const pass = Effect.fn("Entrance.pass")(function* (login: Held, readAt: E
       ? ({ _tag: "SecondStep", email, ...SecondSteps.meansOf(login) } as const)
       : ({ _tag: "Entered" } as const),
     /** For the browser: that of the session, or that with which it goes on. */
-    token: yield* isAsked ? SignIns.goOn(person, "second_step", readAt) : Sessions.begin(person),
+    token: yield* isAsked
+      ? SignIns.goOn(person, { stage: "second_step", shown }, readAt)
+      : Sessions.begin(person, [shown]),
   };
 });
 
@@ -124,7 +126,7 @@ export const signIn = Effect.fn("Entrance.signIn")(function* (realm: Realm, { em
       Effect.gen(function* () {
         const held = yield* Logins.holdSame(login, "credentials_wrong");
         if (renewed !== null) yield* Logins.change(held, { passwordHash: renewed });
-        const outcome = yield* pass(held, null);
+        const outcome = yield* pass(held, "password", null);
         if (outcome.answer._tag === "Entered") yield* Guesses.giveBack(guess);
         return outcome;
       }),
@@ -153,7 +155,7 @@ const letIn = <A, E, R>(person: Person, ip: string, enter: Effect.Effect<A, E, R
 export const signInWithPasskey = Effect.fn("Entrance.signInWithPasskey")(function* (realm: Realm, proof: PasskeyProof) {
   const ip = yield* welcome(realm);
   const { login, settle } = yield* SecondSteps.ownerOfPasskey(realm, proof);
-  return yield* letIn(login.person, ip, Effect.andThen(settle, Sessions.begin(login.person)));
+  return yield* letIn(login.person, ip, Effect.andThen(settle, Sessions.begin(login.person, ["passkey"])));
 });
 
 /** Begins with a code for an address. Who gets it is said by whoever begins. Answers the token of the browser. */
@@ -176,6 +178,19 @@ const sendCode = Effect.fnUntraced(function* <E, R>(
   );
 });
 
+/** Sends a code to somebody, unless they do not get in with one. Then the mail tells them, as the page cannot. */
+const mailCode = Effect.fnUntraced(function* (
+  person: Person,
+  address: Email,
+  { device, ip, ...sent }: typeof Message.cases.SignInCode.Type,
+) {
+  const isTaken = Array.contains(Logins.waysIn(yield* Logins.byPerson(person)), "mail");
+  yield* mail(
+    { _tag: "PersonAt", person, address },
+    isTaken ? { ...sent, device, ip } : { _tag: "MailCodesOff", device, ip },
+  );
+});
+
 /**
  * Sends a code to whoever signs in with an address, or wants to choose a new
  * password. Answers the token with which the browser goes on, in any case.
@@ -186,7 +201,7 @@ export const requestCode = Effect.fn("Entrance.requestCode")(function* ({ email,
     purpose,
     Effect.fnUntraced(function* (person, sent) {
       if (person === null) return;
-      yield* mail({ _tag: "PersonAt", person, address: email }, sent);
+      yield* mailCode(person, email, sent);
       if (purpose === "password") yield* auditPerson(person, { _tag: "PasswordResetRequested" });
     }),
   );
@@ -206,7 +221,7 @@ export const requestAccountCode = Effect.fn("Entrance.requestAccountCode")(funct
   return yield* sendCode(email, "account", (person, sent) =>
     person === null
       ? mail({ _tag: "Newcomer", email, language }, { ...sent, _tag: "AccountCode" })
-      : mail({ _tag: "PersonAt", person, address: email }, sent),
+      : mailCode(person, email, sent),
   );
 });
 
@@ -233,9 +248,9 @@ const passWithCode = Effect.fnUntraced(function* (login: Held, readAt: Email, pu
   return purpose === "password" || hasLostPassword
     ? {
         answer: { _tag: "NewPassword", email: readAt } as const,
-        token: yield* SignIns.goOn(person, "new_password", readAt),
+        token: yield* SignIns.goOn(person, { stage: "new_password" }, readAt),
       }
-    : yield* pass(login, readAt);
+    : yield* pass(login, "mail", readAt);
 });
 
 /** Goes on with the code from a mail: into the account, to the second step, to a new password, or to a new account. */
@@ -255,6 +270,8 @@ export const enterCode = Effect.fn("Entrance.enterCode")(function* (token: Redac
         if (holder === null && shown.purpose !== "account") return { _tag: "Wrong", triesLeft: 0 } as const;
         // It shows nothing of the address with which they sign in by now.
         if (holder !== null && holder.email !== email) return yield* refuse("sign_in_expired");
+        // They may have switched such codes off since it was sent.
+        if (holder !== null && !Array.contains(Logins.waysIn(holder), "mail")) return yield* refuse("sign_in_expired");
         yield* Guesses.giveBack(guess);
         return yield* holder === null
           ? Effect.map(SignIns.introduce(email), (next) => ({
@@ -283,7 +300,12 @@ const holderOf = Effect.fnUntraced(function* (
   if (attempt === undefined || person === null || Logins.realmOf(person) !== realm) {
     return yield* refuse("sign_in_expired");
   }
-  return { login: yield* Logins.byPerson(person), email: attempt.email };
+  return {
+    login: yield* Logins.byPerson(person),
+    email: attempt.email,
+    /** What they have shown before the second step. */
+    shown: Option.toArray(Option.fromNullOr(attempt.shown)),
+  };
 });
 
 /** Has a browser ask for one of the passkeys of somebody who has shown the first thing. */
@@ -303,15 +325,15 @@ export const showSecondStep = Effect.fn("Entrance.showSecondStep")(function* (
   shown: SecondStep,
 ) {
   const ip = yield* welcome(realm);
-  const { email, login } = yield* inquiry(holderOf(realm, token, "second_step"));
+  const { email, login, shown: before } = yield* inquiry(holderOf(realm, token, "second_step"));
   const { person } = login;
-  const settle = yield* SecondSteps.prove(login, shown).pipe(asThemselves(person, ip));
+  const { settle, way } = yield* SecondSteps.prove(login, shown).pipe(asThemselves(person, ip));
   const enter = Effect.gen(function* () {
     // It is gone if the password was changed in the meantime.
     yield* SignIns.take(token, "second_step");
     yield* settle;
     yield* Guesses.giveBack(yield* Guesses.of("password", realm, login.email, Option.some(login)));
-    const session = yield* Sessions.begin(person);
+    const session = yield* Sessions.begin(person, Array.append(before, way));
     if (email !== null) yield* Credentials.prove(person, email, session);
     return session;
   });
@@ -352,18 +374,19 @@ export const askToBeLetIn = Effect.fn("Entrance.askToBeLetIn")(function* (realm:
  */
 export const enterLetIn = Effect.fn("Entrance.enterLetIn")(function* (realm: Realm, token: Redacted.Redacted) {
   const ip = yield* welcome(realm);
-  const { login } = yield* inquiry(holderOf(realm, token, "second_step"));
+  const { login, shown } = yield* inquiry(holderOf(realm, token, "second_step"));
   const { person } = login;
+  const ways = Array.append(shown, "let_in" as const);
   const enter = Effect.gen(function* () {
     yield* LettingIn.goOn(token);
     yield* Guesses.giveBack(yield* Guesses.of("password", realm, login.email, Option.some(login)));
     if (person._tag === "User") {
       yield* SecondSteps.tell(person, "let_in");
-      return yield* Sessions.begin(person, "first");
+      return yield* Sessions.begin(person, ways);
     }
     yield* SecondSteps.removeAll(person);
     yield* Sessions.endAll(person);
-    return yield* Sessions.begin(person);
+    return yield* Sessions.begin(person, ways);
   });
   return yield* letIn(person, ip, enter);
 });
@@ -376,7 +399,9 @@ export const restoreEmail = Effect.fn("Entrance.restoreEmail")(function* (token:
   const ip = yield* welcome("customer");
   const { login } = yield* inquiry(Credentials.linkOf(token, "restore"));
   return yield* operation(
-    Effect.flatMap(Credentials.restoreEmail(token), ({ email, person }) => SignIns.goOn(person, "new_password", email)),
+    Effect.flatMap(Credentials.restoreEmail(token), ({ email, person }) =>
+      SignIns.goOn(person, { stage: "new_password" }, email),
+    ),
   ).pipe(asThemselves(login.person, ip));
 });
 
@@ -441,9 +466,9 @@ export const resetPassword = Effect.fn("Entrance.resetPassword")(function* (
   begunHere: Redacted.Redacted,
 ) {
   // Strangers do not make wsctl hash passwords without a link or a code.
-  const { email, login } = yield* inquiry(
-    token === null ? holderOf("customer", begunHere, "new_password") : Credentials.linkOf(token, "reset"),
-  );
+  const { email, login } = yield* token === null
+    ? inquiry(holderOf("customer", begunHere, "new_password"))
+    : inquiry(Credentials.linkOf(token, "reset"));
   const { person } = login;
   const realm = Logins.realmOf(person);
   const ip = yield* welcome(realm);
@@ -465,7 +490,7 @@ export const resetPassword = Effect.fn("Entrance.resetPassword")(function* (
         yield* auditPerson(person, { _tag: "PasswordChanged" });
         // Who chooses the first one was asked to by a mail just before.
         if (Predicate.isNotNull(current.passwordHash)) yield* SecondSteps.tell(person, "password");
-        return { realm, ...(yield* pass(current, email)) };
+        return { realm, ...(yield* pass(current, "mail", email)) };
       }),
     );
   });
@@ -503,7 +528,7 @@ export const confirm = Effect.fn("Entrance.confirm")(function* (
         return { _tag: "Shown", settle } as const;
       }
       const proof = passkey === undefined ? (code === undefined ? null : { code }) : { passkey };
-      if (proof !== null) return { _tag: "Shown", settle: yield* SecondSteps.prove(login, proof) } as const;
+      if (proof !== null) return { _tag: "Shown", ...(yield* SecondSteps.prove(login, proof)) } as const;
       const { hasAuthenticator, hasPasskeys } = SecondSteps.meansOf(login);
       const request = hasPasskeys ? yield* SecondSteps.requestProof(login) : null;
       return { _tag: "SecondStep", hasAuthenticator, passkey: request } as const;

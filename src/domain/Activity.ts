@@ -44,11 +44,14 @@ import {
   CustomerStatus,
   DocumentKind,
   DomainExtra,
+  Guessed,
   IssueStatus,
   PlanState,
   ProjectField,
   QueueKind,
   ServerCheck,
+  SignInNotice,
+  SignInWay,
   TicketField,
 } from "./Vocabulary.ts";
 import { ZoneChange } from "./Zone.ts";
@@ -496,6 +499,10 @@ export const Activity = Schema.TaggedUnion({
   TaxIdConfirmed: { taxId: Text },
   TaxIdUnknown: { taxId: Text },
   PasswordChanged: {},
+  PasswordRemoved: {},
+  MailCodesAllowed: {},
+  MailCodesForbidden: {},
+  SignInNoticesChosen: { notices: Schema.Array(SignInNotice) },
   /** Someone who was signed in has shown again that it is them. */
   PersonConfirmed: {},
   PasswordResetRequested: {},
@@ -513,8 +520,8 @@ export const Activity = Schema.TaggedUnion({
   /** Staff take the second steps of someone away: at once, or in a day unless they are kept until then. */
   SecondStepsEnding: { reason: Text },
   SecondStepsKept: {},
-  SignedIn: { device: Device },
-  SignInFailed: { device: Device },
+  SignedIn: { device: Device, ways: Schema.Array(SignInWay) },
+  SignInFailed: { device: Device, guessed: Guessed },
   /** Somebody was signed out elsewhere, by themselves or by a colleague. */
   SessionsEnded: { name: Text, sessions: Schema.Int },
   /** Someone can come into the account with a link, for some minutes. */

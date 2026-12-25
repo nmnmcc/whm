@@ -582,4 +582,24 @@ export const vocabulary: Messages["vocabulary"] = {
     reboot: "マシンを再起動しました",
     reinstall: "マシンを再インストールしました",
   },
+  signInWay: {
+    password: "パスワード",
+    passkey: "パスキー",
+    service: "別のサービス",
+    mail: "メール",
+    link: "別のサイトのリンク",
+    totp: "認証アプリ",
+    recovery_code: "リカバリーコード",
+    let_in: "別の端末からの許可",
+  },
+  guessed: {
+    password: "誤ったパスワード",
+    mail_code: "メールのコードの誤り",
+    second_step: "誤ったコード",
+  },
+  signInNotice: {
+    new_browser: "新しいブラウザーでのログイン",
+    change: "ログイン方法の変更",
+    wrong_tries: "誤入力の繰り返し",
+  },
 };

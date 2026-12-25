@@ -1,6 +1,6 @@
 /** The pages for customers and visitors, with what stands around each of them. */
 import { Array, Option, pipe, Schema } from "effect";
-import { Command, Component, Head, Router, UiSchema } from "effect/ui";
+import { Command, Component, Router, UiSchema } from "effect/ui";
 import { Html, HtmlHead } from "effect/ui/html";
 import { ToasterRelay } from "effect/ui/kit";
 
@@ -14,7 +14,7 @@ import { Icon } from "#components/Icon";
 import { Languages } from "#components/Languages";
 import { Leave } from "#components/Leave";
 import { Ways } from "#components/Missing";
-import { Page } from "#components/Page";
+import { Page, titledBy } from "#components/Page";
 import { Around, Path } from "#components/Place";
 import { foreign, Prose } from "#components/Prose";
 import { Rights } from "#components/Rights";
@@ -62,7 +62,12 @@ interface BarLink {
   readonly href: string;
   readonly lang?: string | undefined;
   readonly isCurrent: boolean;
-  readonly pages: ReadonlyArray<{ readonly label: string; readonly href: string; readonly isCurrent: boolean }>;
+  readonly pages: ReadonlyArray<{
+    readonly key: string;
+    readonly label: string;
+    readonly href: string;
+    readonly isCurrent: boolean;
+  }>;
 }
 
 const Frame = Html.component({
@@ -229,6 +234,8 @@ const Frame = Html.component({
         href,
         isCurrent,
         pages: Array.map(pages, ({ href: of, isCurrent: isHere, tag }) => ({
+          // In some languages, an account and all of them are called the same.
+          key: tag,
           // Beside its parts, the list of all is called so.
           label: tag === "Products" ? products.all : titles[tag],
           href: of(),
@@ -311,7 +318,7 @@ const Frame = Html.component({
                       h.ul.children(
                         ...Array.map(pages, (page) =>
                           h.li
-                            .key(page.href)
+                            .key(page.key)
                             .children(
                               h.a
                                 .attrs({ href: page.href, "aria-current": page.isCurrent ? "page" : undefined })
@@ -395,7 +402,7 @@ const Frame = Html.component({
     return Telling(h, words, shop, (id) => Message.TookBack({ id }));
   },
   head: ({ model: { mode }, props: { visit } }) => [
-    Head.titleTemplate((title) => `${title} · ${visit.site.companyName}`),
+    titledBy(visit.site.companyName),
     HtmlHead.lang(visit.reading.language),
     HtmlHead.htmlData("data-mode", mode),
     HtmlHead.htmlData("data-corners", visit.site.corners),

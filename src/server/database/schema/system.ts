@@ -49,7 +49,15 @@ import { FileKind } from "#domain/Stores";
 import { Delivery, type TemplateName, usualDelivery } from "#domain/Templates";
 import type { Email, HostName } from "#domain/Text";
 import { Trouble } from "#domain/Trouble";
-import { type AfterAnswer, Counter, DocumentKind, QueueKind, type QueueLook, StaffNotice } from "#domain/Vocabulary";
+import {
+  type AfterAnswer,
+  Counter,
+  DocumentKind,
+  QueueKind,
+  type QueueLook,
+  SignInNotice,
+  StaffNotice,
+} from "#domain/Vocabulary";
 
 import { address, bytes, day, id, instant, json, network } from "../columns.ts";
 import { searchable } from "../Search.ts";
@@ -199,14 +207,17 @@ export const admins = snakeCase.table(
       .references(() => roles.id),
     email: text().$type<Email>().notNull(),
     name: text().notNull(),
-    /** Without one the administrator has still to choose it. */
+    /** Without one the administrator has still to choose it, or does without. */
     passwordHash: text(),
+    passwordSince: instant(),
     totpSecret: bytes(),
     totpSince: instant(),
     language: text().$type<Language>().notNull(),
     timeZone: text(),
     /** What the administrator wants mails about. */
     notices: json(Schema.Array(StaffNotice)).notNull(),
+    /** What they have mails about that concerns how they sign in. */
+    signInNotices: json(Schema.Array(SignInNotice)).notNull().default(SignInNotice.literals),
     /** What stands below each of their answers. */
     signature: text().notNull().default(""),
     afterAnswer: text().$type<AfterAnswer>().notNull().default("stay"),
@@ -225,6 +236,7 @@ export const admins = snakeCase.table(
   (t) => [
     unique("admins_email_taken").on(t.email),
     check("admins_email_lower", sql`${t.email} = lower(${t.email})`),
+    check("admins_password", sql`(${t.passwordHash} is null) = (${t.passwordSince} is null)`),
     check("admins_totp", sql`(${t.totpSecret} is null) = (${t.totpSince} is null)`),
   ],
 );

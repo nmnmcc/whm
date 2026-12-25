@@ -88,7 +88,7 @@ order before. Without the confirmation
 - the services that the address has at a server are not taken for theirs when you [compare](integrations.md#accounts-that-wsctl-did-not-make),
 - they set up nothing that would let anybody in later or have mails go elsewhere: no passkey and no authenticator, no other service
   and no application, no PIN for the phone, no contact and no other owner, and no other address for the account. They
-  follow no invitation that went to another address either.
+  follow no invitation that went to another address either. Codes from mails and the mails about their sign-in stay on.
 
 If the holder of the mailbox comes later, with a [code from a mail](#signing-in) or a link for a new password, the account is
 theirs from that moment on: everybody else is signed out, whether or not the holder goes on, links and codes from before are void,
@@ -109,7 +109,8 @@ with the link alone, as somebody may have mistyped it. The address of the accoun
 Then the **old address** gets a mail with a link that takes the change back, for seven days. Somebody else may have made
 it, with a session or a password that they had got hold of. So everybody is signed out then, the password and the PIN for the
 phone count no more, and passkeys, the authenticator, connected services and applications go if they were added since the
-change. What was there before stays, and so a second step is asked for as ever. If the address was changed several times in
+change. What was there before stays, and so a second step is asked for as ever. Codes from mails and all mails about the
+sign-in are on again. If the address was changed several times in
 that week, the link that went to the first one takes all of it back. There is no such link
 
 - for an address that nobody had shown to be theirs, as a stranger may read the mails there,
@@ -175,6 +176,12 @@ Customers begin with whatever they have at hand:
 Staff begin with the password or a passkey. Whoever has set up two-step sign-in is asked for the second step after any of them
 except for the passkey, which stands for both.
 
+**Sign-in and security** shows all of them, with when each was used last, and **switches off** what somebody does without: the
+password, the codes from mails, a service, a passkey. One of them always stays, and the last one that lets somebody in cannot
+be switched off. A passkey counts there once its device has made sure who holds it. With the password go all other devices that
+are signed in, as somebody may have used it there. Whoever has switched off the codes chooses no new password by mail either. If
+somebody asks for one, the page looks the same as ever, and the mail says that there is none.
+
 A **code from a mail** is good for ten minutes and for five tries, and only in the browser that asked for it. So nobody gets in
 who only sees the mail. Somebody could ask for one with the address of another person and have it told to them on the phone,
 which is why the mail names the device and the network address that it was asked from, and says to give it to nobody. If somebody
@@ -219,16 +226,25 @@ and security**, where they can choose, and have more than one:
   address of your wsctl. A device that makes sure who holds it, by a fingerprint for example, also signs in **without a
   password**.
 
+Whoever has a new phone sets up the authenticator on it in one step: a code from the new one takes the place of the old one.
+
 With the first of them come ten **recovery codes**. Each lets its owner in once when everything else is lost. wsctl
-shows them only then, and keeps only digests. Who has used them up, or is not sure where they are, makes new ones.
+shows them only then, and keeps only digests. Who has used them up, or is not sure where they are, makes new ones. Those are
+shown first and count only after **Done**, which has to come within an hour. Until then the old ones do, so that nobody is
+left without any if the page closes in between.
 
 You can **demand** a second step of all staff and of all customers, in **Settings → Sign-in and security**. Whoever has
 none then sets one up before anything else, also if they were signed in already, and cannot remove the last one. API
 keys go on as before, because programs have nothing to show. Without the demand, look in **Settings → Administrators**
 who has it.
 
-A **mail** goes to the person whenever their password or their second step was changed, when a recovery code was used, and
-when a browser was let in without the second step, so that they notice if it was somebody else.
+A **mail** goes to the person whenever something about their sign-in was changed, when somebody signs in with a browser that
+is new, and when there were too many wrong tries, so that they notice if it was somebody else. In **Sign-in and security** they
+switch off each of these three. A last mail tells of that, as whoever has got in would do it first. Some mails go out in any
+case: when a recovery code was used, when a browser was let in without the second step, and when staff took it away.
+
+Below them is the **sign-in log**: the last ten times that somebody signed in or tried to, with the device, the network address
+and what they showed. Staff find the same in the log of the person, together with everything else.
 
 ### A second step that is lost
 
@@ -252,9 +268,22 @@ If no device is left, **staff** take the second step away, in **Customers → Pe
 
 In both cases the person is signed out everywhere.
 
-**Staff** ask a colleague who may change administrators and may do all that they may, and who takes the second step away in
-**Settings → Administrators**. Whoever does that has to be sure whom they are talking to. If there is no such colleague, use
-the [command line](operating.md#locked-out).
+**Staff** are let in by a colleague who may change administrators and may do all that they may. Their browser shows a number
+in the same way, and who of these colleagues is there. [The bell](operating.md#what-you-are-told) tells all of them, and leads
+to **Let in**: the time, the browser and the network address of the request stand beside those of the last sign-in. Whoever
+asks has shown the password, which may be stolen. So call your colleague at a number that you know, and choose the number that
+they tell you. The right one lets the browser in, and a wrong one refuses it.
+
+Whoever was let in like that begins anew: their passkeys, their authenticator and their recovery codes are deleted, they are
+signed out everywhere else, and a mail tells them so.
+
+The same page has **Switch off two-step sign-in**, whether or not anybody waits: for a colleague who cannot get as far as a
+number. It does the same: their passkeys, their authenticator and their recovery codes are deleted, they are signed out
+everywhere, and a mail tells them so. But no number is compared, and from then on the password alone is enough, until they have
+set up a new second step. So call them here as well, and prefer **Let in**. It also takes the same: the right to change
+administrators, and all that your colleague may do.
+
+If there is no such colleague, use the [command line](operating.md#locked-out). The page has the command.
 
 ### Before what weighs much
 
@@ -364,18 +393,27 @@ Sign-in**:
 3. Enter the client ID and the secret that the service gives you. wsctl keeps the secret sealed.
 
 Buttons for the services then stand on the pages to sign in and to make an account. Whoever comes back from one with
-an account there that nobody has connected yet can make a new account with it, without a password, or place their first
-order with it if they were at the checkout. If the service has
-made sure that the address is theirs, wsctl takes it as confirmed. Microsoft does not do that for every directory, so
-its addresses are always confirmed by mail. Who has an account already signs in with the password and connects the
-service in **Sign-in and security**, where they also disconnect it. wsctl never connects two accounts because their
-addresses are the same: an address at a service that does not make sure of it would let anybody in.
+an account there that nobody has connected yet chooses:
+
+- **Existing account** connects it with the account that they have with you. They show first that it is theirs, with a
+  code from a mail or the password, and with the second step if there is one.
+- **New account** makes one without a password. If the service has made sure that the address is theirs, wsctl takes it
+  as confirmed, and otherwise sends a code there. Microsoft does not do that for every directory, so its addresses always
+  get a code.
+
+From the checkout they go on with their first order, which makes the account, and connect an existing one from there.
+Customers also connect and disconnect services in **Sign-in and security**.
+
+wsctl never connects two accounts because their addresses are the same: an address at a service that does not make sure
+of it would let anybody in. The page does not say either whether there is an account with an address. An account whose
+address nobody has confirmed connects no service, so that nobody can wait in it for the person to whom the address
+belongs. Whoever changes their mind at the service is back where they went from.
 
 A second step is asked for as after a password. The browser goes to the service with a random state, a nonce and a PKCE
 challenge, and the note that binds them to it lives for 15 minutes in a cookie that no other site gets. wsctl keeps who
 somebody is at the service, the issuer and the address it told, and nothing else. A mail goes to the person when a service is
-connected or disconnected. If you remove a service, everybody who signed in with it signs in otherwise from then on; whoever
-has no password gets a link to choose one in **Sign-in and security**.
+connected or disconnected. If you remove a service, everybody who signed in with it signs in otherwise from then on. Whoever has
+nothing else gets in with a [code from a mail](#signing-in), also if they had switched those off.
 
 Staff do not sign in with other services.
 
@@ -393,7 +431,7 @@ speaks [OpenID Connect](https://openid.net/developers/how-connect-works/). wsctl
 
 The first time that somebody comes from the application, wsctl asks them, after they have signed in, whether it may
 learn what it asks for: who they are, their name and language, their address and whether they have confirmed it. A mail
-tells them that they allowed it. They go back with a code, which the application changes once within two minutes, with
+tells them that they allowed it, like any other change of their sign-in. They go back with a code, which the application changes once within two minutes, with
 its secret, for an ID token signed with RS256 and a token with which it asks for more for an hour. Next time they go
 back at once. Under **Sign-in and security** they see the applications that they have allowed and withdraw them; the
 tokens then stop working, and the application has to ask again.

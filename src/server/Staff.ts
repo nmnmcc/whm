@@ -155,8 +155,7 @@ export const edit = Effect.fn("Staff.edit")(function* (id: AdminId, { department
   const hasMoved = values.email !== before.email;
   if (hasMoved) yield* Credentials.moved(person, before.email, values.email);
   if (values.disabled) yield* Credentials.shutOut(person);
-  // Whoever has chosen no password yet needs a link that still works.
-  if (!values.disabled && Predicate.isNull(before.passwordHash) && (hasMoved || before.disabled)) {
+  if (!values.disabled && (hasMoved || before.disabled) && Logins.isInvited(yield* Logins.byPerson(person))) {
     yield* Credentials.invite(person);
   }
 });
@@ -186,10 +185,15 @@ export const endSessions = Effect.fn("Staff.endSessions")(function* (id: AdminId
   yield* Sessions.endOthers(personOf(id), here);
 });
 
-/** Lets a colleague sign in with the password alone who has lost what they show besides. */
+/**
+ * Lets a colleague sign in with the password alone who has lost what they show besides. What is lost may be a device
+ * that is signed in, so they are signed out everywhere.
+ */
 export const removeSecondSteps = Effect.fn("Staff.removeSecondSteps")(function* (id: AdminId) {
   yield* managed(id);
-  yield* SecondSteps.removeAll(personOf(id));
+  const person = personOf(id);
+  yield* SecondSteps.removeAll(person);
+  yield* Sessions.endAll(person);
 });
 
 /** The colleagues of somebody who are there and may let them in, whoever was there last first. */
@@ -262,7 +266,7 @@ export const list = Effect.gen(function* () {
     picture: portrait?.id ?? null,
     role: role.name,
     departments: Array.map(departments, ({ id }) => id),
-    hasPassword: Predicate.isNotNull(passwordHash),
+    hasJoined: Predicate.isNotNull(passwordHash) || Array.isReadonlyArrayNonEmpty(passkeys),
     isTwoStep: Logins.isTwoStep({ passkeys, totpSecret }),
   }));
 }).pipe(Effect.withSpan("Staff.list"));

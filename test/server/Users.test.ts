@@ -137,7 +137,7 @@ layer(World.layer, { buildPerTest: true })("People who sign in", (test) => {
       const home = Email.make("babbage@example.net");
       const { id: own } = yield* World.addCustomer("Charles Babbage", { email: home, isProven: false });
       const person = yield* World.ownerOf(own);
-      const token = yield* operation(Sessions.begin(person));
+      const token = yield* operation(Sessions.begin(person, ["password"]));
       const { link } = yield* invite(customerId);
       const accept = outcome(operation(Users.accept(person.id, token, link)));
       assert.strictEqual(yield* accept, "email_not_verified");
@@ -147,7 +147,7 @@ layer(World.layer, { buildPerTest: true })("People who sign in", (test) => {
 
       const { id: another } = yield* World.addCustomer("Grace Hopper", { email: charles, isProven: false });
       const grace = yield* World.ownerOf(another);
-      const session = yield* operation(Sessions.begin(grace));
+      const session = yield* operation(Sessions.begin(grace, ["password"]));
       const { id: third } = yield* World.addCustomer("Joan Clarke");
       const { link: second } = yield* invite(third);
       yield* operation(Users.accept(grace.id, session, second));
@@ -164,7 +164,7 @@ layer(World.layer, { buildPerTest: true })("People who sign in", (test) => {
       assert.strictEqual(yield* outcome(answer(link)), "users_email_taken");
       // Nothing of it is left, and the link still works.
       const owner = yield* World.ownerOf(customerId);
-      const token = yield* operation(Sessions.begin(owner));
+      const token = yield* operation(Sessions.begin(owner, ["password"]));
       assert.strictEqual(yield* outcome(operation(Users.accept(owner.id, token, link))), "done");
     }),
   );
@@ -185,7 +185,7 @@ layer(World.layer, { buildPerTest: true })("People who sign in", (test) => {
 
       const { ownerId } = yield* World.addCustomer("Grace Hopper");
       const second = yield* invite(customerId, { ...nameless, email: Email.make("grace@example.org") });
-      const session = yield* operation(Sessions.begin({ _tag: "User", id: ownerId }));
+      const session = yield* operation(Sessions.begin({ _tag: "User", id: ownerId }, ["password"]));
       yield* operation(Users.accept(ownerId, session, second.link)).pipe(asUser(ownerId));
       assert.deepStrictEqual(yield* said, [
         { name: "Charles B.", language: "fr" },
@@ -202,7 +202,7 @@ layer(World.layer, { buildPerTest: true })("People who sign in", (test) => {
       const { link } = yield* invite(customerId);
       const accept = ({ ownerId: id }: typeof grace) =>
         Effect.gen(function* () {
-          const session = yield* operation(Sessions.begin({ _tag: "User", id })).pipe(asUser(id));
+          const session = yield* operation(Sessions.begin({ _tag: "User", id }, ["password"])).pipe(asUser(id));
           const ended = yield* outcome(operation(Users.accept(id, session, link)).pipe(asUser(id)));
           return { ended, at: (yield* place(session))?.id };
         });
@@ -223,7 +223,7 @@ layer(World.layer, { buildPerTest: true })("People who sign in", (test) => {
       const { link } = yield* invite(customerId);
       const accept = (id: UserId) =>
         Effect.gen(function* () {
-          const session = yield* operation(Sessions.begin({ _tag: "User", id }));
+          const session = yield* operation(Sessions.begin({ _tag: "User", id }, ["password"]));
           return yield* outcome(operation(Users.accept(id, session, link)));
         }).pipe(asUser(id));
       assert.strictEqual(yield* accept(ownerId), "contacts_user_once");
@@ -263,7 +263,7 @@ layer(World.layer, { buildPerTest: true })("People who sign in", (test) => {
       const grace = yield* World.addCustomer("Grace Hopper");
       const { userId } = yield* addMember(ada.id, { email: charles });
       const id = userId;
-      const token = yield* operation(Sessions.begin({ _tag: "User", id })).pipe(asUser(id));
+      const token = yield* operation(Sessions.begin({ _tag: "User", id }, ["password"])).pipe(asUser(id));
       assert.strictEqual((yield* place(token))?.id, ada.id);
 
       const own = yield* operation(Accounts.open(id, opening)).pipe(asUser(id));
@@ -279,7 +279,7 @@ layer(World.layer, { buildPerTest: true })("People who sign in", (test) => {
       ]);
 
       // Whoever has several is asked into which of them they want.
-      const next = yield* operation(Sessions.begin({ _tag: "User", id })).pipe(asUser(id));
+      const next = yield* operation(Sessions.begin({ _tag: "User", id }, ["password"])).pipe(asUser(id));
       assert.isNull(yield* place(next));
       assert.strictEqual(Option.getOrUndefined(yield* Sessions.userOf(next))?.accounts, 2);
 
@@ -474,7 +474,7 @@ layer(World.layer, { buildPerTest: true })("People who sign in", (test) => {
 
       yield* World.work;
       assert.strictEqual(yield* World.mailsOf("OwnerChanged"), 2);
-      const token = yield* operation(Sessions.begin({ _tag: "User", id: ownerId })).pipe(asUser(ownerId));
+      const token = yield* operation(Sessions.begin({ _tag: "User", id: ownerId }, ["password"])).pipe(asUser(ownerId));
       assert.strictEqual((yield* place(token))?.as, "Contact");
     }),
   );
@@ -531,7 +531,7 @@ layer(World.layer, { buildPerTest: true })("People who sign in", (test) => {
       assert.strictEqual(yield* remove(ada.ownerId), "in_use");
       assert.strictEqual(yield* remove(member.userId), "in_use");
       yield* World.onAccount(ada.id, Accounts.removeContact(member.id));
-      const token = yield* operation(Sessions.begin({ _tag: "User", id: member.userId }));
+      const token = yield* operation(Sessions.begin({ _tag: "User", id: member.userId }, ["password"]));
       assert.strictEqual(yield* remove(member.userId), "done");
       assert.isTrue(Option.isNone(yield* Sessions.userOf(token)));
 

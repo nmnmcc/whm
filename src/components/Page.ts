@@ -9,6 +9,10 @@ import { Html, HtmlHead } from "effect/ui/html";
 
 import { Around } from "./Place.ts";
 
+/** Has the name of the operator stand in the window after the title of each page, unless that is the title already. */
+export const titledBy = (companyName: string) =>
+  Head.titleTemplate((title) => (title === companyName ? title : `${title} · ${companyName}`));
+
 export const Page = Html.component({
   name: "Page",
   props: Schema.Struct({

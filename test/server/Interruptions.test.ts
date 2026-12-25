@@ -133,7 +133,7 @@ const api = Backend.layer.pipe(
 layer(api, { buildPerTest: true })("A request in which something interrupts itself", (test) => {
   test.effect("is answered with a code under which the log has the reason", () =>
     Effect.gen(function* () {
-      const token = yield* operation(Sessions.begin({ _tag: "Admin", id: yield* addAdmin("Ada") }));
+      const token = yield* operation(Sessions.begin({ _tag: "Admin", id: yield* addAdmin("Ada") }, ["password"]));
       const logged = Array.empty<unknown>();
       const logger = Logger.make(({ fiber, logLevel }) => {
         if (logLevel === "Error") logged.push(fiber.getRef(References.CurrentLogAnnotations)["code"]);

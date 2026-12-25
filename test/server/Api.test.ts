@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import {
   Array,
   Context,
+  DateTime,
   Effect,
   Function,
   Iterable,
@@ -344,6 +345,7 @@ const makeAdmin = Effect.fnUntraced(function* (name: string, permissions: Readon
               email: Email.make(String.toLowerCase(`${name}@example.com`)),
               roleId,
               passwordHash,
+              passwordSince: yield* DateTime.now,
               language: "en",
               notices: [],
             })
@@ -355,7 +357,7 @@ const makeAdmin = Effect.fnUntraced(function* (name: string, permissions: Readon
   );
 });
 
-const sessionOf = (person: Person) => operation(Sessions.begin(person));
+const sessionOf = (person: Person) => operation(Sessions.begin(person, ["password"]));
 const ofUser = (id: UserId) =>
   Effect.map(sessionOf({ _tag: "User", id }), (token) => ({ cookie: cookieOf("customer", token) }));
 const staffSession = (id: AdminId) =>
@@ -545,7 +547,10 @@ layer(services, { buildPerTest: true })("The API", (test) => {
       yield* operation(
         Effect.gen(function* () {
           const writer = yield* Writer;
-          yield* writer.update(tables.users).set({ passwordHash }).where(eq(tables.users.id, ownerId));
+          yield* writer
+            .update(tables.users)
+            .set({ passwordHash, passwordSince: yield* DateTime.now })
+            .where(eq(tables.users.id, ownerId));
         }),
       );
       const cookie = cookieOf("customer", yield* operation(Sessions.beginByLink(ownerId, customerId)));

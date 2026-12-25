@@ -63,7 +63,8 @@ export const AdminView = Schema.Struct({
   ...AdminInput.fields,
   id: AdminId,
   role: Schema.String,
-  hasPassword: Schema.Boolean,
+  /** Whether they have something to sign in with, or were only invited. */
+  hasJoined: Schema.Boolean,
   /** Whether they show more than the password to sign in. */
   isTwoStep: Schema.Boolean,
   createdAt: Schema.DateTimeUtc,

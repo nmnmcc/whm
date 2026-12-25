@@ -10,6 +10,7 @@ import { shared } from "#components/SharedClient";
 import type { Wording } from "#components/Words";
 import { FirstAccount } from "#domain/Accounts";
 import type { Cart } from "#domain/Cart";
+import type { Newcomer } from "#domain/Identities";
 import type { CustomerVisit } from "#domain/Site";
 import { Stranger } from "#domain/Store";
 import { Or } from "#entrance/Or";
@@ -135,18 +136,18 @@ export const AccountSection = <M, Whole extends object>(
   account: Form.Cell<OpeningWritten, Whole>,
   {
     email,
+    newcomer,
     password,
-    provider,
   }: {
     readonly email: Form.Cell<string, Whole>;
     /** Nothing for whoever signs in with another service. */
     readonly password: Form.Cell<typeof FirstAccount.Encoded.password, Whole> | null;
-    /** What that service is called. */
-    readonly provider: string | null;
+    /** What that service has told of them. */
+    readonly newcomer: Newcomer | null;
   },
 ) => {
   const {
-    entrance: { register },
+    entrance: { elsewhere, register },
     store: { checkout: own },
   } = texts;
   const { signIn } = words.messages.entrance;
@@ -156,20 +157,26 @@ export const AccountSection = <M, Whole extends object>(
     .children(
       h.div.class("row-apart").children(
         h.h2(own.account.title),
-        LinkButton(h, {
-          label: own.account.known,
-          href: CustomerRoute.Checkout.href({ search: { form: "signIn" } }),
-        }),
+        // Whoever has come back from another service connects it with the account that they have.
+        newcomer === null
+          ? LinkButton(h, {
+              label: own.account.known,
+              href: CustomerRoute.Checkout.href({ search: { form: "signIn" } }),
+            })
+          : LinkButton(h, {
+              label: elsewhere.existing,
+              href: CustomerRoute.SignInWith.href({ params: { slug: newcomer.slug } }),
+            }),
       ),
-      provider !== null && h.p.class("faint").children(register.elsewhere(provider)),
-      provider === null &&
+      newcomer !== null && h.p.class("faint").children(register.elsewhere(newcomer.provider)),
+      newcomer === null &&
         Array.isReadonlyArrayNonEmpty(visit.site.signInWith) && [
           Elsewhere(h, { props: { next: CustomerRoute.Checkout.href() } }),
           Or(h, words),
         ],
       fields.text(email, {
         label: signIn.email,
-        hint: provider === null ? undefined : register.emailHint,
+        hint: newcomer === null ? undefined : register.emailHint,
         type: "email",
         autocomplete: password === null ? "email" : "username",
       }),

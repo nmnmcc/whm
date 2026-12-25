@@ -37,7 +37,7 @@ const begin = Effect.fnUntraced(function* (realm: Realm, name = "Grace") {
     realm === "staff"
       ? ({ _tag: "Admin", id: yield* addAdmin(name) } as const)
       : yield* World.ownerOf((yield* World.addCustomer()).id);
-  const token = yield* operation(Sessions.begin(person));
+  const token = yield* operation(Sessions.begin(person, ["password"]));
   const answer = yield* HttpRouter.toHttpEffect(Answers.layer);
   const { cookie, path } = sides[realm];
   return (headers: Sent) => {

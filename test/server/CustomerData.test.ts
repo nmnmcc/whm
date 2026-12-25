@@ -86,6 +86,7 @@ layer(World.layer, { buildPerTest: true })("What is kept about a customer", (tes
             .update(tables.users)
             .set({
               passwordHash: "hash-of-the-password",
+              passwordSince: yield* DateTime.now,
               totpSecret: sealed("totp-secret"),
               totpSince: yield* DateTime.now,
               phonePin: sealed("pin-4711"),

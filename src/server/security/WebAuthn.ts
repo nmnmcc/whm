@@ -117,7 +117,7 @@ export const created = Effect.fn("WebAuthn.created")(function* (place: Place, { 
     const { challenge, device } = yield* said;
     yield* key;
     const isNamed = Predicate.isNotNull(device.credential) && sameBytes(device.credential, id);
-    return isNamed ? { challenge, counter: device.counter } : yield* Option.none();
+    return isNamed ? { challenge, counter: device.counter, isVerified: device.isVerified } : yield* Option.none();
   });
 });
 

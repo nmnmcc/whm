@@ -3,7 +3,7 @@ import { Array } from "effect";
 import type { ProjectChange, RecordKind, TicketChange } from "#domain/Activity";
 import type { DailyTask } from "#domain/DailyWork";
 import { endonyms } from "#domain/Language";
-import type { ServerCheck } from "#domain/Vocabulary";
+import type { ServerCheck, SignInNotice, SignInWay } from "#domain/Vocabulary";
 import { outlineOf } from "#domain/Zone";
 
 import type { Format } from "../../Format.ts";
@@ -170,6 +170,14 @@ const dailyTasks = ({ list }: Format, tasks: ReadonlyArray<DailyTask>): string =
 /** Where a server is asked whether it works. */
 const asked = ({ list }: Format, checks: ReadonlyArray<ServerCheck>): string =>
   list(Array.map(checks, (check) => vocabulary.serverPart[check]));
+
+/** With what somebody signed in, if that is known. */
+const signedInWith = ({ list }: Format, ways: ReadonlyArray<SignInWay>): string =>
+  Array.isReadonlyArrayEmpty(ways) ? "" : ` (${list(Array.map(ways, (way) => vocabulary.signInWay[way]))})`;
+
+/** What somebody has mails about that concerns how they sign in. */
+const noticed = ({ list }: Format, notices: ReadonlyArray<SignInNotice>): string =>
+  Array.isReadonlyArrayEmpty(notices) ? "aucun" : list(Array.map(notices, (notice) => vocabulary.signInNotice[notice]));
 
 export const activity: Messages["activity"] = (format) => ({
   DraftCreated: ({ total }) => `Création d’un brouillon de facture de ${format.money(total)}`,
@@ -494,6 +502,10 @@ export const activity: Messages["activity"] = (format) => ({
   TaxIdConfirmed: ({ taxId }) => `Confirmation du numéro ${taxId} par l’administration fiscale`,
   TaxIdUnknown: ({ taxId }) => `Numéro ${taxId} inconnu de l’administration fiscale`,
   PasswordChanged: () => "Changement du mot de passe",
+  PasswordRemoved: () => "Suppression du mot de passe",
+  MailCodesAllowed: () => "Activation des codes de connexion par e-mail",
+  MailCodesForbidden: () => "Désactivation des codes de connexion par e-mail",
+  SignInNoticesChosen: ({ notices }) => `Choix des e-mails sur la connexion : ${noticed(format, notices)}`,
   PersonConfirmed: () => "Identité confirmée de nouveau",
   PasswordResetRequested: () => "Demande de réinitialisation du mot de passe",
   TotpEnabled: () => "Configuration d’une application d’authentification",
@@ -507,8 +519,9 @@ export const activity: Messages["activity"] = (format) => ({
   LetInRefused: ({ device: from }) => `Autorisation refusée : ${device(from)}`,
   SecondStepsEnding: ({ reason }) => `Fin demandée de la connexion en deux étapes : ${reason}`,
   SecondStepsKept: () => "Maintien de la connexion en deux étapes",
-  SignedIn: ({ device: from }) => `Connexion : ${device(from)}`,
-  SignInFailed: ({ device: from }) => `Échec de la connexion : ${device(from)}`,
+  SignedIn: ({ device: from, ways }) => `Connexion : ${device(from)}${signedInWith(format, ways)}`,
+  SignInFailed: ({ device: from, guessed }) =>
+    `Échec de la connexion : ${device(from)} (${vocabulary.guessed[guessed]})`,
   SessionsEnded: ({ name, sessions }) =>
     `Déconnexion de ${name} à ${plural(format.count(sessions), { one: `${format.number(sessions)} endroit`, many: `${format.number(sessions)} d’endroits`, other: `${format.number(sessions)} endroits` })}`,
   EntryLinkMade: ({ name }) => `Création d’un lien de connexion pour ${name}`,

@@ -3,7 +3,7 @@ import { Array } from "effect";
 import type { ProjectChange, RecordKind, TicketChange } from "#domain/Activity";
 import type { DailyTask } from "#domain/DailyWork";
 import { endonyms } from "#domain/Language";
-import type { ServerCheck } from "#domain/Vocabulary";
+import type { ServerCheck, SignInNotice, SignInWay } from "#domain/Vocabulary";
 import { outlineOf } from "#domain/Zone";
 
 import type { Format } from "../../Format.ts";
@@ -166,6 +166,14 @@ const dailyTasks = ({ list }: Format, tasks: ReadonlyArray<DailyTask>): string =
 /** Where a server is asked whether it works. */
 const asked = ({ list }: Format, checks: ReadonlyArray<ServerCheck>): string =>
   list(Array.map(checks, (check) => vocabulary.serverPart[check]));
+
+/** With what somebody signed in, if that is known. */
+const signedInWith = ({ list }: Format, ways: ReadonlyArray<SignInWay>): string =>
+  Array.isReadonlyArrayEmpty(ways) ? "" : `（${list(Array.map(ways, (way) => vocabulary.signInWay[way]))}）`;
+
+/** What somebody has mails about that concerns how they sign in. */
+const noticed = ({ list }: Format, notices: ReadonlyArray<SignInNotice>): string =>
+  Array.isReadonlyArrayEmpty(notices) ? "無" : list(Array.map(notices, (notice) => vocabulary.signInNotice[notice]));
 
 export const activity: Messages["activity"] = (format) => ({
   DraftCreated: ({ total }) => `建立帳單草稿，金額 ${format.money(total)}`,
@@ -436,6 +444,10 @@ export const activity: Messages["activity"] = (format) => ({
   TaxIdConfirmed: ({ taxId }) => `稅務機關確認稅號 ${taxId} 有效`,
   TaxIdUnknown: ({ taxId }) => `稅務機關查無稅號 ${taxId}`,
   PasswordChanged: () => "變更密碼",
+  PasswordRemoved: () => "移除密碼",
+  MailCodesAllowed: () => "開啟郵件驗證碼登入",
+  MailCodesForbidden: () => "關閉郵件驗證碼登入",
+  SignInNoticesChosen: ({ notices }) => `選擇登入相關郵件：${noticed(format, notices)}`,
   PersonConfirmed: () => "再次驗證身分",
   PasswordResetRequested: () => "申請重設密碼",
   TotpEnabled: () => "設定驗證器",
@@ -449,8 +461,8 @@ export const activity: Messages["activity"] = (format) => ({
   LetInRefused: ({ device: from }) => `拒絕放行：${device(from)}`,
   SecondStepsEnding: ({ reason }) => `已安排取消兩步驟驗證：${reason}`,
   SecondStepsKept: () => "保留兩步驟驗證",
-  SignedIn: ({ device: from }) => `登入：${device(from)}`,
-  SignInFailed: ({ device: from }) => `登入失敗：${device(from)}`,
+  SignedIn: ({ device: from, ways }) => `登入：${device(from)}${signedInWith(format, ways)}`,
+  SignInFailed: ({ device: from, guessed }) => `登入失敗：${device(from)}（${vocabulary.guessed[guessed]}）`,
   SessionsEnded: ({ name, sessions }) => `已讓 ${name} 在 ${format.number(sessions)} 處登出`,
   EntryLinkMade: ({ name }) => `為 ${name} 建立登入連結`,
   PhonePinMade: () => "產生電話 PIN 碼",

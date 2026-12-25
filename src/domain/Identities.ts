@@ -77,7 +77,8 @@ export const Destination = Schema.Struct({ url: Schema.String });
 
 /** What the service sent back with the browser. */
 export const Return = Schema.Struct({
-  code: Schema.Redacted(Schema.String.check(Schema.isMaxLength(4000))),
+  /** Nothing if they changed their mind there. */
+  code: Schema.NullOr(Schema.Redacted(Schema.String.check(Schema.isMaxLength(4000)))),
   state: Schema.String.check(Schema.isMaxLength(200)),
 });
 export type Return = typeof Return.Type;
@@ -88,13 +89,16 @@ export const ReturnAnswer = Schema.TaggedUnion({
   Entered: { next: Schema.String },
   /** They have a second step here, which comes next. */
   SecondStep: { next: Schema.String },
-  /** Nobody has connected that account yet, and they can make one here with it, on the way to where they wanted to go. */
+  /** They changed their mind there, and are back on the page from which they went. */
+  Declined: { next: Schema.String },
+  /** Nobody has connected that account yet. They connect it with one here, or make a new one with it. */
   Unknown: { next: Schema.String },
 });
 export type ReturnAnswer = typeof ReturnAnswer.Type;
 
-/** What the service has told of someone who makes an account with it. */
+/** What the service has told of someone whose account there nobody has connected yet. */
 export const Newcomer = Schema.Struct({
+  slug: Slug,
   provider: Line,
   name: Schema.String,
   email: Schema.NullOr(Email),

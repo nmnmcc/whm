@@ -119,7 +119,7 @@ layer(World.layer, { buildPerTest: true })("The desk", (test) => {
       assert.deepStrictEqual(yield* loads(ann), [["Ann", [], false, false, 2], ["Ben", [desk], false, true, 0], 1]);
       // Whoever sees only some tickets learns nothing of the others.
       assert.deepStrictEqual(yield* loads(ben), [["Ann", [], false, false, 1], ["Ben", [desk], false, true, 0], 1]);
-      yield* operation(Sessions.begin({ _tag: "Admin", id: ben }));
+      yield* operation(Sessions.begin({ _tag: "Admin", id: ben }, ["password"]));
       assert.deepStrictEqual(yield* loads(ben), [["Ann", [], false, false, 1], ["Ben", [desk], true, true, 0], 1]);
     }),
   );

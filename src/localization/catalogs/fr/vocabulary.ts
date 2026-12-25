@@ -598,4 +598,24 @@ export const vocabulary: Messages["vocabulary"] = {
     reboot: "Machine redémarrée",
     reinstall: "Machine réinstallée",
   },
+  signInWay: {
+    password: "Mot de passe",
+    passkey: "Clé d’accès",
+    service: "Autre service",
+    mail: "E-mail",
+    link: "Lien d’un autre site",
+    totp: "Application d’authentification",
+    recovery_code: "Code de récupération",
+    let_in: "Autorisation depuis un autre appareil",
+  },
+  guessed: {
+    password: "Mot de passe incorrect",
+    mail_code: "Code d’e-mail incorrect",
+    second_step: "Code incorrect",
+  },
+  signInNotice: {
+    new_browser: "Connexion avec un nouveau navigateur",
+    change: "Changements de la connexion",
+    wrong_tries: "Trop de tentatives incorrectes",
+  },
 };

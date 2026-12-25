@@ -33,7 +33,7 @@ const pagesOf = (part: keyof typeof parts): ReadonlyArray<string> =>
   );
 
 /** Only the server tells where it is set up, and `Updating.test.ts` goes there. */
-const unlinked = ["Installation", "NotFound"];
+const unlinked = ["Installation", "LettingIn", "NotFound"];
 
 const Products = Schema.Array(
   Schema.Struct({ id: Schema.String, place: Schema.NullOr(Schema.Struct({ slug: Schema.String })) }),

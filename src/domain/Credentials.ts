@@ -1,13 +1,13 @@
 /** What people type to sign in and to change how they do. */
-import { Schema } from "effect";
+import { Array, Schema } from "effect";
 
 import { Realm } from "./Access.ts";
 import { Language } from "./Language.ts";
 import { PasskeyCreated, PasskeyProof, PasskeyRequest, PasskeyView } from "./Passkeys.ts";
-import { NewPassword, Password, SecondCode, TotpCode } from "./Password.ts";
+import { NewPassword, Password, RecoveryCodes, SecondCode, TotpCode } from "./Password.ts";
 import { expects, secretly } from "./Problem.ts";
 import { Email } from "./Text.ts";
-import { CodePurpose } from "./Vocabulary.ts";
+import { CodePurpose, SignInNotice, SignInWay } from "./Vocabulary.ts";
 
 export const SignIn = Schema.Struct({ email: Email, password: Password });
 export type SignIn = typeof SignIn.Type;
@@ -107,14 +107,17 @@ export const ConfirmationAnswer = Schema.TaggedUnion({
 export type ConfirmationAnswer = typeof ConfirmationAnswer.Type;
 
 /** What someone can change of how they sign in. */
-export const SignInPart = Schema.Literals(["password", "totp", "passkeys", "codes"]);
+export const SignInPart = Schema.Literals(["password", "authenticator", "passkey", "codes"]);
 export type SignInPart = typeof SignInPart.Type;
+
+/** When somebody used something to sign in for the last time, as far as the log goes back. */
+const LastUse = Schema.NullOr(Schema.DateTimeUtc);
 
 /** How someone signs in. */
 export const SignInView = Schema.Struct({
   email: Email,
-  /** Someone who came in another way may have none yet. */
-  hasPassword: Schema.Boolean,
+  /** Since when they have the password of now. Someone who came in another way may have none. */
+  passwordSince: Schema.NullOr(Schema.DateTimeUtc),
   /** Since when they are asked for the codes of an authenticator, if they are. */
   totpSince: Schema.NullOr(Schema.DateTimeUtc),
   passkeys: Schema.Array(PasskeyView),
@@ -122,8 +125,19 @@ export const SignInView = Schema.Struct({
   codesLeft: Schema.Int,
   /** Whether the operator demands a second step. */
   isDemanded: Schema.Boolean,
+  /** Whether they get in with a code from a mail. Nobody of the staff does. */
+  mailCodes: Schema.NullOr(Schema.Boolean),
+  /** With what alone they get in, if that is only one thing. It cannot be taken away. */
+  onlyWay: Schema.NullOr(SignInWay),
+  lastUses: Schema.Struct({ password: LastUse, totp: LastUse, recovery_code: LastUse, mail: LastUse }),
+  /** What they have mails about. */
+  notices: Schema.Array(SignInNotice),
 });
 export type SignInView = typeof SignInView.Type;
+
+/** Whether somebody has something to show besides the first thing. */
+export const hasSecondStep = ({ passkeys, totpSince }: SignInView): boolean =>
+  totpSince !== null || Array.isReadonlyArrayNonEmpty(passkeys);
 
 /** The secret of a link that was sent by mail. */
 export const LinkToken = Schema.Redacted(Schema.String.check(Schema.isMaxLength(100)));
@@ -179,3 +193,18 @@ export const TotpProposal = Schema.Struct({ secret: TotpSecret, uri: Schema.Reda
 
 export const TotpActivation = Schema.Struct({ secret: TotpSecret, code: TotpCode });
 export type TotpActivation = typeof TotpActivation.Type;
+
+/** The secret by which a proposal of recovery codes is known. Only the server can read what is in it. */
+const Proposal = Schema.Redacted(Schema.String.check(Schema.isMaxLength(2000)));
+
+/** Recovery codes that count once they are kept. Until then those from before do. */
+export const CodesProposal = Schema.Struct({ codes: RecoveryCodes, proposal: Proposal });
+
+export const CodesRenewal = Schema.Struct({ proposal: Proposal });
+export type CodesRenewal = typeof CodesRenewal.Type;
+
+/** Whether somebody has mails about something. */
+export const NoticeChoice = Schema.Struct({ isWanted: Schema.Boolean });
+
+/** Whether somebody gets in with a code from a mail. */
+export const MailCodesChoice = Schema.Struct({ allowed: Schema.Boolean });

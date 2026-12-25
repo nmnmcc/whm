@@ -56,10 +56,10 @@ const forget = (realm: Realm) =>
   HttpApiBuilder.securitySetCookie(cookies[realm], "", { path: "/", sameSite: "lax", maxAge: 0 });
 
 /** What the browser keeps of a sign-in that is under way. */
-const underWay = HttpApiBuilder.securityDecode(signInCookie);
+export const underWay = HttpApiBuilder.securityDecode(signInCookie);
 
 /** Has the browser keep it for as long as that can take, or forget it. */
-const keepUnderWay = (token: Redacted.Redacted | null) =>
+export const keepUnderWay = (token: Redacted.Redacted | null) =>
   HttpApiBuilder.securitySetCookie(signInCookie, token ?? "", {
     path: "/",
     sameSite: "lax",

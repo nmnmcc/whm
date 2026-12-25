@@ -30,7 +30,6 @@ export const account: CustomerTexts["account"] = {
   },
   email: {
     title: "E-Mail-Adresse",
-    isConfirmed: "Bestätigt",
     isUnconfirmed: "Nicht bestätigt",
     next: "Neue E-Mail-Adresse",
     hint: "Für die Anmeldung; gilt nach Bestätigung per Link",
@@ -43,12 +42,7 @@ export const account: CustomerTexts["account"] = {
     done: "Geändert; die bisherige Adresse wurde informiert",
   },
   /** Above the two that follow. */
-  connected: "Verbundene Dienste",
   identities: {
-    title: "Andere Dienste",
-    none: "Keine",
-    service: "Dienst",
-    used: (used: string | null) => (used === null ? "Noch nie verwendet" : `Zuletzt verwendet am ${used}`),
     disconnect: "Trennen",
     question: (name: string) => `${name} trennen`,
     consequence: "Keine Anmeldung mehr damit",
@@ -56,11 +50,7 @@ export const account: CustomerTexts["account"] = {
   },
   applications: {
     title: "Anwendungen",
-    used: (allowed: string, used: string | null) =>
-      used === null
-        ? `erlaubt am ${allowed}, noch nie verwendet`
-        : `erlaubt am ${allowed}, zuletzt verwendet am ${used}`,
-    open: "Öffnen",
+    allowed: "Erlaubt",
     withdraw: "Widerrufen",
     question: (name: string) => `Zugriff von ${name} widerrufen`,
     consequence: "Die nächste Anmeldung dort fragt erneut",
@@ -73,8 +63,6 @@ export const account: CustomerTexts["account"] = {
   },
   phonePin: {
     title: "Telefon-PIN",
-    isMade: "Vorhanden",
-    isMissing: "Keine",
     intro: "Abfrage bei Anrufen beim Team",
     show: "Anzeigen",
     make: "Neue PIN",
@@ -104,11 +92,9 @@ export const account: CustomerTexts["account"] = {
   },
   person: {
     title: "Person",
-    nameAndLanguage: "Name und Sprache",
     name: "Name",
     languageHint: "Seiten und Anmelde-E-Mails",
     removeTitle: "Anmeldung löschen",
-    isRemovable: "Möglich",
     removeHint: "Name, Adresse und Passwort; nur ohne Konto",
     removeConsequence: "Endgültig",
     remove: "Löschen",

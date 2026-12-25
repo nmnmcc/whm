@@ -52,54 +52,57 @@ import type { Ending, MailAction, TemplateName, Variable } from "#domain/Templat
 import type { Term } from "#domain/Terms";
 import type {
   ActorKind,
-  EndCause,
   Closers,
   ContactPermission,
-  PermissionArea,
-  PermissionSet,
   ContactState,
   CustomerStatus,
+  DocumentKind,
   DomainExtra,
   DomainKind,
   DomainStatus,
-  DocumentKind,
+  EndCause,
   ExtensionLabel,
   ExtraStatus,
+  Guessed,
   InvoiceStatus,
-  Restart,
-  Standing,
-  TransactionKind,
   IssueKind,
   IssueStatus,
+  LockableField,
   MailKind,
   OptionKind,
   OrderStatus,
   OwnOrderStatus,
   PayType,
+  PermissionArea,
+  PermissionSet,
   PlanLimit,
   PlanState,
+  PriceInvoicing,
   Priority,
   ProductKind,
+  ProjectField,
+  ProjectMeaning,
+  ProjectPart,
+  ProviderKind,
   Quantities,
+  QueueKind,
   QuoteStage,
   Readers,
   RefusedMail,
+  Restart,
   ServerPart,
   ServiceStatus,
-  ProviderKind,
-  SignInChange,
   Setup,
-  PriceInvoicing,
-  ProjectField,
-  QueueKind,
-  ProjectMeaning,
-  ProjectPart,
+  SignInChange,
+  SignInNotice,
+  SignInWay,
+  Standing,
+  TaskState,
   TicketField,
   TicketMeaning,
+  TransactionKind,
   UsualProjectStatus,
   UsualTicketStatus,
-  LockableField,
-  TaskState,
 } from "#domain/Vocabulary";
 
 import type { Common } from "./catalogs/en/common.ts";
@@ -393,6 +396,11 @@ export interface Vocabulary {
   /** What a customer receives of a document. */
   readonly einvoiceFormat: Names<EinvoiceFormat>;
   readonly deliveryState: Names<DeliveryState>;
+  /** With what people sign in. */
+  readonly signInWay: Names<SignInWay>;
+  /** What was wrong when somebody could not. */
+  readonly guessed: Names<Guessed>;
+  readonly signInNotice: Names<SignInNotice>;
 }
 
 /** The words of mails, and of the pages on which operators change them. */

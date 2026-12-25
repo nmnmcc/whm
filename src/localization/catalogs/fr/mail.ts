@@ -47,6 +47,15 @@ export const mail: Messages["mail"] = {
         "Si vous ne souhaitez pas de compte, vous pouvez ignorer ce message. Aucun compte n’est créé sans ce code.",
       ),
     },
+    MailCodesOff: {
+      subject: "Pas de code par e-mail chez {{company}}",
+      body: letter(
+        "Un code par e-mail a été demandé pour votre adresse chez {{company}}. Il n’y en a pas, car vous avez désactivé la connexion avec ce type de code.",
+        "Veuillez vous connecter avec votre mot de passe, une clé d’accès ou un service associé. Si vous ne disposez plus d’aucun de ces moyens, contactez-nous et nous vous aiderons.",
+        "Appareil : {{device}}\nAdresse réseau : {{origin}}",
+        "S’il ne s’agit pas de vous, vous n’avez rien à faire. Personne ne s’est connecté.",
+      ),
+    },
     PasswordLocked: {
       subject: "Trop de mots de passe incorrects chez {{company}}",
       body: letter(
@@ -952,6 +961,11 @@ export const mail: Messages["mail"] = {
   },
   signInChange: {
     password: "Votre mot de passe a été modifié",
+    password_removed: "Votre mot de passe a été retiré. Vous vous connectez désormais sans lui.",
+    mail_codes_on: "La connexion par code reçu par e-mail a été activée",
+    mail_codes_off:
+      "La connexion par code reçu par e-mail a été désactivée. Il n’est plus possible non plus de choisir un nouveau mot de passe par e-mail.",
+    notices: "Vous recevrez désormais moins d’e-mails sur votre connexion, comme choisi dans « Connexion et sécurité »",
     authenticator_added: "Une application d’authentification a été configurée",
     authenticator_removed: "L’application d’authentification a été retirée",
     passkey_added: "Une clé d’accès a été ajoutée",

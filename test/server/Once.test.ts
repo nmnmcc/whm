@@ -88,7 +88,7 @@ layer(services, { buildPerTest: true })("A call with a key of its own", (test) =
         assert.strictEqual(answer.status, 422);
         assert.deepStrictEqual(yield* jsonOf(answer), { _tag: "Reused", message: catalogs.en.denial.reused });
       }
-      const token = yield* operation(Sessions.begin({ _tag: "Admin", id: yield* addAdmin("Grace") }));
+      const token = yield* operation(Sessions.begin({ _tag: "Admin", id: yield* addAdmin("Grace") }, ["password"]));
       const other = yield* send("/api/staff/customers", {
         method: "POST",
         headers: { cookie: cookieOf("staff", token), "idempotency-key": "one" },

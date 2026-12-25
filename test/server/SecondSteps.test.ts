@@ -107,7 +107,7 @@ layer(World.layer, { buildPerTest: true })("Two-step sign-in", (test) => {
       const { secret, uri } = yield* withAuthenticator(person);
       assert.include(Redacted.value(uri), encodeURIComponent(ada));
       const again = operation(SecondSteps.enableTotp(person, { secret, code: yield* code(secret) }));
-      assert.strictEqual(yield* answer(again), "totp_already_on");
+      assert.strictEqual(yield* answer(again), "totp_wrong");
       assert.strictEqual(yield* answer(signIn({ password: other })), "credentials_wrong");
       World.isWith((yield* signIn()).answer, { _tag: "SecondStep", hasAuthenticator: true, hasPasskeys: false });
       const withCode = Effect.flatMap(code(secret), (typed) => answer(showing({ code: typed })));
@@ -138,14 +138,15 @@ layer(World.layer, { buildPerTest: true })("Two-step sign-in", (test) => {
       assert.strictEqual(yield* using(typed), "done");
       World.isWith(yield* inquiry(Credentials.view(person)), { codesLeft: 8 });
 
-      const [fresh] = yield* operation(SecondSteps.renewCodes(person));
+      const { codes: others, proposal } = yield* inquiry(SecondSteps.proposeCodes(person));
+      yield* operation(SecondSteps.renewCodes(person, { proposal }));
       assert.strictEqual(yield* using(third), "totp_wrong");
-      assert.strictEqual(yield* using(fresh), "done");
+      assert.strictEqual(yield* using(others[0]), "done");
 
       // Without a second step there is nothing that they could stand in for.
       yield* operation(SecondSteps.disableTotp(person));
       World.isWith(yield* inquiry(Credentials.view(person)), { codesLeft: 0 });
-      assert.strictEqual(yield* answer(operation(SecondSteps.renewCodes(person))), "second_step_missing");
+      assert.strictEqual(yield* answer(inquiry(SecondSteps.proposeCodes(person))), "second_step_missing");
     }),
   );
 

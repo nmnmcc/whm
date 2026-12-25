@@ -5,6 +5,7 @@ import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
+import { LinkButton } from "#components/Button";
 import { Editing, Heading } from "#components/Editing";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
@@ -45,11 +46,6 @@ class SendReset extends UiHttpApi.CommandService<SendReset>()("staff/SendReset",
   group,
   endpoint: "sendReset",
 }) {}
-class RemoveSteps extends UiHttpApi.CommandService<RemoveSteps>()("staff/RemoveStepsOfAdmin", {
-  ...commands,
-  group,
-  endpoint: "removeSecondSteps",
-}) {}
 
 const AddForm = Form.make("AddForm", { input: AdminInput, command: AddAdmin, args: (payload) => ({ payload }) });
 const EditForm = Form.about("EditForm", AdminId, {
@@ -62,7 +58,6 @@ type Values = typeof AdminInput.Encoded;
 
 const args = (id: AdminId) => ({ params: { id } });
 const ResetButton = Action.make("ResetButton", AdminId, { command: SendReset, args });
-const RemoveStepsButton = Action.make("RemoveStepsButton", AdminId, { command: RemoveSteps, args });
 
 const { Admins: address } = Router.navigable(StaffRoute);
 
@@ -133,7 +128,7 @@ export const Admins = Html.component({
         if (!Option.exists(role, ({ permissions }) => covers(mine, permissions))) {
           return h.p.class("notice").children(setup.beyondYou);
         }
-        const { disabled, hasPassword, id, isTwoStep, name } = admin;
+        const { disabled, hasJoined, id, isTwoStep } = admin;
         return h.div.class("stack").children(
           EditForm(h, {
             props: {
@@ -159,18 +154,16 @@ export const Admins = Html.component({
               ResetButton(h, {
                 props: {
                   subject: id,
-                  label: hasPassword ? own.sendReset : own.inviteAgain,
+                  label: hasJoined ? own.sendReset : own.inviteAgain,
                   success: own.linkSent,
                 },
               }),
             isTwoStep &&
-              RemoveStepsButton(h, {
-                props: {
-                  subject: id,
-                  label: own.removeSteps,
-                  look: "bad",
-                  doubt: { question: own.stepsQuestion(name), consequence: own.stepsConsequence },
-                },
+              !disabled &&
+              LinkButton(h, {
+                label: own.letIn.action,
+                icon: "key",
+                href: StaffRoute.LettingIn.href({ params: { id } }),
               }),
           ),
         );
@@ -240,10 +233,10 @@ export const Admins = Html.component({
                     },
                     {
                       name: setup.state,
-                      cell: ({ disabled, hasPassword }) =>
+                      cell: ({ disabled, hasJoined }) =>
                         disabled
                           ? Status(h, "bad", own.shut)
-                          : hasPassword
+                          : hasJoined
                             ? Status(h, "good", own.active)
                             : Status(h, "warn", own.invited),
                     },
@@ -271,6 +264,5 @@ export const Admins = Html.component({
       AddAdmin.layer,
       EditAdmin.layer,
       SendReset.layer,
-      RemoveSteps.layer,
     ]),
   );
