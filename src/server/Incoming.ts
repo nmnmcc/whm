@@ -19,7 +19,7 @@ import { inLog } from "./Logs.ts";
 import { Occasion } from "./Occasion.ts";
 import { asked, audit, first, known, Office } from "./Operation.ts";
 import { ofName } from "./Reference.ts";
-import { sight } from "./TicketSight.ts";
+import * as Sight from "./Sight.ts";
 
 const { incomingMails, mailFilters, tickets } = tables;
 
@@ -131,7 +131,7 @@ const unread = ["ignored", "refused"] as const satisfies ReadonlyArray<MailOutco
  * tickets.
  */
 const isReadable = Effect.map(
-  sight,
+  Sight.ofTickets,
   (some) => (ticketId: AnyColumn) =>
     Option.match(some, { onNone: () => sql`false`, onSome: (isSeen) => or(isNull(ticketId), isSeen(ticketId)) }),
 );

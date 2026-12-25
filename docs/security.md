@@ -64,8 +64,9 @@ Each call of the API says how it keeps to one website. One that does not say so 
 fails, so that a new page cannot forget them.
 
 Owners change all of that at any time, and it counts from the next page on. A member who may change members gives others nothing
-that they do not have themselves, no longer than they have it, and no way without a second step if theirs demands one. Nobody
-changes what they may do themselves. On the page of a member is what they did in the account lately.
+that they do not have themselves, no longer than they have it, and no way without a second step if theirs demands one. They
+have no say about a member or an invitation with more than that, so that they send no such invitation to another address either.
+Nobody changes what they may do themselves. On the page of a member is what they did in the account lately.
 
 Members can leave an account by themselves, in the menu at the end of its row in **Accounts**. Before they do, it says which mails
 nobody else gets, as these go to the address of the account from then on.
@@ -160,8 +161,9 @@ Somebody who wants to sign in **with another address** enters it in **Sign-in an
 is signed in has followed it, the address from before counts. Whoever reads the mails at the new address cannot do anything
 with the link alone, as somebody may have mistyped it. The address of the account stays, as it is the one for invoices.
 
-Then the **old address** gets a mail with a link that takes the change back, for seven days. Somebody else may have made
-it, with a session or a password that they had got hold of. So everybody is signed out then, the password and the PIN for the
+Then the **old address** gets a mail with a link that takes the change back, for seven days. Until that link is gone,
+nobody else signs in with the old address or makes an account with it, so that nothing stands in the way of the return. Somebody else may have made
+the change, with a session or a password that they had got hold of. So everybody is signed out then, the password and the PIN for the
 phone count no more, and passkeys, the authenticator, connected services and applications go if they were added since the
 change. What was there before stays, and so a second step is asked for as ever. Codes from mails and all mails about the
 sign-in are on again. If the address was changed several times in
@@ -421,7 +423,8 @@ mark: there it says `<redacted>`. The web server in front of wsctl may keep whol
 read that.
 
 **Staff can act for a customer**, with **Act for this customer**. They see what the customer sees, and the log names the
-administrator for all that is done that way. It ends when they sign out as staff.
+administrator for all that is done that way. It is a part of being signed in as staff in that browser: it ends when they sign
+out there or that session ends otherwise, and never lasts longer. Working for the customer counts as being there as staff.
 
 ### Texts that were not sent
 
@@ -570,6 +573,7 @@ customer, and that is also what the API says.
 | What                                        | How often                                                      |
 | ------------------------------------------- | -------------------------------------------------------------- |
 | Signing in                                  | 100 times in 15 minutes for a visitor, with whatever           |
+| The way to another service, and back        | 30 times in 15 minutes for a visitor, both ways together       |
 | Wrong passwords and codes                   | For each address, as [above](#wrong-passwords)                 |
 | Tries for each code from a mail             | 5                                                              |
 | Codes by mail, to sign in or for an account | 20 in a day for an address, 10 of them for one stranger        |
@@ -703,7 +707,7 @@ who writes SQL by hand:
 - The total of an invoice or a note is that of its lines and taxes. A credit note takes back no more than is left of a line.
 - What is to pay for an invoice is its total with its credit and debit notes, and an invoice is paid exactly when that is there.
 - The same payment of the same provider cannot be booked twice.
-- An address belongs to one person only, and every account to one owner.
+- An address belongs to one person only, also while they can still take a change of it back, and every account to one owner.
 - A person is in an account only once, and not beside owning it.
 - The currency of a customer is fixed once there is an order, an invoice or credit.
 - The books of an account go to another only as a whole, when two accounts [become one](billing.md#two-accounts-of-one-customer),

@@ -59,6 +59,7 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
     earned: money(15),
     email: "reader@example.com",
     ending: "4321",
+    former: sample.customer,
     entries: [{ at: format.instantWithZone(now), subject: sample.event, link }],
     holder: sample.customer,
     reference: "2026-1024",

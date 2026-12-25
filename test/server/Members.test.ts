@@ -394,6 +394,41 @@ layer(World.layer, { buildPerTest: true })("The time for which somebody is let i
       assert.strictEqual(yield* inviting(own), "done");
     }),
   );
+
+  test.effect("is not made longer by whoever sends an invitation of somebody else to another address", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      const own: Rights = {
+        permissions: ["contacts", "services"],
+        website: null,
+        until: day("2025-03-31"),
+        needsSecondStep: true,
+      };
+      const manager = yield* Desk.addMember(customerId, { rights: own, email: Email.make("manager@example.org") });
+      // The owner invites somebody for good, who has not come yet.
+      const forGood = { ...World.rightsTo("services"), until: null, needsSecondStep: false };
+      const invited = yield* World.onAccount(
+        customerId,
+        Contacts.invite({ email: Email.make("third@example.org"), language: "en", rights: forGood }),
+      );
+      const managing = <A, E extends { readonly _tag: string }, R>(effect: Effect.Effect<A, E, R>) =>
+        outcome(World.onAccount(customerId, effect).pipe(asMember(manager)));
+      const elsewhere = {
+        name: "A friend",
+        company: "",
+        email: Email.make("friend@example.org"),
+        phone: null,
+        address: null,
+        taxId: "",
+        language: "en",
+        copies: [],
+        isPayer: false,
+      } as const;
+      assert.strictEqual(yield* managing(Contacts.edit(invited, elsewhere)), "limits_not_yours");
+      assert.strictEqual(yield* managing(Contacts.inviteAgain(invited)), "limits_not_yours");
+      assert.strictEqual(yield* managing(Contacts.remove(invited)), "limits_not_yours");
+    }),
+  );
 });
 
 layer(World.layer, { buildPerTest: true })("A second step that an account demands", (test) => {

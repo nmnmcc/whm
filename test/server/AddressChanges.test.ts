@@ -210,6 +210,20 @@ layer(World.layer, { buildPerTest: true })("A change of an address", (test) => {
     }),
   );
 
+  test.effect("is taken back although whoever made it has since ordered with the address before", () =>
+    Effect.gen(function* () {
+      const { id } = yield* register;
+      const link = yield* move(id, elsewhere);
+      // Whoever has the session orders as somebody new with the address that the other can still go back to.
+      assert.strictEqual(
+        yield* outcome(World.comeUnproven({ email: ada, password: other }).pipe(here)),
+        "users_email_taken",
+      );
+      yield* restore(link);
+      assert.strictEqual(yield* addressOf(id), ada);
+    }),
+  );
+
   test.effect("gives no way in to an address that was never shown to be theirs, nor after staff have changed it", () =>
     Effect.gen(function* () {
       const { id } = yield* register;

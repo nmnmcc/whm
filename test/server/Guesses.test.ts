@@ -213,7 +213,7 @@ layer(World.layer, { buildPerTest: true })("A password", (test) => {
     Effect.gen(function* () {
       const admin = yield* World.installed({ name: "Root", email: root, password });
       const { id } = yield* World.addCustomer();
-      const acting = yield* World.onAccount(id, Sessions.act(admin)).pipe(Desk.asAdmin(admin.id));
+      const acting = yield* Desk.actFor(id, admin.id);
       const asStaff = outcome(Entrance.signIn("staff", { email: root, password: wrong }).pipe(at(afar)));
       yield* Effect.replicateEffect(asStaff, 3);
       const confirming = Entrance.confirm(acting, { password: wrong }).pipe(at(afar));

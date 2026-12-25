@@ -440,7 +440,10 @@ const tidyUp = Effect.fnUntraced(function* ({ staff: { customers } }: Browser) {
       Effect.orDie(Effect.fromNullishOr(found)),
     );
   const [first, again, left] = yield* Effect.all([accountOf(twice.first), accountOf(twice.again), accountOf(leaving)]);
-  yield* customers.merge({ params: { id: first.id }, payload: { otherId: again.id, remains: "this" } });
+  yield* customers.merge({
+    params: { id: first.id },
+    payload: { otherId: again.id, remains: "this", facts: {}, answers: {} },
+  });
   yield* customers.erase({ params: { id: left.id }, payload: { withUsers: true } });
   yield* settled;
 });
