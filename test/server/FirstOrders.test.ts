@@ -190,7 +190,7 @@ layer(World.layer, { buildPerTest: true })("The first order of somebody new", (t
         yield* outcome(place(placement({ products }, { total: World.dollars(999).amount }))),
         "price_changed",
       );
-      assert.strictEqual(yield* outcome(place(placement({ products }, { gateway: "gocardless" }))), "gateway_disabled");
+      assert.strictEqual(yield* outcome(place(placement({ products }, { gateway: "gocardless" }))), "way_not_offered");
       yield* World.setRules({ requiredFields: ["taxId"] });
       assert.strictEqual(yield* outcome(place(placement({ products }))), "profile_incomplete");
       yield* World.setRules({ requiredFields: [], verifyEmail: true });
