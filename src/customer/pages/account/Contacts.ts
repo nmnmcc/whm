@@ -1,31 +1,27 @@
-/** The people who may use the account besides its owner, or get copies of its mails. */
-import { Schema } from "effect";
+/** Who gets copies of the mails of an account, and to whom its invoices are written. */
+import { Array, Schema } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { ContactFields, PermissionFields, permissionsIn, undecided } from "#components/Contact";
-import { Editing } from "#components/Editing";
+import { DetailFields } from "#components/Contact";
+import { Editing, Heading } from "#components/Editing";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
-import { Front } from "#components/Front";
 import { Loaded } from "#components/Loaded";
 import * as More from "#components/More";
-import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
-import { Head } from "#components/Record";
-import { Cut, Moment, Status } from "#components/Show";
-import { ContactBadge } from "#components/Status";
+import { Cut, Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
-import { ContactForm, contactName, InviteForm } from "#domain/Accounts";
+import { ContactDetails, contactName } from "#domain/Accounts";
 import { ContactId } from "#domain/Ids";
-import { Language } from "#domain/Language";
 
 import { commands } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { ListContacts } from "./ListContacts.ts";
+import { RemoveContact } from "./MemberData.ts";
 
 class AddContact extends UiHttpApi.CommandService<AddContact>()("customer/AddContact", {
   ...commands,
@@ -37,17 +33,6 @@ class EditContact extends UiHttpApi.CommandService<EditContact>()("customer/Edit
   group: "account",
   endpoint: "editContact",
 }) {}
-class RemoveContact extends UiHttpApi.CommandService<RemoveContact>()("customer/RemoveContact", {
-  ...commands,
-  group: "account",
-  endpoint: "removeContact",
-}) {}
-
-class InviteAgain extends UiHttpApi.CommandService<InviteAgain>()("customer/InviteAgain", {
-  ...commands,
-  group: "account",
-  endpoint: "inviteContact",
-}) {}
 
 class ChoosePayer extends UiHttpApi.CommandService<ChoosePayer>()("customer/ChoosePayer", {
   ...commands,
@@ -55,29 +40,20 @@ class ChoosePayer extends UiHttpApi.CommandService<ChoosePayer>()("customer/Choo
   endpoint: "choosePayer",
 }) {}
 
-/** Whoever is invited says the rest of themselves. Until then their mails are in the language of whoever invites them. */
-const Invite = Form.about("Invite", Language, {
-  input: InviteForm,
-  command: AddContact,
-  args: (invited, language) => ({
-    payload: { ...invited, language, name: null, company: "", phone: null, address: null, taxId: "", copies: [] },
-  }),
-});
 const AddForm = Form.make("AddForm", {
-  input: ContactForm,
+  input: ContactDetails,
   command: AddContact,
   args: (payload) => ({ payload }),
 });
 const EditForm = Form.about("EditForm", ContactId, {
-  input: ContactForm,
+  input: ContactDetails,
   command: EditContact,
   args: (payload, id) => ({ params: { id }, payload }),
 });
-const filled = Form.filled(ContactForm);
+const filled = Form.filled(ContactDetails);
 
 const about = (id: ContactId) => ({ params: { id } });
 const Menu = More.make("Menu", ContactId, {
-  invite: More.doing({ command: InviteAgain, args: about }),
   bill: More.doing({ command: ChoosePayer, args: (contactId) => ({ payload: { contactId } }) }),
   endBill: More.doing({ command: ChoosePayer, args: () => ({ payload: { contactId: null } }) }),
   remove: More.doing({ command: RemoveContact, args: about }),
@@ -100,65 +76,34 @@ export const Contacts = Html.component({
     update: { Saved: ($) => $.run(address.push().pipe(Command.asNoop)) },
     view: (h) => {
       const { texts, visit, words } = h.reads;
-      const { common, entrance } = words.messages;
+      const { common, vocabulary } = words.messages;
       const { contacts: own, profile } = texts.account;
       const { edit } = h.props.route.search;
       const back = CustomerRoute.Contacts.href();
 
-      const inputs = (form: Fields.Parts<typeof ContactForm.Encoded>) =>
-        ContactFields(h, words, Fields.of(h, words, form), {
-          back,
-          labels: profile,
-          region: visit.reading.region,
-          texts: own,
-        });
+      const inputs = (form: Fields.Parts<typeof ContactDetails.Encoded>) => {
+        const fields = Fields.of(h, words, form);
+        const { set, value } = form.whole;
+        return fields.form(
+          fields.text(fields.cell("name"), { label: profile.name }),
+          ...DetailFields(
+            h,
+            words,
+            fields,
+            { path: "", value, set: (details) => set({ ...value, ...details }) },
+            { labels: { ...profile, copies: own.copies }, region: visit.reading.region },
+          ),
+          fields.finish(common.save, back),
+        );
+      };
 
       return Page(h, {
         props: { title: texts.titles.Contacts },
         view: (page) =>
           h.section.class("stack").children(
-            Head(h, {
-              title: page.title(h.h1),
-              actions: [
-                Opening(h, {
-                  key: "invite",
-                  props: {
-                    label: own.invite,
-                    href: CustomerRoute.Contacts.href({ search: { edit: "invite" } }),
-                    look: "main",
-                    icon: "customer",
-                  },
-                }),
-                Opening(h, {
-                  key: "new",
-                  props: { label: own.add, href: CustomerRoute.Contacts.href({ search: { edit: "new" } }) },
-                }),
-              ],
-            }),
-            Front(h, {
-              key: "invite",
-              props: { title: edit === "invite" ? own.invite : null, name: "edit" },
-              slots: {
-                form:
-                  edit === "invite"
-                    ? Invite(h, {
-                        props: {
-                          subject: words.language,
-                          initial: { email: "", permissions: undecided },
-                          success: own.invited,
-                        },
-                        onEmit: { Sent: () => Message.Saved() },
-                        view: (form) => {
-                          const fields = Fields.of(h, words, form);
-                          return fields.form(
-                            fields.text(fields.cell("email"), { label: entrance.signIn.email, type: "email" }),
-                            PermissionFields(h, words, fields, fields.cell("permissions"), own),
-                            fields.finish(own.sendInvitation, back),
-                          );
-                        },
-                      })
-                    : null,
-              },
+            Heading(h, page.title(h.h1), {
+              label: own.add,
+              href: CustomerRoute.Contacts.href({ search: { edit: "new" } }),
             }),
             Loaded(h, words, h.queries.contacts, (contacts) =>
               h.div.class("stack").children(
@@ -170,14 +115,13 @@ export const Contacts = Html.component({
                         props: {
                           subject: null,
                           initial: {
-                            name: null,
+                            name: "",
                             company: "",
                             email: "",
                             phone: null,
                             address: null,
                             taxId: "",
                             language: words.language,
-                            permissions: null,
                             copies: [],
                           },
                         },
@@ -189,7 +133,7 @@ export const Contacts = Html.component({
                     title: own.edit,
                     form: (contact) =>
                       EditForm(h, {
-                        props: { subject: contact.id, initial: filled(contact) },
+                        props: { subject: contact.id, initial: filled({ ...contact, name: contact.name ?? "" }) },
                         onEmit: { Sent: () => Message.Saved() },
                         view: inputs,
                       }),
@@ -215,23 +159,19 @@ export const Contacts = Html.component({
                         ),
                     },
                     {
-                      name: own.permissions,
-                      cell: ({ permissions }) => permissions !== null && Cut(h, permissionsIn(words, permissions)),
+                      name: own.copies,
+                      cell: ({ copies }) =>
+                        Cut(h, words.format.list(Array.map(copies, (kind) => vocabulary.mailKind[kind]))),
                     },
                     {
-                      name: own.state,
-                      cell: ({ isPayer, isTwoStep, state }) =>
+                      name: own.kind,
+                      cell: ({ isPayer, state }) =>
                         h.div
                           .class("row")
                           .children(
-                            ContactBadge(h, words, state),
-                            isTwoStep && Status(h, "good", own.twoStep),
+                            state === "copies" ? own.contact : own.member,
                             isPayer && Status(h, "quiet", own.isPayer),
                           ),
-                    },
-                    {
-                      name: own.lastLogin,
-                      cell: ({ lastLoginAt }) => (lastLoginAt === null ? own.never : Moment(h, words, lastLoginAt)),
                     },
                     {
                       name: null,
@@ -244,15 +184,10 @@ export const Contacts = Html.component({
                             subject: id,
                             label: name,
                             entries: [
-                              (state === "invited" || state === "missed") && {
-                                name: "invite",
-                                label: own.inviteAgain,
-                                icon: "send",
-                                success: own.invited,
-                              },
                               isPayer && { name: "endBill", label: own.endPayer, icon: "invoice" },
                               !isPayer && place !== null && { name: "bill", label: own.makePayer, icon: "invoice" },
-                              {
+                              // Whoever gets into the account is let out of it where that is said.
+                              state === "copies" && {
                                 name: "remove",
                                 label: common.remove,
                                 icon: "delete",
@@ -278,7 +213,6 @@ export const Contacts = Html.component({
       AddContact.layer,
       EditContact.layer,
       RemoveContact.layer,
-      InviteAgain.layer,
       ChoosePayer.layer,
     ]),
   );

@@ -308,6 +308,8 @@ export interface Vocabulary {
   readonly scope: Names<Scope>;
   readonly panelPage: Names<PanelPage>;
   readonly contactPermission: Names<ContactPermission>;
+  /** The same in a row that begins with what they are about. */
+  readonly permissionInArea: Names<ContactPermission>;
   /** The parts of an account, above the permissions for each. */
   readonly permissionArea: Names<PermissionArea>;
   readonly permissionSet: Names<PermissionSet>;
@@ -624,4 +626,21 @@ export interface SharedMessages extends Pick<
     readonly on: (state: string, days: string) => string;
   };
   readonly registry: RegistryWords;
+  /** What somebody may do in an account that is not theirs, and what limits them. */
+  readonly rights: {
+    readonly role: string;
+    readonly permissions: string;
+    readonly scope: string;
+    /** The scope of whoever gets to all of the account. */
+    readonly whole: string;
+    readonly until: string;
+    /** The same in a line with other limits. */
+    readonly untilDay: (day: string) => string;
+    readonly needsSecondStep: string;
+    readonly twoStep: string;
+    readonly on: string;
+    readonly off: string;
+    /** The role of whoever has the account. */
+    readonly owner: string;
+  };
 }

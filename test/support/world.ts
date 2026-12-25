@@ -43,6 +43,7 @@ import type { Whereabouts } from "#domain/Address";
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import type { Cart, CartDomain, CartProduct } from "#domain/Cart";
+import { allRights, type Rights } from "#domain/ContactRights";
 import type { SignIn } from "#domain/Credentials";
 import { type FieldInput, FieldKey, type FieldOwner } from "#domain/CustomFields";
 import type { Recurring } from "#domain/Cycle";
@@ -1074,6 +1075,9 @@ export const ownerOf = (id: CustomerId) =>
     return { _tag: "User", id: ownerId } as const;
   });
 
+/** What somebody is let do in all of an account, for as long as nobody says otherwise. */
+export const rightsTo = (...permissions: ReadonlyArray<ContactPermission>): Rights => ({ ...allRights, permissions });
+
 /** Someone in an account who may do only this. */
 export const contactOf = (id: CustomerId, permissions: ReadonlyArray<ContactPermission>): CustomerSession => ({
   id,
@@ -1086,6 +1090,7 @@ export const contactOf = (id: CustomerId, permissions: ReadonlyArray<ContactPerm
     name: "Grace",
   },
   permissions,
+  website: null,
   currency: usd,
   language: "en",
   region: null,

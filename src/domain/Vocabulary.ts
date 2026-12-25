@@ -12,12 +12,6 @@ export const OpenCustomerStatus = CustomerStatus.pick(["active", "inactive"]);
  * with a dot goes further than the one before its dot, and includes that.
  */
 export const ContactPermission = Schema.Literals([
-  "profile",
-  "contacts",
-  "mails",
-  "orders",
-  "billing",
-  "quotes",
   "services",
   "services.change",
   "services.access",
@@ -25,23 +19,31 @@ export const ContactPermission = Schema.Literals([
   "domains.change",
   /** To say who holds a domain, and to give it away: the code for a transfer, its release and its removal. */
   "domains.transfer",
+  "billing",
+  "quotes",
+  "orders",
   "support",
   "projects",
-  "projects.change",
   "affiliate",
+  "mails",
+  "profile",
+  "contacts",
 ]);
 export type ContactPermission = typeof ContactPermission.Type;
 
 /** The parts of an account by which its permissions stand together. */
-export const PermissionArea = Schema.Literals(["account", "billing", "holdings", "help"]);
+export const PermissionArea = Schema.Literals(["services", "domains", "billing", "support", "account"]);
 export type PermissionArea = typeof PermissionArea.Type;
 
 /** What somebody is let do who is invited: a set that many want, or what was chosen one by one. */
-export const PermissionSet = Schema.Literals(["everything", "billing", "look", "chosen"]);
+export const PermissionSet = Schema.Literals(["everything", "billing", "technical", "look", "chosen"]);
 export type PermissionSet = typeof PermissionSet.Type;
 
-/** Whether a contact signs in, could follow an invitation or has missed it, or only gets copies of mails. */
-export const ContactState = Schema.Literals(["member", "invited", "missed", "copies"]);
+/**
+ * Whether a contact signs in, did so until their time was over, could follow an invitation or has missed it, or only gets
+ * copies of mails.
+ */
+export const ContactState = Schema.Literals(["member", "over", "invited", "missed", "copies"]);
 export type ContactState = typeof ContactState.Type;
 
 export const ProductKind = Schema.Literals(["hosting", "reseller", "server", "other"]);

@@ -99,9 +99,11 @@ const meant: Readonly<Record<string, ReadonlyArray<Json>>> = {
   timeZone: ["Europe/Berlin"],
   title: [{ en: "Web hosting" }, "Web hosting"],
   token: ["8zJ0c1Yx5sQvT2mKp7Lh"],
+  until: ["2026-12-20"],
   usedMegabytes: [312.5],
   value: ["kim@example.com"],
   version: ["0.1.0"],
+  website: ["example.com"],
   // One entry of the plan of the daily work: a task and the record that it is for.
   what: [[`remind~${id}`]],
 };

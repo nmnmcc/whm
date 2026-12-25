@@ -3,7 +3,7 @@ import { Schema } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { ContactFields, permissionsIn } from "#components/Contact";
+import { DetailFields, limitsIn, RightsFields, undecided } from "#components/Contact";
 import { Editing } from "#components/Editing";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
@@ -15,7 +15,9 @@ import { ContactBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { ContactForm, contactName } from "#domain/Accounts";
+import { setOf } from "#domain/ContactRights";
 import { ContactId, CustomerId } from "#domain/Ids";
+import { ContactPermission } from "#domain/Vocabulary";
 
 import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
@@ -116,13 +118,28 @@ export const CustomerContacts = Html.component({
       const { contacts: own, fields: labels } = texts.customers;
       const { params, search } = h.props.route;
 
-      const inputs = (form: Fields.Parts<typeof ContactForm.Encoded>) =>
-        ContactFields(h, words, Fields.of(h, words, form), {
-          back: StaffRoute.CustomerContacts.href({ params }),
-          labels,
-          region: visit.reading.region,
-          texts: own,
-        });
+      const inputs = (form: Fields.Parts<typeof ContactForm.Encoded>) => {
+        const fields = Fields.of(h, words, form);
+        const { set, value } = form.whole;
+        const rights = fields.cell("rights");
+        return fields.form(
+          fields.optionalText(fields.cell("name"), {
+            label: labels.name,
+            isDemanded: rights.value === null || value.address !== null,
+          }),
+          ...DetailFields(
+            h,
+            words,
+            fields,
+            { path: "", value, set: (details) => set({ ...value, ...details }) },
+            { labels: { ...labels, copies: own.copies }, region: visit.reading.region },
+          ),
+          fields.switched(rights, { label: own.canSignIn, start: undecided }, (cell) =>
+            RightsFields(h, words, fields, cell, { held: ContactPermission.literals, websites: null }),
+          ),
+          fields.finish(common.save, StaffRoute.CustomerContacts.href({ params })),
+        );
+      };
 
       return CustomerPage(h, h.reads, h.queries.customer, "CustomerContacts", (customer) =>
         h.div.class("stack").children(
@@ -153,7 +170,7 @@ export const CustomerContacts = Html.component({
                           address: null,
                           taxId: "",
                           language: customer.language,
-                          permissions: null,
+                          rights: null,
                           copies: [],
                         },
                       },
@@ -191,8 +208,13 @@ export const CustomerContacts = Html.component({
                       ),
                   },
                   {
-                    name: own.permissions,
-                    cell: ({ permissions }) => permissions !== null && Cut(h, permissionsIn(words, permissions)),
+                    name: words.messages.rights.role,
+                    cell: ({ rights }) =>
+                      rights !== null &&
+                      h.div(
+                        words.messages.vocabulary.permissionSet[setOf(rights.permissions)],
+                        h.div.class("small faint").children(Cut(h, limitsIn(words, rights))),
+                      ),
                   },
                   {
                     name: own.state,

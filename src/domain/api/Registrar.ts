@@ -53,14 +53,15 @@ export const registrarViews = [
   HttpApiEndpoint.get("hosts", "/domains/:id/hosts", { params, success: OwnHosts, error }),
 ] as const;
 
-/** What the registrar does. */
+/** Does the same with each of these domains, as with each alone, and tells how it went with each. */
+export const changeMany = HttpApiEndpoint.post("changeMany", "/domains/many", {
+  payload: Schema.Struct({ ids: ManyDomains, change: DomainsChange }),
+  success: Schema.Array(DomainOutcome),
+  error,
+});
+
+/** What the registrar does with one domain. */
 export const registrarWork = [
-  /** Does the same with each of these domains, as with each alone, and tells how it went with each. */
-  HttpApiEndpoint.post("changeMany", "/domains/many", {
-    payload: Schema.Struct({ ids: ManyDomains, change: DomainsChange }),
-    success: Schema.Array(DomainOutcome),
-    error,
-  }),
   /** Leads it to these name servers, or to those of the registrar if there are none. */
   HttpApiEndpoint.put("setNameservers", "/domains/:id/nameservers", {
     params,

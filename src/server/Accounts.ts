@@ -1,4 +1,4 @@
-/** The accounts of customers, and the contacts who may use them. */
+/** The accounts of customers. */
 import {
   and,
   count,
@@ -18,12 +18,10 @@ import {
   type SQL,
   sql,
 } from "drizzle-orm";
-import { Array, DateTime, Effect, Equal, Option, pipe, Predicate, type Redacted, Struct } from "effect";
+import { Array, DateTime, Effect, Option, pipe, Predicate, type Redacted, Struct } from "effect";
 
-import { includesAll } from "#domain/Access";
 import {
   type AccountOpening,
-  type ContactInput,
   contactName,
   type CustomerCard,
   type CustomerCounts,
@@ -47,26 +45,22 @@ import { addDays, type CalendarDate } from "#domain/CalendarDate";
 import type { Cart } from "#domain/Cart";
 import type { FieldKey } from "#domain/CustomFields";
 import type { Receiving } from "#domain/Electronic";
-import type { ContactId, CustomerGroupId, CustomerId, UserId } from "#domain/Ids";
+import type { CustomerGroupId, CustomerId, UserId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import { size } from "#domain/Page";
-import { includes } from "#domain/Permission";
 import type { Settings } from "#domain/Settings";
 import { Term, type TermsChange } from "#domain/Terms";
 import type { CountryCode, CurrencyCode, Email } from "#domain/Text";
 import { find } from "#domain/Translated";
 import {
   AccountMailKind,
-  type ContactMailKind,
-  ContactPermission,
-  type ContactState,
   LiveDomainStatus,
   LiveServiceStatus,
   LockableField,
   OpenCustomerStatus,
 } from "#domain/Vocabulary";
 
-import { Actor, asThemselves, columns, contactId } from "./Actor.ts";
+import { Actor, asThemselves, columns } from "./Actor.ts";
 import { Arrival } from "./Arrivals.ts";
 import { dayIn } from "./Books.ts";
 import * as Credentials from "./Credentials.ts";
@@ -101,12 +95,11 @@ import * as SecondSteps from "./SecondSteps.ts";
 import * as Sessions from "./Sessions.ts";
 import * as SignIns from "./SignIns.ts";
 import * as Store from "./Store.ts";
-import * as Support from "./Support.ts";
 import * as TaxIds from "./TaxIds.ts";
 import * as Users from "./Users.ts";
 import { wordingFor } from "./Wording.ts";
 
-const { contacts, currencies, customerGroups, customers, domains, invoices, services, sessions } = tables;
+const { currencies, customerGroups, customers, domains, invoices, services, sessions } = tables;
 
 const countryOf = sql`${customers.address} ->> 'country'`;
 
@@ -253,18 +246,19 @@ export const create = Effect.fn("Accounts.create")(function* (values: NewCustome
   return id;
 });
 
-const update = Effect.fnUntraced(function* (values: Partial<typeof customers.$inferInsert>) {
+/** Changes the record of the account. */
+export const update = Effect.fnUntraced(function* (values: Partial<typeof customers.$inferInsert>) {
   const writer = yield* Writer;
   const { customer } = yield* Account;
   yield* writer.update(customers).set(values).where(eq(customers.id, customer.id));
 });
 
 /** What only staff can change of an account, as it is known. */
-const lockedOf = (customer: typeof customers.$inferSelect, { lockedFields }: Settings) =>
+export const lockedOf = (customer: typeof customers.$inferSelect, { lockedFields }: Settings) =>
   Array.filter(lockedFields, (field) => isTold(customer, field));
 
 /** How staff read what a customer says about themselves. */
-const written = ({
+export const written = ({
   address,
   name,
   phone,
@@ -377,33 +371,6 @@ export const answeredPassword = Effect.fn("Accounts.answeredPassword")(function*
   );
 });
 
-/** A contact of the account. */
-const contactOf = Effect.fnUntraced(function* (id: ContactId) {
-  const { read } = yield* Database;
-  const { customer } = yield* Account;
-  return yield* asked(read.query.contacts.findFirst({ where: { id, customerId: customer.id } }));
-});
-
-/** With which permission somebody reads on the pages what the mails of a kind say. */
-const readWith: Readonly<Record<ContactMailKind, ContactPermission>> = {
-  general: "profile",
-  invoice: "billing",
-  product: "services",
-  domain: "domains",
-  support: "support",
-  network: "services",
-};
-
-/** Goes on only if whoever acts may do in the account what a contact may, and read what the contact gets copies of. */
-const requireOwn = Effect.fnUntraced(function* ({ copies, permissions }: Pick<ContactInput, "copies" | "permissions">) {
-  const acting = contactId(yield* Actor);
-  if (Predicate.isNull(acting)) return undefined;
-  const own = (yield* contactOf(acting)).permissions ?? [];
-  if (!includesAll(own, permissions ?? [])) return yield* refuse("permission_not_yours");
-  const isRead = (kind: ContactMailKind) => includes(own, "mails") || includes(own, readWith[kind]);
-  return Array.every(copies, isRead) ? undefined : yield* refuse("copies_not_yours");
-});
-
 /** Changes how documents arrive, and what they name to find their reader. */
 export const chooseReceiving = Effect.fn("Accounts.chooseReceiving")(function* (receiving: Receiving) {
   yield* update({ receiving });
@@ -414,137 +381,6 @@ export const chooseReceiving = Effect.fn("Accounts.chooseReceiving")(function* (
 export const chooseMails = Effect.fn("Accounts.chooseMails")(function* (mailKinds: ReadonlyArray<AccountMailKind>) {
   yield* update({ mailKinds });
   yield* auditAccount({ _tag: "MailsChosen" });
-});
-
-/**
- * What stands on invoices customers do not change by way of a contact either, if
- * only staff may change it in the account.
- */
-const requireUnlocked = Effect.gen(function* () {
-  const { customer } = yield* Account;
-  const { settings } = yield* Office;
-  const { _tag } = yield* Actor;
-  const isLocked = _tag === "User" && Array.some(lockedOf(customer, settings), (field) => field !== "phone");
-  return isLocked ? yield* refuse("profile_locked") : undefined;
-});
-
-/** A contact who may do and read no more than whoever acts. */
-const managed = Effect.fnUntraced(function* (id: ContactId) {
-  const contact = yield* contactOf(id);
-  yield* requireOwn(contact);
-  return contact;
-});
-
-export const addContact = Effect.fn("Accounts.addContact")(function* (input: ContactInput) {
-  yield* requireProvenActor;
-  const writer = yield* Writer;
-  const { customer } = yield* Account;
-  yield* requireOwn(input);
-  const address = yield* verifyArea(input.address);
-  const contact = yield* known(
-    first(
-      writer
-        .insert(contacts)
-        .values({ ...input, address, customerId: customer.id })
-        .returning(),
-    ),
-  );
-  yield* auditAccount({ _tag: "RecordSaved", record: "contact", name: contactName(input) });
-  if (Predicate.isNotNull(input.permissions)) yield* Credentials.inviteContact(contact);
-  return contact.id;
-});
-
-export const editContact = Effect.fn("Accounts.editContact")(function* (id: ContactId, input: ContactInput) {
-  yield* requireProvenActor;
-  const writer = yield* Writer;
-  const before = yield* managed(id);
-  const { customer } = yield* Account;
-  yield* requireOwn(input);
-  const address = yield* verifyArea(input.address);
-  if (customer.payerId === id) {
-    if (Predicate.isNull(address)) return yield* refuse("payer_without_address");
-    if (!Equal.equals(written(before), written(input))) yield* requireUnlocked;
-  }
-  const isLetIn = Predicate.isNotNull(input.permissions);
-  const own =
-    Predicate.isNull(input.name) && Predicate.isNotNull(before.userId) ? yield* Users.introduced(before.userId) : {};
-  yield* writer
-    .update(contacts)
-    .set({ ...input, ...own, address, ...(isLetIn ? {} : { userId: null }) })
-    .where(eq(contacts.id, id));
-  yield* auditAccount({ _tag: "RecordSaved", record: "contact", name: contactName({ ...input, ...own }) });
-  if (!isLetIn) yield* Credentials.withdrawInvitation(id);
-  // Whoever has not come yet needs an invitation that reaches them.
-  const isNew = Predicate.isNull(before.permissions) || input.email !== before.email;
-  return isLetIn && Predicate.isNull(before.userId) && isNew ? yield* Credentials.inviteContact(before) : undefined;
-});
-
-/** Has invoices written to a contact from now on, or to the customer again. */
-export const choosePayer = Effect.fn("Accounts.choosePayer")(function* (id: ContactId | null) {
-  const payer = Predicate.isNull(id) ? null : yield* contactOf(id);
-  if (payer?.address === null) return yield* refuse("payer_without_address");
-  yield* requireUnlocked;
-  yield* update({ payerId: id });
-  return yield* auditAccount({ _tag: "PayerChanged", payer: payer?.name ?? null });
-});
-
-/** Invites a contact again who has not come yet. The link before works no more. */
-export const inviteAgain = Effect.fn("Accounts.inviteAgain")(function* (id: ContactId) {
-  yield* requireProvenActor;
-  const contact = yield* managed(id);
-  if (Predicate.isNull(contact.permissions) || Predicate.isNotNull(contact.userId))
-    return yield* refuse("invitation_not_open");
-  yield* Credentials.inviteContact(contact);
-  return yield* auditAccount({ _tag: "RecordSaved", record: "contact", name: contactName(contact) });
-});
-
-export const removeContact = Effect.fn("Accounts.removeContact")(function* (id: ContactId) {
-  const writer = yield* Writer;
-  const { customer } = yield* Account;
-  const name = contactName(yield* managed(id));
-  if (customer.payerId === id) yield* requireUnlocked;
-  yield* writer.delete(contacts).where(eq(contacts.id, id));
-  yield* auditAccount({ _tag: "RecordDeleted", record: "contact", name });
-});
-
-/**
- * Makes a contact the owner, who becomes a contact in turn and can do
- * everything that a contact can. What either has asked stays theirs.
- */
-export const handOver = Effect.fn("Accounts.handOver")(function* (id: ContactId) {
-  yield* requireProvenActor;
-  const writer = yield* Writer;
-  const { read } = yield* Database;
-  const { customer } = yield* Account;
-  const customerId = customer.id;
-  const next = yield* contactOf(id);
-  if (Predicate.isNull(next.userId)) return yield* refuse("contact_not_member");
-  const before = yield* known(read.query.users.findFirst({ where: { id: customer.ownerId } }));
-  const after = yield* known(read.query.users.findFirst({ where: { id: next.userId } }));
-  yield* writer.update(contacts).set({ userId: null }).where(eq(contacts.id, id));
-  yield* update({ ownerId: after.id });
-  const former = yield* known(
-    first(
-      writer
-        .insert(contacts)
-        .values({
-          customerId,
-          userId: before.id,
-          ...Struct.pick(before, ["email", "language", "lastLoginAt", "name"]),
-          permissions: ContactPermission.literals,
-          copies: [],
-        })
-        .returning({ id: contacts.id }),
-    ),
-  );
-  yield* Support.handOver(customerId, former.id);
-  yield* writer.delete(contacts).where(eq(contacts.id, id));
-  yield* auditAccount({ _tag: "OwnerChanged", owner: after.name });
-  const message = { _tag: "OwnerChanged", customerId } as const;
-  yield* Effect.forEach([before, after], (user) =>
-    mail({ _tag: "Person", person: { _tag: "User", id: user.id } }, message),
-  );
-  return customer.email === before.email ? yield* moveTo(after.email) : undefined;
 });
 
 /** The account as its customer sees it. */
@@ -622,34 +458,6 @@ export const staffView = Effect.gen(function* () {
     fields: yield* CustomFields.filledFields({ _tag: "Customer", customerId: customer.id }, "staff"),
   };
 }).pipe(Effect.withSpan("Accounts.staffView"));
-
-const stateOf = (
-  { permissions, userId }: Pick<typeof contacts.$inferSelect, "permissions" | "userId">,
-  isInvited: boolean,
-): ContactState =>
-  Predicate.isNull(permissions) ? "copies" : Predicate.isNotNull(userId) ? "member" : isInvited ? "invited" : "missed";
-
-/** The contacts of the account in the order of their names. */
-export const contactList = Effect.gen(function* () {
-  const { read } = yield* Database;
-  const { customer } = yield* Account;
-  const now = yield* DateTime.now;
-  const found = yield* read.query.contacts.findMany({
-    where: { customerId: customer.id },
-    orderBy: { name: "asc", id: "asc" },
-    columns: { customerId: false, createdAt: false },
-    with: {
-      user: { columns: { totpSecret: true }, with: { passkeys: { columns: { id: true } } } },
-      invitation: { columns: { expiresAt: true } },
-    },
-  });
-  return Array.map(found, ({ invitation, user, ...contact }) => ({
-    ...contact,
-    state: stateOf(contact, invitation !== null && DateTime.isGreaterThan(invitation.expiresAt, now)),
-    isPayer: contact.id === customer.payerId,
-    isTwoStep: Predicate.isNotNullish(user) && isTwoStep(user),
-  }));
-}).pipe(Effect.withSpan("Accounts.contactList"));
 
 /** What each customer still has to pay, if it is anything, and since when some of it is late. */
 const debtsOn = (today: CalendarDate) =>

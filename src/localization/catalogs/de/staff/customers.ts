@@ -282,8 +282,6 @@ export const customers: StaffTexts["customers"] = {
     add: "Kontakt hinzufügen",
     edit: "Kontakt bearbeiten",
     canSignIn: "Darf sich anmelden",
-    permissions: "Darf nutzen",
-    inDetail: "Im Einzelnen",
     copies: "Erhält Kopien der E-Mails zu",
     question: (name: string) => `Kontakt ${name} löschen`,
     consequence: "Keine Anmeldung und keine E-Mails mehr",

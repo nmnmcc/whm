@@ -11,6 +11,7 @@ import type { MailboxEdit, NewMailbox, SiteForward, SiteForwardsChange, SiteMail
 import { RunningServiceStatus } from "#domain/Vocabulary";
 
 import { Database } from "./database/Database.ts";
+import { given } from "./database/Search.ts";
 import { mail as send } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
@@ -18,6 +19,7 @@ import * as MailProfile from "./MailProfile.ts";
 import { logged } from "./Modules.ts";
 import { asked, auditAccount, inquiry, operation, withAccount } from "./Operation.ts";
 import { about, heldOf, running, type Subject } from "./Provisioning.ts";
+import * as Reach from "./Reach.ts";
 import * as Services from "./Services.ts";
 
 /** The mail of a running service at its panel, and how the log keeps what the panel is asked. */
@@ -66,10 +68,14 @@ const mostAsked = 20;
 /** The mailboxes of all services of a customer. A service that has none, or whose panel does not answer, adds nothing. */
 export const allMailboxes = Effect.fn("SiteMail.allMailboxes")(function* (customerId: CustomerId) {
   const found = yield* inquiry(
-    Database.use(({ read }) =>
+    Effect.flatMap(Effect.all([Database, Reach.ofServices]), ([{ read }, isReached]) =>
       read.query.services.findMany({
         columns: { id: true },
-        where: { customerId, status: { in: [...RunningServiceStatus.literals] } },
+        where: {
+          customerId,
+          status: { in: [...RunningServiceStatus.literals] },
+          RAW: (service) => given(isReached(service)),
+        },
         with: { server: { columns: { hostname: true } } },
         orderBy: { id: "asc" },
         limit: mostAsked,

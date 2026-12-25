@@ -6,7 +6,7 @@ import { Language } from "./Language.ts";
 import { GatewayName } from "./Modules.ts";
 import { includes, Permission } from "./Permission.ts";
 import { System } from "./Sessions.ts";
-import { CountryCode, CurrencyCode, Email } from "./Text.ts";
+import { CountryCode, CurrencyCode, Email, HostName } from "./Text.ts";
 import { AfterAnswer, ContactPermission, QueueLook, StaffNotice } from "./Vocabulary.ts";
 
 /** The two sides of wsctl, each with its own people and its own form to sign in. */
@@ -66,6 +66,8 @@ export const CustomerSession = Schema.Struct({
     Staff: { id: AdminId, name: Schema.String },
   }),
   permissions: Schema.Array(ContactPermission),
+  /** The only website that they get to, if they do not get to all of the account. */
+  website: Schema.NullOr(HostName),
   currency: CurrencyCode,
   language: Language,
   region: Schema.NullOr(CountryCode),

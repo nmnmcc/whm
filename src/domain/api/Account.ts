@@ -4,17 +4,20 @@ import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 
 import {
   AccountView,
-  ContactInput,
+  ContactDetails,
   ContactView,
   Handover,
+  Invitation,
   MailChoice,
+  Members,
   PayerChoice,
   ProfileChange,
 } from "../Accounts.ts";
+import { Rights } from "../ContactRights.ts";
 import { EmailChange } from "../Credentials.ts";
 import { Receiving } from "../Electronic.ts";
 import { NotFound, Refused, TooMany } from "../Errors.ts";
-import { HistoryEntry, HistoryOfOwn } from "../History.ts";
+import { HistoryEntry, HistoryOfOwn, MemberDeed, MemberDeeds } from "../History.ts";
 import { HoldingsRefusals } from "../Holdings.ts";
 import { ContactId } from "../Ids.ts";
 import {
@@ -26,7 +29,14 @@ import {
 } from "../OwnProducts.ts";
 import { Page } from "../Page.ts";
 import { Outlook, OutlookFilter } from "../Renewals.ts";
-import { AreaOfCustomer, Confirmed, CustomerAccess, CustomerInPerson, NeedsOfCustomer } from "./Access.ts";
+import {
+  AreaOfCustomer,
+  Confirmed,
+  CustomerAccess,
+  CustomerInPerson,
+  NeedsOfCustomer,
+  WithinWebsite,
+} from "./Access.ts";
 
 const error = [Refused, NotFound];
 const csv = HttpApiSchema.StreamUint8Array({ contentType: "text/csv" });
@@ -45,37 +55,40 @@ export class AccountApi extends HttpApiGroup.make("account")
       query: OwnProductFilter,
       success: Page(OwnProduct),
       error,
-    }).annotate(NeedsOfCustomer, "any"),
+    })
+      .annotate(WithinWebsite, "itself")
+      .annotate(NeedsOfCustomer, "any"),
     /** How much is in each part of that list, and by what it can be narrowed down. */
-    HttpApiEndpoint.get("productSummary", "/account/products/summary", { success: OwnProductSummary, error }).annotate(
-      NeedsOfCustomer,
-      "any",
-    ),
+    HttpApiEndpoint.get("productSummary", "/account/products/summary", { success: OwnProductSummary, error })
+      .annotate(WithinWebsite, "itself")
+      .annotate(NeedsOfCustomer, "any"),
     /** The same list for a spreadsheet, with a row for each cycle in which something is paid. */
     HttpApiEndpoint.get("productsFile", "/account/products/file", {
       query: OwnProductSelection,
       success: csv,
       error,
-    }).annotate(NeedsOfCustomer, "any"),
+    })
+      .annotate(WithinWebsite, "itself")
+      .annotate(NeedsOfCustomer, "any"),
     /**
      * What is paid for again and again: when it is due, by what it is paid, and what is due for it within a year. It
      * holds the services and the domains that whoever asks may see.
      */
-    HttpApiEndpoint.get("renewals", "/account/renewals", { query: OutlookFilter, success: Outlook, error }).annotate(
-      NeedsOfCustomer,
-      "any",
-    ),
+    HttpApiEndpoint.get("renewals", "/account/renewals", { query: OutlookFilter, success: Outlook, error })
+      .annotate(WithinWebsite, "itself")
+      .annotate(NeedsOfCustomer, "any"),
     /** The same for a spreadsheet, with a row for each service and each domain. */
-    HttpApiEndpoint.get("renewalsFile", "/account/renewals/file", { success: csv, error }).annotate(
-      NeedsOfCustomer,
-      "any",
-    ),
+    HttpApiEndpoint.get("renewalsFile", "/account/renewals/file", { success: csv, error })
+      .annotate(WithinWebsite, "itself")
+      .annotate(NeedsOfCustomer, "any"),
     /** What happened to a service, a domain, an order or an invoice of the account, the latest first. */
     HttpApiEndpoint.get("history", "/account/history", {
       query: HistoryOfOwn,
       success: Page(HistoryEntry),
       error,
-    }).annotate(NeedsOfCustomer, "any"),
+    })
+      .annotate(WithinWebsite, "itself")
+      .annotate(NeedsOfCustomer, "any"),
     /**
      * Switches on or off that several services and domains renew themselves, each by itself, and says which were left as
      * they were. Off means for a service that its cancellation is requested for the end of what is paid for, and on that
@@ -85,7 +98,9 @@ export class AccountApi extends HttpApiGroup.make("account")
       payload: AutomaticRenewals,
       success: HoldingsRefusals,
       error,
-    }).annotate(NeedsOfCustomer, "any"),
+    })
+      .annotate(WithinWebsite, "itself")
+      .annotate(NeedsOfCustomer, "any"),
     /**
      * Changes what the account says of the customer. It is refused if it would change a field that the operator has
      * locked.
@@ -103,16 +118,16 @@ export class AccountApi extends HttpApiGroup.make("account")
     ),
     /** Everyone besides the owner who gets into the account or gets mails about it. */
     HttpApiEndpoint.get("contacts", "/account/contacts", { success: Schema.Array(ContactView), error }),
-    /** Adds a contact, and invites them if they are to sign in. */
+    /** Adds somebody who gets copies of mails, or to whom invoices are written. */
     HttpApiEndpoint.post("addContact", "/account/contacts", {
-      payload: ContactInput,
+      payload: ContactDetails,
       success: ContactId,
       error: limited,
     })
       .middleware(Confirmed)
       .annotate(NeedsOfCustomer, "contacts"),
-    /** Changes who a contact is, what they may do and which mails they get. */
-    HttpApiEndpoint.put("editContact", "/account/contacts/:id", { params, payload: ContactInput, error: limited })
+    /** Changes who a contact is and which mails they get. What they may do in the account stays. */
+    HttpApiEndpoint.put("editContact", "/account/contacts/:id", { params, payload: ContactDetails, error: limited })
       .middleware(Confirmed)
       .annotate(NeedsOfCustomer, "contacts"),
     /** Removes a contact, who gets no further into the account. */
@@ -124,6 +139,30 @@ export class AccountApi extends HttpApiGroup.make("account")
     HttpApiEndpoint.post("inviteContact", "/account/contacts/:id/invitation", { params, error: limited })
       .annotate(NeedsOfCustomer, "contacts")
       .middleware(Confirmed),
+    /** Who gets into the account: its owner, and those who were let in with what they may do, how far and until when. */
+    HttpApiEndpoint.get("members", "/account/members", { success: Members, error }),
+    /**
+     * Lets somebody in who follows the invitation within 7 days. Nobody gives more than they have themselves, and nobody
+     * for longer. A contact with this address who has only got mails until now is let in as the same.
+     */
+    HttpApiEndpoint.post("inviteMember", "/account/members", {
+      payload: Invitation,
+      success: ContactId,
+      error: limited,
+    })
+      .middleware(Confirmed)
+      .annotate(NeedsOfCustomer, "contacts"),
+    /** Changes what somebody may do in the account, how far they get in it and until when. That holds from their next click on. */
+    HttpApiEndpoint.put("editMember", "/account/members/:id", { params, payload: Rights, error: limited })
+      .middleware(Confirmed)
+      .annotate(NeedsOfCustomer, "contacts"),
+    /** What somebody who was let in has done in the account, the latest first, as far as whoever asks may see it. */
+    HttpApiEndpoint.get("memberDeeds", "/account/members/:id/deeds", {
+      params,
+      query: MemberDeeds,
+      success: Page(MemberDeed),
+      error,
+    }),
     /** Says to whom invoices are written from now on. Their mails still go to the account. */
     HttpApiEndpoint.put("choosePayer", "/account/payer", { payload: PayerChoice, error }).annotate(
       NeedsOfCustomer,

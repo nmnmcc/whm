@@ -32,6 +32,8 @@ import { Array, Context, DateTime, Duration, Effect, Option, Predicate, Redacted
 import { Base64 } from "effect/encoding";
 
 import { type CustomerSession, Realm, type StaffSession, type UserSession } from "#domain/Access";
+import type { CalendarDate } from "#domain/CalendarDate";
+import { NotFound } from "#domain/Errors";
 import type { CustomerId, PortraitId, SessionId, UserId } from "#domain/Ids";
 import { grants } from "#domain/Permission";
 import { Person } from "#domain/Person";
@@ -110,25 +112,51 @@ const start = Effect.fnUntraced(function* (seat: Seat, ways: ReadonlyArray<SignI
   return token;
 });
 
-/** The open accounts that someone gets into: their own, and those in which they are a contact. */
-const isIn = (userId: UserId | typeof users.id): SQL | undefined =>
+/** Whether someone shows more than the password to sign in. */
+const isTwoStep = {
+  admin: sql<boolean>`(${admins.totpSecret} is not null or exists (select from ${passkeys} where ${passkeys.adminId} = ${admins.id}))`,
+  user: sql<boolean>`(${users.totpSecret} is not null or exists (select from ${passkeys} where ${passkeys.userId} = ${users.id}))`,
+};
+
+/** The place that someone has in an account to which they were let in, unless the time for that is over. */
+const isPlaceOf = (userId: UserId | typeof users.id | typeof sessions.userId, today: CalendarDate) =>
+  and(
+    eq(contacts.customerId, customers.id),
+    eq(contacts.userId, userId),
+    sql`coalesce((${contacts.rights} ->> 'until')::date >= ${today}, true)`,
+  );
+
+/** The open accounts that someone gets into: their own, and those to which they were let in. */
+const isIn = (userId: UserId | typeof users.id, today: CalendarDate): SQL | undefined =>
   and(
     ne(customers.status, "closed"),
-    or(
-      eq(customers.ownerId, userId),
-      sql`exists (select from ${contacts} where ${contacts.customerId} = ${customers.id} and ${contacts.userId} = ${userId})`,
-    ),
+    or(eq(customers.ownerId, userId), sql`exists (select from ${contacts} where ${isPlaceOf(userId, today)})`),
   );
 
 /** The accounts that someone can choose from, in the order of their names. */
 export const memberships = Effect.fn("Sessions.memberships")(function* (userId: UserId) {
   const { read } = yield* Database;
+  const { today } = yield* Office;
   const found = yield* read
-    .select({ id: customers.id, name: customers.name, company: customers.company, ownerId: customers.ownerId })
+    .select({
+      account: { id: customers.id, name: customers.name, company: customers.company },
+      ownerId: customers.ownerId,
+      rights: contacts.rights,
+      isTwoStep: isTwoStep.user,
+    })
     .from(customers)
-    .where(isIn(userId))
+    .innerJoin(users, eq(users.id, userId))
+    .leftJoin(contacts, isPlaceOf(userId, today))
+    .where(isIn(userId, today))
     .orderBy(asc(customers.name), asc(customers.id));
-  return Array.map(found, ({ ownerId, ...account }): Membership => ({ ...account, isOwner: ownerId === userId }));
+  return Array.map(found, ({ account, ownerId, rights, ...person }): Membership => {
+    const isOwner = ownerId === userId;
+    return {
+      ...account,
+      isOwner,
+      needsSecondStep: !isOwner && rights?.needsSecondStep === true && !person.isTwoStep,
+    };
+  });
 });
 
 /** Notes that someone comes into an account. */
@@ -191,8 +219,9 @@ export const begin = Effect.fn("Sessions.begin")(function* (
     );
     yield* tellIfNew(person, before?.lastLoginAt);
     const [only, ...others] = yield* memberships(person.id);
-    const isAlone = only !== undefined && Array.isReadonlyArrayEmpty(others);
-    return yield* signInUser(person.id, isAlone ? only.id : null, ways);
+    // An account that lets them in only with a second step waits until they have one.
+    const isOpen = only !== undefined && Array.isReadonlyArrayEmpty(others) && !only.needsSecondStep;
+    return yield* signInUser(person.id, isOpen ? only.id : null, ways);
   }
   const { now: lastLoginAt } = yield* Office;
   const { ip } = columns(yield* Actor);
@@ -214,6 +243,12 @@ export const beginByLink = Effect.fn("Sessions.beginByLink")((userId: UserId, cu
   signInUser(userId, customerId, ["link"]),
 );
 
+/** How somebody gets into an account, which is not there for those who do not. */
+export const membershipOf = Effect.fnUntraced(function* (userId: UserId, customerId: CustomerId) {
+  const found = Array.findFirst(yield* memberships(userId), ({ id }) => id === customerId);
+  return yield* Effect.mapError(Effect.fromOption(found), () => new NotFound());
+});
+
 /** Goes on in one of the accounts that someone gets into. */
 export const choose = Effect.fn("Sessions.choose")(function* (
   userId: UserId,
@@ -221,20 +256,14 @@ export const choose = Effect.fn("Sessions.choose")(function* (
   customerId: CustomerId,
 ) {
   const writer = yield* Writer;
-  yield* asked(
-    first(
-      writer
-        .select({ id: customers.id })
-        .from(customers)
-        .where(and(eq(customers.id, customerId), isIn(userId))),
-    ),
-  );
+  const { needsSecondStep } = yield* membershipOf(userId, customerId);
+  if (needsSecondStep) return yield* refuse("second_step_missing");
   yield* writer
     .update(sessions)
     .set({ customerId })
     .where(and(eq(sessions.digest, yield* Tokens.digestOf(token)), eq(sessions.userId, userId)));
   yield* come(userId, customerId);
-  yield* auditPerson({ _tag: "User", id: userId }, { _tag: "AccountEntered" }, customerId);
+  return yield* auditPerson({ _tag: "User", id: userId }, { _tag: "AccountEntered" }, customerId);
 });
 
 /** Lets an administrator act for the customer whose account it is. There they have shown nothing yet. */
@@ -413,12 +442,6 @@ interface Found<A> {
   readonly who: A;
 }
 
-/** Whether someone shows more than the password to sign in. */
-const isTwoStep = {
-  admin: sql<boolean>`(${admins.totpSecret} is not null or exists (select from ${passkeys} where ${passkeys.adminId} = ${admins.id}))`,
-  user: sql<boolean>`(${users.totpSecret} is not null or exists (select from ${passkeys} where ${passkeys.userId} = ${users.id}))`,
-};
-
 /** What a session of an administrator shows of them, besides the permissions of their role. */
 export const staffColumns = {
   id: admins.id,
@@ -461,7 +484,7 @@ const findStaff = Effect.fn("Sessions.staffOf")(function* (digest: Uint8Array) {
 
 const findUser = Effect.fn("Sessions.userOf")(function* (digest: Uint8Array) {
   const { read } = yield* Database;
-  const now = yield* DateTime.now;
+  const { now, settings, today } = yield* office;
   const found = yield* first(
     read
       .select({
@@ -473,7 +496,7 @@ const findUser = Effect.fn("Sessions.userOf")(function* (digest: Uint8Array) {
           language: users.language,
           secondStepsEndAt: users.secondStepsEndAt,
           isVerified: sql<boolean>`${users.verifiedAt} is not null`,
-          accounts: read.$count(customers, isIn(users.id)),
+          accounts: read.$count(customers, isIn(users.id, today)),
         },
         isTwoStep: isTwoStep.user,
       })
@@ -484,7 +507,6 @@ const findUser = Effect.fn("Sessions.userOf")(function* (digest: Uint8Array) {
   ).pipe(Effect.orDie);
   if (found === undefined) return Option.none<Found<UserSession>>();
   const { isTwoStep: hasTwoSteps, session, user } = found;
-  const { settings } = yield* office;
   return Option.some<Found<UserSession>>({
     session,
     who: { ...user, needsSecondStep: settings.customerSecondStep && !hasTwoSteps },
@@ -493,7 +515,7 @@ const findUser = Effect.fn("Sessions.userOf")(function* (digest: Uint8Array) {
 
 const findCustomer = Effect.fn("Sessions.customerOf")(function* (digest: Uint8Array) {
   const { read } = yield* Database;
-  const now = yield* DateTime.now;
+  const { now, settings, today } = yield* office;
   const found = yield* first(
     read
       .select({
@@ -511,7 +533,7 @@ const findCustomer = Effect.fn("Sessions.customerOf")(function* (digest: Uint8Ar
         },
         user: { id: users.id, name: users.name, language: users.language },
         isTwoStep: isTwoStep.user,
-        contact: { id: contacts.id, permissions: contacts.permissions },
+        contact: { id: contacts.id, rights: contacts.rights },
         staff: staffColumns,
         staffPermissions: roles.permissions,
         isTwoStepStaff: isTwoStep.admin,
@@ -519,7 +541,7 @@ const findCustomer = Effect.fn("Sessions.customerOf")(function* (digest: Uint8Ar
       .from(sessions)
       .innerJoin(customers, and(eq(customers.id, sessions.customerId), ne(customers.status, "closed")))
       .leftJoin(users, eq(users.id, sessions.userId))
-      .leftJoin(contacts, and(eq(contacts.customerId, customers.id), eq(contacts.userId, sessions.userId)))
+      .leftJoin(contacts, isPlaceOf(sessions.userId, today))
       .leftJoin(admins, and(eq(admins.id, sessions.adminId), eq(admins.disabled, false)))
       .leftJoin(roles, eq(roles.id, admins.roleId))
       .where(and(eq(sessions.digest, digest), lasts(now))),
@@ -527,12 +549,12 @@ const findCustomer = Effect.fn("Sessions.customerOf")(function* (digest: Uint8Ar
   // An erased account has no address any more, and nobody gets into it.
   if (found === undefined || found.email === null) return Option.none<Found<CustomerSession>>();
   const { address, contact, customer, email, isTwoStepStaff, ownerId, session, staff, staffPermissions, user } = found;
-  const { settings } = yield* office;
   const account = {
     ...customer,
     email,
     region: address?.country ?? null,
     permissions: ContactPermission.literals,
+    website: null,
     hasProjects: settings.projects && settings.projectsShown !== null && found.projects > 0,
   };
   // Who has to set up a second step gets into no account before.
@@ -554,12 +576,14 @@ const findCustomer = Effect.fn("Sessions.customerOf")(function* (digest: Uint8Ar
       who: { ...account, language, as: { _tag: "Owner", id: userId, name } },
     });
   }
-  // Only a contact with permissions has a person who comes in.
-  if (contact === null || contact.permissions === null) return Option.none<Found<CustomerSession>>();
-  const { id: contactId, permissions } = contact;
+  // Only a contact with rights has a person who comes in.
+  if (contact === null || contact.rights === null) return Option.none<Found<CustomerSession>>();
+  const { id: contactId, rights } = contact;
+  if (rights.needsSecondStep && !found.isTwoStep) return Option.none<Found<CustomerSession>>();
+  const { permissions, website } = rights;
   return Option.some<Found<CustomerSession>>({
     session,
-    who: { ...account, language, permissions, as: { _tag: "Contact", id: contactId, userId, name } },
+    who: { ...account, language, permissions, website, as: { _tag: "Contact", id: contactId, userId, name } },
   });
 });
 

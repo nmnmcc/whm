@@ -5,7 +5,7 @@ import { Address, addressIn, Whereabouts } from "./Address.ts";
 import { Amount } from "./Amount.ts";
 import { CalendarDate } from "./CalendarDate.ts";
 import { Cart } from "./Cart.ts";
-import { PermissionChoice, Permissions } from "./ContactRights.ts";
+import { Rights, RightsForm } from "./ContactRights.ts";
 import { FirstKey } from "./Credentials.ts";
 import { Answers, FilledField } from "./CustomFields.ts";
 import { Receiving } from "./Electronic.ts";
@@ -21,7 +21,7 @@ import { CustomerName, GroupName } from "./Reference.ts";
 import { some } from "./Several.ts";
 import { TaxIdState } from "./TaxId.ts";
 import { GroupTerm, GroupTerms, Terms } from "./Terms.ts";
-import { CountryCode, CurrencyCode, Email, Line, OptionalCode, OptionalLine, ZoneName } from "./Text.ts";
+import { CountryCode, CurrencyCode, Email, HostName, Line, OptionalCode, OptionalLine, ZoneName } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
 import {
   AccountMailKind,
@@ -352,27 +352,36 @@ export const OnlineCustomers = Schema.Struct({
 });
 export type OnlineCustomers = typeof OnlineCustomers.Type;
 
-/** Somebody besides the owner, who signs in with the permissions that they are given, or only gets copies of mails. */
-const contact = {
-  /** Whoever is invited may say it themselves when they come. */
-  name: Schema.NullOr(Line),
+const details = {
+  name: Line,
   company: OptionalLine,
   email: Email,
   phone: Schema.NullOr(Phone),
   address: Schema.NullOr(Address),
   taxId: OptionalCode,
   language: Language,
-  /** What they may do once they have followed the invitation. Without any they get none. */
-  permissions: Schema.NullOr(Permissions),
   /** The kinds of mail copied to the contact. */
   copies: Schema.Array(ContactMailKind),
 };
 
+/** What is on record about a contact besides what they may do. */
+export const ContactDetails = reachable(Schema.Struct(details));
+export type ContactDetails = typeof ContactDetails.Type;
+
+/** Somebody besides the owner, who signs in with the rights that they are given, or only gets copies of mails. */
+const contact = {
+  ...details,
+  /** Whoever is invited may say it themselves when they come. */
+  name: Schema.NullOr(Line),
+  /** What they may do once they have followed the invitation. Without any they get none. */
+  rights: Schema.NullOr(Rights),
+};
+
 /** Nobody else is asked for the name of someone who does not come, and none is missing where invoices are written to them. */
 const named = Schema.makeFilter(
-  ({ address, name, permissions }: Pick<ContactInput, "address" | "name" | "permissions">) =>
+  ({ address, name, rights }: Pick<ContactInput, "address" | "name" | "rights">) =>
     name !== null ||
-    (permissions !== null && address === null) || { path: ["name"], issue: new SchemaIssue.MissingKey(undefined) },
+    (rights !== null && address === null) || { path: ["name"], issue: new SchemaIssue.MissingKey(undefined) },
   { expected: "a name", problem: { _tag: "Missing" } },
 );
 
@@ -380,12 +389,19 @@ export const ContactInput = reachable(Schema.Struct(contact).check(named));
 export type ContactInput = Schema.Struct.Type<typeof contact>;
 
 /** The same as a form asks for it. */
-export const ContactForm = reachable(
-  Schema.Struct({ ...contact, permissions: Schema.NullOr(PermissionChoice) }).check(named),
-);
+export const ContactForm = reachable(Schema.Struct({ ...contact, rights: Schema.NullOr(RightsForm) }).check(named));
 
-/** What is asked of whoever invites somebody. The rest they say themselves. */
-export const InviteForm = Schema.Struct({ email: Email, permissions: PermissionChoice });
+/** What is said of somebody who is invited. The rest they say themselves. */
+export const Invitation = Schema.Struct({
+  email: Email,
+  /** In which the invitation is written. */
+  language: Language,
+  rights: Rights,
+});
+export type Invitation = typeof Invitation.Type;
+
+/** What is asked of whoever invites somebody. */
+export const InviteForm = Schema.Struct({ email: Email, rights: RightsForm });
 
 /** What a contact is called: by their address as long as nobody has said a name. */
 export const contactName = ({ email, name }: { readonly email: string; readonly name: string | null }): string =>
@@ -399,10 +415,35 @@ export const ContactView = Schema.Struct({
   isPayer: Schema.Boolean,
   /** Whether they show more than the password to sign in. */
   isTwoStep: Schema.Boolean,
+  /** When they were added, and when they followed the invitation. */
+  createdAt: Schema.DateTimeUtc,
+  joinedAt: Schema.NullOr(Schema.DateTimeUtc),
   /** When the contact last came into this account. */
   lastLoginAt: Schema.NullOr(Schema.DateTimeUtc),
 });
 export type ContactView = typeof ContactView.Type;
+
+/** Who gets into an account, for whoever says who does. */
+export const Members = Schema.Struct({
+  owner: Schema.Struct({
+    name: Schema.String,
+    email: Email,
+    isTwoStep: Schema.Boolean,
+    lastLoginAt: Schema.NullOr(Schema.DateTimeUtc),
+  }),
+  /** Those who were let in, by their names. */
+  others: Schema.Array(
+    Schema.Struct({
+      ...ContactView.fields,
+      rights: Rights,
+      /** Whether whoever asks may change what they do, or remove them: nobody has a say about more than they may do themselves. */
+      isChangeable: Schema.Boolean,
+    }),
+  ),
+  /** The domains by which a website can be named that somebody gets to, those with a running service or domain first. */
+  websites: Schema.Array(HostName),
+});
+export type Members = typeof Members.Type;
 
 /** The contact to whom invoices are written from now on, or nobody if it is the customer again. */
 export const PayerChoice = Schema.Struct({ contactId: Schema.NullOr(ContactId) });

@@ -1,9 +1,19 @@
 /** What is asked about a contact of an account, and what is shown of one. It is the same for customers and for staff. */
-import { Array } from "effect";
+import { Array, pipe } from "effect";
 import type { Html } from "effect/ui/html";
 
-import type { ContactForm } from "#domain/Accounts";
-import { type PermissionChoice, permissionsOf, setOf, sets } from "#domain/ContactRights";
+import { includesAll } from "#domain/Access";
+import type { ContactDetails } from "#domain/Accounts";
+import {
+  completed,
+  isOfWebsites,
+  permissionsOf,
+  type Rights as RightsGiven,
+  type RightsForm,
+  setOf,
+  sets,
+  without,
+} from "#domain/ContactRights";
 import type { CountryCode } from "#domain/Text";
 import {
   ContactMailKind,
@@ -20,106 +30,195 @@ import { dialled } from "./Phone.ts";
 import { languages } from "./Profile.ts";
 import type { Wording } from "./Words.ts";
 
-type Choice = typeof PermissionChoice.Encoded;
+type Rights = typeof RightsForm.Encoded;
+type Choice = Rights["permissions"];
+type Permissions = ReadonlyArray<ContactPermission>;
 
 /** Nobody has said yet what somebody may do. */
-export const undecided: Choice = { set: null, chosen: [] };
+export const undecided: Rights = {
+  permissions: { set: null, chosen: [] },
+  website: null,
+  until: null,
+  needsSecondStep: false,
+};
 
-/** What somebody may do: a set that many want, or each thing for itself. */
-export const PermissionFields = <M, Whole extends object>(
-  h: Html.H<M>,
-  { messages: { vocabulary } }: Wording,
+/** The permissions that a choice stands for. */
+const givenBy = ({ chosen, set }: Choice): Permissions => (set === null || set === "chosen" ? chosen : sets[set]);
+
+/** The roles of which whoever gives them holds all, and the way to choose one by one. */
+const rolesOf = ({ messages: { vocabulary } }: Wording, held: Permissions) =>
+  pipe(
+    Sets.literals,
+    Array.filter((set) => set === "chosen" || includesAll(held, sets[set])),
+    Array.map((value) => ({ value, label: vocabulary.permissionSet[value] })),
+  );
+
+const roleOf = <Whole>({ path, set, value }: Form.Cell<Choice, Whole>): Form.Cell<PermissionSet | null, Whole> => ({
+  path: `${path}.set`,
+  value: value.set,
+  // Whoever then chooses one by one goes on from the role.
+  set: (role) => set({ set: role, chosen: role === null || role === "chosen" ? givenBy(value) : sets[role] }),
+});
+
+/** The role in one field, where the permissions that it has stand beside it. */
+export const RoleSelect = <M, Whole extends object>(
+  words: Wording,
   fields: Fields<M, Whole>,
-  { path, set, value }: Form.Cell<Choice, Whole>,
-  { inDetail, permissions }: { readonly permissions: string; readonly inDetail: string },
+  cell: Form.Cell<Choice, Whole>,
+  held: Permissions,
 ) => {
-  const chosen = Form.at({ path, set, value }, "chosen");
-  return h.div.class("stack").children(
-    fields.radios<PermissionSet | null>(
-      {
-        path: `${path}.set`,
-        value: value.set,
-        // Whoever then chooses one by one goes on from the set.
-        set: (next) => set({ set: next, chosen: next === null || next === "chosen" ? value.chosen : sets[next] }),
-      },
-      {
-        label: permissions,
-        options: Array.map(Sets.literals, (each) => ({ value: each, label: vocabulary.permissionSet[each] })),
-      },
-    ),
-    value.set === "chosen" &&
-      fields.group(
-        chosen.path,
-        { label: inDetail },
-        ...Array.map(PermissionArea.literals, (area) =>
-          fields.checks(
-            { ...chosen, path: `${chosen.path}.${area}` },
-            {
-              label: vocabulary.permissionArea[area],
-              options: Array.map(permissionsOf(area), (each) => ({
-                value: each,
-                label: vocabulary.contactPermission[each],
-              })),
-            },
-          ),
-        ),
-      ),
+  const role = roleOf(cell);
+  return fields.select<PermissionSet>(
+    { ...role, value: role.value ?? "chosen" },
+    { label: words.messages.rights.role, options: rolesOf(words, held) },
   );
 };
 
-/** All that is on record about a contact. */
-export const ContactFields = <M>(
+/** Each permission for itself, in a row for each area. Whoever does not hold one cannot give it. */
+export const PermissionRows = <M, Whole extends object>(
   h: Html.H<M>,
   words: Wording,
-  fields: Fields<M, typeof ContactForm.Encoded>,
+  fields: Fields<M, Whole>,
+  whole: Form.Cell<Rights, Whole>,
+  held: Permissions,
+) => {
+  const { common, rights: own, vocabulary } = words.messages;
+  const { path, set, value } = Form.at(whole, "permissions");
+  const given = givenBy(value);
+  const choose = (permissions: Permissions) => set({ set: setOf(permissions), chosen: permissions });
+  // What a website is let with says nothing about the rest of the account.
+  const offered = Array.filter(held, (each) => whole.value.website === null || isOfWebsites(each));
+  const isAll = Array.isReadonlyArrayEmpty(Array.difference(offered, given));
+  const cell: Form.Cell<Permissions, Whole> = {
+    path: `${path}.chosen`,
+    value: given,
+    set: (next) => choose(Array.reduce(Array.difference(given, next), completed(next), without)),
+  };
+  return fields.composed(
+    cell,
+    { label: own.permissions },
+    h.div
+      .class("allowed-all")
+      .children(fields.changes(isAll ? common.several.none : common.several.all, choose(isAll ? [] : offered))),
+    h.div.class("allowed").children(
+      ...Array.map(PermissionArea.literals, (area) =>
+        h.div
+          .key(area)
+          .class("allowed-area")
+          .attrs({ role: "group", "aria-label": vocabulary.permissionArea[area] })
+          .children(
+            h.span.class("field-label").children(vocabulary.permissionArea[area]),
+            ...Array.map(permissionsOf(area), (each) =>
+              fields.member(cell, each, {
+                label: vocabulary.permissionInArea[each],
+                isOff: !Array.contains([...offered, ...given], each),
+              }),
+            ),
+          ),
+      ),
+    ),
+  );
+};
+
+/** How far somebody gets, until when, and with what. */
+export const LimitFields = <M, Whole extends object>(
+  h: Html.H<M>,
+  { messages: { rights: own } }: Wording,
+  fields: Fields<M, Whole>,
+  whole: Form.Cell<Rights, Whole>,
+  /** The websites to choose from. Without a list the name of one is written. */
+  websites: ReadonlyArray<string> | null,
+) => {
+  const website = Form.at(whole, "website");
+  return [
+    h.div.class("form-pairs").children(
+      h.div.class("stack").children(
+        websites === null
+          ? fields.optionalText(website, { label: own.scope, none: own.whole })
+          : fields.optionalSelect(website, {
+              label: own.scope,
+              none: own.whole,
+              // One that the account does not have any more is still the one that somebody gets to.
+              options: Array.map(Array.dedupe([...Array.fromNullishOr(website.value), ...websites]), (value) => ({
+                value,
+                label: value,
+              })),
+            }),
+        fields.optionalDay(Form.at(whole, "until"), { label: own.until }),
+      ),
+    ),
+    fields.checkbox(Form.at(whole, "needsSecondStep"), { label: own.needsSecondStep, isSwitch: true }),
+  ] as const;
+};
+
+/** What somebody may do: a role that many want, or each thing for itself, and what limits them. */
+export const RightsFields = <M, Whole extends object>(
+  h: Html.H<M>,
+  words: Wording,
+  fields: Fields<M, Whole>,
+  whole: Form.Cell<Rights, Whole>,
+  { held, websites }: { readonly held: Permissions; readonly websites: ReadonlyArray<string> | null },
+) => {
+  const role = roleOf(Form.at(whole, "permissions"));
+  return h.div.class("stack").children(
+    fields.radios<PermissionSet | null>(role, {
+      label: words.messages.rights.role,
+      options: rolesOf(words, held),
+    }),
+    role.value === "chosen" && PermissionRows(h, words, fields, whole, held),
+    ...LimitFields(h, words, fields, whole, websites),
+  );
+};
+
+/** What is on record besides the name, which not everybody has to know. */
+type Described = Omit<typeof ContactDetails.Encoded, "name">;
+
+/** All that is on record about a contact besides their name and what they may do. */
+export const DetailFields = <M, Whole extends object>(
+  h: Html.H<M>,
+  words: Wording,
+  fields: Fields<M, Whole>,
+  whole: Form.Cell<Described, Whole>,
   {
-    back,
     labels,
     region,
-    texts,
   }: {
-    readonly back: string;
     /** Where the reader is, for an address that is not there yet. */
     readonly region: CountryCode | null;
-    readonly labels: Readonly<Record<"company" | "hasAddress" | "language" | "name" | "phone" | "taxId", string>>;
-    readonly texts: Readonly<Record<"canSignIn" | "copies" | "inDetail" | "permissions", string>>;
+    readonly labels: Readonly<Record<"company" | "copies" | "hasAddress" | "language" | "phone" | "taxId", string>>;
   },
 ) => {
-  const { common, entrance, vocabulary } = words.messages;
-  const address = fields.cell("address");
-  const permissions = fields.cell("permissions");
-  return fields.form(
-    fields.optionalText(fields.cell("name"), {
-      label: labels.name,
-      isDemanded: permissions.value === null || address.value !== null,
-    }),
-    fields.text(fields.cell("email"), { label: entrance.signIn.email, type: "email" }),
-    fields.switched(permissions, { label: texts.canSignIn, start: undecided }, (cell) =>
-      PermissionFields(h, words, fields, cell, texts),
-    ),
-    fields.checks(fields.cell("copies"), {
-      label: texts.copies,
+  const { entrance, vocabulary } = words.messages;
+  const address = Form.at(whole, "address");
+  const phone = Form.at(whole, "phone");
+  return [
+    fields.text(Form.at(whole, "email"), { label: entrance.signIn.email, type: "email" }),
+    fields.checks(Form.at(whole, "copies"), {
+      label: labels.copies,
       options: Array.map(ContactMailKind.literals, (value) => ({ value, label: vocabulary.mailKind[value] })),
     }),
-    fields.select(fields.cell("language"), { label: labels.language, options: languages }),
-    fields.text(fields.cell("company"), { label: labels.company }),
-    fields.optionalText(fields.cell("phone"), {
-      label: labels.phone,
-      ...dialled(words, fields.cell("phone").value, address.value),
-    }),
+    fields.select(Form.at(whole, "language"), { label: labels.language, options: languages }),
+    fields.text(Form.at(whole, "company"), { label: labels.company }),
+    fields.optionalText(phone, { label: labels.phone, ...dialled(words, phone.value, address.value) }),
     OptionalAddressFields(h, words, fields, address, { blank: blankAddress(region), label: labels.hasAddress }),
-    fields.text(fields.cell("taxId"), { label: labels.taxId }),
-    fields.finish(common.save, back),
-  );
+    fields.text(Form.at(whole, "taxId"), { label: labels.taxId }),
+  ] as const;
 };
 
 /** In one line what a contact may do. */
-export const permissionsIn = (
-  { format, messages: { vocabulary } }: Wording,
-  permissions: ReadonlyArray<ContactPermission>,
-): string => {
-  const set = setOf(permissions);
-  return set === "chosen"
-    ? format.list(Array.map(permissions, (each) => vocabulary.contactPermission[each]))
-    : vocabulary.permissionSet[set];
-};
+export const permissionsIn = ({ format, messages: { vocabulary } }: Wording, permissions: Permissions): string =>
+  format.list(Array.map(permissions, (each) => vocabulary.contactPermission[each]));
+
+/** In one line what limits somebody. */
+export const limitsIn = (
+  { format, messages: { rights: own } }: Wording,
+  { needsSecondStep, until, website }: RightsGiven,
+): string =>
+  Array.join(
+    [
+      website ?? own.whole,
+      ...(until === null ? [] : [own.untilDay(format.day(until))]),
+      ...(needsSecondStep ? [own.needsSecondStep] : []),
+    ],
+    " · ",
+  );

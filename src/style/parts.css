@@ -2390,3 +2390,37 @@ summary {
     content: "";
   }
 }
+
+/* What a member may do: a row for each area, whose name stands above it where there is little room. */
+.allowed {
+  container-type: inline-size;
+}
+/* It stands at the end of the line with the name of the whole. */
+.allowed-all {
+  position: absolute;
+  align-self: end;
+
+  & > .button {
+    min-block-size: 0;
+    padding-block: 0;
+    font-weight: 400;
+    text-decoration: underline;
+  }
+}
+.allowed-area {
+  display: grid;
+  gap: var(--gap-s) var(--gap-m);
+  padding-block: 0.75rem;
+
+  & + & {
+    border-block-start: 1px solid var(--line);
+  }
+  & > .field-label {
+    margin: 0;
+    font: 700 var(--size-16) var(--face);
+  }
+  @container (width >= 40rem) {
+    grid-template-columns: minmax(0, 3fr) repeat(3, minmax(0, 4fr));
+    align-items: start;
+  }
+}

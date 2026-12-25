@@ -6,7 +6,7 @@
 import { Array, Cause, DateTime, Effect, Option, Record, Redacted, Schema } from "effect";
 import { SqlClient } from "effect/sql";
 
-import { ContactInput, GroupInput, type Introduction, Registration } from "#domain/Accounts";
+import { ContactDetails, GroupInput, type Introduction, Invitation, Registration } from "#domain/Accounts";
 import { noAction, TicketPlanInput } from "#domain/Automation";
 import { BillableInput } from "#domain/Billables";
 import { BlockInput } from "#domain/Blocks";
@@ -1459,8 +1459,21 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
   yield* accounts.edit({ params: { id }, payload: { groupId } });
 
   // One of the family does the books, and the accountant only wants to have the invoices.
-  yield* visitor.customer.account.addContact({
-    payload: yield* given(ContactInput, {
+  const jonas = yield* visitor.customer.account.inviteMember({
+    payload: yield* given(Invitation, {
+      email: "jonas@example.com",
+      language: "de",
+      rights: {
+        permissions: ["billing", "quotes", "services"],
+        website: null,
+        until: null,
+        needsSecondStep: false,
+      },
+    }),
+  });
+  yield* visitor.customer.account.editContact({
+    params: { id: jonas },
+    payload: yield* given(ContactDetails, {
       name: "Jonas Schmidt",
       email: "jonas@example.com",
       phone: null,
@@ -1468,12 +1481,11 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
       address: null,
       taxId: "",
       language: "de",
-      permissions: ["billing", "quotes", "services"],
       copies: ["invoice"],
     }),
   });
   yield* visitor.customer.account.addContact({
-    payload: yield* given(ContactInput, {
+    payload: yield* given(ContactDetails, {
       name: "Kanzlei Aydın",
       email: "kanzlei@example.com",
       phone: null,
@@ -1481,7 +1493,6 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
       address: null,
       taxId: "",
       language: "de",
-      permissions: null,
       copies: ["invoice"],
     }),
   });

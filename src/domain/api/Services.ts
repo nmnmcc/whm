@@ -26,7 +26,7 @@ import {
 import { MailboxEdit, NewMailbox, OwnMailbox, SiteForwardsChange, SiteMail, Unmatched } from "../SiteMail.ts";
 import { HostName } from "../Text.ts";
 import { AddonOffer, ChangeQuote, PlanOffer, ServiceChange } from "../Upgrades.ts";
-import { AreaOfCustomer, CustomerAccess, NeedsOfCustomer, VisitorAccess } from "./Access.ts";
+import { AreaOfCustomer, CustomerAccess, NeedsOfCustomer, VisitorAccess, WithinWebsite } from "./Access.ts";
 
 const error = [Refused, NotFound];
 const limited = [...error, TooMany];
@@ -37,11 +37,18 @@ const csv = HttpApiSchema.StreamUint8Array({ contentType: "text/csv" });
 export class ServicesApi extends HttpApiGroup.make("services")
   .add(
     /** The services of the account, the newest first. An add-on is with the service that it is for. */
-    HttpApiEndpoint.get("list", "/services", { query: ServiceFilter, success: Page(OwnServiceEntry), error }),
+    HttpApiEndpoint.get("list", "/services", { query: ServiceFilter, success: Page(OwnServiceEntry), error }).annotate(
+      WithinWebsite,
+      "itself",
+    ),
     /** A service: what it is, what it costs, how it is reached, and what can be done with it. */
     HttpApiEndpoint.get("get", "/services/:id", { params, success: OwnServiceView, error }),
     /** The hosting service that is the website of a domain. If several had it, the one that goes on. */
-    HttpApiEndpoint.get("site", "/sites/:domain", { params: { domain: HostName }, success: OwnServiceView, error }),
+    HttpApiEndpoint.get("site", "/sites/:domain", {
+      params: { domain: HostName },
+      success: OwnServiceView,
+      error,
+    }).annotate(WithinWebsite, "website"),
     /** Looks at once where its domain leads, and which certificate its website shows. */
     HttpApiEndpoint.post("look", "/services/:id/looks", { params, error: limited }).annotate(
       NeedsOfCustomer,
@@ -52,7 +59,7 @@ export class ServicesApi extends HttpApiGroup.make("services")
       query: { language: Language },
       success: Schema.Array(NetworkIssueView),
       error,
-    }),
+    }).annotate(WithinWebsite, "itself"),
     /** The files that come with it as long as it is active. */
     HttpApiEndpoint.get("downloads", "/services/:id/downloads", {
       params,
@@ -115,10 +122,9 @@ export class ServicesApi extends HttpApiGroup.make("services")
       "services.access",
     ),
     /** The mailboxes of all services of the account, as far as their panels tell, for what is the same with each of them. */
-    HttpApiEndpoint.get("allMailboxes", "/mailboxes", { success: Schema.Array(OwnMailbox), error: limited }).annotate(
-      NeedsOfCustomer,
-      "services.access",
-    ),
+    HttpApiEndpoint.get("allMailboxes", "/mailboxes", { success: Schema.Array(OwnMailbox), error: limited })
+      .annotate(WithinWebsite, "itself")
+      .annotate(NeedsOfCustomer, "services.access"),
     /** Makes a mailbox for the domain of the service. */
     HttpApiEndpoint.post("addMailbox", "/services/:id/mailboxes", {
       params,
@@ -195,6 +201,7 @@ export class ServicesApi extends HttpApiGroup.make("services")
     }).annotate(NeedsOfCustomer, "orders"),
   )
   .annotate(AreaOfCustomer, "services")
+  .annotate(WithinWebsite, "service")
   .middleware(CustomerAccess) {}
 
 /** Links from mails that show the password of a service once. */

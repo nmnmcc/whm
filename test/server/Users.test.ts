@@ -12,6 +12,7 @@ import { CountryCode, Email } from "#domain/Text";
 import type { EntryRequest, InvitationAnswer } from "#domain/Users";
 import * as Accounts from "#server/Accounts";
 import { Actor, type ActorKind } from "#server/Actor";
+import * as Contacts from "#server/Contacts";
 import * as Credentials from "#server/Credentials";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
@@ -50,12 +51,12 @@ const contact: ContactInput = {
   address: null,
   taxId: "",
   language: "fr",
-  permissions: ["billing"],
+  rights: World.rightsTo("billing"),
   copies: ["invoice"],
 };
 
 const invite = Effect.fnUntraced(function* (customerId: CustomerId, values: Partial<ContactInput> = {}) {
-  const id = yield* World.onAccount(customerId, Accounts.addContact({ ...contact, ...values }));
+  const id = yield* World.onAccount(customerId, Contacts.add({ ...contact, ...values }));
   return { id, link: yield* World.lastLink };
 });
 
@@ -84,7 +85,7 @@ const accountsOf = (id: UserId) =>
 
 const remove = (id: UserId) => outcome(operation(Users.remove(id)));
 
-const contactsOf = (id: CustomerId) => inquiry(ofAccount(id)(Accounts.contactList));
+const contactsOf = (id: CustomerId) => inquiry(ofAccount(id)(Contacts.list));
 
 const opening: AccountOpening = {
   name: "Analytical Engines",
@@ -118,11 +119,11 @@ layer(World.layer, { buildPerTest: true })("People who sign in", (test) => {
       assert.strictEqual(yield* outcome(answer(link)), "link_expired");
 
       const { id: stranger } = yield* World.addCustomer("Mallory");
-      assert.strictEqual(yield* outcome(World.onAccount(stranger, Accounts.removeContact(id))), "NotFound");
+      assert.strictEqual(yield* outcome(World.onAccount(stranger, Contacts.remove(id))), "NotFound");
 
-      yield* World.onAccount(customerId, Accounts.editContact(id, { ...contact, permissions: ["support"] }));
+      yield* World.onAccount(customerId, Contacts.editAll(id, { ...contact, rights: World.rightsTo("support") }));
       assert.deepStrictEqual((yield* place(token))?.permissions, ["support"]);
-      yield* World.onAccount(customerId, Accounts.editContact(id, { ...contact, permissions: null }));
+      yield* World.onAccount(customerId, Contacts.editAll(id, { ...contact, rights: null }));
       assert.isNull(yield* place(token));
       assert.strictEqual((yield* contactsOf(customerId))[0]?.state, "copies");
       // They are still someone who can sign in, and find no account there.
@@ -180,7 +181,7 @@ layer(World.layer, { buildPerTest: true })("People who sign in", (test) => {
       yield* answer(link, { name: "Charles B." });
       assert.deepStrictEqual(yield* said, [{ name: "Charles B.", language: "fr" }]);
       // Whoever takes the name away again finds the one that the person says.
-      yield* World.onAccount(customerId, Accounts.editContact(id, { ...contact, ...nameless }));
+      yield* World.onAccount(customerId, Contacts.editAll(id, { ...contact, ...nameless }));
       assert.deepStrictEqual(yield* said, [{ name: "Charles B.", language: "fr" }]);
 
       const { ownerId } = yield* World.addCustomer("Grace Hopper");
@@ -239,18 +240,18 @@ layer(World.layer, { buildPerTest: true })("People who sign in", (test) => {
       assert.strictEqual(yield* outcome(answer(late)), "link_expired");
       assert.strictEqual((yield* contactsOf(customerId))[0]?.state, "missed");
 
-      yield* World.onAccount(customerId, Accounts.inviteAgain(id));
+      yield* World.onAccount(customerId, Contacts.inviteAgain(id));
       const second = yield* World.lastLink;
-      yield* World.onAccount(customerId, Accounts.inviteAgain(id));
+      yield* World.onAccount(customerId, Contacts.inviteAgain(id));
       const third = yield* World.lastLink;
       assert.isNull(yield* inquiry(Users.invitation(second)));
       assert.isNotNull(yield* inquiry(Users.invitation(third)));
 
-      yield* World.onAccount(customerId, Accounts.editContact(id, { ...contact, permissions: null }));
+      yield* World.onAccount(customerId, Contacts.editAll(id, { ...contact, rights: null }));
       assert.strictEqual(yield* outcome(answer(third)), "link_expired");
-      assert.strictEqual(yield* outcome(World.onAccount(customerId, Accounts.inviteAgain(id))), "invitation_not_open");
+      assert.strictEqual(yield* outcome(World.onAccount(customerId, Contacts.inviteAgain(id))), "invitation_not_open");
 
-      yield* World.onAccount(customerId, Accounts.editContact(id, contact));
+      yield* World.onAccount(customerId, Contacts.editAll(id, contact));
       const fourth = yield* World.lastLink;
       yield* World.onAccount(customerId, Erasure.close());
       assert.strictEqual(yield* outcome(answer(fourth)), "link_expired");
@@ -305,10 +306,10 @@ layer(World.layer, { buildPerTest: true })("People who sign in", (test) => {
       const address = { ...World.registrant.address, country: CountryCode.make("GB") };
       const product = yield* World.addProduct({ prices: { monthly: 1000 } });
       const { id, ownerId } = yield* World.addCustomer();
-      const payer = yield* World.onAccount(id, Accounts.addContact({ ...contact, permissions: null }));
-      const choose = (contactId: ContactId | null) => World.onAccount(id, Accounts.choosePayer(contactId));
+      const payer = yield* World.onAccount(id, Contacts.add({ ...contact, rights: null }));
+      const choose = (contactId: ContactId | null) => World.onAccount(id, Contacts.choosePayer(contactId));
       const edit = (values: Partial<ContactInput>) =>
-        World.onAccount(id, Accounts.editContact(payer, { ...contact, permissions: null, ...values }));
+        World.onAccount(id, Contacts.editAll(payer, { ...contact, rights: null, ...values }));
       const invoiced = Effect.map(
         World.order(id, { products: [World.cartProduct(product)] }),
         ({ invoice }) => invoice,
@@ -333,10 +334,10 @@ layer(World.layer, { buildPerTest: true })("People who sign in", (test) => {
         outcome(asUser(ownerId)(change));
       assert.strictEqual(yield* mine(choose(null)), "profile_locked");
       assert.strictEqual(yield* mine(edit({ address })), "profile_locked");
-      assert.strictEqual(yield* mine(World.onAccount(id, Accounts.removeContact(payer))), "profile_locked");
+      assert.strictEqual(yield* mine(World.onAccount(id, Contacts.remove(payer))), "profile_locked");
 
       // Without the contact the account pays for itself again.
-      yield* World.onAccount(id, Accounts.removeContact(payer));
+      yield* World.onAccount(id, Contacts.remove(payer));
       World.isWith((yield* invoiced).buyer, { name: "Ada Lovelace" });
     }),
   );
@@ -404,38 +405,36 @@ layer(World.layer, { buildPerTest: true })("People who sign in", (test) => {
   test.effect("give others no more than they have themselves", () =>
     Effect.gen(function* () {
       const { id: customerId } = yield* World.addCustomer();
-      const manager = yield* addMember(customerId, { permissions: ["contacts", "services.change"] });
-      const owner = yield* World.onAccount(customerId, Accounts.addContact(contact));
+      const manager = yield* addMember(customerId, { rights: World.rightsTo("contacts", "services.change") });
+      const owner = yield* World.onAccount(customerId, Contacts.add(contact));
       const managing = <A, E extends { readonly _tag: string }, R>(effect: Effect.Effect<A, E, R>) =>
         outcome(World.onAccount(customerId, effect).pipe(asUser(manager.userId, manager.id)));
-      const adding = (email: string, permissions: ContactInput["permissions"], copies: ContactInput["copies"] = []) =>
-        managing(Accounts.addContact({ ...contact, email: Email.make(email), permissions, copies }));
-      assert.strictEqual(yield* adding("one@example.org", ["services"], ["product"]), "done");
-      assert.strictEqual(yield* adding("two@example.org", ["billing"]), "permission_not_yours");
+      const adding = (email: string, rights: ContactInput["rights"], copies: ContactInput["copies"] = []) =>
+        managing(Contacts.add({ ...contact, email: Email.make(email), rights, copies }));
+      assert.strictEqual(yield* adding("one@example.org", World.rightsTo("services"), ["product"]), "done");
+      assert.strictEqual(yield* adding("two@example.org", World.rightsTo("billing")), "permission_not_yours");
       assert.strictEqual(yield* adding("two@example.org", null, ["invoice"]), "copies_not_yours");
 
       // Whoever gets copies cannot be given another address either, to which they would go then.
       const copied = yield* World.onAccount(
         customerId,
-        Accounts.addContact({ ...contact, email: Email.make("copies@example.org"), permissions: null }),
+        Contacts.add({ ...contact, email: Email.make("copies@example.org"), rights: null }),
       );
       assert.strictEqual(
-        yield* managing(Accounts.editContact(copied, { ...contact, permissions: null, copies: [] })),
+        yield* managing(Contacts.editAll(copied, { ...contact, rights: null, copies: [] })),
         "copies_not_yours",
       );
       const reader = yield* addMember(customerId, {
         email: Email.make("reader@example.org"),
-        permissions: ["contacts", "mails"],
+        rights: World.rightsTo("contacts", "mails"),
       });
       assert.strictEqual(
-        yield* outcome(
-          World.onAccount(customerId, Accounts.removeContact(copied)).pipe(asUser(reader.userId, reader.id)),
-        ),
+        yield* outcome(World.onAccount(customerId, Contacts.remove(copied)).pipe(asUser(reader.userId, reader.id))),
         "done",
       );
-      assert.strictEqual(yield* managing(Accounts.removeContact(owner)), "permission_not_yours");
+      assert.strictEqual(yield* managing(Contacts.remove(owner)), "permission_not_yours");
       assert.strictEqual(
-        yield* managing(Accounts.editContact(owner, { ...contact, permissions: null })),
+        yield* managing(Contacts.editAll(owner, { ...contact, rights: null })),
         "permission_not_yours",
       );
     }),
@@ -445,7 +444,10 @@ layer(World.layer, { buildPerTest: true })("People who sign in", (test) => {
     Effect.gen(function* () {
       const { email, id: customerId, ownerId } = yield* World.addCustomer();
       const desk = yield* addDepartment("Desk");
-      const { id: heirId, userId: heir } = yield* addMember(customerId, { email: charles, permissions: ["support"] });
+      const { id: heirId, userId: heir } = yield* addMember(customerId, {
+        email: charles,
+        rights: World.rightsTo("support"),
+      });
       const question = {
         subject: "No mail",
         message: "Nothing arrives.",
@@ -458,7 +460,7 @@ layer(World.layer, { buildPerTest: true })("People who sign in", (test) => {
       const ofHeir = yield* asking.pipe(asUser(heir, heirId));
 
       const { id: copyOnly } = yield* invite(customerId, { email: Email.make("joan@example.org") });
-      const handOver = (id: ContactId) => outcome(World.onAccount(customerId, Accounts.handOver(id)));
+      const handOver = (id: ContactId) => outcome(World.onAccount(customerId, Contacts.handOver(id)));
       assert.strictEqual(yield* handOver(copyOnly), "contact_not_member");
       assert.strictEqual(yield* handOver(heirId), "done");
 
@@ -530,13 +532,13 @@ layer(World.layer, { buildPerTest: true })("People who sign in", (test) => {
       const member = yield* addMember(ada.id, {});
       assert.strictEqual(yield* remove(ada.ownerId), "in_use");
       assert.strictEqual(yield* remove(member.userId), "in_use");
-      yield* World.onAccount(ada.id, Accounts.removeContact(member.id));
+      yield* World.onAccount(ada.id, Contacts.remove(member.id));
       const token = yield* operation(Sessions.begin({ _tag: "User", id: member.userId }, ["password"]));
       assert.strictEqual(yield* remove(member.userId), "done");
       assert.isTrue(Option.isNone(yield* Sessions.userOf(token)));
 
       const late = yield* addMember(ada.id, { email: charles });
-      yield* World.onAccount(ada.id, Accounts.removeContact(late.id));
+      yield* World.onAccount(ada.id, Contacts.remove(late.id));
       yield* operation(Users.removeIdle);
       assert.strictEqual((yield* userWith(charles)).id, late.userId);
       yield* TestClock.adjust("91 days");
@@ -555,7 +557,7 @@ layer(World.layer, { buildPerTest: true })("People who sign in", (test) => {
       const { id: userId } = yield* userWith(charles);
       const go = outcome(operation(Users.remove(userId)).pipe(asUser(userId)));
       assert.notStrictEqual(yield* go, "done");
-      yield* World.onAccount(ada.id, Accounts.removeContact(id));
+      yield* World.onAccount(ada.id, Contacts.remove(id));
       assert.strictEqual(yield* go, "done");
       const { read } = yield* Database;
       assert.strictEqual(yield* read.$count(tables.users, eq(tables.users.id, userId)), 0);
@@ -572,7 +574,7 @@ layer(World.layer, { buildPerTest: true })("People who sign in", (test) => {
       assert(entry !== undefined);
       World.isWith(entry, { email: charles, hasPassword: true, isTwoStep: false, isVerified: true });
       World.isWith(yield* inquiry(Users.view(entry.id)), {
-        accounts: [{ id: ada.id, name: "Ada Lovelace", company: "", isOwner: false }],
+        accounts: [{ id: ada.id, name: "Ada Lovelace", company: "", isOwner: false, needsSecondStep: false }],
       });
       yield* operation(
         Users.edit(entry.id, { name: "C. Babbage", language: "en", email: Email.make("c@example.org") }),
