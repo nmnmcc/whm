@@ -496,7 +496,7 @@ export const activity: Messages["activity"] = (format) => ({
   PhoneCodeHeard: () => "お電話用のコードが一致",
   EntryLinksAllowed: ({ on }) => (on ? "ログインリンクを許可" : "ログインリンクの許可を取り消し"),
   MailsSwitched: ({ on }) => (on ? "メールの送信を再開" : "メールの送信を停止"),
-  MailReturned: ({ reason, recipient, subject }) => `${recipient} 宛のメール「${subject}」が不達：${reason}`,
+  MailReturned: ({ reason, recipient }) => `${recipient} 宛のメールが不達：${reason}`,
   VisitorBlocked: ({ network }) => `${network} からのスタッフのログインを一時的に停止：失敗が多すぎるため`,
   ActingBegun: () => "顧客の代理操作を開始",
   TodoAdded: ({ todo }) => `タスク「${todo}」を追加`,

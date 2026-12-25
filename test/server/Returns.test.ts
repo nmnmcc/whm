@@ -100,7 +100,7 @@ layer(Post.layer, { buildPerTest: true })("Mails that come back", (test) => {
       World.isWith(mail ?? {}, { recipient: email, customerId: id, returned: why, error: null });
       assert.deepStrictEqual(yield* log({ state: "sent" }), []);
       assert.strictEqual(yield* reason, "returned");
-      const news = { _tag: "MailReturned", recipient: email, subject: letter.subject, reason: why } as const;
+      const news = { _tag: "MailReturned", recipient: email, reason: why } as const;
       assert.deepStrictEqual(yield* told, [news]);
       assert.deepStrictEqual(yield* found, [{ _tag: "MailsReturned", mails: 1 }]);
       assert.lengthOf(yield* ordered, 1);

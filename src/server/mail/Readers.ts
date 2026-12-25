@@ -7,7 +7,7 @@ import { isOver } from "#domain/ContactRights";
 import type { AdminId, ContactId, CustomerId, DomainId, JointPaymentId, QuoteId } from "#domain/Ids";
 import { type Addressee, Recipient } from "#domain/Job";
 import type { Language } from "#domain/Language";
-import { kinds, letsIn, type Message, purposeOf } from "#domain/Message";
+import { kinds, letsIn, type Message, needsOfMail, purposeOf } from "#domain/Message";
 import { grants, includes } from "#domain/Permission";
 import { Person } from "#domain/Person";
 import { nameOf } from "#domain/Registrant";
@@ -355,12 +355,14 @@ const toldOf = (
   ...(admin.notices[notice] === "digest" ? { gatheredFor: admin.id } : {}),
 });
 
-/** Whether an administrator wants to be told of such things, and may see them. */
-const isFor = (notice: StaffNotice, { notices, role }: Pick<Colleague, "notices" | "role">) =>
-  notices[notice] !== undefined && grants(role.permissions, noticeNeeds[notice]);
+/** Whether an administrator wants to be told of such things, and may see them and what this message tells. */
+const isFor = (notice: StaffNotice, message: Message, { notices, role }: Pick<Colleague, "notices" | "role">) =>
+  notices[notice] !== undefined &&
+  grants(role.permissions, noticeNeeds[notice]) &&
+  grants(role.permissions, needsOfMail[purposeOf(message)]);
 
 /** An administrator, if they want to be told of such things and may see them. */
-const ofColleague = Effect.fnUntraced(function* (id: AdminId, notice: StaffNotice) {
+const ofColleague = Effect.fnUntraced(function* (id: AdminId, notice: StaffNotice, message: Message) {
   const { read } = yield* Database;
   const { settings } = yield* Office;
   const admin = yield* asked(
@@ -369,7 +371,7 @@ const ofColleague = Effect.fnUntraced(function* (id: AdminId, notice: StaffNotic
       with: { role: { columns: { permissions: true } } },
     }),
   );
-  return isFor(notice, admin) ? [toldOf(notice, admin, settings)] : nobody;
+  return isFor(notice, message, admin) ? [toldOf(notice, admin, settings)] : nobody;
 });
 
 /**
@@ -379,6 +381,7 @@ const ofColleague = Effect.fnUntraced(function* (id: AdminId, notice: StaffNotic
  */
 const ofStaff = Effect.fnUntraced(function* (
   notice: StaffNotice,
+  message: Message,
   ticket: Ticket | undefined,
   also: ReadonlyArray<AdminId>,
 ) {
@@ -386,7 +389,8 @@ const ofStaff = Effect.fnUntraced(function* (
   const told = Array.filter(
     yield* staffWithTheirWork,
     (admin) =>
-      Array.contains(also, admin.id) || (isFor(notice, admin) && (ticket === undefined || handles(admin, ticket))),
+      Array.contains(also, admin.id) ||
+      (isFor(notice, message, admin) && (ticket === undefined || handles(admin, ticket))),
   );
   const office =
     (yield* readByPeople(ticket?.department.email ?? null)) ??
@@ -438,8 +442,8 @@ export const readersOf = Effect.fn("Mail.readersOf")(function* (
     Payer: ({ linkId, to }) => ofPayer(linkId, to),
     Prospect: ({ quoteId }) => ofProspect(quoteId),
     Follower: ({ email }) => ofFollower(email, message),
-    Colleague: ({ id, notice }) => ofColleague(id, notice),
-    Staff: ({ also = [], notice }) => ofStaff(notice, subject.ticket, also),
+    Colleague: ({ id, notice }) => ofColleague(id, notice, message),
+    Staff: ({ also = [], notice }) => ofStaff(notice, message, subject.ticket, also),
   });
   return Array.dedupeWith(readers, (one, other) => one.address === other.address);
 });

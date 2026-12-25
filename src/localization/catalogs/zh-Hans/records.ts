@@ -487,7 +487,7 @@ export const activity: Messages["activity"] = (format) => ({
   PhoneCodeHeard: () => "通话验证码正确",
   EntryLinksAllowed: ({ on }) => (on ? "允许登录链接" : "不再允许登录链接"),
   MailsSwitched: ({ on }) => (on ? "恢复邮件发送" : "停止邮件发送"),
-  MailReturned: ({ reason, recipient, subject }) => `发往 ${recipient} 的邮件“${subject}”被退回：${reason}`,
+  MailReturned: ({ reason, recipient }) => `发往 ${recipient} 的邮件被退回：${reason}`,
   VisitorBlocked: ({ network }) => `暂时禁止从 ${network} 登录员工后台：失败次数过多`,
   ActingBegun: () => "开始代客户操作",
   TodoAdded: ({ todo }) => `添加待办事项“${todo}”`,

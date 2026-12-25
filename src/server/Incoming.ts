@@ -1,8 +1,8 @@
 /** The log of the mails that came in, and what keeps those out that nobody wants. */
-import { and, type AnyColumn, eq, gt, inArray, isNull, or, sql } from "drizzle-orm";
-import { Array, DateTime, Duration, Effect, Option, pipe, String } from "effect";
+import { and, eq, gt, inArray } from "drizzle-orm";
+import { Array, DateTime, Duration, Effect, pipe, String } from "effect";
 
-import type { IncomingMailId, MailFilterId, TicketId, TicketReplyId } from "#domain/Ids";
+import type { DepartmentId, IncomingMailId, MailFilterId, TicketId, TicketReplyId } from "#domain/Ids";
 import type { IncomingFilter } from "#domain/Incoming";
 import { pageOf, size } from "#domain/Page";
 import type { MailFilterInput } from "#domain/Support";
@@ -23,6 +23,8 @@ export interface Arrival {
   readonly sender: Email | null;
   readonly senderName: string;
   readonly recipient: Email | null;
+  /** The department that it was written to, if it was one. */
+  readonly departmentId: DepartmentId | null;
   readonly subject: string;
   readonly message: string;
 }
@@ -108,26 +110,16 @@ const entry = {
 } as const;
 const ofTicket = { ticket: { columns: { id: true, number: true } } } as const;
 
-/**
- * Whether whoever reads the log may read a mail of it. Those that are in no ticket are for everybody who may look at
- * tickets.
- */
-const isReadable = Effect.map(
-  Sight.ofTickets,
-  (some) => (ticketId: AnyColumn) =>
-    Option.match(some, { onNone: () => sql`false`, onSome: (isSeen) => or(isNull(ticketId), isSeen(ticketId)) }),
-);
-
 /** The mails that came in, the latest first. */
 export const list = Effect.fn("Incoming.list")(function* ({ before, outcome, search }: IncomingFilter) {
   const { read } = yield* Database;
   const like = { ilike: containing(search ?? "") };
-  const isTheirs = yield* isReadable;
+  const isTheirs = yield* Sight.ofArrivals;
   const found = yield* read.query.incomingMails.findMany({
     where: {
       id: after(before),
       outcome: given(outcome),
-      RAW: ({ ticketId }) => given(isTheirs(ticketId)),
+      RAW: (kept) => given(isTheirs(kept)),
       ...(search === undefined || search === ""
         ? {}
         : { OR: [{ subject: like }, { sender: like }, { senderName: like }, { recipient: like }] }),
@@ -143,10 +135,10 @@ export const list = Effect.fn("Incoming.list")(function* ({ before, outcome, sea
 /** One of them with its whole text. */
 export const view = Effect.fn("Incoming.view")(function* (id: IncomingMailId) {
   const { read } = yield* Database;
-  const isTheirs = yield* isReadable;
+  const isTheirs = yield* Sight.ofArrivals;
   return yield* asked(
     read.query.incomingMails.findFirst({
-      where: { id, RAW: ({ ticketId }) => given(isTheirs(ticketId)) },
+      where: { id, RAW: (kept) => given(isTheirs(kept)) },
       columns: { ...entry, message: true, filter: true },
       with: ofTicket,
     }),

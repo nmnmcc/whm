@@ -242,6 +242,10 @@ Every mail that a customer got is under **Mails** of the customer. **Send again*
 went to, after you have changed it if you want. What was secret in it, such as a link to sign in, is not kept, so it is not
 sent either.
 
+Here and in **Operations → Records → Sent mails** everybody finds the mails that tell of what they may see: those about
+invoices, payments and quotes need **Billing**, those about services and domains **Services**, those about orders **Orders**, and
+those about the account and signing in **Customers**. Mails about a ticket or a project are for whoever sees that one.
+
 ### Mails that come back
 
 A mail server that takes a mail and cannot deliver it after all writes a report to the sender. wsctl understands these reports
@@ -251,7 +255,8 @@ arrives there. Otherwise a mail that came back counts as sent, as wsctl cannot k
 - The mail is then **Came back** in **Operations → Records → Sent mails**, with what the server said, and so it is with
   the notices of a domain and in a [campaign](#campaigns).
 - Whoever chose **Mails to customers that came back** in their profile gets a mail about it, unless another mail to the same
-  address came back within the last 30 days. Mails of campaigns are only counted there.
+  address came back within the last 30 days. It names the address and leads to the mail, which opens for whoever may
+  read it. Mails of campaigns are only counted there.
 - **Operations → Status → Health** says how many came back in the last seven days.
 - The event **Mail came back** can [tell a program](notifications.md).
 
@@ -512,6 +517,9 @@ to the sender what it says. Look with [`doctor`](installation.md#check-it), or a
 - **Ignored**: a program wrote it, it says that a mail of yours [came back](#mails-that-come-back), it came from an address of your own, it is [unwanted](#unwanted-mail), or its sender has
   written ten mails within 15 minutes already.
 - **Refused**: the mail server has told its sender why, or a mail has. The files of such a mail are not kept.
+
+Whoever works for some departments finds only the mails to those, and the ones in tickets that they see. A mail that was
+written to no department is for those who work for all of them.
 
 Mails leave the log after **Keep received mails for**, except those that still wait. What is in a ticket stays there.
 

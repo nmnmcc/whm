@@ -919,7 +919,7 @@ export const mail: Messages["mail"] = {
     StaffMailReturned: {
       subject: "{{email}} 宛のメールが届きませんでした",
       body: paragraphs(
-        "メール「{{subject}}」を {{email}} に配信できませんでした。",
+        "{{email}} 宛のメールを配信できませんでした。",
         given("customer", "顧客：{{customer}}"),
         "メールサーバーからの回答：{{reason}}",
         "このアドレスに送ったメールは、誰にも読まれていない可能性があります。同じアドレスからほかのメールが返送されても、1 か月間はお知らせしません。メールはこちらです。\n{{link}}",

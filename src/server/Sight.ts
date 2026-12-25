@@ -1,7 +1,8 @@
-/** Who may read what a log keeps of a ticket or a project: whoever sees the ticket or the project. */
-import { type AnyColumn, inArray, isNotNull, type SQL } from "drizzle-orm";
-import { Effect, Option } from "effect";
+/** Who may read what the logs keep of the mails that went out and came in: whoever may see what they tell of. */
+import { and, type AnyColumn, eq, inArray, isNotNull, isNull, or, sql, type SQL } from "drizzle-orm";
+import { Array, Effect, Option } from "effect";
 
+import { kinds, MessageName, needsOfMail, type Purpose, Topic } from "#domain/Message";
 import { grants, type Permission } from "#domain/Permission";
 
 import { Actor } from "./Actor.ts";
@@ -30,5 +31,53 @@ const sightOf = <E, R>(
     return Option.some((id: AnyColumn) => inArray(id, theirs));
   });
 
-export const ofTickets = sightOf(tickets, "support", Support.isSeen);
-export const ofProjects = sightOf(projects, "projects", Projects.isSeen);
+const ofTickets = sightOf(tickets, "support", Support.isSeen);
+const ofProjects = sightOf(projects, "projects", Projects.isSeen);
+
+/** What a log says of a mail that went out. */
+type Sent = Readonly<Record<"kind" | "message" | "projectId" | "ticketId", AnyColumn>>;
+
+/** The mails that whoever acts may read: of a ticket or a project those of whoever sees that one, and others by what they tell of. */
+export const ofMails = Effect.gen(function* () {
+  const actor = yield* Actor;
+  if (actor._tag === "System") return () => undefined;
+  const { permissions } = yield* self;
+  const inTickets = yield* ofTickets;
+  const inProjects = yield* ofProjects;
+  const mayRead = (purpose: Purpose) => grants(permissions, needsOfMail[purpose]);
+  const messages = Array.filter(MessageName.literals, (name) => name !== "Custom" && mayRead(name));
+  // What staff have written themselves is known by its kind. That about a project belongs to the project.
+  const written = Array.flatMap(Topic.literals, (topic) =>
+    topic !== "Project" && mayRead(topic) ? [kinds[topic]] : [],
+  );
+  return ({ kind, message, projectId, ticketId }: Sent): SQL | undefined =>
+    or(
+      ...Array.map(Option.toArray(inTickets), (isSeen) => isSeen(ticketId)),
+      ...Array.map(Option.toArray(inProjects), (isSeen) => isSeen(projectId)),
+      and(
+        isNull(ticketId),
+        isNull(projectId),
+        or(inArray(message, messages), and(eq(message, "Custom"), inArray(kind, written))),
+      ),
+    );
+});
+
+/** What a log says of a mail that came in. */
+type Arrived = Readonly<Record<"departmentId" | "ticketId", AnyColumn>>;
+
+/** The mails to departments that whoever acts may read: those of tickets that they see, and those in none to their departments. */
+export const ofArrivals = Effect.gen(function* () {
+  const actor = yield* Actor;
+  if (actor._tag === "System") return () => undefined;
+  const inTickets = yield* ofTickets;
+  if (Option.isNone(inTickets)) return () => sql`false`;
+  const { departmentIds } = yield* Support.colleague;
+  return ({ departmentId, ticketId }: Arrived): SQL | undefined =>
+    or(
+      inTickets.value(ticketId),
+      and(
+        isNull(ticketId),
+        Array.isReadonlyArrayEmpty(departmentIds) ? undefined : inArray(departmentId, departmentIds),
+      ),
+    );
+});

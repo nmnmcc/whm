@@ -247,7 +247,14 @@ layer(Post.layer, { buildPerTest: true })("Filing", (test) => {
       yield* tell(id, ticketId);
       const [sent] = yield* Database.use(({ read }) => read.query.emailLogs.findMany());
       const mail = yield* known(Effect.succeed(sent));
-      const arrival = { sender: null, senderName: "Eve", recipient: null, subject: "Help", message: "Secret." };
+      const arrival = {
+        sender: null,
+        senderName: "Eve",
+        recipient: null,
+        subject: "Help",
+        message: "Secret.",
+        departmentId: null,
+      };
       const replyId = (yield* known(Effect.succeed((yield* staffView(admin, ticketId)).replies[0]))).id;
       yield* operation(Incoming.record(arrival, { outcome: "answered", ticketId, replyId }));
       yield* operation(Incoming.record(arrival, { outcome: "ignored", reason: "automatic", filter: null }));
@@ -262,9 +269,9 @@ layer(Post.layer, { buildPerTest: true })("Filing", (test) => {
         return [...Array.map(logs, ({ entries }) => entries.length), ...found];
       }).pipe(inquiry);
       assert.deepStrictEqual(yield* seen.pipe(asAdmin(admin)), [1, 1, 2, true, true, true, true]);
-      // Nobody has filed the last one, so it is in no department.
+      // The last one was written to no department, so it is for those who work for all of them.
       const seller = yield* addAdmin("Sales", [yield* addDepartment("Sales")]);
-      assert.deepStrictEqual(yield* seen.pipe(asAdmin(seller)), [0, 0, 1, false, false, false, true]);
+      assert.deepStrictEqual(yield* seen.pipe(asAdmin(seller)), [0, 0, 0, false, false, false, false]);
       const auditor = yield* addAdmin("Auditor");
       const { roleId } = yield* Database.use(({ read }) =>
         known(read.query.admins.findFirst({ where: { id: auditor } })),

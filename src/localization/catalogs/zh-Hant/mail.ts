@@ -847,7 +847,7 @@ export const mail: Messages["mail"] = {
     StaffMailReturned: {
       subject: "寄往 {{email}} 的郵件被退回",
       body: paragraphs(
-        "郵件「{{subject}}」無法送達 {{email}}。",
+        "有一封郵件無法送達 {{email}}。",
         given("customer", "客戶：{{customer}}"),
         "郵件伺服器的答覆：{{reason}}",
         "寄往該地址的郵件很可能沒有人閱讀。一個月內，該地址再有郵件退回，將不再通知您。郵件詳情：\n{{link}}",

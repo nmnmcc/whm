@@ -462,7 +462,7 @@ export const activity: Messages["activity"] = (format) => ({
   PhoneCodeHeard: () => "Code for a call correct",
   EntryLinksAllowed: ({ on }) => (on ? "Allowed sign-in links" : "Disallowed sign-in links"),
   MailsSwitched: ({ on }) => (on ? "Resumed all mails" : "Stopped all mails"),
-  MailReturned: ({ reason, recipient, subject }) => `Mail “${subject}” to ${recipient} returned: ${reason}`,
+  MailReturned: ({ reason, recipient }) => `Mail to ${recipient} returned: ${reason}`,
   VisitorBlocked: ({ network }) => `Staff sign-in from ${network} blocked for a while: too many failed attempts`,
   ActingBegun: () => "Started acting for the customer",
   TodoAdded: ({ todo }) => `Added the to-do “${todo}”`,

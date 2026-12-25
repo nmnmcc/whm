@@ -35,6 +35,10 @@ export const incomingMails = snakeCase.table(
     sender: text().$type<Email>(),
     senderName: text().notNull(),
     recipient: text().$type<Email>(),
+    /** The department that it was written to. */
+    departmentId: uuid()
+      .$type<DepartmentId>()
+      .references(() => departments.id, { onDelete: "set null" }),
     subject: text().notNull(),
     /** The whole text, with what people quote below their answer. */
     message: text().notNull(),
@@ -54,6 +58,7 @@ export const incomingMails = snakeCase.table(
   },
   (t) => [
     index().on(t.sender, t.createdAt),
+    index().on(t.departmentId),
     index().on(t.ticketId),
     unique().on(t.replyId),
     check("incoming_mails_reason", sql`(${t.reason} is null) = (${t.outcome} not in ('ignored', 'refused'))`),

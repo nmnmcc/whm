@@ -1,5 +1,5 @@
 /** What staff write to customers, and the log of everything that was sent. */
-import { and, type AnyColumn, desc, eq, getColumns, ilike, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
+import { and, desc, eq, getColumns, ilike, inArray, isNotNull, lt, or, sql } from "drizzle-orm";
 import { Array, type DateTime, Effect, Option, Record, Schema, Struct } from "effect";
 
 import { NotFound } from "#domain/Errors";
@@ -198,23 +198,12 @@ const outcomes = {
   withheld: { sentAt: { isNull: true }, error: { isNull: true } },
 } as const satisfies Record<MailState, unknown>;
 
-/** Whether whoever reads the log may read a mail of it. One about a ticket or a project is for those who see that. */
-const isReadable = Effect.map(
-  Effect.all([Sight.ofTickets, Sight.ofProjects]),
-  ([ofTicket, ofProject]) =>
-    (kept: Readonly<Record<"projectId" | "ticketId", AnyColumn>>) => {
-      const isOpen = (id: AnyColumn, sight: typeof ofTicket) =>
-        or(isNull(id), ...Array.map(Option.toArray(sight), (isSeen) => isSeen(id)));
-      return and(isOpen(kept.ticketId, ofTicket), isOpen(kept.projectId, ofProject));
-    },
-);
-
 /** All mails, or those about one customer, also if they could not be sent. */
 export const log = Effect.fn("Mails.log")(function* (filter: StaffMailFilter, customerId?: CustomerId) {
   const { read } = yield* Database;
   const { before, search, state } = filter;
   const isMeant = yield* inLog(filter);
-  const isTheirs = yield* isReadable;
+  const isTheirs = yield* Sight.ofMails;
   const like = { ilike: containing(search ?? "") };
   return pageOf(
     yield* read.query.emailLogs.findMany({
@@ -235,7 +224,7 @@ export const log = Effect.fn("Mails.log")(function* (filter: StaffMailFilter, cu
 /** Any mail, or one about a customer. */
 export const mail = Effect.fn("Mails.mail")(function* (id: EmailLogId, customerId?: CustomerId) {
   const { read } = yield* Database;
-  const isTheirs = yield* isReadable;
+  const isTheirs = yield* Sight.ofMails;
   return yield* asked(
     read.query.emailLogs.findFirst({
       columns: { ...staffEntry, ...content },

@@ -1,0 +1,133 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "48875e31-630e-4900-8279-af0883956567",
+  "prevIds": [
+    "a68566e7-1fe0-4e85-8975-63d937c55273"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "incoming_mails",
+        "department_id"
+      ],
+      "writes": [
+        "s|col|public.incoming_mails.department_id",
+        "n|col|public.incoming_mails.department_id",
+        "e|col|public.incoming_mails.department_id"
+      ],
+      "reads": [
+        "n|tbl|public.incoming_mails",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "incoming_mails",
+        "incoming_mails_department_id_index"
+      ],
+      "writes": [
+        "s|idx|public.incoming_mails_department_id_index",
+        "n|idx|public.incoming_mails_department_id_index",
+        "e|idx|public.incoming_mails_department_id_index",
+        "n|rel|public.incoming_mails_department_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.incoming_mails",
+        "n|sch|public",
+        "n|col|public.incoming_mails.department_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "incoming_mails"
+      ],
+      "writes": [
+        "s|fk|public.incoming_mails.incoming_mails_department_id_departments_id_fkey",
+        "n|fk|public.incoming_mails.incoming_mails_department_id_departments_id_fkey",
+        "e|fk|public.incoming_mails.incoming_mails_department_id_departments_id_fkey",
+        "n|con|public.incoming_mails.incoming_mails_department_id_departments_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.incoming_mails",
+        "n|sch|public",
+        "n|tbl|public.departments",
+        "n|sch|public",
+        "n|col|public.incoming_mails.department_id",
+        "n|col|public.departments.id",
+        "e|uniqueness|public.departments.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "incoming_mails",
+        "name": "department_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "incoming_mails",
+        "name": "incoming_mails_department_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "department_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "incoming_mails",
+        "name": "incoming_mails_department_id_departments_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "department_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "departments",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    }
+  ]
+}
