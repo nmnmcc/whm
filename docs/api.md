@@ -396,7 +396,7 @@ curl --request POST "$WSCTL/api/staff/customers/$CUSTOMER/entry-links" \
 ```
 
 The answer has the `url` to which the portal redirects the browser. It signs in the owner of the account, or whoever of its
-contacts `userId` names, and leads to the page in `to`, which can be any page for customers, such as `/cart` or
+contacts `userId` names, and leads to the page in `to`, which can be any page for customers, such as `/checkout` or
 `/services/…`. It works once, for five minutes. After that it leads to a page that says when and with what it was used, and
 back to the portal.
 

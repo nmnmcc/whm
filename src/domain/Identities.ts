@@ -3,13 +3,10 @@
  * any that speaks OpenID Connect. Only whoever has connected such an account
  * to themselves signs in with it, and still shows their second step.
  */
-import { Schema, SchemaIssue, Struct } from "effect";
+import { Schema, SchemaIssue } from "effect";
 
-import { FirstAccount } from "./Accounts.ts";
 import { IdentityProviderId } from "./Ids.ts";
 import { Secret } from "./Modules.ts";
-import { Placement } from "./Orders.ts";
-import { reachable } from "./Phone.ts";
 import { expects } from "./Problem.ts";
 import { Email, Line, Slug, WebAddress } from "./Text.ts";
 import { ProviderKind } from "./Vocabulary.ts";
@@ -105,10 +102,3 @@ export const Newcomer = Schema.Struct({
   next: Schema.String,
 });
 export type Newcomer = typeof Newcomer.Type;
-
-/** An order with which the account of whoever has come back from the service comes. They choose no password. */
-export const NewcomerOrder = Schema.Struct({
-  account: reachable(Schema.Struct(Struct.omit(FirstAccount.to.fields, ["password"]))),
-  order: Placement,
-});
-export type NewcomerOrder = typeof NewcomerOrder.Type;

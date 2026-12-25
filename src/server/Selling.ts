@@ -131,12 +131,16 @@ export const quote = Effect.fn("Selling.quote")(function* ({ reduction, ...cart 
   const { buyer: usual, currency } = yield* sellingTo;
   const buyer = { ...usual, wording: wordingFor({ language, region: null, timeZone: null }, settings) };
   const promotion = yield* reducing(reduction, buyer);
-  return yield* CartQuotes.quoteOf(
-    yield* Renewals.cart({ ...cart, renewals: [], renewedServices: [], promotion }, buyer),
-    buyer,
-    currency,
-    customer,
-  );
+  const wanted = { ...cart, renewals: [], renewedServices: [], promotion };
+  const quoted = yield* Renewals.quoted(wanted, buyer);
+  // Staff put an order together step by step, and are told the first thing that is in the way.
+  const [refused] = [
+    ...Array.getFailures(quoted.products),
+    ...Array.getFailures(quoted.domains),
+    ...Array.getFailures([quoted.promotion]),
+  ];
+  if (refused !== undefined) return yield* refused;
+  return yield* CartQuotes.quoteOf(wanted, quoted, buyer, currency, customer);
 });
 
 /** Records what was agreed for one order as a promotion that nobody can use again, and gives its code. */

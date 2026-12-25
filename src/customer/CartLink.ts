@@ -6,12 +6,11 @@ import { Icon } from "#components/Icon";
 import { Words } from "#components/Words";
 
 import { Basket, countOf } from "./Basket.ts";
-import { CustomerRoute } from "./routes.ts";
+import { cartHref } from "./CartSheet.ts";
 import { Texts } from "./Texts.ts";
 
 export const CartLink = Html.component({
   name: "CartLink",
-  props: Schema.Struct({ isCurrent: Schema.Boolean }),
   model: Schema.Null,
   message: Schema.Never,
   reads: { words: Words, texts: Texts, basket: Basket },
@@ -24,11 +23,11 @@ export const CartLink = Html.component({
     return h.a
       .class("cart")
       .attrs({
-        href: CustomerRoute.Cart.href(),
-        "aria-current": h.props.isCurrent ? "page" : undefined,
+        href: cartHref,
+        "aria-haspopup": "dialog",
         // A number alone says nothing to those who hear it.
-        "aria-label": count.value === 0 ? texts.titles.Cart : texts.store.cart.holding(count),
-        title: texts.titles.Cart,
+        "aria-label": count.value === 0 ? texts.store.cart.title : texts.store.cart.holding(count),
+        title: texts.store.cart.title,
       })
       .children(Icon(h, "cart"), count.value > 0 && h.span.class("count").children(count.text));
   },

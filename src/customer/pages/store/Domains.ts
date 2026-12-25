@@ -192,6 +192,7 @@ export const Finds = <M, C extends View.Children<M>[number]>(
     rows: domains,
     key: ({ name }) => name,
     empty: { add: null },
+    isNarrow: isBrief,
     columns: [
       { name: texts.domain.name, cell: ({ name }) => h.b(words.format.host(name)) },
       {
@@ -265,13 +266,14 @@ export const TermChoice = <M>(
   texts: StoreTexts,
   look: Look,
   { kind, name, years }: KeptDomain,
+  label: string,
   chosen: (years: number) => M,
 ) =>
   Extensions(h, {
     key: "term",
     props: { look },
     view: (list) =>
-      h.div.class("form").children(
+      h.div.children(
         Option.getOrNull(
           pipe(
             AsyncResult.value(list),
@@ -287,7 +289,7 @@ export const TermChoice = <M>(
               SelectField(h, words, {
                 id: `years-${name}`,
                 name: `years-${name}`,
-                label: texts.domain.years,
+                label,
                 options: termChoices(words, texts, currency, terms),
                 value: `${years}`,
                 isRequired: true,

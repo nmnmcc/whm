@@ -3,7 +3,8 @@
  * while they sign in, and when they come back another day. The server knows
  * nothing of it, so that a page shows it only after it was read here.
  */
-import { Array, DateTime, Effect, Equal, Option, pipe, Schema, SchemaTransformation, Struct } from "effect";
+import { Array, DateTime, Effect, Layer, Option, pipe, Schema, SchemaTransformation, Struct } from "effect";
+import { SecureRandom } from "effect/crypto";
 import { KeyValueStore } from "effect/persistence";
 import { Command, Component, UiSchema } from "effect/ui";
 import { HtmlSubscription } from "effect/ui/html";
@@ -21,11 +22,15 @@ export const Shelf = Schema.Struct({ group: Slug, product: Slug });
  * name says what it was if it is sold no more. What may hold a password is
  * asked when it is ordered, so that the browser never keeps one.
  */
-export const Item = Schema.Struct({
+export const NewItem = Schema.Struct({
   product: Schema.Struct(Struct.omit(CartProduct.fields, saidLast)),
   shelf: Schema.NullOr(Shelf),
   name: FoundText,
 });
+export type NewItem = typeof NewItem.Type;
+
+/** The same in the basket, where its ID tells it from another that was configured alike. */
+export const Item = Schema.Struct({ id: Schema.String, ...NewItem.fields });
 export type Item = typeof Item.Type;
 
 /** Who brought the customer. After a while it does not count any more. */
@@ -64,9 +69,13 @@ export const empty: Contents = {
 };
 
 export const Change = UiSchema.TaggedEnum({
-  /** Something was put in, or a domain that is in already was changed. */
-  Added: { items: Schema.Array(Item), domains: Schema.Array(KeptDomain) },
-  ItemRemoved: { item: Item },
+  /** Something was chosen. A domain that is in already is had as it was chosen last. */
+  Added: { items: Schema.Array(NewItem), domains: Schema.Array(KeptDomain) },
+  /** Something that is in is had in another way, or is in again after it was removed. */
+  Put: { items: Schema.Array(Item), domains: Schema.Array(KeptDomain) },
+  /** Another domain takes the place of one, also for the products that are ordered with it. */
+  Replaced: { name: HostName, by: KeptDomain },
+  ItemRemoved: { id: Schema.String },
   DomainRemoved: { name: HostName },
   PromotionChosen: { promotion: Schema.NullOr(PromotionCode) },
   /** Nobody has brought the customer, if they say so. */
@@ -75,31 +84,44 @@ export const Change = UiSchema.TaggedEnum({
 });
 export type Change = typeof Change.Type;
 
-/** Puts a domain in the place that it has already, or behind the others. */
-const withDomain = <A extends { readonly name: HostName }>(domains: ReadonlyArray<A>, domain: A): ReadonlyArray<A> =>
-  pipe(
-    Array.findFirstIndex(domains, ({ name }) => name === domain.name),
-    Option.match({
-      onNone: () => [...domains, domain],
-      onSome: (index) => Array.map(domains, (other, position) => (position === index ? domain : other)),
-    }),
+/** Puts each in the place that it has already, or behind the others. */
+const withAll = <A>(there: ReadonlyArray<A>, put: ReadonlyArray<A>, nameOf: (entry: A) => string): ReadonlyArray<A> =>
+  Array.reduce(put, there, (entries, entry) =>
+    pipe(
+      Array.findFirstIndex(entries, (other) => nameOf(other) === nameOf(entry)),
+      Option.match({
+        onNone: () => [...entries, entry],
+        onSome: (index) => Array.map(entries, (other, position) => (position === index ? entry : other)),
+      }),
+    ),
   );
 
-export const changed = (contents: Contents, change: Change): Contents =>
-  Change.match(change, {
-    Added: ({ domains, items }) => ({
+/** The basket after a change, with an ID for each thing that comes in. */
+const changed = (contents: Contents, change: Change, ids: ReadonlyArray<string>): Contents => {
+  const put = (items: ReadonlyArray<Item>, domains: ReadonlyArray<KeptDomain>): Contents => ({
+    ...contents,
+    items: withAll(contents.items, items, Struct.get("id")),
+    domains: withAll(contents.domains, domains, Struct.get("name")),
+  });
+  return Change.match(change, {
+    Added: ({ domains, items }) =>
+      put(
+        Array.zipWith(ids, items, (id, item) => ({ id, ...item })),
+        domains,
+      ),
+    Put: ({ domains, items }) => put(items, domains),
+    Replaced: ({ by, name }) => ({
       ...contents,
-      items: [...contents.items, ...items],
-      domains: Array.reduce(domains, contents.domains, withDomain),
-    }),
-    // Of several that are the same, only one goes.
-    ItemRemoved: ({ item }) => ({
-      ...contents,
-      items: pipe(
-        Array.findFirstIndex(contents.items, (other) => Equal.equals(other, item)),
-        Option.match({ onNone: () => contents.items, onSome: (index) => Array.remove(contents.items, index) }),
+      items: Array.map(contents.items, (item) =>
+        item.product.domain === name ? { ...item, product: { ...item.product, domain: by.name } } : item,
+      ),
+      domains: withAll(
+        Array.filter(contents.domains, (domain) => domain.name !== by.name || domain.name === name),
+        [by],
+        (domain) => (domain.name === name ? by.name : domain.name),
       ),
     }),
+    ItemRemoved: ({ id }) => ({ ...contents, items: Array.filter(contents.items, (item) => item.id !== id) }),
     DomainRemoved: ({ name }) => ({
       ...contents,
       domains: Array.filter(contents.domains, (domain) => domain.name !== name),
@@ -109,6 +131,7 @@ export const changed = (contents: Contents, change: Change): Contents =>
     // Who brought the customer also counts for what they order next.
     Ordered: () => ({ ...empty, referral: contents.referral }),
   });
+};
 
 const Message = UiSchema.TaggedEnum({ Changed: { change: Change }, CameBack: {}, Read: { contents: Contents } });
 
@@ -122,6 +145,7 @@ export class Keep extends Command.Service<Keep>()("customer/Basket/Keep", {
   static readonly layer = this.toLayer(
     Effect.gen(function* () {
       const store = KeyValueStore.toSchemaStore(yield* KeyValueStore.KeyValueStore, Contents);
+      const { uuidV4 } = yield* SecureRandom.SecureRandom;
       return ({ change, known }) =>
         Effect.gen(function* () {
           const now = yield* DateTime.now;
@@ -138,13 +162,14 @@ export class Keep extends Command.Service<Keep>()("customer/Basket/Keep", {
             referral: referral !== null && DateTime.isLessThan(now, referral.until) ? referral : null,
           };
           if (change === null) return current;
-          const contents = changed(current, change);
+          const ids = yield* Effect.forEach(change._tag === "Added" ? change.items : [], () => uuidV4());
+          const contents = changed(current, change, ids);
           // A browser that keeps nothing still has it as long as the page is open.
           yield* Effect.ignore(store.set(key, contents));
           return contents;
         });
     }),
-  );
+  ).pipe(Layer.provide(SecureRandom.layerWebCrypto));
 }
 
 const keeping = (change: Change | null, known: Contents) =>

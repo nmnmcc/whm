@@ -5,17 +5,16 @@ import { KeyValueStore } from "effect/persistence";
 
 import { blankAddress } from "#components/Address";
 import { begunOf, goingOn, PassOn, TakeOver } from "#customer/pages/store/Begun";
-import type { OrderWritten } from "#customer/pages/store/OrderFields";
+import type { OrderWritten } from "#customer/pages/store/Ordering";
 import { FieldKey } from "#domain/CustomFields";
 import { registrantAt } from "#domain/Registrant";
 
 const blank: OrderWritten = {
-  registrant: null,
-  gateway: "banktransfer",
+  way: "banktransfer",
   notes: "",
   isAgreed: false,
-  products: [
-    {
+  products: {
+    hosting: {
       questions: [
         {
           _tag: "Text",
@@ -26,23 +25,25 @@ const blank: OrderWritten = {
         },
       ],
     },
-  ],
-  domains: [],
+  },
+  domains: {},
 };
 
 /** Filled in as far as somebody comes before they think of the account that they have. */
 const written: OrderWritten = {
   ...blank,
-  registrant: registrantAt({ name: "Otto", email: "" }, blankAddress(null)),
   notes: "Please call before you set it up.",
   isAgreed: true,
-  products: [{ questions: [], rootPassword: Redacted.make("nobody keeps this") }],
+  products: { hosting: { questions: [], rootPassword: Redacted.make("nobody keeps this") } },
 };
 
+/** For whom the domains are. */
+const registrant = registrantAt({ name: "Otto", email: "" }, blankAddress(null));
+
 it("leaves what a customer has as it is where nothing else was chosen", () => {
-  const theirs: OrderWritten = { ...blank, gateway: null };
-  assert.deepStrictEqual(goingOn(theirs, begunOf(blank, blank)), theirs);
-  assert.strictEqual(goingOn(theirs, begunOf({ ...blank, gateway: "stripe" }, blank)).gateway, "stripe");
+  const theirs: OrderWritten = { ...blank, way: null };
+  assert.deepStrictEqual(goingOn(theirs, begunOf(blank, blank, null)), theirs);
+  assert.strictEqual(goingOn(theirs, begunOf({ ...blank, way: "stripe" }, blank, null)).way, "stripe");
 });
 
 layer(Layer.merge(PassOn.layer, TakeOver.layer).pipe(Layer.provideMerge(KeyValueStore.layerMemory)), {
@@ -50,14 +51,14 @@ layer(Layer.merge(PassOn.layer, TakeOver.layer).pipe(Layer.provideMerge(KeyValue
 })("An order that was begun", (test) => {
   test.effect("goes on once, without anything that may be a secret", () =>
     Effect.gen(function* () {
-      yield* PassOn.make({ begun: begunOf(written, blank) }).effect;
+      yield* PassOn.make({ begun: begunOf(written, blank, registrant) }).effect;
       const begun = yield* TakeOver.make({}).effect;
       assert.deepStrictEqual(goingOn(blank, begun), {
         ...blank,
-        registrant: written.registrant,
         notes: written.notes,
         isAgreed: true,
       });
+      assert.deepStrictEqual(begun?.registrant, registrant);
       assert.strictEqual(yield* TakeOver.make({}).effect, null);
     }),
   );

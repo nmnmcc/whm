@@ -688,11 +688,10 @@ export const offers = Effect.fn("Renewals.offers")(function* ({ services: ids }:
   return Array.flatten(found);
 });
 
-/** Prices everything in a cart: what is new, and what is renewed. */
-export const cart = Effect.fn("Renewals.cart")(function* (
-  wanted: Pick<Cart, "renewals" | "renewedServices"> & Pricing.WantedCart,
-  buyer: Pricing.Buyer,
-) {
+type WantedCart = Pick<Cart, "renewals" | "renewedServices"> & Pricing.WantedCart;
+
+/** Prices what a cart renews, whose lines are summed up with those of what is new. */
+const renewing = Effect.fnUntraced(function* (wanted: WantedCart, buyer: Pricing.Buyer) {
   const { id: customerId } = buyer;
   const services = yield* Effect.forEach(wanted.renewedServices, (id, index) =>
     (Predicate.isNull(customerId)
@@ -707,7 +706,20 @@ export const cart = Effect.fn("Renewals.cart")(function* (
   const renewedServices = Array.flatten(services);
   const renewals = yield* priced(wanted.renewals, buyer);
   const lines = [...Array.map(renewedServices, Struct.get("line")), ...Array.flatMap(renewals, Struct.get("lines"))];
-  return { ...(yield* Pricing.cart(wanted, buyer, lines)), renewals, renewedServices };
+  return { renewals, renewedServices, lines };
+});
+
+/** Prices everything in a cart, what is new and what is renewed, as far as what is new can be ordered. */
+export const quoted = Effect.fn("Renewals.quoted")(function* (wanted: WantedCart, buyer: Pricing.Buyer) {
+  const { lines, ...renewed } = yield* renewing(wanted, buyer);
+  return { ...(yield* Pricing.quoted(wanted, buyer, lines)), ...renewed };
+});
+export type QuotedCart = Effect.Success<ReturnType<typeof quoted>>;
+
+/** The same for a cart that is ordered as a whole or not at all. */
+export const cart = Effect.fn("Renewals.cart")(function* (wanted: WantedCart, buyer: Pricing.Buyer) {
+  const { lines, ...renewed } = yield* renewing(wanted, buyer);
+  return { ...(yield* Pricing.cart(wanted, buyer, lines)), ...renewed };
 });
 export type PricedCart = Effect.Success<ReturnType<typeof cart>>;
 

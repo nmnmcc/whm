@@ -32,6 +32,7 @@ import type { SharedMessages } from "#localization/Messages";
 
 import * as Basket from "./Basket.ts";
 import { CartLink } from "./CartLink.ts";
+import { CartSheet } from "./CartSheet.ts";
 import { Currencies } from "./Currencies.ts";
 import { CurrentIssues } from "./CurrentIssues.ts";
 import { ErrandBar } from "./ErrandBar.ts";
@@ -348,7 +349,7 @@ const Frame = Html.component({
                   href: CustomerRoute.Help.href(),
                 }),
               ),
-            CartLink(h, { props: { isCurrent: route._tag === "Cart" } }),
+            CartLink(h, {}),
             whose === null
               ? h.span
                   .class("only-wide")
@@ -401,6 +402,7 @@ const Frame = Html.component({
             }),
         }),
         foot,
+        CartSheet(h, {}),
         Confirm(h, { props: { realm: "customer" } }),
         SessionOver(h, { props: { door } }),
         person !== null && LetIns(h, { props: {} }),

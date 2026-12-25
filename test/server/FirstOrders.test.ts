@@ -1,23 +1,34 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, HashSet, Layer, Option, Redacted, Ref, Schema, String, Struct } from "effect";
+import { isNotNull } from "drizzle-orm";
+import { Array, Effect, HashSet, Layer, Option, Ref, Schema, String, Struct } from "effect";
 
 import type { FirstAccount } from "#domain/Accounts";
+import { allRights } from "#domain/ContactRights";
 import { Refused } from "#domain/Errors";
 import type { FirstOrder, Placement } from "#domain/Orders";
+import type { Person } from "#domain/Person";
 import { Rate } from "#domain/Rate";
 import { CountryCode, Email } from "#domain/Text";
+import * as Accounts from "#server/Accounts";
 import { Actor } from "#server/Actor";
+import * as Contacts from "#server/Contacts";
+import * as Credentials from "#server/Credentials";
 import { Database } from "#server/database/Database";
+import * as tables from "#server/database/schema/index";
+import * as Entrance from "#server/Entrance";
 import * as FirstOrders from "#server/FirstOrders";
+import * as Logins from "#server/Logins";
 import * as Modules from "#server/Modules";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Orders from "#server/Orders";
 import { Registry } from "#server/plugins/Registry";
+import * as SecondSteps from "#server/SecondSteps";
 import * as Sessions from "#server/Sessions";
 import * as Store from "#server/Store";
 import * as TaxIds from "#server/TaxIds";
 import * as TaxRules from "#server/TaxRules";
 
+import * as Desk from "../support/desk.ts";
 import { addressIn } from "../support/places.ts";
 import * as World from "../support/world.ts";
 
@@ -35,7 +46,6 @@ const account: FirstAccount = {
   timeZone: null,
   marketing: "none",
   email: mia,
-  password: Redacted.make("correct horse battery"),
   currency: World.usd,
 };
 
@@ -129,6 +139,47 @@ layer(World.layer, { buildPerTest: true })("The first order of somebody new", (t
       assert.strictEqual(yield* World.mailsOf("Welcome"), 1);
       assert.strictEqual(yield* World.mailsOf("OrderConfirmation"), 1);
     }),
+  );
+
+  test.effect(
+    "shows nothing of who they are, so that whoever reads the mails at the address is let in and they are out",
+    () =>
+      Effect.gen(function* () {
+        const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+        const departmentId = yield* Desk.addDepartment("Support");
+        yield* Desk.openAsGuest(departmentId, { email: mia, message: "A question" }).pipe(here);
+        const placed = yield* place(placement({ products: [World.cartProduct(plan)] }));
+        const { token } = placed;
+        const { customerId } = placed.order;
+        const { read } = yield* Database;
+        const person = yield* known(read.query.users.findFirst({ ...Logins.proof, where: { email: mia } }));
+        // They have nothing to sign in with, and yet they were here.
+        assert.isNull(person.passwordHash);
+        assert.isFalse(Logins.isProven(person));
+        assert.isFalse(yield* Sessions.isConfirmed(token));
+        const self: Person = { _tag: "User", id: person.id };
+        const contact = { ...account, address: null, rights: allRights, copies: [] };
+        const refused = [
+          yield* outcome(inquiry(SecondSteps.proposePasskey(self))),
+          yield* outcome(inquiry(SecondSteps.proposeTotp(self))),
+          yield* outcome(operation(Credentials.allowMailCodes(person.id, false))),
+          yield* outcome(
+            World.onAccount(customerId, Contacts.add({ ...contact, email: Email.make("friend@example.com") })).pipe(
+              Effect.provideService(Actor, { _tag: "User", id: person.id, contactId: null, ip: "198.51.100.7" }),
+            ),
+          ),
+        ];
+        assert.deepStrictEqual(refused, Array.replicate("email_not_verified", refused.length));
+        // Nothing that was there for the address before is shown to them.
+        assert.strictEqual(yield* read.$count(tables.tickets, isNotNull(tables.tickets.customerId)), 0);
+        assert.strictEqual(yield* outcome(operation(Accounts.create(account))), "address_unproven");
+
+        const begun = yield* Entrance.requestCode({ email: mia, purpose: "sign_in" }).pipe(here);
+        const { answer, token: own } = yield* Entrance.enterCode(begun, yield* World.lastCode).pipe(here);
+        assert.strictEqual(answer._tag, "Entered");
+        World.isWith(Option.getOrUndefined(yield* Sessions.customerOf(own, "")), { id: customerId });
+        assert.isTrue(Option.isNone(yield* Sessions.customerOf(token, "")));
+      }),
   );
 
   test.effect("leaves nothing behind if any of it is refused", () =>

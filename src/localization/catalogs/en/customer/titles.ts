@@ -6,7 +6,6 @@ export const titles = {
   Product: "Product",
   DomainSearch: "Find domain",
   Whois: "WHOIS",
-  Cart: "Cart",
   Referral: "Invitation",
   Checkout: "Checkout",
   SignIn: "Sign in",

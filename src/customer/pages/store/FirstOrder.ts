@@ -1,114 +1,89 @@
 /** The order of somebody new here, with which their account is made. Without the one there is not the other. */
-import { Array, Equal, Option, Result, Schema, Struct } from "effect";
-import { UiHttpApi, UiSchema } from "effect/ui";
+import { Array, Effect, Equal, Schema, Struct } from "effect";
+import { HttpApiClientError } from "effect/http-api";
+import { Command, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { LinkButton } from "#components/Button";
+import { changing } from "#components/Everything";
+import { Failure } from "#components/Failure";
 import type { Fields } from "#components/Fields";
 import * as Form from "#components/Form";
-import { shared } from "#components/SharedClient";
+import { SharedClient } from "#components/SharedClient";
 import type { Wording } from "#components/Words";
 import { FirstAccount } from "#domain/Accounts";
-import type { Cart } from "#domain/Cart";
+import { Amount } from "#domain/Amount";
 import type { Newcomer } from "#domain/Identities";
+import { FirstOrder, Placed } from "#domain/Orders";
 import type { CustomerVisit } from "#domain/Site";
 import { Stranger } from "#domain/Store";
 import { Or } from "#entrance/Or";
 import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
 
-import type { Contents } from "../../Basket.ts";
-import { commands } from "../../Client.ts";
+import { CustomerClient } from "../../Client.ts";
 import { Elsewhere } from "../../Elsewhere.ts";
 import { CustomerRoute } from "../../routes.ts";
 import {
-  AccountFields,
-  beginningOf,
+  CompanyFields,
+  companyIn,
   ConsentField,
+  demands,
   OpeningInput,
   openingOf,
   type OpeningWritten,
-  reachableIn,
+  PersonFields,
 } from "../entrance/Opening.ts";
 import { Begun } from "./Begun.ts";
-import { OrderInput, Ordering, placementOf } from "./OrderFields.ts";
-import { lookOf } from "./Queries.ts";
-import { cartOf } from "./Quoted.ts";
+import { Ordering, OrderInput, placementOf } from "./Ordering.ts";
+import { OrderPart } from "./OrderPart.ts";
 
-export class PlaceFirstOrder extends UiHttpApi.CommandService<PlaceFirstOrder>()("customer/PlaceFirstOrder", {
-  ...shared,
-  group: "entrance",
-  endpoint: "order",
-}) {}
-export class PlaceNewcomerOrder extends UiHttpApi.CommandService<PlaceNewcomerOrder>()("customer/PlaceNewcomerOrder", {
-  ...commands,
-  group: "elsewhere",
-  endpoint: "order",
-}) {}
+/** Whoever has come back from another service signs in with it from now on, and anybody else with a code from a mail. */
+export class PlaceFirstOrder extends Command.Service<PlaceFirstOrder>()("customer/PlaceFirstOrder", {
+  ...changing,
+  args: { first: FirstOrder, isFromElsewhere: Schema.Boolean },
+  success: Schema.toType(Placed),
+  error: Failure,
+}) {
+  static readonly layer = this.toLayer(
+    Effect.gen(function* () {
+      const { entrance } = yield* SharedClient;
+      const { elsewhere } = yield* CustomerClient;
+      return ({ first, isFromElsewhere }) =>
+        (isFromElsewhere ? elsewhere : entrance).order({ payload: first }).pipe(HttpApiClientError.wrap);
+    }),
+  );
+}
 
-export const FirstOrderForm = Form.about("FirstOrderForm", Ordering, {
-  input: Schema.Struct({
-    account: OpeningInput,
-    ...Struct.pick(FirstAccount.to.fields, ["email", "password"]),
-    order: OrderInput,
-  }),
-  command: PlaceFirstOrder,
-  args: ({ account, email, order, password }, ordering) => ({
-    payload: { account: { ...openingOf(account), email, password }, order: placementOf(order, ordering) },
-  }),
-});
-
-/** For whoever has come back from another service, and signs in with it from now on. */
-export const NewcomerOrderForm = Form.about("NewcomerOrderForm", Ordering, {
-  input: Schema.Struct({
-    account: OpeningInput,
-    ...Struct.pick(FirstAccount.to.fields, ["email"]),
-    order: OrderInput,
-  }),
-  command: PlaceNewcomerOrder,
-  args: ({ account, email, order }, ordering) => ({
-    payload: { account: { ...openingOf(account), email }, order: placementOf(order, ordering) },
-  }),
-});
-
-const readStranger = Schema.decodeOption(Stranger);
-
-/** What of them decides about the taxes, as soon as it says where they are. */
-export const strangerOf = ({ address: { area, country }, taxId }: OpeningWritten): Stranger | null =>
-  Option.getOrNull(readStranger({ country, area, taxId }));
-
-/** What is asked of an account that is made with the order. */
-export const asking = (
-  visit: CustomerVisit,
-  { domains }: Pick<Cart, "domains">,
-  registrant: unknown = null,
-): CustomerVisit => (Array.isReadonlyArrayNonEmpty(domains) && registrant === null ? reachableIn(visit) : visit);
+export const FirstOrderForm = Form.about(
+  "FirstOrderForm",
+  Schema.Struct({ ...Ordering.fields, isFromElsewhere: Schema.Boolean }),
+  {
+    input: Schema.Struct({
+      account: OpeningInput,
+      ...Struct.pick(FirstAccount.to.fields, ["email"]),
+      order: OrderInput,
+    }),
+    command: PlaceFirstOrder,
+    args: ({ account, email, order }, { isFromElsewhere, ...ordering }) => ({
+      first: { account: { ...openingOf(account), email }, order: placementOf(order, ordering) },
+      isFromElsewhere,
+    }),
+  },
+);
 
 /** What the page has to know of the form. */
 export const Said = Schema.Struct({
+  /** Nothing for whoever has an account, or has not said yet where they are. */
   stranger: Schema.NullOr(Stranger),
+  /** What they have written as their address, if they had to write one. */
+  email: Schema.String,
   /** What belongs to the order, and not to an account that they may have already. */
   begun: Begun,
+  /** What they see that it costs. */
+  total: Amount,
+  /** Why it was not ordered. */
+  failure: Schema.NullOr(Failure),
 });
 export type Said = typeof Said.Type;
-
-/**
- * What the price of a cart depends on. For whoever has no account yet, that is also where they say that they are, or
- * at first where their browser is, as in the form of the checkout. So the cart costs there what it cost before.
- * Nothing if the cart cannot be ordered as it is.
- */
-export const inquiryOf = (visit: CustomerVisit, contents: Contents, said: Said | null = null) =>
-  Result.match(cartOf(contents), {
-    onFailure: () => undefined,
-    onSuccess: (cart) => {
-      const stranger =
-        visit.session !== null
-          ? null
-          : said === null
-            ? strangerOf(beginningOf(asking(visit, cart), ""))
-            : said.stranger;
-      return { query: lookOf(visit.reading), payload: stranger === null ? cart : { ...cart, stranger } };
-    },
-  });
 
 const Events = UiSchema.TaggedEnum({ Said: { said: Said } });
 
@@ -126,8 +101,8 @@ export const Saying = Html.component({
   parts: () => ({}),
 });
 
-/** Who they are, or the way in for those who have an account already. */
-export const AccountSection = <M, Whole extends object>(
+/** Who they are and who the invoice is for, or the way in for those who have an account already. */
+export const AccountParts = <M, Whole extends object>(
   h: Html.H<M>,
   words: Wording,
   texts: CustomerTexts,
@@ -137,12 +112,9 @@ export const AccountSection = <M, Whole extends object>(
   {
     email,
     newcomer,
-    password,
   }: {
     readonly email: Form.Cell<string, Whole>;
-    /** Nothing for whoever signs in with another service. */
-    readonly password: Form.Cell<typeof FirstAccount.Encoded.password, Whole> | null;
-    /** What that service has told of them. */
+    /** What another service has told of whoever has come back from it. */
     readonly newcomer: Newcomer | null;
   },
 ) => {
@@ -150,38 +122,56 @@ export const AccountSection = <M, Whole extends object>(
     entrance: { elsewhere, register },
     store: { checkout: own },
   } = texts;
-  const { signIn } = words.messages.entrance;
-  return h.section
-    .key("account")
-    .class("form")
-    .children(
-      h.div.class("row-apart").children(
-        h.h2(own.account.title),
-        // Whoever has come back from another service connects it with the account that they have.
-        newcomer === null
-          ? LinkButton(h, {
-              label: own.account.known,
-              href: CustomerRoute.Checkout.href({ search: { form: "signIn" } }),
-            })
-          : LinkButton(h, {
-              label: elsewhere.existing,
-              href: CustomerRoute.SignInWith.href({ params: { slug: newcomer.slug } }),
-            }),
-      ),
+  const { entrance } = words.messages;
+  const company = companyIn(visit, account);
+  const hasOthers = newcomer === null && Array.isReadonlyArrayNonEmpty(visit.site.signInWith);
+  return [
+    OrderPart(
+      h,
+      {
+        title: own.details,
+        link:
+          newcomer === null
+            ? { label: words.messages.common.signIn, href: CustomerRoute.Checkout.href({ search: { form: "signIn" } }) }
+            : // They connect it with the account that they have.
+              { label: elsewhere.existing, href: CustomerRoute.SignInWith.href({ params: { slug: newcomer.slug } }) },
+      },
       newcomer !== null && h.p.class("faint").children(register.elsewhere(newcomer.provider)),
-      newcomer === null &&
-        Array.isReadonlyArrayNonEmpty(visit.site.signInWith) && [
-          Elsewhere(h, { props: { next: CustomerRoute.Checkout.href() } }),
-          Or(h, words),
-        ],
-      fields.text(email, {
-        label: signIn.email,
-        hint: newcomer === null ? undefined : register.emailHint,
-        type: "email",
-        autocomplete: password === null ? "email" : "username",
-      }),
-      password !== null && fields.newPassword(password, signIn.password),
-      AccountFields(h, words, texts, visit, fields, account, true),
+      hasOthers && Elsewhere(h, { props: { next: CustomerRoute.Checkout.href() } }),
+      hasOthers && Or(h, words),
+      h.div.class("order-fields").children(
+        fields.text(email, {
+          label: entrance.signIn.email,
+          hint: newcomer === null ? undefined : register.emailHint,
+          type: "email",
+          autocomplete: "email",
+        }),
+        PersonFields(h, words, texts, visit, fields, account, true),
+      ),
       ConsentField(texts, words, visit, fields, account),
-    );
+    ),
+    OrderPart(
+      h,
+      { title: own.invoice },
+      h.div.class("order-fields").children(
+        // Where there has to be a company, nobody is asked whether.
+        !demands(visit.site, "company") &&
+          fields.select(
+            {
+              path: `${account.path}.buyer`,
+              value: company.value === null ? "person" : "company",
+              set: (buyer) => company.set(buyer === "person" ? null : ""),
+            },
+            {
+              label: own.buyer.title,
+              options: [
+                { value: "person", label: own.buyer.person },
+                { value: "company", label: own.buyer.company },
+              ],
+            },
+          ),
+        CompanyFields(h, texts, visit, fields, account),
+      ),
+    ),
+  ] as const;
 };

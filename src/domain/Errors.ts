@@ -373,13 +373,19 @@ const spoken = {
   message: Schema.String.pipe(Schema.withConstructorDefault(Effect.succeed(""))),
 };
 
+/** Why something is not possible. */
+export const Reason = Schema.Struct({
+  rule: Rule,
+  /** What an outside system said, if it was the one that refused, or the name that is wrong. */
+  detail: Schema.optionalKey(Schema.String),
+});
+export type Reason = typeof Reason.Type;
+
 /** The operation breaks a rule; nothing was changed. */
 export class Refused extends Schema.TaggedError<Refused, { readonly brand: unique symbol }>()(
   "Refused",
   {
-    rule: Rule,
-    /** What an outside system said, if it was the one that refused, or the name that is wrong. */
-    detail: Schema.optionalKey(Schema.String),
+    ...Reason.fields,
     /** The path to the part of what was sent that it is about, such as `products.1`, if there are several. */
     part: Schema.optionalKey(Schema.String),
     /** How often it can be tried again, if that is counted. */

@@ -1,9 +1,9 @@
-import { assert, describe, it, layer } from "@effect/vitest";
-import { DateTime, Effect, Layer, Redacted } from "effect";
+import { assert, layer } from "@effect/vitest";
+import { Array, DateTime, Effect, Layer, Redacted, Struct } from "effect";
 import { KeyValueStore } from "effect/persistence";
 import { TestClock } from "effect/testing";
 
-import { changed, Change, empty, type Item, Keep } from "#customer/Basket";
+import { Change, type Contents, empty, Keep, type NewItem } from "#customer/Basket";
 import type { CartDomain, KeptDomain } from "#domain/Cart";
 import { ProductId } from "#domain/Ids";
 import { PromotionCode } from "#domain/Promotions";
@@ -11,6 +11,7 @@ import { HostName, Line, Slug } from "#domain/Text";
 
 /** A plan, as the browser keeps it. */
 const encoded = `{
+  "id": "one",
   "product": {
     "productId": "0198f000-0000-7000-8000-000000000001",
     "parentId": null,
@@ -23,7 +24,7 @@ const encoded = `{
   "shelf": { "group": "hosting", "product": "starter" },
   "name": { "text": "Starter", "language": "en" }
 }`;
-const plan: Item = {
+const plan: NewItem = {
   product: {
     productId: ProductId.make("0198f000-0000-7000-8000-000000000001"),
     parentId: null,
@@ -49,33 +50,62 @@ const domain = (name: string, years = 1): KeptDomain => ({
 
 const both = Change.cases.Added.make({ items: [plan], domains: [domain("ada.com")] });
 
-describe("What is in the basket", () => {
-  it("is one of each domain, as it was last chosen", () => {
-    const { domains } = changed(
-      changed(empty, both),
-      Change.cases.Added.make({ items: [], domains: [domain("bob.com"), domain("ada.com", 2)] }),
-    );
-    assert.deepStrictEqual(domains, [domain("ada.com", 2), domain("bob.com")]);
-  });
-
-  it("goes one by one", () => {
-    const twice = changed(changed(empty, both), both);
-    const once = changed(twice, Change.cases.ItemRemoved.make({ item: plan }));
-    assert.deepStrictEqual(once.items, [plan]);
-    const none = changed(once, Change.cases.DomainRemoved.make({ name: HostName.make("ada.com") }));
-    assert.deepStrictEqual(none.domains, []);
-  });
-});
-
 /** Does it with what the browser keeps, and says what is in the basket then. */
 const keep = (change: Change | null, known = empty) => Keep.make({ change, known }).effect;
+
+/** What there is of products, whatever the basket calls each. */
+const productsIn = ({ items }: Contents): ReadonlyArray<NewItem> => Array.map(items, Struct.omit(["id"]));
 
 layer(Keep.layer.pipe(Layer.provideMerge(KeyValueStore.layerMemory)), { buildPerTest: true })("The basket", (test) => {
   test.effect("is there again when someone comes back", () =>
     Effect.gen(function* () {
       const filled = yield* keep(both);
       assert.deepStrictEqual(yield* keep(null), filled);
-      assert.deepStrictEqual(filled, { ...empty, items: [plan], domains: [domain("ada.com")] });
+      assert.deepStrictEqual(productsIn(filled), [plan]);
+      assert.deepStrictEqual(filled.domains, [domain("ada.com")]);
+    }),
+  );
+
+  test.effect("has one of each domain, as it was last chosen", () =>
+    Effect.gen(function* () {
+      yield* keep(both);
+      const next = Change.cases.Added.make({ items: [], domains: [domain("bob.com"), domain("ada.com", 2)] });
+      const { domains } = yield* keep(next);
+      assert.deepStrictEqual(domains, [domain("ada.com", 2), domain("bob.com")]);
+    }),
+  );
+
+  test.effect("loses one thing at a time, which can come back as it was", () =>
+    Effect.gen(function* () {
+      yield* keep(both);
+      const { items } = yield* keep(both);
+      assert.lengthOf(items, 2);
+      const [first, second] = items;
+      assert(first !== undefined && second !== undefined);
+      const once = yield* keep(Change.cases.ItemRemoved.make({ id: first.id }));
+      assert.deepStrictEqual(once.items, [second]);
+      const less = { ...second, product: { ...second.product, quantity: 2 } };
+      const changed = yield* keep(Change.cases.Put.make({ items: [less, first], domains: [] }));
+      assert.deepStrictEqual(changed.items, [less, first]);
+      const none = yield* keep(Change.cases.DomainRemoved.make({ name: HostName.make("ada.com") }));
+      assert.deepStrictEqual(none.domains, []);
+    }),
+  );
+
+  test.effect("takes another domain in the place of one, also for the product that is set up with it", () =>
+    Effect.gen(function* () {
+      const [old, next] = [domain("ada.com"), domain("ada.org")];
+      const hosted: NewItem = { ...plan, product: { ...plan.product, domain: old.name } };
+      yield* keep(Change.cases.Added.make({ items: [hosted, plan], domains: [old, domain("bob.com")] }));
+      const swapped = yield* keep(Change.cases.Replaced.make({ name: old.name, by: next }));
+      assert.deepStrictEqual(swapped.domains, [next, domain("bob.com")]);
+      assert.deepStrictEqual(
+        Array.map(swapped.items, ({ product }) => product.domain),
+        [next.name, null],
+      );
+      // One that is in the basket already is there once.
+      const { domains } = yield* keep(Change.cases.Replaced.make({ name: next.name, by: domain("bob.com", 2) }));
+      assert.deepStrictEqual(domains, [domain("bob.com", 2)]);
     }),
   );
 
@@ -101,7 +131,7 @@ layer(Keep.layer.pipe(Layer.provideMerge(KeyValueStore.layerMemory)), { buildPer
           "referral": { "code": "ada" }
         }`,
       );
-      assert.deepStrictEqual(yield* keep(null), { ...empty, items: [plan] });
+      assert.deepStrictEqual(yield* keep(null), { ...empty, items: [{ id: "one", ...plan }] });
       yield* storage.set("wsctl-cart", "nothing that anyone can read");
       assert.deepStrictEqual(yield* keep(null), empty);
     }),
@@ -140,7 +170,7 @@ layer(Keep.layer.pipe(Layer.provide(refusing)))("A browser that keeps nothing", 
   test.effect("still has a basket as long as the page is open", () =>
     Effect.gen(function* () {
       const filled = yield* keep(both);
-      assert.deepStrictEqual(filled.items, [plan]);
+      assert.deepStrictEqual(productsIn(filled), [plan]);
       assert.deepStrictEqual(yield* keep(null, filled), filled);
     }),
   );

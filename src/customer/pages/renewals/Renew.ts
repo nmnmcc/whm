@@ -346,7 +346,7 @@ export const Renew = Html.component({
               ? []
               : [{ icon: "mail" as const, name: own.invoice, end: session.email }]),
           ]),
-          Option.match(refusalOf(words, quote), { onNone: () => null, onSome: ({ text }) => Wrong(h, text) }),
+          Option.match(refusalOf(words, quote), { onNone: () => null, onSome: (text) => Wrong(h, text) }),
           h.div.class("finish").children(
             Option.isSome(total) &&
               PayButton(h, {

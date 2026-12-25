@@ -129,7 +129,6 @@ const home: Readonly<Record<Tag, { readonly area: Area; readonly of: Tag } | nul
   Product: null,
   DomainSearch: null,
   Whois: null,
-  Cart: null,
   Checkout: null,
   Referral: null,
   SharedPayment: null,
