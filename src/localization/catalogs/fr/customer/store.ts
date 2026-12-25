@@ -160,7 +160,6 @@ export const store: CustomerTexts["store"] = {
     notes: "Remarques",
     awaitsTaxId: "Numéro de TVA non confirmé, taxes facturées",
     toProfile: "Profil",
-    agree: "Conditions générales acceptées",
     order: "Commander avec obligation de paiement",
     orderFree: "Commander",
   },

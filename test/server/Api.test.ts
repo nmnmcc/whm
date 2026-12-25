@@ -110,6 +110,8 @@ describe("The contract", () => {
   it("is open to strangers only where it has to be", () => {
     const open = Array.filter(all, (called) => !Array.contains([...forStaff, ...forCustomers], called));
     assert.deepStrictEqual(Array.map(open, Struct.get("name")), [
+      "entrance.requestAccountCode",
+      "entrance.proposeFirstPasskey",
       "entrance.register",
       "entrance.order",
       "entrance.signIn",
@@ -258,6 +260,7 @@ describe("The contract", () => {
     const unguarded = Array.filter(all, ({ isGuarded, isRevealing }) => isRevealing && !isGuarded);
     // These are for whoever has just made something, or shows a link that works once, and open nothing else.
     assert.deepStrictEqual(Array.map(unguarded, Struct.get("name")), [
+      "entrance.register",
       "tickets.open",
       "guestTickets.open",
       "services.newPassword",
@@ -324,7 +327,7 @@ const resellers = {
 };
 
 const register = (headers: Readonly<Record<string, string>>) =>
-  send("/api/registration", { method: "POST", headers, body: { email: "nobody" } });
+  send("/api/registration/code", { method: "POST", headers, body: { email: "nobody", language: "en" } });
 
 const makeAdmin = Effect.fnUntraced(function* (name: string, permissions: ReadonlyArray<Permission>) {
   const passwordHash = yield* (yield* Passwords).hash(password);
@@ -1007,7 +1010,7 @@ layer(services, { buildPerTest: true })("The API", (test) => {
       const email = Email.make("ada@example.com");
       const { token: before } = yield* World.signUp({ email, password });
       const asked = yield* proven((headers) =>
-        send("/api/sessions/customer/code", { method: "POST", headers, body: { email, isForPassword: false } }),
+        send("/api/sessions/customer/code", { method: "POST", headers, body: { email, purpose: "sign_in" } }),
       );
       const [begun, ...attributes] = String.split("; ")(asked.headers.get("set-cookie") ?? "");
       assert.match(begun, /^__Host-wsctl-sign-in=[\w-]{43}$/);

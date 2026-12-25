@@ -17,6 +17,7 @@ import * as EntryLinks from "../EntryLinks.ts";
 import * as FirstOrders from "../FirstOrders.ts";
 import * as Installations from "../Installations.ts";
 import { inquiry, office, operation } from "../Operation.ts";
+import * as SecondSteps from "../SecondSteps.ts";
 import * as Sessions from "../Sessions.ts";
 import * as SignIns from "../SignIns.ts";
 import { told } from "./Orders.ts";
@@ -94,8 +95,15 @@ export const goOn = Effect.fnUntraced(function* (
 
 export const EntranceLive = HttpApiBuilder.group(Api, "entrance", (handlers) =>
   handlers.handleAll({
+    requestAccountCode: ({ payload }) => Effect.flatMap(asStranger(Entrance.requestAccountCode(payload)), keepUnderWay),
+    proposeFirstPasskey: () =>
+      Effect.flatMap(underWay, (token) => asStranger(inquiry(SecondSteps.proposeFirstPasskey(token)))),
     register: ({ payload }) =>
-      Effect.flatMap(asStranger(Accounts.register(payload)), (token) => enter("customer", token)),
+      Effect.gen(function* () {
+        const { codes, token } = yield* asStranger(Accounts.register(yield* underWay, payload));
+        yield* enter("customer", token);
+        return codes;
+      }),
     order: Effect.fnUntraced(function* ({ payload }) {
       const { token, ...placed } = yield* asStranger(FirstOrders.place(payload));
       yield* enter("customer", token);
@@ -112,8 +120,7 @@ export const EntranceLive = HttpApiBuilder.group(Api, "entrance", (handlers) =>
       ),
     forget: () =>
       Effect.flatMap(underWay, (token) => Effect.andThen(operation(SignIns.end(token)), keepUnderWay(null))),
-    requestCode: ({ payload: { email, isForPassword } }) =>
-      Effect.flatMap(asStranger(Entrance.requestCode(email, isForPassword)), keepUnderWay),
+    requestCode: ({ payload }) => Effect.flatMap(asStranger(Entrance.requestCode(payload)), keepUnderWay),
     enterCode: ({ payload: { code } }) =>
       Effect.flatMap(underWay, (token) =>
         Effect.flatMap(asStranger(Entrance.enterCode(token, code)), (outcome) => goOn("customer", outcome)),

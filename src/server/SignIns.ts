@@ -11,7 +11,7 @@ import { DateTime, Duration, Effect, Predicate, Redacted } from "effect";
 import { codeTries } from "#domain/Credentials";
 import type { Person } from "#domain/Person";
 import type { Email } from "#domain/Text";
-import type { SignInStage } from "#domain/Vocabulary";
+import type { CodePurpose, SignInStage } from "#domain/Vocabulary";
 
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -46,7 +46,7 @@ const isUnderWay = Effect.fnUntraced(function* (token: Redacted.Redacted, stage:
 export const beginWithCode = Effect.fn("SignIns.beginWithCode")(function* (
   email: Email,
   person: Person | null,
-  isForPassword: boolean,
+  purpose: CodePurpose,
 ) {
   const writer = yield* Writer;
   const { now } = yield* Office;
@@ -57,7 +57,7 @@ export const beginWithCode = Effect.fn("SignIns.beginWithCode")(function* (
     stage: "code",
     email,
     ...(person === null ? {} : Logins.subjectOf(person)),
-    isForPassword,
+    purpose,
     codeDigest: yield* digestOf(token, code),
     triesLeft: codeTries,
     sentAt: now,
@@ -73,7 +73,7 @@ export const beginWithCode = Effect.fn("SignIns.beginWithCode")(function* (
  */
 export const goOn = Effect.fn("SignIns.goOn")(function* (
   person: Person,
-  stage: Exclude<SignInStage, "code">,
+  stage: "new_password" | "second_step",
   email: Email | null,
 ) {
   const writer = yield* Writer;
@@ -81,6 +81,16 @@ export const goOn = Effect.fn("SignIns.goOn")(function* (
   const { digest, token } = yield* Tokens.make;
   const expiresAt = DateTime.addDuration(now, patience);
   yield* writer.insert(signIns).values({ digest, stage, ...Logins.subjectOf(person), email, expiresAt });
+  return token;
+});
+
+/** Notes that somebody who wants an account has shown that an address is theirs. Answers the token for the browser. */
+export const introduce = Effect.fn("SignIns.introduce")(function* (email: Email) {
+  const writer = yield* Writer;
+  const { now } = yield* Office;
+  const { digest, token } = yield* Tokens.make;
+  const expiresAt = DateTime.addDuration(now, patience);
+  yield* writer.insert(signIns).values({ digest, stage: "new_account", email, newUserId: sql`uuidv7()`, expiresAt });
   return token;
 });
 
@@ -106,6 +116,15 @@ export const codeFor = Effect.fn("SignIns.codeFor")(function* (token: Redacted.R
   return { email: attempt.email, person: Logins.subjectIn(attempt) };
 });
 
+/** Who has shown that an address is theirs and makes an account, by the ID that they get with it. */
+export const newcomer = Effect.fn("SignIns.newcomer")(function* (token: Redacted.Redacted) {
+  const attempt = yield* find(token);
+  if (attempt?.stage !== "new_account" || attempt.email === null || attempt.newUserId === null) {
+    return yield* refuse("sign_in_expired");
+  }
+  return { id: attempt.newUserId, email: attempt.email };
+});
+
 /**
  * Tries a code. The try is taken off before the code is looked at, so that
  * nobody gets more of them by trying several at once. Answers how many are left
@@ -121,13 +140,15 @@ export const tryCode = Effect.fn("SignIns.tryCode")(function* (token: Redacted.R
       .where(and(its, gt(signIns.triesLeft, 0)))
       .returning(),
   );
-  if (tried === undefined || Predicate.isNull(tried.codeDigest)) return yield* refuse("sign_in_expired");
-  const { codeDigest, isForPassword, triesLeft } = tried;
+  if (tried === undefined || Predicate.isNull(tried.codeDigest) || Predicate.isNull(tried.purpose)) {
+    return yield* refuse("sign_in_expired");
+  }
+  const { codeDigest, purpose, triesLeft } = tried;
   if (!isSame(yield* digestOf(token, Redacted.value(code)), codeDigest)) {
     return { _tag: "Wrong", triesLeft: triesLeft ?? 0 } as const;
   }
   yield* writer.delete(signIns).where(its);
-  return { _tag: "Right", isForPassword } as const;
+  return { _tag: "Right", purpose } as const;
 });
 
 /** Gives a sign-in more time, as somebody else has to help with it. Answers by what it is known. */

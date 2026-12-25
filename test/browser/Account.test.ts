@@ -502,7 +502,8 @@ layer(services, {
       yield* asked(() => front.locator("button[type=submit]").click());
       const code = yield* asked(() => front.locator("li code").first().innerText());
       // Once the codes are kept, the list says what is different now.
-      yield* asked(() => front.locator("button:has-text('Guardados')").click());
+      yield* asked(() => front.getByRole("checkbox", { name: "Salvos" }).check());
+      yield* asked(() => front.getByRole("button", { name: "Concluir" }).click());
       yield* asked(() => page.waitForURL(`${url}/account/security`));
       yield* asked(() => page.locator("main li:has(a[href*='edit=passkeys'])", { hasText: "Work laptop" }).waitFor());
 

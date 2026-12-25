@@ -1,10 +1,10 @@
 /** The fields of an address, as they are filled in where it is. */
-import { Array, Layer, Option, Order, Schema } from "effect";
+import { Array, Layer, Option, Order, Record, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { Address } from "#domain/Address";
+import { Address, type Whereabouts } from "#domain/Address";
 import { Language } from "#domain/Language";
 import { addressLines, formOf } from "#domain/Places";
 import { CountryCode } from "#domain/Text";
@@ -48,6 +48,7 @@ export const PlaceForm = Html.component({
   parts: ({ props, queries }) => ({
     failure: Option.orElse(AsyncResult.error(queries.list), () => AsyncResult.error(queries.place)),
     codes: Option.match(AsyncResult.value(queries.list), { onNone: () => [], onSome: (list) => list.countries }),
+    currencies: Option.map(AsyncResult.value(queries.list), (list) => list.currencies),
     place: Option.map(AsyncResult.value(queries.place), (place) => formOf(place, props.language)),
   }),
 });
@@ -94,39 +95,70 @@ const autocomplete = {
 
 type Written = typeof Address.Encoded;
 
-export const AddressFields = <M, Whole extends object>(
+/** An address that nobody has written yet. */
+export const blankAddress = (country: CountryCode | null): Written => ({
+  country: country ?? "",
+  area: "",
+  locality: "",
+  district: "",
+  postcode: "",
+  sortingCode: "",
+  lines: [],
+});
+
+interface CountryCell<Whole> extends Omit<Form.Cell<string, Whole>, "set"> {
+  /** What is different with another country, and with what one pays there, as far as that is known. */
+  readonly set: (country: string, currency: string | undefined) => Whole;
+}
+
+export const CountryField = <M, Whole extends object>(
+  h: Html.H<M>,
+  words: Wording,
+  fields: Fields<M, Whole>,
+  { path, set, value }: CountryCell<Whole>,
+) => {
+  const { companyCountry, format, language } = words;
+  /** Many customers are where the operator is, so that country is found first. */
+  const isElsewhere = Order.mapInput(
+    Order.Boolean,
+    (option: { readonly value: string }) => option.value !== companyCountry,
+  );
+  return PlaceForm(h, {
+    key: path,
+    props: { country: Option.none(), language },
+    view: ({ codes, currencies }) =>
+      fields.select(
+        {
+          path,
+          value,
+          set: (country) => set(country, Option.getOrUndefined(Option.flatMap(currencies, Record.get(country)))),
+        },
+        {
+          label: words.messages.common.country,
+          autocomplete: "country",
+          options: Array.sort(countries(format, codes), isElsewhere),
+        },
+      ),
+  });
+};
+
+/** What an address has besides its country, which says what that is. */
+export const PartFields = <M, Whole extends object>(
   h: Html.H<M>,
   words: Wording,
   fields: Fields<M, Whole>,
   address: Form.Cell<Written, Whole>,
 ) => {
-  const { companyCountry, format, language } = words;
   const { common } = words.messages;
-  /** Many customers are where the operator is, so that country is found first. */
-  const isElsewhere = Order.mapInput(
-    Order.Boolean,
-    ({ value }: { readonly value: string }) => value !== companyCountry,
-  );
   return PlaceForm(h, {
-    props: { country: Schema.decodeOption(CountryCode)(address.value.country), language },
-    view: ({ codes, failure, place }) =>
+    key: address.path,
+    props: { country: Schema.decodeOption(CountryCode)(address.value.country), language: words.language },
+    view: ({ failure, place }) =>
       h.div.class("stack").children(
         Option.match(failure, {
           onNone: () => null,
           onSome: (error) => h.p.class("notice notice-bad").attr("role", "alert").children(explain(error, words)),
         }),
-        fields.select(
-          {
-            ...Form.at(address, "country"),
-            // The areas of another country have other codes.
-            set: (country) => address.set({ ...address.value, country, area: "" }),
-          },
-          {
-            label: common.country,
-            autocomplete: "country",
-            options: Array.sort(countries(format, codes), isElsewhere),
-          },
-        ),
         ...Option.match(place, {
           onNone: () => [],
           onSome: ({ areas, parts }) =>
@@ -154,6 +186,62 @@ export const AddressFields = <M, Whole extends object>(
         }),
       ),
   });
+};
+
+export const AddressFields = <M, Whole extends object>(
+  h: Html.H<M>,
+  words: Wording,
+  fields: Fields<M, Whole>,
+  address: Form.Cell<Written, Whole>,
+) =>
+  h.div.class("stack").children(
+    CountryField(h, words, fields, {
+      ...Form.at(address, "country"),
+      // The areas of another country have other codes.
+      set: (country) => address.set({ ...address.value, country, area: "" }),
+    }),
+    PartFields(h, words, fields, address),
+  );
+
+/** The whole address of which a form may hold only the country so far. */
+export const wholly = <Whole>({
+  path,
+  set,
+  value,
+}: Form.Cell<typeof Whereabouts.Encoded, Whole>): Form.Cell<Written, Whole> => ({
+  path,
+  set,
+  value: { ...blankAddress(null), ...value },
+});
+
+/** Where a customer is: their country, and the whole address if it has to be known or somebody wants to say it. */
+export const WhereFields = <M, Whole extends object>(
+  h: Html.H<M>,
+  words: Wording,
+  fields: Fields<M, Whole>,
+  { path, set, value }: Form.Cell<typeof Whereabouts.Encoded | null, Whole>,
+  { isDemanded, label }: { readonly isDemanded: boolean; readonly label: string },
+) => {
+  const known = value ?? { country: "", area: "" };
+  const where = wholly({ path, set, value: known });
+  const isWhole = known.lines !== undefined;
+  return h.div.class("stack").children(
+    CountryField(h, words, fields, {
+      ...Form.at(where, "country"),
+      set: (country) => set({ ...known, country, area: "" }),
+    }),
+    !isDemanded &&
+      fields.checkbox(
+        {
+          path: `${path}.isWhole`,
+          value: isWhole,
+          set: (isWanted) =>
+            set(isWanted ? where.value : known.country === "" ? null : { country: known.country, area: known.area }),
+        },
+        { label },
+      ),
+    (isDemanded || isWhole) && PartFields(h, words, fields, where),
+  );
 };
 
 /** The fields of an address that may also be unknown. */

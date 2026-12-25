@@ -83,8 +83,8 @@
   gap: var(--sections) var(--between);
   align-items: start;
 }
-/* Two short fields find room beside each other in front of a page too. */
-.front-body .columns {
+/* Two short fields find room beside each other in front of a page too, and on the pages to sign in. */
+:is(.front-body, .entrance-page) .columns {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
 }
 /* The same for what needs more room, such as lists. */

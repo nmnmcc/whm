@@ -11,7 +11,7 @@ import { type AdminId, RoleId } from "#domain/Ids";
 import type { Permission } from "#domain/Permission";
 import type { Person } from "#domain/Person";
 import type { AdminInput } from "#domain/Staff";
-import { Email, HostName } from "#domain/Text";
+import { CountryCode, Email, HostName } from "#domain/Text";
 import * as Accounts from "#server/Accounts";
 import { Actor, type ActorKind } from "#server/Actor";
 import * as Credentials from "#server/Credentials";
@@ -39,22 +39,9 @@ const other = Redacted.make("staple battery horse");
 const as = (actor: ActorKind) => Effect.provideService(Actor, actor);
 const fromHere = as({ _tag: "Guest", ip: here });
 
-const registration: Registration = {
-  name: "Ada Lovelace",
-  company: "",
-  address: World.registrant.address,
-  phone: null,
-  taxId: "",
-  language: "en",
-  timeZone: "Europe/London",
-  marketing: false,
-  email: ada,
-  password,
-  currency: World.usd,
-};
-
-const register = (values: Partial<Registration> = {}) =>
-  Accounts.register({ ...registration, ...values }).pipe(fromHere);
+/** Has somebody sign up. Answers the token of their session. */
+const register = (values: Partial<Registration> = {}, email = ada) =>
+  Effect.map(World.signUp({ email, password }, values).pipe(fromHere), ({ token }) => token);
 
 const signIn = (values: Partial<SignIn> = {}, ip = here) =>
   World.entered("customer", { email: ada, password, ...values }).pipe(as({ _tag: "Guest", ip }));
@@ -82,6 +69,7 @@ const owner = Effect.map(customer, ({ ownerId: id }): Person => ({ _tag: "User",
 
 /** An address of Ada at another provider. */
 const at = (domain: string) => Email.make(`ada@${domain}`);
+const gb = CountryCode.make("GB");
 
 layer(World.layer, { buildPerTest: true })("Customers", (test) => {
   test.effect("register, sign out and sign in again", () =>
@@ -98,7 +86,6 @@ layer(World.layer, { buildPerTest: true })("Customers", (test) => {
       assert.isTrue(yield* isSignedIn(yield* signIn()));
       assert.strictEqual(yield* answer(signIn({ password: other })), "credentials_wrong");
       assert.strictEqual(yield* answer(signIn({ email: Email.make("nobody@example.com") })), "credentials_wrong");
-      assert.strictEqual(yield* answer(register()), "users_email_taken");
     }),
   );
 
@@ -133,10 +120,14 @@ layer(World.layer, { buildPerTest: true })("Customers", (test) => {
         renewedServices: [],
         promotion: null,
       };
-      assert.strictEqual(yield* answer(register()), "registration_with_order");
+      // Whoever was refused goes on in the same browser, as they have shown already that the address is theirs.
+      const token = yield* World.introduced(ada).pipe(fromHere);
+      const orderWith = (values: Partial<Registration>) =>
+        answer(Accounts.register(token, { ...World.newcomer, key: { password }, ...values }).pipe(fromHere));
+      assert.strictEqual(yield* orderWith({}), "registration_with_order");
       const gone = { ...World.cartProduct(product), cycle: "annually" } as const;
-      assert.strictEqual(yield* answer(register({ cart: { ...cart, products: [gone] } })), "cycle_not_offered");
-      assert.strictEqual(yield* answer(register({ cart })), "done");
+      assert.strictEqual(yield* orderWith({ cart: { ...cart, products: [gone] } }), "cycle_not_offered");
+      assert.strictEqual(yield* orderWith({ cart }), "done");
     }),
   );
 
@@ -144,7 +135,10 @@ layer(World.layer, { buildPerTest: true })("Customers", (test) => {
     Effect.gen(function* () {
       yield* World.setRules({ requiredFields: ["address", "taxId"], lockedFields: ["name", "company"] });
       assert.strictEqual(yield* answer(register()), "profile_incomplete");
-      assert.strictEqual(yield* answer(register({ taxId: "DE 1", address: null })), "profile_incomplete");
+      assert.strictEqual(
+        yield* answer(register({ taxId: "DE 1", address: { country: gb, area: "" } })),
+        "profile_incomplete",
+      );
       yield* register({ taxId: "DE 1" });
       const { id } = yield* customer;
       const change = (values: Partial<Profile>) =>
@@ -203,9 +197,9 @@ layer(World.layer, { buildPerTest: true })("Customers", (test) => {
   test.effect("cannot register with an address at a domain that the operator refuses, nor move there", () =>
     Effect.gen(function* () {
       yield* operation(MailDomains.add({ domain: HostName.make("throwaway.example") }));
-      assert.strictEqual(yield* answer(register({ email: at("throwaway.example") })), "email_domain_refused");
-      assert.strictEqual(yield* answer(register({ email: at("mail.throwaway.example") })), "email_domain_refused");
-      assert.strictEqual(yield* answer(register({ email: at("not-throwaway.example") })), "done");
+      assert.strictEqual(yield* answer(register({}, at("throwaway.example"))), "email_domain_refused");
+      assert.strictEqual(yield* answer(register({}, at("mail.throwaway.example"))), "email_domain_refused");
+      assert.strictEqual(yield* answer(register({}, at("not-throwaway.example"))), "done");
       const { ownerId: id } = yield* customer;
       const move = Credentials.changeEmail(id, at("throwaway.example"));
       assert.strictEqual(yield* answer(move), "email_domain_refused");
@@ -232,7 +226,7 @@ layer(World.layer, { buildPerTest: true })("Customers", (test) => {
 
   test.effect("choose a new password through a link that works once", () =>
     Effect.gen(function* () {
-      const token = yield* register();
+      const { token } = yield* World.comeUnproven({ email: ada, password }).pipe(fromHere);
       const reset = (link: Redacted.Redacted) => World.resetPassword(link, other).pipe(fromHere);
       const send = Effect.flatMap(owner, (who) => operation(Credentials.sendReset(who)));
       yield* send;
@@ -272,14 +266,16 @@ layer(World.layer, { buildPerTest: true })("Customers", (test) => {
   test.effect("choose passwords that are long enough, not known from a leak, and not their former ones", () =>
     Effect.gen(function* () {
       yield* World.setRules({ passwordLength: 16, passwordHistory: 1 });
-      assert.strictEqual(yield* answer(register({ password: Redacted.make("fifteen letters") })), "password_short");
       assert.strictEqual(
-        yield* answer(register({ password: Redacted.make("QwertyUiop1234567890") })),
+        yield* answer(register({ key: { password: Redacted.make("fifteen letters") } })),
+        "password_short",
+      );
+      assert.strictEqual(
+        yield* answer(register({ key: { password: Redacted.make("QwertyUiop1234567890") } })),
         "password_leaked",
       );
       const token = yield* register();
       const ownself = yield* owner;
-      yield* operation(Credentials.prove(ownself, ada, token));
       const change = (next: Redacted.Redacted) =>
         answer(Credentials.changePassword(ownself, next, token).pipe(fromHere));
       const third = Redacted.make("horse correct staple");
@@ -301,9 +297,9 @@ layer(World.layer, { buildPerTest: true })("Customers", (test) => {
 
   test.effect("get no account of somebody else by signing up with an address that is not theirs", () =>
     Effect.gen(function* () {
-      yield* register();
+      yield* World.comeUnproven({ email: ada, password }).pipe(fromHere);
       const { ownerId: id } = yield* customer;
-      const made = operation(Accounts.create({ ...Struct.omit(registration, ["password"]), name: "Ada & Co." }));
+      const made = operation(Accounts.create({ ...World.newcomer, email: ada, name: "Ada & Co." }));
       assert.strictEqual(yield* answer(made), "address_unproven");
       yield* operation(Credentials.sendReset({ _tag: "User", id }));
       yield* World.resetPassword(yield* World.lastLink, other).pipe(fromHere);

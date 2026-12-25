@@ -60,6 +60,11 @@ after 90 days.
 somebody needs something in the cart that they can order. Whoever is signed in already can open further accounts with
 the first two.
 
+Somebody new enters an e-mail address and gets a [code](#signing-in) there, which shows that it is theirs. Then they say what they
+are called and in which country they are, and choose a password, or have their device make a [passkey](#two-steps). With a passkey
+come ten recovery codes for the day on which the device is gone. If somebody has an account with the address already, the code signs
+them in there. The page does not say which of both it will be: only the mail does, and so it is known to nobody but whoever reads it.
+
 Somebody new says who they are at the checkout, on the same page as everything else about the order, and the account is
 made with it. If the order is refused, for example because a price has changed in the meantime, there is no account
 either. Only where you **require a confirmed e-mail address** does the account come before the order.
@@ -70,9 +75,11 @@ address to sign in with. Staff are not bound by it.
 
 ### Whose an address is
 
-Anybody can make an account with the address of somebody else. So wsctl always sends a link to a new address, and until
-it is opened by whoever is signed in with that address, the address says nothing about who they are. **Require a confirmed e-mail
-address for orders** only decides whether they can order before. Without the confirmation
+Whoever makes an account by themselves has shown with a code that the address is theirs. An order makes one without that, so that
+nobody has to look for a mail before they can buy something, and staff may mistype an address. So anybody can have an account with the
+address of somebody else. wsctl sends a link to such an address, and until it is opened by whoever is signed in with it, the
+address says nothing about who they are. **Require a confirmed e-mail address for orders** only decides whether they can
+order before. Without the confirmation
 
 - staff cannot make another account for this address, as it would belong to somebody whom nobody knows,
 - a [ticket by mail](mail.md#tickets-by-mail) from this address is that of a visitor, and does not show up in the account,
@@ -112,8 +119,9 @@ that week, the link that went to the first one takes all of it back. There is no
 Staff correct the address of an account on its page, for which they need **Sign-in and contacts**. An
 owner who has never signed in gets the invitation at the new address.
 
-In the same settings you decide what a customer **has to fill in** (the address to begin with) and what they **cannot change by
-themselves** once it is there, such as the name. They can still fill in what is empty. Everybody writes a telephone number as
+In the same settings you decide what a customer **has to fill in** besides the name and the country, and what they **cannot change by
+themselves** once it is there, such as the name. The country decides about the currency and the taxes. The rest of the address is
+needed for a domain, as its registry asks for it, and wherever the law wants it on an invoice: then have everybody fill it in. They can still fill in what is empty. Everybody writes a telephone number as
 it is dialled in the country of their address, and wsctl keeps it with the country calling code. If the name, the company, the address
 or the tax number is locked, only staff choose [another payer](billing.md#who-pays) too. Staff can change everything, and can have
 a mail with the old and the new details whenever a customer changes them: each colleague chooses **Changed customer details** in **Profile**.
@@ -169,8 +177,8 @@ except for the passkey, which stands for both.
 
 A **code from a mail** is good for ten minutes and for five tries, and only in the browser that asked for it. So nobody gets in
 who only sees the mail. Somebody could ask for one with the address of another person and have it told to them on the phone,
-which is why the mail names the device and the network address that it was asked from, and says to give it to nobody. For an
-address that nobody has here, the pages show the same, and no mail goes out.
+which is why the mail names the device and the network address that it was asked from, and says to give it to nobody. If somebody
+wants to sign in with an address that nobody has here, the pages show the same, and no mail goes out.
 
 wsctl keeps how far a browser has come, for fifteen minutes after the first step. The browser has only a random token in a
 cookie that scripts cannot read, and the database only digests of it and of the code. Once somebody chooses a new
@@ -460,12 +468,12 @@ customer, and that is also what the API says.
 | Signing in                                  | 100 times in 15 minutes for a visitor, with whatever           |
 | Wrong passwords and codes                   | For each address, as [above](#wrong-passwords)                 |
 | Tries for each code from a mail             | 5                                                              |
-| Codes to sign in, by mail                   | 20 in a day for an address, 10 of them for one stranger        |
+| Codes by mail, to sign in or for an account | 20 in a day for an address, 10 of them for one stranger        |
 | Links for a new password, for staff         | The same                                                       |
 | Links to confirm an address                 | 20 in a day for an address, 10 of them for one person          |
 | Another address to sign in with             | 5 in an hour for a person                                      |
 | Asking to be let in without the second step | 5 in an hour for a person, 3 of them for one stranger          |
-| New accounts                                | 10 in an hour for a visitor, and for a person who is signed in |
+| New accounts, and codes for them            | 10 in an hour for a visitor, and for a person who is signed in |
 | Invitations                                 | 20 in an hour for an account                                   |
 | Answers to an invitation                    | 20 in an hour for a visitor                                    |
 | Orders, and attempts to pay                 | 30 each in an hour for a customer                              |

@@ -1,13 +1,12 @@
 /** What customers do with what they have, and where a page leads that has nothing for them. */
 import { NodeHttpClient } from "@effect/platform-node";
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Layer, Redacted, String } from "effect";
+import { Array, Effect, Layer, String } from "effect";
 import { Digest } from "effect/crypto";
 import type { BrowserContextOptions, Locator, Page } from "playwright-core";
 
-import { given, open, password, signIn as enter } from "#demo/Browser";
+import { open, password, signIn as enter } from "#demo/Browser";
 import { hanako, joao, lena } from "#demo/Sample";
-import { Registration } from "#domain/Accounts";
 
 import { Installation, path } from "./installation.ts";
 import {
@@ -318,32 +317,28 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
 
   it.effect("who have nothing yet find on each list how to get something", () =>
     Effect.gen(function* () {
-      const { url } = yield* Installation;
+      const { signUp } = yield* Installation;
       const email = "kim@example.com";
-      const newcomer = yield* open(url);
-      yield* newcomer.shared.entrance.register({
-        payload: yield* given(Registration, {
-          name: "Kim",
-          company: "",
-          email,
-          phone: null,
-          taxId: "",
-          language: "en",
-          currency: "EUR",
-          timeZone: null,
-          marketing: false,
-          answers: {},
-          address: {
-            country: "DE",
-            area: "",
-            locality: "Berlin",
-            district: "",
-            postcode: "10115",
-            sortingCode: "",
-            lines: ["Invalidenstraße 1"],
-          },
-          password: Redacted.make(password),
-        }),
+      yield* signUp({
+        name: "Kim",
+        company: "",
+        email,
+        phone: null,
+        taxId: "",
+        language: "en",
+        currency: "EUR",
+        timeZone: null,
+        marketing: false,
+        answers: {},
+        address: {
+          country: "DE",
+          area: "",
+          locality: "Berlin",
+          district: "",
+          postcode: "10115",
+          sortingCode: "",
+          lines: ["Invalidenstraße 1"],
+        },
       });
       const { page, problems } = yield* arriving(email);
       yield* go(page, "/");

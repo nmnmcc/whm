@@ -3,6 +3,7 @@ import { Array, HashSet, Option, pipe, Redacted, Result, Schema, type SchemaAST,
 import { HttpApi } from "effect/http-api";
 
 import { Registration } from "#domain/Accounts";
+import { Whereabouts } from "#domain/Address";
 import { Api } from "#domain/api/Api";
 import * as Problem from "#domain/Problem";
 
@@ -84,8 +85,7 @@ describe("Problem", () => {
       language: "en",
       timeZone: "Mars/Olympus",
       marketing: false,
-      email: "nobody",
-      password: Redacted.make("short"),
+      key: { password: Redacted.make("short") },
       currency: "EUR",
     });
     assert.deepStrictEqual(
@@ -101,11 +101,24 @@ describe("Problem", () => {
           ["phone", { _tag: "Misshapen", shape: "phone" }],
           ["taxId", { _tag: "TooLong", most: 100 }],
           ["timeZone", { _tag: "Misshapen", shape: "zone" }],
-          ["email", { _tag: "Misshapen", shape: "email" }],
-          ["password", { _tag: "TooShort", least: 12 }],
+          ["key.password", { _tag: "TooShort", least: 12 }],
         ]),
       ),
     );
+  });
+
+  it("takes a country for where somebody is, and tells what an address lacks that was begun", () => {
+    const decode = Schema.decodeUnknownResult(Whereabouts, { errors: "all", reportInput: true });
+    const begun = { country: "DE", area: "", locality: "", district: "", postcode: "", sortingCode: "" };
+    const wrongWith = (where: unknown) =>
+      pipe(
+        Result.getFailure(decode(where)),
+        Option.map(({ issue }) => Array.fromIterable(Problem.ofIssue(issue))),
+      );
+    assert.deepStrictEqual(wrongWith({ country: "DE", area: "" }), Option.none());
+    assert.deepStrictEqual(wrongWith({ ...begun, lines: ["Weg 1"] }), Option.none());
+    assert.deepStrictEqual(wrongWith({ country: "", area: "" }), Option.some([["country", { _tag: "Missing" }]]));
+    assert.deepStrictEqual(wrongWith({ ...begun, lines: [""] }), Option.some([["lines.0", { _tag: "Missing" }]]));
   });
 
   it("tells a number that is missing from one that cannot be read", () => {

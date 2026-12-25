@@ -3,10 +3,9 @@ import { Array, Schema, Struct } from "effect";
 import { UiHttpApi } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
-import { AddressFields } from "#components/Address";
+import { AddressFields, blankAddress } from "#components/Address";
 import type * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
-import { blankAddress } from "#components/Profile";
 import type { Wording } from "#components/Words";
 import { Section, sectionOf, SettingsForm } from "#domain/Settings";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";

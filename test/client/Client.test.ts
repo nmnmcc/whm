@@ -4,7 +4,8 @@ import { Array, DateTime, Effect, Layer, Redacted, Result, Schema } from "effect
 import { FetchHttpClient, HttpEffect, HttpServer } from "effect/http";
 
 import * as Client from "#client/Client";
-import { NewCustomer, Registration } from "#domain/Accounts";
+import { NewCustomer } from "#domain/Accounts";
+import { AccountRequest } from "#domain/Credentials";
 import { TooMany } from "#domain/Errors";
 import { Database } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
@@ -31,19 +32,7 @@ const about = {
   marketing: false,
 };
 const newCustomer = Schema.decodeEffect(Schema.toCodecJson(NewCustomer))(about);
-const registration = Schema.decodeEffect(Schema.toCodecJson(Registration))({
-  ...about,
-  address: {
-    lines: ["Hauptstraße 1"],
-    postcode: "10115",
-    locality: "Berlin",
-    district: "",
-    area: "",
-    sortingCode: "",
-    country: "DE",
-  },
-  password: "correct horse battery staple",
-});
+const request = Schema.decodeEffect(AccountRequest)({ email: about.email, language: "en" });
 
 const customers = Database.use(({ read }) => read.$count(tables.customers));
 
@@ -120,13 +109,13 @@ layer(services, { buildPerTest: true })("The client", (test) => {
   test.effect("solves the puzzle, and does not send again what a stranger may have done", () =>
     Effect.gen(function* () {
       const stranger = yield* Client.make({ url: origin });
-      const register = stranger.entrance.register({ payload: yield* registration });
+      const asking = stranger.entrance.requestAccountCode({ payload: yield* request });
       const reach = yield* network;
       const nothing = losing(reach, Infinity);
-      assert.isTrue(Result.isFailure(yield* Effect.result(register.pipe(withFetch(nothing.fetch)))));
+      assert.isTrue(Result.isFailure(yield* Effect.result(asking.pipe(withFetch(nothing.fetch)))));
       assert.lengthOf(nothing.sent, 1);
-      yield* register.pipe(withFetch(reach));
-      assert.strictEqual(yield* customers, 1);
+      yield* asking.pipe(withFetch(reach));
+      assert.strictEqual(yield* Database.use(({ read }) => read.$count(tables.signIns)), 1);
     }),
   );
 

@@ -11,7 +11,7 @@ export const titles: CustomerTexts["titles"] = {
   Referral: "推广链接",
   Checkout: "结账",
   SignIn: "登录",
-  Register: "创建账户",
+  Register: "新建账户",
   SignInWith: "登录",
   SignInCode: "邮箱验证码",
   Recover: "找回登录",

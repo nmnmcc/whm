@@ -30,6 +30,7 @@ catalog:
   drizzle-kit: 1.0.0-rc.6
   drizzle-orm: 1.0.0-rc.6
   effect: ^4.2.1
+  country-to-currency: ^3.0.2
   imapflow: ^2.15.1
   lib-address: ^0.7.0
   libphonenumber-js: ^1.13.19

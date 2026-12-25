@@ -6,7 +6,7 @@
 import { Array, Cause, DateTime, Effect, Option, Record, Redacted, Schema } from "effect";
 import { SqlClient } from "effect/sql";
 
-import { ContactInput, GroupInput, Registration } from "#domain/Accounts";
+import { ContactInput, GroupInput, type Introduction, Registration } from "#domain/Accounts";
 import { noAction, TicketPlanInput } from "#domain/Automation";
 import { BillableInput } from "#domain/Billables";
 import { BlockInput } from "#domain/Blocks";
@@ -17,6 +17,7 @@ import { ClockTime } from "#domain/ClockTime";
 import { anyCustomer, anyService } from "#domain/Conditions";
 import { AnnouncementInput, ArticleCounts, ArticleInput, CategoryInput } from "#domain/Content";
 import { CreditNoteInput } from "#domain/Corrections";
+import { AccountRequest } from "#domain/Credentials";
 import { CreditChange } from "#domain/Credit";
 import { CurrencyInput } from "#domain/Currencies";
 import { NoteInput } from "#domain/CustomerNotes";
@@ -205,7 +206,7 @@ export const people = [
       lines: ["Avenida Paulista, 1000"],
     },
   },
-] as const satisfies ReadonlyArray<Omit<typeof Registration.Encoded, "password">>;
+] as const satisfies ReadonlyArray<typeof Introduction.Encoded>;
 
 const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
   const { catalog, connections, mailTemplates, setup } = staff;
@@ -1349,22 +1350,26 @@ const raising = Effect.fn("Sample.raising")(function* (
 });
 
 /**
- * Somebody signs up, and shows that the address is theirs. Nobody here has a mailbox in which to follow the link, so
- * this is written as wsctl would have written it, which only whoever holds its database can do.
+ * Somebody signs up, and shows that the address is theirs. Nobody here has a mailbox in which to read the code, so this is
+ * written as wsctl would have written it, which only whoever holds its database can do.
  */
 export const signUp = Effect.fn("Sample.signUp")(function* (
   baseUrl: string,
-  person: Omit<typeof Registration.Encoded, "password">,
+  { email, ...person }: typeof Introduction.Encoded,
 ) {
   const sql = yield* SqlClient.SqlClient;
   const visitor = yield* open(baseUrl);
-  yield* visitor.shared.entrance.register({
-    payload: yield* given(Registration, { ...person, password: Redacted.make(password) }),
+  const { entrance } = visitor.shared;
+  yield* entrance.requestAccountCode({ payload: yield* given(AccountRequest, { email, language: person.language }) });
+  const shown = yield* sql`UPDATE sign_ins SET stage = 'new_account', new_user_id = uuidv7(), purpose = null,
+    code_digest = null, tries_left = null, sent_at = null WHERE email = ${email} RETURNING email`;
+  if (Array.isReadonlyArrayEmpty(shown)) {
+    return yield* new Cause.NoSuchElementError(`The database has no ${email}. Is it that of ${baseUrl}?`);
+  }
+  yield* entrance.register({
+    payload: yield* given(Registration, { ...person, key: { password: Redacted.make(password) } }),
   });
-  const confirmed = yield* sql`UPDATE users SET verified_at = now() WHERE email = ${person.email} RETURNING id`;
-  return Array.isReadonlyArrayNonEmpty(confirmed)
-    ? visitor
-    : yield* new Cause.NoSuchElementError(`The database has no ${person.email}. Is it that of ${baseUrl}?`);
+  return visitor;
 });
 
 /** A colleague who answers tickets, and for whom nothing waits that others look after. She asks another one something in a note. */

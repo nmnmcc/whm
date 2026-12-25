@@ -2,6 +2,7 @@
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
+import { Introduction } from "../Accounts.ts";
 import { NotFound, Refused, TooMany } from "../Errors.ts";
 import {
   Departure,
@@ -9,7 +10,6 @@ import {
   IdentityView,
   Newcomer,
   NewcomerOrder,
-  NewcomerRegistration,
   ProviderEdit,
   ProviderInput,
   ProviderView,
@@ -60,7 +60,7 @@ export class ElsewhereApi extends HttpApiGroup.make("elsewhere")
     HttpApiEndpoint.get("newcomer", "/elsewhere/newcomer", { success: Newcomer, error }),
     /** Makes an account for somebody new who has signed in at another service. */
     HttpApiEndpoint.post("register", "/elsewhere/newcomer", {
-      payload: NewcomerRegistration,
+      payload: Introduction,
       success: Schema.Struct({ next: Schema.String }),
       error: limited,
     })

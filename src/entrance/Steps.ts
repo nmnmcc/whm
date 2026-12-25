@@ -3,36 +3,34 @@ import type { Html } from "effect/ui/html";
 
 import type { Wording } from "#components/Words";
 import { BegunSignIn } from "#domain/Credentials";
+import type { CodePurpose } from "#domain/Vocabulary";
 
 import { AddressStep, CodeStep } from "./CodeStep.ts";
 import { NewPassword } from "./NewPassword.ts";
 import { SecondStep } from "./SecondStep.ts";
 
-/** A code that was sent for something else does not count here. */
-const isOther = (begun: BegunSignIn, isForPassword: boolean): boolean =>
-  begun._tag === "Nothing" || (begun._tag === "Code" && begun.isForPassword !== isForPassword);
+/** A code that was sent for something else does not count here, nor does an address that has no account yet. */
+const isOther = (begun: BegunSignIn, purpose: CodePurpose): boolean =>
+  begun._tag === "Nothing" || begun._tag === "NewAccount" || (begun._tag === "Code" && begun.purpose !== purpose);
 
 /** What a page is called that shows it. */
-export const titleOf = (
-  { messages }: Pick<Wording, "messages">,
-  begun: BegunSignIn,
-  isForPassword: boolean,
-): string => {
+export const titleOf = ({ messages }: Pick<Wording, "messages">, begun: BegunSignIn, purpose: CodePurpose): string => {
   const { choose, second, signIn } = messages.entrance;
-  const asking = isForPassword ? signIn.reset : signIn.mailCode;
-  return isOther(begun, isForPassword)
+  const asking = { sign_in: signIn.mailCode, password: signIn.reset, account: signIn.register }[purpose];
+  return isOther(begun, purpose)
     ? asking
     : BegunSignIn.match(begun, {
         Nothing: () => asking,
-        Code: () => signIn.mailCode,
+        NewAccount: () => asking,
+        Code: () => (purpose === "account" ? asking : signIn.mailCode),
         SecondStep: () => second.title,
         NewPassword: () => choose.title,
       });
 };
 
 interface Way<M> {
-  /** Whether they want to choose a new password, and not only to sign in. */
-  readonly isForPassword: boolean;
+  /** What they want with the code. */
+  readonly purpose: CodePurpose;
   /** Where the way back leads if it stands in front of a page. */
   readonly back: string | null;
   /** Where somebody finds help who has lost what they show besides. */
@@ -41,13 +39,14 @@ interface Way<M> {
   readonly entered: M;
 }
 
-/** Customers go on with a code from a mail, whether they sign in with it or choose a new password. */
-export const Steps = <M>(h: Html.H<M>, begun: BegunSignIn, { back, entered, isForPassword, lost }: Way<M>) => {
-  const asking = () => AddressStep(h, { props: { isForPassword, back } });
-  return isOther(begun, isForPassword)
+/** Customers go on with a code from a mail, whether they sign in with it, choose a new password, or become customers. */
+export const Steps = <M>(h: Html.H<M>, begun: BegunSignIn, { back, entered, lost, purpose }: Way<M>) => {
+  const asking = () => AddressStep(h, { props: { purpose, back } });
+  return isOther(begun, purpose)
     ? asking()
     : BegunSignIn.match(begun, {
         Nothing: asking,
+        NewAccount: asking,
         Code: (sent) => CodeStep(h, { props: { sent, back }, onEmit: { Entered: () => entered } }),
         SecondStep: (asked) =>
           SecondStep(h, { props: { realm: "customer", asked, back, lost }, onEmit: { Entered: () => entered } }),

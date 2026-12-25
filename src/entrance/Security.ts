@@ -4,7 +4,7 @@ import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
-import { Button, LinkButton } from "#components/Button";
+import { LinkButton } from "#components/Button";
 import { Copyable } from "#components/Copyable";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
@@ -19,6 +19,7 @@ import { PasskeyInput } from "#domain/Passkeys";
 import { RecoveryCodes } from "#domain/Password";
 import { inFours } from "#domain/Text";
 
+import { FreshCodes } from "./FreshCodes.ts";
 import { Step } from "./Step.ts";
 
 type Codes = typeof RecoveryCodes.Type;
@@ -100,6 +101,8 @@ export const make = <Change, Propose, Enable, Disable, Add, Remove, Renew>(
       /** Where each of them opens, and where none does. */
       links: Schema.Record(SignInPart, Schema.String),
       back: Schema.String,
+      /** At which company it is. */
+      company: Schema.String,
       /** Where someone goes on who was sent here to set up a second step before anything else. */
       onward: Schema.NullOr(Schema.String),
     }),
@@ -125,7 +128,7 @@ export const make = <Change, Propose, Enable, Disable, Add, Remove, Renew>(
     },
     view: (h, { codes: fresh, proposal }) => {
       const { words } = h.reads;
-      const { back, links, onward, open, signIn: own } = h.props;
+      const { back, company, links, onward, open, signIn: own } = h.props;
       const { format, messages } = words;
       const { choose, security } = messages.entrance;
       const { codes, goOn, passkeys, password, ready, totp } = security;
@@ -133,13 +136,7 @@ export const make = <Change, Propose, Enable, Disable, Add, Remove, Renew>(
       const dayOf = (at: typeof own.totpSince & {}) => format.day(format.dayOf(at));
 
       const told = () =>
-        h.div
-          .class("stack")
-          .children(
-            h.p(codes.freshHint),
-            h.ul(...Array.map(fresh, (code, index) => h.li.key(`${index}`).children(h.code(Redacted.value(code))))),
-            Button(h, { label: codes.kept, look: "main", onPress: Message.Kept() }),
-          );
+        FreshCodes(h, { props: { codes: fresh, company, email: own.email }, onEmit: { Kept: () => Message.Kept() } });
 
       const changePassword = () =>
         PasswordForm(h, {

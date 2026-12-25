@@ -4,6 +4,7 @@ import { Array, Effect, Option, Order, Predicate } from "effect";
 import { noticeNeeds } from "#domain/Access";
 import type { AdminId, ContactId, CustomerId, DomainId, JointPaymentId, QuoteId } from "#domain/Ids";
 import { type Addressee, Recipient } from "#domain/Job";
+import type { Language } from "#domain/Language";
 import { kinds, letsIn, type Message, purposeOf } from "#domain/Message";
 import { grants, includes } from "#domain/Permission";
 import { Person } from "#domain/Person";
@@ -241,6 +242,11 @@ const ofProspect = Effect.fnUntraced(function* (id: QuoteId) {
   ] satisfies ReadonlyArray<Reader>;
 });
 
+/** Whoever makes an account at an address, of whom nothing else is known yet. */
+const ofNewcomer = (address: Email, language: Language): ReadonlyArray<Reader> => [
+  { address, name: null, reads: { language, region: null, timeZone: null }, customerId: null, getsIn: false },
+];
+
 /** Whoever pays with a link of a customer, as long as there is one. */
 const ofPayer = Effect.fnUntraced(function* (id: JointPaymentId, address: Email) {
   const { read } = yield* Database;
@@ -326,7 +332,7 @@ const ofStaff = Effect.fnUntraced(function* (
 });
 
 /** Those among whom nobody gets a mail that is meant for somebody else. */
-const alone: ReadonlyArray<Recipient["_tag"]> = ["Contact", "Follower", "Owner", "Payer", "PersonAt"];
+const alone: ReadonlyArray<Recipient["_tag"]> = ["Contact", "Follower", "Newcomer", "Owner", "Payer", "PersonAt"];
 
 /** Those who get a message, each of them once. */
 export const readersOf = Effect.fn("Mail.readersOf")(function* (
@@ -350,6 +356,7 @@ export const readersOf = Effect.fn("Mail.readersOf")(function* (
         ofPerson(person),
         Array.map((reader) => ({ ...reader, address })),
       ),
+    Newcomer: ({ email, language }) => Effect.succeed(ofNewcomer(email, language)),
     Contact: ({ id }) => ofContact(id),
     Addresses: ({ customerId, to }) => ofAddresses(to, customerId, subject),
     Payer: ({ linkId, to }) => ofPayer(linkId, to),

@@ -5,7 +5,7 @@
  */
 import { Schema, SchemaIssue, Struct } from "effect";
 
-import { FirstAccount, Registration } from "./Accounts.ts";
+import { FirstAccount } from "./Accounts.ts";
 import { IdentityProviderId } from "./Ids.ts";
 import { Secret } from "./Modules.ts";
 import { Placement } from "./Orders.ts";
@@ -102,11 +102,7 @@ export const Newcomer = Schema.Struct({
 });
 export type Newcomer = typeof Newcomer.Type;
 
-/** An account that is made for whoever has come back from the service. They choose no password. */
-export const NewcomerRegistration = reachable(Schema.Struct(Struct.omit(Registration.to.fields, ["password"])));
-export type NewcomerRegistration = typeof NewcomerRegistration.Type;
-
-/** The same for an order with which the account comes. */
+/** An order with which the account of whoever has come back from the service comes. They choose no password. */
 export const NewcomerOrder = Schema.Struct({
   account: reachable(Schema.Struct(Struct.omit(FirstAccount.to.fields, ["password"]))),
   order: Placement,

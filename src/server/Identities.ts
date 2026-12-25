@@ -10,8 +10,9 @@ import { Array, DateTime, Duration, Effect, Option, Predicate, Redacted, Result,
 import { Base64Url } from "effect/encoding";
 
 import { CustomerRoute } from "#customer/routes";
+import type { Introduction } from "#domain/Accounts";
 import { NotFound } from "#domain/Errors";
-import type { NewcomerRegistration, ProviderEdit, ProviderInput, Return } from "#domain/Identities";
+import type { ProviderEdit, ProviderInput, Return } from "#domain/Identities";
 import { IdentityProviderId, UserId } from "#domain/Ids";
 import type { Person } from "#domain/Person";
 import { Email, Slug } from "#domain/Text";
@@ -333,7 +334,7 @@ export const newcomer = (note: string | null) =>
 /** Makes an account for them, with which they sign in at the service. */
 export const welcome = Effect.fn("Identities.welcome")(function* (
   back: Effect.Success<ReturnType<typeof newHere>>,
-  values: NewcomerRegistration,
+  values: Introduction,
 ) {
   const { ip } = columns(yield* Actor);
   const { now } = yield* Office;
@@ -345,7 +346,7 @@ export const welcome = Effect.fn("Identities.welcome")(function* (
 });
 
 /** Makes an account for someone who is back from the service, and signs them in. Answers the token of the session. */
-export const register = Effect.fn("Identities.register")(function* (note: string | null, values: NewcomerRegistration) {
+export const register = Effect.fn("Identities.register")(function* (note: string | null, values: Introduction) {
   const back = yield* inquiry(newHere(note));
   yield* Accounts.admit(values.email);
   return yield* operation(
