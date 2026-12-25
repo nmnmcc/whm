@@ -1,8 +1,10 @@
 import { assert, describe, it } from "@effect/vitest";
-import { Option } from "effect";
+import { Array, Option, pipe, Record, type Schema, SchemaAST } from "effect";
 
-import { type CustomerRoute, isSecret, needsChoice, pageAt } from "#customer/routes";
+import { CustomerRoute, isSecret, needsChoice, pageAt } from "#customer/routes";
+import { secretParam } from "#domain/SecretAddress";
 import { TicketNumber } from "#domain/Support";
+import { StaffRoute } from "#staff/routes";
 
 const ticket = (search: { readonly key?: string }): CustomerRoute => ({
   _tag: "Ticket",
@@ -24,5 +26,27 @@ describe("Routes", () => {
     const [bare, keyed] = [ticket({}), ticket({ key: "a key" })];
     assert.deepStrictEqual([isSecret(bare), isSecret(keyed)], [false, true]);
     assert.deepStrictEqual([needsChoice(bare), needsChoice(keyed)], [true, false]);
+  });
+
+  it("keeps every address secret that has a token in it", () => {
+    const params = { token: "a token" };
+    assert.isTrue(isSecret({ _tag: "VerifyEmail", params, search: {} }));
+    assert.isTrue(isSecret({ _tag: "Unsubscribe", params, search: {} }));
+    assert.isFalse(isSecret({ _tag: "Accounts", params: {}, search: {} }));
+  });
+
+  it("calls what may be any text in an address a token, as nothing else says that it is no secret", () => {
+    const free = Array.flatMap(
+      [...Record.toEntries(CustomerRoute.routes), ...Record.toEntries(StaffRoute.routes)],
+      ([name, { params }]) =>
+        pipe(
+          Record.toEntries<string, Schema.Constraint>(params),
+          Array.filter(
+            ([param, { ast }]) => SchemaAST.isString(ast) && ast.checks === undefined && param !== secretParam,
+          ),
+          Array.map(([param]) => `${name}: ${param}`),
+        ),
+    );
+    assert.deepStrictEqual(free, []);
   });
 });
