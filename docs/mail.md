@@ -46,6 +46,7 @@ test still arrives.
 | Permissions given, Permissions declined                                   | The answer to that. It goes to the member                                                                                         |
 | Accounts merged                                                           | Staff have [made one account of two](billing.md#two-accounts-of-one-customer)                                                     |
 | Account offered to a member, Offer of an account declined                 | [An owner wants to hand the account over](security.md#who-owns-an-account). The first goes to the member, the second to the owner |
+| Account closed by its owner                                               | [The owner closes the account](security.md#who-owns-an-account)                                                                   |
 | Address of the account changed, New owner of the account                  | As the names say                                                                                                                  |
 | Order confirmation                                                        | An order was placed                                                                                                               |
 | New invoice                                                               | An invoice was issued on which something is left to pay                                                                           |

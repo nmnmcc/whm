@@ -191,7 +191,14 @@ export const ProfileForm = Html.component({
             view: (form) => {
               const fields = Fields.of(h, words, form);
               return fields.form(
-                ReceivingFields(h, words, fields, fields.cell("receiving"), visit.site.einvoices),
+                ReceivingFields(
+                  h,
+                  words,
+                  fields,
+                  fields.cell("receiving"),
+                  visit.site.einvoices,
+                  customer.address?.country,
+                ),
                 fields.finish(common.save, back),
               );
             },

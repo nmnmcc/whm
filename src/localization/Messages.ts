@@ -68,7 +68,7 @@ import type {
   InvoiceStatus,
   IssueKind,
   IssueStatus,
-  LockableField,
+  ProfilePart,
   MailKind,
   OptionKind,
   OrderStatus,
@@ -392,7 +392,7 @@ export interface Vocabulary {
   readonly dailyTask: Names<DailyTask>;
   /** Each of what is done for one record, as it stands in a plan. */
   readonly scheduledTask: Names<ScheduledTask>;
-  readonly profileField: Names<LockableField>;
+  readonly profileField: Names<ProfilePart>;
   readonly task: Names<Task>;
   readonly machineAction: Names<MachineAction>;
   /** What is said when it has been done. */

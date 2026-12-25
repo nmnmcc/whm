@@ -104,8 +104,8 @@ place.
 
 ### Who owns an account
 
-Only the owner can change the address to which everything about the account is sent, and **hand the account over** to a
-member. For both the owner [confirms that it is them](#before-what-weighs-much), and whoever
+Only the owner can change the address to which everything about the account is sent, [close the account](billing.md#closing-an-account),
+and **hand it over** to a member. For each of them the owner [confirms that it is them](#before-what-weighs-much), and whoever
 is concerned is told.
 
 The account is offered to a member who has accepted their invitation, for a week unless the owner chooses another day within the

@@ -2,7 +2,7 @@
 import { Array, Option, pipe, Schema } from "effect";
 import type { Html } from "effect/ui/html";
 
-import { blankAddress, CountryField, PartFields, WhereFields, wholly } from "#components/Address";
+import { blankAddress, CountryField, PartFields, wholly } from "#components/Address";
 import { QuestionFields } from "#components/CustomFields";
 import type { Fields } from "#components/Fields";
 import { at, type Cell } from "#components/Form";
@@ -12,7 +12,6 @@ import { currencies } from "#components/Profile";
 import { Facts } from "#components/Show";
 import type { Wording } from "#components/Words";
 import { AccountOpening } from "#domain/Accounts";
-import type { Whereabouts } from "#domain/Address";
 import { givenTo } from "#domain/CustomFields";
 import { reachable } from "#domain/Phone";
 import { withAnswers, withQuestions } from "#domain/Questions";
@@ -80,16 +79,6 @@ export const beginningOf = (
     questions: givenTo(site.signUpFields, given),
   };
 };
-
-/** Where a customer is, whether they have to say all of it or may. */
-export const OwnAddress = <M, Whole extends object>(
-  h: Html.H<M>,
-  words: Wording,
-  { account: { profile } }: CustomerTexts,
-  { site }: CustomerVisit,
-  fields: Fields<M, Whole>,
-  address: Cell<typeof Whereabouts.Encoded | null, Whole>,
-) => WhereFields(h, words, fields, address, { isDemanded: demands(site, "address"), label: profile.hasAddress });
 
 /** Whom the account is for. What else belongs to it, such as how they sign in, stands around these. */
 export const AccountFields = <M, Whole extends object>(

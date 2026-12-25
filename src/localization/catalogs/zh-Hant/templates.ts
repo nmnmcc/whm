@@ -29,6 +29,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     AccountsMerged: "帳戶已合併",
     AccountOffered: "向成員提出帳戶轉讓",
     OfferDeclined: "帳戶轉讓被拒絕",
+    AccountClosed: "擁有者關閉帳戶",
     OrderConfirmation: "訂單確認",
     OrderCancelled: "訂單已取消",
     InvoiceCreated: "新帳單",

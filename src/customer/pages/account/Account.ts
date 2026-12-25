@@ -1,96 +1,86 @@
 /**
- * What the account says of its customer, and to whom it belongs. Each of it is one line, and is changed in front of the
- * page.
+ * What the account says of its customer, as one form with what follows from it beside: how an invoice begins, and what
+ * another country does to the taxes. Its owner hands it over or closes it in front of the page.
  */
-import { Array, Option, Predicate, Schema, String } from "effect";
+import { Array, Equal, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Command, Component, Router, UiHttpApi, UiSchema, type View } from "effect/ui";
+import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { WhereFields } from "#components/Address";
 import { QuestionFields } from "#components/CustomFields";
-import { peppolIdText, ReceivingFields } from "#components/Electronic";
+import { ReceivingFields } from "#components/Electronic";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Front } from "#components/Front";
-import { Loaded } from "#components/Loaded";
+import { SettingLines } from "#components/Lines";
+import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { dialled } from "#components/Phone";
 import { languages, ZoneField } from "#components/Profile";
-import { Settings } from "#components/Settings";
-import { Facts } from "#components/Show";
+import { Beside, Figures, Part } from "#components/Record";
+import { Settled } from "#components/Settled";
+import { Day } from "#components/Show";
+import * as Toggle from "#components/Toggle";
 import { Words } from "#components/Words";
-import { type AccountView, Profile, ProfileChange } from "#domain/Accounts";
+import { mayAccess } from "#domain/Access";
+import { type AccountView, ProfileChange } from "#domain/Accounts";
+import { addressIn } from "#domain/Address";
 import { questionsOf } from "#domain/CustomFields";
-import { Receiving } from "#domain/Electronic";
-import { endonyms } from "#domain/Language";
 import { reachable } from "#domain/Phone";
 import { withAnswers, withQuestions } from "#domain/Questions";
 import type { LockableField } from "#domain/Vocabulary";
 
 import { commands, queries } from "../../Client.ts";
-import { type AccountPart, CustomerRoute } from "../../routes.ts";
+import { History } from "../../History.ts";
+import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { demands, OwnAddress } from "../entrance/Opening.ts";
+import { demands } from "../entrance/Opening.ts";
+import { CloseAccount } from "./Closing.ts";
+import { Letterhead } from "./Letterhead.ts";
 import { GetHandover, heirOf, NewOwner } from "./NewOwner.ts";
+import { residenceOf, TaxChange, TaxField } from "./Taxing.ts";
+
+const group = "account";
 
 class GetAccount extends UiHttpApi.QueryService<GetAccount>()("customer/GetAccount", {
   ...queries,
-  group: "account",
+  group,
   endpoint: "get",
+}) {}
+class CountProducts extends UiHttpApi.QueryService<CountProducts>()("customer/CountProducts", {
+  ...queries,
+  group,
+  endpoint: "productSummary",
 }) {}
 class EditAccount extends UiHttpApi.CommandService<EditAccount>()("customer/EditAccount", {
   ...commands,
-  group: "account",
+  group,
   endpoint: "edit",
 }) {}
-
-class ChooseReceiving extends UiHttpApi.CommandService<ChooseReceiving>()("customer/ChooseReceiving", {
-  ...commands,
-  group: "account",
-  endpoint: "chooseReceiving",
-}) {}
-const ReceivingForm = Form.make("ReceivingForm", {
-  input: Receiving,
-  command: ChooseReceiving,
-  args: (payload) => ({ payload }),
-});
-const receivingOf = Form.filled(Receiving);
-
 class AllowEntryLinks extends UiHttpApi.CommandService<AllowEntryLinks>()("customer/AllowEntryLinks", {
   ...commands,
   group: "ownership",
   endpoint: "allowEntryLinks",
 }) {}
 
-const EntryLinksForm = Form.make("EntryLinksForm", {
-  input: Schema.Struct({ allowed: Schema.Boolean }),
-  command: AllowEntryLinks,
-  args: (payload) => ({ payload }),
-});
 const Message = UiSchema.TaggedEnum({ Saved: {} });
 
+const Input = reachable(withQuestions(ProfileChange.to.fields));
 const ProfileForm = Form.make("ProfileForm", {
-  input: reachable(withQuestions(ProfileChange.to.fields)),
+  input: Input,
   command: EditAccount,
   args: (values) => ({ payload: withAnswers(values) }),
 });
-/** For one of the other parts of the same record. What is not shown goes back as it was. */
-const PartForm = Form.make("PartForm", {
-  input: Profile,
-  command: EditAccount,
-  args: (payload) => ({ payload }),
-});
+const filled = Form.filled(Input);
 
-const filled = Form.filled(Profile);
+/** Whether programs of the operator may have links that sign in here. */
+const EntryLinksSwitch = Toggle.make("EntryLinksSwitch", Schema.Null, (_, allowed) =>
+  AllowEntryLinks.make({ payload: { allowed } }),
+);
 
 const { Account: address } = Router.navigable(CustomerRoute);
-const back = CustomerRoute.Account.href();
-const linkTo = (edit: AccountPart) => CustomerRoute.Account.href({ search: { edit } });
-
-/** What is known of something, in one line. */
-const line = (...parts: ReadonlyArray<string | null>) =>
-  Array.join(Array.filter(Array.filter(parts, Predicate.isNotNull), String.isNonEmpty), " · ");
 
 export const Account = Html.component({
   name: "Account",
@@ -100,6 +90,7 @@ export const Account = Html.component({
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     account: { query: GetAccount, args: () => ({}) },
+    products: { query: CountProducts, args: () => ({}) },
     handover: {
       query: GetHandover,
       args: ({ reads: { visit } }) => (visit.session?.as._tag === "Owner" ? {} : undefined),
@@ -108,267 +99,237 @@ export const Account = Html.component({
 })
   .make({
     init: () => null,
-    update: {
-      Saved: ($) => $.run(address.push().pipe(Command.asNoop)),
-    },
+    update: { Saved: ($) => $.run(address.push().pipe(Command.asNoop)) },
     view: (h) => {
       const { texts, visit, words } = h.reads;
-      const { entryLinks, owner: own, profile } = texts.account;
+      const { closing, entryLinks, owner: own, profile } = texts.account;
       const { format, messages } = words;
-      const { common, vocabulary } = messages;
+      const { common, rights, vocabulary } = messages;
       const { edit } = h.props.route.search;
-      const isOwner = visit.session?.as._tag === "Owner";
-      const onEmit = { Sent: () => Message.Saved(), Saved: () => Message.Saved() };
-      const offered = Option.match(Option.flatMap(AsyncResult.value(h.queries.handover), heirOf), {
-        onNone: () => own.isYours,
-        onSome: ({ name, until }) => own.offered(name, format.day(until)),
-      });
+      const { session } = visit;
+      const isOwner = session?.as._tag === "Owner";
+      const parts = Option.getOrUndefined(AsyncResult.value(h.queries.products))?.parts;
+      const counted = (needed: "domains" | "services", count: number | undefined) =>
+        count === undefined || session === null || !mayAccess(session, needed) ? null : format.number(count);
 
-      const lockedFacts = (account: typeof AccountView.Type, fields: ReadonlyArray<LockableField>) => {
-        const locked = Array.filter(fields, (field) => Array.contains(account.locked, field));
-        const values: Readonly<Record<LockableField, string | null>> = {
+      const inputs = (
+        account: typeof AccountView.Type,
+        form: Fields.Parts<typeof Input.Encoded>,
+        fields: Fields.Fields<typeof Message.Type, typeof Input.Encoded>,
+      ) => {
+        const { value } = form.whole;
+        const known: Readonly<Record<LockableField, string>> = {
           name: account.name,
           company: account.company,
           address: Array.join(account.postal, ", "),
-          phone: account.phone === null ? null : format.phone(account.phone),
+          phone: account.phone === null ? "" : format.phone(account.phone),
           taxId: account.taxId,
         };
-        return (
-          Array.isReadonlyArrayNonEmpty(locked) &&
-          h.div.class("stack").children(
-            h.p(profile.locked),
-            Facts(
-              h,
-              Array.map(locked, (field) => [vocabulary.profileField[field], values[field]] as const),
-            ),
-          )
-        );
-      };
-
-      const changeProfile = (account: typeof AccountView.Type) => {
-        const open = <C>(field: LockableField, input: C) => !Array.contains(account.locked, field) && input;
-        return h.div.class("stack").children(
-          lockedFacts(account, ["name", "company", "phone", "taxId"]),
-          ProfileForm(h, {
-            props: { subject: null, initial: { ...filled(account), questions: questionsOf(account.fields) } },
-            onEmit,
-            view: (form) => {
-              const fields = Fields.of(h, words, form);
-              return fields.form(
-                open(
-                  "name",
-                  fields.text(fields.cell("name"), {
-                    label: profile.name,
-                    autocomplete: "name",
-                  }),
-                ),
-                open(
-                  "company",
-                  fields.text(fields.cell("company"), {
-                    label: profile.company,
-                    autocomplete: "organization",
-                    isDemanded: demands(visit.site, "company"),
-                  }),
-                ),
-                open(
-                  "phone",
-                  fields.optionalText(fields.cell("phone"), {
-                    label: profile.phone,
-                    ...dialled(words, form.whole.value.phone, form.whole.value.address),
-                    autocomplete: "tel",
-                    isDemanded: demands(visit.site, "phone"),
-                  }),
-                ),
-                open(
-                  "taxId",
-                  fields.text(fields.cell("taxId"), {
-                    label: profile.taxId,
-                    hint: profile.taxIdHint,
-                    isDemanded: demands(visit.site, "taxId"),
-                  }),
-                ),
-                account.taxIdState !== null &&
-                  h.p
-                    .class(account.taxIdState === "unknown" ? "notice notice-bad" : "notice")
-                    .children(profile.taxIdState[account.taxIdState]),
-                ...QuestionFields(h, words, fields, fields.cell("questions"), account.fields),
-                fields.finish(common.save, back),
-              );
-            },
-          }),
-        );
-      };
-
-      type PartFields = Fields.Fields<typeof Message.Type, typeof Profile.Encoded>;
-      const changePart = <C extends View.Content<typeof Message.Type, any>>(
-        initial: typeof Profile.Encoded,
-        inputs: (fields: PartFields) => C,
-      ) =>
-        PartForm(h, {
-          props: { subject: null, initial },
-          onEmit,
-          view: (form) => {
-            const fields = Fields.of(h, words, form);
-            return fields.form(inputs(fields), fields.finish(common.save, back));
-          },
-        });
-
-      const changeReceiving = (receiving: Receiving) =>
-        ReceivingForm(h, {
-          props: { subject: null, initial: receivingOf(receiving) },
-          onEmit,
-          view: (form) => {
-            const fields = Fields.of(h, words, form);
-            return fields.form(
-              ReceivingFields(h, words, fields, form.whole, visit.site.einvoices),
-              fields.finish(common.save, back),
-            );
-          },
-        });
-
-      const changeEntryLinks = (allowed: boolean) =>
-        h.div.class("stack").children(
-          h.p(entryLinks.intro(visit.site.companyName)),
-          EntryLinksForm(h, {
-            props: { subject: null, initial: { allowed } },
-            onEmit,
-            view: (form) => {
-              const fields = Fields.of(h, words, form);
-              return fields.form(
-                fields.checkbox(fields.cell("allowed"), { label: entryLinks.allow }),
-                fields.finish(common.save, back),
-              );
-            },
-          }),
-        );
-
-      return Page(h, {
-        props: { title: texts.titles.Account },
-        view: (page) =>
-          h.section.class("narrow stack").children(
-            page.title(h.h1),
-            Loaded(h, words, h.queries.account, (account) => {
-              const { locked, receiving } = account;
-              const known = filled(account);
-              const isLocked = (field: LockableField) => Array.contains(locked, field);
-              const { einvoiceFormat } = vocabulary;
-              const usual = einvoiceFormat[visit.site.einvoices.usual];
-              const hasQuestions = Array.isReadonlyArrayNonEmpty(account.fields);
-              const parts = {
-                profile: { title: profile.title, form: changeProfile(account) },
-                address: isLocked("address")
-                  ? null
-                  : {
-                      title: common.address,
-                      form: changePart(known, (fields) =>
-                        OwnAddress(h, words, texts, visit, fields, fields.cell("address")),
-                      ),
-                    },
-                reading: {
-                  title: profile.reading,
-                  form: changePart(known, (fields) =>
-                    h.div.class("stack").children(
-                      fields.select(fields.cell("language"), {
-                        label: profile.language,
-                        hint: profile.languageHint,
-                        options: languages,
-                      }),
-                      ZoneField(h, words, fields, fields.cell("timeZone"), {
-                        label: profile.timeZone,
-                        none: profile.timeZoneNone,
-                      }),
-                    ),
-                  ),
-                },
-                news: {
-                  title: profile.news,
-                  form: changePart(known, (fields) =>
-                    fields.checkbox(fields.cell("marketing"), { label: profile.marketing }),
-                  ),
-                },
-                receiving: { title: common.einvoice.title, form: changeReceiving(receiving) },
-                entryLinks:
-                  isOwner && account.entryLinks !== null
-                    ? { title: entryLinks.title, form: changeEntryLinks(account.entryLinks) }
-                    : null,
-                owner: isOwner ? { title: own.title, form: NewOwner(h, { onEmit }) } : null,
-              };
-              const open = edit === undefined ? null : parts[edit];
-              return h.div.class("stack").children(
-                account.taxIdState === "unknown" && h.p.class("notice notice-bad").children(profile.taxIdState.unknown),
-                Settings(h, words, profile.group, [
-                  {
-                    name: profile.title,
-                    icon: "customer",
-                    state: line(
-                      account.name,
-                      account.company,
-                      account.phone === null ? null : format.phone(account.phone),
-                      account.taxId,
-                    ),
-                    href:
-                      Array.every(["name", "company", "phone", "taxId"], isLocked) && !hasQuestions
-                        ? null
-                        : linkTo("profile"),
-                  },
-                  {
-                    name: common.address,
-                    icon: "home",
-                    state: account.address === null ? common.none : Array.join(account.postal, ", "),
-                    href: parts.address === null ? null : linkTo("address"),
-                  },
-                  {
-                    name: profile.reading,
-                    icon: "globe",
-                    state: line(endonyms[account.language], account.timeZone ?? profile.timeZoneNone),
-                    href: linkTo("reading"),
-                  },
-                  {
-                    name: common.einvoice.title,
-                    icon: "invoice",
-                    state: line(
-                      receiving.format === null ? common.einvoice.usual(usual) : einvoiceFormat[receiving.format],
-                      receiving.peppolId === null ? null : peppolIdText(receiving.peppolId),
-                    ),
-                    href: linkTo("receiving"),
-                  },
-                  {
-                    name: profile.news,
-                    icon: "announce",
-                    state: account.marketing ? profile.getsNews : profile.getsNoNews,
-                    href: linkTo("news"),
-                  },
-                ]),
-                isOwner &&
-                  Settings(h, words, own.group, [
-                    account.entryLinks !== null && {
-                      name: entryLinks.title,
-                      icon: "key",
-                      state: account.entryLinks ? entryLinks.isAllowed : entryLinks.isForbidden,
-                      href: linkTo("entryLinks"),
-                    },
-                    {
-                      name: own.title,
-                      icon: "switch",
-                      state: offered,
-                      href: linkTo("owner"),
-                    },
-                  ]),
-                Front(h, {
-                  props: { title: open?.title ?? null, name: "edit" },
-                  slots: { form: h.div.key(edit ?? "none").children(open?.form) },
+        const open = <C>(field: LockableField, input: C) =>
+          Array.contains(account.locked, field)
+            ? Settled(h, words, {
+                name: field,
+                label: vocabulary.profileField[field],
+                value: known[field],
+                unit: profile.locked,
+              })
+            : input;
+        const residence = residenceOf(value.address, value.taxId);
+        const isChecked = account.taxIdState !== null && value.taxId === account.taxId;
+        const news = fields.cell("marketing");
+        return h.div.class("form-pairs stack stack-l").children(
+          Part(
+            h,
+            { title: profile.billing },
+            h.div.class("stack").children(
+              open("name", fields.text(fields.cell("name"), { label: profile.name, autocomplete: "name" })),
+              open(
+                "company",
+                fields.text(fields.cell("company"), {
+                  label: profile.company,
+                  autocomplete: "organization",
+                  isDemanded: demands(visit.site, "company"),
                 }),
-              );
-            }),
+              ),
+              open(
+                "address",
+                WhereFields(h, words, fields, fields.cell("address"), {
+                  // Once it is known, nobody is asked whether.
+                  isDemanded: demands(visit.site, "address") || addressIn(account.address) !== null,
+                  label: profile.hasAddress,
+                }),
+              ),
+              open(
+                "taxId",
+                fields.text(fields.cell("taxId"), {
+                  label: profile.taxId,
+                  hint:
+                    isChecked && account.taxIdState !== null
+                      ? profile.taxIdState[account.taxIdState]
+                      : profile.taxIdHint,
+                  isDemanded: demands(visit.site, "taxId"),
+                }),
+              ),
+              Settled(h, words, {
+                name: "currency",
+                label: vocabulary.profileField.currency,
+                value: account.currency,
+                unit: profile.locked,
+              }),
+              Option.match(residence, { onNone: () => null, onSome: (props) => TaxField(h, { props }) }),
+              ReceivingFields(h, words, fields, fields.cell("receiving"), visit.site.einvoices, value.address?.country),
+              ...QuestionFields(h, words, fields, fields.cell("questions"), account.fields),
+            ),
           ),
+          Part(
+            h,
+            { title: profile.reading },
+            h.div.class("stack").children(
+              fields.select(fields.cell("language"), {
+                label: profile.language,
+                hint: profile.languageHint,
+                options: languages,
+              }),
+              ZoneField(h, words, fields, fields.cell("timeZone"), {
+                label: profile.timeZone,
+                none: profile.timeZoneNone,
+              }),
+              open(
+                "phone",
+                fields.optionalText(fields.cell("phone"), {
+                  label: profile.phone,
+                  ...dialled(words, value.phone, value.address),
+                  autocomplete: "tel",
+                  isDemanded: demands(visit.site, "phone"),
+                }),
+              ),
+              fields.select(
+                { path: news.path, value: news.value ? "on" : "off", set: (chosen) => news.set(chosen === "on") },
+                {
+                  label: profile.news,
+                  hint: words.translate(visit.site.consent.text) || undefined,
+                  options: [
+                    { value: "on", label: profile.getsNews },
+                    { value: "off", label: profile.getsNoNews },
+                  ],
+                },
+              ),
+            ),
+          ),
+        );
+      };
+
+      const ownership = (account: typeof AccountView.Type) =>
+        Part(
+          h,
+          { title: own.group },
+          SettingLines(h, [
+            {
+              key: "owner",
+              name: rights.owner,
+              about: Option.match(Option.flatMap(AsyncResult.value(h.queries.handover), heirOf), {
+                onNone: () => account.owner,
+                onSome: ({ name, until }) => own.offered(name, format.day(until)),
+              }),
+              end: h.a
+                .attrs({ href: CustomerRoute.Account.href({ search: { edit: "owner" } }), "aria-label": own.title })
+                .children(own.handOver),
+            },
+            account.entryLinks !== null && {
+              key: "entryLinks",
+              name: entryLinks.title,
+              about: entryLinks.intro(visit.site.companyName),
+              end: EntryLinksSwitch(h, {
+                props: {
+                  subject: null,
+                  id: "entry-links",
+                  isOn: account.entryLinks,
+                  label: entryLinks.title,
+                  isBare: true,
+                  told: { on: entryLinks.isAllowed, off: entryLinks.isForbidden },
+                },
+              }),
+            },
+            {
+              key: "account",
+              name: own.group,
+              end: h.a
+                .attrs({
+                  href: CustomerRoute.Account.href({ search: { edit: "closing" } }),
+                  "aria-label": closing.title,
+                })
+                .children(closing.close),
+            },
+          ]),
+        );
+
+      const beside = (
+        account: typeof AccountView.Type,
+        { address: written, company, name, taxId }: typeof Input.Encoded,
+      ) => {
+        const [before, after] = [residenceOf(account.address, account.taxId), residenceOf(written, taxId)];
+        return [
+          // Whoever pays for the account decides about its taxes.
+          account.payer === null && Option.isSome(after) && !Equal.equals(before, after)
+            ? TaxChange(h, { props: after.value })
+            : null,
+          Letterhead(h, words, texts, {
+            seller: visit.site.companyName,
+            payer: account.payer,
+            written: { address: written, company, name, taxId },
+          }),
+          isOwner && ownership(account),
+          History(h, { props: {} }),
+        ] as const;
+      };
+
+      return LoadedPage(h, words, h.queries.account, (account) => {
+        const fronts = {
+          owner: { title: own.title, form: () => NewOwner(h, { onEmit: { Saved: () => Message.Saved() } }) },
+          closing: { title: closing.title, form: () => CloseAccount(h, { props: { email: account.email } }) },
+        };
+        const front = isOwner && edit !== undefined ? fronts[edit] : null;
+        return Page(h, {
+          props: { title: texts.titles.Account },
+          view: (page) =>
+            h.section.class("stack stack-l").children(
+              page.title(h.h1),
+              account.taxIdState === "unknown" && h.p.class("notice notice-bad").children(profile.taxIdState.unknown),
+              Figures(h, [
+                [rights.owner, account.owner],
+                [profile.since, Day(h, words, format.dayOf(account.createdAt))],
+                [texts.titles.Services, counted("services", parts && parts.website + parts.service)],
+                [texts.titles.Domains, counted("domains", parts?.domain)],
+                [texts.titles.Members, format.number(account.members)],
+              ]),
+              ProfileForm(h, {
+                props: {
+                  subject: null,
+                  initial: filled({ ...account, questions: questionsOf(account.fields) }),
+                  success: common.saved,
+                },
+                view: (form) => {
+                  const fields = Fields.of(h, words, form);
+                  return fields.sections(
+                    Beside(h, beside(account, form.whole.value), inputs(account, form, fields)),
+                    fields.save(),
+                  );
+                },
+              }),
+              Front(h, {
+                props: { title: front?.title ?? null, name: "edit" },
+                slots: { form: h.div.key(edit ?? "none").children(front?.form()) },
+              }),
+            ),
+        });
       });
     },
   })
   .pipe(
     Component.provide([
       GetAccount.layer,
+      CountProducts.layer,
       EditAccount.layer,
-      ChooseReceiving.layer,
       GetHandover.layer,
       AllowEntryLinks.layer,
     ]),

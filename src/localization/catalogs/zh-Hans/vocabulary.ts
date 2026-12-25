@@ -436,6 +436,11 @@ export const vocabulary: Messages["vocabulary"] = {
     address: "地址",
     phone: "电话",
     taxId: "税号",
+    language: "语言",
+    timeZone: "时区",
+    currency: "货币",
+    gateway: "首选付款方式",
+    answers: "其他资料",
   },
   actorKind: {
     system: "系统",

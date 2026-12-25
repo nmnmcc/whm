@@ -476,11 +476,12 @@ layer(services, { buildPerTest: true })("The API", (test) => {
         Users.add({ name: "Alone", email: Email.make("alone@example.org"), language: "en" }),
       );
       const nowhere = yield* ofUser(alone);
-      // Whoever removes themself is let in nowhere from then on.
-      const [others, removal] = Array.partition(forCustomers, (called) =>
-        called.name === "self.remove" ? Result.fail(called) : Result.succeed(called),
+      // Whoever closes the account or removes themself is let in nowhere from then on.
+      const last = ["ownership.close", "self.remove"];
+      const [others, endings] = Array.partition(forCustomers, (called) =>
+        Array.contains(last, called.name) ? Result.fail(called) : Result.succeed(called),
       );
-      yield* Effect.forEach([...others, ...removal], (called) =>
+      yield* Effect.forEach([...others, ...endings], (called) =>
         Effect.gen(function* () {
           const need = Option.getOrThrow(ofCustomer(called));
           const isPersonal = need === "self";
