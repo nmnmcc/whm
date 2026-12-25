@@ -62,7 +62,6 @@ export const TaskName = <M>(
         subject,
         id: taskId,
         isOn: isDone,
-        isOff: false,
         label: messages.common.about(texts.projects.tasks.tick, title),
         isBox: true,
         isBare: true,

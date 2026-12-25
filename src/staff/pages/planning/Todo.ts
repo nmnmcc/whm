@@ -149,7 +149,6 @@ export const Todo = Html.component({
                         subject: { id, stepId: step.id },
                         id: step.id,
                         isOn: step.doneAt !== null,
-                        isOff: false,
                         label: own.tick(step.title),
                         isBox: true,
                         isBare: true,
