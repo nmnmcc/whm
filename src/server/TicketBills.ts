@@ -208,10 +208,10 @@ export const decline = Effect.fn("TicketBills.decline")(function* (number: Ticke
 const invoiceOf = Effect.fnUntraced(function* (terms: FeeTerms, total: Amount, session: CustomerSession) {
   if (terms._tag === "Hours" || terms.invoicing === "held") return null;
   const { today } = yield* Office;
-  const chargedFor = yield* Payments.charged;
+  const chargedFor = yield* Payments.chargedFor(session);
   const [next] =
     terms.invoicing === "now"
-      ? [{ invoicedOn: today, day: today, methods: chargedFor(null, total) }]
+      ? [{ invoicedOn: today, day: today, methods: chargedFor(null, total, null) }]
       : Array.sort(
           yield* Outlook.invoiced(session),
           Order.mapInput(Order.String, ({ invoicedOn }: { readonly invoicedOn: string }) => invoicedOn),

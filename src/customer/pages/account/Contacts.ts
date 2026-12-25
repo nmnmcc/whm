@@ -191,7 +191,11 @@ export const Contacts = Html.component({
       ];
 
       /** Whether the mails of a kind go to somebody. What nobody else gets goes to the account, and says so. */
-      const copy = ({ account, contacts }: Recipients, kind: AccountMailKind, { contact, copies, name }: Recipient) => {
+      const copy = (
+        { account, contacts, held }: Recipients,
+        kind: AccountMailKind,
+        { contact, copies, name }: Recipient,
+      ) => {
         const isOn = Array.contains(copies, kind);
         const told = vocabulary.mailKind[kind];
         const isKept = contact === null && Array.contains(account.kept, kind);
@@ -199,8 +203,7 @@ export const Contacts = Html.component({
         const mayChange =
           contact === null
             ? isOwner(session) && !isKept
-            : contact.isChangeable &&
-              (isOn || (mayRead(session?.permissions ?? [], kind) && isCopied(contact.rights)(kind)));
+            : contact.isChangeable && (isOn || (mayRead(held, kind) && isCopied(contact.rights)(kind)));
         const id = `copies ${contact?.id ?? "account"} ${kind}`;
         return CopiesBox(h, {
           key: id,

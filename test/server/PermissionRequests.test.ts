@@ -8,7 +8,8 @@ import { type AnsweredRequest, type PermissionRequest, sets } from "#domain/Cont
 import { Refused } from "#domain/Errors";
 import type { ContactId, CustomerId, UserId } from "#domain/Ids";
 import { Email, HostName } from "#domain/Text";
-import { Actor } from "#server/Actor";
+import type { ContactPermission } from "#domain/Vocabulary";
+import { Actor, system } from "#server/Actor";
 import * as Contacts from "#server/Contacts";
 import * as Handovers from "#server/Handovers";
 import { Backend } from "#server/http/Backend";
@@ -55,14 +56,17 @@ const standing = (account: CustomerId) =>
     const { grants, request, rights } = Option.getOrThrow(Array.head(others));
     return { rights: rights.permissions, grants: Array.map(grants, Struct.get("permission")), request };
   });
-/** The request of a member as that page shows it now, which is what its buttons answer. */
+/** The request of a member as that page shows it now to whoever may answer all of them, which is what its buttons answer. */
 const shown = (account: CustomerId, id: ContactId) =>
-  Effect.map(inquiry(ofAccount(account)(Contacts.members)), ({ others }) => ({
-    askedAt: Array.findFirst(others, (other) => other.id === id).pipe(
-      Option.flatMapNullishOr(({ request }) => request?.askedAt),
-      Option.getOrElse(() => DateTime.makeUnsafe(0)),
-    ),
-  }));
+  inquiry(ofAccount(account)(Contacts.members)).pipe(
+    Effect.provideService(Actor, system),
+    Effect.map(({ others }) => ({
+      askedAt: Array.findFirst(others, (other) => other.id === id).pipe(
+        Option.flatMapNullishOr(({ request }) => request?.askedAt),
+        Option.getOrElse(() => DateTime.makeUnsafe(0)),
+      ),
+    })),
+  );
 const grant = (account: CustomerId, id: ContactId) =>
   Effect.flatMap(shown(account, id), (seen) => World.onAccount(account, PermissionRequests.grant(id, seen)));
 const decline = (account: CustomerId, id: ContactId) =>
@@ -256,6 +260,27 @@ layer(services, { buildPerTest: true })("Whoever answers what a member asks for"
         ["permission_not_yours", "permission_not_yours", "permission_not_yours"],
       );
       assert.include(yield* may, "billing");
+    }),
+  );
+
+  test.effect("reads what a member asks for and why only if they can answer it, and whether they can allow it", () =>
+    Effect.gen(function* () {
+      const { ada, member } = yield* looking;
+      const adding = (name: string, ...permissions: ReadonlyArray<ContactPermission>) =>
+        addMember(ada.id, { email: Email.make(`${name}@example.org`), rights: World.rightsTo(...permissions) });
+      const joan = yield* adding("joan", "contacts", ...sets.look);
+      const kim = yield* adding("kim", "contacts", "billing");
+      yield* ask(ada.id, member);
+      /** The request as the list of members tells it to somebody. */
+      const told = Effect.map(
+        inquiry(ofAccount(ada.id)(Contacts.members)),
+        ({ others }) => Option.getOrThrow(Array.findFirst(others, ({ id }) => id === member.id)).request,
+      );
+      World.isWith((yield* told.pipe(asOwner(ada.ownerId))) ?? undefined, { ...billing, isAllowable: true });
+      // She may change what he may do, but has no invoices to show him.
+      World.isWith((yield* told.pipe(asMember(joan))) ?? undefined, { ...billing, isAllowable: false });
+      // Who sees neither services nor domains has no say about somebody who does.
+      assert.isNull(yield* told.pipe(asMember(kim)));
     }),
   );
 

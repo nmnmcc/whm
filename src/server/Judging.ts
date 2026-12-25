@@ -22,6 +22,7 @@ import { asked, inquiry, known } from "./Operation.ts";
 import * as Payments from "./Payments.ts";
 import { ofInvoice, ofName } from "./Reference.ts";
 import * as Registration from "./Registration.ts";
+import { permitted } from "./Staff.ts";
 
 /** What has to be known of an order to judge it. */
 interface Judged {
@@ -173,7 +174,7 @@ export const checksOf = Effect.fn("Judging.checksOf")(function* (order: Judged) 
     failedPayments: failures,
     sameAddress: Option.isNone(visitor) ? null : yield* fromSameAddress(order, visitor.value),
     frauds,
-    owed: yield* owedBy(order),
+    ...((yield* permitted)("billing") ? { owed: yield* owedBy(order) } : {}),
   } satisfies OrderChecks;
 });
 

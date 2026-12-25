@@ -27,19 +27,29 @@ export const Arrival = Context.Reference<Arriving>("wsctl/server/Arrival", {
   defaultValue: () => ({ device: deviceOf(""), before: [] }),
 });
 
+/** Whom a browser knows: who they are, and since when it has to have been used to count as theirs. */
+type Known = Pick<Login, "knownSince" | "person">;
+
+/** When somebody has signed in with the browser, as far as that still counts after they were signed out everywhere. */
+const visitsOf = ({ before }: Arriving, { knownSince, person }: Known) =>
+  Array.filter(
+    before,
+    ({ at, id }) => id === person.id && (knownSince === null || DateTime.isGreaterThanOrEqualTo(at, knownSince)),
+  );
+
 /** Whether somebody has signed in with the browser before. */
-export const hasSeen = ({ before }: Arriving, { id }: Person) => Array.some(before, (visit) => visit.id === id);
+export const hasSeen = (arriving: Arriving, known: Known) => Array.isReadonlyArrayNonEmpty(visitsOf(arriving, known));
 
 /**
  * Whether a browser is one of those with which somebody signs in. The address may have been that of somebody else before
  * it was shown to be theirs, who has used it as well. So only what came after that counts.
  */
-export const isOf = ({ before }: Arriving, { person, verifiedAt }: Pick<Login, "person" | "verifiedAt">) =>
+export const isOf = (arriving: Arriving, login: Known & Pick<Login, "verifiedAt">) =>
   Array.some(
-    before,
-    ({ at, id }) =>
-      id === person.id &&
-      (person._tag === "Admin" || (Predicate.isNotNull(verifiedAt) && DateTime.isGreaterThanOrEqualTo(at, verifiedAt))),
+    visitsOf(arriving, login),
+    ({ at }) =>
+      login.person._tag === "Admin" ||
+      (Predicate.isNotNull(login.verifiedAt) && DateTime.isGreaterThanOrEqualTo(at, login.verifiedAt)),
   );
 
 /** So many people share a browser at most. After that, those are forgotten who signed in first. */

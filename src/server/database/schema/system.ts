@@ -239,6 +239,11 @@ export const admins = snakeCase.table(
     createdAt: instant()
       .notNull()
       .default(sql`now()`),
+    /**
+     * Since when a browser has to have been used to count as theirs. Whoever was signed out everywhere is a stranger
+     * to every browser from then on, as somebody else may have been in one of them.
+     */
+    knownSince: instant(),
     lastLoginAt: instant(),
   },
   (t) => [

@@ -16,7 +16,6 @@ import { Facts, Moment, Pager } from "#components/Show";
 import { ContactBadge } from "#components/Status";
 import { nextOf } from "#components/Table";
 import { Words } from "#components/Words";
-import { includesAll } from "#domain/Access";
 import { contactName, Members } from "#domain/Accounts";
 import { AnsweredRequest, RightsForm, setOf } from "#domain/ContactRights";
 import { ActivityId, ContactId } from "#domain/Ids";
@@ -26,7 +25,6 @@ import { permissionsIn } from "#localization/Allowed";
 import { commands, queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
-import { Visit } from "../../Visit.ts";
 import { GetMembers, InviteAgain, RemoveContact } from "./MemberData.ts";
 import { Requested } from "./Requested.ts";
 
@@ -135,23 +133,22 @@ const One = Html.component({
   props: Schema.Struct({ route, members: Members }),
   model: Schema.Null,
   message: Schema.Never,
-  reads: { words: Words, texts: Texts, visit: Visit },
+  reads: { words: Words, texts: Texts },
 })
   .make({
     init: () => null,
     update: ($) => $.model,
     view: (h) => {
-      const { texts, visit, words } = h.reads;
+      const { texts, words } = h.reads;
       const { format, messages } = words;
       const { common, rights: limits, vocabulary } = messages;
       const { access, members: own } = texts.account;
-      const { others, websites } = h.props.members;
+      const { held, others, websites } = h.props.members;
       const { params, search } = h.props.route;
       const found = Option.getOrNull(Array.findFirst(others, ({ id }) => id === params.id));
       if (found === null) return Missing(h, {});
       const { email, grants, id, isChangeable, isTwoStep, joinedAt, lastLoginAt, request, rights, state } = found;
       const name = contactName(found);
-      const held = visit.session?.permissions ?? [];
       const deeds = Deeds(h, { props: { id, name, before: search.before } });
 
       return Page(h, {
@@ -193,7 +190,7 @@ const One = Html.component({
                 Requested(h, words, access, request),
                 isChangeable &&
                   h.div.class("row").children(
-                    includesAll(held, request.permissions) &&
+                    request.isAllowable &&
                       GrantButton(h, {
                         key: "grant",
                         props: {

@@ -114,7 +114,7 @@ export const returnedIn = ({ attachments, headers }: Mail): Option.Option<Return
 /** Whoever knows that an address is dead need not be told of every mail to it. */
 const quiet = Duration.days(30);
 
-type Known = Pick<typeof emailLogs.$inferSelect, "customerId" | "id" | "kind" | "mailId" | "recipient" | "subject">;
+type Known = Pick<typeof emailLogs.$inferSelect, "customerId" | "id" | "kind" | "mailId" | "recipient">;
 
 /** Whether the staff know nothing yet of an address, and will not see it at the campaign that wrote to it. */
 const isNews = Effect.fnUntraced(function* ({ id, mailId, recipient }: Known) {
@@ -143,7 +143,7 @@ export const note = Effect.fn("Returns.note")(function* ({ names, reason }: Retu
   const readers = readersIn(names);
   const marks = Notices.marksIn(names);
   const sent = yield* read.query.emailLogs.findMany({
-    columns: { id: true, customerId: true, kind: true, mailId: true, recipient: true, subject: true },
+    columns: { id: true, customerId: true, kind: true, mailId: true, recipient: true },
     where: { mailId: { in: Array.map([...readers, ...marks], ({ mailId }) => mailId) }, sentAt: { isNotNull: true } },
   });
   const meant = yield* Effect.filter(sent, (mail) =>
@@ -173,8 +173,8 @@ export const note = Effect.fn("Returns.note")(function* ({ names, reason }: Retu
   yield* Effect.forEach(
     Array.filter(meant, ({ id, kind }) => kind !== "staff" && Array.some(noted, (one) => one.id === id)),
     Effect.fnUntraced(function* (mail) {
-      const { customerId, id, recipient, subject } = mail;
-      yield* audit({ _tag: "MailReturned", recipient, subject, reason }, customerId);
+      const { customerId, id, recipient } = mail;
+      yield* audit({ _tag: "MailReturned", recipient, reason }, customerId);
       if (yield* isNews(mail)) yield* mailStaff({ _tag: "StaffMailReturned", logId: id });
     }),
     { discard: true },

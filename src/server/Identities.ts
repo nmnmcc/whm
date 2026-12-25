@@ -183,6 +183,9 @@ export const editProvider = Effect.fn("Identities.editProvider")(function* (
       );
       const isSamePlace = before.kind === values.kind && before.issuer === values.issuer;
       const changed = yield* changedSecret("provider", secret, isSamePlace);
+      // The accounts that people connected are accounts at the place that it was. Elsewhere they are nobody's, and whoever
+      // has nothing else must not seem to have a way in.
+      if (!isSamePlace) yield* writer.delete(identities).where(eq(identities.providerId, id));
       yield* writer
         .update(identityProviders)
         .set({ ...values, ...changed })

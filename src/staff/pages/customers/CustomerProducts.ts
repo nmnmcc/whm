@@ -167,7 +167,7 @@ export const CustomerProducts = Html.component({
         h.reads,
         h.queries.customer,
         "CustomerProducts",
-        (customer) =>
+        () =>
           h.div.class("stack").children(
             Views(
               h,
@@ -224,7 +224,10 @@ export const CustomerProducts = Html.component({
                             customers: [],
                             services: Array.filter(chosen, (each) => each._tag === "Service"),
                             domains: Array.flatMap(chosen, (each) => (each._tag === "Domain" ? [each.id] : [])),
-                            currency: customer.credit.currency,
+                            // All of one customer costs in one currency.
+                            currency: Option.getOrNull(
+                              Option.map(Array.head(chosen), ({ recurring }) => recurring.currency),
+                            ),
                           },
                         }),
                       ]),

@@ -213,7 +213,7 @@ export const mail: Messages["mail"] = {
     NewSignIn: {
       subject: "New sign-in at {{company}}",
       body: letter(
-        "Someone has signed in as you at {{company}} with a browser that you have not used there before.",
+        "Someone has signed in as you at {{company}} with a browser that you have not used there before, or not since you were signed out everywhere.",
         "Time: {{at}}\nDevice: {{device}}\nNetwork address: {{origin}}",
         "If this was you, there is nothing to do. If not, please choose a new password at once and sign out everywhere else:\n{{link}}",
       ),
@@ -967,7 +967,7 @@ export const mail: Messages["mail"] = {
     StaffMailReturned: {
       subject: "Mail to {{email}} came back",
       body: paragraphs(
-        "The mail “{{subject}}” could not be delivered to {{email}}.",
+        "A mail could not be delivered to {{email}}.",
         given("customer", "Customer: {{customer}}"),
         "The mail server says: {{reason}}",
         "Mails to this address are probably not read by anybody. You are not told of others that come back from there within a month. The mail is here:\n{{link}}",

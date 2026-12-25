@@ -1,0 +1,135 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "74ed613f-21c4-41da-b9d0-15c95af77d5e",
+  "prevIds": [
+    "6fe5cabe-50d6-4911-96be-455236e3fa52",
+    "de348aed-e8b4-4946-a36b-a22fd7c9eecc",
+    "e468eb18-edf6-4d8c-aca3-c8d26e7be384"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "pay_methods",
+        "user_id"
+      ],
+      "writes": [
+        "s|col|public.pay_methods.user_id",
+        "n|col|public.pay_methods.user_id",
+        "e|col|public.pay_methods.user_id"
+      ],
+      "reads": [
+        "n|tbl|public.pay_methods",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "pay_methods",
+        "pay_methods_user_id_index"
+      ],
+      "writes": [
+        "s|idx|public.pay_methods_user_id_index",
+        "n|idx|public.pay_methods_user_id_index",
+        "e|idx|public.pay_methods_user_id_index",
+        "n|rel|public.pay_methods_user_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.pay_methods",
+        "n|sch|public",
+        "n|col|public.pay_methods.user_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "pay_methods"
+      ],
+      "writes": [
+        "s|fk|public.pay_methods.pay_methods_user_id_users_id_fkey",
+        "n|fk|public.pay_methods.pay_methods_user_id_users_id_fkey",
+        "e|fk|public.pay_methods.pay_methods_user_id_users_id_fkey",
+        "n|con|public.pay_methods.pay_methods_user_id_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.pay_methods",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.pay_methods.user_id",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pay_methods",
+        "name": "user_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pay_methods",
+        "name": "pay_methods_user_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "user_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pay_methods",
+        "name": "pay_methods_user_id_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "user_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    }
+  ]
+}

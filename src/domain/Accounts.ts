@@ -25,6 +25,7 @@ import { CountryCode, CurrencyCode, Email, HostName, Line, OptionalCode, Optiona
 import { TranslatedLine } from "./Translated.ts";
 import {
   AccountMailKind,
+  ContactPermission,
   ContactState,
   CustomerStatus,
   Hue,
@@ -167,11 +168,16 @@ export const CustomerView = Schema.Struct({
   /** The lines of the address in the order of its country, as on a letter. */
   postal: Schema.Array(Schema.String),
   status: CustomerStatus,
-  credit: Money,
-  /** What is still to be paid for the invoices that were issued. */
-  unpaid: Money,
-  /** What of that should have been paid by now. */
-  overdue: Money,
+  /** For whoever may see billing. */
+  money: Schema.optionalKey(
+    Schema.Struct({
+      credit: Money,
+      /** What is still to be paid for the invoices that were issued. */
+      unpaid: Money,
+      /** What of that should have been paid by now. */
+      overdue: Money,
+    }),
+  ),
   owner: Schema.Struct({
     id: UserId,
     name: Schema.String,
@@ -197,8 +203,8 @@ export type InvoiceStanding = typeof InvoiceStanding.Type;
 /** How many records of a kind are still going, such as live services or tickets that are not done, and how many there are. */
 const Going = Schema.Struct({ going: Schema.Int, all: Schema.Int });
 
-/** What an account comes to, for staff. */
-export const CustomerTotals = Schema.Struct({
+/** The money of an account. */
+const MoneyTotals = Schema.Struct({
   /** Each standing once, in its order, with how many invoices and what they were issued for. */
   invoices: Schema.Array(Schema.Struct({ standing: InvoiceStanding, count: Schema.Int, sum: Money })),
   /** Money that came in, went back and was kept by providers. A payment that was struck is in none of them. */
@@ -206,10 +212,18 @@ export const CustomerTotals = Schema.Struct({
   refunded: Money,
   fees: Money,
   net: Money,
-  services: Going,
-  domains: Going,
   quotes: Going,
-  tickets: Going,
+});
+
+/** What an account comes to, for staff, as far as whoever asks may see it. */
+export const CustomerTotals = Schema.Struct({
+  /** For whoever may see billing. */
+  money: Schema.optionalKey(MoneyTotals),
+  /** For whoever may see services. */
+  services: Schema.optionalKey(Going),
+  domains: Schema.optionalKey(Going),
+  /** For whoever may see tickets, and of those that they see. */
+  tickets: Schema.optionalKey(Going),
   /** Whole months since the account was opened. */
   months: Schema.Int,
 });
@@ -221,6 +235,9 @@ export const AccountErasure = Schema.Struct({
 });
 export type AccountErasure = typeof AccountErasure.Type;
 
+/** Of which products a customer has services that run, and how many. Add-ons and what is no product are left out. */
+export const HeldProducts = Schema.Array(Schema.Struct({ name: TranslatedLine, count: Schema.Int }));
+
 /** A line in the list of customers. */
 export const CustomerEntry = Schema.Struct({
   id: CustomerId,
@@ -230,14 +247,23 @@ export const CustomerEntry = Schema.Struct({
   country: Schema.NullOr(CountryCode),
   group: Schema.NullOr(GroupName),
   status: CustomerStatus,
-  /** What is still to be paid for the invoices that were issued. */
-  owed: Money,
-  /** The day until which the first of it should have been paid, once that is over. */
-  overdueSince: Schema.NullOr(CalendarDate),
-  /** Of which products they have services that run, and how many. Add-ons and what is no product are left out. */
-  products: Schema.Array(Schema.Struct({ name: TranslatedLine, count: Schema.Int })),
-  /** The next day on which one of their services or domains costs something again. */
-  nextDue: Schema.NullOr(CalendarDate),
+  /** For whoever may see billing. */
+  debt: Schema.optionalKey(
+    Schema.Struct({
+      /** What is still to be paid for the invoices that were issued. */
+      owed: Money,
+      /** The day until which the first of it should have been paid, once that is over. */
+      overdueSince: Schema.NullOr(CalendarDate),
+    }),
+  ),
+  /** For whoever may see services. */
+  holdings: Schema.optionalKey(
+    Schema.Struct({
+      products: HeldProducts,
+      /** The next day on which one of their services or domains costs something again. */
+      nextDue: Schema.NullOr(CalendarDate),
+    }),
+  ),
   createdAt: Schema.DateTimeUtc,
   /** When the owner or a contact last came in. */
   lastLoginAt: Schema.NullOr(Schema.DateTimeUtc),
@@ -245,7 +271,7 @@ export const CustomerEntry = Schema.Struct({
 
 /**
  * What the list of customers can be narrowed down to besides: countries where some of them are, and products of which
- * some have a service that runs.
+ * some have a service that runs, for whoever may see services.
  */
 export const CustomerChoices = Schema.Struct({
   countries: Schema.Array(CountryCode),
@@ -302,6 +328,7 @@ const described = {
   renewal: Schema.optionalKey(Schema.Literal("off")),
 };
 
+/** Nobody is found by what whoever asks may not see: what is owed by those who see no billing, or services and domains. */
 export const CustomerFilter = Schema.Struct({
   ...described,
   /** `open` stands for all that are not closed. */
@@ -331,8 +358,8 @@ export const newFor = 30;
 /** How many customers match in each part of the list, whichever of them is shown. */
 export const CustomerCounts = Schema.Struct({
   all: Schema.Int,
-  /** Those who should have paid something by now. */
-  overdue: Schema.Int,
+  /** Those who should have paid something by now, for whoever may see billing. */
+  overdue: Schema.optionalKey(Schema.Int),
   /** Those who became customers within the last 30 days. */
   recent: Schema.Int,
   inactive: Schema.Int,
@@ -436,6 +463,12 @@ export type ContactView = typeof ContactView.Type;
 /** Whether whoever asks may change a contact, or remove them: nobody has a say about more than they may do and read themselves. */
 const isChangeable = Schema.Boolean;
 
+/**
+ * What whoever asks can give others: everything for the owner, and for a member what they may do for good. What they
+ * were let do for a while is not among it.
+ */
+const held = Schema.Array(ContactPermission);
+
 /** Who gets into an account, for whoever says who does. */
 export const Members = Schema.Struct({
   owner: Schema.Struct({
@@ -452,10 +485,17 @@ export const Members = Schema.Struct({
       isChangeable,
       /** What they may do besides that for a while. */
       grants: Schema.Array(PermissionGrant),
-      /** What they ask for, as long as it waits for an answer. */
-      request: Schema.NullOr(OpenRequest),
+      /** What they ask for, as long as it waits for an answer. Only who can answer it is told, as it says why. */
+      request: Schema.NullOr(
+        Schema.Struct({
+          ...OpenRequest.fields,
+          /** Whether whoever asks can allow it: they have for good all that it asks for. */
+          isAllowable: Schema.Boolean,
+        }),
+      ),
     }),
   ),
+  held,
   /** The domains by which a website can be named that somebody gets to, those with a running service or domain first. */
   websites: Schema.Array(HostName),
 });
@@ -473,6 +513,7 @@ export const Recipients = Schema.Struct({
     kept: Schema.Array(AccountMailKind),
   }),
   contacts: Schema.Array(Schema.Struct({ ...ContactView.fields, isChangeable })),
+  held,
 });
 export type Recipients = typeof Recipients.Type;
 

@@ -124,6 +124,18 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Whoever is
       yield* asked(() => owner.getByText("Quero ver o uso do site").waitFor());
       yield* asked(() => owner.waitForLoadState("networkidle"));
       assert.deepStrictEqual(yield* obstacles(owner), []);
+      // What the member asks for while the owner reads is not what the owner allows: the page says so, and shows it.
+      const more = { permissions: ["services", "domains"], time: "week", note: "E os domínios" };
+      const again = yield* asked(() =>
+        theirs.request.put(at("/api/account/rights/request"), {
+          headers: { "sec-fetch-site": "same-origin" },
+          data: more,
+        }),
+      );
+      assert.isTrue(again.ok());
+      yield* asked(() => owner.getByRole("button", { name: "Erlauben" }).click());
+      yield* asked(() => owner.getByText("Nicht mehr vorhanden").waitFor());
+      yield* asked(() => owner.getByText("E os domínios").waitFor());
       yield* asked(() => owner.getByRole("button", { name: "Erlauben" }).click());
       yield* asked(() => owner.getByRole("heading", { name: "Befristete Rechte" }).waitFor());
       assert.deepStrictEqual(yield* obstacles(owner), []);

@@ -105,10 +105,19 @@ const dueOnDays = (all: ReadonlyArray<Due>): ReadonlyArray<Due> =>
     amount: Amount.sumAll(Array.map(same, Struct.get("amount"))),
   }));
 
-const entryOf = Effect.fnUntraced(function* (
-  { coming, day, gateway, isAhead, isAutomatic, isChangeable, next, owed: open, what }: Known,
-  chargedFor: Effect.Success<typeof Payments.charged>,
-) {
+/** The invoice that waits for something, and what is charged for it. Only whoever sees the invoices is told of them. */
+const billingFor = Effect.fnUntraced(function* (session: CustomerSession) {
+  type Billing = Pick<OutlookEntry, "invoice" | "method">;
+  if (!mayAccess(session, "billing")) return (): Billing => ({ method: null, invoice: null });
+  const chargedFor = yield* Payments.charged;
+  return ({ gateway, isAutomatic, owed: [waiting], what }: Known, amount: Amount.Amount): Billing => ({
+    method: (isAutomatic ? chargedFor(waiting?.invoice.gateway ?? gateway, amount, what.id) : [])[0] ?? null,
+    invoice: waiting === undefined ? null : Struct.pick(waiting.invoice, ["id", "number", "status"]),
+  });
+});
+
+const entryOf = Effect.fnUntraced(function* (known: Known, billing: Effect.Success<ReturnType<typeof billingFor>>) {
+  const { coming, day, isAhead, isAutomatic, isChangeable, next, owed: open, what } = known;
   const [waiting] = open;
   const amount = waiting?.amount ?? next.total;
   const payments = dueOnDays([
@@ -121,8 +130,7 @@ const entryOf = Effect.fnUntraced(function* (
     price: yield* accountMoney(amount),
     isAutomatic,
     isChangeable,
-    method: (isAutomatic ? chargedFor(waiting?.invoice.gateway ?? gateway, amount) : [])[0] ?? null,
-    invoice: waiting === undefined ? null : Struct.pick(waiting.invoice, ["id", "number", "status"]),
+    ...billing(known, amount),
     isAhead,
     payments: yield* Effect.forEach(payments, ({ amount: each, day: on }) =>
       Effect.map(accountMoney(each), (price): Installment => ({ day: on, price })),
@@ -388,11 +396,11 @@ const seenBy = (session: CustomerSession) => paidAgain((needed) => mayAccess(ses
 
 /** The same for them, what is due first before the rest. */
 export const view = Effect.fn("Outlook.view")(function* (session: CustomerSession, { first }: OutlookFilter) {
-  const chargedFor = yield* Payments.charged;
+  const billing = yield* billingFor(session);
   const all = Array.sort(yield* seenBy(session), byDay);
   return {
     entries: yield* Effect.forEach(first === undefined ? all : Array.take(all, first), (known) =>
-      entryOf(known, chargedFor),
+      entryOf(known, billing),
     ),
     count: all.length,
   } satisfies Outlook;
@@ -400,10 +408,14 @@ export const view = Effect.fn("Outlook.view")(function* (session: CustomerSessio
 
 /** The next invoice that will be issued by itself for each of them, and by what it can be charged, one after the other. */
 export const invoiced = Effect.fn("Outlook.invoiced")(function* (session: CustomerSession) {
-  const chargedFor = yield* Payments.charged;
+  const chargedFor = yield* Payments.chargedFor(session);
   return Array.flatMap(yield* seenBy(session), ({ coming, gateway, isAutomatic, what }) =>
     isAutomatic
-      ? Array.map(Array.take(coming, 1), (each) => ({ ...each, what, methods: chargedFor(gateway, each.amount) }))
+      ? Array.map(Array.take(coming, 1), (each) => ({
+          ...each,
+          what,
+          methods: chargedFor(gateway, each.amount, what.id),
+        }))
       : [],
   );
 });
@@ -418,11 +430,11 @@ export const nextInvoiceOn = Effect.gen(function* () {
 }).pipe(Effect.withSpan("Outlook.nextInvoiceOn"));
 
 /** What is paid for a service next, with the add-ons that are due together with it. Nothing if it is never due again. */
-export const ofService = Effect.fn("Outlook.ofService")(function* (id: ServiceId) {
+export const ofService = Effect.fn("Outlook.ofService")(function* (session: CustomerSession, id: ServiceId) {
   const { customer } = yield* Account;
   const found = Array.flatten(yield* services(yield* owed, yield* Pricing.buyerOf(customer), id));
   const own = Array.findFirst(found, ({ what }) => what.id === id);
-  return Option.isNone(own) ? null : yield* entryOf(own.value, yield* Payments.charged);
+  return Option.isNone(own) ? null : yield* entryOf(own.value, yield* billingFor(session));
 });
 
 /**
@@ -456,10 +468,10 @@ export const costOf = Effect.fn("Outlook.costOf")(function* (id: ServiceId) {
 });
 
 /** What is paid for a domain next. Nothing if it is not here, or not any more. */
-export const ofDomain = Effect.fn("Outlook.ofDomain")(function* (id: DomainId) {
+export const ofDomain = Effect.fn("Outlook.ofDomain")(function* (session: CustomerSession, id: DomainId) {
   const { customer } = yield* Account;
   const [own] = yield* domains(yield* owed, yield* Pricing.buyerOf(customer), id);
-  return own === undefined ? null : yield* entryOf(own, yield* Payments.charged);
+  return own === undefined ? null : yield* entryOf(own, yield* billingFor(session));
 });
 
 const titles = ["source", "product", "domain", "cycle", "nextDue", "gateway", "autoRenew", "amount"] as const;

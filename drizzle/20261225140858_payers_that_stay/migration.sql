@@ -1,0 +1,1 @@
+ALTER TABLE "customers" DROP CONSTRAINT "customers_payer_id_contacts_id_fkey", ADD CONSTRAINT "customers_payer_id_contacts_id_fkey" FOREIGN KEY ("payer_id") REFERENCES "contacts"("id");

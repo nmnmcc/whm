@@ -123,6 +123,20 @@ layer(World.layer, { buildPerTest: true })("What is paid for again and again", (
     }),
   );
 
+  test.effect("names the invoice and what is charged for it only to whoever sees the invoices", () =>
+    Effect.gen(function* () {
+      const { id } = yield* start;
+      yield* World.addPayMethod(id);
+      yield* World.liveThrough("2025-02-01");
+      const { entries } = yield* outlookOf(id, ["services"]);
+      // What it costs and when is theirs to know, as they see the service.
+      World.isWith(entries[0], { day: "2025-02-15", price: World.dollars(1000), method: null, invoice: null });
+      assert.lengthOf(entries[0]?.payments ?? [], 12);
+      const { content } = yield* inquiry(ofAccount(id)(Outlook.file(World.contactOf(id, ["services"]))));
+      assert.notInclude(yield* Stream.mkString(Stream.decodeText(content)), "4242");
+    }),
+  );
+
   test.effect("comes to what is charged, whether taxes are added to the prices or contained in them", () =>
     Effect.gen(function* () {
       yield* World.setRules({ taxes: true });

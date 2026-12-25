@@ -3,7 +3,7 @@ import { inflateSync } from "node:zlib";
 import { NodeServices } from "@effect/platform-node";
 import { assert, describe, it, layer, vi } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, Effect, Layer, Number, Option, Predicate, Record, Redacted, Schema, String, Struct } from "effect";
+import { Array, Effect, Layer, Number, Option, Predicate, Record, Redacted, Ref, Schema, String, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
@@ -648,6 +648,21 @@ layer(printer, { timeout: "60 seconds" })("The printer", (test) => {
     }),
   );
 
+  test.effect("keeps no invoice waiting for what people have written to each other", () =>
+    Effect.gen(function* () {
+      const { print } = yield* Printer;
+      const said = { name: "Eve", when: "15 Jan 2025", text: String.repeat(50_000)("a\u05d0"), files: "" };
+      const printed = yield* Ref.make<ReadonlyArray<string>>([]);
+      const noted = (name: string, sheet: Sheet) =>
+        Effect.andThen(print(alone(sheet)), Ref.update(printed, Array.append(name)));
+      const ticket = { ...sample, talk: [said, said] };
+      yield* Effect.all([noted("ticket", ticket), noted("ticket", ticket), noted("invoice", sample)], {
+        concurrency: "unbounded",
+      });
+      assert.deepStrictEqual(yield* Ref.get(printed), ["invoice", "ticket", "ticket"]);
+    }),
+  );
+
   test.effect("prints a long conversation on several pages", () =>
     Effect.gen(function* () {
       const { print } = yield* Printer;
@@ -751,6 +766,19 @@ layer(NodeServices.layer)("Text", (test) => {
         }
       }
     }),
+  );
+
+  test.effect(
+    "is broken in the time that its length takes, whatever it consists of",
+    () =>
+      Effect.gen(function* () {
+        const set = typeset(yield* Effect.flatMap(Fonts.find, Fonts.read));
+        for (const unit of ["a\u05d0", "漢字", "words "]) {
+          const text = String.repeat(100_000 / unit.length)(unit);
+          assert.isNotEmpty(wrap(set(text, "en"), 80, widthOf));
+        }
+      }),
+    15_000,
   );
 });
 

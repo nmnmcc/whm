@@ -118,6 +118,7 @@ const shutOut = Effect.fnUntraced(function* (
   const writer = yield* Writer;
   yield* writer.update(admins).set({ disabled: true, leavesAt: null, departure: null }).where(eq(admins.id, id));
   yield* Credentials.shutOut({ _tag: "Admin", id });
+  yield* Staff.voidInvitations(id);
   if (removesKeys) yield* removeKeys(id);
   yield* handOn({ leaverId: id, heirs, byId: yield* actingAdmin });
   yield* audit({ _tag: "ColleagueLeft", name });

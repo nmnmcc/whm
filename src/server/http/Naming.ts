@@ -1,11 +1,11 @@
 /** Finds out which account a request is about, for those who get into several: every page says which one it shows. */
-import { Effect, Option, pipe, Schema } from "effect";
+import { Array, Effect, Option, pipe, Schema } from "effect";
 import { HttpRouter, HttpServerRequest } from "effect/http";
 
 import { accountHeader, accountInAddress } from "#domain/api/Access";
 import { CustomerId } from "#domain/Ids";
 
-import { Named } from "../Sessions.ts";
+import { Chosen, Named } from "../Sessions.ts";
 import { Site } from "../Site.ts";
 
 const account = Schema.decodeUnknownOption(CustomerId);
@@ -32,9 +32,18 @@ const named = Effect.gen(function* () {
   );
 });
 
+/** Whether whoever sits there has asked themselves: from this site, or from none, as from a bookmark. */
+const isChosen = Effect.map(HttpServerRequest.HttpServerRequest, ({ headers }) =>
+  Array.contains(["same-origin", "none"], headers["sec-fetch-site"]),
+);
+
 export const layer = HttpRouter.middleware(
   Effect.map(
     Site,
-    (site) => (httpEffect) => Effect.provideServiceEffect(httpEffect, Named, Effect.provideService(named, Site, site)),
+    (site) => (httpEffect) =>
+      httpEffect.pipe(
+        Effect.provideServiceEffect(Named, Effect.provideService(named, Site, site)),
+        Effect.provideServiceEffect(Chosen, isChosen),
+      ),
   ),
 ).layer;

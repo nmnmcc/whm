@@ -373,10 +373,11 @@ const drawSheet = (doc: PDFKit.PDFDocument, sheet: Sheet, { accent, logo }: Stat
 
   doc.addStructure(root);
   const count = Array.reduce(placed, 1, (most, { page }) => Number.max(most, page + 1));
+  const onPage = Array.groupBy(placed, ({ page }) => String.String(page + 1));
   Array.forEach(Array.range(1, count), (number) => {
     doc.addPage({ size: [paper.width, paper.height], margin: 0 });
-    Array.forEach(placed, ({ page, top, block }) => {
-      if (page === number - 1) block.draw(margin + top);
+    Array.forEach(onPage[String.String(number)] ?? [], ({ top, block }) => {
+      block.draw(margin + top);
     });
     const foot = (text: string, isFlushRight: boolean) => ({
       x: margin,

@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { Array, Effect, Exit, Fiber, pipe, Record, Runtime, Schema, Stream, String, Struct } from "effect";
 import { Base64 } from "effect/encoding";
 
-import type { IncomingMailId } from "#domain/Ids";
+import type { AdminId, DepartmentId, IncomingMailId } from "#domain/Ids";
 import type { TicketFromMail } from "#domain/Incoming";
 import { ticketTag } from "#domain/Support";
 import { Email, HostName } from "#domain/Text";
@@ -413,6 +413,26 @@ layer(World.layer, { buildPerTest: true })("Inbound", (test) => {
       assert.strictEqual(yield* outcome(letter({ From: "undisclosed" })), "no_sender");
       assert.strictEqual(yield* answerOf(take((yield* newest).id, { _tag: "Guest" })), "mail_incomplete");
       assert.lengthOf(yield* all, 4);
+    }),
+  );
+
+  test.effect("lets only those of the department make a ticket of a mail that was written to it", () =>
+    Effect.gen(function* () {
+      const departmentId = yield* addDepartment("Desk", { email: desk, customersOnly: true });
+      const sales = yield* addDepartment("Sales");
+      yield* outcome(letter({}, "Friday"));
+      const { id } = yield* newest;
+      const take = (reader: AdminId, to: DepartmentId) =>
+        answerOf(
+          operation(
+            Inbound.openFrom(id, { asker: { _tag: "Guest" }, departmentId: to, assigneeId: null, priority: "medium" }),
+          ).pipe(asAdmin(reader)),
+        );
+      const seller = yield* addAdmin("Sales", [sales]);
+      assert.strictEqual(yield* take(seller, sales), "NotFound");
+      assert.strictEqual(yield* take(seller, departmentId), "NotFound");
+      assert.lengthOf(yield* all, 0);
+      assert.strictEqual(yield* take(yield* addAdmin("Desk", [departmentId]), departmentId), "done");
     }),
   );
 });

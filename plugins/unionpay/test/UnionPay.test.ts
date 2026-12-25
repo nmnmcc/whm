@@ -334,6 +334,19 @@ layer(Layer.merge(crypto, tables), { buildPerTest: true })("UnionPay", (it) => {
       }),
     );
 
+    it.effect("does not read a certificate without end", () =>
+      Effect.gen(function* () {
+        const world = yield* setUp();
+        const notification = yield* world.fake.pay(yield* checkedOut(world));
+        const endless = `${forgedCertificate}${String.repeat(20_000)("\n")}`;
+        const forged = yield* resigned(notification, forgedKey, endless);
+        assert.deepStrictEqual(yield* failureOf(world.gateway.notified(forged)), {
+          reason: "Refused",
+          detail: "The certificate is too long.",
+        });
+      }),
+    );
+
     it.effect("refuses a certificate that the same authority issued to a merchant", () =>
       Effect.gen(function* () {
         const world = yield* setUp();

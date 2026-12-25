@@ -32,6 +32,7 @@ import {
 import { alias, type PgColumn } from "drizzle-orm/pg-core";
 import { Array, Context, DateTime, Duration, Effect, Option, Predicate, Redacted, Struct } from "effect";
 import { Base64 } from "effect/encoding";
+import type { IpNetwork } from "effect/net";
 
 import { type CustomerSession, Realm, type StaffSession, type UserSession } from "#domain/Access";
 import type { CalendarDate } from "#domain/CalendarDate";
@@ -54,7 +55,7 @@ import * as tables from "./database/schema/index.ts";
 import { mail } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import * as Logins from "./Logins.ts";
-import { asked, auditPerson, first, Office, office } from "./Operation.ts";
+import { asked, auditPerson, first, known, Office, office } from "./Operation.ts";
 import * as Tokens from "./security/Tokens.ts";
 import * as SignIns from "./SignIns.ts";
 
@@ -84,6 +85,12 @@ export const Idle = Context.Reference<Duration.Duration>("wsctl/server/Idle", { 
 
 /** The account that whoever asks means. If they do not say, it is the one that they chose last. */
 export const Named = Context.Reference<CustomerId | "none" | null>("wsctl/server/Named", { defaultValue: () => null });
+
+/**
+ * Whether whoever asks does so themselves. Another site can send a browser to any address, and the account that such an
+ * address names is shown, but it is none that they have chosen.
+ */
+export const Chosen = Context.Reference<boolean>("wsctl/server/Chosen", { defaultValue: () => false });
 
 /** Whoever did something since then is taken to be still there. */
 export const lately = Effect.map(DateTime.now, DateTime.subtractDuration(Duration.minutes(15)));
@@ -221,9 +228,12 @@ const come = Effect.fnUntraced(function* (userId: UserId, customerId: CustomerId
  * Tells somebody that they, or somebody in their place, signed in with a
  * browser that they have not used before. The first time is no news.
  */
-const tellIfNew = Effect.fnUntraced(function* (person: Person, lastLoginAt: DateTime.Utc | null | undefined) {
+const tellIfNew = Effect.fnUntraced(function* (
+  person: Person,
+  { knownSince, lastLoginAt }: { readonly knownSince: DateTime.Utc | null; readonly lastLoginAt: DateTime.Utc | null },
+) {
   const arriving = yield* Arrival;
-  if (Predicate.isNullish(lastLoginAt) || hasSeen(arriving, person)) return;
+  if (Predicate.isNull(lastLoginAt) || hasSeen(arriving, { person, knownSince })) return;
   if (!(yield* Logins.wants(person, "new_browser"))) return;
   const { now: at } = yield* Office;
   const { ip } = columns(yield* Actor);
@@ -261,10 +271,15 @@ export const begin = Effect.fn("Sessions.begin")(function* (
 ) {
   const writer = yield* Writer;
   if (person._tag === "User") {
-    const before = yield* first(
-      writer.select({ lastLoginAt: users.lastLoginAt }).from(users).where(eq(users.id, person.id)),
+    const before = yield* known(
+      first(
+        writer
+          .select({ lastLoginAt: users.lastLoginAt, knownSince: users.knownSince })
+          .from(users)
+          .where(eq(users.id, person.id)),
+      ),
     );
-    yield* tellIfNew(person, before?.lastLoginAt);
+    yield* tellIfNew(person, before);
     const [only, ...others] = yield* memberships(person.id);
     // An account that lets them in only with a second step waits until they have one.
     const isOpen = only !== undefined && Array.isReadonlyArrayEmpty(others) && !only.needsSecondStep;
@@ -273,10 +288,15 @@ export const begin = Effect.fn("Sessions.begin")(function* (
   const { now: lastLoginAt } = yield* Office;
   const { ip } = columns(yield* Actor);
   const { device } = yield* Arrival;
-  const before = yield* first(
-    writer.select({ lastLoginAt: admins.lastLoginAt }).from(admins).where(eq(admins.id, person.id)),
+  const before = yield* known(
+    first(
+      writer
+        .select({ lastLoginAt: admins.lastLoginAt, knownSince: admins.knownSince })
+        .from(admins)
+        .where(eq(admins.id, person.id)),
+    ),
   );
-  yield* tellIfNew(person, before?.lastLoginAt);
+  yield* tellIfNew(person, before);
   yield* writer.update(admins).set({ lastLoginAt }).where(eq(admins.id, person.id));
   yield* auditPerson(person, { _tag: "SignedIn", device, ways }).pipe(asThemselves(person, ip));
   return yield* start({ adminId: person.id }, ways);
@@ -317,7 +337,7 @@ export const choose = Effect.fn("Sessions.choose")(function* (
 
 /** Notes which account somebody has opened, for the next page that they open without naming one. */
 export const opened = Effect.fn("Sessions.opened")(function* (token: Redacted.Redacted, { id }: CustomerSession) {
-  if ((yield* Named) !== id) return;
+  if ((yield* Named) !== id || !(yield* Chosen)) return;
   const digest = yield* Tokens.digestOf(token);
   const { transaction } = yield* Database;
   yield* transaction(
@@ -431,7 +451,11 @@ export const confirm = Effect.fn("Sessions.confirm")(function* (token: Redacted.
 /** Signs someone out everywhere, except where they are now, also where they are only half in. Answers in how many places. */
 export const endAll = Effect.fn("Sessions.endAll")(function* (person: Person, here?: Redacted.Redacted) {
   const writer = yield* Writer;
+  const { now: knownSince } = yield* Office;
   yield* SignIns.endAll(person);
+  // Somebody else may have been in one of the browsers, which would count as theirs otherwise.
+  if (person._tag === "Admin") yield* writer.update(admins).set({ knownSince }).where(eq(admins.id, person.id));
+  else yield* writer.update(users).set({ knownSince }).where(eq(users.id, person.id));
   const kept = here === undefined ? undefined : ne(sessions.digest, yield* Tokens.digestOf(here));
   const ended = yield* writer
     .delete(sessions)
@@ -542,6 +566,8 @@ const prolong = Effect.fnUntraced(function* (session: Session) {
 /** Who has a session, and the session itself. */
 interface Found<A> {
   readonly session: Session;
+  /** Where alone it is good, if a program began it whose key is. */
+  readonly networks?: ReadonlyArray<IpNetwork.IpNetwork>;
   readonly who: A;
 }
 
@@ -689,6 +715,7 @@ const findCustomer = Effect.fn("Sessions.customerOf")(function* (digest: Uint8Ar
         staff: staffColumns,
         staffPermissions: roles.permissions,
         isTwoStepStaff: isTwoStep.admin,
+        key: { networks: apiKeys.networks, permissions: apiKeys.permissions },
       })
       .from(sessions)
       // Nobody is in an account only because they name it. They have come into it before, of which its log knows.
@@ -708,12 +735,12 @@ const findCustomer = Effect.fn("Sessions.customerOf")(function* (digest: Uint8Ar
       )
       .leftJoin(admins, and(eq(admins.id, sessions.adminId), eq(admins.disabled, false)))
       .leftJoin(roles, eq(roles.id, admins.roleId))
+      .leftJoin(apiKeys, eq(apiKeys.id, sessions.keyId))
       .where(and(eq(sessions.digest, digest), lasts(now))),
   ).pipe(Effect.orDie);
   // An erased account has no address any more, and nobody gets into it.
   if (found === undefined || found.email === null || found.user === null) return Option.none<Found<CustomerSession>>();
-  const { address, contact, customer, email, errand, isTwoStepStaff, ownerId, session, staff, staffPermissions, user } =
-    found;
+  const { address, contact, customer, email, errand, isTwoStepStaff, key, ownerId, session, staff, user } = found;
   const place = placeOf(user, ownerId, contact, now);
   if (place === null) return Option.none<Found<CustomerSession>>();
   const { needsSecondStep, ...seat } = place;
@@ -730,13 +757,17 @@ const findCustomer = Effect.fn("Sessions.customerOf")(function* (digest: Uint8Ar
       ? Option.none<Found<CustomerSession>>()
       : Option.some<Found<CustomerSession>>({ session, who: { ...account, language: user.language, errand: null } });
   }
-  const mayGo = grants(staffPermissions ?? [], "customers.act") && !(settings.staffSecondStep && !isTwoStepStaff);
+  const theirs = found.staffPermissions ?? [];
+  // What a program began may no more than its key by now.
+  const permissions = key === null ? theirs : common(theirs, key.permissions);
+  const mayGo = grants(permissions, "customers.act") && !(settings.staffSecondStep && !isTwoStepStaff);
   if (errand === null || staff === null || !mayGo) return Option.none<Found<CustomerSession>>();
   // The pages are in the language of whoever reads them.
   const { id, language, name } = staff;
   const endsAt = session.expiresAt;
   return Option.some<Found<CustomerSession>>({
     session,
+    networks: key?.networks ?? [],
     who: { ...account, language, errand: { ...errand, staff: { id, name }, endsAt } },
   });
 });
@@ -748,29 +779,33 @@ const finding = <A, R>(find: (digest: Uint8Array) => Effect.Effect<Option.Option
     const digest = yield* Tokens.digestOf(token);
     const found = yield* remembered(`${Base64.encode(digest)} ${(yield* Named) ?? ""}`, find(digest));
     if (Option.isSome(found)) yield* prolong(found.value.session);
-    return Option.map(found, ({ who }) => who);
+    return found;
   });
 };
 
 const staffWith = finding(findStaff);
+const userWith = finding(findUser);
 const customerWith = finding(findCustomer);
+
+const whoOf = <A>(found: Option.Option<Found<A>>) => Option.map(found, ({ who }) => who);
 
 /** The administrator whose session has the token, if they are where staff may be. */
 export const staffOf = Effect.fnUntraced(function* (token: Redacted.Redacted, ip: string) {
-  return (yield* Blocks.isStaffPlace(ip)) ? yield* staffWith(token) : Option.none<StaffSession>();
+  return (yield* Blocks.isStaffPlace(ip)) ? whoOf(yield* staffWith(token)) : Option.none<StaffSession>();
 });
 
 /** The person whose session has the token, whether or not they have chosen an account. */
-export const userOf = finding(findUser);
+export const userOf = (token: Redacted.Redacted) => Effect.map(userWith(token), whoOf);
 
 /**
- * The account in which whoever has the token works, and who that is. Staff are where staff may be, and out at the very
- * moment at which their errand is over.
+ * The account in which whoever has the token works, and who that is. Staff are where staff may be, a program where its key
+ * is good, and both are out at the very moment at which their errand is over.
  */
 export const customerOf = Effect.fnUntraced(function* (token: Redacted.Redacted, ip: string) {
   const found = yield* customerWith(token);
-  const errand = Option.getOrNull(Option.map(found, Struct.get("errand")));
-  if (errand === null) return found;
-  const isOver = DateTime.isLessThanOrEqualTo(errand.endsAt, yield* DateTime.now);
-  return isOver || !(yield* Blocks.isStaffPlace(ip)) ? Option.none<CustomerSession>() : found;
+  if (Option.isNone(found)) return Option.none<CustomerSession>();
+  const { networks = [], who } = found.value;
+  if (who.errand === null) return Option.some(who);
+  const isOver = DateTime.isLessThanOrEqualTo(who.errand.endsAt, yield* DateTime.now);
+  return isOver || !(yield* Blocks.isStaffPlace(ip, networks)) ? Option.none<CustomerSession>() : Option.some(who);
 });

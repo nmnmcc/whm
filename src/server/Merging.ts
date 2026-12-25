@@ -3,15 +3,28 @@
  * more. For some days it is known what came from where, so that it can go back; after that it is one account for good.
  * Nothing is asked of a server, a panel or a registrar.
  */
-import { and, eq, getColumnTable, getTableName, inArray, isNotNull, isNull, max, or, type SQL, sql } from "drizzle-orm";
+import {
+  and,
+  eq,
+  getColumnTable,
+  getTableName,
+  inArray,
+  isNotNull,
+  isNull,
+  max,
+  notExists,
+  or,
+  type SQL,
+  sql,
+} from "drizzle-orm";
 import { alias, getTableConfig, type PgColumn, type PgTable } from "drizzle-orm/pg-core";
-import { Array, Effect, HashMap, Option, Struct } from "effect";
+import { Array, Effect, HashMap, Option, Result, Struct } from "effect";
 
 import * as CalendarDate from "#domain/CalendarDate";
 import type { Consequence } from "#domain/Consequences";
 import { allRights } from "#domain/ContactRights";
 import type { FieldKey } from "#domain/CustomFields";
-import type { CustomerId, MergerId, UserId } from "#domain/Ids";
+import type { ContactId, CustomerId, MergerId, UserId } from "#domain/Ids";
 import { type AccountMerger, MergerFact, type MergerSide, splittableFor } from "#domain/Mergers";
 import type { OpenMessage } from "#domain/Message";
 import type { Email } from "#domain/Text";
@@ -45,7 +58,9 @@ import {
   present,
   withAccount,
 } from "./Operation.ts";
+import * as Payments from "./Payments.ts";
 import * as Search from "./Search.ts";
+import { permitted } from "./Staff.ts";
 import * as Totals from "./Totals.ts";
 
 const { contacts, customers, formerAccounts, handovers, mergerRecords, mergers } = tables;
@@ -224,6 +239,110 @@ const limitNews = Effect.fnUntraced(function* (news: NewsChoice) {
 });
 
 /**
+ * What was in both accounts is in the one that both have become only once, and the other is put aside. Whoever was shown
+ * out of that one since, and whatever was removed there, is so in both.
+ */
+const forgetGone = Effect.fnUntraced(function* (mergerId: MergerId, { id, ownerId }: Customer) {
+  const writer = yield* Writer;
+  const { payMethods } = tables;
+  const { holder, kind, row } = mergerRecords;
+  const isPerson = or(
+    sql`${contacts.userId}::text = ${row} ->> 'user_id'`,
+    sql`${contacts.email} = ${row} ->> 'email'`,
+    sql`${ownerId}::text = ${row} ->> 'user_id'`,
+  );
+  const person = writer
+    .select({ id: customers.id })
+    .from(customers)
+    .leftJoin(contacts, eq(contacts.customerId, customers.id))
+    .where(and(eq(customers.id, id), isPerson));
+  const method = writer
+    .select({ id: payMethods.id })
+    .from(payMethods)
+    .where(
+      and(
+        eq(payMethods.customerId, id),
+        sql`${payMethods.gateway} = ${row} ->> 'gateway'`,
+        sql`${payMethods.digest}::text = ${row} ->> 'digest'`,
+      ),
+    );
+  yield* writer
+    .delete(mergerRecords)
+    .where(
+      and(
+        eq(mergerRecords.mergerId, mergerId),
+        eq(kind, "aside"),
+        or(
+          and(eq(holder, getTableName(contacts)), notExists(person)),
+          and(eq(holder, getTableName(payMethods)), notExists(method)),
+        ),
+      ),
+    );
+});
+
+/** Tells of a person whether they belong to the account that came to this one, and not to this one, or nothing if that is open. */
+const belonging = Effect.fnUntraced(function* (mergerId: MergerId, theirOwner: UserId, { id, ownerId }: Customer) {
+  const { read } = yield* Database;
+  const noted = yield* read
+    .select({ kind: mergerRecords.kind, contactId: sql<ContactId>`${mergerRecords.key} ->> 'id'` })
+    .from(mergerRecords)
+    .where(and(eq(mergerRecords.mergerId, mergerId), eq(mergerRecords.holder, getTableName(contacts))));
+  const aside = yield* read
+    .select({ userId: sql<UserId | null>`${mergerRecords.row} ->> 'user_id'` })
+    .from(mergerRecords)
+    .where(
+      and(
+        eq(mergerRecords.mergerId, mergerId),
+        eq(mergerRecords.holder, getTableName(contacts)),
+        eq(mergerRecords.kind, "aside"),
+      ),
+    );
+  const came = new Set(
+    Array.flatMap(noted, ({ contactId, kind }) => (kind === "moved" || kind === "made" ? [contactId] : [])),
+  );
+  const people = yield* read.query.contacts.findMany({
+    where: { customerId: id },
+    columns: { id: true, userId: true },
+  });
+  const [theirs, ours] = Array.partition(people, (contact) =>
+    came.has(contact.id) ? Result.succeed(contact.userId) : Result.fail(contact.userId),
+  );
+  const members = { ours: new Set(ours), theirs: new Set([...theirs, ...Array.map(aside, Struct.get("userId"))]) };
+  return (userId: UserId): Option.Option<boolean> => {
+    // Whoever owns one of the two pays for that one, also if they are in the other one too.
+    if ((userId === theirOwner) !== (userId === ownerId)) return Option.some(userId === theirOwner);
+    const isTheirs = members.theirs.has(userId);
+    return isTheirs === members.ours.has(userId) ? Option.none() : Option.some(isTheirs);
+  };
+});
+
+/**
+ * A payment method that was left with both accounts since they are one goes to that of whoever has left it. If that is
+ * not known, or if they belong to both or to neither, nobody can say who would pay with it, so it is forgotten.
+ */
+const shareMethods = Effect.fnUntraced(function* (mergerId: MergerId, theirOwner: UserId, customer: Customer) {
+  const { read } = yield* Database;
+  const { payMethods } = tables;
+  const isShared = yield* Mergers.sharedBy(customer.id);
+  const kept = yield* read.query.payMethods.findMany({
+    where: { customerId: customer.id },
+    columns: { id: true, userId: true },
+  });
+  const isTheirs = yield* belonging(mergerId, theirOwner, customer);
+  const shared = Array.map(
+    Array.filter(kept, (method) => isShared(method.id)),
+    ({ id, userId }) => ({ id, isTheirs: Option.flatMap(Option.fromNullOr(userId), isTheirs) }),
+  );
+  const those = (which: (isTheirs: Option.Option<boolean>) => boolean) =>
+    Array.flatMap(shared, (method) => (which(method.isTheirs) ? [method.id] : []));
+  const unknown = those(Option.isNone);
+  if (Array.isReadonlyArrayNonEmpty(unknown)) yield* Payments.forgetSome(unknown);
+  const moved = those(Option.contains(true));
+  if (Array.isReadonlyArrayNonEmpty(moved))
+    yield* note(mergerId, payMethods, "moved", sql`null::jsonb`, inArray(payMethods.id, moved));
+});
+
+/**
  * Makes two accounts again of one that has taken in another. Each gets back what it had, and what is new goes with what
  * it names, or stays. What names something of both cannot be told apart, so then they stay one. Answers which account is
  * there again.
@@ -233,6 +352,8 @@ export const split = Effect.fn("Merging.split")(function* () {
   const { customer } = yield* Account;
   const { former, formerId, id, news, ownerId } = yield* asked(Mergers.openOf(customer.id));
   if (Option.isSome(yield* Mergers.hindranceOf(id))) return yield* Ledger.refuse("accounts_grown_together");
+  yield* forgetGone(id, customer);
+  yield* shareMethods(id, ownerId, customer);
   // Whoever it was offered to may be in the other one from now on.
   yield* writer.delete(handovers).where(eq(handovers.customerId, customer.id));
   // Staff who see it as its customer do not see what of it goes.
@@ -314,11 +435,13 @@ const side = Effect.gen(function* () {
   const {
     customer: { id },
   } = yield* Account;
-  const products = yield* Accounts.productsOf([id]);
+  const may = yield* permitted;
   return {
     customer: yield* Accounts.staffView,
     totals: yield* Totals.ofCustomer,
-    products: Array.map(products[id] ?? [], Struct.pick(["name", "count"])),
+    ...(may("services")
+      ? { products: Array.map((yield* Accounts.productsOf([id]))[id] ?? [], Struct.pick(["name", "count"])) }
+      : {}),
     mails: yield* read.$count(tables.emailLogs, eq(tables.emailLogs.customerId, id)),
   };
 });

@@ -78,12 +78,17 @@ const github = {
   api: "https://api.github.com",
 };
 
+/** An address at a service. What is asked there, and what is sent along, is read and answered by nobody on the way. */
+const Secure = Schema.String.check(
+  Schema.makeFilter((address) => URL.parse(address)?.protocol === "https:", { expected: "an address with https" }),
+);
+
 const Discovery = Schema.Struct({
   issuer: Schema.String,
-  authorization_endpoint: Schema.String,
-  token_endpoint: Schema.String,
-  jwks_uri: Schema.String,
-  userinfo_endpoint: Schema.optionalKey(Schema.String),
+  authorization_endpoint: Secure,
+  token_endpoint: Secure,
+  jwks_uri: Secure,
+  userinfo_endpoint: Schema.optionalKey(Secure),
   token_endpoint_auth_methods_supported: Schema.optionalKey(Schema.Array(Schema.String)),
 });
 type Discovery = typeof Discovery.Type;
@@ -126,8 +131,6 @@ const failed = (detail: string) =>
 
 const fromService = <A, R>(effect: Effect.Effect<A, ModuleError | Refused, R>) =>
   Effect.catchTag(effect, "ModuleError", ({ detail }) => failed(detail));
-
-const isSecure = (address: string): boolean => URL.parse(address)?.protocol === "https:";
 
 const emailOf = (text: string | undefined) =>
   Option.getOrNull(Option.flatMap(Option.fromUndefinedOr(text), Schema.decodeOption(Email)));
@@ -182,10 +185,8 @@ export class OpenId extends Context.Service<
           const answer = yield* get(`${withoutSlash(issuer)}/.well-known/openid-configuration`);
           if (!isSuccess(answer)) return yield* failed(`${issuer} answered with status ${answer.status}.`);
           const found = yield* json(Discovery)(answer);
-          const isFit =
-            Array.every([found.authorization_endpoint, found.token_endpoint, found.jwks_uri], isSecure) &&
-            (withoutSlash(found.issuer) === withoutSlash(issuer) || isDirectories(issuer, found.issuer));
-          return isFit ? found : yield* failed(`${issuer} describes another service, or one without encryption.`);
+          const isFit = withoutSlash(found.issuer) === withoutSlash(issuer) || isDirectories(issuer, found.issuer);
+          return isFit ? found : yield* failed(`${issuer} describes another service.`);
         }, fromService),
       });
 

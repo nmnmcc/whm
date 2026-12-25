@@ -359,7 +359,7 @@ layer(World.layer, { buildPerTest: true })("Customers", (test) => {
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer();
       const product = yield* World.addProduct({ prices: { monthly: 1000 } });
-      const unpaid = Effect.map(inquiry(ofAccount(id)(Accounts.staffView)), (view) => view.unpaid.amount);
+      const unpaid = Effect.map(inquiry(ofAccount(id)(Accounts.staffView)), ({ money }) => money?.unpaid.amount);
       assert.strictEqual(yield* unpaid, 0);
       const { invoice } = yield* World.order(id, { products: [World.cartProduct(product)] });
       yield* World.order(id, { products: [World.cartProduct(product)] });
@@ -640,6 +640,18 @@ layer(World.layer, { buildPerTest: true })("Administrators", (test) => {
       const { program } = yield* Staff.ofKey(key, here);
       const byProgram = as({ ...inPerson(agent.id, here), program });
       const begun = yield* Desk.goInto(customerId, agent.id, Redacted.make("")).pipe(byProgram);
+      assert.isTrue(yield* isSignedIn(begun));
+      // It is good where the key is, and as long as the key may do that.
+      const changed = (values: Partial<typeof tables.apiKeys.$inferInsert>) =>
+        operation(
+          Writer.use((writer) => writer.update(tables.apiKeys).set(values).where(eq(tables.apiKeys.id, keyId))),
+        );
+      yield* changed({ networks: [IpNetwork.fromStringUnsafe("198.51.100.0/24")] });
+      assert.isTrue(Option.isSome(yield* Sessions.customerOf(begun, here)));
+      assert.isTrue(Option.isNone(yield* Sessions.customerOf(begun, "203.0.113.9")));
+      yield* changed({ networks: [], permissions: ["customers"] });
+      assert.isTrue(Option.isNone(yield* Sessions.customerOf(begun, here)));
+      yield* changed({ permissions: ["customers.act"] });
       assert.isTrue(yield* isSignedIn(begun));
       yield* operation(Staff.removeKey(keyId));
       assert.isFalse(yield* isSignedIn(begun));

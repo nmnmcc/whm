@@ -509,7 +509,7 @@ export const activity: Messages["activity"] = (format) => ({
   PhoneCodeHeard: () => "通話驗證碼正確",
   EntryLinksAllowed: ({ on }) => (on ? "允許登入連結" : "不再允許登入連結"),
   MailsSwitched: ({ on }) => (on ? "恢復郵件寄送" : "停止郵件寄送"),
-  MailReturned: ({ reason, recipient, subject }) => `寄往 ${recipient} 的郵件「${subject}」被退回：${reason}`,
+  MailReturned: ({ reason, recipient }) => `寄往 ${recipient} 的郵件被退回：${reason}`,
   VisitorBlocked: ({ network }) => `暫時禁止從 ${network} 登入員工後台：失敗次數過多`,
   ErrandBegun: ({ as, mayChange, minutes, reason }) => {
     const errand = `以 ${as} 的身分開啟帳戶（${format.minutes(minutes)}，${mayChange ? "可編輯" : "唯讀"}）`;
