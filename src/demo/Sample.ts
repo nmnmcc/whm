@@ -40,7 +40,7 @@ import { mailSettings } from "#domain/Markdown";
 import { UsagePrices } from "#domain/Metering";
 import { AccountInput } from "#domain/Modules";
 import { NetworkIssueInput } from "#domain/NetworkIssues";
-import { BoardNoteInput } from "#domain/Notes";
+import { StaffNoteInput } from "#domain/Notes";
 import { OptionGroupInput } from "#domain/Options";
 import { Placement } from "#domain/Orders";
 import { PayoutWish } from "#domain/Payouts";
@@ -344,12 +344,22 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
     }),
   });
   yield* staff.planning.addNote({
-    payload: yield* given(BoardNoteInput, {
-      title: "Telephone",
-      text: "From ten to six, Monday to Friday. Whoever is in first switches it on.",
-      hue: "yellow",
-      readers: [],
-      editors: [],
+    payload: yield* given(StaffNoteInput, {
+      title: "Holidays",
+      text: `Only one of us is there. Whatever can wait is looked at after them.
+
+| Who | When |
+| --- | --- |
+| Ada | mornings |
+| Grace | afternoons |
+
+- [x] Automatic reply for the holidays
+- [ ] Access to the panels for Grace
+- [ ] Ask the data centre who is there`,
+      reader: { _tag: "Everyone" },
+      readersChange: true,
+      pinned: true,
+      about: null,
     }),
   });
   yield* Effect.forEach(

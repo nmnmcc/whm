@@ -331,9 +331,22 @@ The other pages of **Workbench** are for the staff themselves. Everyone who can 
   and domains whose next period begins then. Whoever may not see services does not see these. An event takes a day or several,
   with times or without, and can come again from every day to every year. What begins on the 31st begins on the last day of a
   shorter month. The times are on the clocks of the operator, and all staff see and change the same events.
-- **Board** has notes for everyone, or for the roles that you choose. Whoever wrote a note, and whoever may do everything,
-  can always change it.
-- **Notebook** belongs to one person. Those who may do everything can read it too, in **Settings → Administrators**.
+- **[Notes](#notes)** are what you write down for yourself, for a role or for everyone.
+
+### Notes
+
+**New note** in **Workbench → Notes** takes a title and a text in Markdown, with lists and tables. Under **Readable by** you
+choose who reads it: only you, one role, or all staff. With **Editable by its readers** they can change it as well. Whoever wrote a note, and
+whoever may do everything, can always read and change it. Notes that a colleague wrote for themselves are in nobody else's list:
+those who may do everything find them by that colleague's name under **Author**. The log says nothing of them.
+
+- **About** names a customer, a service, a server or another record. The note is then on the page of that record too, for all who
+  may read the note. The menus of customers, services and tickets have **New note** as well, which fills this in.
+- A line that begins with `- [ ]` has a box. You tick it where you read the note, and the list says how many are ticked. The arrow
+  beside such a line makes a [to-do](#to-dos) of it.
+- **Pin** puts a note before all others.
+- Each time that the title or the text is saved, a version is kept, with its time and who saved it. **Compare** shows what it changed, and
+  **Restore** puts what it said into the form. To tick a box makes no version.
 
 ## Watching it
 

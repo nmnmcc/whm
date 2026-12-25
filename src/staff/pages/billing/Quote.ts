@@ -29,6 +29,7 @@ import { addresses, commands, queries } from "../../Client.ts";
 import { CustomerBeside } from "../../CustomerBar.ts";
 import { customerQueries } from "../../CustomerField.ts";
 import { CustomerLink, InvoiceLink, ServiceLink } from "../../Links.ts";
+import { NotesAbout } from "../../NotesAbout.ts";
 import { ListProductOffers } from "../../ProductField.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -322,6 +323,7 @@ export const Quote = Html.component({
                             ]),
                           ),
                         recipient._tag === "Customer" && CustomerBeside(h, { props: { customer: recipient } }),
+                        NotesAbout(h, { props: { about: { _tag: "Quote", id: quote.id } } }),
                         staffNotes !== "" &&
                           Part(h, { title: own.staffNotes }, h.p.class("written").children(staffNotes)),
                       ],

@@ -3,11 +3,12 @@ import { Schema, Struct } from "effect";
 
 import { CustomerFilter } from "./Accounts.ts";
 import { StaffCorrectionFilter } from "./Corrections.ts";
-import { RoleId, SavedViewId } from "./Ids.ts";
+import { SavedViewId } from "./Ids.ts";
 import { StaffInvoiceFilter } from "./Invoices.ts";
 import { StaffOrderFilter } from "./Orders.ts";
 import type { Permission } from "./Permission.ts";
 import { ProjectFilter, ProjectTaskFilter } from "./Projects.ts";
+import { Reader } from "./Reader.ts";
 import { StaffServiceFilter } from "./Services.ts";
 import { TicketFilter } from "./Support.ts";
 import { Line } from "./Text.ts";
@@ -62,15 +63,11 @@ export const needsOfView: Readonly<Record<ViewedList, Permission | "any">> = {
   Tasks: "projects",
 };
 
-/** Who has a view. */
-export const ViewReader = Schema.TaggedUnion({ Self: {}, Role: { roleId: RoleId }, Everyone: {} });
-export type ViewReader = typeof ViewReader.Type;
-
 export const SavedViewInput = Schema.Struct({
   name: Line,
   conditions: ViewConditions,
   /** Only whoever may change settings makes a view for others, and changes it. */
-  reader: ViewReader,
+  reader: Reader,
   /** Whether the one who saves it gets a mail about what comes into it, once an hour. */
   isWatched: Schema.Boolean,
 });

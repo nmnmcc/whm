@@ -147,6 +147,12 @@ export const CustomerActions = Html.component({
           icon: "check",
           group: support,
         },
+        {
+          href: StaffRoute.Notes.href({ search: { edit: "new", of: "Customer", about: id } }),
+          label: titles.NewNote,
+          icon: "note",
+          group: support,
+        },
         watched !== false && { ...watched, group: support },
         status === "active" && { name: "deactivate", label: state.deactivate, icon: "suspend", group: account },
         ends &&

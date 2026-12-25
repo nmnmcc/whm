@@ -219,6 +219,11 @@ export const entriesOf = (
         icon: "check",
         href: StaffRoute.Todos.href({ search: { edit: "new", of: "Service", about: id } }),
       },
+      {
+        label: titles.NewNote,
+        icon: "note",
+        href: StaffRoute.Notes.href({ search: { edit: "new", of: "Service", about: id } }),
+      },
       watched,
     ]),
   };

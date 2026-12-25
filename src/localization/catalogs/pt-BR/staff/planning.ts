@@ -1,4 +1,7 @@
+import { type Count, pluralOf } from "../../../Plural.ts";
 import type { StaffTexts } from "../../en/staff/index.ts";
+
+const plural = pluralOf("pt-BR");
 
 export const planning: StaffTexts["planning"] = {
   calendar: {
@@ -70,26 +73,42 @@ export const planning: StaffTexts["planning"] = {
     question: (title: string) => `Excluir “${title}”`,
     consequence: "Some para todos",
   },
-  board: {
+  notes: {
     edit: "Editar nota",
     title: "Título",
     text: "Texto",
-    hue: "Cor",
-    plain: "Nenhuma",
+    textHint: (most: string) => `Markdown, até ${most} caracteres`,
+    author: "Autoria",
+    changed: "Atualizada",
     readers: "Leitura",
-    readersHint: "Nenhuma: todos",
+    reader: { Self: "Só quem escreveu", Role: "Uma função", Everyone: "Toda a equipe" },
+    role: "Função",
     editors: "Edição",
-    editorsHint: "Nenhuma: todos os que leem",
+    readersChange: "Editável por quem lê",
+    pinned: "Fixada no topo",
+    isPinned: "Fixada",
+    pin: "Fixar",
+    unpin: "Desafixar",
+    about: "Sobre",
+    boxes: "A fazer",
+    shared: "Compartilhadas",
+    search: "Título, texto",
     none: "Nenhuma nota",
-    by: (name: string) => `Por ${name}`,
+    toTodo: (what: string) => `Nova tarefa: ${what}`,
+    versions: "Versões",
+    older: "Mais antigas",
+    saved: "Salva",
+    editor: "Equipe",
+    open: "Abrir",
+    compare: "Comparar",
+    versionOf: (when: string) => `Versão de ${when}`,
+    restore: "Restaurar",
     question: (title: string) => `Excluir “${title}”`,
-    consequence: "Some para todos",
-  },
-  notebook: {
-    text: "Anotações",
-    of: (name: string) => `Caderno de ${name}`,
-    empty: "Nenhuma anotação",
-    saved: "Salvo",
-    read: "Caderno",
+    removal: ({ text, ...count }: Count) =>
+      plural(
+        { text, ...count },
+        { one: `Excluir ${text} nota`, many: `Excluir ${text} de notas`, other: `Excluir ${text} notas` },
+      ),
+    consequence: "Some para todos, com todas as versões",
   },
 };

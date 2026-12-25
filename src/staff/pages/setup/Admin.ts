@@ -136,7 +136,7 @@ export const Admin = Html.component({
       const { texts, visit, words } = h.reads;
       const { format, messages } = words;
       const { common, entrance } = messages;
-      const { customers, logs, planning, profile, setup } = texts;
+      const { customers, logs, profile, setup, titles } = texts;
       const { access, people } = customers;
       const { devices } = entrance.security;
       const { admins: own } = setup;
@@ -331,9 +331,9 @@ export const Admin = Html.component({
                             href: StaffRoute.LettingIn.href({ params }),
                           },
                         visit.may("all") && {
-                          label: planning.notebook.read,
+                          label: titles.Notes,
                           icon: "note",
-                          href: StaffRoute.Notebook.href({ search: { of: id } }),
+                          href: StaffRoute.Notes.href({ search: { author: id } }),
                         },
                         mayChange &&
                           !disabled && {

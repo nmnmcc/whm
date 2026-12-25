@@ -76,12 +76,8 @@ export const relations = defineRelations(schema, (r) => ({
     steps: r.many.todoSteps(),
   },
   todoSteps: { todo: r.one.todos({ from: r.todoSteps.todoId, to: r.todos.id, optional: false }) },
-  boardNotes: {
-    author: r.one.admins({ from: r.boardNotes.authorId, to: r.admins.id }),
-    roles: r.many.boardNoteRoles(),
-  },
-  boardNoteRoles: {
-    note: r.one.boardNotes({ from: r.boardNoteRoles.noteId, to: r.boardNotes.id, optional: false }),
+  staffNoteVersions: {
+    editor: r.one.admins({ from: r.staffNoteVersions.editorId, to: r.admins.id, optional: false }),
   },
   savedViews: { watches: r.many.viewWatches() },
   viewWatches: { view: r.one.savedViews({ from: r.viewWatches.viewId, to: r.savedViews.id, optional: false }) },

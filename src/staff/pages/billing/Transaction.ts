@@ -22,6 +22,7 @@ import { moduleName } from "#localization/Cells";
 import { commands, queries } from "../../Client.ts";
 import { CustomerBeside } from "../../CustomerBar.ts";
 import { CustomerLink, InvoiceLink } from "../../Links.ts";
+import { NotesAbout } from "../../NotesAbout.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -206,6 +207,7 @@ export const Transaction = Html.component({
                       ]),
                     ),
                     CustomerBeside(h, { props: { customer } }),
+                    NotesAbout(h, { props: { about: { _tag: "Payment", id } } }),
                   ],
                 },
                 Array.isReadonlyArrayNonEmpty(invoices) &&

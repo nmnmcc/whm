@@ -1,7 +1,7 @@
 import { assert, describe, it } from "@effect/vitest";
-import { Array } from "effect";
+import { Array, Option, pipe, String } from "effect";
 
-import { beginningOf, chaptersOf, linksOf, plainOf, read } from "#domain/Markdown";
+import { beginningOf, boxesOf, chaptersOf, linksOf, plainOf, read, ticked } from "#domain/Markdown";
 
 describe("The links of a text", () => {
   it("are found wherever they stand, and each of them once", () => {
@@ -21,6 +21,44 @@ describe("The links of a text", () => {
       "https://example.com/two",
       "https://example.com/three",
     ]);
+  });
+});
+
+describe("The boxes of a text", () => {
+  const text = `1. [ ] 5 disks
+   - [X] Ask for a price
+   - No box
+
+~~~
+- [ ] Only code
+~~~
+
+> * [ ] The *data centre*
+>
+> + [ ] Both`;
+
+  it("are found in lists, also in those within others", () => {
+    assert.deepStrictEqual(boxesOf(text), [
+      { title: "5 disks", isTicked: false },
+      { title: "Ask for a price", isTicked: true },
+      { title: "The data centre", isTicked: false },
+      { title: "Both", isTicked: false },
+    ]);
+  });
+
+  it("are ticked where they stand, and nothing else changes", () => {
+    const next = Option.map(ticked(text, { box: 2, title: "The data centre", isTicked: true }), (all) =>
+      ticked(all, { box: 1, title: "Ask for a price", isTicked: false }),
+    );
+    assert.deepStrictEqual(
+      Option.flatten(next),
+      Option.some(pipe(text, String.replace("[X] Ask", "[ ] Ask"), String.replace("[ ] The", "[x] The"))),
+    );
+  });
+
+  it("are left alone if something else stands there by now", () => {
+    assert.deepStrictEqual(ticked(text, { box: 0, title: "Both", isTicked: true }), Option.none());
+    assert.deepStrictEqual(ticked(text, { box: 4, title: "Only code", isTicked: true }), Option.none());
   });
 });
 

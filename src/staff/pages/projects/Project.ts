@@ -13,6 +13,7 @@ import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { projectStatusName } from "#localization/Statuses";
 
 import { CustomerBeside } from "../../CustomerBar.ts";
+import { NotesAbout } from "../../NotesAbout.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { GetProject, ProjectPage } from "./Frame.ts";
@@ -124,6 +125,7 @@ export const Project = Html.component({
               ProjectFiles(h, { props: { project } }),
               ProjectRelated(h, { props: { project } }),
               customer !== null && CustomerBeside(h, { props: { customer } }),
+              NotesAbout(h, { props: { about: { _tag: "Project", id: project.id } } }),
             ],
             ProjectTasks(h, { props: { project, edit: search.edit, workers } }),
             ProjectTalk(h, { props: { project, workers } }),

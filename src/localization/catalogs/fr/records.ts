@@ -122,7 +122,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   application: "application",
   accessPoint: "point d’accès Peppol",
   authority: "administration fiscale",
-  boardNote: "note du tableau",
+  staffNote: "note",
   calendarEvent: "événement",
   campaign: "campagne",
   billable: "élément à facturer",

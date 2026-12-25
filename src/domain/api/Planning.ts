@@ -4,11 +4,29 @@ import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import { CalendarEventInput, CalendarEventView, CalendarWindow, DayEntries } from "../Calendar.ts";
 import { Forbidden, NotFound, Refused } from "../Errors.ts";
-import { ActivityId, AdminId, BoardNoteId, CalendarEventId, RoleId, SavedViewId, TodoId, TodoStepId } from "../Ids.ts";
+import {
+  ActivityId,
+  CalendarEventId,
+  SavedViewId,
+  StaffNoteId,
+  StaffNoteVersionId,
+  TodoId,
+  TodoStepId,
+} from "../Ids.ts";
 import { ActivityEntry } from "../Logs.ts";
-import { BoardFilter, BoardNoteInput, BoardNoteView, Notebook } from "../Notes.ts";
+import {
+  PinnedNote,
+  StaffNoteFilter,
+  StaffNoteInput,
+  StaffNotes,
+  StaffNoteVersion,
+  StaffNoteView,
+  TickedBox,
+} from "../Notes.ts";
 import { Page } from "../Page.ts";
+import { RoleName } from "../Reader.ts";
 import { SavedViewEntry, SavedViewInput, ViewConditions, ViewedList, ViewMatches } from "../SavedViews.ts";
+import { Refusals, some } from "../Several.ts";
 import { Colleague } from "../Support.ts";
 import { StepDone, TodoFilter, TodoInput, TodosDone, TodoView } from "../Todos.ts";
 import { QueueLook } from "../Vocabulary.ts";
@@ -29,7 +47,7 @@ import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.
 const error = [Refused, NotFound];
 const todo = { id: TodoId };
 const event = { id: CalendarEventId };
-const note = { id: BoardNoteId };
+const note = { id: StaffNoteId };
 const view = { id: SavedViewId };
 
 export class PlanningApi extends HttpApiGroup.make("planning")
@@ -162,35 +180,50 @@ export class PlanningApi extends HttpApiGroup.make("planning")
       success: ViewMatches,
       error: [...error, Forbidden],
     }).annotate(NeedsOfStaff, "any"),
-    /** The notes on the board that the one who asks may read. */
-    HttpApiEndpoint.get("board", "/board", { query: BoardFilter, success: Schema.Array(BoardNoteView), error }),
+    /**
+     * The notes that the one who asks may read: the pinned ones, and then what was saved last. What a colleague alone reads
+     * is in it only for who may do everything, and only if notes of that author are asked for.
+     */
+    HttpApiEndpoint.get("notes", "/notes", { query: StaffNoteFilter, success: StaffNotes, error }),
     /** The names of all roles, as a note or a view can be for those who have one of them. */
     HttpApiEndpoint.get("roleNames", "/role-names", {
-      success: Schema.Array(Schema.Struct({ id: RoleId, name: Schema.String })),
+      success: Schema.Array(RoleName),
       error,
     }),
-    /** Puts a note on the board, for all administrators or only for some roles. */
-    HttpApiEndpoint.post("addNote", "/board", { payload: BoardNoteInput, success: BoardNoteId, error }).annotate(
-      NeedsOfStaff,
-      "any",
-    ),
-    /** Changes a note on the board. */
-    HttpApiEndpoint.put("editNote", "/board/:id", { params: note, payload: BoardNoteInput, error }).annotate(
-      NeedsOfStaff,
-      "any",
-    ),
-    /** Takes a note off the board. */
-    HttpApiEndpoint.delete("removeNote", "/board/:id", { params: note, error }).annotate(NeedsOfStaff, "any"),
-    /** The own notebook. */
-    HttpApiEndpoint.get("notebook", "/notebook", { success: Notebook, error }),
-    /** Keeps what an administrator writes down for themselves. */
-    HttpApiEndpoint.put("write", "/notebook", { payload: Notebook, error }).annotate(NeedsOfStaff, "any"),
-    /** The notebook of somebody else. */
-    HttpApiEndpoint.get("notebookOf", "/admins/:id/notebook", {
-      params: { id: AdminId },
-      success: Schema.Struct({ ...Notebook.fields, name: Schema.String }),
+    /** A note with its text and a list of its versions. */
+    HttpApiEndpoint.get("note", "/notes/:id", { params: note, success: StaffNoteView, error }),
+    /** What a note said at some time, and what it said before that. */
+    HttpApiEndpoint.get("noteVersion", "/notes/:id/versions/:version", {
+      params: { ...note, version: StaffNoteVersionId },
+      success: StaffNoteVersion,
       error,
-    }).annotate(NeedsOfStaff, "all"),
+    }),
+    /** Writes a note, for the one who does so alone, for a role or for everyone. */
+    HttpApiEndpoint.post("addNote", "/notes", { payload: StaffNoteInput, success: StaffNoteId, error }).annotate(
+      NeedsOfStaff,
+      "any",
+    ),
+    /** Changes a note. If it says something else then, what it said is kept as a version. */
+    HttpApiEndpoint.put("editNote", "/notes/:id", { params: note, payload: StaffNoteInput, error }).annotate(
+      NeedsOfStaff,
+      "any",
+    ),
+    /** Puts a note before all others, or back among them. */
+    HttpApiEndpoint.put("pinNote", "/notes/:id/pin", { params: note, payload: PinnedNote, error }).annotate(
+      NeedsOfStaff,
+      "any",
+    ),
+    /** Ticks one of the boxes in a note, or takes the tick away. It makes no version. */
+    HttpApiEndpoint.put("tickBox", "/notes/:id/box", { params: note, payload: TickedBox, error }).annotate(
+      NeedsOfStaff,
+      "any",
+    ),
+    /** Deletes some notes with their versions. Answers those that the one who asks may not change, which stay. */
+    HttpApiEndpoint.post("removeNotes", "/notes/removal", {
+      payload: Schema.Struct({ notes: some(StaffNoteId) }),
+      success: Refusals(StaffNoteId),
+      error,
+    }).annotate(NeedsOfStaff, "any"),
   )
   .annotate(AreaOfStaff, "any")
   .middleware(StaffAccess)
