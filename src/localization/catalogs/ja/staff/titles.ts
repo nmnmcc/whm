@@ -39,7 +39,6 @@ export const titles: StaffTexts["titles"] = {
   NewFollowUp: "フォローアップメールの作成",
   FollowUp: "フォローアップメールの編集",
   Orders: "注文",
-  OrderLabels: "注文ラベル",
   Order: "注文",
   Services: "サービス",
   Service: "サービス",

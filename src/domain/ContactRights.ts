@@ -7,7 +7,7 @@ import { Array, Equal, HashSet, Option, Schema, SchemaIssue, SchemaTransformatio
 import { CalendarDate } from "./CalendarDate.ts";
 import { fitting } from "./Problem.ts";
 import { HostName } from "./Text.ts";
-import { ContactMailKind, ContactPermission, type PermissionArea, PermissionSet } from "./Vocabulary.ts";
+import { AccountMailKind, ContactPermission, type PermissionArea, PermissionSet } from "./Vocabulary.ts";
 
 const areas: Readonly<Record<ContactPermission, PermissionArea>> = {
   services: "services",
@@ -150,13 +150,28 @@ export const isWithin = (own: Rights, given: Rights): boolean =>
   (own.until === null || (given.until !== null && given.until <= own.until)) &&
   (!own.needsSecondStep || given.needsSecondStep);
 
-const ofWebsites = Schema.is(ContactMailKind.pick(["product", "domain", "support"]));
+const ofWebsites = Schema.is(AccountMailKind.pick(["product", "domain", "support"]));
 
 /** Whether mails of a kind can be copied to a contact. Whoever gets to one website only gets none about the whole account. */
 export const isCopied =
   (rights: Rights | null) =>
-  (kind: ContactMailKind): boolean =>
+  (kind: AccountMailKind): boolean =>
     (rights?.website ?? null) === null || ofWebsites(kind);
+
+/** With which permission somebody reads on the pages what the mails of a kind say. */
+const readWith: Readonly<Record<AccountMailKind, ContactPermission>> = {
+  general: "profile",
+  invoice: "billing",
+  product: "services",
+  domain: "domains",
+  support: "support",
+  network: "services",
+  affiliate: "affiliate",
+};
+
+/** Whether somebody with these permissions could read anyway what the mails of a kind say. */
+export const mayRead = (permissions: ReadonlyArray<ContactPermission>, kind: AccountMailKind): boolean =>
+  Array.contains(permissions, "mails") || Array.contains(permissions, readWith[kind]);
 
 /** The same as a form asks for it. */
 export const RightsForm = Schema.Struct({ permissions: PermissionChoice, ...limits }).check(fits);

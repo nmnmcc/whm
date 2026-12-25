@@ -110,8 +110,8 @@ layer(Layer.provide(Installation.layer, Digest.layerWebCrypto), {
       const { page, release } = yield* openingIn(context, `${path}/account/contacts?edit=new`);
       const values = {
         name: "Ada Lovelace",
-        email: "ada.lovelace@example.com",
         company: "Analytical Engines",
+        taxId: "DE123456789",
       };
       yield* fill(page, values);
       const box = page.locator("main form").getByRole("checkbox").first();

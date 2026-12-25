@@ -87,13 +87,19 @@ export const added = <A, Whole>({ set, value }: Cell<ReadonlyArray<A>, Whole>, e
 export const removed = <A, Whole>({ set, value }: Cell<ReadonlyArray<A>, Whole>, index: number): Whole =>
   set(Array.remove(value, index));
 
-/** An entry in the place of its neighbour, which is `by` places further. */
-export const moved = <A, Whole>({ set, value }: Cell<ReadonlyArray<A>, Whole>, index: number, by: -1 | 1): Whole =>
+/** An entry at another place, with those between closing up. Where there is no such place, all stay where they are. */
+export const arranged = <A, Whole>({ set, value }: Cell<ReadonlyArray<A>, Whole>, from: number, to: number): Whole =>
   set(
-    Array.map(value, (entry, position) =>
-      position === index ? (value[index + by] ?? entry) : position === index + by ? (value[index] ?? entry) : entry,
+    pipe(
+      Array.get(value, from),
+      Option.flatMap((entry) => Array.insertAt(Array.remove(value, from), to, entry)),
+      Option.getOrElse(() => value),
     ),
   );
+
+/** An entry in the place of its neighbour, which is `by` places further. */
+export const moved = <A, Whole>(cell: Cell<ReadonlyArray<A>, Whole>, index: number, by: -1 | 1): Whole =>
+  arranged(cell, index, index + by);
 
 /** The same with something else at a path, whether or not it may stand there. */
 const placed = (whole: unknown, [key, ...within]: ReadonlyArray<string>, value: unknown): unknown => {
@@ -147,15 +153,15 @@ type Needs = Component.Shared.Of<typeof Words> | Scope.Scope;
 /** What fields draw within a form. */
 export type Drawn<M> = View.Content<M, Needs | Component.Shared<string>>;
 
-/** Puts a control into a form. It is a component of its own, whose messages go to the form. */
+/** Puts a control into a form. It is a component of its own, whose messages go to the form, and can hold other fields. */
 export type Within<Whole> = <M>(
   h: Html.H<M>,
   key: string,
-  draw: (h: Html.H<Change<Whole>>, tell: Tell<Whole>) => View.Content<Change<Whole>, Needs>,
+  draw: (h: Html.H<Change<Whole>>, tell: Tell<Whole>) => Drawn<Change<Whole>>,
 ) => Drawn<M>;
 
 /** What draws a control. It is a function, and every view of the form gives a new one, so it never travels with a page. */
-export type Draw<Whole> = (h: Html.H<Change<Whole>>) => View.Content<Change<Whole>, Needs>;
+export type Draw<Whole> = (h: Html.H<Change<Whole>>) => Drawn<Change<Whole>>;
 
 const Root = Html.ref("Form", "form");
 

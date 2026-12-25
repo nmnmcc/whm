@@ -54,7 +54,7 @@ changes what they may do themselves. On the page of a member is what they did in
 ### Copies of mails
 
 **New contact** is for people who only get copies of mails, or whose address and tax number are needed as invoices are
-written to them. Members can get copies too. Copies say what the pages say, so nobody hands out more of them than they could
+written to them. Members can get copies too. Who gets what is [one table](mail.md#what-is-sent-and-to-whom). Copies say what the pages say, so nobody hands out more of them than they could
 read themselves: with the permission for the invoices, the services or what else a mail is about, or with the one for the mails
 of the account. The password of a service is only in the copies of those who may use its control panel; others read dots in its
 place.

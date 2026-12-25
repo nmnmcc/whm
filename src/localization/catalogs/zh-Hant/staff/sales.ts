@@ -118,15 +118,9 @@ export const sales: StaffTexts["sales"] = {
   /** Statuses of the operator. */
   labels: {
     title: "標籤",
-    none: "沒有標籤",
     add: "新增標籤",
-    edit: "編輯標籤",
     name: "名稱",
     status: "狀態",
-    position: "排序",
-    orders: "檢視訂單",
-    question: (name: string) => `刪除標籤「${name}」`,
-    consequence: "訂單的狀態不變",
   },
   order: {
     source: "來源",

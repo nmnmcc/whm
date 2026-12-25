@@ -12,7 +12,7 @@ import { Refused } from "#domain/Errors";
 import type { ContactId, CustomerId, ServiceId, UserId } from "#domain/Ids";
 import type { Message } from "#domain/Message";
 import { Email, HostName } from "#domain/Text";
-import { type ContactMailKind, ContactPermission } from "#domain/Vocabulary";
+import { type AccountMailKind, ContactPermission } from "#domain/Vocabulary";
 import { Actor } from "#server/Actor";
 import * as Contacts from "#server/Contacts";
 import { Database, Writer } from "#server/database/Database";
@@ -265,8 +265,8 @@ layer(World.layer, { buildPerTest: true })("Copies of mails for somebody who get
 
       const contact = yield* known(read.query.contacts.findFirst({ where: { id } }));
       const { address, company, language, phone, taxId } = contact;
-      const details = { address, company, email, language, name: "Charles Babbage", phone, taxId };
-      const choosing = (copies: ReadonlyArray<ContactMailKind>) =>
+      const details = { address, company, email, language, name: "Charles Babbage", phone, taxId, isPayer: false };
+      const choosing = (copies: ReadonlyArray<AccountMailKind>) =>
         outcome(World.onAccount(customerId, Contacts.edit(id, { ...details, copies })));
       assert.strictEqual(yield* choosing(["invoice"]), "copies_beyond_website");
       assert.strictEqual(yield* choosing(["domain"]), "done");

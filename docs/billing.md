@@ -187,8 +187,11 @@ cancelled. An accepted order can be set back too, which changes nothing but the 
 **Delete order** is for orders that are cancelled or fraud. The services and domains in it that never ran disappear with it.
 Invoices stay, and so does everything that a paid one names.
 
-Under **Settings → Order labels** you can make labels, such as “Waits for documents”, with a colour and a place in the list.
-Each is for orders of one status. Only staff see them, and an order loses its label when its status changes.
+**Labels** above the list of orders is where you make labels of your own, such as “Waits for documents”. Each is for orders
+of one status. You add them, name them anew and drag them by their grip into the order in which they are offered; with the
+keyboard, press the grip, choose the place with the arrow keys and press it again. Beside each is how many orders have it.
+Nothing changes before you save. Only staff see labels. An order loses its label when its status changes, and keeps its
+status when its label is deleted.
 
 The list has a tab for the orders that wait for somebody to accept them, for those whose **set-up failed**, for those that
 **wait for payment** and for those that were cancelled, each with how many there are. A set-up failed if the order was
@@ -1811,9 +1814,10 @@ promotion that nobody has used can be deleted.
 ## Who pays
 
 An invoice is written to the customer: name, company, address and tax number stand in the account. If somebody else
-pays, such as the parent company or the client of an agency, add them in **Contacts** with their address and choose
-**Use name on invoices**. Customers do this themselves, or staff do it for them. From then on new invoices have the name
-and the address of that contact, and the taxes of their place. Those that were issued stay as they are. The mails still
+pays, such as the parent company or the client of an agency, add them in **Contacts** with their address. Customers turn
+**Name on invoices** on there, or choose the name below the table of their contacts. Staff choose **Use name on invoices**
+in the menu of the contact. From then on new invoices have the name and the address of that contact, and the taxes of
+their place. Those that were issued stay as they are. The mails still
 go to the account, and to the contact if they get copies of those about invoices. If the contact is deleted, invoices
 are written to the account again.
 

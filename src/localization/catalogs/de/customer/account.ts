@@ -36,11 +36,6 @@ export const account: CustomerTexts["account"] = {
     save: "Speichern",
     done: "Bestätigungslink gesendet; bis dahin gilt die alte Adresse",
   },
-  address: {
-    title: "Adresse für E-Mails",
-    save: "Speichern",
-    done: "Geändert; die bisherige Adresse wurde informiert",
-  },
   /** Above the two that follow. */
   identities: {
     disconnect: "Trennen",
@@ -67,12 +62,6 @@ export const account: CustomerTexts["account"] = {
     show: "Anzeigen",
     make: "Neue PIN",
     renew: "Neue PIN",
-  },
-  mailKinds: {
-    title: "E-Mails an diese Adresse",
-    none: "Nur die notwendigen",
-    intro: "Domain-E-Mails ohne eigenen Kontakt und Anmelde-E-Mails kommen immer an",
-    kinds: "E-Mails zu",
   },
   entryLinks: {
     title: "Anmeldelinks",
@@ -129,16 +118,23 @@ export const account: CustomerTexts["account"] = {
   contacts: {
     add: "Neuer Kontakt",
     edit: "Kontakt bearbeiten",
-    kind: "Art",
     contact: "Kontakt",
     member: "Mitglied",
-    copies: "Erhält Kopien der E-Mails zu",
-    isPayer: "Name auf Rechnungen",
-    makePayer: "Rechnungen auf diesen Namen",
-    endPayer: "Rechnungen auf den Namen des Kontos",
-    none: "Keine Kontakte",
     question: (name: string) => `Kontakt ${name} löschen`,
     consequence: "Keine E-Mails mehr",
+    name: "Name oder Firma",
+    recipient: "Empfang",
+    kinds: "Arten von E-Mails",
+    isPayer: "Name auf Rechnungen",
+    correspondence: "Rechnungen und E-Mail-Adresse des Kontos",
+    email: "E-Mail-Adresse des Kontos",
+    saved: "Gespeichert; die bisherige Adresse wurde informiert",
+    goesTo: (kind: string, name: string) => `${kind} an ${name}`,
+    /** Why mails of a kind cannot stop going to the address of the account. */
+    alone: (kind: string) => `${kind}: einzige Adresse`,
+    always: (kind: string) => `${kind}: immer an diese Adresse`,
+    gets: (name: string, kind: string) => `${name} erhält jetzt: ${kind}`,
+    getsNoMore: (name: string, kind: string) => `${name} erhält nicht mehr: ${kind}`,
   },
   mails: {
     subject: "Betreff",

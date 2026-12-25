@@ -22,6 +22,7 @@ import { Array, DateTime, Effect, Option, pipe, Predicate, type Redacted, Struct
 
 import {
   type AccountOpening,
+  chosenKinds,
   contactName,
   type CustomerCard,
   type CustomerCounts,
@@ -33,6 +34,8 @@ import {
   type Introduction,
   isComplete,
   isTold,
+  kindsOfAccount,
+  type MailChoice,
   type NewCustomer,
   newFor,
   type OnlineCustomers,
@@ -43,6 +46,7 @@ import {
 import * as Amount from "#domain/Amount";
 import { addDays, type CalendarDate } from "#domain/CalendarDate";
 import type { Cart } from "#domain/Cart";
+import { isOver } from "#domain/ContactRights";
 import type { FieldKey } from "#domain/CustomFields";
 import type { Receiving } from "#domain/Electronic";
 import type { CustomerGroupId, CustomerId, UserId } from "#domain/Ids";
@@ -377,9 +381,10 @@ export const chooseReceiving = Effect.fn("Accounts.chooseReceiving")(function* (
   yield* auditAccount({ _tag: "ReceivingChosen" });
 });
 
-/** Changes which mails go to the address of the account. */
-export const chooseMails = Effect.fn("Accounts.chooseMails")(function* (mailKinds: ReadonlyArray<AccountMailKind>) {
-  yield* update({ mailKinds });
+/** Changes whether the mails of a kind go to the address of the account. */
+export const chooseMails = Effect.fn("Accounts.chooseMails")(function* (choice: MailChoice) {
+  const { customer } = yield* Account;
+  yield* update({ mailKinds: chosenKinds(customer.mailKinds, choice) });
   yield* auditAccount({ _tag: "MailsChosen" });
 });
 
@@ -407,10 +412,21 @@ export const view = Effect.gen(function* () {
     locked: lockedOf(customer, settings),
     taxIdState: yield* TaxIds.state,
     entryLinks: settings.entryLinks ? customer.entryLinks : null,
-    mailKinds: settings.chooseMails ? customer.mailKinds : null,
     fields: yield* CustomFields.filledFields({ _tag: "Customer", customerId: customer.id }, "customer"),
   };
 }).pipe(Effect.withSpan("Accounts.view"));
+
+/** Those besides the owner who get copies of mails now. */
+const otherReaders = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const { customer } = yield* Account;
+  const { today } = yield* Office;
+  const contacts = yield* read.query.contacts.findMany({
+    where: { customerId: customer.id },
+    columns: { copies: true, rights: true },
+  });
+  return Array.filter(contacts, ({ rights }) => !isOver(rights, today));
+});
 
 /** The account as staff see it. */
 export const staffView = Effect.gen(function* () {
@@ -453,7 +469,9 @@ export const staffView = Effect.gen(function* () {
           id: contact.id,
           name: contactName(contact),
         })),
-    unwanted: settings.chooseMails ? Array.difference(AccountMailKind.literals, mailKinds) : [],
+    unwanted: settings.chooseMails
+      ? Array.difference(AccountMailKind.literals, kindsOfAccount(mailKinds, yield* otherReaders))
+      : [],
     taxIdState: yield* TaxIds.state,
     fields: yield* CustomFields.filledFields({ _tag: "Customer", customerId: customer.id }, "staff"),
   };

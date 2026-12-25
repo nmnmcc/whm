@@ -36,11 +36,6 @@ export const account: CustomerTexts["account"] = {
     save: "Enregistrer",
     done: "Lien de confirmation envoyé ; l’ancienne adresse reste valable d’ici là",
   },
-  address: {
-    title: "Adresse pour les e-mails",
-    save: "Enregistrer",
-    done: "Modifiée ; l’ancienne adresse a été informée",
-  },
   /** Above the two that follow. */
   identities: {
     disconnect: "Dissocier",
@@ -67,12 +62,6 @@ export const account: CustomerTexts["account"] = {
     show: "Afficher",
     make: "Nouveau code",
     renew: "Nouveau code",
-  },
-  mailKinds: {
-    title: "E-mails à cette adresse",
-    none: "Seulement les indispensables",
-    intro: "Les e-mails sur les domaines sans contact propre et sur la connexion arrivent toujours",
-    kinds: "E-mails sur",
   },
   entryLinks: {
     title: "Liens de connexion",
@@ -129,16 +118,23 @@ export const account: CustomerTexts["account"] = {
   contacts: {
     add: "Nouveau contact",
     edit: "Modifier le contact",
-    kind: "Type",
     contact: "Contact",
     member: "Membre",
-    copies: "Reçoit une copie des e-mails concernant",
-    isPayer: "Nom sur les factures",
-    makePayer: "Facturer à ce nom",
-    endPayer: "Facturer au nom du compte",
-    none: "Aucun contact",
     question: (name: string) => `Supprimer le contact ${name}`,
     consequence: "Plus d’e-mails",
+    name: "Nom ou entreprise",
+    recipient: "Destinataire",
+    kinds: "Types d’e-mails",
+    isPayer: "Nom sur les factures",
+    correspondence: "Factures et adresse e-mail du compte",
+    email: "Adresse e-mail du compte",
+    saved: "Enregistré ; l’ancienne adresse a été informée",
+    goesTo: (kind: string, name: string) => `${kind} → ${name}`,
+    /** Why mails of a kind cannot stop going to the address of the account. */
+    alone: (kind: string) => `${kind} : seule adresse`,
+    always: (kind: string) => `${kind} : toujours à cette adresse`,
+    gets: (name: string, kind: string) => `${name} reçoit désormais : ${kind}`,
+    getsNoMore: (name: string, kind: string) => `${name} ne reçoit plus : ${kind}`,
   },
   mails: {
     subject: "Objet",

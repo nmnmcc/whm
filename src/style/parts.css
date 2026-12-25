@@ -91,6 +91,12 @@
 .columns-l {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
 }
+/* Boxes to tick with a word or two each. */
+.boxes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+  gap: var(--gap-s) var(--gap-m);
+}
 /* And for what needs little, such as short fields. */
 .columns-s {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
@@ -938,6 +944,16 @@ div.empty {
   & .short {
     white-space: nowrap;
   }
+  & .cell-box {
+    position: relative;
+    text-align: center;
+  }
+  /* The whole cell belongs to its box, which is small. */
+  & .cell-box > .check::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
   /* Words of ours, which end a line only between two of them. */
   & .words {
     overflow-wrap: break-word;
@@ -976,6 +992,10 @@ div.empty {
   /* What can be done with a row ends where the row does. */
   & tbody .cell-beside:not([data-name]) {
     text-align: end;
+
+    & > .actions {
+      justify-content: end;
+    }
   }
   & tbody .next {
     font-weight: 700;
@@ -1215,6 +1235,29 @@ div.empty {
 
       & > a:first-child {
         text-decoration: none;
+      }
+    }
+    /* Boxes stand two and two, each before its name. */
+    & tbody tr:has(> .cell-box) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+
+      & > th {
+        grid-column: 1 / -1;
+        padding-inline-end: 3rem;
+        margin-block-end: 0.75rem;
+      }
+      & > .cell-box {
+        flex-direction: row-reverse;
+        justify-content: flex-end;
+        gap: 0.75rem;
+        grid-column: auto;
+        padding-block: 0.375rem;
+        font: 400 var(--size-16) var(--face);
+
+        &::before {
+          flex: 1;
+          color: inherit;
+        }
       }
     }
     /* A field needs the name of its column, so it stays among the others. */
@@ -1720,6 +1763,90 @@ div.empty {
   .entry-changes:has(> :nth-child(2)) {
     justify-content: end;
     margin-block-start: 0;
+  }
+}
+/* Rows that are dragged into another order by their grip. A line shows where the one that moves would go. */
+.sorting {
+  display: grid;
+  gap: var(--gap-s);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  & > li {
+    position: relative;
+    display: grid;
+    grid-template-columns: var(--grip) minmax(0, 1fr);
+    align-items: start;
+    background: var(--surface);
+  }
+  & > li > .icon-button {
+    inline-size: var(--grip);
+    block-size: 3rem;
+    margin-inline-start: -0.25rem;
+    color: var(--faint);
+    cursor: grab;
+  }
+  & > [data-moving] > .icon-button {
+    background: var(--key);
+    color: inherit;
+  }
+  & > [data-dragging] {
+    z-index: 1;
+    translate: var(--sortable-drag-x) var(--sortable-drag-y);
+    cursor: grabbing;
+  }
+  & > [data-drop-position]::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    inset-block-start: calc(var(--gap-s) / -2 - 1px);
+    block-size: 2px;
+    background: currentcolor;
+  }
+  & > [data-drop-position="after"]::after {
+    inset-block: auto calc(var(--gap-s) / -2 - 1px);
+  }
+}
+.order-labels {
+  --grip: 1.75rem;
+
+  container: labels / inline-size;
+  display: grid;
+  gap: var(--gap-s);
+
+  & > .task-heads {
+    margin-inline-start: var(--grip);
+  }
+}
+.order-label {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 4rem 2rem;
+  gap: 0 var(--gap-s);
+  align-items: start;
+
+  & > .icon-button {
+    inline-size: 2rem;
+    block-size: 3rem;
+    margin-inline-end: -0.25rem;
+  }
+}
+.order-label-count {
+  text-align: end;
+  overflow: hidden;
+  text-overflow: ellipsis;
+
+  .sorting & {
+    line-height: 3rem;
+  }
+  font-variant-numeric: tabular-nums;
+}
+@container labels (width < 28rem) {
+  .order-label {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 2rem;
+  }
+  .order-label-count {
+    display: none;
   }
 }
 /* Tasks that a project begins with, one in each line. With little room what else there is of one is below its name. */

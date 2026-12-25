@@ -17,7 +17,7 @@ import {
 } from "#domain/ContactRights";
 import * as Problem from "#domain/Problem";
 import { HostName } from "#domain/Text";
-import { ContactMailKind, ContactPermission, PermissionArea } from "#domain/Vocabulary";
+import { AccountMailKind, ContactPermission, PermissionArea } from "#domain/Vocabulary";
 
 const read = Schema.decodeUnknownResult(PermissionChoice, { errors: "all" });
 const write = Schema.encodeResult(PermissionChoice);
@@ -110,7 +110,7 @@ describe("How far somebody gets in an account", () => {
   });
 
   it("says which mails are copied", () => {
-    const kinds = ContactMailKind.literals;
+    const kinds = AccountMailKind.literals;
     assert.isTrue(Array.every(kinds, isCopied(null)));
     assert.isTrue(Array.every(kinds, isCopied(allRights)));
     const website = HostName.make("example.com");

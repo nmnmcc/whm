@@ -103,7 +103,6 @@ import {
   DomainKind,
   DomainStatus,
   ExtraStatus,
-  type Hue,
   InvoiceItemKind,
   InvoiceStatus,
   PastStanding,
@@ -137,13 +136,12 @@ export const orderStatus = pgEnum("order_status", OrderStatus.literals);
 export const quoteStage = pgEnum("quote_stage", QuoteStage.literals);
 export const serviceStatus = pgEnum("service_status", ServiceStatus.literals);
 
-/** The statuses that the operator gives to orders. Each counts as one that wsctl knows. */
+/** What the operator calls some of the orders that have a status. */
 export const orderLabels = snakeCase.table(
   "order_labels",
   {
     id: id<OrderLabelId>(),
     name: text().notNull(),
-    hue: text().$type<Hue>(),
     status: orderStatus().notNull(),
     position: integer().notNull(),
   },

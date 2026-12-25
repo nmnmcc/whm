@@ -36,11 +36,6 @@ export const account: CustomerTexts["account"] = {
     save: "儲存",
     done: "驗證連結已傳送；驗證前舊地址仍然有效",
   },
-  address: {
-    title: "接收郵件的地址",
-    save: "儲存",
-    done: "已變更；已通知原地址",
-  },
   /** Above the two that follow. */
   identities: {
     disconnect: "解除連結",
@@ -67,12 +62,6 @@ export const account: CustomerTexts["account"] = {
     show: "顯示",
     make: "新增 PIN",
     renew: "更換 PIN",
-  },
-  mailKinds: {
-    title: "寄往此地址的郵件",
-    none: "僅必要郵件",
-    intro: "無專屬聯絡人的網域郵件與登入郵件一律送達",
-    kinds: "郵件類別",
   },
   entryLinks: {
     title: "登入連結",
@@ -129,16 +118,23 @@ export const account: CustomerTexts["account"] = {
   contacts: {
     add: "新增聯絡人",
     edit: "編輯聯絡人",
-    kind: "類型",
     contact: "聯絡人",
     member: "成員",
-    copies: "接收以下郵件的副本",
-    isPayer: "帳單抬頭",
-    makePayer: "設為帳單抬頭",
-    endPayer: "帳單抬頭改回帳戶",
-    none: "沒有聯絡人",
     question: (name: string) => `刪除聯絡人 ${name}`,
     consequence: "不再收到郵件",
+    name: "姓名或公司",
+    recipient: "收件人",
+    kinds: "郵件類別",
+    isPayer: "帳單抬頭",
+    correspondence: "帳單與帳戶電子郵件",
+    email: "帳戶電子郵件",
+    saved: "已儲存；已通知原地址",
+    goesTo: (kind: string, name: string) => `${kind}寄給 ${name}`,
+    /** Why mails of a kind cannot stop going to the address of the account. */
+    alone: (kind: string) => `${kind}：唯一收件人`,
+    always: (kind: string) => `${kind}：一律寄往此地址`,
+    gets: (name: string, kind: string) => `${name} 開始接收：${kind}`,
+    getsNoMore: (name: string, kind: string) => `${name} 不再接收：${kind}`,
   },
   mails: {
     subject: "主旨",

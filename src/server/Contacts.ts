@@ -1,27 +1,25 @@
 /** Who else gets into an account besides its owner, or gets copies of its mails. */
 import { eq } from "drizzle-orm";
-import { Array, DateTime, Effect, Equal, Order, Predicate, Struct } from "effect";
+import { Array, DateTime, Effect, Equal, Option, Order, Predicate, Struct } from "effect";
 
 import { includesAll } from "#domain/Access";
 import {
+  chosenKinds,
   type ContactDetails,
   type ContactInput,
   contactName,
   type ContactView,
   type Invitation,
+  kindsOfAccount,
+  type MailChoice,
   type Members,
+  type Recipients,
 } from "#domain/Accounts";
 import type { CalendarDate } from "#domain/CalendarDate";
-import { allRights, isCopied, isOver, isWithin, type Rights } from "#domain/ContactRights";
+import { allRights, isCopied, isOver, isWithin, mayRead, type Rights } from "#domain/ContactRights";
 import type { ContactId } from "#domain/Ids";
 import { includes } from "#domain/Permission";
-import {
-  type ContactMailKind,
-  type ContactPermission,
-  type ContactState,
-  isOpenDomain,
-  isOpenService,
-} from "#domain/Vocabulary";
+import { AccountMailKind, type ContactState, isOpenDomain, isOpenService } from "#domain/Vocabulary";
 
 import * as Accounts from "./Accounts.ts";
 import { Actor, contactId } from "./Actor.ts";
@@ -53,29 +51,28 @@ const acting = Effect.gen(function* () {
   return Predicate.isNull(id) ? null : yield* contactOf(id);
 });
 
-/** With which permission somebody reads on the pages what the mails of a kind say. */
-const readWith: Readonly<Record<ContactMailKind, ContactPermission>> = {
-  general: "profile",
-  invoice: "billing",
-  product: "services",
-  domain: "domains",
-  support: "support",
-  network: "services",
-};
-
 type Given = Pick<ContactInput, "copies" | "rights">;
 
 const mayDo = (own: Contact | null, given: Rights | null): boolean =>
   own === null || includesAll(own.rights?.permissions ?? [], given?.permissions ?? []);
 
-/** Goes on only if whoever acts may do in the account what a contact may, and read what the contact gets copies of. */
-const requireOwn = Effect.fnUntraced(function* ({ copies, rights }: Given) {
-  const own = yield* acting;
-  if (Predicate.isNull(own)) return undefined;
-  if (!mayDo(own, rights)) return yield* refuse("permission_not_yours");
+/** What keeps somebody from having a say about a contact: what that one may do, or what they get copies of. */
+const beyond = (
+  own: Contact | null,
+  { copies, rights }: Given,
+): Option.Option<"copies_not_yours" | "permission_not_yours"> => {
+  if (own === null) return Option.none();
   const permissions = own.rights?.permissions ?? [];
-  const isRead = (kind: ContactMailKind) => includes(permissions, "mails") || includes(permissions, readWith[kind]);
-  return Array.every(copies, isRead) ? undefined : yield* refuse("copies_not_yours");
+  return !mayDo(own, rights)
+    ? Option.some("permission_not_yours")
+    : Array.every(copies, (kind) => mayRead(permissions, kind))
+      ? Option.none()
+      : Option.some("copies_not_yours");
+};
+
+/** Goes on only if whoever acts may do in the account what a contact may, and read what the contact gets copies of. */
+const requireOwn = Effect.fnUntraced(function* (given: Given) {
+  return yield* Option.match(beyond(yield* acting, given), { onNone: () => Effect.void, onSome: refuse });
 });
 
 /** Goes on only if a contact with these rights can get copies of such mails. */
@@ -177,6 +174,13 @@ export const add = Effect.fn("Contacts.add")(function* (input: ContactInput) {
   return contact.id;
 });
 
+/** Adds somebody who gets mails and no more, or to whom invoices are written. */
+export const addOwn = Effect.fn("Contacts.addOwn")(function* ({ isPayer, ...details }: ContactDetails) {
+  const id = yield* add({ ...details, rights: null });
+  yield* setPayer(id, isPayer);
+  return id;
+});
+
 /** Lets somebody in who follows the invitation. Who has only got mails until now is let in as the same contact. */
 export const invite = Effect.fn("Contacts.invite")(function* ({ email, language, rights }: Invitation) {
   yield* requireProvenActor;
@@ -222,11 +226,24 @@ const describe = Effect.fnUntraced(function* (before: Contact, input: Omit<Conta
 });
 
 /** Changes who a contact is and which mails they get, and leaves what they may do. */
-export const edit = Effect.fn("Contacts.edit")(function* (id: ContactId, details: ContactDetails) {
+export const edit = Effect.fn("Contacts.edit")(function* (id: ContactId, { isPayer, ...details }: ContactDetails) {
   yield* requireProvenActor;
   const before = yield* managed(id);
   yield* requireCopied({ copies: details.copies, rights: before.rights });
   yield* describe(before, details);
+  yield* setPayer(id, isPayer);
+});
+
+/** Has a contact get copies of the mails of a kind, or no more of them. */
+export const chooseCopies = Effect.fn("Contacts.chooseCopies")(function* (id: ContactId, choice: MailChoice) {
+  yield* requireProvenActor;
+  const writer = yield* Writer;
+  const { rights, ...before } = yield* managed(id);
+  const copies = chosenKinds(before.copies, choice);
+  yield* requireOwn({ copies, rights });
+  yield* requireCopied({ copies, rights });
+  yield* writer.update(contacts).set({ copies }).where(eq(contacts.id, id));
+  yield* auditAccount({ _tag: "RecordSaved", record: "contact", name: contactName(before) });
 });
 
 /** Changes all that there is about a contact, as staff do. */
@@ -255,6 +272,16 @@ export const choosePayer = Effect.fn("Contacts.choosePayer")(function* (id: Cont
   yield* requireUnlocked;
   yield* Accounts.update({ payerId: id });
   return yield* auditAccount({ _tag: "PayerChanged", payer: payer?.name ?? null });
+});
+
+/** The same as a part of what is said of a contact. It is for those who may change what the account says of its customer. */
+const setPayer = Effect.fnUntraced(function* (id: ContactId, isPayer: boolean) {
+  const { customer } = yield* Account;
+  if ((customer.payerId === id) === isPayer) return undefined;
+  const own = yield* acting;
+  if (Predicate.isNotNull(own) && !includes(own.rights?.permissions ?? [], "profile"))
+    return yield* refuse("permission_not_yours");
+  return yield* choosePayer(isPayer ? id : null);
 });
 
 /** Invites a contact again who has not come yet. The link before works no more. */
@@ -350,6 +377,25 @@ export const list = Effect.gen(function* () {
     isTwoStep: Predicate.isNotNullish(user) && isTwoStep(user),
   }));
 }).pipe(Effect.withSpan("Contacts.list"));
+
+/** Who gets which mails of the account. Whoever is not let in any more gets none. */
+export const recipients = Effect.gen(function* () {
+  const { customer } = yield* Account;
+  const { settings } = yield* Office;
+  const own = yield* acting;
+  const all = yield* list;
+  const current = Array.filter(all, ({ state }) => state !== "over");
+  const reading = (wanted: ReadonlyArray<AccountMailKind>) =>
+    settings.chooseMails ? kindsOfAccount(wanted, current) : AccountMailKind.literals;
+  return {
+    account: {
+      ...Struct.pick(customer, ["name", "email"]),
+      copies: reading(customer.mailKinds),
+      kept: reading([]),
+    },
+    contacts: Array.map(all, (contact) => ({ ...contact, isChangeable: Option.isNone(beyond(own, contact)) })),
+  } satisfies Recipients;
+}).pipe(Effect.withSpan("Contacts.recipients"));
 
 /** Who gets into the account, and to what of it somebody could be let in. */
 export const members = Effect.gen(function* () {
