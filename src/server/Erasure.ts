@@ -198,10 +198,10 @@ const deleteOwned = Effect.fnUntraced(function* (
 });
 
 /** Disputes that are not decided. */
-const isDisputed = { state: { in: ["answer" as const, "waits" as const] } };
+export const isDisputed = { state: { in: ["answer" as const, "waits" as const] } };
 
 /** Money that the customer waits for. */
-const isWaiting = { outcome: { isNull: true as const } };
+export const isWaiting = { outcome: { isNull: true as const } };
 
 /** Accounts for which nothing runs and nothing is open. */
 export const atRest = {

@@ -51,9 +51,7 @@ import { RecordKind, RecordUse } from "#domain/Zone";
 const text = Schema.optional(Schema.String);
 const New = Schema.Literal("new");
 
-/** The parts of a page of settings, each of which is changed in front of it. */
-const AccountPart = Schema.Literals(["profile", "address", "reading", "receiving", "news", "entryLinks", "owner"]);
-export type AccountPart = typeof AccountPart.Type;
+/** The parts of the page about signing in, each of which is changed in front of it. */
 const SecurityPart = Schema.Literals([...SignInPart.literals, "email"]);
 export type SecurityPart = typeof SecurityPart.Type;
 
@@ -172,7 +170,8 @@ export const CustomerRoute = Route.union({
       leave: Schema.optionalKey(CustomerId),
     },
   }),
-  Account: Route.make("/account", { search: { edit: Schema.optionalKey(AccountPart) } }),
+  /** With `edit` there is in front of it how the account gets another owner, or is closed. */
+  Account: Route.make("/account", { search: { edit: Schema.optionalKey(Schema.Literals(["owner", "closing"])) } }),
   Security: Route.make("/account/security", { search: { edit: Schema.optionalKey(SecurityPart) } }),
   /** Where someone allows another program of the operator to learn who they are. */
   Consent: Route.make("/consent", { search: { request: Schema.String } }),

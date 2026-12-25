@@ -15,9 +15,9 @@ import {
   ProfileChange,
   Recipients,
 } from "../Accounts.ts";
+import { ClosingView } from "../Closing.ts";
 import { OwnRights, PermissionRequest, Rights } from "../ContactRights.ts";
 import { EmailChange } from "../Credentials.ts";
-import { Receiving } from "../Electronic.ts";
 import { NotFound, Refused, TooMany } from "../Errors.ts";
 import { HistoryEntry, HistoryOfOwn, MemberDeed, MemberDeeds } from "../History.ts";
 import { HoldingsRefusals } from "../Holdings.ts";
@@ -31,6 +31,7 @@ import {
 } from "../OwnProducts.ts";
 import { Page } from "../Page.ts";
 import { Outlook, OutlookFilter } from "../Renewals.ts";
+import { Residence, TaxComparison } from "../Residence.ts";
 import {
   AreaOfCustomer,
   Confirmed,
@@ -83,7 +84,7 @@ export class AccountApi extends HttpApiGroup.make("account")
     HttpApiEndpoint.get("renewalsFile", "/account/renewals/file", { success: csv, error })
       .annotate(WithinWebsite, "itself")
       .annotate(NeedsOfCustomer, "any"),
-    /** What happened to a service, a domain, an order or an invoice of the account, the latest first. */
+    /** What happened to the account, or to one of its services, domains, orders or invoices, the latest first. */
     HttpApiEndpoint.get("history", "/account/history", {
       query: HistoryOfOwn,
       success: Page(HistoryEntry),
@@ -104,8 +105,8 @@ export class AccountApi extends HttpApiGroup.make("account")
       .annotate(WithinWebsite, "itself")
       .annotate(NeedsOfCustomer, "any"),
     /**
-     * Changes what the account says of the customer. It is refused if it would change a field that the operator has
-     * locked.
+     * Changes what the account says of the customer, and how invoices, credit notes and debit notes arrive. It is refused
+     * if it would change a field that the operator has locked.
      */
     HttpApiEndpoint.put("edit", "/account", { payload: ProfileChange, error }).annotate(NeedsOfCustomer, "profile"),
     /** Says whether the account wants news and offers by mail. The log keeps when that was, and to which words. */
@@ -113,8 +114,11 @@ export class AccountApi extends HttpApiGroup.make("account")
       payload: Schema.Struct({ isWanted: Schema.Boolean }),
       error,
     }).annotate(NeedsOfCustomer, "profile"),
-    /** Says how invoices, credit notes and debit notes arrive, and what they name to find their reader. */
-    HttpApiEndpoint.put("chooseReceiving", "/account/receiving", { payload: Receiving, error }).annotate(
+    /**
+     * What the account pays each month for what renews itself, with its taxes: as it is now, and if its customer were
+     * somewhere else or had another tax ID. Nothing is changed.
+     */
+    HttpApiEndpoint.get("taxes", "/account/taxes", { query: Residence, success: TaxComparison, error }).annotate(
       NeedsOfCustomer,
       "profile",
     ),
@@ -222,6 +226,13 @@ export class OwnershipApi extends HttpApiGroup.make("ownership")
     HttpApiEndpoint.put("offer", "/account/handover", { payload: HandoverOffer, error }).middleware(Confirmed),
     /** Takes the offer back. The account stays with its owner. */
     HttpApiEndpoint.delete("withdraw", "/account/handover", { error }),
+    /** What has to be over before the account can be closed, and what follows from it. */
+    HttpApiEndpoint.get("closing", "/account/closing", { success: ClosingView, error }),
+    /**
+     * Closes the account. It is refused as long as something runs in it, is owed or is held for its customer. Nobody gets
+     * into it any more, and only staff can open it again.
+     */
+    HttpApiEndpoint.post("close", "/account/closing", { error }).middleware(Confirmed),
     /**
      * Says whether the mails of a kind go to the address of the account, if the operator leaves that to customers. What
      * nobody else gets goes there all the same.

@@ -18,7 +18,7 @@
   font: 700 var(--size-16) var(--face);
 }
 /* The short fields of a long form stand beside each other. What needs the width has it. */
-.form-pairs :is(fieldset.field, .stack):has(> .field > .box, > .as-is > .field > .box) {
+.form-pairs :is(fieldset.field, .stack):has(> .field > .box, > :where(.as-is) > .field > .box) {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
   gap: var(--gap-l);
@@ -748,7 +748,7 @@ div.empty {
   }
 }
 .facts > :is(dt, dd):nth-of-type(1),
-:is(.lines, .brief, .log) > li:first-child {
+:is(.lines, .brief, .log > ul) > li:first-child {
   border-block-start: 0;
 }
 /* The rows have room above and below already. */
@@ -1147,6 +1147,19 @@ div.empty {
   /* A width gives way where there is little room, and this does not. */
   & .tick {
     padding-inline-end: 0.75rem;
+  }
+}
+/* How an invoice begins: a sheet of paper on a ground. */
+.letterhead {
+  padding: 1rem;
+  background: var(--field);
+
+  & > div {
+    display: grid;
+    gap: var(--gap-l);
+    padding: 1.5rem;
+    background: var(--surface);
+    overflow-wrap: anywhere;
   }
 }
 /* What comes of something that is about to be done: what it is, and beside it how much, when or for whom. */

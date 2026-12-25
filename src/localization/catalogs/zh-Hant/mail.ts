@@ -160,6 +160,13 @@ export const mail: Messages["mail"] = {
         "帳戶仍歸您所有。您可以將帳戶轉讓給其他成員。",
       ),
     },
+    AccountClosed: {
+      subject: "{{customer}} 的帳戶已關閉",
+      body: letter(
+        "{{customer}} 在 {{company}} 的帳戶已關閉。任何人都無法再登入，也不會再產生費用。",
+        "如果您對此並不知情，請立即與我們聯絡。我們可以重新開啟帳戶。",
+      ),
+    },
     EmailChanged: {
       subject: "您的登入地址已變更",
       body: letter(

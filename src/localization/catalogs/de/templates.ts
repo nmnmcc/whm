@@ -28,6 +28,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     OwnerChanged: "Konto an jemand anderen übergeben",
     AccountOffered: "Konto einem Mitglied angeboten",
     OfferDeclined: "Übernahme eines Kontos abgelehnt",
+    AccountClosed: "Konto geschlossen, durch die Inhaberin oder den Inhaber",
     OrderConfirmation: "Bestellbestätigung",
     OrderCancelled: "Bestellung storniert",
     InvoiceCreated: "Neue Rechnung",

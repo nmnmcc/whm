@@ -160,6 +160,13 @@ export const mail: Messages["mail"] = {
         "The account still belongs to you. You can offer it to another member.",
       ),
     },
+    AccountClosed: {
+      subject: "The account of {{customer}} is closed",
+      body: letter(
+        "The account of {{customer}} at {{company}} is closed. Nobody can sign in to it any more, and nothing is charged.",
+        "If you did not expect this, please contact us at once. We can open the account again.",
+      ),
+    },
     EmailChanged: {
       subject: "Your address for signing in was changed",
       body: letter(

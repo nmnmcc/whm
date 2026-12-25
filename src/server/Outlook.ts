@@ -1,5 +1,5 @@
 /** What an account pays for again and again: when it is due next, by what it is paid, and what a year of it costs. */
-import { Array, Effect, Function, Option, Order, Predicate, Record, Result, Struct } from "effect";
+import { Array, Effect, Function, Number, Option, Order, pipe, Predicate, Record, Result, Struct } from "effect";
 
 import { type CustomerSession, mayAccess } from "#domain/Access";
 import * as Amount from "#domain/Amount";
@@ -7,7 +7,7 @@ import * as CalendarDate from "#domain/CalendarDate";
 import * as Cycle from "#domain/Cycle";
 import { due } from "#domain/Discount";
 import type { DomainId, ServiceId } from "#domain/Ids";
-import type { Installment, Outlook, OutlookEntry, OutlookFilter } from "#domain/Renewals";
+import { type Installment, type Outlook, type OutlookEntry, type OutlookFilter, Renewing } from "#domain/Renewals";
 import type { Cell } from "#domain/Reports";
 import * as Tax from "#domain/Tax";
 import { BilledServiceStatus, type ContactPermission, LiveDomainStatus } from "#domain/Vocabulary";
@@ -90,8 +90,8 @@ interface Known {
     readonly day: CalendarDate.CalendarDate;
     readonly amount: Amount.Amount;
   }>;
-  /** What the period costs that would come next. */
-  readonly next: Amount.Amount;
+  /** What the period costs that would come next, with its taxes. */
+  readonly next: Tax.Totals;
 }
 
 const byDay = Order.mapInput(Order.String, ({ day }: { readonly day: CalendarDate.CalendarDate }) => day);
@@ -110,7 +110,7 @@ const entryOf = Effect.fnUntraced(function* (
   chargedFor: Effect.Success<typeof Payments.charged>,
 ) {
   const [waiting] = open;
-  const amount = waiting?.amount ?? next;
+  const amount = waiting?.amount ?? next.total;
   const payments = dueOnDays([
     ...Array.map(open, ({ amount: rest, invoice }) => ({ day: invoice.dueOn, amount: rest })),
     ...coming,
@@ -263,7 +263,7 @@ const services = Effect.fnUntraced(function* (lines: ReadonlyArray<Line>, buyer:
           gateway,
           owed: byInvoice(Array.filter(lines, ({ about }) => Array.some(together, ({ id }) => id === about))),
           coming: taxed(buyer, Array.flatMap(parts, Struct.get("coming"))),
-          next: Tax.compute(buyer.taxes, Array.map(parts, Struct.get("next"))).total,
+          next: Tax.compute(buyer.taxes, Array.map(parts, Struct.get("next"))),
         } satisfies Known,
       ];
     }),
@@ -332,7 +332,7 @@ const domains = Effect.fnUntraced(function* (lines: ReadonlyArray<Line>, buyer: 
             ),
           ),
         ),
-        next: Tax.compute(buyer.taxes, yield* linesFor({ start: day, end: CalendarDate.addYears(day, years) })).total,
+        next: Tax.compute(buyer.taxes, yield* linesFor({ start: day, end: CalendarDate.addYears(day, years) })),
       } satisfies Known;
     }),
   );
@@ -353,6 +353,22 @@ export const issuedBy = Effect.fn("Outlook.issuedBy")(function* (day: CalendarDa
     total: Amount.sumAll(Array.map(all, Struct.get("amount"))),
     dueOn: Option.getOrNull(Option.map(Array.head(all), ({ day: first }) => first)),
   };
+});
+
+const rounded = (amount: number) => Amount.Amount.make(Number.round(amount, 0));
+
+const monthsOf = Renewing.match({ Service: ({ cycle }) => Cycle.monthsOf(cycle), Domain: ({ years }) => 12 * years });
+
+/** What a month of all that renews itself comes to for somebody, however often it is invoiced, and the taxes among it. */
+export const monthFor = Effect.fn("Outlook.monthFor")(function* (buyer: Pricing.Buyer) {
+  const all = [...Array.flatten(yield* services([], buyer)), ...(yield* domains([], buyer))];
+  const monthly = (part: "tax1" | "tax2" | "total") =>
+    pipe(
+      Array.filter(all, Struct.get("isAutomatic")),
+      Array.map(({ next, what }) => next[part] / monthsOf(what)),
+      Number.sumAll,
+    );
+  return { taxes: rounded(monthly("tax1") + monthly("tax2")), total: rounded(monthly("total")) };
 });
 
 /** What the account pays for again, as far as whoever asks may see it. */

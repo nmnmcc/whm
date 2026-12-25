@@ -442,6 +442,11 @@ export const vocabulary: Messages["vocabulary"] = {
     address: "住所",
     phone: "電話番号",
     taxId: "税務登録番号",
+    language: "言語",
+    timeZone: "タイムゾーン",
+    currency: "通貨",
+    gateway: "優先するお支払い方法",
+    answers: "その他の情報",
   },
   actorKind: {
     system: "システム",

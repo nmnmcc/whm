@@ -18,7 +18,7 @@ import {
   type SQL,
   sql,
 } from "drizzle-orm";
-import { Array, DateTime, Effect, Option, pipe, Predicate, type Redacted, Struct } from "effect";
+import { Array, DateTime, Effect, Equal, Option, pipe, Predicate, type Redacted, Struct } from "effect";
 
 import {
   type AccountOpening,
@@ -28,6 +28,7 @@ import {
   type CustomerCounts,
   type CustomerCountsFilter,
   type CustomerEdit,
+  type CustomerFacts,
   type CustomerFilter,
   CustomerOrder,
   type GroupInput,
@@ -48,7 +49,6 @@ import { addDays, type CalendarDate } from "#domain/CalendarDate";
 import type { Cart } from "#domain/Cart";
 import { isOver } from "#domain/ContactRights";
 import type { FieldKey } from "#domain/CustomFields";
-import type { Receiving } from "#domain/Electronic";
 import type { CustomerGroupId, CustomerId, UserId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import { size } from "#domain/Page";
@@ -62,6 +62,7 @@ import {
   LiveServiceStatus,
   LockableField,
   OpenCustomerStatus,
+  ProfilePart,
 } from "#domain/Vocabulary";
 
 import { Actor, asThemselves, columns } from "./Actor.ts";
@@ -262,9 +263,26 @@ export const written = ({
   address: address === null ? "" : Array.join([...postalOf(address), address.country], ", "),
 });
 
+/** Writes down what of an account is different now, once it was changed. `customer` is still what it was before. */
+const noteChanges = Effect.fnUntraced(function* (after: Partial<CustomerFacts>, answered: ReadonlyArray<string>) {
+  const { customer } = yield* Account;
+  const isNew = (fact: keyof CustomerFacts) => after[fact] !== undefined && !Equal.equals(after[fact], customer[fact]);
+  const parts = Array.filter(ProfilePart.literals, (part) =>
+    part === "answers" ? Array.isReadonlyArrayNonEmpty(answered) : isNew(part),
+  );
+  if (Array.isReadonlyArrayNonEmpty(parts)) yield* auditAccount({ _tag: "ProfileChanged", parts });
+  const { entryLinks, language = customer.language, marketing = customer.marketing } = after;
+  if (isNew("receiving")) yield* auditAccount({ _tag: "ReceivingChosen" });
+  if (entryLinks !== undefined && isNew("entryLinks")) {
+    yield* auditAccount({ _tag: "EntryLinksAllowed", on: entryLinks });
+  }
+  yield* noteConsent(customer.id, marketing, customer.marketing, language);
+});
+
 /** Changes what customers say about themselves, and tells staff who want to know. */
 export const changeProfile = Effect.fn("Accounts.changeProfile")(function* ({
   answers = {},
+  receiving,
   ...profile
 }: ProfileChange) {
   const { customer } = yield* Account;
@@ -281,10 +299,12 @@ export const changeProfile = Effect.fn("Accounts.changeProfile")(function* ({
   // What the operator has come to need since is asked for where it belongs, and is in the way of no other change.
   const kept = Array.filter(settings.requiredFields, (field) => isTold(customer, field));
   if (!isComplete(profile, kept)) return yield* refuse("profile_incomplete");
-  yield* update({ ...profile, address: yield* verifyArea(profile.address) });
-  yield* CustomFields.answer({ _tag: "Customer", customerId: customer.id }, answers, "customer");
-  yield* auditAccount({ _tag: "ProfileChanged" });
-  yield* noteConsent(customer.id, profile.marketing, customer.marketing, profile.language);
+  const facts = { ...profile, receiving, address: yield* verifyArea(profile.address) };
+  yield* update(facts);
+  yield* noteChanges(
+    facts,
+    yield* CustomFields.answer({ _tag: "Customer", customerId: customer.id }, answers, "customer"),
+  );
   yield* TaxIds.order({ ...customer, taxId: profile.taxId });
   return Array.isReadonlyArrayNonEmpty(changes)
     ? yield* Effect.asVoid(mailStaff({ _tag: "StaffProfileChanged", customerId: customer.id, changes }))
@@ -320,10 +340,20 @@ export const correctAddress = Effect.fn("Accounts.correctAddress")(function* (em
     : yield* moveTo(email);
 });
 
-/** Changes what is written down about an account, as far as staff say something of it. */
-export const edit = Effect.fn("Accounts.edit")(function* ({ address, answers, ...values }: CustomerEdit) {
+/** Puts the customer into a group, or takes them out of the one that they are in. */
+export const join = Effect.fn("Accounts.join")(function* (groupId: CustomerGroupId | null) {
+  const { read } = yield* Database;
   const { customer } = yield* Account;
-  const { currency, language = customer.language, marketing, taxId } = values;
+  const group = groupId === null ? null : yield* asked(read.query.customerGroups.findFirst({ where: { id: groupId } }));
+  if (customer.groupId === groupId) return;
+  yield* update({ groupId });
+  yield* auditAccount({ _tag: "GroupChanged", group: group?.name ?? null });
+});
+
+/** Changes what is written down about an account, as far as staff say something of it. */
+export const edit = Effect.fn("Accounts.edit")(function* ({ address, answers = {}, groupId, ...values }: CustomerEdit) {
+  const { customer } = yield* Account;
+  const { currency, taxId } = values;
   if (currency !== undefined) yield* currencyOf(currency);
   const facts = {
     ...values,
@@ -332,11 +362,11 @@ export const edit = Effect.fn("Accounts.edit")(function* ({ address, answers, ..
     ...(currency === undefined || currency === customer.currency ? {} : { chargeLimit: null }),
   };
   if (Array.isReadonlyArrayNonEmpty(Struct.keys(facts))) yield* update(facts);
-  if (answers !== undefined) {
-    yield* CustomFields.answer({ _tag: "Customer", customerId: customer.id }, answers, "staff");
-  }
-  yield* auditAccount({ _tag: "ProfileChanged" });
-  if (marketing !== undefined) yield* noteConsent(customer.id, marketing, customer.marketing, language);
+  if (groupId !== undefined) yield* join(groupId);
+  yield* noteChanges(
+    facts,
+    yield* CustomFields.answer({ _tag: "Customer", customerId: customer.id }, answers, "staff"),
+  );
   if (taxId !== undefined) yield* TaxIds.order({ ...customer, taxId });
 });
 
@@ -363,12 +393,6 @@ export const answeredPassword = Effect.fn("Accounts.answeredPassword")(function*
   );
 });
 
-/** Changes how documents arrive, and what they name to find their reader. */
-export const chooseReceiving = Effect.fn("Accounts.chooseReceiving")(function* (receiving: Receiving) {
-  yield* update({ receiving });
-  yield* auditAccount({ _tag: "ReceivingChosen" });
-});
-
 /** Changes whether the mails of a kind go to the address of the account. */
 export const chooseMails = Effect.fn("Accounts.chooseMails")(function* (choice: MailChoice) {
   const { customer } = yield* Account;
@@ -376,10 +400,24 @@ export const chooseMails = Effect.fn("Accounts.chooseMails")(function* (choice: 
   yield* auditAccount({ _tag: "MailsChosen" });
 });
 
+/** How many people get into the account, its owner among them. */
+export const memberCount = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const { customer } = yield* Account;
+  const { today } = yield* Office;
+  const joined = yield* read.query.contacts.findMany({
+    where: { customerId: customer.id, userId: { isNotNull: true } },
+    columns: { rights: true },
+  });
+  return 1 + Array.countBy(joined, ({ rights }) => !isOver(rights, today));
+});
+
 /** The account as its customer sees it. */
 export const view = Effect.gen(function* () {
+  const { read } = yield* Database;
   const { customer } = yield* Account;
   const { settings } = yield* Office;
+  const owner = yield* known(read.query.users.findFirst({ where: { id: customer.ownerId }, columns: { name: true } }));
   return {
     ...Struct.pick(customer, [
       "name",
@@ -400,6 +438,11 @@ export const view = Effect.gen(function* () {
     locked: lockedOf(customer, settings),
     taxIdState: yield* TaxIds.state,
     entryLinks: settings.entryLinks ? customer.entryLinks : null,
+    owner: owner.name,
+    payer: Predicate.isNull(customer.payerId)
+      ? null
+      : contactName(yield* known(read.query.contacts.findFirst({ where: { id: customer.payerId } }))),
+    members: yield* memberCount,
     fields: yield* CustomFields.filledFields({ _tag: "Customer", customerId: customer.id }, "customer"),
   };
 }).pipe(Effect.withSpan("Accounts.view"));
@@ -724,16 +767,6 @@ export const choices = Effect.gen(function* () {
     }),
   };
 }).pipe(Effect.withSpan("Accounts.choices"));
-
-/** Puts the customer into a group, or takes them out of the one that they are in. */
-export const join = Effect.fn("Accounts.join")(function* (groupId: CustomerGroupId | null) {
-  const { read } = yield* Database;
-  const { customer } = yield* Account;
-  const group = groupId === null ? null : yield* asked(read.query.customerGroups.findFirst({ where: { id: groupId } }));
-  if (customer.groupId === groupId) return;
-  yield* update({ groupId });
-  yield* auditAccount({ _tag: "GroupChanged", group: group?.name ?? null });
-});
 
 const cardOf = {
   ...ofCustomer,

@@ -44,22 +44,24 @@ export const PeppolIdFields = <M, Whole extends object>(
 export const formatOptions = ({ messages }: Wording, formats: ReadonlyArray<Format>) =>
   Array.map(formats, (value) => ({ value, label: messages.vocabulary.einvoiceFormat[value] }));
 
-/** What an account receives, and what electronic documents for it name. */
+/** What an account receives, and what electronic documents for it name. Only public buyers in Germany have a Leitweg-ID. */
 export const ReceivingFields = <M, Whole extends object>(
   h: Html.H<M>,
   words: Wording,
   fields: Fields<M, Whole>,
   cell: Form.Cell<typeof Receiving.Encoded, Whole>,
   { offered, usual }: { readonly offered: ReadonlyArray<Format>; readonly usual: Format },
+  country: string | undefined,
 ) => {
   const { einvoice } = words.messages.common;
+  const leitwegId = Form.at(cell, "leitwegId");
   return h.div.class("stack").children(
     fields.optionalSelect(Form.at(cell, "format"), {
       label: einvoice.format,
       none: einvoice.usual(words.messages.vocabulary.einvoiceFormat[usual]),
       options: formatOptions(words, offered),
     }),
-    fields.optionalText(Form.at(cell, "leitwegId"), { label: einvoice.leitwegId }),
+    (country === "DE" || leitwegId.value !== null) && fields.optionalText(leitwegId, { label: einvoice.leitwegId }),
     fields.text(Form.at(cell, "reference"), { label: einvoice.reference }),
     PeppolIdFields(h, words, fields, Form.at(cell, "peppolId"), { label: einvoice.peppol }),
   );

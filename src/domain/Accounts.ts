@@ -64,8 +64,8 @@ export const isComplete = (told: Told, required: ReadonlyArray<ProfileField>): b
 /** The answers to the custom fields of customers that a form asks. Those that it does not ask stay as they are. */
 const answers = { answers: Schema.optionalKey(Answers) };
 
-/** What customers change of what they say about themselves. */
-export const ProfileChange = reachable(Schema.Struct({ ...profile, ...answers }));
+/** What customers change of what they say about themselves, and how their invoices arrive. */
+export const ProfileChange = reachable(Schema.Struct({ ...profile, ...answers, receiving: Receiving }));
 export type ProfileChange = typeof ProfileChange.Type;
 
 const opening = {
@@ -117,6 +117,7 @@ export const CustomerFacts = Schema.Struct({
   entryLinks: Schema.Boolean,
   receiving: Receiving,
 });
+export type CustomerFacts = typeof CustomerFacts.Type;
 
 /** What staff change of that. What is left out stays as it is. */
 export const CustomerEdit = reachable(
@@ -139,6 +140,12 @@ export const AccountView = Schema.Struct({
   /** Whether a program of the operator may have links that sign in here, or nothing if there are no such links. */
   entryLinks: Schema.NullOr(Schema.Boolean),
   receiving: Receiving,
+  /** The name of whoever owns the account. */
+  owner: Schema.String,
+  /** The name of the contact whom invoices are written to, if that is not the customer. */
+  payer: Schema.NullOr(Schema.String),
+  /** How many people get into the account, its owner among them. */
+  members: Schema.Int,
   createdAt: Schema.DateTimeUtc,
   /** The custom fields that customers see, with what they have filled in. */
   fields: Schema.Array(FilledField),

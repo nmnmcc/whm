@@ -155,6 +155,8 @@ export const Message = Schema.TaggedUnion({
   AccountOffered: { customerId: CustomerId, until: CalendarDate },
   /** A member does not want to own the account. */
   OfferDeclined: { customerId: CustomerId, name: Schema.String },
+  /** The owner has closed the account. */
+  AccountClosed: { customerId: CustomerId },
   OrderConfirmation: { orderId: OrderId },
   /** With what staff have written about it, if anything. */
   OrderCancelled: { orderId: OrderId, message: Schema.String },
@@ -429,6 +431,7 @@ export const kinds: Record<Purpose, MailKind> = {
   OwnerChanged: "general",
   AccountOffered: "general",
   OfferDeclined: "general",
+  AccountClosed: "general",
   OrderConfirmation: "product",
   OrderCancelled: "product",
   InvoiceCreated: "invoice",

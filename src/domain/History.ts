@@ -15,6 +15,22 @@ export type Doer = typeof Doer.Type;
  * failed are not among it, as they have the words of the provider, which are for staff.
  */
 export const needsOfHistory = {
+  AccountCreated: "profile",
+  ProfileChanged: "profile",
+  EmailChanged: "profile",
+  ReceivingChosen: "profile",
+  EntryLinksAllowed: "profile",
+  PayerChanged: "profile",
+  MailsChosen: "profile",
+  ConsentGiven: "profile",
+  ConsentWithdrawn: "profile",
+  TaxIdConfirmed: "profile",
+  TaxIdUnknown: "profile",
+  AccountOffered: "profile",
+  OfferWithdrawn: "profile",
+  OfferDeclined: "profile",
+  OwnerChanged: "profile",
+
   OrderPlaced: "orders",
   OrderAccepted: "orders",
   OrderCancelled: "orders",
@@ -82,8 +98,8 @@ export const MemberDeeds = Schema.Struct({ before: Schema.optionalKey(ActivityId
 export type MemberDeeds = typeof MemberDeeds.Type;
 
 export const HistoryOfOwn = Schema.Struct({
-  /** The ID of a service, a domain, an order or an invoice of the account. */
-  about: RecordId,
+  /** The ID of a service, a domain, an order or an invoice of the account. Without it, it is about the account itself. */
+  about: Schema.optionalKey(RecordId),
   /** Only what is of this kind. */
   kind: Schema.optionalKey(HistoryKind),
   before: Schema.optionalKey(ActivityId),

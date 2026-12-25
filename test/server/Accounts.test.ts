@@ -4,10 +4,11 @@ import { Array, DateTime, Effect, Option, Redacted, Schema, String, Struct } fro
 import { IpNetwork } from "effect/net";
 import { TestClock } from "effect/testing";
 
-import { Profile, type Registration } from "#domain/Accounts";
+import { Profile, type ProfileChange, type Registration } from "#domain/Accounts";
 import type { SignIn } from "#domain/Credentials";
+import { receivesAsUsual } from "#domain/Electronic";
 import { Refused } from "#domain/Errors";
-import { type AdminId, RoleId } from "#domain/Ids";
+import { type AdminId, type CustomerId, RoleId } from "#domain/Ids";
 import type { Permission } from "#domain/Permission";
 import type { Person } from "#domain/Person";
 import type { AdminInput } from "#domain/Staff";
@@ -57,6 +58,18 @@ const isSignedIn = (token: Redacted.Redacted) => Effect.map(Sessions.customerOf(
 
 const customer = Database.use(({ read }) => Effect.flatMap(known(read.query.customers.findFirst()), present));
 const person = Database.use(({ read }) => known(read.query.users.findFirst()));
+
+/** Saves the profile with these values different from what is there. */
+const changeProfile = (id: CustomerId, values: Partial<ProfileChange>) =>
+  World.onAccount(
+    id,
+    Effect.flatMap(Accounts.view, (account) =>
+      Accounts.changeProfile({
+        ...Struct.pick(account, [...Struct.keys(Profile.to.fields), "receiving"]),
+        ...values,
+      }),
+    ),
+  );
 
 const names = (search: string) =>
   Effect.map(inquiry(Accounts.list({ search })), ({ entries }) => Array.map(entries, ({ name }) => name));
@@ -141,16 +154,7 @@ layer(World.layer, { buildPerTest: true })("Customers", (test) => {
       );
       yield* register({ taxId: "DE 1" });
       const { id } = yield* customer;
-      const change = (values: Partial<Profile>) =>
-        answer(
-          World.onAccount(
-            id,
-            Effect.gen(function* () {
-              const account = yield* Accounts.view;
-              yield* Accounts.changeProfile({ ...Struct.pick(account, Struct.keys(Profile.to.fields)), ...values });
-            }),
-          ),
-        );
+      const change = (values: Partial<ProfileChange>) => answer(changeProfile(id, values));
       assert.strictEqual(yield* change({ taxId: "" }), "profile_incomplete");
       // What was not asked for when they came does not keep them from changing the rest.
       yield* World.setRules({ requiredFields: ["address", "taxId", "phone"], lockedFields: ["name", "company"] });
@@ -167,6 +171,28 @@ layer(World.layer, { buildPerTest: true })("Customers", (test) => {
       assert.strictEqual(yield* change({ timeZone: "Europe/Paris" }), "done");
       yield* World.work;
       assert.strictEqual(yield* World.mailsOf("StaffProfileChanged"), 1);
+    }),
+  );
+
+  test.effect("leave behind which parts of their profile they changed, and nothing when none is different", () =>
+    Effect.gen(function* () {
+      yield* register();
+      const { id } = yield* customer;
+      const logged = Database.use(({ read }) =>
+        Effect.map(read.query.activities.findMany({ where: { customerId: id }, orderBy: { id: "asc" } }), (all) =>
+          Array.flatMap(all, ({ activity }) =>
+            activity._tag === "ProfileChanged" || activity._tag === "ReceivingChosen" ? [activity] : [],
+          ),
+        ),
+      );
+      yield* changeProfile(id, {});
+      assert.isEmpty(yield* logged);
+      yield* changeProfile(id, { company: "Engines Ltd", language: "de" });
+      yield* changeProfile(id, { receiving: { ...receivesAsUsual, reference: "PO 7" } });
+      assert.deepStrictEqual(yield* logged, [
+        { _tag: "ProfileChanged", parts: ["company", "language"] },
+        { _tag: "ReceivingChosen" },
+      ]);
     }),
   );
 

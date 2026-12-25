@@ -66,6 +66,7 @@ export const rule: Messages["rule"] = {
   identities_taken: "アカウントはすでに別の方と連携されています",
   identities_one_each: "このサービスの別のアカウントがすでに連携されています",
   account_closed: "アカウントは閉鎖されています",
+  account_in_use: "アカウントは使用中です。サービス、ドメイン、注文または請求書が残っています",
   action_not_offered: "この操作はこのマシンでは利用できません",
   account_has_credit: "アカウントに顧客の残高があります",
   account_has_payouts: "銀行口座への未送金の支払いがあります",

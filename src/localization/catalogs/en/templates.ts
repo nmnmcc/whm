@@ -28,6 +28,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     OwnerChanged: "New owner of the account",
     AccountOffered: "Account offered to a member",
     OfferDeclined: "Offer of an account declined",
+    AccountClosed: "Account closed by its owner",
     OrderConfirmation: "Order confirmation",
     OrderCancelled: "Order cancelled",
     InvoiceCreated: "New invoice",

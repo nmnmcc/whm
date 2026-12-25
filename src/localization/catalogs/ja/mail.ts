@@ -163,6 +163,13 @@ export const mail: Messages["mail"] = {
         "アカウントは引き続きお客様のものです。ほかのメンバーに譲渡を申し出ることができます。",
       ),
     },
+    AccountClosed: {
+      subject: "{{customer}} 様のアカウントを閉鎖しました",
+      body: letter(
+        "{{company}} における {{customer}} 様のアカウントを閉鎖しました。今後はどなたもログインできず、料金も発生しません。",
+        "お心当たりがない場合は、至急ご連絡ください。アカウントを再開できます。",
+      ),
+    },
     EmailChanged: {
       subject: "ログイン用のメールアドレスが変更されました",
       body: letter(
