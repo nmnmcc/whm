@@ -16,7 +16,8 @@ Two tabs can show two accounts. Each page has its account in its address, as `?a
 it reads or changes, so choosing another account in one tab changes nothing in the next one. Links in mails have it too and open the
 account that the mail is about. It lets nobody in: whoever follows such a link signs in as who they are, and an account that is
 not theirs is not found. A page never goes on in another account than its own, not even when they are taken out of that.
-An address without an account opens the one that was opened last.
+An address without an account opens the one that was opened last. A page to which another website has sent the browser does
+not count for that, so no other site chooses in which account somebody goes on.
 
 **Members** are the other people who get into an account, and **contacts** those who only get copies of its mails. In
 **Members**, **Add member** asks for an e-mail address, for what the member may do, and how far. wsctl sends an invitation
@@ -28,9 +29,15 @@ is found in the list from then on, with when they were last there and whether th
 - as somebody new with another address, once a code has shown that this one is theirs.
 
 Whoever signs in with the address to which an invitation went finds it in **Accounts** too, without the mail. They can also decline it,
-with the link even without signing in. Whoever sent the invitation gets a mail then. If its seven days are over, the link
-shows no more than that, and asks for a new one, which is told once. Both mails go to the owner if whoever sent it may not
-manage the members any more, or if staff did.
+with the link even without signing in. Whoever sent the invitation gets a mail then, or the owner if staff sent it.
+
+An invitation of a member stands only as long as that member could send it: they are still in the account, may still manage its
+members, and may themselves do what it gives. Once they leave, are removed or lose that, it is over like one whose seven days
+have passed, so that nobody comes back through an address that they invited before. The link of such an invitation shows no more
+than that it is over, and asks for a new one, which is told once, to whoever sent it or to the owner if they manage the members no
+more. In **Members** it is shown as **Invitation expired**.
+
+**Staff access** below them has when somebody of the staff [was in the account](#staff-in-the-account-of-a-customer), and why.
 
 The owner chooses **All permissions**, **Billing and payments**, **Technical**, **View only**, or one by one:
 
@@ -42,7 +49,9 @@ The owner chooses **All permissions**, **Billing and payments**, **Technical**, 
 | Support and projects | Read and write tickets, work on projects   | By itself: the affiliate programme, and having its commission paid out                               |
 | Account              | Read the mails that were sent              | By themselves: the details of the account, and members and contacts                                  |
 
-Whoever may change something of the services or domains sees them as well.
+Whoever may change something of the services or domains sees them as well. What a service or a domain costs and when it is
+due is told with it. The invoice on which that stands, and the card or account that it is charged to, are told only with the
+permission for the invoices.
 
 **Technical** is services with their control panels, domains with their name servers, tickets and projects. **View only** is
 seeing services and domains, and nothing that costs or changes something.
@@ -78,13 +87,14 @@ A member finds the pages in the menu that they may not see. In place of such a p
 and a form with which they **request permission**: which, whether for 24 hours, 7 days, 30 days or without an end, and why.
 What nobody can let them has no place in the menu, such as the invoices for a member who gets to one website only.
 
-The request is a mail to the owner. In **Members** the member is marked with **Requests permission**. On their page the owner, or
-a member who may change them, allows or declines it:
+The request is a mail to the owner. In **Members** the member is marked with **Requests permission** for the owner and for the
+members who may change them, and nobody else reads what is asked for or why. On the page of the member they allow or decline it:
 
 - To ask changes nothing. Whoever allows it [confirms first that it is them](#before-what-weighs-much). Nobody allows themselves
-  anything, nor others what they do not have for good themselves.
+  anything, nor others what they do not have for good themselves: such a member can only decline it, and the page has no
+  **Allow** for them.
 - An answer is to the request that the page shows. If the member has asked for something else meanwhile, nothing is allowed or
-  declined: the page says that the request exists no longer, and shows the new one once it is loaded again.
+  declined: the page says that the request exists no longer, and shows the new one.
 - What is allowed for a while ends by itself, also where the member is signed in, at most a minute late. **End** on their page
   ends it before. With such a permission a member does what others with it do, but mails do not bring them passwords of services.
 - A request that nobody answers is void after 7 days. Whoever asks for something else before that asks for both with it, and
@@ -109,14 +119,15 @@ and **hand it over** to a member. For each of them the owner [confirms that it i
 is concerned is told.
 
 The account is offered to a member who has accepted their invitation, for a week unless the owner chooses another day within the
-next 30. Nothing changes until that member accepts, in **Accounts** or behind the mail about it, and until then the owner takes
-the offer back at any time. An offer is void as well once it is made to somebody else, once the member does not get in any more,
+next 30. Nothing changes until that member accepts, in **Accounts** or behind the mail about it, for which they
+[confirm that it is them](#before-what-weighs-much) as well. Until then the owner takes the offer back at any time. An offer is void as well once it is made to somebody else, once the member does not get in any more,
 and once the account is merged with another one or split from it. Before they send it, owners see what follows from it:
 
 - The mails about the account go to the new owner, if they went to the address of the owner until then.
 - Payment methods are deleted, here and at the processor. Nobody pays with the card of somebody else.
 - Unpaid invoices stay written to whom they are.
-- The owner until then stays as a member, with the role that they have chosen.
+- The owner until then stays as a member, with the role that they have chosen. If their address stood among the contacts
+  already, that place is theirs.
 - What either has written stays theirs, in tickets as in quotes and projects.
 
 Staff with the permission **Sign-in and contacts** give an account to a member at once, in the menu of the contact. The owner until
@@ -149,8 +160,8 @@ made with it. If the order is refused, for example because a price has changed i
 either. Only where you **require a confirmed e-mail address** does the account come before the order.
 
 In **Settings → Blocked mail domains** you turn away addresses of providers that only give out throwaway mailboxes,
-with everything below those domains. It counts how often somebody has tried. It holds for new accounts and for another
-address to sign in with. Staff are not bound by it.
+with everything below those domains. It counts how often somebody has tried. It holds for new accounts, for somebody new who
+follows an invitation, and for another address to sign in with. Staff are not bound by it.
 
 ### Whose an address is
 
@@ -240,8 +251,9 @@ bcrypt, as those written in PHP do, with argon2id or with PBKDF2. wsctl hashes i
 any other hash they choose a new password.
 
 Whoever has forgotten it chooses another with **Reset password**. Customers get a [code by mail](#signing-in) for that, and say
-at the same time whether they are signed out on their other devices. The second step is asked for then as ever. Staff can
-have a link sent, with **Password reset by mail for staff**. Switch that off if reading a mailbox must not be enough to get in: then a colleague sends the link from **Settings →
+at the same time whether they are signed out on their other devices. The second step is asked for then as ever. Whoever has set
+up none can have their device make a [passkey](#two-steps) instead: the password is gone then, and recovery codes come with the
+passkey. Staff can have a link sent, with **Password reset by mail for staff**. Switch that off if reading a mailbox must not be enough to get in: then a colleague sends the link from **Settings →
 Administrators**, or you use the [command line](operating.md#locked-out).
 
 ## Signing in
@@ -269,7 +281,8 @@ wants to sign in with an address that nobody has here, the pages show the same, 
 
 wsctl keeps how far a browser has come, for fifteen minutes after the first step. The browser has only a random token in a
 cookie that scripts cannot read, and the database only digests of it and of the code. Once somebody chooses a new
-password or signs out everywhere else, all that was begun before is over, also a code that is on its way.
+password or signs out everywhere else, all that was begun before is over, also a code that is on its way. Whoever signs out
+of a browser ends what was begun in it as well.
 
 ### Wrong passwords
 
@@ -278,7 +291,8 @@ What is wrong is counted for each address, from three sides:
 - **One stranger** has ten tries. All addresses of a network count as one stranger, /24 with IPv4 and /48 with IPv6.
 - **All strangers together** have more than one of them, so that nobody alone can close a way in for the person whose address it is.
 - **The browsers with which the person signs in** are counted by themselves. There everything still works, whatever
-  strangers do. A browser that somebody used before the address was confirmed is not one of them.
+  strangers do. A browser that somebody used before the address was confirmed is not one of them, and neither is one
+  that they used before they were signed out everywhere.
 
 | Wrong ones, for an address                | A stranger | All strangers | Within, and closed for |
 | ----------------------------------------- | ---------- | ------------- | ---------------------- |
@@ -371,14 +385,15 @@ If there is no such colleague, use the [command line](operating.md#locked-out). 
 
 Somebody may find a computer that is unlocked, or get hold of a session. So wsctl asks **once more who is there** before
 somebody does what would let others in or could not be taken back: for a passkey, a code of the authenticator or a recovery
-code from whoever has set up a second step, and for the password from everyone else. Then the same thing is done without
-being filled in again, and nobody is asked again for ten minutes. Signing in counts as well.
+code from whoever has set up a second step, and for the password from everyone else. It says again what was asked for, and for
+whom or what, so that nobody confirms anything else. Then the same thing is done without being filled in again, and nobody is asked again for ten minutes. Signing in counts as well.
 
 This is so for
 
 - **everyone** who changes how they sign in: the password, the address, the second step, and other services, or who has their
   PIN for the phone shown,
-- **customers** who change members and contacts, the address of the account, who gets copies of mails, or the owner, and who give a domain
+- **customers** who change members and contacts, the address of the account, who gets copies of mails, or the owner, who take an
+  account that they are offered, and who give a domain
   away: its registrant, its transfer code, its release and its removal, or have money sent to a bank account,
 - **staff** who have a kept password or the transfer code of a domain shown, who change administrators, roles, API keys,
   applications and web hooks, how a customer gets in, or whose a service or a domain is, who
@@ -429,6 +444,9 @@ browser, the system, the network address, when it began and when it was last use
 Whoever signs in with a browser that they have **not used before** gets a mail that names the time, the browser and the
 network address. The first time is no news, and neither is a link from a portal. A browser keeps in a cookie of its own
 who has signed in with it, for 400 days. The cookie is sealed, and lets nobody in. Whoever deletes it gets one more mail.
+Once somebody is signed out everywhere, by themselves, by you or with a new password, no browser counts as used before:
+somebody else may have been in one of them. So the next time is told from each, also from the one where they stayed
+signed in.
 
 **Networks from which staff get in** are for whoever wants the side of staff to answer only in the office or in a
 VPN. From anywhere else nobody signs in as staff, no session of
@@ -446,9 +464,34 @@ Neither the log of wsctl nor its traces have what lets somebody in with such an 
 mark: there it says `<redacted>`. The web server in front of wsctl may keep whole addresses in a log of its own, so look at who can
 read that.
 
-**Staff can act for a customer**, with **Act for this customer**. They see what the customer sees, and the log names the
-administrator for all that is done that way. It is a part of being signed in as staff in that browser: it ends when they sign
-out there or that session ends otherwise, and never lasts longer. Working for the customer counts as being there as staff.
+### Staff in the account of a customer
+
+With **View as customer** on the page of a customer, staff whose role has **Act as customer** see the account as its owner does,
+or as one of its members, with what that one may do and no more. They choose
+
+- whether they only look, which is usual, or can also change something,
+- for how long, from five minutes to eight hours,
+- the reason, which is needed to change something. If it is the number of a ticket of the account, it becomes a link to that.
+
+A black line above every page says as whom they are there and how much time is left, and has **End**. Then they are out, and
+back on the page of the customer. They are out earlier when they sign out as staff in that browser or that session ends otherwise,
+when their role changes, when the member as whom they are there loses access, and when they begin anew, as a browser is in one
+account at a time like that. Working for the customer counts as being there as staff.
+
+Whoever only looks changes nothing. The buttons are off, and the server refuses each call that would change something, whatever
+sends it.
+
+Some things are for the customer alone, and staff cannot do them there even if they can change something:
+
+- let somebody in, change what a member may do or who gets copies, answer a request for permission, or take the account over,
+- see or change how somebody signs in, or read the mails about that,
+- whatever a customer is [asked for again](#before-what-weighs-much), such as seeing a transfer code or changing where money
+  goes.
+
+Staff do the first two on their own pages, with permissions of their own, where they are asked themselves.
+
+**Customers see all of it.** Below **Members** is who was there, when and for how long, the reason, and what they changed. The log
+names the administrator for all that is done that way.
 
 ### Texts that were not sent
 
@@ -474,7 +517,8 @@ Sign-in**:
    - At GitHub, among the _OAuth Apps_ of the _Developer settings_, with the return address as the _Authorization callback
      URL_.
    - Any other service needs its issuer, the address under which it describes itself at
-     `/.well-known/openid-configuration`. wsctl looks for it there when you save, and only over HTTPS.
+     `/.well-known/openid-configuration`. wsctl looks for it there when you save, and only over HTTPS. A service that
+     describes one of its own addresses without HTTPS is refused.
 3. Enter the client ID and the secret that the service gives you. wsctl keeps the secret sealed.
 
 Buttons for the services then stand on the pages to sign in and to make an account. Whoever comes back from one with
@@ -498,7 +542,9 @@ A second step is asked for as after a password. The browser goes to the service 
 challenge, and the note that binds them to it lives for 15 minutes in a cookie that no other site gets. wsctl keeps who
 somebody is at the service, the issuer and the address it told, and nothing else. A mail goes to the person when a service is
 connected or disconnected. If you remove a service, everybody who signed in with it signs in otherwise from then on. Whoever has
-nothing else gets in with a [code from a mail](#signing-in), also if they had switched those off.
+nothing else gets in with a [code from a mail](#signing-in), also if they had switched those off. The same holds once you
+make a connection one to another service or another issuer: the accounts that people connected were accounts there, so they
+are forgotten, and people connect the ones that they have at the new place.
 
 Staff do not sign in with other services.
 
@@ -563,7 +609,7 @@ is a permission to **See** it, and others go further and include that one, so ti
 - **Change** is for everything that has no permission of its own, and **Delete** for what is then gone.
 - **Read only** chooses **See** everywhere, with the reports, the disputes, the balances at payment providers and all projects.
 - For customers: **Close accounts**, **Sign-in and contacts**, who can sign in and who gets mails, which covers owners, addresses and
-  second steps, and **Act as customer**, which is to be in their account and do there what its owner can.
+  second steps, and **Act as customer**, which is to [be in their account](#staff-in-the-account-of-a-customer) for a while.
 - For billing: **Refunds**, **See disputes**, **Answer disputes**, **Give up disputes**, and **Provider balances**, what payment
   providers hold for you.
 - For services and domains: **Passwords and transfer codes**, to see and set them and to get into panels, which is also needed to hand one to

@@ -27,6 +27,8 @@ import { overtaken } from "../support/overtaken.ts";
 import * as World from "../support/world.ts";
 
 const issuer = "https://id.example.com";
+/** A service that would have wsctl ask for somebody without encryption. */
+const plain = "https://plain.example.com";
 const slug = Slug.make("example");
 const clientId = "wsctl-client";
 const ada = Email.make("ada@example.com");
@@ -72,6 +74,13 @@ const service = Effect.gen(function* () {
     token_endpoint: `${issuer}/token`,
     jwks_uri: `${issuer}/keys`,
   });
+  const careless = yield* toJson({
+    issuer: plain,
+    authorization_endpoint: `${plain}/authorize`,
+    token_endpoint: `${plain}/token`,
+    jwks_uri: `${plain}/keys`,
+    userinfo_endpoint: String.replace("https:", "http:")(`${plain}/userinfo`),
+  });
   const keys = yield* toJson({ keys: [pair.publicKey] });
   const user = yield* toJson({ id: 583231, login: "octocat", name: null });
   const emails = yield* toJson([
@@ -86,15 +95,17 @@ const service = Effect.gen(function* () {
     const isRedeemed = asked === `POST ${issuer}/token` || asked === "POST https://github.com/login/oauth/access_token";
     return asked === `GET ${issuer}/.well-known/openid-configuration`
       ? json(discovery)
-      : asked === `GET ${issuer}/keys`
-        ? json(keys)
-        : isRedeemed && tokens !== undefined
-          ? json(tokens)
-          : asked === "GET https://api.github.com/user"
-            ? json(user)
-            : asked === "GET https://api.github.com/user/emails"
-              ? json(emails)
-              : { status: 404, body: "{}" };
+      : asked === `GET ${plain}/.well-known/openid-configuration`
+        ? json(careless)
+        : asked === `GET ${issuer}/keys`
+          ? json(keys)
+          : isRedeemed && tokens !== undefined
+            ? json(tokens)
+            : asked === "GET https://api.github.com/user"
+              ? json(user)
+              : asked === "GET https://api.github.com/user/emails"
+                ? json(emails)
+                : { status: 404, body: "{}" };
   };
   const { http, received } = yield* simulate(answer);
 
@@ -552,12 +563,39 @@ layer(World.layer, { buildPerTest: true })("Signing in with another service", (t
     }).pipe(Effect.scoped),
   );
 
+  test.effect("keeps nobody out who came in by it, once staff say that it is another service", () =>
+    Effect.gen(function* () {
+      const { asking, visit } = yield* service;
+      return yield* Effect.gen(function* () {
+        const id = yield* configure();
+        yield* enroll(yield* arrive(yield* visit({ sub: "7" })));
+        const { id: userId } = yield* userOf(ada);
+        const same = { kind: "oidc", name: "Renamed", slug, issuer: new URL(issuer), clientId, enabled: true } as const;
+        yield* Identities.editProvider(id, same);
+        assert.lengthOf(yield* inquiry(Identities.own(userId)), 1);
+        // She wants no codes by mail, as she has her account there.
+        yield* operation(Credentials.allowMailCodes(userId, false));
+
+        // At GitHub she is somebody else, or nobody. What she connected is of no use, so it does not count as a way in.
+        yield* Identities.editProvider(id, { ...same, kind: "github", issuer: null, secret: Redacted.make("other") });
+        const token = yield* Entrance.requestAccountCode({ email: ada, language: "en" }).pipe(fromHere);
+        const entered = yield* Entrance.enterCode(token, yield* World.lastCode).pipe(fromHere);
+        assert.strictEqual(entered.answer._tag, "Entered");
+        assert.isEmpty(yield* inquiry(Identities.own(userId)));
+        World.isWith(yield* inquiry(Identities.providerOf(id)), { people: 0 });
+      }).pipe(asking);
+    }).pipe(Effect.scoped),
+  );
+
   test.effect("are set up by staff only where they can be found", () =>
     Effect.gen(function* () {
       const { asking } = yield* service;
       return yield* Effect.gen(function* () {
         const elsewhere = new URL("https://nowhere.example.com");
         assert.strictEqual(yield* refusal(configure("oidc", { issuer: elsewhere })), "elsewhere_failed");
+        // Who somebody is, and the token to ask for it, go nowhere that anybody on the way can read and answer.
+        const open = configure("oidc", { issuer: new URL(plain), slug: Slug.make("plain") });
+        assert.strictEqual(yield* refusal(open), "elsewhere_failed");
         const id = yield* configure();
         // GitHub needs not to be looked for.
         assert.strictEqual(yield* refusal(configure("github", { name: "GitHub" })), "identity_providers_slug_taken");

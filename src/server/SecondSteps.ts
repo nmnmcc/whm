@@ -11,7 +11,6 @@ import { Base64Url } from "effect/encoding";
 import type { Realm } from "#domain/Access";
 import type { CodesRenewal, SecondStep, TotpActivation } from "#domain/Credentials";
 import type { PasskeyId } from "#domain/Ids";
-import type { Language } from "#domain/Language";
 import {
   type NewPasskey,
   PasskeyAlgorithm,
@@ -339,13 +338,10 @@ export const keepPasskey = Effect.fn("SecondSteps.keepPasskey")(function* (
 });
 
 /** The same for the first one of somebody. Nobody is asked what to call it, so it is known by the device that made it. */
-export const keepFirstPasskey = Effect.fnUntraced(function* (
-  person: Person,
-  language: Language,
-  created: PasskeyCreated,
-) {
+export const keepFirstPasskey = Effect.fnUntraced(function* (person: Person, created: PasskeyCreated) {
   const { settings } = yield* Office;
   const { device } = yield* Arrival;
+  const { language } = yield* Logins.byPerson(person);
   const { messages } = wordingFor({ language, region: null, timeZone: null }, settings);
   return yield* keepPasskey(person, { name: messages.device(device), created });
 });

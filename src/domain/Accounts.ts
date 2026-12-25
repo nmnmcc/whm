@@ -25,6 +25,7 @@ import { CountryCode, CurrencyCode, Email, HostName, Line, OptionalCode, Optiona
 import { TranslatedLine } from "./Translated.ts";
 import {
   AccountMailKind,
+  ContactPermission,
   ContactState,
   CustomerStatus,
   Hue,
@@ -462,6 +463,12 @@ export type ContactView = typeof ContactView.Type;
 /** Whether whoever asks may change a contact, or remove them: nobody has a say about more than they may do and read themselves. */
 const isChangeable = Schema.Boolean;
 
+/**
+ * What whoever asks can give others: everything for the owner, and for a member what they may do for good. What they
+ * were let do for a while is not among it.
+ */
+const held = Schema.Array(ContactPermission);
+
 /** Who gets into an account, for whoever says who does. */
 export const Members = Schema.Struct({
   owner: Schema.Struct({
@@ -478,10 +485,17 @@ export const Members = Schema.Struct({
       isChangeable,
       /** What they may do besides that for a while. */
       grants: Schema.Array(PermissionGrant),
-      /** What they ask for, as long as it waits for an answer. */
-      request: Schema.NullOr(OpenRequest),
+      /** What they ask for, as long as it waits for an answer. Only who can answer it is told, as it says why. */
+      request: Schema.NullOr(
+        Schema.Struct({
+          ...OpenRequest.fields,
+          /** Whether whoever asks can allow it: they have for good all that it asks for. */
+          isAllowable: Schema.Boolean,
+        }),
+      ),
     }),
   ),
+  held,
   /** The domains by which a website can be named that somebody gets to, those with a running service or domain first. */
   websites: Schema.Array(HostName),
 });
@@ -499,6 +513,7 @@ export const Recipients = Schema.Struct({
     kept: Schema.Array(AccountMailKind),
   }),
   contacts: Schema.Array(Schema.Struct({ ...ContactView.fields, isChangeable })),
+  held,
 });
 export type Recipients = typeof Recipients.Type;
 

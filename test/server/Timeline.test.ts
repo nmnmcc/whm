@@ -7,7 +7,6 @@ import { TransactionId } from "#domain/Ids";
 import { type HistoryFilter, TimelineEntry, type TimelineFilter } from "#domain/Logs";
 import type { RelatedKind } from "#domain/Matter";
 import { Network } from "#domain/Network";
-import type { Permission } from "#domain/Permission";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Failures from "#server/Failures";
@@ -16,7 +15,6 @@ import * as Logs from "#server/Logs";
 import * as Modules from "#server/Modules";
 import { refused } from "#server/modules/ModuleError";
 import { auditAccount, inquiry, known, operation } from "#server/Operation";
-import * as Staff from "#server/Staff";
 import * as Timeline from "#server/Timeline";
 
 import * as Desk from "../support/desk.ts";
@@ -38,12 +36,6 @@ const history = (kind: RelatedKind, id: string, filter: HistoryFilter = {}) =>
   Effect.map(inquiry(Timeline.of(kind, id, filter)), words);
 const activities = (filter: TimelineFilter) =>
   Effect.map(inquiry(Logs.activities(filter)), ({ entries }) => Array.map(entries, ({ activity }) => activity._tag));
-
-/** An administrator who may do no more than this. */
-const addClerk = Effect.fnUntraced(function* (name: string, permissions: ReadonlyArray<Permission>) {
-  const roleId = yield* operation(Staff.addRole({ name: `${name}s`, permissions, leavesOut: [] }));
-  return yield* Desk.addAdmin(name, [], { roleId });
-});
 
 const away = { _tag: "Elsewhere", detail: "It is away." } as const;
 
@@ -77,7 +69,7 @@ layer(World.layer, { buildPerTest: true })("What happened", (test) => {
       assert.strictEqual(latest, "InvoiceDeferred");
       assert.notInclude(yield* timeline({ about: other.id }), "InvoiceDeferred");
       yield* Desk.addAdmin("Grete");
-      const seller = yield* addClerk("Seller", ["services"]);
+      const seller = yield* Desk.addClerk("Seller", ["services"]);
       assert.notInclude(yield* history("Service", service.id).pipe(Desk.asAdmin(seller)), "InvoiceDeferred");
     }),
   );
@@ -117,8 +109,8 @@ layer(World.layer, { buildPerTest: true })("What happened", (test) => {
     Effect.gen(function* () {
       const { customerId, service } = yield* troubled;
       const all = yield* Desk.addAdmin("Grete");
-      const clerk = yield* addClerk("Clara", ["services", "customers"]);
-      const writer = yield* addClerk("Wilma", ["support"]);
+      const clerk = yield* Desk.addClerk("Clara", ["services", "customers"]);
+      const writer = yield* Desk.addClerk("Wilma", ["support"]);
       const asked = history("Service", service.id);
       assert.deepStrictEqual(Array.take(yield* asked.pipe(Desk.asAdmin(all)), 2), [
         "suspendOverdue",

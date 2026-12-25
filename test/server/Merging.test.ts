@@ -17,6 +17,7 @@ import { Database } from "#server/database/Database";
 import * as Finality from "#server/Finality";
 import * as Holders from "#server/Holders";
 import * as Ledger from "#server/Ledger";
+import * as Subscribers from "#server/mail/Subscribers";
 import * as Mails from "#server/Mails";
 import * as Merging from "#server/Merging";
 import * as News from "#server/News";
@@ -35,6 +36,8 @@ const fill = (customerId: CustomerId, answers: Answers) =>
   World.onAccount(customerId, CustomFields.answer({ _tag: "Customer", customerId }, answers, "customer"));
 
 const viewOf = (id: CustomerId) => inquiry(ofAccount(id)(Accounts.staffView));
+
+const choiceOf = (id: CustomerId) => Effect.map(viewOf(id), Struct.get("marketing"));
 
 const mergerWith = (otherId: CustomerId, chosen: Partial<AccountMerger> = {}): AccountMerger => ({
   otherId,
@@ -198,6 +201,44 @@ layer(World.layer, { buildPerTest: true })("Two accounts of one customer", (test
       assert.isFalse(yield* getsNews(id));
       yield* World.onAccount(id, Merging.split());
       assert.isTrue(yield* getsNews(id));
+    }),
+  );
+
+  test.effect("get no more news once somebody ends them with the link of any mail that went to either", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer("Lena Schmidt", { email: lena, marketing: "all" });
+      const { id: otherId } = yield* World.addCustomer("Schmidt & Co.", { email: office, marketing: "all" });
+      const { id: third } = yield* World.addCustomer("Schmidt Holding", {
+        email: Email.make("holding@example.org"),
+        marketing: "all",
+      });
+      const link = yield* Subscribers.tokenOf({ _tag: "Customer", id: otherId, email: office });
+      const chosen = inquiry(Mails.subscription(link));
+
+      yield* operation(Merging.mergeAs(id, mergerWith(otherId, { facts: { email: "other" } })));
+      yield* Mails.unsubscribe(link);
+      assert.strictEqual(yield* choiceOf(id), "none");
+      assert.deepStrictEqual(yield* chosen, { _tag: "News", email: office, choice: "none" });
+      // The address is theirs still, so they can have them again too.
+      yield* Mails.chooseNews(link, "quarterly");
+      assert.strictEqual(yield* choiceOf(id), "quarterly");
+
+      // The other account wanted all, but nobody gets news again who has ended them in the meantime.
+      yield* World.onAccount(id, Merging.split());
+      assert.deepStrictEqual([yield* choiceOf(id), yield* choiceOf(otherId)], ["quarterly", "none"]);
+      yield* Mails.chooseNews(link, "all");
+      yield* Mails.unsubscribe(link);
+      assert.deepStrictEqual([yield* choiceOf(id), yield* choiceOf(otherId)], ["quarterly", "none"]);
+
+      // Also once it is final, and the account has become part of a third one.
+      yield* operation(Merging.mergeAs(id, mergerWith(otherId)));
+      yield* operation(Merging.mergeAs(third, mergerWith(id)));
+      yield* World.onAccount(third, Finality.finish());
+      assert.deepStrictEqual(yield* chosen, { _tag: "News", email: office, choice: "all" });
+      // It says nothing of the address of now, and only ends them.
+      World.isWith(yield* Effect.flip(Mails.chooseNews(link, "quarterly")), { rule: "link_expired" });
+      yield* Mails.unsubscribe(link);
+      assert.strictEqual(yield* choiceOf(third), "none");
     }),
   );
 

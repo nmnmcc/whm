@@ -12,6 +12,7 @@ import { Base64 } from "effect/encoding";
 import {
   type DeliveryFilter,
   Destination,
+  EventName,
   type HookChoices,
   type HookInput,
   type HookView,
@@ -158,6 +159,21 @@ export const edit = Effect.fn("Hooks.edit")(function* (id: HookId, input: HookIn
   const isLeftOut = notInArray(sql`${event} #>> '{activity,_tag}'`, [...input.events, "HookTested"]);
   const hasContact = input.withContact ? undefined : sql`${event} #> '{customer,contact}' is not null`;
   yield* writer.delete(hookDeliveries).where(and(eq(hookId, id), or(isLeftOut, hasContact)));
+});
+
+/** Has a hook tell of some events from now on, and of others not any more. Of two that say the same the last one counts. */
+export const turn = Effect.fn("Hooks.turn")(function* (
+  id: HookId,
+  turns: ReadonlyArray<{ readonly event: EventName; readonly isTold: boolean }>,
+) {
+  const { conditions, enabled, events, language, name, withContact } = yield* handled(id);
+  const isTold = (event: EventName) =>
+    Option.match(
+      Array.findLast(turns, (one) => one.event === event),
+      { onNone: () => Array.contains(events, event), onSome: (one) => one.isTold },
+    );
+  const told = Array.filter(EventName.literals, isTold);
+  yield* edit(id, { conditions, enabled, events: told, language, name, withContact });
 });
 
 /** Has a hook lead elsewhere. What has not arrived yet goes there as well. */

@@ -31,6 +31,7 @@ import * as Staff from "#server/Staff";
 import * as Standing from "#server/Standing";
 import * as Users from "#server/Users";
 
+import * as Desk from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
 const here = "198.51.100.7";
@@ -621,14 +622,13 @@ layer(World.layer, { buildPerTest: true })("Administrators", (test) => {
       const { id: customerId } = yield* World.addCustomer();
       const agent = yield* hire("Agent", ["customers.act"]);
       const own = yield* agent.signIn;
-      const begin = (from: Redacted.Redacted) =>
-        World.onAccount(customerId, Sessions.act(agent, from)).pipe(acting(agent.id));
+      const begin = (from: Redacted.Redacted) => Desk.goInto(customerId, agent.id, from).pipe(acting(agent.id));
       const token = yield* begin(own);
       const session = yield* Sessions.customerOf(token, "");
-      World.isWith(Option.getOrUndefined(session), {
-        id: customerId,
-        as: { _tag: "Staff", id: agent.id, name: "Agent" },
-      });
+      const { as: seenAs, errand, id } = Option.getOrThrow(session);
+      assert.strictEqual(id, customerId);
+      assert.strictEqual(seenAs._tag, "Owner");
+      World.isWith(errand ?? undefined, { staff: { id: agent.id, name: "Agent" }, mayChange: false });
       assert.isTrue(Option.isNone(yield* Sessions.staffOf(token, "")));
       yield* operation(Sessions.end(own));
       assert.isFalse(yield* isSignedIn(token));
@@ -639,7 +639,7 @@ layer(World.layer, { buildPerTest: true })("Administrators", (test) => {
       );
       const { program } = yield* Staff.ofKey(key, here);
       const byProgram = as({ ...inPerson(agent.id, here), program });
-      const begun = yield* World.onAccount(customerId, Sessions.act(agent, Redacted.make(""))).pipe(byProgram);
+      const begun = yield* Desk.goInto(customerId, agent.id, Redacted.make("")).pipe(byProgram);
       assert.isTrue(yield* isSignedIn(begun));
       // It is good where the key is, and as long as the key may do that.
       const changed = (values: Partial<typeof tables.apiKeys.$inferInsert>) =>

@@ -11,13 +11,13 @@ import * as CustomFields from "../CustomFields.ts";
 import * as Duplicates from "../Duplicates.ts";
 import * as EntryLinks from "../EntryLinks.ts";
 import * as Erasure from "../Erasure.ts";
+import * as Errands from "../Errands.ts";
 import * as Exports from "../Exports.ts";
 import * as Handovers from "../Handovers.ts";
 import * as Logs from "../Logs.ts";
 import * as Merging from "../Merging.ts";
 import { inquiry, ofAccount, operation, withAccount } from "../Operation.ts";
 import * as Regrouping from "../Regrouping.ts";
-import * as Sessions from "../Sessions.ts";
 import * as Several from "../Several.ts";
 import * as Standing from "../Standing.ts";
 import * as TaxIds from "../TaxIds.ts";
@@ -85,7 +85,7 @@ export const CustomersLive = HttpApiBuilder.group(Api, "customers", (handlers) =
       Effect.gen(function* () {
         const { session } = yield* CurrentStaff;
         const here = yield* HttpApiBuilder.securityDecode(staffCookie);
-        yield* keep("customer", yield* arriving(change(Sessions.act(session, here))(request)));
+        yield* keep("customer", yield* arriving(change(Errands.begin(request.payload, session.id, here))(request)));
       }),
     makeEntryLink: (request) => change(EntryLinks.make(request.payload))(request),
     consents: ({ params }) => inquiry(Logs.consents(params.id)),

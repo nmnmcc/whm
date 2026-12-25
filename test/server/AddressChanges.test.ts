@@ -146,7 +146,7 @@ layer(World.layer, { buildPerTest: true })("A change of an address", (test) => {
       // Whoever made the change may know the password.
       assert.strictEqual(yield* signIn(ada), "credentials_wrong");
       World.isWith(yield* inquiry(Entrance.begun("customer", token)), { _tag: "NewPassword", email: ada });
-      yield* Entrance.resetPassword({ token: null, password: other, endsOthers: false }, token).pipe(here);
+      yield* Entrance.resetPassword({ token: null, key: { password: other }, endsOthers: false }, token).pipe(here);
       assert.strictEqual(yield* signIn(ada, other), "done");
       assert.strictEqual(yield* outcome(restore(link)), "link_expired");
       // The other address learns of it, and gets no link.
@@ -191,9 +191,10 @@ layer(World.layer, { buildPerTest: true })("A change of an address", (test) => {
       assert.isNull(totpSince);
       assert.isTrue(Option.isNone(yield* inquiry(PhonePins.of(id))));
       // The mailbox alone gets nobody past the second step that was there before.
-      const { answer } = yield* Entrance.resetPassword({ token: null, password: other, endsOthers: false }, token).pipe(
-        here,
-      );
+      const { answer } = yield* Entrance.resetPassword(
+        { token: null, key: { password: other }, endsOthers: false },
+        token,
+      ).pipe(here);
       assert.strictEqual(answer._tag, "SecondStep");
     }),
   );

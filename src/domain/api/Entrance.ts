@@ -15,6 +15,7 @@ import {
   Joining,
   LinkToken,
   PasswordChoice,
+  PasswordChosen,
   PasswordReset,
   ResetRequest,
   SecondStep,
@@ -29,7 +30,7 @@ import { FirstOrder, Placed } from "../Orders.ts";
 import { PasskeyOffer, PasskeyProof, PasskeyRequest } from "../Passkeys.ts";
 import { RecoveryCodes } from "../Password.ts";
 import { EntryLinkEnd } from "../Users.ts";
-import { HumanCheck, ProvenHuman, VisitorAccess } from "./Access.ts";
+import { HumanCheck, ProvenHuman, VisitorAccess, WhileLooking } from "./Access.ts";
 
 const error = [Refused, NotFound];
 const limited = [...error, TooMany];
@@ -164,10 +165,19 @@ export class EntranceApi extends HttpApiGroup.make("entrance")
       success: Schema.NullOr(PasswordChoice),
       error,
     }),
-    /** Chooses a new password with the link from a mail or right after a code, and signs in with it. */
+    /** Answers with what a browser needs to have a device make a passkey that takes the place of the password. */
+    HttpApiEndpoint.post("proposePasskeyInstead", "/password/passkey", {
+      payload: Schema.Struct({ token: PasswordReset.fields.token }),
+      success: PasskeyOffer,
+      error,
+    }),
+    /**
+     * Chooses a new password with the link from a mail or right after a code, or a passkey instead, and signs in with it.
+     * Answers with recovery codes for a passkey.
+     */
     HttpApiEndpoint.post("resetPassword", "/password", {
       payload: PasswordReset,
-      success: SignInAnswer,
+      success: PasswordChosen,
       error: limited,
     }),
     /** What the link from a mail does for one of the staff. `null` if the link was used or is too old. */
@@ -245,4 +255,5 @@ export class EntranceApi extends HttpApiGroup.make("entrance")
      */
     HttpApiEndpoint.post("install", "/installation", { payload: InstallationByLink, success: RecoveryCodes, error }),
   )
+  .annotate(WhileLooking, true)
   .middleware(VisitorAccess) {}

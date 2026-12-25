@@ -18,6 +18,7 @@ import {
 import { ClosingView } from "../Closing.ts";
 import { AnsweredRequest, OwnRights, PermissionRequest, Rights } from "../ContactRights.ts";
 import { EmailChange } from "../Credentials.ts";
+import { OwnErrand, OwnErrands } from "../Errands.ts";
 import { NotFound, Refused, TooMany } from "../Errors.ts";
 import { HistoryEntry, HistoryOfOwn, MemberDeed, MemberDeeds } from "../History.ts";
 import { HoldingsRefusals } from "../Holdings.ts";
@@ -197,6 +198,7 @@ export class AccountApi extends HttpApiGroup.make("account")
      * asked for with it, for the same time. The request counts no more after 7 days.
      */
     HttpApiEndpoint.put("requestPermissions", "/account/rights/request", { payload: PermissionRequest, error: limited })
+      .middleware(CustomerInPerson)
       .annotate(WithinWebsite, "itself")
       .annotate(NeedsOfCustomer, "any"),
     /** What somebody who was let in has done in the account, the latest first, as far as whoever asks may see it. */
@@ -206,6 +208,8 @@ export class AccountApi extends HttpApiGroup.make("account")
       success: Page(MemberDeed),
       error,
     }),
+    /** When staff were in the account, the latest first: who, why, and what they changed. */
+    HttpApiEndpoint.get("errands", "/account/errands", { query: OwnErrands, success: Page(OwnErrand), error }),
     /** Says to whom invoices are written from now on. Their mails still go to the account. */
     HttpApiEndpoint.put("choosePayer", "/account/payer", { payload: PayerChoice, error }).annotate(
       NeedsOfCustomer,

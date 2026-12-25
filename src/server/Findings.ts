@@ -15,7 +15,7 @@ import { Database, Writer } from "./database/Database.ts";
 import { domainFindings } from "./database/schema/index.ts";
 import { after, given } from "./database/Search.ts";
 import { mailStaff } from "./Jobs.ts";
-import { Office } from "./Operation.ts";
+import { audit, Office } from "./Operation.ts";
 import { ofCustomer } from "./Reference.ts";
 
 const isSame = (one: DomainFacts, other: DomainFacts) => differing(one, other).length === 0;
@@ -67,6 +67,7 @@ export const sumUp = Effect.gen(function* () {
   if (found === 0) return 0;
   yield* writer.update(domainFindings).set({ toldOn: today }).where(isNull(domainFindings.toldOn));
   yield* mailStaff({ _tag: "StaffDomains", day: today });
+  yield* audit({ _tag: "DomainsDiffer", domains: found });
   return found;
 }).pipe(Effect.withSpan("Findings.sumUp"));
 

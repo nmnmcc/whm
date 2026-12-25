@@ -3,6 +3,7 @@ import { Array, Redacted } from "effect";
 import { UiHttpApi, type View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
+import * as Action from "#components/Action";
 import { Copyable } from "#components/Copyable";
 import type * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
@@ -58,6 +59,16 @@ export class RedirectHook extends UiHttpApi.CommandService<RedirectHook>()("staf
   endpoint: "redirect",
 }) {}
 
+export class TestHook extends UiHttpApi.CommandService<TestHook>()("staff/TestHook", {
+  ...commands,
+  group,
+  endpoint: "test",
+}) {}
+
+export const TestButton = Action.make("TestButton", HookId, {
+  command: TestHook,
+  args: (id) => ({ params: { id } }),
+});
 export const AddForm = Form.make("AddForm", { input: NewHook, command: AddHook, args: (payload) => ({ payload }) });
 export const EditForm = Form.about("EditForm", HookId, {
   input: HookInput,
@@ -139,6 +150,46 @@ export const DestinationInputs = <M, Whole extends object>(
 
 const literal = <A extends string>(values: ReadonlyArray<A>, labels: Readonly<Record<A, string>>) =>
   Array.map(values, (value) => ({ value, label: labels[value] }));
+
+/** The names of those that a condition has. */
+const named = <A extends { readonly id: string }>(
+  all: ReadonlyArray<A>,
+  ids: ReadonlyArray<string>,
+  nameOf: (one: A) => string,
+) =>
+  Array.map(
+    Array.filter(all, ({ id }) => Array.contains(ids, id)),
+    nameOf,
+  );
+
+/** What has to be true of such an event for a hook to tell of it, as far as its conditions can be asked of one. */
+export const conditionsOf = (
+  words: Wording,
+  { currency, departments, groups, products, ticketStatuses }: HookChoices,
+  conditions: HookConditions,
+  event: EventName,
+): ReadonlyArray<string> => {
+  const { format, messages, translate } = words;
+  const { vocabulary } = messages;
+  const about = subjectsOf(event);
+  const { atLeast } = conditions;
+  return [
+    ...named(groups, conditions.groups, ({ name }) => name),
+    ...(about.ticket
+      ? [
+          ...named(departments, conditions.departments, ({ name }) => translate(name)),
+          ...Array.map(conditions.priorities, (one) => vocabulary.priority[one]),
+          ...named(ticketStatuses, conditions.ticketStatuses, (status) => statusName(words, status)),
+        ]
+      : []),
+    ...(about.service || about.order ? named(products, conditions.products, ({ name }) => translate(name)) : []),
+    ...(about.order ? Array.map(conditions.orderStatuses, (one) => vocabulary.orderStatus[one]) : []),
+    ...(about.invoice ? Array.map(conditions.invoiceStatuses, (one) => vocabulary.invoiceStatus[one]) : []),
+    ...(about.service ? Array.map(conditions.serviceStatuses, (one) => vocabulary.serviceStatus[one]) : []),
+    ...(about.domain ? Array.map(conditions.domainStatuses, (one) => vocabulary.domainStatus[one]) : []),
+    ...(about.amount && atLeast !== null ? [`≥ ${format.money({ amount: atLeast, currency })}`] : []),
+  ];
+};
 
 /** What is told, when, and how. Only events that the reader may see are offered, and only conditions that can matter. */
 export const HookInputs = <M, Whole extends object>(

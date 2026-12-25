@@ -35,6 +35,7 @@ import {
   type RoleId,
   type StoreId,
   type TemplateFileId,
+  type TemplateVersionId,
   type TemplateId,
   type VersionId,
 } from "#domain/Ids";
@@ -42,7 +43,7 @@ import { Names, Task } from "#domain/Job";
 import type { Language } from "#domain/Language";
 import { JobAttempt } from "#domain/Logs";
 import { Matter } from "#domain/Matter";
-import { Drafts, type Topic } from "#domain/Message";
+import { Draft, Drafts, type Topic } from "#domain/Message";
 import { Permission } from "#domain/Permission";
 import type { PictureType } from "#domain/Pictures";
 import type { RuleName } from "#domain/SettingsVersions";
@@ -239,6 +240,11 @@ export const admins = snakeCase.table(
     createdAt: instant()
       .notNull()
       .default(sql`now()`),
+    /**
+     * Since when a browser has to have been used to count as theirs. Whoever was signed out everywhere is a stranger
+     * to every browser from then on, as somebody else may have been in one of them.
+     */
+    knownSince: instant(),
     lastLoginAt: instant(),
   },
   (t) => [
@@ -372,6 +378,29 @@ export const mailTemplates = snakeCase.table(
         else ${t.name} is null and ${t.topic} is null end`,
     ),
   ],
+);
+
+/** What the words of a template were in each language, from the first change on. */
+export const templateVersions = snakeCase.table(
+  "template_versions",
+  {
+    id: id<TemplateVersionId>(),
+    templateId: uuid()
+      .$type<TemplateId>()
+      .notNull()
+      .references(() => mailTemplates.id, { onDelete: "cascade" }),
+    language: text().$type<Language>().notNull(),
+    draft: json(Draft).notNull(),
+    /** What wsctl said then in its place, if it is a message of wsctl. */
+    original: json(Draft),
+    adminId: uuid()
+      .$type<AdminId>()
+      .references(() => admins.id, { onDelete: "set null" }),
+    createdAt: instant()
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [index().on(t.templateId, t.language, t.id), index().on(t.adminId)],
 );
 
 /**
@@ -604,7 +633,7 @@ export const hooks = snakeCase.table(
     formerSecret: bytes(),
     failingSince: instant(),
   },
-  (t) => [unique("hooks_name_taken").on(t.name), check("hooks_events", sql`jsonb_array_length(${t.events}) > 0`)],
+  (t) => [unique("hooks_name_taken").on(t.name)],
 );
 
 /** An event on its way to where a hook leads, and what came of it. */

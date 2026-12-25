@@ -302,6 +302,9 @@ export const report: Messages["report"] = {
     writtenOn: "作成日",
     subject: "件名",
     maturesOn: "支払い可能日",
+    holder: "口座名義",
+    bankAccount: "IBAN または口座番号",
+    bic: "BIC",
     reversed: "取り消し",
   },
   age: {

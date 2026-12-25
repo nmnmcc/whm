@@ -160,7 +160,7 @@ export const place = { "wsctl/place": true } as const;
  * What a schema is marked with, on itself or on one of its checks: a setting
  * that a plugin narrows with a check of its own keeps its shape.
  */
-const markOf = (ast: SchemaAST.AST, mark: string): unknown =>
+export const markOf = (ast: SchemaAST.AST, mark: string): unknown =>
   ast.annotations?.[mark] ??
   Option.getOrUndefined(
     Array.findFirst(ast.checks ?? [], ({ annotations }) => Option.fromNullishOr(annotations?.[mark])),

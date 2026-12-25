@@ -15,10 +15,13 @@ export const Rights = Component.define({
     granted: Schema.optionalKey(Schema.Array(Permission)),
     /** What the forms and buttons of the page need, unless they say something else. */
     usual: Schema.optionalKey(Schema.NullOr(Need)),
+    /** Whether they only look for now. What changes something is seen then, and cannot be pressed. */
+    looksOnly: Schema.optionalKey(Schema.Boolean),
   }),
   model: Schema.Null,
   message: Schema.Never,
-  shares: ({ props: { granted, usual = null } }) => ({
+  shares: ({ props: { granted, looksOnly = false, usual = null } }) => ({
+    looksOnly,
     may: (needed: Need | null = usual): boolean => granted === undefined || needed === null || grants(granted, needed),
   }),
 }).make({ init: () => null, update: ($) => $.model });

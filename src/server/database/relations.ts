@@ -223,7 +223,14 @@ export const relations = defineRelations(schema, (r) => ({
       to: r.products.id.through(r.downloadProducts.productId),
     }),
   },
-  mailTemplates: { files: r.many.templateFiles() },
+  mailTemplates: {
+    files: r.many.templateFiles(),
+    welcomes: r.many.products({ from: r.mailTemplates.id, to: r.products.welcomeTemplateId, alias: "welcome" }),
+    farewells: r.many.products({ from: r.mailTemplates.id, to: r.products.farewellTemplateId, alias: "farewell" }),
+  },
+  templateVersions: {
+    admin: r.one.admins({ from: r.templateVersions.adminId, to: r.admins.id, optional: true }),
+  },
   templateFiles: {
     template: r.one.mailTemplates({ from: r.templateFiles.templateId, to: r.mailTemplates.id, optional: false }),
   },
@@ -384,6 +391,14 @@ export const relations = defineRelations(schema, (r) => ({
     admin: r.one.admins({ from: r.creditEntries.adminId, to: r.admins.id }),
     transaction: r.one.transactions({ from: r.creditEntries.transactionId, to: r.transactions.id }),
     correction: r.one.corrections({ from: r.creditEntries.correctionId, to: r.corrections.id }),
+  },
+  errands: {
+    admin: r.one.admins({ from: r.errands.adminId, to: r.admins.id, optional: false }),
+    ticket: r.one.tickets({ from: r.errands.ticketId, to: r.tickets.id }),
+    activities: r.many.activities({
+      from: [r.errands.id, r.errands.customerId],
+      to: [r.activities.errandId, r.activities.customerId],
+    }),
   },
   activities: {
     /** Who acted is one of these two. */

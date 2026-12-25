@@ -1,5 +1,5 @@
 /** Who gets into the account, what they may do there, how far and until when. */
-import { Array, Schema } from "effect";
+import { Array, Schema, Struct } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -25,8 +25,8 @@ import type { ContactState } from "#domain/Vocabulary";
 import { commands } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
-import { Visit } from "../../Visit.ts";
 import { GetMembers, InviteAgain, RemoveContact } from "./MemberData.ts";
+import { StaffAccess } from "./StaffAccess.ts";
 
 class InviteMember extends UiHttpApi.CommandService<InviteMember>()("customer/InviteMember", {
   ...commands,
@@ -39,6 +39,7 @@ const Invite = Form.about("Invite", Language, {
   input: InviteForm,
   command: InviteMember,
   args: (invited, language) => ({ payload: { ...invited, language } }),
+  names: Struct.get("email"),
 });
 
 const about = (id: ContactId) => ({ params: { id } });
@@ -111,17 +112,18 @@ export const Members = Html.component({
   props: Schema.Struct({ route: CustomerRoute.subset(["Members"]) }),
   model: Schema.Null,
   message: Message,
-  reads: { words: Words, texts: Texts, visit: Visit },
+  reads: { words: Words, texts: Texts },
   queries: { members: { query: GetMembers, args: () => ({}) } },
 })
   .make({
     init: () => null,
     update: { Sent: ($) => $.run(address.push().pipe(Command.asNoop)) },
     view: (h) => {
-      const { texts, visit, words } = h.reads;
+      const { texts, words } = h.reads;
       const { common, entrance, rights } = words.messages;
       const { members: own } = texts.account;
-      const isInviting = h.props.route.search.do === "invite";
+      const { before, do: doing } = h.props.route.search;
+      const isInviting = doing === "invite";
 
       return Page(h, {
         props: { title: texts.titles.Members },
@@ -153,7 +155,7 @@ export const Members = Html.component({
                                 type: "email",
                               }),
                               RightsFields(h, words, fields, fields.cell("rights"), {
-                                held: visit.session?.permissions ?? [],
+                                held: found.held,
                                 websites: found.websites,
                               }),
                               fields.finish(own.send, CustomerRoute.Members.href()),
@@ -230,6 +232,7 @@ export const Members = Html.component({
                 }),
               ),
             ),
+            StaffAccess(h, { props: before === undefined ? {} : { before } }),
           ),
       });
     },

@@ -1,0 +1,48 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "06df620a-80dd-475e-894c-b935cddf7153",
+  "prevIds": [
+    "61676b1e-0b11-4006-a98b-4b22e2f9a787",
+    "332ab442-b4a7-49e1-9717-ba7fdf2c5d71"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "payouts",
+        "paid_on"
+      ],
+      "writes": [
+        "s|col|public.payouts.paid_on",
+        "n|col|public.payouts.paid_on",
+        "e|col|public.payouts.paid_on"
+      ],
+      "reads": [
+        "n|tbl|public.payouts",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payouts",
+        "name": "paid_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

@@ -12,6 +12,7 @@ import { Failure } from "./Failure.ts";
 import type { Sender } from "./Form.ts";
 import { GoingOn, goneTo } from "./GoingOn.ts";
 import { IconName } from "./Icon.ts";
+import { pursued, Purpose } from "./Purpose.ts";
 import { Rights } from "./Rights.ts";
 import { done, failed, idle, Outcome, pending, Submission } from "./Submission.ts";
 import { told } from "./Toasts.ts";
@@ -60,6 +61,8 @@ export const make = <Subject, SubjectCode, Args, Sent, R>(
       /** Nothing can be done with it now. */
       isOff: Schema.optionalKey(Schema.Boolean),
       doubt: Schema.optionalKey(Doubt),
+      /** What or whom it is about, where it is done only once somebody has shown again who they are, and no question names it. */
+      object: Schema.optionalKey(Schema.String),
       /** What is told once it was done, unless the page shows that by itself. */
       success: Schema.optionalKey(Schema.String),
     }),
@@ -75,14 +78,17 @@ export const make = <Subject, SubjectCode, Args, Sent, R>(
         Closed: () => ({ ...$.model, isOpen: false }),
         Pressed: () => {
           if ($.model.submission._tag === "Pending") return $.model;
-          return $.set({ isOpen: false, submission: pending }).run(
-            command.make(args($.props.subject)).pipe(
-              Command.match({
-                onSuccess: (result) => Message.Done({ result }),
-                onFailure: (failure) => Message.Failed({ failure }),
-              }),
-            ),
-          );
+          const { doubt, label, object, subject: whom } = $.props;
+          return $.set({ isOpen: false, submission: pending })
+            .send(Purpose, pursued(doubt?.question ?? label, object))
+            .run(
+              command.make(args(whom)).pipe(
+                Command.match({
+                  onSuccess: (result) => Message.Done({ result }),
+                  onFailure: (failure) => Message.Failed({ failure }),
+                }),
+              ),
+            );
         },
         Done: ({ result }) => {
           const { success } = $.props;
@@ -99,7 +105,7 @@ export const make = <Subject, SubjectCode, Args, Sent, R>(
       const press = {
         label,
         isBusy: submission._tag === "Pending",
-        isOff,
+        isOff: isOff || rights.looksOnly,
         onPress: Predicate.isUndefined(doubt) ? Message.Pressed() : Message.Opened(),
       };
       const trigger =

@@ -216,7 +216,7 @@ export const mail: Messages["mail"] = {
     NewSignIn: {
       subject: "Nouvelle connexion chez {{company}}",
       body: letter(
-        "Quelqu’un s’est connecté en votre nom chez {{company}} avec un navigateur que vous n’y aviez pas encore utilisé.",
+        "Quelqu’un s’est connecté en votre nom chez {{company}} avec un navigateur que vous n’y aviez pas encore utilisé, ou plus depuis la fermeture de toutes vos sessions.",
         "Date : {{at}}\nAppareil : {{device}}\nAdresse réseau : {{origin}}",
         "S’il s’agit de vous, vous n’avez rien à faire. Sinon, choisissez immédiatement un nouveau mot de passe et déconnectez-vous partout ailleurs :\n{{link}}",
       ),

@@ -22,7 +22,7 @@ import * as Blocks from "../Blocks.ts";
 import { Changes, type Evidence, longest } from "../database/Changes.ts";
 import type { Database } from "../database/Database.ts";
 import * as KeyUses from "../KeyUses.ts";
-import { Named } from "../Sessions.ts";
+import { Chosen, Named } from "../Sessions.ts";
 
 /** In bytes, of one answer and of all. The oldest goes first. */
 const largest = 256 * 1024;
@@ -101,7 +101,7 @@ export const layer = HttpRouter.middleware(
         // Keys of the API may be tied to networks, and staff may be. Others are answered the same wherever they are.
         const place = headers["authorization"] === undefined ? `${isStaffPlace}` : ip;
         const key = Array.join(
-          [url, place, (yield* Named) ?? "", ...Array.map(deciding, (name) => headers[name] ?? "")],
+          [url, place, (yield* Named) ?? "", `${yield* Chosen}`, ...Array.map(deciding, (name) => headers[name] ?? "")],
           "\n",
         );
 

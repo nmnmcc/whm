@@ -216,8 +216,7 @@ export const follow = Effect.fn("Installations.follow")(function* ({
     (person) =>
       Effect.gen(function* () {
         if (vatRate !== null) yield* TaxRules.addOwn(place.country, vatRate);
-        const codes =
-          created === null ? [] : yield* SecondSteps.keepFirstPasskey(person, administrator.language, created);
+        const codes = created === null ? [] : yield* SecondSteps.keepFirstPasskey(person, created);
         return { codes, token: yield* Sessions.begin(person, [created === null ? "password" : "passkey"]) };
       }).pipe(asThemselves(person, ip)),
   );

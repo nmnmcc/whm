@@ -1,7 +1,8 @@
 /** How an account gets another owner, and who can have a hand in that. */
 import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, Deferred, Effect, Fiber, Option, Schema, Struct } from "effect";
+import { Array, Deferred, Effect, Fiber, Layer, Option, Schema, Struct } from "effect";
+import { HttpServer } from "effect/http";
 import { TestClock } from "effect/testing";
 
 import type { HandoverOffer } from "#domain/Accounts";
@@ -15,17 +16,21 @@ import * as Contacts from "#server/Contacts";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Handovers from "#server/Handovers";
+import { Backend } from "#server/http/Backend";
 import * as Joining from "#server/Joining";
 import * as Merging from "#server/Merging";
 import { inquiry, known, ofAccount, Office, operation } from "#server/Operation";
 import * as Sessions from "#server/Sessions";
+import * as Users from "#server/Users";
 
+import { cookieOf, send } from "../support/calls.ts";
 import * as TestDatabase from "../support/database.ts";
-import { addMember } from "../support/desk.ts";
+import { addContact, addMember } from "../support/desk.ts";
 import { charles, contact, invite } from "../support/joining.ts";
 import * as World from "../support/world.ts";
 
 const joan = Email.make("joan@example.org");
+const services = Backend.layer.pipe(Layer.provide(HttpServer.layerServices), Layer.provideMerge(World.layer));
 const asUser = (id: UserId, contactId: ContactId | null = null) =>
   Effect.provideService(Actor, { _tag: "User", id, contactId, ip: "198.51.100.7" });
 
@@ -58,12 +63,12 @@ const withdraw = ({ id, ownerId }: { readonly id: CustomerId; readonly ownerId: 
 const enter = (id: UserId) => operation(Sessions.begin({ _tag: "User", id }, ["password"])).pipe(asUser(id));
 const accept = Effect.fnUntraced(function* (id: UserId, contactId: ContactId) {
   const session = yield* enter(id);
-  return yield* outcome(operation(Joining.acceptOwn(id, session, contactId)).pipe(asUser(id)));
+  return yield* outcome(operation(Joining.takeOver(id, session, contactId)).pipe(asUser(id)));
 });
 /** To what somebody can say yes. */
 const waiting = (id: UserId) => Effect.map(inquiry(Joining.listOwn(id)), Array.map(Struct.pick(["id", "rights"])));
 
-layer(World.layer, { buildPerTest: true })("An account that is offered to a member", (test) => {
+layer(services, { buildPerTest: true })("An account that is offered to a member", (test) => {
   test.effect("stays with its owner until that one accepts, and is theirs with everything about it then", () =>
     Effect.gen(function* () {
       const ada = yield* World.addCustomer();
@@ -85,7 +90,7 @@ layer(World.layer, { buildPerTest: true })("An account that is offered to a memb
       assert.deepStrictEqual(yield* waiting(userId), [{ id: contactId, rights: null }]);
 
       const session = yield* enter(userId);
-      assert.strictEqual(yield* operation(Joining.acceptOwn(userId, session, contactId)).pipe(asUser(userId)), ada.id);
+      assert.strictEqual(yield* operation(Joining.takeOver(userId, session, contactId)).pipe(asUser(userId)), ada.id);
       World.isWith(yield* customer(ada.id), { ownerId: userId, email: charles });
       const at = Option.getOrThrow(yield* Sessions.customerOf(session, ""));
       assert.deepStrictEqual([at.id, at.as._tag], [ada.id, "Owner"]);
@@ -99,6 +104,24 @@ layer(World.layer, { buildPerTest: true })("An account that is offered to a memb
       assert.strictEqual(yield* World.mailsOf("OwnerChanged"), 2);
       assert.deepStrictEqual(yield* waiting(userId), []);
       assert.strictEqual(yield* accept(userId, contactId), "NotFound");
+    }),
+  );
+
+  test.effect("is theirs only once they have shown again who they are", () =>
+    Effect.gen(function* () {
+      const ada = yield* World.addCustomer();
+      const { id: contactId, userId } = yield* addMember(ada.id, { email: charles });
+      yield* offer(ada, contactId);
+      const headers = { cookie: cookieOf("customer", yield* enter(userId)) };
+      // Somebody else may sit at their computer by now.
+      yield* TestClock.adjust("11 minutes");
+      const taking = (path: string) =>
+        Effect.map(
+          send(`/api/accounts/invitations/${contactId}/${path}`, { method: "POST", headers }),
+          Struct.get("status"),
+        );
+      assert.deepStrictEqual([yield* taking("acceptance"), yield* taking("ownership")], [404, 403]);
+      World.isWith(yield* customer(ada.id), { ownerId: ada.ownerId });
     }),
   );
 
@@ -297,6 +320,45 @@ layer(World.layer, { buildPerTest: true })("An account that is offered to a memb
       assert.strictEqual((yield* customer(ada.id)).ownerId, second.userId);
       assert.strictEqual(yield* accept(first.userId, first.id), "NotFound");
     }),
+  );
+
+  test.effect("has its owner until then take the place that their address had among its contacts", () =>
+    Effect.gen(function* () {
+      const ada = yield* World.addCustomer();
+      const place = yield* addContact(ada.id, { email: ada.email, name: "Accounts", copies: ["invoice", "product"] });
+      const { id: contactId } = yield* addMember(ada.id, { email: charles });
+      assert.strictEqual(yield* outcome(World.onAccount(ada.id, Handovers.giveNow(contactId))), "done");
+      const [former, ...others] = yield* membersOf(ada.id);
+      assert.deepStrictEqual(others, []);
+      World.isWith(former, { id: place.id, email: ada.email, name: "Ada Lovelace", state: "member" });
+      assert.deepStrictEqual(former?.copies, ["invoice", "product"]);
+    }),
+  );
+
+  test.effect(
+    "says in its log that invoices are written to its customer again, as whoever they were written to owns it now",
+    () =>
+      Effect.gen(function* () {
+        const ada = yield* World.addCustomer();
+        const { address } = World.registrant;
+        const payers = yield* Effect.forEach([charles, joan], (email) => addMember(ada.id, { email, address }));
+        const changes = Database.use(({ read }) =>
+          Effect.map(read.query.activities.findMany({ where: { customerId: ada.id }, orderBy: { id: "asc" } }), (all) =>
+            Array.flatMap(all, ({ activity }) => (activity._tag === "PayerChanged" ? [activity.payer] : [])),
+          ),
+        );
+        const [first, second] = payers;
+        assert(first !== undefined && second !== undefined);
+        // One of them leaves, and the other takes the account.
+        yield* World.onAccount(ada.id, Contacts.choosePayer(first.id));
+        yield* operation(Users.leave(first.userId, ada.id)).pipe(asUser(first.userId, first.id));
+        assert.isNull((yield* customer(ada.id)).payerId);
+        assert.deepStrictEqual(yield* changes, ["Charles Babbage", null]);
+        yield* World.onAccount(ada.id, Contacts.choosePayer(second.id));
+        yield* World.onAccount(ada.id, Handovers.giveNow(second.id));
+        assert.isNull((yield* customer(ada.id)).payerId);
+        assert.deepStrictEqual(yield* changes, ["Charles Babbage", null, "Charles Babbage", null]);
+      }),
   );
 
   test.effect("can only be had by whoever has shown that their address is theirs", () =>

@@ -15,7 +15,7 @@ import type { Activity } from "#domain/Activity";
 import { Address } from "#domain/Address";
 import type * as Amount from "#domain/Amount";
 import { type CalendarDate, ofInstant } from "#domain/CalendarDate";
-import { NotFound } from "#domain/Errors";
+import { Forbidden, NotFound } from "#domain/Errors";
 import { type ActivityId, type CustomerId, HookId, type UserId } from "#domain/Ids";
 import type { Money } from "#domain/Money";
 import type { Person } from "#domain/Person";
@@ -248,7 +248,14 @@ type Concerned = Pick<typeof tables.activities.$inferInsert, "customerId" | "use
  */
 const note = Effect.fn("audit")(function* (activity: Activity, concerned: Concerned, hook?: HookId) {
   const writer = yield* Writer;
-  const actor = yield* Actor;
+  // Such calls are refused before they come here. Were one forgotten, nothing would be changed all the same.
+  const actor = yield* Actor.pipe(
+    Effect.filterOrFail(
+      (one) => one._tag !== "Admin" || one.errand?.mayChange !== false,
+      () => new Forbidden({ why: "looks_only" }),
+    ),
+    Effect.orDie,
+  );
   const { activities, hooks } = tables;
   const waiting = writer
     .select({ ids: sql`coalesce(jsonb_agg(${hooks.id}), '[]')` })

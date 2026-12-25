@@ -11,7 +11,7 @@ export const system: ActorKind = { _tag: "System" };
 
 /** An administrator who acts by themselves. What they have ordered before happens without them, and from no address. */
 export const inPerson = (id: AdminId, ip = "") =>
-  ({ _tag: "Admin", id, ip, program: null, looksAsId: null }) satisfies ActorKind;
+  ({ _tag: "Admin", id, ip, program: null, looksAsId: null, errand: null }) satisfies ActorKind;
 
 /** The administrator who acts, if one does. */
 export const adminId = (actor: ActorKind): Option.Option<AdminId> =>
@@ -22,6 +22,10 @@ export const actingAdmin = Effect.map(Actor, (actor) => Option.getOrNull(adminId
 
 /** The contact as whom someone acts, unless they are the owner of the account or staff. */
 export const contactId = (actor: ActorKind): ContactId | null => (actor._tag === "User" ? actor.contactId : null);
+
+/** The contact as whom somebody sees the account, unless it is as its owner. Staff see it as one while they are there. */
+export const seenAs = (actor: ActorKind): ContactId | null =>
+  actor._tag === "Admin" ? (actor.errand?.contactId ?? null) : contactId(actor);
 
 /** Has the log name those who prove who they are as the ones who acted, though they were strangers when they came. */
 export const asThemselves = (person: Person, ip: string) =>
@@ -37,7 +41,8 @@ export const asThemselves = (person: Person, ip: string) =>
 export const columns = (actor: ActorKind) =>
   ActorKind.match(actor, {
     System: () => ({ actor: "system", ip: "" }) as const,
-    Admin: ({ id, ip, program }) => ({ actor: "admin", actorId: id, ip, program: program?.name ?? null }) as const,
+    Admin: ({ errand, id, ip, program }) =>
+      ({ actor: "admin", actorId: id, ip, program: program?.name ?? null, errandId: errand?.id ?? null }) as const,
     User: ({ id, ip }) => ({ actor: "customer", actorId: id, ip }) as const,
     Guest: ({ ip }) => ({ actor: "system", ip }) as const,
     Gateway: () => ({ actor: "gateway", ip: "" }) as const,

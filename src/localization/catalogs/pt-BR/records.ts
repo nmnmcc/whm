@@ -402,6 +402,8 @@ export const activity: Messages["activity"] = (format) => ({
     `${vocabulary.domainExtra[extra]}: pedido para o domínio ${format.host(domain)}`,
   DomainExtraEnded: ({ domain, endsOn, extra }) =>
     `${vocabulary.domainExtra[extra]} do domínio ${format.host(domain)} termina em ${format.day(endsOn)}`,
+  DomainsDiffer: ({ domains }) =>
+    `Diferenças encontradas nos registradores: ${plural(format.count(domains), { one: `${format.number(domains)} domínio`, many: `${format.number(domains)} de domínios`, other: `${format.number(domains)} domínios` })}`,
   AffiliateJoined: () => "Entrada no programa de afiliados",
   AffiliateCodeChanged: ({ from, to }) => `Código de afiliado alterado de ${from} para ${to}`,
   PayoutRequested: ({ account, amount, kind }) =>
@@ -584,7 +586,10 @@ export const activity: Messages["activity"] = (format) => ({
   MailReturned: ({ reason, recipient }) => `E-mail para ${recipient} devolvido: ${reason}`,
   VisitorBlocked: ({ network }) =>
     `Acesso da equipe a partir de ${network} bloqueado temporariamente: tentativas demais`,
-  ActingBegun: () => "Início de ações em nome do cliente",
+  ErrandBegun: ({ as, mayChange, minutes, reason }) => {
+    const errand = `Conta aberta como ${as} por ${format.minutes(minutes)}, ${mayChange ? "com alterações" : "somente para leitura"}`;
+    return reason === "" ? errand : `${errand}: ${reason}`;
+  },
   TodoAdded: ({ todo }) => `Tarefa “${todo}” adicionada`,
   TodoEdited: ({ todo }) => `Tarefa “${todo}” editada`,
   TodoHanded: ({ from, to, todo }) => {
@@ -629,6 +634,8 @@ export const activity: Messages["activity"] = (format) => ({
       : `Taxas de câmbio do Banco Central Europeu de ${format.day(day)} adotadas`,
   TaxRateChanged: ({ before, country, rate }) =>
     `Alíquota alterada de ${format.rate(before)} para ${format.rate(rate)} (${format.country(country)})`,
+  JobFailed: ({ task, subject }) =>
+    `Falha em uma tarefa: ${vocabulary.task[task]}${subject === "" ? "" : ` (${subject})`}`,
   JobRetried: ({ task, subject }) => `Nova tentativa de tarefa com falha: ${vocabulary.task[task]} (${subject})`,
   WorkAssigned: ({ from, kind, subject, to }) => {
     const work = `${vocabulary.queueKind[kind]} (${subject})`;

@@ -17,6 +17,7 @@ import { Figures, Head, Part } from "#components/Record";
 import { Day, Facts, type Mood, Moment, Pager, Status } from "#components/Show";
 import { nextOf, Table } from "#components/Table";
 import { Words } from "#components/Words";
+import { isOnErrand } from "#domain/Access";
 import {
   AffiliateChoice,
   type AffiliateProgram,
@@ -320,7 +321,7 @@ export const Affiliate = Html.component({
                 key: ({ id }) => id,
                 empty: { text: own.noPayouts, add: null },
                 columns: [
-                  { name: document.day, cell: ({ createdAt }) => Moment(h, words, createdAt) },
+                  { name: document.day, cell: ({ paidOn }) => Day(h, words, paidOn) },
                   { name: document.reference, cell: ({ reference }) => reference ?? own.asCredit },
                   { name: document.amount, isNumber: true, cell: ({ amount }) => format.money(amount) },
                 ],
@@ -353,9 +354,9 @@ export const Affiliate = Html.component({
           payouts(),
         );
 
-      /** Staff who act for the customer need not wait for the minimum. */
+      /** Staff who are there for the customer need not wait for the minimum. */
       const canPayOut = ({ payable }: AffiliateView, { minimum }: AffiliateProgram) =>
-        payable.amount > 0 && (payable.amount >= minimum.amount || visit.session?.as._tag === "Staff");
+        payable.amount > 0 && (payable.amount >= minimum.amount || isOnErrand(visit.session));
 
       const front = (affiliate: AffiliateView, program: AffiliateProgram) => {
         const back = CustomerRoute.Affiliate.href({ search: Struct.omit(search, ["form"]) });

@@ -23,7 +23,7 @@ import { Settled } from "#components/Settled";
 import { Day } from "#components/Show";
 import * as Toggle from "#components/Toggle";
 import { Words } from "#components/Words";
-import { mayAccess } from "#domain/Access";
+import { isOwner, mayAccess } from "#domain/Access";
 import { type AccountView, ProfileChange } from "#domain/Accounts";
 import { addressIn } from "#domain/Address";
 import { questionsOf } from "#domain/CustomFields";
@@ -93,7 +93,7 @@ export const Account = Html.component({
     products: { query: CountProducts, args: () => ({}) },
     handover: {
       query: GetHandover,
-      args: ({ reads: { visit } }) => (visit.session?.as._tag === "Owner" ? {} : undefined),
+      args: ({ reads: { visit } }) => (isOwner(visit.session) ? {} : undefined),
     },
   },
 })
@@ -107,7 +107,6 @@ export const Account = Html.component({
       const { common, rights, vocabulary } = messages;
       const { edit } = h.props.route.search;
       const { session } = visit;
-      const isOwner = session?.as._tag === "Owner";
       const parts = Option.getOrUndefined(AsyncResult.value(h.queries.products))?.parts;
       const counted = (needed: "domains" | "services", count: number | undefined) =>
         count === undefined || session === null || !mayAccess(session, needed) ? null : format.number(count);
@@ -271,7 +270,7 @@ export const Account = Html.component({
             payer: account.payer,
             written: { address: written, company, name, taxId },
           }),
-          isOwner && ownership(account),
+          isOwner(session) && ownership(account),
           History(h, { props: {} }),
         ] as const;
       };
@@ -281,7 +280,7 @@ export const Account = Html.component({
           owner: { title: own.title, form: () => NewOwner(h, { onEmit: { Saved: () => Message.Saved() } }) },
           closing: { title: closing.title, form: () => CloseAccount(h, { props: { email: account.email } }) },
         };
-        const front = isOwner && edit !== undefined ? fronts[edit] : null;
+        const front = isOwner(session) && edit !== undefined ? fronts[edit] : null;
         return Page(h, {
           props: { title: texts.titles.Account },
           view: (page) =>

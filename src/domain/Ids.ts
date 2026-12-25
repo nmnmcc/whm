@@ -199,6 +199,9 @@ export type OptionId = typeof OptionId.Type;
 export const OptionValueId = id().pipe(Schema.brand("OptionValueId"));
 export type OptionValueId = typeof OptionValueId.Type;
 
+export const ErrandId = id().pipe(Schema.brand("ErrandId"));
+export type ErrandId = typeof ErrandId.Type;
+
 export const OccasionId = id().pipe(Schema.brand("OccasionId"));
 export type OccasionId = typeof OccasionId.Type;
 
@@ -353,6 +356,9 @@ export type TemplateFileId = typeof TemplateFileId.Type;
 
 export const TemplateId = id().pipe(Schema.brand("TemplateId"));
 export type TemplateId = typeof TemplateId.Type;
+
+export const TemplateVersionId = id().pipe(Schema.brand("TemplateVersionId"));
+export type TemplateVersionId = typeof TemplateVersionId.Type;
 
 export const TraitId = id().pipe(Schema.brand("TraitId"));
 export type TraitId = typeof TraitId.Type;

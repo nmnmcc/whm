@@ -1,12 +1,13 @@
 /** The templates of the mails, in which operators replace the words of wsctl by their own. */
 import { Array, type Option, Record, Schema, Struct } from "effect";
 
-import { TemplateFileId, TemplateId } from "./Ids.ts";
+import { ProductId, TemplateFileId, TemplateId, TemplateVersionId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { Draft, kinds, letsIn, type Purpose, Topic, TranslatedDraft, type WordedName } from "./Message.ts";
 import type { Permission } from "./Permission.ts";
 import { maxAttachments } from "./Support.ts";
 import { Email, Line } from "./Text.ts";
+import { TranslatedLine } from "./Translated.ts";
 import { MailKind } from "./Vocabulary.ts";
 
 /** The names by which a template refers to facts. A name means the same in every message that has it. */
@@ -540,14 +541,24 @@ const equipment = { delivery: Delivery, files: Schema.Array(TemplateFile) };
 export const TemplateKey = Schema.Union([TemplateName, TemplateId]);
 export type TemplateKey = typeof TemplateKey.Type;
 
+/** How many mails were sent with a template in the last 30 days, and when the last of them was. */
+export const Lately = Schema.Struct({ sent: Schema.Int, lastAt: Schema.NullOr(Schema.DateTimeUtc) });
+export type Lately = typeof Lately.Type;
+
+/** For how many days they are counted. */
+export const countedDays = 30;
+
 /** A template in the list of them. */
 export const TemplateEntry = Schema.Struct({
   message: TemplateName,
   kind: MailKind,
   /** The languages in which the operator replaced the words of wsctl. */
   replaced: Schema.Array(Language),
+  /** Those of them in which wsctl has other words by now than when the operator last looked at them. */
+  behind: Schema.Array(Language),
   /** The message is not sent. */
   disabled: Schema.Boolean,
+  lately: Lately,
 });
 export type TemplateEntry = typeof TemplateEntry.Type;
 
@@ -556,6 +567,8 @@ export const TemplateView = Schema.Struct({
   ...TemplateEntry.fields,
   variables: Schema.Array(Variable),
   drafts: Schema.Record(Language, Draft),
+  /** What wsctl itself says in each language. */
+  originals: Schema.Record(Language, Draft),
   ...equipment,
 });
 export type TemplateView = typeof TemplateView.Type;
@@ -564,8 +577,24 @@ export type TemplateView = typeof TemplateView.Type;
 export const Beginning = TemplateView.mapFields(Struct.pick(["message", "drafts"]));
 export type Beginning = typeof Beginning.Type;
 
-/** Whether a message is sent at all. */
-export const TemplateState = TemplateView.mapFields(Struct.pick(["disabled"]));
+/** The words that a template had in one language from a time on. */
+export const TemplateVersion = Schema.Struct({
+  id: TemplateVersionId,
+  language: Language,
+  draft: Draft,
+  /** Who wrote them, unless they are no administrator any more. */
+  admin: Schema.NullOr(Schema.String),
+  createdAt: Schema.DateTimeUtc,
+});
+export type TemplateVersion = typeof TemplateVersion.Type;
+
+/** What is done with several messages at once. */
+export const TemplatesChange = Schema.Struct({
+  messages: Schema.NonEmptyArray(TemplateName).check(Schema.isUnique()),
+  /** They are sent, or not any more, or say in every language what wsctl says. */
+  change: Schema.Literals(["on", "off", "restore"]),
+});
+export type TemplatesChange = typeof TemplatesChange.Type;
 
 /** Words to look at before they are used, and what they are for. */
 export const Attempt = Schema.Struct({
@@ -591,7 +620,16 @@ export type OwnTemplateInput = typeof OwnTemplateInput.Type;
 export const OwnTemplateEdit = OwnTemplateInput.mapFields(Struct.omit(["topic"]));
 export type OwnTemplateEdit = typeof OwnTemplateEdit.Type;
 
-export const OwnTemplateView = Schema.Struct({ ...OwnTemplateInput.fields, id: TemplateId, ...equipment });
+export const OwnTemplateView = Schema.Struct({
+  ...OwnTemplateInput.fields,
+  id: TemplateId,
+  ...equipment,
+  lately: Lately,
+  /** The products whose customers it welcomes, or takes leave of. */
+  products: Schema.Array(
+    Schema.Struct({ id: ProductId, name: TranslatedLine, use: Schema.Literals(["welcome", "farewell"]) }),
+  ),
+});
 export type OwnTemplateView = typeof OwnTemplateView.Type;
 
 /** A mail as it arrives. The text and the HTML say the same. */

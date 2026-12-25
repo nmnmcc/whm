@@ -132,7 +132,8 @@ curl "$WSCTL/api/staff/reports/income/file?from=2026-12-01&until=2026-12-31" \
   --header "Authorization: Bearer $KEY" --output income.csv
 ```
 
-Calls that have nothing to tell answer with status 204 and no body.
+Calls that have nothing to tell answer with status 204 and no body. Every answer says `Cache-Control: no-store`, so that no
+browser and no proxy on the way keeps what was meant for one reader. Only documents and files say something else.
 
 ## Values
 
@@ -361,11 +362,14 @@ The package for TypeScript does that by itself. If the operator has another serv
 
 Customers have no keys. What they do on their pages, such as placing an order, is another part of the API, below `/api`
 without `staff`, and needs the session of a customer. A program of the staff whose key may act as a
-customer can begin one, and then acts for that customer:
+customer can begin one, and is then [in the account](security.md#staff-in-the-account-of-a-customer) for as many `minutes` as it
+says, at most 480. With `mayChange` it needs a `reason`, which the customer reads. `as` is the ID of a member to be there as that one, or
+`null` for the owner:
 
 ```bash
 curl --silent --cookie-jar session --request POST "$WSCTL/api/staff/customers/$CUSTOMER/session" \
-  --header "Authorization: Bearer $KEY"
+  --header "Authorization: Bearer $KEY" \
+  --json '{ "as": null, "mayChange": true, "minutes": 60, "reason": "Orders from the shop" }'
 
 curl --cookie session "$WSCTL/api/services"
 ```
@@ -373,17 +377,18 @@ curl --cookie session "$WSCTL/api/services"
 Requests that change something with a session also need the header `Origin` with the scheme and host of `WSCTL_URL`, as
 browsers send it. They are refused with 403 otherwise.
 
-What wsctl has a person [confirm first](security.md#before-what-weighs-much), such as a new contact, answers such a session with
-403 and `{"_tag": "Unconfirmed"}`. The calls for staff do the same with the key alone.
+What is for the customer alone, such as a new member and all that a person has to [confirm
+first](security.md#before-what-weighs-much), answers such a session with 403 and `{"_tag": "Forbidden", "why": "in_person"}`. The
+calls for staff do much of that with the key alone.
 
-The session works only in the networks of the key, and only as long as the key may act as a customer. It ends when the key does, when it was not used for 12 hours, and after 7 days in any case. The log names the administrator whose key
-it was.
+The session ends once the minutes are over, and when the key does. It works only in the networks of the key, and only as long
+as the key may act as a customer. The log names the administrator whose key it was.
 
 ## Lead someone in from a portal
 
 If people sign in at a portal of yours already, it can bring them to a page of wsctl without a second password. Switch
-on **Links that sign customers in** under **Sign-in and security** in the settings. A key that may act as a customer
-then asks for a link when somebody wants to go on:
+on **Links that sign customers in** under **Sign-in and security** in the settings. A key with the permission
+**Sign-in and contacts** then asks for a link when somebody wants to go on:
 
 ```bash
 curl --request POST "$WSCTL/api/staff/customers/$CUSTOMER/entry-links" \

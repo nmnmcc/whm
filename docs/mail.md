@@ -41,7 +41,7 @@ test still arrives.
 | Code for a call                                                           | Staff [check who is on the phone](security.md#on-the-phone) and send them a code to say                                           |
 | Too many wrong passwords                                                  | [As the name says](security.md#wrong-passwords), once in a day at most                                                            |
 | Too many wrong codes for the second step                                  | [The same](security.md#wrong-passwords). Somebody knows the password then, or reads the mails                                     |
-| Sign-in with a new browser                                                | Somebody signed in with a browser that they had not used before                                                                   |
+| Sign-in with a new browser                                                | Somebody signed in with a browser that they had not used before, or not since they were signed out everywhere                     |
 | Permissions requested by a member                                         | A member [asks to do more](security.md#asking-for-more) in the account. It goes to the owner                                      |
 | Permissions given, Permissions declined                                   | The answer to that. It goes to the member                                                                                         |
 | Accounts merged                                                           | Staff have [made one account of two](billing.md#two-accounts-of-one-customer)                                                     |
@@ -129,7 +129,8 @@ is lost. What staff write to somebody by hand goes there in any case. Without th
 **Staff** choose in their profile what they get mails about: messages in tickets, new orders, cancellations and changed
 details of customers, failed tasks, servers that no longer answer, mails to customers that come back, work on domains that is left to them, a summary of the daily work, differences
 at registrars, and [too many failed sign-ins](security.md#blocked-networks). Everybody reads
-them in their own language, and only hears of what their [role](first-steps.md#9-colleagues) lets them see.
+them in their own language, and only hears of what their [role](first-steps.md#9-colleagues) lets them see. **Settings → Event
+notifications** shows [who gets which](notifications.md#who-is-told-of-what), beside what programs and chats are told.
 
 For each of these they choose **At once**, **Digest** or **Off**. The digest is one mail a day, at 07:00 or 18:00 of their own time,
 with the subject and the address of everything that was gathered since the last one. A day on which nothing happened has none. What names
@@ -152,12 +153,22 @@ invoice that was paid a minute ago.
 
 ## Change a text
 
-**Settings → Mail templates** lists every mail. Each has a text for each language, and beside it stands what the mail
-looks like, with made-up names and numbers. Until you change a text, it is the one that comes with wsctl. **Send test
-mail** sends what is in the form to your own address. The menu at the top has **Restore default text**, and **Switch
-off**, which stops a mail for everyone, so think twice about those with a code to sign in or a link to choose a password. The mails with a link that
-lets somebody in, and those that warn of a changed sign-in, address or owner, are changed only by a role with
-**Everything**.
+**Settings → Mail templates** shows the mails in the order in which a customer gets them, on the days that your settings
+say, and how many of each were sent in the last 30 days. **Edit days** leads to those settings. An empty square is a mail
+that is switched off or that the settings leave out. **All** is a list of every mail, in which you can look for words: it
+finds them in the name and in the text of each language. Tick some there to switch them off or on, or to restore their
+default text.
+
+Each mail has a text for each language, and beside it stands what the mail looks like, with made-up names and numbers.
+Until you change a text, it is the one that comes with wsctl. **Send test mail** sends what is in the form to your own
+address. The menu at the top has **Restore default text**, and **Switch off**, which stops a mail for everyone, so think
+twice about those with a code to sign in or a link to choose a password. The mails with a link that lets somebody in, and
+those that warn of a changed sign-in, address or owner, are changed only by a role with **Everything**.
+
+wsctl keeps what a text was: **Earlier texts** says who changed it when. Open one, and it stands beside the text of
+today, passage by passage. Tick what you want back and save. **Compare with default text** does the same with the words
+that come with wsctl. When an update of wsctl brings other words for a text that you have changed, the list says **New
+default text**. Look at them there and take over what you like. **Keep own text** says that you have seen them.
 
 Texts are plain, without HTML. Words in double braces are replaced. This is the whole of it:
 
@@ -283,8 +294,10 @@ is not noted.
 
 ### Custom templates
 
-What you write again and again, write once in **Settings → Custom templates**. Say first what it is about, as that
-decides what you can insert: a customer, a service, a domain or an invoice. Then choose it under **Template** when you
+What you write again and again, write once: **New template** in **Settings → Mail templates** makes one, which then
+stands under **Custom**. Say first what it is about, as that decides what you can insert: a customer, a service, a domain,
+an invoice or a project. It can begin with the texts of another template, such as those of **Service ready** for a product
+with a welcome of its own. Then choose it under **Template** when you
 write a mail, and change what is different this time. Its sender, its copies and its files go with the mail. Whoever may
 change the setup can also keep what they just wrote with **Save as template**, named by its subject.
 
@@ -292,7 +305,8 @@ change the setup can also keep what they just wrote with **Save as template**, n
 invoice, in the words that you gave them. Only their text is taken.
 
 A template about a service can also welcome customers or take leave of them. Choose it at the product: as its welcome it takes
-the place of **Service ready**, as its farewell the one of **Service ended**.
+the place of **Service ready**, as its farewell the one of **Service ended**. The page of the template says under **Use**
+which products have it.
 
 ### News and offers
 

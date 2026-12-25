@@ -5,6 +5,7 @@ import { CalendarDate } from "#domain/CalendarDate";
 import type { CustomerId, ServiceId } from "#domain/Ids";
 import { type Cancellation, OwnServiceEntry, OwnServiceView } from "#domain/Services";
 import { HostName } from "#domain/Text";
+import type { ContactPermission } from "#domain/Vocabulary";
 import { Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Endings from "#server/Endings";
@@ -26,10 +27,11 @@ const only = (id: CustomerId) =>
     return yield* Effect.fromNullishOr(entries[0]);
   });
 
-/** What the page of a service tells its customer. */
-const page = (customerId: CustomerId, id: ServiceId) =>
+/** What the page of a service tells a contact with these rights. */
+const page = (customerId: CustomerId, id: ServiceId, ...permissions: ReadonlyArray<ContactPermission>) =>
   Effect.gen(function* () {
-    const view = yield* inquiry(ofAccount(customerId)(OwnServices.view(id)));
+    const session = World.contactOf(customerId, ["services", "billing", ...permissions]);
+    const view = yield* inquiry(ofAccount(customerId)(OwnServices.view(session, id)));
     return yield* Schema.decodeEffect(Schema.toType(OwnServiceView), exact)(view);
   });
 
@@ -159,6 +161,11 @@ layer(World.layer, { buildPerTest: true })("The services that a customer has", (
       const stopped = yield* page(customerId, id);
       World.isWith(stopped, { status: "suspended", suspendedOn: "2025-02-18", deletedOn: "2025-02-25" });
       World.isWith(stopped.owed ?? undefined, owed);
+      // The invoice is for those who see invoices. The others see what becomes of the service.
+      const session = World.contactOf(customerId, ["services"]);
+      const told = yield* inquiry(ofAccount(customerId)(OwnServices.view(session, id)));
+      World.isWith(told, { status: "suspended", suspendedOn: "2025-02-18", deletedOn: "2025-02-25", owed: null });
+      World.isWith(told.outlook ?? undefined, { invoice: null, method: null });
       yield* World.liveThrough("2025-02-25");
       World.isWith(yield* World.serviceNow(id), { status: "terminated" });
     }),
@@ -199,7 +206,10 @@ layer(World.layer, { buildPerTest: true })("The services that a customer has", (
         const product = yield* World.addProduct({ prices: { monthly: 1000 } });
         const domain = HostName.make("example.com");
         const siteOf = (id: CustomerId) =>
-          Effect.map(inquiry(ofAccount(id)(OwnServices.site(domain))), Struct.get("id"));
+          Effect.map(
+            inquiry(ofAccount(id)(OwnServices.site(World.contactOf(id, ["services"]), domain))),
+            Struct.get("id"),
+          );
         const { id: first } = yield* World.running(customerId, product);
         const { id: second } = yield* World.running(customerId, product);
         assert.strictEqual(yield* siteOf(customerId), second);

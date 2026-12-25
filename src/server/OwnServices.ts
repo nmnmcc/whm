@@ -2,6 +2,7 @@
 import { and } from "drizzle-orm";
 import { Array, Effect, HashSet, Option, Order, Predicate, Struct } from "effect";
 
+import { type CustomerSession, mayAccess } from "#domain/Access";
 import * as Amount from "#domain/Amount";
 import type { CalendarDate } from "#domain/CalendarDate";
 import { isRecurring, Recurring } from "#domain/Cycle";
@@ -198,8 +199,8 @@ const deletionOf = Effect.fnUntraced(function* (service: Services.Service, lines
   return Array.isReadonlyArrayNonEmpty(days) ? Array.min(days, Order.String) : null;
 });
 
-/** A service of the account with all that its page tells. */
-export const view = Effect.fn("OwnServices.view")(function* (id: ServiceId) {
+/** A service of the account with all that its page tells whoever asks. What is invoiced is for those who see the invoices. */
+export const view = Effect.fn("OwnServices.view")(function* (session: CustomerSession, id: ServiceId) {
   const { read } = yield* Database;
   const service = yield* Services.serviceOf(id);
   const { registration, ...own } = yield* Services.view(id);
@@ -221,13 +222,13 @@ export const view = Effect.fn("OwnServices.view")(function* (id: ServiceId) {
     ...Struct.pick(yield* known(Effect.succeed(entry)), ["isWebsite", "site", "prices", "paidOnce", "space"]),
     abilities: yield* Provisioning.abilitiesOf(service),
     isMetered: yield* Metering.isCounted(id),
-    outlook: yield* Outlook.ofService(id),
+    outlook: yield* Outlook.ofService(session, id),
     changes: Array.flatMap(changes, ({ appliedOn: on, product, ...change }) =>
       on === null ? [] : [{ on, product: product.name, ...change }],
     ),
     suspendedOn: service.suspendedOn,
     deletedOn: yield* deletionOf(service, unpaid),
-    owed: yield* owedFirst(service, unpaid),
+    owed: mayAccess(session, "billing") ? yield* owedFirst(service, unpaid) : null,
     cancellation:
       request === undefined ? null : { ...endingOf(request), reason: request.reason, askedAt: request.createdAt },
     registration: domain ?? null,
@@ -242,7 +243,7 @@ export const websiteOf = Effect.fn("OwnServices.websiteOf")(function* (domain: H
 });
 
 /** The website of the account that is known by a domain. */
-export const site = Effect.fn("OwnServices.site")(function* (domain: HostName) {
+export const site = Effect.fn("OwnServices.site")(function* (session: CustomerSession, domain: HostName) {
   const [found] = yield* sitesOf([domain]);
-  return yield* view((yield* asked(Effect.succeed(found))).id);
+  return yield* view(session, (yield* asked(Effect.succeed(found))).id);
 });

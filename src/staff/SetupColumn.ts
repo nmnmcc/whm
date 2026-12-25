@@ -12,7 +12,7 @@ import { Words } from "#components/Words";
 import * as Navigation from "./Navigation.ts";
 import { GetSetupState } from "./pages/setup/Parts.ts";
 import { StaffRoute } from "./routes.ts";
-import { placesFound } from "./SetupPlaces.ts";
+import { placesFound, rulesNamed } from "./SetupPlaces.ts";
 import { Texts } from "./Texts.ts";
 import { Visit } from "./Visit.ts";
 
@@ -62,6 +62,7 @@ export const SetupColumn = Html.component({
       const here = Navigation.setupOf(route);
       const found = placesFound(texts, groups, text);
       const isSought = String.isNonEmpty(String.trim(text));
+      const rules = visit.sees("Settings") ? rulesNamed(texts, text) : [];
       const state = Option.getOrNull(AsyncResult.value(h.queries.state));
       const broken = state?.broken ?? 0;
       return h.div.class("setup-column").children(
@@ -89,6 +90,13 @@ export const SetupColumn = Html.component({
               value: text,
               onUpdate: (next) => Message.Typed({ text: next }),
             }),
+            isSought &&
+              Array.isReadonlyArrayNonEmpty(rules) &&
+              h.p.children(
+                h.a
+                  .attr("href", StaffRoute.Setup.href({ search: { find: text } }))
+                  .children(hub.fields(words.format.count(rules.length))),
+              ),
             Array.isReadonlyArrayEmpty(found) && h.p.attr("role", "status").children(common.notFound),
             ...Array.map(found, ({ group, places, title }) =>
               h.details

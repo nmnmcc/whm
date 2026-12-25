@@ -40,6 +40,7 @@ import * as Problem from "#domain/Problem";
 
 import { Failure } from "./Failure.ts";
 import { GoingOn, goneTo } from "./GoingOn.ts";
+import { pursued, Purpose } from "./Purpose.ts";
 import { Rights } from "./Rights.ts";
 import { SentByKey } from "./SentByKey.ts";
 import { done, failed, idle, pending, restsUntil, Submission } from "./Submission.ts";
@@ -147,8 +148,8 @@ export interface Change<Whole> {
 /** Makes such a change. */
 export type Tell<Whole> = (values: Whole, draft?: Readonly<Record<string, string>>) => Change<Whole>;
 
-/** What controls need besides the form: the words for the reader, and to live as long as they are there. */
-type Needs = Component.Shared.Of<typeof Words> | Scope.Scope;
+/** What controls need besides the form: the words for the reader, what they may do, and to live as long as they are there. */
+type Needs = Component.Shared.Of<typeof Rights | typeof Words> | Scope.Scope;
 
 /** What fields draw within a form. */
 export type Drawn<M> = View.Content<M, Needs | Component.Shared<string>>;
@@ -231,6 +232,8 @@ interface Options<A, Whole, Subject, Args, Sent, R> {
   readonly loses?: (values: Whole, subject: Subject) => Holding;
   /** The secret that was wrong, if it was that. It is blank again then, gets the focus, and says so itself. */
   readonly blames?: (failure: Failure, whole: Cell<Whole, Whole>) => Cell<Redacted.Redacted, Whole> | null;
+  /** What or whom it is about, where it is done only once somebody has shown again who they are. */
+  readonly names?: (input: A) => string;
   /** The texts that the browser keeps until they are sent, if the page says under which name. */
   readonly keeps?: (whole: Cell<Whole, Whole>) => ReadonlyArray<Cell<string, Whole>>;
   /**
@@ -303,9 +306,10 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
     isOnceOnly = false,
     keeps = Array.empty,
     loses = Function.constant<Holding>("page"),
+    names,
     needs,
   }: Options<A, Whole, Subject, Args, Sent, R>,
-  args: (input: A, subject: Subject) => Args,
+  args: (input: A, subject: Subject, known: Whole) => Args,
   isNew: boolean,
 ) => {
   const Values = unfinished(Schema.toEncoded(input));
@@ -450,25 +454,27 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
           Equal.equals($.model.values, $.model.known)
             ? { ...$.model, values: withKept(values, $.props.kept), known: values, drafts: {} }
             : $.model,
-        // Nothing is sent while the last thing is on its way.
+        // Nothing is sent while the last thing is on its way, or by whoever only looks.
         Pressed: ({ along }) => {
           const held = Struct.pick($.model, ["values", "drafts"]);
           const all = along === null ? held : changed(along.from, along.to, held);
           const { values } = isHeld(all) ? all : held;
-          return $.model.submission._tag === "Pending"
+          return $.reads.rights.looksOnly || $.model.submission._tag === "Pending"
             ? $.model
             : Result.match(decode(values), {
                 onFailure: () =>
                   $.set({ ...$.model, tried: true, submission: idle }).run(FormFocusInvalid.make({ ref: Root })),
                 onSuccess: (decoded) =>
-                  $.set({ ...$.model, tried: false, submission: pending }).run(
-                    command.make(args(decoded, $.props.subject)).pipe(
-                      Command.match({
-                        onSuccess: (result) => Message.Sent({ result, values }),
-                        onFailure: (failure) => Message.Failed({ failure }),
-                      }),
+                  $.set({ ...$.model, tried: false, submission: pending })
+                    .send(Purpose, pursued($.reads.unsaved?.title ?? null, names?.(decoded)))
+                    .run(
+                      command.make(args(decoded, $.props.subject, $.model.known)).pipe(
+                        Command.match({
+                          onSuccess: (result) => Message.Sent({ result, values }),
+                          onFailure: (failure) => Message.Failed({ failure }),
+                        }),
+                      ),
                     ),
-                  ),
               });
         },
         Sent: ({ result, values: sent }) => {
@@ -613,9 +619,14 @@ export const make = <A, Whole extends object, Args, Sent, R>(
   options: Options<A, Whole, null, Args, Sent, R> & { readonly args: (input: A) => Args },
 ) => build(name, Schema.Null, options, options.args, true);
 
-/** Makes a form about something that is there already, such as the service whose ID goes along with what is sent. */
+/**
+ * Makes a form about something that is there already, such as the service whose ID goes along with what is sent. One that
+ * sends only what was changed compares that with what it held at first.
+ */
 export const about = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
   name: string,
   subject: Schema.Codec<Subject, SubjectCode>,
-  options: Options<A, Whole, Subject, Args, Sent, R> & { readonly args: (input: A, subject: Subject) => Args },
+  options: Options<A, Whole, Subject, Args, Sent, R> & {
+    readonly args: (input: A, subject: Subject, known: Whole) => Args;
+  },
 ) => build(name, subject, options, options.args, false);

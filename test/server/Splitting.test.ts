@@ -34,6 +34,7 @@ import * as CustomFields from "#server/CustomFields";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Digests from "#server/Digests";
+import * as Endings from "#server/Endings";
 import * as Erasure from "#server/Erasure";
 import * as Handovers from "#server/Handovers";
 import * as Holders from "#server/Holders";
@@ -43,6 +44,7 @@ import * as Merging from "#server/Merging";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Payments from "#server/Payments";
 import * as Rewriting from "#server/Rewriting";
+import * as Sessions from "#server/Sessions";
 import * as Users from "#server/Users";
 
 import * as Desk from "../support/desk.ts";
@@ -229,6 +231,34 @@ layer(World.layer, { buildPerTest: true })("Two accounts that are split again", 
       assert.lengthOf(mails, 1);
       assert.strictEqual(yield* World.creditOf(otherId), 1500);
       assert.strictEqual(yield* World.creditOf(id), 0);
+    }),
+  );
+
+  test.effect("tell the errand of staff who changed something of both, and each what was changed of theirs", () =>
+    Effect.gen(function* () {
+      const { id, otherId, service, theirs } = yield* two;
+      const adminId = yield* Desk.addAdmin("Ida");
+      yield* merge(id, otherId);
+      const token = yield* Desk.actFor(id, adminId, { mayChange: true, reason: "A call" });
+      const session = Option.getOrThrow(yield* Sessions.customerOf(token, Desk.ip));
+      yield* Effect.forEach([service, theirs], (each) =>
+        Desk.doingIn(session, Endings.request(each.id, { kind: "end_of_period", reason: "", stopDomain: false })),
+      );
+      yield* split(id);
+      // What they saw is another account now.
+      assert.isTrue(Option.isNone(yield* Sessions.customerOf(token, Desk.ip)));
+      const { read } = yield* Database;
+      const errands = yield* read.query.errands.findMany({ with: { activities: { columns: { customerId: true } } } });
+      World.isWith(errands[0], { customerId: id });
+      const named = yield* read.query.activities.findMany({
+        columns: { customerId: true, errandId: true },
+        where: { errandId: { isNotNull: true } },
+      });
+      assert.sameMembers(Array.map(named, Struct.get("customerId")), [id, otherId]);
+      assert.deepStrictEqual(
+        Array.map(errands, ({ activities }) => activities.length),
+        [1],
+      );
     }),
   );
 

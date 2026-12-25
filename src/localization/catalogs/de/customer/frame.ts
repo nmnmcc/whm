@@ -32,6 +32,13 @@ export const frame: CustomerTexts["frame"] = {
   unverified: "E-Mail-Adresse nicht bestätigt",
   sendAgain: "Link erneut senden",
   sent: "Link gesendet",
-  stopActing: "Zurück zum Kundenkonto",
-  acting: (staff: string, customer: string) => `${staff} für ${customer}`,
+  /** What stands above every page while staff see the account as its customer does. */
+  errand: {
+    title: "Zugriff des Teams",
+    readOnly: "Nur Lesen",
+    mayChange: "Mit Änderungen",
+    left: (time: string) => `noch ${time}`,
+    allow: "Änderungen erlauben",
+    end: "Beenden",
+  },
 };

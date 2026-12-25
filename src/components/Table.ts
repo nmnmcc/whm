@@ -79,6 +79,11 @@ interface Shown<M, A, Cells> {
   readonly isFixed?: boolean;
   /** The columns are few and short, so that they stay beside each other in half a page too. */
   readonly isNarrow?: boolean;
+  /**
+   * What a table is about that has a column for each of many things. It can be wider than its page, and is moved
+   * sideways then, with the keys as well, while the names of its rows stay in sight.
+   */
+  readonly moved?: string;
   /** What stands below the last column, which has amounts. */
   readonly sums?: ReadonlyArray<Sum>;
   /** What all of it comes to, such as time and amounts. */
@@ -96,6 +101,7 @@ export const Rows = <M, A, const Cells extends ReadonlyArray<Cell<M>>>(
     isFixed = false,
     isNarrow = false,
     key,
+    moved,
     rows,
     sums = [],
     total,
@@ -113,7 +119,8 @@ export const Rows = <M, A, const Cells extends ReadonlyArray<Cell<M>>>(
     () => all.length - 1,
   );
   const isChosen = (row: A) => choosing !== undefined && Array.contains(choosing.chosen, row);
-  return h.div.class("scroll", isNarrow && "scroll-narrow").children(
+  const around = h.div.class("scroll", isNarrow && "scroll-narrow", moved !== undefined && "scroll-moved");
+  return (moved === undefined ? around : around.attrs({ tabindex: "0", role: "group", "aria-label": moved })).children(
     h.table.class("list", isFixed && "list-fixed").children(
       h.thead(
         h.tr(
@@ -157,7 +164,7 @@ export const Rows = <M, A, const Cells extends ReadonlyArray<Cell<M>>>(
                     column.isNumber && "number",
                     column.isShort && "short",
                     column.isBox && "cell-box",
-                    index !== naming && index === beside && "cell-beside",
+                    index !== naming && index === beside && !column.isBox && "cell-beside",
                   )
                   // A narrow window has no head. There the name of the column stands before the cell.
                   .attr("data-name", column.name ?? undefined)

@@ -35,6 +35,8 @@ import {
   leadingTo,
   RedirectForm,
   RedirectHook,
+  TestButton,
+  TestHook,
 } from "./HookForm.ts";
 
 const group = "hooks";
@@ -44,11 +46,6 @@ class ListDeliveries extends UiHttpApi.QueryService<ListDeliveries>()("staff/Lis
   ...queries,
   group,
   endpoint: "deliveries",
-}) {}
-class TestHook extends UiHttpApi.CommandService<TestHook>()("staff/TestHook", {
-  ...commands,
-  group,
-  endpoint: "test",
 }) {}
 class CopyHook extends UiHttpApi.CommandService<CopyHook>()("staff/CopyHook", {
   ...commands,
@@ -77,7 +74,6 @@ class SendFailed extends UiHttpApi.CommandService<SendFailed>()("staff/SendFaile
 }) {}
 
 const args = (id: HookId) => ({ params: { id } });
-const TestButton = Action.make("TestButton", HookId, { command: TestHook, args });
 const CopyButton = Action.make("CopyButton", HookId, { command: CopyHook, args });
 const RemoveButton = Action.make("RemoveButton", HookId, {
   command: RemoveHook,

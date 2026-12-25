@@ -20,6 +20,7 @@ import {
   CustomerId,
   DomainId,
   EmailLogId,
+  ErrandId,
   InvoiceId,
   JointPaymentId,
   NetworkIssueId,
@@ -177,7 +178,13 @@ export const CustomerRoute = Route.union({
   Security: Route.make("/account/security", { search: { edit: Schema.optionalKey(SecurityPart) } }),
   /** Where someone allows another program of the operator to learn who they are. */
   Consent: Route.make("/consent", { search: { request: Schema.String } }),
-  Members: Route.make("/account/members", { search: { do: Schema.optionalKey(Schema.Literal("invite")) } }),
+  Members: Route.make("/account/members", {
+    search: {
+      do: Schema.optionalKey(Schema.Literal("invite")),
+      /** Where a part of the list of staff who were in the account begins. */
+      before: Schema.optionalKey(ErrandId),
+    },
+  }),
   Member: Route.make("/account/members/:id", { params: { id: ContactId }, search: MemberDeeds.fields }),
   Contacts: Route.make("/account/contacts", { search: { edit: Schema.optionalKey(Schema.Union([New, ContactId])) } }),
   /** With `edit` there is in front of it how a file is sent: a new one, or this one with a signature. */

@@ -15,16 +15,17 @@ import {
   CustomerId,
   DepartmentId,
   DomainId,
+  FailureId,
   InvoiceId,
   NetworkIssueId,
   OrderId,
+  ProductId,
   ProjectId,
   QuoteId,
   ServerId,
   ServiceId,
   TicketId,
   TodoId,
-  ProductId,
 } from "./Ids.ts";
 import { Task } from "./Job.ts";
 import { Language } from "./Language.ts";
@@ -350,6 +351,8 @@ export const Activity = Schema.TaggedUnion({
   AutoRenewChanged: { ...Domain, on: Schema.Boolean },
   DomainExtraOrdered: { ...Domain, extra: DomainExtra },
   DomainExtraEnded: { ...Domain, extra: DomainExtra, endsOn: CalendarDate },
+  /** So many domains were found at their registrars otherwise than they are recorded, since that was said last. */
+  DomainsDiffer: { domains: Schema.Int },
 
   AffiliateJoined: {},
   CommissionPaid: { amount: Money },
@@ -587,8 +590,8 @@ export const Activity = Schema.TaggedUnion({
   MailReturned: { recipient: Text, reason: Text },
   /** Nobody signs in as staff from there for a while, as too many have failed. */
   VisitorBlocked: { network: Text },
-  /** An administrator began to act for the customer. */
-  ActingBegun: {},
+  /** An administrator went into the account, as whom, for how long and why. */
+  ErrandBegun: { as: Text, mayChange: Schema.Boolean, minutes: Schema.Int, reason: Text },
 
   /** Staff let the numbers of a kind of document go on from a higher one. */
   NumberAdvanced: { document: DocumentKind, number: Text },
@@ -655,6 +658,8 @@ export const Activity = Schema.TaggedUnion({
   TaxRateChanged: { country: CountryCode, before: Rate, rate: Rate },
   /** The rates of a central bank were taken, and the prices in other currencies made from them if they follow them. */
   ExchangeRatesTaken: { day: CalendarDate, pricesFollowed: Schema.Boolean },
+  /** A job was given up. One that was to tell of an event is left out, as it would have to tell that it has failed. */
+  JobFailed: { failureId: FailureId, task: Task, subject: Text, matter: Schema.NullOr(Matter) },
   /** What staff did about a job that was given up. */
   JobRetried: { task: Task, subject: Text, matter: Schema.NullOr(Matter) },
   JobDismissed: { task: Task, subject: Text, matter: Schema.NullOr(Matter) },

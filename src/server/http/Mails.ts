@@ -1,4 +1,4 @@
-import { Effect, Redacted } from "effect";
+import { Array, Effect, Redacted } from "effect";
 import { HttpServerResponse } from "effect/http";
 import { HttpApiBuilder } from "effect/http-api";
 
@@ -25,8 +25,13 @@ export const MailTemplatesLive = HttpApiBuilder.group(Api, "mailTemplates", (han
   handlers.handleAll({
     list: () => inquiry(Templates.list),
     get: ({ params }) => inquiry(Templates.view(params.message)),
-    mark: ({ params, payload }) =>
-      Effect.andThen(mayWrite(params.message), operation(Templates.mark(params.message, payload.disabled))),
+    change: ({ payload }) =>
+      Effect.andThen(
+        permitted(...Array.dedupe(Array.map(payload.messages, needOfTemplate))),
+        operation(Templates.change(payload)),
+      ),
+    find: ({ query }) => inquiry(Templates.saying(query.text)),
+    versions: ({ params }) => inquiry(Templates.versions(params.template)),
     save: ({ params, payload }) =>
       Effect.andThen(mayWrite(params.message), operation(Templates.save(params.message, params.language, payload))),
     reset: ({ params }) =>

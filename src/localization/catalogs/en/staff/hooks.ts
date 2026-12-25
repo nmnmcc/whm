@@ -66,6 +66,18 @@ export const hooks = {
   noAnswer: "No answer",
   content: "Event as JSON",
   off: "Off",
+  /** The events that somebody should hear of nearly everywhere. */
+  usual: "Usual events",
+  everything: "All events",
+  destinations: "Destinations",
+  add: "New destination",
+  noEvents: "No matching events",
+  /** Above how often something has happened in these last days. */
+  lately: (days: string) => `${days} days`,
+  /** What a box stands for: a hook or somebody, and what they are told of. */
+  told: (who: string, what: string) => `${who}: ${what}`,
+  /** A hook that is off. */
+  silent: (name: string) => `${name} (off)`,
   name: {
     OrderPlaced: "Order placed",
     OrderAccepted: "Order accepted",
@@ -184,7 +196,7 @@ export const hooks = {
     SignedIn: "Signed in",
     SessionsEnded: "Signed out elsewhere",
     SignInFailed: "Failed attempt to sign in",
-    ActingBegun: "Staff began to act for a customer",
+    ErrandBegun: "Staff opened the account of a customer",
     PasswordChanged: "Password changed",
     PasswordRemoved: "Password removed",
     MailCodesAllowed: "Codes by mail turned on",
@@ -218,6 +230,7 @@ export const hooks = {
     ServerEntered: "Signed in to the panel of a server",
     CertificateTrusted: "Certificate of a server trusted",
     RecordsArranged: "Order of a list changed",
+    JobFailed: "Work failed",
     JobRetried: "Failed work repeated",
     WorkAssigned: "Work given to someone",
     WorkScheduled: "Day set for work",
@@ -252,6 +265,7 @@ export const hooks = {
     DueDayMoved: "Due date of a service moved",
     DomainExtraOrdered: "Extra of a domain ordered",
     DomainExtraEnded: "Extra of a domain ended",
+    DomainsDiffer: "Differences found at registrars",
     HostedLooksOrdered: "Check of hosted domains started by hand",
     QuoteHeld: "Quote put on hold",
     QuoteWithdrawn: "Quote withdrawn",

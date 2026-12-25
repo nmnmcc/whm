@@ -87,7 +87,8 @@ export const entrance: Entrance = {
   },
   confirm: {
     title: "Confirmer l’identité",
-    intro: "Valable dix minutes",
+    operation: "Opération",
+    object: "Concerne",
     confirm: "Confirmer",
     nothing: "Ni mot de passe ni clé d’accès ; seule une nouvelle connexion confirme l’identité",
     again: "Se reconnecter",
