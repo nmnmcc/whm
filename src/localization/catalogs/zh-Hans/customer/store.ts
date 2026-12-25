@@ -169,5 +169,6 @@ export const store: CustomerTexts["store"] = {
     notes: "备注",
     orderFree: "提交订单",
     pay: (amount: string): string => `付款 ${amount}`,
+    sendLink: "提交订单并发送付款链接",
   },
 };

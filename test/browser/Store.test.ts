@@ -29,9 +29,12 @@ layer(services, {
       yield* send(
         page,
         { "account.name": "Sam Reed", email: "sam@example.com", "order.notes": "The old site goes on 1 March." },
-        "**/invoices/*",
+        "**/orders/*",
       );
-      const invoice = String.slice(path.length)(new URL(page.url()).pathname);
+      const bill = page.locator("main .figures a[href*='/invoices/']");
+      const invoice = String.slice(path.length)(
+        yield* asked(() => bill.evaluate((link: HTMLAnchorElement) => new URL(link.href).pathname)),
+      );
 
       const office = yield* visitor(browser, { baseURL: url, locale: "en" });
       yield* signIn(office, url, "staff", staffEmail);
@@ -44,7 +47,15 @@ layer(services, {
       yield* asked(() => desk.getByText("BACS 1").waitFor());
 
       yield* asked(() => page.reload());
-      yield* asked(() => page.locator("main .status").getByText("Paid", { exact: true }).waitFor());
+      yield* asked(() => page.getByRole("link", { name: "Receipt" }).waitFor());
+      // Nothing but a mail lets them in as yet.
+      const keys = page.locator("main section", { has: page.getByRole("heading", { name: "Ways to sign in" }) });
+      yield* asked(() =>
+        keys
+          .getByRole("row", { name: /^Passkeys/u })
+          .getByRole("link", { name: "Set up" })
+          .waitFor(),
+      );
       yield* asked(() => page.goto(at("/products")));
       yield* asked(() => page.getByText("flow.example").waitFor());
       assert.deepStrictEqual(problems, []);
@@ -94,6 +105,8 @@ layer(services, {
       yield* checkOut(page);
       const kept = asked(() => page.evaluate(() => localStorage.getItem("wsctl-cart")));
       const cart = yield* kept;
+      // Nobody else is asked to pay for somebody whom nobody knows.
+      assert.strictEqual(yield* asked(() => page.locator("main a[href*='form=payer']").count()), 0);
       // Whoever has an account and forgot about it signs in where they are, with the address that they typed.
       yield* send(
         page,
@@ -111,8 +124,28 @@ layer(services, {
       assert.strictEqual(yield* kept, cart);
       const notes = page.locator('main form [name="order.notes"]');
       assert.strictEqual(yield* asked(() => notes.inputValue()), "As before, please.");
-      yield* send(page, {}, "**/invoices/*");
+
+      // Somebody else is asked to pay, and then not. What was filled in stays all the while.
+      const sum = page.locator("main .order-sum");
+      const usual = yield* asked(() => sum.locator(".button-main").innerText());
+      yield* asked(() => sum.locator("a[href*='form=payer']").click());
+      const payer = page.getByRole("dialog");
+      yield* asked(() => payer.locator("[name=recipient]").fill("books@example.net"));
+      yield* asked(() => payer.locator("button[type=submit]").click());
+      const named = page.locator("main section", { has: page.getByText("books@example.net") });
+      yield* asked(() => named.last().waitFor());
+      assert.notStrictEqual(yield* asked(() => sum.locator(".button-main").innerText()), usual);
+      yield* asked(() => named.last().getByRole("button").click());
+      yield* asked(() => page.locator("main input[name=way]").first().waitFor());
+      assert.strictEqual(yield* asked(() => sum.locator(".button-main").innerText()), usual);
+      assert.strictEqual(yield* asked(() => notes.inputValue()), "As before, please.");
+      yield* send(page, {}, "**/orders/*");
       yield* asked(() => page.getByText("flow.example").first().waitFor());
+      // To pay by transfer was chosen, so the order says where the money goes, until something else is chosen.
+      yield* asked(() => page.locator("main .payee").waitFor());
+      yield* asked(() => page.getByRole("button", { name: "Zahlungsart ändern" }).click());
+      yield* asked(() => page.getByRole("button", { name: /bezahlen$/u }).waitFor());
+      yield* asked(() => page.locator("main .payee").waitFor({ state: "detached" }));
     }).pipe(Effect.scoped),
   );
 
@@ -158,7 +191,7 @@ layer(services, {
       yield* asked(() => page.locator("main .order-sum").getByText("camille-cuisine.org").waitFor());
       assert.strictEqual(yield* asked(() => field("account.name").inputValue()), "Camille Moreau");
       yield* asked(() => place.click());
-      yield* asked(() => page.waitForURL("**/invoices/*"));
+      yield* asked(() => page.waitForURL("**/orders/*"));
     }).pipe(Effect.scoped),
   );
 
@@ -200,6 +233,8 @@ layer(services, {
       yield* asked(() => field("account.address.country").selectOption("BE"));
       yield* settled(page);
       assert.deepStrictEqual(yield* Effect.forEach(["company", "address.lines"], holds), ["Camille Cuisine SARL", ""]);
+      // What is still on its way would be asked of a browser that is closed.
+      yield* asked(() => page.unrouteAll({ behavior: "wait" }));
     }).pipe(Effect.scoped),
   );
 

@@ -116,7 +116,8 @@ export const make = <Row extends { readonly id: string }, Code, Arranging, Chang
       const { ids, rows } = Wish.shown(standing(h.props.rows), wish, going);
       const isOff = !visit.may("settings.change");
       return SortedTable(h, words, {
-        rows: Array.flatMap(ids, (id) => Array.filter(rows, (one) => one.id === id)),
+        rows,
+        order: ids,
         key: (one: Row) => one.id,
         name: (one) => nameOf(words, one),
         onOrder: (order) => Message.Moved({ ids: order }),

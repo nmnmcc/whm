@@ -202,19 +202,31 @@ const recipientsOf = (mail: Mail): ReadonlyArray<Email> =>
 
 interface Department {
   readonly id: DepartmentId;
-  readonly email: Email | null;
+  /** At which of its addresses the mail arrived. */
+  readonly address: Email;
   readonly customersOnly: boolean;
   readonly opensByMail: boolean;
 }
 
-const departmentOf = (mail: Mail, departments: ReadonlyArray<Department>) =>
-  Array.findFirst(recipientsOf(mail), (address) => Array.findFirst(departments, ({ email }) => email === address));
+/** The department that a mail was written to first, at any of its addresses. */
+const departmentOf = (
+  mail: Mail,
+  departments: ReadonlyArray<
+    Omit<Department, "address"> & { readonly addresses: ReadonlyArray<{ readonly address: Email }> }
+  >,
+) =>
+  Array.findFirst(recipientsOf(mail), (address) =>
+    Option.map(
+      Array.findFirst(departments, ({ addresses }) => Array.some(addresses, (own) => own.address === address)),
+      (found): Department => ({ ...found, address }),
+    ),
+  );
 
 /** What a message says of itself, as far as it says anything. */
 const arrivalOf = Effect.fnUntraced(function* (mail: Mail, department: Option.Option<Department>) {
   const plain = inLines(mail.text ?? "");
   const recipient = Option.orElse(
-    Option.flatMap(department, ({ email }) => Option.fromNullOr(email)),
+    Option.map(department, ({ address }) => address),
     () => Array.head(recipientsOf(mail)),
   );
   return {
@@ -607,7 +619,8 @@ const take = Effect.fn("Inbound.take")(function* (bytes: Uint8Array, isWhole: bo
   const { settings } = yield* office;
   const { read } = yield* Database;
   const departments = yield* read.query.departments.findMany({
-    columns: { id: true, email: true, customersOnly: true, opensByMail: true },
+    columns: { id: true, customersOnly: true, opensByMail: true },
+    with: { addresses: { columns: { address: true } } },
   });
   const accounts = yield* read.query.mailAccounts.findMany({ columns: { address: true } });
   // What wsctl sends to a department comes back if the department has no other mailbox.
@@ -616,8 +629,10 @@ const take = Effect.fn("Inbound.take")(function* (bytes: Uint8Array, isWhole: bo
     addresses: Array.flatMap(
       [
         settings.companyEmail,
-        ...Array.map(departments, ({ email }) => email),
-        ...Array.map(accounts, ({ address }) => address),
+        ...Array.map(
+          [...Array.flatMap(departments, ({ addresses }) => addresses), ...accounts],
+          ({ address }) => address,
+        ),
       ],
       (address) => Array.fromNullishOr(address),
     ),
@@ -646,7 +661,7 @@ const take = Effect.fn("Inbound.take")(function* (bytes: Uint8Array, isWhole: bo
     ? departmentOf(mail, departments)
     : pipe(
         Array.findFirst(departments, ({ id }) => id === origin.departmentId),
-        Option.map((found): Department => ({ ...found, email: origin.address })),
+        Option.map((found): Department => ({ ...found, address: origin.address })),
       );
   const arrival = yield* arrivalOf(mail, department);
   /** Notes that a mail came back. One that nobody here has sent is ignored as whatever else a program writes. */

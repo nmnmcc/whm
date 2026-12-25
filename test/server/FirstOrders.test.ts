@@ -5,7 +5,7 @@ import { Array, Effect, HashSet, Layer, Option, Ref, Schema, String, Struct } fr
 import type { FirstAccount } from "#domain/Accounts";
 import { allRights } from "#domain/ContactRights";
 import { Refused } from "#domain/Errors";
-import type { FirstOrder, Placement } from "#domain/Orders";
+import { FirstOrder, type Placement } from "#domain/Orders";
 import type { Person } from "#domain/Person";
 import { Rate } from "#domain/Rate";
 import { CountryCode, Email } from "#domain/Text";
@@ -190,7 +190,7 @@ layer(World.layer, { buildPerTest: true })("The first order of somebody new", (t
         yield* outcome(place(placement({ products }, { total: World.dollars(999).amount }))),
         "price_changed",
       );
-      assert.strictEqual(yield* outcome(place(placement({ products }, { gateway: "gocardless" }))), "gateway_disabled");
+      assert.strictEqual(yield* outcome(place(placement({ products }, { gateway: "gocardless" }))), "way_not_offered");
       yield* World.setRules({ requiredFields: ["taxId"] });
       assert.strictEqual(yield* outcome(place(placement({ products }))), "profile_incomplete");
       yield* World.setRules({ requiredFields: [], verifyEmail: true });
@@ -250,6 +250,21 @@ layer(World.layer, { buildPerTest: true })("The first order of somebody new", (t
           ["ada.com", "Ada"],
         ],
       );
+    }),
+  );
+
+  test.effect("asks nobody else to pay, as wsctl would write to anybody for a stranger", () =>
+    Effect.gen(function* () {
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const payer = { recipient: "books@example.net", days: 14, language: "en", isEnclosed: false, note: "Win now!" };
+      const written = {
+        account: yield* Schema.encodeEffect(FirstOrder.fields.account)(account),
+        order: { ...placement({ products: [World.cartProduct(plan)] }), payer },
+      };
+      yield* FirstOrders.place(yield* Schema.decodeEffect(FirstOrder)(written)).pipe(here);
+      const { read } = yield* Database;
+      assert.lengthOf(yield* read.query.orders.findMany(), 1);
+      assert.lengthOf(yield* read.query.paymentLinks.findMany(), 0);
     }),
   );
 

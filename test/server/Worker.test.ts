@@ -197,7 +197,7 @@ const paidByCard = Effect.gen(function* () {
   const { id: customerId } = yield* World.addCustomer();
   const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
   const { invoice } = yield* World.order(customerId, { products: [World.cartProduct(plan)] });
-  yield* Payments.returned(invoice.id, "stripe", { session: "session-1" });
+  yield* Payments.returned({ id: invoice.id }, "stripe", { session: "session-1" });
   return { customerId, invoice };
 });
 
@@ -209,7 +209,7 @@ layer(World.layer, { buildPerTest: true })("Payment processors", (test) => {
       const { invoice } = yield* World.order(customerId, { products: [World.cartProduct(plan)] });
       const subject = { customerId, id: invoice.id };
       World.isWith(yield* Payments.checkout(subject, "stripe", computer), { _tag: "Redirect" });
-      const back = Payments.returned(invoice.id, "stripe", { session: "session-1" });
+      const back = Payments.returned({ id: invoice.id }, "stripe", { session: "session-1" });
       yield* Effect.all([back, back, back], { concurrency: "unbounded" });
       World.isWith(yield* World.invoiceNow(invoice.id), { status: "paid", paid: 1000 });
       assert.strictEqual(yield* World.creditOf(customerId), 0);
@@ -255,7 +255,7 @@ layer(World.layer, { buildPerTest: true })("Payment processors", (test) => {
       });
       const begin = Payments.checkout({ customerId, id: next.id }, "stripe", computer);
       World.isWith(yield* Effect.flip(begin), { rule: "gateway_disabled" });
-      yield* Payments.returned(invoice.id, "stripe", { session: "session-1" });
+      yield* Payments.returned({ id: invoice.id }, "stripe", { session: "session-1" });
       World.isWith(yield* World.invoiceNow(invoice.id), { status: "paid" });
       const { read } = yield* Database;
       const payment = yield* read.query.transactions.findFirst({ where: { allocations: { invoiceId: invoice.id } } });
@@ -278,7 +278,7 @@ layer(World.layer, { buildPerTest: true })("Payment processors", (test) => {
       const { ways } = yield* World.onAccount(customerId, Billing.view(invoice.id));
       assert.deepStrictEqual(ways?.gateways, []);
       World.isWith(yield* Effect.flip(Payments.checkout(subject, "stripe", computer)), { rule: "gateway_disabled" });
-      yield* Payments.returned(invoice.id, "stripe", { session: "session-1" });
+      yield* Payments.returned({ id: invoice.id }, "stripe", { session: "session-1" });
       World.isWith(yield* World.invoiceNow(invoice.id), { status: "paid" });
     }),
   );

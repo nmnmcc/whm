@@ -458,7 +458,7 @@ mailbox.
 
 - If wsctl was interrupted, a message is neither lost nor in wsctl twice.
 - A message that wsctl does not accept is in **Operations → Records → Received mails** all the same. If it is too large
-  or empty, if the department is **Only for customers** or takes no **New tickets by mail**, or if the ticket is closed,
+  or empty, if the department is for **Customers only** or takes no **New tickets by mail**, or if the ticket is closed,
   its sender gets a mail that says so, at most three within a day.
 - If the mailbox cannot be read, wsctl asks again less and less often, at least once an hour. After five times the staff
   get a mail, and the account shows what the server said.
@@ -473,8 +473,8 @@ mailbox.
 
 ### From the mail server
 
-1. Give the department its address in **Settings → Departments**.
-2. Let your mail server pass the messages for that address to `wsctl receive` on standard input. It needs the same
+1. Give the department its address in **Settings → Departments**, and further ones if it has several.
+2. Let your mail server pass the messages for these addresses to `wsctl receive` on standard input. It needs the same
    variables as `wsctl serve`, and should run as the same user, as it stores attachments.
 
 A script, such as `/usr/local/bin/wsctl-receive`:
@@ -517,7 +517,7 @@ to the sender what it says. Look with [`doctor`](installation.md#check-it), or a
 | 65   | It cannot be read, is larger than 32 MiB, is empty, or does not say who sent it                                          |
 | 67   | No department has this address                                                                                           |
 | 75   | Try again later, for example because the database is not there                                                           |
-| 77   | The department is **Only for customers**, and the sender is none, or the ticket is closed and mails do not open it again |
+| 77   | The department is for **Customers only**, and the sender is none, or the ticket is closed and mails do not open it again |
 | 77   | The department takes no **New tickets by mail**, and the message answers no ticket                                       |
 
 ### How wsctl reads a message

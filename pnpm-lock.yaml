@@ -187,26 +187,26 @@ catalogs:
       specifier: ^4.14.1
       version: 4.14.1
     '@effect/docgen':
-      specifier: ^4.2.1
-      version: 4.2.1
+      specifier: ^4.2.2
+      version: 4.2.2
     '@effect/platform-browser':
-      specifier: ^4.2.1
-      version: 4.2.1
+      specifier: ^4.2.2
+      version: 4.2.2
     '@effect/platform-node':
-      specifier: ^4.2.1
-      version: 4.2.1
+      specifier: ^4.2.2
+      version: 4.2.2
     '@effect/sql-pg':
-      specifier: ^4.2.1
-      version: 4.2.1
+      specifier: ^4.2.2
+      version: 4.2.2
     '@effect/sql-pglite':
-      specifier: ^4.2.1
-      version: 4.2.1
+      specifier: ^4.2.2
+      version: 4.2.2
     '@effect/tsgo':
-      specifier: 0.79.0
-      version: 0.79.0
+      specifier: 0.80.0
+      version: 0.80.0
     '@effect/vitest':
-      specifier: ^4.2.1
-      version: 4.2.1
+      specifier: ^4.2.2
+      version: 4.2.2
     '@electric-sql/pglite':
       specifier: ^0.5.17
       version: 0.5.17
@@ -259,8 +259,8 @@ catalogs:
       specifier: 1.0.0-rc.6
       version: 1.0.0-rc.6
     effect:
-      specifier: ^4.2.1
-      version: 4.2.1
+      specifier: ^4.2.2
+      version: 4.2.2
     imapflow:
       specifier: ^2.15.1
       version: 2.15.1
@@ -334,13 +334,13 @@ importers:
     dependencies:
       '@effect/platform-node':
         specifier: 'catalog:'
-        version: 4.2.1(effect@4.2.1)(redis@6.4.0)
+        version: 4.2.2(effect@4.2.2)(redis@6.4.0)
       '@effect/sql-pg':
         specifier: 'catalog:'
-        version: 4.2.1(effect@4.2.1)
+        version: 4.2.2(effect@4.2.2)
       '@effect/sql-pglite':
         specifier: 'catalog:'
-        version: 4.2.1(effect@4.2.1)
+        version: 4.2.2(effect@4.2.2)
       '@electric-sql/pglite':
         specifier: 'catalog:'
         version: 0.5.17
@@ -448,10 +448,10 @@ importers:
         version: 3.0.2
       drizzle-orm:
         specifier: 'catalog:'
-        version: 1.0.0-rc.6(@effect/sql-pg@4.2.1(effect@4.2.1))(@effect/sql-pglite@4.2.1(effect@4.2.1))(@electric-sql/pglite@0.5.17)(effect@4.2.1)
+        version: 1.0.0-rc.6(@effect/sql-pg@4.2.2(effect@4.2.2))(@effect/sql-pglite@4.2.2(effect@4.2.2))(@electric-sql/pglite@0.5.17)(effect@4.2.2)
       effect:
         specifier: 'catalog:'
-        version: 4.2.1
+        version: 4.2.2
       imapflow:
         specifier: 'catalog:'
         version: 2.15.1
@@ -494,16 +494,16 @@ importers:
         version: 4.14.1(playwright-core@1.64.1)
       '@effect/docgen':
         specifier: 'catalog:'
-        version: 4.2.1(redis@6.4.0)(tsx@4.23.16)(typescript@7.1.2)
+        version: 4.2.2(redis@6.4.0)(tsx@4.23.16)(typescript@7.1.2)
       '@effect/platform-browser':
         specifier: 'catalog:'
-        version: 4.2.1(effect@4.2.1)
+        version: 4.2.2(effect@4.2.2)
       '@effect/tsgo':
         specifier: 'catalog:'
-        version: 0.79.0
+        version: 0.80.0
       '@effect/vitest':
         specifier: 'catalog:'
-        version: 4.2.1(effect@4.2.1)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+        version: 4.2.2(effect@4.2.2)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
       '@fontsource-variable/inter':
         specifier: 'catalog:'
         version: 5.3.2
@@ -533,7 +533,7 @@ importers:
         version: 1.15.6
       drizzle-kit:
         specifier: 'catalog:'
-        version: 1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@effect/sql-pg@4.2.1(effect@4.2.1))(@effect/sql-pglite@4.2.1(effect@4.2.1))(@electric-sql/pglite@0.5.17)(effect@4.2.1))
+        version: 1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@effect/sql-pg@4.2.2(effect@4.2.2))(@effect/sql-pglite@4.2.2(effect@4.2.2))(@electric-sql/pglite@0.5.17)(effect@4.2.2))
       oxfmt:
         specifier: 'catalog:'
         version: 0.83.0
@@ -566,7 +566,7 @@ importers:
     dependencies:
       effect:
         specifier: 'catalog:'
-        version: 4.2.1
+        version: 4.2.2
       libphonenumber-js:
         specifier: 'catalog:'
         version: 1.13.19
@@ -581,301 +581,301 @@ importers:
     devDependencies:
       '@effect/vitest':
         specifier: 'catalog:'
-        version: 4.2.1(effect@4.2.1)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+        version: 4.2.2(effect@4.2.2)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
       '@nmnmcc/wsctl':
         specifier: workspace:^
         version: link:../..
       drizzle-orm:
         specifier: 'catalog:'
-        version: 1.0.0-rc.6(@effect/sql-pg@4.2.1(effect@4.2.1))(@effect/sql-pglite@4.2.1(effect@4.2.1))(@electric-sql/pglite@0.5.17)(effect@4.2.1)
+        version: 1.0.0-rc.6(@effect/sql-pg@4.2.2(effect@4.2.2))(@effect/sql-pglite@4.2.2(effect@4.2.2))(@electric-sql/pglite@0.5.17)(effect@4.2.2)
       effect:
         specifier: 'catalog:'
-        version: 4.2.1
+        version: 4.2.2
 
   plugins/alipay-global:
     devDependencies:
       '@effect/vitest':
         specifier: 'catalog:'
-        version: 4.2.1(effect@4.2.1)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+        version: 4.2.2(effect@4.2.2)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
       '@nmnmcc/wsctl':
         specifier: workspace:^
         version: link:../..
       drizzle-orm:
         specifier: 'catalog:'
-        version: 1.0.0-rc.6(@effect/sql-pg@4.2.1(effect@4.2.1))(@effect/sql-pglite@4.2.1(effect@4.2.1))(@electric-sql/pglite@0.5.17)(effect@4.2.1)
+        version: 1.0.0-rc.6(@effect/sql-pg@4.2.2(effect@4.2.2))(@effect/sql-pglite@4.2.2(effect@4.2.2))(@electric-sql/pglite@0.5.17)(effect@4.2.2)
       effect:
         specifier: 'catalog:'
-        version: 4.2.1
+        version: 4.2.2
 
   plugins/authorize-net:
     devDependencies:
       '@effect/vitest':
         specifier: 'catalog:'
-        version: 4.2.1(effect@4.2.1)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+        version: 4.2.2(effect@4.2.2)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
       '@nmnmcc/wsctl':
         specifier: workspace:^
         version: link:../..
       effect:
         specifier: 'catalog:'
-        version: 4.2.1
+        version: 4.2.2
 
   plugins/bank-transfer:
     devDependencies:
       '@effect/vitest':
         specifier: 'catalog:'
-        version: 4.2.1(effect@4.2.1)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+        version: 4.2.2(effect@4.2.2)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
       '@nmnmcc/wsctl':
         specifier: workspace:^
         version: link:../..
       effect:
         specifier: 'catalog:'
-        version: 4.2.1
+        version: 4.2.2
 
   plugins/cpanel:
     devDependencies:
       '@effect/vitest':
         specifier: 'catalog:'
-        version: 4.2.1(effect@4.2.1)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+        version: 4.2.2(effect@4.2.2)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
       '@nmnmcc/wsctl':
         specifier: workspace:^
         version: link:../..
       effect:
         specifier: 'catalog:'
-        version: 4.2.1
+        version: 4.2.2
 
   plugins/directadmin:
     devDependencies:
       '@effect/vitest':
         specifier: 'catalog:'
-        version: 4.2.1(effect@4.2.1)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+        version: 4.2.2(effect@4.2.2)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
       '@nmnmcc/wsctl':
         specifier: workspace:^
         version: link:../..
       effect:
         specifier: 'catalog:'
-        version: 4.2.1
+        version: 4.2.2
 
   plugins/einvoicebe:
     devDependencies:
       '@effect/vitest':
         specifier: 'catalog:'
-        version: 4.2.1(effect@4.2.1)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+        version: 4.2.2(effect@4.2.2)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
       '@nmnmcc/wsctl':
         specifier: workspace:^
         version: link:../..
       effect:
         specifier: 'catalog:'
-        version: 4.2.1
+        version: 4.2.2
 
   plugins/enhance:
     devDependencies:
       '@effect/vitest':
         specifier: 'catalog:'
-        version: 4.2.1(effect@4.2.1)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+        version: 4.2.2(effect@4.2.2)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
       '@nmnmcc/wsctl':
         specifier: workspace:^
         version: link:../..
       effect:
         specifier: 'catalog:'
-        version: 4.2.1
+        version: 4.2.2
 
   plugins/gocardless:
     devDependencies:
       '@effect/vitest':
         specifier: 'catalog:'
-        version: 4.2.1(effect@4.2.1)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+        version: 4.2.2(effect@4.2.2)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
       '@nmnmcc/wsctl':
         specifier: workspace:^
         version: link:../..
       effect:
         specifier: 'catalog:'
-        version: 4.2.1
+        version: 4.2.2
 
   plugins/hestiacp:
     devDependencies:
       '@effect/vitest':
         specifier: 'catalog:'
-        version: 4.2.1(effect@4.2.1)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+        version: 4.2.2(effect@4.2.2)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
       '@nmnmcc/wsctl':
         specifier: workspace:^
         version: link:../..
       effect:
         specifier: 'catalog:'
-        version: 4.2.1
+        version: 4.2.2
 
   plugins/hetzner:
     devDependencies:
       '@effect/vitest':
         specifier: 'catalog:'
-        version: 4.2.1(effect@4.2.1)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+        version: 4.2.2(effect@4.2.2)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
       '@nmnmcc/wsctl':
         specifier: workspace:^
         version: link:../..
       effect:
         specifier: 'catalog:'
-        version: 4.2.1
+        version: 4.2.2
 
   plugins/hmrc:
     devDependencies:
       '@effect/vitest':
         specifier: 'catalog:'
-        version: 4.2.1(effect@4.2.1)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+        version: 4.2.2(effect@4.2.2)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
       '@nmnmcc/wsctl':
         specifier: workspace:^
         version: link:../..
       effect:
         specifier: 'catalog:'
-        version: 4.2.1
+        version: 4.2.2
 
   plugins/interworx:
     devDependencies:
       '@effect/vitest':
         specifier: 'catalog:'
-        version: 4.2.1(effect@4.2.1)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+        version: 4.2.2(effect@4.2.2)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
       '@nmnmcc/wsctl':
         specifier: workspace:^
         version: link:../..
       effect:
         specifier: 'catalog:'
-        version: 4.2.1
+        version: 4.2.2
 
   plugins/mollie:
     devDependencies:
       '@effect/vitest':
         specifier: 'catalog:'
-        version: 4.2.1(effect@4.2.1)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+        version: 4.2.2(effect@4.2.2)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
       '@nmnmcc/wsctl':
         specifier: workspace:^
         version: link:../..
       effect:
         specifier: 'catalog:'
-        version: 4.2.1
+        version: 4.2.2
 
   plugins/namecheap:
     devDependencies:
       '@effect/vitest':
         specifier: 'catalog:'
-        version: 4.2.1(effect@4.2.1)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+        version: 4.2.2(effect@4.2.2)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
       '@nmnmcc/wsctl':
         specifier: workspace:^
         version: link:../..
       effect:
         specifier: 'catalog:'
-        version: 4.2.1
+        version: 4.2.2
 
   plugins/namesilo:
     devDependencies:
       '@effect/vitest':
         specifier: 'catalog:'
-        version: 4.2.1(effect@4.2.1)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+        version: 4.2.2(effect@4.2.2)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
       '@nmnmcc/wsctl':
         specifier: workspace:^
         version: link:../..
       effect:
         specifier: 'catalog:'
-        version: 4.2.1
+        version: 4.2.2
 
   plugins/paypal:
     devDependencies:
       '@effect/vitest':
         specifier: 'catalog:'
-        version: 4.2.1(effect@4.2.1)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+        version: 4.2.2(effect@4.2.2)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
       '@nmnmcc/wsctl':
         specifier: workspace:^
         version: link:../..
       effect:
         specifier: 'catalog:'
-        version: 4.2.1
+        version: 4.2.2
 
   plugins/plesk:
     devDependencies:
       '@effect/vitest':
         specifier: 'catalog:'
-        version: 4.2.1(effect@4.2.1)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+        version: 4.2.2(effect@4.2.2)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
       '@nmnmcc/wsctl':
         specifier: workspace:^
         version: link:../..
       effect:
         specifier: 'catalog:'
-        version: 4.2.1
+        version: 4.2.2
 
   plugins/proxmox:
     devDependencies:
       '@effect/vitest':
         specifier: 'catalog:'
-        version: 4.2.1(effect@4.2.1)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+        version: 4.2.2(effect@4.2.2)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
       '@nmnmcc/wsctl':
         specifier: workspace:^
         version: link:../..
       effect:
         specifier: 'catalog:'
-        version: 4.2.1
+        version: 4.2.2
 
   plugins/pterodactyl:
     devDependencies:
       '@effect/vitest':
         specifier: 'catalog:'
-        version: 4.2.1(effect@4.2.1)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+        version: 4.2.2(effect@4.2.2)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
       '@nmnmcc/wsctl':
         specifier: workspace:^
         version: link:../..
       effect:
         specifier: 'catalog:'
-        version: 4.2.1
+        version: 4.2.2
 
   plugins/resellerclub:
     devDependencies:
       '@effect/vitest':
         specifier: 'catalog:'
-        version: 4.2.1(effect@4.2.1)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+        version: 4.2.2(effect@4.2.2)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
       '@nmnmcc/wsctl':
         specifier: workspace:^
         version: link:../..
       effect:
         specifier: 'catalog:'
-        version: 4.2.1
+        version: 4.2.2
 
   plugins/solusvm1:
     devDependencies:
       '@effect/vitest':
         specifier: 'catalog:'
-        version: 4.2.1(effect@4.2.1)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+        version: 4.2.2(effect@4.2.2)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
       '@nmnmcc/wsctl':
         specifier: workspace:^
         version: link:../..
       effect:
         specifier: 'catalog:'
-        version: 4.2.1
+        version: 4.2.2
 
   plugins/solusvm2:
     devDependencies:
       '@effect/vitest':
         specifier: 'catalog:'
-        version: 4.2.1(effect@4.2.1)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+        version: 4.2.2(effect@4.2.2)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
       '@nmnmcc/wsctl':
         specifier: workspace:^
         version: link:../..
       effect:
         specifier: 'catalog:'
-        version: 4.2.1
+        version: 4.2.2
 
   plugins/stripe:
     devDependencies:
       '@effect/vitest':
         specifier: 'catalog:'
-        version: 4.2.1(effect@4.2.1)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+        version: 4.2.2(effect@4.2.2)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
       '@nmnmcc/wsctl':
         specifier: workspace:^
         version: link:../..
       effect:
         specifier: 'catalog:'
-        version: 4.2.1
+        version: 4.2.2
 
   plugins/templates/authority:
     devDependencies:
       '@effect/vitest':
         specifier: 'catalog:'
-        version: 4.2.1(effect@4.2.1)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+        version: 4.2.2(effect@4.2.2)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
       '@nmnmcc/wsctl':
         specifier: workspace:^
         version: link:../../..
@@ -884,7 +884,7 @@ importers:
         version: 26.6.12
       effect:
         specifier: 'catalog:'
-        version: 4.2.1
+        version: 4.2.2
       typescript:
         specifier: 'catalog:'
         version: 7.1.2
@@ -896,7 +896,7 @@ importers:
     devDependencies:
       '@effect/vitest':
         specifier: 'catalog:'
-        version: 4.2.1(effect@4.2.1)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+        version: 4.2.2(effect@4.2.2)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
       '@nmnmcc/wsctl':
         specifier: workspace:^
         version: link:../../..
@@ -905,7 +905,7 @@ importers:
         version: 26.6.12
       effect:
         specifier: 'catalog:'
-        version: 4.2.1
+        version: 4.2.2
       typescript:
         specifier: 'catalog:'
         version: 7.1.2
@@ -917,7 +917,7 @@ importers:
     devDependencies:
       '@effect/vitest':
         specifier: 'catalog:'
-        version: 4.2.1(effect@4.2.1)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+        version: 4.2.2(effect@4.2.2)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
       '@nmnmcc/wsctl':
         specifier: workspace:^
         version: link:../../..
@@ -926,7 +926,7 @@ importers:
         version: 26.6.12
       effect:
         specifier: 'catalog:'
-        version: 4.2.1
+        version: 4.2.2
       typescript:
         specifier: 'catalog:'
         version: 7.1.2
@@ -938,7 +938,7 @@ importers:
     devDependencies:
       '@effect/vitest':
         specifier: 'catalog:'
-        version: 4.2.1(effect@4.2.1)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+        version: 4.2.2(effect@4.2.2)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
       '@nmnmcc/wsctl':
         specifier: workspace:^
         version: link:../../..
@@ -947,7 +947,7 @@ importers:
         version: 26.6.12
       effect:
         specifier: 'catalog:'
-        version: 4.2.1
+        version: 4.2.2
       typescript:
         specifier: 'catalog:'
         version: 7.1.2
@@ -959,67 +959,67 @@ importers:
     devDependencies:
       '@effect/vitest':
         specifier: 'catalog:'
-        version: 4.2.1(effect@4.2.1)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+        version: 4.2.2(effect@4.2.2)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
       '@nmnmcc/wsctl':
         specifier: workspace:^
         version: link:../..
       drizzle-orm:
         specifier: 'catalog:'
-        version: 1.0.0-rc.6(@effect/sql-pg@4.2.1(effect@4.2.1))(@effect/sql-pglite@4.2.1(effect@4.2.1))(@electric-sql/pglite@0.5.17)(effect@4.2.1)
+        version: 1.0.0-rc.6(@effect/sql-pg@4.2.2(effect@4.2.2))(@effect/sql-pglite@4.2.2(effect@4.2.2))(@electric-sql/pglite@0.5.17)(effect@4.2.2)
       effect:
         specifier: 'catalog:'
-        version: 4.2.1
+        version: 4.2.2
 
   plugins/vies:
     devDependencies:
       '@effect/vitest':
         specifier: 'catalog:'
-        version: 4.2.1(effect@4.2.1)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+        version: 4.2.2(effect@4.2.2)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
       '@nmnmcc/wsctl':
         specifier: workspace:^
         version: link:../..
       effect:
         specifier: 'catalog:'
-        version: 4.2.1
+        version: 4.2.2
 
   plugins/virtualizor:
     devDependencies:
       '@effect/vitest':
         specifier: 'catalog:'
-        version: 4.2.1(effect@4.2.1)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+        version: 4.2.2(effect@4.2.2)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
       '@nmnmcc/wsctl':
         specifier: workspace:^
         version: link:../..
       effect:
         specifier: 'catalog:'
-        version: 4.2.1
+        version: 4.2.2
 
   plugins/virtualmin:
     devDependencies:
       '@effect/vitest':
         specifier: 'catalog:'
-        version: 4.2.1(effect@4.2.1)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+        version: 4.2.2(effect@4.2.2)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
       '@nmnmcc/wsctl':
         specifier: workspace:^
         version: link:../..
       effect:
         specifier: 'catalog:'
-        version: 4.2.1
+        version: 4.2.2
 
   plugins/wechat-pay:
     devDependencies:
       '@effect/vitest':
         specifier: 'catalog:'
-        version: 4.2.1(effect@4.2.1)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+        version: 4.2.2(effect@4.2.2)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
       '@nmnmcc/wsctl':
         specifier: workspace:^
         version: link:../..
       drizzle-orm:
         specifier: 'catalog:'
-        version: 1.0.0-rc.6(@effect/sql-pg@4.2.1(effect@4.2.1))(@effect/sql-pglite@4.2.1(effect@4.2.1))(@electric-sql/pglite@0.5.17)(effect@4.2.1)
+        version: 1.0.0-rc.6(@effect/sql-pg@4.2.2(effect@4.2.2))(@effect/sql-pglite@4.2.2(effect@4.2.2))(@electric-sql/pglite@0.5.17)(effect@4.2.2)
       effect:
         specifier: 'catalog:'
-        version: 4.2.1
+        version: 4.2.2
 
 packages:
 
@@ -1037,8 +1037,8 @@ packages:
     resolution: {integrity: sha512-AsMTyD+ItvJOXOuGcAWztopWLgcJ1lm8EJzuaPLRF73jsQoQav09idG8ytLXKVixDZuaaU/x0Udp8+c9ixlj9w==}
     engines: {node: ^22.18.0 || >=24.11.0}
 
-  '@effect/docgen@4.2.1':
-    resolution: {integrity: sha512-5FugiKEo1o8wLmILgEHp2jodEemE3qSuCPspQvpmVUVxWiU+YgqtSgEReW1goW8CLAvo7SsdftEUgc3hVUsJlQ==}
+  '@effect/docgen@4.2.2':
+    resolution: {integrity: sha512-VAmJ2zuGDI2TfNlCGB5faVKxshJZ37lVVbsI9c8yxFXMH7AK2THqqA3Vj37RlOIxlpcFH/RjwXHKot+AD9tSPw==}
     engines: {node: '>=22.19.0'}
     hasBin: true
     peerDependencies:
@@ -1050,77 +1050,77 @@ packages:
     engines: {node: '>=0.10.0'}
     hasBin: true
 
-  '@effect/platform-browser@4.2.1':
-    resolution: {integrity: sha512-fb/98o5bprBBYPA1QmsQs8Ce4r/A0Atlz7p7Z2LqtJ8ZRqAMicGQWzgXOuV6y8Rt9hP8pE1NNanHbYhzBNRRbw==}
+  '@effect/platform-browser@4.2.2':
+    resolution: {integrity: sha512-VUphrjxRR9C2ESbuaslo7bn1GGRaLgym3taVwerTxN++OHKsxBvXZRBcBNIaHHJyXVFIvG9qhqPaoEsio+rARA==}
     peerDependencies:
-      effect: ^4.2.1
+      effect: ^4.2.2
 
-  '@effect/platform-node-shared@4.2.1':
-    resolution: {integrity: sha512-c2dtjIuXQZ9O5NfizsFnV5ecIDGx/AekcS8dMXT1WVAf+hreBypVyYnpWYjkKqCxaJUqBfFkByJWsm8yruzsMQ==}
+  '@effect/platform-node-shared@4.2.2':
+    resolution: {integrity: sha512-Q61yhwkWlxfDVQnkl32talb9ZXkeE+Y9TL3l/3iOrpeaSyAz+s2m3HBKlcj9dREdtcaXc4C2IXmWpWkXw3HC5A==}
     engines: {node: '>=22.19.0'}
     peerDependencies:
-      effect: ^4.2.1
+      effect: ^4.2.2
 
-  '@effect/platform-node@4.2.1':
-    resolution: {integrity: sha512-CnhbuIoM8oxEzgsRznv7cCyaQtN8XBMoDuUtd7z/V759GlJOBZccu6L84Su5LQb+i1ywoZQ+K2laF8ZX9v7rHQ==}
+  '@effect/platform-node@4.2.2':
+    resolution: {integrity: sha512-oZq3tVjlIdZrpBq7ZJs1t/HJwCXRqEWb9p3RI1rfNMiWCmiaohq2hSmXmTo3YxmvfFPfBWteCaJccdRuFJ86mQ==}
     engines: {node: '>=22.19.0'}
     peerDependencies:
-      effect: ^4.2.1
+      effect: ^4.2.2
       redis: '>=5.1.0 <7.0.0'
 
-  '@effect/sql-pg@4.2.1':
-    resolution: {integrity: sha512-C4WzGmF60i0oss4KAxw4XRgquLIx/dciz3DVFAxNluho0to5DXzfHLYXbvO00YNz/pngc3K89bTO8kmAFweV2w==}
+  '@effect/sql-pg@4.2.2':
+    resolution: {integrity: sha512-TV/WWBHvUZEfY9sPCDDi/+I08vxo9AVnK3eREOc5XC2AnWJT2SZ27X5A+AZnox2ZNvDqSqxDlGWskGIkv8zp4Q==}
     peerDependencies:
-      effect: ^4.2.1
+      effect: ^4.2.2
 
-  '@effect/sql-pglite@4.2.1':
-    resolution: {integrity: sha512-fTu3vACVpUD+sprnbaH25GfuBrcc7Nyb1RiB+bKswGJOLOwstsVKO0eIuZ4nC72DprO39VS1A0T3aJPl0MDZuQ==}
+  '@effect/sql-pglite@4.2.2':
+    resolution: {integrity: sha512-YDRsJUD9eMs667rNYYCSXALqOKgmjbp0a8ba6tHPd+KPD9tKjPq2P95kGb6zYeqEoZdrx7G3i6q7r1Vkn8HAbQ==}
     peerDependencies:
-      effect: ^4.2.1
+      effect: ^4.2.2
 
-  '@effect/tsgo-darwin-arm64@0.79.0':
-    resolution: {integrity: sha512-8g36Kk9yACuKv4NX6+sZzjv3OdPRkmsE7WFkjZl6K3Y9Rh78AQ6QzoSto3qntpWM7502RbZ2aeGyy88e2ZOhZw==}
+  '@effect/tsgo-darwin-arm64@0.80.0':
+    resolution: {integrity: sha512-lMd3ZhtsMOOQ01pn9Nn1Sjzf0muKYaMK49oS3AivjMuuGII3KcMjH6TGDTKw7989ebbTXhZQXhKHBoRmpucajQ==}
     cpu: [arm64]
     os: [darwin]
 
-  '@effect/tsgo-darwin-x64@0.79.0':
-    resolution: {integrity: sha512-DLoBI76Hk8+BK/V7rp+rAsx2p7HW5aQhTiWQK5eib73IYOzNjlNNlK/kQBSBXEtSr53nv7ObcUTuOpZIT7UuWg==}
+  '@effect/tsgo-darwin-x64@0.80.0':
+    resolution: {integrity: sha512-aJktY9RCx6kwK5AbGillpS2ytMcAvRgszqhKqQAnfFuIZ9MfwkWwJ5ywDhVmpbeM5nRXd2DYNuUJXM2F/lINZA==}
     cpu: [x64]
     os: [darwin]
 
-  '@effect/tsgo-linux-arm64@0.79.0':
-    resolution: {integrity: sha512-m0bMIocyDvzofpUtHA27fIV9lz7vjKueb1MNU1PoQOf0Zvm4wdUhiAqo0wRsYMgLnZRwhySn+tEkpan3MzGZhg==}
+  '@effect/tsgo-linux-arm64@0.80.0':
+    resolution: {integrity: sha512-ii3pDdGxDJT9e06sD/VJ90Kzlr9yZD71LGX7x9AlxpUQSfrpfHNtKUw0TRqlx1wI7dwyUJH0MhqzeAbRF8jGRw==}
     cpu: [arm64]
     os: [linux]
 
-  '@effect/tsgo-linux-arm@0.79.0':
-    resolution: {integrity: sha512-a8KtJXcswIYpGLJUK4GvBkmXgZV9qDIvSyCSvzHpxCkuzjCEvUfZAVt8h/vQO9EXaHcPG/8/I9s5jz8PkTN+WQ==}
+  '@effect/tsgo-linux-arm@0.80.0':
+    resolution: {integrity: sha512-zVjA+Vj5W9hmPlEXGYNpeAAdQFnVQWGAVRZvFmrtL26I9Dhht/KRBMGDWalw/fk+IjPVgDYr8JnSQu9jMezFsQ==}
     cpu: [arm]
     os: [linux]
 
-  '@effect/tsgo-linux-x64@0.79.0':
-    resolution: {integrity: sha512-gzbCDoTibVHeJwSwgigaK0rwcMnxG13l1o0detpJfZ+82rXRr1qZAPvvXrMJI6AruD2MUUX7YBRDxJ+Lo1JPPA==}
+  '@effect/tsgo-linux-x64@0.80.0':
+    resolution: {integrity: sha512-lTh06tQHK9COeS8RmDa+Jn5aOdVJQqDDo/GrLkpfcFgcyU2U2D407vepJyLOGXtwFw70LDAK8mdJ36bLHLpKBg==}
     cpu: [x64]
     os: [linux]
 
-  '@effect/tsgo-win32-arm64@0.79.0':
-    resolution: {integrity: sha512-ClfSLKFAHUxcx6QwrVxLXxN7BU+Yp9v+X0Enjps9PKHYOZDvVlKKAa2/Wtehlsj9xP95byIEZrc0TmRK+ldACg==}
+  '@effect/tsgo-win32-arm64@0.80.0':
+    resolution: {integrity: sha512-0c1uqwx9vz8xzYF7y91Mi+i8vhooEYRMPKQZJU1Ho1jl2HJmZYfFglQgfssqPCAGjeYGwyDV+/0xX8bsAvPkGQ==}
     cpu: [arm64]
     os: [win32]
 
-  '@effect/tsgo-win32-x64@0.79.0':
-    resolution: {integrity: sha512-ks/2YurLlS4YiSizksaiqEcEoGzsBTMzubnfIFA0ezZZzEmltncgPRXdUU7mOOGRD3ohCcpKA86xkMaX+0qQDg==}
+  '@effect/tsgo-win32-x64@0.80.0':
+    resolution: {integrity: sha512-e6Q3Z9QMoSAUvmrElbyd8hDG234G8KflPZup+p/rm/aJt3PvLWCioWVEr1yTHfZRD1IDgF5JYWRtDB6exNlszw==}
     cpu: [x64]
     os: [win32]
 
-  '@effect/tsgo@0.79.0':
-    resolution: {integrity: sha512-+9FsYe09SKjfN1SGisNFQpmg8D2pR/n/hVpswrS0NSP8ehJMKMG215/JyBYFPGQsLyYjm48u4FPuY4m3IrnXcg==}
+  '@effect/tsgo@0.80.0':
+    resolution: {integrity: sha512-Daom5OUeRo1ShSkudDJF3kGiJnVqNcr1e13KpvIHkRcobXfLcSUVWpq/zdv/gUbXvG/U06H/Wk7fZaLUz8PtkQ==}
     hasBin: true
 
-  '@effect/vitest@4.2.1':
-    resolution: {integrity: sha512-7F/u/v1xbegPssiyTjGUzpFe2U0V/+jJ4I0KgPPjdc4HNHb35fDPJBWd57Ok8GdT2EDF9n8DIa6EHMcFCCFQfg==}
+  '@effect/vitest@4.2.2':
+    resolution: {integrity: sha512-AGtOutaOrjsVsRKEcx+1cn8Q+uySJNGrXS30QlHWEs0RpphJ7oWw6Z8KC0oB2frQk/Te0zwwSBBcr307nvYpzw==}
     peerDependencies:
-      effect: ^4.2.1
+      effect: ^4.2.2
       vitest: '>=5.0.0 <6.0.0'
 
   '@electric-sql/pglite@0.5.17':
@@ -2314,8 +2314,8 @@ packages:
       zod:
         optional: true
 
-  effect@4.2.1:
-    resolution: {integrity: sha512-8iAVVp7ERkoZ/UnvdLryTMv84qJZTdcBHDJgKuPWsfZNrIvcE+otuWtFeEXvobvCmJqoJ++V18Va7ZjNbF2+xw==}
+  effect@4.2.2:
+    resolution: {integrity: sha512-iYBilUlMJY+NaRfUTB9XmljxG4Dm/q7NDTo6CP5qocYvB91+3XzcFtJnVxKHqU09HZ509TxPtQegXad6Uqnrpg==}
 
   encoding-japanese@2.5.0:
     resolution: {integrity: sha512-5TKhaMWTUF777NQ16OrAkJFuEd1uOnEBw8ODeXFTc/Y9csZZQ6/jiIS5r4aFuzfowu9gLGrE51zqI2H0dLwlmg==}
@@ -3128,14 +3128,14 @@ snapshots:
 
   '@babel/helper-validator-identifier@8.1.8': {}
 
-  '@effect/docgen@4.2.1(redis@6.4.0)(tsx@4.23.16)(typescript@7.1.2)':
+  '@effect/docgen@4.2.2(redis@6.4.0)(tsx@4.23.16)(typescript@7.1.2)':
     dependencies:
       '@babel/code-frame': 8.1.8
       '@effect/markdown-toc': 0.1.0
-      '@effect/platform-node': 4.2.1(effect@4.2.1)(redis@6.4.0)
+      '@effect/platform-node': 4.2.2(effect@4.2.2)(redis@6.4.0)
       chalk: 6.0.1
       doctrine: 3.0.0
-      effect: 4.2.1
+      effect: 4.2.2
       glob: 14.0.9
       prettier: 3.10.3
       ts-morph: 28.0.0
@@ -3162,72 +3162,72 @@ snapshots:
       repeat-string: 1.6.1
       strip-color: 0.1.0
 
-  '@effect/platform-browser@4.2.1(effect@4.2.1)':
+  '@effect/platform-browser@4.2.2(effect@4.2.2)':
     dependencies:
-      effect: 4.2.1
+      effect: 4.2.2
 
-  '@effect/platform-node-shared@4.2.1(effect@4.2.1)':
+  '@effect/platform-node-shared@4.2.2(effect@4.2.2)':
     dependencies:
       '@types/ws': 8.18.2
-      effect: 4.2.1
+      effect: 4.2.2
       ws: 8.23.4
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
 
-  '@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.4.0)':
+  '@effect/platform-node@4.2.2(effect@4.2.2)(redis@6.4.0)':
     dependencies:
-      '@effect/platform-node-shared': 4.2.1(effect@4.2.1)
-      effect: 4.2.1
+      '@effect/platform-node-shared': 4.2.2(effect@4.2.2)
+      effect: 4.2.2
       redis: 6.4.0
       undici: 8.14.1
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
 
-  '@effect/sql-pg@4.2.1(effect@4.2.1)':
+  '@effect/sql-pg@4.2.2(effect@4.2.2)':
     dependencies:
-      effect: 4.2.1
+      effect: 4.2.2
 
-  '@effect/sql-pglite@4.2.1(effect@4.2.1)':
+  '@effect/sql-pglite@4.2.2(effect@4.2.2)':
     dependencies:
       '@electric-sql/pglite': 0.5.17
-      effect: 4.2.1
+      effect: 4.2.2
 
-  '@effect/tsgo-darwin-arm64@0.79.0':
+  '@effect/tsgo-darwin-arm64@0.80.0':
     optional: true
 
-  '@effect/tsgo-darwin-x64@0.79.0':
+  '@effect/tsgo-darwin-x64@0.80.0':
     optional: true
 
-  '@effect/tsgo-linux-arm64@0.79.0':
+  '@effect/tsgo-linux-arm64@0.80.0':
     optional: true
 
-  '@effect/tsgo-linux-arm@0.79.0':
+  '@effect/tsgo-linux-arm@0.80.0':
     optional: true
 
-  '@effect/tsgo-linux-x64@0.79.0':
+  '@effect/tsgo-linux-x64@0.80.0':
     optional: true
 
-  '@effect/tsgo-win32-arm64@0.79.0':
+  '@effect/tsgo-win32-arm64@0.80.0':
     optional: true
 
-  '@effect/tsgo-win32-x64@0.79.0':
+  '@effect/tsgo-win32-x64@0.80.0':
     optional: true
 
-  '@effect/tsgo@0.79.0':
+  '@effect/tsgo@0.80.0':
     optionalDependencies:
-      '@effect/tsgo-darwin-arm64': 0.79.0
-      '@effect/tsgo-darwin-x64': 0.79.0
-      '@effect/tsgo-linux-arm': 0.79.0
-      '@effect/tsgo-linux-arm64': 0.79.0
-      '@effect/tsgo-linux-x64': 0.79.0
-      '@effect/tsgo-win32-arm64': 0.79.0
-      '@effect/tsgo-win32-x64': 0.79.0
+      '@effect/tsgo-darwin-arm64': 0.80.0
+      '@effect/tsgo-darwin-x64': 0.80.0
+      '@effect/tsgo-linux-arm': 0.80.0
+      '@effect/tsgo-linux-arm64': 0.80.0
+      '@effect/tsgo-linux-x64': 0.80.0
+      '@effect/tsgo-win32-arm64': 0.80.0
+      '@effect/tsgo-win32-x64': 0.80.0
 
-  '@effect/vitest@4.2.1(effect@4.2.1)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))':
+  '@effect/vitest@4.2.2(effect@4.2.2)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))':
     dependencies:
-      effect: 4.2.1
+      effect: 4.2.2
       vitest: 5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16))
 
   '@electric-sql/pglite@0.5.17': {}
@@ -3852,18 +3852,18 @@ snapshots:
     dependencies:
       esutils: 2.0.3
 
-  drizzle-kit@1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@effect/sql-pg@4.2.1(effect@4.2.1))(@effect/sql-pglite@4.2.1(effect@4.2.1))(@electric-sql/pglite@0.5.17)(effect@4.2.1)):
+  drizzle-kit@1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@effect/sql-pg@4.2.2(effect@4.2.2))(@effect/sql-pglite@4.2.2(effect@4.2.2))(@electric-sql/pglite@0.5.17)(effect@4.2.2)):
     optionalDependencies:
-      drizzle-orm: 1.0.0-rc.6(@effect/sql-pg@4.2.1(effect@4.2.1))(@effect/sql-pglite@4.2.1(effect@4.2.1))(@electric-sql/pglite@0.5.17)(effect@4.2.1)
+      drizzle-orm: 1.0.0-rc.6(@effect/sql-pg@4.2.2(effect@4.2.2))(@effect/sql-pglite@4.2.2(effect@4.2.2))(@electric-sql/pglite@0.5.17)(effect@4.2.2)
 
-  drizzle-orm@1.0.0-rc.6(@effect/sql-pg@4.2.1(effect@4.2.1))(@effect/sql-pglite@4.2.1(effect@4.2.1))(@electric-sql/pglite@0.5.17)(effect@4.2.1):
+  drizzle-orm@1.0.0-rc.6(@effect/sql-pg@4.2.2(effect@4.2.2))(@effect/sql-pglite@4.2.2(effect@4.2.2))(@electric-sql/pglite@0.5.17)(effect@4.2.2):
     optionalDependencies:
-      '@effect/sql-pg': 4.2.1(effect@4.2.1)
-      '@effect/sql-pglite': 4.2.1(effect@4.2.1)
+      '@effect/sql-pg': 4.2.2(effect@4.2.2)
+      '@effect/sql-pglite': 4.2.2(effect@4.2.2)
       '@electric-sql/pglite': 0.5.17
-      effect: 4.2.1
+      effect: 4.2.2
 
-  effect@4.2.1: {}
+  effect@4.2.2: {}
 
   encoding-japanese@2.5.0: {}
 

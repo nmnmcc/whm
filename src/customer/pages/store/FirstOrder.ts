@@ -66,14 +66,17 @@ export const FirstOrderForm = Form.about(
       order: OrderInput,
     }),
     command: PlaceFirstOrder,
-    args: ({ account, email, order }, { isFromElsewhere, ...ordering }) => ({
-      first: {
-        account: { ...openingOf(account), email },
-        // Only a company is asked for its number, and what is out of sight is not sent.
-        order: placementOf({ ...order, purchaseOrder: account.company === null ? "" : order.purchaseOrder }, ordering),
-      },
-      isFromElsewhere,
-    }),
+    args: ({ account, email, order: said }, { isFromElsewhere, ...ordering }) => {
+      // Only a company is asked for its number, and what is out of sight is not sent.
+      const purchaseOrder = account.company === null ? "" : said.purchaseOrder;
+      return {
+        first: {
+          account: { ...openingOf(account), email },
+          order: placementOf({ ...said, purchaseOrder }, ordering),
+        },
+        isFromElsewhere,
+      };
+    },
   },
 );
 

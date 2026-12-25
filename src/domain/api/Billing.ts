@@ -21,7 +21,7 @@ import {
   PurchasedCredit,
 } from "../Credit.ts";
 import { NotFound, Refused, TooMany } from "../Errors.ts";
-import { CorrectionId, InvoiceId, JointPaymentId, PayableId, PayMethodId, PayoutRequestId } from "../Ids.ts";
+import { CorrectionId, InvoiceId, JointPaymentId, OrderId, PayableId, PayMethodId, PayoutRequestId } from "../Ids.ts";
 import {
   JointPaymentView,
   Owed,
@@ -121,7 +121,12 @@ export class BillingApi extends HttpApiGroup.make("billing")
     /** Begins a payment with a processor, of an invoice or of several at once. */
     HttpApiEndpoint.post("checkOut", "/payables/:id/checkouts", {
       params: payable,
-      payload: Schema.Struct({ gateway: GatewayName, credit }),
+      payload: Schema.Struct({
+        gateway: GatewayName,
+        credit,
+        /** The order that the invoice is the first payment of, if they are to come back to that and not to the invoice. */
+        order: Schema.optionalKey(OrderId),
+      }),
       success: Checkout,
       error: limited,
     }).annotate(NeedsOfCustomer, "billing"),

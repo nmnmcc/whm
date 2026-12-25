@@ -24,15 +24,7 @@ import { PanelPage } from "#domain/PanelLinks";
 import { noNumber } from "#domain/Problem";
 import { AccountNames, isGuarded, Section, type Settings as Rules, usualSeries } from "#domain/Settings";
 import { ShareNetwork } from "#domain/Sharing";
-import {
-  AfterOrder,
-  LockableField,
-  OutdatedText,
-  ProfileField,
-  ProjectPart,
-  RegistrationMode,
-  Restart,
-} from "#domain/Vocabulary";
+import { LockableField, OutdatedText, ProfileField, ProjectPart, RegistrationMode, Restart } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { gatewayChoices } from "#localization/Cells";
 
@@ -332,10 +324,6 @@ export const Settings = Html.component({
               "orders",
               fields.checkbox(cell("acceptPaidOrders"), said("acceptPaidOrders")),
               fields.checkbox(cell("checkNewCustomers"), said("checkNewCustomers")),
-              fields.select(cell("afterOrder"), {
-                ...said("afterOrder"),
-                options: Array.map(AfterOrder.literals, (value) => ({ value, label: own.afterOrder[value] })),
-              }),
               fields.checkbox(cell("mailFirstInvoice"), said("mailFirstInvoice")),
               counted(cell("firstInvoiceDays"), "days", said("firstInvoiceDays")),
               counted(cell("priceNoticeDays"), "days", said("priceNoticeDays")),

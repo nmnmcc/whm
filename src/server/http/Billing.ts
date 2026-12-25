@@ -85,7 +85,7 @@ export const BillingLive = HttpApiBuilder.group(Api, "billing", (handlers) =>
     jointPayment: ({ params }) => readOwn(Billing.jointView(params.id)),
     checkOut: ({ params, payload }) =>
       Effect.gen(function* () {
-        const subject = yield* own(params.id);
+        const subject = { ...(yield* own(params.id)), order: payload.order };
         if (payload.credit !== undefined) yield* changeOwn(Billing.useCredit(params.id, payload.credit));
         return yield* summarized(Payments.checkout(subject, payload.gateway, yield* visitor));
       }),

@@ -32,7 +32,10 @@ import {
   CannedReplyInput,
   CannedReplyView,
   ColleagueView,
+  DepartmentCount,
+  DepartmentDetail,
   DepartmentInput,
+  DepartmentMember,
   DepartmentView,
   FieldPlaceholder,
   MadeTicket,
@@ -376,6 +379,27 @@ export class DeskApi extends HttpApiGroup.make("desk")
       payload: DepartmentInput,
       error,
     }).annotate(NeedsOfStaff, "settings.change"),
+    /** Puts the departments in another order, in which people choose among them. */
+    HttpApiEndpoint.put("arrangeDepartments", "/departments", { payload: orderOf(DepartmentId), error }).annotate(
+      NeedsOfStaff,
+      "settings.change",
+    ),
+    /** How many tickets of each department are not closed. One without any is not among them. */
+    HttpApiEndpoint.get("departmentCounts", "/department-counts", {
+      success: Schema.Array(DepartmentCount),
+      error,
+    }).annotate(NeedsOfStaff, "settings"),
+    /** To which departments each administrator belongs, and how many tickets they take care of. */
+    HttpApiEndpoint.get("departmentMembers", "/department-members", {
+      success: Schema.Array(DepartmentMember),
+      error,
+    }).annotate(NeedsOfStaff, "admins"),
+    /** A department, and how it did in the last 30 days: new tickets, answers in time, and what those who asked thought. */
+    HttpApiEndpoint.get("department", "/departments/:id", {
+      params: department,
+      success: DepartmentDetail,
+      error,
+    }).annotate(NeedsOfStaff, "settings"),
     /** What names a department, and names another one once it is removed. */
     HttpApiEndpoint.get("departmentUses", "/departments/:id/uses", {
       params: department,
@@ -384,7 +408,7 @@ export class DeskApi extends HttpApiGroup.make("desk")
     }).annotate(NeedsOfStaff, "settings"),
     /**
      * Removes a department. Another one takes its place at tickets, in rules, in plans, and in notifications and views, and
-     * gets its staff and its mailboxes.
+     * gets its staff, its custom fields with what was filled in, its addresses and its mailboxes.
      */
     HttpApiEndpoint.delete("removeDepartment", "/departments/:id", {
       params: department,

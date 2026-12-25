@@ -50,7 +50,7 @@ const Message = UiSchema.TaggedEnum({ Sent: {} });
 
 interface Choices {
   readonly roles: ReadonlyArray<RoleView>;
-  readonly departments: ReadonlyArray<typeof DepartmentView.Type>;
+  readonly departments: ReadonlyArray<DepartmentView>;
 }
 
 export const Admins = Html.component({

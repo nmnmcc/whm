@@ -3,11 +3,15 @@ import { Array, Effect, Schema, Stream, String, Struct } from "effect";
 
 import type { CustomerId, OrderId, ServiceId } from "#domain/Ids";
 import { OrderEntry, type OrderFilter, type OrderSelection, OrderSummary, OrderView } from "#domain/Orders";
+import * as Rate from "#domain/Rate";
 import { ContactPermission } from "#domain/Vocabulary";
-import { Database } from "#server/database/Database";
+import * as BankTransfers from "#server/BankTransfers";
+import { Database, Writer } from "#server/database/Database";
+import * as tables from "#server/database/schema/index";
 import * as History from "#server/History";
-import { inquiry, known, ofAccount } from "#server/Operation";
+import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Orders from "#server/Orders";
+import * as Payments from "#server/Payments";
 import * as Upgrades from "#server/Upgrades";
 import * as Withdrawals from "#server/Withdrawals";
 
@@ -153,6 +157,43 @@ layer(World.layer, { buildPerTest: true })("The orders of a customer", (test) =>
       assert.deepStrictEqual([after.isCancellable, after.givenUpOn], [false, null]);
       World.isWith(yield* World.invoiceNow(invoice.id), { status: "cancelled" });
       yield* refusal(cancel(id, order.id), "order_not_cancellable");
+    }),
+  );
+
+  test.effect("are cancelled although a transfer is announced for them, which then nobody waits for any more", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ cancelOrdersAfter: 14 });
+      yield* Payments.saveGateway({ name: "banktransfer", enabled: true, settings: World.bankAccount });
+      const { id } = yield* World.addCustomer();
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const { invoice, order } = yield* World.order(id, { products: [World.cartProduct(plan)] });
+      yield* World.onAccount(id, BankTransfers.announce(invoice.id, "banktransfer"));
+      // As long as the money is waited for, nothing is given up by itself.
+      World.isWith(yield* viewOf(id, order.id), { isCancellable: true, givenUpOn: null });
+      yield* cancel(id, order.id);
+      World.isWith(yield* World.invoiceNow(invoice.id), { status: "cancelled", hold: null });
+      World.isWith(yield* viewOf(id, order.id), { status: "cancelled", isCancellable: false });
+    }),
+  );
+
+  test.effect("tell what is paid next, and when, with the taxes of it", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ taxes: true });
+      const vat = { level: 1, name: { en: "VAT" }, rate: Rate.Rate.make(20_000) } as const;
+      yield* operation(Writer.use((writer) => writer.insert(tables.taxRules).values(vat)));
+      const { customer, domain } = yield* World.holding();
+      const { id } = customer;
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 }, values: { taxable: true } });
+      const website = yield* World.running(id, plan);
+      const { order } = yield* World.order(id, { products: [World.cartProduct(plan)] });
+      // Nobody knows yet from when on it runs.
+      World.isWith(yield* viewOf(id, order.id), { next: null });
+      const nextOf = Effect.fnUntraced(function* (of: OrderId | null) {
+        return (yield* viewOf(id, yield* Effect.fromNullishOr(of))).next;
+      });
+      const { nextDue } = yield* World.serviceNow(website.id);
+      World.isWith((yield* nextOf(website.orderId)) ?? undefined, { on: nextDue, total: World.dollars(1200) });
+      World.isWith((yield* nextOf(domain.orderId)) ?? undefined, { on: domain.nextDue });
     }),
   );
 

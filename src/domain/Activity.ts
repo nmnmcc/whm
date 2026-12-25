@@ -34,6 +34,7 @@ import { Language } from "./Language.ts";
 import { Matter, Related } from "./Matter.ts";
 import { MachineAction } from "./Modules.ts";
 import { Money } from "./Money.ts";
+import { FailureCause } from "./Payments.ts";
 import { AccountEnding, PayoutSource } from "./Payouts.ts";
 import { DeliveryState } from "./Peppol.ts";
 import { Rate } from "./Rate.ts";
@@ -254,9 +255,16 @@ export const Activity = Schema.TaggedUnion({
   /** Somebody went on to pay at a provider, which tells later what came of it. */
   PaymentBegun: { ...Invoice, gateway: Text, amount: Money },
   /** What was tried at a provider did not go through, as it says itself. */
-  PaymentFailed: { ...Invoice, gateway: Text, reason: Text },
+  PaymentFailed: { ...Invoice, gateway: Text, reason: Text, cause: Schema.NullOr(FailureCause) },
   /** The kept payment method has its name. A bank debit that failed later than it was made has none. */
-  ChargeFailed: { ...Invoice, gateway: Text, method: Text, amount: Money, reason: Text },
+  ChargeFailed: {
+    ...Invoice,
+    gateway: Text,
+    method: Text,
+    amount: Money,
+    reason: Text,
+    cause: Schema.NullOr(FailureCause),
+  },
   /**
    * A refund that the provider took has failed after all. What was booked for it stays. The provider's reference of the
    * refund tells one failure that it repeats from another.

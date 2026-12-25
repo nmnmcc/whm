@@ -70,6 +70,7 @@ import type { UsagePrices } from "#domain/Metering";
 import { type GatewayName, type MachineAction, notificationsPath } from "#domain/Modules";
 import type { Money } from "#domain/Money";
 import { Kept, MoneyMoved } from "#domain/MoneyMoved";
+import type { Placement } from "#domain/Orders";
 import type { PanelPackage } from "#domain/Packages";
 import type { Person } from "#domain/Person";
 import { Phone } from "#domain/Phone";
@@ -1336,8 +1337,13 @@ export const cartDomain = (name: string, values: Partial<CartDomain> = {}): Cart
   ...values,
 });
 
-/** Orders what is in a cart. */
-export const order = (id: CustomerId, cart: Partial<Cart>, referrer: string | null = null) =>
+/** Orders what is in a cart, which somebody else may be asked to pay. */
+export const order = (
+  id: CustomerId,
+  cart: Partial<Cart>,
+  referrer: string | null = null,
+  payer?: Placement["payer"],
+) =>
   onAccount(
     id,
     Orders.place({
@@ -1346,6 +1352,7 @@ export const order = (id: CustomerId, cart: Partial<Cart>, referrer: string | nu
       gateway: null,
       notes: "",
       referrer,
+      ...(payer === undefined ? {} : { payer }),
     }),
   );
 

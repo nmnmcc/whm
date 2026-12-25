@@ -169,5 +169,6 @@ export const store: CustomerTexts["store"] = {
     notes: "備考",
     orderFree: "注文を確定する",
     pay: (amount: string): string => `注文して ${amount} を支払う`,
+    sendLink: "注文して支払いリンクを送信する",
   },
 };

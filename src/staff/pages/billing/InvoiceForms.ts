@@ -20,7 +20,7 @@ import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { InvoiceFields } from "./InvoiceFields.ts";
-import { MoneyFields } from "./MoneyFields.ts";
+import { MoneyFields, usualWay } from "./MoneyFields.ts";
 import { RefundForm } from "./RefundForm.ts";
 import { TimeField } from "./TimeField.ts";
 
@@ -176,7 +176,7 @@ export const InvoiceForms = Html.component({
             subject: id,
             initial: {
               paidOn: today,
-              gateway: invoice.ways?.gateways[0]?.gateway ?? "",
+              gateway: usualWay(words.naming),
               reference: "",
               amount: invoice.balance.amount,
               fee: 0,

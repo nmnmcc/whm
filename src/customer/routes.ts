@@ -59,6 +59,12 @@ const New = Schema.Literal("new");
 const SecurityPart = Schema.Literals([...SignInPart.literals, "email"]);
 export type SecurityPart = typeof SecurityPart.Type;
 
+/**
+ * What came of the payment of an order: what a processor says to whoever comes back unpaid, or that it goes on with what
+ * was chosen at the checkout.
+ */
+export const OrderPayment = Schema.Literals([...Unpaid.literals, "begun"]);
+
 /** The pages about a service beside its first one, some of which have a form in front of them. */
 const servicePart = {
   form: Schema.optionalKey(Schema.Literals(["mailbox", "forward", "limit"])),
@@ -125,7 +131,7 @@ export const CustomerRoute = Route.union({
   Checkout: Route.make("/checkout", {
     search: {
       /** What stands in front of the order. */
-      form: Schema.optionalKey(Schema.Literals(["signIn", "registrant"])),
+      form: Schema.optionalKey(Schema.Literals(["signIn", "registrant", "payer"])),
       /** The domain of which there is more to choose, also in front of it. */
       domain: Schema.optionalKey(HostName),
       /** Whoever comes back from another service makes their account with it. */
@@ -270,7 +276,7 @@ export const CustomerRoute = Route.union({
   Orders: Route.make("/orders", { search: OrderFilter.fields }),
   Order: Route.make("/orders/:id", {
     params: { id: OrderId },
-    search: { edit: Schema.optionalKey(Schema.Literal("notes")) },
+    search: { edit: Schema.optionalKey(Schema.Literals(["notes", "share"])), payment: Schema.optional(OrderPayment) },
   }),
 
   Invoices: Route.make("/invoices", { search: OwnInvoiceFilter.fields }),

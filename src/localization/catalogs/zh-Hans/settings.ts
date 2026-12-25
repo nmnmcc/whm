@@ -113,7 +113,6 @@ export const settings: Messages["settings"] = {
     panelPasswordSigns: { label: "新密码含符号" },
     acceptPaidOrders: { label: "自动接受已付款的订单" },
     checkNewCustomers: { label: "审核新客户的订单" },
-    afterOrder: { label: "下单后显示" },
     mailFirstInvoice: { label: "通过邮件发送首张账单" },
     firstInvoiceDays: { label: "订单付款期限" },
     priceNoticeDays: { label: "调价提前通知" },

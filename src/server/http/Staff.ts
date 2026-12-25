@@ -60,6 +60,7 @@ export const AdminsLive = HttpApiBuilder.group(Api, "admins", (handlers) =>
     stay: ({ params }) => operation(Departures.stay(params.id)),
     return: ({ params }) => operation(Staff.comeBack(params.id)),
     edit: ({ params, payload }) => operation(Staff.edit(params.id, payload)),
+    belong: ({ params, payload }) => operation(Staff.belong(params.id, params.department, payload.belongs)),
     sendReset: ({ params }) => operation(Staff.sendReset(params.id)),
     sessions: ({ params }) => Effect.flatMap(CurrentStaff, ({ token }) => inquiry(Staff.sessions(params.id, token))),
     endSessions: ({ params }) =>

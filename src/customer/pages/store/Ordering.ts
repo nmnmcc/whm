@@ -7,7 +7,7 @@ import { Cart, CartProduct } from "#domain/Cart";
 import { answersOf, questionOf } from "#domain/CustomFields";
 import { PayMethodId } from "#domain/Ids";
 import { GatewayName } from "#domain/Modules";
-import { Placement } from "#domain/Orders";
+import { type FirstOrder, Placement } from "#domain/Orders";
 import type { PayMethodView, WayToPay } from "#domain/Payments";
 import { Questions } from "#domain/Questions";
 import type { SiteView } from "#domain/Site";
@@ -87,7 +87,7 @@ const saidOf = <A>(all: Readonly<Record<string, A>>, key: string | undefined): O
 export const placementOf = (
   { domains, notes, products, purchaseOrder, way }: typeof OrderInput.Type,
   { cart, ids, referrer, registrant, total, ways }: typeof Ordering.Type,
-): Placement => ({
+): FirstOrder["order"] => ({
   registrant,
   gateway: wayIn(ways, way)?.gateway ?? null,
   notes,

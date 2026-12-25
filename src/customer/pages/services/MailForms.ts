@@ -15,6 +15,8 @@ import { Email } from "#domain/Text";
 
 import { commands } from "../../Client.ts";
 import { Texts } from "../../Texts.ts";
+import { hasUnconfirmedAddress } from "../../UnconfirmedAddress.ts";
+import { Visit } from "../../Visit.ts";
 import { hrefOf, visit as going } from "./Address.ts";
 import { titleOf } from "./Frame.ts";
 import { SiteMailTag } from "./Queries.ts";
@@ -97,13 +99,13 @@ export const MailboxForm = Html.component({
   props: Schema.Struct({ service: OwnServiceView, mailbox: Schema.NullOr(Mailbox) }),
   model: Schema.Null,
   message: Message,
-  reads: { words: Words, texts: Texts },
+  reads: { words: Words, texts: Texts, visit: Visit },
 })
   .make({
     init: () => null,
     update: { Changed: ($) => $.run(goesBack.Changed($)) },
     view: (h) => {
-      const { texts, words } = h.reads;
+      const { texts, visit, words } = h.reads;
       const { mail: own } = texts.services;
       const { mailbox, service } = h.props;
       const { id, space } = service;
@@ -133,7 +135,9 @@ export const MailboxForm = Html.component({
                 autocomplete: "new-password",
               }),
               fields.optionalInteger(fields.cell("quotaMegabytes"), { ...quota, none: own.usualQuota }),
-              fields.optionalText(fields.cell("tells"), { label: own.tells, type: "email" }),
+              // Nobody is written to for somebody of whom it is not known whose address they have.
+              !hasUnconfirmedAddress(visit) &&
+                fields.optionalText(fields.cell("tells"), { label: own.tells, type: "email" }),
               fields.finish(own.save, back),
             );
           },

@@ -24,7 +24,12 @@ export const PurchaseOrder = <M, Whole extends object>(
   order: Form.Cell<OrderWritten, Whole>,
 ) => fields.text(Form.at(order, "purchaseOrder"), { label: document.purchaseOrder });
 
-export const OrderFields = <M, Whole extends object, C extends View.Children<M>[number]>(
+export const OrderFields = <
+  M,
+  Whole extends object,
+  C extends View.Children<M>[number],
+  P extends View.Children<M>[number],
+>(
   h: Html.H<M>,
   words: Wording,
   { store }: CustomerTexts,
@@ -33,6 +38,7 @@ export const OrderFields = <M, Whole extends object, C extends View.Children<M>[
   {
     contents,
     domains,
+    payer,
     priced,
     ways,
   }: {
@@ -41,6 +47,8 @@ export const OrderFields = <M, Whole extends object, C extends View.Children<M>[
     /** The part about the domains, if there are any. */
     readonly domains: C;
     readonly ways: ReadonlyArray<OrderWay>;
+    /** Who pays instead, if somebody does. */
+    readonly payer: P | null;
   },
 ) => {
   const { cart, checkout: own } = store;
@@ -90,20 +98,21 @@ export const OrderFields = <M, Whole extends object, C extends View.Children<M>[
       { title: cart.code },
       h.div.class("unlabelled").children(Promotion(h, { props: { quote: priced.quote } })),
     ).key("promotion"),
-    way.value !== null &&
-      OrderPart(
-        h,
-        { title: common.payMethods.method },
-        fields.drawn(way, (within, tell) =>
-          RadioBoxes(within, {
-            label: common.payMethods.method,
-            name: "way",
-            options: ways,
-            value: way.value ?? "",
-            onPick: (picked) => tell(way.set(picked)),
-          }),
-        ),
-      ).key("ways"),
+    payer ??
+      (way.value !== null &&
+        OrderPart(
+          h,
+          { title: common.payMethods.method },
+          fields.drawn(way, (within, tell) =>
+            RadioBoxes(within, {
+              label: common.payMethods.method,
+              name: "way",
+              options: ways,
+              value: way.value ?? "",
+              onPick: (picked) => tell(way.set(picked)),
+            }),
+          ),
+        ).key("ways")),
     OrderPart(
       h,
       { title: own.notes },

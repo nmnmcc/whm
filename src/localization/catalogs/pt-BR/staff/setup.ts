@@ -127,7 +127,6 @@ export const setup: StaffTexts["setup"] = {
     kind: "Tipo",
     rate: "Porcentagem",
     amount: "Valor",
-    afterOrder: { order: "O pedido", invoice: "A fatura", payment: "O provedor de pagamento" },
     when: "Quando",
     objectionDays: "Fatura em espera por",
     lateFeeMinimum: "Mínimo",

@@ -16,6 +16,7 @@ import { GatewayName, PanelName, RegistrarName, Secret } from "./Modules.ts";
 import { Money } from "./Money.ts";
 import { Network } from "./Network.ts";
 import { ordering } from "./Page.ts";
+import { OtherPayer } from "./PaymentLinks.ts";
 import { PaidBy } from "./Payments.ts";
 import { Purchase, Purchases } from "./Purchases.ts";
 import { CustomerName, InvoiceName, OrderName, ServiceName } from "./Reference.ts";
@@ -48,6 +49,8 @@ export const Placement = Schema.Struct({
   referrer: Schema.NullOr(Line),
   /** What the customer was told that it costs. Nothing is ordered if that is not true any more. */
   total: Schema.optionalKey(Amount),
+  /** Who is to pay it, if that is somebody else. What it costs stays as it is until the last day of their link. */
+  payer: Schema.optionalKey(OtherPayer),
 });
 export type Placement = typeof Placement.Type;
 
@@ -58,8 +61,14 @@ export const RenewalOrder = Schema.Struct({
 });
 export type RenewalOrder = typeof RenewalOrder.Type;
 
-/** An order of somebody who has no account yet. The account is made with it, and there is none without the order. */
-export const FirstOrder = Schema.Struct({ account: FirstAccount, order: Placement });
+/**
+ * An order of somebody who has no account yet. The account is made with it, and there is none without the order. As
+ * nobody knows them, wsctl writes to nobody else for them: they get a link for whoever is to pay once they have ordered.
+ */
+export const FirstOrder = Schema.Struct({
+  account: FirstAccount,
+  order: Schema.Struct(Struct.omit(Placement.fields, ["payer"])),
+});
 export type FirstOrder = typeof FirstOrder.Type;
 
 /** What came of placing an order. The invoice of one that costs nothing is already paid. */
@@ -297,6 +306,8 @@ export const OrderView = Schema.Struct({
   isCancellable: Schema.Boolean,
   /** The day on which it is cancelled by itself if it is not paid until then. */
   givenUpOn: Schema.NullOr(CalendarDate),
+  /** When something in it is paid again, and how much with the taxes of today. Nothing before it is accepted. */
+  next: Schema.NullOr(Schema.Struct({ on: CalendarDate, total: Money })),
   services: Schema.Array(OrderedService),
   domains: Schema.Array(OrderedDomain),
   /** The domains that it renews, with the day up to which they are paid then. */
@@ -403,7 +414,7 @@ const renewing = { recurring: Schema.NullOr(Money) };
 
 /** An order as staff see it. */
 export const StaffOrderView = Schema.Struct({
-  ...Struct.omit(OrderView.fields, ["isCancellable", "givenUpOn", "status", "services", "domains"]),
+  ...Struct.omit(OrderView.fields, ["isCancellable", "givenUpOn", "next", "status", "services", "domains"]),
   ...forStaff,
   /** Its status, or what is missing although it was accepted. */
   state: OrderState,

@@ -20,11 +20,8 @@ export const usualDays: LinkDays = 14;
 const longestNote = 500;
 export const LinkNote = Notes.check(Schema.isMaxLength(longestNote));
 
-/** Unpaid invoices that somebody else is to pay. */
-export const PaymentLinkInput = Schema.Struct({
-  ...InvoiceGathering.fields,
-  /** Who gets a mail with the link. If nobody does, the customer passes it on. */
-  recipient: Schema.NullOr(Email),
+/** What somebody who pays with a link gets, and for how long. */
+const terms = {
   /** What the customer has to say to whoever pays. It stands in the mail and on the page. */
   note: LinkNote,
   days: LinkDays,
@@ -32,8 +29,20 @@ export const PaymentLinkInput = Schema.Struct({
   language: Language,
   /** Whether the mail has the invoices as files. */
   isEnclosed: Schema.Boolean,
+};
+
+/** Unpaid invoices that somebody else is to pay. */
+export const PaymentLinkInput = Schema.Struct({
+  ...InvoiceGathering.fields,
+  /** Who gets a mail with the link. If nobody does, the customer passes it on. */
+  recipient: Schema.NullOr(Email),
+  ...terms,
 });
 export type PaymentLinkInput = typeof PaymentLinkInput.Type;
+
+/** Somebody else who is to pay what is ordered. They get a mail with a link as soon as it is. */
+export const OtherPayer = Schema.Struct({ recipient: Email, ...terms });
+export type OtherPayer = typeof OtherPayer.Type;
 
 /** A link that was made. It is told this once, as only its digest is kept. */
 export const PaymentLink = Schema.Struct({ id: JointPaymentId, url: Schema.String, until: CalendarDate });

@@ -118,8 +118,25 @@ acceptance off.
 domain, nothing of their orders is set up, registered or transferred until staff accept the order, whatever is paid. From
 the first one on, everything goes by itself, in all accounts of that person.
 
-After ordering, customers see the invoice. With **Page after ordering** it can be the order instead, or at once the page of
-the payment provider that they chose. **Mail the first invoice** says whether the invoice of an order also comes by mail.
+### What customers see after ordering
+
+What the customer chose at the checkout is paid at once: with a kept payment method, or on the page of the payment
+provider. Then they are on the page of their order, which shows what is left to do:
+
+- **To pay by transfer**, it says where the money goes, with the reference first, and a QR code for the apps of banks. wsctl
+  waits for the transfer as if the customer had announced it. They can still change the payment method or cancel the order.
+- **If the payment failed**, it says why and offers the payment methods again. The reason is in words of wsctl, such as
+  "Not enough money or no credit left". What the provider said exactly stands in the history that staff see.
+- **Once it is paid**, it has the receipt, how each thing in the order is getting on, and when what is paid next.
+  Somebody new, who has neither a password nor a passkey yet, finds there how to get one.
+
+Somebody else can pay an order as well, such as the accounts department of the customer. **Payment link** at the checkout
+asks for their address, and they get a mail with [a link](#when-somebody-else-pays) once the order is placed. The invoice is
+then due on the last day of the link, so what they pay stays as it was ordered until then. Whoever is new, or has
+[not confirmed their address](security.md#whose-an-address-is), makes the link on the page of their order instead, and passes it
+on themselves.
+
+**Mail the first invoice** says whether the invoice of an order also comes by mail.
 
 ### What staff do with an order
 
@@ -628,7 +645,7 @@ narrowed down by status, product and day, searched by number and by what is in a
 
 The page of an order has what each thing in it costs, its invoice, what the customer wrote with it, and what happened to it
 and to its invoice. As long as nothing of an order is paid, runs or is on its way, the customer can cancel it, and its
-invoice with it. If you [cancel unpaid orders](#what-staff-do-with-an-order), the page also says on which day that happens.
+invoice with it. A transfer that is only announced does not keep them from that. If you [cancel unpaid orders](#what-staff-do-with-an-order), the page also says on which day that happens.
 What the customer wrote can be changed until the order is accepted.
 
 What happened names those who sign in to the account. Of your staff it says only that it was staff. Contacts read about
@@ -675,7 +692,8 @@ that is good for 14 days, and asks the customer by mail to pay if you want. You 
 **Payment link** on the page of an invoice, or of several that are paid at once, makes a link with which somebody pays them
 without an account, such as the accountant of the customer. The customer chooses for how long it is good, 14 days at first, and
 copies it or has wsctl send it by mail, with a few words of their own and with the invoices as files. Whoever may pay the
-invoices of an account can do this.
+invoices of an account can do this. wsctl sends it only for those who have [confirmed their own
+address](security.md#whose-an-address-is). Others copy the link.
 
 Whoever has the link sees who the customer is, the invoices that it is for, their files and what is left to pay, and nothing else
 of the account. They pay in any way that you offer, and get the receipt at the address that they enter. Nothing of what they pay

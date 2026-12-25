@@ -625,14 +625,22 @@ export const StaffRoute = Route.union({
   CustomFields: Route.make("/admin/custom-fields", {
     search: {
       of: Schema.optionalKey(Schema.Literals(["Customers", "Department", "Product"])),
-      department: Schema.optionalKey(DepartmentId),
       edit: editing(FieldId),
       /** In which language the texts of a choice are. */
       language: Schema.optionalKey(Language),
     },
   }),
-  Departments: Route.make("/admin/departments", {
-    search: { edit: editing(DepartmentId), remove: Schema.optionalKey(DepartmentId) },
+  Departments: Route.make("/admin/departments"),
+  NewDepartment: Route.make("/admin/departments/new"),
+  Department: Route.make("/admin/departments/:id", {
+    params: { id: DepartmentId },
+    search: {
+      form: Schema.optionalKey(Schema.Literal("remove")),
+      /** One of its custom fields, with its form in front of the page. */
+      field: editing(FieldId),
+      /** In which language the texts of a choice are. */
+      language: Schema.optionalKey(Language),
+    },
   }),
   /** Each kind of status has its own list there, with a form in front of the page. */
   Statuses: Route.make("/admin/statuses", {
@@ -682,7 +690,8 @@ export const StaffRoute = Route.union({
     search: {
       ...PictureFilter.fields,
       edit: Schema.optionalKey(Schema.Union([Schema.Literal("new"), PictureId])),
-      replace: Schema.optionalKey(PictureId),
+      /** Of the picture, its file and not its name. */
+      part: Schema.optionalKey(Schema.Literal("file")),
     },
   }),
   NetworkIssues: Route.make("/admin/network-issues", { search: NetworkIssueFilter.fields }),
@@ -1140,6 +1149,8 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Website: "settings",
   MailFilters: "support",
   Departments: "settings",
+  NewDepartment: "settings.change",
+  Department: "settings",
   CustomFields: "settings",
   Statuses: "settings",
   ReplyTimes: "settings",
