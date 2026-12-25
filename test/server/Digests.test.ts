@@ -59,6 +59,8 @@ layer(Post.layer, { buildPerTest: true })("A digest", (test) => {
       assert.strictEqual(letter.subject, "Daily digest, 16 Jan 2025");
       assert.lengthOf(String.split(letter.text, first), 2);
       assert.lengthOf(String.split(letter.text, second), 2);
+      const [logged] = yield* Database.use(({ read }) => read.query.emailLogs.findMany());
+      assert.notInclude(logged?.body, first, "who reads the log may not see all that Ada does");
       // What came at the hour or after it is for the next day.
       assert.notInclude(letter.text, third);
       assert.match(letter.html, /<a href="[^"]*\/admin\/orders\/[^"]+"/u);
