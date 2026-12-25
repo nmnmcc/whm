@@ -35,6 +35,7 @@ export const SelfLive = HttpApiBuilder.group(Api, "self", (handlers) =>
           isLetIn,
         })),
       ),
+    allowMailCodes: ({ payload }) => own((id) => operation(Credentials.allowMailCodes(id, payload.allowed))),
     keepSecondStep: () => own((id) => operation(SecondSteps.keep({ _tag: "User", id }))),
     get: () => Effect.map(CurrentUser, ({ session: { language, name } }) => ({ language, name })),
     edit: ({ payload }) => own((id) => operation(Users.changeProfile(id, payload))),

@@ -44,6 +44,15 @@ export const mail: Messages["mail"] = {
         "如果您不需要帳戶，可以忽略此郵件。沒有驗證碼，不會新增帳戶。",
       ),
     },
+    MailCodesOff: {
+      subject: "{{company}}：未傳送郵件驗證碼",
+      body: letter(
+        "有人在 {{company}} 為您的電子郵件地址申請了郵件驗證碼。您已關閉這種登入方式，因此沒有傳送驗證碼。",
+        "請使用密碼、通行金鑰或已連結的服務登入。如果這些方式都無法使用，請聯絡我們，我們會協助您。",
+        "裝置：{{device}}\n網路位址：{{origin}}",
+        "如果不是您本人的操作，則無需處理。沒有人登入成功。",
+      ),
+    },
     PasswordLocked: {
       subject: "{{company}}：錯誤密碼次數過多",
       body: letter(
@@ -885,6 +894,10 @@ export const mail: Messages["mail"] = {
   },
   signInChange: {
     password: "您的密碼已變更",
+    password_removed: "您的密碼已移除，今後登入無需密碼",
+    mail_codes_on: "已開啟郵件驗證碼登入",
+    mail_codes_off: "已關閉郵件驗證碼登入，也無法再透過郵件設定新密碼",
+    notices: "根據「登入與安全」中的選擇，您今後收到的登入相關郵件會減少",
     authenticator_added: "已設定驗證器",
     authenticator_removed: "驗證器已移除",
     passkey_added: "已新增一個通行金鑰",

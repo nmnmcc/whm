@@ -45,6 +45,9 @@ export const SecondCode = Schema.Redacted(Code).check(
   secretly((text) => digits.test(text) || recovery.test(text), expects("second_code")),
 );
 
+/** How many recovery codes somebody gets. */
+export const codesEach = 10;
+
 /** Codes for the day on which somebody has lost everything else. Each works once, and they are told only once. */
 export const RecoveryCodes = Schema.Array(Schema.Redacted(Schema.String));
 

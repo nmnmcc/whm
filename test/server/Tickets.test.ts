@@ -63,10 +63,13 @@ const guest = (departmentId: DepartmentId) => ({
 });
 
 const cookieOf = (id: CustomerId) =>
-  Effect.map(operation(Effect.flatMap(Effect.orDie(World.ownerOf(id)), Sessions.begin)), (token) => ({
-    cookie: `${customerCookie.key}=${Redacted.value(token)}`,
-    "sec-fetch-site": "same-origin",
-  }));
+  Effect.map(
+    operation(Effect.flatMap(Effect.orDie(World.ownerOf(id)), (person) => Sessions.begin(person, ["password"]))),
+    (token) => ({
+      cookie: `${customerCookie.key}=${Redacted.value(token)}`,
+      "sec-fetch-site": "same-origin",
+    }),
+  );
 
 const file = (name: string, content = "<script>alert(1)</script>") => new File([content], name, { type: "text/html" });
 

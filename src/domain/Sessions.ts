@@ -1,7 +1,8 @@
 /** Where somebody is signed in, and with what. */
 import { Array, Option, Schema, String } from "effect";
 
-import { CustomerId, SessionId } from "./Ids.ts";
+import { ActivityId, CustomerId, SessionId } from "./Ids.ts";
+import { Guessed, SignInWay } from "./Vocabulary.ts";
 
 /** Browsers and systems by the names that their makers gave them, which are the same in every language. */
 export const Browser = Schema.Literals(["Chrome", "Edge", "Firefox", "Opera", "Safari", "Samsung Internet"]);
@@ -51,6 +52,21 @@ export const deviceOf = (userAgent: string): Device => {
   return { browser: named(browsers, text), system: named(systems, text) };
 };
 
+/** That somebody signed in, or tried to. */
+export const SignInEvent = Schema.Struct({
+  id: ActivityId,
+  at: Schema.DateTimeUtc,
+  device: Device,
+  /** The address that they came from. */
+  ip: Schema.String,
+  outcome: Schema.TaggedUnion({
+    /** They are in, with what they have shown, the first thing first. */
+    Entered: { ways: Schema.Array(SignInWay) },
+    Refused: { guessed: Guessed },
+  }),
+});
+export type SignInEvent = typeof SignInEvent.Type;
+
 /** One place where somebody is signed in. */
 export const SessionView = Schema.Struct({
   id: SessionId,
@@ -68,3 +84,12 @@ export const SessionView = Schema.Struct({
   isHere: Schema.Boolean,
 });
 export type SessionView = typeof SessionView.Type;
+
+/** The device with which this was asked. */
+export const hereAmong = (sessions: ReadonlyArray<SessionView>): Device | null =>
+  Option.getOrNull(
+    Option.map(
+      Array.findFirst(sessions, ({ isHere }) => isHere),
+      ({ device }) => device,
+    ),
+  );

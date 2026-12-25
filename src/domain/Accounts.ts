@@ -87,6 +87,10 @@ const intent = { cart: Schema.optionalKey(Cart) };
 export const Registration = reachable(Schema.Struct({ ...opening, ...intent, key: FirstKey }));
 export type Registration = typeof Registration.Type;
 
+/** The same for whoever has come back from another service, with which they sign in from then on. */
+export const RegistrationElsewhere = reachable(Schema.Struct({ ...opening, ...intent }));
+export type RegistrationElsewhere = typeof RegistrationElsewhere.Type;
+
 /** The same with an address that they have not shown to be theirs here. */
 export const Introduction = reachable(Schema.Struct({ ...opening, ...intent, email: Email }));
 export type Introduction = typeof Introduction.Type;

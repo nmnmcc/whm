@@ -574,4 +574,16 @@ export const vocabulary: Messages["vocabulary"] = {
     reboot: "机器已重启",
     reinstall: "机器已重装",
   },
+  signInWay: {
+    password: "密码",
+    passkey: "通行密钥",
+    service: "其他服务",
+    mail: "邮件",
+    link: "其他网站的链接",
+    totp: "身份验证器",
+    recovery_code: "恢复码",
+    let_in: "由其他设备放行",
+  },
+  guessed: { password: "密码不正确", mail_code: "邮件验证码不正确", second_step: "验证码不正确" },
+  signInNotice: { new_browser: "新浏览器登录", change: "登录方式更改", wrong_tries: "错误次数过多" },
 };

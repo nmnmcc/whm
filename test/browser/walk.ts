@@ -5,7 +5,7 @@
  * small screen, and what does not keep to the design. Whoever adds a page has
  * it tested here once something links to it.
  */
-import { NodeHttpClient } from "@effect/platform-node";
+import { NodeCrypto, NodeHttpClient } from "@effect/platform-node";
 import {
   Array,
   Context,
@@ -23,7 +23,6 @@ import {
   Semaphore,
   String,
 } from "effect";
-import { Digest } from "effect/crypto";
 import type { Browser, BrowserContext, Locator, Page } from "playwright-core";
 
 import { CustomerRoute } from "#customer/routes";
@@ -390,5 +389,5 @@ export const fillCart = Effect.fn("fillCart")(function* (page: Page) {
 /** An installation with the sample in it, and staff who are signed in. */
 export const services = Office.layer.pipe(
   Layer.provideMerge(Installation.layer),
-  Layer.provideMerge(Layer.merge(NodeHttpClient.layerNodeHttp, Digest.layerWebCrypto)),
+  Layer.provideMerge(Layer.merge(NodeHttpClient.layerNodeHttp, NodeCrypto.layer)),
 );

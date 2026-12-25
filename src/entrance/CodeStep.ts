@@ -32,7 +32,9 @@ export const AddressStep = Html.component({
   name: "AddressStep",
   props: Schema.Struct({
     purpose: CodePurpose,
-    /** Where the way back leads if it stands in front of a page. */
+    /** The address that they are likely to have, if anything says so. */
+    email: Schema.String,
+    /** Where the way back leads if there is one. */
     back: Schema.NullOr(Schema.String),
   }),
   model: Schema.Null,
@@ -44,10 +46,10 @@ export const AddressStep = Html.component({
     update: ($) => $.model,
     view: (h) => {
       const { words } = h.reads;
-      const { back, purpose } = h.props;
+      const { back, email, purpose } = h.props;
       const { code, signIn } = words.messages.entrance;
       return AddressForm(h, {
-        props: { success: null, subject: { purpose, language: words.language }, initial: { email: "" } },
+        props: { success: null, subject: { purpose, language: words.language }, initial: { email } },
         view: (form) => {
           const fields = Fields.of(h, words, form);
           return fields.form(
@@ -85,7 +87,7 @@ export const CodeStep = Html.component({
   name: "CodeStep",
   props: Schema.Struct({
     sent: Schema.toType(BegunSignIn.cases.Code),
-    /** Where the way back leads if it stands in front of a page. */
+    /** Where the way back leads if there is one. */
     back: Schema.NullOr(Schema.String),
   }),
   /** How far it is with another code. */

@@ -28,7 +28,6 @@ export const account = {
   },
   email: {
     title: "E-mail address",
-    isConfirmed: "Confirmed",
     isUnconfirmed: "Not confirmed",
     next: "New e-mail address",
     hint: "For signing in; counts once the link there was followed",
@@ -41,12 +40,7 @@ export const account = {
     done: "Changed; the former address was told",
   },
   /** Above the two that follow. */
-  connected: "Connected services",
   identities: {
-    title: "Other services",
-    none: "None",
-    service: "Service",
-    used: (used: string | null) => (used === null ? "Never used" : `Last used on ${used}`),
     disconnect: "Disconnect",
     question: (name: string) => `Disconnect ${name}`,
     consequence: "No more sign-in with it",
@@ -54,9 +48,7 @@ export const account = {
   },
   applications: {
     title: "Applications",
-    used: (allowed: string, used: string | null) =>
-      used === null ? `allowed on ${allowed}, never used` : `allowed on ${allowed}, last used on ${used}`,
-    open: "Open",
+    allowed: "Allowed",
     withdraw: "Withdraw",
     question: (name: string) => `Withdraw access of ${name}`,
     consequence: "The next sign-in there asks again",
@@ -69,8 +61,6 @@ export const account = {
   },
   phonePin: {
     title: "Telephone PIN",
-    isMade: "Set",
-    isMissing: "None",
     intro: "Asked for on calls to the support team",
     show: "Show",
     make: "New PIN",
@@ -100,11 +90,9 @@ export const account = {
   },
   person: {
     title: "Person",
-    nameAndLanguage: "Name and language",
     name: "Name",
     languageHint: "Pages and sign-in mails",
     removeTitle: "Delete sign-in",
-    isRemovable: "Possible",
     removeHint: "Name, address and password; only without any account",
     removeConsequence: "Cannot be undone",
     remove: "Delete",

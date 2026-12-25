@@ -37,6 +37,7 @@ export type Purpose =
   | "plugin"
   | "provider"
   | "puzzle"
+  | "recoveryCodes"
   | "server"
   | "service"
   | "store"

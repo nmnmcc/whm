@@ -28,7 +28,7 @@ layer(World.layer, { buildPerTest: true })("Pictures of staff", (test) => {
         email: Email.make("root@example.com"),
         password: Redacted.make("correct horse battery staple"),
       });
-      const token = yield* operation(Sessions.begin({ _tag: "Admin", id }));
+      const token = yield* operation(Sessions.begin({ _tag: "Admin", id }, ["password"]));
       const pictureOf = Effect.map(
         Sessions.staffOf(token, ""),
         Option.flatMap(({ picture }) => Option.fromNullOr(picture)),

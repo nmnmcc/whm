@@ -17,10 +17,12 @@ export const entrance: CustomerTexts["entrance"] = {
   },
   elsewhere: {
     working: "ログイン中…",
-    cancelled: "ログインをキャンセルしました",
-    unknown: "連携しているアカウントはありません",
-    register: "アカウントを作成",
-    connectLater: "既存のアカウントは「ログインとセキュリティ」で連携",
+    connect: (provider: string) => `${provider} と連携`,
+    account: "アカウント",
+    existing: "既存のアカウント",
+    new: "新しいアカウント",
+    email: "アカウントのメールアドレス",
+    proof: "確認方法",
   },
   verify: {
     confirm: "確認",

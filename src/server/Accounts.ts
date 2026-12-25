@@ -215,7 +215,7 @@ export const register = Effect.fn("Accounts.register")(function* (
               asThemselves(person, ip),
             )
           : [];
-      return { codes, token: yield* Sessions.begin(person) };
+      return { codes, token: yield* Sessions.begin(person, ["mail"]) };
     }),
   );
 });

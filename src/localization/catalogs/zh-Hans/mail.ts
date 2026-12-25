@@ -44,6 +44,15 @@ export const mail: Messages["mail"] = {
         "如果您不需要账户，可以忽略此邮件。没有验证码，不会新建账户。",
       ),
     },
+    MailCodesOff: {
+      subject: "{{company}}：未发送邮件验证码",
+      body: letter(
+        "有人在 {{company}} 为您的电子邮箱申请了邮件验证码。您已关闭这种登录方式，因此没有发送验证码。",
+        "请使用密码、通行密钥或已关联的服务登录。如果这些方式都无法使用，请联系我们，我们会协助您。",
+        "设备：{{device}}\n网络地址：{{origin}}",
+        "如果不是您本人的操作，则无需处理。没有人登录成功。",
+      ),
+    },
     PasswordLocked: {
       subject: "{{company}}：错误密码次数过多",
       body: letter(
@@ -885,6 +894,10 @@ export const mail: Messages["mail"] = {
   },
   signInChange: {
     password: "您的密码已更改",
+    password_removed: "您的密码已移除，今后登录无需密码",
+    mail_codes_on: "已开启邮件验证码登录",
+    mail_codes_off: "已关闭邮件验证码登录，也无法再通过邮件设置新密码",
+    notices: "根据“登录与安全”中的选择，您今后收到的登录相关邮件会减少",
     authenticator_added: "已设置身份验证器",
     authenticator_removed: "身份验证器已移除",
     passkey_added: "已添加一个通行密钥",
