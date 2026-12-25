@@ -524,12 +524,12 @@ fieldset[disabled] .views {
 }
 
 /* The languages of an article: with a text, with one that is outdated, and without one. */
-.tongues,
-.tongues-key {
+.language-boxes,
+.language-key {
   display: flex;
   gap: 0.1875rem;
 }
-.tongues-key {
+.language-key {
   flex-wrap: wrap;
   gap: 0.5rem 1.5rem;
   color: var(--dim);
@@ -541,7 +541,7 @@ fieldset[disabled] .views {
     align-items: center;
   }
 }
-.tongue {
+.language-box {
   display: grid;
   place-content: center;
   block-size: 1.5rem;
@@ -549,15 +549,15 @@ fieldset[disabled] .views {
   border: 1px solid transparent;
   font: 700 0.6875rem/1 var(--face);
 }
-.tongue-has {
+.language-box-has {
   background: var(--ink);
   color: var(--surface);
 }
-.tongue-outdated {
+.language-box-outdated {
   border: 2px solid var(--warn);
   color: var(--ink);
 }
-.tongue-missing {
+.language-box-missing {
   background: var(--field);
   color: var(--faint);
   font-weight: 400;

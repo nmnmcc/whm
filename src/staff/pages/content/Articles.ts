@@ -63,7 +63,7 @@ type Standing = "has" | "outdated" | "missing";
 
 /** A language as a small box, which looks as its text stands. */
 const LanguageBox = <M>(h: Html.H<M>, language: Language, standing: Standing) =>
-  h.span.class("tongue", `tongue-${standing}`).children(monograms[language]);
+  h.span.class("language-box", `language-box-${standing}`).children(monograms[language]);
 
 const standingNames = ({ catalog: { translations } }: StaffTexts): Readonly<Record<Standing, string>> => ({
   has: translations.state.current,
@@ -74,7 +74,7 @@ const standingNames = ({ catalog: { translations } }: StaffTexts): Readonly<Reco
 /** In which languages an article is, and where the original says something else by now. */
 const LanguageBoxes = <M>(h: Html.H<M>, texts: StaffTexts, { languages }: Pick<StaffArticleEntry, "languages">) => {
   const names = standingNames(texts);
-  return h.ul.class("tongues").children(
+  return h.ul.class("language-boxes").children(
     ...Array.map(Language.literals, (language) => {
       const standing = pipe(
         Array.findFirst(languages, (one) => one.language === language),
@@ -233,7 +233,7 @@ export const Articles = Html.component({
             }),
             Array.isReadonlyArrayNonEmpty(articles.entries) &&
               h.ul
-                .class("tongues-key")
+                .class("language-key")
                 .attr("aria-hidden", "true")
                 .children(
                   ...Array.map(["has", "outdated", "missing"] as const, (standing) =>
