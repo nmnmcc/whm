@@ -1,6 +1,6 @@
 /** Two accounts that become one: whose words count, and what comes of it for the money and for who is told. */
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Redacted, Struct } from "effect";
+import { Array, Effect, Option, Redacted, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import { type Answers, FieldKey } from "#domain/CustomFields";
@@ -16,8 +16,10 @@ import * as Erasure from "#server/Erasure";
 import * as Ledger from "#server/Ledger";
 import * as Merging from "#server/Merging";
 import { inquiry, ofAccount, operation } from "#server/Operation";
+import * as Sessions from "#server/Sessions";
 
 import * as Desk from "../support/desk.ts";
+import { charles, follow, invite } from "../support/joining.ts";
 import * as World from "../support/world.ts";
 
 const lena = Email.make("lena@example.org");
@@ -117,6 +119,39 @@ layer(World.layer, { buildPerTest: true })("Two accounts of one customer", (test
       const { id: second } = yield* World.addCustomer("Hanako Sato", { ownerId });
       const toldOnce = yield* Desk.telling(operation(Merging.mergeAs(first, mergerWith(second))));
       assert.deepStrictEqual(toldOnce, ["AccountsMerged to Person"]);
+    }),
+  );
+
+  test.effect("let in whoever was invited to the one that is gone", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer("Lena Schmidt", { email: lena });
+      const { id: otherId } = yield* World.addCustomer("Schmidt & Co.", { email: office });
+      const invited = yield* invite(otherId);
+      yield* operation(Merging.mergeAs(id, mergerWith(otherId)));
+      yield* follow(invited.link);
+      const { read } = yield* Database;
+      const place = yield* read.query.contacts.findFirst({ where: { id: invited.id } });
+      World.isWith(place, { customerId: id, email: charles });
+      assert.isNotNull(place?.userId);
+    }),
+  );
+
+  test.effect("have one way in, also for whoever was in both at once", () =>
+    Effect.gen(function* () {
+      const { id, ownerId } = yield* World.addCustomer("Lena Schmidt", { email: lena });
+      const { id: otherId } = yield* World.addCustomer("Schmidt & Co.", { ownerId });
+      const session = yield* operation(Sessions.begin({ _tag: "User", id: ownerId }, ["password"]));
+      const choose = (customerId: CustomerId) => operation(Sessions.choose(ownerId, session, customerId));
+      const isIn = (customerId: CustomerId) =>
+        Effect.map(
+          Sessions.customerOf(session, "").pipe(Effect.provideService(Sessions.Named, customerId)),
+          Option.isSome,
+        );
+      yield* choose(otherId);
+      yield* choose(id);
+      assert.deepStrictEqual([yield* isIn(id), yield* isIn(otherId)], [true, true]);
+      yield* operation(Merging.mergeAs(id, mergerWith(otherId)));
+      assert.deepStrictEqual([yield* isIn(id), yield* isIn(otherId)], [true, false]);
     }),
   );
 

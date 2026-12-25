@@ -15,6 +15,9 @@ import { Installation } from "./installation.ts";
 import { asked, browsers, listenTo, obstacles, opened, signIn, visitor, wide } from "./person.ts";
 import { at, consentOf, entryOf, send, services } from "./walk.ts";
 
+/** The menu at the end of the bar, which is named after the account that the page shows. */
+const menuOf = (page: Page, account: string) => page.getByRole("button", { name: `Account: ${account}`, exact: true });
+
 layer(services, {
   timeout: "2 minutes",
   excludeTestServices: true,
@@ -596,7 +599,7 @@ layer(services, {
       // The address is proposed, and a code goes there first, as nobody says that it is theirs.
       const { page: other } = yield* back;
       yield* asked(() => other.getByRole("radio", { name: "New account" }).check({ force: true }));
-      yield* asked(() => other.waitForURL("**/login/with/aoi-id?account=new"));
+      yield* asked(() => other.waitForURL("**/login/with/aoi-id?do=register"));
       yield* asked(() => other.getByRole("button", { name: "Send code" }).waitFor());
       assert.strictEqual(yield* asked(() => other.locator("main [name=email]").inputValue()), lena);
       assert.deepStrictEqual(yield* obstacles(other), []);
@@ -834,6 +837,78 @@ layer(services, {
       yield* asked(() => page.getByRole("alertdialog").getByRole("button", { name: "Löschen" }).click());
       yield* asked(() => row.waitFor({ state: "detached" }));
       assert.strictEqual(yield* chosen, "Lena Schmidt");
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("show one account in each tab, and change nothing in another one", () =>
+    Effect.gen(function* () {
+      const { signUp, url } = yield* Installation;
+      const email = "robin@example.com";
+      yield* signUp({
+        name: "Robin",
+        company: "",
+        email,
+        phone: null,
+        taxId: "",
+        language: "en",
+        currency: "EUR",
+        timeZone: null,
+        marketing: false,
+        answers: {},
+        address: {
+          country: "DE",
+          area: "",
+          locality: "Berlin",
+          district: "",
+          postcode: "10115",
+          sortingCode: "",
+          lines: ["Invalidenstraße 1"],
+        },
+      });
+      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
+      yield* signIn(context, url, "customer", email);
+      const first = yield* opened(context);
+      const problems = listenTo(first);
+      const club = "Rowing club";
+      yield* asked(() => first.goto(at("/accounts?do=new"), { waitUntil: "networkidle" }));
+      const form = first.locator("dialog[open]");
+      yield* asked(() => form.getByLabel("Name", { exact: true }).fill(club));
+      yield* asked(() => form.getByRole("button", { name: "Create" }).click());
+      yield* asked(() => menuOf(first, club).waitFor());
+      assert.isTrue(new URL(first.url()).searchParams.has("account"));
+
+      // The first of both goes on in the next tab, and is the one that was chosen last from then on.
+      const next = yield* opened(context);
+      yield* asked(() => next.goto(at("/accounts"), { waitUntil: "networkidle" }));
+      const row = (name: string) => next.locator("main tbody tr").filter({ hasText: name });
+      assert.include(yield* asked(() => row(club).innerText()), "Owner");
+      assert.deepStrictEqual(yield* obstacles(next), []);
+      yield* asked(() => row("Robin").getByRole("link", { name: "Robin", exact: true }).first().click());
+      yield* asked(() => menuOf(next, "Robin").waitFor());
+
+      const renamed = "Rowing club of 1890";
+      yield* asked(() => first.goto(at("/account"), { waitUntil: "networkidle" }));
+      yield* asked(() => menuOf(first, "Robin").waitFor());
+      yield* asked(() => menuOf(first, "Robin").click());
+      yield* asked(() => first.getByRole("link", { name: club }).click());
+      yield* asked(() => menuOf(first, club).waitFor());
+      yield* asked(() => next.reload({ waitUntil: "networkidle" }));
+      yield* asked(() => menuOf(next, "Robin").waitFor());
+
+      yield* asked(() => first.getByRole("link", { name: "Account", exact: true }).first().click());
+      const profile = first.locator("main section").filter({ hasText: "Profile" });
+      yield* asked(() => profile.getByRole("link", { name: "Edit" }).first().click());
+      yield* asked(() => form.getByLabel("Name", { exact: true }).fill(renamed));
+      yield* asked(() => form.getByRole("button", { name: "Save" }).click());
+      yield* asked(() => first.locator(".toasts .toast", { hasText: "Saved" }).waitFor());
+      yield* asked(() => first.reload({ waitUntil: "networkidle" }));
+      yield* asked(() => menuOf(first, renamed).waitFor());
+      yield* asked(() => next.reload({ waitUntil: "networkidle" }));
+      yield* asked(() => menuOf(next, "Robin").click());
+      yield* asked(() => next.getByRole("link", { name: renamed }).waitFor());
+      assert.strictEqual(yield* asked(() => next.locator(".menu-entry[aria-current]").count()), 1);
+      assert.include(yield* asked(() => next.locator(".menu-entry[aria-current]").innerText()), "Robin");
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );

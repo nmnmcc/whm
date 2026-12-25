@@ -484,6 +484,11 @@ export const activity: Messages["activity"] = (format) => ({
   AccountEntered: () => "Passage à ce compte",
   AccountJoined: () => "Acceptation de l’invitation au compte",
   AccountLeft: () => "Départ du compte",
+  InvitationDeclined: ({ name }) => `Invitation refusée : ${name}`,
+  InvitationWanted: ({ name }) => `Nouvelle invitation demandée : ${name}`,
+  AccountOffered: ({ name, until }) => `Compte proposé à ${name} jusqu’au ${format.day(until)}`,
+  OfferWithdrawn: ({ name }) => `Retrait de la proposition du compte à ${name}`,
+  OfferDeclined: ({ name }) => `Reprise du compte refusée : ${name}`,
   OwnerChanged: ({ owner }) => `Compte cédé à ${owner}`,
   ProfileChanged: () => "Modification des informations du compte",
   TermChanged: ({ on, term }) =>
@@ -540,6 +545,8 @@ export const activity: Messages["activity"] = (format) => ({
   ApplicationAllowed: ({ name }) => `Autorisation de l’application ${name}`,
   ApplicationWithdrawn: ({ name }) => `Retrait de l’autorisation de ${name}`,
   ApplicationSecretRenewed: ({ name }) => `Renouvellement du secret de ${name}`,
+  ApiKeyReplaced: ({ name, until }) =>
+    `Remplacement de la clé d’API ${name} ; l’ancienne reste valable jusqu’au ${format.day(until)}`,
   SecretReplaced: ({ name, secret }) => `Remplacement de « ${secret} » de ${name}`,
   SigningKeyReplaced: () => "Remplacement de la clé de signature pour les applications",
   PhonePinCompared: ({ isRight }) => (isRight ? "Code téléphonique exact" : "Code téléphonique erroné"),

@@ -10,7 +10,9 @@ import { DisputeOutcome } from "./Disputes.ts";
 import { Rule } from "./Errors.ts";
 import {
   ActivityId,
+  AdminId,
   AffiliateId,
+  ApiKeyId,
   CancelRequestId,
   ContactId,
   CampaignId,
@@ -117,6 +119,10 @@ export const Message = Schema.TaggedUnion({
   Invitation: { link: Link },
   /** The owner of an account asks a contact to come in. */
   AccountInvitation: { contactId: ContactId, link: Link },
+  /** Somebody whom they have invited into an account does not want to come. */
+  InvitationDeclined: { customerId: CustomerId, name: Schema.String },
+  /** Somebody whom they have invited came when the link did not work any more, and wants another one. */
+  InvitationWanted: { customerId: CustomerId, name: Schema.String },
   /** Goes to the address with which someone signed in before. */
   EmailChanged: { email: Schema.String },
   /** The same after they have changed it themselves. With the link it is taken back. */
@@ -131,6 +137,10 @@ export const Message = Schema.TaggedUnion({
   OwnerChanged: { customerId: CustomerId },
   /** Goes to the owners of two accounts that have become one, which had this name and this address. */
   AccountsMerged: { customerId: CustomerId, former: Schema.String, email: Schema.String },
+  /** Goes to a member who is to own the account from then on. */
+  AccountOffered: { customerId: CustomerId, until: CalendarDate },
+  /** A member does not want to own the account. */
+  OfferDeclined: { customerId: CustomerId, name: Schema.String },
   OrderConfirmation: { orderId: OrderId },
   /** With what staff have written about it, if anything. */
   OrderCancelled: { orderId: OrderId, message: Schema.String },
@@ -284,6 +294,8 @@ export const Message = Schema.TaggedUnion({
   StaffProjectMention: { messageId: ProjectMessageId },
   /** A colleague has named the reader in a note about a customer. */
   StaffNoteMention: { noteId: CustomerNoteId },
+  /** What the reader wants to be told of once a day. */
+  StaffDigest: { adminId: AdminId, toldAt: Schema.DateTimeUtcFromString },
   /** Something that wsctl was to do by itself has failed for good. */
   StaffFailure: { failureId: FailureId },
   /** Somebody has to do something. */
@@ -316,6 +328,8 @@ export const Message = Schema.TaggedUnion({
   StaffVisitorBlocked: { network: Schema.String, email: Schema.String, until: Schema.DateTimeUtc },
   /** Where registrars knew something else of domains than what was recorded here, as it was summed up on a day. */
   StaffDomains: { day: CalendarDate },
+  /** A key of the API that an administrator has made ends soon. */
+  StaffKeyEnding: { keyId: ApiKeyId },
 });
 export type Message = typeof Message.Type;
 
@@ -367,6 +381,9 @@ export const noticeOf = {
 } as const satisfies Partial<Record<MessageName, StaffNotice>>;
 export type StaffMessage = Extract<Message, { readonly _tag: keyof typeof noticeOf }>;
 
+/** Whether a message is as good the next day, so that it can be gathered. A reminder of what is due soon is not. */
+export const canWait = (name: MessageName): boolean => name !== "StaffReplyDue";
+
 /** What words are for: a message of wsctl, or whatever staff write about a topic. */
 export type Purpose = Exclude<MessageName, "Custom"> | Topic;
 
@@ -385,6 +402,8 @@ export const kinds: Record<Purpose, MailKind> = {
   SecondStepsEnding: "general",
   Invitation: "general",
   AccountInvitation: "general",
+  InvitationDeclined: "general",
+  InvitationWanted: "general",
   EmailChanged: "general",
   EmailReplaced: "general",
   SignInChanged: "general",
@@ -392,6 +411,8 @@ export const kinds: Record<Purpose, MailKind> = {
   AddressChanged: "general",
   OwnerChanged: "general",
   AccountsMerged: "general",
+  AccountOffered: "general",
+  OfferDeclined: "general",
   OrderConfirmation: "product",
   OrderCancelled: "product",
   InvoiceCreated: "invoice",
@@ -479,6 +500,7 @@ export const kinds: Record<Purpose, MailKind> = {
   StaffProjectNews: "staff",
   StaffProjectMention: "staff",
   StaffNoteMention: "staff",
+  StaffDigest: "staff",
   StaffFailure: "staff",
   StaffTodo: "staff",
   StaffView: "staff",
@@ -493,6 +515,7 @@ export const kinds: Record<Purpose, MailKind> = {
   StaffServer: "staff",
   StaffVisitorBlocked: "staff",
   StaffDomains: "staff",
+  StaffKeyEnding: "staff",
 };
 
 /**

@@ -3,7 +3,8 @@ import type { StaffTexts } from "../../en/staff/index.ts";
 export const permissions: StaffTexts["permissions"] = {
   everything: "全部內容，包括將來新增的",
   nothing: "無",
-  presets: "快速選擇",
+  template: "範本",
+  ownChoice: "自選",
   onlyLook: "唯讀",
   name: "權限",
   area: "類別",

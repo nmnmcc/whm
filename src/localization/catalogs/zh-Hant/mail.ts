@@ -99,10 +99,26 @@ export const mail: Messages["mail"] = {
         "如果您不清楚這份邀請的來由，請忽略此郵件。",
       ),
     },
+    InvitationDeclined: {
+      subject: "{{invited}} 拒絕了邀請",
+      body: letter(
+        "{{invited}} 不加入 {{customer}} 在 {{company}} 的帳戶。",
+        "邀請已失效。您可以在成員清單中重新傳送邀請。",
+      ),
+    },
+    InvitationWanted: {
+      subject: "{{invited}} 申請新的邀請",
+      body: letter(
+        "{{invited}} 想接受加入 {{customer}} 帳戶的邀請，但邀請已過期。",
+        "您可以在成員清單中重新傳送邀請：\n{{link}}",
+        "如果您不再需要對方加入，無需任何操作。",
+      ),
+    },
     OwnerChanged: {
       subject: "{{customer}} 的帳戶已更換擁有者",
       body: letter(
         "{{customer}} 在 {{company}} 的帳戶現在歸 {{owner}} 所有。",
+        "原擁有者的付款方式已刪除。新增付款方式之前不會自動扣款，新帳單需要手動支付。",
         "如果您對此並不知情，請立即與我們聯絡。",
       ),
     },
@@ -111,6 +127,20 @@ export const mail: Messages["mail"] = {
       body: letter(
         "{{former}} 在 {{company}} 的帳戶（{{email}}）現已併入 {{customer}} 的帳戶。其服務、網域、帳單和工單都在該帳戶中，原先可存取其中任一帳戶的人現在可存取全部內容。",
         "如果您對此並不知情，請立即與我們聯絡。",
+      ),
+    },
+    AccountOffered: {
+      subject: "{{owner}} 希望將 {{customer}} 的帳戶轉讓給您",
+      body: letter(
+        "{{owner}} 希望將 {{customer}} 在 {{company}} 的帳戶轉讓給您。",
+        "您接受後，帳戶即歸您所有。您可以在 {{until}} 前在此接受或拒絕：\n{{link}}",
+      ),
+    },
+    OfferDeclined: {
+      subject: "{{invited}} 不接受帳戶轉讓",
+      body: letter(
+        "{{invited}} 不接受 {{customer}} 在 {{company}} 的帳戶轉讓。",
+        "帳戶仍歸您所有。您可以將帳戶轉讓給其他成員。",
       ),
     },
     EmailChanged: {
@@ -669,6 +699,14 @@ export const mail: Messages["mail"] = {
       subject: "與註冊商的差異",
       body: paragraphs("註冊商對以下網域的記錄與此處不同：", "{{items}}", "{{link}}"),
     },
+    StaffKeyEnding: {
+      subject: "API 金鑰「{{description}}」將於 {{until}} 到期",
+      body: paragraphs(
+        "您末四位為 {{ending}} 的 API 金鑰「{{description}}」有效期限至 {{until}}，之後使用該金鑰的程式將被拒絕。",
+        given("at", "上次使用：{{at}}"),
+        "更換後的新金鑰權限相同，舊金鑰會繼續有效幾天，方便您完成替換：\n{{link}}",
+      ),
+    },
     StaffTicketRule: {
       subject: "工單等待處理：{{subject}}（{{rule}}）",
       body: paragraphs(
@@ -765,6 +803,10 @@ export const mail: Messages["mail"] = {
       subject: "{{actor}} 提到了您：{{customer}}",
       body: paragraphs("{{actor}} 在關於客戶「{{customer}}」的備註中提到了您：", "{{message}}", "{{link}}"),
     },
+    StaffDigest: {
+      subject: "{{day}} 通知摘要",
+      body: "上次摘要之後的通知：\n\n{{#entries}}{{at}} – {{subject}}\n{{link}}\n\n{{/entries}}",
+    },
     StaffFailure: {
       subject: "失敗：{{task}}{{#subject}} – {{subject}}{{/subject}}",
       body: paragraphs(
@@ -841,6 +883,8 @@ export const mail: Messages["mail"] = {
   },
   action: {
     accept_invitation: "接受邀請",
+    see_members: "開啟成員清單",
+    see_accounts: "開啟帳戶清單",
     answer: "回覆",
     check_details: "核對資料",
     choose_password: "設定密碼",
@@ -857,6 +901,7 @@ export const mail: Messages["mail"] = {
     see_commissions: "查看佣金",
     see_customer: "開啟客戶",
     see_day: "查看每日工作",
+    replace_key: "更換金鑰",
     see_differences: "查看差異",
     see_dispute: "開啟爭議",
     see_domain: "查看網域",

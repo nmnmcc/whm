@@ -466,6 +466,16 @@ export const Activity = Schema.TaggedUnion({
   /** Someone has followed an invitation into the account. */
   AccountJoined: {},
   AccountLeft: {},
+  /** Somebody did not want to come into the account. */
+  InvitationDeclined: { name: Text },
+  /** Somebody asked for a new link, as they came when the time of the one before was over. */
+  InvitationWanted: { name: Text },
+  /** The owner wants to give the account to a member, who has until that day to accept. */
+  AccountOffered: { name: Text, until: CalendarDate },
+  /** The owner did not want that any more. */
+  OfferWithdrawn: { name: Text },
+  /** The member did not want it. */
+  OfferDeclined: { name: Text },
   /** The account belongs to somebody else from now on. */
   OwnerChanged: { owner: Text },
   ProfileChanged: {},
@@ -536,6 +546,8 @@ export const Activity = Schema.TaggedUnion({
   ApplicationAllowed: { name: Text },
   ApplicationWithdrawn: { name: Text },
   ApplicationSecretRenewed: { name: Text },
+  /** A key of the API got a successor, and works on until then. */
+  ApiKeyReplaced: { name: Text, until: CalendarDate },
   /** Staff put a new key into the place of all with which wsctl signs for other programs. */
   SigningKeyReplaced: {},
   PhonePinMade: {},

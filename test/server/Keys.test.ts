@@ -31,6 +31,8 @@ const make = Effect.fnUntraced(function* (input: Partial<ApiKeyInput> = {}) {
   );
 });
 
+const listed = inquiry(Staff.keyList());
+
 const show = (key: string, path = "/api/staff/self", sent: Sent = {}) =>
   send(path, { ...sent, isProgram: true, headers: { ...sent.headers, authorization: `Bearer ${key}` } });
 
@@ -143,10 +145,80 @@ layer(services, { buildPerTest: true })("The key of a program", (test) => {
 
   test.effect("is listed with its end, and never with what is secret", () =>
     Effect.gen(function* () {
-      const { id } = yield* make({ days: 365 });
-      const [listed] = yield* inquiry(Staff.keyList());
-      World.isWith(listed, { id, expiresAt: DateTime.add(yield* DateTime.now, { days: 365 }) });
-      assert.notProperty(listed, "digest");
+      const { id, key } = yield* make({ days: 365 });
+      const [view] = yield* listed;
+      World.isWith(view, {
+        id,
+        ending: String.takeRight(4)(Redacted.value(key)),
+        expiresAt: DateTime.add(yield* DateTime.now, { days: 365 }),
+        isReplaced: false,
+        lastUse: null,
+      });
+      assert.notProperty(view, "digest");
+      assert.strictEqual(view?.days.length, 14);
+    }),
+  );
+
+  test.effect("gives way to another with the same rights, and works on for some days", () =>
+    Effect.gen(function* () {
+      const ada = yield* addAdmin("Ada");
+      const input = { description: "Shop", networks: [] } as const;
+      const before = yield* operation(Staff.addKey(ada, { ...input, permissions: ["catalog"], days: 90 }));
+      yield* TestClock.adjust("10 days");
+      const after = yield* operation(Staff.replaceKey(ada, before.id, { days: 7 }));
+      const now = yield* DateTime.now;
+
+      const [old, fresh] = yield* listed;
+      World.isWith(old, { id: before.id, isReplaced: true, expiresAt: DateTime.add(now, { days: 7 }) });
+      World.isWith(fresh, { id: after.id, isReplaced: false, expiresAt: DateTime.add(now, { days: 90 }) });
+      assert.deepStrictEqual(fresh?.permissions, ["catalog"]);
+      for (const { key } of [before, after]) assert.strictEqual((yield* show(Redacted.value(key))).status, 200);
+
+      // It has a successor already, and nobody replaces the key of somebody else.
+      const other = yield* addAdmin("Edith");
+      const again = operation(Staff.replaceKey(ada, before.id, { days: 7 }));
+      const stolen = operation(Staff.replaceKey(other, after.id, { days: 7 }));
+      for (const refused of [again, stolen]) {
+        assert.strictEqual((yield* Effect.flip(refused))._tag, "NotFound");
+      }
+
+      yield* TestClock.adjust("7 days");
+      assert.strictEqual(yield* refusal(Redacted.value(before.key)), "expired");
+      assert.strictEqual((yield* show(Redacted.value(after.key))).status, 200);
+
+      // One that ends sooner anyway does not last any longer for that.
+      yield* TestClock.adjust("80 days");
+      yield* operation(Staff.replaceKey(ada, after.id, { days: 30 }));
+      const ending = Array.findFirst(yield* listed, ({ id }) => id === after.id);
+      World.isWith(yield* Effect.fromOption(ending), { expiresAt: DateTime.add(now, { days: 90 }) });
+    }),
+  );
+
+  test.effect("ends at once if it is replaced because somebody else has it", () =>
+    Effect.gen(function* () {
+      const ada = yield* addAdmin("Ada");
+      const input = { description: "Shop", permissions: ["all"], networks: [], days: null } as const;
+      const { id, key } = yield* operation(Staff.addKey(ada, input));
+      const after = yield* operation(Staff.replaceKey(ada, id, { days: 0 }));
+      assert.strictEqual(yield* refusal(Redacted.value(key)), "expired");
+      const [, fresh] = yield* listed;
+      World.isWith(fresh, { id: after.id, expiresAt: null });
+    }),
+  );
+
+  test.effect("is told of a week before it ends, once, unless it was replaced", () =>
+    Effect.gen(function* () {
+      const ada = yield* addAdmin("Ada");
+      const input = { permissions: ["all"], networks: [], days: 30 } as const;
+      yield* operation(Staff.addKey(ada, { ...input, description: "Shop" }));
+      const { id } = yield* operation(Staff.addKey(ada, { ...input, description: "Accounting" }));
+      const told = Staff.tellOfKeys.pipe(Effect.andThen(World.work), Effect.andThen(World.mailsOf("StaffKeyEnding")));
+      yield* TestClock.adjust("22 days");
+      assert.strictEqual(yield* told, 0);
+      yield* operation(Staff.replaceKey(ada, id, { days: 7 }));
+      yield* TestClock.adjust("1 day");
+      assert.strictEqual(yield* told, 1);
+      assert.strictEqual(yield* told, 1);
     }),
   );
 });

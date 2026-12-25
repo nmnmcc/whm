@@ -102,10 +102,26 @@ export const mail: Messages["mail"] = {
         "お心当たりがない場合は、このメールを無視してください。",
       ),
     },
+    InvitationDeclined: {
+      subject: "{{invited}} 様が招待を辞退されました",
+      body: letter(
+        "{{invited}} 様は、{{company}} の {{customer}} 様のアカウントへの招待を辞退されました。",
+        "この招待は無効になりました。メンバーの一覧から、新しい招待を送信できます。",
+      ),
+    },
+    InvitationWanted: {
+      subject: "{{invited}} 様が新しい招待を希望されています",
+      body: letter(
+        "{{invited}} 様が {{customer}} 様のアカウントへの招待を承諾しようとされましたが、有効期限が切れていました。",
+        "メンバーの一覧から、招待を再送信できます。\n{{link}}",
+        "招待を取りやめる場合、必要な操作はありません。",
+      ),
+    },
     OwnerChanged: {
       subject: "{{customer}} 様のアカウントの所有者が変わりました",
       body: letter(
         "{{company}} における {{customer}} 様のアカウントの所有者が、{{owner}} 様に変わりました。",
+        "これまでの所有者のお支払い方法は削除されました。新しいお支払い方法が追加されるまで自動引き落としは行われませんので、新しい請求書は手動でお支払いください。",
         "お心当たりがない場合は、至急ご連絡ください。",
       ),
     },
@@ -114,6 +130,20 @@ export const mail: Messages["mail"] = {
       body: letter(
         "{{company}} における {{former}} 様のアカウント（{{email}}）は、{{customer}} 様のアカウントに統合されました。サービス・ドメイン・請求書・お問い合わせはそちらにあり、どちらか一方を利用できた方は、すべてを利用できるようになりました。",
         "お心当たりがない場合は、至急ご連絡ください。",
+      ),
+    },
+    AccountOffered: {
+      subject: "{{customer}} 様のアカウントの譲渡のお申し出",
+      body: letter(
+        "{{owner}} 様が、{{company}} の {{customer}} 様のアカウントをお客様に譲渡したいと希望されています。",
+        "承諾された時点で、アカウントはお客様のものになります。{{until}}まで、こちらで承諾または辞退できます。\n{{link}}",
+      ),
+    },
+    OfferDeclined: {
+      subject: "{{invited}} 様がアカウントの譲受を辞退されました",
+      body: letter(
+        "{{invited}} 様は、{{company}} の {{customer}} 様のアカウントの譲受を辞退されました。",
+        "アカウントは引き続きお客様のものです。ほかのメンバーに譲渡を申し出ることができます。",
       ),
     },
     EmailChanged: {
@@ -721,6 +751,14 @@ export const mail: Messages["mail"] = {
       subject: "レジストラとの差異",
       body: paragraphs("次のドメインについて、記録と異なる情報がレジストラにあります。", "{{items}}", "{{link}}"),
     },
+    StaffKeyEnding: {
+      subject: "API キー「{{description}}」の有効期限は {{until}} です",
+      body: paragraphs(
+        "末尾が {{ending}} の API キー「{{description}}」は {{until}} まで有効です。それ以降、このキーを使うプログラムは拒否されます。",
+        given("at", "最終使用：{{at}}"),
+        "交換後の新しいキーには同じ権限があります。これまでのキーも数日間は有効なので、その間に新しいキーを設定できます。\n{{link}}",
+      ),
+    },
     StaffTicketRule: {
       subject: "未対応のお問い合わせ：{{subject}}（{{rule}}）",
       body: paragraphs(
@@ -834,6 +872,10 @@ export const mail: Messages["mail"] = {
       subject: "{{actor}} からの指名：{{customer}}",
       body: paragraphs("顧客「{{customer}}」のメモで {{actor}} があなたを指名しました。", "{{message}}", "{{link}}"),
     },
+    StaffDigest: {
+      subject: "{{day}} の通知のまとめ",
+      body: "前回のまとめ以降の通知：\n\n{{#entries}}{{at}} – {{subject}}\n{{link}}\n\n{{/entries}}",
+    },
     StaffFailure: {
       subject: "失敗：{{task}}{{#subject}}（{{subject}}）{{/subject}}",
       body: paragraphs(
@@ -913,6 +955,8 @@ export const mail: Messages["mail"] = {
   },
   action: {
     accept_invitation: "招待を承認",
+    see_members: "メンバーを開く",
+    see_accounts: "アカウント一覧を開く",
     answer: "返信する",
     check_details: "登録情報を確認",
     choose_password: "パスワードを設定",
@@ -929,6 +973,7 @@ export const mail: Messages["mail"] = {
     see_commissions: "報酬を表示",
     see_customer: "顧客を開く",
     see_day: "日次処理を表示",
+    replace_key: "キーを交換",
     see_differences: "相違を表示",
     see_dispute: "異議申し立てを開く",
     see_domain: "ドメインを表示",

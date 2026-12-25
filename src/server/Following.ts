@@ -7,6 +7,7 @@ import { and, asc, eq, inArray, ne, notInArray, type SQL, sql, type SQLWrapper }
 import { Array, DateTime, Effect, Option, Order, Redacted, Result, Schema, Struct } from "effect";
 import { Base64Url } from "effect/encoding";
 
+import { isCopied, isOver } from "#domain/ContactRights";
 import { NotFound } from "#domain/Errors";
 import { FollowerInput, type FollowingInput, type NetworkNews, usualNews } from "#domain/Following";
 import type { ContactId, NetworkIssueId, ServerId } from "#domain/Ids";
@@ -149,14 +150,17 @@ const serversOf = Effect.gen(function* () {
     .orderBy(asc(servers.publicName), asc(servers.id));
 });
 
+/** The contacts who can get mails about the network: those who get to all of the account, and whose time is not over. */
 const contactsOf = Effect.gen(function* () {
   const { read } = yield* Database;
   const { customer } = yield* Account;
-  return yield* read.query.contacts.findMany({
+  const { today } = yield* Office;
+  const all = yield* read.query.contacts.findMany({
     where: { customerId: customer.id },
-    columns: { id: true, name: true, email: true, copies: true },
+    columns: { id: true, name: true, email: true, copies: true, rights: true },
     orderBy: { id: "asc" },
   });
+  return Array.filter(all, ({ rights }) => isCopied(rights)("network") && !isOver(rights, today));
 });
 
 /** What the account follows, and what there is to choose from. */
@@ -175,8 +179,10 @@ export const view = Effect.gen(function* () {
         isReader: !settings.chooseMails || Array.contains(customer.mailKinds, "network"),
         isFixed: !settings.chooseMails,
       },
-      ...Array.map(yield* contactsOf, ({ copies, ...contact }) => ({
-        ...contact,
+      ...Array.map(yield* contactsOf, ({ copies, email, id, name }) => ({
+        id,
+        name,
+        email,
         isReader: Array.contains(copies, "network"),
         isFixed: false,
       })),
@@ -197,7 +203,8 @@ export const choose = Effect.fn("Following.choose")(function* (input: FollowingI
   yield* contained<ServerId>(Array.map(known, Struct.get("id")), input.servers);
   const isOwner = Array.contains(input.readers, "owner");
   const readers = Array.flatMap(input.readers, (reader) => (reader === "owner" ? [] : [reader]));
-  yield* contained<ContactId>(Array.map(yield* contactsOf, Struct.get("id")), readers);
+  const offered = Array.map(yield* contactsOf, Struct.get("id"));
+  yield* contained<ContactId>(offered, readers);
   yield* writer.delete(serverFollowings).where(eq(serverFollowings.customerId, customerId));
   const chosen = Array.filter(known, ({ id, isUsed }) => Array.contains(input.servers, id) !== isUsed);
   if (Array.isReadonlyArrayNonEmpty(chosen)) {
@@ -219,7 +226,7 @@ export const choose = Effect.fn("Following.choose")(function* (input: FollowingI
       copies: sql`(${contacts.copies} - 'network')
         || case when ${inArray(contacts.id, readers)} then '["network"]'::jsonb else '[]'::jsonb end`,
     })
-    .where(eq(contacts.customerId, customerId));
+    .where(inArray(contacts.id, offered));
   yield* auditAccount({ _tag: "FollowingChanged" });
 });
 

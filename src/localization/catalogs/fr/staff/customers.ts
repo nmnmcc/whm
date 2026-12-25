@@ -337,7 +337,8 @@ export const customers: StaffTexts["customers"] = {
     endPayer: "Facturer au nom du compte",
     handOver: "Désigner comme titulaire",
     handOverQuestion: (name: string) => `Désigner ${name} comme titulaire`,
-    handOverConsequence: "Le titulaire actuel reste comme contact avec tous les droits ; les deux reçoivent un e-mail",
+    handOverConsequence:
+      "Le titulaire actuel reste comme contact avec tous les droits ; ses moyens de paiement sont supprimés et rien n’est prélevé automatiquement avant l’ajout d’un nouveau ; les deux reçoivent un e-mail",
   },
   taxIds: {
     none: "Aucune administration à interroger pour ce numéro",

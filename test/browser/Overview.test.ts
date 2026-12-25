@@ -4,8 +4,8 @@ import { Array, Effect, String } from "effect";
 import { HttpClient } from "effect/http";
 
 import { Installation } from "./installation.ts";
-import { asked, browsers, listenTo, obstacles, opened, settled, signIn, visitor, wide } from "./person.ts";
-import { at, Office, services } from "./walk.ts";
+import { asked, browsers, listenTo, narrow, obstacles, opened, settled, signIn, visitor, wide } from "./person.ts";
+import { at, boxOf, Office, services } from "./walk.ts";
 
 layer(services, {
   timeout: "2 minutes",
@@ -278,6 +278,34 @@ layer(services, {
       yield* asked(() => about.waitFor());
       yield* settled(page);
       assert.strictEqual(yield* asked(() => about.inputValue()), "Lena Schmidt");
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("keep all of a menu within the window, however much is in it", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      yield* asked(() => page.goto(at("/admin/customers"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.locator("main").getByRole("link", { name: "Lena Schmidt" }).first().click());
+      const button = page.locator("main .head").getByRole("button", { name: "More" });
+      const menu = page.locator("main .head .menu-body");
+      yield* asked(() => button.waitFor());
+      yield* settled(page);
+      yield* Effect.forEach([wide, { ...wide, height: 600 }, narrow], (size) =>
+        Effect.gen(function* () {
+          yield* asked(() => page.setViewportSize(size));
+          yield* asked(() => button.click());
+          const { height, y } = yield* boxOf(menu);
+          assert.isAtLeast(y, 0);
+          assert.isAtMost(y + height, size.height);
+          // The page behind it stays where it is while somebody goes through it.
+          const before = yield* asked(() => page.evaluate(() => scrollY));
+          yield* asked(() => menu.locator(".menu-entry").last().scrollIntoViewIfNeeded());
+          assert.strictEqual(yield* asked(() => page.evaluate(() => scrollY)), before);
+          yield* asked(() => page.keyboard.press("Escape"));
+          yield* asked(() => menu.waitFor({ state: "hidden" }));
+        }),
+      );
+      yield* asked(() => page.setViewportSize(wide));
     }).pipe(Effect.scoped),
   );
 
@@ -656,7 +684,7 @@ layer(services, {
       yield* asked(() => page.getByRole("link", { name: "New key" }).click());
       yield* asked(() => page.waitForURL("**/keys/new"));
       yield* asked(() => page.getByLabel("Purpose").fill("Website"));
-      const readOnly = page.getByRole("button", { name: "Read only" });
+      const template = page.getByLabel("Template");
       const box = (name: string) => page.getByRole("checkbox", { name, exact: true });
       assert.isFalse(yield* asked(() => box("Billing: See").isChecked()));
       yield* asked(() => box("Refunds").check());
@@ -664,12 +692,13 @@ layer(services, {
       assert.isTrue(yield* asked(() => box("Billing: See").isChecked()));
       yield* asked(() => box("Billing: See").uncheck());
       assert.isFalse(yield* asked(() => box("Refunds").isChecked()));
-      yield* asked(() => readOnly.click());
+      yield* asked(() => template.selectOption({ label: "Accounting export" }));
       assert.isTrue(yield* asked(() => box("Billing: See").isChecked()));
       yield* asked(() => box("Billing: Change").check());
-      assert.strictEqual(yield* asked(() => readOnly.getAttribute("aria-pressed")), "false");
+      const chosen = asked(() => template.evaluate((select: HTMLSelectElement) => select.selectedOptions[0]?.label));
+      assert.strictEqual(yield* chosen, "Own selection");
       yield* asked(() => box("Billing: Change").uncheck());
-      assert.strictEqual(yield* asked(() => readOnly.getAttribute("aria-pressed")), "true");
+      assert.strictEqual(yield* chosen, "Accounting export");
       yield* asked(() => page.getByRole("button", { name: "Create key" }).click());
 
       const command = page.locator("code", { hasText: "curl" }).locator(".copyable > span").first();
@@ -680,8 +709,10 @@ layer(services, {
       const { href } = new URL(at("/api/staff/todos"), address);
       assert.strictEqual((yield* client.post(href, { headers: { authorization } })).status, 403);
 
-      yield* asked(() => page.getByRole("link", { name: "Done" }).click());
-      yield* asked(() => page.getByRole("rowheader", { name: "Website", exact: true }).waitFor());
+      // The page has heard of the first call, and the key has one of its own then.
+      yield* asked(() => page.getByRole("heading", { name: "Last call" }).waitFor());
+      yield* asked(() => page.getByRole("button", { name: "Done" }).click());
+      yield* asked(() => page.getByRole("heading", { name: "Website", exact: true }).waitFor());
       // Whoever goes back does not find it any more.
       yield* asked(() => page.goBack());
       yield* asked(() => page.getByLabel("Purpose").waitFor());

@@ -132,7 +132,7 @@ export const auditor = Effect.fn("auditor")(function* () {
       email,
       language: "en",
       timeZone: null,
-      notices: [],
+      notices: {},
       roleId,
       departments: [],
       disabled: false,

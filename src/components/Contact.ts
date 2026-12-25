@@ -28,6 +28,7 @@ import type { Fields } from "./Fields.ts";
 import * as Form from "./Form.ts";
 import { dialled } from "./Phone.ts";
 import { languages } from "./Profile.ts";
+import { Status } from "./Show.ts";
 import type { Wording } from "./Words.ts";
 
 type Rights = typeof RightsForm.Encoded;
@@ -167,6 +168,26 @@ export const RightsFields = <M, Whole extends object>(
     }),
     role.value === "chosen" && PermissionRows(h, words, fields, whole, held),
     ...LimitFields(h, words, fields, whole, websites),
+  );
+};
+
+/** What somebody may do and what not, by the parts of the account. */
+export const PermissionList = <M>(h: Html.H<M>, words: Pick<Wording, "messages">, permissions: Permissions) => {
+  const { rights: own, vocabulary } = words.messages;
+  return h.ul.children(
+    ...Array.map(PermissionArea.literals, (area) => {
+      const all = permissionsOf(area);
+      const given = Array.intersection(all, permissions);
+      const name = vocabulary.permissionArea[area];
+      const names = Array.map(given, (each) => vocabulary.permissionInArea[each]);
+      return h.li
+        .key(area)
+        .children(
+          given.length === 0
+            ? Status(h, "quiet", name)
+            : Status(h, "good", given.length === all.length ? name : own.inArea(name, Array.join(names, " · "))),
+        );
+    }),
   );
 };
 

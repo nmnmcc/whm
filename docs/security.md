@@ -9,12 +9,28 @@ order: 12
 Somebody who signs in on the side of customers is a **person**, with an e-mail address, a password and perhaps two-step
 sign-in. An **account** has the services, the invoices and the credit, and belongs to one person, its **owner**. So one person
 can own several accounts and work in the accounts of others, all with the same password. Whoever has more than one account
-chooses after signing in, and can switch at any time.
+chooses after signing in, and can switch at any time in the menu with their name. **Accounts** lists all of them, with what
+waits in each as far as they may see it there: services, unpaid invoices and quotes.
+
+Two tabs can show two accounts. Each page has its account in its address, as `?account=`, and names it with everything that
+it reads or changes, so choosing another account in one tab changes nothing in the next one. Links in mails have it too and open the
+account that the mail is about. It lets nobody in: whoever follows such a link signs in as who they are, and an account that is
+not theirs is not found. A page never goes on in another account than its own, not even when they are taken out of that.
+An address without an account opens the one that was opened last.
 
 **Members** are the other people who get into an account, and **contacts** those who only get copies of its mails. In
 **Members**, **Add member** asks for an e-mail address, for what the member may do, and how far. wsctl sends an invitation
-that works once and for seven days. Whoever follows it signs in as who they are already, or chooses a password and says
-what they are called, and is found in the list from then on, with when they were last there and whether they have two-step sign-in.
+that works once and for seven days. It says whose account it is, what the member may do there and until when. Whoever accepts it
+is found in the list from then on, with when they were last there and whether they have two-step sign-in. They do so
+
+- as who they are signed in already,
+- as somebody new, with their name and a passkey or a password. The link has shown that the address is theirs, so no code is asked,
+- as somebody new with another address, once a code has shown that this one is theirs.
+
+Whoever signs in with the address to which an invitation went finds it in **Accounts** too, without the mail. They can also decline it,
+with the link even without signing in. Whoever sent the invitation gets a mail then. If its seven days are over, the link
+shows no more than that, and asks for a new one, which is told once. Both mails go to the owner if whoever sent it may not
+manage the members any more, or if staff did.
 
 The owner chooses **All permissions**, **Billing and payments**, **Technical**, **View only**, or one by one:
 
@@ -51,6 +67,9 @@ Owners change all of that at any time, and it counts from the next page on. A me
 that they do not have themselves, no longer than they have it, and no way without a second step if theirs demands one. Nobody
 changes what they may do themselves. On the page of a member is what they did in the account lately.
 
+Members can leave an account by themselves, in the menu at the end of its row in **Accounts**. Before they do, it says which mails
+nobody else gets, as these go to the address of the account from then on.
+
 ### Copies of mails
 
 **New contact** is for people who only get copies of mails, or whose address and tax number are needed as invoices are
@@ -63,7 +82,20 @@ place.
 
 Only the owner can change the address to which everything about the account is sent, and **hand the account over** to a
 member. For both the owner [confirms that it is them](#before-what-weighs-much), and whoever
-is concerned is told. The owner until then becomes a member with all permissions.
+is concerned is told.
+
+The account is offered to a member who has accepted their invitation, for a week unless the owner chooses another day within the
+next 30. Nothing changes until that member accepts, in **Accounts** or behind the mail about it, and until then the owner takes
+the offer back at any time. An offer is void as well once it is made to somebody else, once the member does not get in any more,
+and once the account is merged with another one. Before they send it, owners see what follows from it:
+
+- The mails about the account go to the new owner, if they went to the address of the owner until then.
+- Payment methods are deleted, here and at the processor. Nobody pays with the card of somebody else.
+- Unpaid invoices stay written to whom they are.
+- The owner until then stays as a member, with the role that they have chosen.
+
+Staff with the permission **Sign-in and contacts** give an account to a member at once, in the menu of the contact. The owner until
+then stays with all permissions, and the rest is the same.
 
 Mails about signing in, such as a link for a new password, go to the person and to nobody else. Mails about an account go to
 the address of the account and its contacts.
@@ -379,7 +411,9 @@ address has to be in the list when you save it. If your networks change and nobo
 [command line](operating.md#locked-out) helps.
 
 **Links** in mails work once: for an hour to choose a password, for a day to confirm an address, for seven days to accept an
-invitation or an account that somebody has made, or to take the change of an address back. A link from a portal works for five minutes. Whoever opens it once more sees
+invitation or an account that somebody has made, or to take the change of an address back. Once an invitation is sent again,
+goes to another address or is taken back, its old link opens nothing. A link from a portal works for five minutes. Whoever
+opens it once more sees
 when and with what it was used, until the next night.
 
 Neither the log of wsctl nor its traces have what lets somebody in with such an address, or what stands behind its question
@@ -545,7 +579,7 @@ customer, and that is also what the API says.
 | Asking to be let in without the second step | 5 in an hour for a person, 3 of them for one stranger          |
 | New accounts, and codes for them            | 10 in an hour for a visitor, and for a person who is signed in |
 | Invitations                                 | 20 in an hour for an account                                   |
-| Answers to an invitation                    | 20 in an hour for a visitor                                    |
+| Whatever is done with an invitation’s link  | 20 times in an hour for a visitor                              |
 | Orders, and attempts to pay                 | 30 each in an hour for a customer                              |
 | Questions about VAT numbers                 | 10 in an hour for an account, and for a visitor who orders     |
 | Search for domains                          | 60 in a minute for a visitor                                   |

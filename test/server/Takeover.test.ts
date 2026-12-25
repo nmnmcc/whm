@@ -4,6 +4,7 @@ import { Array, Effect, Option, Redacted, Ref, Schema, String } from "effect";
 import { TestClock } from "effect/testing";
 
 import type { ContactInput } from "#domain/Accounts";
+import { CalendarDate } from "#domain/CalendarDate";
 import { allRights } from "#domain/ContactRights";
 import type { CodeRequest } from "#domain/Credentials";
 import { Refused } from "#domain/Errors";
@@ -19,6 +20,7 @@ import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Entrance from "#server/Entrance";
 import * as EntryLinks from "#server/EntryLinks";
+import * as Handovers from "#server/Handovers";
 import * as Identities from "#server/Identities";
 import * as Logins from "#server/Logins";
 import { inquiry, known, operation } from "#server/Operation";
@@ -126,7 +128,7 @@ layer(World.layer, { buildPerTest: true })("Whoever signs up with the address of
         yield* outcome(own(Contacts.add(contact))),
         yield* outcome(own(Contacts.editAll(contactId, contact))),
         yield* outcome(own(Contacts.inviteAgain(contactId))),
-        yield* outcome(own(Contacts.handOver(contactId))),
+        yield* outcome(own(Handovers.offer({ contactId, role: "everything", until: CalendarDate.make("2026-01-01") }))),
         yield* outcome(own(Accounts.moveTo(mallory))),
       ];
       assert.deepStrictEqual(refused, Array.replicate("email_not_verified", refused.length));

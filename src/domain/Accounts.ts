@@ -23,7 +23,15 @@ import { TaxIdState } from "./TaxId.ts";
 import { GroupTerm, GroupTerms, Terms } from "./Terms.ts";
 import { CountryCode, CurrencyCode, Email, HostName, Line, OptionalCode, OptionalLine, ZoneName } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
-import { AccountMailKind, ContactState, CustomerStatus, Hue, LockableField, type ProfileField } from "./Vocabulary.ts";
+import {
+  AccountMailKind,
+  ContactState,
+  CustomerStatus,
+  Hue,
+  LockableField,
+  NamedSet,
+  type ProfileField,
+} from "./Vocabulary.ts";
 
 const profile = {
   /** The whole name, written as its bearer writes it. */
@@ -479,8 +487,37 @@ export const kindsOfAccount = (
       (kind !== "network" && !Array.some(others, ({ copies }) => Array.contains(copies, kind))),
   );
 
-/** To which contact the owner gives the account. */
-export const Handover = Schema.Struct({ contactId: ContactId });
+/** For how many days an account is offered to somebody at most. */
+export const longestOffer = 30;
+
+/** To which member the owner offers the account, with which permissions they stay themselves, and the last day to accept. */
+export const HandoverOffer = Schema.Struct({ contactId: ContactId, role: NamedSet, until: CalendarDate });
+export type HandoverOffer = typeof HandoverOffer.Type;
+
+/** Whom the owner can offer the account, and what follows once somebody accepts. */
+export const HandoverView = Schema.Struct({
+  /** The name of whoever owns it. */
+  owner: Schema.String,
+  members: Schema.Array(
+    Schema.Struct({
+      id: ContactId,
+      name: Schema.String,
+      email: Email,
+      isTwoStep: Schema.Boolean,
+      /** Whether they sign in with this address too, so that the mails go there. With which one else is not said. */
+      isReachedThere: Schema.Boolean,
+    }),
+  ),
+  /** Whether the mails about the account go to the address of its owner, and so to that of the next one. */
+  movesMails: Schema.Boolean,
+  /** The payment methods that are deleted, as they are those of the owner until then. */
+  payMethods: Schema.Array(Schema.String),
+  /** The unpaid invoices, which stay written to whom they are. */
+  unpaid: Schema.Array(Schema.Struct({ number: Schema.String, buyer: Schema.String })),
+  /** What is offered now, if anything is. */
+  offer: Schema.NullOr(HandoverOffer),
+});
+export type HandoverView = typeof HandoverView.Type;
 
 /** A contact as staff see it, with the person who signs in. */
 export const StaffContactView = Schema.Struct({ ...ContactView.fields, userId: Schema.NullOr(UserId) });

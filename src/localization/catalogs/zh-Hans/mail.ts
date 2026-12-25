@@ -99,10 +99,26 @@ export const mail: Messages["mail"] = {
         "如果您不清楚这份邀请的来由，请忽略此邮件。",
       ),
     },
+    InvitationDeclined: {
+      subject: "{{invited}} 拒绝了邀请",
+      body: letter(
+        "{{invited}} 不加入 {{customer}} 在 {{company}} 的账户。",
+        "邀请已失效。您可以在成员列表中重新发送邀请。",
+      ),
+    },
+    InvitationWanted: {
+      subject: "{{invited}} 申请新的邀请",
+      body: letter(
+        "{{invited}} 想接受加入 {{customer}} 账户的邀请，但邀请已过期。",
+        "您可以在成员列表中重新发送邀请：\n{{link}}",
+        "如果您不再需要对方加入，无需任何操作。",
+      ),
+    },
     OwnerChanged: {
       subject: "{{customer}} 的账户已更换所有者",
       body: letter(
         "{{customer}} 在 {{company}} 的账户现在归 {{owner}} 所有。",
+        "原所有者的付款方式已删除。添加新的付款方式之前不会自动扣款，新账单需要手动支付。",
         "如果您对此并不知情，请立即与我们联系。",
       ),
     },
@@ -111,6 +127,20 @@ export const mail: Messages["mail"] = {
       body: letter(
         "{{former}} 在 {{company}} 的账户（{{email}}）现已并入 {{customer}} 的账户。其服务、域名、账单和工单都在该账户中，原先可访问其中任一账户的人现在可访问全部内容。",
         "如果您对此并不知情，请立即与我们联系。",
+      ),
+    },
+    AccountOffered: {
+      subject: "{{owner}} 希望将 {{customer}} 的账户转让给您",
+      body: letter(
+        "{{owner}} 希望将 {{customer}} 在 {{company}} 的账户转让给您。",
+        "您接受后，账户即归您所有。您可以在 {{until}} 前在此接受或拒绝：\n{{link}}",
+      ),
+    },
+    OfferDeclined: {
+      subject: "{{invited}} 不接受账户转让",
+      body: letter(
+        "{{invited}} 不接受 {{customer}} 在 {{company}} 的账户转让。",
+        "账户仍归您所有。您可以将账户转让给其他成员。",
       ),
     },
     EmailChanged: {
@@ -669,6 +699,14 @@ export const mail: Messages["mail"] = {
       subject: "与注册商的差异",
       body: paragraphs("注册商对以下域名的记录与此处不同：", "{{items}}", "{{link}}"),
     },
+    StaffKeyEnding: {
+      subject: "API 密钥“{{description}}”将于 {{until}} 到期",
+      body: paragraphs(
+        "您末四位为 {{ending}} 的 API 密钥“{{description}}”有效期至 {{until}}，之后使用该密钥的程序将被拒绝。",
+        given("at", "上次使用：{{at}}"),
+        "更换后的新密钥权限相同，旧密钥会继续有效几天，方便您完成替换：\n{{link}}",
+      ),
+    },
     StaffTicketRule: {
       subject: "工单等待处理：{{subject}}（{{rule}}）",
       body: paragraphs(
@@ -765,6 +803,10 @@ export const mail: Messages["mail"] = {
       subject: "{{actor}} 提到了您：{{customer}}",
       body: paragraphs("{{actor}} 在关于客户“{{customer}}”的备注中提到了您：", "{{message}}", "{{link}}"),
     },
+    StaffDigest: {
+      subject: "{{day}} 通知摘要",
+      body: "上次摘要之后的通知：\n\n{{#entries}}{{at}} – {{subject}}\n{{link}}\n\n{{/entries}}",
+    },
     StaffFailure: {
       subject: "失败：{{task}}{{#subject}} – {{subject}}{{/subject}}",
       body: paragraphs(
@@ -841,6 +883,8 @@ export const mail: Messages["mail"] = {
   },
   action: {
     accept_invitation: "接受邀请",
+    see_members: "打开成员列表",
+    see_accounts: "打开账户列表",
     answer: "回复",
     check_details: "核对资料",
     choose_password: "设置密码",
@@ -857,6 +901,7 @@ export const mail: Messages["mail"] = {
     see_commissions: "查看佣金",
     see_customer: "打开客户",
     see_day: "查看每日任务",
+    replace_key: "更换密钥",
     see_differences: "查看差异",
     see_dispute: "打开争议",
     see_domain: "查看域名",

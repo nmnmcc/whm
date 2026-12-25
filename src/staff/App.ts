@@ -325,6 +325,7 @@ const Frame = Html.component({
                 hasSignOut: true,
               },
               slots: {
+                first: null,
                 more: MenuPart(
                   h,
                   null,
@@ -346,6 +347,8 @@ const Frame = Html.component({
                 ),
               },
               onEmit: {
+                // All that is in it is there from the beginning.
+                Opened: () => undefined,
                 ChoseMode: ({ mode: chosen }) => Message.ChoseMode({ mode: chosen }),
                 SignedOut: () => Message.SignedOut(),
               },
@@ -366,7 +369,7 @@ const Frame = Html.component({
             props: { granted: session.permissions, usual: usualOn(route) },
             view: () =>
               Around(h, {
-                props: { shared: isOpenToThem ? Navigation.sharedBy(texts, here, route) : null },
+                props: { shared: isOpenToThem ? Navigation.sharedBy(texts, here, route, session) : null },
                 view: () =>
                   Ways(h, {
                     props: waysOn,

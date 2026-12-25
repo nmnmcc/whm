@@ -37,6 +37,7 @@ export const Variable = Schema.Literals([
   "earned",
   "email",
   "ending",
+  "entries",
   "endsOn",
   "event",
   "expiresOn",
@@ -48,6 +49,7 @@ export const Variable = Schema.Literals([
   "holder",
   "holdings",
   "included",
+  "invited",
   "invoice",
   "invoices",
   "ip",
@@ -118,6 +120,7 @@ export const common = ["company", "greeting", "name", "signature"] as const sati
  */
 export const lists = {
   domains: ["domain", "expiresOn", "link"],
+  entries: ["at", "subject", "link"],
   invoices: ["invoice", "balance", "dueOn", "link"],
   lines: ["description", "amount"],
   services: ["product", "domain", "link"],
@@ -203,6 +206,8 @@ const ofMessages = {
   SecondStepsEnding: ["until", "link"],
   Invitation: ["email", "link"],
   AccountInvitation: ["customer", "link"],
+  InvitationDeclined: ["customer", "invited"],
+  InvitationWanted: ["customer", "invited", "link"],
   EmailChanged: ["email"],
   EmailReplaced: ["email", "until", "link"],
   SignInChanged: ["change"],
@@ -210,6 +215,8 @@ const ofMessages = {
   AddressChanged: ["email"],
   OwnerChanged: ["customer", "owner"],
   AccountsMerged: ["customer", "former", "email"],
+  AccountOffered: ["customer", "owner", "until", "link"],
+  OfferDeclined: ["customer", "invited"],
   OrderConfirmation: ["order", "items", "lines", "total", "link"],
   OrderCancelled: ["order", "message", "link"],
   InvoiceCreated: ofInvoice,
@@ -292,6 +299,7 @@ const ofMessages = {
   StaffProjectNews: ["actor", "event", "project", "link"],
   StaffProjectMention: ["actor", "project", "message", "link"],
   StaffNoteMention: ["actor", "customer", "message", "link"],
+  StaffDigest: ["day", "entries"],
   StaffFailure: ["task", "subject", "reason", "link"],
   StaffTodo: ["todo", "details", "dueOn", "link"],
   StaffView: ["view", "count", "details", "link"],
@@ -306,6 +314,7 @@ const ofMessages = {
   StaffServer: ["event", "link"],
   StaffVisitorBlocked: ["network", "email", "until", "link"],
   StaffDomains: ["items", "link"],
+  StaffKeyEnding: ["description", "ending", "until", "at", "link"],
 } as const satisfies Record<Exclude<MessageName, "Custom">, ReadonlyArray<Variable>>;
 
 /**
@@ -367,6 +376,8 @@ const actions = {
   NewSignIn: "see_sign_ins",
   SecondStepLocked: "choose_password",
   AccountInvitation: "accept_invitation",
+  InvitationWanted: "see_members",
+  AccountOffered: "see_accounts",
   OrderConfirmation: "see_invoice",
   OrderCancelled: "see_order",
   InvoiceCreated: "see_invoice",
@@ -459,6 +470,7 @@ const actions = {
   StaffServer: "see_servers",
   StaffVisitorBlocked: "see_blocks",
   StaffDomains: "see_differences",
+  StaffKeyEnding: "replace_key",
 } as const satisfies Record<Leading, string>;
 export type MailAction = (typeof actions)[Leading];
 const known: Readonly<Record<string, MailAction>> = actions;

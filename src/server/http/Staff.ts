@@ -38,6 +38,7 @@ export const StaffSignInLive = HttpApiBuilder.group(Api, "staffSignIn", (handler
     ...signIn,
     keys: () => own((id) => inquiry(Staff.keyList(id))),
     addKey: ({ payload }) => own((id) => operation(Staff.addKey(id, payload))),
+    replaceKey: ({ params, payload }) => own((id) => operation(Staff.replaceKey(id, params.id, payload))),
     removeKey: ({ params }) => own((id) => operation(Staff.removeKey(params.id, id))),
   }),
 );

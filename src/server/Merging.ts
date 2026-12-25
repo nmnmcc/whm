@@ -3,7 +3,7 @@
  * of a server, a panel or a registrar.
  */
 import { and, eq, exists, inArray, max, or, sql } from "drizzle-orm";
-import { alias } from "drizzle-orm/pg-core";
+import { alias, type PgColumn } from "drizzle-orm/pg-core";
 import { Array, Effect, Option, Struct } from "effect";
 
 import { allRights } from "#domain/ContactRights";
@@ -14,10 +14,10 @@ import type { Email } from "#domain/Text";
 
 import * as Accounts from "./Accounts.ts";
 import * as Consequences from "./Consequences.ts";
-import * as Credentials from "./Credentials.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { Holders, setOf, together } from "./Erasure.ts";
+import * as Invitations from "./Invitations.ts";
 import * as Invoices from "./Invoices.ts";
 import { Jobs, mail } from "./Jobs.ts";
 import * as JobStore from "./JobStore.ts";
@@ -192,7 +192,8 @@ const bringPeople = Effect.fnUntraced(function* (merged: Customer, remaining: Cu
         ),
       ));
     if (place?.userId === null) yield* writer.update(contacts).set(letIn).where(eq(contacts.id, place.id));
-    if (contact.userId === null && !isTheirs) yield* Credentials.inviteContact(contact);
+    if (isTheirs) yield* Invitations.withdraw(contact.id);
+    else if (contact.userId === null) yield* Invitations.send(contact);
     yield* Support.handOver(merged.id, contact.id);
   }
 
@@ -256,7 +257,9 @@ const makeRoom = Effect.fnUntraced(function* (
   taken: ReadonlyArray<FieldKey>,
 ) {
   const writer = yield* Writer;
-  const { ignoredDuplicates } = tables;
+  const { handovers, ignoredDuplicates } = tables;
+  // Neither was offered to anybody together with the other.
+  yield* writer.delete(handovers).where(inArray(handovers.customerId, [mergedId, remainingId]));
   // Whom they were not the same as is to be asked anew of the one that they are now.
   yield* writer
     .delete(ignoredDuplicates)
@@ -269,6 +272,7 @@ const makeRoom = Effect.fnUntraced(function* (
     issueFollowings,
     payMethods,
     serverFollowings,
+    sessionAccounts,
     sessions,
     tokens,
   } = tables;
@@ -362,6 +366,8 @@ const makeRoom = Effect.fnUntraced(function* (
   // What is followed of the network is what the account that stays has chosen.
   yield* writer.delete(serverFollowings).where(eq(serverFollowings.customerId, mergedId));
   yield* writer.delete(issueFollowings).where(eq(issueFollowings.customerId, mergedId));
+  // Nobody comes into the other one unseen, also if they are in both already.
+  yield* writer.delete(sessionAccounts).where(eq(sessionAccounts.customerId, mergedId));
   yield* writer.delete(sessions).where(eq(sessions.customerId, mergedId));
   yield* writer.delete(tokens).where(eq(tokens.customerId, mergedId));
 });
@@ -369,7 +375,7 @@ const makeRoom = Effect.fnUntraced(function* (
 /** Has the jobs and mails that name the account that is merged name the one that remains, so that they still go out. */
 const redirectCopies = Effect.fnUntraced(function* (mergedId: CustomerId, remainingId: CustomerId) {
   const writer = yield* Writer;
-  const { attempts, emailLogs, failures, todos, watches } = tables;
+  const { attempts, digestEntries, emailLogs, failures, hookDeliveries, todos, watches } = tables;
   const merged = setOf([mergedId]);
   const isWatched = (id: CustomerId) => sql`${watches.about} ->> 'id' = ${id}`;
   yield* writer
@@ -390,12 +396,22 @@ const redirectCopies = Effect.fnUntraced(function* (mergedId: CustomerId, remain
     .update(todos)
     .set({ about: { _tag: "Customer", id: remainingId } })
     .where(sql`${todos.about} ->> 'id' = ${mergedId}`);
-  for (const log of [emailLogs, attempts]) {
+  const renamed = (column: PgColumn) => sql`replace(${column}::text, ${mergedId}, ${remainingId})`;
+  for (const log of [attempts, digestEntries, emailLogs]) {
     yield* writer
       .update(log)
-      .set({ names: sql`replace(${log.names}::text, ${mergedId}, ${remainingId})::jsonb` })
+      .set({ names: sql`${renamed(log.names)}::jsonb` })
       .where(sql`mentions(${log.names}, ${merged})`);
   }
+  yield* writer
+    .update(digestEntries)
+    .set({ link: renamed(digestEntries.link) })
+    .where(sql`position(${mergedId} in ${digestEntries.link}) > 0`);
+  // An event may still be sent, or be sent again.
+  yield* writer
+    .update(hookDeliveries)
+    .set({ event: sql`${renamed(hookDeliveries.event)}::jsonb` })
+    .where(sql`mentions(${hookDeliveries.event}, ${merged})`);
   const failed = yield* writer
     .select({ id: failures.id, job: failures.job })
     .from(failures)
@@ -407,7 +423,7 @@ const redirectCopies = Effect.fnUntraced(function* (mergedId: CustomerId, remain
         .update(failures)
         .set({
           ...(yield* JobStore.redirect(job, mergedId, remainingId)),
-          matter: sql`replace(${failures.matter}::text, ${mergedId}, ${remainingId})::jsonb`,
+          matter: sql`${renamed(failures.matter)}::jsonb`,
         })
         .where(eq(failures.id, id));
     }),

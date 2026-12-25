@@ -199,7 +199,7 @@ layer(World.layer, { buildPerTest: true })("Staff who open a ticket for a custom
   test.effect("say who takes care of it, who gets copies, and what only they know", () =>
     Effect.gen(function* () {
       const { ada, customerId, departmentId } = yield* asked;
-      const bo = yield* Desk.addAdmin("Bea", [], { notices: ["tickets"] });
+      const bo = yield* Desk.addAdmin("Bea", [], { notices: { tickets: "now" } });
       const copy = Email.make("it@example.com");
       const said = {
         ...input(departmentId),

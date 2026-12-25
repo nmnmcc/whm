@@ -628,6 +628,25 @@ textarea {
   }
 }
 
+/* What one can hear of, each with its ways beside it. */
+.notice-ways > * {
+  border-block-end: 1px solid var(--line);
+
+  & > .field {
+    display: flex;
+    flex-flow: row wrap;
+    align-items: center;
+    gap: var(--gap-xs) var(--gap-m);
+    padding-block: 0.375rem;
+  }
+  & .field-label {
+    flex: 1 1 12rem;
+    inline-size: auto;
+    margin: 0;
+    font-weight: 400;
+  }
+}
+
 .segments {
   display: flex;
   flex-wrap: wrap;
@@ -871,7 +890,7 @@ dialog::backdrop {
 .menu-part {
   padding-block: 0.25rem;
 
-  & + & {
+  :is(&, .menu-parts) + & {
     border-block-start: 1px solid var(--line);
   }
 }
@@ -896,6 +915,7 @@ dialog::backdrop {
   cursor: pointer;
 
   &:hover,
+  &[aria-current],
   &[data-highlighted] {
     background: var(--field);
   }
@@ -920,9 +940,21 @@ dialog::backdrop {
   min-inline-size: 0;
   overflow-wrap: anywhere;
 }
+/* What is gone into has its name, and what it is or what waits there below. */
+.menu-parts .menu-text:has(> .field-hint) {
+  font: 700 var(--size-16) var(--face);
+}
 .menu-end {
   color: var(--dim);
   font: 400 var(--size-14) var(--face);
+}
+/* A menu that finds room for all of it on no side is as high as what is free below its button, and scrolls in itself. */
+@position-try --within {
+  max-block-size: calc(100% - 1.25rem);
+}
+/* It lies over the bars of the page, so nothing has to stay clear of them, and the page does not move with it. */
+:root:has(.menu-body:popover-open) {
+  scroll-padding-block: 0;
 }
 @media (width < 600px) {
   /* What can be done with the thing of the page opens where the button is, as wide as the page. */
@@ -934,7 +966,7 @@ dialog::backdrop {
       padding: 0;
       border: 1px solid var(--edge);
       position-area: block-end span-all;
-      position-try-fallbacks: flip-block;
+      position-try-fallbacks: flip-block, --within;
 
       &::backdrop {
         background: none;
@@ -963,7 +995,9 @@ dialog::backdrop {
       position-try-fallbacks:
         flip-inline,
         flip-block,
-        flip-block flip-inline;
+        flip-block flip-inline,
+        --within,
+        --within flip-inline;
 
       &::backdrop {
         background: none;

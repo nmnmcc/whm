@@ -855,6 +855,7 @@ export const setup: StaffTexts["setup"] = {
     insert: "Inserir",
     insertHint: "Marcadores: digitar {",
     short: {
+      entries: "Notificações",
       cycle: "Ciclo de cobrança",
       endsOn: "Data de término",
       price: "Preço",
@@ -895,6 +896,7 @@ export const setup: StaffTexts["setup"] = {
       greeting: "Saudação",
       holdings: "Serviços e domínios",
       included: "Quantidade incluída",
+      invited: "Pessoa convidada",
       invoice: "Número da fatura",
       invoices: "Faturas em aberto",
       ip: "Endereço IP",

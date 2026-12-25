@@ -87,9 +87,13 @@ layer(services, { buildPerTest: true })("Keeping a payment method", (test) => {
       assert.deepStrictEqual(begun, { _tag: "Redirect", url: new URL(`https://pay.example/keep/${id}`) });
       const before = yield* back(id);
       assert.strictEqual(before.status, 303);
-      assert.isTrue(String.endsWith("/payment-methods?kept=pending")(before.location));
-      assert.isTrue(String.endsWith("/payment-methods?kept=kept")((yield* back(id, "?session=tok_1")).location));
-      assert.isTrue(String.endsWith("/payment-methods?kept=kept")((yield* back(id, "?session=tok_1")).location));
+      assert.isTrue(String.endsWith(`/payment-methods?account=${id}&kept=pending`)(before.location));
+      assert.isTrue(
+        String.endsWith(`/payment-methods?account=${id}&kept=kept`)((yield* back(id, "?session=tok_1")).location),
+      );
+      assert.isTrue(
+        String.endsWith(`/payment-methods?account=${id}&kept=kept`)((yield* back(id, "?session=tok_1")).location),
+      );
       const [method, ...others] = yield* methodsOf(id);
       assert(method !== undefined);
       World.isWith(method, { label: "Visa •••• 4242", expires: "2030-01", position: 0, name: "" });
@@ -167,7 +171,9 @@ layer(services, { buildPerTest: true })("Keeping a payment method", (test) => {
       const refused = yield* back(id, "?session=tok_1", "staff");
       assert.isTrue(String.endsWith(`/admin/customers/${id}/payment-methods?kept=failed`)(refused.location));
       yield* Ref.set(trouble, World.unreachable);
-      assert.isTrue(String.endsWith("?kept=pending")((yield* back(id, "?session=tok_1")).location));
+      assert.isTrue(
+        String.endsWith(`/payment-methods?account=${id}&kept=pending`)((yield* back(id, "?session=tok_1")).location),
+      );
       assert.lengthOf(yield* methodsOf(id), 0);
     }),
   );
@@ -176,7 +182,9 @@ layer(services, { buildPerTest: true })("Keeping a payment method", (test) => {
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer();
       yield* Effect.replicateEffect(back(id), 30, { discard: true });
-      assert.isTrue(String.endsWith("?kept=pending")((yield* back(id, "?session=tok_1")).location));
+      assert.isTrue(
+        String.endsWith(`/payment-methods?account=${id}&kept=pending`)((yield* back(id, "?session=tok_1")).location),
+      );
       assert.lengthOf(yield* methodsOf(id), 0);
     }),
   );

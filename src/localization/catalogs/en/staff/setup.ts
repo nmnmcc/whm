@@ -854,6 +854,7 @@ export const setup = {
     insert: "Insert",
     insertHint: "Placeholders: type {",
     short: {
+      entries: "Notifications",
       cycle: "Billing cycle",
       endsOn: "End date",
       price: "Price",
@@ -894,6 +895,7 @@ export const setup = {
       greeting: "Greeting",
       holdings: "Services and domains",
       included: "Included amount",
+      invited: "Invited person",
       invoice: "Invoice number",
       invoices: "Unpaid invoices",
       ip: "IP address",

@@ -1,5 +1,5 @@
 /** The words that the records of wsctl use for their kinds and states. */
-import { Schema } from "effect";
+import { Schema, Struct } from "effect";
 
 export const CustomerStatus = Schema.Literals(["active", "inactive", "closed"]);
 export type CustomerStatus = typeof CustomerStatus.Type;
@@ -35,8 +35,12 @@ export type ContactPermission = typeof ContactPermission.Type;
 export const PermissionArea = Schema.Literals(["services", "domains", "billing", "support", "account"]);
 export type PermissionArea = typeof PermissionArea.Type;
 
-/** What somebody is let do who is invited: a set that many want, or what was chosen one by one. */
-export const PermissionSet = Schema.Literals(["everything", "billing", "technical", "look", "chosen"]);
+/** The sets of permissions that many want. */
+export const NamedSet = Schema.Literals(["everything", "billing", "technical", "look"]);
+export type NamedSet = typeof NamedSet.Type;
+
+/** What somebody is let do who is invited: one of these, or what was chosen one by one. */
+export const PermissionSet = Schema.Literals([...NamedSet.literals, "chosen"]);
 export type PermissionSet = typeof PermissionSet.Type;
 
 /**
@@ -487,23 +491,37 @@ export type RefusedMail = typeof RefusedMail.Type;
 export const MailFilterKind = Schema.Literals(["sender", "subject_start", "subject", "text"]);
 export type MailFilterKind = typeof MailFilterKind.Type;
 
+/** How administrators have mails about something: each at once, or all of a day in one. */
+export const NoticeWay = Schema.Literals(["now", "digest"]);
+export type NoticeWay = typeof NoticeWay.Type;
+
+const way = Schema.optionalKey(NoticeWay);
+
+/** What an administrator has mails about, and how. About what is not named there are none. */
+export const NoticeWays = Schema.Struct({
+  tickets: way,
+  orders: way,
+  cancellations: way,
+  customers: way,
+  failures: way,
+  mails: way,
+  servers: way,
+  todos: way,
+  summary: way,
+  security: way,
+  domains: way,
+  disputes: way,
+  einvoices: way,
+});
+export type NoticeWays = typeof NoticeWays.Type;
+
 /** What administrators can have mails about. */
-export const StaffNotice = Schema.Literals([
-  "tickets",
-  "orders",
-  "cancellations",
-  "customers",
-  "failures",
-  "mails",
-  "servers",
-  "todos",
-  "summary",
-  "security",
-  "domains",
-  "disputes",
-  "einvoices",
-]);
+export const StaffNotice = Schema.Literals(Struct.keys(NoticeWays.fields));
 export type StaffNotice = typeof StaffNotice.Type;
+
+/** At which hour of their own day administrators have what was gathered for them: before the work, or after it. */
+export const DigestHour = Schema.Literals([7, 18]);
+export type DigestHour = typeof DigestHour.Type;
 
 /** What someone is told about how they sign in, in case that somebody else did it. */
 export const SignInChange = Schema.Literals([
@@ -562,7 +580,6 @@ export type CodePurpose = typeof CodePurpose.Type;
 export const TokenPurpose = Schema.Literals([
   "reset",
   "verify",
-  "invite",
   "enter",
   "totp",
   "passkey",

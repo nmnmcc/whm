@@ -38,6 +38,7 @@ import {
   AffiliateId,
   ApplicationId,
   AnnouncementId,
+  ApiKeyId,
   ArticleId,
   BillableId,
   BlockId,
@@ -125,6 +126,7 @@ import { StaffServiceFilter } from "#domain/Services";
 import { isGuarded, Renewed, Section } from "#domain/Settings";
 import { VersionInAddress } from "#domain/SettingsVersions";
 import { SpanFilter } from "#domain/Spans";
+import { KeyFilter } from "#domain/Staff";
 import { TicketFilter } from "#domain/Support";
 import { TaxIdCheckFilter } from "#domain/TaxId";
 import { needOfTemplate, TemplateName } from "#domain/Templates";
@@ -215,10 +217,15 @@ export const StaffRoute = Route.union({
   ChoosePassword: Route.make("/admin/password/:token", { params: { token: Schema.String } }),
   Installation: Route.make("/admin/installation/:token", { params: { token: Schema.String } }),
 
-  Profile: Route.make("/admin/profile"),
+  /** With a picture for others to know them by in front of it. */
+  Profile: Route.make("/admin/profile", { search: { form: Schema.optionalKey(Schema.Literal("picture")) } }),
   Security: Route.make("/admin/profile/security", { search: { edit: Schema.optionalKey(SignInPart) } }),
-  OwnKeys: Route.make("/admin/profile/keys"),
+  OwnKeys: Route.make("/admin/profile/keys", { search: { state: Schema.optionalKey(KeyFilter) } }),
   NewKey: Route.make("/admin/profile/keys/new"),
+  OwnKey: Route.make("/admin/profile/keys/:id", {
+    params: { id: ApiKeyId },
+    search: { form: Schema.optionalKey(Schema.Literal("replace")) },
+  }),
 
   Customers: Route.make("/admin/customers", {
     search: {
@@ -811,7 +818,8 @@ export const StaffRoute = Route.union({
   }),
   NewRole: Route.make("/admin/roles/new"),
   Role: Route.make("/admin/roles/:id", { params: { id: RoleId } }),
-  ApiKeys: Route.make("/admin/keys"),
+  ApiKeys: Route.make("/admin/keys", { search: { state: Schema.optionalKey(KeyFilter) } }),
+  ApiKey: Route.make("/admin/keys/:id", { params: { id: ApiKeyId } }),
 
   Reports: Route.make("/admin/reports"),
   Report: Route.make("/admin/reports/:name", { params: { name: ReportName }, search: SpanFilter.fields }),
@@ -899,6 +907,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Security: "self",
   OwnKeys: "any",
   NewKey: "any",
+  OwnKey: "any",
   Customers: "customers",
   NewCustomer: "customers.change",
   Customer: "customers",
@@ -1070,6 +1079,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   NewRole: "admins.change",
   Role: "admins",
   ApiKeys: "admins",
+  ApiKey: "admins",
   Reports: "any",
   Report: "reports",
   Exports: "reports",

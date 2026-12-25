@@ -144,6 +144,7 @@ export const rule: Messages["rule"] = {
   end_too_early: "終止日期已過",
   resumption_too_early: "恢復日期須晚於今天",
   due_day_out_of_reach: "日期不在下次付款期限後的一個計費週期內",
+  handover_day_out_of_reach: "日期不在今後 30 天內",
   domain_not_available: "網域已無法註冊",
   domain_not_in_state: "網域目前狀態不允許此操作",
   domain_not_renewable: "網域不在可續費期間內，或屬於其他帳戶",

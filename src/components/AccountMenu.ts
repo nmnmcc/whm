@@ -13,6 +13,7 @@ import { End } from "./SignOut.ts";
 import { Words } from "./Words.ts";
 
 const Message = UiSchema.TaggedEnum({
+  Opened: {},
   PickedMode: { mode: Mode },
   Left: {},
   SignedOut: {},
@@ -20,6 +21,7 @@ const Message = UiSchema.TaggedEnum({
 });
 
 const Events = UiSchema.TaggedEnum({
+  Opened: {},
   /** The page is light or dark from now on. */
   ChoseMode: { mode: Mode },
   SignedOut: {},
@@ -34,10 +36,10 @@ export const AccountMenu = Html.component({
     /** What the entries that are added name to close it. */
     id: Schema.String,
     realm: Realm,
-    /** Who is signed in. */
+    /** Who is signed in, or the account in which they are. */
     name: Schema.String,
-    /** Their address, and what they may do if that is not the same for everyone. */
-    about: Schema.String,
+    /** Their address, and what they may do if that is not the same for everyone. Without it only the button names them. */
+    about: Schema.optionalKey(Schema.String),
     /** The address of the picture that stands for them, if there is one. */
     picture: Schema.optionalKey(Schema.String),
     links: Schema.Array(
@@ -57,13 +59,14 @@ export const AccountMenu = Html.component({
   message: Message,
   events: Events,
   reads: { words: Words },
-  /** What else stands in it, such as the list of keys. */
-  slots: ["more"],
+  /** What else stands in it: what comes first, such as the accounts, and what comes last, such as the list of keys. */
+  slots: ["first", "more"],
 })
   .make({
     init: () => null,
     update: ($, message) =>
       Message.match(message, {
+        Opened: () => $.emit(Events.Opened()),
         PickedMode: ({ mode }) => $.run(KeepMode.make({ mode }).pipe(Command.asNoop)).emit(Events.ChoseMode({ mode })),
         Left: () =>
           $.run(
@@ -79,6 +82,7 @@ export const AccountMenu = Html.component({
       const { common } = h.reads.words.messages;
       return Menu(h, {
         props: { id, label: common.accountOf(name) },
+        onEmit: { Opened: () => Message.Opened() },
         slots: {
           button: h.span
             .class("account")
@@ -88,7 +92,9 @@ export const AccountMenu = Html.component({
               Icon(h, "down"),
             ),
           entries: [
-            h.div.class("account-who").children(h.strong(name), h.span.class("menu-about").children(about)),
+            about !== undefined &&
+              h.div.class("account-who").children(h.strong(name), h.span.class("menu-about").children(about)),
+            h.slots.first,
             MenuPart(h, null, ...Array.map(links, (link) => MenuLink(h, link).key(link.href))),
             h.fieldset.class("menu-part modes").children(
               h.legend.class("menu-title").children(common.appearance),

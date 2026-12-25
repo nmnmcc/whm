@@ -25,22 +25,27 @@ account, and press **New key**:
 
 - **Validity** is 30, 90 or 365 days, or until you delete it. A program that is told `expired` needs a new one.
 - **Permissions** takes [the same permissions as a role](security.md#roles), in the same table: a row for each part of wsctl, with
-  boxes for **See**, **Change** and **Delete**, and beside them those for what goes further, such as **Refunds**. **Read only** chooses
-  **See** everywhere, and **All permissions of the owner** follows your role. Choose only what the program needs: one that shows your products
+  boxes for **See**, **Change** and **Delete**, and beside them those for what goes further, such as **Refunds**. **Template** fills it in
+  for what keys are often made for, such as **Accounting export** or **Prices for a website**, and you can change every box after that.
+  **All permissions of the owner** follows your role. Choose only what the program needs: one that shows your products
   on a website needs **See** for the catalog, and no more. A key never may more than its owner may at the time.
 - **Allowed networks** takes addresses or networks. Enter them if the program has a fixed place.
 
-The key is shown once, with a call for curl that tries it. wsctl keeps only a digest of it.
+The key is shown once, with a call for curl that tries it, and the page tells when the first call has come, from where, and how
+it was answered. wsctl keeps only a digest of the key, and its last four characters, by which you find it in the list.
 
 A key that may only see changes nothing at all, not even what everybody may do for themselves, such as write a to-do.
 
-The log names the key with everything that a program changes, and the list of keys says when each was last used and leads to what
-it did.
+The page of a key says when, from where and with which result it was last used, and how many calls came on each of the last 14 days,
+with those that were refused and the time that an answer took on average. Its menu leads to what the program changed, as the log
+names the key with all of that. Whoever manages the staff finds the keys of everybody under **Settings → API keys**, and can delete
+them there.
 
-A key is dead as soon as its time is over, you delete it, or its owner is **Locked**. A week before the time is over,
-**Operations → Status → Health** says so, and it goes on until the key is deleted. A key cannot be changed or extended:
-make a new one, give it to the program, and remove the old one. Two things a key can never do: change how its owner
-signs in, and make other keys.
+A key is dead as soon as its time is over, you delete it, or its owner is **Locked**. A week before the time is over, its owner
+gets a mail, and **Operations → Status → Health** says so until the key is replaced or deleted. A key cannot be changed or extended.
+**Replace** on its page makes a new one with the same permissions, networks and validity, and the old one works on for 7 days, or as
+long as you choose, but never beyond its own end. So the program does not stop while you give it the new key. If somebody else has
+seen the old one, let it end at once. Two things a key can never do: change how its owner signs in, and make other keys.
 
 ```bash
 export WSCTL=https://my.example.com

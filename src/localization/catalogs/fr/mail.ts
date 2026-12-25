@@ -102,10 +102,26 @@ export const mail: Messages["mail"] = {
         "Si vous n’attendiez pas cette invitation, vous pouvez ignorer ce message.",
       ),
     },
+    InvitationDeclined: {
+      subject: "{{invited}} a refusé l’invitation",
+      body: letter(
+        "{{invited}} ne souhaite pas rejoindre le compte de {{customer}} chez {{company}}.",
+        "L’invitation n’est plus valable. Vous pouvez en envoyer une autre depuis la liste des membres.",
+      ),
+    },
+    InvitationWanted: {
+      subject: "{{invited}} demande une nouvelle invitation",
+      body: letter(
+        "{{invited}} souhaitait accepter l’invitation au compte de {{customer}}, mais elle avait expiré.",
+        "Vous pouvez la renvoyer depuis la liste des membres :\n{{link}}",
+        "Si vous ne souhaitez plus accorder cet accès, vous n’avez rien à faire.",
+      ),
+    },
     OwnerChanged: {
       subject: "Le compte de {{customer}} a changé de titulaire",
       body: letter(
         "Le compte de {{customer}} chez {{company}} appartient désormais à {{owner}}.",
+        "Les moyens de paiement de l’ancien titulaire sont supprimés. Tant qu’aucun nouveau n’est ajouté, rien n’est prélevé automatiquement et les nouvelles factures sont à régler manuellement.",
         "Si vous ne vous y attendiez pas, veuillez nous contacter immédiatement.",
       ),
     },
@@ -114,6 +130,20 @@ export const mail: Messages["mail"] = {
       body: letter(
         "Le compte de {{former}} ({{email}}) chez {{company}} fait désormais partie du compte de {{customer}}. Ses services, domaines, factures et demandes s’y trouvent, et toute personne qui avait accès à l’un des deux a maintenant accès à l’ensemble.",
         "Si vous ne vous y attendiez pas, veuillez nous contacter immédiatement.",
+      ),
+    },
+    AccountOffered: {
+      subject: "{{owner}} souhaite vous transférer le compte de {{customer}}",
+      body: letter(
+        "{{owner}} souhaite vous transférer le compte de {{customer}} chez {{company}}.",
+        "Il vous appartiendra dès que vous aurez accepté. Vous pouvez accepter ou refuser ici jusqu’au {{until}} :\n{{link}}",
+      ),
+    },
+    OfferDeclined: {
+      subject: "{{invited}} ne reprend pas le compte",
+      body: letter(
+        "{{invited}} ne souhaite pas reprendre le compte de {{customer}} chez {{company}}.",
+        "Le compte vous appartient toujours. Vous pouvez le proposer à un autre membre.",
       ),
     },
     EmailChanged: {
@@ -723,6 +753,14 @@ export const mail: Messages["mail"] = {
         "{{link}}",
       ),
     },
+    StaffKeyEnding: {
+      subject: "La clé d’API « {{description}} » expire le {{until}}",
+      body: paragraphs(
+        "Votre clé d’API « {{description}} », qui se termine par {{ending}}, est valable jusqu’au {{until}}. Les programmes qui l’utilisent seront ensuite refusés.",
+        given("at", "Dernière utilisation : {{at}}"),
+        "La clé qui la remplace a les mêmes droits. L’ancienne reste valable quelques jours, le temps d’installer la nouvelle :\n{{link}}",
+      ),
+    },
     StaffTicketRule: {
       subject: "Demande en attente : {{subject}} ({{rule}})",
       body: paragraphs(
@@ -828,6 +866,10 @@ export const mail: Messages["mail"] = {
       subject: "{{actor}} vous cite : {{customer}}",
       body: paragraphs("{{actor}} vous cite dans une note sur le client {{customer}} :", "{{message}}", "{{link}}"),
     },
+    StaffDigest: {
+      subject: "Résumé du {{day}}",
+      body: "Reçu depuis le dernier résumé :\n\n{{#entries}}{{at}} – {{subject}}\n{{link}}\n\n{{/entries}}",
+    },
     StaffFailure: {
       subject: "Échec : {{task}}{{#subject}} – {{subject}}{{/subject}}",
       body: paragraphs(
@@ -907,6 +949,8 @@ export const mail: Messages["mail"] = {
   },
   action: {
     accept_invitation: "Accepter l’invitation",
+    see_members: "Ouvrir les membres",
+    see_accounts: "Ouvrir les comptes",
     answer: "Répondre",
     check_details: "Vérifier les informations",
     choose_password: "Choisir un mot de passe",
@@ -923,6 +967,7 @@ export const mail: Messages["mail"] = {
     see_commissions: "Voir les commissions",
     see_customer: "Ouvrir le client",
     see_day: "Voir les tâches quotidiennes",
+    replace_key: "Remplacer la clé",
     see_differences: "Voir les écarts",
     see_dispute: "Ouvrir le litige",
     see_domain: "Voir le nom de domaine",

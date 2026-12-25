@@ -823,6 +823,7 @@ export const setup: StaffTexts["setup"] = {
     insert: "挿入",
     insertHint: "差し込み項目：{ を入力",
     short: {
+      entries: "通知",
       cycle: "お支払い周期",
       endsOn: "終了日",
       price: "料金",
@@ -863,6 +864,7 @@ export const setup: StaffTexts["setup"] = {
       greeting: "宛名",
       holdings: "サービスとドメイン",
       included: "無料分",
+      invited: "招待された人",
       invoice: "請求書番号",
       invoices: "未払いの請求書",
       ip: "IP アドレス",

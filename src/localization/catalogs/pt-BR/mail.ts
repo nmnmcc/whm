@@ -99,10 +99,26 @@ export const mail: Messages["mail"] = {
         "Se você não esperava este convite, pode ignorar esta mensagem.",
       ),
     },
+    InvitationDeclined: {
+      subject: "{{invited}} recusou o convite",
+      body: letter(
+        "{{invited}} não quer participar da conta de {{customer}} na {{company}}.",
+        "O convite não vale mais. Você pode enviar outro pela lista de membros.",
+      ),
+    },
+    InvitationWanted: {
+      subject: "{{invited}} pede um novo convite",
+      body: letter(
+        "{{invited}} queria aceitar o convite para a conta de {{customer}}, mas ele já tinha expirado.",
+        "Você pode enviá-lo de novo pela lista de membros:\n{{link}}",
+        "Se você não quer mais dar esse acesso, não precisa fazer nada.",
+      ),
+    },
     OwnerChanged: {
       subject: "A conta de {{customer}} mudou de titular",
       body: letter(
         "A conta de {{customer}} na {{company}} agora pertence a {{owner}}.",
+        "As formas de pagamento do titular anterior foram excluídas. Até que uma nova seja adicionada, nada é cobrado automaticamente, e as novas faturas precisam ser pagas manualmente.",
         "Se você não esperava por isso, entre em contato conosco imediatamente.",
       ),
     },
@@ -111,6 +127,20 @@ export const mail: Messages["mail"] = {
       body: letter(
         "A conta de {{former}} ({{email}}) na {{company}} agora faz parte da conta de {{customer}}. Os serviços, domínios, faturas e chamados dela estão lá, e quem tinha acesso a uma das duas agora tem acesso a tudo.",
         "Se você não esperava por isso, entre em contato conosco imediatamente.",
+      ),
+    },
+    AccountOffered: {
+      subject: "{{owner}} quer transferir a conta de {{customer}} para você",
+      body: letter(
+        "{{owner}} quer transferir para você a conta de {{customer}} na {{company}}.",
+        "Ela será sua assim que você aceitar. Você pode aceitar ou recusar aqui até {{until}}:\n{{link}}",
+      ),
+    },
+    OfferDeclined: {
+      subject: "{{invited}} não vai assumir a conta",
+      body: letter(
+        "{{invited}} não quer assumir a conta de {{customer}} na {{company}}.",
+        "A conta continua sendo sua. Você pode oferecê-la a outro membro.",
       ),
     },
     EmailChanged: {
@@ -713,6 +743,14 @@ export const mail: Messages["mail"] = {
         "{{link}}",
       ),
     },
+    StaffKeyEnding: {
+      subject: "A chave de API “{{description}}” expira em {{until}}",
+      body: paragraphs(
+        "Sua chave de API “{{description}}”, que termina em {{ending}}, é válida até {{until}}. Depois disso, os programas que a usam serão recusados.",
+        given("at", "Último uso: {{at}}"),
+        "A chave que a substitui tem os mesmos direitos. A anterior continua válida por alguns dias, para que você possa configurar a nova com calma:\n{{link}}",
+      ),
+    },
     StaffTicketRule: {
       subject: "Chamado à espera: {{subject}} ({{rule}})",
       body: paragraphs(
@@ -814,6 +852,10 @@ export const mail: Messages["mail"] = {
       subject: "{{actor}} citou você: {{customer}}",
       body: paragraphs("{{actor}} citou você em uma nota sobre o cliente {{customer}}:", "{{message}}", "{{link}}"),
     },
+    StaffDigest: {
+      subject: "Resumo de {{day}}",
+      body: "O que chegou desde o último resumo:\n\n{{#entries}}{{at}} – {{subject}}\n{{link}}\n\n{{/entries}}",
+    },
     StaffFailure: {
       subject: "Falha: {{task}}{{#subject}} – {{subject}}{{/subject}}",
       body: paragraphs(
@@ -893,6 +935,8 @@ export const mail: Messages["mail"] = {
   },
   action: {
     accept_invitation: "Aceitar convite",
+    see_members: "Abrir membros",
+    see_accounts: "Abrir contas",
     answer: "Responder",
     check_details: "Conferir dados",
     choose_password: "Escolher uma senha",
@@ -909,6 +953,7 @@ export const mail: Messages["mail"] = {
     see_commissions: "Ver comissões",
     see_customer: "Abrir cliente",
     see_day: "Ver tarefas diárias",
+    replace_key: "Substituir chave",
     see_differences: "Ver diferenças",
     see_dispute: "Abrir disputa",
     see_domain: "Ver domínio",

@@ -6,11 +6,11 @@
  */
 import { and, desc, eq, gt, isNull, or } from "drizzle-orm";
 import { Array, DateTime, Duration, Effect, Option, pipe, Predicate } from "effect";
-import { IpNetwork } from "effect/net";
+import type { IpNetwork } from "effect/net";
 
 import type { BlockInput } from "#domain/Blocks";
 import type { BlockId } from "#domain/Ids";
-import { isWithin, networkOfVisitor } from "#domain/Network";
+import { isWithin, networkOfVisitor, writtenAs } from "#domain/Network";
 import type { Email } from "#domain/Text";
 
 import { Actor, columns } from "./Actor.ts";
@@ -81,7 +81,7 @@ const refuseOwn = Effect.fnUntraced(function* (network: IpNetwork.IpNetwork) {
 });
 
 const logged = (_tag: "RecordDeleted" | "RecordSaved", network: IpNetwork.IpNetwork) =>
-  audit({ _tag, record: "block", name: IpNetwork.format(network) });
+  audit({ _tag, record: "block", name: writtenAs(network) });
 
 export const add = Effect.fn("Blocks.add")(function* (input: BlockInput) {
   yield* refuseOwn(input.network);
@@ -158,7 +158,7 @@ export const shut = Effect.fn("Blocks.shut")(function* (
       set: { until, createdAt: now },
       setWhere: eq(blocks.isAutomatic, true),
     });
-  const name = IpNetwork.format(network);
+  const name = writtenAs(network);
   yield* audit({ _tag: "VisitorBlocked", network: name }).pipe(Effect.provideService(Actor, { _tag: "Guest", ip }));
   if (lately === 0) yield* mailStaff({ _tag: "StaffVisitorBlocked", network: name, email, until });
 });

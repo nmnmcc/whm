@@ -144,6 +144,7 @@ export const rule: Messages["rule"] = {
   end_too_early: "終了日が過去の日付",
   resumption_too_early: "再開日が明日以降ではありません",
   due_day_out_of_reach: "日付が、次回の支払期限から 1 回の請求周期以内にありません",
+  handover_day_out_of_reach: "日付が今後 30 日以内にありません",
   domain_not_available: "ドメインは登録できなくなりました",
   domain_not_in_state: "ドメインの現在の状態では操作できません",
   domain_not_renewable: "ドメインは更新できる期間外か、別のアカウントのものです",

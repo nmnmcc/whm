@@ -55,7 +55,8 @@ import { Account, asked, auditAccount, auditPerson, first, Office, office } from
 import * as Tokens from "./security/Tokens.ts";
 import * as SignIns from "./SignIns.ts";
 
-const { admins, apiKeys, contacts, customers, passkeys, portraits, projects, roles, sessions, users } = tables;
+const { admins, apiKeys, contacts, customers, passkeys, portraits, projects, roles, sessionAccounts, sessions, users } =
+  tables;
 
 type Session = typeof sessions.$inferSelect;
 type Seat = Pick<typeof sessions.$inferInsert, "adminId" | "customerId" | "keyId" | "userId">;
@@ -65,6 +66,9 @@ const untold = Duration.minutes(5);
 
 /** How long ago whoever asks was there. Unless their browser tells it, they are there now. */
 export const Idle = Context.Reference<Duration.Duration>("wsctl/server/Idle", { defaultValue: () => Duration.zero });
+
+/** The account that whoever asks means. If they do not say, it is the one that they chose last. */
+export const Named = Context.Reference<CustomerId | "none" | null>("wsctl/server/Named", { defaultValue: () => null });
 
 /** Whoever did something since then is taken to be still there. */
 export const lately = Effect.map(DateTime.now, DateTime.subtractDuration(Duration.minutes(15)));
@@ -92,6 +96,12 @@ const lasts = (now: DateTime.Utc) =>
     sql`not exists (select from ${apiKeys} where ${and(eq(apiKeys.id, sessions.keyId), lte(apiKeys.expiresAt, now))})`,
   );
 
+/** Has a session come into an account, where it stays when another one is chosen. */
+const enter = Effect.fnUntraced(function* (digest: Uint8Array, customerId: CustomerId) {
+  const writer = yield* Writer;
+  yield* writer.insert(sessionAccounts).values({ digest, customerId }).onConflictDoNothing();
+});
+
 /** Begins a session for somebody who has shown some of what is asked for, or all of it. */
 const start = Effect.fnUntraced(function* (seat: Seat, ways: ReadonlyArray<SignInWay>) {
   const writer = yield* Writer;
@@ -109,6 +119,7 @@ const start = Effect.fnUntraced(function* (seat: Seat, ways: ReadonlyArray<SignI
   yield* writer
     .insert(sessions)
     .values({ ...seat, ...how, digest, ip, device, createdAt: now, seenAt: now, expiresAt });
+  if (Predicate.isNotNullish(seat.customerId)) yield* enter(digest, seat.customerId);
   return token;
 });
 
@@ -258,12 +269,29 @@ export const choose = Effect.fn("Sessions.choose")(function* (
   const writer = yield* Writer;
   const { needsSecondStep } = yield* membershipOf(userId, customerId);
   if (needsSecondStep) return yield* refuse("second_step_missing");
+  const digest = yield* Tokens.digestOf(token);
   yield* writer
     .update(sessions)
     .set({ customerId })
-    .where(and(eq(sessions.digest, yield* Tokens.digestOf(token)), eq(sessions.userId, userId)));
+    .where(and(eq(sessions.digest, digest), eq(sessions.userId, userId)));
+  yield* enter(digest, customerId);
   yield* come(userId, customerId);
   return yield* auditPerson({ _tag: "User", id: userId }, { _tag: "AccountEntered" }, customerId);
+});
+
+/** Notes which account somebody has opened, for the next page that they open without naming one. */
+export const opened = Effect.fn("Sessions.opened")(function* (token: Redacted.Redacted, { id }: CustomerSession) {
+  if ((yield* Named) !== id) return;
+  const digest = yield* Tokens.digestOf(token);
+  const { transaction } = yield* Database;
+  yield* transaction(
+    Writer.use((writer) =>
+      writer
+        .update(sessions)
+        .set({ customerId: id })
+        .where(and(eq(sessions.digest, digest), ne(sessions.customerId, id))),
+    ),
+  ).pipe(Effect.orDie);
 });
 
 /** Lets an administrator act for the customer whose account it is. There they have shown nothing yet. */
@@ -450,6 +478,7 @@ export const staffColumns = {
   language: admins.language,
   timeZone: admins.timeZone,
   notices: admins.notices,
+  digestHour: admins.digestHour,
   signature: admins.signature,
   afterAnswer: admins.afterAnswer,
   queueLook: admins.queueLook,
@@ -516,6 +545,8 @@ const findUser = Effect.fn("Sessions.userOf")(function* (digest: Uint8Array) {
 const findCustomer = Effect.fn("Sessions.customerOf")(function* (digest: Uint8Array) {
   const { read } = yield* Database;
   const { now, settings, today } = yield* office;
+  const named = yield* Named;
+  if (named === "none") return Option.none<Found<CustomerSession>>();
   const found = yield* first(
     read
       .select({
@@ -539,7 +570,12 @@ const findCustomer = Effect.fn("Sessions.customerOf")(function* (digest: Uint8Ar
         isTwoStepStaff: isTwoStep.admin,
       })
       .from(sessions)
-      .innerJoin(customers, and(eq(customers.id, sessions.customerId), ne(customers.status, "closed")))
+      // Nobody is in an account only because they name it. They have come into it before, of which its log knows.
+      .innerJoin(
+        sessionAccounts,
+        and(eq(sessionAccounts.digest, sessions.digest), eq(sessionAccounts.customerId, named ?? sessions.customerId)),
+      )
+      .innerJoin(customers, and(eq(customers.id, sessionAccounts.customerId), ne(customers.status, "closed")))
       .leftJoin(users, eq(users.id, sessions.userId))
       .leftJoin(contacts, isPlaceOf(sessions.userId, today))
       .leftJoin(admins, and(eq(admins.id, sessions.adminId), eq(admins.disabled, false)))
@@ -592,7 +628,7 @@ const finding = <A, R>(find: (digest: Uint8Array) => Effect.Effect<Option.Option
   const remembered = remembering<Option.Option<Found<A>>>();
   return Effect.fnUntraced(function* (token: Redacted.Redacted) {
     const digest = yield* Tokens.digestOf(token);
-    const found = yield* remembered(Base64.encode(digest), find(digest));
+    const found = yield* remembered(`${Base64.encode(digest)} ${(yield* Named) ?? ""}`, find(digest));
     if (Option.isSome(found)) yield* prolong(found.value.session);
     return Option.map(found, ({ who }) => who);
   });

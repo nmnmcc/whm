@@ -1651,6 +1651,7 @@ div.empty {
   .front .finish,
   .front .finish > .action {
     display: grid;
+    justify-items: stretch;
   }
 }
 /* Stays in view as long as something on the page is not kept. */

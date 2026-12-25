@@ -567,10 +567,10 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       yield* World.setRules({ companyEmail: "office@example.com" });
       const { id } = yield* World.addCustomer("Ada");
       const { order } = yield* bill(id);
-      yield* Post.addAdmin({ email: email("grace@example.com"), language: "ja", notices: ["orders"] });
-      yield* Post.addAdmin({ email: email("mary@example.com"), notices: ["tickets", "failures"] });
-      yield* Post.addAdmin({ email: email("gone@example.com"), notices: ["orders"], disabled: true });
-      const { roleId } = yield* Post.addAdmin({ email: email("desk@example.com"), notices: ["orders"] });
+      yield* Post.addAdmin({ email: email("grace@example.com"), language: "ja", notices: { orders: "now" } });
+      yield* Post.addAdmin({ email: email("mary@example.com"), notices: { tickets: "now", failures: "now" } });
+      yield* Post.addAdmin({ email: email("gone@example.com"), notices: { orders: "now" }, disabled: true });
+      const { roleId } = yield* Post.addAdmin({ email: email("desk@example.com"), notices: { orders: "now" } });
       yield* operation(
         Writer.use((writer) =>
           writer
@@ -595,7 +595,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
         known(read.query.tickets.findFirst({ where: { id: ticketId } })),
       );
       const sales = yield* Desk.addDepartment("Sales");
-      const notices = { notices: ["tickets"] } as const;
+      const notices = { notices: { tickets: "now" } } as const;
       yield* Desk.addAdmin("Everywhere", [], notices);
       const own = yield* Desk.addAdmin("Support", [sales, departmentId], notices);
       const seller = yield* Desk.addAdmin("Sales", [sales], notices);
@@ -639,10 +639,10 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       } as const;
       const give = (assigneeId: AdminId, by: AdminId) =>
         Desk.telling(operation(Filing.edit(ticketId, { ...filing, assigneeId })).pipe(Desk.asAdmin(by)));
-      assert.deepStrictEqual(yield* give(seller, own), ["StaffAssignment to Person"]);
+      assert.deepStrictEqual(yield* give(seller, own), ["StaffAssignment to Colleague"]);
       assert.deepStrictEqual([...(yield* written)], ["sales@staff.example", "help@example.com"]);
       // Whoever has the ticket can look at it, although it is of another department.
-      assert.deepStrictEqual(yield* give(own, seller), ["StaffAssignment to Person"]);
+      assert.deepStrictEqual(yield* give(own, seller), ["StaffAssignment to Colleague"]);
       // Nobody has to be told what they did themselves.
       assert.isEmpty(yield* give(own, own));
 
@@ -699,7 +699,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
 
   test.effect("about money that went back or did not say how it stands and lead there", () =>
     Effect.gen(function* () {
-      yield* Desk.addAdmin("Books", [], { notices: ["failures", "disputes"] });
+      yield* Desk.addAdmin("Books", [], { notices: { failures: "now", disputes: "now" } });
       const { id: customerId } = yield* World.addCustomer();
       const { invoice } = yield* bill(customerId);
       const amount = World.dollars(1000);

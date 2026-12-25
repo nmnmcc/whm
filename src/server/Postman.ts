@@ -8,7 +8,7 @@ import { Array, Context, DateTime, Effect, Layer, pipe, Predicate, Result } from
 
 import type { Refused } from "#domain/Errors";
 import type { Job } from "#domain/Job";
-import { isAnswerable, kinds, type Message, purposeOf } from "#domain/Message";
+import { canWait, isAnswerable, kinds, type Message, purposeOf } from "#domain/Message";
 import type { Settings } from "#domain/Settings";
 import { type Delivery, usualDelivery } from "#domain/Templates";
 import type { Email } from "#domain/Text";
@@ -19,11 +19,12 @@ import { enclosed } from "./Attachments.ts";
 import * as CustomFields from "./CustomFields.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
+import * as Digests from "./Digests.ts";
 import * as JobStore from "./JobStore.ts";
 import { exclusively } from "./Lease.ts";
 import { type Enclosure, Enclosures } from "./mail/Enclosures.ts";
-import { concealed } from "./mail/Facts.ts";
-import { compose } from "./mail/Letter.ts";
+import { concealed, type Facts } from "./mail/Facts.ts";
+import { compose, isAddress } from "./mail/Letter.ts";
 import { Mailer } from "./mail/Mailer.ts";
 import * as Notices from "./mail/Notices.ts";
 import { readByPeople, type Reader, readersOf } from "./mail/Readers.ts";
@@ -37,7 +38,7 @@ import { ModuleError } from "./modules/ModuleError.ts";
 import { type Herald, inquiry, Office } from "./Operation.ts";
 import type { Registry } from "./plugins/Registry.ts";
 import type { Vault } from "./security/Vault.ts";
-import { followingPage, Site, unsubscribeCall, unsubscribePage } from "./Site.ts";
+import { followingPage, Site, unsubscribeCall, unsubscribePage, Within } from "./Site.ts";
 import type { Storage } from "./stores/Storage.ts";
 import { wordingFor } from "./Wording.ts";
 
@@ -162,7 +163,7 @@ const sendTo = Effect.fn("Postman.sendTo")(function* (work: Work, reader: Reader
     reader.customerId === null
       ? {}
       : yield* CustomFields.textsOf({ _tag: "Customer", customerId: reader.customerId }, "customer");
-  const facts = { ...subject.facts(wording, reader), fields };
+  const facts: Facts = { ...subject.facts(wording, reader), fields };
   const { rendition, record } = compose(
     {
       purpose: purposeOf(message),
@@ -177,6 +178,20 @@ const sendTo = Effect.fn("Postman.sendTo")(function* (work: Work, reader: Reader
     settings,
     url,
   );
+  // What a copy says others read at once.
+  if (reader.gatheredFor !== undefined && !isCopy && canWait(message._tag)) {
+    const { link } = facts;
+    yield* transaction(
+      Digests.keep({
+        adminId: reader.gatheredFor,
+        mailId: id,
+        subject: record.subject,
+        link: Predicate.isString(link) && isAddress(link) ? link : null,
+        names: yield* JobStore.namesOf({ _tag: "Mail", id, recipient, message }),
+      }),
+    );
+    return Result.void;
+  }
   const letter = {
     ...rendition,
     ...(yield* namesOf(work, address, isCopy)),
@@ -242,7 +257,8 @@ const deliver = Effect.fn("Postman.deliver")(function* (mail: Mail) {
       ? undefined
       : yield* read.query.mailTemplates.findFirst({ where: { message: message._tag }, with: { files: true } });
   if (changed?.disabled === true) return undefined;
-  const subject: Subject = yield* subjectOf(message);
+  const account = "customerId" in recipient ? recipient.customerId : null;
+  const subject: Subject = yield* Effect.provideService(subjectOf(message), Within, account);
   const template = subject.template ?? changed ?? unchanged;
   const { delivery, files } = template;
   const readers = yield* readersOf(recipient, message, subject);

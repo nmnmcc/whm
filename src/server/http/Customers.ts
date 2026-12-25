@@ -12,6 +12,7 @@ import * as Duplicates from "../Duplicates.ts";
 import * as EntryLinks from "../EntryLinks.ts";
 import * as Erasure from "../Erasure.ts";
 import * as Exports from "../Exports.ts";
+import * as Handovers from "../Handovers.ts";
 import * as Logs from "../Logs.ts";
 import * as Merging from "../Merging.ts";
 import { inquiry, ofAccount, operation, withAccount } from "../Operation.ts";
@@ -77,7 +78,7 @@ export const CustomersLive = HttpApiBuilder.group(Api, "customers", (handlers) =
     merge: ({ params, payload }) =>
       Effect.andThen(permitted("customers.access"), operation(Merging.mergeAs(params.id, payload))),
     erase: (request) => change(Erasure.erase(request.payload.withUsers))(request),
-    handOver: (request) => change(Contacts.handOver(request.payload.contactId))(request),
+    handOver: (request) => change(Handovers.giveNow(request.payload.contactId))(request),
     act: (request) =>
       Effect.gen(function* () {
         const { session } = yield* CurrentStaff;

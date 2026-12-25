@@ -17,9 +17,9 @@ import type { CustomerId, UserId } from "#domain/Ids";
 import type { Email } from "#domain/Text";
 import { OpenDomainStatus, OpenServiceStatus } from "#domain/Vocabulary";
 
-import * as Credentials from "./Credentials.ts";
 import { Database, type Failure, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
+import * as Invitations from "./Invitations.ts";
 import * as Invoices from "./Invoices.ts";
 import { forget, Jobs } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
@@ -67,6 +67,7 @@ export const together = Effect.fnUntraced(function* (part: (holder: Holder) => T
 const logs = [
   tables.activities,
   tables.attempts,
+  tables.digestEntries,
   tables.emailLogs,
   tables.failures,
   tables.hookDeliveries,
@@ -263,7 +264,7 @@ export const close = Effect.fn("Erasure.close")(function* () {
   yield* end();
   yield* writer.update(customers).set({ status: "closed" }).where(eq(customers.id, customer.id));
   const others = yield* writer.select({ id: contacts.id }).from(contacts).where(eq(contacts.customerId, customer.id));
-  yield* Effect.forEach(others, ({ id }) => Credentials.withdrawInvitation(id), { discard: true });
+  yield* Effect.forEach(others, ({ id }) => Invitations.withdraw(id), { discard: true });
   return yield* auditAccount({ _tag: "AccountClosed" });
 });
 

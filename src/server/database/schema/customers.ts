@@ -62,6 +62,7 @@ import {
   ActorKind,
   CustomerStatus,
   type MailKind,
+  NamedSet,
   ProviderKind,
   SignInNotice,
   SignInStage,
@@ -71,7 +72,7 @@ import {
 } from "#domain/Vocabulary";
 
 import type { Placed } from "../../Places.ts";
-import { bytes, id, instant, json } from "../columns.ts";
+import { bytes, day, id, instant, json } from "../columns.ts";
 import { searchable } from "../Search.ts";
 import { currencies, customerGroups } from "./catalog.ts";
 import { gateways } from "./drivers.ts";
@@ -84,6 +85,7 @@ export const signInStage = pgEnum("sign_in_stage", SignInStage.literals);
 export const codePurpose = pgEnum("code_purpose", CodePurpose.literals);
 export const signInWay = pgEnum("sign_in_way", SignInWay.literals);
 export const tokenPurpose = pgEnum("token_purpose", TokenPurpose.literals);
+export const namedSet = pgEnum("named_set", NamedSet.literals);
 export const providerKind = pgEnum("provider_kind", ProviderKind.literals);
 
 /** Someone who signs in to accounts: to their own, and to those whose owners let them in. */
@@ -376,8 +378,53 @@ export const contacts = snakeCase.table(
       "contacts_name",
       sql`${t.name} is not null or (${t.rights} is not null and ${t.userId} is null and ${t.address} is null)`,
     ),
+    // Whoever gets to one website only gets no mails about the whole account. `isCopied` says the same.
+    check(
+      "contacts_copies_of_website",
+      sql`${t.rights} ->> 'website' is null or ${t.copies} <@ '["product", "domain", "support"]'::jsonb`,
+    ),
   ],
 );
+
+/**
+ * The way into an account for a contact who has not come yet. Each has one at most, and it is gone once they came or said
+ * that they do not want to. If its time is over it stays, to say so to whoever follows the link too late.
+ */
+export const invitations = snakeCase.table("invitations", {
+  contactId: uuid()
+    .$type<ContactId>()
+    .primaryKey()
+    .references(() => contacts.id, { onDelete: "cascade" }),
+  /** Of the token in the link. */
+  digest: bytes().notNull().unique(),
+  /** Who has sent it, unless that was staff. */
+  inviterId: uuid()
+    .$type<UserId>()
+    .references(() => users.id, { onDelete: "set null" }),
+  sentAt: instant().notNull(),
+  expiresAt: instant().notNull(),
+  /** When somebody asked for a new one, as they came too late. */
+  wantedAt: instant(),
+});
+
+/**
+ * The offer of an account to one of its members, who owns it once they accept. There is one at most, and it is gone once
+ * they have answered or the account has another owner. After its last day it stays until the next one, and counts no more.
+ */
+export const handovers = snakeCase.table("handovers", {
+  customerId: uuid()
+    .$type<CustomerId>()
+    .primaryKey()
+    .references(() => customers.id, { onDelete: "cascade" }),
+  contactId: uuid()
+    .$type<ContactId>()
+    .notNull()
+    .unique()
+    .references(() => contacts.id, { onDelete: "cascade" }),
+  /** With which permissions the owner until then stays. */
+  role: namedSet().notNull(),
+  until: day().notNull(),
+});
 
 /** A payment method kept at a gateway, of which only the gateway's token is known here. */
 export const payMethods = snakeCase.table(
@@ -638,6 +685,7 @@ export const sessions = snakeCase.table(
     userId: uuid()
       .$type<UserId>()
       .references(() => users.id, { onDelete: "cascade" }),
+    /** The account that was chosen or opened last. It is the one that is meant where none is named. */
     customerId: uuid()
       .$type<CustomerId>()
       .references(() => customers.id, { onDelete: "cascade" }),
@@ -666,6 +714,24 @@ export const sessions = snakeCase.table(
   ],
 );
 
+/**
+ * The accounts that a session has come into. Every page says which of them it shows, so that several can be open beside
+ * each other, and the log of each has who came in.
+ */
+export const sessionAccounts = snakeCase.table(
+  "session_accounts",
+  {
+    digest: bytes()
+      .notNull()
+      .references(() => sessions.digest, { onDelete: "cascade" }),
+    customerId: uuid()
+      .$type<CustomerId>()
+      .notNull()
+      .references(() => customers.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.digest, t.customerId] }), index().on(t.customerId)],
+);
+
 /** A one-time secret sent to someone, or a one-time code that was used. */
 export const tokens = snakeCase.table(
   "tokens",
@@ -678,10 +744,6 @@ export const tokens = snakeCase.table(
     userId: uuid()
       .$type<UserId>()
       .references(() => users.id, { onDelete: "cascade" }),
-    /** Who is invited. */
-    contactId: uuid()
-      .$type<ContactId>()
-      .references(() => contacts.id, { onDelete: "cascade" }),
     /** Where someone goes on with a link that signs them in. */
     customerId: uuid()
       .$type<CustomerId>()
@@ -695,9 +757,8 @@ export const tokens = snakeCase.table(
   },
   (t) => [
     index().on(t.expiresAt),
-    index().on(t.contactId),
     index().on(t.customerId),
-    check("tokens_subject", sql`num_nonnulls(${t.adminId}, ${t.userId}, ${t.contactId}) = 1`),
+    check("tokens_subject", sql`num_nonnulls(${t.adminId}, ${t.userId}) = 1`),
     check("tokens_used", sql`(${t.usedAt} is null) = (${t.usedWith} is null)`),
     check("tokens_email", sql`(${t.email} is not null) = (${t.purpose}::text in ('reset', 'restore', 'verify'))`),
   ],
