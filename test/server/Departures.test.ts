@@ -200,7 +200,7 @@ layer(World.layer, { buildPerTest: true })("Colleagues who are invited", (test) 
         Array.map(["edsger@example.com", "grace@example.com"], (name) => ({
           name,
           hasJoined: false,
-          language: "de",
+          language: "de" as const,
           invitedUntil: until,
           role: "Desk",
         })),
