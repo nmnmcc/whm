@@ -39,7 +39,7 @@ const targets = { high: 60, medium: 240, low: null, next: 120 };
 
 /** A desk with somebody who answers, and a customer. */
 const desk = Effect.gen(function* () {
-  const ada = yield* Desk.addAdmin("Ada", [], { notices: ["tickets"] });
+  const ada = yield* Desk.addAdmin("Ada", [], { notices: { tickets: "now" } });
   const { id: customerId } = yield* World.addCustomer();
   const departmentId = yield* Desk.addDepartment("Desk");
   return { ada, customerId, departmentId };
@@ -171,7 +171,7 @@ layer(World.layer, { buildPerTest: true })("Reminders of an answer", (test) => {
       yield* say({ targets, reminders: [late, early] });
       assert.deepStrictEqual(yield* remindersOf, []);
       yield* operation(Filing.edit(id, { priority: "high", assigneeId: ada })).pipe(Desk.asAdmin(ada));
-      assert.deepStrictEqual(yield* remindersOf, ["StaffReplyDue to Person", "StaffReplyDue to Person"]);
+      assert.deepStrictEqual(yield* remindersOf, ["StaffReplyDue to Colleague", "StaffReplyDue to Person"]);
       yield* Desk.answer(ada, id);
       yield* TestClock.adjust("1 day");
       assert.deepStrictEqual(yield* remindersOf, []);

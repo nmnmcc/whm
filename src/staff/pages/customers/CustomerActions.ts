@@ -16,6 +16,7 @@ import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { ListWatched, watchEntryOf, watching, WatchRecord } from "../../Watch.ts";
+import { mayCheckCallers } from "./PinCheck.ts";
 import { MarkCustomer } from "./Standing.ts";
 
 class Act extends UiHttpApi.CommandService<Act>()("staff/ActForCustomer", {
@@ -64,7 +65,7 @@ export const CustomerActions = Html.component({
       const { texts, visit } = h.reads;
       const { id, name, status } = h.props;
       const { billing, titles } = texts;
-      const { credit, customer: own, erase, merge, state } = texts.customers;
+      const { call, credit, customer: own, erase, merge, state } = texts.customers;
       const { account, bill, sell, support } = own.groups;
       const params = { id };
       const search = { customer: id };
@@ -138,6 +139,12 @@ export const CustomerActions = Html.component({
           icon: "ticket",
           group: support,
         }),
+        mayCheckCallers(visit) && {
+          href: StaffRoute.Customer.href({ params, search: { form: "call" } }),
+          label: call.open,
+          icon: "phone",
+          group: support,
+        },
         page("Mailings", {
           href: StaffRoute.WriteMail.href({ search }),
           label: own.write,

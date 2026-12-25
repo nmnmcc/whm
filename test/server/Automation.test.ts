@@ -123,7 +123,12 @@ layer(Post.layer, { buildPerTest: true })("Automation", (test) => {
       yield* TestClock.adjust("59 minutes");
       assert.deepStrictEqual(yield* telling(Automation.run), []);
       yield* TestClock.adjust("1 minute");
-      assert.sameMembers(yield* telling(Automation.run), ["StaffTicketRule to Staff", "TicketReplied to Customer"]);
+      // Whether the administrator wants such a mail is asked when it goes out.
+      assert.sameMembers(yield* telling(Automation.run), [
+        "StaffAssignment to Colleague",
+        "StaffTicketRule to Staff",
+        "TicketReplied to Customer",
+      ]);
       const seen = yield* staffView(admin, ticket);
       World.isWith(seen, { priority: "high", assignee: { id: admin, name: "Grace" } });
       assert.strictEqual(seen.status.id, "answered");

@@ -44,6 +44,13 @@ export const mail: Messages["mail"] = {
         "If you do not want an account, you can ignore this message. None is made without the code.",
       ),
     },
+    PhoneCode: {
+      subject: "Your code for the call with {{company}}",
+      body: letter(
+        "Somebody is on the phone with {{company}} and says that they are you. If that is you, say this code now:\n{{code}}",
+        "It is good once, and for 10 minutes. If you have not called us, do not give it to anybody, whoever asks for it, and tell us about it.",
+      ),
+    },
     MailCodesOff: {
       subject: "No codes by mail at {{company}}",
       body: letter(
@@ -815,6 +822,10 @@ export const mail: Messages["mail"] = {
     StaffNoteMention: {
       subject: "{{actor}} names you: {{customer}}",
       body: paragraphs("{{actor}} has named you in a note about {{customer}}:", "{{message}}", "{{link}}"),
+    },
+    StaffDigest: {
+      subject: "Daily digest, {{day}}",
+      body: "What came in since the last digest:\n\n{{#entries}}{{at}} – {{subject}}\n{{link}}\n\n{{/entries}}",
     },
     StaffFailure: {
       subject: "Failed: {{task}}{{#subject}} – {{subject}}{{/subject}}",

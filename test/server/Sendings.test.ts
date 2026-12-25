@@ -151,7 +151,7 @@ layer(World.layer, { buildPerTest: true })("An answer", (test) => {
       const { id } = ticket;
       const roleId = yield* operation(Staff.addRole({ name: "Clerks", permissions: ["billing"], leavesOut: [] }));
       const clerk = yield* addAdmin("Clara", [], { roleId });
-      const eve = yield* addAdmin("Eve", [], { notices: ["tickets"] });
+      const eve = yield* addAdmin("Eve", [], { notices: { tickets: "now" } });
       assert.strictEqual(yield* answerOf(order(ann, id, { assigneeId: clerk })), "not_for_assignee");
       const takerAfter = (values: Partial<StaffReplyInput>) =>
         Effect.gen(function* () {
@@ -164,7 +164,7 @@ layer(World.layer, { buildPerTest: true })("An answer", (test) => {
       assert.deepStrictEqual(yield* takerAfter({}), ["Ann", ["TicketReplied to Customer"]]);
       assert.deepStrictEqual(yield* takerAfter({ assigneeId: eve }), [
         "Eve",
-        ["TicketReplied to Customer", "StaffAssignment to Person"],
+        ["TicketReplied to Customer", "StaffAssignment to Colleague"],
       ]);
       // Whoever answers what somebody else takes care of leaves it with them.
       assert.deepStrictEqual(yield* takerAfter({}), ["Eve", ["TicketReplied to Customer"]]);

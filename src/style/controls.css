@@ -623,6 +623,25 @@ textarea {
   }
 }
 
+/* What one can hear of, each with its ways beside it. */
+.notice-ways > * {
+  border-block-end: 1px solid var(--line);
+
+  & > .field {
+    display: flex;
+    flex-flow: row wrap;
+    align-items: center;
+    gap: var(--gap-xs) var(--gap-m);
+    padding-block: 0.375rem;
+  }
+  & .field-label {
+    flex: 1 1 12rem;
+    inline-size: auto;
+    margin: 0;
+    font-weight: 400;
+  }
+}
+
 .segments {
   display: flex;
   flex-wrap: wrap;

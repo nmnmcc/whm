@@ -44,6 +44,13 @@ export const mail: Messages["mail"] = {
         "如果您不需要帳戶，可以忽略此郵件。沒有驗證碼，不會新增帳戶。",
       ),
     },
+    PhoneCode: {
+      subject: "您與 {{company}} 通話的驗證碼",
+      body: letter(
+        "有人正在與 {{company}} 通話，並自稱是您。如果是您本人，請現在報出此驗證碼：\n{{code}}",
+        "驗證碼 10 分鐘內有效，僅可使用一次。如果您沒有致電我們，無論誰索取，都請勿告知，並請通知我們。",
+      ),
+    },
     MailCodesOff: {
       subject: "{{company}}：未傳送郵件驗證碼",
       body: letter(
@@ -758,6 +765,10 @@ export const mail: Messages["mail"] = {
     StaffNoteMention: {
       subject: "{{actor}} 提到了您：{{customer}}",
       body: paragraphs("{{actor}} 在關於客戶「{{customer}}」的備註中提到了您：", "{{message}}", "{{link}}"),
+    },
+    StaffDigest: {
+      subject: "{{day}} 通知摘要",
+      body: "上次摘要之後的通知：\n\n{{#entries}}{{at}} – {{subject}}\n{{link}}\n\n{{/entries}}",
     },
     StaffFailure: {
       subject: "失敗：{{task}}{{#subject}} – {{subject}}{{/subject}}",

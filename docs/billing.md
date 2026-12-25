@@ -1540,6 +1540,9 @@ now, less so many days of the price so far. **Takes effect** says when the servi
   the due date moves until then, the change moves with it.
 - **At once, without charge**: the service has it now, and the customer pays the new price from the next renewal on.
 
+A change that costs something once it is paid can also be offered first: **Save as quote** writes [a quote](#quotes) for it and
+opens that. See [what holds for it](#a-quote-for-a-change-of-a-service).
+
 A change that comes with the renewal stands at the head of the service, and customers see it on theirs. **Keep current
 plan** takes it back until the renewal is billed. After that, cancel the invoice first. Of the changes of a service only
 one waits: another one takes its place, and it is dropped when the service ends.
@@ -2008,6 +2011,19 @@ you change it. When a quote has expired or is not offered any more, its customer
 Whatever a customer writes goes to staff as a mail, and is among [what waits](operating.md#what-waits) until somebody
 answers it, sends the quote again, or closes it. The answer goes to the customer as a mail too. All of this needs an
 account.
+
+### A quote for a change of a service
+
+**Save as quote** on the page that [changes a plan](#changing-a-plan) writes a draft with one line: what is changed, what is to be
+paid for that today, and what each period costs from then on. You can change its words, give a discount and add other work
+before you send it. Nothing is ordered before the quote is accepted, and the service is changed once its invoice is paid.
+
+- The price holds as long as the quote, although a later day leaves fewer days to pay for, and although the products may
+  cost something else by then.
+- It ends no later than the day before the service is due again, as the change costs something else after the renewal. For
+  the same reason nobody can accept it once the service has another plan, quantity, price or due date than on the day of the
+  quote. Write a new one then.
+- It stays with the customer of the service, has no deposit, and cannot be duplicated.
 
 ## Affiliates
 

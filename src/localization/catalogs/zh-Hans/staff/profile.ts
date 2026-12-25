@@ -2,6 +2,7 @@ import type { StaffTexts } from "../../en/staff/index.ts";
 
 export const profile: StaffTexts["profile"] = {
   own: {
+    data: "个人信息",
     name: "姓名",
     nameHint: "客户可见",
     language: "语言",
@@ -11,11 +12,13 @@ export const profile: StaffTexts["profile"] = {
     signature: "工单签名",
     picture: "头像",
     pictureHint: "正方形",
-    pictureSave: "保存头像",
+    pictureChange: "更换头像",
     pictureRemove: "删除头像",
-    afterAnswer: "回复工单之后",
-    afterAnswers: { stay: "停留在该工单", list: "返回列表", next: "下一个待处理的工单" },
+    afterAnswer: "回复后打开",
+    afterAnswers: { stay: "当前工单", list: "列表", next: "下一个工单" },
     notices: "邮件通知",
+    ways: { now: "即时", digest: "摘要", off: "关" },
+    digestHour: "摘要时间",
     notice: {
       tickets: "工单的新消息",
       orders: "新订单和报价单的答复",

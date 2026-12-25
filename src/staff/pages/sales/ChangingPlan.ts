@@ -1,9 +1,10 @@
 /** Another plan, another term or other options for a running service: when it gets them, and what the difference comes to. */
-import { Array, Equal, Option, pipe, Record, Schema } from "effect";
+import { Array, Equal, Option, pipe, Record, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import * as Action from "#components/Action";
 import { Offered } from "#components/Changes";
 import { ChoiceField, choicesOf, Settings, settingsOf } from "#components/Choices";
 import * as Fields from "#components/Fields";
@@ -15,12 +16,14 @@ import { type Wording, Words } from "#components/Words";
 import * as Amount from "#domain/Amount";
 import type { CalendarDate } from "#domain/CalendarDate";
 import { ServiceId } from "#domain/Ids";
+import { QuotedChange } from "#domain/Quotes";
 import { InvoiceName } from "#domain/Reference";
 import { StaffServiceView } from "#domain/Services";
 import { type ChangeQuote, type StaffPlans, StaffServiceChange } from "#domain/Upgrades";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { commands, queries } from "../../Client.ts";
+import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Calculation } from "./Calculation.ts";
 
@@ -39,6 +42,20 @@ class ChangeService extends UiHttpApi.CommandService<ChangeService>()("staff/Cha
   group: "staffServices",
   endpoint: "change",
 }) {}
+
+class OfferChange extends UiHttpApi.CommandService<OfferChange>()("staff/OfferChange", {
+  ...commands,
+  group: "staffQuotes",
+  endpoint: "offerChange",
+}) {}
+
+/** Writes a quote for the change, which the customer accepts before it is billed. */
+const QuoteButton = Action.make("QuoteChangeButton", QuotedChange, {
+  command: OfferChange,
+  needs: "billing.change",
+  args: (payload) => ({ payload }),
+  backTo: (_, id) => StaffRoute.Quote.href({ params: { id } }),
+}).pipe(Component.provide(OfferChange.layer));
 
 const { choices: _, ...wanted } = StaffServiceChange.fields;
 const Input = Schema.Struct({ ...wanted, settings: Settings });
@@ -228,6 +245,7 @@ export const ChangingPlan = Html.component({
               props: { id, change, isPayable },
               view: ({ paid, quote }) => {
                 const due = Option.getOrNull(Option.map(AsyncResult.value(paid), (paying) => paying.due));
+                const isBilled = start === "paid" && due !== null && due.amount > 0;
                 const costs = (amount: typeof nothing | null) =>
                   change === null || amount === null ? {} : { end: format.money(amount) };
                 return fields.sections(
@@ -318,12 +336,21 @@ export const ChangingPlan = Html.component({
                             ),
                       ),
                       change !== null &&
-                        fields.submit(
-                          start === "renewal"
-                            ? own.changeLater
-                            : start === "paid" && due !== null && due.amount > 0
-                              ? own.bill(format.money(due))
-                              : own.changeNow,
+                        h.div.class("row").children(
+                          fields.submit(
+                            start === "renewal"
+                              ? own.changeLater
+                              : isBilled
+                                ? own.bill(format.money(due))
+                                : own.changeNow,
+                          ),
+                          isBilled &&
+                            QuoteButton(h, {
+                              props: {
+                                subject: { serviceId: id, ...Struct.omit(change, ["starts"]) },
+                                label: own.quote,
+                              },
+                            }),
                         ),
                     ),
                   ),

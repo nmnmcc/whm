@@ -1479,13 +1479,11 @@ export const lastLink = Effect.gen(function* () {
   return Redacted.make(String.replace(/^.*\//, "")(yield* known(Effect.succeed(links.at(-1)))));
 });
 
-/** The code of the last mail that somebody has asked for, to sign in or for an account. */
+/** The code of the last mail with one: to sign in, for an account, or for the phone. */
 export const lastCode = Effect.gen(function* () {
   yield* work;
   const { mails } = yield* Outside;
-  const codes = Array.flatMap(yield* Ref.get(mails), (message) =>
-    message._tag === "SignInCode" || message._tag === "AccountCode" ? [message.code] : [],
-  );
+  const codes = Array.flatMap(yield* Ref.get(mails), (message) => ("code" in message ? [message.code] : []));
   return yield* known(Effect.succeed(codes.at(-1)));
 });
 

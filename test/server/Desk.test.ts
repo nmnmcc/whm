@@ -109,7 +109,7 @@ layer(World.layer, { buildPerTest: true })("The desk", (test) => {
     Effect.gen(function* () {
       const [desk, sales] = [yield* addDepartment("Desk"), yield* addDepartment("Sales")];
       const ann = yield* addAdmin("Ann");
-      const ben = yield* addAdmin("Ben", [desk], { notices: ["tickets"] });
+      const ben = yield* addAdmin("Ben", [desk], { notices: { tickets: "now" } });
       const { id } = yield* World.addCustomer();
       const taken = yield* open(id, desk);
       const elsewhere = yield* open(id, sales);

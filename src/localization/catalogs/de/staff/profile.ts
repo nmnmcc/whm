@@ -2,6 +2,7 @@ import type { StaffTexts } from "../../en/staff/index.ts";
 
 export const profile: StaffTexts["profile"] = {
   own: {
+    data: "Persönliche Angaben",
     name: "Name",
     nameHint: "Für die Kundschaft sichtbar",
     language: "Sprache",
@@ -11,11 +12,13 @@ export const profile: StaffTexts["profile"] = {
     signature: "Signatur in Anfragen",
     picture: "Bild",
     pictureHint: "Quadratisch",
-    pictureSave: "Bild speichern",
+    pictureChange: "Bild ändern",
     pictureRemove: "Bild löschen",
-    afterAnswer: "Nach dem Beantworten einer Anfrage",
-    afterAnswers: { stay: "Dort bleiben", list: "Zurück zur Liste", next: "Nächste wartende Anfrage" },
-    notices: "E-Mails über",
+    afterAnswer: "Nach einer Antwort öffnen",
+    afterAnswers: { stay: "Dieselbe Anfrage", list: "Liste", next: "Nächste Anfrage" },
+    notices: "E-Mail-Benachrichtigungen",
+    ways: { now: "Sofort", digest: "Übersicht", off: "Aus" },
+    digestHour: "Übersicht um",
     notice: {
       tickets: "Neue Nachrichten in Anfragen",
       orders: "Neue Bestellungen und Antworten auf Angebote",

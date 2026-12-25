@@ -29,6 +29,7 @@ import {
 import { type DomainJob, Job, type Recipient, type ServiceJob } from "#domain/Job";
 import { type Message, noticeOf, type OpenMessage, type StaffMessage } from "#domain/Message";
 import type { AuthorityName, GatewayName, ModuleName, RegistrarName } from "#domain/Modules";
+import type { StaffNotice } from "#domain/Vocabulary";
 
 import * as JobStore from "./JobStore.ts";
 import { Occasion } from "./Occasion.ts";
@@ -321,5 +322,8 @@ export const mailCustomer = (id: CustomerId, message: OpenMessage) => mail({ _ta
 export const mailKept = (id: MailId, customerId: CustomerId, message: OpenMessage) =>
   Jobs.use((jobs) => jobs.offer({ _tag: "Mail", id, recipient: { _tag: "Customer", id: customerId }, message }));
 export const mailStaff = (message: StaffMessage) => mail({ _tag: "Staff", notice: noticeOf[message._tag] }, message);
+/** Tells an administrator what concerns them, if they want to be told of such things. */
+export const mailColleague = (id: AdminId, notice: StaffNotice, message: OpenMessage) =>
+  mail({ _tag: "Colleague", id, notice }, message);
 export const mailAdmin = (id: AdminId, message: OpenMessage) =>
   mail({ _tag: "Person", person: { _tag: "Admin", id } }, message);

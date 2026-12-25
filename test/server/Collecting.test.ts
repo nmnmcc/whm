@@ -263,7 +263,7 @@ layer(World.layer, { buildPerTest: true })("A mailbox", (test) => {
   test.effect("is never written to by wsctl itself", () =>
     Effect.gen(function* () {
       const { id } = yield* account;
-      yield* addAdmin("Ada", [], { notices: [] });
+      yield* addAdmin("Ada", [], { notices: {} });
       yield* arrive(mail("One"));
       yield* Collecting.collect(id);
       yield* arrive(mail("My own", "Hello.", desk));

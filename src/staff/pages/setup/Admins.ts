@@ -17,7 +17,7 @@ import { Status, Moment } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { AdminId } from "#domain/Ids";
-import { covers } from "#domain/Permission";
+import { covers, grants, type Permission } from "#domain/Permission";
 import { AdminInput, type AdminView, type RoleView } from "#domain/Staff";
 import type { DepartmentView } from "#domain/Support";
 
@@ -25,7 +25,7 @@ import { commands, portraitAt } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { noticesIn } from "../profile/Notices.ts";
+import { NoticeFields } from "../profile/Notices.ts";
 import { ListDepartments } from "../support/Desk.ts";
 import { ListAdmins, ListRoles } from "./Parts.ts";
 
@@ -92,6 +92,10 @@ export const Admins = Html.component({
 
       const inputs = (form: Fields.Parts<Values>, { departments, roles }: Choices, isNew: boolean) => {
         const fields = Fields.of(h, words, form);
+        const { roleId } = form.whole.value;
+        const chosen = Array.findFirst(roles, ({ id }) => id === roleId);
+        const may = (permission: Permission) =>
+          Option.exists(chosen, ({ permissions }) => grants(permissions, permission));
         return fields.form(
           fields.text(fields.cell("name"), { label: profile.own.name }),
           fields.text(fields.cell("email"), {
@@ -117,7 +121,11 @@ export const Admins = Html.component({
             label: profile.own.timeZone,
             none: own.timeZoneNone,
           }),
-          fields.checks(fields.cell("notices"), noticesIn(texts)),
+          fields.group(
+            "notices",
+            { label: profile.own.notices },
+            NoticeFields(h, fields, texts, fields.cell("notices"), may),
+          ),
           !isNew && fields.checkbox(fields.cell("disabled"), { label: own.shut }),
           fields.finish(common.save, StaffRoute.Admins.href()),
         );
@@ -194,7 +202,7 @@ export const Admins = Html.component({
                             departments: [],
                             language: words.house,
                             timeZone: null,
-                            notices: ["tickets"],
+                            notices: { tickets: "now" },
                             disabled: false,
                           },
                         },

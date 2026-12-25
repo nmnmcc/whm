@@ -86,7 +86,7 @@ export const addAdmin = (
               passwordHash: "none",
               passwordSince: DateTime.makeUnsafe(0),
               roleId: role.id,
-              notices: [],
+              notices: {},
               ...values,
             })
             .returning(),

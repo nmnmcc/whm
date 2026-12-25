@@ -31,6 +31,8 @@ export interface Reader {
   readonly customerId: CustomerId | null;
   /** Whether they get into the services of the account, and so know the passwords of these. */
   readonly getsIn: boolean;
+  /** The administrator who has this with the other mails of the day in one, and not by itself. */
+  readonly gatheredFor?: AdminId;
 }
 
 type User = typeof tables.users.$inferSelect;
@@ -343,6 +345,24 @@ export const readByPeople = Effect.fnUntraced(function* (address: Email | null) 
   return account === undefined ? address : null;
 });
 
+/** An administrator, as they want to be told of something. */
+const toldOf = (
+  notice: StaffNotice,
+  admin: Pick<typeof tables.admins.$inferSelect, "id" | "notices"> & Parameters<typeof adminOf>[0],
+  settings: Settings,
+): Reader => ({
+  ...adminOf(admin, settings),
+  ...(admin.notices[notice] === "digest" ? { gatheredFor: admin.id } : {}),
+});
+
+/** An administrator, if they want to be told of such things. */
+const ofColleague = Effect.fnUntraced(function* (id: AdminId, notice: StaffNotice) {
+  const { read } = yield* Database;
+  const { settings } = yield* Office;
+  const admin = yield* asked(read.query.admins.findFirst({ where: { id, disabled: false } }));
+  return admin.notices[notice] === undefined ? nobody : [toldOf(notice, admin, settings)];
+});
+
 /**
  * The administrators who want to be told, may see it and have to do with it,
  * and the department if it has an address. What nobody would get otherwise
@@ -358,7 +378,7 @@ const ofStaff = Effect.fnUntraced(function* (
     yield* staffWithTheirWork,
     (admin) =>
       Array.contains(also, admin.id) ||
-      (Array.contains(admin.notices, notice) &&
+      (admin.notices[notice] !== undefined &&
         grants(admin.role.permissions, noticeNeeds[notice]) &&
         (ticket === undefined || handles(admin, ticket))),
   );
@@ -367,7 +387,10 @@ const ofStaff = Effect.fnUntraced(function* (
     (Array.isReadonlyArrayEmpty(told) ? yield* readByPeople(settings.companyEmail) : null);
   const reads = { language: settings.language, region: companyCountry(settings), timeZone: null };
   return [
-    ...Array.map(told, (admin) => adminOf(admin, settings)),
+    // Whoever has to be told in any case is not told tomorrow.
+    ...Array.map(told, (admin) =>
+      Array.contains(also, admin.id) ? adminOf(admin, settings) : toldOf(notice, admin, settings),
+    ),
     ...Array.map(Array.fromNullishOr(office), (address): Reader => ({
       address,
       name: null,
@@ -409,6 +432,7 @@ export const readersOf = Effect.fn("Mail.readersOf")(function* (
     Payer: ({ linkId, to }) => ofPayer(linkId, to),
     Prospect: ({ quoteId }) => ofProspect(quoteId),
     Follower: ({ email }) => ofFollower(email, message),
+    Colleague: ({ id, notice }) => ofColleague(id, notice),
     Staff: ({ also = [], notice }) => ofStaff(notice, subject.ticket, also),
   });
   return Array.dedupeWith(readers, (one, other) => one.address === other.address);

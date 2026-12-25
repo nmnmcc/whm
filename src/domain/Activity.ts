@@ -543,6 +543,10 @@ export const Activity = Schema.TaggedUnion({
   PhonePinMade: {},
   /** Staff compared what somebody said on the phone with the PIN of this person. */
   PhonePinCompared: { isRight: Schema.Boolean },
+  /** Staff sent this person a code to say on the phone in place of the PIN. */
+  PhoneCodeSent: {},
+  /** Staff compared what somebody said on the phone, and it was that code. */
+  PhoneCodeHeard: {},
   EntryLinksAllowed: { on: Schema.Boolean },
   /** All mails were stopped, or go out again. */
   MailsSwitched: { on: Schema.Boolean },

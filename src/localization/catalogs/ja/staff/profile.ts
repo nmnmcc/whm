@@ -2,6 +2,7 @@ import type { StaffTexts } from "../../en/staff/index.ts";
 
 export const profile: StaffTexts["profile"] = {
   own: {
+    data: "個人情報",
     name: "名前",
     nameHint: "顧客に表示",
     language: "言語",
@@ -11,11 +12,13 @@ export const profile: StaffTexts["profile"] = {
     signature: "お問い合わせの署名",
     picture: "写真",
     pictureHint: "正方形",
-    pictureSave: "写真を保存",
+    pictureChange: "写真を変更",
     pictureRemove: "写真を削除",
-    afterAnswer: "お問い合わせに回答したあと",
-    afterAnswers: { stay: "そのまま表示", list: "一覧に戻る", next: "次の回答待ちに進む" },
-    notices: "メールで受け取る通知",
+    afterAnswer: "回答後に開くページ",
+    afterAnswers: { stay: "同じお問い合わせ", list: "一覧", next: "次のお問い合わせ" },
+    notices: "メール通知",
+    ways: { now: "すぐに", digest: "まとめて", off: "オフ" },
+    digestHour: "まとめの時刻",
     notice: {
       tickets: "お問い合わせの新しいメッセージ",
       orders: "新しい注文と見積書への回答",

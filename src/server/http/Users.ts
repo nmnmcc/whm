@@ -13,6 +13,7 @@ import { asked, inquiry, operation } from "../Operation.ts";
 import * as PhonePins from "../PhonePins.ts";
 import * as SecondSteps from "../SecondSteps.ts";
 import * as Sessions from "../Sessions.ts";
+import * as SignInLog from "../SignInLog.ts";
 import * as Users from "../Users.ts";
 import { asStranger, enter } from "./Entrance.ts";
 import { signIn } from "./SignIn.ts";
@@ -80,7 +81,9 @@ export const UsersLive = HttpApiBuilder.group(Api, "users", (handlers) =>
     remove: ({ params }) => operation(Users.remove(params.id)),
     sendReset: ({ params }) => operation(Effect.flatMap(Users.personOf(params.id), Credentials.sendReset)),
     comparePhonePin: ({ params, payload }) =>
-      Effect.map(operation(PhonePins.compare(params.id, payload.pin)), (isRight) => ({ isRight })),
+      Effect.map(operation(PhonePins.compare(params.id, payload.pin)), (shown) => ({ shown })),
+    sendPhoneCode: ({ params }) => operation(PhonePins.sendCode(params.id)),
+    signInLog: ({ params }) => inquiry(Effect.flatMap(Users.personOf(params.id), SignInLog.recent)),
     sessions: ({ params }) =>
       inquiry(Effect.flatMap(Users.personOf(params.id), (person) => Sessions.list(person, null))),
     endSessions: ({ params }) =>

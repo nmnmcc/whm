@@ -47,6 +47,13 @@ export const mail: Messages["mail"] = {
         "アカウントを希望されない場合は、このメールを無視してください。コードがなければアカウントは作成されません。",
       ),
     },
+    PhoneCode: {
+      subject: "{{company}} とのお電話用のコード",
+      body: letter(
+        "{{company}} に、お客様ご本人と名乗る方からお電話をいただいています。ご本人の場合は、このコードを今お伝えください。\n{{code}}",
+        "コードは 10 分以内に 1 回だけ使えます。お電話をされていない場合は、誰に尋ねられてもコードを教えず、当社までお知らせください。",
+      ),
+    },
     MailCodesOff: {
       subject: "{{company}} ではメールのコードを使えません",
       body: letter(
@@ -827,6 +834,10 @@ export const mail: Messages["mail"] = {
     StaffNoteMention: {
       subject: "{{actor}} からの指名：{{customer}}",
       body: paragraphs("顧客「{{customer}}」のメモで {{actor}} があなたを指名しました。", "{{message}}", "{{link}}"),
+    },
+    StaffDigest: {
+      subject: "{{day}} の通知のまとめ",
+      body: "前回のまとめ以降の通知：\n\n{{#entries}}{{at}} – {{subject}}\n{{link}}\n\n{{/entries}}",
     },
     StaffFailure: {
       subject: "失敗：{{task}}{{#subject}}（{{subject}}）{{/subject}}",

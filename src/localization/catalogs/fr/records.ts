@@ -34,6 +34,7 @@ export const invoice: Messages["invoice"] = {
   renewal: (domain, n) => `Renouvellement de ${domain} pour ${years(n)}`,
   change: (from, to) => `Passage de ${from} à ${to}`,
   changedOptions: (name) => `Changement des options de ${name}`,
+  priceThen: (price, cycle) => `Prix ensuite : ${price}, ${cycle}`,
   serviceGoesOn: (name) => `Renouvellement : ${name}`,
   domainGoesOn: "Renouvellement",
   usage: (metric, what) => `${metric} : ${what}`,
@@ -544,6 +545,8 @@ export const activity: Messages["activity"] = (format) => ({
   SecretReplaced: ({ name, secret }) => `Remplacement de « ${secret} » de ${name}`,
   SigningKeyReplaced: () => "Remplacement de la clé de signature pour les applications",
   PhonePinCompared: ({ isRight }) => (isRight ? "Code téléphonique exact" : "Code téléphonique erroné"),
+  PhoneCodeSent: () => "Envoi d’un code pour un appel",
+  PhoneCodeHeard: () => "Code pour un appel exact",
   EntryLinksAllowed: ({ on }) =>
     on ? "Autorisation des liens de connexion" : "Retrait de l’autorisation des liens de connexion",
   MailsSwitched: ({ on }) => (on ? "Reprise de l’envoi des e-mails" : "Arrêt de l’envoi des e-mails"),

@@ -30,6 +30,7 @@ import type {
   ExportId,
   FailureId,
   HookId,
+  MailId,
   MistakeId,
   PortraitId,
   RoleId,
@@ -53,11 +54,12 @@ import { Trouble } from "#domain/Trouble";
 import {
   type AfterAnswer,
   Counter,
+  type DigestHour,
   DocumentKind,
   QueueKind,
   type QueueLook,
+  NoticeWays,
   SignInNotice,
-  StaffNotice,
 } from "#domain/Vocabulary";
 
 import { address, bytes, day, id, instant, json, network, occasion } from "../columns.ts";
@@ -215,8 +217,9 @@ export const admins = snakeCase.table(
     totpSince: instant(),
     language: text().$type<Language>().notNull(),
     timeZone: text(),
-    /** What the administrator wants mails about. */
-    notices: json(Schema.Array(StaffNotice)).notNull(),
+    /** What the administrator wants mails about, and at which hour of their day the one comes that gathers some of them. */
+    notices: json(NoticeWays).notNull(),
+    digestHour: integer().$type<DigestHour>().notNull().default(7),
     /** What they have mails about that concerns how they sign in. */
     signInNotices: json(Schema.Array(SignInNotice)).notNull().default(SignInNotice.literals),
     /** What stands below each of their answers. */
@@ -407,6 +410,30 @@ export const storeOf = () =>
   uuid()
     .$type<StoreId>()
     .references(() => stores.id);
+
+/**
+ * What administrators read in one mail with all of that day: what a mail by itself would be called, and where it would
+ * lead. It waits until the mail is ordered, and is kept for some days for that.
+ */
+export const digestEntries = snakeCase.table(
+  "digest_entries",
+  {
+    id: id<string>(),
+    adminId: uuid()
+      .$type<AdminId>()
+      .notNull()
+      .references(() => admins.id, { onDelete: "cascade" }),
+    mailId: uuid().$type<MailId>().notNull(),
+    subject: text().notNull(),
+    link: text(),
+    /** The records and addresses that the mail is about, by which it is found when one of them is erased. */
+    names: json(Names).notNull(),
+    createdAt: instant().notNull(),
+    /** When the mail was ordered that has it. */
+    toldAt: instant(),
+  },
+  (t) => [unique().on(t.adminId, t.mailId), index().on(t.adminId, t.toldAt)],
+);
 
 /** The picture of an administrator. Each one that is put up has an ID of its own, so that its address never shows another. */
 export const portraits = snakeCase.table(

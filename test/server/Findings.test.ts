@@ -28,7 +28,7 @@ const facts = (values: Partial<DomainFacts> = {}): DomainFacts => ({
   ...values,
 });
 const staff = Effect.map(
-  Post.addAdmin({ email: Email.make("grace@example.net"), notices: ["domains"] }),
+  Post.addAdmin({ email: Email.make("grace@example.net"), notices: { domains: "now" } }),
   ({ id }): AdminId => id,
 );
 

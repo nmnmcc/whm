@@ -823,6 +823,7 @@ export const setup: StaffTexts["setup"] = {
     insert: "插入",
     insertHint: "占位符：输入 {",
     short: {
+      entries: "通知",
       cycle: "计费周期",
       endsOn: "结束日期",
       price: "价格",
