@@ -3,12 +3,10 @@ import { Array, BigDecimal, Option, Order, pipe, Predicate, Schema, Struct } fro
 
 import * as Amount from "./Amount.ts";
 import { Years } from "./Cart.ts";
-import { SomeExtensions } from "./Extensions.ts";
-import { ExtensionCategoryId } from "./Ids.ts";
-import { RegistrarName } from "./Modules.ts";
-import { convert, Currency, type Quoted } from "./Money.ts";
+import { convert, type Quoted } from "./Money.ts";
 import * as Rate from "./Rate.ts";
-import { CurrencyCode, Extension } from "./Text.ts";
+import * as Tax from "./Tax.ts";
+import { CurrencyCode } from "./Text.ts";
 
 /** What the operator pays, in whichever currency the registrar charges. */
 export const Cost = Schema.Struct({ amount: Schema.BigDecimal, currency: CurrencyCode });
@@ -84,48 +82,74 @@ export const endingWith = (price: Amount.Amount, ending: Ending, decimals: numbe
   return Amount.Amount.make(price + ((((last - price) % unit) + unit) % unit));
 };
 
-/** How prices are made from what the registrar asks. */
+/** How a price is made from a cost. */
 const pricing = {
   markup: Markup,
-  /** Nothing if prices are what the markup makes of them. */
+  /** Nothing if prices are what the markup and the taxes make of the cost. */
   ending: Schema.NullOr(Ending),
 };
 export type Pricing = Schema.Struct<typeof pricing>["Type"];
 
-/** What is asked for something that costs so much in `to`, where fixed markups are in `own`. */
-export const priceOf = (
+/** From what something costs the operator to what a customer pays for it. All but the cost and the price come on top of what is before. */
+export const PriceSteps = Schema.Struct({
+  cost: Amount.Amount,
+  markup: Amount.Amount,
+  /** The taxes that prices contain. */
+  taxes: Amount.Amount,
+  /** What it is raised by to have its ending. */
+  raise: Amount.Amount,
+  price: Amount.Amount,
+});
+export type PriceSteps = typeof PriceSteps.Type;
+
+/**
+ * What is asked for something that costs so much in `to`, where fixed markups
+ * are in `own`. The markup is what the operator keeps, so the taxes that prices
+ * contain come on top of it, and the ending comes last.
+ */
+export const stepsOf = (
   cost: Amount.Amount,
   { ending, markup }: Pricing,
-  { own, to }: { readonly own: Quoted; readonly to: Quoted },
-): Amount.Amount => {
-  const price = Amount.sum(
+  { contained, own, to }: { readonly own: Quoted; readonly to: Quoted; readonly contained: Tax.Contained | null },
+): PriceSteps => {
+  const added = Markup.match(markup, {
+    Share: ({ rate }) => Rate.of(cost, rate),
+    Fixed: ({ amount }) => convert(amount, own, to),
+  });
+  const left = Amount.sum(cost, added);
+  const whole = Predicate.isNull(contained) ? left : Tax.gross(contained, left);
+  const price = Predicate.isNull(ending) ? whole : endingWith(whole, ending, to.decimals);
+  return {
     cost,
-    Markup.match(markup, {
-      Share: ({ rate }) => Rate.of(cost, rate),
-      Fixed: ({ amount }) => convert(amount, own, to),
-    }),
-  );
-  return Predicate.isNull(ending) ? price : endingWith(price, ending, to.decimals);
+    markup: added,
+    taxes: Amount.subtract(whole, left),
+    raise: Amount.subtract(price, whole),
+    price,
+  };
 };
 
-/** What staff take over from a registrar. Its domains are registered there from then on. */
-export const PriceAdoption = Schema.Struct({
-  extensions: SomeExtensions,
+/** How the prices of an extension are made from what it costs. It stays with the extension. */
+export const PriceRule = Schema.Struct({
   ...pricing,
-  /** For how many years at most the extensions are offered. Those after the first cost what renewals do. */
+  /** For how many years at most domains are offered. Those after the first cost what renewals do. */
   years: Years,
   /** Whether the fee for a domain in redemption follows its cost as well. */
   redemption: Schema.Boolean,
-  /** What extensions get that are not on sale yet. */
-  authCodeRequired: Schema.Boolean,
-  categories: Schema.UniqueArray(ExtensionCategoryId).check(Schema.isMaxLength(50)),
+  /** Whether a price stays that is higher than what the rule makes. */
+  onlyRaises: Schema.Boolean,
+  /** Whether the prices follow by themselves once the registrar asks something else. */
+  isAutomatic: Schema.Boolean,
 });
-export type PriceAdoption = typeof PriceAdoption.Type;
+export type PriceRule = typeof PriceRule.Type;
 
 const OptionalAmount = Schema.NullOr(Amount.Amount);
 
-/** What a year costs, and what it costs to get a domain back from redemption. */
-const Yearly = Schema.Struct({
+/** What is paid for a domain: for a year, or to get it back from redemption. */
+export const Kind = Schema.Literals(["register", "transfer", "renew", "redemption"]);
+export type Kind = typeof Kind.Type;
+
+/** An amount for each of these. */
+export const Yearly = Schema.Struct({
   register: OptionalAmount,
   transfer: OptionalAmount,
   renew: OptionalAmount,
@@ -133,19 +157,11 @@ const Yearly = Schema.Struct({
 });
 export type Yearly = typeof Yearly.Type;
 
-/** What an extension costs at a registrar beside what it costs customers, both in the currency of the operator. */
-export const ExtensionCost = Schema.Struct({
-  extension: Extension,
-  costs: Yearly,
-  /** Nothing if it is not on sale. */
-  offer: Schema.NullOr(Schema.Struct({ registrar: Schema.NullOr(RegistrarName), prices: Yearly })),
+/** What a registrar asks for each of these, in its own currency. */
+export const Asked = Schema.Struct({
+  register: Schema.NullOr(Cost),
+  transfer: Schema.NullOr(Cost),
+  renew: Schema.NullOr(Cost),
+  redemption: Schema.NullOr(Cost),
 });
-export type ExtensionCost = typeof ExtensionCost.Type;
-
-export const RegistrarCosts = Schema.Struct({
-  currency: Currency,
-  /** Currencies that the registrar asks and wsctl has no rate for. Costs in them are left out. */
-  withoutRate: Schema.Array(CurrencyCode),
-  extensions: Schema.Array(ExtensionCost),
-});
-export type RegistrarCosts = typeof RegistrarCosts.Type;
+export type Asked = typeof Asked.Type;

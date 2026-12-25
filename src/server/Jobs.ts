@@ -27,7 +27,7 @@ import {
 } from "#domain/Ids";
 import { type DomainJob, Job, type Recipient, type ServiceJob } from "#domain/Job";
 import { type Message, noticeOf, type OpenMessage, type StaffMessage } from "#domain/Message";
-import type { AuthorityName, GatewayName, ModuleName } from "#domain/Modules";
+import type { AuthorityName, GatewayName, ModuleName, RegistrarName } from "#domain/Modules";
 
 import * as JobStore from "./JobStore.ts";
 import { Vault } from "./security/Vault.ts";
@@ -50,6 +50,7 @@ const laneOf = Job.match({
   TaxId: (): Lane => "work",
   TaxIds: (): Lane => "upkeep",
   TaxRates: (): Lane => "upkeep",
+  Costs: (): Lane => "upkeep",
   Deliver: (): Lane => "work",
   Mailbox: (): Lane => "intake",
   File: (): Lane => "intake",
@@ -287,6 +288,9 @@ export const publishProduct = (due: Omit<Extract<Job, { _tag: "Publish" }>, "_ta
   Jobs.use((jobs) => jobs.offer({ _tag: "Publish", ...due }));
 
 /** Has the tax rules follow the rates that are published. */
+/** Has a registrar asked what extensions cost. */
+export const askCosts = (name: RegistrarName) =>
+  Jobs.use((jobs) => jobs.offer({ _tag: "Costs", registrar: name }, { id: `costs:${name}` }));
 export const askTaxRates = Jobs.use((jobs) => jobs.offer({ _tag: "TaxRates" }, { id: "taxRates" }));
 /** Has a delivery through Peppol go on, unless that is about to happen already. */
 export const deliver = (deliveryId: DeliveryId, invoiceId: InvoiceId) =>

@@ -11,7 +11,7 @@ import { DateTime, Duration, Effect, Predicate, Redacted } from "effect";
 import { codeTries } from "#domain/Credentials";
 import type { Person } from "#domain/Person";
 import type { Email } from "#domain/Text";
-import type { CodePurpose, SignInStage } from "#domain/Vocabulary";
+import type { CodePurpose, SignInStage, SignInWay } from "#domain/Vocabulary";
 
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -66,21 +66,20 @@ export const beginWithCode = Effect.fn("SignIns.beginWithCode")(function* (
   return { token, code: Redacted.make(code) };
 });
 
+/** What comes next: another password, or the second step after what was shown first. */
+type Next = { readonly stage: "new_password" } | { readonly stage: "second_step"; readonly shown: SignInWay };
+
 /**
  * Notes that somebody has shown the first thing, and what comes next. If that
  * was a code or a link from a mail, it is known where they read it. Answers the
  * token for the browser.
  */
-export const goOn = Effect.fn("SignIns.goOn")(function* (
-  person: Person,
-  stage: "new_password" | "second_step",
-  email: Email | null,
-) {
+export const goOn = Effect.fn("SignIns.goOn")(function* (person: Person, next: Next, email: Email | null) {
   const writer = yield* Writer;
   const { now } = yield* Office;
   const { digest, token } = yield* Tokens.make;
   const expiresAt = DateTime.addDuration(now, patience);
-  yield* writer.insert(signIns).values({ digest, stage, ...Logins.subjectOf(person), email, expiresAt });
+  yield* writer.insert(signIns).values({ digest, ...next, ...Logins.subjectOf(person), email, expiresAt });
   return token;
 });
 

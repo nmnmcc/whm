@@ -62,15 +62,7 @@ const AccountPart = Schema.Literals([
   "handover",
 ]);
 export type AccountPart = typeof AccountPart.Type;
-const SecurityPart = Schema.Literals([
-  "person",
-  "email",
-  "phonePin",
-  "removal",
-  ...SignInPart.literals,
-  "identities",
-  "applications",
-]);
+const SecurityPart = Schema.Literals([...SignInPart.literals, "email"]);
 export type SecurityPart = typeof SecurityPart.Type;
 
 /** The pages about a service beside its first one, some of which have a form in front of them. */
@@ -150,7 +142,6 @@ export const CustomerRoute = Route.union({
   Register: Route.make("/register", {
     search: {
       next: text,
-      with: Schema.optionalKey(Schema.Literal("elsewhere")),
       /** Values of custom fields that a link gives, as `key:value`. */
       field: Schema.optionalKey(Schema.Array(Given)),
     },
@@ -158,7 +149,13 @@ export const CustomerRoute = Route.union({
   /** Where another service sends back whoever signs in there. */
   SignInWith: Route.make("/login/with/:slug", {
     params: { slug: Slug },
-    search: { code: text, state: text, error: text },
+    search: {
+      code: text,
+      state: text,
+      error: text,
+      /** What they connect with it, if that is not the account that they have. */
+      account: Schema.optionalKey(Schema.Literal("new")),
+    },
   }),
   ChoosePassword: Route.make("/password/:token", { params: { token: Schema.String } }),
   /** Where a mail leads that has a link to the new password of a service. */

@@ -441,6 +441,7 @@ export const vocabulary: Messages["vocabulary"] = {
   dailyTask: {
     tax_rates: "採用公布的稅率",
     exchange_rates: "採用歐洲中央銀行的匯率",
+    costs: "從註冊商讀取網域後綴的成本",
     reprice: "更新溢價網域的價格",
     price_change: "通知新價格並在商店生效",
     change_plan: "續約時變更方案",
@@ -516,6 +517,7 @@ export const vocabulary: Messages["vocabulary"] = {
     taxId: "核驗稅號",
     taxIds: "重新核驗稅號",
     taxRates: "採用公布的稅率",
+    costs: "從註冊商讀取網域後綴的成本",
     deliver: "透過 Peppol 送達電子帳單",
     mail: "寄送郵件",
     mailbox: "讀取信箱",
@@ -583,4 +585,16 @@ export const vocabulary: Messages["vocabulary"] = {
     reboot: "機器已重新啟動",
     reinstall: "機器已重新安裝",
   },
+  signInWay: {
+    password: "密碼",
+    passkey: "通行金鑰",
+    service: "其他服務",
+    mail: "郵件",
+    link: "其他網站的連結",
+    totp: "驗證器",
+    recovery_code: "復原碼",
+    let_in: "由其他裝置放行",
+  },
+  guessed: { password: "密碼不正確", mail_code: "郵件驗證碼不正確", second_step: "驗證碼不正確" },
+  signInNotice: { new_browser: "新瀏覽器登入", change: "登入方式變更", wrong_tries: "錯誤次數過多" },
 };

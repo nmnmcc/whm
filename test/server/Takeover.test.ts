@@ -92,7 +92,7 @@ layer(World.layer, { buildPerTest: true })("Whoever signs up with the address of
       const { person, token: stranger } = yield* signUp(ada);
       yield* operation(
         Writer.use((writer) =>
-          writer.update(tables.users).set({ passwordHash: null }).where(eq(tables.users.id, person.id)),
+          writer.update(tables.users).set(Logins.withoutPassword).where(eq(tables.users.id, person.id)),
         ),
       );
       const { answer, token } = yield* enterWithCode(ada);

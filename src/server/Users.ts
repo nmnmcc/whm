@@ -37,11 +37,12 @@ export type Values = Pick<
 export const add = Effect.fn("Users.add")(function* (values: Values) {
   const writer = yield* Writer;
   const { now: createdAt } = yield* Office;
+  const passwordSince = Predicate.isNullish(values.passwordHash) ? null : createdAt;
   const { id } = yield* known(
     first(
       writer
         .insert(users)
-        .values({ ...values, createdAt })
+        .values({ ...values, passwordSince, createdAt })
         .returning({ id: users.id }),
     ),
   );
@@ -145,7 +146,7 @@ export const answer = Effect.fn("Users.answer")(function* ({ password, token, ..
       const { contact } = yield* validInvitation(token);
       const person = yield* add({ ...profile, email: contact.email, passwordHash, verifiedAt: now });
       yield* join(person.id, contact).pipe(asThemselves(person, ip));
-      return yield* Sessions.begin(person);
+      return yield* Sessions.begin(person, ["mail"]);
     }),
   );
 });

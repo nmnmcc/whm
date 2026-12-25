@@ -17,10 +17,12 @@ export const entrance: CustomerTexts["entrance"] = {
   },
   elsewhere: {
     working: "Entrando …",
-    cancelled: "Acesso cancelado",
-    unknown: "Não conectado a nenhuma conta",
-    register: "Criar conta",
-    connectLater: "Contas existentes são conectadas em “Acesso e segurança”",
+    connect: (provider: string) => `Vincular ${provider}`,
+    account: "Conta",
+    existing: "Conta existente",
+    new: "Nova conta",
+    email: "E-mail da conta",
+    proof: "Confirmação",
   },
   verify: {
     confirm: "Confirmar",

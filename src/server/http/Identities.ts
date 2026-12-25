@@ -8,7 +8,7 @@ import * as FirstOrders from "../FirstOrders.ts";
 import * as Identities from "../Identities.ts";
 import { inquiry, operation } from "../Operation.ts";
 import * as Sessions from "../Sessions.ts";
-import { asStranger, enter, goOn } from "./Entrance.ts";
+import { asStranger, enter, goOn, keepUnderWay, underWay } from "./Entrance.ts";
 import { told } from "./Orders.ts";
 
 /** The note that the browser has brought back, if any. */
@@ -41,17 +41,18 @@ export const ElsewhereLive = HttpApiBuilder.group(Api, "elsewhere", (handlers) =
     arrive: ({ params, payload }) =>
       Effect.gen(function* () {
         const userId = yield* signedIn;
-        const { answer, passed, ...kept } = yield* asStranger(
+        const { answer, begun, passed, ...kept } = yield* asStranger(
           Identities.arrive(yield* note, params.slug, payload, userId),
         );
         yield* keep(kept.note);
         if (passed !== null) yield* goOn("customer", passed);
+        if (begun !== null) yield* keepUnderWay(begun);
         return answer;
       }),
     newcomer: () => Effect.flatMap(note, (text) => inquiry(Identities.newcomer(text))),
     register: ({ payload }) =>
       Effect.gen(function* () {
-        const { next, token } = yield* asStranger(Identities.register(yield* note, payload));
+        const { next, token } = yield* asStranger(Identities.register(yield* underWay, yield* note, payload));
         yield* keep(null);
         yield* enter("customer", token);
         return { next };
@@ -75,6 +76,13 @@ export const OwnIdentitiesLive = HttpApiBuilder.group(Api, "identities", (handle
         const { note: text, url } = yield* Identities.setOutToConnect(session.id, params.slug);
         yield* keep(text);
         return { url };
+      }),
+    join: () =>
+      Effect.gen(function* () {
+        const { session } = yield* CurrentUser;
+        const answer = yield* operation(Identities.join(session.id, yield* note));
+        yield* keep(null);
+        return answer;
       }),
     disconnect: ({ params }) =>
       Effect.flatMap(CurrentUser, ({ session }) => operation(Identities.disconnect(session.id, params.slug))),

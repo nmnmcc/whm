@@ -13,7 +13,7 @@ import { failed, idle, Outcome, pending, Submission } from "#components/Submissi
 import { Words } from "#components/Words";
 import { Slug } from "#domain/Text";
 
-import { commands } from "./Client.ts";
+import { commands, queries } from "./Client.ts";
 import { Visit } from "./Visit.ts";
 
 class SetOut extends UiHttpApi.CommandService<SetOut>()("customer/SetOut", {
@@ -22,6 +22,13 @@ class SetOut extends UiHttpApi.CommandService<SetOut>()("customer/SetOut", {
   endpoint: "setOut",
   // The browser goes to the service.
   invalidates: () => [],
+}) {}
+
+/** What a service has told of whoever has come back from it with an account there that nobody has connected yet. */
+export class GetNewcomer extends UiHttpApi.QueryService<GetNewcomer>()("customer/GetNewcomer", {
+  ...queries,
+  group: "elsewhere",
+  endpoint: "newcomer",
 }) {}
 
 const Message = UiSchema.TaggedEnum({

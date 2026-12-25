@@ -1,6 +1,6 @@
 import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, Effect, Option, Redacted, Schema, String, Struct } from "effect";
+import { Array, DateTime, Effect, Option, Redacted, Schema, String, Struct } from "effect";
 import { IpNetwork } from "effect/net";
 import { TestClock } from "effect/testing";
 
@@ -422,7 +422,12 @@ const hire = (name: string, permissions: ReadonlyArray<Permission>) =>
     };
     const id = yield* operation(Staff.add(input));
     yield* operation(
-      Writer.use((writer) => writer.update(tables.admins).set({ passwordHash }).where(eq(tables.admins.id, id))),
+      Writer.use((writer) =>
+        writer
+          .update(tables.admins)
+          .set({ passwordHash, passwordSince: DateTime.makeUnsafe(0) })
+          .where(eq(tables.admins.id, id)),
+      ),
     );
     const signInAs = World.entered("staff", { email, password }).pipe(fromHere);
     return { id, input, signIn: signInAs };

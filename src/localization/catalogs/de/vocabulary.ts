@@ -468,6 +468,7 @@ export const vocabulary: Messages["vocabulary"] = {
   dailyTask: {
     tax_rates: "Veröffentlichte Steuersätze übernommen",
     exchange_rates: "Wechselkurse von der Europäischen Zentralbank übernommen",
+    costs: "Kosten der Domainendungen bei den Registraren abgefragt",
     reprice: "Preise von Premium-Domains aktualisiert",
     price_change: "Neue Preise angekündigt und in den Shop übernommen",
     change_plan: "Tarife mit der Verlängerung gewechselt",
@@ -543,6 +544,7 @@ export const vocabulary: Messages["vocabulary"] = {
     taxId: "Steuernummer prüfen",
     taxIds: "Steuernummern erneut prüfen",
     taxRates: "Veröffentlichte Steuersätze übernehmen",
+    costs: "Kosten der Domainendungen bei einem Registrar abfragen",
     deliver: "E-Rechnung über Peppol zustellen",
     mail: "E-Mail senden",
     mailbox: "Postfach lesen",
@@ -609,5 +611,25 @@ export const vocabulary: Messages["vocabulary"] = {
     shutdown: "Maschine heruntergefahren",
     reboot: "Maschine neu gestartet",
     reinstall: "Maschine neu installiert",
+  },
+  signInWay: {
+    password: "Passwort",
+    passkey: "Passkey",
+    service: "Anderer Dienst",
+    mail: "E-Mail",
+    link: "Link von einer anderen Seite",
+    totp: "Authenticator-App",
+    recovery_code: "Wiederherstellungscode",
+    let_in: "Von einem anderen Gerät zugelassen",
+  },
+  guessed: {
+    password: "Falsches Passwort",
+    mail_code: "Falscher Code aus einer E-Mail",
+    second_step: "Falscher Code",
+  },
+  signInNotice: {
+    new_browser: "Anmeldung mit einem neuen Browser",
+    change: "Änderungen an der Anmeldung",
+    wrong_tries: "Zu viele falsche Versuche",
   },
 };

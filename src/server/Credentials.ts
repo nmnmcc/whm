@@ -11,6 +11,7 @@ import type { ContactId, UserId } from "#domain/Ids";
 import type { SecondStepsRemoval } from "#domain/LettingIn";
 import type { Person } from "#domain/Person";
 import type { Email } from "#domain/Text";
+import { SignInNotice } from "#domain/Vocabulary";
 
 import { Actor, system } from "./Actor.ts";
 import { Database, Writer } from "./database/Database.ts";
@@ -28,6 +29,7 @@ import * as PhonePins from "./PhonePins.ts";
 import * as SecondSteps from "./SecondSteps.ts";
 import * as Tokens from "./security/Tokens.ts";
 import * as Sessions from "./Sessions.ts";
+import * as SignInLog from "./SignInLog.ts";
 import * as SignIns from "./SignIns.ts";
 import * as Site from "./Site.ts";
 
@@ -38,11 +40,18 @@ const { consents, contacts, customers, identities, tokens, users } = tables;
 /** How someone signs in. */
 export const view = (person: Person) =>
   Effect.gen(function* () {
-    const { email, passwordHash, totpSince } = yield* Logins.byPerson(person);
+    const login = yield* Logins.byPerson(person);
+    const { email, passwordSince, signInNotices: notices, totpSince } = login;
+    const ways = Logins.waysIn(login);
+    const [only, ...others] = ways;
     return {
       email,
-      hasPassword: Predicate.isNotNull(passwordHash),
+      passwordSince,
       totpSince,
+      mailCodes: person._tag === "User" ? Array.contains(ways, "mail") : null,
+      onlyWay: only !== undefined && Array.isReadonlyArrayEmpty(others) ? only : null,
+      lastUses: yield* SignInLog.lastUses(person),
+      notices,
       ...(yield* SecondSteps.view(person)),
     };
   });
@@ -86,6 +95,55 @@ export const changePassword = Effect.fn("Credentials.changePassword")(function* 
       return yield* SecondSteps.tell(person, "password");
     }),
   );
+});
+
+/** Does without a password from now on, and signs out wherever else one is signed in, as whoever knew it may be there. */
+export const removePassword = Effect.fn("Credentials.removePassword")(function* (
+  person: Person,
+  here: Redacted.Redacted,
+) {
+  const login = yield* Logins.holdOwn(person);
+  if (Predicate.isNull(login.passwordHash)) return;
+  yield* Logins.requireOther(login, "password");
+  yield* NewPasswords.replace(login, null);
+  yield* voidLinks(person);
+  yield* Sessions.endAll(person, here);
+  yield* auditPerson(person, { _tag: "PasswordRemoved" });
+  yield* SecondSteps.tell(person, "password_removed");
+});
+
+/**
+ * Says whether somebody gets in with a code from a mail. What was begun with
+ * one is over then. An address that nobody has proven yet may be that of
+ * somebody else, who gets the account with such a code.
+ */
+export const allowMailCodes = Effect.fn("Credentials.allowMailCodes")(function* (id: UserId, allowed: boolean) {
+  const writer = yield* Writer;
+  const person: Person = { _tag: "User", id };
+  const login = yield* Logins.holdProven(person);
+  if (login.mailCodes === allowed) return;
+  if (!allowed) yield* Logins.requireOther(login, "mail");
+  yield* writer.update(users).set({ mailCodes: allowed }).where(eq(users.id, id));
+  yield* voidLinks(person);
+  yield* auditPerson(person, { _tag: allowed ? "MailCodesAllowed" : "MailCodesForbidden" });
+  yield* SecondSteps.tell(person, allowed ? "mail_codes_on" : "mail_codes_off");
+});
+
+/**
+ * Chooses whether somebody has mails about something. Whoever got in as
+ * somebody else would have them end first, so that a mail tells of that.
+ */
+export const chooseNotice = Effect.fn("Credentials.chooseNotice")(function* (
+  person: Person,
+  notice: SignInNotice,
+  isWanted: boolean,
+) {
+  const { signInNotices } = yield* Logins.holdProven(person);
+  if (Array.contains(signInNotices, notice) === isWanted) return;
+  const notices = isWanted ? [...signInNotices, notice] : Array.filter(signInNotices, (one) => one !== notice);
+  yield* Logins.chooseNotices(person, notices);
+  yield* auditPerson(person, { _tag: "SignInNoticesChosen", notices });
+  if (!isWanted) yield* SecondSteps.tell(person, "notices");
 });
 
 type Purpose = "invite" | "keep" | "reset" | "restore" | "verify";
@@ -214,7 +272,7 @@ export const prove = Effect.fn("Credentials.prove")(function* (
   const proven = yield* first(
     writer
       .update(users)
-      .set({ verifiedAt: now, ...(here === null ? { passwordHash: null, phonePin: null } : {}) })
+      .set({ verifiedAt: now, ...(here === null ? { ...Logins.withoutPassword, phonePin: null } : {}) })
       .where(and(eq(users.id, id), eq(users.email, email), isNull(users.verifiedAt)))
       .returning({ id: users.id }),
   );
@@ -374,7 +432,14 @@ export const restoreEmail = Effect.fn("Credentials.restoreEmail")(function* (tok
   yield* writer.delete(consents).where(and(eq(consents.userId, id), gte(consents.createdAt, since)));
   yield* writer
     .update(users)
-    .set({ email: to, verifiedAt: now, passwordHash: null, phonePin: null })
+    .set({
+      email: to,
+      verifiedAt: now,
+      ...Logins.withoutPassword,
+      phonePin: null,
+      mailCodes: true,
+      signInNotices: SignInNotice.literals,
+    })
     .where(eq(users.id, id));
   yield* moveContacts(id, from, to);
   // The addresses that came after this one may be those of whoever made the change.
@@ -412,14 +477,14 @@ const moveAccounts = Effect.fnUntraced(function* (userId: UserId, from: Email, t
 export const moveUser = Effect.fn("Credentials.moveUser")(function* (id: UserId, to: Email) {
   const writer = yield* Writer;
   const person: Person = { _tag: "User", id };
-  const { email: from, passwordHash } = yield* Logins.byPerson(person);
+  const login = yield* Logins.byPerson(person);
+  const { email: from } = login;
   if (from === to) return;
-  yield* writer.update(users).set({ email: to, verifiedAt: null }).where(eq(users.id, id));
+  yield* writer.update(users).set({ email: to, verifiedAt: null, mailCodes: true }).where(eq(users.id, id));
   yield* moveAccounts(id, from, to);
   yield* moveContacts(id, from, to);
   yield* moved(person, from, to);
-  // Whoever has chosen no password yet needs a link that still works.
-  if (Predicate.isNull(passwordHash)) yield* invite(person);
+  if (Logins.isInvited(login)) yield* invite(person);
   else yield* sendVerification(person, to);
 });
 

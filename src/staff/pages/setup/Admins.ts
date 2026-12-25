@@ -128,7 +128,7 @@ export const Admins = Html.component({
         if (!Option.exists(role, ({ permissions }) => covers(mine, permissions))) {
           return h.p.class("notice").children(setup.beyondYou);
         }
-        const { disabled, hasPassword, id, isTwoStep } = admin;
+        const { disabled, hasJoined, id, isTwoStep } = admin;
         return h.div.class("stack").children(
           EditForm(h, {
             props: {
@@ -154,7 +154,7 @@ export const Admins = Html.component({
               ResetButton(h, {
                 props: {
                   subject: id,
-                  label: hasPassword ? own.sendReset : own.inviteAgain,
+                  label: hasJoined ? own.sendReset : own.inviteAgain,
                   success: own.linkSent,
                 },
               }),
@@ -233,10 +233,10 @@ export const Admins = Html.component({
                     },
                     {
                       name: setup.state,
-                      cell: ({ disabled, hasPassword }) =>
+                      cell: ({ disabled, hasJoined }) =>
                         disabled
                           ? Status(h, "bad", own.shut)
-                          : hasPassword
+                          : hasJoined
                             ? Status(h, "good", own.active)
                             : Status(h, "warn", own.invited),
                     },

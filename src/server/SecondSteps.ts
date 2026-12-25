@@ -5,11 +5,11 @@
  * the password, as it is two things at once.
  */
 import { and, count, eq, gte, isNotNull } from "drizzle-orm";
-import { Array, DateTime, Duration, Effect, Option, Predicate, Redacted, Schema, String } from "effect";
+import { Array, DateTime, Duration, Effect, Option, Predicate, Redacted, Result, Schema, String } from "effect";
 import { Base64Url } from "effect/encoding";
 
 import type { Realm } from "#domain/Access";
-import type { SecondStep, TotpActivation } from "#domain/Credentials";
+import type { CodesRenewal, SecondStep, TotpActivation } from "#domain/Credentials";
 import type { PasskeyId } from "#domain/Ids";
 import {
   type NewPasskey,
@@ -18,9 +18,10 @@ import {
   type PasskeyProof,
   type PasskeyRequest,
 } from "#domain/Passkeys";
+import { codesEach } from "#domain/Password";
 import type { Person } from "#domain/Person";
 import type { Settings } from "#domain/Settings";
-import type { SignInChange } from "#domain/Vocabulary";
+import type { SignInChange, SignInWay } from "#domain/Vocabulary";
 
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -42,35 +43,86 @@ const { passkeys, recoveryCodes, tokens, users } = tables;
 export const isDemanded = (settings: Settings, realm: Realm): boolean =>
   realm === "staff" ? settings.staffSecondStep : settings.customerSecondStep;
 
+/** What shows that somebody has got in who may be another, or wants not to be noticed. Everybody is told of it. */
+const grave: ReadonlyArray<SignInChange> = ["let_in", "notices", "recovery_code_used", "second_steps_removed"];
+
 /** Tells someone what was changed about how they sign in, in case that it was not them. */
-export const tell = (person: Person, change: SignInChange) =>
-  Effect.asVoid(mail({ _tag: "Person", person }, { _tag: "SignInChanged", change }));
+export const tell = Effect.fnUntraced(function* (person: Person, change: SignInChange) {
+  if (Array.contains(grave, change) || (yield* Logins.wants(person, "change"))) {
+    yield* mail({ _tag: "Person", person }, { _tag: "SignInChanged", change });
+  }
+});
 
 /** How a recovery code is written. Nobody has to tell apart what looks alike, or to mind the hyphens. */
 const recoveryCode = Effect.map(Effect.replicateEffect(Tokens.text(4, Tokens.lettersAndDigits), 4), Array.join("-"));
 const digestOfCode = (person: Person, code: string) =>
   Tokens.digestOf(Redacted.make(`${person.id} ${String.toLowerCase(String.replaceAll(/[\s-]/g, "")(code))}`));
 
-/** Gives someone ten new recovery codes. Those from before do not work any more. */
-const giveCodes = Effect.fnUntraced(function* (person: Person) {
+const drawCodes = Effect.replicateEffect(recoveryCode, codesEach);
+
+/** Has these recovery codes work for someone, and none from before. */
+const keepCodes = Effect.fnUntraced(function* (person: Person, codes: ReadonlyArray<string>) {
   const writer = yield* Writer;
   yield* writer.delete(recoveryCodes).where(Logins.isOf(recoveryCodes, person));
-  const codes = yield* Effect.replicateEffect(recoveryCode, 10);
   const digests = yield* Effect.forEach(codes, (code) => digestOfCode(person, code));
   yield* writer.insert(recoveryCodes).values(Array.map(digests, (digest) => ({ ...Logins.subjectOf(person), digest })));
+});
+
+/** Gives someone recovery codes who had none. */
+const giveCodes = Effect.fnUntraced(function* (person: Person) {
+  const codes = yield* drawCodes;
+  yield* keepCodes(person, codes);
   return Array.map(codes, (code) => Redacted.make(code));
 });
 
 /** The recovery codes for someone who had no second step until now, and else none. */
 const firstCodes = (login: Logins.Login) => (Logins.isTwoStep(login) ? Effect.succeed([]) : giveCodes(login.person));
 
-/** Gives someone other recovery codes. */
-export const renewCodes = Effect.fn("SecondSteps.renewCodes")(function* (person: Person) {
+/** Recovery codes that somebody was shown, and for whom they are. */
+const Proposed = Schema.fromJsonString(
+  Schema.Struct({ subject: Schema.String, until: Schema.DateTimeUtcFromString, codes: Schema.Array(Schema.String) }),
+);
+
+/** How long somebody has to write down recovery codes. */
+const lifeOfProposal = Duration.hours(1);
+
+/**
+ * Shows someone other recovery codes, which count once they are kept. What was
+ * shown comes back sealed, so that nobody chooses codes of their own.
+ */
+export const proposeCodes = Effect.fn("SecondSteps.proposeCodes")(function* (person: Person) {
+  if (!Logins.isTwoStep(yield* Logins.byPerson(person))) return yield* refuse("second_step_missing");
+  const vault = yield* Vault;
+  const codes = yield* drawCodes;
+  const until = DateTime.addDuration(yield* DateTime.now, lifeOfProposal);
+  const text = yield* Effect.orDie(Schema.encodeEffect(Proposed)({ subject: person.id, until, codes }));
+  const sealed = yield* vault.seal("recoveryCodes", Redacted.make(text));
+  return {
+    codes: Array.map(codes, (code) => Redacted.make(code)),
+    proposal: Redacted.make(Base64Url.encode(sealed)),
+  };
+});
+
+/** Has the recovery codes count that someone was shown. A proposal is good once, or codes that were used would work again. */
+export const renewCodes = Effect.fn("SecondSteps.renewCodes")(function* (person: Person, { proposal }: CodesRenewal) {
   if (!Logins.isTwoStep(yield* Logins.holdOwn(person))) return yield* refuse("second_step_missing");
-  const codes = yield* giveCodes(person);
+  const vault = yield* Vault;
+  const { now } = yield* Office;
+  const opened = yield* Option.match(Result.getSuccess(Base64Url.decode(Redacted.value(proposal))), {
+    onNone: () => Effect.succeed(Option.none<Redacted.Redacted>()),
+    onSome: (sealed) => vault.tryOpen("recoveryCodes", sealed),
+  });
+  const shown = Option.filter(
+    Option.flatMap(opened, (text) => Schema.decodeOption(Proposed)(Redacted.value(text))),
+    ({ subject, until }) => subject === person.id && DateTime.isGreaterThan(until, now),
+  );
+  const isGood =
+    Option.isSome(shown) &&
+    (yield* Logins.burn(person, "recovery_codes", Redacted.value(proposal), Duration.times(lifeOfProposal, 2)));
+  if (!isGood) return yield* refuse("recovery_codes_expired");
+  yield* keepCodes(person, shown.value.codes);
   yield* auditPerson(person, { _tag: "RecoveryCodesRenewed" });
-  yield* tell(person, "recovery_codes");
-  return codes;
+  return yield* tell(person, "recovery_codes");
 });
 
 /**
@@ -152,7 +204,6 @@ export const enableTotp = Effect.fn("SecondSteps.enableTotp")(function* (
 ) {
   const vault = yield* Vault;
   const login = yield* Logins.holdProven(person);
-  if (Predicate.isNotNull(login.totpSecret)) return yield* refuse("totp_already_on");
   if (!(yield* Totp.isValid(secret, code))) return yield* refuse("totp_wrong");
   if (!(yield* Logins.burn(person, "totp", Redacted.value(code), lifeOfCode))) return yield* refuse("totp_wrong");
   yield* Logins.change(login, {
@@ -198,8 +249,8 @@ const challengeFor = Effect.fnUntraced(function* (use: Use, subject: string) {
   return Base64Url.encode(yield* vault.seal("passkey", Redacted.make(text)));
 });
 
-const named = (credentials: ReadonlyArray<Uint8Array>) =>
-  Array.map(credentials, (id) => ({ type: "public-key" as const, id: Base64Url.encode(id) }));
+const named = (all: Logins.Login["passkeys"]) =>
+  Array.map(all, ({ credential }) => ({ type: "public-key" as const, id: Base64Url.encode(credential) }));
 
 /** Whether a challenge is one of wsctl's, for this and not too old. */
 const isExpected = Effect.fnUntraced(function* (challenge: Uint8Array, use: Use, subject: string) {
@@ -256,7 +307,7 @@ export const keepPasskey = Effect.fn("SecondSteps.keepPasskey")(function* (
   const site = yield* Site;
   const made = yield* WebAuthn.created(site, created);
   if (Option.isNone(made)) return yield* refuse("passkey_refused");
-  const { challenge, counter } = made.value;
+  const { challenge, counter, isVerified } = made.value;
   if (!(yield* isExpected(challenge, "add", person.id))) return yield* refuse("passkey_refused");
   const writer = yield* Writer;
   const login = yield* Logins.holdProven(person);
@@ -265,7 +316,7 @@ export const keepPasskey = Effect.fn("SecondSteps.keepPasskey")(function* (
   const { publicKey, publicKeyAlgorithm: algorithm } = response;
   yield* writer
     .insert(passkeys)
-    .values({ ...Logins.subjectOf(person), name, algorithm, credential, publicKey, counter });
+    .values({ ...Logins.subjectOf(person), name, algorithm, credential, publicKey, isVerified, counter });
   yield* auditPerson(person, { _tag: "PasskeyAdded", name });
   return yield* firstCodes(login);
 });
@@ -277,15 +328,16 @@ export const addPasskey = Effect.fn("SecondSteps.addPasskey")((person: Person, p
 
 export const removePasskey = Effect.fn("SecondSteps.removePasskey")(function* (person: Person, id: PasskeyId) {
   const writer = yield* Writer;
-  yield* Logins.holdOwn(person);
-  const { name } = yield* asked(
+  const login = yield* Logins.holdOwn(person);
+  const { isVerified, name } = yield* asked(
     first(
       writer
         .delete(passkeys)
         .where(and(eq(passkeys.id, id), Logins.isOf(passkeys, person)))
-        .returning({ name: passkeys.name }),
+        .returning({ name: passkeys.name, isVerified: passkeys.isVerified }),
     ),
   );
+  if (isVerified) yield* Logins.requireOther(login, "passkey");
   yield* removed(person);
   yield* auditPerson(person, { _tag: "PasskeyRemoved", name });
   yield* tell(person, "passkey_removed");
@@ -303,8 +355,9 @@ export const requestPasskey = Effect.fn("SecondSteps.requestPasskey")(function* 
   return request;
 });
 
-/** What is written of somebody who has shown a second step. Then it is not lost, and stays, whatever staff were told. */
-const settling = <A, E, R>(person: Person, settle: Effect.Effect<A, E, R>) => ({
+/** With what somebody has shown a second step, and what is written of that. Then it is not lost, and stays, whatever staff were told. */
+const settling = <A, E, R>(person: Person, way: SignInWay, settle: Effect.Effect<A, E, R>) => ({
+  way,
   settle: Effect.andThen(settle, keep(person)),
 });
 
@@ -330,15 +383,18 @@ const examined = Effect.fnUntraced(function* (proof: PasskeyProof, use: Use, sub
     const writer = yield* Writer;
     const { now: lastUsedAt } = yield* Office;
     yield* burnChallenge(person, challenge);
-    const used = yield* writer
-      .update(passkeys)
-      .set({ counter, lastUsedAt })
-      .where(and(eq(passkeys.id, id), eq(passkeys.counter, passkey.counter)))
-      .returning({ id: passkeys.id });
+    const used = yield* (
+      writer
+        .update(passkeys)
+        // A key may have learned to ask who holds it only after it was added.
+        .set({ counter, lastUsedAt, ...(isVerified ? { isVerified } : {}) })
+        .where(and(eq(passkeys.id, id), eq(passkeys.counter, passkey.counter)))
+        .returning({ id: passkeys.id })
+    );
     // It was removed in the meantime, or its counter says something else by now.
     return Array.isReadonlyArrayEmpty(used) ? yield* refuse("passkey_refused") : undefined;
   });
-  return Option.some({ isVerified, login: login.value, ...settling(person, settle) });
+  return Option.some({ isVerified, login: login.value, ...settling(person, "passkey", settle) });
 });
 
 /** Whose passkey it is that somebody signs in with, and nothing else. */
@@ -356,8 +412,8 @@ const checkCode = Effect.fnUntraced(function* (login: Logins.Login, code: string
   const guess = yield* Guesses.of("second_step", Logins.realmOf(person), email, Option.some(login));
   const tried = yield* Guesses.take(guess);
   const wrong = Effect.andThen(operation(Guesses.noteWrong(guess, tried)), refuse("totp_wrong"));
-  const settled = <A, E, R>(settle: Effect.Effect<A, E, R>) =>
-    settling(person, Effect.andThen(settle, Guesses.giveBack(guess)));
+  const settled = <A, E, R>(way: SignInWay, settle: Effect.Effect<A, E, R>) =>
+    settling(person, way, Effect.andThen(settle, Guesses.giveBack(guess)));
   if (/^\d{6}$/.test(code)) {
     const vault = yield* Vault;
     const isRight =
@@ -369,7 +425,7 @@ const checkCode = Effect.fnUntraced(function* (login: Logins.Login, code: string
       (isFirst) => isFirst,
       () => refuse("totp_wrong"),
     );
-    return settled(settle);
+    return settled("totp", settle);
   }
   const { read } = yield* Database;
   const its = and(eq(recoveryCodes.digest, yield* digestOfCode(person, code)), Logins.isOf(recoveryCodes, person));
@@ -381,12 +437,12 @@ const checkCode = Effect.fnUntraced(function* (login: Logins.Login, code: string
     yield* auditPerson(person, { _tag: "RecoveryCodeUsed" });
     return yield* tell(person, "recovery_code_used");
   });
-  return settled(settle);
+  return settled("recovery_code", settle);
 });
 
 const checkPasskey = Effect.fnUntraced(function* (login: Logins.Login, proof: PasskeyProof) {
   const found = yield* inquiry(examined(proof, "prove", ({ id }) => id));
-  if (Option.isSome(found) && found.value.login.person.id === login.person.id) return { settle: found.value.settle };
+  if (Option.isSome(found) && found.value.login.person.id === login.person.id) return found.value;
   yield* operation(Guesses.noteWrongStep(login));
   return yield* refuse("passkey_refused");
 });
@@ -412,12 +468,12 @@ export const requestProof = Effect.fn("SecondSteps.requestProof")(function* ({
   return request;
 });
 
-/** Looks at what somebody shows besides the first thing. Answers what is to be written once they are let in. */
+/** Looks at what somebody shows besides the first thing. Answers what it was, and what is to be written once they are let in. */
 export const prove = Effect.fn("SecondSteps.prove")(function* (login: Logins.Login, shown: SecondStep) {
-  const { settle } = yield* "passkey" in shown
+  const { settle, way } = yield* "passkey" in shown
     ? checkPasskey(login, shown.passkey)
     : checkCode(login, Redacted.value(shown.code));
-  return settle;
+  return { settle, way };
 });
 
 /** What someone can show besides the password. */

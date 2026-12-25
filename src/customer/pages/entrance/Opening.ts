@@ -6,8 +6,10 @@ import { blankAddress, CountryField, PartFields, WhereFields, wholly } from "#co
 import { QuestionFields } from "#components/CustomFields";
 import type { Fields } from "#components/Fields";
 import { at, type Cell } from "#components/Form";
+import { Icon } from "#components/Icon";
 import { dialled } from "#components/Phone";
 import { currencies } from "#components/Profile";
+import { Facts } from "#components/Show";
 import type { Wording } from "#components/Words";
 import { AccountOpening } from "#domain/Accounts";
 import type { Whereabouts } from "#domain/Address";
@@ -166,6 +168,25 @@ export const AccountFields = <M, Whole extends object>(
     (demands(site, "taxId") || demands(site, "company")) && taxIdField(),
   );
 };
+
+/** The address that is known to be theirs. */
+export const Confirmed = <M>(
+  h: Html.H<M>,
+  { messages }: Pick<Wording, "messages">,
+  texts: CustomerTexts,
+  email: string,
+) =>
+  Facts(h, [
+    [
+      messages.entrance.signIn.email,
+      h.span
+        .class("row")
+        .children(
+          h.span(email),
+          h.span.class("with-icon").children(Icon(h, "check"), h.span(texts.entrance.register.confirmed)),
+        ),
+    ],
+  ]);
 
 /** Whether they want news and offers, if the operator asks for that. */
 export const ConsentField = <M, Whole extends object>(

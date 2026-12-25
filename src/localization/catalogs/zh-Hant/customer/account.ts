@@ -30,7 +30,6 @@ export const account: CustomerTexts["account"] = {
   },
   email: {
     title: "電子郵件地址",
-    isConfirmed: "已驗證",
     isUnconfirmed: "未驗證",
     next: "新的電子郵件地址",
     hint: "用於登入；透過連結驗證後生效",
@@ -43,12 +42,7 @@ export const account: CustomerTexts["account"] = {
     done: "已變更；已通知原地址",
   },
   /** Above the two that follow. */
-  connected: "已連結的服務",
   identities: {
-    title: "其他服務",
-    none: "無",
-    service: "服務",
-    used: (used: string | null) => (used === null ? "從未使用" : `上次使用於 ${used}`),
     disconnect: "解除連結",
     question: (name: string) => `中斷 ${name} 的連結`,
     consequence: "無法再用它登入",
@@ -56,9 +50,7 @@ export const account: CustomerTexts["account"] = {
   },
   applications: {
     title: "應用程式",
-    used: (allowed: string, used: string | null) =>
-      used === null ? `${allowed} 授權，從未使用` : `${allowed} 授權，上次使用於 ${used}`,
-    open: "開啟",
+    allowed: "授權",
     withdraw: "撤銷授權",
     question: (name: string) => `撤銷 ${name} 的授權`,
     consequence: "下次登入時重新詢問",
@@ -71,8 +63,6 @@ export const account: CustomerTexts["account"] = {
   },
   phonePin: {
     title: "電話 PIN 碼",
-    isMade: "已設定",
-    isMissing: "無",
     intro: "致電支援團隊時核對",
     show: "顯示",
     make: "新增 PIN",
@@ -102,11 +92,9 @@ export const account: CustomerTexts["account"] = {
   },
   person: {
     title: "個人",
-    nameAndLanguage: "姓名與語言",
     name: "姓名",
     languageHint: "頁面與登入郵件",
     removeTitle: "刪除登入資訊",
-    isRemovable: "可刪除",
     removeHint: "姓名、地址與密碼；僅限沒有帳戶時",
     removeConsequence: "無法復原",
     remove: "刪除",

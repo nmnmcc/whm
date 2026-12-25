@@ -4,13 +4,21 @@ import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import { ProductCommissionChoice } from "../Affiliates.ts";
 import { CatalogChoices } from "../Catalog.ts";
-import { PriceAdoption, RegistrarCosts } from "../Costs.ts";
 import { NotFound, Refused } from "../Errors.ts";
+import {
+  CostChange,
+  CostChangeFilter,
+  CostState,
+  ExtensionEntry,
+  ExtensionLook,
+  ExtensionPricing,
+  PriceProposal,
+  UnsoldExtension,
+} from "../ExtensionPrices.ts";
 import {
   ExtensionCategoryInput,
   ExtensionCategoryView,
   ExtensionEdit,
-  ExtensionEntry,
   ExtensionInput,
   ExtensionsChange,
 } from "../Extensions.ts";
@@ -323,8 +331,15 @@ export class CatalogApi extends HttpApiGroup.make("catalog")
       "catalog.delete",
     ),
 
-    /** The extensions of domains that are sold, in the order of the shop. */
-    HttpApiEndpoint.get("extensions", "/extensions", { success: Schema.Array(ExtensionEntry), error }),
+    /**
+     * The extensions of domains that are sold, in the order of the shop, with what they cost customers and the operator
+     * and what is left.
+     */
+    HttpApiEndpoint.get("extensions", "/extensions", {
+      query: ExtensionLook,
+      success: Schema.Array(ExtensionEntry),
+      error,
+    }),
     /** Begins to sell domains with an extension. */
     HttpApiEndpoint.post("addExtension", "/extensions", { payload: ExtensionInput, error }).annotate(
       NeedsOfStaff,
@@ -377,18 +392,42 @@ export class CatalogApi extends HttpApiGroup.make("catalog")
       error,
     }).annotate(NeedsOfStaff, "catalog.delete"),
 
-    /** What a registrar asks for each extension at this moment, beside what customers pay for it. */
-    HttpApiEndpoint.get("registrarCosts", "/registrars/:registrar/costs", {
-      params: registrar,
-      success: RegistrarCosts,
+    /** The registrars that tell what they ask, when they did so the last time, and the taxes that prices contain. */
+    HttpApiEndpoint.get("costState", "/extension-costs", { success: CostState, error }),
+    /** The costs that registrars have changed, the latest first. */
+    HttpApiEndpoint.get("costChanges", "/extension-costs/changes", {
+      query: CostChangeFilter,
+      success: Page(CostChange),
       error,
     }),
-    /** Makes prices from these costs. Extensions that are not on sale yet are from then on. */
-    HttpApiEndpoint.post("adoptPrices", "/registrars/:registrar/prices", {
+    /**
+     * Asks a registrar at once what it wants for each extension, which is done once a day otherwise. Prices follow whose
+     * rules say so.
+     */
+    HttpApiEndpoint.post("readCosts", "/registrars/:registrar/cost-readings", { params: registrar, error }).annotate(
+      NeedsOfStaff,
+      "catalog.change",
+    ),
+    /** The extensions that a registrar has and that are not sold here, with what they cost there. */
+    HttpApiEndpoint.get("unsoldExtensions", "/registrars/:registrar/unsold-extensions", {
       params: registrar,
-      payload: PriceAdoption,
+      success: Schema.Array(UnsoldExtension),
+      error,
+    }),
+    /** What a rule would make of the prices of extensions, without changing any. */
+    HttpApiEndpoint.post("proposePrices", "/extension-prices/preview", {
+      payload: ExtensionPricing,
+      success: Schema.Array(PriceProposal),
       error,
     }).annotate(NeedsOfStaff, "catalog.change"),
+    /**
+     * Gives extensions a rule, and makes their prices by it in every currency. Those of customer groups stay as they
+     * are. Extensions that are not on sale yet are from then on.
+     */
+    HttpApiEndpoint.put("priceExtensions", "/extension-prices", { payload: ExtensionPricing, error }).annotate(
+      NeedsOfStaff,
+      "catalog.change",
+    ),
   )
   .annotate(AreaOfStaff, "catalog")
   .middleware(StaffAccess)

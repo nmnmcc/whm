@@ -6,7 +6,7 @@ import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import { AccountOpening } from "../Accounts.ts";
-import { AddressProof, EmailChange, LinkToken } from "../Credentials.ts";
+import { AddressProof, EmailChange, LinkToken, MailCodesChoice } from "../Credentials.ts";
 import { NotFound, Refused, TooMany } from "../Errors.ts";
 import { CustomerId, LetInId, SessionId, UserId } from "../Ids.ts";
 import { LetIn, LetInAnswer, LetInVerdict, SecondStepsRemoval } from "../LettingIn.ts";
@@ -57,6 +57,10 @@ export class SelfApi extends HttpApiGroup.make("self")
       success: LetInVerdict,
       error,
     }),
+    /** Says whether somebody gets in with a code from a mail. Who has nothing else does in any case. */
+    HttpApiEndpoint.put("allowMailCodes", "/sign-in/mail-codes", { payload: MailCodesChoice, error }).middleware(
+      Confirmed,
+    ),
     /** Keeps the second step, which staff were asked to take away. */
     HttpApiEndpoint.delete("keepSecondStep", "/sign-in/second-step/removal", { error }),
     /** Who somebody is that is signed in, whatever accounts they get into. */

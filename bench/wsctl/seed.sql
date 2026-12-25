@@ -9,8 +9,8 @@ create function pg_temp.id(number bigint) returns uuid language sql immutable as
 $$ select ('01900000-0000-7000-8000-' || lpad(to_hex(number), 12, '0'))::uuid $$;
 
 -- Each customer is an account and the person who owns it, who have the same number.
-insert into users (id, email, name, language, password_hash, verified_at)
-select pg_temp.id(n), 'customer' || n || '@example.com', 'Customer ' || n, 'en', password_hash, now()
+insert into users (id, email, name, language, password_hash, password_since, verified_at)
+select pg_temp.id(n), 'customer' || n || '@example.com', 'Customer ' || n, 'en', password_hash, password_since, now()
 from generate_series(1, 10000) n, users pattern where pattern.email = 'lena@example.com';
 
 insert into customers (id, owner_id, currency, email, name, company, address, phone, language, marketing, created_at)

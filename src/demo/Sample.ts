@@ -803,6 +803,9 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       given(ExtensionInput, {
         extension,
         registrar: null,
+        isOnSale: true,
+        // Until a registrar says what it asks.
+        cost: 600 + index * 200,
         authCodeRequired: true,
         acceptanceRequired: false,
         label: labels[extension] ?? null,
@@ -1405,7 +1408,7 @@ const helper = Effect.fn("Sample.helper")(function* (
   });
   // She would choose a password by the link in her mail.
   const sql = yield* SqlClient.SqlClient;
-  yield* sql`UPDATE admins SET password_hash = (SELECT password_hash FROM admins WHERE email = ${staffEmail}) WHERE email = ${colleagueEmail}`;
+  yield* sql`UPDATE admins SET (password_hash, password_since) = (SELECT password_hash, password_since FROM admins WHERE email = ${staffEmail}) WHERE email = ${colleagueEmail}`;
   const colleague = yield* open(baseUrl);
   yield* signIn(colleague, "staff", colleagueEmail);
   yield* colleague.staff.staffTickets.answer({

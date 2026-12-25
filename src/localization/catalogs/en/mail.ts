@@ -44,6 +44,15 @@ export const mail: Messages["mail"] = {
         "If you do not want an account, you can ignore this message. None is made without the code.",
       ),
     },
+    MailCodesOff: {
+      subject: "No codes by mail at {{company}}",
+      body: letter(
+        "Someone requested a code by mail for your address at {{company}}. There is none, because you turned off signing in with such codes.",
+        "Please sign in with your password, a passkey or a connected service. If none of these is available to you any more, contact us, and we will help you.",
+        "Device: {{device}}\nNetwork address: {{origin}}",
+        "If this was not you, there is nothing to do. Nobody has signed in.",
+      ),
+    },
     PasswordLocked: {
       subject: "Too many wrong passwords at {{company}}",
       body: letter(
@@ -953,6 +962,10 @@ export const mail: Messages["mail"] = {
   },
   signInChange: {
     password: "Your password was changed",
+    password_removed: "Your password was removed. You sign in without it from now on.",
+    mail_codes_on: "Codes by mail for signing in were turned on",
+    mail_codes_off: "Codes by mail for signing in were turned off. No new password can be chosen by mail either.",
+    notices: "You get fewer mails about your sign-in from now on, as chosen under “Sign-in and security”",
     authenticator_added: "An authenticator was set up",
     authenticator_removed: "The authenticator was removed",
     passkey_added: "A passkey was added",

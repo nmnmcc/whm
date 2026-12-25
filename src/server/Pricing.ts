@@ -608,8 +608,8 @@ const lateFor = (
 };
 
 /**
- * The extensions on sale with what their domains cost by the list, all or some
- * of them.
+ * Extensions with what their domains cost by the list, all or some of them.
+ * Those that are not on sale have only the prices of renewals.
  */
 export const findExtensions = Effect.fn("Pricing.findExtensions")(function* (
   { currency, groupId }: Pick<Buyer, "currency" | "groupId">,
@@ -631,7 +631,9 @@ export const findExtensions = Effect.fn("Pricing.findExtensions")(function* (
     const fees = feesFor(all);
     return {
       ...extension,
-      prices: pricesFor(prices),
+      prices: extension.isOnSale
+        ? pricesFor(prices)
+        : Array.map(pricesFor(prices), (price) => ({ ...price, register: null, transfer: null })),
       fees,
       late: settings.lateRenewals ? lateFor(extension, fees) : [],
     };

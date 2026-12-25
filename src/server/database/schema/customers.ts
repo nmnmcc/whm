@@ -64,7 +64,9 @@ import {
   CustomerStatus,
   type MailKind,
   ProviderKind,
+  SignInNotice,
   SignInStage,
+  SignInWay,
   CodePurpose,
   TokenPurpose,
 } from "#domain/Vocabulary";
@@ -81,6 +83,7 @@ export const actorKind = pgEnum("actor_kind", ActorKind.literals);
 export const customerStatus = pgEnum("customer_status", [...CustomerStatus.literals, "erased"]);
 export const signInStage = pgEnum("sign_in_stage", SignInStage.literals);
 export const codePurpose = pgEnum("code_purpose", CodePurpose.literals);
+export const signInWay = pgEnum("sign_in_way", SignInWay.literals);
 export const tokenPurpose = pgEnum("token_purpose", TokenPurpose.literals);
 export const providerKind = pgEnum("provider_kind", ProviderKind.literals);
 
@@ -93,10 +96,15 @@ export const users = snakeCase.table(
     name: text().notNull(),
     /** In which they read the pages, and the mails that are for them alone. */
     language: text().$type<Language>().notNull(),
-    /** Without one they have still to choose it. */
+    /** Without one they have still to choose it, or do without. */
     passwordHash: text(),
+    passwordSince: instant(),
     totpSecret: bytes(),
     totpSince: instant(),
+    /** Whether they get in with a code from a mail. Who has nothing else does in any case. */
+    mailCodes: boolean().notNull().default(true),
+    /** What they have mails about that concerns how they sign in. */
+    signInNotices: json(Schema.Array(SignInNotice)).notNull().default(SignInNotice.literals),
     /** When their second steps are taken away, as staff have seen to that. */
     secondStepsEndAt: instant(),
     /** When they showed that the address is theirs. */
@@ -112,6 +120,9 @@ export const users = snakeCase.table(
   (t) => [
     unique("users_email_taken").on(t.email),
     check("users_email_lower", sql`${t.email} = lower(${t.email})`),
+    check("users_password", sql`(${t.passwordHash} is null) = (${t.passwordSince} is null)`),
+    /** Whoever reads the mails at an address that nobody has proven yet can always get in with one. */
+    check("users_mail_codes", sql`${t.mailCodes} or ${t.verifiedAt} is not null`),
     check("users_totp", sql`(${t.totpSecret} is null) = (${t.totpSince} is null)`),
   ],
 );
@@ -548,6 +559,8 @@ export const passkeys = snakeCase.table(
     publicKey: bytes().notNull(),
     /** The number of the algorithm in the registry of COSE. */
     algorithm: integer().$type<PasskeyAlgorithm>().notNull(),
+    /** Whether its device made sure who holds it when it was made. Only then it is enough alone. */
+    isVerified: boolean().notNull(),
     /** How often the device had signed when it was used last, or always zero. */
     counter: bigint({ mode: "number" }).notNull(),
     createdAt: instant()
@@ -707,6 +720,8 @@ export const signIns = snakeCase.table(
     email: text().$type<Email>(),
     /** What they want with the code. */
     purpose: codePurpose(),
+    /** What they have shown who are asked for the second step. */
+    shown: signInWay(),
     /** By which ID they are known from then on who make an account, so that a device can make a passkey for them before. */
     newUserId: uuid().$type<UserId>(),
     /** Of the token and the code together. */
@@ -729,6 +744,7 @@ export const signIns = snakeCase.table(
         else num_nonnulls(${t.adminId}, ${t.userId}) = 1
           and num_nonnulls(${t.newUserId}, ${t.purpose}, ${t.codeDigest}, ${t.triesLeft}, ${t.sentAt}) = 0 end`,
     ),
+    check("sign_ins_shown", sql`(${t.stage}::text = 'second_step') = (${t.shown} is not null)`),
     check("sign_ins_tries", sql`${t.triesLeft} >= 0`),
   ],
 );

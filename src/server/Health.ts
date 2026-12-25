@@ -16,6 +16,7 @@ import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { Footing } from "./Footing.ts";
 import { Jobs } from "./Jobs.ts";
+import { isTwoStep } from "./Logins.ts";
 import * as MailSending from "./MailSending.ts";
 import * as Modules from "./Modules.ts";
 import { first, known, Office } from "./Operation.ts";
@@ -28,11 +29,11 @@ const { attachments, failures, moduleLogs, orders, products, servers, taxRules, 
 const oneStepOnly = Effect.gen(function* () {
   const { read } = yield* Database;
   const found = yield* read.query.admins.findMany({
-    where: { disabled: false, passwordHash: { isNotNull: true }, totpSecret: { isNull: true } },
-    columns: {},
-    with: { role: { columns: { permissions: true } } },
+    where: { disabled: false, passwordHash: { isNotNull: true } },
+    columns: { totpSecret: true },
+    with: { passkeys: { columns: { id: true } }, role: { columns: { permissions: true } } },
   });
-  return Array.countBy(found, ({ role }) => grants(role.permissions, "all"));
+  return Array.countBy(found, ({ role, ...admin }) => grants(role.permissions, "all") && !isTwoStep(admin));
 });
 
 /** The keys that soon do nothing any more, or already do nothing, the first to end before the others. */

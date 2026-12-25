@@ -24,7 +24,7 @@ import {
 import { Language } from "./Language.ts";
 import type { Matter } from "./Matter.ts";
 import { Message } from "./Message.ts";
-import { AuthorityName, GatewayName, ModuleName } from "./Modules.ts";
+import { AuthorityName, GatewayName, ModuleName, RegistrarName } from "./Modules.ts";
 import { MoneyMoved } from "./MoneyMoved.ts";
 import { Person } from "./Person.ts";
 import { ProductPart } from "./Products.ts";
@@ -135,6 +135,8 @@ export const Job = Schema.TaggedUnion({
   TaxIds: { authority: AuthorityName },
   /** Asks for the published tax rates, and has the rules follow them. */
   TaxRates: {},
+  /** Asks a registrar what extensions cost, and has the prices follow that are made by a rule of its own accord. */
+  Costs: { registrar: RegistrarName },
   /** Hands an e-invoice to the access point to Peppol, or asks it what has become of one. */
   Deliver: { deliveryId: DeliveryId, invoiceId: InvoiceId },
   /** Takes in what has arrived in a mailbox. */
@@ -179,6 +181,7 @@ export const Task = Schema.Literals([
   "taxId",
   "taxIds",
   "taxRates",
+  "costs",
   "deliver",
   "mailbox",
   "file",
@@ -206,6 +209,7 @@ export const taskOf = Job.match({
   TaxId: (): Task => "taxId",
   TaxIds: (): Task => "taxIds",
   TaxRates: (): Task => "taxRates",
+  Costs: (): Task => "costs",
   Deliver: (): Task => "deliver",
   Mailbox: (): Task => "mailbox",
   File: (): Task => "file",
@@ -237,6 +241,7 @@ export const matterOf = Job.match({
   TaxId: ({ customerId: id }): Matter => ({ _tag: "Customer", id }),
   TaxIds: () => null,
   TaxRates: () => null,
+  Costs: () => null,
   Look: () => null,
   Mailbox: ({ accountId: id }): Matter => ({ _tag: "MailAccount", id }),
   File: ({ accountId: id }): Matter => ({ _tag: "MailAccount", id }),

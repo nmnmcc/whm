@@ -14,6 +14,7 @@ export type TaskTopic = typeof TaskTopic.Type;
 export const topicOf: Readonly<Record<DailyTask, TaskTopic>> = {
   tax_rates: "prices",
   exchange_rates: "prices",
+  costs: "prices",
   reprice: "prices",
   price_change: "prices",
   change_plan: "services",
@@ -91,6 +92,7 @@ const before = (mark: TaskMark, days: number | null) => around(mark, days === nu
 export const conditionOf: Readonly<Record<DailyTask, (rules: Settings) => TaskCondition | null>> = {
   tax_rates: () => daily,
   exchange_rates: ({ ratesDaily }) => (ratesDaily ? daily : null),
+  costs: () => daily,
   reprice: () => daily,
   price_change: () => ownDay,
   change_plan: () => ownDay,

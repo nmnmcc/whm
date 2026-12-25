@@ -67,6 +67,7 @@ import * as Billables from "./Billables.ts";
 import * as Comparison from "./Comparison.ts";
 import * as Connections from "./Connections.ts";
 import * as Content from "./Content.ts";
+import * as Costs from "./Costs.ts";
 import * as Currencies from "./Currencies.ts";
 import * as DailyHistory from "./DailyHistory.ts";
 import type { Subject } from "./DailyHistory.ts";
@@ -75,6 +76,7 @@ import * as tables from "./database/schema/index.ts";
 import * as DomainExtras from "./DomainExtras.ts";
 import * as Domains from "./Domains.ts";
 import * as Erasure from "./Erasure.ts";
+import * as ExtensionPrices from "./ExtensionPrices.ts";
 import * as Failures from "./Failures.ts";
 import * as Findings from "./Findings.ts";
 import * as FollowUps from "./FollowUps.ts";
@@ -83,6 +85,7 @@ import * as Hosted from "./Hosted.ts";
 import * as Invoices from "./Invoices.ts";
 import {
   askAuthorityAll,
+  askCosts,
   askTaxRates,
   askAccounts,
   askUsage,
@@ -285,6 +288,21 @@ const onlyIf = <A, E, R>(
 const taxRates = atOnce({
   due: Effect.map(TaxRules.followers, ({ length }) => onlyCounted(length)),
   act: Effect.catchTag(TaxRules.follow, "ModuleError", () => Effect.as(operation(askTaxRates), 0)),
+});
+
+/** What registrars ask today, after the rates by which it is told. A job goes on asking one that does not answer. */
+const costs = atOnce({
+  due: Effect.map(Costs.tellers, ({ length }) => onlyCounted(length)),
+  act: Effect.flatMap(inquiry(Costs.tellers), (registrars) =>
+    Effect.as(
+      Effect.forEach(
+        registrars,
+        (name) => Effect.catchTag(ExtensionPrices.follow(name), "ModuleError", () => operation(askCosts(name))),
+        { discard: true },
+      ),
+      registrars.length,
+    ),
+  ),
 });
 
 /** What is renewed today in another currency costs what the rates of today make of it. */
@@ -1242,6 +1260,7 @@ const connectionTests = atOnce({ due: Effect.map(Connections.testable, onlyCount
 const parts = {
   tax_rates: taxRates,
   exchange_rates: exchangeRates,
+  costs,
   reprice: premiumPrices,
   price_change: priceChanges,
   change_plan: plannedChanges,

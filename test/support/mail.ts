@@ -1,6 +1,6 @@
 /** What a test about mails needs: the real postman, and the letters that the mail server of the world has got. */
 import { assert } from "@effect/vitest";
-import { Array, Effect, HashMap, Layer, Option, Ref } from "effect";
+import { Array, DateTime, Effect, HashMap, Layer, Option, Ref } from "effect";
 
 import { MailId } from "#domain/Ids";
 import type { Recipient } from "#domain/Job";
@@ -81,6 +81,7 @@ export const addAdmin = (
               name: "Grace Hopper",
               language: "en",
               passwordHash: "none",
+              passwordSince: DateTime.makeUnsafe(0),
               roleId: role.id,
               notices: [],
               ...values,

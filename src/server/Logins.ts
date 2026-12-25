@@ -16,6 +16,7 @@ import { NotFound, Refused } from "#domain/Errors";
 import type { AdminId, UserId } from "#domain/Ids";
 import { Person } from "#domain/Person";
 import type { Email } from "#domain/Text";
+import type { SignInNotice, SignInWay } from "#domain/Vocabulary";
 
 import { Actor } from "./Actor.ts";
 import { Database, Writer } from "./database/Database.ts";
@@ -31,10 +32,17 @@ export interface Login {
   readonly name: string;
   readonly email: Email;
   readonly passwordHash: string | null;
+  readonly passwordSince: DateTime.Utc | null;
   readonly totpSecret: Uint8Array | null;
   readonly totpSince: DateTime.Utc | null;
-  /** The names that their devices know their passkeys by. */
-  readonly passkeys: ReadonlyArray<Uint8Array>;
+  /** The names that their devices know their passkeys by, and whether each is enough alone. */
+  readonly passkeys: ReadonlyArray<{ readonly credential: Uint8Array; readonly isVerified: boolean }>;
+  /** The accounts at other services with which they can sign in now. */
+  readonly identities: ReadonlyArray<unknown>;
+  /** Whether they want to get in with codes from a mail, which nobody of the staff does. */
+  readonly mailCodes: boolean;
+  /** What they have mails about. */
+  readonly signInNotices: ReadonlyArray<SignInNotice>;
   readonly verifiedAt: DateTime.Utc | null;
   /** When their second steps are taken away, if staff have seen to that. */
   readonly secondStepsEndAt: DateTime.Utc | null;
@@ -49,15 +57,48 @@ export const isTwoStep = ({
 }: Pick<Login, "totpSecret"> & { readonly passkeys: ReadonlyArray<unknown> }) =>
   Predicate.isNotNull(totpSecret) || Array.isReadonlyArrayNonEmpty(passkeys);
 
+/** What someone has set up with which alone they get in, each as many times as they have it. */
+const ownWays = ({ identities, passkeys, passwordHash }: Login): ReadonlyArray<SignInWay> => [
+  ...(Predicate.isNull(passwordHash) ? [] : (["password"] as const)),
+  ...Array.map(
+    Array.filter(passkeys, ({ isVerified }) => isVerified),
+    () => "passkey" as const,
+  ),
+  ...Array.map(identities, () => "service" as const),
+];
+
+/** Whether someone has set up nothing yet, so that they need a link that still works. */
+export const isInvited = (login: Login): boolean => Array.isReadonlyArrayEmpty(ownWays(login));
+
+/**
+ * With what alone someone gets in. A service can go away on any day, and so can
+ * what staff take from somebody. So a customer who has nothing else gets in with
+ * a code from a mail, whatever they chose.
+ */
+export const waysIn = (login: Login): ReadonlyArray<SignInWay> => {
+  const hasMails = login.person._tag === "User" && (login.mailCodes || isInvited(login));
+  return hasMails ? [...ownWays(login), "mail"] : ownWays(login);
+};
+
+/** Refuses to take from someone the last thing with which they get in. */
+export const requireOther = (login: Held, way: SignInWay) => {
+  const ways = waysIn(login);
+  return ways.length === 1 && Array.contains(ways, way)
+    ? Effect.fail(new Refused({ rule: "last_way_in" }))
+    : Effect.void;
+};
+
 const columns = {
   id: true,
   name: true,
   email: true,
   passwordHash: true,
+  passwordSince: true,
   totpSecret: true,
   totpSince: true,
+  signInNotices: true,
 } as const;
-const devices = { passkeys: { columns: { credential: true } } } as const;
+const devices = { passkeys: { columns: { credential: true, isVerified: true } } } as const;
 
 /** What tells whether the address of someone is theirs. */
 export const proof = {
@@ -92,16 +133,14 @@ export const isReached = (email: Email | null, owner: (Proof & { readonly email:
 
 type Key<Id> = { readonly email: Email } | { readonly id: Id };
 
-const credentialsOf = (passkeys: ReadonlyArray<{ readonly credential: Uint8Array }>) =>
-  Array.map(passkeys, ({ credential }) => credential);
-
 export const adminBy = Effect.fnUntraced(function* (where: Key<AdminId>) {
   const { read } = yield* Database;
   const found = yield* read.query.admins.findFirst({ where, columns: { ...columns, disabled: true }, with: devices });
-  return Option.map(Option.fromUndefinedOr(found), ({ id, disabled, passkeys, ...rest }): Login => ({
+  return Option.map(Option.fromUndefinedOr(found), ({ id, disabled, ...rest }): Login => ({
     ...rest,
     person: { _tag: "Admin", id },
-    passkeys: credentialsOf(passkeys),
+    identities: [],
+    mailCodes: false,
     verifiedAt: null,
     secondStepsEndAt: null,
     isOpen: !disabled,
@@ -112,16 +151,19 @@ export const userBy = Effect.fnUntraced(function* (where: Key<UserId>) {
   const { read } = yield* Database;
   const found = yield* read.query.users.findFirst({
     where,
-    columns: { ...columns, verifiedAt: true, secondStepsEndAt: true },
-    with: devices,
+    columns: { ...columns, mailCodes: true, verifiedAt: true, secondStepsEndAt: true },
+    with: { ...devices, identities: { columns: { subject: true }, where: { provider: { enabled: true } } } },
   });
-  return Option.map(Option.fromUndefinedOr(found), ({ id, passkeys, ...rest }): Login => ({
+  return Option.map(Option.fromUndefinedOr(found), ({ id, ...rest }): Login => ({
     ...rest,
     person: { _tag: "User", id },
-    passkeys: credentialsOf(passkeys),
     isOpen: true,
   }));
 });
+
+/** Whether someone has mails about something that concerns how they sign in. */
+export const wants = (person: Person, notice: SignInNotice) =>
+  Effect.map(byPerson(person), ({ signInNotices }) => Array.contains(signInNotices, notice));
 
 /** Whoever signs in with an address. No two of one realm share one. */
 export const byEmail = (realm: Realm, email: Email) => (realm === "staff" ? adminBy({ email }) : userBy({ email }));
@@ -208,8 +250,13 @@ export const realmOf = ({ _tag }: Person): Realm => (_tag === "Admin" ? "staff" 
 
 type Change =
   | { readonly passwordHash: string }
+  | { readonly passwordHash: string; readonly passwordSince: DateTime.Utc }
+  | typeof withoutPassword
   | { readonly totpSecret: Uint8Array; readonly totpSince: DateTime.Utc }
   | typeof withoutTotp;
+
+/** For who signs in without a password, or has to choose another. */
+export const withoutPassword = { passwordHash: null, passwordSince: null };
 
 /** For who is not asked for the codes of an authenticator any more. */
 export const withoutTotp = { totpSecret: null, totpSince: null };
@@ -220,6 +267,15 @@ export const change = Effect.fnUntraced(function* ({ person }: Held, values: Cha
   yield* Person.match(person, {
     Admin: ({ id }) => Effect.asVoid(writer.update(admins).set(values).where(eq(admins.id, id))),
     User: ({ id }) => Effect.asVoid(writer.update(users).set(values).where(eq(users.id, id))),
+  });
+});
+
+/** Notes what someone has mails about that concerns how they sign in. */
+export const chooseNotices = Effect.fnUntraced(function* (person: Person, signInNotices: ReadonlyArray<SignInNotice>) {
+  const writer = yield* Writer;
+  yield* Person.match(person, {
+    Admin: ({ id }) => Effect.asVoid(writer.update(admins).set({ signInNotices }).where(eq(admins.id, id))),
+    User: ({ id }) => Effect.asVoid(writer.update(users).set({ signInNotices }).where(eq(users.id, id))),
   });
 });
 
@@ -265,7 +321,7 @@ export const isOf = (table: Owned, person: Person) =>
  */
 export const burn = Effect.fnUntraced(function* (
   person: Person,
-  purpose: "passkey" | "totp",
+  purpose: "passkey" | "recovery_codes" | "totp",
   shown: string,
   longer: Duration.Duration,
 ) {

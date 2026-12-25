@@ -31,7 +31,7 @@ import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { refuse } from "./Ledger.ts";
 import * as NewPasswords from "./NewPasswords.ts";
-import { first, known, operation, settingsKey } from "./Operation.ts";
+import { first, known, Office, operation, settingsKey } from "./Operation.ts";
 import { verifyArea } from "./Places.ts";
 import { Vault } from "./security/Vault.ts";
 import * as Sessions from "./Sessions.ts";
@@ -57,6 +57,7 @@ export const install = Effect.fn("Installations.install")(function* ({
   return yield* operation(
     Effect.gen(function* () {
       const writer = yield* Writer;
+      const { now: passwordSince } = yield* Office;
       const value: Partial<typeof Settings.Encoded> = rules;
       // Of two at the same time, only one writes the first rules.
       const written = yield* writer
@@ -85,7 +86,7 @@ export const install = Effect.fn("Installations.install")(function* ({
         first(
           writer
             .insert(tables.admins)
-            .values({ ...admin, roleId, passwordHash, language, notices: StaffNotice.literals })
+            .values({ ...admin, roleId, passwordHash, passwordSince, language, notices: StaffNotice.literals })
             .returning(),
         ),
       );
@@ -131,7 +132,7 @@ export const follow = Effect.fn("Installations.follow")(function* ({ token, ...i
   if (!(yield* isOpenTo(token))) return yield* refuse("link_expired");
   const id = yield* install(installation);
   if (Option.isNone(id)) return yield* refuse("link_expired");
-  return yield* operation(Sessions.begin({ _tag: "Admin", id: id.value }));
+  return yield* operation(Sessions.begin({ _tag: "Admin", id: id.value }, ["password"]));
 });
 
 /** Tells whoever runs the server where it is set up. Answers whether that is done. */

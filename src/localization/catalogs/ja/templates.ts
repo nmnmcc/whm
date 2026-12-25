@@ -8,6 +8,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     ResetPassword: "パスワードの再設定",
     SignInCode: "ログイン用のコード",
     AccountCode: "新しいアカウント用のコード",
+    MailCodesOff: "メールのコードなし",
     PasswordLocked: "誤ったパスワードの入力が多すぎる",
     SecondStepLocked: "2 段階目での誤ったコードの入力が多すぎる",
     SecondStepsEnding: "2 段階認証の解除予定",

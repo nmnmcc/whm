@@ -21,6 +21,7 @@ import type { Realm } from "#domain/Access";
 import { passwordPolicy, TooMany } from "#domain/Errors";
 import type { Person } from "#domain/Person";
 import type { Email } from "#domain/Text";
+import type { Guessed } from "#domain/Vocabulary";
 
 import { Actor, columns } from "./Actor.ts";
 import * as Arrivals from "./Arrivals.ts";
@@ -44,8 +45,7 @@ const kinds = {
   password: { policy: passwordPolicy, each: 10, all: 30, pause: Duration.minutes(15) },
   mail_code: { policy: "wrong mail code", each: 10, all: 20, pause: Duration.days(1) },
   second_step: { policy: "wrong second step", each: 10, all: 20, pause: Duration.days(1) },
-} as const;
-type Kind = keyof typeof kinds;
+} as const satisfies Record<Guessed, unknown>;
 
 interface Counter {
   /** What is counted, by a digest, as it has the address of a person. */
@@ -58,7 +58,7 @@ interface Counter {
 
 /** What somebody is about to try. */
 interface Guess {
-  readonly kind: Kind;
+  readonly kind: Guessed;
   readonly email: Email;
   readonly login: Option.Option<Login>;
   /** From what is counted for them alone to what is counted for the most. */
@@ -91,7 +91,7 @@ const networkOf = Effect.fnUntraced(function* (realm: Realm) {
 
 /** What counts the tries for an address, from where a visitor is. */
 export const of = Effect.fn("Guesses.of")(function* (
-  kind: Kind,
+  kind: Guessed,
   realm: Realm,
   email: Email,
   login: Option.Option<Login>,
@@ -186,8 +186,9 @@ export const giveBack = Effect.fn("Guesses.giveBack")(function* ({ counters: [ow
  * Tells somebody that too many wrong ones were tried for them. An attack that
  * goes on fills no mailbox. Whoever has got a code by mail knows of it already.
  */
-const tell = Effect.fnUntraced(function* (kind: Kind, person: Person, until: DateTime.Utc) {
-  if (kind === "mail_code" || !(yield* Limits.isFirst(["told of", kind, person.id], "1 day"))) return;
+const tell = Effect.fnUntraced(function* (kind: Guessed, person: Person, until: DateTime.Utc) {
+  if (kind === "mail_code" || !(yield* Logins.wants(person, "wrong_tries"))) return;
+  if (!(yield* Limits.isFirst(["told of", kind, person.id], "1 day"))) return;
   const { device } = yield* Arrivals.Arrival;
   const { ip } = columns(yield* Actor);
   const where = { until, device, ip };
@@ -205,14 +206,14 @@ const shutIfOver = Effect.fnUntraced(function* ({ network, triesLeft, until, ...
   yield* forget({ ...counter, network });
 });
 
-const noteFailure = Effect.fnUntraced(function* (person: Person) {
+const noteFailure = Effect.fnUntraced(function* (person: Person, guessed: Guessed) {
   const { device } = yield* Arrivals.Arrival;
-  yield* auditPerson(person, { _tag: "SignInFailed", device });
+  yield* auditPerson(person, { _tag: "SignInFailed", device, guessed });
 });
 
 /** Writes down that a second step was wrong. For the network of a member of staff it counts like a password. */
 export const noteWrongStep = Effect.fn("Guesses.noteWrongStep")(function* ({ email, person }: Login) {
-  yield* noteFailure(person);
+  yield* noteFailure(person, "second_step");
   yield* Effect.forEach(
     yield* networkOf(Logins.realmOf(person)),
     (counter) =>
@@ -233,7 +234,7 @@ export const noteWrong = Effect.fn("Guesses.noteWrong")(function* (
   yield* Effect.forEach(tried, (counter) => shutIfOver(counter, email), { discard: true });
   if (Option.isNone(login)) return;
   const { person } = login.value;
-  yield* kind === "second_step" ? noteWrongStep(login.value) : noteFailure(person);
+  yield* kind === "second_step" ? noteWrongStep(login.value) : noteFailure(person, kind);
   const over = Array.findFirst(tried, ({ network, triesLeft }) => network === null && triesLeft === 0);
   if (Option.isSome(over)) yield* tell(kind, person, over.value.until);
 });

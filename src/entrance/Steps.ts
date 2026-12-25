@@ -10,7 +10,7 @@ import { NewPassword } from "./NewPassword.ts";
 import { SecondStep } from "./SecondStep.ts";
 
 /** A code that was sent for something else does not count here, nor does an address that has no account yet. */
-const isOther = (begun: BegunSignIn, purpose: CodePurpose): boolean =>
+export const isOther = (begun: BegunSignIn, purpose: CodePurpose): boolean =>
   begun._tag === "Nothing" || begun._tag === "NewAccount" || (begun._tag === "Code" && begun.purpose !== purpose);
 
 /** What a page is called that shows it. */
@@ -31,7 +31,9 @@ export const titleOf = ({ messages }: Pick<Wording, "messages">, begun: BegunSig
 interface Way<M> {
   /** What they want with the code. */
   readonly purpose: CodePurpose;
-  /** Where the way back leads if it stands in front of a page. */
+  /** The address that they are likely to have, if anything says so. */
+  readonly email: string;
+  /** Where the way back leads if there is one. */
   readonly back: string | null;
   /** Where somebody finds help who has lost what they show besides. */
   readonly lost: string;
@@ -40,8 +42,8 @@ interface Way<M> {
 }
 
 /** Customers go on with a code from a mail, whether they sign in with it, choose a new password, or become customers. */
-export const Steps = <M>(h: Html.H<M>, begun: BegunSignIn, { back, entered, lost, purpose }: Way<M>) => {
-  const asking = () => AddressStep(h, { props: { purpose, back } });
+export const Steps = <M>(h: Html.H<M>, begun: BegunSignIn, { back, email, entered, lost, purpose }: Way<M>) => {
+  const asking = () => AddressStep(h, { props: { purpose, email, back } });
   return isOther(begun, purpose)
     ? asking()
     : BegunSignIn.match(begun, {
