@@ -290,11 +290,20 @@ export const customers: StaffTexts["customers"] = {
     comparison: "比較",
     currencies: (codes: string) => `通貨が異なります：${codes}`,
     consequence: {
-      this: "もう一方のアカウントをこのアカウントに統合、その所有者も全項目を利用可能、元に戻せません",
-      other: "このアカウントをもう一方のアカウントに統合、その所有者も全項目を利用可能、元に戻せません",
+      this: "もう一方のアカウントをこのアカウントに統合、その所有者も全項目を利用可能",
+      other: "このアカウントをもう一方のアカウントに統合、その所有者も全項目を利用可能",
     },
     submit: "アカウントを統合する",
     done: "アカウントを統合済み",
+  },
+  split: {
+    open: (name: string, email: string, day: string) => `${name}（${email}）と統合済み、${day}まで解除可能`,
+    stuck: (name: string, email: string) => `${name}（${email}）と統合済み、解除不可`,
+    shared: "両方のアカウントに関わる記録",
+    submit: "統合を解除する",
+    question: (name: string) => `${name} 様のアカウントとの統合を解除する`,
+    consequence: "すべて元のアカウントに戻り、新しい記録は該当するアカウントに移ります",
+    done: "統合を解除済み",
   },
   /** Forgetting a customer for good. */
   erase: {

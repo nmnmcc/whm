@@ -1,8 +1,9 @@
 /** Two accounts that become one: whose words count, and what comes of it for the money and for who is told. */
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Option, Redacted, Struct } from "effect";
+import { Array, Effect, HashSet, Option, Redacted, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
+import { CalendarDate } from "#domain/CalendarDate";
 import { anyCustomer } from "#domain/Conditions";
 import { type Answers, FieldKey } from "#domain/CustomFields";
 import type { CustomerId } from "#domain/Ids";
@@ -14,15 +15,19 @@ import * as Billing from "#server/Billing";
 import * as Campaigns from "#server/Campaigns";
 import * as CustomFields from "#server/CustomFields";
 import { Database } from "#server/database/Database";
-import * as Erasure from "#server/Erasure";
+import * as Finality from "#server/Finality";
+import * as Holders from "#server/Holders";
 import * as Ledger from "#server/Ledger";
+import * as Mails from "#server/Mails";
 import * as Merging from "#server/Merging";
+import * as News from "#server/News";
 import { inquiry, ofAccount, operation } from "#server/Operation";
 import * as Sessions from "#server/Sessions";
 
 import * as Desk from "../support/desk.ts";
 import { charles, follow, invite } from "../support/joining.ts";
 import * as World from "../support/world.ts";
+import * as Zenobia from "../support/zenobia.ts";
 
 const lena = Email.make("lena@example.org");
 const office = Email.make("office@example.org");
@@ -39,6 +44,10 @@ const mergerWith = (otherId: CustomerId, chosen: Partial<AccountMerger> = {}): A
   answers: {},
   ...chosen,
 });
+
+/** Whether a mail with news that is ordered now goes to an account. */
+const getsNews = (customerId: CustomerId) =>
+  Effect.map(operation(News.admit([customerId], true)), HashSet.has(customerId));
 
 /** An account with an open invoice, and another one with credit. Nothing of the second is spent yet. */
 const owing = Effect.gen(function* () {
@@ -157,6 +166,42 @@ layer(World.layer, { buildPerTest: true })("Two accounts of one customer", (test
     }),
   );
 
+  test.effect("can still send the mails again that either of them got", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer("Lena Schmidt", { email: lena });
+      const { id: otherId } = yield* World.addCustomer("Schmidt & Co.", { email: office });
+      const span = { from: CalendarDate.make("2024-12-01"), until: World.begin };
+      yield* Zenobia.logMail(otherId, office, { _tag: "Statement", customerId: otherId, span });
+      const { read } = yield* Database;
+      const recipients = (customerId: CustomerId) =>
+        Effect.flatMap(read.query.emailLogs.findMany({ where: { message: "Statement" } }), (mails) =>
+          Effect.forEach(mails, (mail) =>
+            Effect.map(
+              inquiry(Mails.previewAgain(customerId, mail.id, { to: { _tag: "Owner" }, language: "en" })),
+              Struct.get("recipient"),
+            ),
+          ),
+        );
+      assert.deepStrictEqual(yield* recipients(otherId), [office]);
+      yield* operation(Merging.mergeAs(id, mergerWith(otherId)));
+      assert.deepStrictEqual(yield* recipients(id), [lena]);
+      yield* World.onAccount(id, Merging.split());
+      assert.deepStrictEqual(yield* recipients(otherId), [office]);
+    }),
+  );
+
+  test.effect("get one mail with news in a quarter if either of them has had it", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer("Lena Schmidt", { email: lena, marketing: "quarterly" });
+      const { id: otherId } = yield* World.addCustomer("Schmidt & Co.", { email: office, marketing: "all" });
+      assert.isTrue(yield* getsNews(otherId));
+      yield* operation(Merging.mergeAs(id, mergerWith(otherId)));
+      assert.isFalse(yield* getsNews(id));
+      yield* World.onAccount(id, Merging.split());
+      assert.isTrue(yield* getsNews(id));
+    }),
+  );
+
   test.effect("pay what is open with the credit of both, as is said before it is done", () =>
     Effect.gen(function* () {
       const { id, invoice, otherId } = yield* owing;
@@ -168,14 +213,18 @@ layer(World.layer, { buildPerTest: true })("Two accounts of one customer", (test
           invoice: { id: invoiceId, number, status },
           from: World.dollars(4000),
           to: World.dollars(2500),
+          on: CalendarDate.make("2025-01-23"),
         },
         { _tag: "Mails", count: 2 },
+        { _tag: "Splittable", until: CalendarDate.make("2025-01-22") },
       ]);
       // Nothing of that has happened.
       assert.strictEqual(yield* World.creditOf(otherId), 1500);
       World.isWith(yield* World.invoiceNow(invoiceId), { credit: 0, customerId: id });
 
       yield* operation(Merging.mergeAs(id, mergerWith(otherId)));
+      World.isWith(yield* World.invoiceNow(invoiceId), { credit: 0 });
+      yield* World.onAccount(id, Finality.finish());
       assert.strictEqual(yield* World.creditOf(id), 0);
       World.isWith(yield* World.invoiceNow(invoiceId), { credit: 1500, status: "unpaid" });
     }),
@@ -186,6 +235,7 @@ layer(World.layer, { buildPerTest: true })("Two accounts of one customer", (test
       const { id, invoice, otherId } = yield* owing;
       yield* World.setRules({ applyCredit: false });
       yield* operation(Merging.mergeAs(id, mergerWith(otherId)));
+      yield* World.onAccount(id, Finality.finish());
       assert.strictEqual(yield* World.creditOf(id), 1500);
       World.isWith(yield* World.invoiceNow(invoice.id), { credit: 0 });
     }),
@@ -220,16 +270,18 @@ layer(World.layer, { buildPerTest: true })("Two accounts of one customer", (test
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer("Lena Schmidt");
       const { id: otherId } = yield* World.addCustomer("Lena Schmidt");
-      const elsewhere: Erasure.Holder = {
+      const elsewhere: Holders.Holder = {
         name: "elsewhere",
         erase: () => Ledger.refuse("in_use"),
         merge: () => Ledger.refuse("in_use"),
       };
-      const withHolder = Effect.provideService(Erasure.Holders, [elsewhere]);
+      const withHolder = Effect.provideService(Holders.Holders, [elsewhere]);
       const merger = mergerWith(otherId);
       assert.strictEqual(yield* Desk.answerOf(Merging.foresee(id, merger).pipe(withHolder)), "done");
-      assert.strictEqual(yield* Desk.answerOf(operation(Merging.mergeAs(id, merger)).pipe(withHolder)), "in_use");
       assert.strictEqual(yield* Desk.answerOf(Merging.foresee(id, mergerWith(id))), "accounts_same");
+      yield* operation(Merging.mergeAs(id, merger)).pipe(withHolder);
+      const finished = World.onAccount(id, Finality.finish()).pipe(withHolder);
+      assert.strictEqual(yield* Desk.answerOf(finished), "in_use");
     }),
   );
 });

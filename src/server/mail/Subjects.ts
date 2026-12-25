@@ -160,6 +160,21 @@ const costOfInvoice = (invoice: Omit<Invoice, "corrections">, currency: Currency
 const withItems = { items: { where: { correctionId: { isNull: true } }, orderBy: { id: "asc" } } } as const;
 const withMoney = { customer: { with: { money: true } } } as const;
 
+/** A mail about an account and another one. */
+const aboutOther = Effect.fnUntraced(function* ({
+  customerId: id,
+  email,
+  other,
+}: {
+  readonly customerId: CustomerId;
+  readonly email: string;
+  readonly other: string;
+}) {
+  const { read } = yield* Database;
+  const { name } = yield* asked(read.query.customers.findFirst({ where: { id } }));
+  return { facts: () => ({ customer: name, other, email }) };
+});
+
 const aboutInvoice = (...statuses: ReadonlyArray<InvoiceStatus>) =>
   Effect.fnUntraced(function* ({ invoiceId: id }: { readonly invoiceId: InvoiceId }) {
     const { read } = yield* Database;
@@ -810,11 +825,8 @@ const abouts = {
     const { name: ownerName } = yield* asked(Effect.succeed(owner ?? undefined));
     return { facts: () => ({ customer: name, owner: ownerName }) };
   }),
-  AccountsMerged: Effect.fnUntraced(function* ({ customerId: id, email, former }) {
-    const { read } = yield* Database;
-    const { name } = yield* asked(read.query.customers.findFirst({ where: { id } }));
-    return { facts: () => ({ customer: name, former, email }) };
-  }),
+  AccountsMerged: aboutOther,
+  AccountsSplit: aboutOther,
   AccountOffered: Effect.fnUntraced(function* ({ customerId: id, until }) {
     const { read } = yield* Database;
     // It may have ended before the mail is written.

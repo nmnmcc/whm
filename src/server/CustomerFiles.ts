@@ -2,13 +2,13 @@
 import { and, eq, ne } from "drizzle-orm";
 import { Array, Effect, Equal, Predicate, String, Struct } from "effect";
 
-import { contactName } from "#domain/Accounts";
 import type { AccountFileView, FileInput, OwnFileInput, OwnFileView } from "#domain/CustomerFiles";
 import { NotFound } from "#domain/Errors";
 import type { CustomerFileId, CustomerId, ServiceId } from "#domain/Ids";
 
 import { Actor, contactId } from "./Actor.ts";
 import { sending, type StoredFile } from "./Attachments.ts";
+import { nameOf, ofAuthor } from "./Authors.ts";
 import { Database, Writer } from "./database/Database.ts";
 import { customerFiles } from "./database/schema/index.ts";
 import { mailCustomer, mailStaff } from "./Jobs.ts";
@@ -42,19 +42,18 @@ const serviceFor = (customerId: CustomerId, service: Service | null) =>
 /** All files of an account, the newest first. */
 export const list = Effect.fn("CustomerFiles.list")(function* (customerId: CustomerId) {
   const { read } = yield* Database;
-  const { name: customer } = yield* asked(
-    read.query.customers.findFirst({ where: { id: customerId }, columns: { name: true } }),
-  );
+  const account = yield* asked(read.query.customers.findFirst({ where: { id: customerId }, columns: { name: true } }));
   const found = yield* read.query.customerFiles.findMany({
     ...shown,
     where: { customerId },
-    with: { ...shown.with, admin: { columns: { name: true } }, contact: { columns: { name: true, email: true } } },
+    with: { ...shown.with, ...ofAuthor },
     orderBy: { id: "desc" },
   });
   return Array.map(found, ({ admin, contact, service, ...file }): AccountFileView => ({
     ...file,
     service: serviceFor(customerId, service),
-    author: admin?.name ?? (contact === null ? (file.isSent ? customer : null) : contactName(contact)),
+    // Staff send one in the place of the customer too.
+    author: nameOf({ admin, contact, isStaff: admin !== null || !file.isSent }, account),
   }));
 });
 

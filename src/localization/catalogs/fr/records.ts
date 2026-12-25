@@ -480,6 +480,7 @@ export const activity: Messages["activity"] = (format) => ({
   AccountClosed: () => "Fermeture du compte",
   CustomerErased: () => "Effacement du client ; comptabilité conservée",
   CustomersMerged: ({ from }) => `Fusion du compte ${from} dans celui-ci`,
+  CustomersSplit: ({ from }) => `Compte de nouveau séparé de ${from}`,
   DuplicateIgnored: () => "Signalé comme client distinct d’un autre compte",
   DuplicateRestored: () => "De nouveau signalé comme doublon possible d’un autre compte",
   AccountMarked: ({ status }) =>

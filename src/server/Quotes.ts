@@ -41,6 +41,7 @@ import { QuoteStage } from "#domain/Vocabulary";
 import { counted } from "#localization/Counted";
 
 import { actingAdmin } from "./Actor.ts";
+import * as Authors from "./Authors.ts";
 import * as Corrections from "./Corrections.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -687,7 +688,7 @@ export const find = Effect.fn("Quotes.find")(function* (id: QuoteId, customerId?
         change: { with: { service: ofService } },
         sender: { columns: { name: true } },
         messages: {
-          with: { admin: { columns: { name: true } }, contact: { columns: { name: true } }, files: true },
+          with: { ...Authors.ofAuthor, files: true },
           orderBy: { id: "asc" },
         },
       },
@@ -736,10 +737,10 @@ export const find = Effect.fn("Quotes.find")(function* (id: QuoteId, customerId?
     invoices: invoicesOf(quote),
     messages: Array.map(
       messages,
-      ({ admin, contact, createdAt: writtenAt, files, id: messageId, isStaff, message, wish }): QuoteMessageView => ({
+      ({ createdAt: writtenAt, files, id: messageId, isStaff, message, wish, ...said }): QuoteMessageView => ({
         id: messageId,
         isStaff,
-        name: (isStaff ? admin : (contact ?? buyer))?.name ?? null,
+        name: Authors.nameOf({ ...said, isStaff }, buyer),
         wish,
         message,
         files: Array.map(files, Struct.pick(["id", "name", "size"])),

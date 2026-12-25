@@ -859,7 +859,7 @@ export const setup: StaffTexts["setup"] = {
       expiresOn: "有効期限",
       failures: "失敗件数",
       file: "ファイル",
-      former: "統合されたアカウント",
+      other: "もう一方のアカウント",
       heldBack: "承認待ち",
       fields: "カスタム項目",
       greeting: "宛名",

@@ -292,11 +292,21 @@ export const customers = {
     currencies: (codes: string) => `Different currencies: ${codes}`,
     /** By which of the two remains. */
     consequence: {
-      this: "The other account becomes part of this one, with full access for its owner; cannot be undone",
-      other: "This account becomes part of the other one, with full access for its owner; cannot be undone",
+      this: "The other account becomes part of this one, with full access for its owner",
+      other: "This account becomes part of the other one, with full access for its owner",
     },
     submit: "Merge accounts",
     done: "Accounts merged",
+  },
+  /** An account that has taken in another one. */
+  split: {
+    open: (name: string, email: string, day: string) => `Merged with ${name} (${email}), can be split until ${day}`,
+    stuck: (name: string, email: string) => `Merged with ${name} (${email}), can no longer be split`,
+    shared: "Belongs to both accounts",
+    submit: "Split accounts",
+    question: (name: string) => `Split off the account of ${name}`,
+    consequence: "Everything goes back to the account that it came from, and what is new to the one that it belongs to",
+    done: "Accounts split",
   },
   /** Forgetting a customer for good. */
   erase: {

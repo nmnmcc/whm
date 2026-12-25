@@ -14,8 +14,16 @@ import { StaffRoute } from "./routes.ts";
 const whoseIn = (assignee: WhoseWork | undefined) =>
   assignee === undefined ? { assignee: "all" as const } : assignee === "mine" ? {} : { assignee };
 
-/** The address of a list that is asked this, with the form in front of it that keeps it under a name if that is wanted. */
-export const addressOf = (conditions: ViewConditions, form: { readonly saving?: "new" | SavedViewId } = {}): string =>
+/** What else the address of a list can have. */
+interface Beyond {
+  /** The form in front of it that keeps it under a name. */
+  readonly saving?: "new" | SavedViewId;
+  /** How the tickets are shown. */
+  readonly as?: "table" | undefined;
+}
+
+/** The address of a list that is asked this. */
+export const addressOf = (conditions: ViewConditions, { as, ...form }: Beyond = {}): string =>
   ViewConditions.match(conditions, {
     Queue: ({ filter: { assignee, ...filter } }) =>
       StaffRoute.Queue.href({ search: { ...filter, ...whoseIn(assignee), ...form } }),
@@ -26,18 +34,19 @@ export const addressOf = (conditions: ViewConditions, form: { readonly saving?: 
     Invoices: ({ filter }) => StaffRoute.Invoices.href({ search: { ...filter, ...form } }),
     Projects: ({ filter }) => StaffRoute.Projects.href({ search: { state: "any", ...filter, ...form } }),
     Tasks: ({ filter }) => StaffRoute.Tasks.href({ search: { ...filter, ...form } }),
-    Tickets: ({ filter }) => StaffRoute.Tickets.href({ search: { status: "any", ...filter, ...form } }),
+    Tickets: ({ filter }) =>
+      StaffRoute.Tickets.href({ search: { status: "any", ...filter, ...form, ...(as === undefined ? {} : { as }) } }),
   });
 
 type Shown<Page extends StaffRoute["_tag"]> = Extract<StaffRoute, { readonly _tag: Page }>["search"];
 
-/** What the list of tickets is asked. Whoever looks for something, or for the tickets of a customer, also wants the closed ones. */
+/** What the list of tickets is asked: what waits for staff. Whoever looks for something, or for the tickets of a customer, wants all. */
 export const ticketsAsked = ({ status, ...shown }: Shown<"Tickets">): TicketFilter => {
-  const search = Struct.omit(shown, ["form", "saving"]);
+  const search = Struct.omit(shown, ["as", "form", "open", "saving"]);
   if (status === "any") return search;
   if (status !== undefined) return { ...search, status };
   const isSought = search.search !== undefined || search.customerId !== undefined || search.conditions !== undefined;
-  return isSought ? search : { ...search, status: "pending" };
+  return isSought ? search : { ...search, status: "waiting" };
 };
 
 /** What is due first matters most as long as the work goes on. */

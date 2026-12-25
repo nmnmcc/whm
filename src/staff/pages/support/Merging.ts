@@ -29,7 +29,7 @@ class GetOther extends UiHttpApi.QueryService<GetOther>()("staff/GetTicketToMerg
   group: "staffTickets",
   endpoint: "get",
 }) {}
-class MergeTickets extends UiHttpApi.CommandService<MergeTickets>()("staff/MergeTickets", {
+export class MergeTickets extends UiHttpApi.CommandService<MergeTickets>()("staff/MergeTickets", {
   ...commands,
   group: "staffTickets",
   endpoint: "merge",

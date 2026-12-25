@@ -722,6 +722,9 @@ const mailboxes = (outside: Outer) =>
 const asText = Schema.encodeSync(JobStore.JobText);
 // oxlint-disable-next-line effecttsgo/schema-sync -- It was a job before.
 const asJob = Schema.decodeSync(JobStore.JobText);
+/** The IDs that an object in a text has as its keys. */
+// oxlint-disable-next-line effecttsgo/schema-sync -- It was made from such an object.
+const asIds = Schema.decodeSync(Schema.fromJsonString(Schema.Record(Schema.String, Schema.Boolean)));
 
 const jobs = ({ waiting }: Outer) =>
   makeJobs({
@@ -739,14 +742,16 @@ const jobs = ({ waiting }: Outer) =>
       Ref.update(waiting, (all) =>
         Array.filter(all, ({ job }) => !Array.some(keys, (key) => String.includes(asText(job), `"${key}"`))),
       ),
-    redirect: (from, to) =>
-      Ref.update(waiting, (all) =>
-        Array.map(all, ({ id, job, occasion }) => ({
-          id,
-          occasion,
-          job: asJob(String.replaceAll(asText(job), from, to)),
-        })),
-      ),
+    redirect: (from, to, beside) => {
+      const ids = beside === undefined ? null : Record.keys(asIds(beside));
+      const isMeant = (text: string) => ids === null || Array.some(ids, (id) => String.includes(text, `"${id}"`));
+      return Ref.update(waiting, (all) =>
+        Array.map(all, (one) => {
+          const text = asText(one.job);
+          return isMeant(text) ? { ...one, job: asJob(String.replaceAll(text, from, to)) } : one;
+        }),
+      );
+    },
     take: () => () => Effect.die("Tests have jobs done with `work`."),
   });
 

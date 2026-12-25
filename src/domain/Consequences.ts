@@ -21,8 +21,10 @@ export const Consequence = Schema.TaggedUnion({
   Mails: { count: Schema.Int },
   /** Nobody has to pay an invoice any more, or only so much less of it. */
   Relief: { invoice: InvoiceName, by: Money, isWhole: Schema.Boolean },
-  /** So much is left to pay of an invoice, as credit pays the rest of it. */
-  Settled: { invoice: InvoiceName, from: Money, to: Money },
+  /** So much is left to pay of an invoice, as credit pays the rest of it: at once, or on a later day. */
+  Settled: { invoice: InvoiceName, from: Money, to: Money, on: Schema.optionalKey(CalendarDate) },
+  /** Two accounts that become one can be split again up to this day. */
+  Splittable: { until: CalendarDate },
   /** A customer gets an invoice of so much. */
   Bill: { customer: CustomerName, of: Money },
   /** So much is taken back of an invoice that was paid, with a credit note. */

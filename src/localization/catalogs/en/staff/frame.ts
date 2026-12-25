@@ -11,6 +11,8 @@ export const frame = {
     withdrawn: (number: string) => `Invoice ${number} withdrawn`,
     reduced: (number: string) => `Invoice ${number} reduced`,
     settled: (number: string) => `Invoice ${number}, unpaid`,
+    settledOn: (number: string, day: string) => `Invoice ${number}, paid from credit on ${day}`,
+    splittable: "Can be split again until",
     bill: (customer: string) => `New invoice for ${customer}`,
     creditNote: (number: string) => `Credit note ${number}`,
     proposals: "Proposed paid work deleted",

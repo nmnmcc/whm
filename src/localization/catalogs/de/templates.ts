@@ -27,6 +27,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     AddressChanged: "Adresse des Kontos geändert",
     OwnerChanged: "Konto an jemand anderen übergeben",
     AccountsMerged: "Konten zusammengeführt",
+    AccountsSplit: "Konten wieder getrennt",
     AccountOffered: "Konto einem Mitglied angeboten",
     OfferDeclined: "Übernahme eines Kontos abgelehnt",
     AccountClosed: "Konto geschlossen, durch die Inhaberin oder den Inhaber",
@@ -161,7 +162,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     reference: "Der Verwendungszweck einer Überweisung",
     failures: "Wie oft etwas fehlgeschlagen ist, falls das vorkam",
     file: "Wie die Datei heißt",
-    former: "Der Name des Kontos, das im anderen aufgegangen ist",
+    other: "Der Name des anderen von zwei Konten",
     heldBack: "Was auf Freigabe wartet, weil es über der Obergrenze liegt",
     fields:
       "Was die lesende Person in ein Zusatzfeld ihres Kontos eingetragen hat, benannt nach seinem Schlüssel, etwa {{fields.origin}}",

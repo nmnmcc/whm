@@ -1,9 +1,8 @@
 /** What waits for whoever looks at the pages, by the page that has it. */
-import { Array, Number } from "effect";
 import { UiHttpApi } from "effect/ui";
 
 import type { Overview } from "#domain/Reports";
-import type { TicketCount } from "#domain/Support";
+import type { TicketCounts } from "#domain/Support";
 
 import { queries } from "./Client.ts";
 
@@ -29,10 +28,10 @@ export class CountQueue extends UiHttpApi.QueryService<CountQueue>()("staff/Coun
 type Waiting = Readonly<Record<"Orders" | "Services" | "DomainFindings" | "Tickets" | "Health", number>>;
 
 /** An overdue invoice waits for its customer, so it is not among them. */
-export const waitingOf = (counts: Overview, tickets: ReadonlyArray<typeof TicketCount.Type>): Waiting => ({
+export const waitingOf = (counts: Overview, tickets: Pick<TicketCounts, "waiting">): Waiting => ({
   Orders: counts.pendingOrders,
   Services: counts.pendingServices,
   DomainFindings: counts.domainFindings,
-  Tickets: Number.sumAll(Array.map(tickets, ({ count, meaning }) => (meaning === "waiting" ? count : 0))),
+  Tickets: tickets.waiting,
   Health: counts.failures,
 });

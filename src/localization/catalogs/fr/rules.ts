@@ -71,6 +71,7 @@ export const rule: Messages["rule"] = {
   action_not_offered: "Action non disponible pour cette machine",
   account_has_credit: "Crédit du client encore présent sur le compte",
   account_has_payouts: "Versement sur un compte bancaire encore à effectuer",
+  accounts_grown_together: "Comptes ayant désormais des éléments communs",
   account_disputed: "Contestation d’un paiement du compte encore ouverte",
   invoices_stay: "Facture émise ; annulation ou avoir uniquement",
   accounts_same: "Même compte choisi deux fois",

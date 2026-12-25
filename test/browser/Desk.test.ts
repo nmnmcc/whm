@@ -1,6 +1,7 @@
 /** What staff do with lists and records, all day long. */
 import { assert, layer } from "@effect/vitest";
 import { Array, DateTime, Effect, Order, Schedule, Schema, String } from "effect";
+import type { BrowserContext } from "playwright-core";
 
 import { colleagueEmail, hanako, joao, lena, staffEmail } from "#demo/Sample";
 import * as CalendarDate from "#domain/CalendarDate";
@@ -29,6 +30,31 @@ import { at, Office, firstOf, send, boxOf, services } from "./walk.ts";
 const HeardPin = Schema.Struct({ pin: Schema.String });
 const Departments = Schema.NonEmptyArray(Schema.Struct({ id: DepartmentId }));
 
+/** Somebody without an account writes, whom staff have on the telephone. */
+const writeTicket = Effect.fnUntraced(function* (office: BrowserContext, subject: string, email: string) {
+  const [desk] = yield* asked(() => office.request.get(at("/api/staff/departments"))).pipe(
+    Effect.flatMap((found) => asked(() => found.json())),
+    Effect.flatMap(Schema.decodeUnknownEffect(Departments)),
+  );
+  yield* asked(() =>
+    office.request.post(at("/api/staff/tickets"), {
+      headers: { "sec-fetch-site": "same-origin" },
+      multipart: {
+        input: `{
+          "departmentId": "${desk.id}",
+          "subject": "${subject}",
+          "message": "The password is sesame, and the PIN is 4711.",
+          "name": "Bo",
+          "email": "${email}",
+          "language": "en",
+          "priority": "medium",
+          "answers": {}
+        }`,
+      },
+    }),
+  );
+});
+
 const collator = new Intl.Collator("en");
 const inEnglish = Order.make<string>((self, that) => {
   const result = collator.compare(self, that);
@@ -48,7 +74,7 @@ layer(services, {
       page.on("request", (request) => {
         if (request.method() === "PATCH") sent.push(request.method());
       });
-      yield* asked(() => page.goto(at("/admin/tickets?status=pending"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.goto(at("/admin/tickets?status=pending&as=table"), { waitUntil: "networkidle" }));
       yield* asked(() => page.getByRole("link", { name: "Umlaute im Domainnamen" }).click());
       const field = page.getByRole("region", { name: "Write" }).getByRole("textbox");
       const isInView = Effect.map(
@@ -251,7 +277,7 @@ layer(services, {
     Effect.gen(function* () {
       const page = yield* opened(yield* Office);
       const problems = listenTo(page);
-      yield* asked(() => page.goto(at("/admin/tickets?search=Alte+Fassung"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.goto(at("/admin/tickets?search=Alte+Fassung&as=table"), { waitUntil: "networkidle" }));
       yield* asked(() => page.getByRole("link", { name: "Alte Fassung einer Seite" }).first().click());
       const related = page
         .locator("section", { has: page.getByRole("heading", { name: "Related", exact: true }) })
@@ -545,7 +571,7 @@ layer(services, {
     Effect.gen(function* () {
       const page = yield* opened(yield* Office);
       const problems = listenTo(page);
-      yield* asked(() => page.goto(at("/admin/tickets?search=Neue+Startseite"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.goto(at("/admin/tickets?search=Neue+Startseite&as=table"), { waitUntil: "networkidle" }));
       yield* asked(() => page.getByRole("link", { name: "Neue Startseite" }).first().click());
       const front = page.locator("dialog[open]");
       const menu = page.locator("main .head").getByRole("button").last();
@@ -591,7 +617,7 @@ layer(services, {
       const problems = listenTo(page);
       const subject = "Rechnungen an meine Kanzlei";
       yield* asked(() =>
-        page.goto(at(`/admin/tickets?status=closed&search=${encodeURIComponent(subject)}`), {
+        page.goto(at(`/admin/tickets?status=closed&as=table&search=${encodeURIComponent(subject)}`), {
           waitUntil: "networkidle",
         }),
       );
@@ -621,39 +647,79 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
-  it.effect("black out what they select in a ticket, and delete some tickets that they see once more before", () =>
+  it.effect("answer tickets one after the other beside the list of them", () =>
     Effect.gen(function* () {
       const office = yield* Office;
-      const [desk] = yield* asked(() => office.request.get(at("/api/staff/departments"))).pipe(
-        Effect.flatMap((found) => asked(() => found.json())),
-        Effect.flatMap(Schema.decodeUnknownEffect(Departments)),
-      );
-      const write = (subject: string, email: string) =>
-        asked(() =>
-          office.request.post(at("/api/staff/tickets"), {
-            headers: { "sec-fetch-site": "same-origin" },
-            multipart: {
-              input: `{
-                "departmentId": "${desk.id}",
-                "subject": "${subject}",
-                "message": "The password is sesame, and the PIN is 4711.",
-                "name": "Bo",
-                "email": "${email}",
-                "language": "en",
-                "priority": "medium",
-                "answers": {}
-              }`,
-            },
-          }),
-        );
+      const subjects = ["How long is the queue", "How short is the queue"] as const;
+      yield* Effect.forEach(subjects, (subject) => writeTicket(office, subject, "bo@queue.example"));
+      const page = yield* opened(office);
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize(wide));
+      const list = "/admin/tickets?status=any&search=queue";
+      const rows = page.locator(".pane-list tbody tr");
+      const entry = page.locator(".pane-entry");
+      const shows = (name: string) => asked(() => entry.getByRole("heading", { name, exact: true }).waitFor());
+      const press = (key: string) => asked(() => page.keyboard.press(key));
+
+      // The last message is on top, and it is the one that they see first.
+      yield* asked(() => page.goto(at(list), { waitUntil: "networkidle" }));
+      yield* shows(subjects[1]);
+      yield* asked(() => page.waitForURL(/[?&]open=/u));
+      assert.strictEqual(yield* asked(() => rows.count()), 2);
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      assert.deepStrictEqual(yield* cutOff(page), []);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* press("j");
+      yield* shows(subjects[0]);
+      yield* press("k");
+      yield* shows(subjects[1]);
+      yield* press("j");
+      yield* shows(subjects[0]);
+
+      const filing = entry.locator(".filing");
+      yield* asked(() => filing.getByRole("combobox", { name: "Priority" }).selectOption({ label: "High" }));
+      yield* asked(() => page.getByRole("combobox", { name: "Sort by" }).selectOption({ label: "Priority" }));
+      yield* asked(() => page.waitForURL(/[?&]order=priority/u));
+      yield* asked(() => rows.nth(0).getByRole("link", { name: subjects[0] }).waitFor());
+      yield* asked(() => rows.nth(0).getByText("High", { exact: true }).waitFor());
+
+      // What has left the list stays open, so that nobody loses what they look at.
+      yield* asked(() => page.goto(at("/admin/tickets?status=pending&search=queue"), { waitUntil: "networkidle" }));
+      const [first] = yield* asked(() => rows.getByRole("link").allInnerTexts());
+      assert.isDefined(first);
+      yield* shows(first);
+      yield* asked(() => page.waitForURL(/[?&]open=/u));
+      yield* asked(() => filing.getByRole("combobox", { name: "Status" }).selectOption({ label: "Closed" }));
+      yield* asked(() => rows.getByRole("link", { name: first }).waitFor({ state: "detached" }));
+      yield* shows(first);
+      yield* press("j");
+      yield* asked(() => entry.getByRole("heading", { name: first, exact: true }).waitFor({ state: "detached" }));
+
+      yield* asked(() => page.getByRole("link", { name: "Table", exact: true }).click());
+      yield* asked(() => page.getByRole("row").getByRole("checkbox").first().waitFor());
+      const { searchParams } = new URL(page.url());
+      assert.sameMembers([...searchParams.keys()], ["as", "search", "status"]);
+
+      yield* asked(() => page.setViewportSize(narrow));
+      yield* asked(() => page.goto(at(list), { waitUntil: "networkidle" }));
+      assert.isFalse(yield* asked(() => entry.isVisible()));
+      yield* asked(() => rows.getByRole("link", { name: subjects[0] }).click());
+      yield* asked(() => page.waitForURL(/\/admin\/tickets\/[^?/]+$/u));
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("black out what they select in a ticket, and work on some tickets at once until they delete them", () =>
+    Effect.gen(function* () {
+      const office = yield* Office;
       const subjects = ["First offer", "Second offer", "Third offer"];
       yield* Effect.forEach(subjects, (subject, index) =>
-        write(subject, index === 0 ? "a@spam.example" : "b@spam.example"),
+        writeTicket(office, subject, index === 0 ? "a@spam.example" : "b@spam.example"),
       );
 
       const page = yield* opened(office);
       const problems = listenTo(page);
-      const list = at("/admin/tickets?status=any&search=offer");
+      const list = at("/admin/tickets?status=any&as=table&search=offer");
       yield* asked(() => page.goto(list, { waitUntil: "networkidle" }));
       yield* asked(() => page.getByRole("link", { name: "First offer" }).first().click());
       yield* asked(() => page.getByRole("button", { name: /^More/ }).first().click());
@@ -684,11 +750,33 @@ layer(services, {
       yield* asked(() => front.waitFor({ state: "detached" }));
 
       yield* asked(() => page.goto(list, { waitUntil: "networkidle" }));
-      yield* Effect.forEach(subjects, (subject) =>
+      const choose = Effect.forEach(subjects, (subject) =>
         asked(() => page.getByRole("row", { name: subject }).getByRole("checkbox").check()),
       );
       const bar = page.locator(".chosen");
-      yield* asked(() => bar.getByRole("button", { name: /^More/ }).click());
+      yield* choose;
+      yield* asked(() => bar.getByRole("link", { name: "Tags" }).click());
+      yield* asked(() => front.getByRole("textbox", { name: "Add" }).fill("spring offer"));
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => front.getByRole("button", { name: "Save" }).click());
+      yield* asked(() => front.waitFor({ state: "detached" }));
+      yield* choose;
+      yield* asked(() => bar.getByRole("link", { name: "Tags" }).click());
+      yield* asked(() => front.getByRole("checkbox", { name: "spring" }).check());
+      yield* asked(() => front.getByRole("button", { name: "Save" }).click());
+      yield* asked(() => front.waitFor({ state: "detached" }));
+      yield* choose;
+      yield* asked(() => bar.getByRole("link", { name: "Hand over" }).click());
+      // Who can be chosen follows from the department.
+      yield* asked(() => front.getByRole("combobox", { name: "Department" }).selectOption({ label: "Technical help" }));
+      const people = front.getByRole("radiogroup", { name: "Assigned to" });
+      yield* asked(() => people.getByRole("row", { name: "Grace Hopper" }).locator("label").click());
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => front.getByRole("button", { name: "Hand over" }).click());
+      yield* asked(() => front.waitFor({ state: "detached" }));
+      yield* asked(() => page.getByRole("row", { name: "Third offer" }).getByText("Grace Hopper").waitFor());
+
+      yield* choose;
       yield* asked(() => bar.getByRole("link", { name: "Delete" }).click());
       yield* asked(() => front.getByRole("checkbox", { name: "Block 2 senders" }).check());
       yield* asked(() => front.getByRole("checkbox", { name: "Third offer" }).uncheck());
@@ -1791,11 +1879,11 @@ layer(services, {
         yield* asked(() => page.setViewportSize(wide));
         yield* asked(() => page.goto(at(`/admin/customers/${one}/merge?other=${other}`), { waitUntil: "networkidle" }));
         const radio = (name: string) => page.getByRole("radio", { name, exact: true });
-        const address = radio("E-mail address, Other account: s.kaya@example.net");
-        yield* asked(() => address.waitFor());
+        const theirs = radio("E-mail address, Other account: s.kaya@example.net");
+        yield* asked(() => theirs.waitFor());
         // What nobody has chosen is as in the account that remains.
         yield* asked(() => radio("Remaining account, Other account: Selin Kaya").click());
-        assert.isTrue(yield* asked(() => address.isChecked()));
+        assert.isTrue(yield* asked(() => theirs.isChecked()));
         yield* asked(() => radio("E-mail address, This account: selin@example.com").click());
         yield* asked(() => page.getByText("Mails", { exact: true }).first().waitFor());
         assert.deepStrictEqual(yield* obstacles(page), []);
@@ -1803,7 +1891,20 @@ layer(services, {
         assert.deepStrictEqual(yield* cutOff(page), []);
         yield* asked(() => merge.click());
         yield* asked(() => page.waitForURL(`**/admin/customers/${other}`));
-        yield* asked(() => page.locator("main .head").getByText("selin@example.com").waitFor());
+        const address = (text: string) => page.locator("main .head").getByText(text);
+        yield* asked(() => address("selin@example.com").waitFor());
+
+        // For some days both can be had back.
+        const notice = page.locator(".notice", { hasText: "can be split until" });
+        yield* asked(() => notice.waitFor());
+        assert.deepStrictEqual(yield* cutOff(page), []);
+        assert.deepStrictEqual(yield* obstacles(page), []);
+        yield* asked(() => notice.getByRole("button", { name: "Split accounts" }).click());
+        yield* asked(() => page.locator("dialog[open]").getByRole("button", { name: "Split accounts" }).click());
+        yield* asked(() => notice.waitFor({ state: "detached" }));
+        yield* asked(() => address("s.kaya@example.net").waitFor());
+        yield* asked(() => page.goto(at(`/admin/customers/${one}`), { waitUntil: "networkidle" }));
+        yield* asked(() => address("selin@example.com").waitFor());
         assert.deepStrictEqual(problems, []);
       }).pipe(Effect.scoped),
   );

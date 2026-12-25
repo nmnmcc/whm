@@ -458,6 +458,8 @@ export const Activity = Schema.TaggedUnion({
   CustomerErased: {},
   /** Another account became part of this one, and is no more. Programs know it by its ID. */
   CustomersMerged: { from: Text, fromId: CustomerId },
+  /** It was one account with another one for some days, and both are there again. Each of them has this in its log. */
+  CustomersSplit: { from: Text, fromId: CustomerId },
   /** Staff have said that another account belongs to somebody else, although something of the two is alike. */
   DuplicateIgnored: { otherId: CustomerId },
   /** Staff list the two as possible duplicates again. */

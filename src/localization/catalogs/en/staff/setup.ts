@@ -890,7 +890,7 @@ export const setup = {
       expiresOn: "Expiry date",
       failures: "Failures",
       file: "File",
-      former: "Former account",
+      other: "Other account",
       heldBack: "Waiting",
       fields: "Custom fields",
       greeting: "Greeting",

@@ -859,7 +859,7 @@ export const setup: StaffTexts["setup"] = {
       expiresOn: "到期日",
       failures: "失败次数",
       file: "文件",
-      former: "原账户",
+      other: "另一个账户",
       heldBack: "等待确认",
       fields: "自定义字段",
       greeting: "称呼",

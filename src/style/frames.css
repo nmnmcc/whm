@@ -1037,7 +1037,7 @@
 .pane-none {
   display: none;
 }
-.pane-entry .head-title > h2 {
+.pane-entry :is(.head-title, .card) > h1 {
   font: 700 var(--size-24) var(--face);
 }
 @media (width < 840px) {
@@ -1080,6 +1080,23 @@
     }
     & > .pane-entry > .pane-back {
       display: none;
+    }
+  }
+}
+
+/* A list of names and little else leaves room for an entry with two columns of its own. */
+@media (width >= 840px) {
+  .panes-slim {
+    grid-template-columns: 16.5rem minmax(0, 1fr);
+  }
+}
+@media (width >= 1320px) {
+  .panes-slim > .pane-entry {
+    & .beside {
+      grid-template-columns: minmax(0, 1fr) 15rem;
+    }
+    & .facts {
+      grid-template-columns: 6rem minmax(0, 1fr);
     }
   }
 }

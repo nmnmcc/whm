@@ -10,6 +10,7 @@ import * as Failure from "#plugin/Failure";
 import * as Plugin from "#plugin/Plugin";
 import * as Tables from "#plugin/Tables";
 import * as Erasure from "#server/Erasure";
+import * as Finality from "#server/Finality";
 import * as Merging from "#server/Merging";
 import * as Modules from "#server/Modules";
 import { operation } from "#server/Operation";
@@ -102,6 +103,7 @@ layer(world, { buildPerTest: true })("What plugins keep of customers", (test) =>
     Effect.gen(function* () {
       const { id, other } = yield* furnish("Zenobia Quill");
       yield* operation(Merging.merge(id, other));
+      yield* World.onAccount(other, Finality.finish());
       assert.deepStrictEqual(yield* noted, [other, other]);
       yield* World.onAccount(other, Erasure.erase(true));
       assert.deepStrictEqual(yield* noted, []);

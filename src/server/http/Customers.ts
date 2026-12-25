@@ -77,6 +77,8 @@ export const CustomersLive = HttpApiBuilder.group(Api, "customers", (handlers) =
     foreseeMerger: ({ params, payload }) => Merging.foresee(params.id, payload),
     merge: ({ params, payload }) =>
       Effect.andThen(permitted("customers.access"), operation(Merging.mergeAs(params.id, payload))),
+    merger: read(Merging.view),
+    split: change(Merging.split()),
     erase: (request) => change(Erasure.erase(request.payload.withUsers))(request),
     handOver: (request) => change(Handovers.giveNow(request.payload.contactId))(request),
     act: (request) =>

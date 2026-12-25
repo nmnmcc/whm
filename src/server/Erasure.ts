@@ -8,60 +8,28 @@
  */
 import { and, eq, getTableName, inArray, isNotNull, isNull, notExists, type SQL, sql } from "drizzle-orm";
 import { type PgColumn, type PgTable } from "drizzle-orm/pg-core";
-import { Array, Context, Effect, Predicate, Struct } from "effect";
+import { Array, Effect, Predicate, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
-import { Refused } from "#domain/Errors";
 import type { CustomerId, UserId } from "#domain/Ids";
 import type { Email } from "#domain/Text";
 import { OpenDomainStatus, OpenServiceStatus } from "#domain/Vocabulary";
 
-import { Database, type Failure, Writer } from "./database/Database.ts";
+import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
+import * as Finality from "./Finality.ts";
+import { together } from "./Holders.ts";
 import * as Invitations from "./Invitations.ts";
 import * as Invoices from "./Invoices.ts";
 import { forget, Jobs } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
 import { isProven, proof } from "./Logins.ts";
 import * as Metering from "./Metering.ts";
-import type { ModuleError } from "./modules/ModuleError.ts";
 import { Account, accountWording, auditAccount, Office } from "./Operation.ts";
 import * as Services from "./Services.ts";
 
 const { contacts, customers, users } = tables;
-
-/**
- * Something besides wsctl that keeps what belongs to customers, such as a
- * plugin. What lies in a table that refers to `customers` goes and moves by
- * itself. A holder is for the rest: what it keeps elsewhere, and what an
- * account can have only once when two become one.
- */
-export interface Holder {
-  /** Who it is, for staff who read what it refuses. */
-  readonly name: string;
-  /** Forgets what it keeps of an account, which is still all there. */
-  readonly erase: (customerId: CustomerId) => Taken;
-  /** Makes what it keeps of one account that of another, which takes in the first. Both are still there. */
-  readonly merge: (merged: CustomerId, remaining: CustomerId) => Taken;
-}
-
-/** What a holder has done, or the words in which it refuses. */
-type Taken = Effect.Effect<unknown, ModuleError | Refused | Failure, Writer>;
-
-/** Those who take part in erasing and merging, in the same transaction. Each can refuse, which undoes all of it. */
-export const Holders = Context.Reference<ReadonlyArray<Holder>>("wsctl/server/Erasure/Holders", {
-  defaultValue: () => [],
-});
-
-/** Has each of them take part, one after the other. */
-export const together = Effect.fnUntraced(function* (part: (holder: Holder) => Taken) {
-  for (const holder of yield* Holders) {
-    yield* Effect.catchTag(part(holder), "ModuleError", ({ detail }) =>
-      Effect.fail(new Refused({ rule: "plugin_refused", detail: `${holder.name}: ${detail}` })),
-    );
-  }
-});
 
 /** The records that only tell what happened or is to be done. Whatever names something that is erased goes with it. */
 const logs = [
@@ -72,6 +40,7 @@ const logs = [
   tables.failures,
   tables.hookDeliveries,
   tables.incomingMails,
+  tables.mergerRecords,
   tables.moduleLogs,
   tables.dailyEntries,
   tables.signIns,
@@ -110,17 +79,22 @@ export const forgetCopies = Effect.fn("Erasure.forgetCopies")(function* (keys: R
   yield* Jobs.use((jobs) => jobs.drop(keys));
 });
 
-/** The addresses among some that no customer, contact, person or administrator has any more. */
+/**
+ * The addresses among some that no customer, contact, person or administrator has any more. An account that can still be
+ * split off again has its own.
+ */
 const forgotten = Effect.fnUntraced(function* (addresses: ReadonlyArray<Email>) {
   const candidates = Array.dedupe(addresses);
   if (!Array.isReadonlyArrayNonEmpty(candidates)) return [];
   const writer = yield* Writer;
-  const { admins } = tables;
+  const { admins, mergers } = tables;
+  const former = sql<Email>`${mergers.former} ->> 'email'`;
   const taken = yield* Effect.all([
     writer.select({ email: customers.email }).from(customers).where(inArray(customers.email, candidates)),
     writer.select({ email: contacts.email }).from(contacts).where(inArray(contacts.email, candidates)),
     writer.select({ email: users.email }).from(users).where(inArray(users.email, candidates)),
     writer.select({ email: admins.email }).from(admins).where(inArray(admins.email, candidates)),
+    writer.select({ email: former }).from(mergers).where(inArray(former, candidates)),
   ]);
   const kept = new Set(Array.flatMap(taken, Array.map(Struct.get("email"))));
   return Array.filter(candidates, (address) => !kept.has(address));
@@ -134,6 +108,7 @@ export const forgetUsers = Effect.fn("Erasure.forgetUsers")(function* (ids: Read
   if (!Array.isReadonlyArrayNonEmpty(ids)) return;
   const writer = yield* Writer;
   const { read } = yield* Database;
+  yield* Finality.finishOf(ids);
   const gone = yield* read.query.users.findMany({ ...proof, where: { id: { in: [...ids] } } });
   yield* writer.delete(users).where(inArray(users.id, [...ids]));
   yield* forgetCopies([
@@ -284,6 +259,8 @@ export const erase = Effect.fn("Erasure.erase")(function* (withUsers: boolean) {
     columns: { id: true },
   });
   if (disputed !== undefined) return yield* Ledger.refuse("account_disputed");
+  // What it has taken in goes with it.
+  yield* Finality.finish();
   yield* end();
   if ((yield* Ledger.creditNow) > 0) return yield* Ledger.refuse("account_has_credit");
   const isOwed = yield* read.query.payoutRequests.findFirst({

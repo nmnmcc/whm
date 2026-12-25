@@ -302,11 +302,20 @@ export const customers: StaffTexts["customers"] = {
     comparison: "Comparação",
     currencies: (codes: string) => `Moedas diferentes: ${codes}`,
     consequence: {
-      this: "A outra conta passa a fazer parte desta, com acesso total do titular; não pode ser desfeito",
-      other: "Esta conta passa a fazer parte da outra, com acesso total do titular; não pode ser desfeito",
+      this: "A outra conta passa a fazer parte desta, com acesso total do titular",
+      other: "Esta conta passa a fazer parte da outra, com acesso total do titular",
     },
     submit: "Unir contas",
     done: "Contas unidas",
+  },
+  split: {
+    open: (name: string, email: string, day: string) => `Unida a ${name} (${email}), pode ser separada até ${day}`,
+    stuck: (name: string, email: string) => `Unida a ${name} (${email}), não pode mais ser separada`,
+    shared: "Pertence às duas contas",
+    submit: "Separar contas",
+    question: (name: string) => `Separar a conta de ${name}`,
+    consequence: "Tudo volta para a conta de origem, e o que é novo vai para a conta à qual pertence",
+    done: "Contas separadas",
   },
   /** Forgetting a customer for good. */
   erase: {
