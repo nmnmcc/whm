@@ -184,13 +184,15 @@ export const Note = Html.component({
               {
                 name: "",
                 isNumber: true,
-                cell: ({ changedAt, id }) =>
-                  h.a
+                cell: ({ changedAt, id }) => {
+                  const label = id === first?.id ? own.open : own.compare;
+                  return h.a
                     .attrs({
                       href: at({ version: id }),
-                      "aria-label": own.versionOf(format.instant(changedAt)),
+                      "aria-label": common.about(label, own.versionOf(format.instant(changedAt))),
                     })
-                    .children(id === first?.id ? own.open : own.compare),
+                    .children(label);
+                },
               },
             ],
           });

@@ -57,7 +57,7 @@ layer(services, {
       // What the second version changed, and what the first one said, which is put back.
       yield* asked(() =>
         page
-          .getByRole("link", { name: /^Version of/ })
+          .getByRole("link", { name: /: Version of/ })
           .first()
           .click(),
       );
@@ -67,7 +67,7 @@ layer(services, {
       yield* asked(() => form.waitFor({ state: "hidden" }));
       yield* asked(() =>
         page
-          .getByRole("link", { name: /^Version of/ })
+          .getByRole("link", { name: /: Version of/ })
           .last()
           .click(),
       );
@@ -76,7 +76,7 @@ layer(services, {
       yield* asked(() => form.getByRole("button", { name: "Save" }).click());
       yield* asked(() => disks.waitFor());
       yield* settled(page);
-      assert.lengthOf(yield* asked(() => page.getByRole("link", { name: /^Version of/ }).all()), 3);
+      assert.lengthOf(yield* asked(() => page.getByRole("link", { name: /: Version of/ }).all()), 3);
 
       yield* asked(() => page.getByRole("button", { name: "Pin", exact: true }).click());
       yield* asked(() => page.getByRole("button", { name: "Unpin" }).waitFor());
