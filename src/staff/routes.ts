@@ -180,6 +180,9 @@ export type ProjectForm = typeof ProjectForm.Type;
 export const OrderForm = Schema.Literals(["accept", "cancel", "fraud", "label", "affiliate"]);
 export type OrderForm = typeof OrderForm.Type;
 
+/** The forms in front of the list of orders: those of the one that is open, and the one for all that are chosen. */
+const OrdersForm = Schema.Literals([...OrderForm.literals, "labels"]);
+
 /** The forms that can be in front of the queue, for what is chosen there. */
 export const QueueForm = Schema.Literals(["assign", "plan"]);
 export type QueueForm = typeof QueueForm.Type;
@@ -319,7 +322,7 @@ export const StaffRoute = Route.union({
     search: {
       ...StaffOrderFilter.fields,
       open: Schema.optionalKey(OrderId),
-      form: Schema.optionalKey(OrderForm),
+      form: Schema.optionalKey(OrdersForm),
       edit: asked,
       saving,
     },
@@ -329,7 +332,7 @@ export const StaffRoute = Route.union({
     params: { id: OrderId },
     search: { form: Schema.optionalKey(OrderForm) },
   }),
-  OrderLabels: Route.make("/admin/order-statuses", { search: { edit: editing(OrderLabelId) } }),
+  OrderLabels: Route.make("/admin/order-labels", { search: { edit: editing(OrderLabelId) } }),
   Services: Route.make("/admin/services", {
     search: { ...StaffServiceFilter.fields, edit: asked, form: Schema.optionalKey(HoldingsDeed), saving },
   }),

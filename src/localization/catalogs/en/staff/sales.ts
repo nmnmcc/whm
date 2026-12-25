@@ -95,7 +95,7 @@ export const sales = {
     isInvoicedHint: "Otherwise paid until the next due date",
   },
   orders: {
-    search: "Number, customer or domain",
+    search: "Number, customer, domain or IP",
     deeds: { accept: "Accept", cancelled: "Cancel", fraud: "Mark as fraud", remove: "Delete" },
     questions: {
       cancelled: "Cancel orders",
@@ -104,6 +104,11 @@ export const sales = {
     },
     withdrawHint: "With unpaid invoices and what is not set up; running services stay",
     removeHint: "Only cancelled orders and fraud; cannot be undone",
+    contents: "Contents",
+    giveLabel: "Add label",
+    noLabel: "No label",
+    /** Accepted, with an invoice that is not paid. */
+    unpaid: "Waiting for payment",
     payment: "Payment",
     payments: { paid: "Paid", unpaid: "Unpaid", none: "Nothing to pay" },
     provider: "Payment provider",
@@ -119,15 +124,16 @@ export const sales = {
   },
   /** Statuses of the operator. */
   labels: {
-    none: "No own statuses",
-    add: "New status",
-    edit: "Edit status",
+    title: "Labels",
+    none: "No labels",
+    add: "New label",
+    edit: "Edit label",
     name: "Name",
-    status: "Counts as",
+    status: "Status",
     position: "Position",
     orders: "Show orders",
-    question: (name: string) => `Delete status ${name}`,
-    consequence: "Its orders keep the usual status",
+    question: (name: string) => `Delete label ${name}`,
+    consequence: "Its orders keep their status",
   },
   order: {
     source: "Source",
@@ -146,7 +152,7 @@ export const sales = {
     remove: "Delete order",
     removeQuestion: (number: string) => `Delete order ${number}`,
     removeConsequence: "With what was never set up; invoices stay; cannot be undone",
-    label: "Own status",
+    label: "Label",
     affiliateHint: "Gets the commission, also for past payments; the previous affiliate loses it",
     cancel: "Cancel order",
     fraud: "Mark as fraud",

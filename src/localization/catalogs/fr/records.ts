@@ -139,7 +139,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   networkIssue: "incident réseau",
   optionGroup: "groupe d’options",
   order: "commande",
-  orderLabel: "statut de commande",
+  orderLabel: "étiquette de commande",
   plugin: "extension",
   picture: "image",
   product: "produit",

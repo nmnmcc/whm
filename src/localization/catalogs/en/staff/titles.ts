@@ -38,7 +38,7 @@ export const titles = {
   NewFollowUp: "New follow-up",
   FollowUp: "Follow-up",
   Orders: "Orders",
-  OrderLabels: "Order statuses",
+  OrderLabels: "Order labels",
   Order: "Order",
   Services: "Services",
   Service: "Service",

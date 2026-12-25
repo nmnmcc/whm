@@ -21,7 +21,7 @@ import * as More from "#components/More";
 import { Page } from "#components/Page";
 import { Detail, Figures, Part } from "#components/Record";
 import { Rights } from "#components/Rights";
-import { Day, Empty, Facts } from "#components/Show";
+import { Empty, Facts, Moment } from "#components/Show";
 import { OrderBadge } from "#components/Status";
 import { told } from "#components/Toasts";
 import { undoable, undone } from "#components/Undo";
@@ -516,7 +516,7 @@ export const OrderWork = Html.component({
         ],
         figures: Figures(h, [
           [titles.Customer, CustomerLink(h, words, visit, order.customer)],
-          [sales.orderedOn, Day(h, words, order.placedOn)],
+          [sales.orderedOn, Moment(h, words, order.placedAt)],
           [titles.Invoice, order.invoice === null ? null : InvoiceLink(h, words, visit, order.invoice)],
           [orders.provider, order.gateway === null ? null : moduleName(order.gateway, words.naming)],
           [words.messages.document.total, words.format.money(order.total)],

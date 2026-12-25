@@ -207,6 +207,7 @@ export const rule: Messages["rule"] = {
   order_not_cancellable: "Bestellung nicht mehr stornierbar",
   order_brings_nothing_back: "Nichts in dieser Bestellung lässt sich zurückholen",
   order_is_pending: "Bestellung bereits ausstehend",
+  order_label_unfit: "Label gilt für Bestellungen mit einem anderen Status",
   order_not_paid: "Keine Zahlung zu dieser Bestellung, die erstattet werden kann",
   order_not_refunded:
     "Bestellung storniert, Betrag jetzt Guthaben des Kontos; Erstattung durch den Zahlungsanbieter fehlgeschlagen",

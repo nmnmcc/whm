@@ -733,11 +733,11 @@ layer(services, {
       yield* asked(() => page.goto(at("/admin/customers/new"), { waitUntil: "networkidle" }));
       yield* send(page, { ...residence, name: "Noor Haddad", email: "noor@example.com" }, /\/[\da-f-]{36}$/u);
 
-      yield* asked(() => page.goto(at("/admin/order-statuses?edit=new"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.goto(at("/admin/order-labels?edit=new"), { waitUntil: "networkidle" }));
       const inFront = page.locator("dialog[open]");
       yield* asked(() => inFront.getByRole("textbox").first().fill("Waits for a call"));
       yield* asked(() => inFront.locator("button[type=submit]").click());
-      yield* asked(() => page.waitForURL("**/admin/order-statuses"));
+      yield* asked(() => page.waitForURL("**/admin/order-labels"));
       yield* asked(() => inFront.waitFor({ state: "detached" }));
 
       // This page comes again as a whole, as the name of whoever reads it stands on all of them.
@@ -1215,6 +1215,50 @@ layer(services, {
         assert.isNotEmpty(beside);
         for (const middle of beside) assert.closeTo(middle, name ?? 0, 2);
       }
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("give some orders a label at once, and find them by it", () =>
+    Effect.gen(function* () {
+      const office = yield* Office;
+      const added = yield* asked(() =>
+        office.request.post(at("/api/staff/order-labels"), {
+          headers: { "sec-fetch-site": "same-origin" },
+          data: { name: "Called", hue: "teal", status: "pending", position: 1 },
+        }),
+      );
+      assert.isTrue(added.ok());
+      const page = yield* opened(office);
+      const problems = listenTo(page);
+      const rows = page.locator(".records tbody tr");
+      const bar = page.getByRole("group", { name: "Selection" });
+      const inFront = page.locator("dialog[open]");
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => page.goto(at("/admin/orders"), { waitUntil: "networkidle" }));
+      yield* asked(() => rows.filter({ hasText: "Pending" }).first().getByRole("checkbox").click());
+      yield* asked(() => rows.filter({ hasText: "Accepted" }).first().getByRole("checkbox").click());
+      yield* asked(() => bar.getByRole("link", { name: "Add label" }).click());
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => inFront.getByRole("combobox", { name: "Label" }).selectOption("Called"));
+      yield* asked(() => inFront.getByRole("button", { name: "Save", exact: true }).click());
+      // It is for those that wait. The other one stays as it was, and stays chosen.
+      yield* asked(() => page.getByText("Label is for orders with another status").first().waitFor());
+      yield* asked(() => bar.getByText("1 selected").waitFor());
+      yield* asked(() => rows.filter({ hasText: "Pending" }).getByText("Called").waitFor());
+
+      yield* asked(() => page.getByRole("link", { name: /^Pending \d/u }).click());
+      yield* asked(() => page.waitForURL(/status=pending/u));
+      yield* asked(() => page.goto(at("/admin/orders"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.getByRole("combobox", { name: "Label" }).selectOption("Called"));
+      yield* asked(() => page.waitForURL(/labelId=/u));
+      yield* asked(() => page.getByRole("link", { name: "All 1" }).waitFor());
+      const file = yield* asked(() => page.getByRole("link", { name: "Export", exact: true }).getAttribute("href"));
+      const sheet = yield* asked(() => office.request.get(new URL(file ?? "", page.url()).href));
+      const lines = String.split(yield* asked(() => sheet.text()), "\r\n");
+      assert.lengthOf(Array.filter(lines, String.isNonEmpty), 2);
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );
 

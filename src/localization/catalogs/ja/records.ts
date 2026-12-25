@@ -135,7 +135,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   networkIssue: "ネットワーク障害情報",
   optionGroup: "オプショングループ",
   order: "注文",
-  orderLabel: "注文ステータス",
+  orderLabel: "注文ラベル",
   plugin: "プラグイン",
   picture: "画像",
   product: "商品",

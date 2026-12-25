@@ -23,7 +23,7 @@ import * as InvoiceList from "./InvoiceList.ts";
 import { mailAdmin } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import { asked, audit, first, inquiry, known as certain, Office, onItsOwn, operation } from "./Operation.ts";
-import * as Orders from "./Orders.ts";
+import * as OrderList from "./OrderList.ts";
 import * as ProjectList from "./ProjectList.ts";
 import * as ServiceList from "./ServiceList.ts";
 import { self } from "./Staff.ts";
@@ -52,7 +52,7 @@ const matches = (conditions: ViewConditions, most: number) =>
   ViewConditions.match(conditions, {
     Queue: ({ filter }) => Workbench.matches(filter, most),
     Customers: ({ filter }) => Effect.map(Accounts.idsOf(filter, most), being("Customer")),
-    Orders: ({ filter }) => Effect.map(Orders.idsOf(filter, most), being("Order")),
+    Orders: ({ filter }) => Effect.map(OrderList.idsOf(filter, most), being("Order")),
     Services: ({ filter }) => Effect.map(ServiceList.idsOf(filter, most), being("Service")),
     Changes: ({ filter }) =>
       Effect.map(Transitions.idsOf(filter, most), (found) =>

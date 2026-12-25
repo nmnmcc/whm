@@ -39,7 +39,7 @@ export const titles: StaffTexts["titles"] = {
   NewFollowUp: "新增後續郵件",
   FollowUp: "編輯後續郵件",
   Orders: "訂單",
-  OrderLabels: "訂單狀態",
+  OrderLabels: "訂單標籤",
   Order: "訂單",
   Services: "服務",
   Service: "服務",
