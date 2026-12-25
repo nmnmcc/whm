@@ -694,6 +694,10 @@ export const sessions = snakeCase.table(
     keyId: uuid()
       .$type<ApiKeyId>()
       .references(() => apiKeys.id, { onDelete: "cascade" }),
+    /** The session of an administrator in which they began to act for a customer. Without it this one is no more. */
+    fromId: uuid()
+      .$type<SessionId>()
+      .references((): AnyPgColumn => sessions.id, { onDelete: "cascade" }),
     ip: text().notNull(),
     device: jsonb().$type<Device>().notNull(),
     createdAt: instant().notNull(),
@@ -712,6 +716,12 @@ export const sessions = snakeCase.table(
     index().on(t.userId),
     index().on(t.customerId),
     check("sessions_subject", sql`num_nonnulls(${t.adminId}, ${t.userId}) = 1`),
+    // Nobody acts for a customer by themselves: an administrator began it where they are signed in, or a program did.
+    check(
+      "sessions_acting",
+      sql`case when ${t.adminId} is not null and ${t.customerId} is not null then num_nonnulls(${t.keyId}, ${t.fromId}) = 1 else ${t.fromId} is null end`,
+    ),
+    index().on(t.fromId),
   ],
 );
 
