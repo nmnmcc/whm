@@ -3,6 +3,7 @@ import { Array, type DateTime, Effect } from "effect";
 
 import { CustomerRoute } from "#customer/routes";
 
+import * as Announcements from "./Announcements.ts";
 import * as Content from "./Content.ts";
 import { Database } from "./database/Database.ts";
 import { Office } from "./Operation.ts";
@@ -28,7 +29,8 @@ export const places = Effect.gen(function* () {
     },
   });
   const extension = yield* read.query.tlds.findFirst({ columns: { tld: true }, where: { isOnSale: true } });
-  const { announcements, articles, sections } = yield* Content.readable;
+  const { articles, sections } = yield* Content.readable;
+  const announcements = yield* Announcements.listed;
   const always = [
     CustomerRoute.Home,
     CustomerRoute.Store,

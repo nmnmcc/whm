@@ -12,7 +12,7 @@ import { CalendarDate, Month } from "#domain/CalendarDate";
 import { CampaignStage, MailState, ReaderKind, ReceiptState } from "#domain/Campaigns";
 import { ComparisonView } from "#domain/Comparison";
 import { ConnectionKind } from "#domain/Connections";
-import { ArticleFilter } from "#domain/Content";
+import { ArticleFilter, StaffAnnouncementFilter } from "#domain/Content";
 import { StaffCorrectionFilter } from "#domain/Corrections";
 import { Kind } from "#domain/Costs";
 import { SignInPart } from "#domain/Credentials";
@@ -642,8 +642,19 @@ export const StaffRoute = Route.union({
   }),
   TaskLists: Route.make("/admin/task-lists", { search: { edit: editing(TaskListId) } }),
 
-  Announcements: Route.make("/admin/announcements", {
-    search: { before: Schema.optionalKey(AnnouncementId), edit: editing(AnnouncementId) },
+  Announcements: Route.make("/admin/announcements", { search: StaffAnnouncementFilter.fields }),
+  /** With what it shall tell of, if it is begun there. */
+  NewAnnouncement: Route.make("/admin/announcements/new", {
+    search: {
+      language: Schema.optionalKey(Language),
+      product: Schema.optionalKey(ProductId),
+      priceChange: Schema.optionalKey(PriceChangeId),
+      networkIssue: Schema.optionalKey(NetworkIssueId),
+    },
+  }),
+  Announcement: Route.make("/admin/announcements/:id", {
+    params: { id: AnnouncementId },
+    search: { language: Schema.optionalKey(Language) },
   }),
   /** With the form for one of the sections of the help in front of it, or the question of what becomes of what is in it. */
   Articles: Route.make("/admin/articles", {
@@ -1109,6 +1120,8 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   TicketStatuses: "settings",
   TicketRules: "settings",
   Announcements: "content",
+  NewAnnouncement: "content.change",
+  Announcement: "content",
   Articles: "content",
   NewArticle: "content.change",
   Article: "content",

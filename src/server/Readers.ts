@@ -1,6 +1,7 @@
 /** Who reads what the operator publishes, and how much of the help they see. */
-import { Array, Effect, HashMap, Option, Order, Predicate, Result } from "effect";
+import { Array, DateTime, Effect, HashMap, Option, Order, Predicate, Result } from "effect";
 
+import type { Publication } from "#domain/Content";
 import { NotFound, Unauthorized } from "#domain/Errors";
 import type { CategoryId, CustomerId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
@@ -16,6 +17,14 @@ export interface Reader {
   /** The account that they are signed in to, and whether they may know its services. */
   readonly customer: { readonly id: CustomerId; readonly seesServices: boolean } | null;
 }
+
+/** Whether readers see something already, as far as it depends on the time. */
+export const publicationOf = Effect.map(
+  Office,
+  ({ now }) =>
+    ({ publishedAt }: { readonly publishedAt: DateTime.Utc | null }): Publication =>
+      publishedAt === null ? "draft" : DateTime.isGreaterThan(publishedAt, now) ? "planned" : "published",
+);
 
 /** Chooses for each text the language to show it in. */
 export const reading = (language: Language) =>

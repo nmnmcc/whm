@@ -102,6 +102,8 @@ export const titles: StaffTexts["titles"] = {
   CustomFields: "Champs personnalisés",
   ProductFields: "Champs personnalisés d’un produit",
   Announcements: "Actualités",
+  NewAnnouncement: "Nouvelle actualité",
+  Announcement: "Actualité",
   Articles: "Articles d’aide",
   NewArticle: "Nouvel article d’aide",
   Article: "Article d’aide",

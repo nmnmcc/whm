@@ -32,6 +32,7 @@ import { resolve } from "#domain/Translated";
 import { LiveServiceStatus, type SoldProductStatus } from "#domain/Vocabulary";
 
 import { Actor, inPerson, system } from "./Actor.ts";
+import * as Announcements from "./Announcements.ts";
 import { freeSlug, logged, savePrices, shownPrice } from "./Catalog.ts";
 import * as Currencies from "./Currencies.ts";
 import * as CustomFields from "./CustomFields.ts";
@@ -286,6 +287,7 @@ const remember = Effect.fnUntraced(function* (id: ProductId, before: ProductView
   const now = yield* view(id);
   const parts = yield* ProductDrafts.written(now);
   yield* ProductDrafts.settle(id, parts);
+  if (now.status !== "draft") yield* Announcements.release({ _tag: "Product", id });
   yield* ProductVersions.keep(
     id,
     before === null ? null : { status: before.status, parts: yield* ProductDrafts.written(before) },

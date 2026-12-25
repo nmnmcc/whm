@@ -412,6 +412,11 @@ export const vocabulary: Messages["vocabulary"] = {
     customers: "ログイン中の顧客",
     nobody: "スタッフのみ",
   },
+  newsPlace: {
+    page: "お知らせのページ",
+    home: "トップページ",
+    feed: "フィード",
+  },
   outdatedText: {
     translation: "古い翻訳",
     original: "原文",

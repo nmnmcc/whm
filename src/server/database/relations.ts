@@ -684,7 +684,12 @@ export const relations = defineRelations(schema, (r) => ({
     message: r.one.projectMessages({ from: r.projectFiles.messageId, to: r.projectMessages.id }),
   },
   categories: { articles: r.many.articles() },
-  announcements: { admin: r.one.admins({ from: r.announcements.adminId, to: r.admins.id }) },
+  announcements: {
+    admin: r.one.admins({ from: r.announcements.adminId, to: r.admins.id }),
+    product: r.one.products({ from: r.announcements.productId, to: r.products.id }),
+    priceChange: r.one.priceChanges({ from: r.announcements.priceChangeId, to: r.priceChanges.id }),
+    networkIssue: r.one.networkIssues({ from: r.announcements.networkIssueId, to: r.networkIssues.id }),
+  },
   articles: {
     category: r.one.categories({ from: r.articles.categoryId, to: r.categories.id, optional: false }),
     texts: r.many.articleTexts(),

@@ -18,10 +18,9 @@ import { nextOf, Rows, Table } from "#components/Table";
 import { told } from "#components/Toasts";
 import { Views } from "#components/Views";
 import { Words } from "#components/Words";
-import type { CategoryRecord, StaffArticleEntry } from "#domain/Content";
+import type { CategoryRecord } from "#domain/Content";
 import type { CategoryId } from "#domain/Ids";
-import { endonyms, Language, monograms } from "#domain/Language";
-import type { StaffTexts } from "#localization/catalogs/en/staff/index";
+import { endonyms, Language } from "#domain/Language";
 
 import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
@@ -30,6 +29,7 @@ import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { articleStates, Published, readersIn } from "./ArticleFields.ts";
 import { CategoryForms } from "./CategoryForms.ts";
+import { LanguageBoxes, LanguageKey } from "./LanguageBoxes.ts";
 import { arrangedAs, ListCategories, placesOf, shareOf } from "./Sections.ts";
 
 class ListArticles extends UiHttpApi.QueryService<ListArticles>()("staff/ListArticles", {
@@ -58,42 +58,6 @@ const Message = UiSchema.TaggedEnum({
   Arranged: {},
   Failed: { failure: Failure },
 });
-
-type Standing = "has" | "outdated" | "missing";
-
-/** A language as a small box, which looks as its text stands. */
-const LanguageBox = <M>(h: Html.H<M>, language: Language, standing: Standing) =>
-  h.span.class("tongue", `tongue-${standing}`).children(monograms[language]);
-
-const standingNames = ({ catalog: { translations } }: StaffTexts): Readonly<Record<Standing, string>> => ({
-  has: translations.state.current,
-  outdated: translations.state.outdated,
-  missing: translations.state.missing,
-});
-
-/** In which languages an article is, and where the original says something else by now. */
-const LanguageBoxes = <M>(h: Html.H<M>, texts: StaffTexts, { languages }: Pick<StaffArticleEntry, "languages">) => {
-  const names = standingNames(texts);
-  return h.ul.class("tongues").children(
-    ...Array.map(Language.literals, (language) => {
-      const standing = pipe(
-        Array.findFirst(languages, (one) => one.language === language),
-        Option.match({
-          onNone: () => "missing" as const,
-          onSome: ({ isOutdated }) => (isOutdated ? "outdated" : "has"),
-        }),
-      );
-      const said = `${endonyms[language]}: ${names[standing]}`;
-      return h.li
-        .key(language)
-        .attr("title", said)
-        .children(
-          LanguageBox(h, language, standing).attr("aria-hidden", "true"),
-          h.span.class("unseen").children(said),
-        );
-    }),
-  );
-};
 
 const countOf = ({ articles: { customers, everyone, nobody } }: CategoryRecord) => customers + everyone + nobody;
 
@@ -195,7 +159,6 @@ export const Articles = Html.component({
 
       const List = (categories: ReadonlyArray<CategoryRecord>) => {
         const paths = placesOf(words, categories);
-        const names = standingNames(texts);
         return Loaded(h, words, h.queries.articles, (articles) =>
           h.div.class("stack").children(
             Table(h, words, {
@@ -222,7 +185,7 @@ export const Articles = Html.component({
                   name: own.readers,
                   cell: ({ readers }) => h.span.class("whole-words").children(vocabulary.readers[readers]),
                 },
-                { name: own.languages, cell: (article) => LanguageBoxes(h, texts, article) },
+                { name: own.languages, cell: ({ languages }) => LanguageBoxes(h, texts, languages) },
                 { name: own.views, isNumber: true, cell: ({ views }) => format.number(views) },
                 {
                   name: own.useful,
@@ -231,15 +194,7 @@ export const Articles = Html.component({
                 },
               ],
             }),
-            Array.isReadonlyArrayNonEmpty(articles.entries) &&
-              h.ul
-                .class("tongues-key")
-                .attr("aria-hidden", "true")
-                .children(
-                  ...Array.map(["has", "outdated", "missing"] as const, (standing) =>
-                    h.li.key(standing).children(LanguageBox(h, words.house, standing), names[standing]),
-                  ),
-                ),
+            Array.isReadonlyArrayNonEmpty(articles.entries) && LanguageKey(h, h.reads, ["has", "outdated", "missing"]),
             Pager(h, words, before, nextOf(articles), (more) => at({ ...search, ...more })),
           ),
         );

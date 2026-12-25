@@ -69,6 +69,7 @@ import type { CurrencyCode, Extension } from "#domain/Text";
 import { OpenDomainStatus } from "#domain/Vocabulary";
 
 import { actingAdmin } from "./Actor.ts";
+import * as Announcements from "./Announcements.ts";
 import { outcomeOf } from "./Campaigns.ts";
 import * as Currencies from "./Currencies.ts";
 import { Database, Writer } from "./database/Database.ts";
@@ -635,6 +636,8 @@ export const advance = Effect.fn("PriceChanges.advance")(function* (id: PriceCha
     yield* Products.reprice(change.change.productId, change.change.prices);
     yield* writer.update(priceChanges).set({ listedAt }).where(eq(priceChanges.id, id));
   }
+  // From now on it is known, by a mail or in the store.
+  yield* Announcements.release({ _tag: "PriceChange", id });
 });
 
 /** A change without the prices of the store that it leaves as they are. A price that is not there yet is none to change. */

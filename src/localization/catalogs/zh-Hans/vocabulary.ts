@@ -406,6 +406,11 @@ export const vocabulary: Messages["vocabulary"] = {
     customers: "已登录的客户",
     nobody: "仅员工",
   },
+  newsPlace: {
+    page: "新闻页面",
+    home: "首页",
+    feed: "订阅源",
+  },
   outdatedText: {
     translation: "过期的译文",
     original: "原文",

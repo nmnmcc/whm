@@ -2,29 +2,95 @@
 import { Schema, Struct } from "effect";
 
 import { ArticleSource, ArticleText } from "./ArticleTexts.ts";
-import { Month } from "./CalendarDate.ts";
+import { CalendarDate, Month } from "./CalendarDate.ts";
 import { DownloadEntry } from "./Downloads.ts";
-import { AdminId, AnnouncementId, ArticleId, CategoryId } from "./Ids.ts";
+import { AdminId, AnnouncementId, ArticleId, CategoryId, NetworkIssueId, PriceChangeId, ProductId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { SearchTexts, SearchTextsView } from "./SearchTexts.ts";
 import { OptionalLine, Tag, Tags } from "./Text.ts";
 import { FoundText, TranslatedBody, TranslatedLine } from "./Translated.ts";
 import { TranslationState } from "./Translations.ts";
-import { OutdatedText, Readers } from "./Vocabulary.ts";
+import { NewsPlace, OutdatedText, Readers } from "./Vocabulary.ts";
 
 const text = { title: TranslatedLine, body: TranslatedBody };
 /** The same for a reader, in their language if there is one for it. */
 const foundText = { title: FoundText, body: FoundText };
 
+/** Readers do not see a draft, see something that is planned from its time on, and see what is published. */
+export const Publication = Schema.Literals(["draft", "planned", "published"]);
+export type Publication = typeof Publication.Type;
+
+/** For whom news can be. What is only for staff is a draft. */
+export const NewsReaders = Readers.pick(["everyone", "customers"]);
+export type NewsReaders = typeof NewsReaders.Type;
+
+/** What news tells of, such as a product that is new. */
+export const NewsSubject = Schema.TaggedUnion({
+  Product: { id: ProductId },
+  PriceChange: { id: PriceChangeId },
+  NetworkIssue: { id: NetworkIssueId },
+});
+export type NewsSubject = typeof NewsSubject.Type;
+
 export const AnnouncementInput = Schema.Struct({
   ...text,
-  published: Schema.Boolean,
-  /** Nobody sees it before. */
-  publishedAt: Schema.DateTimeUtc,
+  /** Nobody but staff sees it before. Without a time it is a draft. */
+  publishedAt: Schema.NullOr(Schema.DateTimeUtc),
+  readers: NewsReaders,
+  /** Where it is shown. Whoever has its address reads it anyway. */
+  places: Schema.UniqueArray(NewsPlace),
+  subject: Schema.NullOr(
+    Schema.Struct({
+      of: NewsSubject,
+      /** Whether the news is published together with it, unless its own time comes first. */
+      isAwaited: Schema.Boolean,
+    }),
+  ),
 });
 export type AnnouncementInput = typeof AnnouncementInput.Type;
 
-export const AnnouncementRecord = Schema.Struct({ ...AnnouncementInput.fields, id: AnnouncementId });
+/** What news tells of, as staff know it. */
+export const NewsSubjectView = Schema.Struct({
+  of: NewsSubject,
+  /** Null if it has none of its own, or if whoever asks may not see it. */
+  name: Schema.NullOr(TranslatedLine),
+  /** The day from which it holds or begins, if it has one. */
+  day: Schema.NullOr(CalendarDate),
+  /** Whether readers know of it already, so that nothing can be published together with it any more. */
+  isOut: Schema.Boolean,
+});
+export type NewsSubjectView = typeof NewsSubjectView.Type;
+
+export const AnnouncementRecord = Schema.Struct({
+  ...AnnouncementInput.fields,
+  id: AnnouncementId,
+  /** Whether readers see it now, as its time says. */
+  state: Publication,
+  /** How often it was read. Whoever reads it several times a day counts once. */
+  views: Schema.Int,
+  /** Who of the staff has written it, as long as they have an account. */
+  author: Schema.NullOr(Schema.String),
+  about: Schema.NullOr(NewsSubjectView),
+});
+export type AnnouncementRecord = typeof AnnouncementRecord.Type;
+
+/** A line in the list of the news that staff write. */
+export const StaffAnnouncementEntry = AnnouncementRecord.mapFields(Struct.omit(["body", "places", "subject"]));
+export type StaffAnnouncementEntry = typeof StaffAnnouncementEntry.Type;
+
+export const StaffAnnouncementFilter = Schema.Struct({
+  state: Schema.optionalKey(Publication),
+  /** Words that are in the title or the text, in any language. */
+  search: Schema.optionalKey(OptionalLine),
+  /** Only with a text in this language. */
+  language: Schema.optionalKey(Language),
+  /** Only what was published in this month, or will be. */
+  month: Schema.optionalKey(Month),
+  /** Only what one of the staff has written. */
+  writer: Schema.optionalKey(AdminId),
+  before: Schema.optionalKey(AnnouncementId),
+});
+export type StaffAnnouncementFilter = typeof StaffAnnouncementFilter.Type;
 
 export const AnnouncementView = Schema.Struct({
   ...foundText,
@@ -49,6 +115,15 @@ export type AnnouncementFilter = typeof AnnouncementFilter.Type;
 
 /** A month on the clocks of the operator with news, and how many there are. */
 export const AnnouncementMonth = Schema.Struct({ month: Month, announcements: Schema.Int });
+
+/** How many announcements there are in each state and each month, and who has written them. */
+export const AnnouncementFigures = Schema.Struct({
+  all: Schema.Int,
+  states: Schema.Record(Publication, Schema.Int),
+  months: Schema.Array(AnnouncementMonth),
+  writers: Schema.Array(Schema.Struct({ id: AdminId, name: Schema.String })),
+});
+export type AnnouncementFigures = typeof AnnouncementFigures.Type;
 
 /** A section of the knowledge base. */
 export const CategoryInput = Schema.Struct({
@@ -119,10 +194,6 @@ export const ArticleTranslation = Schema.Struct({
   draft: Schema.NullOr(ArticleText.mapFields(Struct.pick(["title", "body"]))),
 });
 export type ArticleTranslation = typeof ArticleTranslation.Type;
-
-/** Readers do not see a draft, see something that is planned from its time on, and see what is published. */
-export const Publication = Schema.Literals(["draft", "planned", "published"]);
-export type Publication = typeof Publication.Type;
 
 export const ArticleRecord = Schema.Struct({
   ...ArticleInput.fields,

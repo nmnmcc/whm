@@ -1,0 +1,627 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "efe841e4-94b2-41fc-bc42-a301e295f534",
+  "prevIds": [
+    "8f8efe81-62b5-47f5-9f34-6973e70a48e6",
+    "8c6e4c28-0958-4ad0-91c3-b3b7526b3bf0",
+    "1377ae84-cad4-4b45-bead-5f48cbfffe04",
+    "6be18e05-5cfe-47f7-868d-3e149a19d0fe"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "announcements",
+        "searchable"
+      ],
+      "writes": [
+        "s|col|public.announcements.searchable",
+        "n|col|public.announcements.searchable",
+        "e|col|public.announcements.searchable"
+      ],
+      "reads": [
+        "n|tbl|public.announcements",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "announcements",
+        "readers"
+      ],
+      "writes": [
+        "s|col|public.announcements.readers",
+        "n|col|public.announcements.readers",
+        "e|col|public.announcements.readers"
+      ],
+      "reads": [
+        "n|tbl|public.announcements",
+        "n|sch|public",
+        "n|enum|public.readers"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "announcements",
+        "places"
+      ],
+      "writes": [
+        "s|col|public.announcements.places",
+        "n|col|public.announcements.places",
+        "e|col|public.announcements.places"
+      ],
+      "reads": [
+        "n|tbl|public.announcements",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "announcements",
+        "product_id"
+      ],
+      "writes": [
+        "s|col|public.announcements.product_id",
+        "n|col|public.announcements.product_id",
+        "e|col|public.announcements.product_id"
+      ],
+      "reads": [
+        "n|tbl|public.announcements",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "announcements",
+        "price_change_id"
+      ],
+      "writes": [
+        "s|col|public.announcements.price_change_id",
+        "n|col|public.announcements.price_change_id",
+        "e|col|public.announcements.price_change_id"
+      ],
+      "reads": [
+        "n|tbl|public.announcements",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "announcements",
+        "network_issue_id"
+      ],
+      "writes": [
+        "s|col|public.announcements.network_issue_id",
+        "n|col|public.announcements.network_issue_id",
+        "e|col|public.announcements.network_issue_id"
+      ],
+      "reads": [
+        "n|tbl|public.announcements",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "announcements",
+        "is_awaiting"
+      ],
+      "writes": [
+        "s|col|public.announcements.is_awaiting",
+        "n|col|public.announcements.is_awaiting",
+        "e|col|public.announcements.is_awaiting"
+      ],
+      "reads": [
+        "n|tbl|public.announcements",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "announcements",
+        "views"
+      ],
+      "writes": [
+        "s|col|public.announcements.views",
+        "n|col|public.announcements.views",
+        "e|col|public.announcements.views"
+      ],
+      "reads": [
+        "n|tbl|public.announcements",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "announcements",
+        "published"
+      ],
+      "writes": [
+        "s|col|public.announcements.published",
+        "n|col|public.announcements.published",
+        "e|col|public.announcements.published"
+      ],
+      "reads": [
+        "n|tbl|public.announcements",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "announcements",
+        "published_at"
+      ],
+      "writes": [
+        "s|colprop|public.announcements.published_at.notNull",
+        "s|colprop|public.announcements.published_at.default"
+      ],
+      "reads": [
+        "n|tbl|public.announcements",
+        "n|sch|public",
+        "n|col|public.announcements.published_at"
+      ],
+      "sqlHash": "f56589e3c679788e"
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "announcements",
+        "announcements_product_id_index"
+      ],
+      "writes": [
+        "s|idx|public.announcements_product_id_index",
+        "n|idx|public.announcements_product_id_index",
+        "e|idx|public.announcements_product_id_index",
+        "n|rel|public.announcements_product_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.announcements",
+        "n|sch|public",
+        "n|col|public.announcements.product_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "announcements",
+        "announcements_price_change_id_index"
+      ],
+      "writes": [
+        "s|idx|public.announcements_price_change_id_index",
+        "n|idx|public.announcements_price_change_id_index",
+        "e|idx|public.announcements_price_change_id_index",
+        "n|rel|public.announcements_price_change_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.announcements",
+        "n|sch|public",
+        "n|col|public.announcements.price_change_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "announcements",
+        "announcements_network_issue_id_index"
+      ],
+      "writes": [
+        "s|idx|public.announcements_network_issue_id_index",
+        "n|idx|public.announcements_network_issue_id_index",
+        "e|idx|public.announcements_network_issue_id_index",
+        "n|rel|public.announcements_network_issue_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.announcements",
+        "n|sch|public",
+        "n|col|public.announcements.network_issue_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "announcements"
+      ],
+      "writes": [
+        "s|fk|public.announcements.announcements_product_id_products_id_fkey",
+        "n|fk|public.announcements.announcements_product_id_products_id_fkey",
+        "e|fk|public.announcements.announcements_product_id_products_id_fkey",
+        "n|con|public.announcements.announcements_product_id_products_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.announcements",
+        "n|sch|public",
+        "n|tbl|public.products",
+        "n|sch|public",
+        "n|col|public.announcements.product_id",
+        "n|col|public.products.id",
+        "e|uniqueness|public.products.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "announcements"
+      ],
+      "writes": [
+        "s|fk|public.announcements.announcements_price_change_id_price_changes_id_fkey",
+        "n|fk|public.announcements.announcements_price_change_id_price_changes_id_fkey",
+        "e|fk|public.announcements.announcements_price_change_id_price_changes_id_fkey",
+        "n|con|public.announcements.announcements_price_change_id_price_changes_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.announcements",
+        "n|sch|public",
+        "n|tbl|public.price_changes",
+        "n|sch|public",
+        "n|col|public.announcements.price_change_id",
+        "n|col|public.price_changes.id",
+        "e|uniqueness|public.price_changes.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "announcements"
+      ],
+      "writes": [
+        "s|fk|public.announcements.announcements_network_issue_id_network_issues_id_fkey",
+        "n|fk|public.announcements.announcements_network_issue_id_network_issues_id_fkey",
+        "e|fk|public.announcements.announcements_network_issue_id_network_issues_id_fkey",
+        "n|con|public.announcements.announcements_network_issue_id_network_issues_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.announcements",
+        "n|sch|public",
+        "n|tbl|public.network_issues",
+        "n|sch|public",
+        "n|col|public.announcements.network_issue_id",
+        "n|col|public.network_issues.id",
+        "e|uniqueness|public.network_issues.id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "announcements"
+      ],
+      "writes": [
+        "s|ck|public.announcements.announcements_subject",
+        "n|ck|public.announcements.announcements_subject",
+        "e|ck|public.announcements.announcements_subject",
+        "n|con|public.announcements.announcements_subject"
+      ],
+      "reads": [
+        "n|tbl|public.announcements",
+        "n|sch|public",
+        "n|col|public.announcements.product_id",
+        "n|col|public.announcements.price_change_id",
+        "n|col|public.announcements.network_issue_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "announcements",
+        "name": "searchable",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "announcements",
+        "name": "readers",
+        "type": "readers",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'everyone'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "announcements",
+        "name": "places",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'[\"page\",\"home\",\"feed\"]'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "announcements",
+        "name": "product_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "announcements",
+        "name": "price_change_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "announcements",
+        "name": "network_issue_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "announcements",
+        "name": "is_awaiting",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "announcements",
+        "name": "views",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "announcements",
+        "name": "announcements_product_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "product_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "announcements",
+        "name": "announcements_price_change_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "price_change_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "announcements",
+        "name": "announcements_network_issue_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "network_issue_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "announcements",
+        "name": "announcements_product_id_products_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "product_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "products",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "announcements",
+        "name": "announcements_price_change_id_price_changes_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "price_change_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "price_changes",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "announcements",
+        "name": "announcements_network_issue_id_network_issues_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "network_issue_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "network_issues",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "announcements",
+        "name": "announcements_subject",
+        "value": "num_nonnulls(\"product_id\", \"price_change_id\", \"network_issue_id\") <= 1",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"announcements\",\"published\"]"
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"announcements\",\"published_at\"]",
+      "set": {
+        "notNull": false,
+        "default": null
+      }
+    }
+  ]
+}

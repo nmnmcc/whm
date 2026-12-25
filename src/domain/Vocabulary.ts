@@ -395,6 +395,10 @@ export type ReplyAuthor = typeof ReplyAuthor.Type;
 export const Readers = Schema.Literals(["everyone", "customers", "nobody"]);
 export type Readers = typeof Readers.Type;
 
+/** Where readers come across news: in the list of all news, on the first page, and in their feed reader. */
+export const NewsPlace = Schema.Literals(["page", "home", "feed"]);
+export type NewsPlace = typeof NewsPlace.Type;
+
 /** What readers get of an article while the original says something else than its translation into their language. */
 export const OutdatedText = Schema.Literals(["translation", "original"]);
 export type OutdatedText = typeof OutdatedText.Type;

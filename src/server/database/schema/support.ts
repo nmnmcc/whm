@@ -21,6 +21,7 @@ import { Schema } from "effect";
 import { ActorKind } from "#domain/Actor";
 import { ArticleSource, ArticleText } from "#domain/ArticleTexts";
 import { FieldSetting } from "#domain/Automation";
+import type { NewsReaders } from "#domain/Content";
 import type { DownloadAccess } from "#domain/Downloads";
 import { Unsent } from "#domain/Drafts";
 import { FeeState, FeeTerms } from "#domain/Fees";
@@ -42,6 +43,7 @@ import type {
   IssueUpdateId,
   NetworkIssueId,
   PictureId,
+  PriceChangeId,
   ProductId,
   ReplyReminderId,
   ServerId,
@@ -68,6 +70,7 @@ import {
   type Hue,
   IssueKind,
   IssueStatus,
+  NewsPlace,
   type Notation,
   PlanLimit,
   PlanState,
@@ -84,6 +87,7 @@ import { address, bytes, day, id, instant, json } from "../columns.ts";
 import { searchable } from "../Search.ts";
 import { products, servers } from "./catalog.ts";
 import { contacts, customers } from "./customers.ts";
+import { priceChanges } from "./repricing.ts";
 import { billables, invoices, services } from "./sales.ts";
 import { admins, storeOf } from "./system.ts";
 
@@ -743,23 +747,47 @@ export const cannedReplyUses = snakeCase.table(
   (t) => [primaryKey({ columns: [t.cannedReplyId, t.replyId] }), index().on(t.replyId)],
 );
 
-export const announcements = snakeCase.table("announcements", {
-  id: id<AnnouncementId>(),
-  title: json(TranslatedLine).notNull(),
-  body: json(TranslatedBody).notNull(),
-  /** Who has written it. */
-  adminId: uuid()
-    .$type<AdminId>()
-    .references(() => admins.id, { onDelete: "set null" }),
-  published: boolean().notNull().default(false),
-  publishedAt: instant()
-    .notNull()
-    .default(sql`now()`),
-  /** Feed readers learn by it what has become another text. */
-  updatedAt: instant()
-    .notNull()
-    .default(sql`now()`),
-});
+export const announcements = snakeCase.table(
+  "announcements",
+  {
+    id: id<AnnouncementId>(),
+    title: json(TranslatedLine).notNull(),
+    body: json(TranslatedBody).notNull(),
+    /** Who has written it. */
+    adminId: uuid()
+      .$type<AdminId>()
+      .references(() => admins.id, { onDelete: "set null" }),
+    /** The title and the body in every language, in the form in which texts are compared when someone searches. */
+    searchable: text().notNull(),
+    /** Readers see it from then on. Without a time it is a draft. */
+    publishedAt: instant(),
+    readers: readers().$type<NewsReaders>().notNull().default("everyone"),
+    places: json(Schema.Array(NewsPlace)).notNull().default(NewsPlace.literals),
+    /** What it tells of, which is one of these at most. */
+    productId: uuid()
+      .$type<ProductId>()
+      .references(() => products.id, { onDelete: "set null" }),
+    priceChangeId: uuid()
+      .$type<PriceChangeId>()
+      .references(() => priceChanges.id, { onDelete: "set null" }),
+    networkIssueId: uuid()
+      .$type<NetworkIssueId>()
+      .references((): AnyPgColumn => networkIssues.id, { onDelete: "set null" }),
+    /** Whether it is published together with that. */
+    isAwaiting: boolean().notNull().default(false),
+    views: bigint({ mode: "number" }).notNull().default(0),
+    /** Feed readers learn by it what has become another text. */
+    updatedAt: instant()
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [
+    index().on(t.productId),
+    index().on(t.priceChangeId),
+    index().on(t.networkIssueId),
+    check("announcements_subject", sql`num_nonnulls(${t.productId}, ${t.priceChangeId}, ${t.networkIssueId}) <= 1`),
+  ],
+);
 
 /** A section of the knowledge base. */
 export const categories = snakeCase.table(

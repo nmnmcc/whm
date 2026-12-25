@@ -2,16 +2,22 @@ import type { StaffTexts } from "../../en/staff/index.ts";
 
 export const content: StaffTexts["content"] = {
   announcements: {
-    add: "お知らせを追加する",
-    edit: "お知らせの編集",
     title: "タイトル",
     body: "本文",
-    published: "公開する",
     publishedAt: "日時",
     state: "状態",
     draft: "下書き",
     planned: "公開予定",
-    public: "公開中",
+    about: "関連付け",
+    places: "表示場所",
+    feedHint: "全員向けのお知らせのみ",
+    withdraw: "下書きに戻す",
+    month: "月",
+    together: {
+      Product: "商品の販売開始と同時に公開する",
+      PriceChange: "新しい料金の告知と同時に公開する",
+      NetworkIssue: "障害・メンテナンスの最初の告知と同時に公開する",
+    },
   },
   articles: {
     category: "カテゴリー",

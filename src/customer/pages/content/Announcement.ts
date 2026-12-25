@@ -1,6 +1,6 @@
 /** One piece of news. */
 import { Array, Schema } from "effect";
-import { Component, UiHttpApi } from "effect/ui";
+import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { LinkButton } from "#components/Button";
@@ -16,7 +16,7 @@ import { nameOfNetwork } from "#domain/Networks";
 import { mailAddress, shareAddress } from "#domain/Sharing";
 
 import * as About from "../../About.ts";
-import { queries } from "../../Client.ts";
+import { commands, queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -26,12 +26,18 @@ class GetAnnouncement extends UiHttpApi.QueryService<GetAnnouncement>()("custome
   group: "content",
   endpoint: "announcement",
 }) {}
+class CountAnnouncementView extends UiHttpApi.CommandService<CountAnnouncementView>()(
+  "customer/CountAnnouncementView",
+  { ...commands, group: "content", endpoint: "countAnnouncementView", invalidates: () => [] },
+) {}
+
+const Message = UiSchema.TaggedEnum({ Counted: {} });
 
 export const Announcement = Html.component({
   name: "Announcement",
   props: Schema.Struct({ route: CustomerRoute.subset(["Announcement"]) }),
   model: Schema.Null,
-  message: Schema.Never,
+  message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     announcement: {
@@ -41,8 +47,16 @@ export const Announcement = Html.component({
   },
 })
   .make({
-    init: () => null,
-    update: ($) => $.model,
+    // Whoever only asks for the address, such as a search engine, has not read it. A browser that shows it counts.
+    init: ($) =>
+      $.set(null).run(
+        CountAnnouncementView.make({ params: $.props.route.params }).pipe(
+          // Nobody reads news to be counted, so it does not matter to them whether that worked.
+          Command.match({ onSuccess: () => Message.Counted(), onFailure: () => Message.Counted() }),
+          Command.skipOnRestore,
+        ),
+      ),
+    update: { Counted: ($) => $.model },
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { news: own } = texts.content;
@@ -111,4 +125,4 @@ export const Announcement = Html.component({
       });
     },
   })
-  .pipe(Component.provide(GetAnnouncement.layer));
+  .pipe(Component.provide([GetAnnouncement.layer, CountAnnouncementView.layer]));

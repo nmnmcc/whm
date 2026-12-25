@@ -189,6 +189,7 @@ describe("The contract", () => {
       "content.announcementMonths",
       "content.newsFeed",
       "content.announcement",
+      "content.countAnnouncementView",
       "content.sections",
       "content.section",
       "content.search",
@@ -656,6 +657,7 @@ layer(services, { buildPerTest: true })("The API", (test) => {
       assert.deepStrictEqual(
         Array.map(open, ({ called }) => called.name),
         [
+          "content.countAnnouncementView",
           "content.missed",
           "content.countView",
           "store.quote",
