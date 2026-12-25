@@ -488,7 +488,10 @@ Some things are for the customer alone, and staff cannot do them there even if t
 - let somebody in, change what a member may do or who gets copies, answer a request for permission, or take the account over,
 - see or change how somebody signs in, or read the mails about that,
 - whatever a customer is [asked for again](#before-what-weighs-much), such as seeing a transfer code or changing where money
-  goes.
+  goes,
+- add a way to pay that only its holder can give, such as a bank account into which they sign in.
+
+A charge of a kept way to pay that staff start there is told to the provider as one that the customer did not start.
 
 Staff do the first two on their own pages, with permissions of their own, where they are asked themselves.
 
