@@ -93,6 +93,7 @@ and once the account is merged with another one or split from it. Before they se
 - Payment methods are deleted, here and at the processor. Nobody pays with the card of somebody else.
 - Unpaid invoices stay written to whom they are.
 - The owner until then stays as a member, with the role that they have chosen.
+- What either has written stays theirs, in tickets as in quotes and projects.
 
 Staff with the permission **Sign-in and contacts** give an account to a member at once, in the menu of the contact. The owner until
 then stays with all permissions, and the rest is the same.

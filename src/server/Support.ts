@@ -18,7 +18,6 @@ import {
   gte,
   inArray,
   isNotNull,
-  isNull,
   ne,
   or,
   type SQL,
@@ -829,29 +828,6 @@ export const asGuest = (key: Redacted.Redacted) =>
       });
     }),
   );
-
-/**
- * Keeps with whom the tickets of an account are when it gets another owner:
- * what nobody else has asked or said is the owner's, and was the former one's.
- */
-export const handOver = Effect.fn("Support.handOver")(function* (customerId: CustomerId, former: ContactId) {
-  const writer = yield* Writer;
-  const own = eq(tickets.customerId, customerId);
-  yield* writer
-    .update(ticketReplies)
-    .set({ contactId: former })
-    .where(
-      and(
-        eq(ticketReplies.author, "customer"),
-        isNull(ticketReplies.contactId),
-        inArray(ticketReplies.ticketId, writer.select({ id: tickets.id }).from(tickets).where(own)),
-      ),
-    );
-  yield* writer
-    .update(tickets)
-    .set({ contactId: former })
-    .where(and(own, isNull(tickets.contactId)));
-});
 
 /** Adds a message to one's own ticket. */
 export const reply = Effect.fn("Support.reply")(function* (number: TicketNumber, input: ReplyInput, files: Files) {

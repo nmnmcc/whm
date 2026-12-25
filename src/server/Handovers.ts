@@ -14,6 +14,7 @@ import type { OwnInvitation } from "#domain/Users";
 import type { NamedSet } from "#domain/Vocabulary";
 
 import * as Accounts from "./Accounts.ts";
+import * as Authors from "./Authors.ts";
 import * as Contacts from "./Contacts.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -22,7 +23,6 @@ import { refuse } from "./Ledger.ts";
 import { isTwoStep, requireProvenActor } from "./Logins.ts";
 import { Account, asked, auditAccount, first, known, Office, withAccount } from "./Operation.ts";
 import * as Payments from "./Payments.ts";
-import * as Support from "./Support.ts";
 
 const { contacts, handovers } = tables;
 
@@ -163,7 +163,7 @@ const give = Effect.fnUntraced(function* (next: typeof contacts.$inferSelect, ro
         .returning({ id: contacts.id }),
     ),
   );
-  yield* Support.handOver(customerId, former.id);
+  yield* Authors.handOver(customerId, former.id);
   yield* writer.delete(contacts).where(eq(contacts.id, next.id));
   yield* writer.delete(handovers).where(eq(handovers.customerId, customerId));
   yield* Payments.forgetAll;

@@ -65,6 +65,7 @@ import { projectStatusName } from "#localization/Statuses";
 
 import { Actor, actingAdmin, contactId } from "./Actor.ts";
 import { type StoredFile, sending } from "./Attachments.ts";
+import * as Authors from "./Authors.ts";
 import * as Currencies from "./Currencies.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -1116,33 +1117,26 @@ export const billedOf = Effect.fnUntraced(function* (ids: ReadonlyArray<ProjectI
   };
 });
 
-const ofAuthor = { admin: { columns: { name: true } }, contact: { columns: { name: true } } } as const;
-
-interface Entered {
-  readonly isStaff: boolean;
-  readonly admin: { readonly name: string } | null;
-  readonly contact: { readonly name: string | null } | null;
-}
-
-/** Who has made an entry of a project. The account itself is its owner. */
+/** Who has made an entry of a project. */
 const authorOf = (
-  { admin, contact, isStaff }: Entered,
+  entry: Authors.Said,
   customer: { readonly name: string } | null,
 ): Pick<ProjectView["messages"][number], "isStaff" | "name"> => ({
-  isStaff,
-  name: (isStaff ? admin : (contact ?? customer))?.name ?? null,
+  isStaff: entry.isStaff,
+  name: Authors.nameOf(entry, customer),
 });
 
 const writtenBy =
-  (customer: { readonly name: string } | null) => (message: Entered & typeof projectMessages.$inferSelect) => ({
+  (customer: { readonly name: string } | null) => (message: Authors.Said & typeof projectMessages.$inferSelect) => ({
     ...Struct.pick(message, ["id", "message", "answer", "createdAt"]),
     ...authorOf(message, customer),
   });
 
-const addedBy = (customer: { readonly name: string } | null) => (file: Entered & typeof projectFiles.$inferSelect) => ({
-  ...Struct.pick(file, ["id", "name", "size", "createdAt"]),
-  by: authorOf(file, customer),
-});
+const addedBy =
+  (customer: { readonly name: string } | null) => (file: Authors.Said & typeof projectFiles.$inferSelect) => ({
+    ...Struct.pick(file, ["id", "name", "size", "createdAt"]),
+    by: authorOf(file, customer),
+  });
 
 export const view = Effect.fn("Projects.view")(function* (id: ProjectId, member: Member) {
   yield* switchedOn;
@@ -1158,8 +1152,8 @@ export const view = Effect.fn("Projects.view")(function* (id: ProjectId, member:
         watchers: { ...colleague, orderBy: { name: "asc" } },
         tasks: { orderBy: { position: "asc", id: "asc" }, with: { assignee: colleague } },
         time: { orderBy: latest, with: { admin: colleague, billable } },
-        messages: { orderBy: { id: "desc" }, with: ofAuthor },
-        files: { orderBy: { id: "desc" }, with: { ...ofAuthor, message: { columns: { toCustomer: true } } } },
+        messages: { orderBy: { id: "desc" }, with: Authors.ofAuthor },
+        files: { orderBy: { id: "desc" }, with: { ...Authors.ofAuthor, message: { columns: { toCustomer: true } } } },
         tickets: { columns: { id: true, number: true, subject: true }, with: { state }, orderBy: { id: "desc" } },
       },
     }),
@@ -1409,8 +1403,8 @@ export const ownView = Effect.fn("Projects.ownView")(function* (id: ProjectId, s
           orderBy: latest,
           with: { admin: { columns: { name: true } }, task: { columns: { title: true } } },
         },
-        files: { where: forCustomer, orderBy: { id: "desc" }, with: ofAuthor },
-        messages: { where: { toCustomer: true }, orderBy: { id: "asc" }, with: ofAuthor },
+        files: { where: forCustomer, orderBy: { id: "desc" }, with: Authors.ofAuthor },
+        messages: { where: { toCustomer: true }, orderBy: { id: "asc" }, with: Authors.ofAuthor },
         tickets: {
           where: { customerId: customer.id, RAW: (ticket) => given(isReached(ticket)) },
           columns: { number: true, subject: true, createdAt: true },

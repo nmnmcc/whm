@@ -17,6 +17,7 @@ import type { OpenMessage } from "#domain/Message";
 import type { Email } from "#domain/Text";
 
 import * as Accounts from "./Accounts.ts";
+import * as Authors from "./Authors.ts";
 import * as Consequences from "./Consequences.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -44,7 +45,6 @@ import {
   withAccount,
 } from "./Operation.ts";
 import * as Search from "./Search.ts";
-import * as Support from "./Support.ts";
 import * as Totals from "./Totals.ts";
 
 const { contacts, customers, handovers, mergerRecords, mergers } = tables;
@@ -317,7 +317,7 @@ export const compare = Effect.fn("Merging.compare")(function* (id: CustomerId, o
  */
 const bringPeople = Effect.fnUntraced(function* (mergerId: MergerId, merged: Customer, remaining: Customer) {
   const writer = yield* Writer;
-  const { invitations, ticketReplies, tickets } = tables;
+  const { invitations } = tables;
   const there = yield* writer.select().from(contacts).where(eq(contacts.customerId, remaining.id));
   const placeOf = (userId: UserId | null, email: Email) =>
     Option.getOrUndefined(
@@ -361,25 +361,10 @@ const bringPeople = Effect.fnUntraced(function* (mergerId: MergerId, merged: Cus
     if (place?.userId === null) yield* noting(mergerId, contacts, isIt, writer.update(contacts).set(letIn).where(isIt));
     if (isTheirs) yield* putAside(mergerId, invitations, eq(invitations.contactId, contact.id));
     else if (contact.userId === null) yield* Invitations.send(contact);
-    const theirTickets = writer.select({ id: tickets.id }).from(tickets).where(eq(tickets.customerId, merged.id));
     const theirs = sql`${contact.id}::uuid`;
-    yield* noteChange(
-      mergerId,
-      tickets.contactId,
-      theirs,
-      and(eq(tickets.customerId, merged.id), isNull(tickets.contactId)),
-    );
-    yield* noteChange(
-      mergerId,
-      ticketReplies.contactId,
-      theirs,
-      and(
-        eq(ticketReplies.author, "customer"),
-        isNull(ticketReplies.contactId),
-        inArray(ticketReplies.ticketId, theirTickets),
-      ),
-    );
-    yield* Support.handOver(merged.id, contact.id);
+    for (const { table, which } of yield* Authors.ofOwner(merged.id))
+      yield* noteChange(mergerId, table.contactId, theirs, which);
+    yield* Authors.handOver(merged.id, contact.id);
   }
 
   const coming = yield* writer.select().from(contacts).where(eq(contacts.customerId, merged.id));
