@@ -236,7 +236,8 @@ The text can insert the same words as a template. In a mail to a customer these 
 the invoices that they still have to pay.
 
 A mail to one customer goes to the owner of the account and to the contacts who get copies of such mails. Under
-**Recipients in the account** you can tick others or fewer instead. News and offers still go only to an owner who wants
+**Recipients in the account** you can tick others or fewer instead. It says there who does not see in the account what the mail
+is about, such as an invoice: they get it all the same if you tick them. News and offers still go only to an owner who wants
 them. Under **Attached files of the account** you choose files that you keep in the account, under **Files** of the
 customer.
 

@@ -421,6 +421,7 @@ export const customers: StaffTexts["customers"] = {
     templateHint: "取代下方內容",
     wsctl: (name: string) => `${name}（wsctl）`,
     people: "帳戶中的收件人",
+    outsider: "此人在帳戶中看不到這封郵件所涉及的內容",
     owner: "帳戶擁有者",
     along: "隨附的帳戶檔案",
     keep: "儲存為範本",

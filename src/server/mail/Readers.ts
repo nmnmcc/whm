@@ -1,5 +1,5 @@
 /** Who gets a message, and how they read. */
-import { Array, Effect, Option, Order, Predicate, Schema } from "effect";
+import { Array, Boolean, Effect, Option, Order, Predicate, Schema } from "effect";
 
 import { noticeNeeds } from "#domain/Access";
 import { kindsOfAccount } from "#domain/Accounts";
@@ -86,12 +86,13 @@ const adminOf = (
 
 const nobody: ReadonlyArray<Reader> = [];
 
-/** What a message is about, if it is about a service, a domain or a ticket, and not about the whole account. */
+/** What a message is about, if it is about something that belongs to a website, and not about the whole account. */
 const subjectOf = Effect.fnUntraced(function* (message: Message) {
   const { read } = yield* Database;
   const about = message._tag === "Custom" ? message.about : null;
   if ("domainId" in message) return { kind: "domain", named: { id: message.domainId } } as const;
   if (about?._tag === "Domain") return { kind: "domain", named: { id: about.id } } as const;
+  if (about?._tag === "Project") return { kind: "project", named: { id: about.id } } as const;
   const service =
     "serviceId" in message
       ? message.serviceId
@@ -196,18 +197,18 @@ const ofChosen = Effect.fnUntraced(function* (
 const isOfAccount = Schema.is(AccountMailKind);
 
 /** Whether a contact gets such messages, or could read on the pages what this one tells. */
-const mayKnow = (contact: Contact, message: Message) => {
+export const mayKnow = Effect.fnUntraced(function* (contact: Contact, message: Message) {
   const purpose = purposeOf(message);
   const kind = kinds[purpose];
   const permissions = contact.rights?.permissions ?? [];
-  return (
+  const isTheirs =
     hasCopies(contact, message) ||
     // Mails about projects are among the general ones, and yet not for everybody who may see the profile.
     (needsOfMail[purpose] === "projects"
       ? Array.contains(permissions, "mails") || Array.contains(permissions, "projects")
-      : isOfAccount(kind) && mayRead(permissions, kind))
-  );
-};
+      : isOfAccount(kind) && mayRead(permissions, kind));
+  return isTheirs && (yield* reaches(contact, message));
+});
 
 /** Whoever has a mail once more. A contact who may not read what it tells does not get it. */
 const ofAgain = Effect.fnUntraced(function* (
@@ -217,7 +218,7 @@ const ofAgain = Effect.fnUntraced(function* (
   const { contacts } = yield* accountOf(customerId);
   const barred = yield* Effect.filter(
     Array.filter(contacts, ({ id }) => to._tag === "Contact" && to.id === id),
-    (contact) => Effect.map(reaches(contact, message), (isReached) => !isReached || !mayKnow(contact, message)),
+    (contact) => Effect.map(mayKnow(contact, message), Boolean.not),
   );
   if (Array.isReadonlyArrayNonEmpty(barred)) return nobody;
   const readers = yield* ofChosen({ _tag: "Chosen", customerId, to: [to] }, message);

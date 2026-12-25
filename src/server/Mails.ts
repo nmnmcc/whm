@@ -35,6 +35,7 @@ import * as Following from "./Following.ts";
 import * as Jobs from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import { inLog } from "./Logs.ts";
+import { mayKnow } from "./mail/Readers.ts";
 import { subscriberOf } from "./mail/Subscribers.ts";
 import { checkAll } from "./mail/Template.ts";
 import { following } from "./Occasion.ts";
@@ -273,15 +274,20 @@ export const belongings = Effect.fn("Mails.belongings")(function* (about: About)
   );
   const customer = yield* present(stored);
   const kind = kinds[about._tag];
+  const message = { _tag: "Custom", about, draft: {}, templateId: null, isMarketing: false } as const;
+  const others = yield* Effect.forEach(contacts, (contact) =>
+    Effect.map(mayKnow(contact, message), (isKnown): Addressed => ({
+      addressee: { _tag: "Contact", id: contact.id },
+      name: contact.name,
+      email: contact.email,
+      isUsual: Array.contains(contact.copies, kind),
+      mayKnow: isKnown,
+    })),
+  );
   return {
     people: [
-      { addressee: { _tag: "Owner" }, name: customer.name, email: customer.email, isUsual: true },
-      ...Array.map(contacts, (contact): Addressed => ({
-        addressee: { _tag: "Contact", id: contact.id },
-        name: contact.name,
-        email: contact.email,
-        isUsual: Array.contains(contact.copies, kind),
-      })),
+      { addressee: { _tag: "Owner" }, name: customer.name, email: customer.email, isUsual: true, mayKnow: true },
+      ...others,
     ],
     files: yield* CustomerFiles.list(customer.id),
   } satisfies Belongings;

@@ -424,6 +424,7 @@ export const customers = {
     templateHint: "Replaces the text below",
     wsctl: (name: string) => `${name} (wsctl)`,
     people: "Recipients in the account",
+    outsider: "Does not see in the account what this mail is about",
     owner: "Owner",
     along: "Attached files of the account",
     keep: "Save as template",

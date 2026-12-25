@@ -1,6 +1,6 @@
 import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, Effect, Redacted, Ref, Struct } from "effect";
+import { Array, Effect, Option, Redacted, Ref, Struct } from "effect";
 
 import { CalendarDate } from "#domain/CalendarDate";
 import { allRights, type Rights } from "#domain/ContactRights";
@@ -181,6 +181,28 @@ layer(Post.layer, { buildPerTest: true })("Mails that staff write", (test) => {
       assert.isTrue(
         Array.some(told, ({ activity, customerId }) => activity._tag === "MessageSent" && customerId === id),
       );
+    }),
+  );
+
+  test.effect("say whom of the account they tell something new", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer("Ada");
+      const { invoice } = yield* World.order(id, {
+        products: [World.cartProduct(yield* World.addProduct({ prices: { monthly: 1000 } }))],
+      });
+      const add = (name: string, values: Pick<typeof tables.contacts.$inferInsert, "copies" | "rights">) =>
+        addContact(id, { name, email: Email.make(`${name}@example.com`), ...values });
+      yield* add("copies", { copies: ["invoice"], rights: null });
+      yield* add("billing", { copies: [], rights: World.rightsTo("billing") });
+      const support = yield* add("support", { copies: [], rights: World.rightsTo("support") });
+      const matter = { _tag: "Invoice", id: invoice.id } as const;
+      const { people } = yield* inquiry(Mails.belongings(matter));
+      const outsiders = Array.filter(people, ({ mayKnow }) => !mayKnow);
+      assert.deepStrictEqual(Array.map(outsiders, Struct.get("name")), ["support"]);
+      // Staff can write to them all the same.
+      const to = [{ _tag: "Contact", id: support.id }] as const;
+      const letters = yield* sent({ ...about(id), audience: { ...matter, to } });
+      assert.deepStrictEqual(Array.map(letters, Array.head), [Option.some(support.email)]);
     }),
   );
 

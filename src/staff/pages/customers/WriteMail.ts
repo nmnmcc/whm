@@ -198,7 +198,9 @@ export const WriteMail = Html.component({
               },
               {
                 label: own.people,
-                options: peopleIn(texts, all),
+                options: Array.zipWith(peopleIn(texts, all), all, (choice, { mayKnow }) =>
+                  mayKnow ? choice : { ...choice, about: own.outsider },
+                ),
               },
             );
           };

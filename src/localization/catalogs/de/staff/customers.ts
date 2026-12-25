@@ -422,6 +422,7 @@ export const customers: StaffTexts["customers"] = {
     templateHint: "Ersetzt den Text unten",
     wsctl: (name: string) => `${name} (wsctl)`,
     people: "Empfang im Konto",
+    outsider: "Sieht im Konto nicht, worum es in dieser E-Mail geht",
     owner: "Person, der das Konto gehört",
     along: "Angehängte Dateien des Kontos",
     keep: "Als Vorlage speichern",
