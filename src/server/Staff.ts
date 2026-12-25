@@ -5,13 +5,11 @@
  */
 import { and, desc, eq, gt, inArray, isNull, lte, max, ne, sql } from "drizzle-orm";
 import { Array, DateTime, Effect, Option, pipe, Predicate, Redacted, String, Struct } from "effect";
-import type { IpNetwork } from "effect/net";
 
 import type { StaffSession } from "#domain/Access";
 import { addDays, ofInstant } from "#domain/CalendarDate";
 import { Forbidden, NotFound, Unauthorized } from "#domain/Errors";
 import type { AdminId, ApiKeyId, DepartmentId, LetInId, RoleId, SessionId } from "#domain/Ids";
-import { isWithin } from "#domain/Network";
 import { common, covers, grants, type Permission } from "#domain/Permission";
 import type { Person } from "#domain/Person";
 import {
@@ -447,9 +445,6 @@ export const keyList = Effect.fn("Staff.keyList")(function* (adminId?: AdminId) 
   }));
 });
 
-const mayComeFrom = (networks: ReadonlyArray<IpNetwork.IpNetwork>, ip: string): boolean =>
-  Array.isReadonlyArrayEmpty(networks) || isWithin(networks, ip);
-
 /**
  * The administrator for whom a program acts that has the key, if it may be
  * used from where the program runs. It never may more than they may at the
@@ -479,8 +474,7 @@ export const ofKey = Effect.fn("Staff.ofKey")(function* (key: Redacted.Redacted,
   if (found === undefined) return yield* new Unauthorized();
   yield* KeyUses.show(found.id);
   if (keyStateAt(now, found.expiresAt) === "expired") return yield* new Unauthorized({ why: "expired" });
-  const isInPlace = mayComeFrom(found.networks, ip) && (yield* Blocks.isStaffPlace(ip));
-  if (!isInPlace) return yield* new Forbidden({ why: "network" });
+  if (!(yield* Blocks.isStaffPlace(ip, found.networks))) return yield* new Forbidden({ why: "network" });
   const session: StaffSession = {
     ...found.staff,
     permissions: common(found.permissions, found.most),

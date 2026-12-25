@@ -614,6 +614,18 @@ layer(World.layer, { buildPerTest: true })("Administrators", (test) => {
       const byProgram = as({ _tag: "Admin", id: agent.id, ip: here, program });
       const begun = yield* World.onAccount(customerId, Sessions.act(agent)).pipe(byProgram);
       assert.isTrue(yield* isSignedIn(begun));
+      // It is good where the key is, and as long as the key may do that.
+      const changed = (values: Partial<typeof tables.apiKeys.$inferInsert>) =>
+        operation(
+          Writer.use((writer) => writer.update(tables.apiKeys).set(values).where(eq(tables.apiKeys.id, keyId))),
+        );
+      yield* changed({ networks: [IpNetwork.fromStringUnsafe("198.51.100.0/24")] });
+      assert.isTrue(Option.isSome(yield* Sessions.customerOf(begun, here)));
+      assert.isTrue(Option.isNone(yield* Sessions.customerOf(begun, "203.0.113.9")));
+      yield* changed({ networks: [], permissions: ["customers"] });
+      assert.isTrue(Option.isNone(yield* Sessions.customerOf(begun, here)));
+      yield* changed({ permissions: ["customers.act"] });
+      assert.isTrue(yield* isSignedIn(begun));
       yield* operation(Staff.removeKey(keyId));
       assert.isFalse(yield* isSignedIn(begun));
 
