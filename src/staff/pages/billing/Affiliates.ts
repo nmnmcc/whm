@@ -192,7 +192,7 @@ export const Affiliates = Html.component({
                   }),
               ],
             }),
-            figures?.isOn === false && h.p.class("notice notice-info").children(own.off),
+            figures?.isOn === false && h.p.class("notice").children(own.off),
             refusalsOf(h, words, refused, (id) =>
               Option.match(
                 Option.flatMap(AsyncResult.value(h.queries.affiliates), ({ entries }) =>
