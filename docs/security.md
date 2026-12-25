@@ -46,7 +46,9 @@ The owner chooses **All permissions**, **Billing and payments**, **Technical**, 
 | Support and projects | Read and write tickets, work on projects   | By itself: the affiliate programme, and having its commission paid out                               |
 | Account              | Read the mails that were sent              | By themselves: the details of the account, and members and contacts                                  |
 
-Whoever may change something of the services or domains sees them as well.
+Whoever may change something of the services or domains sees them as well. What a service or a domain costs and when it is
+due is told with it. The invoice on which that stands, and the card or account that it is charged to, are told only with the
+permission for the invoices.
 
 **Technical** is services with their control panels, domains with their name servers, tickets and projects. **View only** is
 seeing services and domains, and nothing that costs or changes something.
