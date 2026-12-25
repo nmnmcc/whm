@@ -3,7 +3,7 @@ import { assert, layer } from "@effect/vitest";
 import { DateTime, Effect, Ref, String } from "effect";
 import { TestClock } from "effect/testing";
 
-import { MailId, type TicketId } from "#domain/Ids";
+import type { TicketId } from "#domain/Ids";
 import { Database } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Digests from "#server/Digests";
@@ -15,8 +15,6 @@ import * as Desk from "../support/desk.ts";
 import * as Post from "../support/mail.ts";
 import * as World from "../support/world.ts";
 
-const mailOf = (index: number) => MailId.make(`6f0c1d2e-3b4a-7c5d-8e6f-7a8b9c0d1e0${index}`);
-
 /** An order of a customer, of which staff are told, also once more if the job is repeated. */
 const tellOfOrder = Effect.fnUntraced(function* (index: number, times = 1) {
   const { id } = yield* World.addCustomer(`Customer ${index}`);
@@ -25,7 +23,7 @@ const tellOfOrder = Effect.fnUntraced(function* (index: number, times = 1) {
   const tell = Post.deliver(
     { _tag: "Staff", notice: "orders" },
     { _tag: "StaffNewOrder", orderId: order.id },
-    mailOf(index),
+    Post.mailOf(index),
   );
   yield* Effect.replicateEffect(tell, times, { discard: true });
   return `New order ${order.number}`;
@@ -118,8 +116,8 @@ layer(Post.layer, { buildPerTest: true })("A digest", (test) => {
       const { id: replyId } = yield* asked(read.query.ticketReplies.findFirst({ columns: { id: true } }));
       const message = { _tag: "StaffReplyDue", replyId, dueAt: yield* DateTime.now } as const;
       yield* Post.clear;
-      yield* Post.deliver({ _tag: "Colleague", id: ada, notice: "tickets" }, message, mailOf(1));
-      yield* Post.deliver({ _tag: "Staff", notice: "tickets" }, message, mailOf(2));
+      yield* Post.deliver({ _tag: "Colleague", id: ada, notice: "tickets" }, message, Post.mailOf(1));
+      yield* Post.deliver({ _tag: "Staff", notice: "tickets" }, message, Post.mailOf(2));
       assert.deepStrictEqual(yield* Post.addressesWritten, ["ada@staff.example", "ada@staff.example"]);
       assert.strictEqual(yield* read.$count(tables.digestEntries), 0);
     }),

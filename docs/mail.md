@@ -224,12 +224,9 @@ of your pages, are always below.
 - **Write mail** on the page of a customer is for one of them. The same on the page of a service, a domain or an invoice
   is for its customer, and the text can insert what there is to say about it. A mail about an invoice has its files with
   it, as the mails of wsctl do.
-- **Customers → Mailings → Mailing** is for all, for a group, for those with a product, or for
-  those on a server. Use it for news of works on one server. Before you send it, the page says how many get it, and who
-  some of them are.
-- **Customers → Mailings → Campaigns** is for many, chosen by conditions, sent in portions that
-  you can stop.
-- **Customers → Mailings → Follow-ups** go out by themselves, some days before or after something.
+- [Campaigns](#campaigns) in **Customers → Mailings** are for many: for all, or for those who meet conditions, such as
+  everybody on one server. They go out in portions that you can stop.
+- [Follow-ups](#follow-ups) are there too. They go out by themselves, some days before or after something.
 - Tick some in **Customers → Customers**, and **Write mail** goes to those.
 - **Write to customers** in the list of orders is for those who placed the orders that you chose there.
 
@@ -308,21 +305,34 @@ begun names it.
 
 ### Campaigns
 
-A campaign is a draft until you press **Send**, now or at a time that you enter. Until then you can change everything.
+**Customers → Mailings** has all mails to many in one list: first what is on its way or planned, then the follow-ups, then the
+drafts and what was sent, with whom each is for, who has written it, how many are done and how many failed.
+
+A campaign is a draft until you send it, and until then you can change everything on its page. Its figures say how many customers
+the conditions match, and how many of them get no mail:
+
+- **Skipped** are those who want no news, if the mail is one, and those whose last mail [came back](#mails-that-come-back).
+  They are in again as soon as a later mail arrives at their address.
+- **Left out** are those whom you have taken out by hand. Press the number of **Recipients** to see everybody by name, look for
+  somebody, and leave them out or take them in again. The conditions stay as they are.
+
+The button with the number of mails asks once more before anything goes out: it says in how many portions and how long that takes,
+and in which language each customer reads the mail. Enter a **Start time**, or leave it empty to begin in two minutes. Until
+it begins, **Back to draft** takes it back, and nobody has got anything. What is not saved yet has to be saved before.
+
 When it begins, wsctl settles who gets it: those whom the conditions mean at that moment. Who becomes a customer
-afterwards does not get it, and who closes the account or does not want news any more before it is their turn is left
-out.
+afterwards does not get it, and who closes the account or does not want news any more before it is their turn is skipped.
 
 It then goes out in portions: **Customers per portion**, and after **Minutes between portions** the next. The page of
-the campaign says how many are waiting, on their way, sent, [came back](#mails-that-come-back), failed and left out, and
-for each customer what became of the mail and why it failed. You can **Pause** and **Resume**, or **End early**, after
-which nobody else gets it. **Send failed mails again** offers the same mail once more to those for whom it did not get
-away, and nobody gets it twice. **Duplicate** starts a new draft with the same conditions and text, so a campaign can be
-sent again to whoever is meant then.
+the campaign shows a square for each customer and when each portion went out, how many are waiting, on their way, sent, came back,
+failed and skipped, and for each customer the language, the portion, what became of the mail and why it failed. You can **Pause**, or
+**End early**, after which nobody else gets it. While it is paused, you can change the portions before you press **Resume**, and
+have the mails that failed sent once more. **Send failed mails again** does that also when a campaign is over. Nobody gets a mail
+twice. **Duplicate** starts a new draft with the same conditions and text, so a campaign can be sent again to whoever is meant then.
 
 A campaign pauses by itself if too many of its mails do not arrive, as mail servers think less of a sender whose mails often
-reach nobody. A new campaign does so when ten percent have failed or come back, once ten mails or more are through. The field
-`failureLimit` of the API is that percentage, and `null` lets a campaign go on whatever happens. After **Go on** it counts anew.
+reach nobody. That is its **Failure limit** in percent, which counts once ten mails or more are through; without one it goes on
+whatever happens. The page then says what the mail server answered, and after **Resume** it counts anew.
 It also pauses if the next mails cannot be prepared, and one that cannot begin at its time is a draft again. The staff who want to
 know of failed tasks get a mail with the reason each time.
 

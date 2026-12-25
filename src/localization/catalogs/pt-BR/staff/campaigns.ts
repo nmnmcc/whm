@@ -4,8 +4,13 @@ import type { StaffTexts } from "../../en/staff/index.ts";
 const plural = pluralOf("pt-BR");
 
 export const campaigns: StaffTexts["campaigns"] = {
-  none: "Nenhuma campanha",
+  none: "Nenhum envio em massa",
   add: "Nova campanha",
+  type: "Tipo",
+  types: { campaign: "Campanha", followUp: "Acompanhamento" },
+  views: { all: "Todos", ongoing: "Em andamento", followUps: "Acompanhamento", draft: "Rascunhos", over: "Enviados" },
+  by: "Autoria",
+  handled: "Processados",
   state: "Status",
   starts: "Início",
   ends: "Fim",
@@ -39,13 +44,37 @@ export const campaigns: StaffTexts["campaigns"] = {
       other: `${count.text} clientes correspondentes`,
     }),
   everyone: "Todos os clientes",
+  any: "qualquer",
   portions: "Lotes",
   portion: "Clientes por lote",
   minutes: "Minutos entre lotes",
-  start: "Envio",
+  failureLimit: "Limite de falhas",
+  failureHint: "Pausa quando essa parcela dos e-mails não chega",
+  overLimit: (failed: string, of: string, limit: string) => `${failed} de ${of} e-mails falharam; limite de ${limit}`,
+  matching: "Correspondentes",
+  excluded: "Excluídos",
+  leaveOut: "Excluir da lista",
+  takeIn: "Incluir de novo",
+  skips: { news: "Sem consentimento para novidades", returned: "Último e-mail devolvido" },
+  address: "Endereço de e-mail",
+  language: "Idioma",
+  text: "Texto em",
+  duration: "Duração",
   at: "Início",
-  atHint: "Vazio: agora",
-  begin: "Enviar",
+  atHint: "Vazio: em 2 minutos, até lá pode ser desfeito",
+  send: (count: Count) =>
+    plural(count, {
+      one: `Enviar ${count.text} e-mail`,
+      many: `Enviar ${count.text} de e-mails`,
+      other: `Enviar ${count.text} e-mails`,
+    }),
+  inPortion: "Lote",
+  portionOf: (number: string, count: Count) =>
+    plural(count, {
+      one: `Lote ${number}: ${count.text} e-mail`,
+      many: `Lote ${number}: ${count.text} de e-mails`,
+      other: `Lote ${number}: ${count.text} e-mails`,
+    }),
   steps: {
     withdraw: "Voltar para rascunho",
     pause: "Pausar",
@@ -72,7 +101,6 @@ export const campaigns: StaffTexts["campaigns"] = {
   question: (name: string) => `Excluir ${name}`,
   consequence: "A lista de destinatários também é excluída; os e-mails enviados ficam no registro",
   followUps: {
-    none: "Nenhuma mensagem de acompanhamento",
     add: "Nova mensagem de acompanhamento",
     enabled: "Ativada",
     off: "Desativada",

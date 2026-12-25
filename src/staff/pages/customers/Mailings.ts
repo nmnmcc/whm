@@ -1,487 +1,228 @@
-/** A mail to one customer or to many. Who gets it is counted before it is sent. */
-import { Array, Option, Schema, Struct } from "effect";
+/** The mails to many: the campaigns, and those that go out by themselves. What is on its way comes first. */
+import { Array, Schema, String } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Component, UiHttpApi, UiSchema, type View } from "effect/ui";
+import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import * as Action from "#components/Action";
-import { Button, LinkButton } from "#components/Button";
-import * as Fields from "#components/Fields";
-import * as Form from "#components/Form";
+import { LinkButton } from "#components/Button";
+import { Filter, FilterText } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Head } from "#components/Record";
-import { Outcome, Submit } from "#components/Submission";
+import { Moment, Pager, Status } from "#components/Show";
+import { nextOf, Table } from "#components/Table";
+import { Views } from "#components/Views";
 import { Words } from "#components/Words";
-import type { Addressee as Someone } from "#domain/Job";
-import { Language } from "#domain/Language";
-import { type Audience, type Belongings, Mailing, Meant, topicOf } from "#domain/Mailings";
-import { About, Topic } from "#domain/Message";
-import { type Beginning, OwnTemplateInput, TemplateName } from "#domain/Templates";
-import { find } from "#domain/Translated";
+import { type CampaignEntry, stageOf } from "#domain/Campaigns";
+import type { FollowUpEntry } from "#domain/FollowUps";
 
-import { commands, queries } from "../../Client.ts";
-import { CustomerField, customerQueries } from "../../CustomerField.ts";
-import { StaffRoute } from "../../routes.ts";
+import { queries } from "../../Client.ts";
+import { type MailingView, StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
-import { Visit } from "../../Visit.ts";
-import { blankDraft, draftLayers } from "../setup/Drafts.ts";
-import { ListOwnTemplates } from "../setup/OwnTemplates.ts";
-import { ListGroups } from "./Groups.ts";
-import { countLayer, Reached } from "./Reached.ts";
-import { Writing } from "./Writing.ts";
+import { ConditionsLine, conditionLayers, GetChoices } from "./Conditions.ts";
+import { CampaignBadge } from "./Progress.ts";
 
-const group = "mailings";
-
-class SendMailing extends UiHttpApi.CommandService<SendMailing>()("staff/SendMailing", {
-  ...commands,
-  group,
-  endpoint: "send",
-}) {}
-/** The products and servers whose customers can be written to. */
-class ListPlaces extends UiHttpApi.QueryService<ListPlaces>()("staff/ListMailingPlaces", {
+class ListCampaigns extends UiHttpApi.QueryService<ListCampaigns>()("staff/ListCampaigns", {
   ...queries,
-  group: "staffServices",
-  endpoint: "places",
+  group: "campaigns",
+  endpoint: "list",
+  // What is on its way is seen to go on.
+  refetchInterval: "15 seconds",
 }) {}
-
-class ListBeginnings extends UiHttpApi.QueryService<ListBeginnings>()("staff/ListBeginnings", {
+class ListFollowUps extends UiHttpApi.QueryService<ListFollowUps>()("staff/ListFollowUps", {
   ...queries,
-  group,
-  endpoint: "beginnings",
-}) {}
-class GetBelongings extends UiHttpApi.QueryService<GetBelongings>()("staff/GetBelongings", {
-  ...queries,
-  group,
-  endpoint: "belongings",
-}) {}
-class KeepTemplate extends UiHttpApi.CommandService<KeepTemplate>()("staff/KeepTemplate", {
-  ...commands,
-  group: "mailTemplates",
-  endpoint: "add",
+  group: "followUps",
+  endpoint: "list",
 }) {}
 
-/** The mail, and the message of wsctl whose words it began with, as nothing else tells that. */
-const Composed = Schema.Struct({ ...Mailing.fields, begun: Schema.NullOr(TemplateName) });
+type Row =
+  | { readonly _tag: "Campaign"; readonly entry: CampaignEntry }
+  | { readonly _tag: "FollowUp"; readonly entry: FollowUpEntry };
 
-type Typed = typeof Composed.Encoded;
-type TypedAudience = typeof Audience.Encoded;
-type Kind = TypedAudience["_tag"];
-type Addressee = (typeof Someone)["Encoded"];
+const written = (entry: CampaignEntry): Row => ({ _tag: "Campaign", entry });
 
-/** It is only sent through its button, which asks once more. Until all is there, the button shows what is missing. */
-const MailingForm = Form.make("MailingForm", {
-  input: Composed,
-  command: SendMailing,
-  args: (composed) => ({ payload: Struct.omit(composed, ["begun"]) }),
-});
-
-const KeepButton = Action.make("KeepButton", OwnTemplateInput, {
-  command: KeepTemplate,
-  args: (payload) => ({ payload }),
-  needs: "settings.change",
-});
-
-/** The messages of wsctl with whose words a mail about a topic can begin. */
-const Beginnings = Html.component({
-  name: "Beginnings",
-  props: Schema.Struct({ topic: Topic }),
-  model: Schema.Null,
-  message: Schema.Never,
-  queries: { found: { query: ListBeginnings, args: ({ props: { topic } }) => ({ query: { topic } }) } },
-}).make({
-  init: () => null,
-  update: ($) => $.model,
-  parts: (p) => ({ found: p.queries.found }),
-});
-
-/** The people and the files of the account that a mail is about, as soon as that is chosen. */
-const Belonging = Html.component({
-  name: "Belonging",
-  props: Schema.Struct({ about: Schema.Option(About) }),
-  model: Schema.Null,
-  message: Schema.Never,
-  queries: {
-    found: {
-      query: GetBelongings,
-      args: ({ props: { about } }) => Option.getOrUndefined(Option.map(about, (payload) => ({ payload }))),
-    },
-  },
-}).make({
-  init: () => null,
-  update: ($) => $.model,
-  parts: (p) => ({ found: p.queries.found }),
-});
-
-/** How a form tells the people of an account apart. */
-const keyOf = (one: Addressee) => (one._tag === "Owner" ? "owner" : one.id);
-
-const SendButton = Action.make("SendButton", Mailing, {
-  command: SendMailing,
-  args: (payload) => ({ payload }),
-});
-
-const blankAudience = (kind: Kind): TypedAudience => {
-  if (kind === "Everyone") return { _tag: kind };
-  return kind === "Customers" || kind === "Orders" ? { _tag: kind, ids: [] } : { _tag: kind, id: "" };
-};
-
-const read = Schema.decodeOption(Mailing);
-
-/** One after the other, they cannot be misunderstood. */
-const Step = <M, C extends View.Children<M>>(h: Html.H<M>, index: number, title: string, ...children: C) =>
-  h.section
-    .class("step stack")
-    .children(
-      h.h2
-        .class("with-icon")
-        .children(h.span.class("step-number").attr("aria-hidden", "true").children(`${index}`), title),
-      ...children,
-    );
-
-/** What the address names, whose customers get the mail. */
-const given = ({
-  customer,
-  customers,
-  domain,
-  invoice,
-  orders,
-  project,
-  service,
-}: Extract<StaffRoute, { readonly _tag: "Mailings" }>["search"]): TypedAudience => {
-  if (customers !== undefined && Array.isReadonlyArrayNonEmpty(customers)) return { _tag: "Customers", ids: customers };
-  if (orders !== undefined && Array.isReadonlyArrayNonEmpty(orders)) return { _tag: "Orders", ids: orders };
-  if (service !== undefined) return { _tag: "Service", id: service };
-  if (project !== undefined) return { _tag: "Project", id: project };
-  if (domain !== undefined) return { _tag: "Domain", id: domain };
-  if (invoice !== undefined) return { _tag: "Invoice", id: invoice };
-  return customer === undefined ? { _tag: "Everyone" } : { _tag: "Customer", id: customer };
-};
-
-const Message = UiSchema.TaggedEnum({
-  Chosen: { language: Language },
-  Sent: { customers: Schema.Int },
-  Restarted: {},
-});
+const isOngoing = ({ status }: CampaignEntry) => Array.contains(stageOf.ongoing, status);
 
 export const Mailings = Html.component({
   name: "Mailings",
   props: Schema.Struct({ route: StaffRoute.subset(["Mailings"]) }),
-  model: Schema.Struct({
-    /** The language whose text is open, if it is not the one of the house. */
-    language: Schema.NullOr(Language),
-    /** How many customers the last mail went to, as long as no other is written. */
-    sent: Schema.NullOr(Schema.Int),
-  }),
-  message: Message,
-  reads: { words: Words, texts: Texts, visit: Visit },
+  model: Schema.Null,
+  message: Schema.Never,
+  reads: { words: Words, texts: Texts },
   queries: {
-    groups: { query: ListGroups, args: () => ({}) },
-    templates: { query: ListOwnTemplates, args: () => ({}) },
-    places: { query: ListPlaces, args: ({ reads: { visit } }) => (visit.sees("Services") ? {} : undefined) },
+    campaigns: {
+      query: ListCampaigns,
+      args: ({ props: { route } }) => {
+        const { view, ...search } = route.search;
+        return view === "followUps"
+          ? undefined
+          : { query: { ...search, ...(view === undefined ? {} : { stage: view }) } };
+      },
+    },
+    /** What is on its way stands above all others, however long ago it was written. */
+    ongoing: {
+      query: ListCampaigns,
+      args: ({ props: { route } }) => {
+        const { before, search, view } = route.search;
+        return view === undefined && before === undefined
+          ? { query: { stage: "ongoing", ...(search === undefined ? {} : { search }) } as const }
+          : undefined;
+      },
+    },
+    followUps: {
+      query: ListFollowUps,
+      args: ({ props: { route } }) =>
+        (route.search.view === undefined && route.search.before === undefined) || route.search.view === "followUps"
+          ? {}
+          : undefined,
+    },
+    choices: { query: GetChoices, args: () => ({}) },
   },
 })
   .make({
-    init: () => ({ language: null, sent: null }),
-    update: {
-      Chosen: ($, { language }) => ({ ...$.model, language }),
-      Sent: (_, { customers }) => ({ language: null, sent: customers }),
-      Restarted: () => ({ language: null, sent: null }),
-    },
-    view: (h, { language: opened, sent }) => {
-      const { texts, visit, words } = h.reads;
-      const { mailing: own } = texts.customers;
-      const { count, list } = words.format;
-      const about = given(h.props.route.search);
-
-      const offered: ReadonlyArray<Kind> = [
-        about._tag,
-        "Everyone",
-        "Group",
-        ...(visit.sees("Services") ? (["Product", "Server"] as const) : []),
-        "Customer",
-      ];
-      const initial: Typed = {
-        audience: about,
-        draft: { [words.house]: blankDraft },
-        templateId: null,
-        isMarketing: false,
-        begun: null,
-      };
-      const writing = MailingForm(h, {
-        props: { success: null, subject: null, initial },
-        onEmit: { Sent: ({ result }) => Message.Sent({ customers: result.customers }) },
-        view: (form) => {
-          const fields = Fields.of(h, words, form);
-          const audience = fields.cell("audience");
-          const draft = fields.cell("draft");
-          const kind = audience.value._tag;
-          const topic = topicOf(kind);
-          const chosen: Form.Cell<string, Typed> = {
-            path: `${audience.path}.id`,
-            value: "id" in audience.value ? audience.value.id : "",
-            set: (id) => audience.set("id" in audience.value ? { ...audience.value, id } : audience.value),
-          };
-          const choiceOf = {
-            Everyone: () => null,
-            Service: () => null,
-            Domain: () => null,
-            Invoice: () => null,
-            Customers: () => null,
-            Orders: () => null,
-            Project: () => null,
-            Customer: () => CustomerField(h, { texts, words }, form, chosen, { label: own.to.Customer }),
-            Group: () =>
-              Loaded(h, words, h.queries.groups, (groups) =>
-                fields.select(chosen, {
-                  label: own.to.Group,
-                  options: Array.map(groups, ({ id, name }) => ({ value: id, label: name })),
-                }),
-              ),
-            Product: () =>
-              Loaded(h, words, h.queries.places, ({ products }) =>
-                fields.select(chosen, {
-                  label: own.to.Product,
-                  options: Array.map(products, ({ id, name }) => ({ value: id, label: words.translate(name) })),
-                }),
-              ),
-            Server: () =>
-              Loaded(h, words, h.queries.places, ({ servers }) =>
-                fields.select(chosen, {
-                  label: own.to.Server,
-                  options: Array.map(servers, ({ id, name }) => ({ value: id, label: name })),
-                }),
-              ),
-          };
-
-          const { value: values } = form.whole;
-          const matter = Schema.decodeUnknownOption(About)(values.audience);
-          const ofAccount = (key: "people" | "files", draw: (found: Belongings) => ReturnType<typeof fields.checks>) =>
-            Belonging(h, {
-              key,
-              props: { about: matter },
-              view: ({ found }) =>
-                h.div.children(Option.match(AsyncResult.value(found), { onNone: () => null, onSome: draw })),
-            });
-          const people = ({ people: all }: Belongings) => {
-            const usual = Array.map(Array.filter(all, Struct.get("isUsual")), Struct.get("addressee"));
-            const ticked: ReadonlyArray<Addressee> =
-              ("to" in values.audience ? values.audience.to : undefined) ?? usual;
-            return fields.checks(
-              {
-                path: `${audience.path}.to`,
-                value: Array.map(ticked, keyOf),
-                // Somebody gets it in any case.
-                set: (keys) =>
-                  Array.match(
-                    Array.filter(Array.map(all, Struct.get("addressee")), (one) => Array.contains(keys, keyOf(one))),
-                    {
-                      onEmpty: () => values,
-                      onNonEmpty: (to) => ({ ...values, audience: { ...values.audience, to } }),
-                    },
-                  ),
-              },
-              {
-                label: own.people,
-                options: Array.map(all, ({ addressee, email, name }) => ({
-                  value: keyOf(addressee),
-                  label: Array.join(
-                    [...(name === null ? [] : [name]), email, ...(addressee._tag === "Owner" ? [own.owner] : [])],
-                    " · ",
-                  ),
-                })),
-              },
-            );
-          };
-          const along = ({ files }: Belongings) =>
-            fields.checks(
-              {
-                path: `${audience.path}.files`,
-                value: ("files" in values.audience ? values.audience.files : undefined) ?? [],
-                set: (ids) => ({ ...values, audience: { ...values.audience, files: ids } }),
-              },
-              {
-                label: own.along,
-                options: Array.map(files, ({ id, name, title }) => ({ value: id, label: `${title} · ${name}` })),
-              },
-            );
-          const audienceFields = [
-            fields.select(
-              {
-                path: `${audience.path}._tag`,
-                value: kind,
-                set: (next) => ({
-                  ...values,
-                  audience: next === about._tag ? about : blankAudience(next),
-                  // A template about something else could not be filled in.
-                  templateId: topicOf(next) === topic ? values.templateId : null,
-                }),
-              },
-              {
-                label: own.audience,
-                hint: own.closedHint,
-                options: Array.map(Array.dedupe(offered), (value) => ({ value, label: own.to[value] })),
-              },
-            ),
-            choiceOf[kind](),
-            fields.checkbox(fields.cell("isMarketing"), { label: own.marketing, hint: own.marketingHint }),
-            // News go to those who want them, whom nobody chooses.
-            !values.isMarketing && ofAccount("people", people),
-          ] as const;
-
-          const beginning = Loaded(h, words, h.queries.templates, (all) => {
-            const templates = Array.filter(all, (template) => template.topic === topic);
-            const begun = Array.findFirst(templates, ({ id }) => id === values.templateId);
-            const choice = (beginnings: ReadonlyArray<Beginning>) =>
-              fields.optionalSelect<string>(
-                {
-                  path: "templateId",
-                  value: values.templateId ?? values.begun,
-                  set: (picked) => {
-                    const ownOne = Array.findFirst(templates, ({ id }) => id === picked);
-                    const ofWsctl = Array.findFirst(beginnings, ({ message }) => message === picked);
-                    return {
-                      ...values,
-                      templateId: Option.getOrNull(Option.map(ownOne, Struct.get("id"))),
-                      begun: Option.getOrNull(Option.map(ofWsctl, Struct.get("message"))),
-                      draft: Option.getOrElse(
-                        Option.orElse(Option.map(ownOne, Struct.get("drafts")), () =>
-                          Option.map(ofWsctl, Struct.get("drafts")),
-                        ),
-                        () => values.draft,
-                      ),
-                    };
-                  },
-                },
-                {
-                  label: own.template,
-                  hint: own.templateHint,
-                  none: own.noTemplate,
-                  options: [
-                    ...Array.map(templates, ({ id, name }) => ({ value: id, label: name })),
-                    ...Array.map(beginnings, ({ message }) => ({
-                      value: message,
-                      label: own.wsctl(texts.templates.title[message]),
-                    })),
-                  ],
-                },
-              );
-            return h.div.class("stack").children(
-              Beginnings(h, {
-                props: { topic },
-                view: ({ found }) => choice(Option.getOrElse(AsyncResult.value(found), Array.empty<Beginning>)),
-              }),
-              ...Option.match(begun, {
-                onNone: () => [],
-                onSome: ({ delivery, files }) => {
-                  const copies = [...delivery.copies, ...delivery.blindCopies];
-                  return [
-                    files.length > 0 && h.p(own.files, " ", list(Array.map(files, Struct.get("name")))),
-                    copies.length > 0 && h.p(own.copied, " ", list(copies)),
-                  ];
-                },
-              }),
-            );
-          });
-
-          return fields.sections(
-            Step(h, 1, own.audience, h.div.class("form").children(...audienceFields)),
-            Step(
-              h,
-              2,
-              own.content,
-              h.div.class("form").children(beginning),
-              Writing(h, texts, words, form, fields, draft, {
-                opened,
-                onSelect: (language) => Message.Chosen({ language }),
-                purpose: topic,
-              }),
-              Option.match(
-                Schema.decodeOption(OwnTemplateInput)({
-                  name: find(values.draft, [words.house])?.text.subject ?? "",
-                  topic,
-                  drafts: values.draft,
-                }),
-                {
-                  onNone: () => null,
-                  onSome: (kept) =>
-                    h.div.children(
-                      KeepButton(h, { props: { subject: kept, label: own.keep, look: "text", success: own.kept } }),
-                    ),
-                },
-              ),
-              ofAccount("files", along),
-            ),
-            Step(
-              h,
-              3,
-              own.sending,
-              Reached(h, {
-                props: {
-                  meant: Schema.decodeOption(Meant)({ audience: values.audience, isMarketing: values.isMarketing }),
-                },
-              }),
-              Option.match(read(values), {
-                onNone: () =>
-                  h.div
-                    .class("stack")
-                    .children(
-                      Outcome(h, words, form.submission),
-                      h.p.class("faint").children(own.unfinished),
-                      Submit(h, own.send, form.submission),
-                    ),
-                onSome: (subject) =>
-                  SendButton(h, {
-                    props: {
-                      subject,
-                      label: own.send,
-                      look: "main",
-                      doubt: { question: own.question, consequence: own.consequence },
-                    },
-                    onEmit: { Done: ({ result }) => Message.Sent({ customers: result.customers }) },
-                  }),
-              }),
-            ),
-          );
-        },
+    init: () => null,
+    update: ($) => $.model,
+    view: (h) => {
+      const { texts, words } = h.reads;
+      const { campaigns: own, setup, titles } = texts;
+      const { format } = words;
+      const { before, search, view } = h.props.route.search;
+      const none = { entries: [], isLast: true } as const;
+      const ofView = (value: MailingView | undefined, label: string) => ({
+        label,
+        href: StaffRoute.Mailings.href({ search: value === undefined ? {} : { view: value } }),
+        isCurrent: view === value,
       });
+      const looked = String.toLowerCase(search ?? "");
 
       return Page(h, {
-        props: { title: texts.titles.Mailings },
+        props: { title: titles.Mailings },
         view: (page) =>
-          h.section.class("stack stack-l").children(
-            Head(h, { title: page.title(h.h1) }),
-            h.div.attr("role", "status").children(
-              sent !== null &&
-                h.div.class("notice notice-good stack").children(
-                  h.p(sent === 0 ? own.nobody : own.sent(count(sent))),
-                  h.div.class("row").children(
-                    Button(h, { label: own.another, onPress: Message.Restarted() }),
-                    visit.sees("Mails") &&
-                      LinkButton(h, {
-                        label: texts.titles.Mails,
-                        look: "text",
-                        href: StaffRoute.Mails.href(),
-                      }),
+          h.section.class("stack").children(
+            Head(h, {
+              title: page.title(h.h1),
+              actions: [
+                LinkButton(h, { label: own.add, icon: "add", look: "main", href: StaffRoute.NewCampaign.href() }),
+                LinkButton(h, {
+                  label: own.followUps.add,
+                  icon: "add",
+                  look: "side",
+                  href: StaffRoute.NewFollowUp.href(),
+                }),
+              ],
+            }),
+            Views(h, titles.Mailings, [
+              ofView(undefined, own.views.all),
+              ofView("ongoing", own.views.ongoing),
+              ofView("followUps", own.views.followUps),
+              ofView("draft", own.views.draft),
+              ofView("over", own.views.over),
+            ]),
+            Filter(h, FilterText({ label: words.messages.common.search, name: "search", value: search })),
+            Loaded(
+              h,
+              words,
+              AsyncResult.all({
+                campaigns: view === "followUps" ? AsyncResult.success(none) : h.queries.campaigns,
+                ongoing: view === undefined && before === undefined ? h.queries.ongoing : AsyncResult.success(none),
+                followUps:
+                  view === "followUps" || (view === undefined && before === undefined)
+                    ? h.queries.followUps
+                    : AsyncResult.success([]),
+                choices: h.queries.choices,
+              }),
+              ({ campaigns, choices, followUps, ongoing }) => {
+                const rows: ReadonlyArray<Row> = [
+                  ...Array.map(ongoing.entries, written),
+                  ...Array.flatMap(followUps, (entry): ReadonlyArray<Row> =>
+                    String.includes(String.toLowerCase(entry.name), looked) ? [{ _tag: "FollowUp", entry }] : [],
                   ),
-                ),
+                  ...Array.map(
+                    Array.filter(campaigns.entries, (entry) => view !== undefined || !isOngoing(entry)),
+                    written,
+                  ),
+                ];
+                return h.div.class("stack").children(
+                  Table(h, words, {
+                    rows,
+                    key: ({ entry }) => entry.id,
+                    empty: { text: own.none, add: null },
+                    columns: [
+                      {
+                        name: setup.name,
+                        cell: ({ _tag, entry }) =>
+                          h.a
+                            .attr(
+                              "href",
+                              _tag === "Campaign"
+                                ? StaffRoute.Campaign.href({ params: { id: entry.id } })
+                                : StaffRoute.FollowUp.href({ params: { id: entry.id } }),
+                            )
+                            .children(entry.name),
+                      },
+                      {
+                        name: own.state,
+                        isShort: true,
+                        cell: ({ _tag, entry }) =>
+                          _tag === "Campaign"
+                            ? CampaignBadge(h, words, entry.status)
+                            : entry.enabled
+                              ? Status(h, "good", own.followUps.enabled)
+                              : Status(h, "quiet", own.followUps.off),
+                      },
+                      {
+                        name: own.type,
+                        isShort: true,
+                        cell: ({ _tag }) => (_tag === "Campaign" ? own.types.campaign : own.types.followUp),
+                      },
+                      {
+                        name: own.followUps.moment,
+                        cell: ({ _tag, entry }) =>
+                          _tag === "FollowUp"
+                            ? own.followUps.when[entry.moment._tag](format.count(entry.moment.days))
+                            : entry.startsAt === null
+                              ? null
+                              : Moment(h, words, entry.startsAt),
+                      },
+                      {
+                        name: own.conditions,
+                        cell: ({ entry }) => ConditionsLine(h, words, texts, entry.conditions, choices),
+                      },
+                      { name: own.by, cell: ({ _tag, entry }) => (_tag === "Campaign" ? entry.by : null) },
+                      {
+                        name: own.handled,
+                        cell: ({ _tag, entry }) =>
+                          _tag === "FollowUp"
+                            ? format.number(entry.sent)
+                            : entry.status === "draft" || entry.status === "scheduled"
+                              ? null
+                              : `${format.number(entry.handled)} / ${format.number(entry.recipients)}`,
+                        isNumber: true,
+                      },
+                      {
+                        name: own.receipts.failed,
+                        cell: ({ _tag, entry }) =>
+                          _tag === "Campaign" && entry.failed > 0
+                            ? Status(h, "bad", format.number(entry.failed))
+                            : null,
+                        isNumber: true,
+                      },
+                    ],
+                  }),
+                  Pager(h, words, before, nextOf(campaigns), (more) =>
+                    StaffRoute.Mailings.href({
+                      search: {
+                        ...(view === undefined ? {} : { view }),
+                        ...(search === undefined ? {} : { search }),
+                        ...more,
+                      },
+                    }),
+                  ),
+                );
+              },
             ),
-            sent === null && writing,
           ),
       });
     },
   })
-  .pipe(
-    Component.provide([
-      ListGroups.layer,
-      ListPlaces.layer,
-      customerQueries,
-      countLayer,
-      SendMailing.layer,
-      ListOwnTemplates.layer,
-      ListBeginnings.layer,
-      GetBelongings.layer,
-      KeepTemplate.layer,
-      ...draftLayers,
-    ]),
-  );
+  .pipe(Component.provide([ListCampaigns.layer, ListFollowUps.layer, ...conditionLayers]));

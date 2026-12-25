@@ -32,7 +32,6 @@ export const frame = {
   /** What pages that share a place in the menu are called there. */
   groups: {
     notes: "Notes",
-    mailing: "Mailings",
     payments: "Payments",
     balances: "Credit and corrections",
     files: "Files",

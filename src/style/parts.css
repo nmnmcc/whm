@@ -641,6 +641,36 @@ fieldset[disabled] .views {
   --strong: var(--bad-strong);
 }
 
+/* What is asked for of customers, in one line of a list. */
+.asked {
+  display: flex;
+  flex-flow: row wrap;
+  gap: 0 1rem;
+}
+/* One square for each customer: what is sent is black, what has failed red, and what waits only an outline. */
+.crowd {
+  display: flex;
+  flex-flow: row wrap;
+  gap: 0.25rem;
+
+  & > i {
+    inline-size: 0.875rem;
+    block-size: 0.875rem;
+    border: 1px solid var(--dim);
+  }
+  & > .crowd-sent {
+    border-color: var(--ink);
+    background: var(--ink);
+  }
+  & > :is(.crowd-failed, .crowd-returned) {
+    border-color: var(--red);
+    background: var(--red);
+  }
+  & > :is(.crowd-skipped, .crowd-ordered) {
+    background: var(--head);
+  }
+}
+
 /* What stands where there is nothing. */
 .empty {
   padding-block: 1.75rem;

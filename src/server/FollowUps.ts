@@ -44,7 +44,11 @@ export const list = Effect.gen(function* () {
     .from(followUps)
     .leftJoin(sent, eq(sent.id, followUps.id))
     .orderBy(followUps.name, followUps.id);
-  return Array.map(found, ({ conditions: { moment }, ...entry }): FollowUpEntry => ({ ...entry, moment }));
+  return Array.map(found, ({ conditions: { customers: whom, moment }, ...entry }): FollowUpEntry => ({
+    ...entry,
+    moment,
+    conditions: whom,
+  }));
 }).pipe(Effect.withSpan("FollowUps.list"));
 
 export const find = Effect.fn("FollowUps.find")(function* (id: FollowUpId) {
