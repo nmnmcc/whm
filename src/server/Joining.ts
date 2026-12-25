@@ -117,14 +117,23 @@ export const listOwn = Effect.fn("Joining.listOwn")(function* (id: UserId) {
   return [...(yield* Handovers.listOwn(id)), ...invited];
 });
 
-/** Accepts one of these. Whoever is in the account already is to own it. */
+/** Accepts one of the invitations among these. */
 export const acceptOwn = Effect.fn("Joining.acceptOwn")(function* (
   id: UserId,
   session: Redacted.Redacted,
   contactId: ContactId,
 ) {
   yield* Logins.holdProven({ _tag: "User", id });
-  if (!(yield* isMember(id, contactId))) return yield* comeIn(id, session, yield* oneOf(id, contactId));
+  return yield* comeIn(id, session, yield* oneOf(id, contactId));
+});
+
+/** Takes an account that somebody is offered, and goes on in it as its owner. */
+export const takeOver = Effect.fn("Joining.takeOver")(function* (
+  id: UserId,
+  session: Redacted.Redacted,
+  contactId: ContactId,
+) {
+  yield* Logins.holdProven({ _tag: "User", id });
   return yield* goOn(id, session, yield* Handovers.accept(id, contactId));
 });
 

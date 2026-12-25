@@ -113,8 +113,8 @@ and **hand it over** to a member. For each of them the owner [confirms that it i
 is concerned is told.
 
 The account is offered to a member who has accepted their invitation, for a week unless the owner chooses another day within the
-next 30. Nothing changes until that member accepts, in **Accounts** or behind the mail about it, and until then the owner takes
-the offer back at any time. An offer is void as well once it is made to somebody else, once the member does not get in any more,
+next 30. Nothing changes until that member accepts, in **Accounts** or behind the mail about it, for which they
+[confirm that it is them](#before-what-weighs-much) as well. Until then the owner takes the offer back at any time. An offer is void as well once it is made to somebody else, once the member does not get in any more,
 and once the account is merged with another one. Before they send it, owners see what follows from it:
 
 - The mails about the account go to the new owner, if they went to the address of the owner until then.
@@ -381,7 +381,8 @@ This is so for
 
 - **everyone** who changes how they sign in: the password, the address, the second step, and other services, or who has their
   PIN for the phone shown,
-- **customers** who change members and contacts, the address of the account, who gets copies of mails, or the owner, and who give a domain
+- **customers** who change members and contacts, the address of the account, who gets copies of mails, or the owner, who take an
+  account that they are offered, and who give a domain
   away: its registrant, its transfer code, its release and its removal, or have money sent to a bank account,
 - **staff** who have a kept password or the transfer code of a domain shown, who change administrators, roles, API keys,
   applications and web hooks, how a customer gets in, or whose a service or a domain is, who

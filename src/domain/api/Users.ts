@@ -126,12 +126,21 @@ export class SelfApi extends HttpApiGroup.make("self")
     }),
     /** The invitations to accounts that whoever asks can still accept, and the accounts whose owner they are to be. */
     HttpApiEndpoint.get("invitations", "/accounts/invitations", { success: Schema.Array(OwnInvitation), error }),
-    /** Accepts one of these, and says which account it is. */
+    /** Accepts one of these invitations, and says which account it is. */
     HttpApiEndpoint.post("acceptOwn", "/accounts/invitations/:id/acceptance", {
       params: invitation,
       success: CustomerId,
       error,
     }),
+    /**
+     * Takes one of these accounts that whoever asks is to own, and says which one it is. It is theirs from then on, and
+     * its owner until then is one of its members.
+     */
+    HttpApiEndpoint.post("takeOver", "/accounts/invitations/:id/ownership", {
+      params: invitation,
+      success: CustomerId,
+      error,
+    }).middleware(Confirmed),
     /** Declines one of these. Whoever has made the offer is told. */
     HttpApiEndpoint.delete("declineOwn", "/accounts/invitations/:id", { params: invitation, error }),
   )
