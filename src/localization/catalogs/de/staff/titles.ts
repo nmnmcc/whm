@@ -128,6 +128,7 @@ export const titles: StaffTexts["titles"] = {
   OptionGroup: "Konfigurierbare Optionen",
   Promotions: "Aktionscodes",
   NewPromotion: "Neuer Aktionscode",
+  EditPromotion: "Aktionscode bearbeiten",
   Promotion: "Aktionscode",
   Extensions: "Domainendungen",
   NewExtension: "Neue Domainendung",

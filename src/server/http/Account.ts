@@ -64,8 +64,10 @@ export const AccountLive = HttpApiBuilder.group(Api, "account", (handlers) =>
     chooseNews: ({ payload }) => changeOwn(Accounts.chooseNews(payload.isWanted)),
     chooseReceiving: ({ payload }) => changeOwn(Accounts.chooseReceiving(payload)),
     contacts: () => readOwn(Contacts.list),
-    addContact: ({ payload }) => changeOwn(Contacts.add({ ...payload, rights: null })),
+    recipients: () => readOwn(Contacts.recipients),
+    addContact: ({ payload }) => changeOwn(Contacts.addOwn(payload)),
     editContact: ({ params, payload }) => changeOwn(Contacts.edit(params.id, payload)),
+    chooseCopies: ({ params, payload }) => changeOwn(Contacts.chooseCopies(params.id, payload)),
     removeContact: ({ params }) => changeOwn(Contacts.remove(params.id)),
     inviteContact: ({ params }) => changeOwn(Contacts.inviteAgain(params.id)),
     members: () => readOwn(Contacts.members),
@@ -81,7 +83,7 @@ export const OwnershipLive = HttpApiBuilder.group(Api, "ownership", (handlers) =
   handlers.handleAll({
     changeEmail: ({ payload }) => changeOwn(Accounts.moveTo(payload.email)),
     handOver: ({ payload }) => changeOwn(Contacts.handOver(payload.contactId)),
-    chooseMails: ({ payload }) => changeOwn(Accounts.chooseMails(payload.kinds)),
+    chooseMails: ({ payload }) => changeOwn(Accounts.chooseMails(payload)),
     allowEntryLinks: ({ payload }) => changeOwn(EntryLinks.allow(payload.allowed)),
   }),
 );

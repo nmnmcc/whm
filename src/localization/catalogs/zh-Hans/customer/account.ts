@@ -36,11 +36,6 @@ export const account: CustomerTexts["account"] = {
     save: "保存",
     done: "验证链接已发送；验证前旧邮箱继续有效",
   },
-  address: {
-    title: "接收邮件的地址",
-    save: "保存",
-    done: "已更改；已通知原地址",
-  },
   /** Above the two that follow. */
   identities: {
     disconnect: "解除关联",
@@ -67,12 +62,6 @@ export const account: CustomerTexts["account"] = {
     show: "显示",
     make: "新建 PIN",
     renew: "更换 PIN",
-  },
-  mailKinds: {
-    title: "发往此地址的邮件",
-    none: "仅必要邮件",
-    intro: "无专属联系人的域名邮件和登录邮件始终送达",
-    kinds: "邮件类别",
   },
   entryLinks: {
     title: "登录链接",
@@ -129,16 +118,23 @@ export const account: CustomerTexts["account"] = {
   contacts: {
     add: "新建联系人",
     edit: "编辑联系人",
-    kind: "类型",
     contact: "联系人",
     member: "成员",
-    copies: "接收以下邮件的副本",
-    isPayer: "账单抬头",
-    makePayer: "设为账单抬头",
-    endPayer: "账单抬头改回账户",
-    none: "没有联系人",
     question: (name: string) => `删除联系人 ${name}`,
     consequence: "不再收到邮件",
+    name: "姓名或公司",
+    recipient: "收件人",
+    kinds: "邮件类别",
+    isPayer: "账单抬头",
+    correspondence: "账单与账户邮箱",
+    email: "账户邮箱",
+    saved: "已保存；已通知原地址",
+    goesTo: (kind: string, name: string) => `${kind}发给 ${name}`,
+    /** Why mails of a kind cannot stop going to the address of the account. */
+    alone: (kind: string) => `${kind}：唯一收件人`,
+    always: (kind: string) => `${kind}：始终发往此地址`,
+    gets: (name: string, kind: string) => `${name} 开始接收：${kind}`,
+    getsNoMore: (name: string, kind: string) => `${name} 不再接收：${kind}`,
   },
   mails: {
     subject: "主题",

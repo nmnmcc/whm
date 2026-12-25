@@ -864,11 +864,6 @@ export const promotions = snakeCase.table(
     id: id<PromotionId>(),
     code: text().$type<PromotionCode>().notNull(),
     discount: json(Discount).notNull(),
-    /** The currency of the discount, if it is an amount. */
-    currency: text()
-      .$type<CurrencyCode>()
-      .generatedAlwaysAs(sql`discount ->> 'currency'`)
-      .references(() => currencies.code),
     /** Whether renewals are discounted too, and how many if not all of them. */
     recurring: boolean().notNull().default(false),
     renewals: integer(),
@@ -882,6 +877,8 @@ export const promotions = snakeCase.table(
     oncePerCustomer: boolean().notNull().default(false),
     newCustomersOnly: boolean().notNull().default(false),
     presentCustomersOnly: boolean().notNull().default(false),
+    /** Whether staff have ended it before its last day. */
+    isStopped: boolean().notNull().default(false),
     notes: text().notNull().default(""),
   },
   (t) => [

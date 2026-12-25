@@ -2,6 +2,7 @@
 import { Array, Effect, Option, Order, Predicate } from "effect";
 
 import { noticeNeeds } from "#domain/Access";
+import { kindsOfAccount } from "#domain/Accounts";
 import { isOver } from "#domain/ContactRights";
 import type { AdminId, ContactId, CustomerId, DomainId, JointPaymentId, QuoteId } from "#domain/Ids";
 import { type Addressee, Recipient } from "#domain/Job";
@@ -143,11 +144,9 @@ const ofCustomer = Effect.fnUntraced(function* (id: CustomerId, message: Message
   );
   const isWanted =
     !settings.chooseMails ||
-    isAbout(customer.mailKinds) ||
+    isAbout(kindsOfAccount(customer.mailKinds, copied)) ||
     // What staff write to somebody by hand is for them, whatever they have chosen.
-    message._tag === "Custom" ||
-    // A domain can be lost for good if nobody reads what is sent about it.
-    (kinds[purposeOf(message)] === "domain" && Array.isReadonlyArrayEmpty(copied));
+    message._tag === "Custom";
   return [
     ...(isWanted ? [ownerOf(customer)] : nobody),
     ...Array.map(copied, (contact) => contactOf(contact, customer)),

@@ -183,6 +183,7 @@ const addService = Effect.fnUntraced(function* (
             "cycle",
             "domain",
             "firstAmount",
+            "firstDiscount",
             "promotionId",
             "quantity",
             "recurringAmount",
@@ -247,7 +248,7 @@ const addDomain = Effect.fnUntraced(function* (
 ) {
   const writer = yield* Writer;
   const { customer } = yield* Account;
-  const { item, tld, extras, firstAmount, premium, recurringAmount, period, line } = priced;
+  const { item, tld, extras, firstAmount, firstDiscount, premium, recurringAmount, period, line } = priced;
   const { registrar, tld: extension } = tld;
   const { values } = yield* RegistryFields.answeredAt({ registrar, extension }, {}, item.answers ?? {});
   const { id } = yield* known(
@@ -262,6 +263,7 @@ const addDomain = Effect.fnUntraced(function* (
           kind: item.kind,
           years: item.years,
           firstAmount,
+          firstDiscount,
           recurringAmount,
           registeredOn: period.start,
           nextDue: isPaid ? period.end : period.start,

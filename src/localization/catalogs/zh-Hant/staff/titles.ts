@@ -128,6 +128,7 @@ export const titles: StaffTexts["titles"] = {
   OptionGroup: "可設定選項",
   Promotions: "優惠活動",
   NewPromotion: "新增優惠活動",
+  EditPromotion: "編輯優惠活動",
   Promotion: "優惠活動",
   Extensions: "網域後綴",
   NewExtension: "新增網域後綴",

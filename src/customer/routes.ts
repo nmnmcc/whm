@@ -51,17 +51,7 @@ const text = Schema.optional(Schema.String);
 const New = Schema.Literal("new");
 
 /** The parts of a page of settings, each of which is changed in front of it. */
-const AccountPart = Schema.Literals([
-  "profile",
-  "address",
-  "reading",
-  "receiving",
-  "news",
-  "email",
-  "mails",
-  "entryLinks",
-  "handover",
-]);
+const AccountPart = Schema.Literals(["profile", "address", "reading", "receiving", "news", "entryLinks", "handover"]);
 export type AccountPart = typeof AccountPart.Type;
 const SecurityPart = Schema.Literals([...SignInPart.literals, "email"]);
 export type SecurityPart = typeof SecurityPart.Type;

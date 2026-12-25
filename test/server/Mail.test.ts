@@ -161,7 +161,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
     }),
   );
 
-  test.effect("go where the customer wants them, and somebody always reads those about domains", () =>
+  test.effect("go where the customer wants them, and to the account if nobody else gets them", () =>
     Effect.gen(function* () {
       const { email: owner, id } = yield* World.addCustomer("Asha Rao", { mailKinds: ["general"] });
       const { invoice } = yield* bill(id);
@@ -177,12 +177,13 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       assert.deepStrictEqual(yield* aboutInvoice, [owner], "as long as the operator decides");
 
       yield* World.setRules({ chooseMails: true });
-      assert.deepStrictEqual(yield* aboutInvoice, []);
+      assert.deepStrictEqual(yield* aboutInvoice, [owner]);
+      assert.deepStrictEqual(yield* aboutDomain, [owner]);
+
+      yield* Desk.addContact(id, { email: email("books@example.com"), copies: ["invoice"] });
+      assert.deepStrictEqual(yield* aboutInvoice, ["books@example.com"]);
       assert.deepStrictEqual(yield* aboutDomain, [owner]);
       assert.deepStrictEqual(yield* readersOf(custom(id, "Your website", "Please call us.")), [owner]);
-
-      yield* Desk.addContact(id, { email: email("technik@example.com"), copies: ["domain"] });
-      assert.deepStrictEqual(yield* aboutDomain, ["technik@example.com"]);
     }),
   );
 

@@ -23,15 +23,7 @@ import { TaxIdState } from "./TaxId.ts";
 import { GroupTerm, GroupTerms, Terms } from "./Terms.ts";
 import { CountryCode, CurrencyCode, Email, HostName, Line, OptionalCode, OptionalLine, ZoneName } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
-import {
-  AccountMailKind,
-  ContactMailKind,
-  ContactState,
-  CustomerStatus,
-  Hue,
-  LockableField,
-  type ProfileField,
-} from "./Vocabulary.ts";
+import { AccountMailKind, ContactState, CustomerStatus, Hue, LockableField, type ProfileField } from "./Vocabulary.ts";
 
 const profile = {
   /** The whole name, written as its bearer writes it. */
@@ -138,8 +130,6 @@ export const AccountView = Schema.Struct({
   credit: Amount,
   /** Whether a program of the operator may have links that sign in here, or nothing if there are no such links. */
   entryLinks: Schema.NullOr(Schema.Boolean),
-  /** The kinds of mail that go to the address, or nothing if the customer has no choice. */
-  mailKinds: Schema.NullOr(Schema.Array(AccountMailKind)),
   receiving: Receiving,
   createdAt: Schema.DateTimeUtc,
   /** The custom fields that customers see, with what they have filled in. */
@@ -361,11 +351,23 @@ const details = {
   taxId: OptionalCode,
   language: Language,
   /** The kinds of mail copied to the contact. */
-  copies: Schema.Array(ContactMailKind),
+  copies: Schema.Array(AccountMailKind),
 };
 
-/** What is on record about a contact besides what they may do. */
-export const ContactDetails = reachable(Schema.Struct(details));
+/** What is on record about a contact besides what they may do, as the customer says it. */
+export const ContactDetails = reachable(
+  Schema.Struct({
+    ...details,
+    /** Whether invoices are written to the contact instead of the customer. For that they need an address. */
+    isPayer: Schema.Boolean,
+  }).check(
+    Schema.makeFilter(
+      ({ address, isPayer }) =>
+        !isPayer || address !== null || { path: ["address"], issue: new SchemaIssue.MissingKey(undefined) },
+      { expected: "an address", problem: { _tag: "Missing" } },
+    ),
+  ),
+);
 export type ContactDetails = typeof ContactDetails.Type;
 
 /** Somebody besides the owner, who signs in with the rights that they are given, or only gets copies of mails. */
@@ -423,6 +425,9 @@ export const ContactView = Schema.Struct({
 });
 export type ContactView = typeof ContactView.Type;
 
+/** Whether whoever asks may change a contact, or remove them: nobody has a say about more than they may do and read themselves. */
+const isChangeable = Schema.Boolean;
+
 /** Who gets into an account, for whoever says who does. */
 export const Members = Schema.Struct({
   owner: Schema.Struct({
@@ -432,24 +437,55 @@ export const Members = Schema.Struct({
     lastLoginAt: Schema.NullOr(Schema.DateTimeUtc),
   }),
   /** Those who were let in, by their names. */
-  others: Schema.Array(
-    Schema.Struct({
-      ...ContactView.fields,
-      rights: Rights,
-      /** Whether whoever asks may change what they do, or remove them: nobody has a say about more than they may do themselves. */
-      isChangeable: Schema.Boolean,
-    }),
-  ),
+  others: Schema.Array(Schema.Struct({ ...ContactView.fields, rights: Rights, isChangeable })),
   /** The domains by which a website can be named that somebody gets to, those with a running service or domain first. */
   websites: Schema.Array(HostName),
 });
 export type Members = typeof Members.Type;
 
+/** Who gets the mails of an account. Those about how somebody signs in go to that person alone. */
+export const Recipients = Schema.Struct({
+  /** Its own address. */
+  account: Schema.Struct({
+    name: Schema.String,
+    email: Email,
+    /** The kinds of mail that go there. */
+    copies: Schema.Array(AccountMailKind),
+    /** Those of them that cannot go only to others, as nobody else gets them or the operator leaves no choice. */
+    kept: Schema.Array(AccountMailKind),
+  }),
+  contacts: Schema.Array(Schema.Struct({ ...ContactView.fields, isChangeable })),
+});
+export type Recipients = typeof Recipients.Type;
+
 /** The contact to whom invoices are written from now on, or nobody if it is the customer again. */
 export const PayerChoice = Schema.Struct({ contactId: Schema.NullOr(ContactId) });
 
-/** The kinds of mail that a customer wants to get at the address of the account. */
-export const MailChoice = Schema.Struct({ kinds: Schema.Array(AccountMailKind) });
+/** Whether the mails of a kind go to somebody. */
+export const MailChoice = Schema.Struct({ kind: AccountMailKind, isWanted: Schema.Boolean });
+export type MailChoice = typeof MailChoice.Type;
+
+/** The kinds that are chosen after one of them was. */
+export const chosenKinds = (
+  before: ReadonlyArray<AccountMailKind>,
+  { isWanted, kind }: MailChoice,
+): ReadonlyArray<AccountMailKind> =>
+  Array.filter(AccountMailKind.literals, (each) => (each === kind ? isWanted : Array.contains(before, each)));
+
+/**
+ * The kinds of mail that go to the address of an account: those that are wanted there, and what nobody else gets, so that
+ * nothing is lost. The news of the network are the only ones that nobody has to get.
+ */
+export const kindsOfAccount = (
+  wanted: ReadonlyArray<AccountMailKind>,
+  others: ReadonlyArray<{ readonly copies: ReadonlyArray<AccountMailKind> }>,
+): ReadonlyArray<AccountMailKind> =>
+  Array.filter(
+    AccountMailKind.literals,
+    (kind) =>
+      Array.contains(wanted, kind) ||
+      (kind !== "network" && !Array.some(others, ({ copies }) => Array.contains(copies, kind))),
+  );
 
 /** To which contact the owner gives the account. */
 export const Handover = Schema.Struct({ contactId: ContactId });
