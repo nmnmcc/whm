@@ -63,9 +63,10 @@ export const account: CustomerTexts["account"] = {
     consequence: "La prochaine connexion redemandera l’accord",
   },
   consent: {
-    asks: (name: string) => `${name} reçoit`,
+    sent: "Données transmises",
+    id: "Identifiant",
     allow: "Autoriser",
-    deny: "Annuler",
+    deny: "Refuser",
     going: "Connexion en cours …",
   },
   phonePin: {

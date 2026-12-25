@@ -63,9 +63,10 @@ export const account: CustomerTexts["account"] = {
     consequence: "Die nächste Anmeldung dort fragt erneut",
   },
   consent: {
-    asks: (name: string) => `${name} erhält`,
+    sent: "Übermittelte Daten",
+    id: "Kennung",
     allow: "Erlauben",
-    deny: "Abbrechen",
+    deny: "Ablehnen",
     going: "Anmeldung läuft …",
   },
   phonePin: {

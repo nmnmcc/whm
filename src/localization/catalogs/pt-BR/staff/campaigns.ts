@@ -55,7 +55,11 @@ export const campaigns: StaffTexts["campaigns"] = {
   excluded: "Excluídos",
   leaveOut: "Excluir da lista",
   takeIn: "Incluir de novo",
-  skips: { news: "Sem consentimento para novidades", returned: "Último e-mail devolvido" },
+  skips: {
+    news: "Sem consentimento para novidades",
+    quarter: "Já recebeu um neste trimestre",
+    returned: "Último e-mail devolvido",
+  },
   address: "Endereço de e-mail",
   language: "Idioma",
   text: "Texto em",

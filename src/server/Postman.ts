@@ -48,9 +48,9 @@ import { wordingFor } from "./Wording.ts";
 export type Mail = Pick<Extract<Job, { readonly _tag: "Mail" }>, "id" | "message" | "recipient">;
 
 /** Who can end the mails to which a message belongs without signing in, and why they get them. */
-const subscriptionTo = ({ message, recipient }: Mail, { customerId }: Reader) => {
+const subscriptionTo = ({ message, recipient }: Mail, { address, customerId }: Reader) => {
   if (message._tag === "Custom" && message.isMarketing && customerId !== null) {
-    return { why: "news", subscriber: { _tag: "Customer", id: customerId } } as const;
+    return { why: "news", subscriber: { _tag: "Customer", id: customerId, email: address } } as const;
   }
   return recipient._tag === "Follower" && message._tag !== "FollowerInvited"
     ? ({ why: "follower", subscriber: recipient } as const)

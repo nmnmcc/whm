@@ -63,9 +63,10 @@ export const account: CustomerTexts["account"] = {
     consequence: "O próximo acesso pedirá de novo",
   },
   consent: {
-    asks: (name: string) => `${name} recebe`,
+    sent: "Dados enviados",
+    id: "ID",
     allow: "Permitir",
-    deny: "Cancelar",
+    deny: "Recusar",
     going: "Entrando …",
   },
   phonePin: {

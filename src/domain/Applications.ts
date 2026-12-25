@@ -6,8 +6,9 @@
 import { Array, Schema, String } from "effect";
 
 import { ApplicationId } from "./Ids.ts";
+import { Language } from "./Language.ts";
 import { expects } from "./Problem.ts";
-import { Line, WebAddress } from "./Text.ts";
+import { Email, Line, WebAddress } from "./Text.ts";
 
 const ownMachine = ["localhost", "127.0.0.1", "[::1]"];
 
@@ -69,8 +70,27 @@ export type AllowedApplication = typeof AllowedApplication.Type;
 export const Question = Schema.Struct({ request: Schema.String.check(Schema.isMaxLength(4000)) });
 export type Question = typeof Question.Type;
 
-/** What someone is asked before a program learns of them for the first time. */
-export const ConsentView = Schema.Struct({ name: Line, address: WebAddress, scopes: Schema.Array(Scope) });
+/** What a program learns of someone, under the names that the standard gives it. */
+export const Claims = Schema.Struct({
+  /** Who they are, by an ID that stays the same whatever else changes. */
+  sub: Schema.String,
+  name: Schema.optionalKey(Schema.String),
+  /** The language that they read. */
+  locale: Schema.optionalKey(Language),
+  email: Schema.optionalKey(Email),
+  /** Whether they have shown that the address is theirs. */
+  email_verified: Schema.optionalKey(Schema.Boolean),
+});
+export type Claims = typeof Claims.Type;
+
+/** What someone is asked before a program learns of them: which one it is, and what is sent to it. */
+export const ConsentView = Schema.Struct({
+  name: Line,
+  address: WebAddress,
+  claims: Claims,
+  /** Whether they have allowed all of it, so that nobody has to be asked. */
+  isAllowed: Schema.Boolean,
+});
 export type ConsentView = typeof ConsentView.Type;
 
 /** Where the browser goes on: back to the program. */

@@ -6,6 +6,7 @@ import { NotFound, Refused, TooMany, Unauthorized } from "../Errors.ts";
 import { FollowerInput, Following, FollowingInput, IssueFollowing } from "../Following.ts";
 import { EmailLogId, NetworkIssueId } from "../Ids.ts";
 import { MailEntry, MailFilter, MailSummary, MailView } from "../Mail.ts";
+import { NewsInput, Subscription } from "../News.ts";
 import { Page } from "../Page.ts";
 import { AreaOfCustomer, CustomerAccess, NeedsOfCustomer, VisitorAccess } from "./Access.ts";
 
@@ -67,6 +68,16 @@ export class NewsApi extends HttpApiGroup.make("news")
     HttpApiEndpoint.get("showUnsubscribe", "/unsubscribe/:token", { params: token, success: HttpApiSchema.Empty(302) }),
     /** Sends somebody no more news and offers, or no more mails about the network. The link of a mail is enough for that. */
     HttpApiEndpoint.post("unsubscribe", "/unsubscribe/:token", { params: token, error }),
+    /** What the reader of a mail gets at their address, and may end or choose anew with the link in it. `null` for a wrong link. */
+    HttpApiEndpoint.get("subscription", "/subscriptions/:token", {
+      params: token,
+      success: Schema.NullOr(Subscription),
+    }),
+    /**
+     * Chooses how many mails with news and offers go to the account of the link. An address that the account has no more
+     * can only end them.
+     */
+    HttpApiEndpoint.put("chooseNews", "/subscriptions/:token", { params: token, payload: NewsInput, error }),
     /**
      * Asks an address by mail whether somebody there wants mails about the network without having an account. The answer
      * does not tell whether it gets them already.

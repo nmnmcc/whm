@@ -92,7 +92,7 @@ News appears at the time that you enter, and not before. A draft is only for sta
 readers can look at each of them, as the clocks of your company show it.
 
 The page of each piece names whoever of your staff has written it, and some of what came shortly before and after it. From there
-readers copy its address or send it by mail. Customers who are signed in switch news and offers by mail on and off
+readers copy its address or send it by mail. Customers who are signed in switch [news and offers by mail](mail.md#news-and-offers) on and off
 beside the news. The log keeps when they did so.
 
 Programs can follow the news too. Each language has a **feed** in the Atom format, which every feed reader knows. Browsers and

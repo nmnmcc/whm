@@ -260,6 +260,7 @@ export const vocabulary: Messages["vocabulary"] = {
     to_sign: "A assinar",
     signed: "Assinado",
   },
+  newsChoice: { all: "Todos", quarterly: "Um por trimestre", none: "Nenhum" },
   ownOrderStatus: {
     pending: "Em andamento",
     active: "Concluído",

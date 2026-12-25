@@ -30,7 +30,7 @@ const lee = {
   language: "en",
   timeZone: null,
   currency: "USD",
-  marketing: false,
+  marketing: "none",
 };
 
 /** Calls as a program of an administrator does, which has a key of the API. */

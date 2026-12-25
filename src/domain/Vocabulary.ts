@@ -455,6 +455,10 @@ export type AccountMailKind = typeof AccountMailKind.Type;
 export const OwnMailKind = MailKind.pick([...AccountMailKind.literals, "signIn"]);
 export type OwnMailKind = typeof OwnMailKind.Type;
 
+/** How many mails with news and offers somebody wants. */
+export const NewsChoice = Schema.Literals(["all", "quarterly", "none"]);
+export type NewsChoice = typeof NewsChoice.Type;
+
 /** Who sees a file of an account: only staff, or the customer as well, who may have to sign it. */
 export const FileStanding = Schema.Literals(["internal", "shared", "to_sign", "signed"]);
 export type FileStanding = typeof FileStanding.Type;

@@ -176,7 +176,7 @@ export const Reached = Schema.Struct({
 export type Reached = typeof Reached.Type;
 
 /** Why somebody who is meant gets no mail: they want no news, or the last mail to their address came back. */
-export const SkipReason = Schema.Literals(["news", "returned"]);
+export const SkipReason = Schema.Literals(["news", "quarter", "returned"]);
 export type SkipReason = typeof SkipReason.Type;
 
 /** Those who get a campaign, those who are passed over, or those whom staff have left out. */

@@ -23,7 +23,7 @@ export const titles: CustomerTexts["titles"] = {
   Invitation: "加入帳戶",
   Enter: "登入連結",
   Accounts: "帳戶",
-  Unsubscribe: "最新消息與優惠",
+  Unsubscribe: "郵件訂閱",
   Account: "資料",
   Security: "登入與安全",
   Consent: "授權",

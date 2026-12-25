@@ -96,6 +96,8 @@ export const NewsLive = HttpApiBuilder.group(Api, "news", (handlers) =>
       Effect.map(unsubscribePage(Redacted.value(params.token)), (page) => HttpServerResponse.redirect(page)),
     )
     .handle("unsubscribe", ({ params }) => Mails.unsubscribe(Redacted.value(params.token)))
+    .handle("subscription", ({ params }) => inquiry(Mails.subscription(Redacted.value(params.token))))
+    .handle("chooseNews", ({ params, payload }) => Mails.chooseNews(Redacted.value(params.token), payload.choice))
     .handle("follow", ({ payload }) => forReader(payload.language, (reader) => Following.invite(payload, reader)))
     .handle("confirmFollowing", ({ payload }) => Following.confirm(payload.token)),
 );

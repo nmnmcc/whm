@@ -289,6 +289,14 @@ the place of **Service ready**, as its farewell the one of **Service ended**.
 Mark the mail with **News or offer** if it is one. Then only those get it who have said that they want such mails, and
 each has a link to unsubscribe. The law of many countries demands both. Closed accounts never get any of these mails.
 
+Customers choose how many they want: **All**, **One per quarter** or **None**. The link in each mail leads to that choice without
+signing in, and it is in their profile and in yours of them. The button with which a mail program unsubscribes ends all of them
+at once. The choice is about news and offers alone, as invoices and what concerns a service have to arrive.
+
+Whoever wants one per quarter gets the first that is sent in it, and is passed over by all others until the next quarter begins, in
+the time zone of your company. A follow-up that they miss that way does not reach them later. Once an account has another
+address, a link that went to the one before can still end the news, and nothing else.
+
 Each customer gets the text in their language, and where that is missing, the first one. **Send test mail** sends you the text
 of one language with your own name in it.
 
@@ -318,7 +326,7 @@ drafts and what was sent, with whom each is for, who has written it, how many ar
 A campaign is a draft until you send it, and until then you can change everything on its page. Its figures say how many customers
 the conditions match, and how many of them get no mail:
 
-- **Skipped** are those who want no news, if the mail is one, and those whose last mail [came back](#mails-that-come-back).
+- **Skipped** are those who want no news, or have had their one of this quarter, if the mail is one, and those whose last mail [came back](#mails-that-come-back).
   They are in again as soon as a later mail arrives at their address.
 - **Left out** are those whom you have taken out by hand. Press the number of **Recipients** to see everybody by name, look for
   somebody, and leave them out or take them in again. The conditions stay as they are.
@@ -328,7 +336,8 @@ and in which language each customer reads the mail. Enter a **Start time**, or l
 it begins, **Back to draft** takes it back, and nobody has got anything. What is not saved yet has to be saved before.
 
 When it begins, wsctl settles who gets it: those whom the conditions mean at that moment. Who becomes a customer
-afterwards does not get it, and who closes the account or does not want news any more before it is their turn is skipped.
+afterwards does not get it, and who closes the account, does not want news any more or gets other news for the quarter before it
+is their turn is skipped.
 
 It then goes out in portions: **Customers per portion**, and after **Minutes between portions** the next. The page of
 the campaign shows a square for each customer and when each portion went out, how many are waiting, on their way, sent, came back,

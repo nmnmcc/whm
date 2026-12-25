@@ -473,7 +473,7 @@ const ownerFor = Effect.fnUntraced(function* (
       taxId: "",
       language: settings.language,
       timeZone: null,
-      marketing: false,
+      marketing: "none",
       email,
       currency: code,
     },

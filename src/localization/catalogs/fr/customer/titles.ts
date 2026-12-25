@@ -23,7 +23,7 @@ export const titles: CustomerTexts["titles"] = {
   Invitation: "Rejoindre un compte",
   Enter: "Lien de connexion",
   Accounts: "Comptes",
-  Unsubscribe: "Actualités et offres",
+  Unsubscribe: "Abonnements aux e-mails",
   Account: "Profil",
   Security: "Connexion et sécurité",
   Consent: "Autorisation",

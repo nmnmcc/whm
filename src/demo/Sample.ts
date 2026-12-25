@@ -151,7 +151,7 @@ const inEuros = (monthly: number, setupFee = 0) =>
       ] as const,
   );
 
-const profile = { company: "", phone: null, taxId: "", timeZone: null, marketing: true } as const;
+const profile = { company: "", phone: null, taxId: "", timeZone: null, marketing: "all" } as const;
 export const people = [
   {
     ...profile,

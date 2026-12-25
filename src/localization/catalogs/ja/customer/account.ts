@@ -63,9 +63,10 @@ export const account: CustomerTexts["account"] = {
     consequence: "次回のログイン時に再度確認されます",
   },
   consent: {
-    asks: (name: string) => `${name} に提供される情報`,
+    sent: "提供される情報",
+    id: "ID",
     allow: "許可する",
-    deny: "キャンセル",
+    deny: "拒否する",
     going: "ログイン中…",
   },
   phonePin: {

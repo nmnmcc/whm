@@ -56,7 +56,7 @@ layer(World.layer, { buildPerTest: true })("Two accounts of one customer", (test
       yield* World.addField({ _tag: "Customers" }, "tax_office");
       yield* World.addField({ _tag: "Customers" }, "door_code", { shape: { _tag: "Password", pattern: null } });
       const { id } = yield* World.addCustomer("Lena Schmidt", { email: lena, language: "de" });
-      const { id: otherId } = yield* World.addCustomer("Lena Schmidt", { email: office, marketing: true });
+      const { id: otherId } = yield* World.addCustomer("Lena Schmidt", { email: office, marketing: "all" });
       yield* fill(id, { tax_office: Redacted.make("Mitte"), door_code: Redacted.make("1234") });
       const both = yield* inquiry(Merging.compare(id, otherId));
       assert.deepStrictEqual(factsApart(both), ["email", "language", "marketing"]);
@@ -77,7 +77,7 @@ layer(World.layer, { buildPerTest: true })("Two accounts of one customer", (test
       const phone = Phone.make("+4930901820");
       const { id } = yield* World.addCustomer("Lena Schmidt", { email: lena, language: "de", phone, groupId });
       yield* fill(id, { tax_office: Redacted.make("Mitte"), nickname: Redacted.make("Leni") });
-      const { id: otherId } = yield* World.addCustomer("Schmidt & Co.", { email: office, marketing: true });
+      const { id: otherId } = yield* World.addCustomer("Schmidt & Co.", { email: office, marketing: "all" });
       yield* fill(otherId, { tax_office: Redacted.make("Nord"), hobby: Redacted.make("Chess") });
 
       const chosen = mergerWith(otherId, {
@@ -87,7 +87,7 @@ layer(World.layer, { buildPerTest: true })("Two accounts of one customer", (test
       });
       assert.strictEqual(yield* operation(Merging.mergeAs(id, chosen)), otherId);
       const after = yield* viewOf(otherId);
-      World.isWith(after, { name: "Schmidt & Co.", email: lena, language: "en", marketing: true, phone, groupId });
+      World.isWith(after, { name: "Schmidt & Co.", email: lena, language: "en", marketing: "all", phone, groupId });
       assert.deepStrictEqual(
         Array.map(after.fields, ({ key, value }) => [key, value]),
         [

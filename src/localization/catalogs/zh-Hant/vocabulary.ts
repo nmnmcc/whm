@@ -243,6 +243,7 @@ export const vocabulary: Messages["vocabulary"] = {
     to_sign: "未簽署",
     signed: "已簽署",
   },
+  newsChoice: { all: "全部", quarterly: "每季一封", none: "不接收" },
   ownOrderStatus: {
     pending: "進行中",
     active: "已完成",

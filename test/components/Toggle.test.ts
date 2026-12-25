@@ -54,7 +54,7 @@ const Page = Component.provide(
     update: ($) => $.model,
     view: (h) => {
       const isOn = Option.getOrElse(AsyncResult.value(h.queries.light), () => false);
-      return Telling(h, h.reads.words, () =>
+      return Telling(h, h.reads.words, null, () =>
         h.main(
           Light(h, { props: { subject: null, id: "light", isOn, label: "Licht", told: { on: "An", off: "Aus" } } }),
           PaintButton(h, { props: { subject: null, label: "Streichen" } }),

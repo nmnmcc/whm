@@ -465,7 +465,10 @@ export const activity: Messages["activity"] = (format) => ({
   MailsChosen: () => "受け取るメールを変更",
   CreditUseChosen: ({ isAutomatic }) => (isAutomatic ? "新しい請求書に残高を使用" : "新しい請求書への残高の使用を停止"),
   ReceivingChosen: () => "請求書の受け取り方法を変更",
-  ConsentGiven: ({ words }) => (words === null ? "お知らせとご案内を希望" : `お知らせとご案内を希望：「${words}」`),
+  ConsentGiven: ({ choice, words }) => {
+    const said = choice === "all" ? "お知らせとご案内を希望" : "お知らせとご案内を四半期に1通希望";
+    return words === null ? said : `${said}：「${words}」`;
+  },
   ConsentWithdrawn: () => "お知らせとご案内の受け取りを停止",
   EmailChanged: ({ email }) => `メールアドレスを ${email} に変更`,
   EmailChangeRequested: ({ email }) => `メールアドレスを ${email} に変更することを申請`,

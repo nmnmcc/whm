@@ -15,7 +15,7 @@ import * as Totp from "#server/security/Totp";
 
 import { Installation } from "./installation.ts";
 import { asked, browsers, listenTo, obstacles, opened, signIn, visitor, wide } from "./person.ts";
-import { at, consentOf, entryOf, firstOf, Office, send, services } from "./walk.ts";
+import { at, consentOf, entryOf, firstOf, newsOf, Office, send, services } from "./walk.ts";
 
 /** The menu at the end of the bar, which is named after the account that the page shows. */
 const menuOf = (page: Page, account: string) => page.getByRole("button", { name: `Account: ${account}`, exact: true });
@@ -33,7 +33,7 @@ const newcomer = Effect.fnUntraced(function* (name: string) {
     language: "en",
     currency: "EUR",
     timeZone: null,
-    marketing: false,
+    marketing: "none",
     answers: {},
     address: {
       country: "DE",
@@ -945,6 +945,36 @@ layer(services, {
       yield* asked(() => row.nth(1).getByText("Unterschrieben").waitFor());
       assert.strictEqual(yield* asked(() => row.getByRole("link", { name: "Hochladen" }).count()), 0);
       assert.deepStrictEqual(yield* obstacles(page), []);
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("let whoever has the link of a mail with news choose how many there are, and take that back", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const address = yield* newsOf(joao);
+      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en", viewport: wide });
+      const page = yield* opened(context);
+      const problems = listenTo(page);
+      yield* asked(() => page.goto(address, { waitUntil: "networkidle" }));
+      const main = page.locator("main");
+      yield* asked(() => main.getByText(joao).waitFor());
+      const chosen = asked(() => main.getByRole("radio", { checked: true }).getAttribute("value"));
+      const before = yield* chosen;
+      yield* asked(() => main.getByRole("radio", { name: "One per quarter" }).check());
+      yield* asked(() => main.getByRole("button", { name: "Save" }).click());
+      const toast = page.locator(".toasts .toast", { hasText: "Saved" });
+      yield* asked(() => toast.waitFor());
+      yield* asked(() => page.reload({ waitUntil: "networkidle" }));
+      assert.notStrictEqual(yield* chosen, before);
+
+      yield* asked(() => main.getByRole("radio", { name: "None" }).check());
+      yield* asked(() => main.getByRole("button", { name: "Save" }).click());
+      yield* asked(() => toast.getByRole("button", { name: "Undo" }).click());
+      yield* asked(() => page.locator(".toasts .toast", { hasText: "Undone" }).waitFor());
+      yield* asked(() => main.getByRole("radio", { name: "One per quarter", checked: true }).waitFor());
+      yield* asked(() => page.reload({ waitUntil: "networkidle" }));
+      assert.isTrue(yield* asked(() => main.getByRole("radio", { name: "One per quarter" }).isChecked()));
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );

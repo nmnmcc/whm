@@ -8,8 +8,8 @@ import { Email } from "#domain/Text";
 import { Vault } from "../security/Vault.ts";
 
 export const Subscriber = Schema.TaggedUnion({
-  /** A customer who gets news and offers. */
-  Customer: { id: CustomerId },
+  /** A customer who gets news and offers, and the address to which the mail with the link went. */
+  Customer: { id: CustomerId, email: Email },
   /** Somebody without an account who follows the network. */
   Follower: { email: Email },
 });

@@ -372,7 +372,7 @@ layer(World.layer, { buildPerTest: true })("What there is to know of an order", 
         language: "en" as const,
         currency: World.usd,
         timeZone: null,
-        marketing: false,
+        marketing: "none" as const,
         fields: {},
       };
       const eve = yield* operation(

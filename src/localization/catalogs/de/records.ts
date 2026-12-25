@@ -509,8 +509,13 @@ export const activity: Messages["activity"] = (format) => ({
       ? "Guthaben wird für neue Rechnungen verwendet"
       : "Guthaben wird nicht mehr für neue Rechnungen verwendet",
   ReceivingChosen: () => "Zustellung der Rechnungen geändert",
-  ConsentGiven: ({ words }) =>
-    words === null ? "Neuigkeiten und Angeboten zugestimmt" : `Neuigkeiten und Angeboten zugestimmt: „${words}“`,
+  ConsentGiven: ({ choice, words }) => {
+    const said =
+      choice === "all"
+        ? "Neuigkeiten und Angeboten zugestimmt"
+        : "Neuigkeiten und Angeboten einmal pro Quartal zugestimmt";
+    return words === null ? said : `${said}: „${words}“`;
+  },
   ConsentWithdrawn: () => "Zustimmung zu Neuigkeiten und Angeboten widerrufen",
   EmailChanged: ({ email }) => `E-Mail-Adresse in ${email} geändert`,
   EmailChangeRequested: ({ email }) => `Änderung der E-Mail-Adresse in ${email} beantragt`,

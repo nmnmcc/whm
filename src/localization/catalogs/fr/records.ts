@@ -517,10 +517,13 @@ export const activity: Messages["activity"] = (format) => ({
       ? "Le crédit est utilisé pour les nouvelles factures"
       : "Le crédit n’est plus utilisé pour les nouvelles factures",
   ReceivingChosen: () => "Modification du mode de réception des factures",
-  ConsentGiven: ({ words }) =>
-    words === null
-      ? "Accord pour les actualités et les offres"
-      : `Accord pour les actualités et les offres : « ${words} »`,
+  ConsentGiven: ({ choice, words }) => {
+    const said =
+      choice === "all"
+        ? "Accord pour les actualités et les offres"
+        : "Accord pour les actualités et les offres une fois par trimestre";
+    return words === null ? said : `${said} : « ${words} »`;
+  },
   ConsentWithdrawn: () => "Retrait de l’accord pour les actualités et les offres",
   EmailChanged: ({ email }) => `Remplacement de l’adresse e-mail par ${email}`,
   EmailChangeRequested: ({ email }) => `Demande de remplacement de l’adresse e-mail par ${email}`,

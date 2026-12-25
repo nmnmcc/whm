@@ -199,24 +199,24 @@ layer(World.layer, { buildPerTest: true })("Customers", (test) => {
   test.effect("leave behind when they wanted news and offers, and in which words they were asked", () =>
     Effect.gen(function* () {
       yield* World.setRules({ consentText: { en: "Send me one mail a month" } });
-      yield* register({ marketing: true });
+      yield* register({ marketing: "all" });
       const { id } = yield* customer;
-      yield* World.onAccount(id, Accounts.chooseNews(false)).pipe(fromHere);
-      yield* World.onAccount(id, Accounts.chooseNews(false)).pipe(fromHere);
+      yield* World.onAccount(id, Accounts.chooseNews("none")).pipe(fromHere);
+      yield* World.onAccount(id, Accounts.chooseNews("none")).pipe(fromHere);
       const [last, before, ...others] = yield* inquiry(Logs.consents(id));
       World.isWith(last, { activity: { _tag: "ConsentWithdrawn" }, ip: here });
       World.isWith(before, {
-        activity: { _tag: "ConsentGiven", words: "Send me one mail a month" },
+        activity: { _tag: "ConsentGiven", choice: "all", words: "Send me one mail a month" },
         actor: "customer",
         name: "Ada Lovelace",
         ip: here,
       });
       assert.isEmpty(others);
       // Whoever wants them again says so on the page with the news.
-      yield* World.onAccount(id, Accounts.chooseNews(true)).pipe(fromHere);
-      assert.isTrue((yield* inquiry(ofAccount(id)(Accounts.view))).marketing);
+      yield* World.onAccount(id, Accounts.chooseNews("all")).pipe(fromHere);
+      assert.strictEqual((yield* inquiry(ofAccount(id)(Accounts.view))).marketing, "all");
       const [again] = yield* inquiry(Logs.consents(id));
-      World.isWith(again, { activity: { _tag: "ConsentGiven", words: "Send me one mail a month" } });
+      World.isWith(again, { activity: { _tag: "ConsentGiven", choice: "all", words: "Send me one mail a month" } });
     }),
   );
 

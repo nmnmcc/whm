@@ -77,7 +77,12 @@ export const entrance: CustomerTexts["entrance"] = {
     show: "查看密碼",
   },
   unsubscribe: {
-    intro: "帳單與服務通知不受影響",
+    others: "其他郵件",
+    billing: "帳單、付款",
+    changes: "價格和條款變更",
+    rest: "服務、網域、工單",
+    always: "必發",
+    network: "網路故障與計畫維護",
     confirm: "取消訂閱",
     done: "已取消訂閱",
   },

@@ -1,12 +1,15 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, Duration, Effect, Layer, Redacted, Ref, Schema, String } from "effect";
+import { Array, Duration, Effect, Layer, Redacted, Ref, Schema, String, Struct } from "effect";
 import { Base64, Base64Url } from "effect/encoding";
 import { HttpRouter, HttpServer, HttpServerRequest, HttpServerResponse } from "effect/http";
 import { Jwks, Jwt } from "effect/jose";
 import { TestClock } from "effect/testing";
 
 import { customerCookie } from "#domain/api/Access";
+import { Claims } from "#domain/Applications";
+import { Language } from "#domain/Language";
 import type { Person } from "#domain/Person";
+import { Email } from "#domain/Text";
 import type { SignInChange } from "#domain/Vocabulary";
 import { asThemselves } from "#server/Actor";
 import * as Applications from "#server/Applications";
@@ -52,8 +55,8 @@ const IdClaims = Schema.Struct({
   aud: Schema.String,
   nonce: Schema.String,
   name: Schema.String,
-  locale: Schema.String,
-  email: Schema.String,
+  locale: Language,
+  email: Email,
   email_verified: Schema.Boolean,
 });
 
@@ -123,7 +126,8 @@ layer(Layer.merge(World.layer, HttpServer.layerServices), { buildPerTest: true }
         assert.strictEqual(first.status, 303);
         assert.strictEqual(where(first).pathname, "/consent");
         const request = where(first).searchParams.get("request") ?? "";
-        World.isWith(yield* inquiry(Applications.question(request, person.id)), { name: "Forum", isAllowed: false });
+        const { claims: shown, ...question } = yield* inquiry(Applications.question(request, person.id));
+        World.isWith(question, { name: "Forum", isAllowed: false });
 
         const { url } = yield* operation(asThemselves(person, "198.51.100.7")(Applications.allow(request, person.id)));
         const back = new URL(url);
@@ -149,11 +153,13 @@ layer(Layer.merge(World.layer, HttpServer.layerServices), { buildPerTest: true }
           locale: "en",
           email_verified: true,
         });
+        // What is sent is what they saw before they allowed it.
+        assert.deepStrictEqual(Struct.pick(claims, ["sub", "name", "locale", "email", "email_verified"]), shown);
         // A code is good once.
         assert.strictEqual(yield* Effect.flatMap(exchange(redeemed(code)), errorOf), "invalid_grant");
 
         const info = (token: string) => ask("/oauth/userinfo", { headers: { authorization: `Bearer ${token}` } });
-        const learnt = yield* Effect.flatMap(info(tokens.access_token), bodyOf(Applications.UserInfo));
+        const learnt = yield* Effect.flatMap(info(tokens.access_token), bodyOf(Claims));
         World.isWith(learnt, { sub: person.id, name: "Ada Lovelace", locale: "en", email_verified: true });
         assert.strictEqual((yield* info("nothing")).status, 401);
 

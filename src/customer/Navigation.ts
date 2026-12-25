@@ -298,6 +298,7 @@ const doors: ReadonlyArray<Tag> = [
   "Invitation",
   "Enter",
   "Unsubscribe",
+  "Consent",
 ];
 export const isDoor = (route: CustomerRoute, session: CustomerSession | null): boolean =>
   // Without its key, all that a visitor can do about a ticket is to have a link sent.

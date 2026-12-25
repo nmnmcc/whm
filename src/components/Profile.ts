@@ -5,6 +5,7 @@ import { Html } from "effect/ui/html";
 
 import { endonyms, Language } from "#domain/Language";
 import type { CurrencyCode } from "#domain/Text";
+import { NewsChoice } from "#domain/Vocabulary";
 import { timeZones } from "#localization/Names";
 
 import { ListPlaces } from "./Address.ts";
@@ -14,6 +15,10 @@ import type { Wording } from "./Words.ts";
 
 /** The languages to choose from, each by its own name. */
 export const languages = Array.map(Language.literals, (value) => ({ value, label: endonyms[value] }));
+
+/** How many mails with news and offers somebody can want. */
+export const newsChoices = ({ messages }: Wording) =>
+  Array.map(NewsChoice.literals, (value) => ({ value, label: messages.vocabulary.newsChoice[value] }));
 
 export const currencies = (words: Wording, codes: ReadonlyArray<{ readonly code: CurrencyCode }>) =>
   Array.map(codes, ({ code }) => ({ value: code, label: `${words.format.currency(code)} (${code})` }));

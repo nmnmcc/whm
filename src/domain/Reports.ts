@@ -16,11 +16,12 @@ import { Suspension } from "./Suspension.ts";
 import { CountryCode, HostName } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
 import {
-  EndCause,
   CustomerStatus,
   DocumentKind,
   DomainStatus,
+  EndCause,
   InvoiceStatus,
+  NewsChoice,
   OrderStatus,
   QuoteStage,
   ServiceStatus,
@@ -79,6 +80,7 @@ export const Cell = Schema.TaggedUnion({
   Source: { value: Source },
   Expiring: { value: Expiring },
   Answer: { value: Schema.Boolean },
+  NewsChoice: { value: NewsChoice },
   CustomerStatus: { value: CustomerStatus },
   ServiceStatus: { value: ServiceStatus },
   DomainStatus: { value: DomainStatus },

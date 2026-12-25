@@ -19,6 +19,7 @@ import * as tables from "#server/database/schema/index";
 import * as Endings from "#server/Endings";
 import * as Filing from "#server/Filing";
 import * as JobStore from "#server/JobStore";
+import * as Logs from "#server/Logs";
 import * as MailAccounts from "#server/MailAccounts";
 import * as Mails from "#server/Mails";
 import { first, inquiry, known, operation } from "#server/Operation";
@@ -832,9 +833,9 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
 
   test.effect("from the staff go to those who are meant, once each", () =>
     Effect.gen(function* () {
-      const ada = yield* World.addCustomer("Ada", { marketing: true });
+      const ada = yield* World.addCustomer("Ada", { marketing: "all" });
       const bob = yield* World.addCustomer("Bob");
-      const cleo = yield* World.addCustomer("Cleo", { marketing: true, status: "closed" });
+      const cleo = yield* World.addCustomer("Cleo", { marketing: "all", status: "closed" });
       const productId = yield* World.addProduct({ prices: { monthly: 1000 } });
       yield* World.running(ada.id, productId);
       yield* World.running(bob.id, productId);
@@ -883,7 +884,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
 
   test.effect("with news go only to who wants them, and one click ends them", () =>
     Effect.gen(function* () {
-      const { id } = yield* World.addCustomer("Ada", { marketing: true });
+      const { id } = yield* World.addCustomer("Ada", { marketing: "all" });
       yield* Desk.addContact(id, { email: email("kim@example.com"), copies: ["general"] });
       const news = custom(id, "News", "{{greeting}} See https://example.org/new.", true);
       yield* Post.deliver(toCustomer(id), news);
@@ -902,7 +903,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       yield* Post.deliver(toCustomer(id), news, MailId.make("7f0c1d2e-3b4a-7c5d-8e6f-7a8b9c0d1e2f"));
       assert.lengthOf(yield* Post.letters, 1);
       const { marketing } = yield* Database.use(({ read }) => known(read.query.customers.findFirst({ where: { id } })));
-      assert.isFalse(marketing);
+      assert.strictEqual(marketing, "none");
 
       // What is not news goes on, also to contacts, and has no such link.
       yield* update(id, { language: "ja" });
@@ -921,9 +922,35 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
     }),
   );
 
+  test.effect("lead to the choice of how many there shall be, which the log keeps", () =>
+    Effect.gen(function* () {
+      const { email: old, id } = yield* World.addCustomer("Ada", { marketing: "all" });
+      yield* World.setRules({ consentText: { en: "Send me your news" } });
+      yield* Post.deliver(toCustomer(id), custom(id, "News", "{{greeting}}", true));
+      const token = String.replace(/^.*\//, "")((yield* Post.onlyLetter).unsubscribe?.href ?? "");
+      const seen = inquiry(Mails.subscription(token));
+      assert.deepStrictEqual(yield* seen, { _tag: "News", email: old, choice: "all" });
+      yield* Mails.chooseNews(token, "quarterly");
+      assert.deepStrictEqual(yield* seen, { _tag: "News", email: old, choice: "quarterly" });
+      yield* Mails.chooseNews(token, "quarterly");
+      const [last, ...before] = yield* inquiry(Logs.consents(id));
+      assert.deepStrictEqual(last?.activity, { _tag: "ConsentGiven", choice: "quarterly", words: "Send me your news" });
+      assert.isEmpty(before);
+      World.isWith(yield* Effect.flip(Mails.chooseNews(World.forged(token), "all")), { rule: "link_expired" });
+      assert.isNull(yield* inquiry(Mails.subscription(World.forged(token))));
+
+      // Whoever reads the address that the account had before learns nothing of the new one, and can only end the news.
+      yield* update(id, { email: email("lovelace@example.com") });
+      assert.deepStrictEqual(yield* seen, { _tag: "News", email: old, choice: "quarterly" });
+      World.isWith(yield* Effect.flip(Mails.chooseNews(token, "all")), { rule: "link_expired" });
+      yield* Mails.chooseNews(token, "none");
+      assert.deepStrictEqual(yield* seen, { _tag: "News", email: old, choice: "none" });
+    }),
+  );
+
   test.effect("do not take what was sealed for something else as a way to unsubscribe", () =>
     Effect.gen(function* () {
-      const { id } = yield* World.addCustomer("Ada", { marketing: true });
+      const { id } = yield* World.addCustomer("Ada", { marketing: "all" });
       const vault = yield* Vault;
       const sealed = yield* vault.seal("service", Redacted.make(id));
       const token = Buffer.from(sealed).toString("base64url");

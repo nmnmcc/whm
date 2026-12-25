@@ -910,7 +910,13 @@ layer(Post.layer, { buildPerTest: true })("Mails about the network", (test) => {
       assert.strictEqual(letter.recipient, stranger);
       assert.strictEqual(letter.language, "de");
       const link = letter.unsubscribe?.href ?? "";
-      yield* Mails.unsubscribe(String.replace(/^.*\//, "")(link));
+      const own = String.replace(/^.*\//, "")(link);
+      const seen = inquiry(Mails.subscription(own));
+      assert.deepStrictEqual(yield* seen, { _tag: "Network", email: stranger, isFollowed: true });
+      // There is no account whose news it could choose.
+      World.isWith(yield* Effect.flip(Mails.chooseNews(own, "all")), { _tag: "NotFound" });
+      yield* Mails.unsubscribe(own);
+      assert.deepStrictEqual(yield* seen, { _tag: "Network", email: stranger, isFollowed: false });
       yield* Post.clear;
       yield* wantsMail(id);
       assert.deepStrictEqual(yield* reached, []);

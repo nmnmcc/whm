@@ -30,6 +30,7 @@ import {
   Hue,
   LockableField,
   NamedSet,
+  NewsChoice,
   type ProfileField,
 } from "./Vocabulary.ts";
 
@@ -43,8 +44,8 @@ const profile = {
   language: Language,
   /** Where the customer lives, if that is not where the operator does. */
   timeZone: Schema.NullOr(ZoneName),
-  /** Whether news and offers are welcome. */
-  marketing: Schema.Boolean,
+  /** How many mails with news and offers are welcome. */
+  marketing: NewsChoice,
 };
 
 /** What a customer says about themselves. */

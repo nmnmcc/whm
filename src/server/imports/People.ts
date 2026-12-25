@@ -146,7 +146,7 @@ export const customers = Effect.fn("People.customers")(function* (ground: Ground
             taxId: record.taxId ?? "",
             language: record.language ?? settings.language,
             ...Record.map(Terms.fields, (_, term) => record[term] ?? false),
-            marketing: record.marketing ?? false,
+            marketing: record.marketing === true ? "all" : "none",
             gateway: gateway.value,
             createdAt: record.registeredOn === undefined ? now : noonOf(record.registeredOn),
           } satisfies NewCustomer;

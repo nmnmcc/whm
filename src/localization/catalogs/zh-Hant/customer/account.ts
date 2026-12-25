@@ -20,7 +20,7 @@ export const account: CustomerTexts["account"] = {
     timeZone: "時區",
     timeZoneNone: "依瀏覽器",
     reading: "聯絡與語言",
-    news: "動態與優惠",
+    news: "最新消息與優惠",
     getsNews: "已開啟",
     getsNoNews: "已關閉",
     marketing: "以郵件接收最新消息與優惠",
@@ -63,9 +63,10 @@ export const account: CustomerTexts["account"] = {
     consequence: "下次登入時重新詢問",
   },
   consent: {
-    asks: (name: string) => `${name} 將取得`,
+    sent: "傳送的資料",
+    id: "編號",
     allow: "允許",
-    deny: "取消",
+    deny: "拒絕",
     going: "正在登入…",
   },
   phonePin: {

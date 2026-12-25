@@ -1,0 +1,153 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "ef2d4b62-2523-4abb-9e77-f677bc5dbd12",
+  "prevIds": [
+    "8a93e452-3c33-4042-b288-c9ec672a81db"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "customers",
+        "news_on"
+      ],
+      "writes": [
+        "s|col|public.customers.news_on",
+        "n|col|public.customers.news_on",
+        "e|col|public.customers.news_on"
+      ],
+      "reads": [
+        "n|tbl|public.customers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "customers",
+        "marketing"
+      ],
+      "writes": [
+        "s|colprop|public.customers.marketing.default",
+        "s|colprop|public.customers.marketing.type"
+      ],
+      "reads": [
+        "n|tbl|public.customers",
+        "n|sch|public",
+        "n|col|public.customers.marketing"
+      ],
+      "sqlHash": "ea450dd3a26a21c5"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "follow_up_mails",
+        "sent_at"
+      ],
+      "writes": [
+        "s|colprop|public.follow_up_mails.sent_at.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.follow_up_mails",
+        "n|sch|public",
+        "n|col|public.follow_up_mails.sent_at"
+      ],
+      "sqlHash": "4220df320b681fee"
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "customers"
+      ],
+      "writes": [
+        "s|ck|public.customers.customers_erased"
+      ],
+      "reads": [
+        "n|tbl|public.customers",
+        "n|sch|public",
+        "n|col|public.customers.status",
+        "n|col|public.customers.owner_id",
+        "n|col|public.customers.email",
+        "n|col|public.customers.name",
+        "n|col|public.customers.company",
+        "n|col|public.customers.address",
+        "n|col|public.customers.phone",
+        "n|col|public.customers.tax_id",
+        "n|col|public.customers.confirmed_tax_id",
+        "n|col|public.customers.time_zone",
+        "n|col|public.customers.payer_id",
+        "n|col|public.customers.gateway",
+        "n|col|public.customers.marketing",
+        "n|col|public.customers.news_on",
+        "n|col|public.customers.last_login_at",
+        "n|col|public.customers.receiving",
+        "e|col|public.customers.status",
+        "e|col|public.customers.owner_id",
+        "e|col|public.customers.email",
+        "e|col|public.customers.name",
+        "e|col|public.customers.company",
+        "e|col|public.customers.address",
+        "e|col|public.customers.phone",
+        "e|col|public.customers.tax_id",
+        "e|col|public.customers.confirmed_tax_id",
+        "e|col|public.customers.time_zone",
+        "e|col|public.customers.payer_id",
+        "e|col|public.customers.gateway",
+        "e|col|public.customers.marketing",
+        "e|col|public.customers.last_login_at",
+        "e|col|public.customers.receiving"
+      ],
+      "sqlHash": "372feb8394160454"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customers",
+        "name": "news_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"customers\",\"marketing\"]",
+      "set": {
+        "type": "text",
+        "default": "'none'"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"follow_up_mails\",\"sent_at\"]",
+      "set": {
+        "notNull": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"customers\",\"customers_erased\"]",
+      "set": {
+        "value": "(\"status\" = 'erased') = (\"owner_id\" is null) and (\"status\" = 'erased') = (\"email\" is null)\n        and (\"status\" = 'erased') = (\"name\" = '')\n        and (\"status\" <> 'erased' or \"company\" = '' and \"address\" is null\n          and \"phone\" is null and \"tax_id\" = '' and \"confirmed_tax_id\" is null and \"time_zone\" is null\n          and \"payer_id\" is null and \"gateway\" is null and \"marketing\" = 'none' and \"news_on\" is null and \"last_login_at\" is null\n          and \"receiving\" ->> 'leitwegId' is null and \"receiving\" ->> 'reference' = ''\n          and \"receiving\" ->> 'peppolId' is null)"
+      }
+    }
+  ]
+}

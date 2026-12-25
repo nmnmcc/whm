@@ -13,7 +13,7 @@ import { Base64, Base64Url } from "effect/encoding";
 import { Jwt } from "effect/jose";
 
 import type { UserSession } from "#domain/Access";
-import { type ApplicationInput, Scope } from "#domain/Applications";
+import { type ApplicationInput, Claims, type ConsentView, Scope } from "#domain/Applications";
 import { NotFound } from "#domain/Errors";
 import { ApplicationId, type UserId } from "#domain/Ids";
 import type { Person } from "#domain/Person";
@@ -312,11 +312,27 @@ const opened = Effect.fnUntraced(function* (request: string) {
   return yield* Effect.mapError(Effect.fromOption(pending), () => new NotFound());
 });
 
+/** What a program learns of someone, as far as they allowed it. They see the same before they do. */
+const claimsOf = (
+  user: Pick<typeof users.$inferSelect, "email" | "id" | "language" | "name" | "verifiedAt">,
+  scopes: ReadonlyArray<Scope>,
+): Claims => ({
+  sub: user.id,
+  ...(Array.contains(scopes, "profile") ? { name: user.name, locale: user.language } : {}),
+  ...(Array.contains(scopes, "email") ? { email: user.email, email_verified: user.verifiedAt !== null } : {}),
+});
+
 /** What someone is asked, and whether they have allowed it already. */
 export const question = Effect.fn("Applications.question")(function* (request: string, userId: UserId) {
   const pending = yield* opened(request);
   const { address, name } = yield* asked(applicationOf(pending.applicationId));
-  return { name, address: new URL(address), scopes: pending.scopes, isAllowed: yield* isAllowed(pending, userId) };
+  const user = yield* asked(Database.use(({ read }) => read.query.users.findFirst({ where: { id: userId } })));
+  return {
+    name,
+    address: new URL(address),
+    claims: claimsOf(user, pending.scopes),
+    isAllowed: yield* isAllowed(pending, userId),
+  } satisfies ConsentView;
 });
 
 /** Lets the program learn what it asked for, and sends them back to it. */
@@ -335,8 +351,8 @@ export const allow = Effect.fn("Applications.allow")(function* (request: string,
       .values({ applicationId, userId, scopes })
       .onConflictDoUpdate({ target: [consents.applicationId, consents.userId], set: { scopes } });
     yield* auditPerson(person, { _tag: "ApplicationAllowed", name });
+    yield* SecondSteps.tell(person, "application_allowed");
   }
-  if (before === undefined) yield* SecondSteps.tell(person, "application_allowed");
   return { url: (yield* grant(pending, userId)).href };
 });
 
@@ -348,28 +364,8 @@ export const deny = Effect.fn("Applications.deny")(function* (request: string) {
 
 // What a program asks for afterwards.
 
-/** What a program learns of someone, as far as they allowed it. */
-const claimsOf = (
-  user: { readonly id: UserId; readonly name: string; readonly email: string; readonly language: string },
-  isVerified: boolean,
-  scopes: ReadonlyArray<Scope>,
-) => ({
-  sub: user.id,
-  ...(Array.contains(scopes, "profile") ? { name: user.name, locale: user.language } : {}),
-  ...(Array.contains(scopes, "email") ? { email: user.email, email_verified: isVerified } : {}),
-});
-
-const Claims = {
-  sub: Schema.String,
-  name: Schema.optionalKey(Schema.String),
-  locale: Schema.optionalKey(Schema.String),
-  email: Schema.optionalKey(Schema.String),
-  email_verified: Schema.optionalKey(Schema.Boolean),
-};
-export const UserInfo = Schema.Struct(Claims);
-
 const IdToken = Schema.Struct({
-  ...Claims,
+  ...Claims.fields,
   iss: Schema.String,
   aud: Schema.String,
   exp: Schema.Int,
@@ -483,7 +479,7 @@ export const exchange = Effect.fn("Applications.exchange")(function* (
         Jwt.sign(
           IdToken,
           {
-            ...claimsOf(user, user.verifiedAt !== null, used.scopes),
+            ...claimsOf(user, used.scopes),
             iss: yield* issuer,
             aud: application.id,
             iat: seconds,
@@ -515,9 +511,7 @@ export const userinfo = Effect.fn("Applications.userinfo")(function* (token: Red
       .innerJoin(users, eq(users.id, accessTokens.userId))
       .where(and(eq(accessTokens.digest, digest), gt(accessTokens.expiresAt, yield* DateTime.now))),
   );
-  return Option.map(Option.fromUndefinedOr(found), ({ scopes, user }) =>
-    claimsOf(user, user.verifiedAt !== null, scopes),
-  );
+  return Option.map(Option.fromUndefinedOr(found), ({ scopes, user }) => claimsOf(user, scopes));
 });
 
 // What someone has allowed.

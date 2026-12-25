@@ -64,9 +64,10 @@ export const account = {
     consequence: "The next sign-in there asks again",
   },
   consent: {
-    asks: (name: string) => `${name} receives`,
+    sent: "Data sent",
+    id: "ID",
     allow: "Allow",
-    deny: "Cancel",
+    deny: "Decline",
     going: "Signing in …",
   },
   phonePin: {

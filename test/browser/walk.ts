@@ -27,6 +27,10 @@ import type { Browser, BrowserContext, Locator, Page } from "playwright-core";
 
 import { CustomerRoute } from "#customer/routes";
 import { lena, staffEmail } from "#demo/Sample";
+import { CustomerId } from "#domain/Ids";
+import { Email } from "#domain/Text";
+import { tokenOf } from "#server/mail/Subscribers";
+import { Vault } from "#server/security/Vault";
 import { StaffRoute } from "#staff/routes";
 
 import { Installation, path } from "./installation.ts";
@@ -253,6 +257,14 @@ export const firstOf = Effect.fn("firstOf")(function* (staff: BrowserContext, li
   const found = yield* asked(() => staff.request.get(at(`/api/staff/${list}`)));
   const { entries } = yield* Schema.decodeUnknownEffect(Found)(yield* asked(() => found.json()));
   return yield* Effect.fromOption(Array.head(entries));
+});
+
+/** Where the link of a mail with news leads that went to an address. Nobody can read one here, so it is made as wsctl makes it. */
+export const newsOf = Effect.fn("newsOf")(function* (address: string) {
+  const { id } = yield* firstOf(yield* Office, `customers?search=${address}`);
+  const subscriber = { _tag: "Customer", id: CustomerId.make(id), email: Email.make(address) } as const;
+  const vault = yield* Layer.build(Layer.provide(Vault.layer, NodeCrypto.layer));
+  return at(`/unsubscribe/${yield* Effect.provideContext(tokenOf(subscriber), vault)}`);
 });
 
 /** The page of the server that the sample customer has ordered, which staff set up first. */

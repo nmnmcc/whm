@@ -25,7 +25,7 @@ export const offering = (id: string, text: string, action: string, lasts = Durat
 export const Telling = <M, C extends View.Children<M>>(
   h: Html.H<M>,
   { close: closing, notifications }: Pick<Wording["messages"]["common"], "close" | "notifications">,
-  /** Hears of the button in what is told, for pages that have something to take back. */
+  /** Hears of the button in what is told. Without it nothing on the page can be taken back, and there is no button. */
   onAction: ((id: string) => M) | null,
   children: () => C,
 ) =>

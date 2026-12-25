@@ -84,7 +84,7 @@ describe("Problem", () => {
       taxId: String.repeat(200)("x"),
       language: "en",
       timeZone: "Mars/Olympus",
-      marketing: false,
+      marketing: "none",
       key: { password: Redacted.make("short") },
       currency: "EUR",
     });

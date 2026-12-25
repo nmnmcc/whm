@@ -121,7 +121,7 @@ const ofCustomer = Effect.fnUntraced(function* (id: CustomerId, message: Message
   );
   const customer = yield* present(stored);
   if (message._tag === "Custom" && message.isMarketing) {
-    return customer.marketing && customer.status !== "closed" ? [ownerOf(customer)] : nobody;
+    return customer.marketing !== "none" && customer.status !== "closed" ? [ownerOf(customer)] : nobody;
   }
   const isAbout = (chosen: ReadonlyArray<MailKind>) => Array.contains(chosen, kindOf(message));
   const { settings, today } = yield* Office;
@@ -157,7 +157,7 @@ const ofChosen = Effect.fnUntraced(function* (id: CustomerId, to: ReadonlyArray<
   );
   const customer = yield* present(stored);
   const isMarketing = message._tag === "Custom" && message.isMarketing;
-  const isOwner = Array.some(to, ({ _tag }) => _tag === "Owner") && (!isMarketing || customer.marketing);
+  const isOwner = Array.some(to, ({ _tag }) => _tag === "Owner") && (!isMarketing || customer.marketing !== "none");
   const chosen = Array.filter(
     contacts,
     (contact) => !isMarketing && Array.some(to, (one) => one._tag === "Contact" && one.id === contact.id),

@@ -119,7 +119,7 @@ export const CustomerProfile = Html.component({
           Facts(h, [
             [own.language, endonyms[language]],
             [own.timeZone, timeZone ?? own.timeZoneNone],
-            [own.marketing, answer(marketing)],
+            [own.marketing, vocabulary.newsChoice[marketing]],
             [own.entryLinks, answer(entryLinks)],
           ]),
         questions: ({ fields }: Customer) => Facts(h, withGaps(words, keptFacts(words, fields))),

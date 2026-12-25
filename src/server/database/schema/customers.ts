@@ -65,6 +65,7 @@ import {
   CustomerStatus,
   type MailKind,
   NamedSet,
+  type NewsChoice,
   ProviderKind,
   SignInNotice,
   SignInStage,
@@ -204,7 +205,9 @@ export const customers = snakeCase.table(
     separateLines: boolean().notNull().default(false),
     /** What it receives of its documents besides the PDF, and what electronic ones name. */
     receiving: json(Receiving).notNull().default(receivesAsUsual),
-    marketing: boolean().notNull().default(false),
+    marketing: text().$type<NewsChoice>().notNull().default("none"),
+    /** The last day on which news or an offer were ordered. Whoever wants one mail in a quarter gets none until the next. */
+    newsOn: day(),
     /** When its owner or a contact last came in. */
     lastLoginAt: instant(),
     createdAt: instant()
@@ -228,7 +231,7 @@ export const customers = snakeCase.table(
         and (${t.status} = 'erased') = (${t.name} = '')
         and (${t.status} <> 'erased' or ${t.company} = '' and ${t.address} is null
           and ${t.phone} is null and ${t.taxId} = '' and ${t.confirmedTaxId} is null and ${t.timeZone} is null
-          and ${t.payerId} is null and ${t.gateway} is null and not ${t.marketing} and ${t.lastLoginAt} is null
+          and ${t.payerId} is null and ${t.gateway} is null and ${t.marketing} = 'none' and ${t.newsOn} is null and ${t.lastLoginAt} is null
           and ${t.receiving} ->> 'leitwegId' is null and ${t.receiving} ->> 'reference' = ''
           and ${t.receiving} ->> 'peppolId' is null)`,
     ),

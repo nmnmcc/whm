@@ -62,6 +62,9 @@ const Message = UiSchema.TaggedEnum({
   TookBack: { id: Schema.String },
 });
 
+/** Somebody has pressed the button in what was told. */
+const takeBack = (id: string) => Message.TookBack({ id });
+
 /** The page is made with what was true when it was opened, so this is asked for once it is there. */
 class GetSurroundings extends UiHttpApi.QueryService<GetSurroundings>()("staff/GetSurroundings", {
   ...outside,
@@ -156,7 +159,7 @@ const Frame = Html.component({
     const waysOn = Navigation.waysOn(texts, words.messages, visit, route);
 
     if (session === null) {
-      return Telling(h, words, () =>
+      return Telling(h, words, takeBack, () =>
         h.div
           .class("entrance")
           .children(
@@ -414,7 +417,7 @@ const Frame = Html.component({
         Confirm(h, { props: { realm: "staff" } }),
         SessionOver(h, { props: { door: StaffRoute.SignIn.href({ search: { next: StaffRoute.print(route) } }) } }),
       );
-    return Telling(h, words, office, (id) => Message.TookBack({ id }));
+    return Telling(h, words, takeBack, office);
   },
 });
 
