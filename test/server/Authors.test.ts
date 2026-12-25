@@ -12,10 +12,12 @@ import * as Accounts from "#server/Accounts";
 import { Actor } from "#server/Actor";
 import * as Attachments from "#server/Attachments";
 import * as Authors from "#server/Authors";
+import * as CustomerFiles from "#server/CustomerFiles";
+import { Database } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Handovers from "#server/Handovers";
 import * as Merging from "#server/Merging";
-import { inquiry, operation } from "#server/Operation";
+import { inquiry, known, operation } from "#server/Operation";
 import * as Projects from "#server/Projects";
 import * as QuoteMessages from "#server/QuoteMessages";
 import * as Quotes from "#server/Quotes";
@@ -82,9 +84,18 @@ const conversations = Effect.fnUntraced(function* (
         (files) => World.onAccount(id, Projects.write(projectId, { message: "Hello" }, files)),
         "attachments",
       );
+      yield* Attachments.withFiles(
+        [Desk.upload("letter.pdf")],
+        (files) => World.onAccount(id, CustomerFiles.send({ answersId: null, serviceId: null }, files)),
+        "accounts",
+      );
     }).pipe(Effect.provideService(Actor, { _tag: "User", id: userId, contactId, ip: "::1" })),
   );
+  const { read } = yield* Database;
   const said = Effect.gen(function* () {
+    // The account may be a part of another one by now.
+    const { customerId } = yield* known(read.query.projects.findFirst({ where: { id: projectId } }));
+    const letters = customerId === null ? [] : yield* inquiry(CustomerFiles.list(customerId));
     const { own: quote } = yield* inquiry(Quotes.find(quoteId));
     const project = yield* inquiry(Projects.view(projectId, staff)).pipe(Desk.asAdmin(adminId));
     const { replies } = yield* Desk.staffView(adminId, ticket.id);
@@ -93,6 +104,7 @@ const conversations = Effect.fnUntraced(function* (
       quote: names(quote.messages),
       project: names(project.messages),
       files: names(Array.map(project.files, Struct.get("by"))),
+      letters: names(Array.map(letters, ({ author: name }) => ({ name }))),
     };
   });
   return { said };
@@ -108,7 +120,7 @@ layer(World.layer, { buildPerTest: true })("What is said for an account", (test)
       const next = yield* Desk.addMember(lena.id, { email: Email.make("office@example.org"), name: "Ada" });
       const { said } = yield* conversations(lena, member);
       const both = ["Lena Schmidt", "Mary Shelley"];
-      const before = { ticket: ["Lena Schmidt", ...both], quote: both, project: both, files: both };
+      const before = { ticket: ["Lena Schmidt", ...both], quote: both, project: both, files: both, letters: both };
       assert.deepStrictEqual(yield* said, before);
 
       yield* World.onAccount(lena.id, Accounts.update({ name: "Schmidt Ltd" }));
@@ -136,7 +148,7 @@ layer(World.layer, { buildPerTest: true })("What is said for an account", (test)
   test.effect("is known wherever a record names somebody of the account", () =>
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer();
-      const known = Array.map(yield* operation(Authors.ofOwner(id)), ({ table }) => getTableConfig(table).name);
+      const covered = Array.map(yield* operation(Authors.ofOwner(id)), ({ table }) => getTableConfig(table).name);
       const naming = pipe(
         Record.values(tables),
         Array.filter((table) => is(table, PgTable)),
@@ -149,7 +161,7 @@ layer(World.layer, { buildPerTest: true })("What is said for an account", (test)
         ),
         Array.map(Struct.get("name")),
       );
-      assert.sameMembers(naming, known);
+      assert.sameMembers(naming, covered);
     }),
   );
 });

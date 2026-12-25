@@ -890,6 +890,7 @@ export const setup: StaffTexts["setup"] = {
       event: "Evento",
       expiresOn: "Data de expiração",
       failures: "Falhas",
+      file: "Arquivo",
       other: "Outra conta",
       heldBack: "Em espera",
       fields: "Campos personalizados",

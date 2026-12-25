@@ -1,5 +1,5 @@
-/** Files that staff keep with an account, such as a contract. The customer sees those that are shared. */
-import { Schema } from "effect";
+/** Files that staff keep with an account, such as a contract, and those that its customer has sent. */
+import { Array, Schema } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -7,22 +7,28 @@ import * as Action from "#components/Action";
 import { LinkButton } from "#components/Button";
 import { Editing } from "#components/Editing";
 import * as Fields from "#components/Fields";
-import { Enclosures, Files, packing } from "#components/Files";
+import { Files, packing, SomeEnclosures } from "#components/Files";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
-import { Status, Moment } from "#components/Show";
+import { serviceChoice, serviceChoices } from "#components/ServiceChoices";
+import { Day, Moment } from "#components/Show";
+import { FileBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { FileInput } from "#domain/CustomerFiles";
 import { CustomerFileId, CustomerId } from "#domain/Ids";
+import type { ServiceEntry } from "#domain/Services";
 import { addressIn } from "#domain/Site";
+import { FileStanding } from "#domain/Vocabulary";
 
 import { addresses, commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { ServicesOf } from "../support/ServicesOf.ts";
 import { CustomerPage, GetCustomer } from "./Frame.ts";
+import { ListCustomerServices } from "./Records.ts";
 
 const pack = packing(FileInput);
 
@@ -52,7 +58,7 @@ class RemoveFile extends UiHttpApi.CommandService<RemoveFile>()("staff/RemoveAcc
 const Place = Schema.Struct({ id: CustomerId, fileId: CustomerFileId });
 
 const AddForm = Form.about("AddFileForm", CustomerId, {
-  input: Schema.Struct({ file: FileInput, enclosures: Enclosures }),
+  input: Schema.Struct({ file: FileInput, enclosures: SomeEnclosures }),
   command: AddFile,
   args: ({ enclosures, file }, id) => ({ id, input: file, files: enclosures.files }),
 });
@@ -90,7 +96,7 @@ export const CustomerFiles = Html.component({
     },
     view: (h) => {
       const { texts, visit, words } = h.reads;
-      const { common } = words.messages;
+      const { common, vocabulary } = words.messages;
       const own = texts.customers.files;
       const { params, search } = h.props.route;
       const back = StaffRoute.CustomerFiles.href({ params });
@@ -98,9 +104,19 @@ export const CustomerFiles = Html.component({
       const about = <Whole extends object>(
         fields: Fields.Fields<typeof Message.Type, Whole>,
         cell: Form.Cell<typeof FileInput.Encoded, Whole>,
+        services: ReadonlyArray<ServiceEntry>,
       ) => [
         fields.text(Form.at(cell, "title"), { label: own.title }),
-        fields.checkbox(Form.at(cell, "shared"), { label: own.shared }),
+        fields.select(Form.at(cell, "standing"), {
+          label: own.state,
+          options: Array.map(FileStanding.literals, (value) => ({ value, label: vocabulary.fileStanding[value] })),
+        }),
+        cell.value.standing === "to_sign" && fields.optionalDay(Form.at(cell, "signBy"), { label: own.signBy }),
+        Array.isReadonlyArrayNonEmpty(services) &&
+          fields.optionalSelect(Form.at(cell, "serviceId"), {
+            label: common.project.service,
+            options: serviceChoices(words, services),
+          }),
       ];
 
       return CustomerPage(h, h.reads, h.queries.customer, "CustomerFiles", (customer) =>
@@ -125,18 +141,22 @@ export const CustomerFiles = Html.component({
                       subject: customer.id,
                       success: own.added,
                       initial: {
-                        file: { title: "", shared: false },
+                        file: { title: "", standing: "internal", signBy: null, serviceId: null },
                         enclosures: { files: [], limits: visit.site.files.downloads },
                       },
                     },
                     onEmit: { Sent: () => Message.Saved() },
                     view: (form) => {
                       const fields = Fields.of(h, words, form);
-                      return fields.form(
-                        fields.files(fields.cell("enclosures"), { label: own.file }),
-                        ...about(fields, fields.cell("file")),
-                        fields.finish(common.save, back),
-                      );
+                      return ServicesOf(h, {
+                        props: { chosen: customer.id },
+                        view: ({ services }) =>
+                          fields.form(
+                            fields.files(fields.cell("enclosures"), { label: own.file }),
+                            ...about(fields, fields.cell("file"), services),
+                            fields.finish(common.save, back),
+                          ),
+                      });
                     },
                   }),
               },
@@ -144,11 +164,18 @@ export const CustomerFiles = Html.component({
                 title: own.edit,
                 form: (file) =>
                   EditForm(h, {
-                    props: { subject: { id: customer.id, fileId: file.id }, initial: filled(file) },
+                    props: {
+                      subject: { id: customer.id, fileId: file.id },
+                      initial: filled({ ...file, serviceId: file.service?.id ?? null }),
+                    },
                     onEmit: { Sent: () => Message.Saved() },
                     view: (form) => {
                       const fields = Fields.of(h, words, form);
-                      return fields.form(...about(fields, form.whole), fields.finish(common.save, back));
+                      return ServicesOf(h, {
+                        props: { chosen: customer.id },
+                        view: ({ services }) =>
+                          fields.form(...about(fields, form.whole, services), fields.finish(common.save, back)),
+                      });
                     },
                   }),
               },
@@ -176,17 +203,21 @@ export const CustomerFiles = Html.component({
                     ),
                 },
                 {
-                  name: own.seenBy,
-                  cell: ({ shared }) =>
-                    shared ? Status(h, "good", own.customerToo) : Status(h, "quiet", own.onlyStaff),
+                  name: common.project.service,
+                  cell: ({ service }) => (service === null ? null : serviceChoice(words, service).label),
+                },
+                {
+                  name: own.state,
+                  cell: ({ signBy, standing }) =>
+                    h.div(
+                      FileBadge(h, words, standing),
+                      signBy !== null && h.div.class("faint small").children(Day(h, words, signBy)),
+                    ),
                 },
                 {
                   name: own.addedBy,
                   cell: ({ author, createdAt }) =>
-                    h.div(
-                      Moment(h, words, createdAt),
-                      author !== null && h.div.class("faint small").children(author.name),
-                    ),
+                    h.div(Moment(h, words, createdAt), author !== null && h.div.class("faint small").children(author)),
                 },
                 {
                   name: null,
@@ -216,4 +247,13 @@ export const CustomerFiles = Html.component({
       );
     },
   })
-  .pipe(Component.provide([GetCustomer.layer, ListFiles.layer, AddFile.layer, EditFile.layer, RemoveFile.layer]));
+  .pipe(
+    Component.provide([
+      GetCustomer.layer,
+      ListCustomerServices.layer,
+      ListFiles.layer,
+      AddFile.layer,
+      EditFile.layer,
+      RemoveFile.layer,
+    ]),
+  );

@@ -1,6 +1,6 @@
 /** Mails that go out by themselves some days before or after something. The daily work sends them. */
 import { and, between, count, eq, exists, gte, inArray, max, not, type SQL, sql } from "drizzle-orm";
-import { Array, DateTime, Effect } from "effect";
+import { Array, DateTime, Effect, HashSet } from "effect";
 
 import { addDays } from "#domain/CalendarDate";
 import type { ServiceConditions } from "#domain/Conditions";
@@ -11,12 +11,12 @@ import { variablesOf } from "#domain/Templates";
 import { find as textOf } from "#domain/Translated";
 import { LiveServiceStatus } from "#domain/Vocabulary";
 
-import { mayGet } from "./Campaigns.ts";
 import { ofCustomers, ofServices } from "./Conditions.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { mailKept } from "./Jobs.ts";
 import { checkAll } from "./mail/Template.ts";
+import { admit, isReader } from "./News.ts";
 import { asked, audit, first, known, Office } from "./Operation.ts";
 
 const { customers, followUpMails: mails, followUps, orders, services } = tables;
@@ -27,7 +27,7 @@ export const list = Effect.gen(function* () {
   const { read } = yield* Database;
   const sent = read.$with("sent").as(
     read
-      .select({ id: mails.followUpId, number: count().as("number"), last: max(mails.sentAt).as("last") })
+      .select({ id: mails.followUpId, number: count(mails.sentAt).as("number"), last: max(mails.sentAt).as("last") })
       .from(mails)
       .groupBy(mails.followUpId),
   );
@@ -128,7 +128,7 @@ const dueOf = Effect.fnUntraced(function* ({ conditions, id, isMarketing, since 
   const { customers: asking, moment } = conditions;
   /** Whether something was so many days ago, or is so many days ahead, and that came while it was on. */
   const has = (day: SQL, days: number) => between(day, addDays(since, days), addDays(today, days));
-  const isFor = and(mayGet(isMarketing), yield* ofCustomers(asking));
+  const isFor = and(isReader(isMarketing), yield* ofCustomers(asking));
   const isNew = (event: SQL) =>
     not(
       exists(
@@ -216,7 +216,10 @@ export const due = Effect.gen(function* () {
   );
 }).pipe(Effect.withSpan("FollowUps.due"));
 
-/** Sends one of them, and keeps in mind for what. */
+/**
+ * Sends one of them, and keeps in mind for what. Whoever wants one mail with news in a quarter and has had it does not get
+ * this one later, when what it is about is long over.
+ */
 export const send = Effect.fn("FollowUps.send")(function* ({
   about,
   customerId,
@@ -234,6 +237,11 @@ export const send = Effect.fn("FollowUps.send")(function* ({
   yield* Effect.forEach(
     made,
     Effect.fnUntraced(function* ({ mailId }) {
+      const readers = yield* admit([customerId], isMarketing);
+      if (HashSet.isEmpty(readers)) {
+        yield* writer.update(mails).set({ sentAt: null }).where(eq(mails.mailId, mailId));
+        return;
+      }
       yield* mailKept(mailId, customerId, { _tag: "Custom", draft, about, templateId: null, isMarketing });
       const subject = textOf(draft, [settings.language])?.text.subject ?? "";
       yield* audit({ _tag: "MessageSent", subject, customers: 1 }, customerId);

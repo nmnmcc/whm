@@ -41,11 +41,14 @@ export const limitsOf = ({
   pictures,
 });
 
-/** Whether a file is of a type that is accepted, as far as its name shows it. */
-export const isAcceptedType = (name: string, types: FileLimits["types"]): boolean =>
-  Predicate.isNull(types) ||
+/** The type of a file as far as its name shows it, such as `.pdf`. */
+export const typeOf = (name: string): Option.Option<string> =>
   pipe(
     String.toLowerCase(name),
     String.match(/\.[^.]+$/u),
-    Option.exists(([extension]) => Array.contains(types, extension)),
+    Option.map(([type]) => type),
   );
+
+/** Whether a file is of a type that is accepted. */
+export const isAcceptedType = (name: string, types: FileLimits["types"]): boolean =>
+  Predicate.isNull(types) || Option.exists(typeOf(name), (type) => Array.contains(types, type));

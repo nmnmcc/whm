@@ -146,7 +146,7 @@ const Site = Component.provide(
       Router.subscription(StaffRoute, model.route, (route) => ({ _tag: "Moved" as const, route })),
     ],
     view: (h, { route }) =>
-      Telling(h, h.reads.words, () => h.main(route._tag === "CannedReplies" ? Thing(h, {}) : h.p("Liste"))),
+      Telling(h, h.reads.words, null, () => h.main(route._tag === "CannedReplies" ? Thing(h, {}) : h.p("Liste"))),
   }),
   [{ provider: Words, props: () => reader }, Rights, Around, GoingOn.layer],
 );
@@ -206,7 +206,7 @@ const Desk = Component.provide(
         }),
         open: { label: "Seite", href: "" },
       };
-      return Telling(h, h.reads.words, () =>
+      return Telling(h, h.reads.words, null, () =>
         Panes(h, {
           isOffered: opened === undefined,
           back: { label: "Liste", href: list() },

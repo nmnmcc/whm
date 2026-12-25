@@ -17,7 +17,7 @@ import { SettingLines } from "#components/Lines";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { dialled } from "#components/Phone";
-import { languages, ZoneField } from "#components/Profile";
+import { languages, newsChoices, ZoneField } from "#components/Profile";
 import { Beside, Figures, Part } from "#components/Record";
 import { Settled } from "#components/Settled";
 import { Day } from "#components/Show";
@@ -136,7 +136,6 @@ export const Account = Html.component({
             : input;
         const residence = residenceOf(value.address, value.taxId);
         const isChecked = account.taxIdState !== null && value.taxId === account.taxId;
-        const news = fields.cell("marketing");
         return h.div.class("form-pairs stack stack-l").children(
           Part(
             h,
@@ -203,17 +202,11 @@ export const Account = Html.component({
                   isDemanded: demands(visit.site, "phone"),
                 }),
               ),
-              fields.select(
-                { path: news.path, value: news.value ? "on" : "off", set: (chosen) => news.set(chosen === "on") },
-                {
-                  label: profile.news,
-                  hint: words.translate(visit.site.consent.text) || undefined,
-                  options: [
-                    { value: "on", label: profile.getsNews },
-                    { value: "off", label: profile.getsNoNews },
-                  ],
-                },
-              ),
+              fields.select(fields.cell("marketing"), {
+                label: profile.news,
+                hint: words.translate(visit.site.consent.text) || undefined,
+                options: newsChoices(words),
+              }),
             ),
           ),
         );

@@ -67,7 +67,7 @@ const profile = (taxId: string): ProfileChange => ({
   taxId,
   language: "de",
   timeZone: null,
-  marketing: false,
+  marketing: "none",
   receiving: receivesAsUsual,
 });
 

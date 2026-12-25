@@ -104,6 +104,10 @@ export const startOfWeek = (self: CalendarDate, first: number): CalendarDate =>
 /** The first of its month. */
 export const startOfMonth = (self: CalendarDate): CalendarDate => addMonths(self, 0, 1);
 
+/** The first day of its quarter. */
+export const startOfQuarter = (self: CalendarDate): CalendarDate =>
+  addMonths(self, -((DateTime.getPartUtc(midnight(self), "month") - 1) % 3), 1);
+
 /** A year alone, as addresses have it. */
 export const Year = Schema.String.check(Schema.isPattern(/^[12]\d{3}$/));
 

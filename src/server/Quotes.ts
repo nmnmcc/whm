@@ -605,7 +605,7 @@ export const staffList = Effect.fn("Quotes.staffList")(function* ({ stage, ...fi
 });
 
 /** Customers do not see what is not sent yet. */
-const sent = Array.filter(QuoteStage.literals, (stage) => stage !== "draft");
+export const sent = Array.filter(QuoteStage.literals, (stage) => stage !== "draft");
 
 /** What a state is to whoever has to answer the quote, for whom it ends with its last day. */
 const inState = (state: OwnQuoteState | undefined): Pick<Wanted, "isExpired" | "stages"> =>

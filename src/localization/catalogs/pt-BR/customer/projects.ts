@@ -22,4 +22,5 @@ export const projects: CustomerTexts["projects"] = {
   ticket: (number) => `Chamado ${number}`,
   settled: "Tarefa concluída",
   handedBack: "De volta à equipe",
+  mail: "E-mail",
 };

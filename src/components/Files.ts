@@ -32,14 +32,19 @@ export const problemOf = ({ name, size }: File, { megabytes, types }: FileLimits
 export const problemOfAll = (files: ReadonlyArray<File>, { most }: FileLimits): Problem | undefined =>
   files.length > most ? { _tag: "TooMany", most } : undefined;
 
-/** The files of a form, and what the operator accepts of them. */
-export const Enclosures = Schema.Struct({ files: Files, limits: FileLimits }).check(
-  Schema.makeFilter(
-    ({ files, limits }) =>
-      problemOfAll(files, limits) === undefined && Array.every(files, (file) => problemOf(file, limits) === undefined),
-    { expected: "files that are accepted" },
-  ),
+const areAccepted = Schema.makeFilter(
+  ({ files, limits }: { readonly files: ReadonlyArray<File>; readonly limits: FileLimits }) =>
+    problemOfAll(files, limits) === undefined && Array.every(files, (file) => problemOf(file, limits) === undefined),
+  { expected: "files that are accepted" },
 );
+
+/** The files of a form, and what the operator accepts of them. */
+export const Enclosures = Schema.Struct({ files: Files, limits: FileLimits }).check(areAccepted);
+/** Those of a form that is about them, so that there is at least one. */
+export const SomeEnclosures = Schema.Struct({
+  files: Files.check(Schema.isMinLength(1)),
+  limits: FileLimits,
+}).check(areAccepted);
 export type Enclosures = typeof Enclosures.Type;
 
 /** Puts files into what a form sends. */

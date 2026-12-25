@@ -14,6 +14,7 @@ import type {
   ContactState,
   CustomerStatus,
   DomainStatus,
+  FileStanding,
   InvoiceStatus,
   IssueStatus,
   OrderStatus,
@@ -74,6 +75,13 @@ export const DisputeBadge = badge<DisputeState>((names) => names.disputeState, {
   waits: "warn",
   won: "good",
   lost: "quiet",
+});
+
+export const FileBadge = badge<FileStanding>((names) => names.fileStanding, {
+  internal: "quiet",
+  shared: "quiet",
+  to_sign: "warn",
+  signed: "good",
 });
 
 export const PayoutBadge = badge<PayoutState>((names) => names.payoutState, {

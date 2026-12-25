@@ -7,7 +7,6 @@ import { CalendarDate } from "#domain/CalendarDate";
 import { type AdminId, type CustomerId, FailureId, InvoiceId, MailId, UserId } from "#domain/Ids";
 import type { Recipient } from "#domain/Job";
 import type { TimelineFilter } from "#domain/Logs";
-import type { MailFilter } from "#domain/Mail";
 import type { Audience } from "#domain/Mailings";
 import type { Message } from "#domain/Message";
 import type { QuoteInput } from "#domain/Quotes";
@@ -20,9 +19,10 @@ import * as tables from "#server/database/schema/index";
 import * as Endings from "#server/Endings";
 import * as Filing from "#server/Filing";
 import * as JobStore from "#server/JobStore";
+import * as Logs from "#server/Logs";
 import * as MailAccounts from "#server/MailAccounts";
 import * as Mails from "#server/Mails";
-import { first, inquiry, known, ofAccount, operation } from "#server/Operation";
+import { first, inquiry, known, operation } from "#server/Operation";
 import * as Quotes from "#server/Quotes";
 import { Vault } from "#server/security/Vault";
 
@@ -525,9 +525,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       const old = yield* Post.letterTo("old@example.com");
       assert.include(old.text, "Guten Tag,");
       assert.include(old.text, "new@example.com");
-      // Staff find both in the account, its people only what went to one of them.
-      const seen = yield* inquiry(ofAccount(customer.id)(Mails.ownLog({}, null)));
-      assert.deepStrictEqual(Array.map(seen.entries, Struct.get("recipients")), [[email("kim@example.com")]]);
+      // Staff find both in the account.
       assert.lengthOf((yield* inquiry(Mails.log({}, customer.id))).entries, 2);
     }),
   );
@@ -824,59 +822,18 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       const other = yield* World.addCustomer("Bob");
       yield* Post.deliver(toCustomer(id), { _tag: "Welcome" });
       const entry = yield* onlyEntry;
-      const read = (customerId: CustomerId) => inquiry(ofAccount(customerId)(Mails.ownMail(entry.id, null)));
-      assert.include((yield* read(id)).body, "Ada Lovelace");
-      World.isWith(yield* Effect.flip(read(other.id)), { _tag: "NotFound" });
       World.isWith(yield* Effect.flip(inquiry(Mails.mail(entry.id, other.id))), { _tag: "NotFound" });
-      assert.isEmpty((yield* inquiry(ofAccount(other.id)(Mails.ownLog({}, null)))).entries);
       assert.lengthOf((yield* inquiry(Mails.log({}))).entries, 1);
       assert.isEmpty((yield* inquiry(Mails.log({ before: entry.id }))).entries);
       assert.deepStrictEqual(yield* Effect.forEach(filtersFor(entry.recipient), foundBy), [0, 1, 0]);
     }),
   );
 
-  test.effect("are there once for an account, whoever of it got them, and as whoever reads got them", () =>
-    Effect.gen(function* () {
-      const { email: ada, id, ownerId } = yield* World.addCustomer("Ada");
-      const books = email("books@example.com");
-      const kim = email("kim@example.com");
-      yield* Desk.addContact(id, { email: books, copies: ["invoice"], language: "de" });
-      const member = yield* Desk.addMember(id, { email: kim, name: "Kim", copies: ["invoice"], language: "ja" });
-      const { invoice } = yield* bill(id);
-      yield* Post.deliver(toCustomer(id), { _tag: "Welcome" });
-      const other = MailId.make("6f0c1d2e-3b4a-7c5d-8e6f-7a8b9c0d1e30");
-      yield* Post.deliver(toCustomer(id), { _tag: "InvoiceCreated", invoiceId: invoice.id }, other);
-      const list = (filter: MailFilter) =>
-        Effect.map(inquiry(ofAccount(id)(Mails.ownLog(filter, null))), ({ entries: found }) => found);
-      const kindsOf = (filter: MailFilter) => Effect.map(list(filter), Array.map(Struct.get("kind")));
-
-      const [sent, welcome, ...others] = yield* list({});
-      assert.isEmpty(others);
-      World.isWith(welcome, { recipients: [ada], kind: "general" });
-      World.isWith(sent, { recipients: [ada, books, kim], kind: "invoice" });
-      assert.deepStrictEqual(yield* kindsOf({ search: `${invoice.number}` }), ["invoice"]);
-      assert.deepStrictEqual(yield* kindsOf({ search: "BOOKS@" }), ["invoice"]);
-      assert.deepStrictEqual(yield* kindsOf({ search: "%" }), []);
-      assert.deepStrictEqual(yield* kindsOf({ kind: "invoice" }), ["invoice"]);
-      assert.deepStrictEqual(yield* kindsOf({ kind: "domain" }), []);
-      const { id: newest } = yield* known(Effect.succeed(sent));
-      assert.deepStrictEqual(yield* kindsOf({ before: newest }), ["general"]);
-
-      const read = (reader: UserId | null) => inquiry(ofAccount(id)(Mails.ownMail(newest, reader)));
-      World.isWith(yield* read(ownerId), { language: "en", recipients: [ada, books, kim] });
-      World.isWith(yield* read(null), { language: "en" });
-      World.isWith(yield* read(member.userId), { language: "ja", recipients: [kim, ada, books] });
-      const [theirs] = (yield* inquiry(ofAccount(id)(Mails.ownLog({}, member.userId)))).entries;
-      assert.strictEqual(theirs?.id, newest);
-      assert.strictEqual(theirs?.subject, (yield* read(member.userId)).subject);
-    }),
-  );
-
   test.effect("from the staff go to those who are meant, once each", () =>
     Effect.gen(function* () {
-      const ada = yield* World.addCustomer("Ada", { marketing: true });
+      const ada = yield* World.addCustomer("Ada", { marketing: "all" });
       const bob = yield* World.addCustomer("Bob");
-      const cleo = yield* World.addCustomer("Cleo", { marketing: true, status: "closed" });
+      const cleo = yield* World.addCustomer("Cleo", { marketing: "all", status: "closed" });
       const productId = yield* World.addProduct({ prices: { monthly: 1000 } });
       yield* World.running(ada.id, productId);
       yield* World.running(bob.id, productId);
@@ -925,7 +882,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
 
   test.effect("with news go only to who wants them, and one click ends them", () =>
     Effect.gen(function* () {
-      const { id } = yield* World.addCustomer("Ada", { marketing: true });
+      const { id } = yield* World.addCustomer("Ada", { marketing: "all" });
       yield* Desk.addContact(id, { email: email("kim@example.com"), copies: ["general"] });
       const news = custom(id, "News", "{{greeting}} See https://example.org/new.", true);
       yield* Post.deliver(toCustomer(id), news);
@@ -944,7 +901,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       yield* Post.deliver(toCustomer(id), news, MailId.make("7f0c1d2e-3b4a-7c5d-8e6f-7a8b9c0d1e2f"));
       assert.lengthOf(yield* Post.letters, 1);
       const { marketing } = yield* Database.use(({ read }) => known(read.query.customers.findFirst({ where: { id } })));
-      assert.isFalse(marketing);
+      assert.strictEqual(marketing, "none");
 
       // What is not news goes on, also to contacts, and has no such link.
       yield* update(id, { language: "ja" });
@@ -963,9 +920,35 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
     }),
   );
 
+  test.effect("lead to the choice of how many there shall be, which the log keeps", () =>
+    Effect.gen(function* () {
+      const { email: old, id } = yield* World.addCustomer("Ada", { marketing: "all" });
+      yield* World.setRules({ consentText: { en: "Send me your news" } });
+      yield* Post.deliver(toCustomer(id), custom(id, "News", "{{greeting}}", true));
+      const token = String.replace(/^.*\//, "")((yield* Post.onlyLetter).unsubscribe?.href ?? "");
+      const seen = inquiry(Mails.subscription(token));
+      assert.deepStrictEqual(yield* seen, { _tag: "News", email: old, choice: "all" });
+      yield* Mails.chooseNews(token, "quarterly");
+      assert.deepStrictEqual(yield* seen, { _tag: "News", email: old, choice: "quarterly" });
+      yield* Mails.chooseNews(token, "quarterly");
+      const [last, ...before] = yield* inquiry(Logs.consents(id));
+      assert.deepStrictEqual(last?.activity, { _tag: "ConsentGiven", choice: "quarterly", words: "Send me your news" });
+      assert.isEmpty(before);
+      World.isWith(yield* Effect.flip(Mails.chooseNews(World.forged(token), "all")), { rule: "link_expired" });
+      assert.isNull(yield* inquiry(Mails.subscription(World.forged(token))));
+
+      // Whoever reads the address that the account had before learns nothing of the new one, and can only end the news.
+      yield* update(id, { email: email("lovelace@example.com") });
+      assert.deepStrictEqual(yield* seen, { _tag: "News", email: old, choice: "quarterly" });
+      World.isWith(yield* Effect.flip(Mails.chooseNews(token, "all")), { rule: "link_expired" });
+      yield* Mails.chooseNews(token, "none");
+      assert.deepStrictEqual(yield* seen, { _tag: "News", email: old, choice: "none" });
+    }),
+  );
+
   test.effect("do not take what was sealed for something else as a way to unsubscribe", () =>
     Effect.gen(function* () {
-      const { id } = yield* World.addCustomer("Ada", { marketing: true });
+      const { id } = yield* World.addCustomer("Ada", { marketing: "all" });
       const vault = yield* Vault;
       const sealed = yield* vault.seal("service", Redacted.make(id));
       const token = Buffer.from(sealed).toString("base64url");

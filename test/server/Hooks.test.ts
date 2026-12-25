@@ -113,12 +113,12 @@ layer(World.layer, { buildPerTest: true })("Hooks", (test) => {
     Effect.gen(function* () {
       yield* addHook({ events: ["OrderPlaced"] });
       yield* addHook({ name: "Newsletter", events: ["OrderPlaced"], withContact: true });
-      const { customer } = yield* billed({ marketing: true });
+      const { customer } = yield* billed({ marketing: "all" });
       yield* World.work;
       const contacts = Array.map(yield* events, (event) => event.customer?.contact);
       assert.sameDeepMembers(contacts, [
         undefined,
-        { email: customer.email, language: "en", country: null, marketing: true },
+        { email: customer.email, language: "en", country: null, marketing: "all" },
       ]);
     }),
   );

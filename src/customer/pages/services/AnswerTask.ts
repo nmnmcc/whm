@@ -79,9 +79,7 @@ export const AnswerTask = Html.component({
                 name: isConfirmed.value ? own.settled : own.handedBack,
                 end: words.format.day(words.today),
               },
-              ...(visit.session === null
-                ? []
-                : [{ icon: "mail" as const, name: texts.titles.Mail, end: visit.session.email }]),
+              ...(visit.session === null ? [] : [{ icon: "mail" as const, name: own.mail, end: visit.session.email }]),
             ]),
             fields.finish(
               isConfirmed.value ? own.confirm : own.giveBack,

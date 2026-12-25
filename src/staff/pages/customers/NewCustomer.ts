@@ -75,7 +75,7 @@ export const NewCustomer = Html.component({
                     taxId: "",
                     language,
                     timeZone: null,
-                    marketing: false,
+                    marketing: "none",
                     email: h.props.route.search.email ?? "",
                     currency: Option.match(Array.head(currencies), { onNone: () => "", onSome: ({ code }) => code }),
                   },

@@ -532,7 +532,7 @@ const changeFrom = ({
 });
 
 /** Nobody is told what they were suspected of. */
-const toldStatus = ({ status }: { readonly status: OrderStatus }): OwnOrderStatus =>
+export const toldStatus = ({ status }: { readonly status: OrderStatus }): OwnOrderStatus =>
   status === "fraud" ? "cancelled" : status;
 
 /** Whether a service or a domain still belongs to a customer, as it can have been given to somebody else since. */

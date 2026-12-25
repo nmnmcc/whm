@@ -48,6 +48,7 @@ test still arrives.
 | Accounts split again                                                      | Staff have [split two accounts](billing.md#two-accounts-of-one-customer) that had been one for some days                          |
 | Account offered to a member, Offer of an account declined                 | [An owner wants to hand the account over](security.md#who-owns-an-account). The first goes to the member, the second to the owner |
 | Account closed by its owner                                               | [The owner closes the account](security.md#who-owns-an-account)                                                                   |
+| File to be signed                                                         | Staff want the customer [to sign a file](support.md#files-of-an-account)                                                          |
 | Address of the account changed, New owner of the account                  | As the names say                                                                                                                  |
 | Order confirmation                                                        | An order was placed                                                                                                               |
 | New invoice                                                               | An invoice was issued on which something is left to pay                                                                           |
@@ -88,6 +89,7 @@ test still arrives.
 | Affiliate’s figures of the month                                          | [Something came through their link](billing.md#affiliates) in the last month                                                      |
 | To staff: new order, To staff: message in a ticket, To staff: failed task | Somebody should look                                                                                                              |
 | To staff: cancellation requested, To staff: account details changed       | A customer did that. Staff who do it themselves cause no mail                                                                     |
+| To staff: file from a customer                                            | A customer [has uploaded a file](support.md#files-of-an-account). Staff who do it for them cause no mail                          |
 | To staff: quote answered                                                  | The customer has accepted a quote or does not want it. Staff who note that themselves cause no mail                               |
 | To staff: message about a quote                                           | A customer has written about a quote, or wants to have it changed or offered again                                                |
 | To staff: something to do                                                 | A domain needs work by hand, as no registrar does it                                                                              |
@@ -113,8 +115,12 @@ its members and its contacts below each other, and invoices, services, domains, 
 beside each other. A tick counts at once. Who hears of the [network](content.md#network-status) is chosen on its page. Mails about signing
 in go to the person alone, and so are not in the table.
 
-In **Mails** of their account they read again what was sent to it and to its contacts. Each mail stands there once, with everybody
-who got it, and is found by its subject, by an address or by its kind.
+In **Mails and files** of their account they read again what was sent to it and to its contacts. Each mail stands there once,
+with everybody who got it, what it is about and how that stands now. It is found by its subject, by an address, by its kind or
+by its year. **Send again** [makes it anew](#send-a-mail-again), with its invoice or quote, for those who get mails of its kind now, up
+to 20 times a day. It is not there for a mail that would not be true any more, such as a reminder of an invoice that is paid.
+Mails about signing in are there too, for the person who got them and for nobody else, and cannot be sent again. What was
+secret in a mail is not kept.
 
 With **Choice of mails by customers** in the settings, the owner of an account can take a tick from its address too, as soon
 as somebody else gets that kind. If nobody else gets it any more, it goes to the address of the account again, so that no mail
@@ -286,6 +292,14 @@ the place of **Service ready**, as its farewell the one of **Service ended**.
 Mark the mail with **News or offer** if it is one. Then only those get it who have said that they want such mails, and
 each has a link to unsubscribe. The law of many countries demands both. Closed accounts never get any of these mails.
 
+Customers choose how many they want: **All**, **One per quarter** or **None**. The link in each mail leads to that choice without
+signing in, and it is in their profile and in yours of them. The button with which a mail program unsubscribes ends all of them
+at once. The choice is about news and offers alone, as invoices and what concerns a service have to arrive.
+
+Whoever wants one per quarter gets the first that is sent in it, and is passed over by all others until the next quarter begins, in
+the time zone of your company. A follow-up that they miss that way does not reach them later. Once an account has another
+address, a link that went to the one before can still end the news, and nothing else.
+
 Each customer gets the text in their language, and where that is missing, the first one. **Send test mail** sends you the text
 of one language with your own name in it.
 
@@ -315,7 +329,7 @@ drafts and what was sent, with whom each is for, who has written it, how many ar
 A campaign is a draft until you send it, and until then you can change everything on its page. Its figures say how many customers
 the conditions match, and how many of them get no mail:
 
-- **Skipped** are those who want no news, if the mail is one, and those whose last mail [came back](#mails-that-come-back).
+- **Skipped** are those who want no news, or have had their one of this quarter, if the mail is one, and those whose last mail [came back](#mails-that-come-back).
   They are in again as soon as a later mail arrives at their address.
 - **Left out** are those whom you have taken out by hand. Press the number of **Recipients** to see everybody by name, look for
   somebody, and leave them out or take them in again. The conditions stay as they are.
@@ -325,7 +339,8 @@ and in which language each customer reads the mail. Enter a **Start time**, or l
 it begins, **Back to draft** takes it back, and nobody has got anything. What is not saved yet has to be saved before.
 
 When it begins, wsctl settles who gets it: those whom the conditions mean at that moment. Who becomes a customer
-afterwards does not get it, and who closes the account or does not want news any more before it is their turn is skipped.
+afterwards does not get it, and who closes the account, does not want news any more or gets other news for the quarter before it
+is their turn is skipped.
 
 It then goes out in portions: **Customers per portion**, and after **Minutes between portions** the next. The page of
 the campaign shows a square for each customer and when each portion went out, how many are waiting, on their way, sent, came back,

@@ -52,7 +52,11 @@ export const campaigns: StaffTexts["campaigns"] = {
   excluded: "Ausgenommen",
   leaveOut: "Ausnehmen",
   takeIn: "Wieder aufnehmen",
-  skips: { news: "Keine Einwilligung für Neuigkeiten", returned: "Letzte E-Mail kam zurück" },
+  skips: {
+    news: "Keine Einwilligung für Neuigkeiten",
+    quarter: "In diesem Quartal schon eine erhalten",
+    returned: "Letzte E-Mail kam zurück",
+  },
   address: "E-Mail-Adresse",
   language: "Sprache",
   text: "Text auf",

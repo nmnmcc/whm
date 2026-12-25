@@ -24,4 +24,5 @@ export const projects = {
   /** What a press on the button does. */
   settled: "Task done",
   handedBack: "Back to the support team",
+  mail: "Mail",
 };

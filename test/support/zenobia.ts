@@ -55,6 +55,7 @@ export const logMail = (customerId: CustomerId | null, address: Email, message: 
         language: "en",
         subject: "About Zenobia Quill",
         body: "",
+        content: customerId === null ? null : message,
       });
     }),
   );
@@ -164,7 +165,16 @@ export const lived = Effect.gen(function* () {
   yield* Desk.openAsGuest(desk, { email, name: "Zenobia Quill" });
   yield* Attachments.withFiles(
     [Desk.upload("passport of zenobia.pdf")],
-    (files) => World.onAccount(id, CustomerFiles.add({ title: "Passport of Zenobia", shared: false }, files)),
+    (files) =>
+      World.onAccount(
+        id,
+        CustomerFiles.add({ title: "Passport of Zenobia", standing: "internal", signBy: null, serviceId: null }, files),
+      ),
+    "accounts",
+  );
+  yield* Attachments.withFiles(
+    [Desk.upload("letter of zenobia.pdf")],
+    (files) => World.onAccount(id, CustomerFiles.send({ answersId: null, serviceId: service.id }, files)),
     "accounts",
   );
   yield* World.onAccount(id, CustomerNotes.add({ text: "Zenobia calls often.", sticky: true })).pipe(
