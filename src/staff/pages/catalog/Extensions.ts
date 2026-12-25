@@ -103,7 +103,10 @@ export const Extensions = Html.component({
       const { format, messages, naming } = words;
       const own = catalog.extensions;
       const { search } = h.props.route;
-      const { category, currency: code, registrar, several = [], show } = search;
+      const { category, currency: code, edit, registrar, show } = search;
+      /** Only one form stands in front of the list, whatever the address says. */
+      const several = edit === undefined ? (search.several ?? []) : [];
+      const closed = Struct.omit(search, ["edit", "several"]);
       const at = (next: typeof search) => StaffRoute.Extensions.href({ search: next });
       // The first currency is the default one.
       const [standard] = visit.site.currencies;
@@ -114,8 +117,8 @@ export const Extensions = Html.component({
       const money = (amount: Amount | null, of: Currency | undefined = currency) =>
         amount === null || of === undefined ? "–" : format.money({ amount, currency: of });
       const mayChange = visit.may("catalog.change");
-      const add = { label: titles.NewExtension, href: at({ ...search, edit: "new" }) };
-      const back = at(Struct.omit(search, ["edit", "several"]));
+      const add = { label: titles.NewExtension, href: at({ ...closed, edit: "new" }) };
+      const back = at(closed);
       const wantedText = String.toLowerCase(String.trim(search.search ?? ""));
       const isSought = ({ extension }: { readonly extension: Extension }) =>
         String.includes(wantedText)(format.host(extension)) || String.includes(wantedText)(extension);
@@ -150,7 +153,7 @@ export const Extensions = Html.component({
             LinkButton(h, {
               label: messages.common.edit,
               icon: "edit",
-              href: at({ ...search, several: extensions }),
+              href: at({ ...closed, several: extensions }),
             }),
             Array.isReadonlyArrayNonEmpty(extensions) &&
               Selling(h, { props: { subject: { extensions, isOnSale }, label: isOnSale ? own.sell : own.stop } }),
@@ -294,10 +297,10 @@ export const Extensions = Html.component({
             }),
             Front(h, {
               key: "new",
-              props: { title: search.edit === undefined ? null : titles.NewExtension, name: "edit" },
+              props: { title: edit === undefined ? null : titles.NewExtension, name: "edit" },
               slots: {
                 form:
-                  search.edit !== undefined &&
+                  edit !== undefined &&
                   NewExtension(h, { props: { back }, onEmit: { Started: () => Message.Finished() } }),
               },
             }),
