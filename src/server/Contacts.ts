@@ -15,7 +15,17 @@ import {
   type Recipients,
 } from "#domain/Accounts";
 import type { CalendarDate } from "#domain/CalendarDate";
-import { completed, currentOf, isCopied, isOver, isWithin, mayRead, openOf, type Rights } from "#domain/ContactRights";
+import {
+  completed,
+  currentOf,
+  isCopied,
+  isOver,
+  isWithin,
+  mayRead,
+  openOf,
+  permissionsAt,
+  type Rights,
+} from "#domain/ContactRights";
 import type { ContactId } from "#domain/Ids";
 import { includes } from "#domain/Permission";
 import {
@@ -100,10 +110,23 @@ const requireUnlocked = Effect.gen(function* () {
   return isLocked ? yield* refuse("profile_locked") : undefined;
 });
 
+/**
+ * A contact as whoever wants a say about them has to match them: with what they may do for a while, as long as that
+ * lasts. One's own side is what one has for good, so that nobody hands on what they were lent.
+ */
+const standing = (
+  { copies, grants, rights }: Pick<Contact, "copies" | "grants" | "rights">,
+  now: DateTime.Utc,
+): Given => ({
+  copies,
+  rights: rights === null ? null : { ...rights, permissions: permissionsAt({ grants, rights }, now) },
+});
+
 /** A contact who may do and read no more than whoever acts, and for no longer. */
 export const managed = Effect.fnUntraced(function* (id: ContactId) {
+  const { now } = yield* Office;
   const contact = yield* contactOf(id);
-  yield* requireOwn(contact);
+  yield* requireOwn(standing(contact, now));
   return contact;
 });
 
@@ -146,7 +169,7 @@ const requireGrantable = Effect.fnUntraced(function* (rights: Rights) {
 /** Says what a contact may do from now on, or that they get mails and nothing else. Nobody says it of themselves. */
 const setRights = Effect.fnUntraced(function* (before: Contact, rights: Rights | null) {
   if (Equal.equals(before.rights, rights)) return undefined;
-  yield* requireOwn(before);
+  yield* requireOwn(standing(before, (yield* Office).now));
   if ((yield* acting)?.id === before.id) return yield* refuse("rights_of_oneself");
   const writer = yield* Writer;
   // Whoever says it says all of it: what was let for a while ends, and what was asked for is answered.
@@ -370,7 +393,7 @@ export const list = Effect.gen(function* () {
 /** Who gets which mails of the account. Whoever is not let in any more gets none. */
 export const recipients = Effect.gen(function* () {
   const { customer } = yield* Account;
-  const { settings } = yield* Office;
+  const { now, settings } = yield* Office;
   const own = yield* acting;
   const all = yield* list;
   const current = Array.filter(all, ({ state }) => state !== "over");
@@ -382,7 +405,10 @@ export const recipients = Effect.gen(function* () {
       copies: reading(customer.mailKinds),
       kept: reading([]),
     },
-    contacts: Array.map(all, (contact) => ({ ...contact, isChangeable: Option.isNone(beyond(own, contact)) })),
+    contacts: Array.map(all, (contact) => ({
+      ...contact,
+      isChangeable: Option.isNone(beyond(own, standing(contact, now))),
+    })),
   } satisfies Recipients;
 }).pipe(Effect.withSpan("Contacts.recipients"));
 
@@ -408,7 +434,8 @@ export const members = Effect.gen(function* () {
             {
               ...contact,
               rights,
-              isChangeable: Option.isNone(beyond(own, { copies: [], rights })) && own?.id !== contact.id,
+              isChangeable:
+                Option.isNone(beyond(own, standing({ copies: [], grants, rights }, now))) && own?.id !== contact.id,
               grants: currentOf(grants, now),
               request: openOf(request, now),
             },
