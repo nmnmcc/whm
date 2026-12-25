@@ -15,6 +15,7 @@ import { customerGroups, customers, tickets } from "#server/database/schema/inde
 import * as Filing from "#server/Filing";
 import { first, inquiry, known, operation } from "#server/Operation";
 import * as RuleTrial from "#server/RuleTrial";
+import * as Staff from "#server/Staff";
 import * as Support from "#server/Support";
 import { ofOpenTickets } from "#server/TicketConditions";
 import * as TicketStatuses from "#server/TicketStatuses";
@@ -302,6 +303,24 @@ layer(Post.layer, { buildPerTest: true })("Automation", (test) => {
       yield* TestClock.adjust("1 minute");
       yield* Automation.run;
       assert.deepStrictEqual(yield* statesOf(admin, ticket), ["failed", "done"]);
+    }),
+  );
+
+  test.effect("tells nobody of a ticket who may not see any", () =>
+    Effect.gen(function* () {
+      const { desk, id } = yield* office;
+      const roleId = yield* operation(Staff.addRole({ name: "Billing", permissions: ["billing"], leavesOut: [] }));
+      const clerk = yield* addAdmin("Edsger", [], { roleId, notices: { tickets: "now" } });
+      yield* Effect.forEach([true, false], (department) =>
+        addRule({ name: `Left alone ${department}`, tells: { adminIds: [clerk], department } }),
+      );
+      const { id: ticket } = yield* open(id, desk);
+      // Such as somebody whose role was changed after the ticket was given to them.
+      yield* Support.tellAssignee(ticket, clerk);
+      yield* TestClock.adjust("1 hour");
+      yield* Automation.run;
+      yield* Post.send;
+      assert.deepStrictEqual(yield* Post.addressesWritten, ["customer0@example.com"]);
     }),
   );
 

@@ -274,6 +274,19 @@ layer(World.layer, { buildPerTest: true })("Inbound", (test) => {
     }),
   );
 
+  test.effect("is not kept busy by a mail that names languages without end", () =>
+    Effect.gen(function* () {
+      yield* addDepartment("Desk", { email: desk });
+      const letters = String.split("")("abcdefghijklmnopqrstuvwxyz");
+      const pairs = Array.cartesianWith(letters, letters, String.concat);
+      const some = Array.take(pairs, 200);
+      const tags = Array.cartesianWith(pairs, some, (language, region) => `${language}-${region}`);
+      const before = performance.now();
+      assert.strictEqual(yield* languageOf({ "Accept-Language": Array.join(["fr", ...tags], ",") }), "fr");
+      assert.isBelow(performance.now() - before, 3000);
+    }),
+  );
+
   test.effect("tells a message that is never accepted from one that can come again", () =>
     Effect.gen(function* () {
       yield* addDepartment("Desk", { email: desk });

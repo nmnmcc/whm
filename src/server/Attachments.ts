@@ -11,6 +11,7 @@ import { Refused } from "#domain/Errors";
 import { type FilePurpose, isAcceptedType, limitsOf } from "#domain/Files";
 import type { Settings } from "#domain/Settings";
 import type { FileKind } from "#domain/Stores";
+import { normalized } from "#domain/Unicode";
 
 import type * as tables from "./database/schema/index.ts";
 import { refuse } from "./Ledger.ts";
@@ -39,7 +40,7 @@ export const cleanName = (name: string): string =>
     name,
     String.replace(/^.*[/\\]/su, ""),
     String.replaceAll(/[\p{Cc}\p{Zl}\p{Zp}\p{Bidi_Control}]/gu, ""),
-    String.normalize("NFC"),
+    normalized("NFC"),
     String.takeRight(longestName),
     String.toWellFormed,
     String.trim,

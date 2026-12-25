@@ -62,6 +62,10 @@ const photo = (way: number) =>
     joined([start, exif(way), tables, scan, end]),
   ]);
 
+/** A photo of so many megabytes that has nothing but the same again and again. */
+const filled = (megabytes: number, one: Uint8Array) =>
+  joined([start, jfif, ...Array.replicate(one, Math.ceil((megabytes * 1024 * 1024) / one.length))]);
+
 const holds = (whole: Uint8Array, letters: string) => String.includes(letters)(new TextDecoder("latin1").decode(whole));
 
 const chunk = (name: string, content: Uint8Array) =>
@@ -144,4 +148,19 @@ layer(World.layer, { buildPerTest: true })("What pictures tell", (test) => {
       assert.deepStrictEqual(yield* written("downloads"), whole);
     }),
   );
+
+  test("a file that is made to keep wsctl busy is read as fast as any other", () => {
+    // It says that it has as many entries as there can be, and has none.
+    const boasting = part(0xe1, text("Exif\0\0MM\0*"), number(8, 4), number(0xffff, 2), number(0, 4));
+    const files = [filled(1, boasting), filled(16, bytes(0)), filled(16, bytes(0xff, 0x01)), filled(16, part(0xe2))];
+    const times = Array.map(files, (file) => {
+      const before = performance.now();
+      plain["image/jpeg"](file);
+      return performance.now() - before;
+    });
+    assert.deepStrictEqual(
+      Array.filter(times, (time) => time > 1000),
+      [],
+    );
+  });
 });

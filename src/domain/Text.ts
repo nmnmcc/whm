@@ -10,9 +10,10 @@ import { Array, DateTime, Option, pipe, Schema, SchemaTransformation, String } f
 import punycode from "punycode/punycode.js";
 
 import { expects } from "./Problem.ts";
+import { normalized } from "./Unicode.ts";
 
 const cleaned = SchemaTransformation.transform<string, string>({
-  decode: (text) => String.trim(String.normalize("NFC")(text)),
+  decode: (text) => String.trim(normalized("NFC")(text)),
   encode: (text) => text,
 });
 
@@ -33,7 +34,7 @@ export const OptionalLine = Schema.String.pipe(Schema.decode(cleaned)).check(
 /** One line that is not empty, such as a name or a subject. */
 export const Line = OptionalLine.check(Schema.isNonEmpty());
 
-const half = (text: string): string => String.trim(String.normalize("NFKC")(text));
+const half = (text: string): string => String.trim(normalized("NFKC")(text));
 
 /** What is a code rather than prose, however wide its characters were typed. */
 export const Code = Schema.String.pipe(
