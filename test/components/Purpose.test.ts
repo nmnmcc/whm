@@ -19,7 +19,7 @@ import { Purpose } from "#components/Purpose";
 import { Rights } from "#components/Rights";
 import { Words } from "#components/Words";
 
-import { reader, router } from "../support/reader.ts";
+import { frames, reader, router } from "../support/reader.ts";
 
 class Do extends Command.Service<Do>()("test/Do", { args: {}, success: Schema.Void, error: Failure }) {}
 
@@ -87,6 +87,7 @@ const Page = Component.provide(
 );
 
 const services = Layer.mergeAll(
+  frames,
   Do.toLayer(() => Effect.void),
   router,
 ).pipe(Layer.provideMerge(TestHost.layer()));
