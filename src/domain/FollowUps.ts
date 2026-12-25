@@ -49,6 +49,8 @@ export const FollowUpEntry = Schema.Struct({
   name: Schema.String,
   enabled: Schema.Boolean,
   moment: Moment,
+  /** Which customers get it at that moment. */
+  conditions: CustomerConditions,
   /** How often it was sent, and when for the last time. */
   sent: Schema.Int,
   lastSentAt: Schema.NullOr(Schema.DateTimeUtc),

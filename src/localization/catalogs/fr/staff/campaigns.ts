@@ -4,8 +4,13 @@ import type { StaffTexts } from "../../en/staff/index.ts";
 const plural = pluralOf("fr");
 
 export const campaigns: StaffTexts["campaigns"] = {
-  none: "Aucune campagne",
+  none: "Aucun envoi groupé",
   add: "Nouvelle campagne",
+  type: "Type",
+  types: { campaign: "Campagne", followUp: "Suivi" },
+  views: { all: "Tous", ongoing: "En cours", followUps: "Messages de suivi", draft: "Brouillons", over: "Envoyés" },
+  by: "Auteur",
+  handled: "Traités",
   state: "État",
   starts: "Début",
   ends: "Fin",
@@ -39,13 +44,37 @@ export const campaigns: StaffTexts["campaigns"] = {
       other: `${count.text} clients correspondants`,
     }),
   everyone: "Tous les clients",
+  any: "tous",
   portions: "Lots",
   portion: "Clients par lot",
   minutes: "Minutes entre les lots",
-  start: "Envoi",
+  failureLimit: "Seuil d’échecs",
+  failureHint: "Mise en pause dès que cette part des e-mails n’arrive pas",
+  overLimit: (failed: string, of: string, limit: string) => `${failed} e-mails sur ${of} en échec ; seuil ${limit}`,
+  matching: "Correspondants",
+  excluded: "Exclus",
+  leaveOut: "Exclure",
+  takeIn: "Réintégrer",
+  skips: { news: "Pas d’accord pour les actualités", returned: "Dernier e-mail retourné" },
+  address: "Adresse e-mail",
+  language: "Langue",
+  text: "Texte en",
+  duration: "Durée",
   at: "Début",
-  atHint: "Vide : maintenant",
-  begin: "Envoyer",
+  atHint: "Vide : dans 2 minutes, annulable d’ici là",
+  send: (count: Count) =>
+    plural(count, {
+      one: `Envoyer ${count.text} e-mail`,
+      many: `Envoyer ${count.text} d’e-mails`,
+      other: `Envoyer ${count.text} e-mails`,
+    }),
+  inPortion: "Lot",
+  portionOf: (number: string, count: Count) =>
+    plural(count, {
+      one: `Lot ${number} : ${count.text} e-mail`,
+      many: `Lot ${number} : ${count.text} d’e-mails`,
+      other: `Lot ${number} : ${count.text} e-mails`,
+    }),
   steps: {
     withdraw: "Repasser en brouillon",
     pause: "Suspendre",
@@ -72,7 +101,6 @@ export const campaigns: StaffTexts["campaigns"] = {
   question: (name: string) => `Supprimer ${name}`,
   consequence: "Liste des destinataires supprimée ; les e-mails envoyés restent dans le journal",
   followUps: {
-    none: "Aucun message de suivi",
     add: "Nouveau message de suivi",
     enabled: "Activé",
     off: "Désactivé",

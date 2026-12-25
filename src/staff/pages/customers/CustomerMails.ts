@@ -40,7 +40,7 @@ export const CustomerMails = Html.component({
           h.div.children(
             h.a
               .class("button")
-              .attr("href", StaffRoute.Mailings.href({ search: { customer: id } }))
+              .attr("href", StaffRoute.WriteMail.href({ search: { customer: id } }))
               .children(texts.customers.customer.write),
           ),
           Loaded(h, words, h.queries.mails, (mails) =>

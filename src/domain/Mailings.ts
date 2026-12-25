@@ -1,8 +1,8 @@
-/** What staff write to one customer or to many. */
+/** What staff write to one customer, or to some at once. Campaigns are for the many who meet conditions. */
 import { Schema, Struct } from "effect";
 
 import { AccountFileView } from "./CustomerFiles.ts";
-import { CustomerFileId, CustomerGroupId, CustomerId, OrderId, ProductId, ServerId } from "./Ids.ts";
+import { CustomerFileId, CustomerId, OrderId } from "./Ids.ts";
 import { Addressee } from "./Job.ts";
 import { Message, Topic, topics } from "./Message.ts";
 import { some } from "./Several.ts";
@@ -25,16 +25,10 @@ export const Audience = Schema.TaggedUnion({
   Domain: { ...topics.Domain, ...ofOne },
   Invoice: { ...topics.Invoice, ...ofOne },
   Project: { ...topics.Project, ...ofOne },
-  Group: { id: CustomerGroupId },
-  /** Those who have a running service of a product. */
-  Product: { id: ProductId },
-  /** Those who have a running service on a server. */
-  Server: { id: ServerId },
   /** Those whom staff have chosen one by one. */
   Customers: { ids: some(CustomerId) },
   /** Those who placed these orders. */
   Orders: { ids: some(OrderId) },
-  Everyone: {},
 });
 export type Audience = typeof Audience.Type;
 

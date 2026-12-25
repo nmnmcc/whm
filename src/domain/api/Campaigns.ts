@@ -4,11 +4,17 @@ import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import {
   CampaignEntry,
+  CampaignFilter,
   CampaignInput,
+  CampaignResumption,
   CampaignStart,
   CampaignStep,
   CampaignView,
   Reach,
+  Reached,
+  Reader,
+  ReaderFilter,
+  Readership,
   Receipt,
   ReceiptState,
 } from "../Campaigns.ts";
@@ -16,7 +22,6 @@ import { Choices } from "../Conditions.ts";
 import { NotFound, Refused } from "../Errors.ts";
 import { FollowUpEntry, FollowUpInput, FollowUpView } from "../FollowUps.ts";
 import { CampaignId, CustomerId, FollowUpId } from "../Ids.ts";
-import { Mailed } from "../Mailings.ts";
 import { Page } from "../Page.ts";
 import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
@@ -29,7 +34,7 @@ export class CampaignsApi extends HttpApiGroup.make("campaigns")
   .add(
     /** The campaigns, the newest first. */
     HttpApiEndpoint.get("list", "/campaigns", {
-      query: { before: Schema.optionalKey(CampaignId) },
+      query: CampaignFilter.fields,
       success: Page(CampaignEntry),
       error,
     }),
@@ -42,12 +47,31 @@ export class CampaignsApi extends HttpApiGroup.make("campaigns")
       success: Page(Receipt),
       error,
     }),
+    /** How many customers a campaign would go to now, how many it passes over, and which languages they read. */
+    HttpApiEndpoint.get("readership", "/campaigns/:id/readership", { params: campaign, success: Readership, error }),
+    /** Whom a campaign would go to now, whom it passes over and why, or who was left out. */
+    HttpApiEndpoint.get("readers", "/campaigns/:id/readers", {
+      params: campaign,
+      query: ReaderFilter.fields,
+      success: Page(Reader),
+      error,
+    }),
+    /** Leaves a customer out of a draft, although the conditions mean them. */
+    HttpApiEndpoint.put("exclude", "/campaigns/:id/excluded/:customer", {
+      params: { ...campaign, customer: CustomerId },
+      error,
+    }).annotate(NeedsOfStaff, "customers.change"),
+    /** Takes a customer in again who was left out. */
+    HttpApiEndpoint.delete("include", "/campaigns/:id/excluded/:customer", {
+      params: { ...campaign, customer: CustomerId },
+      error,
+    }).annotate(NeedsOfStaff, "customers.change"),
     /** Writes a campaign. Nothing is sent before it is started. */
     HttpApiEndpoint.post("add", "/campaigns", { payload: CampaignInput, success: CampaignId, error }).annotate(
       NeedsOfStaff,
       "customers.change",
     ),
-    /** Changes one that has not begun. */
+    /** Changes a draft. One that is planned is taken back first. */
     HttpApiEndpoint.put("edit", "/campaigns/:id", { params: campaign, payload: CampaignInput, error }).annotate(
       NeedsOfStaff,
       "customers.change",
@@ -57,13 +81,19 @@ export class CampaignsApi extends HttpApiGroup.make("campaigns")
       NeedsOfStaff,
       "customers.change",
     ),
-    /** Begins at a time, or at once if that has passed or is missing. Whom it is for is settled then. */
+    /** Begins at a time, or in two minutes if none is given or it is nearer. Until then it can be taken back. Whom it is for is settled when it begins. */
     HttpApiEndpoint.post("start", "/campaigns/:id/start", {
       params: campaign,
       payload: CampaignStart,
       error,
     }).annotate(NeedsOfStaff, "customers.change"),
-    /** Makes a draft of one that was planned, rests, goes on, ends early, or sends again what did not arrive. */
+    /** Goes on with one that rests, with portions of another size if need be, and with or without what has failed. */
+    HttpApiEndpoint.post("resume", "/campaigns/:id/resume", {
+      params: campaign,
+      payload: CampaignResumption,
+      error,
+    }).annotate(NeedsOfStaff, "customers.change"),
+    /** Makes a draft of one that was planned, rests, ends early, or sends again what did not arrive. */
     HttpApiEndpoint.post("step", "/campaigns/:id/steps", {
       params: campaign,
       payload: Schema.Struct({ step: CampaignStep }),
@@ -75,7 +105,7 @@ export class CampaignsApi extends HttpApiGroup.make("campaigns")
       "customers.delete",
     ),
     /** How many customers some conditions mean now. It changes nothing. */
-    HttpApiEndpoint.post("reach", "/reach", { payload: Reach, success: Mailed, error }).annotate(
+    HttpApiEndpoint.post("reach", "/reach", { payload: Reach, success: Reached, error }).annotate(
       NeedsOfStaff,
       "customers",
     ),
