@@ -212,10 +212,18 @@ const providerBy = Effect.fnUntraced(function* (where: { readonly slug: Slug } |
 
 const visits: Limits.Limit = { limit: 30, window: "15 minutes" };
 
-/** Sends the browser to the service. Answers its address there, and the note that the browser keeps meanwhile. */
-const depart = Effect.fnUntraced(function* (slug: Slug, next: string, userId: UserId | null) {
+/**
+ * Counts a way to the service or back from it. The service is asked on both, and a note can come back with any code as
+ * often as somebody likes while it holds.
+ */
+const visiting = Effect.gen(function* () {
   const { ip } = columns(yield* Actor);
   yield* Limits.allow(["elsewhere", Limits.visitorOf(ip)], visits);
+});
+
+/** Sends the browser to the service. Answers its address there, and the note that the browser keeps meanwhile. */
+const depart = Effect.fnUntraced(function* (slug: Slug, next: string, userId: UserId | null) {
+  yield* visiting;
   const service = yield* inquiry(providerBy({ slug }));
   const returnUrl = yield* returnUrlOf(slug);
   const { url, visit } = yield* OpenId.use((openId) => openId.depart(service, returnUrl));
@@ -323,6 +331,7 @@ export const arrive = Effect.fn("Identities.arrive")(function* (
     const from = userId === null ? CustomerRoute.SignIn.href({ search: { next } }) : next;
     return { answer: { _tag: "Declined", next: from } as const, note: null, passed: null, begun: null };
   }
+  yield* visiting;
   const service = yield* inquiry(providerBy({ slug }));
   const returnUrl = yield* returnUrlOf(slug);
   const account = yield* OpenId.use((openId) => openId.redeem(service, returnUrl, away, code));

@@ -20,10 +20,12 @@ import { after, given, matching, searchable } from "./database/Search.ts";
 import { mailAdmin } from "./Jobs.ts";
 import * as Logs from "./Logs.ts";
 import { asked, audit, first, known, Office } from "./Operation.ts";
+import * as Projects from "./Projects.ts";
 import * as Search from "./Search.ts";
 import { self } from "./Staff.ts";
+import * as Support from "./Support.ts";
 
-const { todos, todoSteps } = tables;
+const { projects, tickets, todos, todoSteps } = tables;
 
 const nothing = { isNull: true } as const;
 const something = { isNotNull: true } as const;
@@ -32,12 +34,24 @@ const something = { isNotNull: true } as const;
 type Columns = Readonly<Record<"about" | "assigneeId", SQLWrapper>>;
 
 /** Which to-dos someone sees: all but those about what they may not see, unless it is they who have to do it. */
-export const seeing = Effect.map(self, ({ id, permissions }) => {
+export const seeing = Effect.gen(function* () {
+  const { id, permissions } = yield* self;
   const hidden = Array.filter(RelatedKind.literals, (kind) => !grants(permissions, needsOfHit[kind]));
-  return ({ about, assigneeId }: Columns): SQL | undefined =>
-    Array.isReadonlyArrayEmpty(hidden)
-      ? undefined
-      : or(sql`coalesce(${about} ->> '_tag', '') not in ${hidden}`, sql`${assigneeId} = ${id}`);
+  // Of tickets and projects some see only their own.
+  const ofTickets = yield* Support.isSeen;
+  const ofProjects = yield* Projects.isSeen;
+  return ({ about, assigneeId }: Columns): SQL | undefined => {
+    const isVisible = (table: typeof projects | typeof tickets, isSeen: SQL | undefined) =>
+      isSeen === undefined
+        ? undefined
+        : sql`not exists (select from ${table} where ${table.id} = (${about} ->> 'id')::uuid and (${isSeen}) is not true)`;
+    const all = and(
+      Array.isReadonlyArrayEmpty(hidden) ? undefined : sql`coalesce(${about} ->> '_tag', '') not in ${hidden}`,
+      isVisible(tickets, ofTickets),
+      isVisible(projects, ofProjects),
+    );
+    return all === undefined ? undefined : or(all, sql`${assigneeId} = ${id}`);
+  };
 });
 
 /** Whether something is about the record with this ID. */

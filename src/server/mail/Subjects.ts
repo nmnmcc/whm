@@ -115,6 +115,7 @@ interface About<Told extends Facts> {
   /** What is used for this occasion in place of the template of the message. */
   readonly template?: Template | undefined;
   readonly ticket?: Ticket;
+  readonly project?: { readonly id: ProjectId };
   /** What those read whom wsctl does not know, if not the language of the operator. */
   readonly language?: Language;
 }
@@ -1176,6 +1177,7 @@ const abouts = {
     const { href: link } = yield* Site.projectPage(project.id);
     const passage = yield* drawn(message, { isOwn: true });
     return {
+      project,
       facts: () => ({ project: project.title, actor: admin?.name ?? settings.companyName, message: passage, link }),
     };
   }),
@@ -1189,6 +1191,7 @@ const abouts = {
     );
     const { href: link } = yield* Site.taskPage(project.id, id);
     return {
+      project,
       facts: ({ format }) => ({
         project: project.title,
         task: title,
@@ -1202,6 +1205,7 @@ const abouts = {
     if (answer === null) return yield* new NotFound();
     const { href: link } = yield* Site.projectPage(project.id);
     return {
+      project,
       facts: ({ format, messages: { objection, vocabulary } }) => ({
         project: project.title,
         task: answer.task,
@@ -1388,6 +1392,7 @@ const abouts = {
     const event = yield* asked(read.query.activities.findFirst({ where: { id }, with: Logs.whoActed }));
     const { href: link } = yield* Site.staffProjectPage(projectId);
     return {
+      project: { id: projectId },
       facts: ({ format, messages }) => ({
         actor: Logs.nameOf(event) ?? messages.vocabulary.actorKind[event.actor],
         event: Activity.match(event.activity, messages.activity(format)),
@@ -1420,6 +1425,7 @@ const abouts = {
     const { settings } = yield* Office;
     const passage = yield* drawn(message, { isOwn: true });
     return {
+      project,
       facts: () => ({ actor: admin?.name ?? settings.companyName, project: project.title, message: passage, link }),
     };
   }),
@@ -1725,6 +1731,7 @@ const aboutProject = Effect.fnUntraced(function* (id: ProjectId) {
   const { dueOn, state, title } = yield* asked(read.query.projects.findFirst({ where: { id }, with: { state: true } }));
   const link = settings.projectsShown === null ? "" : (yield* Site.projectPage(id)).href;
   return {
+    project: { id },
     facts: (wording: Wording) => ({
       project: title,
       status: projectStatusName(wording, state),
@@ -1759,9 +1766,8 @@ const written = Effect.fnUntraced(function* ({
   const along = Array.isReadonlyArrayEmpty(files)
     ? []
     : yield* read.query.customerFiles.findMany({ where: { id: { in: [...files] } }, orderBy: { id: "asc" } });
-  const { facts } = yield* Matter.match(about, aboutMatter);
   return {
-    facts,
+    ...(yield* Matter.match(about, aboutMatter)),
     template: { delivery: usualDelivery, ...begun, files: [...(begun?.files ?? []), ...along], drafts: draft },
   };
 });

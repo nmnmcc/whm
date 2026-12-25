@@ -22,9 +22,9 @@ layer(World.layer, { buildPerTest: true })("Customers and staff who are there", 
       const adaId = yield* Desk.addAdmin("Ada");
       yield* sign(yield* World.ownerOf(grace.id));
       const token = yield* sign(yield* World.ownerOf(alan.id));
-      yield* sign({ _tag: "Admin", id: adaId });
+      const ada = yield* sign({ _tag: "Admin", id: adaId });
       // A colleague who acts for a customer is not that customer.
-      yield* World.onAccount(grace.id, Sessions.act({ id: adaId }));
+      yield* World.onAccount(grace.id, Sessions.act({ id: adaId }, ada)).pipe(Desk.asAdmin(adaId));
 
       const names = Effect.map(inquiry(Accounts.present), ({ count, latest }) => [
         count,

@@ -19,7 +19,8 @@ The role of someone says under **Settings → Roles** what they may do with proj
 are responsible for, that they have a task of, or that they watch, and who may see all projects sees all of them. To work on what they see, with tasks, time, messages and
 files, takes a permission to change projects. Starting projects, editing them, deleting them and billing their time are
 permissions of their own. Whoever may edit projects also changes the time and the files of others. Everyone else changes
-their own.
+their own. The mails about
+a project in **Operations → Records** and at its customer are for the same people.
 
 **New project** asks for all of it at once: what it is, what it costs, and its tasks. One that comes from a ticket starts
 from **New project** under **Related** on the page of the ticket. It is linked to the ticket, and its customer and its

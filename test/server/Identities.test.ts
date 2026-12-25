@@ -5,7 +5,7 @@ import { Base64Url } from "effect/encoding";
 import { Jwk, Jwt } from "effect/jose";
 import { TestClock } from "effect/testing";
 
-import { NotFound, Refused } from "#domain/Errors";
+import { NotFound, Refused, TooMany } from "#domain/Errors";
 import type { ProviderInput, Return, ReturnAnswer } from "#domain/Identities";
 import type { ProductId, UserId } from "#domain/Ids";
 import { Email, Slug } from "#domain/Text";
@@ -157,7 +157,13 @@ const arrive = (
 ) => Identities.arrive(note, at, back, signedIn).pipe(fromHere);
 
 const why = (error: unknown): string =>
-  Schema.is(Refused)(error) ? error.rule : Schema.is(NotFound)(error) ? "not_found" : "failed";
+  Schema.is(Refused)(error)
+    ? error.rule
+    : Schema.is(NotFound)(error)
+      ? "not_found"
+      : Schema.is(TooMany)(error)
+        ? "too_many"
+        : "failed";
 
 /** Why something was refused, or else what came of it. */
 const outcome = <A, E, R>(effect: Effect.Effect<{ readonly answer: ReturnAnswer } & A, E, R>) =>
@@ -453,6 +459,22 @@ layer(World.layer, { buildPerTest: true })("Signing in with another service", (t
         assert.strictEqual(yield* outcome(arrive({ ...away, slug: Slug.make("other") })), "sign_in_expired");
         yield* TestClock.adjust(Duration.minutes(16));
         assert.strictEqual(yield* outcome(arrive(away)), "sign_in_expired");
+      }).pipe(asking);
+    }).pipe(Effect.scoped),
+  );
+
+  test.effect("asks the service for a visitor no more often than they may set out to it", () =>
+    Effect.gen(function* () {
+      const { asking, received, visit } = yield* service;
+      return yield* Effect.gen(function* () {
+        yield* configure();
+        const away = yield* visit({ sub: "1" });
+        // One note, and ever another code that somebody made up.
+        const guessed = (guess: number) => ({ ...away, back: { ...away.back, code: Redacted.make(`guess ${guess}`) } });
+        const outcomes = yield* Effect.forEach(Array.range(1, 40), (guess) => outcome(arrive(guessed(guess))));
+        assert.strictEqual(Array.lastNonEmpty(outcomes), "too_many");
+        const redeemed = Array.filter(yield* received, ({ url }) => url.pathname === "/token");
+        assert.isAtMost(redeemed.length, 30);
       }).pipe(asking);
     }).pipe(Effect.scoped),
   );

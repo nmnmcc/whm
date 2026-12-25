@@ -24,7 +24,7 @@ import * as Blocking from "./Blocking.ts";
 import * as Contract from "./Contract.ts";
 import * as Keeping from "./Keeping.ts";
 import { nobody, policy } from "./Policy.ts";
-import { traced } from "./Protocol.ts";
+import { routing, traced } from "./Protocol.ts";
 import * as Websites from "./Websites.ts";
 
 /** Says whether wsctl can work, which it cannot without its database. */
@@ -95,7 +95,10 @@ const routes = Answers.below(Layer.merge(Answers.layer, others).pipe(Layer.provi
 
 export const layer = Layer.unwrap(
   Effect.map(Variables.trustedProxies.config, (trustedProxies) =>
-    HttpRouter.serve(routes, { middleware: flow(HttpMiddleware.xForwardedHeaders({ trustedProxies }), timed, traced) }),
+    HttpRouter.serve(routes, {
+      routerConfig: routing,
+      middleware: flow(HttpMiddleware.xForwardedHeaders({ trustedProxies }), timed, traced),
+    }),
   ),
 ).pipe(
   Layer.provide([Keeping.platform, largestBody]),
