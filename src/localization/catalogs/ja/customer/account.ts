@@ -36,11 +36,6 @@ export const account: CustomerTexts["account"] = {
     save: "保存",
     done: "確認リンクを送信しました。確認までは現在のアドレスが有効です",
   },
-  address: {
-    title: "メールの送信先",
-    save: "保存",
-    done: "変更しました。以前の宛先に通知しました",
-  },
   /** Above the two that follow. */
   identities: {
     disconnect: "連携を解除",
@@ -67,12 +62,6 @@ export const account: CustomerTexts["account"] = {
     show: "表示",
     make: "PIN を作成",
     renew: "PIN を再作成",
-  },
-  mailKinds: {
-    title: "この宛先に送るメール",
-    none: "必要なもののみ",
-    intro: "担当者のいないドメインとログインに関するメールは必ず届きます",
-    kinds: "メールの種類",
   },
   entryLinks: {
     title: "ログインリンク",
@@ -129,16 +118,23 @@ export const account: CustomerTexts["account"] = {
   contacts: {
     add: "担当者を追加",
     edit: "担当者の編集",
-    kind: "種類",
     contact: "担当者",
     member: "メンバー",
-    copies: "控えを受け取るメール",
-    isPayer: "請求書の宛名",
-    makePayer: "請求書の宛名にする",
-    endPayer: "宛名をアカウント名に戻す",
-    none: "担当者はいません",
     question: (name: string) => `担当者 ${name} を削除`,
     consequence: "メールが届かなくなります",
+    name: "氏名または会社名",
+    recipient: "受信者",
+    kinds: "メールの種類",
+    isPayer: "請求書の宛名",
+    correspondence: "請求書の宛名とアカウントのメールアドレス",
+    email: "アカウントのメールアドレス",
+    saved: "保存しました。以前の宛先に通知しました",
+    goesTo: (kind: string, name: string) => `${kind} を ${name} へ`,
+    /** Why mails of a kind cannot stop going to the address of the account. */
+    alone: (kind: string) => `${kind}: ほかの受信者なし`,
+    always: (kind: string) => `${kind}: 常にこの宛先`,
+    gets: (name: string, kind: string) => `${name} が受信: ${kind}`,
+    getsNoMore: (name: string, kind: string) => `${name} の受信を停止: ${kind}`,
   },
   mails: {
     subject: "件名",

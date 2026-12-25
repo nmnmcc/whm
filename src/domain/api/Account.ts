@@ -12,6 +12,7 @@ import {
   Members,
   PayerChoice,
   ProfileChange,
+  Recipients,
 } from "../Accounts.ts";
 import { Rights } from "../ContactRights.ts";
 import { EmailChange } from "../Credentials.ts";
@@ -118,6 +119,8 @@ export class AccountApi extends HttpApiGroup.make("account")
     ),
     /** Everyone besides the owner who gets into the account or gets mails about it. */
     HttpApiEndpoint.get("contacts", "/account/contacts", { success: Schema.Array(ContactView), error }),
+    /** Who gets which mails: the address of the account, and its contacts. */
+    HttpApiEndpoint.get("recipients", "/account/recipients", { success: Recipients, error }),
     /** Adds somebody who gets copies of mails, or to whom invoices are written. */
     HttpApiEndpoint.post("addContact", "/account/contacts", {
       payload: ContactDetails,
@@ -128,6 +131,10 @@ export class AccountApi extends HttpApiGroup.make("account")
       .annotate(NeedsOfCustomer, "contacts"),
     /** Changes who a contact is and which mails they get. What they may do in the account stays. */
     HttpApiEndpoint.put("editContact", "/account/contacts/:id", { params, payload: ContactDetails, error: limited })
+      .middleware(Confirmed)
+      .annotate(NeedsOfCustomer, "contacts"),
+    /** Says whether a contact gets copies of the mails of a kind, which is all about them that changes. */
+    HttpApiEndpoint.put("chooseCopies", "/account/contacts/:id/copies", { params, payload: MailChoice, error })
       .middleware(Confirmed)
       .annotate(NeedsOfCustomer, "contacts"),
     /** Removes a contact, who gets no further into the account. */
@@ -179,7 +186,10 @@ export class OwnershipApi extends HttpApiGroup.make("ownership")
     HttpApiEndpoint.put("changeEmail", "/account/email", { payload: EmailChange, error }).middleware(Confirmed),
     /** Gives the account to a contact. The one who had it becomes a contact. */
     HttpApiEndpoint.put("handOver", "/account/owner", { payload: Handover, error }).middleware(Confirmed),
-    /** Says which mails go to the address of the account, if the operator leaves that to customers. */
+    /**
+     * Says whether the mails of a kind go to the address of the account, if the operator leaves that to customers. What
+     * nobody else gets goes there all the same.
+     */
     HttpApiEndpoint.put("chooseMails", "/account/mail-kinds", { payload: MailChoice, error }).middleware(Confirmed),
     /** Says whether programs of the operator may have links that sign in here. */
     HttpApiEndpoint.put("allowEntryLinks", "/account/entry-links", {

@@ -442,9 +442,6 @@ export const AccountMailKind = MailKind.pick([
 ]);
 export type AccountMailKind = typeof AccountMailKind.Type;
 
-export const ContactMailKind = MailKind.pick(["general", "invoice", "product", "domain", "support", "network"]);
-export type ContactMailKind = typeof ContactMailKind.Type;
-
 /** Who can make an account. */
 export const RegistrationMode = Schema.Literals(["open", "order", "closed"]);
 export type RegistrationMode = typeof RegistrationMode.Type;

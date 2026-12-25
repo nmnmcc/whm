@@ -1485,6 +1485,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
       taxId: "",
       language: "de",
       copies: ["invoice"],
+      isPayer: false,
     }),
   });
   yield* visitor.customer.account.addContact({
@@ -1497,6 +1498,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
       taxId: "",
       language: "de",
       copies: ["invoice"],
+      isPayer: false,
     }),
   });
 

@@ -132,7 +132,7 @@ export const CustomerContacts = Html.component({
             words,
             fields,
             { path: "", value, set: (details) => set({ ...value, ...details }) },
-            { labels: { ...labels, copies: own.copies }, region: visit.reading.region },
+            { labels: { ...labels, copies: own.copies }, payer: null, region: visit.reading.region },
           ),
           fields.switched(rights, { label: own.canSignIn, start: undecided }, (cell) =>
             RightsFields(h, words, fields, cell, { held: ContactPermission.literals, websites: null }),

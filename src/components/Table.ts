@@ -18,6 +18,8 @@ export interface Column<A, C> {
   readonly isNumber?: boolean;
   /** A few words that stay in one line, such as a state. What is longer beside them gives way. */
   readonly isShort?: boolean;
+  /** A box to tick stands below its name, and in a narrow window before it. */
+  readonly isBox?: boolean;
 }
 
 type Cell<M> = View.Children<M>[number];
@@ -91,13 +93,13 @@ export const Rows = <M, A, const Cells extends ReadonlyArray<Cell<M>>>(
       h.thead(
         h.tr(
           choosing !== undefined && h.td.class("tick").children(AllChosen(h, common, rows, choosing)),
-          ...Array.map(all, ({ isNumber, name }, index) =>
+          ...Array.map(all, ({ isBox, isNumber, name }, index) =>
             name === null
               ? h.td.key(`${index}`)
               : h.th
                   .key(`${index}`)
                   .attr("scope", "col")
-                  .class(isNumber && "number")
+                  .class(isNumber && "number", isBox && "cell-box")
                   .children(name),
           ),
         ),
@@ -129,6 +131,7 @@ export const Rows = <M, A, const Cells extends ReadonlyArray<Cell<M>>>(
                   .class(
                     column.isNumber && "number",
                     column.isShort && "short",
+                    column.isBox && "cell-box",
                     index > 0 && index === last && "cell-beside",
                   )
                   // A narrow window has no head. There the name of the column stands before the cell.

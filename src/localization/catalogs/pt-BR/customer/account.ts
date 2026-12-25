@@ -36,11 +36,6 @@ export const account: CustomerTexts["account"] = {
     save: "Salvar",
     done: "Link de confirmação enviado; o endereço antigo vale até lá",
   },
-  address: {
-    title: "Endereço para e-mails",
-    save: "Salvar",
-    done: "Alterado; o endereço anterior foi avisado",
-  },
   /** Above the two that follow. */
   identities: {
     disconnect: "Desvincular",
@@ -67,12 +62,6 @@ export const account: CustomerTexts["account"] = {
     show: "Mostrar",
     make: "Novo PIN",
     renew: "Novo PIN",
-  },
-  mailKinds: {
-    title: "E-mails para este endereço",
-    none: "Somente os necessários",
-    intro: "E-mails de domínios sem contato próprio e de acesso sempre chegam",
-    kinds: "E-mails sobre",
   },
   entryLinks: {
     title: "Links de acesso",
@@ -129,16 +118,23 @@ export const account: CustomerTexts["account"] = {
   contacts: {
     add: "Novo contato",
     edit: "Editar contato",
-    kind: "Tipo",
     contact: "Contato",
     member: "Membro",
-    copies: "Recebe cópias dos e-mails sobre",
-    isPayer: "Nome nas faturas",
-    makePayer: "Faturar neste nome",
-    endPayer: "Faturar no nome da conta",
-    none: "Nenhum contato",
     question: (name: string) => `Excluir o contato ${name}`,
     consequence: "Sem e-mails",
+    name: "Nome ou empresa",
+    recipient: "Destinatário",
+    kinds: "Tipos de e-mail",
+    isPayer: "Nome nas faturas",
+    correspondence: "Faturas e endereço de e-mail da conta",
+    email: "Endereço de e-mail da conta",
+    saved: "Salvo; o endereço anterior foi avisado",
+    goesTo: (kind: string, name: string) => `${kind} para ${name}`,
+    /** Why mails of a kind cannot stop going to the address of the account. */
+    alone: (kind: string) => `${kind}: único destinatário`,
+    always: (kind: string) => `${kind}: sempre para este endereço`,
+    gets: (name: string, kind: string) => `${name} agora recebe: ${kind}`,
+    getsNoMore: (name: string, kind: string) => `${name} não recebe mais: ${kind}`,
   },
   mails: {
     subject: "Assunto",

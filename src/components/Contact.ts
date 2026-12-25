@@ -16,14 +16,14 @@ import {
 } from "#domain/ContactRights";
 import type { CountryCode } from "#domain/Text";
 import {
-  ContactMailKind,
+  type AccountMailKind,
   type ContactPermission,
   PermissionArea,
   type PermissionSet,
   PermissionSet as Sets,
 } from "#domain/Vocabulary";
 
-import { blankAddress, OptionalAddressFields } from "./Address.ts";
+import { AddressFields, blankAddress, OptionalAddressFields } from "./Address.ts";
 import type { Fields } from "./Fields.ts";
 import * as Form from "./Form.ts";
 import { dialled } from "./Phone.ts";
@@ -170,10 +170,20 @@ export const RightsFields = <M, Whole extends object>(
   );
 };
 
-/** What is on record besides the name, which not everybody has to know. */
-type Described = Omit<typeof ContactDetails.Encoded, "name">;
+/** The kinds of mail that are chosen for a contact. Who hears of the network is chosen where its state is. */
+export const copiedKinds: ReadonlyArray<AccountMailKind> = [
+  "invoice",
+  "product",
+  "domain",
+  "support",
+  "affiliate",
+  "general",
+];
 
-/** All that is on record about a contact besides their name and what they may do. */
+/** What is on record besides the name, which not everybody has to know. */
+type Described = Omit<typeof ContactDetails.Encoded, "isPayer" | "name">;
+
+/** All that is on record about a contact besides their name and what they may do: which mails go where, and who they are. */
 export const DetailFields = <M, Whole extends object>(
   h: Html.H<M>,
   words: Wording,
@@ -181,26 +191,55 @@ export const DetailFields = <M, Whole extends object>(
   whole: Form.Cell<Described, Whole>,
   {
     labels,
+    payer,
     region,
   }: {
     /** Where the reader is, for an address that is not there yet. */
     readonly region: CountryCode | null;
+    /** Whether invoices are written to the contact, if that is said here. For that they need an address. */
+    readonly payer: { readonly cell: Form.Cell<boolean, Whole>; readonly label: string } | null;
     readonly labels: Readonly<Record<"company" | "copies" | "hasAddress" | "language" | "phone" | "taxId", string>>;
   },
 ) => {
   const { entrance, vocabulary } = words.messages;
   const address = Form.at(whole, "address");
+  const copies = Form.at(whole, "copies");
   const phone = Form.at(whole, "phone");
+  const blank = blankAddress(region);
   return [
-    fields.text(Form.at(whole, "email"), { label: entrance.signIn.email, type: "email" }),
-    fields.checks(Form.at(whole, "copies"), {
-      label: labels.copies,
-      options: Array.map(ContactMailKind.literals, (value) => ({ value, label: vocabulary.mailKind[value] })),
-    }),
-    fields.select(Form.at(whole, "language"), { label: labels.language, options: languages }),
-    fields.text(Form.at(whole, "company"), { label: labels.company }),
-    fields.optionalText(phone, { label: labels.phone, ...dialled(words, phone.value, address.value) }),
-    OptionalAddressFields(h, words, fields, address, { blank: blankAddress(region), label: labels.hasAddress }),
+    h.div
+      .class("form-pairs")
+      .children(
+        h.div
+          .class("stack")
+          .children(
+            fields.text(Form.at(whole, "email"), { label: entrance.signIn.email, type: "email" }),
+            fields.select(Form.at(whole, "language"), { label: labels.language, options: languages }),
+          ),
+      ),
+    fields.group(
+      copies.path,
+      { label: labels.copies },
+      h.div
+        .class("boxes")
+        .children(
+          ...Array.map(copiedKinds, (kind) => fields.member(copies, kind, { label: vocabulary.mailKind[kind] })),
+        ),
+    ),
+    payer !== null && fields.checkbox(payer.cell, { label: payer.label, isSwitch: true }),
+    payer?.cell.value === true && address.value !== null
+      ? AddressFields(h, words, fields, { ...address, value: address.value })
+      : OptionalAddressFields(h, words, fields, address, { blank, label: labels.hasAddress }),
+    h.div
+      .class("form-pairs")
+      .children(
+        h.div
+          .class("stack")
+          .children(
+            fields.text(Form.at(whole, "company"), { label: labels.company }),
+            fields.optionalText(phone, { label: labels.phone, ...dialled(words, phone.value, address.value) }),
+          ),
+      ),
     fields.text(Form.at(whole, "taxId"), { label: labels.taxId }),
   ] as const;
 };
