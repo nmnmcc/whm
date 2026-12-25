@@ -1,6 +1,6 @@
 /**
- * What the account says of its customer, where its mails go, and to whom it belongs. Each of it is one line, and is
- * changed in front of the page.
+ * What the account says of its customer, and to whom it belongs. Each of it is one line, and is changed in front of the
+ * page.
  */
 import { Array, Predicate, Schema, String } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema, type View } from "effect/ui";
@@ -21,14 +21,13 @@ import { Settings } from "#components/Settings";
 import { Facts } from "#components/Show";
 import { Finish } from "#components/Submission";
 import { Words } from "#components/Words";
-import { type AccountView, contactName, Handover, MailChoice, Profile, ProfileChange } from "#domain/Accounts";
-import { EmailChange } from "#domain/Credentials";
+import { type AccountView, contactName, Handover, Profile, ProfileChange } from "#domain/Accounts";
 import { questionsOf } from "#domain/CustomFields";
 import { Receiving } from "#domain/Electronic";
 import { endonyms } from "#domain/Language";
 import { reachable } from "#domain/Phone";
 import { withAnswers, withQuestions } from "#domain/Questions";
-import { AccountMailKind, type LockableField } from "#domain/Vocabulary";
+import type { LockableField } from "#domain/Vocabulary";
 
 import { commands, queries } from "../../Client.ts";
 import { type AccountPart, CustomerRoute } from "../../routes.ts";
@@ -64,27 +63,11 @@ class ListHeirs extends UiHttpApi.QueryService<ListHeirs>()("customer/ListHeirs"
   group: "account",
   endpoint: "contacts",
 }) {}
-class ChangeAddress extends UiHttpApi.CommandService<ChangeAddress>()("customer/ChangeAddress", {
-  ...commands,
-  group: "ownership",
-  endpoint: "changeEmail",
-}) {}
 class HandOver extends UiHttpApi.CommandService<HandOver>()("customer/HandOver", {
   ...commands,
   group: "ownership",
   endpoint: "handOver",
 }) {}
-
-class ChooseMails extends UiHttpApi.CommandService<ChooseMails>()("customer/ChooseMails", {
-  ...commands,
-  group: "ownership",
-  endpoint: "chooseMails",
-}) {}
-const MailsForm = Form.make("MailsForm", {
-  input: MailChoice,
-  command: ChooseMails,
-  args: (payload) => ({ payload }),
-});
 
 class AllowEntryLinks extends UiHttpApi.CommandService<AllowEntryLinks>()("customer/AllowEntryLinks", {
   ...commands,
@@ -96,12 +79,6 @@ const EntryLinksForm = Form.make("EntryLinksForm", {
   input: Schema.Struct({ allowed: Schema.Boolean }),
   command: AllowEntryLinks,
   args: (payload) => ({ payload }),
-});
-const AddressForm = Form.make("AddressForm", {
-  input: EmailChange,
-  command: ChangeAddress,
-  args: (payload) => ({ payload }),
-  isOnceOnly: true,
 });
 const HandoverForm = Form.make("HandoverForm", {
   input: Handover,
@@ -157,7 +134,7 @@ export const Account = Html.component({
     },
     view: (h) => {
       const { texts, visit, words } = h.reads;
-      const { address: addressTexts, email: emailTexts, entryLinks, mailKinds, owner: own, profile } = texts.account;
+      const { entryLinks, owner: own, profile } = texts.account;
       const { format, messages } = words;
       const { common, vocabulary } = messages;
       const { edit } = h.props.route.search;
@@ -266,48 +243,6 @@ export const Account = Html.component({
           },
         });
 
-      const changeEmail = (email: string) =>
-        h.div.class("stack").children(
-          h.p(email),
-          AddressForm(h, {
-            props: { success: addressTexts.done, subject: null, initial: { email: "" } },
-            onEmit,
-            view: (form) => {
-              const fields = Fields.of(h, words, form);
-              return fields.form(
-                fields.text(fields.cell("email"), {
-                  label: emailTexts.next,
-                  type: "email",
-                  autocomplete: "email",
-                }),
-                fields.finish(addressTexts.save, back),
-              );
-            },
-          }),
-        );
-
-      const changeMails = (kinds: ReadonlyArray<AccountMailKind>) =>
-        h.div.class("stack").children(
-          h.p(mailKinds.intro),
-          MailsForm(h, {
-            props: { subject: null, initial: { kinds } },
-            onEmit,
-            view: (form) => {
-              const fields = Fields.of(h, words, form);
-              return fields.form(
-                fields.checks(fields.cell("kinds"), {
-                  label: mailKinds.kinds,
-                  options: Array.map(AccountMailKind.literals, (value) => ({
-                    value,
-                    label: vocabulary.mailKind[value],
-                  })),
-                }),
-                fields.finish(common.save, back),
-              );
-            },
-          }),
-        );
-
       const changeEntryLinks = (allowed: boolean) =>
         h.div.class("stack").children(
           h.p(entryLinks.intro(visit.site.companyName)),
@@ -369,7 +304,7 @@ export const Account = Html.component({
               const { locked, receiving } = account;
               const known = filled(account);
               const isLocked = (field: LockableField) => Array.contains(locked, field);
-              const { einvoiceFormat, mailKind } = vocabulary;
+              const { einvoiceFormat } = vocabulary;
               const usual = einvoiceFormat[visit.site.einvoices.usual];
               const hasQuestions = Array.isReadonlyArrayNonEmpty(account.fields);
               const parts = {
@@ -405,11 +340,6 @@ export const Account = Html.component({
                   ),
                 },
                 receiving: { title: common.einvoice.title, form: changeReceiving(receiving) },
-                email: isOwner ? { title: addressTexts.title, form: changeEmail(account.email) } : null,
-                mails:
-                  isOwner && account.mailKinds !== null
-                    ? { title: mailKinds.title, form: changeMails(account.mailKinds) }
-                    : null,
                 entryLinks:
                   isOwner && account.entryLinks !== null
                     ? { title: entryLinks.title, form: changeEntryLinks(account.entryLinks) }
@@ -464,20 +394,6 @@ export const Account = Html.component({
                 ]),
                 isOwner &&
                   Settings(h, words, own.group, [
-                    {
-                      name: addressTexts.title,
-                      icon: "mail",
-                      state: account.email,
-                      href: linkTo("email"),
-                    },
-                    account.mailKinds !== null && {
-                      name: mailKinds.title,
-                      icon: "mail",
-                      state: Array.isReadonlyArrayNonEmpty(account.mailKinds)
-                        ? format.list(Array.map(account.mailKinds, (kind) => mailKind[kind]))
-                        : mailKinds.none,
-                      href: linkTo("mails"),
-                    },
                     account.entryLinks !== null && {
                       name: entryLinks.title,
                       icon: "key",
@@ -507,8 +423,6 @@ export const Account = Html.component({
       EditAccount.layer,
       ChooseReceiving.layer,
       ListHeirs.layer,
-      ChangeAddress.layer,
-      ChooseMails.layer,
       AllowEntryLinks.layer,
       HandOver.layer,
     ]),

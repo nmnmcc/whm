@@ -34,7 +34,7 @@ import * as Rate from "./Rate.ts";
 import { Terms } from "./Terms.ts";
 import { Body, CountryCode, CurrencyCode, Email, HostName, Line, Notes, OptionalCode, OptionalLine } from "./Text.ts";
 import {
-  ContactMailKind,
+  AccountMailKind,
   CustomerStatus,
   DomainStatus,
   InvoiceStatus,
@@ -230,7 +230,7 @@ export const columnsFor = (writing: Writing) => {
       phone: maybe(OptionalLine),
       language: maybe(Language),
       /** The kinds of mail that are copied to them. */
-      copies: maybe(inOneField(Schema.Array(ContactMailKind))),
+      copies: maybe(inOneField(Schema.Array(AccountMailKind))),
     }),
     services: Schema.Struct({
       id: SourceId,

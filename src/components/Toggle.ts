@@ -81,7 +81,8 @@ export const make = <Subject, SubjectCode, R>(
           ),
         Failed: ({ failure }) => $.set({ wished: null, underway }).send(ToastProvider, told(explain(failure, words))),
         TookBack: () => switched(!(model.wished ?? $.props.isOn), true),
-        Loaded: () => (model.underway === 0 ? { ...model, wished: null } : model),
+        // What was asked for before a later press comes in after it, and is no longer what is wished.
+        Loaded: () => (model.underway === 0 && $.props.isOn === model.wished ? { ...model, wished: null } : model),
       });
     },
     subscriptions: ({ props }) => [undone(props.id, () => Message.TookBack())],

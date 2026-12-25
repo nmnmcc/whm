@@ -1804,9 +1804,10 @@ promotion that nobody has used can be deleted.
 ## Who pays
 
 An invoice is written to the customer: name, company, address and tax number stand in the account. If somebody else
-pays, such as the parent company or the client of an agency, add them in **Contacts** with their address and choose
-**Use name on invoices**. Customers do this themselves, or staff do it for them. From then on new invoices have the name
-and the address of that contact, and the taxes of their place. Those that were issued stay as they are. The mails still
+pays, such as the parent company or the client of an agency, add them in **Contacts** with their address. Customers turn
+**Name on invoices** on there, or choose the name below the table of their contacts. Staff choose **Use name on invoices**
+in the menu of the contact. From then on new invoices have the name and the address of that contact, and the taxes of
+their place. Those that were issued stay as they are. The mails still
 go to the account, and to the contact if they get copies of those about invoices. If the contact is deleted, invoices
 are written to the account again.
 
