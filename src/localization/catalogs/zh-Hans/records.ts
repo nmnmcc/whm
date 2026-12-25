@@ -571,6 +571,8 @@ export const activity: Messages["activity"] = (format) => ({
     tasks === null ? "手动启动每日任务" : `手动启动部分每日任务：${dailyTasks(format, tasks)}`,
   HookTested: ({ hook }) => `通过通知 ${hook} 发送测试`,
   ReportsSent: ({ reports }) => `已发送报表：${reports}`,
+  BooksHandedOver: ({ entries, month }) => `已交出${format.month(month)}的账簿：${format.number(entries)} 条分录`,
+  BooksTakenBack: ({ month }) => `已撤销交出${format.month(month)}的账簿`,
   DailyWorkDone: ({ failures, tasks }) => {
     if (tasks === null) return failures === 0 ? "完成每日任务" : `完成每日任务，其中 ${format.number(failures)} 项失败`;
     return failures === 0

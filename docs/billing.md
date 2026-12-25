@@ -572,7 +572,7 @@ choose the customer:
 went out, and searched for a reference, a customer or the number of an invoice. Below the list stands what all of it
 comes to, for each currency by itself: what was received, what was paid out, and the fees. The page of a transaction
 says which invoices got what. There you change the day, the way, the reference, the fee and the note of what staff have
-entered. Of what a payment provider told, only the note is yours. The amount is final: **Take out of the books**, and
+entered. Of what a payment provider told, and of what your [accountant has](operating.md#books-for-your-accountant), only the note is yours. The amount is final: **Take out of the books**, and
 then **Record again** takes you through the same form once more.
 
 A payment in another currency than that of the account is not booked, unless wsctl asked for it [in that

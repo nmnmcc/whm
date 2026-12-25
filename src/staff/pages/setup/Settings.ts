@@ -4,7 +4,7 @@ import { AsyncResult } from "effect/reactivity";
 import { Component, type View } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { blankAddress } from "#components/Address";
+import { blankAddress, OptionalCountryField } from "#components/Address";
 import { formatOptions, PeppolIdFields } from "#components/Electronic";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
@@ -67,6 +67,12 @@ const moneyOf = (accounts: Form.Cell<Accounts, Values>, gateway: string): Form.C
     value: money.value[gateway] ?? "",
     set: (next) => money.set(next === "" ? Record.remove(money.value, gateway) : { ...money.value, [gateway]: next }),
   };
+};
+
+/** The buyers for whose revenue an account is. One for all others has no country. */
+const countryOf = (revenue: Form.Cell<Accounts["revenue"][number], Values>): Form.Cell<string | null, Values> => {
+  const { path, set, value = null } = Form.at(revenue, "country");
+  return { path, value, set: (next) => set(next ?? undefined) };
 };
 
 /** Accounts that nobody has entered yet. */
@@ -724,12 +730,14 @@ export const Settings = Html.component({
                       add: ownBooks.addRate,
                       blank: { rate: noNumber, account: "" },
                       entry: (revenue) =>
-                        h.div
-                          .class("columns")
-                          .children(
-                            fields.rate(Form.at(revenue, "rate"), { label: ownBooks.rate }),
-                            fields.text(Form.at(revenue, "account"), { label: ownBooks.account }),
-                          ),
+                        h.div.class("columns columns-s").children(
+                          fields.rate(Form.at(revenue, "rate"), { label: ownBooks.rate }),
+                          OptionalCountryField(h, words, fields, countryOf(revenue), {
+                            label: words.messages.common.country,
+                            none: setup.taxRules.everywhere,
+                          }),
+                          fields.text(Form.at(revenue, "account"), { label: ownBooks.account }),
+                        ),
                     }),
                     account(accounts, "untaxed"),
                     account(accounts, "reverseCharge"),

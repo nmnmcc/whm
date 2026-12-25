@@ -347,6 +347,8 @@ export const needsOfEvent = {
   TaskPostponed: "logs",
   DailyWorkOrdered: "logs",
   ReportsSent: "logs",
+  BooksHandedOver: "billing",
+  BooksTakenBack: "billing",
   DailyWorkDone: "logs",
 
   ProductTried: "catalog",

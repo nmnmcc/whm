@@ -637,6 +637,9 @@ export const activity: Messages["activity"] = (format) => ({
       : `Parte das tarefas diárias iniciada manualmente: ${dailyTasks(format, tasks)}`,
   HookTested: ({ hook }) => `Teste enviado pela notificação ${hook}`,
   ReportsSent: ({ reports }) => `Relatórios enviados: ${reports}`,
+  BooksHandedOver: ({ entries, month }) =>
+    `Contabilidade de ${format.month(month)} entregue: ${plural(format.count(entries), { one: `${format.number(entries)} lançamento`, many: `${format.number(entries)} de lançamentos`, other: `${format.number(entries)} lançamentos` })}`,
+  BooksTakenBack: ({ month }) => `Entrega da contabilidade de ${format.month(month)} desfeita`,
   DailyWorkDone: ({ failures, tasks }) => {
     const failed = plural(format.count(failures), {
       one: `${format.number(failures)} falha`,

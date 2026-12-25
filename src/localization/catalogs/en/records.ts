@@ -554,6 +554,9 @@ export const activity: Messages["activity"] = (format) => ({
       : `Started tasks of the daily work by hand: ${dailyTasks(format, tasks)}`,
   HookTested: ({ hook }) => `Sent a test through the notification ${hook}`,
   ReportsSent: ({ reports }) => `Sent reports: ${reports}`,
+  BooksHandedOver: ({ entries, month }) =>
+    `Handed over the books of ${format.month(month)}: ${plural(format.count(entries), { one: `${format.number(entries)} entry`, other: `${format.number(entries)} entries` })}`,
+  BooksTakenBack: ({ month }) => `Undid a handover of the books of ${format.month(month)}`,
   DailyWorkDone: ({ failures, tasks }) => {
     const failed = plural(format.count(failures), {
       one: `${format.number(failures)} failure`,

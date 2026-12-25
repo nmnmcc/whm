@@ -74,6 +74,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   dueOn: ["2026-03-01", null],
   email: ["ada@example.org"],
   endsOn: ["2026-03-01"],
+  entries: [1, 1200],
   extensions: [1, 340],
   extra: DomainExtra.literals,
   file: ["offer.pdf"],
@@ -171,6 +172,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   until: ["2026-03-31", null],
   ways: [[], ["password", "totp"]],
   where: [null, "sftp://backups@backup.example:22/wsctl"],
+  month: ["2026-11-01"],
   words: [null, "One mail a month"],
 };
 

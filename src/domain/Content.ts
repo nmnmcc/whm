@@ -1,6 +1,7 @@
 /** What the operator publishes to be read: announcements and the knowledge base. */
 import { Schema, Struct } from "effect";
 
+import { Month } from "./CalendarDate.ts";
 import { DownloadEntry } from "./Downloads.ts";
 import { AnnouncementId, ArticleId, CategoryId } from "./Ids.ts";
 import { Language } from "./Language.ts";
@@ -38,17 +39,14 @@ export const AnnouncementPage = Schema.Struct({
   others: Schema.Array(Schema.Struct({ id: AnnouncementId, title: FoundText, publishedAt: Schema.DateTimeUtc })),
 });
 
-/** A month on the clocks of the operator, such as `2026-01`. */
-export const NewsMonth = Schema.String.check(Schema.isPattern(/^\d{4}-(?:0[1-9]|1[0-2])$/));
-
 export const AnnouncementFilter = Schema.Struct({
-  month: Schema.optionalKey(NewsMonth),
+  month: Schema.optionalKey(Month),
   before: Schema.optionalKey(AnnouncementId),
 });
 export type AnnouncementFilter = typeof AnnouncementFilter.Type;
 
-/** A month with news, and how many there are. */
-export const AnnouncementMonth = Schema.Struct({ month: NewsMonth, announcements: Schema.Int });
+/** A month on the clocks of the operator with news, and how many there are. */
+export const AnnouncementMonth = Schema.Struct({ month: Month, announcements: Schema.Int });
 
 /** A section of the knowledge base. */
 export const CategoryInput = Schema.Struct({

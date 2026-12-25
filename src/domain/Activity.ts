@@ -12,6 +12,7 @@ import { SomeTasks } from "./DailyWork.ts";
 import { DisputeState } from "./Disputes.ts";
 import { HoldKind } from "./Hold.ts";
 import {
+  BooksHandoverId,
   CustomerId,
   DepartmentId,
   DomainId,
@@ -662,6 +663,9 @@ export const Activity = Schema.TaggedUnion({
   HookTested: { hook: Text },
   /** Reports have gone out, by themselves or because somebody wanted them at once. */
   ReportsSent: { reports: Text },
+  /** Staff have given what was booked in a month to their accountant, or have said that they did not. The day is the first of it. */
+  BooksHandedOver: { handoverId: BooksHandoverId, month: CalendarDate, entries: Schema.Int },
+  BooksTakenBack: { month: CalendarDate },
   /** Staff have said until when the daily work leaves something alone, or that it leaves it out once if there is no day. */
   TaskPostponed: {
     matters: Schema.Array(Related),

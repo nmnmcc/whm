@@ -1,4 +1,4 @@
-import { pluralOf } from "../../../Plural.ts";
+import { type Count, pluralOf } from "../../../Plural.ts";
 import type { StaffTexts } from "../../en/staff/index.ts";
 
 const plural = pluralOf("fr");
@@ -97,6 +97,56 @@ export const reports: StaffTexts["reports"] = {
     datevNotSetUp: "DATEV : numéros de conseiller et de client manquants",
     datevTwoYears: "DATEV : jours d’un seul exercice",
     left: "DATEV : euros seulement, sans les factures à deux taxes",
+    accounts: "Comptes",
+    byDays: "Période libre",
+    years: "Années",
+    months: "Mois",
+    states: {
+      unplaced: "Compte manquant",
+      running: "En cours",
+      changed: "Ajouts ultérieurs",
+      open: "Non remis",
+      handed: "Remis",
+    },
+    entries: "Écritures",
+    count: (count: Count): string =>
+      plural(count, {
+        one: `${count.text} écriture`,
+        many: `${count.text} d’écritures`,
+        other: `${count.text} écritures`,
+      }),
+    empty: "Aucune écriture",
+    handOver: (count: Count): string =>
+      plural(count, {
+        one: `Marquer ${count.text} écriture comme remise`,
+        many: `Marquer ${count.text} d’écritures comme remises`,
+        other: `Marquer ${count.text} écritures comme remises`,
+      }),
+    unplaced: {
+      at: (rate: string): string => `Aucun compte de produits au taux de ${rate}`,
+      from: (country: string, rate: string): string => `Aucun compte de produits pour ${country} au taux de ${rate}`,
+    },
+    setAccount: "Définir le compte",
+    files: "Fichiers",
+    all: "Toutes les écritures",
+    takeBack: "Annuler la remise",
+    takeBackQuestion: (day: string): string => `Annuler la remise du ${day} ?`,
+    takeBackConsequence: (count: Count): string =>
+      plural(count, {
+        one: `${count.text} écriture sera considérée comme non remise`,
+        many: `${count.text} d’écritures seront considérées comme non remises`,
+        other: `${count.text} écritures seront considérées comme non remises`,
+      }),
+    omitted: (count: Count): string =>
+      plural(count, {
+        one: `${count.text} écriture absente du fichier DATEV`,
+        many: `${count.text} d’écritures absentes du fichier DATEV`,
+        other: `${count.text} écritures absentes du fichier DATEV`,
+      }),
+    reasons: { currency: "Autre devise", two_taxes: "Deux taxes" },
+    revenue: "Compte de produits",
+    digits: (count: Count): string => `${count.text} chiffres`,
+    onlyFrom: (country: string): string => `Seulement pour les achats depuis : ${country}`,
   },
   exports: {
     empty: "Aucun export",

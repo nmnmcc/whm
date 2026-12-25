@@ -42,6 +42,48 @@ export const reports = {
     datevNotSetUp: "DATEV: consultant and client numbers missing",
     datevTwoYears: "DATEV: only days of one fiscal year",
     left: "DATEV: only euros, without invoices with two taxes",
+    accounts: "Accounts",
+    byDays: "Custom period",
+    years: "Years",
+    months: "Months",
+    states: {
+      unplaced: "Account missing",
+      running: "Running",
+      changed: "Later entries",
+      open: "Not handed over",
+      handed: "Handed over",
+    },
+    entries: "Entries",
+    count: (count: Count): string => plural(count, { one: `${count.text} entry`, other: `${count.text} entries` }),
+    empty: "No entries",
+    handOver: (count: Count): string =>
+      plural(count, {
+        one: `Mark ${count.text} entry as handed over`,
+        other: `Mark ${count.text} entries as handed over`,
+      }),
+    unplaced: {
+      at: (rate: string): string => `No account for revenue at ${rate}`,
+      from: (country: string, rate: string): string => `No account for revenue from ${country} at ${rate}`,
+    },
+    setAccount: "Set account",
+    files: "Files",
+    all: "All entries",
+    takeBack: "Undo handover",
+    takeBackQuestion: (day: string): string => `Undo the handover of ${day}?`,
+    takeBackConsequence: (count: Count): string =>
+      plural(count, {
+        one: `${count.text} entry counts as not handed over`,
+        other: `${count.text} entries count as not handed over`,
+      }),
+    omitted: (count: Count): string =>
+      plural(count, {
+        one: `${count.text} entry not in the DATEV file`,
+        other: `${count.text} entries not in the DATEV file`,
+      }),
+    reasons: { currency: "Other currency", two_taxes: "Two taxes" },
+    revenue: "Account for revenue",
+    digits: (count: Count): string => `${count.text} digits`,
+    onlyFrom: (country: string): string => `Only for buyers in ${country}`,
   },
   exports: {
     empty: "No exports",

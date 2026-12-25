@@ -247,6 +247,28 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
   yield* setup.saveSettings({
     payload: yield* given(Publication, { note: "Larger files in tickets", attachmentMegabytes: 20 }),
   });
+  yield* setup.saveSettings({
+    payload: yield* given(Publication, {
+      note: "Accounts for the books",
+      bookAccounts: {
+        receivable: "1130",
+        credit: "2150",
+        revenue: [
+          { rate: 10_000, account: "4110" },
+          { rate: 19_000, country: "DE", account: "4120" },
+        ],
+        untaxed: "4190",
+        reverseCharge: "4180",
+        tax: "2170",
+        money: { banktransfer: "1110", stripe: "1120" },
+        elsewhere: "1100",
+        noted: "2190",
+        fees: "6250",
+        grants: "6290",
+      },
+      datev: { consultant: 29_098, client: 55_003, yearBegins: 4 },
+    }),
+  });
   yield* setup.draftSettings({ payload: yield* given(SettingsChange, { suspendAfter: 14, terminateAfter: 60 }) });
   yield* setup.draftSafeguards({ payload: yield* given(RulesChange, { passwordLength: 14 }) });
   yield* Effect.forEach(

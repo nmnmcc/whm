@@ -1,3 +1,4 @@
+import type { Count } from "../../../Plural.ts";
 import type { StaffTexts } from "../../en/staff/index.ts";
 
 export const reports: StaffTexts["reports"] = {
@@ -37,6 +38,36 @@ export const reports: StaffTexts["reports"] = {
     datevNotSetUp: "DATEV：コンサルタント番号とクライアント番号が未設定",
     datevTwoYears: "DATEV：1 つの会計年度内の期間のみ",
     left: "DATEV：ユーロのみ、税が 2 つある請求書を除く",
+    accounts: "勘定科目",
+    byDays: "期間を指定",
+    years: "年",
+    months: "月",
+    states: {
+      unplaced: "勘定科目なし",
+      running: "進行中",
+      changed: "追加あり",
+      open: "未提出",
+      handed: "提出済み",
+    },
+    entries: "仕訳",
+    count: (count: Count): string => `仕訳 ${count.text} 件`,
+    empty: "仕訳はありません",
+    handOver: (count: Count): string => `仕訳 ${count.text} 件を提出済みにする`,
+    unplaced: {
+      at: (rate: string): string => `税率 ${rate} の売上勘定がありません`,
+      from: (country: string, rate: string): string => `${country}、税率 ${rate} の売上勘定がありません`,
+    },
+    setAccount: "勘定科目を設定",
+    files: "ファイル",
+    all: "すべての仕訳",
+    takeBack: "提出を取り消す",
+    takeBackQuestion: (day: string): string => `${day} の提出を取り消しますか？`,
+    takeBackConsequence: (count: Count): string => `仕訳 ${count.text} 件が未提出に戻ります`,
+    omitted: (count: Count): string => `DATEV ファイルに含まれない仕訳 ${count.text} 件`,
+    reasons: { currency: "別の通貨", two_taxes: "税が 2 つ" },
+    revenue: "売上勘定",
+    digits: (count: Count): string => `${count.text} 桁`,
+    onlyFrom: (country: string): string => `${country} の購入者のみ`,
   },
   exports: {
     empty: "エクスポートなし",

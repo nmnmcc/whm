@@ -3,10 +3,9 @@ import { Array, Match, Option, pipe, Predicate, Redacted } from "effect";
 import type { Html } from "effect/ui/html";
 
 import { type AskedField, type FilledField, type Question, shownOf } from "#domain/CustomFields";
-import { countries } from "#localization/Names";
 import { choiceLabel, shownText } from "#localization/Shown";
 
-import { PlaceForm } from "./Address.ts";
+import { OptionalCountryField } from "./Address.ts";
 import type { Fields, Labelled } from "./Fields.ts";
 import * as Form from "./Form.ts";
 import type { Wording } from "./Words.ts";
@@ -83,14 +82,9 @@ export const QuestionField = <M, Whole extends object>(
             options: Array.map(choices, (choice) => ({ value: choice.value, label: choiceLabel(words, choice) })),
           }),
         Country: () =>
-          PlaceForm(h, {
-            props: { country: Option.none(), language: words.language },
-            view: ({ codes }) =>
-              fields.optionalSelect(chosen(text), {
-                none: words.messages.common.notGiven,
-                ...labelled,
-                options: countries(words.format, codes),
-              }),
+          OptionalCountryField(h, words, fields, chosen(text), {
+            none: words.messages.common.notGiven,
+            ...labelled,
           }),
       });
     },

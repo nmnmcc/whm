@@ -581,6 +581,8 @@ export const activity: Messages["activity"] = (format) => ({
     tasks === null ? "日次処理を手動で開始" : `日次処理の一部を手動で開始：${dailyTasks(format, tasks)}`,
   HookTested: ({ hook }) => `通知 ${hook} でテストを送信`,
   ReportsSent: ({ reports }) => `レポートを送信：${reports}`,
+  BooksHandedOver: ({ entries, month }) => `${format.month(month)} の帳簿を提出：仕訳 ${format.number(entries)} 件`,
+  BooksTakenBack: ({ month }) => `${format.month(month)} の帳簿の提出を取り消し`,
   DailyWorkDone: ({ failures, tasks }) => {
     if (tasks === null)
       return failures === 0 ? "日次処理を完了" : `日次処理を完了（${format.number(failures)} 件失敗）`;

@@ -5,8 +5,9 @@ import { Route } from "effect/ui";
 import { CustomerFilter } from "#domain/Accounts";
 import { AffiliateFilter } from "#domain/Affiliates";
 import { BillableFilter } from "#domain/Billables";
+import { BooksEntryFilter, BooksYearFilter } from "#domain/Books";
 import { EntryKind } from "#domain/Calendar";
-import { CalendarDate } from "#domain/CalendarDate";
+import { CalendarDate, Month } from "#domain/CalendarDate";
 import { CampaignStage, MailState, ReaderKind, ReceiptState } from "#domain/Campaigns";
 import { ComparisonView } from "#domain/Comparison";
 import { ConnectionKind } from "#domain/Connections";
@@ -119,6 +120,7 @@ import { PriceChangeState, RepricedState } from "#domain/PriceChanges";
 import { ProjectFilter, ProjectStanding, ProjectStatusId, ProjectTaskFilter, TimeState } from "#domain/Projects";
 import { PromotionFilter } from "#domain/Promotions";
 import { StaffQuoteFilter } from "#domain/Quotes";
+import { Rate } from "#domain/Rate";
 import { ReportName } from "#domain/Reports";
 import { SearchFilter } from "#domain/Search";
 import { StaffServiceFilter } from "#domain/Services";
@@ -129,7 +131,7 @@ import { KeyFilter } from "#domain/Staff";
 import { TicketFilter } from "#domain/Support";
 import { TaxIdCheckFilter } from "#domain/TaxId";
 import { needOfTemplate, TemplateName } from "#domain/Templates";
-import { CurrencyCode, Extension, OptionalLine } from "#domain/Text";
+import { CountryCode, CurrencyCode, Extension, OptionalLine } from "#domain/Text";
 import { TicketStatusId } from "#domain/TicketStatus";
 import { TodoFilter } from "#domain/Todos";
 import { TransitionFilter } from "#domain/Transitions";
@@ -905,7 +907,19 @@ export const StaffRoute = Route.union({
     search: { ...SpanFilter.fields, ...dispatching },
   }),
   Exports: Route.make("/admin/exports"),
-  Books: Route.make("/admin/books", { search: SpanFilter.fields }),
+  Books: Route.make("/admin/books", {
+    search: {
+      /** Those of any days, for whoever needs others than whole months. */
+      ...SpanFilter.fields,
+      ...BooksYearFilter.fields,
+      ...BooksEntryFilter.fields,
+      month: Schema.optionalKey(Month),
+      do: Schema.optionalKey(Schema.Literals(["days", "account"])),
+      /** The revenue that gets an account: at this rate, from buyers in this country. */
+      rate: Schema.optionalKey(Schema.FiniteFromString.pipe(Schema.decodeTo(Rate))),
+      country: Schema.optionalKey(CountryCode),
+    },
+  }),
   NewExport: Route.make("/admin/exports/new"),
   Export: Route.make("/admin/exports/:id", { params: { id: ExportId }, search: dispatching }),
 

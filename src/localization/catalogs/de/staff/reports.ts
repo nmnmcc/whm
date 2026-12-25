@@ -1,4 +1,4 @@
-import { pluralOf } from "../../../Plural.ts";
+import { type Count, pluralOf } from "../../../Plural.ts";
 import type { StaffTexts } from "../../en/staff/index.ts";
 
 const plural = pluralOf("de");
@@ -40,6 +40,48 @@ export const reports: StaffTexts["reports"] = {
     datevNotSetUp: "DATEV: Berater- und Mandantennummer fehlen",
     datevTwoYears: "DATEV: nur Tage eines Wirtschaftsjahres",
     left: "DATEV: nur Euro, ohne Rechnungen mit zwei Steuern",
+    accounts: "Konten",
+    byDays: "Eigener Zeitraum",
+    years: "Jahre",
+    months: "Monate",
+    states: {
+      unplaced: "Konto fehlt",
+      running: "Läuft noch",
+      changed: "Nachträge",
+      open: "Nicht übergeben",
+      handed: "Übergeben",
+    },
+    entries: "Buchungen",
+    count: (count: Count): string => plural(count, { one: `${count.text} Buchung`, other: `${count.text} Buchungen` }),
+    empty: "Keine Buchungen",
+    handOver: (count: Count): string =>
+      plural(count, {
+        one: `${count.text} Buchung als übergeben markieren`,
+        other: `${count.text} Buchungen als übergeben markieren`,
+      }),
+    unplaced: {
+      at: (rate: string): string => `Kein Erlöskonto für ${rate}`,
+      from: (country: string, rate: string): string => `Kein Erlöskonto für ${country} mit ${rate}`,
+    },
+    setAccount: "Konto festlegen",
+    files: "Dateien",
+    all: "Alle Buchungen",
+    takeBack: "Übergabe zurücknehmen",
+    takeBackQuestion: (day: string): string => `Übergabe vom ${day} zurücknehmen?`,
+    takeBackConsequence: (count: Count): string =>
+      plural(count, {
+        one: `${count.text} Buchung gilt als nicht übergeben`,
+        other: `${count.text} Buchungen gelten als nicht übergeben`,
+      }),
+    omitted: (count: Count): string =>
+      plural(count, {
+        one: `${count.text} Buchung nicht in der DATEV-Datei`,
+        other: `${count.text} Buchungen nicht in der DATEV-Datei`,
+      }),
+    reasons: { currency: "Andere Währung", two_taxes: "Zwei Steuern" },
+    revenue: "Erlöskonto",
+    digits: (count: Count): string => `${count.text} Stellen`,
+    onlyFrom: (country: string): string => `Nur für Käufe aus ${country}`,
   },
   exports: {
     empty: "Keine Exporte",
