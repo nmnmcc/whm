@@ -81,7 +81,10 @@ export const Extras = Html.component({
   queries: {
     products: { query: ListProducts, args: () => ({}) },
     options: { query: ListOptionGroups, args: () => ({}) },
-    incomes: { query: GetProductIncomes, args: ({ reads: { visit } }) => (visit.may("reports") ? {} : undefined) },
+    incomes: {
+      query: GetProductIncomes,
+      args: ({ reads: { visit } }) => (visit.may("reports.recurring") ? {} : undefined),
+    },
   },
 })
   .make({

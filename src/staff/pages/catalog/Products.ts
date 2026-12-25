@@ -55,7 +55,10 @@ export const Products = Html.component({
   queries: {
     groups: { query: ListProductGroups, args: () => ({}) },
     products: { query: ListProducts, args: () => ({}) },
-    incomes: { query: GetProductIncomes, args: ({ reads: { visit } }) => (visit.may("reports") ? {} : undefined) },
+    incomes: {
+      query: GetProductIncomes,
+      args: ({ reads: { visit } }) => (visit.may("reports.recurring") ? {} : undefined),
+    },
   },
 })
   .make({

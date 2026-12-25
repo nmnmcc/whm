@@ -84,6 +84,8 @@ export const logs: StaffTexts["logs"] = {
     reason: "Raison",
     filter: "Filtre correspondant",
     ticket: "Demande",
+    keep: "Enregistrer l’expéditeur comme contact",
+    keepHint: "Sinon, uniquement des copies de cette demande",
     outcomes: {
       opened: "Nouvelle demande",
       answered: "Réponse",
@@ -127,8 +129,11 @@ export const logs: StaffTexts["logs"] = {
     about: (task: string, subject: string) => `${task} : ${subject}`,
   },
   mistakes: {
+    code: "Code",
     trace: "Trace",
     times: "Occurrences",
+    customers: "Clients concernés",
+    version: "Version de wsctl",
     first: "Première fois",
     last: "Dernière fois",
     journal: "Dans le journal du programme",

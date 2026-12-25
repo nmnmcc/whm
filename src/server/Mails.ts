@@ -1,5 +1,5 @@
 /** What staff write to customers, and the log of everything that was sent. */
-import { and, desc, eq, getColumns, ilike, inArray, isNotNull, lt, or, sql } from "drizzle-orm";
+import { and, type AnyColumn, desc, eq, getColumns, ilike, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import { Array, type DateTime, Effect, Option, Schema, Struct } from "effect";
 
 import { NotFound } from "#domain/Errors";
@@ -18,7 +18,7 @@ import {
   type Meant,
   topicOf,
 } from "#domain/Mailings";
-import type { LogFilter, RecordId } from "#domain/Matter";
+import type { LogFilter } from "#domain/Matter";
 import { About, isOpen, kinds, type OpenMessage } from "#domain/Message";
 import { pageOf, size } from "#domain/Page";
 import { variablesOf } from "#domain/Templates";
@@ -42,6 +42,7 @@ import { Account, asked, audit, Office, operation, present, withAccount } from "
 import * as Postman from "./Postman.ts";
 import { ofName } from "./Reference.ts";
 import { ownTemplate } from "./Templates.ts";
+import { sight } from "./TicketSight.ts";
 
 const { customers, domains, emailLogs, invoices, orders, projects, services, users } = tables;
 
@@ -214,6 +215,12 @@ export const ownMail = Effect.fn("Mails.ownMail")(function* (id: EmailLogId, rea
   return { ...first, recipients: Array.map([first, ...others], ({ recipient }) => recipient) };
 });
 
+/** Whether whoever reads the log may read a mail of it. One about a ticket is for those who see the ticket. */
+const isReadable = Effect.map(sight, (some) => (ticketId: AnyColumn) => {
+  const isElsewhere = isNull(ticketId);
+  return Option.match(some, { onNone: () => isElsewhere, onSome: (isSeen) => or(isElsewhere, isSeen(ticketId)) });
+});
+
 /** All mails, or those about one customer, also if they could not be sent. */
 export const log = Effect.fn("Mails.log")(function* (
   filter: LogFilter & Pick<TimelineFilter, "before" | "only">,
@@ -222,6 +229,7 @@ export const log = Effect.fn("Mails.log")(function* (
   const { read } = yield* Database;
   const { before, only } = filter;
   const isMeant = yield* inLog(filter);
+  const isTheirs = yield* isReadable;
   const found: ReadonlyArray<StaffMailEntry> = yield* read.query.emailLogs.findMany({
     columns: staffEntry,
     with: ofCustomer,
@@ -229,7 +237,7 @@ export const log = Effect.fn("Mails.log")(function* (
       id: since(EmailLogId, before),
       customerId: given(customerId),
       ...(only === undefined ? {} : { OR: [{ error: { isNotNull: true } }, { returned: { isNotNull: true } }] }),
-      RAW: (kept) => given(isMeant(kept, searchable.mail(kept))),
+      RAW: (kept) => given(and(isMeant(kept, searchable.mail(kept)), isTheirs(kept.ticketId))),
     },
     orderBy: { id: "desc" },
     limit: size + 1,
@@ -237,32 +245,29 @@ export const log = Effect.fn("Mails.log")(function* (
   return pageOf(found);
 });
 
-/** A mail about a customer. */
-export const mail = Effect.fn("Mails.mail")(function* (id: EmailLogId, customerId: CustomerId) {
+/** One mail as the log keeps it, for those who may read it: any, or one about a customer. */
+const entryOf = Effect.fnUntraced(function* (id: EmailLogId, customerId?: CustomerId) {
   const { read } = yield* Database;
-  return viewOf(
-    yield* asked(
-      read.query.emailLogs.findFirst({
-        columns: { ...staffEntry, ...words },
-        with: ofCustomer,
-        where: { id, customerId },
-      }),
-    ),
-  );
-});
-
-/** Any mail of the log. */
-export const logged = Effect.fn("Mails.logged")(function* (id: RecordId) {
-  const { read } = yield* Database;
-  const { occasion, ...found } = yield* asked(
+  const isTheirs = yield* isReadable;
+  return yield* asked(
     read.query.emailLogs.findFirst({
       columns: { ...staffEntry, ...words, occasion: true },
       with: ofCustomer,
-      where: { id: EmailLogId.make(id) },
+      where: { id, customerId: given(customerId), RAW: ({ ticketId }) => given(isTheirs(ticketId)) },
     }),
   );
+});
+
+/** What staff read of a mail, and what led to it. */
+export const logged = Effect.fn("Mails.logged")(function* (id: EmailLogId, customerId?: CustomerId) {
+  const { occasion, ...found } = yield* entryOf(id, customerId);
   return { occasion, entry: viewOf(found) };
 });
+
+/** The same without what led to it. */
+export const mail = Effect.fn("Mails.mail")((id: EmailLogId, customerId?: CustomerId) =>
+  Effect.map(logged(id, customerId), ({ entry }) => entry),
+);
 
 /** Whom of an account a mail about something can go to, and what of it can go along. */
 export const belongings = Effect.fn("Mails.belongings")(function* (about: About) {
@@ -290,10 +295,7 @@ export const belongings = Effect.fn("Mails.belongings")(function* (about: About)
 
 /** A mail of the log as it would go out now, and what led to the one that went out. */
 const repeated = Effect.fnUntraced(function* (customerId: CustomerId, id: EmailLogId, { language, to }: MailAgain) {
-  const { read } = yield* Database;
-  const { content, occasion } = yield* asked(
-    read.query.emailLogs.findFirst({ columns: { content: true, occasion: true }, where: { id, customerId } }),
-  );
+  const { content, occasion } = yield* entryOf(id, customerId);
   if (content === null || !isOpen(content)) return yield* refuse("mail_for_one_person");
   const next = { recipient: { _tag: "Chosen", customerId, to: [to], language }, message: content } as const;
   const preview = yield* Postman.preview(next);

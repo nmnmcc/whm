@@ -2,13 +2,84 @@
   "type": "diff",
   "version": "10",
   "dialect": "postgres",
-  "id": "6dcbc3b7-79a1-4605-a408-074ef8441a59",
+  "id": "1b0662f9-2e36-461a-808a-940aa28e87fd",
   "prevIds": [
-    "8bd92729-c0e7-4337-8e5d-2bc20de48d21",
-    "03ac768f-ef60-4f24-b1c4-b65abd54f67d",
-    "7d6e96ff-12f3-46a4-99fd-423fe58c4f1c"
+    "a5f4665a-c605-4a8b-b974-a3af947391d1",
+    "03ac768f-ef60-4f24-b1c4-b65abd54f67d"
   ],
   "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "mistakes",
+        "customer_id"
+      ],
+      "writes": [
+        "s|col|public.mistakes.customer_id",
+        "n|col|public.mistakes.customer_id",
+        "e|col|public.mistakes.customer_id"
+      ],
+      "reads": [
+        "n|tbl|public.mistakes",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "mistakes",
+        "device"
+      ],
+      "writes": [
+        "s|col|public.mistakes.device",
+        "n|col|public.mistakes.device",
+        "e|col|public.mistakes.device"
+      ],
+      "reads": [
+        "n|tbl|public.mistakes",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "mistakes",
+        "version"
+      ],
+      "writes": [
+        "s|col|public.mistakes.version",
+        "n|col|public.mistakes.version",
+        "e|col|public.mistakes.version"
+      ],
+      "reads": [
+        "n|tbl|public.mistakes",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "mistakes",
+        "occasion"
+      ],
+      "writes": [
+        "s|col|public.mistakes.occasion",
+        "n|col|public.mistakes.occasion",
+        "e|col|public.mistakes.occasion"
+      ],
+      "reads": [
+        "n|tbl|public.mistakes",
+        "n|sch|public"
+      ]
+    },
     {
       "statementType": "add_column",
       "statementTarget": [
@@ -118,21 +189,43 @@
       ]
     },
     {
-      "statementType": "add_column",
+      "statementType": "create_index",
       "statementTarget": [
-        "column",
+        "index",
         "public",
         "mistakes",
-        "occasion"
+        "mistakes_occasion_index"
       ],
       "writes": [
-        "s|col|public.mistakes.occasion",
-        "n|col|public.mistakes.occasion",
-        "e|col|public.mistakes.occasion"
+        "s|idx|public.mistakes_occasion_index",
+        "n|idx|public.mistakes_occasion_index",
+        "e|idx|public.mistakes_occasion_index",
+        "n|rel|public.mistakes_occasion_index"
       ],
       "reads": [
         "n|tbl|public.mistakes",
-        "n|sch|public"
+        "n|sch|public",
+        "n|col|public.mistakes.occasion"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "mistakes",
+        "mistakes_customer_id_index"
+      ],
+      "writes": [
+        "s|idx|public.mistakes_customer_id_index",
+        "n|idx|public.mistakes_customer_id_index",
+        "e|idx|public.mistakes_customer_id_index",
+        "n|rel|public.mistakes_customer_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.mistakes",
+        "n|sch|public",
+        "n|col|public.mistakes.customer_id"
       ]
     },
     {
@@ -254,27 +347,94 @@
       ]
     },
     {
-      "statementType": "create_index",
+      "statementType": "create_fk",
       "statementTarget": [
-        "index",
+        "table",
         "public",
-        "mistakes",
-        "mistakes_occasion_index"
+        "mistakes"
       ],
       "writes": [
-        "s|idx|public.mistakes_occasion_index",
-        "n|idx|public.mistakes_occasion_index",
-        "e|idx|public.mistakes_occasion_index",
-        "n|rel|public.mistakes_occasion_index"
+        "s|fk|public.mistakes.mistakes_customer_id_customers_id_fkey",
+        "n|fk|public.mistakes.mistakes_customer_id_customers_id_fkey",
+        "e|fk|public.mistakes.mistakes_customer_id_customers_id_fkey",
+        "n|con|public.mistakes.mistakes_customer_id_customers_id_fkey"
       ],
       "reads": [
         "n|tbl|public.mistakes",
         "n|sch|public",
-        "n|col|public.mistakes.occasion"
+        "n|tbl|public.customers",
+        "n|sch|public",
+        "n|col|public.mistakes.customer_id",
+        "n|col|public.customers.id",
+        "e|uniqueness|public.customers.id"
       ]
     }
   ],
   "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mistakes",
+        "name": "customer_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mistakes",
+        "name": "device",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mistakes",
+        "name": "version",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mistakes",
+        "name": "occasion",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
     {
       "op": "create",
       "row": {
@@ -376,15 +536,45 @@
       "row": {
         "schema": "public",
         "table": "mistakes",
-        "name": "occasion",
-        "type": "uuid",
-        "typeSchema": null,
-        "notNull": false,
-        "dimensions": 0,
-        "default": null,
-        "generated": null,
-        "identity": null,
-        "entityType": "columns"
+        "name": "mistakes_occasion_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "occasion",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mistakes",
+        "name": "mistakes_customer_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "customer_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
       }
     },
     {
@@ -530,22 +720,19 @@
       "row": {
         "schema": "public",
         "table": "mistakes",
-        "name": "mistakes_occasion_index",
+        "name": "mistakes_customer_id_customers_id_fkey",
         "nameExplicit": false,
         "columns": [
-          {
-            "value": "occasion",
-            "isExpression": false,
-            "asc": true,
-            "nullsFirst": false,
-            "opclass": null
-          }
+          "customer_id"
         ],
-        "isUnique": false,
-        "where": null,
-        "with": "",
-        "method": "btree",
-        "entityType": "indexes"
+        "schemaTo": "public",
+        "tableTo": "customers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
       }
     }
   ]

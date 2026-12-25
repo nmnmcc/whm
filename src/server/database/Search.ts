@@ -5,6 +5,7 @@ import { IpNetwork } from "effect/net";
 
 import type { CalendarDate } from "#domain/CalendarDate";
 import { toAscii } from "#domain/Text";
+import { normalized } from "#domain/Unicode";
 
 /** A pattern for `like` that finds a text anywhere, in which `%` and `_` mean themselves. */
 export const containing = (text: string): string => `%${String.replace(/[\\%_]/g, "\\$&")(text)}%`;
@@ -69,7 +70,7 @@ export const searchable = {
 /** What each of the words is that someone looks for. Names of domains are stored in ASCII form. */
 const wanted = (search: string) =>
   pipe(
-    String.normalize("NFKC")(search),
+    normalized("NFKC")(search),
     String.split(/\s+/),
     Array.filter(String.isNonEmpty),
     Array.map((word) => Array.dedupe([word, toAscii(word)])),
@@ -85,7 +86,7 @@ export const matching = (search: string | undefined, text: SQL): SQL | undefined
 
 /** How well a text fits: the same, the same at its beginning, at the beginning of a word, or only somewhere. */
 export const closeness = (search: string, text: SQL): SQL => {
-  const whole = folded(String.trim(String.normalize("NFKC")(search)));
+  const whole = folded(String.trim(normalized("NFKC")(search)));
   return sql`case
     when ${text} = ${whole} then 0
     when starts_with(${text}, ${whole}) then 1

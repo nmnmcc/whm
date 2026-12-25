@@ -3,6 +3,7 @@ import { Array, Option, Order, pipe, Schema, SchemaTransformation, String, Struc
 
 import { expects } from "./Problem.ts";
 import { Extension, HostName, toLetters } from "./Text.ts";
+import { normalized } from "./Unicode.ts";
 
 /** Words of a language that go well before or after a name. */
 export interface Ideas {
@@ -33,13 +34,7 @@ const wordsIn = (text: string): ReadonlyArray<string> =>
 
 /** A wish as it is handed on: its words with a space between them, and the extension if there is one. */
 const plainly = (text: string): string => {
-  const host = pipe(
-    String.normalize("NFKC")(text),
-    String.trim,
-    String.toLowerCase,
-    String.replaceAll("。", "."),
-    hostIn,
-  );
+  const host = pipe(normalized("NFKC")(text), String.trim, String.toLowerCase, String.replaceAll("。", "."), hostIn);
   const ending = Option.match(String.match(/(\.[\p{L}\p{M}\p{N}-]+)+$/u)(host), {
     onNone: () => "",
     onSome: ([found]) => found,
@@ -128,7 +123,7 @@ const inAscii = (word: string): Option.Option<string> =>
     String.replaceAll(/[öœø]/g, "oe"),
     String.replaceAll("ü", "ue"),
     String.replaceAll("ß", "ss"),
-    String.normalize("NFD"),
+    normalized("NFD"),
     String.replaceAll(/\p{M}/gu, ""),
     Option.liftPredicate((plain) => /^\p{ASCII}*$/u.test(plain)),
   );

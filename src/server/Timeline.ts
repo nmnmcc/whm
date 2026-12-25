@@ -8,7 +8,7 @@ import { Array, Effect, HashMap, Order, Struct } from "effect";
 
 import { NotFound } from "#domain/Errors";
 import { EventName, needsOfEvent } from "#domain/Hooks";
-import { FailureId } from "#domain/Ids";
+import { EmailLogId, FailureId } from "#domain/Ids";
 import {
   type HistoryFilter,
   TimelineEntry,
@@ -77,14 +77,13 @@ const known = {
   module: "Call",
 } as const satisfies Partial<Record<keyof TimelineFilter, TimelineKind>>;
 
-/** The logs that know of all that is asked. What was done went well, and what went wrong at a request names no record. */
+/** The logs that know of all that is asked. What was done went well. */
 const kindsFor = (filter: TimelineFilter): ReadonlyArray<TimelineKind> =>
   Array.filter(
     TimelineKind.literals,
     (kind) =>
       (filter.kind === undefined || filter.kind === kind) &&
       (filter.only === undefined || kind !== "Activity") &&
-      (filter.about === undefined || kind !== "Mistake") &&
       Array.every(Struct.keys(known), (name) => filter[name] === undefined || known[name] === kind),
   );
 
@@ -98,7 +97,7 @@ export const view = Effect.fn("Timeline.view")(function* (id: RecordId) {
   const { entry, occasion } = yield* Effect.firstSuccessOf([
     Effect.map(Logs.activityOf(id), (found) => ({ ...found, entry: Activity.make(found.entry) })),
     Effect.map(Logs.callOf(id), (found) => ({ ...found, entry: Call.make(found.entry) })),
-    Effect.map(Mails.logged(id), (found) => ({ ...found, entry: Mail.make(found.entry) })),
+    Effect.map(Mails.logged(EmailLogId.make(id)), (found) => ({ ...found, entry: Mail.make(found.entry) })),
     Effect.map(Incoming.view(id), (found) => ({ ...found, entry: Arrived.make(found.entry) })),
     Effect.map(Failures.one(id), (found) => ({ ...found, entry: Failure.make(found.entry) })),
     Effect.map(Logs.mistakeOf(id), (found) => ({ ...found, entry: Mistake.make(found.entry) })),

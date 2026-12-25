@@ -11,13 +11,14 @@ import { Currency, Money } from "./Money.ts";
 import { expects, fitting } from "./Problem.ts";
 import { CurrencyCode, Extension, Notes, OptionalLine } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
+import { normalized } from "./Unicode.ts";
 import { DomainKind } from "./Vocabulary.ts";
 
 /** A code as customers type it, in capitals of any width. */
 export const PromotionCode = Schema.String.pipe(
   Schema.decode(
     SchemaTransformation.transform<string, string>({
-      decode: (text) => String.toUpperCase(String.trim(String.normalize("NFKC")(text))),
+      decode: (text) => String.toUpperCase(String.trim(normalized("NFKC")(text))),
       encode: (text) => text,
     }),
   ),

@@ -93,8 +93,7 @@ export const LogRows = <M>(
       { name: logs.kind, isShort: true, cell: ({ _tag }) => logs.kinds[_tag] },
       {
         name: texts.titles.Customer,
-        cell: (entry) =>
-          entry._tag === "Mistake" || entry.customer === null ? null : CustomerLink(h, words, visit, entry.customer),
+        cell: (entry) => (entry.customer === null ? null : CustomerLink(h, words, visit, entry.customer)),
       },
       { name: logs.by, cell: (entry) => Breaking(h, actorOf(reads, entry)) },
       { name: logs.calls.result, isShort: true, cell: (entry) => EntryState(h, texts, entry) },

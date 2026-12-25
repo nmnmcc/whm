@@ -8,7 +8,6 @@ import { Database } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Digests from "#server/Digests";
 import { asked } from "#server/Operation";
-import { Postman } from "#server/Postman";
 import * as Support from "#server/Support";
 
 import * as Desk from "../support/desk.ts";
@@ -29,15 +28,7 @@ const tellOfOrder = Effect.fnUntraced(function* (index: number, times = 1) {
   return `New order ${order.number}`;
 });
 
-/** Sends the mails that were ordered since the last time. */
-const post = Effect.gen(function* () {
-  const { waiting } = yield* World.Outside;
-  const jobs = yield* Ref.getAndSet(waiting, []);
-  const postman = yield* Postman;
-  for (const { job } of jobs) if (job._tag === "Mail") yield* postman.deliver(job);
-});
-
-const digest = Effect.andThen(Digests.order, post);
+const digest = Effect.andThen(Digests.order, Post.send);
 
 /** The world begins at noon in UTC, which is nine in the evening in Tokyo. */
 layer(Post.layer, { buildPerTest: true })("A digest", (test) => {
@@ -66,6 +57,8 @@ layer(Post.layer, { buildPerTest: true })("A digest", (test) => {
       assert.strictEqual(letter.subject, "Daily digest, 16 Jan 2025");
       assert.lengthOf(String.split(letter.text, first), 2);
       assert.lengthOf(String.split(letter.text, second), 2);
+      const [logged] = yield* Database.use(({ read }) => read.query.emailLogs.findMany());
+      assert.notInclude(logged?.body, first, "who reads the log may not see all that Ada does");
       // What came at the hour or after it is for the next day.
       assert.notInclude(letter.text, third);
       assert.match(letter.html, /<a href="[^"]*\/admin\/orders\/[^"]+"/u);
@@ -98,7 +91,7 @@ layer(Post.layer, { buildPerTest: true })("A digest", (test) => {
       const give = (ticket: TicketId) =>
         Effect.forEach([ada, ben, eve], (admin) => Support.tellAssignee(ticket, admin), { discard: true });
       yield* give(ticketId);
-      yield* post;
+      yield* Post.send;
       assert.deepStrictEqual(yield* Post.addressesWritten, ["ben@staff.example"]);
       yield* Post.clear;
       yield* TestClock.adjust("1 day");

@@ -76,6 +76,8 @@ export const logs: StaffTexts["logs"] = {
     reason: "原因",
     filter: "符合的过滤条件",
     ticket: "工单",
+    keep: "将发件人保存为联系人",
+    keepHint: "否则仅收到此工单的抄送",
     outcomes: {
       opened: "新工单",
       answered: "回复",
@@ -119,8 +121,11 @@ export const logs: StaffTexts["logs"] = {
     about: (task: string, subject: string) => `${task}：${subject}`,
   },
   mistakes: {
+    code: "错误代码",
     trace: "跟踪 ID",
     times: "出现次数",
+    customers: "受影响的客户",
+    version: "wsctl 版本",
     first: "首次",
     last: "最近一次",
     journal: "程序日志",

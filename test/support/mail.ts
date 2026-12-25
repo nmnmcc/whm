@@ -25,6 +25,14 @@ export const mailOf = (number: number) => MailId.make(`6f0c1d2e-3b4a-7c5d-8e6f-7
 export const deliver = (recipient: Recipient, message: Message, id = someMail) =>
   Postman.use((postman) => postman.deliver({ id, recipient, message }));
 
+/** Sends the mails that were ordered since the last time. */
+export const send = Effect.gen(function* () {
+  const { waiting } = yield* World.Outside;
+  const jobs = yield* Ref.getAndSet(waiting, []);
+  const postman = yield* Postman;
+  for (const { job } of jobs) if (job._tag === "Mail") yield* postman.deliver(job);
+});
+
 export const letters = World.Outside.use(({ letters: all }) => Ref.get(all));
 
 export const letterTo = (address: string) =>

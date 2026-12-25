@@ -245,6 +245,7 @@ const sendTo = Effect.fn("Postman.sendTo")(function* (work: Work, reader: Reader
           customerId,
           isOwn: !isCopy && customerId !== null && reader.customerId === customerId,
           mailId: id,
+          ticketId: ticket?.id ?? null,
           replyId: ticket?.replyId ?? null,
           message: message._tag,
           content: customerId === null ? null : keptOf(message, language),

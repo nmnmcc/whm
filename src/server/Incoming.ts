@@ -1,6 +1,6 @@
 /** The log of the mails that came in, and what keeps those out that nobody wants. */
-import { and, eq, getTableColumns, gt, inArray, sql } from "drizzle-orm";
-import { Array, DateTime, Duration, Effect, pipe, String, Struct } from "effect";
+import { and, type AnyColumn, eq, getTableColumns, gt, inArray, isNull, or, sql } from "drizzle-orm";
+import { Array, DateTime, Duration, Effect, Option, pipe, String, Struct } from "effect";
 
 import { IncomingMailId, type MailFilterId, type TicketId, type TicketReplyId } from "#domain/Ids";
 import type { IncomingEntry } from "#domain/Incoming";
@@ -9,6 +9,7 @@ import type { LogFilter, RecordId } from "#domain/Matter";
 import { pageOf, size } from "#domain/Page";
 import type { MailFilterInput } from "#domain/Support";
 import type { Email } from "#domain/Text";
+import { normalized } from "#domain/Unicode";
 import type { IgnoredMail, MailFilterKind, MailOutcome, RefusedMail } from "#domain/Vocabulary";
 
 import { Database, Writer } from "./database/Database.ts";
@@ -18,6 +19,7 @@ import { inLog } from "./Logs.ts";
 import { Occasion } from "./Occasion.ts";
 import { asked, audit, first, known, Office } from "./Operation.ts";
 import { ofName } from "./Reference.ts";
+import { sight } from "./TicketSight.ts";
 
 const { incomingMails, mailFilters, tickets } = tables;
 
@@ -81,7 +83,7 @@ export const refusedToday = Effect.fnUntraced(function* (sender: Email) {
 });
 
 /** The form in which words are compared. */
-const plain = (text: string): string => pipe(text, String.normalize("NFKC"), String.toLowerCase);
+const plain = (text: string): string => pipe(text, normalized("NFKC"), String.toLowerCase);
 
 type Examined = Pick<Arrival, "message" | "subject"> & { readonly sender: Email };
 
@@ -124,25 +126,39 @@ const entryOf = <Mail extends Found>({ ticket, ...mail }: Mail) => ({
 /** What became of the mails that nobody gets to read. */
 const unread = ["ignored", "refused"] as const satisfies ReadonlyArray<MailOutcome>;
 
+/**
+ * Whether whoever reads the log may read a mail of it. Those that are in no ticket are for everybody who may look at
+ * tickets.
+ */
+const isReadable = Effect.map(
+  sight,
+  (some) => (ticketId: AnyColumn) =>
+    Option.match(some, { onNone: () => sql`false`, onSome: (isSeen) => or(isNull(ticketId), isSeen(ticketId)) }),
+);
+
 /** The mails that came in, the latest first. */
 export const list = Effect.fn("Incoming.list")(function* (filter: LogFilter & Pick<TimelineFilter, "before" | "only">) {
   const { read } = yield* Database;
   const { before, only } = filter;
   const isAsked = yield* inLog(filter);
+  const isTheirs = yield* isReadable;
   const found = yield* read.query.incomingMails.findMany({
     where: {
       id: since(IncomingMailId, before),
       outcome: given(only === undefined ? undefined : { in: [...unread] }),
       RAW: (kept) =>
         given(
-          isAsked(
-            {
-              createdAt: kept.createdAt,
-              occasion: kept.occasion,
-              names: sql`jsonb_build_array(${kept.ticketId})`,
-              customerId: sql`(select ${tickets.customerId} from ${tickets} where ${tickets.id} = ${kept.ticketId})`,
-            },
-            searchable.incoming(kept),
+          and(
+            isTheirs(kept.ticketId),
+            isAsked(
+              {
+                createdAt: kept.createdAt,
+                occasion: kept.occasion,
+                names: sql`jsonb_build_array(${kept.ticketId})`,
+                customerId: sql`(select ${tickets.customerId} from ${tickets} where ${tickets.id} = ${kept.ticketId})`,
+              },
+              searchable.incoming(kept),
+            ),
           ),
         ),
     },
@@ -168,9 +184,10 @@ const accountsOf = Effect.fnUntraced(function* (email: Email) {
 /** One of them with its whole text. */
 export const view = Effect.fn("Incoming.view")(function* (id: RecordId) {
   const { read } = yield* Database;
+  const isTheirs = yield* isReadable;
   const { occasion, ...found } = yield* asked(
     read.query.incomingMails.findFirst({
-      where: { id: IncomingMailId.make(id) },
+      where: { id: IncomingMailId.make(id), RAW: ({ ticketId }) => given(isTheirs(ticketId)) },
       columns: { ...entry, message: true, filter: true, occasion: true },
       with: ofTicket,
     }),
@@ -185,12 +202,15 @@ export const view = Effect.fn("Incoming.view")(function* (id: RecordId) {
 /** A mail that nobody got to read, as it is taken up. Nobody else does so meanwhile. */
 export const takeUp = Effect.fn("Incoming.takeUp")(function* (id: IncomingMailId) {
   const writer = yield* Writer;
+  const isTheirs = yield* isReadable;
   return yield* asked(
     first(
       writer
         .select(Struct.pick(getTableColumns(incomingMails), ["message", "sender", "senderName", "subject"]))
         .from(incomingMails)
-        .where(and(eq(incomingMails.id, id), inArray(incomingMails.outcome, [...unread])))
+        .where(
+          and(eq(incomingMails.id, id), inArray(incomingMails.outcome, [...unread]), isTheirs(incomingMails.ticketId)),
+        )
         .for("update"),
     ),
   );

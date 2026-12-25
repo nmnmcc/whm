@@ -402,8 +402,10 @@ with all that it says, such as what a panel has answered, and what else has the 
 gets from a history only what was done, as far as they may see such things.
 
 **A code** such as `4f2a1b3c` is what people see when wsctl itself fails. Enter it in the search at the top of the pages: it
-leads to the page of that error, which says at which page or call it was, when, how often the same has happened there, and
-what else belongs to it. The cause is only in the journal, as it can name anything: `journalctl -u wsctl --grep=code=4f2a1b3c`.
+leads to the page of that error, which says at which page or call it was, for which customer, with which browser and in
+which version of wsctl, how often the same has happened there and to how many customers, and what else belongs to it.
+**Copy** has all that you need to report it. The cause is only in the journal, as it can name anything:
+`journalctl -u wsctl --grep=code=4f2a1b3c`.
 
 **[Notifications](notifications.md)** tell a program, a chat or an address of failed payments and whatever else you want to
 know of at once.

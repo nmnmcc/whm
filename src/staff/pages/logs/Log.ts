@@ -1,5 +1,5 @@
 /** All logs in one list: what was done, what other systems were asked, the mails of both ways, and what went wrong. */
-import { Array, Record, Schema, Struct } from "effect";
+import { Array, pipe, Record, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -54,7 +54,7 @@ export const Log = Html.component({
     init: () => null,
     update: ($) => $.model,
     view: (h) => {
-      const { texts, words } = h.reads;
+      const { texts, visit, words } = h.reads;
       const { logs: own, titles } = texts;
       const { vocabulary } = words.messages;
       const { before, ...filter } = h.props.route.search;
@@ -76,7 +76,12 @@ export const Log = Html.component({
             Head(h, { title: page.title(h.h1) }),
             Views(h, titles.Log, [
               view(undefined, words.messages.common.all),
-              ...Array.map(TimelineKind.literals, (value) => view(value, own.views[value])),
+              ...pipe(
+                TimelineKind.literals,
+                // What came in is about tickets, or was to be.
+                Array.filter((value) => value !== "Incoming" || visit.may("support")),
+                Array.map((value) => view(value, own.views[value])),
+              ),
             ]),
             part !== undefined && h.p(part, " ", h.a.attr("href", StaffRoute.Log.href()).children(own.parts.all)),
             Filter(

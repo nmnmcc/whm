@@ -34,7 +34,7 @@ import { CustomerClient } from "#customer/Client";
 import { pages as customerPages } from "#customer/Pages";
 import * as Customer from "#customer/routes";
 import * as CustomerTexts from "#customer/Texts";
-import type { StaffSession } from "#domain/Access";
+import type { Realm, StaffSession } from "#domain/Access";
 import { customerCookie, staffCookie } from "#domain/api/Access";
 import { Language } from "#domain/Language";
 import { letsIn, secretParam } from "#domain/SecretAddress";
@@ -58,7 +58,6 @@ import * as Payments from "../Payments.ts";
 import * as Sessions from "../Sessions.ts";
 import { Site } from "../Site.ts";
 import { siteView } from "../Surroundings.ts";
-import { address } from "./Access.ts";
 import { Assets, type Wanted } from "./Assets.ts";
 import * as Backend from "./Backend.ts";
 import * as Blocking from "./Blocking.ts";
@@ -67,6 +66,7 @@ import { othersOf } from "./Others.ts";
 import { type Admitted, alongside, nobody, policy } from "./Policy.ts";
 import { apology } from "./Protocol.ts";
 import { closedIssuesOf, type Preferences, readingOf, remembering } from "./Reader.ts";
+import { address } from "./Whence.ts";
 
 interface Visit {
   readonly site: SiteView;
@@ -216,8 +216,8 @@ const own = (routes: Route.AnyUnion, url: string) =>
   Layer.merge(Router.static({ routes, url }), KeyValueStore.layerMemory);
 
 /** In place of a page that wsctl could not make, in plain text, as what makes pages may be what does not work. */
-const sorry = (cause: Cause.Cause<unknown>) =>
-  Effect.map(apology(cause), ({ language, text }) =>
+const sorry = (cause: Cause.Cause<unknown>, realm: Realm) =>
+  Effect.map(apology(cause, realm), ({ language, text }) =>
     HttpServerResponse.text(text, {
       status: 500,
       headers: { "cache-control": "no-store", "content-language": language },
@@ -261,7 +261,7 @@ const answerOf = <A extends { readonly _tag: string }, Viewer, Clients, R, Admit
     if (unwelcome !== null) return elsewhere(unwelcome, 303);
     const { failures, model } = shown.rendered;
     if (model === undefined) {
-      return yield* sorry(Cause.fromReasons(Array.flatMap(failures, ({ cause }) => cause.reasons)));
+      return yield* sorry(Cause.fromReasons(Array.flatMap(failures, ({ cause }) => cause.reasons)), side.folder);
     }
     yield* Effect.forEach(failures, ({ cause, path }) => Effect.logError(`A part of a page failed: ${path}`, cause), {
       discard: true,
@@ -289,7 +289,7 @@ const answerOf = <A extends { readonly _tag: string }, Viewer, Clients, R, Admit
       },
     });
     return remembering(request, response);
-  }).pipe(Effect.catchCause(sorry));
+  }).pipe(Effect.catchCause((cause) => sorry(cause, side.folder)));
 
 /** Answers requests for the pages of a side. */
 const answer = <A extends { readonly _tag: string }, Viewer, Clients, R, Admitting>(

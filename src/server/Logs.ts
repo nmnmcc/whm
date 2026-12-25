@@ -1,6 +1,6 @@
 /** What staff look up about the past: who did what, and what other systems were asked. */
-import { and, count, eq, inArray, or, type SQL, sql, type SQLWrapper } from "drizzle-orm";
-import { Array, DateTime, Effect } from "effect";
+import { and, count, countDistinct, eq, inArray, or, type SQL, sql, type SQLWrapper } from "drizzle-orm";
+import { Array, DateTime, Effect, Struct } from "effect";
 
 import { EventName, isOf } from "#domain/Hooks";
 import { ActivityId, type CustomerId, MistakeId, ModuleLogId } from "#domain/Ids";
@@ -12,7 +12,7 @@ import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { given, isFrom, joined, matching, searchable, since, within } from "./database/Search.ts";
 import { asked, first, known, Office } from "./Operation.ts";
-import { ofName } from "./Reference.ts";
+import { ofMistake, ofName } from "./Reference.ts";
 
 const { customers, invoiceItems, orders } = tables;
 
@@ -28,7 +28,7 @@ interface Kept {
   readonly userId?: SQLWrapper;
 }
 
-/** A mistake says of nothing that it is about it, as that could be anything. */
+/** A mistake knows who met it, and says of nothing else that it is about it, as that could be anything. */
 const nobody = sql`'[]'::jsonb`;
 
 /** Whether an entry names a record, or an invoice for it: what is done about that is done about what it is for. */
@@ -191,18 +191,21 @@ export const callOf = Effect.fn("Logs.callOf")(function* (id: RecordId) {
   return { occasion, entry: found };
 });
 
-const mistake = { columns: { occasion: false } } as const;
-
 /** At what wsctl itself has failed, the latest first. */
 export const mistakes = Effect.fn("Logs.mistakes")(function* (filter: LogFilter & Pick<TimelineFilter, "before">) {
   const { read } = yield* Database;
   const isMeant = yield* inLog(filter);
   const found: ReadonlyArray<MistakeEntry> = yield* read.query.mistakes.findMany({
-    ...mistake,
+    ...ofMistake,
     where: {
       id: since(MistakeId, filter.before),
       RAW: (kept) =>
-        given(isMeant({ createdAt: kept.createdAt, occasion: kept.occasion, names: nobody }, searchable.mistake(kept))),
+        given(
+          isMeant(
+            { ...Struct.pick(kept, ["createdAt", "customerId", "occasion"]), names: nobody },
+            searchable.mistake(kept),
+          ),
+        ),
     },
     orderBy: { id: "desc" },
     limit: size + 1,
@@ -213,13 +216,26 @@ export const mistakes = Effect.fn("Logs.mistakes")(function* (filter: LogFilter 
 /** One time that wsctl has failed, and how often it did at the same address. */
 export const mistakeOf = Effect.fn("Logs.mistakeOf")(function* (id: RecordId) {
   const { read } = yield* Database;
-  const { occasion, ...found } = yield* asked(read.query.mistakes.findFirst({ where: { id: MistakeId.make(id) } }));
+  const { occasion, ...found } = yield* asked(
+    read.query.mistakes.findFirst({
+      columns: { ...ofMistake.columns, version: true, occasion: true },
+      with: ofMistake.with,
+      where: { id: MistakeId.make(id) },
+    }),
+  );
   const { method, path } = found;
+  const latest: ReadonlyArray<MistakeEntry> = yield* read.query.mistakes.findMany({
+    ...ofMistake,
+    where: { method, path },
+    orderBy: { id: "desc" },
+    limit: size,
+  });
   const alike = yield* known(
     first(
       read
         .select({
           times: count(),
+          customers: countDistinct(tables.mistakes.customerId),
           firstAt: sql<DateTime.Utc>`min(${tables.mistakes.createdAt})`.mapWith(tables.mistakes.createdAt),
           lastAt: sql<DateTime.Utc>`max(${tables.mistakes.createdAt})`.mapWith(tables.mistakes.createdAt),
         })
@@ -227,5 +243,5 @@ export const mistakeOf = Effect.fn("Logs.mistakeOf")(function* (id: RecordId) {
         .where(and(eq(tables.mistakes.method, method), eq(tables.mistakes.path, path))),
     ),
   );
-  return { occasion, entry: { ...found, ...alike } };
+  return { occasion, entry: { ...found, ...alike, latest } };
 });

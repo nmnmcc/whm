@@ -361,12 +361,21 @@ const toldOf = (
   ...(admin.notices[notice] === "digest" ? { gatheredFor: admin.id } : {}),
 });
 
-/** An administrator, if they want to be told of such things. */
+/** Whether an administrator wants to be told of such things, and may see them. */
+const isFor = (notice: StaffNotice, { notices, role }: Pick<Colleague, "notices" | "role">) =>
+  notices[notice] !== undefined && grants(role.permissions, noticeNeeds[notice]);
+
+/** An administrator, if they want to be told of such things and may see them. */
 const ofColleague = Effect.fnUntraced(function* (id: AdminId, notice: StaffNotice) {
   const { read } = yield* Database;
   const { settings } = yield* Office;
-  const admin = yield* asked(read.query.admins.findFirst({ where: { id, disabled: false } }));
-  return admin.notices[notice] === undefined ? nobody : [toldOf(notice, admin, settings)];
+  const admin = yield* asked(
+    read.query.admins.findFirst({
+      where: { id, disabled: false },
+      with: { role: { columns: { permissions: true } } },
+    }),
+  );
+  return isFor(notice, admin) ? [toldOf(notice, admin, settings)] : nobody;
 });
 
 /**
@@ -383,10 +392,7 @@ const ofStaff = Effect.fnUntraced(function* (
   const told = Array.filter(
     yield* staffWithTheirWork,
     (admin) =>
-      Array.contains(also, admin.id) ||
-      (admin.notices[notice] !== undefined &&
-        grants(admin.role.permissions, noticeNeeds[notice]) &&
-        (ticket === undefined || handles(admin, ticket))),
+      Array.contains(also, admin.id) || (isFor(notice, admin) && (ticket === undefined || handles(admin, ticket))),
   );
   const office =
     (yield* readByPeople(ticket?.department.email ?? null)) ??

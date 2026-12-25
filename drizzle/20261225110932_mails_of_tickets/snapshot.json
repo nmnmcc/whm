@@ -1,0 +1,92 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "a5f4665a-c605-4a8b-b974-a3af947391d1",
+  "prevIds": [
+    "8bd92729-c0e7-4337-8e5d-2bc20de48d21",
+    "7d6e96ff-12f3-46a4-99fd-423fe58c4f1c",
+    "1800727b-386f-4399-91f7-039e17170e9b"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "email_logs",
+        "ticket_id"
+      ],
+      "writes": [
+        "s|col|public.email_logs.ticket_id",
+        "n|col|public.email_logs.ticket_id",
+        "e|col|public.email_logs.ticket_id"
+      ],
+      "reads": [
+        "n|tbl|public.email_logs",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "email_logs",
+        "email_logs_ticket_id_index"
+      ],
+      "writes": [
+        "s|idx|public.email_logs_ticket_id_index",
+        "n|idx|public.email_logs_ticket_id_index",
+        "e|idx|public.email_logs_ticket_id_index",
+        "n|rel|public.email_logs_ticket_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.email_logs",
+        "n|sch|public",
+        "n|col|public.email_logs.ticket_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "email_logs",
+        "name": "ticket_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "email_logs",
+        "name": "email_logs_ticket_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "ticket_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    }
+  ]
+}

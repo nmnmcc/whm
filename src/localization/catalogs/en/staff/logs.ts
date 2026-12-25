@@ -80,6 +80,8 @@ export const logs = {
     reason: "Why",
     filter: "Matching filter",
     ticket: "Ticket",
+    keep: "Save the sender as a contact",
+    keepHint: "Otherwise only copies of this ticket",
     outcomes: {
       opened: "New ticket",
       answered: "Answer",
@@ -123,8 +125,11 @@ export const logs = {
     about: (task: string, subject: string) => `${task}: ${subject}`,
   },
   mistakes: {
+    code: "Code",
     trace: "Trace",
     times: "Occurrences",
+    customers: "Customers affected",
+    version: "Version of wsctl",
     first: "First time",
     last: "Last time",
     journal: "In the log of the program",

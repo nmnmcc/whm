@@ -76,6 +76,8 @@ export const logs: StaffTexts["logs"] = {
     reason: "理由",
     filter: "一致したフィルター",
     ticket: "お問い合わせ",
+    keep: "差出人を連絡先として保存",
+    keepHint: "保存しない場合は、このお問い合わせの写しだけが届きます",
     outcomes: {
       opened: "新しいお問い合わせ",
       answered: "返信",
@@ -119,8 +121,11 @@ export const logs: StaffTexts["logs"] = {
     about: (task: string, subject: string) => `${task}：${subject}`,
   },
   mistakes: {
+    code: "エラーコード",
     trace: "トレース",
     times: "発生回数",
+    customers: "影響を受けた顧客数",
+    version: "wsctl のバージョン",
     first: "初回",
     last: "最終",
     journal: "プログラムのログ",
