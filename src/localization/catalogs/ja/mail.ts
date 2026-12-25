@@ -117,6 +117,30 @@ export const mail: Messages["mail"] = {
         "招待を取りやめる場合、必要な操作はありません。",
       ),
     },
+    PermissionsRequested: {
+      subject: "{{member}} 様が権限を申請されています",
+      body: letter(
+        "{{member}} 様が、{{customer}} 様のアカウントでの権限の追加を希望されています。",
+        "権限：{{permissions}}\n期間：{{time}}",
+        "{{#reason}}{{reason}}{{/reason}}",
+        "7 日以内に、許可または却下をお選びいただけます。\n{{link}}",
+        "何もされない場合、現在のまま変わりません。",
+      ),
+    },
+    PermissionsGranted: {
+      subject: "{{customer}} 様のアカウントの権限が追加されました",
+      body: letter(
+        "{{company}} における {{customer}} 様のアカウントで、次の権限をご利用いただけるようになりました：{{permissions}}。{{#until}}{{until}} に終了します。{{/until}}",
+        "こちらから続けられます。\n{{link}}",
+      ),
+    },
+    PermissionsDeclined: {
+      subject: "{{customer}} 様のアカウントの権限の申請が却下されました",
+      body: letter(
+        "{{company}} における {{customer}} 様のアカウントで、次の権限は許可されませんでした：{{permissions}}。",
+        "現在の権限に変更はありません。",
+      ),
+    },
     OwnerChanged: {
       subject: "{{customer}} 様のアカウントの所有者が変わりました",
       body: letter(
@@ -151,6 +175,13 @@ export const mail: Messages["mail"] = {
       body: letter(
         "{{invited}} 様は、{{company}} の {{customer}} 様のアカウントの譲受を辞退されました。",
         "アカウントは引き続きお客様のものです。ほかのメンバーに譲渡を申し出ることができます。",
+      ),
+    },
+    AccountClosed: {
+      subject: "{{customer}} 様のアカウントを閉鎖しました",
+      body: letter(
+        "{{company}} における {{customer}} 様のアカウントを閉鎖しました。今後はどなたもログインできず、料金も発生しません。",
+        "お心当たりがない場合は、至急ご連絡ください。アカウントを再開できます。",
       ),
     },
     EmailChanged: {

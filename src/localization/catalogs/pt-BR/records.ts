@@ -3,7 +3,7 @@ import { Array } from "effect";
 import type { ProjectChange, RecordKind, TicketChange } from "#domain/Activity";
 import type { DailyTask } from "#domain/DailyWork";
 import { endonyms } from "#domain/Language";
-import type { ServerCheck, SignInNotice, SignInWay } from "#domain/Vocabulary";
+import type { ContactPermission, ServerCheck, SignInNotice, SignInWay } from "#domain/Vocabulary";
 import { outlineOf } from "#domain/Zone";
 
 import type { Format } from "../../Format.ts";
@@ -180,6 +180,9 @@ const noticed = ({ list }: Format, notices: ReadonlyArray<SignInNotice>): string
   Array.isReadonlyArrayEmpty(notices)
     ? "nenhum"
     : list(Array.map(notices, (notice) => vocabulary.signInNotice[notice]));
+
+const allowed = (format: Format, permissions: ReadonlyArray<ContactPermission>) =>
+  format.list(Array.map(permissions, (each) => vocabulary.contactPermission[each]));
 
 export const activity: Messages["activity"] = (format) => ({
   DraftCreated: ({ total }) => `Rascunho de fatura de ${format.money(total)} criado`,
@@ -478,11 +481,21 @@ export const activity: Messages["activity"] = (format) => ({
   AccountLeft: () => "Saída da conta",
   InvitationDeclined: ({ name }) => `Convite recusado: ${name}`,
   InvitationWanted: ({ name }) => `Novo convite pedido: ${name}`,
+  PermissionsRequested: ({ name, permissions }) => `Permissões pedidas por ${name}: ${allowed(format, permissions)}`,
+  PermissionsGranted: ({ name, permissions, until }) =>
+    until === null
+      ? `Permissões concedidas a ${name}: ${allowed(format, permissions)}`
+      : `Permissões concedidas a ${name} até ${format.instant(until)}: ${allowed(format, permissions)}`,
+  PermissionsDeclined: ({ name }) => `Permissões recusadas a ${name}`,
+  PermissionsEnded: ({ name }) => `Permissões temporárias de ${name} encerradas`,
   AccountOffered: ({ name, until }) => `Conta oferecida a ${name} até ${format.day(until)}`,
   OfferWithdrawn: ({ name }) => `Oferta da conta a ${name} retirada`,
   OfferDeclined: ({ name }) => `Oferta da conta recusada: ${name}`,
   OwnerChanged: ({ owner }) => `Conta transferida para ${owner}`,
-  ProfileChanged: () => "Dados da conta alterados",
+  ProfileChanged: ({ parts }) =>
+    parts === undefined
+      ? "Dados da conta alterados"
+      : `Dados da conta alterados: ${format.list(Array.map(parts, (part) => vocabulary.profileField[part]))}`,
   TermChanged: ({ on, term }) =>
     on ? `Condição combinada: ${vocabulary.term[term]}` : `Condição retirada: ${vocabulary.term[term]}`,
   GroupChanged: ({ group }) => (group === null ? "Cliente retirado do grupo" : `Cliente incluído no grupo ${group}`),

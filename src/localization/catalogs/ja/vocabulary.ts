@@ -78,6 +78,12 @@ export const vocabulary: Messages["vocabulary"] = {
     support: "サポートとプロジェクト",
     account: "アカウント",
   },
+  permissionTime: {
+    day: "24 時間",
+    week: "7 日間",
+    month: "30 日間",
+    always: "無期限",
+  },
   permissionSet: {
     everything: "すべての権限",
     billing: "請求と支払い",
@@ -436,6 +442,11 @@ export const vocabulary: Messages["vocabulary"] = {
     address: "住所",
     phone: "電話番号",
     taxId: "税務登録番号",
+    language: "言語",
+    timeZone: "タイムゾーン",
+    currency: "通貨",
+    gateway: "優先するお支払い方法",
+    answers: "その他の情報",
   },
   actorKind: {
     system: "システム",

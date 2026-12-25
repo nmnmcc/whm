@@ -35,6 +35,10 @@ export type ContactPermission = typeof ContactPermission.Type;
 export const PermissionArea = Schema.Literals(["services", "domains", "billing", "support", "account"]);
 export type PermissionArea = typeof PermissionArea.Type;
 
+/** For how long a member asks to do more in an account: for some time, or from then on. */
+export const PermissionTime = Schema.Literals(["day", "week", "month", "always"]);
+export type PermissionTime = typeof PermissionTime.Type;
+
 /** The sets of permissions that many want. */
 export const NamedSet = Schema.Literals(["everything", "billing", "technical", "look"]);
 export type NamedSet = typeof NamedSet.Type;
@@ -461,6 +465,17 @@ export type ProfileField = typeof ProfileField.Type;
 /** What customers may not be able to change by themselves, once they have said it. */
 export const LockableField = Schema.Literals(["name", ...ProfileField.literals]);
 export type LockableField = typeof LockableField.Type;
+
+/** What the log tells apart of what customers say about themselves. The answers to custom fields count as one. */
+export const ProfilePart = Schema.Literals([
+  ...LockableField.literals,
+  "language",
+  "timeZone",
+  "currency",
+  "gateway",
+  "answers",
+]);
+export type ProfilePart = typeof ProfilePart.Type;
 
 /**
  * What became of a mail that came in. One that is `held` waits in a ticket for

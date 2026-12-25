@@ -15,9 +15,9 @@ import {
   ProfileChange,
   Recipients,
 } from "../Accounts.ts";
-import { Rights } from "../ContactRights.ts";
+import { ClosingView } from "../Closing.ts";
+import { OwnRights, PermissionRequest, Rights } from "../ContactRights.ts";
 import { EmailChange } from "../Credentials.ts";
-import { Receiving } from "../Electronic.ts";
 import { NotFound, Refused, TooMany } from "../Errors.ts";
 import { HistoryEntry, HistoryOfOwn, MemberDeed, MemberDeeds } from "../History.ts";
 import { HoldingsRefusals } from "../Holdings.ts";
@@ -31,6 +31,7 @@ import {
 } from "../OwnProducts.ts";
 import { Page } from "../Page.ts";
 import { Outlook, OutlookFilter } from "../Renewals.ts";
+import { Residence, TaxComparison } from "../Residence.ts";
 import {
   AreaOfCustomer,
   Confirmed,
@@ -83,7 +84,7 @@ export class AccountApi extends HttpApiGroup.make("account")
     HttpApiEndpoint.get("renewalsFile", "/account/renewals/file", { success: csv, error })
       .annotate(WithinWebsite, "itself")
       .annotate(NeedsOfCustomer, "any"),
-    /** What happened to a service, a domain, an order or an invoice of the account, the latest first. */
+    /** What happened to the account, or to one of its services, domains, orders or invoices, the latest first. */
     HttpApiEndpoint.get("history", "/account/history", {
       query: HistoryOfOwn,
       success: Page(HistoryEntry),
@@ -104,8 +105,8 @@ export class AccountApi extends HttpApiGroup.make("account")
       .annotate(WithinWebsite, "itself")
       .annotate(NeedsOfCustomer, "any"),
     /**
-     * Changes what the account says of the customer. It is refused if it would change a field that the operator has
-     * locked.
+     * Changes what the account says of the customer, and how invoices, credit notes and debit notes arrive. It is refused
+     * if it would change a field that the operator has locked.
      */
     HttpApiEndpoint.put("edit", "/account", { payload: ProfileChange, error }).annotate(NeedsOfCustomer, "profile"),
     /** Says whether the account wants news and offers by mail. The log keeps when that was, and to which words. */
@@ -113,8 +114,11 @@ export class AccountApi extends HttpApiGroup.make("account")
       payload: Schema.Struct({ isWanted: Schema.Boolean }),
       error,
     }).annotate(NeedsOfCustomer, "profile"),
-    /** Says how invoices, credit notes and debit notes arrive, and what they name to find their reader. */
-    HttpApiEndpoint.put("chooseReceiving", "/account/receiving", { payload: Receiving, error }).annotate(
+    /**
+     * What the account pays each month for what renews itself, with its taxes: as it is now, and if its customer were
+     * somewhere else or had another tax ID. Nothing is changed.
+     */
+    HttpApiEndpoint.get("taxes", "/account/taxes", { query: Residence, success: TaxComparison, error }).annotate(
       NeedsOfCustomer,
       "profile",
     ),
@@ -164,6 +168,34 @@ export class AccountApi extends HttpApiGroup.make("account")
     HttpApiEndpoint.put("editMember", "/account/members/:id", { params, payload: Rights, error: limited })
       .middleware(Confirmed)
       .annotate(NeedsOfCustomer, "contacts"),
+    /**
+     * Lets a member do what they have asked for, for as long as they have asked. Nobody lets them do more than they may do
+     * themselves.
+     */
+    HttpApiEndpoint.post("grantRequest", "/account/members/:id/request", { params, error })
+      .middleware(Confirmed)
+      .annotate(NeedsOfCustomer, "contacts"),
+    /** Declines what a member has asked for. They are told, and may ask again. */
+    HttpApiEndpoint.delete("declineRequest", "/account/members/:id/request", { params, error }).annotate(
+      NeedsOfCustomer,
+      "contacts",
+    ),
+    /** Ends at once what a member may do for a while. What they may do anyway stays. */
+    HttpApiEndpoint.delete("endGrants", "/account/members/:id/grants", { params, error }).annotate(
+      NeedsOfCustomer,
+      "contacts",
+    ),
+    /** Who owns the account, and what of it that whoever asks may do there ends by itself or was asked for. */
+    HttpApiEndpoint.get("rights", "/account/rights", { success: OwnRights, error })
+      .annotate(WithinWebsite, "itself")
+      .annotate(NeedsOfCustomer, "any"),
+    /**
+     * Asks the owner to let whoever asks do more in the account, in place of what they asked for before. The request counts
+     * no more after 7 days.
+     */
+    HttpApiEndpoint.put("requestPermissions", "/account/rights/request", { payload: PermissionRequest, error: limited })
+      .annotate(WithinWebsite, "itself")
+      .annotate(NeedsOfCustomer, "any"),
     /** What somebody who was let in has done in the account, the latest first, as far as whoever asks may see it. */
     HttpApiEndpoint.get("memberDeeds", "/account/members/:id/deeds", {
       params,
@@ -194,6 +226,13 @@ export class OwnershipApi extends HttpApiGroup.make("ownership")
     HttpApiEndpoint.put("offer", "/account/handover", { payload: HandoverOffer, error }).middleware(Confirmed),
     /** Takes the offer back. The account stays with its owner. */
     HttpApiEndpoint.delete("withdraw", "/account/handover", { error }),
+    /** What has to be over before the account can be closed, and what follows from it. */
+    HttpApiEndpoint.get("closing", "/account/closing", { success: ClosingView, error }),
+    /**
+     * Closes the account. It is refused as long as something runs in it, is owed or is held for its customer. Nobody gets
+     * into it any more, and only staff can open it again.
+     */
+    HttpApiEndpoint.post("close", "/account/closing", { error }).middleware(Confirmed),
     /**
      * Says whether the mails of a kind go to the address of the account, if the operator leaves that to customers. What
      * nobody else gets goes there all the same.

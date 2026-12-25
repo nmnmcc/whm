@@ -6,6 +6,7 @@ import { Array, type Redacted, Schema, Struct } from "effect";
 
 import { Realm } from "./Access.ts";
 import { CalendarDate } from "./CalendarDate.ts";
+import { PermissionRequest, Permissions } from "./ContactRights.ts";
 import { DisputeOutcome } from "./Disputes.ts";
 import { Rule } from "./Errors.ts";
 import {
@@ -123,6 +124,21 @@ export const Message = Schema.TaggedUnion({
   InvitationDeclined: { customerId: CustomerId, name: Schema.String },
   /** Somebody whom they have invited came when the link did not work any more, and wants another one. */
   InvitationWanted: { customerId: CustomerId, name: Schema.String },
+  /** A member of their account asks to do more there, and why. */
+  PermissionsRequested: {
+    customerId: CustomerId,
+    contactId: ContactId,
+    name: Schema.String,
+    ...PermissionRequest.fields,
+  },
+  /** They may do in an account what they have asked for, until then or from now on. */
+  PermissionsGranted: {
+    customerId: CustomerId,
+    permissions: Permissions,
+    until: Schema.NullOr(Schema.DateTimeUtc),
+  },
+  /** They may not. */
+  PermissionsDeclined: { customerId: CustomerId, permissions: Permissions },
   /** Goes to the address with which someone signed in before. */
   EmailChanged: { email: Schema.String },
   /** The same after they have changed it themselves. With the link it is taken back. */
@@ -143,6 +159,8 @@ export const Message = Schema.TaggedUnion({
   AccountOffered: { customerId: CustomerId, until: CalendarDate },
   /** A member does not want to own the account. */
   OfferDeclined: { customerId: CustomerId, name: Schema.String },
+  /** The owner has closed the account. */
+  AccountClosed: { customerId: CustomerId },
   OrderConfirmation: { orderId: OrderId },
   /** With what staff have written about it, if anything. */
   OrderCancelled: { orderId: OrderId, message: Schema.String },
@@ -406,6 +424,9 @@ export const kinds: Record<Purpose, MailKind> = {
   AccountInvitation: "general",
   InvitationDeclined: "general",
   InvitationWanted: "general",
+  PermissionsRequested: "general",
+  PermissionsGranted: "general",
+  PermissionsDeclined: "general",
   EmailChanged: "general",
   EmailReplaced: "general",
   SignInChanged: "general",
@@ -416,6 +437,7 @@ export const kinds: Record<Purpose, MailKind> = {
   AccountOffered: "general",
   OfferDeclined: "general",
   AccountsSplit: "general",
+  AccountClosed: "general",
   OrderConfirmation: "product",
   OrderCancelled: "product",
   InvoiceCreated: "invoice",

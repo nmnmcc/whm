@@ -9,6 +9,7 @@ import type { AutomaticRenewals } from "#domain/OwnProducts";
 import type { Cancellation } from "#domain/Services";
 
 import * as Accounts from "../Accounts.ts";
+import * as Closing from "../Closing.ts";
 import * as Contacts from "../Contacts.ts";
 import * as Domains from "../Domains.ts";
 import * as Endings from "../Endings.ts";
@@ -18,6 +19,8 @@ import * as History from "../History.ts";
 import { inquiry, ofAccount, operation, withAccount } from "../Operation.ts";
 import * as Outlook from "../Outlook.ts";
 import * as OwnProducts from "../OwnProducts.ts";
+import * as PermissionRequests from "../PermissionRequests.ts";
+import * as Residence from "../Residence.ts";
 import * as Several from "../Several.ts";
 import { admitted } from "./Access.ts";
 import { send } from "./Reports.ts";
@@ -61,9 +64,9 @@ export const AccountLive = HttpApiBuilder.group(Api, "account", (handlers) =>
     productSummary: () => Effect.flatMap(CurrentCustomer, ({ session }) => readOwn(OwnProducts.summary(session))),
     productsFile: ({ query }) =>
       Effect.flatMap(CurrentCustomer, ({ session }) => Effect.map(readOwn(OwnProducts.file(session, query)), send)),
+    taxes: ({ query }) => Effect.flatMap(CurrentCustomer, ({ session }) => readOwn(Residence.compare(session, query))),
     edit: ({ payload }) => changeOwn(Accounts.changeProfile(payload)),
     chooseNews: ({ payload }) => changeOwn(Accounts.chooseNews(payload.isWanted)),
-    chooseReceiving: ({ payload }) => changeOwn(Accounts.chooseReceiving(payload)),
     contacts: () => readOwn(Contacts.list),
     recipients: () => readOwn(Contacts.recipients),
     addContact: ({ payload }) => changeOwn(Contacts.addOwn(payload)),
@@ -74,6 +77,11 @@ export const AccountLive = HttpApiBuilder.group(Api, "account", (handlers) =>
     members: () => readOwn(Contacts.members),
     inviteMember: ({ payload }) => changeOwn(Contacts.invite(payload)),
     editMember: ({ params, payload }) => changeOwn(Contacts.editRights(params.id, payload)),
+    grantRequest: ({ params }) => changeOwn(PermissionRequests.grant(params.id)),
+    declineRequest: ({ params }) => changeOwn(PermissionRequests.decline(params.id)),
+    endGrants: ({ params }) => changeOwn(PermissionRequests.end(params.id)),
+    rights: () => readOwn(PermissionRequests.own),
+    requestPermissions: ({ payload }) => changeOwn(PermissionRequests.ask(payload)),
     memberDeeds: ({ params, query }) =>
       Effect.flatMap(CurrentCustomer, ({ session }) => readOwn(History.deedsOf(session, params.id, query))),
     choosePayer: ({ payload }) => changeOwn(Contacts.choosePayer(payload.contactId)),
@@ -86,6 +94,8 @@ export const OwnershipLive = HttpApiBuilder.group(Api, "ownership", (handlers) =
     handover: () => readOwn(Handovers.view),
     offer: ({ payload }) => changeOwn(Handovers.offer(payload)),
     withdraw: () => changeOwn(Handovers.withdraw),
+    closing: () => readOwn(Closing.view),
+    close: () => changeOwn(Closing.close),
     chooseMails: ({ payload }) => changeOwn(Accounts.chooseMails(payload)),
     allowEntryLinks: ({ payload }) => changeOwn(EntryLinks.allow(payload.allowed)),
   }),

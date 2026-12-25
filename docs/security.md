@@ -71,6 +71,26 @@ Nobody changes what they may do themselves. On the page of a member is what they
 Members can leave an account by themselves, in the menu at the end of its row in **Accounts**. Before they do, it says which mails
 nobody else gets, as these go to the address of the account from then on.
 
+### Asking for more
+
+A member finds the pages in the menu that they may not see. In place of such a page is what they may do in the account, whose it is,
+and a form with which they **request permission**: which, whether for 24 hours, 7 days, 30 days or without an end, and why.
+What nobody can let them has no place in the menu, such as the invoices for a member who gets to one website only.
+
+The request is a mail to the owner. In **Members** the member is marked with **Requests permission**. On their page the owner, or
+a member who may change them, allows or declines it:
+
+- To ask changes nothing. Whoever allows it [confirms first that it is them](#before-what-weighs-much). Nobody allows themselves
+  anything, nor others what they do not have for good themselves.
+- What is allowed for a while ends by itself, also where the member is signed in, at most a minute late. **End** on their page
+  ends it before. With such a permission a member does what others with it do, but mails do not bring them passwords of services.
+- A request that nobody answers is void after 7 days. Whoever asks for something else before that asks for both with it, and
+  nobody sends more than 5 requests in a day.
+- Once somebody changes on that page what the member may do, only this holds: what was allowed for a while has ended, and an open
+  request is gone.
+
+The answer goes to the member by mail, and all of it is in the log of the account.
+
 ### Copies of mails
 
 **New contact** is for people who only get copies of mails, or whose address and tax number are needed as invoices are
@@ -81,8 +101,8 @@ place.
 
 ### Who owns an account
 
-Only the owner can change the address to which everything about the account is sent, and **hand the account over** to a
-member. For both the owner [confirms that it is them](#before-what-weighs-much), and whoever
+Only the owner can change the address to which everything about the account is sent, [close the account](billing.md#closing-an-account),
+and **hand it over** to a member. For each of them the owner [confirms that it is them](#before-what-weighs-much), and whoever
 is concerned is told.
 
 The account is offered to a member who has accepted their invitation, for a week unless the owner chooses another day within the

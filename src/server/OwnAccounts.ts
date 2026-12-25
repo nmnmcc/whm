@@ -6,6 +6,7 @@ import type { UserSession } from "#domain/Access";
 import { kindsOfAccount } from "#domain/Accounts";
 import type { Activity } from "#domain/Activity";
 import * as Amount from "#domain/Amount";
+import { permissionsAt } from "#domain/ContactRights";
 import { NotFound } from "#domain/Errors";
 import type { CustomerId, UserId } from "#domain/Ids";
 import type { Leaving, OwnMembership } from "#domain/Users";
@@ -21,8 +22,6 @@ import * as Sessions from "./Sessions.ts";
 
 const { activities, invoices, quotes, services } = tables;
 
-type Permissions = ReadonlyArray<ContactPermission>;
-
 /** Finds the row of each account. */
 const byCustomer = <A extends { readonly customerId: CustomerId | null }>(rows: ReadonlyArray<A>) => {
   const found = HashMap.fromIterable(Array.map(rows, (row) => [row.customerId, row] as const));
@@ -32,6 +31,7 @@ const byCustomer = <A extends { readonly customerId: CustomerId | null }>(rows: 
 /** How somebody gets into their accounts, in the order of the names of these. */
 const placesOf = Effect.fnUntraced(function* (userId: UserId, isKeptOut: boolean) {
   const { read } = yield* Database;
+  const { now } = yield* Office;
   const memberships = yield* Sessions.memberships(userId);
   const customers = yield* read.query.customers.findMany({
     where: { id: { in: Array.map(memberships, ({ id }) => id) } },
@@ -39,7 +39,7 @@ const placesOf = Effect.fnUntraced(function* (userId: UserId, isKeptOut: boolean
     with: {
       owner: { columns: { name: true } },
       money: { columns: { code: true, decimals: true } },
-      contacts: { where: { userId }, columns: { id: true, lastLoginAt: true, rights: true } },
+      contacts: { where: { userId }, columns: { id: true, lastLoginAt: true, rights: true, grants: true } },
     },
   });
   return Array.flatMap(memberships, (membership) =>
@@ -48,7 +48,7 @@ const placesOf = Effect.fnUntraced(function* (userId: UserId, isKeptOut: boolean
       ({ contacts, money, owner }) => {
         const contact = membership.isOwner ? null : (contacts[0] ?? null);
         const rights = contact?.rights ?? null;
-        const permissions: Permissions = membership.isOwner ? ContactPermission.literals : (rights?.permissions ?? []);
+        const permissions = contact === null ? ContactPermission.literals : permissionsAt(contact, now);
         return {
           membership,
           owner: owner?.name ?? null,

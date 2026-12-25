@@ -41,6 +41,7 @@ import { Term } from "./Terms.ts";
 import { CountryCode, HostName } from "./Text.ts";
 import {
   CancelReason,
+  ContactPermission,
   CorrectionKind,
   CustomerStatus,
   DocumentKind,
@@ -48,6 +49,7 @@ import {
   Guessed,
   IssueStatus,
   PlanState,
+  ProfilePart,
   ProjectField,
   QueueKind,
   ServerCheck,
@@ -472,6 +474,17 @@ export const Activity = Schema.TaggedUnion({
   InvitationDeclined: { name: Text },
   /** Somebody asked for a new link, as they came when the time of the one before was over. */
   InvitationWanted: { name: Text },
+  /** A member asked to do more in the account. */
+  PermissionsRequested: { name: Text, permissions: Schema.Array(ContactPermission) },
+  /** Somebody let them do it, until then or from now on. */
+  PermissionsGranted: {
+    name: Text,
+    permissions: Schema.Array(ContactPermission),
+    until: Schema.NullOr(Schema.DateTimeUtc),
+  },
+  PermissionsDeclined: { name: Text },
+  /** What a member could do for a while was ended before its time. */
+  PermissionsEnded: { name: Text },
   /** The owner wants to give the account to a member, who has until that day to accept. */
   AccountOffered: { name: Text, until: CalendarDate },
   /** The owner did not want that any more. */
@@ -480,7 +493,8 @@ export const Activity = Schema.TaggedUnion({
   OfferDeclined: { name: Text },
   /** The account belongs to somebody else from now on. */
   OwnerChanged: { owner: Text },
-  ProfileChanged: {},
+  /** What of it is different now, where the log tells that apart. */
+  ProfileChanged: { parts: Schema.optionalKey(Schema.Array(ProfilePart)) },
   /** Staff agreed something with the customer apart from all others, or it does not hold any more. */
   TermChanged: { term: Term, on: Schema.Boolean },
   /** Staff put the customer into a group, or took them out of the one that they were in. */

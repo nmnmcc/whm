@@ -3,7 +3,7 @@ import { Array } from "effect";
 import type { ProjectChange, RecordKind, TicketChange } from "#domain/Activity";
 import type { DailyTask } from "#domain/DailyWork";
 import { endonyms } from "#domain/Language";
-import type { ServerCheck, SignInNotice, SignInWay } from "#domain/Vocabulary";
+import type { ContactPermission, ServerCheck, SignInNotice, SignInWay } from "#domain/Vocabulary";
 import { outlineOf } from "#domain/Zone";
 
 import type { Format } from "../../Format.ts";
@@ -110,6 +110,9 @@ const signedInWith = ({ list }: Format, ways: ReadonlyArray<SignInWay>): string 
 /** What somebody has mails about that concerns how they sign in. */
 const noticed = ({ list }: Format, notices: ReadonlyArray<SignInNotice>): string =>
   Array.isReadonlyArrayEmpty(notices) ? "none" : list(Array.map(notices, (notice) => vocabulary.signInNotice[notice]));
+
+const allowed = (format: Format, permissions: ReadonlyArray<ContactPermission>) =>
+  format.list(Array.map(permissions, (each) => vocabulary.contactPermission[each]));
 
 export const activity: Messages["activity"] = (format) => ({
   DraftCreated: ({ total }) => `Drafted an invoice of ${format.money(total)}`,
@@ -402,11 +405,21 @@ export const activity: Messages["activity"] = (format) => ({
   AccountLeft: () => "Left the account",
   InvitationDeclined: ({ name }) => `Invitation declined: ${name}`,
   InvitationWanted: ({ name }) => `New invitation requested: ${name}`,
+  PermissionsRequested: ({ name, permissions }) => `${name} requested permissions: ${allowed(format, permissions)}`,
+  PermissionsGranted: ({ name, permissions, until }) =>
+    until === null
+      ? `Gave ${name} permissions: ${allowed(format, permissions)}`
+      : `Gave ${name} permissions until ${format.instant(until)}: ${allowed(format, permissions)}`,
+  PermissionsDeclined: ({ name }) => `Declined permissions for ${name}`,
+  PermissionsEnded: ({ name }) => `Ended temporary permissions of ${name}`,
   AccountOffered: ({ name, until }) => `Offered the account to ${name}, until ${format.day(until)}`,
   OfferWithdrawn: ({ name }) => `Took back the offer of the account to ${name}`,
   OfferDeclined: ({ name }) => `Offer of the account declined: ${name}`,
   OwnerChanged: ({ owner }) => `Handed the account over to ${owner}`,
-  ProfileChanged: () => "Changed the account details",
+  ProfileChanged: ({ parts }) =>
+    parts === undefined
+      ? "Changed the account details"
+      : `Changed in the account details: ${format.list(Array.map(parts, (part) => vocabulary.profileField[part]))}`,
   TermChanged: ({ on, term }) =>
     on ? `Agreed: ${vocabulary.term[term]}` : `No longer agreed: ${vocabulary.term[term]}`,
   GroupChanged: ({ group }) =>

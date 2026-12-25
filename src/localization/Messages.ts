@@ -68,7 +68,7 @@ import type {
   InvoiceStatus,
   IssueKind,
   IssueStatus,
-  LockableField,
+  ProfilePart,
   MailKind,
   OptionKind,
   OrderStatus,
@@ -76,6 +76,7 @@ import type {
   PayType,
   PermissionArea,
   PermissionSet,
+  PermissionTime,
   PlanLimit,
   PlanState,
   PriceInvoicing,
@@ -315,6 +316,7 @@ export interface Vocabulary {
   readonly permissionInArea: Names<ContactPermission>;
   /** The parts of an account, above the permissions for each. */
   readonly permissionArea: Names<PermissionArea>;
+  readonly permissionTime: Names<PermissionTime>;
   readonly permissionSet: Names<PermissionSet>;
   readonly productKind: Names<ProductKind>;
   readonly payType: Names<PayType>;
@@ -390,7 +392,7 @@ export interface Vocabulary {
   readonly dailyTask: Names<DailyTask>;
   /** Each of what is done for one record, as it stands in a plan. */
   readonly scheduledTask: Names<ScheduledTask>;
-  readonly profileField: Names<LockableField>;
+  readonly profileField: Names<ProfilePart>;
   readonly task: Names<Task>;
   readonly machineAction: Names<MachineAction>;
   /** What is said when it has been done. */

@@ -1,0 +1,112 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "332ab442-b4a7-49e1-9717-ba7fdf2c5d71",
+  "prevIds": [
+    "8bd92729-c0e7-4337-8e5d-2bc20de48d21"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "contacts",
+        "grants"
+      ],
+      "writes": [
+        "s|col|public.contacts.grants",
+        "n|col|public.contacts.grants",
+        "e|col|public.contacts.grants"
+      ],
+      "reads": [
+        "n|tbl|public.contacts",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "contacts",
+        "request"
+      ],
+      "writes": [
+        "s|col|public.contacts.request",
+        "n|col|public.contacts.request",
+        "e|col|public.contacts.request"
+      ],
+      "reads": [
+        "n|tbl|public.contacts",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "contacts"
+      ],
+      "writes": [
+        "s|ck|public.contacts.contacts_grants",
+        "n|ck|public.contacts.contacts_grants",
+        "e|ck|public.contacts.contacts_grants",
+        "n|con|public.contacts.contacts_grants"
+      ],
+      "reads": [
+        "n|tbl|public.contacts",
+        "n|sch|public",
+        "n|col|public.contacts.user_id",
+        "n|col|public.contacts.grants",
+        "n|col|public.contacts.request"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "contacts",
+        "name": "grants",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'[]'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "contacts",
+        "name": "request",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "contacts",
+        "name": "contacts_grants",
+        "value": "\"user_id\" is not null or (\"grants\" = '[]'::jsonb and \"request\" is null)",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

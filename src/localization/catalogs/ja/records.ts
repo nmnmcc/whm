@@ -3,7 +3,7 @@ import { Array } from "effect";
 import type { ProjectChange, RecordKind, TicketChange } from "#domain/Activity";
 import type { DailyTask } from "#domain/DailyWork";
 import { endonyms } from "#domain/Language";
-import type { ServerCheck, SignInNotice, SignInWay } from "#domain/Vocabulary";
+import type { ContactPermission, ServerCheck, SignInNotice, SignInWay } from "#domain/Vocabulary";
 import { outlineOf } from "#domain/Zone";
 
 import type { Format } from "../../Format.ts";
@@ -174,6 +174,9 @@ const signedInWith = ({ list }: Format, ways: ReadonlyArray<SignInWay>): string 
 /** What somebody has mails about that concerns how they sign in. */
 const noticed = ({ list }: Format, notices: ReadonlyArray<SignInNotice>): string =>
   Array.isReadonlyArrayEmpty(notices) ? "なし" : list(Array.map(notices, (notice) => vocabulary.signInNotice[notice]));
+
+const allowed = (format: Format, permissions: ReadonlyArray<ContactPermission>) =>
+  format.list(Array.map(permissions, (each) => vocabulary.contactPermission[each]));
 
 export const activity: Messages["activity"] = (format) => ({
   DraftCreated: ({ total }) => `${format.money(total)} の請求書の下書きを作成`,
@@ -440,11 +443,21 @@ export const activity: Messages["activity"] = (format) => ({
   AccountLeft: () => "アカウントから退出",
   InvitationDeclined: ({ name }) => `招待を辞退：${name}`,
   InvitationWanted: ({ name }) => `新しい招待を希望：${name}`,
+  PermissionsRequested: ({ name, permissions }) => `${name} が権限を申請：${allowed(format, permissions)}`,
+  PermissionsGranted: ({ name, permissions, until }) =>
+    until === null
+      ? `${name} に権限を付与：${allowed(format, permissions)}`
+      : `${name} に権限を付与（${format.instant(until)} まで）：${allowed(format, permissions)}`,
+  PermissionsDeclined: ({ name }) => `${name} の権限の申請を却下`,
+  PermissionsEnded: ({ name }) => `${name} の期限付きの権限を終了`,
   AccountOffered: ({ name, until }) => `${name} にアカウントの譲渡を申し出（${format.day(until)}まで）`,
   OfferWithdrawn: ({ name }) => `${name} へのアカウントの譲渡の申し出を取り消し`,
   OfferDeclined: ({ name }) => `アカウントの譲受を辞退：${name}`,
   OwnerChanged: ({ owner }) => `アカウントを ${owner} に譲渡`,
-  ProfileChanged: () => "アカウント情報を変更",
+  ProfileChanged: ({ parts }) =>
+    parts === undefined
+      ? "アカウント情報を変更"
+      : `アカウント情報を変更：${format.list(Array.map(parts, (part) => vocabulary.profileField[part]))}`,
   TermChanged: ({ on, term }) =>
     on ? `取引条件を設定：${vocabulary.term[term]}` : `取引条件を解除：${vocabulary.term[term]}`,
   GroupChanged: ({ group }) => (group === null ? "顧客グループから除外" : `顧客グループ「${group}」に追加`),

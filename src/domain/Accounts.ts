@@ -5,7 +5,7 @@ import { Address, addressIn, Whereabouts } from "./Address.ts";
 import { Amount } from "./Amount.ts";
 import { CalendarDate } from "./CalendarDate.ts";
 import { Cart } from "./Cart.ts";
-import { Rights, RightsForm } from "./ContactRights.ts";
+import { OpenRequest, PermissionGrant, Rights, RightsForm } from "./ContactRights.ts";
 import { FirstKey } from "./Credentials.ts";
 import { Answers, FilledField } from "./CustomFields.ts";
 import { Receiving } from "./Electronic.ts";
@@ -64,8 +64,8 @@ export const isComplete = (told: Told, required: ReadonlyArray<ProfileField>): b
 /** The answers to the custom fields of customers that a form asks. Those that it does not ask stay as they are. */
 const answers = { answers: Schema.optionalKey(Answers) };
 
-/** What customers change of what they say about themselves. */
-export const ProfileChange = reachable(Schema.Struct({ ...profile, ...answers }));
+/** What customers change of what they say about themselves, and how their invoices arrive. */
+export const ProfileChange = reachable(Schema.Struct({ ...profile, ...answers, receiving: Receiving }));
 export type ProfileChange = typeof ProfileChange.Type;
 
 const opening = {
@@ -117,6 +117,7 @@ export const CustomerFacts = Schema.Struct({
   entryLinks: Schema.Boolean,
   receiving: Receiving,
 });
+export type CustomerFacts = typeof CustomerFacts.Type;
 
 /** What staff change of that. What is left out stays as it is. */
 export const CustomerEdit = reachable(
@@ -139,6 +140,12 @@ export const AccountView = Schema.Struct({
   /** Whether a program of the operator may have links that sign in here, or nothing if there are no such links. */
   entryLinks: Schema.NullOr(Schema.Boolean),
   receiving: Receiving,
+  /** The name of whoever owns the account. */
+  owner: Schema.String,
+  /** The name of the contact whom invoices are written to, if that is not the customer. */
+  payer: Schema.NullOr(Schema.String),
+  /** How many people get into the account, its owner among them. */
+  members: Schema.Int,
   createdAt: Schema.DateTimeUtc,
   /** The custom fields that customers see, with what they have filled in. */
   fields: Schema.Array(FilledField),
@@ -437,7 +444,17 @@ export const Members = Schema.Struct({
     lastLoginAt: Schema.NullOr(Schema.DateTimeUtc),
   }),
   /** Those who were let in, by their names. */
-  others: Schema.Array(Schema.Struct({ ...ContactView.fields, rights: Rights, isChangeable })),
+  others: Schema.Array(
+    Schema.Struct({
+      ...ContactView.fields,
+      rights: Rights,
+      isChangeable,
+      /** What they may do besides that for a while. */
+      grants: Schema.Array(PermissionGrant),
+      /** What they ask for, as long as it waits for an answer. */
+      request: Schema.NullOr(OpenRequest),
+    }),
+  ),
   /** The domains by which a website can be named that somebody gets to, those with a running service or domain first. */
   websites: Schema.Array(HostName),
 });

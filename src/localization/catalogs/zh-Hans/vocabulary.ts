@@ -78,6 +78,12 @@ export const vocabulary: Messages["vocabulary"] = {
     support: "支持与项目",
     account: "账户",
   },
+  permissionTime: {
+    day: "24 小时",
+    week: "7 天",
+    month: "30 天",
+    always: "不限期",
+  },
   permissionSet: {
     everything: "全部权限",
     billing: "账单与付款",
@@ -430,6 +436,11 @@ export const vocabulary: Messages["vocabulary"] = {
     address: "地址",
     phone: "电话",
     taxId: "税号",
+    language: "语言",
+    timeZone: "时区",
+    currency: "货币",
+    gateway: "首选付款方式",
+    answers: "其他资料",
   },
   actorKind: {
     system: "系统",

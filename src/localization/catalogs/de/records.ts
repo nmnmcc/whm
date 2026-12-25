@@ -3,7 +3,7 @@ import { Array } from "effect";
 import type { ProjectChange, RecordKind, TicketChange } from "#domain/Activity";
 import type { DailyTask } from "#domain/DailyWork";
 import { endonyms } from "#domain/Language";
-import type { ServerCheck, SignInNotice, SignInWay } from "#domain/Vocabulary";
+import type { ContactPermission, ServerCheck, SignInNotice, SignInWay } from "#domain/Vocabulary";
 import { outlineOf } from "#domain/Zone";
 
 import type { Format } from "../../Format.ts";
@@ -179,6 +179,9 @@ const signedInWith = ({ list }: Format, ways: ReadonlyArray<SignInWay>): string 
 /** What somebody has mails about that concerns how they sign in. */
 const noticed = ({ list }: Format, notices: ReadonlyArray<SignInNotice>): string =>
   Array.isReadonlyArrayEmpty(notices) ? "keine" : list(Array.map(notices, (notice) => vocabulary.signInNotice[notice]));
+
+const allowed = (format: Format, permissions: ReadonlyArray<ContactPermission>) =>
+  format.list(Array.map(permissions, (each) => vocabulary.contactPermission[each]));
 
 export const activity: Messages["activity"] = (format) => ({
   DraftCreated: ({ total }) => `Rechnungsentwurf über ${format.money(total)} angelegt`,
@@ -479,11 +482,21 @@ export const activity: Messages["activity"] = (format) => ({
   AccountLeft: () => "Konto verlassen",
   InvitationDeclined: ({ name }) => `Einladung abgelehnt: ${name}`,
   InvitationWanted: ({ name }) => `Neue Einladung angefragt: ${name}`,
+  PermissionsRequested: ({ name, permissions }) => `Rechte angefragt von ${name}: ${allowed(format, permissions)}`,
+  PermissionsGranted: ({ name, permissions, until }) =>
+    until === null
+      ? `Rechte an ${name} gegeben: ${allowed(format, permissions)}`
+      : `Rechte an ${name} gegeben bis ${format.instant(until)}: ${allowed(format, permissions)}`,
+  PermissionsDeclined: ({ name }) => `Rechte für ${name} abgelehnt`,
+  PermissionsEnded: ({ name }) => `Befristete Rechte von ${name} beendet`,
   AccountOffered: ({ name, until }) => `Konto bis ${format.day(until)} ${name} angeboten`,
   OfferWithdrawn: ({ name }) => `Angebot des Kontos an ${name} zurückgenommen`,
   OfferDeclined: ({ name }) => `Übernahme des Kontos abgelehnt: ${name}`,
   OwnerChanged: ({ owner }) => `Konto an ${owner} übergeben`,
-  ProfileChanged: () => "Kontodaten geändert",
+  ProfileChanged: ({ parts }) =>
+    parts === undefined
+      ? "Kontodaten geändert"
+      : `Kontodaten geändert: ${format.list(Array.map(parts, (part) => vocabulary.profileField[part]))}`,
   TermChanged: ({ on, term }) =>
     on ? `Vereinbart: ${vocabulary.term[term]}` : `Nicht mehr vereinbart: ${vocabulary.term[term]}`,
   GroupChanged: ({ group }) =>

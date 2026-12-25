@@ -114,6 +114,30 @@ export const mail: Messages["mail"] = {
         "If you no longer want to let them in, there is nothing to do.",
       ),
     },
+    PermissionsRequested: {
+      subject: "{{member}} asks for more permissions",
+      body: letter(
+        "{{member}} would like to do more in the account of {{customer}}.",
+        "Permissions: {{permissions}}\nPeriod: {{time}}",
+        "{{#reason}}{{reason}}{{/reason}}",
+        "You can allow or decline this within 7 days:\n{{link}}",
+        "If you do nothing, everything stays as it is.",
+      ),
+    },
+    PermissionsGranted: {
+      subject: "New permissions in the account of {{customer}}",
+      body: letter(
+        "You now have these permissions in the account of {{customer}} at {{company}}: {{permissions}}.{{#until}} They end on {{until}}.{{/until}}",
+        "You can go on here:\n{{link}}",
+      ),
+    },
+    PermissionsDeclined: {
+      subject: "Permissions in the account of {{customer}} declined",
+      body: letter(
+        "You were not given these permissions in the account of {{customer}} at {{company}}: {{permissions}}.",
+        "The permissions that you have stay as they are.",
+      ),
+    },
     OwnerChanged: {
       subject: "A new owner for the account of {{customer}}",
       body: letter(
@@ -148,6 +172,13 @@ export const mail: Messages["mail"] = {
       body: letter(
         "{{invited}} does not want to take over the account of {{customer}} at {{company}}.",
         "The account still belongs to you. You can offer it to another member.",
+      ),
+    },
+    AccountClosed: {
+      subject: "The account of {{customer}} is closed",
+      body: letter(
+        "The account of {{customer}} at {{company}} is closed. Nobody can sign in to it any more, and nothing is charged.",
+        "If you did not expect this, please contact us at once. We can open the account again.",
       ),
     },
     EmailChanged: {

@@ -238,7 +238,7 @@ layer(World.layer, { buildPerTest: true })("Custom fields", (test) => {
           World.onAccount(
             id,
             Accounts.changeProfile({
-              ...Struct.pick(account, Struct.keys(Profile.to.fields)),
+              ...Struct.pick(account, [...Struct.keys(Profile.to.fields), "receiving"]),
               address: World.registrant.address,
               ...(answers === undefined ? {} : { answers }),
             }),

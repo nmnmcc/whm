@@ -3,7 +3,7 @@ import { Array } from "effect";
 import type { ProjectChange, RecordKind, TicketChange } from "#domain/Activity";
 import type { DailyTask } from "#domain/DailyWork";
 import { endonyms } from "#domain/Language";
-import type { ServerCheck, SignInNotice, SignInWay } from "#domain/Vocabulary";
+import type { ContactPermission, ServerCheck, SignInNotice, SignInWay } from "#domain/Vocabulary";
 import { outlineOf } from "#domain/Zone";
 
 import type { Format } from "../../Format.ts";
@@ -174,6 +174,9 @@ const signedInWith = ({ list }: Format, ways: ReadonlyArray<SignInWay>): string 
 /** What somebody has mails about that concerns how they sign in. */
 const noticed = ({ list }: Format, notices: ReadonlyArray<SignInNotice>): string =>
   Array.isReadonlyArrayEmpty(notices) ? "无" : list(Array.map(notices, (notice) => vocabulary.signInNotice[notice]));
+
+const allowed = (format: Format, permissions: ReadonlyArray<ContactPermission>) =>
+  format.list(Array.map(permissions, (each) => vocabulary.contactPermission[each]));
 
 export const activity: Messages["activity"] = (format) => ({
   DraftCreated: ({ total }) => `创建账单草稿，金额 ${format.money(total)}`,
@@ -432,11 +435,21 @@ export const activity: Messages["activity"] = (format) => ({
   AccountLeft: () => "退出账户",
   InvitationDeclined: ({ name }) => `拒绝加入账户的邀请：${name}`,
   InvitationWanted: ({ name }) => `申请新的邀请：${name}`,
+  PermissionsRequested: ({ name, permissions }) => `${name} 申请权限：${allowed(format, permissions)}`,
+  PermissionsGranted: ({ name, permissions, until }) =>
+    until === null
+      ? `授予 ${name} 权限：${allowed(format, permissions)}`
+      : `授予 ${name} 权限（至 ${format.instant(until)}）：${allowed(format, permissions)}`,
+  PermissionsDeclined: ({ name }) => `拒绝 ${name} 的权限申请`,
+  PermissionsEnded: ({ name }) => `结束 ${name} 的临时权限`,
   AccountOffered: ({ name, until }) => `向 ${name} 发起账户转让，接受期限 ${format.day(until)}`,
   OfferWithdrawn: ({ name }) => `取消向 ${name} 转让账户`,
   OfferDeclined: ({ name }) => `拒绝接受账户转让：${name}`,
   OwnerChanged: ({ owner }) => `将账户转让给 ${owner}`,
-  ProfileChanged: () => "修改账户资料",
+  ProfileChanged: ({ parts }) =>
+    parts === undefined
+      ? "修改账户资料"
+      : `修改账户资料：${format.list(Array.map(parts, (part) => vocabulary.profileField[part]))}`,
   TermChanged: ({ on, term }) => (on ? `约定：${vocabulary.term[term]}` : `取消约定：${vocabulary.term[term]}`),
   GroupChanged: ({ group }) => (group === null ? "将客户移出客户组" : `将客户加入客户组“${group}”`),
   FieldPasswordShown: ({ field }) => `查看“${field}”中的密码`,

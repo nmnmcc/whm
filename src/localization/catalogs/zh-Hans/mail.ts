@@ -114,6 +114,30 @@ export const mail: Messages["mail"] = {
         "如果您不再需要对方加入，无需任何操作。",
       ),
     },
+    PermissionsRequested: {
+      subject: "{{member}} 申请更多权限",
+      body: letter(
+        "{{member}} 希望在 {{customer}} 的账户中获得更多权限。",
+        "权限：{{permissions}}\n期限：{{time}}",
+        "{{#reason}}{{reason}}{{/reason}}",
+        "您可以在 7 天内同意或拒绝：\n{{link}}",
+        "如果您不处理，一切保持不变。",
+      ),
+    },
+    PermissionsGranted: {
+      subject: "您在 {{customer}} 的账户中获得了新权限",
+      body: letter(
+        "您现在在 {{customer}} 于 {{company}} 的账户中拥有以下权限：{{permissions}}。{{#until}}有效期至 {{until}}。{{/until}}",
+        "您可以在此处继续：\n{{link}}",
+      ),
+    },
+    PermissionsDeclined: {
+      subject: "{{customer}} 的账户：权限申请未获同意",
+      body: letter(
+        "您在 {{customer}} 于 {{company}} 的账户中未获得以下权限：{{permissions}}。",
+        "您现有的权限保持不变。",
+      ),
+    },
     OwnerChanged: {
       subject: "{{customer}} 的账户已更换所有者",
       body: letter(
@@ -148,6 +172,13 @@ export const mail: Messages["mail"] = {
       body: letter(
         "{{invited}} 不接受 {{customer}} 在 {{company}} 的账户转让。",
         "账户仍归您所有。您可以将账户转让给其他成员。",
+      ),
+    },
+    AccountClosed: {
+      subject: "{{customer}} 的账户已关闭",
+      body: letter(
+        "{{customer}} 在 {{company}} 的账户已关闭。任何人都无法再登录，也不会再产生费用。",
+        "如果您对此并不知情，请立即与我们联系。我们可以重新开启账户。",
       ),
     },
     EmailChanged: {

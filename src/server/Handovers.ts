@@ -146,7 +146,9 @@ const give = Effect.fnUntraced(function* (next: typeof contacts.$inferSelect, ro
   if (Predicate.isNull(next.userId)) return yield* refuse("contact_not_member");
   const before = yield* known(read.query.users.findFirst({ where: { id: customer.ownerId } }));
   const after = yield* known(read.query.users.findFirst({ where: { id: next.userId } }));
-  yield* writer.update(contacts).set({ userId: null, joinedAt: null }).where(eq(contacts.id, next.id));
+  // Nobody is an owner and a member at once, and an owner has nothing to ask for.
+  const outside = { userId: null, joinedAt: null, grants: [], request: null };
+  yield* writer.update(contacts).set(outside).where(eq(contacts.id, next.id));
   yield* Accounts.update({ ownerId: after.id });
   const former = yield* known(
     first(

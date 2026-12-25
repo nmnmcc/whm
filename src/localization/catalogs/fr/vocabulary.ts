@@ -78,6 +78,12 @@ export const vocabulary: Messages["vocabulary"] = {
     support: "Assistance et projets",
     account: "Compte",
   },
+  permissionTime: {
+    day: "24 heures",
+    week: "7 jours",
+    month: "30 jours",
+    always: "Sans fin",
+  },
   permissionSet: {
     everything: "Tous les droits",
     billing: "Factures et paiements",
@@ -447,6 +453,11 @@ export const vocabulary: Messages["vocabulary"] = {
     address: "Adresse",
     phone: "Téléphone",
     taxId: "Numéro fiscal ou de TVA",
+    language: "Langue",
+    timeZone: "Fuseau horaire",
+    currency: "Devise",
+    gateway: "Moyen de paiement préféré",
+    answers: "Autres informations",
   },
   actorKind: {
     system: "Système",
