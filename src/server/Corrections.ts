@@ -14,6 +14,7 @@ import { Refused } from "#domain/Errors";
 import * as Tax from "#domain/Tax";
 import type { CorrectionKind, Standing } from "#domain/Vocabulary";
 
+import { actingAdmin } from "./Actor.ts";
 import { Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Electronic from "./Electronic.ts";
@@ -23,6 +24,10 @@ import * as Numbers from "./Numbers.ts";
 import { Account, accountMoney, auditAccount, first, known, Office } from "./Operation.ts";
 
 type Item = Invoice["items"][number];
+
+/** What a note does to what there is to pay: a credit note takes from it, and a debit note adds to it. */
+export const changeOf = (kind: CorrectionKind, total: Amount.Amount): Amount.Amount =>
+  kind === "credit_note" ? Amount.negate(total) : total;
 
 /** The taxes as they were when the invoice was raised. */
 export const policyOf = (
@@ -69,7 +74,16 @@ const write = Effect.fnUntraced(function* (
     first(
       writer
         .insert(tables.corrections)
-        .values({ ...totals, invoiceId: invoice.id, kind, number, issuedOn: today, reason, electronic })
+        .values({
+          ...totals,
+          invoiceId: invoice.id,
+          adminId: yield* actingAdmin,
+          kind,
+          number,
+          issuedOn: today,
+          reason,
+          electronic,
+        })
         .returning({ id: tables.corrections.id }),
     ),
   );

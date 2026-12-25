@@ -3,7 +3,16 @@ import { Array, DateTime, Duration, Option } from "effect";
 
 import { CalendarDate } from "#domain/CalendarDate";
 import { ClockTime } from "#domain/ClockTime";
-import { after, always, before, workday, workdaysUntil, type WorkTime, type WorkWeek } from "#domain/WorkTime";
+import {
+  after,
+  always,
+  before,
+  lengthOf,
+  workday,
+  workdaysUntil,
+  type WorkTime,
+  type WorkWeek,
+} from "#domain/WorkTime";
 
 const shift = { from: ClockTime.make("09:00"), until: ClockTime.make("17:00") };
 const never = null;
@@ -61,6 +70,14 @@ describe("Working time", () => {
       },
     ];
     assert.strictEqual(later({ ...berlin, restDays }, "2026-01-09T15:00:00Z", 3), "2026-01-14T09:00:00.000Z");
+  });
+
+  it("is as long as from its beginning to its end, which may be that of the day", () => {
+    const ends = Array.map(["09:30", "17:00", "00:00"], (end) => ClockTime.make(end));
+    assert.deepStrictEqual(
+      Array.map(ends, (until) => Duration.toMinutes(lengthOf({ ...shift, until }))),
+      [30, 480, 900],
+    );
   });
 
   it("never passes where nobody ever works", () => {

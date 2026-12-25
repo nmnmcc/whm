@@ -84,26 +84,37 @@ const act = Effect.fnUntraced(function* (
   }
 });
 
-/** The rules of the operator, in the order in which they are followed. */
-export const ruleList = Effect.gen(function* () {
+/** The rules of the operator, or one of them, in the order in which they are followed. */
+const rulesLike = Effect.fnUntraced(function* (where: { readonly id?: TicketRuleId }) {
   const { read } = yield* Database;
   const { now } = yield* Office;
   const since = DateTime.subtractDuration(now, Duration.days(hitsDays));
   const found = yield* read.query.ticketRules.findMany({
+    where,
     orderBy: { position: "asc", id: "asc" },
     with: { readers: true },
     extras: {
       hits: ({ id }) => sql<number>`(select count(distinct ${ticketRuleRuns.ticketId})::int from ${ticketRuleRuns}
         where ${ticketRuleRuns.ruleId} = ${id} and ${gte(ticketRuleRuns.ranAt, since)})`,
+      lastAt: ({ id }) =>
+        sql<DateTime.Utc | null>`(select max(${ticketRuleRuns.ranAt}) from ${ticketRuleRuns} where ${ticketRuleRuns.ruleId} = ${id})`.mapWith(
+          ticketRuleRuns.ranAt,
+        ),
     },
   });
   return Array.map(found, (rule) => ({
-    ...Struct.pick(rule, ["id", "name", "enabled", "conditions", "hits", "since"]),
+    ...Struct.pick(rule, ["id", "name", "enabled", "conditions", "hits", "lastAt", "since"]),
     does: actionOf(rule),
     tells: { adminIds: Array.map(rule.readers, Struct.get("adminId")), department: rule.tellsDepartment },
   })) satisfies ReadonlyArray<TicketRuleView>;
-}).pipe(Effect.withSpan("Automation.ruleList"));
-type Rule = Effect.Success<typeof ruleList>[number];
+});
+type Rule = Effect.Success<ReturnType<typeof rulesLike>>[number];
+
+export const ruleList = rulesLike({}).pipe(Effect.withSpan("Automation.ruleList"));
+
+export const ruleView = Effect.fn("Automation.ruleView")((id: TicketRuleId) =>
+  asked(Effect.map(rulesLike({ id }), ([rule]) => rule)),
+);
 
 const columnsOf = ({ does, tells, ...rule }: TicketRuleInput) => ({
   ...actionColumns(does),
@@ -174,7 +185,6 @@ export const editRule = Effect.fn("Automation.editRule")(function* (id: TicketRu
   yield* bind(id, input);
 });
 
-/** Puts the rules in another order. */
 /** Has rules give tickets to another that they gave to somebody who has left. */
 export const passOn = Effect.fn("Automation.passOn")(function* (from: AdminId, assigneeId: AdminId) {
   const writer = yield* Writer;
@@ -185,6 +195,7 @@ export const passOn = Effect.fn("Automation.passOn")(function* (from: AdminId, a
   });
 });
 
+/** Puts the rules in another order. */
 export const arrangeRules = Effect.fn("Automation.arrangeRules")(function* (ids: ReadonlyArray<TicketRuleId>) {
   const writer = yield* Writer;
   yield* writer

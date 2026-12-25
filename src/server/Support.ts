@@ -611,18 +611,23 @@ export const nextTaker = Effect.fnUntraced(function* (departmentId: DepartmentId
   return Array.min(able, by === "InTurn" ? byTurn : Order.combine(byLoad, byTurn)).id;
 });
 
+/** Those of them who see what is in a department and with somebody. */
+export const workersIn = ({ assigneeId, departmentId }: Pick<Ticket, "assigneeId" | "departmentId">) =>
+  Effect.map(
+    workers,
+    Array.filter(
+      (worker) =>
+        worker.id === assigneeId ||
+        Array.isReadonlyArrayEmpty(worker.departmentIds) ||
+        Array.contains(worker.departmentIds, departmentId),
+    ),
+  );
+
 /** Those of them who see a ticket. */
 const workersAt = Effect.fnUntraced(function* (id: TicketId) {
   const { read } = yield* Database;
-  const { assigneeId, departmentId } = yield* known(
-    read.query.tickets.findFirst({ where: { id }, columns: { assigneeId: true, departmentId: true } }),
-  );
-  return Array.filter(
-    yield* workers,
-    (worker) =>
-      worker.id === assigneeId ||
-      Array.isReadonlyArrayEmpty(worker.departmentIds) ||
-      Array.contains(worker.departmentIds, departmentId),
+  return yield* workersIn(
+    yield* known(read.query.tickets.findFirst({ where: { id }, columns: { assigneeId: true, departmentId: true } })),
   );
 });
 

@@ -346,23 +346,27 @@ of [notifications](notifications.md#conditions). The same goes for a department.
 
 ## When an answer is due
 
-You can say within which time your staff answer. In the API, all of this is one record, `PUT /api/staff/reply-times`:
+Under **Settings → Reply times** you say within which time your staff answer:
 
-- the **hours** in which somebody is there on each day of the week, and the **rest days** with a name each, on which nobody is
-  there or only for some hours. They are on the clocks of your time zone, also when these are changed for summer. Until you say
-  something else, somebody is always there.
-- the **times**, in minutes of these hours: one for the first answer in a ticket of high, medium and low priority, and one for each
-  answer after that. A department can have others. Without a time, no answer is due.
-- the **reminders**: how long before or after an answer is due somebody gets a mail about it. That is whoever takes care of
+- **Time to reply** has one time for the first answer in a ticket of high, medium and low priority, and one for each answer after
+  that. Type `4` for four hours or `0:30` for half of one: only working hours count. What a department leaves blank is as it is for
+  all, which stands there in grey. Without a time, no answer is due. Beside each stands how many answers were due in the last 30
+  days, and how many of them came in time.
+- **Working hours** are those in which somebody is there on each day of the week. They are on the clocks of your time zone, also when
+  these are changed for summer. Until you say something else, somebody is always there.
+- On **rest days** nobody is there, or only for some hours. Each has a name.
+- **Reminders** say how long before or after an answer is due somebody gets a mail about it. That is whoever takes care of
   the ticket, or the whole department if nobody does; always the whole department; or one person, such as whoever leads the team.
-- whether customers see until when they get an answer, and whether customers and visitors see your hours.
+- **Customer area** says whether customers see until when they get an answer, and whether customers and visitors see your
+  hours.
+
+In the API, all of this is one record, `PUT /api/staff/reply-times`.
 
 An answer within four hours, asked for on a Friday an hour before you close, is due on Monday three hours after you open.
 The time runs from the first message that nobody has answered, and a note of your staff is no answer. What was promised stays: other
 hours, other times or another department change nothing for somebody who waits already. Only another priority does,
 from the moment at which they wrote. While a ticket is put off, or waits for the customer, nothing is due in it.
 
-The same record says how many answers were due in the last 30 days and how many of them came in time, for each department and for all.
 Somebody who still waits after an answer was due counts as one that came too late. A ticket that was closed without an answer
 does not count.
 
@@ -380,8 +384,8 @@ them are so, or any of them, as you choose:
 - for how long nobody has written in it, or how long ago it was opened, by the clock or by the hours of your staff
 
 Each of these can also be turned around, such as “none of these departments”. A rule that does not ask for the status is about all
-tickets that are not closed. The page sets up those by department, status, priority and time, and leaves the others of a rule
-as they are; the API has all of them.
+tickets that are not closed. Each condition is a line with what it is about, how it is meant, and with what it compares. A time
+is a number of minutes, hours or days, or of minutes and hours in which your staff are there.
 
 A rule can change the department, the status and the priority, add tags, pin the ticket to the top of the list, set a
 [custom field](#what-a-department-asks), leave a note, answer the requester, and tell people by mail: those whom you choose, the
@@ -398,12 +402,18 @@ change the rule or the plan first. If a field is removed, rules and plans do the
 - It is about tickets that were **opened after the rule was made**, so a new rule does not write to everybody who has ever
   asked something.
 - Its answers have no name on them but that of your company, and no signature. [Placeholders](#writing) work.
-- Rules are followed one after the other, and each looks at what the one before has left. The API puts them in another order
-  (`PUT /api/staff/ticket-rules`).
-- A rule that is **switched off** rests. When you switch it on again, it is about the tickets that are opened from then on.
-- To see what a rule would do before you save it, let the API try it (`POST /api/staff/ticket-rule-trials`) with the tickets of up
-  to 90 past days. It says which ones it would have been about, and which the rule as it is now, and does nothing to them. What
-  nobody knows of the past is left out, such as the status that a ticket had then, and the answer names it.
+- Rules are followed one after the other, and each looks at what the one before has left. Drag them into another order by the
+  grip before their names. With the keyboard, press the grip, choose a place with the arrow keys and press it again.
+- A rule that is **switched off** in the list rests. When you switch it on again, it is about the tickets that are opened from
+  then on.
+- The list says of how many tickets each rule was in the last 30 days, and when it has last done something.
+
+**Trial** below a rule shows what it would have done with the tickets that were opened in the last 7, 30 or 90 days, before you
+save it. It does nothing to them and sends no mails. You see each ticket with the moment from which on the rule would have been
+about it, and with the first reply of your staff, so that you know whether the rule would have been faster. **Saved version** says
+which of them the rule as it is now was about, and **Mails** how many mails would have gone out: to those whom the rule tells, and
+one with each answer. What nobody knows of the past is left out, such as the status that a ticket had then, and the trial names
+it. You see only the tickets of your departments, and need the permission to work on tickets.
 
 ## Planning something
 

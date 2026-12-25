@@ -94,6 +94,7 @@ const shape: Readonly<Record<Shape, string>> = {
   measurement_id: "形式：G-ABC123DEF4",
   month: "形式：2027-04",
   script: "コードのみ（<script> と </script> は不要）",
+  year: "形式：2027",
   zone: "タイムゾーンが未選択",
 };
 

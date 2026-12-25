@@ -1,6 +1,6 @@
 /** Invoices, payments and credit, for staff. */
 import { Schema } from "effect";
-import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
+import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 
 import { ProvidersHoldings } from "../Balances.ts";
 import {
@@ -13,7 +13,15 @@ import {
   ProductOfferFilter,
 } from "../Billables.ts";
 import { Consequences } from "../Consequences.ts";
-import { CreditNoteInput, DebitNoteInput, StaffCorrectionEntry, StaffCorrectionFilter } from "../Corrections.ts";
+import {
+  CorrectionSummary,
+  CorrectionSummaryFilter,
+  CreditNoteInput,
+  DebitNoteInput,
+  StaffCorrectionEntry,
+  StaffCorrectionFilter,
+  StaffCorrectionSelection,
+} from "../Corrections.ts";
 import {
   CreditChange,
   CreditFilter,
@@ -284,6 +292,18 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
     HttpApiEndpoint.get("corrections", "/corrections", {
       query: StaffCorrectionFilter,
       success: Page(StaffCorrectionEntry),
+      error,
+    }),
+    /** How many credit notes and debit notes there are, from which years, and who has issued them. */
+    HttpApiEndpoint.get("correctionSummary", "/correction-summary", {
+      query: CorrectionSummaryFilter,
+      success: CorrectionSummary,
+      error,
+    }),
+    /** All credit notes and debit notes that match, as a CSV file. */
+    HttpApiEndpoint.get("correctionFile", "/correction-file", {
+      query: StaffCorrectionSelection,
+      success: HttpApiSchema.StreamUint8Array({ contentType: "text/csv" }),
       error,
     }),
     /** Gives the customer more time to pay. */

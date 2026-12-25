@@ -96,6 +96,7 @@ const shape: Readonly<Record<Shape, string>> = {
   measurement_id: "Format: G-ABC123DEF4",
   month: "Format: 2027-04",
   script: "Nur der Code, ohne <script> und </script>",
+  year: "Format: 2027",
   zone: "Keine Zeitzone gewählt",
 };
 

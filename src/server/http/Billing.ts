@@ -1,7 +1,7 @@
 import { Effect } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
-import { CurrentCustomer } from "#domain/api/Access";
+import { CurrentCustomer, CurrentStaff } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
 import { type OwnCreditPurchase, PurchasedCredit } from "#domain/Credit";
 import type { InvoiceId, PayableId } from "#domain/Ids";
@@ -11,10 +11,12 @@ import * as BankTransfers from "../BankTransfers.ts";
 import * as Billables from "../Billables.ts";
 import * as Billing from "../Billing.ts";
 import * as Charging from "../Charging.ts";
+import * as CorrectionList from "../CorrectionList.ts";
 import * as Credits from "../Credits.ts";
 import { changing } from "../database/Changes.ts";
 import * as Debtors from "../Debtors.ts";
 import * as Disputes from "../Disputes.ts";
+import * as Exports from "../Exports.ts";
 import * as Holds from "../Holds.ts";
 import * as InvoiceList from "../InvoiceList.ts";
 import * as Invoices from "../Invoices.ts";
@@ -182,7 +184,10 @@ export const StaffBillingLive = HttpApiBuilder.group(Api, "staffBilling", (handl
     addCreditNote: ({ params, payload }) =>
       operation(Billing.withOwnerOf(params.id)(Billing.credit(params.id, payload))),
     addDebitNote: ({ params, payload }) => operation(Billing.withOwnerOf(params.id)(Billing.debit(params.id, payload))),
-    corrections: ({ query }) => inquiry(Billing.staffCorrections(query)),
+    corrections: ({ query }) => inquiry(CorrectionList.list(query)),
+    correctionSummary: ({ query }) => inquiry(CorrectionList.summary(query)),
+    correctionFile: ({ query }) =>
+      Effect.flatMap(CurrentStaff, ({ session }) => Effect.map(inquiry(Exports.ofCorrections(query, session)), send)),
     deferInvoice: ({ params, payload }) =>
       operation(Billing.withOwnerOf(params.id)(Invoices.defer(params.id, payload.due))),
     chooseWay: ({ params, payload }) =>

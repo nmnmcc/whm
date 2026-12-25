@@ -86,7 +86,7 @@ export const Plans = Html.component({
                       Moment(h, words, plan.dueAt),
                       Status(h, moods[plan.state], vocabulary.planState[plan.state]),
                     ),
-                  Doings(h, h.reads, plan.does, choices),
+                  Doings(h, h.reads, plan, choices),
                   h.div
                     .class("faint small")
                     .children(vocabulary.planLimit[plan.limit], plan.planner !== null && ` · ${own.by(plan.planner)}`),

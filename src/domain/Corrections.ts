@@ -7,14 +7,14 @@ import { Array, Schema, Struct } from "effect";
 import * as Amount from "./Amount.ts";
 import { CalendarDate, Year } from "./CalendarDate.ts";
 import { Format } from "./Electronic.ts";
-import { CorrectionId, CustomerId, InvoiceId, InvoiceItemId, TransactionId } from "./Ids.ts";
+import { AdminId, CorrectionId, CustomerId, InvoiceId, InvoiceItemId, TransactionId } from "./Ids.ts";
 import { Money } from "./Money.ts";
 import { PaymentView } from "./Payments.ts";
 import { expects } from "./Problem.ts";
 import { Rate } from "./Rate.ts";
 import { CustomerName, InvoiceName } from "./Reference.ts";
 import * as Tax from "./Tax.ts";
-import { Line, OptionalLine } from "./Text.ts";
+import { CurrencyCode, Line, OptionalLine } from "./Text.ts";
 import { CorrectionKind } from "./Vocabulary.ts";
 
 /** A credit note or debit note, with an amount in the currency of its invoice. The amounts of both are positive. */
@@ -28,15 +28,37 @@ export const CorrectionView = Schema.Struct({
 });
 export type CorrectionView = typeof CorrectionView.Type;
 
-/** A line in a list of corrections, with the invoice that it corrects. */
-export const CorrectionEntry = Schema.Struct({
-  ...CorrectionView.fields,
-  total: Money,
-  invoice: Schema.Struct({ id: InvoiceId, number: Schema.String }),
+/** What became of a credit note or debit note. */
+export const CorrectionResult = Schema.TaggedUnion({
+  /** Less has to be paid for the invoice. */
+  Deducted: {},
+  /** Nothing is left of the invoice, for which nobody has paid. */
+  Cancelled: {},
+  /** Another invoice took the place of the one that it took back. */
+  Replaced: { by: InvoiceName },
+  /** What was paid became credit of the account. */
+  Credited: {},
+  /** What was paid went back in the way in which it was paid. */
+  Refunded: {},
+  /** What a debit note added is paid with its invoice. */
+  Paid: {},
+  /** It is still to be paid. */
+  Unpaid: {},
 });
-export type CorrectionEntry = typeof CorrectionEntry.Type;
+export type CorrectionResult = typeof CorrectionResult.Type;
 
-export const StaffCorrectionEntry = Schema.Struct({ ...CorrectionEntry.fields, customer: CustomerName });
+/** A credit note or debit note among those of all customers. */
+export const StaffCorrectionEntry = Schema.Struct({
+  ...Struct.omit(CorrectionView.fields, ["total"]),
+  /** What it does to what there is to pay: a credit note takes from it, so that its amount is negative. */
+  amount: Money,
+  /** The invoice that it corrects. */
+  invoice: Schema.Struct({ id: InvoiceId, number: Schema.String }),
+  customer: CustomerName,
+  /** The administrator who issued it. Nobody if wsctl did, by itself or for what the customer has done. */
+  admin: Schema.NullOr(Schema.String),
+  result: CorrectionResult,
+});
 export type StaffCorrectionEntry = typeof StaffCorrectionEntry.Type;
 
 /** What a customer finds in the list of what changed after an invoice: notes, and money that went back without one. */
@@ -126,14 +148,40 @@ export const OwnCorrectionView = Schema.Struct({
 });
 export type OwnCorrectionView = typeof OwnCorrectionView.Type;
 
-export const StaffCorrectionFilter = Schema.Struct({
+/** Which notes staff look for among those of all customers. */
+export const StaffCorrectionSelection = Schema.Struct({
   kind: Schema.optionalKey(CorrectionKind),
-  before: Schema.optionalKey(CorrectionId),
-  /** Part of a number or of the name of a customer. */
+  /** Part of its number or reason, of the number of its invoice, or of the name of the customer. */
   search: Schema.optionalKey(OptionalLine),
+  /** The year in which it was issued. */
+  year: Schema.optionalKey(Year),
+  /** Who issued it: an administrator, or wsctl by itself. */
+  issuer: Schema.optionalKey(Schema.Union([Schema.Literal("system"), AdminId])),
+  currency: Schema.optionalKey(CurrencyCode),
   customerId: Schema.optionalKey(CustomerId),
 });
+export type StaffCorrectionSelection = typeof StaffCorrectionSelection.Type;
+
+export const StaffCorrectionFilter = Schema.Struct({
+  ...StaffCorrectionSelection.fields,
+  before: Schema.optionalKey(CorrectionId),
+});
 export type StaffCorrectionFilter = typeof StaffCorrectionFilter.Type;
+
+export const CorrectionSummaryFilter = Schema.Struct(Struct.pick(StaffCorrectionSelection.fields, ["customerId"]));
+export type CorrectionSummaryFilter = typeof CorrectionSummaryFilter.Type;
+
+/** How many notes there are of each kind, and by what they can be narrowed down. */
+export const CorrectionSummary = Schema.Struct({
+  all: Schema.Int,
+  credit_note: Schema.Int,
+  debit_note: Schema.Int,
+  /** The years in which there is one, the latest first. */
+  years: Schema.Array(Year),
+  /** The administrators who have issued one, by their names. */
+  issuers: Schema.Array(Schema.Struct({ id: AdminId, name: Schema.String })),
+});
+export type CorrectionSummary = typeof CorrectionSummary.Type;
 
 /**
  * What becomes of the time that lines were for if they are taken back whole:

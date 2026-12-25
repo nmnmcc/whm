@@ -1,321 +1,162 @@
-/** What wsctl does with tickets that are left waiting. */
-import { Array, Option, Schema } from "effect";
+/** The rules by which wsctl does something with tickets, in the order in which it follows them. */
+import { Array, Duration, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
+import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
+import { ToastProvider } from "effect/ui/kit";
 
-import * as Action from "#components/Action";
-import { Editing, Heading } from "#components/Editing";
-import * as Fields from "#components/Fields";
-import * as Form from "#components/Form";
+import { explain, Failure } from "#components/Failure";
+import { GoingOn } from "#components/GoingOn";
 import { Loaded } from "#components/Loaded";
+import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
-import { Facts } from "#components/Show";
-import { Table } from "#components/Table";
+import { Head } from "#components/Record";
+import { SortedTable } from "#components/SortedTable";
+import { told } from "#components/Toasts";
+import * as Toggle from "#components/Toggle";
+import * as Wish from "#components/Wish";
 import { Words } from "#components/Words";
-import { noAction } from "#domain/Automation";
 import { TicketRuleId } from "#domain/Ids";
-import type { TicketCondition } from "#domain/TicketConditions";
-import { TicketRuleInput } from "#domain/TicketRules";
-import { Priority } from "#domain/Vocabulary";
+import { hitsDays, TicketRuleInput } from "#domain/TicketRules";
 
 import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
-import { ActionFields, Doings } from "./Actions.ts";
-import { type Choices, choices, choicesLayer, colleaguesIn, departmentsIn, statusesIn } from "./Desk.ts";
+import { Visit } from "../../Visit.ts";
+import { Doings } from "./Actions.ts";
+import { ConditionLines } from "./Conditions.ts";
+import { EditRule, offeredTo, offerings, offeringsLayer } from "./RuleForm.ts";
 
 class ListRules extends UiHttpApi.QueryService<ListRules>()("staff/ListRules", {
   ...queries,
   group: "desk",
   endpoint: "rules",
 }) {}
-class AddRule extends UiHttpApi.CommandService<AddRule>()("staff/AddRule", {
+class ArrangeRules extends UiHttpApi.CommandService<ArrangeRules>()("staff/ArrangeRules", {
   ...commands,
   group: "desk",
-  endpoint: "addRule",
-}) {}
-class EditRule extends UiHttpApi.CommandService<EditRule>()("staff/EditRule", {
-  ...commands,
-  group: "desk",
-  endpoint: "editRule",
-}) {}
-class RemoveRule extends UiHttpApi.CommandService<RemoveRule>()("staff/RemoveRule", {
-  ...commands,
-  group: "desk",
-  endpoint: "removeRule",
+  endpoint: "arrangeRules",
 }) {}
 
-const AddForm = Form.make("AddForm", {
-  input: TicketRuleInput,
-  command: AddRule,
-  args: (payload) => ({ payload }),
+/** Has a rule rest, or go on, without its form. */
+const RuleSwitch = Toggle.make(
+  "RuleSwitch",
+  Schema.Struct({ id: TicketRuleId, rule: TicketRuleInput }),
+  ({ id, rule }, enabled) => EditRule.make({ params: { id }, payload: { ...rule, enabled } }),
+);
+
+/** The order in which somebody has put them, until the server has it. */
+const Order = Schema.Struct({ ids: Schema.optionalKey(Schema.Array(TicketRuleId)) });
+const isId = Schema.is(TicketRuleId);
+
+const Message = UiSchema.TaggedEnum({
+  Moved: { ids: Schema.Array(TicketRuleId) },
+  Arranged: {},
+  Refused: { change: Order, before: Order, failure: Failure },
 });
-const EditForm = Form.about("EditForm", TicketRuleId, {
-  input: TicketRuleInput,
-  command: EditRule,
-  args: (payload, id) => ({ params: { id }, payload }),
-});
-const filled = Form.filled(TicketRuleInput);
-
-const RemoveButton = Action.make("RemoveButton", TicketRuleId, {
-  command: RemoveRule,
-  args: (id) => ({ params: { id } }),
-});
-
-const blank: typeof TicketRuleInput.Encoded = {
-  name: "",
-  enabled: true,
-  conditions: { needs: "all", of: [{ _tag: "Silence", isNot: false, minutes: 240, inWorkTime: false }] },
-  does: noAction,
-  tells: { adminIds: [], department: false },
-};
-
-type Condition = typeof TicketCondition.Encoded;
-type Kind = "Department" | "Priority" | "Silence" | "Status";
-
-const isKind =
-  <K extends Kind>(kind: K) =>
-  (condition: Condition): condition is Extract<Condition, { readonly _tag: K }> =>
-    condition._tag === kind && !condition.isNot;
-
-/** What a rule asks for in one way. */
-const askedIn = <K extends Kind>(conditions: ReadonlyArray<Condition>, kind: K) =>
-  Option.getOrUndefined(Array.findFirst(conditions, isKind(kind)));
-
-/** The conditions with another one of a kind, or without any. Those that this page does not show stay. */
-const asking = (conditions: ReadonlyArray<Condition>, kind: Kind, condition: Condition | null) => [
-  ...Array.filter(conditions, (each) => !isKind(kind)(each)),
-  ...Array.fromNullishOr(condition),
-];
-
-/** The only department that a rule asks for. */
-const departmentOf = (conditions: ReadonlyArray<Condition>) => {
-  const departments = askedIn(conditions, "Department")?.departments ?? [];
-  return departments.length === 1 ? Option.getOrNull(Array.head(departments)) : null;
-};
-
-const Message = UiSchema.TaggedEnum({ Saved: {} });
-
-const { TicketRules: address } = Router.navigable(StaffRoute);
 
 export const TicketRules = Html.component({
   name: "TicketRules",
   props: Schema.Struct({ route: StaffRoute.subset(["TicketRules"]) }),
-  model: Schema.Null,
+  model: Wish.Wish(Order),
   message: Message,
-  reads: { words: Words, texts: Texts },
-  queries: { rules: { query: ListRules, args: () => ({}) }, ...choices },
+  reads: { words: Words, texts: Texts, visit: Visit, going: GoingOn },
+  queries: { ...offerings, rules: { query: ListRules, args: () => ({}) } },
 })
   .make({
-    init: () => null,
-    update: { Saved: ($) => $.run(address.push().pipe(Command.asNoop)) },
-    view: (h) => {
-      const { texts, words } = h.reads;
-      const { common, vocabulary } = words.messages;
-      const { rules: own, tickets } = texts.support;
-      const { colleagues, departments, placeholders, rules: rulesNow, statuses } = h.queries;
-
-      const namesOf = <A extends string>(
-        options: ReadonlyArray<{ readonly value: A; readonly label: string }>,
-        chosen: ReadonlyArray<A>,
-      ) =>
-        words.format.list(
-          Array.map(
-            Array.filter(options, ({ value }) => Array.contains(chosen, value)),
-            ({ label }) => label,
+    init: () => Wish.none,
+    update: {
+      Moved: ($, { ids }) => {
+        const change = { ids };
+        const wish = Wish.wished({}, $.model, $.reads.going, change);
+        return $.set(wish).run(
+          ArrangeRules.make({ payload: ids }).pipe(
+            Command.match({
+              onSuccess: () => Message.Arranged(),
+              onFailure: (failure) => Message.Refused({ change, before: wish.before, failure }),
+            }),
           ),
         );
-      const priorities = Array.map(Priority.literals, (value) => ({ value, label: vocabulary.priority[value] }));
+      },
+      Arranged: ($) => Wish.granted($.model, $.reads.going),
+      Refused: ($, { before, change, failure }) =>
+        $.set(Wish.refused($.model, $.reads.going, change, before)).send(
+          ToastProvider,
+          told(explain(failure, $.reads.words)),
+        ),
+    },
+    view: (h, wish) => {
+      const { going, texts, visit, words } = h.reads;
+      const { common } = words.messages;
+      const { format } = words;
+      const { rules: own } = texts.support;
+      const { colleagues, departments, groups, placeholders, products, rules: found, statuses } = h.queries;
+      const add = { label: own.add, icon: "add" as const, href: StaffRoute.NewTicketRule.href() };
+      const offers = offeredTo(visit, { colleagues, departments, groups, placeholders, products, statuses });
+      const { ids = [] } = Wish.shown<typeof Order.Type>({}, wish, going);
 
-      const inputs = (form: Fields.Parts<typeof TicketRuleInput.Encoded>, offered: Choices) => {
-        const fields = Fields.of(h, words, form);
-        const conditions = fields.cell("conditions");
-        const of = Form.at(conditions, "of");
-        const tells = fields.cell("tells");
-        const isNot = false;
-        return fields.form(
-          fields.text(fields.cell("name"), { label: own.name }),
-          fields.checkbox(fields.cell("enabled"), { label: own.enabled }),
-          h.h3(own.when),
-          fields.optionalInteger(
-            {
-              path: of.path,
-              value: askedIn(of.value, "Silence")?.minutes ?? null,
-              set: (minutes) =>
-                of.set(
-                  asking(
-                    of.value,
-                    "Silence",
-                    minutes === null ? null : { _tag: "Silence", isNot, minutes, inWorkTime: false },
-                  ),
-                ),
-            },
-            { label: own.silent, unit: own.minutes },
-          ),
-          fields.checks(
-            {
-              path: of.path,
-              value: askedIn(of.value, "Department")?.departments ?? [],
-              // The field that a rule sets is one of its only department, unless it moves the tickets elsewhere.
-              set: (chosen) => {
-                const { does, ...rule } = form.whole.value;
-                const field = does.departmentId === null ? null : does.field;
-                const condition = Array.isReadonlyArrayNonEmpty(chosen)
-                  ? ({ _tag: "Department", isNot, departments: chosen } as const)
-                  : null;
-                return {
-                  ...rule,
-                  conditions: { ...conditions.value, of: asking(of.value, "Department", condition) },
-                  does: { ...does, field },
-                };
-              },
-            },
-            {
-              label: own.departments,
-              hint: own.every,
-              options: departmentsIn(words, offered.departments),
-            },
-          ),
-          fields.checks(
-            {
-              path: of.path,
-              value: askedIn(of.value, "Status")?.ticketStatuses ?? [],
-              set: (chosen) =>
-                of.set(
-                  asking(
-                    of.value,
-                    "Status",
-                    Array.isReadonlyArrayNonEmpty(chosen) ? { _tag: "Status", isNot, ticketStatuses: chosen } : null,
-                  ),
-                ),
-            },
-            { label: own.statuses, hint: own.everyOpen, options: statusesIn(words, offered.statuses) },
-          ),
-          fields.checks(
-            {
-              path: of.path,
-              value: askedIn(of.value, "Priority")?.priorities ?? [],
-              set: (chosen) =>
-                of.set(
-                  asking(
-                    of.value,
-                    "Priority",
-                    Array.isReadonlyArrayNonEmpty(chosen) ? { _tag: "Priority", isNot, priorities: chosen } : null,
-                  ),
-                ),
-            },
-            { label: own.priorities, hint: own.every, options: priorities },
-          ),
-          h.h3(own.does),
-          ActionFields(h, h.reads, form, fields.cell("does"), offered, departmentOf(of.value)),
-          h.h3(own.tells),
-          fields.checkbox(Form.at(tells, "department"), { label: own.tellsDepartment }),
-          fields.checks(Form.at(tells, "adminIds"), {
-            label: own.tellsAdmins,
-            options: colleaguesIn(offered.colleagues, null, tickets.me),
-          }),
-          fields.finish(common.save, StaffRoute.TicketRules.href()),
-        );
-      };
-
-      const add = {
-        label: own.add,
-        href: StaffRoute.TicketRules.href({ search: { edit: "new" } }),
-      };
       return Page(h, {
         props: { title: texts.titles.TicketRules },
         view: (page) =>
-          h.section.class("stack").children(
-            Heading(h, page.title(h.h1), add),
-            Loaded(
-              h,
-              words,
-              AsyncResult.all({ rules: rulesNow, colleagues, departments, statuses, placeholders }),
-              ({ rules, ...offered }) =>
-                h.div.class("stack").children(
-                  Editing(h, h.props.route.search.edit, rules, {
-                    adding: {
-                      title: own.add,
-                      form: () =>
-                        AddForm(h, {
-                          props: { subject: null, initial: blank },
-                          onEmit: { Sent: () => Message.Saved() },
-                          view: (form) => inputs(form, offered),
-                        }),
-                    },
-                    changing: {
-                      title: own.edit,
-                      form: (rule) =>
-                        EditForm(h, {
-                          props: { subject: rule.id, initial: filled(rule) },
-                          onEmit: { Sent: () => Message.Saved() },
-                          view: (form) => inputs(form, offered),
-                        }),
-                    },
-                  }),
-                  Table(h, words, {
-                    rows: rules,
-                    key: ({ id }) => id,
-                    empty: { add },
-                    columns: [
-                      {
-                        name: own.name,
-                        cell: ({ id, name }) =>
-                          h.a.attr("href", StaffRoute.TicketRules.href({ search: { edit: id } })).children(name),
-                      },
-                      {
-                        name: own.when,
-                        cell: ({ conditions: { of } }) => {
-                          const silence = askedIn(of, "Silence");
-                          return Facts(h, [
-                            [own.silent, silence === undefined ? null : words.format.minutes(silence.minutes)],
-                            [
-                              own.departments,
-                              namesOf(
-                                departmentsIn(words, offered.departments),
-                                askedIn(of, "Department")?.departments ?? [],
-                              ),
-                            ],
-                            [
-                              own.statuses,
-                              namesOf(statusesIn(words, offered.statuses), askedIn(of, "Status")?.ticketStatuses ?? []),
-                            ],
-                            [own.priorities, namesOf(priorities, askedIn(of, "Priority")?.priorities ?? [])],
-                          ]);
+          h.section.class("stack stack-l").children(
+            Head(h, { title: page.title(h.h1), actions: [Opening(h, { props: add })] }),
+            Loaded(h, words, AsyncResult.all({ rules: found, offered: offers }), ({ offered, rules }) =>
+              SortedTable(h, words, {
+                // One that somebody else has added meanwhile stands after those that were moved.
+                rows: Array.dedupe([
+                  ...Array.flatMap(ids, (id) => Array.filter(rules, (rule) => rule.id === id)),
+                  ...rules,
+                ]),
+                key: ({ id }) => id,
+                name: ({ name }) => name,
+                onOrder: (keys) => Message.Moved({ ids: Array.filter(keys, isId) }),
+                isOff: !visit.may("settings.change"),
+                empty: { add },
+                columns: [
+                  {
+                    name: own.name,
+                    cell: ({ id, name }) =>
+                      h.a.attr("href", StaffRoute.TicketRule.href({ params: { id } })).children(name),
+                  },
+                  {
+                    name: own.when,
+                    cell: ({ conditions }) => ConditionLines(h, h.reads, conditions, offered),
+                  },
+                  { name: own.does, cell: (rule) => Doings(h, h.reads, rule, offered) },
+                  {
+                    name: own.hits(format.duration(Duration.days(hitsDays))),
+                    isNumber: true,
+                    cell: ({ hits }) => format.number(hits),
+                  },
+                  {
+                    name: own.lastHit,
+                    isShort: true,
+                    cell: ({ lastAt }) => (lastAt === null ? "–" : format.instantInShort(lastAt)),
+                  },
+                  {
+                    name: own.enabled,
+                    cell: ({ enabled, id, name, ...rule }) =>
+                      RuleSwitch(h, {
+                        key: id,
+                        props: {
+                          subject: {
+                            id,
+                            rule: { name, enabled, ...Struct.pick(rule, ["conditions", "does", "tells"]) },
+                          },
+                          id,
+                          isOn: enabled,
+                          isOff: !visit.may("settings.change"),
+                          label: common.about(name, own.enabled),
+                          isBare: true,
+                          told: { on: own.switchedOn, off: own.switchedOff },
                         },
-                      },
-                      { name: own.does, cell: ({ does }) => Doings(h, h.reads, does, offered) },
-                      {
-                        name: own.tells,
-                        cell: ({ tells }) =>
-                          words.format.list([
-                            ...(tells.department ? [own.tellsDepartment] : []),
-                            ...Array.map(
-                              Array.filter(offered.colleagues, ({ id }) => Array.contains(tells.adminIds, id)),
-                              ({ name }) => name,
-                            ),
-                          ]),
-                      },
-                      {
-                        name: null,
-                        cell: ({ id, name }) =>
-                          RemoveButton(h, {
-                            key: id,
-                            props: {
-                              subject: id,
-                              label: common.remove,
-                              look: "text",
-                              doubt: { question: own.question(name) },
-                            },
-                          }),
-                      },
-                    ],
-                  }),
-                ),
+                      }),
+                  },
+                ],
+              }),
             ),
           ),
       });
     },
   })
-  .pipe(Component.provide([ListRules.layer, choicesLayer, AddRule.layer, EditRule.layer, RemoveRule.layer]));
+  .pipe(Component.provide([offeringsLayer, ListRules.layer, ArrangeRules.layer, EditRule.layer]));
