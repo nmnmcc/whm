@@ -47,7 +47,7 @@ import { OwnQuoteFilter } from "#domain/Quotes";
 import { letsIn } from "#domain/SecretAddress";
 import { ServicePart } from "#domain/Services";
 import { SpanFilter } from "#domain/Spans";
-import { Narrowing } from "#domain/Store";
+import { DomainSource, Narrowing } from "#domain/Store";
 import { OwnTicketFilter, TicketNumber } from "#domain/Support";
 import { HostName, Line, OptionalLine, Slug } from "#domain/Text";
 import { RecordKind, RecordUse } from "#domain/Zone";
@@ -102,7 +102,13 @@ export const CustomerRoute = Route.union({
   }),
   Product: Route.make("/store/:group/:product", {
     params: { group: Slug, product: Slug },
-    search: { cycle: Schema.optionalKey(Cycle) },
+    search: {
+      cycle: Schema.optionalKey(Cycle),
+      /** How one wants to come by the domain for it. */
+      domain: Schema.optionalKey(DomainSource),
+      /** The costs of the first year stand in front of it. */
+      price: Schema.optionalKey(Schema.Literal("year")),
+    },
   }),
   /** Whoever has a domain elsewhere can bring it here. */
   DomainSearch: Route.make("/domain-search", {

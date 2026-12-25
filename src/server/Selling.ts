@@ -11,6 +11,7 @@ import type { Assortment, Choosable, Reduction, Sale, SellableProduct, SoldCart 
 import { SoldProductStatus } from "#domain/Vocabulary";
 
 import * as Acceptance from "./Acceptance.ts";
+import * as CartQuotes from "./CartQuotes.ts";
 import { Database } from "./database/Database.ts";
 import * as Domains from "./Domains.ts";
 import * as Invoices from "./Invoices.ts";
@@ -130,7 +131,7 @@ export const quote = Effect.fn("Selling.quote")(function* ({ reduction, ...cart 
   const { buyer: usual, currency } = yield* sellingTo;
   const buyer = { ...usual, wording: wordingFor({ language, region: null, timeZone: null }, settings) };
   const promotion = yield* reducing(reduction, buyer);
-  return yield* Store.quoteOf(
+  return yield* CartQuotes.quoteOf(
     yield* Renewals.cart({ ...cart, renewals: [], renewedServices: [], promotion }, buyer),
     buyer,
     currency,
