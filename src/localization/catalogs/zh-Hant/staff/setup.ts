@@ -858,6 +858,7 @@ export const setup: StaffTexts["setup"] = {
       event: "事件",
       expiresOn: "到期日",
       failures: "失敗次數",
+      file: "檔案",
       former: "原帳戶",
       heldBack: "等待確認",
       fields: "自訂欄位",

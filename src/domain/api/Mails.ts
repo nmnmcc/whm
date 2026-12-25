@@ -5,20 +5,33 @@ import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 import { NotFound, Refused, TooMany, Unauthorized } from "../Errors.ts";
 import { FollowerInput, Following, FollowingInput, IssueFollowing } from "../Following.ts";
 import { EmailLogId, NetworkIssueId } from "../Ids.ts";
-import { MailEntry, MailFilter, MailView } from "../Mail.ts";
+import { MailEntry, MailFilter, MailSummary, MailView } from "../Mail.ts";
 import { Page } from "../Page.ts";
 import { AreaOfCustomer, CustomerAccess, NeedsOfCustomer, VisitorAccess } from "./Access.ts";
 
 const error = [Refused, NotFound];
 const issue = { id: NetworkIssueId };
 
-/** The mails that the people of an account got. They tell of everything in it, so only the owner reads them. */
+/**
+ * The mails that the people of an account got, and those about how whoever is signed in does so. The first tell of
+ * everything in the account, so only the owner reads them, and whom the owner lets.
+ */
 export class OwnMailsApi extends HttpApiGroup.make("ownMails")
   .add(
     /** The mails that went to people of the account, each of them once, the newest first. */
     HttpApiEndpoint.get("list", "/mails", { query: MailFilter, success: Page(MailEntry), error }),
+    /** How many of these mails there are of each kind, in which years they were sent, and to whom. */
+    HttpApiEndpoint.get("summary", "/mails/summary", { success: MailSummary, error }),
     /** A mail that went to the account, as it was sent. */
     HttpApiEndpoint.get("get", "/mails/:id", { params: { id: EmailLogId }, success: MailView, error }),
+    /**
+     * Sends a mail once more as it was written, to those who get mails of its kind now. One that was for somebody in
+     * particular goes to the owner of the account.
+     */
+    HttpApiEndpoint.post("repeat", "/mails/:id/repetitions", {
+      params: { id: EmailLogId },
+      error: [...error, TooMany],
+    }).annotate(NeedsOfCustomer, "mails"),
   )
   .annotate(AreaOfCustomer, "mails")
   .middleware(CustomerAccess) {}

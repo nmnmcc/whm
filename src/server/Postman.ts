@@ -8,7 +8,8 @@ import { Array, Context, DateTime, Effect, Layer, pipe, Predicate, Result } from
 
 import type { Refused } from "#domain/Errors";
 import type { Job } from "#domain/Job";
-import { canWait, isAnswerable, kinds, type Message, purposeOf } from "#domain/Message";
+import type { AccountMatter } from "#domain/Matter";
+import { canWait, isAnswerable, kindOf, type Message, purposeOf } from "#domain/Message";
 import type { Settings } from "#domain/Settings";
 import { type Delivery, usualDelivery } from "#domain/Templates";
 import type { Email } from "#domain/Text";
@@ -26,6 +27,7 @@ import { type Enclosure, Enclosures } from "./mail/Enclosures.ts";
 import { concealed, type Facts } from "./mail/Facts.ts";
 import { compose, isAddress } from "./mail/Letter.ts";
 import { Mailer } from "./mail/Mailer.ts";
+import { matterOf } from "./mail/Matters.ts";
 import * as Notices from "./mail/Notices.ts";
 import { readByPeople, type Reader, readersOf } from "./mail/Readers.ts";
 import * as Returns from "./mail/Returns.ts";
@@ -63,9 +65,7 @@ const endingOf = Effect.fnUntraced(function* (mail: Mail, reader: Reader) {
     return { why: subscription.why, page: yield* unsubscribePage(token), call: yield* unsubscribeCall(token) };
   }
   const { settings } = yield* Office;
-  return kinds[purposeOf(mail.message)] === "network" &&
-    reader.customerId !== null &&
-    mayRead(settings.networkReaders, true)
+  return kindOf(mail.message) === "network" && reader.customerId !== null && mayRead(settings.networkReaders, true)
     ? { why: "following" as const, page: yield* followingPage, call: null }
     : null;
 });
@@ -79,7 +79,7 @@ const draftFor = Effect.fnUntraced(function* ({ mail, subject, template }: Work,
     const found = find(template.drafts, [language, settings.language]);
     if (Predicate.isNotUndefined(found)) return found;
   }
-  return message._tag === "Custom"
+  return message._tag === "Custom" || message._tag === "Repeated"
     ? yield* Effect.die("A message without words.")
     : ({ language, text: inUse(message._tag, template.drafts, language) } satisfies Found<unknown>);
 });
@@ -99,7 +99,7 @@ const namesOf = Effect.fnUntraced(function* ({ mail, subject }: Work, address: E
   const usual = Returns.idOf(id, address);
   if (ticket === undefined) return { id: usual, references: [] };
   const thread = Notices.threadOf(ticket.id);
-  if (isCopy || kinds[purposeOf(message)] !== "staff" || !reachesTicket(mail, subject)) {
+  if (isCopy || kindOf(message) !== "staff" || !reachesTicket(mail, subject)) {
     return { id: usual, references: [thread] };
   }
   const own = yield* Notices.idOf(ticket.id, id, address);
@@ -129,6 +129,7 @@ interface Work {
   /** Who gets a copy, and may be seen to get it. */
   readonly copies: ReadonlyArray<Email>;
   readonly enclosures: ReadonlyArray<Enclosure>;
+  readonly matter: AccountMatter | null;
   readonly way: Way;
 }
 
@@ -137,7 +138,7 @@ const senderOf = (
   { senderAddress, senderName }: Delivery,
   { companyName, staffSender }: Settings,
 ) => {
-  const usual = kinds[purposeOf(message)] === "staff" && staffSender !== "" ? staffSender : companyName;
+  const usual = kindOf(message) === "staff" && staffSender !== "" ? staffSender : companyName;
   return { name: senderName ?? usual, address: senderAddress };
 };
 
@@ -151,9 +152,9 @@ const sendTo = Effect.fn("Postman.sendTo")(function* (work: Work, reader: Reader
   const { settings } = yield* Office;
   const { url } = yield* Site;
   const mailer = yield* Mailer;
-  const { copies, enclosures, mail, subject, template, way: taken } = work;
+  const { copies, enclosures, mail, matter, subject, template, way: taken } = work;
   const { id, message, recipient } = mail;
-  const { project, ticket } = subject;
+  const { ticket } = subject;
   const { delivery } = template;
   const isCopy = address !== reader.address;
   const { language, text: draft } = yield* draftFor(work, reader);
@@ -214,7 +215,8 @@ const sendTo = Effect.fn("Postman.sendTo")(function* (work: Work, reader: Reader
   };
   const customerId = "customerId" in recipient ? recipient.customerId : reader.customerId;
   const entry = { language, subject: record.subject, body: record.text, ...outcome };
-  const names = yield* JobStore.namesOf({ _tag: "Mail", id, recipient, message });
+  const { repeats } = subject;
+  const names = Array.union(yield* JobStore.namesOf({ _tag: "Mail", id, recipient, message }), repeats?.names ?? []);
   yield* transaction(
     Writer.use((writer) =>
       writer
@@ -224,11 +226,12 @@ const sendTo = Effect.fn("Postman.sendTo")(function* (work: Work, reader: Reader
           customerId,
           isOwn: !isCopy && customerId !== null && reader.customerId === customerId,
           mailId: id,
-          projectId: project?.id ?? null,
+          projectId: matter?._tag === "Project" ? matter.id : null,
           ticketId: ticket?.id ?? null,
           replyId: ticket?.replyId ?? null,
-          message: message._tag,
-          kind: kinds[purposeOf(message)],
+          matter,
+          message: repeats?.message ?? message._tag,
+          kind: kindOf(message),
           names,
           recipient: address,
         })
@@ -255,7 +258,7 @@ const deliver = Effect.fn("Postman.deliver")(function* (mail: Mail) {
   const { settings } = yield* Office;
   const enclosuresOf = yield* Enclosures;
   const changed =
-    message._tag === "Custom"
+    message._tag === "Custom" || message._tag === "Repeated"
       ? undefined
       : yield* read.query.mailTemplates.findFirst({ where: { message: message._tag }, with: { files: true } });
   if (changed?.disabled === true) return undefined;
@@ -275,6 +278,7 @@ const deliver = Effect.fn("Postman.deliver")(function* (mail: Mail) {
     subject,
     template,
     copies,
+    matter: yield* matterOf(message),
     enclosures: [...(yield* enclosuresOf(message)), ...(yield* Effect.forEach(files, enclosed))],
     way: yield* way,
   };

@@ -50,7 +50,7 @@ export const vocabulary: Messages["vocabulary"] = {
     support: "支持",
     projects: "项目",
     affiliate: "推广计划",
-    mails: "账户的邮件",
+    mails: "账户的邮件和文件",
     profile: "账户资料",
     contacts: "成员和联系人",
   },
@@ -67,7 +67,7 @@ export const vocabulary: Messages["vocabulary"] = {
     support: "工单",
     projects: "项目",
     affiliate: "推广计划",
-    mails: "邮件",
+    mails: "邮件、文件",
     profile: "账户资料",
     contacts: "成员、联系人",
   },
@@ -236,6 +236,12 @@ export const vocabulary: Messages["vocabulary"] = {
     active: "已接受",
     cancelled: "已取消",
     fraud: "欺诈",
+  },
+  fileStanding: {
+    internal: "仅员工",
+    shared: "已共享",
+    to_sign: "未签署",
+    signed: "已签署",
   },
   ownOrderStatus: {
     pending: "进行中",
@@ -422,6 +428,7 @@ export const vocabulary: Messages["vocabulary"] = {
   },
   mailKind: {
     general: "常规",
+    signIn: "登录",
     invoice: "账单",
     product: "服务",
     domain: "域名",

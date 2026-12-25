@@ -35,6 +35,12 @@ export const matters = {
 export const Matter = Schema.TaggedUnion(matters);
 export type Matter = typeof Matter.Type;
 
+/** What an account has: one of the things that a mail to its people can be about. */
+export const AccountMatter = Schema.TaggedUnion(
+  Struct.pick(matters, ["Service", "Domain", "Invoice", "Order", "Quote", "Ticket", "Project"]),
+);
+export type AccountMatter = typeof AccountMatter.Type;
+
 /** The records that have a page of their own, where it is read what happened to them. */
 export const Related = Schema.TaggedUnion(Struct.omit(matters, ["MailAccount"]));
 export type Related = typeof Related.Type;

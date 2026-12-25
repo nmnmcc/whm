@@ -177,6 +177,14 @@ export const mail: Messages["mail"] = {
         "お心当たりがない場合は、至急ご連絡ください。アカウントを再開できます。",
       ),
     },
+    SignatureWanted: {
+      subject: "署名のお願い：{{file}}",
+      body: letter(
+        "「{{file}}」にご署名のうえ、ご返送ください。",
+        given("dueOn", "期限は {{dueOn}} です。"),
+        "ファイルのダウンロードと、署名済みファイルのアップロードはこちらから行えます。\n{{link}}",
+      ),
+    },
     EmailChanged: {
       subject: "ログイン用のメールアドレスが変更されました",
       body: letter(
@@ -778,6 +786,13 @@ export const mail: Messages["mail"] = {
         "顧客のページはこちらです。\n{{link}}",
       ),
     },
+    StaffFileReceived: {
+      subject: "{{customer}} 様からのファイル：{{file}}",
+      body: paragraphs(
+        "{{customer}} 様がファイル「{{file}}」をアップロードしました。",
+        "顧客のファイルはこちらです。\n{{link}}",
+      ),
+    },
     StaffDomains: {
       subject: "レジストラとの差異",
       body: paragraphs("次のドメインについて、記録と異なる情報がレジストラにあります。", "{{items}}", "{{link}}"),
@@ -1015,6 +1030,7 @@ export const mail: Messages["mail"] = {
     see_payment: "支払いを開く",
     see_pay_methods: "お支払い方法を表示",
     see_project: "プロジェクトを表示",
+    see_files: "ファイルを見る",
     see_quote: "見積書を表示",
     see_service: "サービスを表示",
     see_services: "サービスを表示",

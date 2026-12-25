@@ -65,6 +65,7 @@ import { Body, Line } from "./Text.ts";
 import { inEach, inSomeLanguage } from "./Translated.ts";
 import { Halt } from "./Trouble.ts";
 import {
+  AccountMailKind,
   LockableField,
   type MailKind,
   QuoteStage,
@@ -159,6 +160,8 @@ export const Message = Schema.TaggedUnion({
   OfferDeclined: { customerId: CustomerId, name: Schema.String },
   /** The owner has closed the account. */
   AccountClosed: { customerId: CustomerId },
+  /** Staff want the customer to sign a file. */
+  SignatureWanted: { fileId: CustomerFileId },
   OrderConfirmation: { orderId: OrderId },
   /** With what staff have written about it, if anything. */
   OrderCancelled: { orderId: OrderId, message: Schema.String },
@@ -279,6 +282,8 @@ export const Message = Schema.TaggedUnion({
     /** Files of the account that go along. */
     files: Schema.optionalKey(Schema.Array(CustomerFileId)),
   },
+  /** A mail of the log as it was written, for those who get such mails now. */
+  Repeated: { logId: EmailLogId, kind: AccountMailKind },
   StaffNewOrder: { orderId: OrderId },
   StaffTicket: { replyId: TicketReplyId },
   /** A customer wants a service to end. */
@@ -296,6 +301,8 @@ export const Message = Schema.TaggedUnion({
     customerId: CustomerId,
     changes: Schema.Array(Schema.Struct({ field: LockableField, before: Schema.String, after: Schema.String })),
   },
+  /** A customer has sent a file. */
+  StaffFileReceived: { fileId: CustomerFileId },
   /** Somebody waits for an answer that is due soon, or was. */
   StaffReplyDue: { replyId: TicketReplyId, dueAt: Schema.DateTimeUtc },
   /** An answer of the reader was not sent after all, for this reason, and waits as a draft. */
@@ -382,6 +389,7 @@ export const noticeOf = {
   StaffQuoteAnswered: "orders",
   StaffQuoteMessage: "orders",
   StaffProfileChanged: "customers",
+  StaffFileReceived: "customers",
   StaffHeldMail: "tickets",
   StaffReplyDue: "tickets",
   StaffFailure: "failures",
@@ -402,39 +410,45 @@ export type StaffMessage = Extract<Message, { readonly _tag: keyof typeof notice
 /** Whether a message is as good the next day, so that it can be gathered. A reminder of what is due soon is not. */
 export const canWait = (name: MessageName): boolean => name !== "StaffReplyDue";
 
-/** What words are for: a message of wsctl, or whatever staff write about a topic. */
-export type Purpose = Exclude<MessageName, "Custom"> | Topic;
+/** The messages for which wsctl has words. The others come with theirs. */
+export type WordedName = Exclude<MessageName, "Custom" | "Repeated">;
 
-export const purposeOf = (message: Message): Purpose => (message._tag === "Custom" ? message.about._tag : message._tag);
+/** What words are for: a message of wsctl, or whatever staff write about a topic. */
+export type Purpose = WordedName | Topic;
+
+/** What is sent again has its words already, and nothing is asked of them but what is asked of any mail to a customer. */
+export const purposeOf = (message: Message): Purpose =>
+  message._tag === "Custom" ? message.about._tag : message._tag === "Repeated" ? "Customer" : message._tag;
 
 export const kinds: Record<Purpose, MailKind> = {
   Welcome: "general",
-  VerifyEmail: "general",
-  ResetPassword: "general",
-  SignInCode: "general",
-  AccountCode: "general",
-  PhoneCode: "general",
-  MailCodesOff: "general",
-  PasswordLocked: "general",
-  SecondStepLocked: "general",
-  SecondStepsEnding: "general",
-  Invitation: "general",
+  VerifyEmail: "signIn",
+  ResetPassword: "signIn",
+  SignInCode: "signIn",
+  AccountCode: "signIn",
+  PhoneCode: "signIn",
+  MailCodesOff: "signIn",
+  PasswordLocked: "signIn",
+  SecondStepLocked: "signIn",
+  SecondStepsEnding: "signIn",
+  Invitation: "signIn",
   AccountInvitation: "general",
   InvitationDeclined: "general",
   InvitationWanted: "general",
   PermissionsRequested: "general",
   PermissionsGranted: "general",
   PermissionsDeclined: "general",
-  EmailChanged: "general",
-  EmailReplaced: "general",
-  SignInChanged: "general",
-  NewSignIn: "general",
+  EmailChanged: "signIn",
+  EmailReplaced: "signIn",
+  SignInChanged: "signIn",
+  NewSignIn: "signIn",
   AddressChanged: "general",
   OwnerChanged: "general",
   AccountsMerged: "general",
   AccountOffered: "general",
   OfferDeclined: "general",
   AccountClosed: "general",
+  SignatureWanted: "general",
   OrderConfirmation: "product",
   OrderCancelled: "product",
   InvoiceCreated: "invoice",
@@ -514,6 +528,7 @@ export const kinds: Record<Purpose, MailKind> = {
   StaffQuoteAnswered: "staff",
   StaffQuoteMessage: "staff",
   StaffProfileChanged: "staff",
+  StaffFileReceived: "staff",
   StaffReplyDue: "staff",
   StaffAnswerUnsent: "staff",
   StaffTicketRule: "staff",
@@ -539,6 +554,10 @@ export const kinds: Record<Purpose, MailKind> = {
   StaffDomains: "staff",
   StaffKeyEnding: "staff",
 };
+
+/** What a message is about, by which its readers choose what they get. */
+export const kindOf = (message: Message): MailKind =>
+  message._tag === "Repeated" ? message.kind : kinds[purposeOf(message)];
 
 /**
  * Mails about what colleagues did and about strangers. Whoever answers one by

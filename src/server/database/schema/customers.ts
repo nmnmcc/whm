@@ -31,7 +31,6 @@ import type {
   ApiKeyId,
   ApplicationId,
   ContactId,
-  CustomerFileId,
   CustomerGroupId,
   CustomerId,
   CustomerNoteId,
@@ -51,6 +50,7 @@ import type {
 } from "#domain/Ids";
 import { Names } from "#domain/Job";
 import type { Language } from "#domain/Language";
+import { AccountMatter } from "#domain/Matter";
 import type { MessageName } from "#domain/Message";
 import type { AuthorityName, GatewayName } from "#domain/Modules";
 import type { PasskeyAlgorithm } from "#domain/Passkeys";
@@ -78,7 +78,7 @@ import { bytes, day, id, instant, json } from "../columns.ts";
 import { searchable } from "../Search.ts";
 import { currencies, customerGroups } from "./catalog.ts";
 import { gateways } from "./drivers.ts";
-import { admins, apiKeys, storeOf } from "./system.ts";
+import { admins, apiKeys } from "./system.ts";
 
 export const actorKind = pgEnum("actor_kind", ActorKind.literals);
 /** An account that was erased keeps what the books need of it, and nothing of its customer. */
@@ -285,34 +285,6 @@ export const ignoredDuplicates = snakeCase.table(
     index().on(t.adminId),
     check("ignored_duplicates_order", sql`${t.olderId} < ${t.newerId}`),
   ],
-);
-
-/** Files that staff keep with an account, such as a contract. Those that are shared, the customer sees too. */
-export const customerFiles = snakeCase.table(
-  "customer_files",
-  {
-    id: id<CustomerFileId>(),
-    customerId: uuid()
-      .$type<CustomerId>()
-      .notNull()
-      .references(() => customers.id, { onDelete: "cascade" }),
-    adminId: uuid()
-      .$type<AdminId>()
-      .references(() => admins.id, { onDelete: "set null" }),
-    title: text().notNull(),
-    /** What the sender called it. */
-    name: text().notNull(),
-    size: bigint({ mode: "number" }).notNull(),
-    /** Whether the customer sees it. */
-    shared: boolean().notNull(),
-    /** A random name, by which its store knows it. */
-    storedAs: text().notNull(),
-    storeId: storeOf(),
-    createdAt: instant()
-      .notNull()
-      .default(sql`now()`),
-  },
-  (t) => [index().on(t.customerId, t.id), index().on(t.adminId), unique().on(t.storedAs), index().on(t.storeId)],
 );
 
 /** What an authority answered about the tax number of a customer. It is evidence, so a trigger keeps it as it is. */
@@ -924,6 +896,8 @@ export const emailLogs = snakeCase.table(
     message: text().$type<MessageName>().notNull(),
     /** What it is about, by which its readers chose to get it. */
     kind: text().$type<MailKind>().notNull(),
+    /** The one thing of the account that it is about, unless that is the whole of it. */
+    matter: json(AccountMatter),
     /** The records and addresses that it is about or was for. By them it is found when one of them is erased. */
     names: json(Names).notNull(),
     recipient: text().$type<Email>().notNull(),

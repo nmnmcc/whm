@@ -61,6 +61,7 @@ import type {
   DomainExtra,
   DomainKind,
   DomainStatus,
+  FileStanding,
   EndCause,
   ExtensionLabel,
   ExtraStatus,
@@ -342,6 +343,7 @@ export interface Vocabulary {
   readonly payoutSource: Names<PayoutSource>;
   readonly payoutState: Names<PayoutState>;
   readonly feeStanding: Names<FeeStanding>;
+  readonly fileStanding: Names<FileStanding>;
   readonly disputeState: Names<DisputeState>;
   readonly restart: Names<Restart>;
   readonly quoteStage: Names<QuoteStage>;

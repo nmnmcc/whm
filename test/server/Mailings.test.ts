@@ -19,7 +19,11 @@ import * as World from "../support/world.ts";
 const keep = (customerId: CustomerId, name: string) =>
   Attachments.withFiles(
     [upload(name, "signed")],
-    (stored) => World.onAccount(customerId, CustomerFiles.add({ title: name, shared: false }, stored)),
+    (stored) =>
+      World.onAccount(
+        customerId,
+        CustomerFiles.add({ title: name, standing: "internal", signBy: null, serviceId: null }, stored),
+      ),
     "accounts",
   );
 

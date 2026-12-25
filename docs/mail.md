@@ -47,6 +47,7 @@ test still arrives.
 | Accounts merged                                                           | Staff have [made one account of two](billing.md#two-accounts-of-one-customer)                                                     |
 | Account offered to a member, Offer of an account declined                 | [An owner wants to hand the account over](security.md#who-owns-an-account). The first goes to the member, the second to the owner |
 | Account closed by its owner                                               | [The owner closes the account](security.md#who-owns-an-account)                                                                   |
+| File to be signed                                                         | Staff want the customer [to sign a file](support.md#files-of-an-account)                                                          |
 | Address of the account changed, New owner of the account                  | As the names say                                                                                                                  |
 | Order confirmation                                                        | An order was placed                                                                                                               |
 | New invoice                                                               | An invoice was issued on which something is left to pay                                                                           |
@@ -87,6 +88,7 @@ test still arrives.
 | Affiliate’s figures of the month                                          | [Something came through their link](billing.md#affiliates) in the last month                                                      |
 | To staff: new order, To staff: message in a ticket, To staff: failed task | Somebody should look                                                                                                              |
 | To staff: cancellation requested, To staff: account details changed       | A customer did that. Staff who do it themselves cause no mail                                                                     |
+| To staff: file from a customer                                            | A customer [has uploaded a file](support.md#files-of-an-account). Staff who do it for them cause no mail                          |
 | To staff: quote answered                                                  | The customer has accepted a quote or does not want it. Staff who note that themselves cause no mail                               |
 | To staff: message about a quote                                           | A customer has written about a quote, or wants to have it changed or offered again                                                |
 | To staff: something to do                                                 | A domain needs work by hand, as no registrar does it                                                                              |
@@ -112,8 +114,11 @@ its members and its contacts below each other, and invoices, services, domains, 
 beside each other. A tick counts at once. Who hears of the [network](content.md#network-status) is chosen on its page. Mails about signing
 in go to the person alone, and so are not in the table.
 
-In **Mails** of their account they read again what was sent to it and to its contacts. Each mail stands there once, with everybody
-who got it, and is found by its subject, by an address or by its kind.
+In **Mails and files** of their account they read again what was sent to it and to its contacts. Each mail stands there once,
+with everybody who got it, what it is about and how that stands now. It is found by its subject, by an address, by its kind or
+by its year. **Send again** sends it once more as it was, with its invoice or quote, to those who get mails of its kind now, up
+to 20 times a day. Mails about signing in are there too, for the person who got them and for nobody else, and cannot be sent
+again. What was secret in a mail is not kept.
 
 With **Choice of mails by customers** in the settings, the owner of an account can take a tick from its address too, as soon
 as somebody else gets that kind. If nobody else gets it any more, it goes to the address of the account again, so that no mail

@@ -1,0 +1,594 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "8a93e452-3c33-4042-b288-c9ec672a81db",
+  "prevIds": [
+    "a68566e7-1fe0-4e85-8975-63d937c55273",
+    "c9b68daa-dd2a-4579-9b96-0ad1b0dbf7c1",
+    "332ab442-b4a7-49e1-9717-ba7fdf2c5d71"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "email_logs",
+        "matter"
+      ],
+      "writes": [
+        "s|col|public.email_logs.matter",
+        "n|col|public.email_logs.matter",
+        "e|col|public.email_logs.matter"
+      ],
+      "reads": [
+        "n|tbl|public.email_logs",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "customer_files",
+        "is_sent"
+      ],
+      "writes": [
+        "s|col|public.customer_files.is_sent",
+        "n|col|public.customer_files.is_sent",
+        "e|col|public.customer_files.is_sent"
+      ],
+      "reads": [
+        "n|tbl|public.customer_files",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "customer_files",
+        "contact_id"
+      ],
+      "writes": [
+        "s|col|public.customer_files.contact_id",
+        "n|col|public.customer_files.contact_id",
+        "e|col|public.customer_files.contact_id"
+      ],
+      "reads": [
+        "n|tbl|public.customer_files",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "customer_files",
+        "service_id"
+      ],
+      "writes": [
+        "s|col|public.customer_files.service_id",
+        "n|col|public.customer_files.service_id",
+        "e|col|public.customer_files.service_id"
+      ],
+      "reads": [
+        "n|tbl|public.customer_files",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "customer_files",
+        "answers_id"
+      ],
+      "writes": [
+        "s|col|public.customer_files.answers_id",
+        "n|col|public.customer_files.answers_id",
+        "e|col|public.customer_files.answers_id"
+      ],
+      "reads": [
+        "n|tbl|public.customer_files",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "customer_files",
+        "standing"
+      ],
+      "writes": [
+        "s|col|public.customer_files.standing",
+        "n|col|public.customer_files.standing",
+        "e|col|public.customer_files.standing"
+      ],
+      "reads": [
+        "n|tbl|public.customer_files",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "customer_files",
+        "sign_by"
+      ],
+      "writes": [
+        "s|col|public.customer_files.sign_by",
+        "n|col|public.customer_files.sign_by",
+        "e|col|public.customer_files.sign_by"
+      ],
+      "reads": [
+        "n|tbl|public.customer_files",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "customer_files",
+        "shared"
+      ],
+      "writes": [
+        "s|col|public.customer_files.shared",
+        "n|col|public.customer_files.shared",
+        "e|col|public.customer_files.shared"
+      ],
+      "reads": [
+        "n|tbl|public.customer_files",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "customer_files",
+        "customer_files_contact_id_index"
+      ],
+      "writes": [
+        "s|idx|public.customer_files_contact_id_index",
+        "n|idx|public.customer_files_contact_id_index",
+        "e|idx|public.customer_files_contact_id_index",
+        "n|rel|public.customer_files_contact_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.customer_files",
+        "n|sch|public",
+        "n|col|public.customer_files.contact_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "customer_files",
+        "customer_files_service_id_index"
+      ],
+      "writes": [
+        "s|idx|public.customer_files_service_id_index",
+        "n|idx|public.customer_files_service_id_index",
+        "e|idx|public.customer_files_service_id_index",
+        "n|rel|public.customer_files_service_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.customer_files",
+        "n|sch|public",
+        "n|col|public.customer_files.service_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "customer_files",
+        "customer_files_answers_id_index"
+      ],
+      "writes": [
+        "s|idx|public.customer_files_answers_id_index",
+        "n|idx|public.customer_files_answers_id_index",
+        "e|idx|public.customer_files_answers_id_index",
+        "n|rel|public.customer_files_answers_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.customer_files",
+        "n|sch|public",
+        "n|col|public.customer_files.answers_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "customer_files"
+      ],
+      "writes": [
+        "s|fk|public.customer_files.customer_files_contact_id_contacts_id_fkey",
+        "n|fk|public.customer_files.customer_files_contact_id_contacts_id_fkey",
+        "e|fk|public.customer_files.customer_files_contact_id_contacts_id_fkey",
+        "n|con|public.customer_files.customer_files_contact_id_contacts_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.customer_files",
+        "n|sch|public",
+        "n|tbl|public.contacts",
+        "n|sch|public",
+        "n|col|public.customer_files.contact_id",
+        "n|col|public.contacts.id",
+        "e|uniqueness|public.contacts.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "customer_files"
+      ],
+      "writes": [
+        "s|fk|public.customer_files.customer_files_service_id_services_id_fkey",
+        "n|fk|public.customer_files.customer_files_service_id_services_id_fkey",
+        "e|fk|public.customer_files.customer_files_service_id_services_id_fkey",
+        "n|con|public.customer_files.customer_files_service_id_services_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.customer_files",
+        "n|sch|public",
+        "n|tbl|public.services",
+        "n|sch|public",
+        "n|col|public.customer_files.service_id",
+        "n|col|public.services.id",
+        "e|uniqueness|public.services.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "customer_files"
+      ],
+      "writes": [
+        "s|fk|public.customer_files.customer_files_answers_id_customer_files_id_fkey",
+        "n|fk|public.customer_files.customer_files_answers_id_customer_files_id_fkey",
+        "e|fk|public.customer_files.customer_files_answers_id_customer_files_id_fkey",
+        "n|con|public.customer_files.customer_files_answers_id_customer_files_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.customer_files",
+        "n|sch|public",
+        "n|tbl|public.customer_files",
+        "n|sch|public",
+        "n|col|public.customer_files.answers_id",
+        "n|col|public.customer_files.id",
+        "e|uniqueness|public.customer_files.id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "customer_files"
+      ],
+      "writes": [
+        "s|ck|public.customer_files.customer_files_signature",
+        "n|ck|public.customer_files.customer_files_signature",
+        "e|ck|public.customer_files.customer_files_signature",
+        "n|con|public.customer_files.customer_files_signature"
+      ],
+      "reads": [
+        "n|tbl|public.customer_files",
+        "n|sch|public",
+        "n|col|public.customer_files.sign_by",
+        "n|col|public.customer_files.standing"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "customer_files"
+      ],
+      "writes": [
+        "s|ck|public.customer_files.customer_files_sender",
+        "n|ck|public.customer_files.customer_files_sender",
+        "e|ck|public.customer_files.customer_files_sender",
+        "n|con|public.customer_files.customer_files_sender"
+      ],
+      "reads": [
+        "n|tbl|public.customer_files",
+        "n|sch|public",
+        "n|col|public.customer_files.is_sent",
+        "n|col|public.customer_files.contact_id",
+        "n|col|public.customer_files.answers_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "email_logs",
+        "name": "matter",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customer_files",
+        "name": "is_sent",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customer_files",
+        "name": "contact_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customer_files",
+        "name": "service_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customer_files",
+        "name": "answers_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customer_files",
+        "name": "standing",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customer_files",
+        "name": "sign_by",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customer_files",
+        "name": "customer_files_contact_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "contact_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customer_files",
+        "name": "customer_files_service_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "service_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customer_files",
+        "name": "customer_files_answers_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "answers_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customer_files",
+        "name": "customer_files_contact_id_contacts_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "contact_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "contacts",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customer_files",
+        "name": "customer_files_service_id_services_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "service_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "services",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customer_files",
+        "name": "customer_files_answers_id_customer_files_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "answers_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "customer_files",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customer_files",
+        "name": "customer_files_signature",
+        "value": "\"sign_by\" is null or \"standing\" = 'to_sign'",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customer_files",
+        "name": "customer_files_sender",
+        "value": "\"is_sent\" or num_nonnulls(\"contact_id\", \"answers_id\") = 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"customer_files\",\"shared\"]"
+    }
+  ]
+}

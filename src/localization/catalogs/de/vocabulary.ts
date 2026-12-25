@@ -50,7 +50,7 @@ export const vocabulary: Messages["vocabulary"] = {
     support: "Support",
     projects: "Projekte",
     affiliate: "Partnerprogramm",
-    mails: "E-Mails des Kontos",
+    mails: "E-Mails und Dateien des Kontos",
     profile: "Kontodaten",
     contacts: "Mitglieder und Kontakte",
   },
@@ -67,7 +67,7 @@ export const vocabulary: Messages["vocabulary"] = {
     support: "Anfragen",
     projects: "Projekte",
     affiliate: "Partnerprogramm",
-    mails: "E-Mails",
+    mails: "E-Mails, Dateien",
     profile: "Kontodaten",
     contacts: "Mitglieder, Kontakte",
   },
@@ -253,6 +253,12 @@ export const vocabulary: Messages["vocabulary"] = {
     active: "Angenommen",
     cancelled: "Storniert",
     fraud: "Betrug",
+  },
+  fileStanding: {
+    internal: "Nur Team",
+    shared: "Geteilt",
+    to_sign: "Zu unterschreiben",
+    signed: "Unterschrieben",
   },
   ownOrderStatus: {
     pending: "In Bearbeitung",
@@ -444,6 +450,7 @@ export const vocabulary: Messages["vocabulary"] = {
   },
   mailKind: {
     general: "Allgemein",
+    signIn: "Anmeldung",
     invoice: "Rechnungen",
     product: "Dienste",
     domain: "Domains",

@@ -50,7 +50,7 @@ export const vocabulary: Messages["vocabulary"] = {
     support: "支援",
     projects: "專案",
     affiliate: "推廣計畫",
-    mails: "帳戶的郵件",
+    mails: "帳戶的郵件和檔案",
     profile: "帳戶資料",
     contacts: "成員和聯絡人",
   },
@@ -67,7 +67,7 @@ export const vocabulary: Messages["vocabulary"] = {
     support: "工單",
     projects: "專案",
     affiliate: "推廣計畫",
-    mails: "郵件",
+    mails: "郵件、檔案",
     profile: "帳戶資料",
     contacts: "成員、聯絡人",
   },
@@ -236,6 +236,12 @@ export const vocabulary: Messages["vocabulary"] = {
     active: "已接受",
     cancelled: "已取消",
     fraud: "詐騙",
+  },
+  fileStanding: {
+    internal: "僅員工",
+    shared: "已共用",
+    to_sign: "未簽署",
+    signed: "已簽署",
   },
   ownOrderStatus: {
     pending: "進行中",
@@ -422,6 +428,7 @@ export const vocabulary: Messages["vocabulary"] = {
   },
   mailKind: {
     general: "一般",
+    signIn: "登入",
     invoice: "帳單",
     product: "服務",
     domain: "網域",

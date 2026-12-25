@@ -50,7 +50,7 @@ export const vocabulary: Messages["vocabulary"] = {
     support: "サポート",
     projects: "プロジェクト",
     affiliate: "アフィリエイト",
-    mails: "アカウント宛てメール",
+    mails: "アカウントのメールとファイル",
     profile: "アカウント情報",
     contacts: "メンバーと担当者",
   },
@@ -67,7 +67,7 @@ export const vocabulary: Messages["vocabulary"] = {
     support: "お問い合わせ",
     projects: "プロジェクト",
     affiliate: "アフィリエイト",
-    mails: "メール",
+    mails: "メール、ファイル",
     profile: "アカウント情報",
     contacts: "メンバー、担当者",
   },
@@ -242,6 +242,12 @@ export const vocabulary: Messages["vocabulary"] = {
     active: "承認済み",
     cancelled: "取消",
     fraud: "不正",
+  },
+  fileStanding: {
+    internal: "スタッフのみ",
+    shared: "共有",
+    to_sign: "未署名",
+    signed: "署名済み",
   },
   ownOrderStatus: {
     pending: "処理中",
@@ -428,6 +434,7 @@ export const vocabulary: Messages["vocabulary"] = {
   },
   mailKind: {
     general: "全般",
+    signIn: "ログイン",
     invoice: "請求書",
     product: "サービス",
     domain: "ドメイン",

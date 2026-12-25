@@ -174,6 +174,14 @@ export const mail: Messages["mail"] = {
         "Se você não esperava por isso, entre em contato conosco imediatamente. Podemos reabrir a conta.",
       ),
     },
+    SignatureWanted: {
+      subject: "Para assinar: {{file}}",
+      body: letter(
+        "Assine “{{file}}” e envie de volta para nós.",
+        given("dueOn", "O prazo é {{dueOn}}."),
+        "Você pode baixar o arquivo e enviá-lo assinado aqui:\n{{link}}",
+      ),
+    },
     EmailChanged: {
       subject: "Seu endereço de acesso foi alterado",
       body: letter(
@@ -766,6 +774,10 @@ export const mail: Messages["mail"] = {
       subject: "{{customer}} alterou seus dados",
       body: paragraphs("{{customer}} alterou os dados da conta:", "{{changes}}", "O cliente está aqui:\n{{link}}"),
     },
+    StaffFileReceived: {
+      subject: "Arquivo de {{customer}}: {{file}}",
+      body: paragraphs("{{customer}} enviou o arquivo “{{file}}”.", "Os arquivos do cliente estão aqui:\n{{link}}"),
+    },
     StaffDomains: {
       subject: "Diferenças nos registradores",
       body: paragraphs(
@@ -995,6 +1007,7 @@ export const mail: Messages["mail"] = {
     see_payment: "Abrir pagamento",
     see_pay_methods: "Ver formas de pagamento",
     see_project: "Ver projeto",
+    see_files: "Ver arquivos",
     see_quote: "Ver orçamento",
     see_service: "Ver serviço",
     see_services: "Ver serviços",

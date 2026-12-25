@@ -177,6 +177,14 @@ export const mail: Messages["mail"] = {
         "Si vous ne vous y attendiez pas, veuillez nous contacter immédiatement. Nous pouvons rouvrir le compte.",
       ),
     },
+    SignatureWanted: {
+      subject: "À signer : {{file}}",
+      body: letter(
+        "Veuillez signer « {{file}} » et nous le renvoyer.",
+        given("dueOn", "Nous en avons besoin pour le {{dueOn}}."),
+        "Vous pouvez télécharger le fichier et le déposer signé ici :\n{{link}}",
+      ),
+    },
     EmailChanged: {
       subject: "Votre adresse de connexion a été modifiée",
       body: letter(
@@ -776,6 +784,13 @@ export const mail: Messages["mail"] = {
         "La fiche du client se trouve ici :\n{{link}}",
       ),
     },
+    StaffFileReceived: {
+      subject: "Fichier de {{customer}} : {{file}}",
+      body: paragraphs(
+        "{{customer}} a déposé le fichier « {{file}} ».",
+        "Les fichiers du client se trouvent ici :\n{{link}}",
+      ),
+    },
     StaffDomains: {
       subject: "Écarts avec les bureaux d’enregistrement",
       body: paragraphs(
@@ -1009,6 +1024,7 @@ export const mail: Messages["mail"] = {
     see_payment: "Ouvrir le paiement",
     see_pay_methods: "Voir les moyens de paiement",
     see_project: "Voir le projet",
+    see_files: "Voir les fichiers",
     see_quote: "Voir le devis",
     see_service: "Voir le service",
     see_services: "Voir les services",

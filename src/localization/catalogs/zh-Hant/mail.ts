@@ -174,6 +174,14 @@ export const mail: Messages["mail"] = {
         "如果您對此並不知情，請立即與我們聯絡。我們可以重新開啟帳戶。",
       ),
     },
+    SignatureWanted: {
+      subject: "待簽署：{{file}}",
+      body: letter(
+        "請簽署「{{file}}」並傳回給我們。",
+        given("dueOn", "截止日期為 {{dueOn}}。"),
+        "您可以在此下載檔案並上傳已簽署的檔案：\n{{link}}",
+      ),
+    },
     EmailChanged: {
       subject: "您的登入地址已變更",
       body: letter(
@@ -726,6 +734,10 @@ export const mail: Messages["mail"] = {
       subject: "{{customer}} 變更了資料",
       body: paragraphs("{{customer}} 變更了帳戶資料：", "{{changes}}", "客戶頁面：\n{{link}}"),
     },
+    StaffFileReceived: {
+      subject: "{{customer}} 上傳了檔案：{{file}}",
+      body: paragraphs("{{customer}} 上傳了檔案「{{file}}」。", "客戶的檔案：\n{{link}}"),
+    },
     StaffDomains: {
       subject: "與註冊商的差異",
       body: paragraphs("註冊商對以下網域的記錄與此處不同：", "{{items}}", "{{link}}"),
@@ -943,6 +955,7 @@ export const mail: Messages["mail"] = {
     see_payment: "開啟付款",
     see_pay_methods: "查看付款方式",
     see_project: "查看專案",
+    see_files: "檢視檔案",
     see_quote: "查看報價單",
     see_service: "查看服務",
     see_services: "查看服務",

@@ -1157,8 +1157,8 @@ div.empty {
     padding-inline-end: 0.75rem;
   }
 }
-/* How an invoice begins: a sheet of paper on a ground. */
-.letterhead {
+/* A sheet of paper on a ground, such as how an invoice begins, or what a mail says. */
+.paper {
   padding: 1rem;
   background: var(--field);
 

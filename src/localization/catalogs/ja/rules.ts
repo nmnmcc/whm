@@ -157,6 +157,8 @@ export const rule: Messages["rule"] = {
   domain_required: "ドメインがありません",
   download_empty: "ファイルまたは URL がありません",
   file_missing: "ファイルがありません",
+  signature_not_wanted: "署名は不要になっています",
+  mail_not_repeatable: "再送できないメールです",
   draft_keeps_no_line: "下書きに明細が残りません",
   billable_recurs: "請求日が個別に決まっている項目です",
   email_not_verified: "メールアドレスが未確認です",

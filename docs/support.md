@@ -257,11 +257,21 @@ at [the bell](operating.md#what-you-are-told). Who is named only once a note is 
 
 ## Files of an account
 
-Under **Files** among the pages of a customer, staff keep files with the account, such as a signed contract, each with a
-title. Only staff see a file, unless **Visible to the customer** is ticked. Then it is also in the account of the
-customer, under **Files**, for the owner and for contacts who may change the details of the account. Any type of file is
-taken, up to the **Maximum size of files to download** in the settings. Files of accounts lie where the other files of
-wsctl lie, and can have [a bucket of their own](operating.md#where-files-are-kept).
+Under **Files** among the pages of a customer, staff keep files with the account, such as a contract, each with a title and,
+if you want, the service that it is about. The **Status** says who sees it:
+
+- **Only staff** is for you alone.
+- **Shared** puts it into the account of the customer.
+- **To be signed** does so too, and asks the customer by mail to sign it, if you want by a day.
+- **Signed** needs nothing any more.
+
+Customers find these files under **Mails and files** of their account, if they may read its mails. There they download what
+is to be signed, and upload it again with the signature. Then both are **Signed**. They can also send other files, up to 50
+a day, of the types and the size that you accept in tickets. Staff who want to hear of changes of customers get a mail about
+each of them.
+
+What staff add can be of any type, up to the **Maximum size of files to download** in the settings. Files of accounts lie
+where the other files of wsctl lie, and can have [a bucket of their own](operating.md#where-files-are-kept).
 
 ## Changing what is there
 

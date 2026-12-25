@@ -49,7 +49,6 @@ const pages: Readonly<Record<Area, ReadonlyArray<Entry>>> = {
     { tag: "Security", icon: "lock", href: CustomerRoute.Security.href, needs: "self" },
     { tag: "Contacts", icon: "customer", href: CustomerRoute.Contacts.href, needs: "contacts" },
     { tag: "Mails", icon: "mail", href: CustomerRoute.Mails.href, needs: "mails" },
-    { tag: "Files", icon: "folder", href: CustomerRoute.Files.href, needs: "profile" },
   ],
 };
 
@@ -114,8 +113,7 @@ const home: Readonly<Record<Tag, { readonly area: Area; readonly of: Tag } | nul
   Contacts: { area: "account", of: "Contacts" },
   Security: { area: "account", of: "Security" },
   Mails: { area: "account", of: "Mails" },
-  Mail: { area: "account", of: "Mails" },
-  Files: { area: "account", of: "Files" },
+  Files: { area: "account", of: "Mails" },
   Accounts: { area: "account", of: "Accounts" },
   Home: null,
   Store: null,
@@ -266,7 +264,8 @@ export const above = (
         : Result.failVoid,
     );
   }
-  return page === null || page.tag === route._tag
+  // The files stand beside the mails, and not below them.
+  return page === null || page.tag === route._tag || route._tag === "Files"
     ? []
     : Array.dedupeWith(
         [

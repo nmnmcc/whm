@@ -22,4 +22,5 @@ export const projects: CustomerTexts["projects"] = {
   ticket: (number) => `お問い合わせ ${number}`,
   settled: "タスクの完了",
   handedBack: "サポート担当へ差し戻し",
+  mail: "メール",
 };

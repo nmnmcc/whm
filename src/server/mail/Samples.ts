@@ -67,6 +67,7 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
     event: sample.event,
     expiresOn,
     failures: format.number(2),
+    file: "contract.pdf",
     heldBack: `${messages.vocabulary.dailyTask.suspend}: ${format.number(12)}`,
     // Fields are the operator's own, so made-up ones would not fit any template.
     fields: {},
