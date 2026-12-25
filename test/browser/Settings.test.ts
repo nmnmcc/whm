@@ -154,7 +154,9 @@ layer(services, {
       yield* asked(() => row("Sundays").getByRole("checkbox").check());
       yield* press("Save");
       yield* asked(() => page.waitForURL((url) => url.searchParams.get("form") === null));
-      yield* asked(() => page.waitForFunction(`!document.querySelector("textarea")?.value.includes("Sundays")`));
+      yield* asked(() =>
+        page.waitForFunction(() => !/Sundays/.test(document.querySelector("textarea")?.value ?? "Sundays")),
+      );
       assert.strictEqual(String.trim(yield* said), `Good day\n${before}`);
 
       // It is known by whom it was changed, and all of it can be taken back at once.
