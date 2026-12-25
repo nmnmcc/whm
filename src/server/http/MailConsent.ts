@@ -21,7 +21,8 @@ const returned = Effect.gen(function* () {
   const ip = yield* address;
   const parameters = Record.filter(yield* HttpServerRequest.ParsedSearchParams, Predicate.isString);
   const session = yield* Sessions.staffOf(yield* HttpApiBuilder.securityDecode(staffCookie), ip);
-  const admin = Option.filter(session, ({ permissions }) => grants(permissions, "all"));
+  // Whoever looks as another role changes nothing, although this is a page that they come to.
+  const admin = Option.filter(session, ({ looksAs, permissions }) => looksAs === null && grants(permissions, "all"));
   if (Option.isNone(admin)) return yield* mailAccountsPage;
   const { id } = admin.value;
   return yield* MailAccounts.consented(parameters, id).pipe(

@@ -28,6 +28,7 @@ import { proofHeader } from "#domain/Captcha";
 import { sets } from "#domain/ContactRights";
 import { Forbidden } from "#domain/Errors";
 import type { AdminId, RoleId, UserId } from "#domain/Ids";
+import { consentPath } from "#domain/MailAccounts";
 import { grants, includes, Permission } from "#domain/Permission";
 import type { Person } from "#domain/Person";
 import { SessionView } from "#domain/Sessions";
@@ -39,6 +40,7 @@ import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import { Backend } from "#server/http/Backend";
 import { tokenOf } from "#server/mail/Subscribers";
+import * as MailAccounts from "#server/MailAccounts";
 import { first, inquiry, known, operation } from "#server/Operation";
 import { Passwords } from "#server/security/Passwords";
 import * as Sessions from "#server/Sessions";
@@ -607,7 +609,7 @@ layer(services, { buildPerTest: true })("The API", (test) => {
   test.effect("shows an administrator everything as another role sees it, and lets them change nothing meanwhile", () =>
     Effect.gen(function* () {
       const headers = yield* staffSession(
-        yield* makeAdmin("chief", ["admins", "customers.change", "support", "billing"]),
+        yield* makeAdmin("chief", ["admins.change", "customers.change", "support", "billing"]),
       );
       const status = (path: string, sent: Sent = {}) =>
         Effect.map(send(path, { ...sent, headers }), (answer) => answer.status);
@@ -630,6 +632,12 @@ layer(services, { buildPerTest: true })("The API", (test) => {
       assert.strictEqual(refused.status, 403);
       World.isWith(yield* jsonOf(refused), { _tag: "Forbidden", why: "looks_as_role" });
       assert.strictEqual(yield* look(desk), 403);
+      // Nor does a role manage a colleague who may do more than it.
+      yield* status("/api/staff/self/look", { method: "DELETE" });
+      const helper = yield* makeAdmin("helper", ["billing"]);
+      assert.strictEqual(yield* status(`/api/staff/admins/${helper}/sessions`), 200);
+      assert.strictEqual(yield* look(yield* addRole("Heads", ["admins.change", "support"])), 204);
+      assert.strictEqual(yield* status(`/api/staff/admins/${helper}/sessions`), 409);
 
       assert.strictEqual(yield* status("/api/staff/self/look", { method: "DELETE" }), 204);
       assert.strictEqual(yield* status("/api/staff/invoices"), 200);
@@ -638,6 +646,31 @@ layer(services, { buildPerTest: true })("The API", (test) => {
       assert.strictEqual(yield* look(desk), 204);
       yield* operation(Staff.removeRole(desk));
       assert.strictEqual(yield* status("/api/staff/invoices"), 200);
+    }),
+  );
+
+  test.effect("keeps no consent for a mailbox while an administrator looks as another role", () =>
+    Effect.gen(function* () {
+      const adminId = yield* makeAdmin("chief", ["all"]);
+      const headers = yield* staffSession(adminId);
+      const accountId = yield* MailAccounts.add({
+        address: Email.make("desk@example.com"),
+        service: { _tag: "Google", clientId: "wsctl" },
+        secret: Redacted.make("secret"),
+        sends: true,
+        departmentId: null,
+      });
+      const url = yield* operation(MailAccounts.ask(accountId)).pipe(Desk.asAdmin(adminId));
+      const back = `${consentPath}?error=access_denied&state=${url.searchParams.get("state") ?? ""}`;
+      const trouble = Effect.andThen(
+        send(back, { headers }),
+        Database.use(({ read }) => known(read.query.mailAccounts.findFirst({ where: { id: accountId } }))),
+      ).pipe(Effect.map((account) => account.trouble));
+      const look = { headers, method: "PUT", body: { roleId: yield* addRole("Everything", ["all"]) } };
+      assert.strictEqual((yield* send("/api/staff/self/look", look)).status, 204);
+      assert.isNull(yield* trouble);
+      yield* send("/api/staff/self/look", { headers, method: "DELETE" });
+      assert.strictEqual(yield* trouble, "access_denied");
     }),
   );
 

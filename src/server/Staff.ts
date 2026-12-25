@@ -84,8 +84,8 @@ export const permitted = Effect.gen(function* () {
 export const requireOwn = Effect.fnUntraced(function* (permissions: ReadonlyArray<Permission>) {
   const actor = yield* Actor;
   if (actor._tag !== "Admin") return undefined;
-  const { role } = yield* known(adminWith(actor.id));
-  return covers(ownOf(actor, role.permissions), permissions) ? undefined : yield* refuse("permission_not_yours");
+  const own = yield* known(shownRole(actor));
+  return covers(ownOf(actor, own.permissions), permissions) ? undefined : yield* refuse("permission_not_yours");
 });
 
 /** An administrator whom the one who acts may manage. */
@@ -209,6 +209,20 @@ const inviteAgain = Effect.fnUntraced(function* (person: Person) {
   const isInvited = Logins.isInvited(yield* Logins.byPerson(person));
   if (isInvited) yield* Credentials.invite(person);
   return isInvited;
+});
+
+/** Voids what lets those join whom a colleague has invited, as they may have invited themselves. Others can invite them again. */
+export const voidInvitations = Effect.fnUntraced(function* (madeById: AdminId) {
+  const { read } = yield* Database;
+  const made = yield* read.query.admins.findMany({ columns: { id: true }, where: { madeById } });
+  yield* Effect.forEach(
+    made,
+    Effect.fnUntraced(function* ({ id }) {
+      const person = personOf(id);
+      if (Logins.isInvited(yield* Logins.byPerson(person))) yield* Credentials.voidLinks(person);
+    }),
+    { discard: true },
+  );
 });
 
 export const edit = Effect.fn("Staff.edit")(function* (id: AdminId, { departments, ...values }: AdminInput) {

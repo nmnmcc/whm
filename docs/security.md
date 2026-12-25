@@ -606,6 +606,8 @@ they have done. **Lock account** is there for whoever leaves:
 
 - Without a time it happens at once: they are signed out everywhere, and neither their password nor their API keys let anybody in.
   With a time wsctl does it then. Until it comes, **Call off locking** has them stay.
+- Whoever they have invited and who has not joined yet cannot do so any more, as a colleague who leaves may have invited
+  themselves. Invite them again if they are to come. Look as well at who has joined by their invitation.
 - Under **Hand over** you choose who goes on with their open tickets, their to-dos, their projects with the tasks in them, and what
   else [waits](operating.md#what-waits) for them. Whoever gets the tickets also takes their place in the rules that assign
   tickets. What goes to **Nobody** is there for everyone who may see it. That takes a moment after the account is locked.
