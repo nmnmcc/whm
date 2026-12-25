@@ -399,11 +399,7 @@ export const customers: StaffTexts["customers"] = {
   mailing: {
     audience: "收件對象",
     to: {
-      Everyone: "所有客戶",
       Customer: "單一客戶",
-      Group: "某個客戶群組",
-      Product: "正在使用某產品的客戶",
-      Server: "使用某伺服器的客戶",
       Service: "此服務的客戶",
       Domain: "此網域的客戶",
       Invoice: "此帳單的客戶",
@@ -422,7 +418,6 @@ export const customers: StaffTexts["customers"] = {
     kept: "已儲存為範本",
     files: "附件：",
     copied: "副本寄至：",
-    closedHint: "不含已關閉的帳戶",
     marketing: "最新消息或優惠",
     marketingHint: "僅限同意接收的客戶，附取消訂閱連結",
     nobody: "沒有收件人",

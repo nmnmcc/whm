@@ -37,7 +37,7 @@ class RemoveFollowUp extends UiHttpApi.CommandService<RemoveFollowUp>()("staff/R
 const RemoveButton = Action.make("RemoveButton", FollowUpId, {
   command: RemoveFollowUp,
   args: (id) => ({ params: { id } }),
-  backTo: () => StaffRoute.FollowUps.href(),
+  backTo: () => StaffRoute.Mailings.href(),
 });
 
 const Message = UiSchema.TaggedEnum({ Chosen: { language: Language } });

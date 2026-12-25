@@ -31,7 +31,6 @@ export const frame: StaffTexts["frame"] = {
   },
   groups: {
     notes: "便箋",
-    mailing: "群發郵件",
     payments: "收款",
     balances: "餘額與更正",
     files: "檔案",

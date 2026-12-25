@@ -5,12 +5,13 @@ import { boolean, check, index, integer, pgEnum, primaryKey, snakeCase, text, un
 import { CampaignStatus } from "#domain/Campaigns";
 import { CustomerConditions } from "#domain/Conditions";
 import { FollowUpConditions } from "#domain/FollowUps";
-import type { CampaignId, CustomerId, FollowUpId, MailId } from "#domain/Ids";
+import type { AdminId, CampaignId, CustomerId, FollowUpId, MailId } from "#domain/Ids";
 import { TranslatedDraft } from "#domain/Message";
 import { Halt } from "#domain/Trouble";
 
 import { day, id, instant, json } from "../columns.ts";
 import { customers } from "./customers.ts";
+import { admins } from "./system.ts";
 
 export const campaignStatus = pgEnum("campaign_status", CampaignStatus.literals);
 
@@ -32,6 +33,10 @@ export const campaigns = snakeCase.table(
     portion: integer().notNull(),
     minutes: integer().notNull(),
     failureLimit: integer(),
+    /** Who has written it. */
+    adminId: uuid()
+      .$type<AdminId>()
+      .references(() => admins.id, { onDelete: "set null" }),
     status: campaignStatus().notNull().default("draft"),
     startsAt: instant(),
     /** How many customers it was for when it began. */
@@ -57,6 +62,22 @@ export const campaigns = snakeCase.table(
   ],
 );
 
+/** Those whom staff have left out, although the conditions mean them. */
+export const campaignExclusions = snakeCase.table(
+  "campaign_exclusions",
+  {
+    campaignId: uuid()
+      .$type<CampaignId>()
+      .notNull()
+      .references(() => campaigns.id, { onDelete: "cascade" }),
+    customerId: uuid()
+      .$type<CustomerId>()
+      .notNull()
+      .references(() => customers.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.campaignId, t.customerId] }), index().on(t.customerId)],
+);
+
 /** Those whom a campaign was for when it began. */
 export const campaignRecipients = snakeCase.table(
   "campaign_recipients",
@@ -71,12 +92,15 @@ export const campaignRecipients = snakeCase.table(
       .references(() => customers.id, { onDelete: "cascade" }),
     mailId: mailId(),
     orderedAt: instant(),
+    /** Which mails went out together, counted from one. */
+    portion: integer(),
     /** Whether they were not to get it any more when their turn had come. */
     skipped: boolean().notNull().default(false),
   },
   (t) => [
     primaryKey({ columns: [t.campaignId, t.customerId] }),
     unique().on(t.mailId),
+    check("campaign_recipients_portion", sql`(${t.portion} is null) = (${t.orderedAt} is null)`),
     index("campaign_recipients_waiting")
       .on(t.campaignId, t.customerId)
       .where(sql`${t.orderedAt} is null and not ${t.skipped}`),
