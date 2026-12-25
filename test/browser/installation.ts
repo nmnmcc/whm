@@ -147,6 +147,8 @@ export class Installation extends Context.Service<
     /** Has the program make a link for an administrator to choose a password, as an operator does on the machine. */
     readonly recover: (email: string) => Effect.Effect<string>;
     /** Has somebody new make an account. */
+    /** Where its database is. */
+    readonly database: string;
     readonly signUp: (person: typeof Introduction.Encoded) => Effect.Effect<void>;
     /** Has the program run once more beside itself, at this port and for whoever comes to it by another address. */
     readonly serveAlso: (url: string, port: number) => Effect.Effect<void, never, Scope.Scope>;
@@ -228,7 +230,7 @@ export class Installation extends Context.Service<
       const context = yield* Effect.context<Digest.Digest | HttpClient.HttpClient>();
       const newcomer = (person: typeof Introduction.Encoded) =>
         within(name, signUp(url, person)).pipe(Effect.provideContext(context), Effect.orDie, Effect.asVoid);
-      return Installation.of({ url, recover, signUp: newcomer, serveAlso: serve });
+      return Installation.of({ url, database: database.href, recover, signUp: newcomer, serveAlso: serve });
     }),
   ).pipe(Layer.provide([NodeServices.layer, FetchHttpClient.layer, TestDatabase.copying, Whm.layer]));
 }

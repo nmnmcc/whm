@@ -18,8 +18,12 @@ const root = `${import.meta.dirname}/../..`;
 /** The ID of a record, as the function in `seed.sql` makes it. */
 const idOf = (record: number) => `01900000-0000-7000-8000-${String.padStart(12, "0")(record.toString(16))}`;
 
-const pages: Pages = {
-  front: { path: "/", about: "Welcome to Example Hosting" },
+/** The records that are copied from those of the sample, so that they are as many as the other systems have. */
+export const records = `${import.meta.dirname}/seed.sql`;
+
+/** The pages that are asked for, of a company with this name. */
+export const pagesOf = (company: string): Pages => ({
+  front: { path: "/", about: `<h1>${company}</h1>` },
   signIn: { path: "/login", about: `type="password"` },
   store: { path: "/store", about: "Starter" },
   home: (customer) => ({ path: "/", about: `site${customer}-1.example` }),
@@ -31,7 +35,21 @@ const pages: Pages = {
   customers: { path: "/admin/customers", about: emailOf(10_000) },
   customer: (customer) => ({ path: `/admin/customers/${idOf(customer)}`, about: emailOf(customer) }),
   customerInApi: (customer) => ({ path: `/api/staff/customers/${idOf(customer)}`, about: emailOf(customer) }),
+});
+
+/** What a browser or a program sends to be known as whom the records have signed in. */
+export const signedIn = {
+  customer: (customer: number) => ({ cookie: `__Host-wsctl-customer=bench-${customer}` }),
+  staff: { cookie: "__Host-wsctl-staff=bench-staff" },
+  // A key as wsctl makes them, of which `seed.sql` has the digest.
+  program: { authorization: "Bearer wsctl_benchmarkbenchmarkbenchmarkbenchmarkbenchma0dTpbc" },
 };
+
+/** Changes an invoice, so that nothing about it may be kept. */
+export const change = (customer: number) =>
+  `update invoices set notes = notes || '' where id = '${idOf(firstInvoice(customer))}';`;
+
+const company = "Example Hosting";
 
 const firstPort = 8100;
 
@@ -82,7 +100,7 @@ const start = Effect.fn("Wsctl.start")(function* (cores) {
   yield* run(
     wsctl([
       "install",
-      "--company=Example Hosting",
+      `--company=${company}`,
       "--country=DE",
       "--language=en",
       "--time-zone=UTC",
@@ -92,7 +110,7 @@ const start = Effect.fn("Wsctl.start")(function* (cores) {
     ]),
   );
   yield* Effect.scoped(Effect.andThen(serving, run(furnish)));
-  yield* run(database.client(fs.stream(`${import.meta.dirname}/seed.sql`)));
+  yield* run(database.client(fs.stream(records)));
 
   const processes = yield* Effect.forEach(programCores(cores), (core) => program(core).serving);
   const running: Running = {
@@ -101,11 +119,9 @@ const start = Effect.fn("Wsctl.start")(function* (cores) {
     runtime: `Node.js ${process.versions.node}`,
     meter: Meter.together(Array.map(processes, ({ meter }) => meter)),
     database,
-    pages,
-    customer: (customer) => ({ cookie: `__Host-wsctl-customer=bench-${customer}` }),
-    staff: { cookie: "__Host-wsctl-staff=bench-staff" },
-    program: { authorization: "Bearer bench" },
-    change: (customer) => `update invoices set notes = notes || '' where id = '${idOf(firstInvoice(customer))}';`,
+    pages: pagesOf(company),
+    ...signedIn,
+    change,
   };
   return running;
 }) satisfies Side["start"];
