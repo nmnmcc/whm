@@ -547,7 +547,7 @@ fieldset[disabled] .views {
   block-size: 1.5rem;
   min-inline-size: 1.5rem;
   border: 1px solid transparent;
-  font: 700 0.6875rem/1 var(--face);
+  font: 700 var(--size-12) var(--face);
 }
 .language-box-has {
   background: var(--ink);
