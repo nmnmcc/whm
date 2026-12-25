@@ -571,6 +571,7 @@ customer, and that is also what the API says.
 | What                                        | How often                                                      |
 | ------------------------------------------- | -------------------------------------------------------------- |
 | Signing in                                  | 100 times in 15 minutes for a visitor, with whatever           |
+| The way to another service, and back        | 30 times in 15 minutes for a visitor, both ways together       |
 | Wrong passwords and codes                   | For each address, as [above](#wrong-passwords)                 |
 | Tries for each code from a mail             | 5                                                              |
 | Codes by mail, to sign in or for an account | 20 in a day for an address, 10 of them for one stranger        |
