@@ -187,7 +187,7 @@ Your service {{product}}{{#domain}} for {{domain}}{{/domain}} is ready.
   `{{/domain}}` only if there is none.
 - Every mail knows `{{greeting}}`, `{{name}}`, `{{company}}` and `{{signature}}`.
 - Some words are lists, such as `{{#lines}}` in the mails about orders, invoices and quotes. What stands between it and
-  `{{/lines}}` is said once for each entry, and there you can insert what an entry has:
+  `{{/lines}}` is said once for each entry, and there you can insert what an entry has, but no other list:
 
 ```text
 {{#lines}}
@@ -255,7 +255,8 @@ The text can insert the same words as a template. In a mail to a customer these 
 the invoices that they still have to pay.
 
 A mail to one customer goes to the owner of the account and to the contacts who get copies of such mails. Under
-**Recipients in the account** you can tick others or fewer instead. News and offers still go only to an owner who wants
+**Recipients in the account** you can tick others or fewer instead. It says there who does not see in the account what the mail
+is about, such as an invoice: they get it all the same if you tick them. News and offers still go only to an owner who wants
 them. Under **Attached files of the account** you choose files that you keep in the account, under **Files** of the
 customer.
 
@@ -263,8 +264,13 @@ customer.
 
 Every mail that a customer got is under **Mails** of the customer, and among **Operations → Records → Sent mails**. **Send
 again** makes it anew from what it was about: choose who of the account gets it and in which language, and see it before it
-goes out. It has the files that it had, as they are now. Mails with a link that lets somebody in, such as those for a new
+goes out. A contact can have it if they get copies of such mails or may see in the account what it is about: a mail about an
+invoice does not go to somebody who is there for support only. It has the files that it had, as they are now. Mails with a link that lets somebody in, such as those for a new
 password, cannot go again, as nobody else may have that link: those who need one ask for a new one.
+
+Here and in **Operations → Records → Sent mails** everybody finds the mails that tell of what they may see: those about
+invoices, payments and quotes need **Billing**, those about services and domains **Services**, those about orders **Orders**, and
+those about the account and signing in **Customers**. Mails about a ticket or a project are for whoever sees that one.
 
 ### Mails that come back
 
@@ -275,7 +281,8 @@ arrives there. Otherwise a mail that came back counts as sent, as wsctl cannot k
 - The mail is then **Came back** in **Operations → Records → Sent mails**, with what the server said, and so it is with
   the notices of a domain and in a [campaign](#campaigns).
 - Whoever chose **Mails to customers that came back** in their profile gets a mail about it, unless another mail to the same
-  address came back within the last 30 days. Mails of campaigns are only counted there.
+  address came back within the last 30 days. It names the address and leads to the mail, which opens for whoever may
+  read it. Mails of campaigns are only counted there.
 - **Operations → Status → Health** says how many came back in the last seven days.
 - The event **Mail came back** can [tell a program](notifications.md).
 
@@ -554,6 +561,9 @@ sender for a guest, and then the department and who takes care of it. The depart
 If the sender is not known in the account, **Save the sender as a contact** has wsctl recognise them from then on, with no
 rights in the account. Otherwise they get only copies of this ticket. **Block sender** ignores what the address sends from
 then on.
+
+Whoever works for some departments finds only the mails to those, and the ones in tickets that they see. A mail that was
+written to no department is for those who work for all of them.
 
 Mails leave the log after **Keep received mails for**, except those that still wait. What is in a ticket stays there.
 

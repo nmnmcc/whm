@@ -1,8 +1,8 @@
 /** The log of the mails that came in, and what keeps those out that nobody wants. */
-import { and, type AnyColumn, eq, getTableColumns, gt, inArray, isNull, or, sql } from "drizzle-orm";
-import { Array, DateTime, Duration, Effect, Option, pipe, String, Struct } from "effect";
+import { and, eq, getTableColumns, gt, inArray, sql } from "drizzle-orm";
+import { Array, DateTime, Duration, Effect, pipe, String, Struct } from "effect";
 
-import { IncomingMailId, type MailFilterId, type TicketId, type TicketReplyId } from "#domain/Ids";
+import { type DepartmentId, IncomingMailId, type MailFilterId, type TicketId, type TicketReplyId } from "#domain/Ids";
 import type { IncomingEntry } from "#domain/Incoming";
 import type { TimelineFilter } from "#domain/Logs";
 import type { LogFilter, RecordId } from "#domain/Matter";
@@ -28,6 +28,8 @@ export interface Arrival {
   readonly sender: Email | null;
   readonly senderName: string;
   readonly recipient: Email | null;
+  /** The department that it was written to, if it was one. */
+  readonly departmentId: DepartmentId | null;
   readonly subject: string;
   readonly message: string;
 }
@@ -126,22 +128,12 @@ const entryOf = <Mail extends Found>({ ticket, ...mail }: Mail) => ({
 /** What became of the mails that nobody gets to read. */
 const unread = ["ignored", "refused"] as const satisfies ReadonlyArray<MailOutcome>;
 
-/**
- * Whether whoever reads the log may read a mail of it. Those that are in no ticket are for everybody who may look at
- * tickets.
- */
-const isReadable = Effect.map(
-  Sight.ofTickets,
-  (some) => (ticketId: AnyColumn) =>
-    Option.match(some, { onNone: () => sql`false`, onSome: (isSeen) => or(isNull(ticketId), isSeen(ticketId)) }),
-);
-
 /** The mails that came in, the latest first. */
 export const list = Effect.fn("Incoming.list")(function* (filter: LogFilter & Pick<TimelineFilter, "before" | "only">) {
   const { read } = yield* Database;
   const { before, only } = filter;
   const isAsked = yield* inLog(filter);
-  const isTheirs = yield* isReadable;
+  const isTheirs = yield* Sight.ofArrivals;
   const found = yield* read.query.incomingMails.findMany({
     where: {
       id: since(IncomingMailId, before),
@@ -149,7 +141,7 @@ export const list = Effect.fn("Incoming.list")(function* (filter: LogFilter & Pi
       RAW: (kept) =>
         given(
           and(
-            isTheirs(kept.ticketId),
+            isTheirs(kept),
             isAsked(
               {
                 createdAt: kept.createdAt,
@@ -184,10 +176,10 @@ const accountsOf = Effect.fnUntraced(function* (email: Email) {
 /** One of them with its whole text. */
 export const view = Effect.fn("Incoming.view")(function* (id: RecordId) {
   const { read } = yield* Database;
-  const isTheirs = yield* isReadable;
+  const isTheirs = yield* Sight.ofArrivals;
   const { occasion, ...found } = yield* asked(
     read.query.incomingMails.findFirst({
-      where: { id: IncomingMailId.make(id), RAW: ({ ticketId }) => given(isTheirs(ticketId)) },
+      where: { id: IncomingMailId.make(id), RAW: (kept) => given(isTheirs(kept)) },
       columns: { ...entry, message: true, filter: true, occasion: true },
       with: ofTicket,
     }),
@@ -202,15 +194,13 @@ export const view = Effect.fn("Incoming.view")(function* (id: RecordId) {
 /** A mail that nobody got to read, as it is taken up. Nobody else does so meanwhile. */
 export const takeUp = Effect.fn("Incoming.takeUp")(function* (id: IncomingMailId) {
   const writer = yield* Writer;
-  const isTheirs = yield* isReadable;
+  const isTheirs = yield* Sight.ofArrivals;
   return yield* asked(
     first(
       writer
         .select(Struct.pick(getTableColumns(incomingMails), ["message", "sender", "senderName", "subject"]))
         .from(incomingMails)
-        .where(
-          and(eq(incomingMails.id, id), inArray(incomingMails.outcome, [...unread]), isTheirs(incomingMails.ticketId)),
-        )
+        .where(and(eq(incomingMails.id, id), inArray(incomingMails.outcome, [...unread]), isTheirs(incomingMails)))
         .for("update"),
     ),
   );

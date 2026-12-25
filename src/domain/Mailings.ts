@@ -63,6 +63,8 @@ export const Addressed = Schema.Struct({
   name: Schema.NullOr(Schema.String),
   email: Email,
   isUsual: Schema.Boolean,
+  /** Whether they see in the account what the mail is about. Whoever does not can be written to all the same. */
+  mayKnow: Schema.Boolean,
 });
 export type Addressed = typeof Addressed.Type;
 

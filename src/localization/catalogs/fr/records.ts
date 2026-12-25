@@ -580,7 +580,7 @@ export const activity: Messages["activity"] = (format) => ({
   EntryLinksAllowed: ({ on }) =>
     on ? "Autorisation des liens de connexion" : "Retrait de l’autorisation des liens de connexion",
   MailsSwitched: ({ on }) => (on ? "Reprise de l’envoi des e-mails" : "Arrêt de l’envoi des e-mails"),
-  MailReturned: ({ reason, recipient, subject }) => `E-mail « ${subject} » à ${recipient} retourné : ${reason}`,
+  MailReturned: ({ reason, recipient }) => `E-mail à ${recipient} retourné : ${reason}`,
   VisitorBlocked: ({ network }) => `Connexion de l’équipe depuis ${network} bloquée temporairement : trop d’échecs`,
   ActingBegun: () => "Début d’une intervention au nom du client",
   TodoAdded: ({ todo }) => `Ajout de la tâche « ${todo} »`,

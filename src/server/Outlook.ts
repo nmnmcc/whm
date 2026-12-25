@@ -121,7 +121,7 @@ const entryOf = Effect.fnUntraced(function* (
     price: yield* accountMoney(amount),
     isAutomatic,
     isChangeable,
-    method: (isAutomatic ? chargedFor(waiting?.invoice.gateway ?? gateway, amount) : [])[0] ?? null,
+    method: (isAutomatic ? chargedFor(waiting?.invoice.gateway ?? gateway, amount, what.id) : [])[0] ?? null,
     invoice: waiting === undefined ? null : Struct.pick(waiting.invoice, ["id", "number", "status"]),
     isAhead,
     payments: yield* Effect.forEach(payments, ({ amount: each, day: on }) =>
@@ -403,7 +403,11 @@ export const invoiced = Effect.fn("Outlook.invoiced")(function* (session: Custom
   const chargedFor = yield* Payments.charged;
   return Array.flatMap(yield* seenBy(session), ({ coming, gateway, isAutomatic, what }) =>
     isAutomatic
-      ? Array.map(Array.take(coming, 1), (each) => ({ ...each, what, methods: chargedFor(gateway, each.amount) }))
+      ? Array.map(Array.take(coming, 1), (each) => ({
+          ...each,
+          what,
+          methods: chargedFor(gateway, each.amount, what.id),
+        }))
       : [],
   );
 });

@@ -67,12 +67,12 @@ export const closedUntil = Effect.fn("Blocks.closedUntil")((ip: string) =>
   ),
 );
 
-/** Whether staff and their programs get in from where they are. If no network is named, they do from anywhere. */
-export const isStaffPlace = (ip: string) =>
-  Effect.map(
-    office,
-    ({ settings: { staffNetworks } }) => Array.isReadonlyArrayEmpty(staffNetworks) || isWithin(staffNetworks, ip),
-  );
+const mayComeFrom = (networks: ReadonlyArray<IpNetwork.IpNetwork>, ip: string): boolean =>
+  Array.isReadonlyArrayEmpty(networks) || isWithin(networks, ip);
+
+/** Whether staff get in from where they are, and a program with a key for some networks. If none is named, they do from anywhere. */
+export const isStaffPlace = (ip: string, ofKey: ReadonlyArray<IpNetwork.IpNetwork> = []) =>
+  Effect.map(office, ({ settings }) => mayComeFrom(settings.staffNetworks, ip) && mayComeFrom(ofKey, ip));
 
 /** Nobody shuts themselves out, as they could not take it back. */
 const refuseOwn = Effect.fnUntraced(function* (network: IpNetwork.IpNetwork) {

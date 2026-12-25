@@ -95,11 +95,16 @@ export const FilterChoice = <A extends string>({
 /** The same choice below views, one of which asks it if that is the one that is shown. */
 export const ofView = (isOfView: boolean, part: Part): Part => (part._tag === "Choice" ? { ...part, isOfView } : part);
 
-/** The columns by which the list can be put in order, with their names. */
-export const FilterOrder = <By extends string>({ now }: Sorting<By>, names: Readonly<Record<By, string>>): Part => ({
+/** The columns by which the list can be put in order, with their names, as far as whoever reads it has them. */
+export const FilterOrder = <By extends string>(
+  { now }: Sorting<By>,
+  names: Readonly<Partial<Record<By, string>>>,
+): Part => ({
   _tag: "Order",
   now: inAddress(now),
-  columns: Array.map(Record.toEntries<string, string>(names), ([by, label]) => ({ by, label })),
+  columns: Array.flatMap(Record.toEntries<string, string | undefined>(names), ([by, label]) =>
+    label === undefined ? [] : [{ by, label }],
+  ),
 });
 
 const Message = UiSchema.TaggedEnum({

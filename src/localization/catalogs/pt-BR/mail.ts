@@ -960,7 +960,7 @@ export const mail: Messages["mail"] = {
     StaffMailReturned: {
       subject: "E-mail para {{email}} devolvido",
       body: paragraphs(
-        "Não foi possível entregar o e-mail “{{subject}}” a {{email}}.",
+        "Não foi possível entregar um e-mail a {{email}}.",
         given("customer", "Cliente: {{customer}}"),
         "Resposta do servidor de e-mail: {{reason}}",
         "Provavelmente ninguém lê o que é enviado a este endereço. Você não será avisado de outros que forem devolvidos de lá durante um mês. O e-mail está aqui:\n{{link}}",

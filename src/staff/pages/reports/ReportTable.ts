@@ -62,11 +62,14 @@ export const CellTable = <M>(
   {
     columns,
     empty,
+    moved,
     rows,
   }: {
     readonly columns: ReadonlyArray<keyof StaffTexts["report"]["column"]>;
     readonly rows: ReadonlyArray<Row>;
     readonly empty: string;
+    /** What the rows are, as they can be wider than the page. */
+    readonly moved: string;
   },
 ) => {
   const shown = shownIn(h, reads);
@@ -79,6 +82,7 @@ export const CellTable = <M>(
   return Table(h, reads.words, {
     rows: lines,
     key: ({ index }) => `${index}`,
+    moved,
     empty: { text: empty, add: null },
     columns: Array.map(columns, (column, index): Column<Numbered, ReturnType<typeof shown>> => ({
       name: reads.texts.report.column[column],

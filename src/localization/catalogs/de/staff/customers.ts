@@ -302,7 +302,8 @@ export const customers: StaffTexts["customers"] = {
     shared: "Gehört zu beiden Konten",
     submit: "Konten trennen",
     question: (name: string) => `Konto von ${name} wieder abtrennen`,
-    consequence: "Alles kehrt in das Konto zurück, aus dem es kam, und Neues geht in das, zu dem es gehört",
+    consequence:
+      "Alles kehrt in das Konto zurück, aus dem es kam, und Neues geht in das, zu dem es gehört; seither hinterlegte Zahlungsmittel gehen in das Konto der Person, die sie hinterlegt hat, oder werden gelöscht, wenn diese nicht bekannt ist",
     done: "Konten getrennt",
   },
   /** Forgetting a customer for good. */
@@ -429,6 +430,7 @@ export const customers: StaffTexts["customers"] = {
     templateHint: "Ersetzt den Text unten",
     wsctl: (name: string) => `${name} (wsctl)`,
     people: "Empfang im Konto",
+    outsider: "Sieht im Konto nicht, worum es in dieser E-Mail geht",
     owner: "Person, der das Konto gehört",
     along: "Angehängte Dateien des Kontos",
     keep: "Als Vorlage speichern",

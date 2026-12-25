@@ -102,6 +102,27 @@ export const addAdmin = (
     }),
   );
 
+/** Somebody of the staff who may do only this. */
+export const addColleague = (
+  name: string,
+  permissions: ReadonlyArray<Permission>,
+  departments: ReadonlyArray<DepartmentId> = [],
+  values: Partial<typeof tables.admins.$inferInsert> = {},
+) =>
+  Effect.gen(function* () {
+    const id = yield* addAdmin(name, departments, values);
+    const { roleId } = yield* Database.use(({ read }) => known(read.query.admins.findFirst({ where: { id } })));
+    yield* operation(
+      Writer.use((writer) =>
+        writer
+          .update(tables.roles)
+          .set({ permissions: [...permissions] })
+          .where(eq(tables.roles.id, roleId)),
+      ),
+    );
+    return id;
+  });
+
 export const addContact = (customerId: CustomerId, values: Partial<typeof tables.contacts.$inferInsert>) =>
   operation(
     Writer.use((writer) =>

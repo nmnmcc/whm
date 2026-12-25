@@ -908,7 +908,7 @@ export const mail: Messages["mail"] = {
     StaffMailReturned: {
       subject: "发往 {{email}} 的邮件被退回",
       body: paragraphs(
-        "邮件“{{subject}}”无法送达 {{email}}。",
+        "有一封邮件无法送达 {{email}}。",
         given("customer", "客户：{{customer}}"),
         "邮件服务器的答复：{{reason}}",
         "发往该地址的邮件很可能没有人阅读。一个月内，该地址再有邮件退回，将不再通知您。邮件详情：\n{{link}}",

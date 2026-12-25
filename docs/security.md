@@ -576,6 +576,10 @@ is a permission to **See** it, and others go further and include that one, so ti
 - Each report has its own, as some have figures that not everyone should know. An export is downloaded by whoever may see the records that it holds, such as invoices with **See** of billing,
   and made, changed and removed by whoever may change them. The books belong to billing too.
 
+**See** of customers shows who they are and how to reach them. What they owe and have paid ahead is there only with **See** of
+billing as well, their products and domains with that of services, and how many tickets they have with that of support. So it is in the
+list of customers and its file too: by what somebody may not see, it finds nobody and has no order.
+
 A role also decides [which kinds of work wait](operating.md#what-waits) for those who have it. That shows nobody what they may
 not see, and hides nothing on its own page.
 
@@ -604,6 +608,8 @@ they have done. **Lock account** is there for whoever leaves:
 
 - Without a time it happens at once: they are signed out everywhere, and neither their password nor their API keys let anybody in.
   With a time wsctl does it then. Until it comes, **Call off locking** has them stay.
+- Whoever they have invited and who has not joined yet cannot do so any more, as a colleague who leaves may have invited
+  themselves. Invite them again if they are to come. Look as well at who has joined by their invitation.
 - Under **Hand over** you choose who goes on with their open tickets, their to-dos, their projects with the tasks in them, and what
   else [waits](operating.md#what-waits) for them. Whoever gets the tickets also takes their place in the rules that assign
   tickets. What goes to **Nobody** is there for everyone who may see it. That takes a moment after the account is locked.

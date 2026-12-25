@@ -30,6 +30,7 @@ import {
 import { alias, type PgColumn } from "drizzle-orm/pg-core";
 import { Array, Context, DateTime, Duration, Effect, Option, Predicate, Redacted, Struct } from "effect";
 import { Base64 } from "effect/encoding";
+import type { IpNetwork } from "effect/net";
 
 import { type CustomerSession, Realm, type StaffSession, type UserSession } from "#domain/Access";
 import type { CalendarDate } from "#domain/CalendarDate";
@@ -500,6 +501,8 @@ const prolong = Effect.fnUntraced(function* (session: Session) {
 /** Who has a session, and the session itself. */
 interface Found<A> {
   readonly session: Session;
+  /** Where alone it is good, if a program began it whose key is. */
+  readonly networks?: ReadonlyArray<IpNetwork.IpNetwork>;
   readonly who: A;
 }
 
@@ -622,6 +625,7 @@ const findCustomer = Effect.fn("Sessions.customerOf")(function* (digest: Uint8Ar
         staff: staffColumns,
         staffPermissions: roles.permissions,
         isTwoStepStaff: isTwoStep.admin,
+        key: { networks: apiKeys.networks, permissions: apiKeys.permissions },
       })
       .from(sessions)
       // Nobody is in an account only because they name it. They have come into it before, of which its log knows.
@@ -634,11 +638,13 @@ const findCustomer = Effect.fn("Sessions.customerOf")(function* (digest: Uint8Ar
       .leftJoin(contacts, isPlaceOf(sessions.userId, today))
       .leftJoin(admins, and(eq(admins.id, sessions.adminId), eq(admins.disabled, false)))
       .leftJoin(roles, eq(roles.id, admins.roleId))
+      .leftJoin(apiKeys, eq(apiKeys.id, sessions.keyId))
       .where(and(eq(sessions.digest, digest), lasts(now))),
   ).pipe(Effect.orDie);
   // An erased account has no address any more, and nobody gets into it.
   if (found === undefined || found.email === null) return Option.none<Found<CustomerSession>>();
-  const { address, contact, customer, email, isTwoStepStaff, ownerId, session, staff, staffPermissions, user } = found;
+  const { address, contact, customer, email, isTwoStepStaff, key, ownerId, session, staff, staffPermissions, user } =
+    found;
   const account = {
     ...customer,
     email,
@@ -650,9 +656,13 @@ const findCustomer = Effect.fn("Sessions.customerOf")(function* (digest: Uint8Ar
   // Who has to set up a second step gets into no account before.
   if (Predicate.isNotNull(staff)) {
     const { id, language, name } = staff;
-    return grants(staffPermissions ?? [], "customers.act") && !(settings.staffSecondStep && !isTwoStepStaff)
+    const theirs = staffPermissions ?? [];
+    // What a program began may no more than its key by now.
+    const permissions = key === null ? theirs : common(theirs, key.permissions);
+    return grants(permissions, "customers.act") && !(settings.staffSecondStep && !isTwoStepStaff)
       ? Option.some<Found<CustomerSession>>({
           session,
+          networks: key?.networks ?? [],
           who: { ...account, language, as: { _tag: "Staff", id, name } },
         })
       : Option.none<Found<CustomerSession>>();
@@ -685,24 +695,31 @@ const finding = <A, R>(find: (digest: Uint8Array) => Effect.Effect<Option.Option
     const digest = yield* Tokens.digestOf(token);
     const found = yield* remembered(`${Base64.encode(digest)} ${(yield* Named) ?? ""}`, find(digest));
     if (Option.isSome(found)) yield* prolong(found.value.session);
-    return Option.map(found, ({ who }) => who);
+    return found;
   });
 };
 
 const staffWith = finding(findStaff);
+const userWith = finding(findUser);
 const customerWith = finding(findCustomer);
+
+const whoOf = <A>(found: Option.Option<Found<A>>) => Option.map(found, ({ who }) => who);
 
 /** The administrator whose session has the token, if they are where staff may be. */
 export const staffOf = Effect.fnUntraced(function* (token: Redacted.Redacted, ip: string) {
-  return (yield* Blocks.isStaffPlace(ip)) ? yield* staffWith(token) : Option.none<StaffSession>();
+  return (yield* Blocks.isStaffPlace(ip)) ? whoOf(yield* staffWith(token)) : Option.none<StaffSession>();
 });
 
 /** The person whose session has the token, whether or not they have chosen an account. */
-export const userOf = finding(findUser);
+export const userOf = (token: Redacted.Redacted) => Effect.map(userWith(token), whoOf);
 
-/** The account in which whoever has the token works, and who that is. An administrator is where staff may be. */
+/**
+ * The account in which whoever has the token works, and who that is. An administrator is where staff may be, and a
+ * program where its key is good.
+ */
 export const customerOf = Effect.fnUntraced(function* (token: Redacted.Redacted, ip: string) {
   const found = yield* customerWith(token);
-  const isAway = Option.exists(found, ({ as }) => as._tag === "Staff") && !(yield* Blocks.isStaffPlace(ip));
-  return isAway ? Option.none<CustomerSession>() : found;
+  const isStaff = Option.exists(found, ({ who }) => who.as._tag === "Staff");
+  const networks = Option.match(found, { onNone: () => [], onSome: (one) => one.networks ?? [] });
+  return isStaff && !(yield* Blocks.isStaffPlace(ip, networks)) ? Option.none<CustomerSession>() : whoOf(found);
 });

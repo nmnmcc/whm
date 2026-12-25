@@ -1,9 +1,11 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, DateTime, Effect } from "effect";
+import { Array, DateTime, Effect, Order, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
-import type { CustomerId, InvoiceId } from "#domain/Ids";
+import type { AdminId, CustomerId, InvoiceId } from "#domain/Ids";
+import type { Permission } from "#domain/Permission";
+import type { Overview } from "#domain/Reports";
 import { TicketNumber } from "#domain/Support";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
@@ -11,9 +13,11 @@ import * as Invoices from "#server/Invoices";
 import * as Ledger from "#server/Ledger";
 import { first, inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Payments from "#server/Payments";
+import * as Reports from "#server/Reports";
 import * as Totals from "#server/Totals";
 import * as Transactions from "#server/Transactions";
 
+import { addAdmin, addColleague, addDepartment, asAdmin, open } from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
 const positive = (value: number) => Amount.Positive.make(value);
@@ -103,9 +107,9 @@ layer(World.layer, { buildPerTest: true })("The totals of an account", (test) =>
         }),
       );
 
-      const totals = yield* inquiry(ofAccount(id)(Totals.ofCustomer));
+      const { money, ...totals } = yield* inquiry(ofAccount(id)(Totals.ofCustomer));
       assert.deepStrictEqual(
-        Array.map(totals.invoices, ({ count, standing, sum }) => [standing, count, sum.amount]),
+        Array.map(money?.invoices ?? [], ({ count, standing, sum }) => [standing, count, sum.amount]),
         [
           ["paid", 1, 500],
           ["open", 1, 1000],
@@ -116,7 +120,7 @@ layer(World.layer, { buildPerTest: true })("The totals of an account", (test) =>
         ],
       );
       assert.deepStrictEqual(
-        [totals.received.amount, totals.refunded.amount, totals.fees.amount, totals.net.amount],
+        [money?.received.amount, money?.refunded.amount, money?.fees.amount, money?.net.amount],
         [500, 200, 30, 270],
       );
       assert.deepStrictEqual(totals.tickets, { going: 1, all: 2 });
@@ -152,12 +156,51 @@ layer(World.layer, { buildPerTest: true })("The totals of an account", (test) =>
         takesBack: true,
       });
 
-      const totals = yield* inquiry(ofAccount(id)(Totals.ofCustomer));
+      const { money } = yield* inquiry(ofAccount(id)(Totals.ofCustomer));
       assert.deepStrictEqual(
-        [totals.received.amount, totals.refunded.amount, totals.fees.amount, totals.net.amount],
+        [money?.received.amount, money?.refunded.amount, money?.fees.amount, money?.net.amount],
         [0, 0, 1559, -1559],
       );
-      assert.deepInclude(totals.invoices, { standing: "open", count: 1, sum: World.dollars(1000) });
+      assert.deepInclude(money?.invoices ?? [], { standing: "open", count: 1, sum: World.dollars(1000) });
+    }),
+  );
+
+  test.effect("say to each of the staff only what is of the areas that they may see", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const desk = yield* addDepartment("Desk");
+      yield* open(id, desk);
+      yield* addAdmin("Root");
+      const shown = (admin: AdminId) =>
+        Effect.map(inquiry(ofAccount(id)(Totals.ofCustomer)).pipe(asAdmin(admin)), Struct.omit(["months"]));
+      assert.deepStrictEqual(yield* shown(yield* addColleague("Clerk", ["customers"])), {});
+      const books = yield* shown(yield* addColleague("Books", ["customers", "billing"]));
+      assert.deepStrictEqual(Struct.keys(books), ["money"]);
+      const operator = yield* shown(yield* addColleague("Operator", ["customers", "services"]));
+      assert.deepStrictEqual(Array.sort(Struct.keys(operator), Order.String), ["domains", "services"]);
+      const help = yield* addColleague("Help", ["customers", "support"], [desk]);
+      assert.deepStrictEqual(yield* shown(help), { tickets: { going: 1, all: 1 } });
+      const elsewhere = yield* addColleague("Sales", ["customers", "support"], [yield* addDepartment("Sales")]);
+      assert.deepStrictEqual(yield* shown(elsewhere), { tickets: { going: 0, all: 0 } });
+    }),
+  );
+
+  test.effect("are in the overview of the whole business only for whoever may see their area, too", () =>
+    Effect.gen(function* () {
+      yield* addAdmin("Root");
+      const areas = {
+        orders: ["pendingOrders"],
+        billing: ["overdueInvoices"],
+        services: ["activeDomains", "activeServices", "cancelRequests", "domainFindings", "pendingServices"],
+        customers: ["activeCustomers"],
+        logs: ["daily", "failures"],
+        support: [],
+      } as const satisfies Partial<Record<Permission, ReadonlyArray<keyof Overview>>>;
+      for (const area of Struct.keys(areas)) {
+        const admin = yield* addColleague(area, [area]);
+        const figures = yield* inquiry(Reports.overview).pipe(asAdmin(admin));
+        assert.deepStrictEqual(Array.sort(Struct.keys(figures), Order.String), [...areas[area]]);
+      }
     }),
   );
 });

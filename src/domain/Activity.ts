@@ -582,7 +582,7 @@ export const Activity = Schema.TaggedUnion({
   /** All mails were stopped, or go out again. */
   MailsSwitched: { on: Schema.Boolean },
   /** A mail that had been sent could not be delivered, as a mail server says. */
-  MailReturned: { recipient: Text, subject: Text, reason: Text },
+  MailReturned: { recipient: Text, reason: Text },
   /** Nobody signs in as staff from there for a while, as too many have failed. */
   VisitorBlocked: { network: Text },
   /** An administrator began to act for the customer. */

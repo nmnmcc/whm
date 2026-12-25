@@ -975,7 +975,7 @@ export const mail: Messages["mail"] = {
     StaffMailReturned: {
       subject: "E-Mail an {{email}} zurückgekommen",
       body: paragraphs(
-        "Die E-Mail „{{subject}}“ konnte nicht an {{email}} zugestellt werden.",
+        "Eine E-Mail konnte nicht an {{email}} zugestellt werden.",
         given("customer", "Kundenkonto: {{customer}}"),
         "Antwort des Mailservers: {{reason}}",
         "Vermutlich liest niemand, was an diese Adresse geht. Weitere E-Mails, die von dort zurückkommen, werden Ihnen einen Monat lang nicht gemeldet. Hier finden Sie die E-Mail:\n{{link}}",

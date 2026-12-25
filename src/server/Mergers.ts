@@ -4,10 +4,10 @@
  * pays for the one with nothing of the other, so that what staff may want to split does not grow together.
  */
 import { eq, sql } from "drizzle-orm";
-import { Array, Effect, Option, Schema, Struct } from "effect";
+import { Array, Effect, Option, Schema } from "effect";
 
 import * as Amount from "#domain/Amount";
-import type { CustomerId, MergerId } from "#domain/Ids";
+import type { CustomerId, MergerId, PayMethodId } from "#domain/Ids";
 import { Related } from "#domain/Matter";
 
 import { Database } from "./database/Database.ts";
@@ -21,17 +21,40 @@ export const openOf = Effect.fnUntraced(function* (customerId: CustomerId) {
   return yield* read.query.mergers.findFirst({ where: { customerId } });
 });
 
-/** Tells of the ID of a record whether that came to the account with another one, or goes with what did. */
-export const movedInto = Effect.fnUntraced(function* (customerId: CustomerId) {
+/** The IDs of the records of an account that were its own, that came to it with another one, or that go with either. */
+const sidesOf = Effect.fnUntraced(function* (customerId: CustomerId) {
   const merger = yield* openOf(customerId);
-  if (merger === undefined) return () => false;
+  if (merger === undefined) return undefined;
   const { read } = yield* Database;
   const found = yield* read
-    .select({ id: sql<string>`id` })
+    .select({ id: sql<string>`id`, side: sql<"moved" | "own">`sides[1]` })
     .from(sql`merged_sides(${merger.id})`)
-    .where(sql`sides = '{moved}' and id is not null`);
-  const moved = new Set(Array.map(found, Struct.get("id")));
-  return (id: string) => moved.has(id);
+    .where(sql`cardinality(sides) = 1 and id is not null`);
+  const of = (side: "moved" | "own") => new Set(Array.flatMap(found, (each) => (each.side === side ? [each.id] : [])));
+  return { own: of("own"), moved: of("moved") };
+});
+
+/** Tells of the ID of a record whether that came to the account with another one, or goes with what did. */
+export const movedInto = Effect.fnUntraced(function* (customerId: CustomerId) {
+  const sides = yield* sidesOf(customerId);
+  return (id: string) => sides?.moved.has(id) === true;
+});
+
+/**
+ * Tells of a payment method whether something of the account is paid with it without anybody asking for that. One that
+ * was left with one of two accounts pays for nothing of the other, as long as they can be split, and one that was left
+ * with both of them pays for both.
+ */
+export const payingFor = Effect.fnUntraced(function* (customerId: CustomerId) {
+  const sides = yield* sidesOf(customerId);
+  return (method: PayMethodId, about: string | null) =>
+    sides === undefined || !(about !== null && sides.moved.has(about) ? sides.own : sides.moved).has(method);
+});
+
+/** Tells of the ID of a record whether it is new since the account has taken in another one, and goes with nothing of either. */
+export const sharedBy = Effect.fnUntraced(function* (customerId: CustomerId) {
+  const sides = yield* sidesOf(customerId);
+  return (id: string) => sides !== undefined && !sides.own.has(id) && !sides.moved.has(id);
 });
 
 /** The credit that is there for an invoice by itself: that of the account, or of the part of it that the invoice belongs to. */

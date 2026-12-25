@@ -221,6 +221,7 @@ const arrivalOf = Effect.fnUntraced(function* (mail: Mail, department: Option.Op
     sender: Option.getOrNull(Option.flatMap(Option.fromNullishOr(mail.from?.address), isEmail)),
     senderName: inOneLine(mail.from?.name ?? ""),
     recipient: Option.getOrNull(recipient),
+    departmentId: Option.getOrNull(Option.map(department, Struct.get("id"))),
     subject: inOneLine(mail.subject ?? ""),
     message: plain === "" ? inLines(yield* textOf(mail.html ?? "")) : plain,
   } satisfies Incoming.Arrival;
@@ -599,7 +600,7 @@ const giveBack = Effect.fnUntraced(function* ({ sender, subject }: Incoming.Arri
   yield* Jobs.mail({ _tag: "Addresses", customerId: null, to: [sender] }, { _tag: "MailRefused", subject, reason });
 });
 
-const nothing: Incoming.Arrival = { sender: null, senderName: "", recipient: null, subject: "", message: "" };
+const nothing = { sender: null, senderName: "", recipient: null, subject: "", message: "" };
 
 /** Reads a message and files it, unless it is of no use. The log has it in any case. */
 const take = Effect.fn("Inbound.take")(function* (bytes: Uint8Array, isWhole: boolean, origin: Origin | null) {
@@ -636,7 +637,10 @@ const take = Effect.fn("Inbound.take")(function* (bytes: Uint8Array, isWhole: bo
     );
 
   const parsed = yield* Effect.option(parse(bytes));
-  if (Option.isNone(parsed)) return yield* enter(nothing, refuse("unreadable"), false);
+  if (Option.isNone(parsed)) {
+    const departmentId = origin?.departmentId ?? null;
+    return yield* enter({ ...nothing, departmentId }, refuse("unreadable"), false);
+  }
   const mail = parsed.value;
   const department = Predicate.isNull(origin)
     ? departmentOf(mail, departments)

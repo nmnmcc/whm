@@ -4,7 +4,7 @@ import { HttpApiBuilder } from "effect/http-api";
 
 import { CurrentStaff } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
-import { changingOf, ExportKind, neededFor } from "#domain/Exports";
+import { changingOf, needsOfExport } from "#domain/Exports";
 import type { ExportId } from "#domain/Ids";
 import { grants } from "#domain/Permission";
 import { type ReportName, TalliedReport } from "#domain/Reports";
@@ -40,7 +40,7 @@ export const send = <E>({
 const reader = (name: ReportName) => permitted(`reports.${name}`);
 
 /** An export that is kept, if whoever asks may see what it holds. */
-const kept = (id: ExportId) => Effect.tap(inquiry(Exports.get(id)), ({ kind }) => permitted(neededFor[kind]));
+const kept = (id: ExportId) => Effect.tap(inquiry(Exports.get(id)), (found) => permitted(...needsOfExport(found)));
 
 export const ReportsLive = HttpApiBuilder.group(Api, "reports", (handlers) =>
   handlers.handleAll({
@@ -55,27 +55,17 @@ export const ReportsLive = HttpApiBuilder.group(Api, "reports", (handlers) =>
     get: ({ params: { name }, query }) => Effect.andThen(reader(name), inquiry(Reports.view(name, query))),
     file: ({ params: { name }, query }) =>
       Effect.flatMap(reader(name), (session) => Effect.map(inquiry(Reports.file(name, query, session)), send)),
-    exports: () =>
-      Effect.flatMap(CurrentStaff, ({ session }) =>
-        Effect.map(
-          inquiry(Exports.list),
-          Array.filter(({ kind }) => grants(session.permissions, neededFor[kind])),
-        ),
-      ),
-    exportFigures: () =>
-      Effect.flatMap(CurrentStaff, ({ session }) =>
-        inquiry(
-          Exports.figures(Array.filter(ExportKind.literals, (kind) => grants(session.permissions, neededFor[kind]))),
-        ),
-      ),
+    exports: () => inquiry(Exports.list),
+    exportFigures: () => inquiry(Exports.figures),
     previewExport: ({ payload }) =>
-      Effect.andThen(permitted(neededFor[payload.kind]), inquiry(Exports.preview(payload))),
+      Effect.andThen(permitted(...needsOfExport(payload)), inquiry(Exports.preview(payload))),
     export: ({ params }) => kept(params.id),
-    addExport: ({ payload }) => Effect.andThen(permitted(changingOf(payload.kind)), operation(Exports.add(payload))),
+    addExport: ({ payload }) =>
+      Effect.andThen(permitted(...needsOfExport(payload), changingOf(payload.kind)), operation(Exports.add(payload))),
     editExport: ({ params, payload }) =>
       Effect.flatMap(kept(params.id), ({ kind }) =>
         Effect.andThen(
-          permitted(changingOf(kind), changingOf(payload.kind)),
+          permitted(changingOf(kind), ...needsOfExport(payload), changingOf(payload.kind)),
           operation(Exports.edit(params.id, payload)),
         ),
       ),

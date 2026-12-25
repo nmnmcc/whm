@@ -6,6 +6,7 @@ import { Refused } from "#domain/Errors";
 import { Email } from "#domain/Text";
 import { Actor, type ActorKind, inPerson } from "#server/Actor";
 import { Database } from "#server/database/Database";
+import * as Departures from "#server/Departures";
 import * as Entrance from "#server/Entrance";
 import { inquiry, known, operation } from "#server/Operation";
 import * as Sessions from "#server/Sessions";
@@ -68,6 +69,25 @@ layer(World.layer, { buildPerTest: true })("Somebody new among the staff", (test
       yield* World.entered("staff", { email: grace, password });
       assert.isNull(yield* inquiry(Entrance.staffLink(link)));
       assert.strictEqual(yield* outcome(accept), "link_expired");
+    }).pipe(here),
+  );
+
+  test.effect("cannot join any more once whoever has invited them is shut out", () =>
+    Effect.gen(function* () {
+      const ada = yield* boss;
+      const { id: graceId, link } = yield* invited(ada);
+      yield* Entrance.join({ token: link, name: "Grace Hopper", key: { password } });
+      const another = yield* invited({ ...ada, id: graceId }, Email.make("grace@example.org"));
+      const byAda = yield* invited(ada, Email.make("ida@example.com"));
+      const heirs = { tickets: null, todos: null, projects: null, waiting: null };
+      yield* operation(Departures.leave(graceId, { at: null, heirs, removesKeys: false })).pipe(
+        as(inPerson(ada.id, ip)),
+      );
+
+      const joining = (token: Redacted.Redacted) =>
+        outcome(Entrance.join({ token, name: "Grace Hopper", key: { password } }));
+      assert.strictEqual(yield* joining(another.link), "link_expired");
+      assert.strictEqual(yield* joining(byAda.link), "done");
     }).pipe(here),
   );
 

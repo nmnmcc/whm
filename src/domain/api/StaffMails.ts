@@ -145,8 +145,9 @@ export class MailingsApi extends HttpApiGroup.make("mailings")
       error,
     }),
     /**
-     * Sends a mail of the log once more, to anybody of the account and in any of its languages. It is written anew, so
-     * that it says how things are now. The one that went out before stays in the log.
+     * Sends a mail of the log once more, in any of its languages, to the owner or to a contact who gets copies of such
+     * mails or may see what it is about. It is written anew, so that it says how things are now. The one that went out
+     * before stays in the log.
      */
     HttpApiEndpoint.post("again", "/customers/:customerId/mails/:id/again", {
       params: { customerId: CustomerId, id: EmailLogId },
