@@ -35,7 +35,7 @@ export const StoreLive = HttpApiBuilder.group(Api, "store", (handlers) =>
         const taxed =
           stranger === undefined || visitor.customerId !== null
             ? {}
-            : { stranger: yield* TaxIds.vouch({ address: stranger, taxId: stranger.taxId }) };
+            : yield* TaxIds.vouch({ address: stranger, taxId: stranger.taxId });
         return yield* inquiry(Store.quote(cart, { ...visitor, ...taxed }));
       }),
   }),

@@ -194,8 +194,6 @@ export const store: CustomerTexts["store"] = {
       other: "Outros dados",
     },
     notes: "Observações",
-    awaitsTaxId: "Número de IVA não confirmado, impostos cobrados",
-    toProfile: "Perfil",
     orderFree: "Fazer pedido",
     pay: (amount: string): string => `Fazer pedido e pagar ${amount}`,
   },

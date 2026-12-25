@@ -38,15 +38,20 @@ export const of = (who: Taxed) =>
     return { taxes, relief: reliefFor(taxes) };
   });
 
+type Payer = Issuing.Payer & Taxed & { readonly payerId: ContactId | null };
+
 /**
- * The taxes of an account, which follow whoever pays for it. The number of a
+ * What decides the taxes of an account, which follow whoever pays for it. The number of a
  * contact who pays counts as confirmed if it is the one that was confirmed for the account.
  */
-export const ofAccount = Effect.fn("Taxes.ofAccount")(function* (
-  customer: Issuing.Payer & Taxed & { readonly payerId: ContactId | null },
-) {
+export const taxedOf = Effect.fn("Taxes.taxedOf")(function* (customer: Payer) {
   const { address, taxId } = yield* Issuing.payerOf(customer);
-  return yield* of({ ...customer, address, taxId });
+  return { ...customer, address, taxId };
+});
+
+/** The taxes of an account. */
+export const ofAccount = Effect.fn("Taxes.ofAccount")(function* (customer: Payer) {
+  return yield* of(yield* taxedOf(customer));
 });
 
 /** The customers who do not pay the taxes that prices contain, and the share of such a price that they pay. */
@@ -70,7 +75,7 @@ export const relieved = Effect.gen(function* () {
     where: { id: { in: Array.filter(Array.map(customers, Struct.get("payerId")), Predicate.isNotNull) } },
     columns: { id: true, address: true, taxId: true },
   });
-  const taxedOf = (customer: (typeof customers)[number]): Taxed =>
+  const paying = (customer: (typeof customers)[number]): Taxed =>
     Option.match(
       Array.findFirst(payers, ({ id }) => id === customer.payerId),
       { onNone: () => customer, onSome: ({ address, taxId }) => ({ ...customer, address, taxId }) },
@@ -79,7 +84,7 @@ export const relieved = Effect.gen(function* () {
   return {
     customers: pipe(
       customers,
-      Array.filter((customer) => Tax.isFree(policyFor(taxedOf(customer)))),
+      Array.filter((customer) => Tax.isFree(policyFor(paying(customer)))),
       Array.map(Struct.get("id")),
     ),
     share: Tax.net(contained, much) / much,

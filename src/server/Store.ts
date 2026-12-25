@@ -61,12 +61,14 @@ import * as Currencies from "./Currencies.ts";
 import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Limits from "./Limits.ts";
-import { asked, first, inquiry, known, Office } from "./Operation.ts";
+import type { Finding } from "./modules/Authority.ts";
+import { asked, first, inquiry, known, ofAccount, Office } from "./Operation.ts";
 import * as Premiums from "./Premiums.ts";
 import * as Pricing from "./Pricing.ts";
 import * as Registration from "./Registration.ts";
 import * as Renewals from "./Renewals.ts";
 import * as Taxes from "./Taxes.ts";
+import * as TaxIdStates from "./TaxIdStates.ts";
 import * as Traits from "./Traits.ts";
 import * as UsagePrices from "./UsagePrices.ts";
 import * as Whois from "./Whois.ts";
@@ -78,6 +80,8 @@ export interface Visitor extends ListLook {
   readonly customerId: CustomerId | null;
   /** What decides the taxes of somebody without one, as far as they have said it. */
   readonly stranger?: Taxed;
+  /** What an authority has just said of the number of that one. */
+  readonly finding?: Finding | null;
 }
 
 /** Whoever looks at prices, and how these are listed for them. */
@@ -88,7 +92,6 @@ interface Viewer extends Pricing.Buyer {
 interface Shopper {
   readonly buyer: Viewer;
   readonly currency: Currency;
-  readonly taxed: Taxed;
 }
 
 /** As long as somebody has not said where they are, they pay what people in the country of the operator do. */
@@ -112,7 +115,6 @@ const shopperOf = Effect.fn("Store.shopperOf")(function* ({
     return {
       buyer: { ...(yield* Pricing.buyerOf({ ...customer, language })), prices },
       currency: Struct.pick(money, ["code", "decimals"]),
-      taxed: customer,
     } satisfies Shopper;
   }
   const currency = Struct.pick(yield* Currencies.chosen(wanted), ["code", "decimals"]);
@@ -131,7 +133,6 @@ const shopperOf = Effect.fn("Store.shopperOf")(function* ({
       prices,
     },
     currency,
-    taxed: stranger,
   } satisfies Shopper;
 });
 
@@ -767,6 +768,10 @@ export const expectOrderable = Effect.fn("Store.expectOrderable")(function* (car
 /** What a cart costs without ordering it, and what of it cannot be ordered. */
 export const quote = Effect.fn("Store.quote")(function* (cart: Cart, visitor: Visitor) {
   yield* limitCodes(cart);
-  const { buyer, currency, taxed } = yield* shopperOf(visitor);
-  return yield* CartQuotes.quoteOf(cart, yield* Renewals.quoted(cart, buyer), buyer, currency, taxed);
+  const { buyer, currency } = yield* shopperOf(visitor);
+  const { customerId, finding = null, stranger = unknown } = visitor;
+  const taxId = yield* customerId === null
+    ? TaxIdStates.ofStranger(stranger, finding)
+    : ofAccount(customerId)(TaxIdStates.ofPayer);
+  return yield* CartQuotes.quoteOf(cart, yield* Renewals.quoted(cart, buyer), buyer, currency, taxId);
 });

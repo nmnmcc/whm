@@ -61,6 +61,7 @@ export const invoice: Messages["invoice"] = {
   refunded: "Zahlung erstattet",
   withdrawn: "Rechnung storniert",
   replaced: "Durch eine andere Rechnung ersetzt",
+  taxIdConfirmed: "USt-IdNr. bestätigt, Steuerschuldnerschaft des Leistungsempfängers",
   paidLate: "Zahlung überfällig",
   neverPaid: "Nicht bezahlt",
   waived: "Restbetrag erlassen",

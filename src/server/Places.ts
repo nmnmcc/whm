@@ -5,7 +5,7 @@
 import countryToCurrency from "country-to-currency";
 import { Array, Brand, Effect, Function, Option, pipe, Record, Result, Schema, String } from "effect";
 
-import { type Address, addressIn, type Whereabouts } from "#domain/Address";
+import { Address, addressIn, type Whereabouts } from "#domain/Address";
 import { Refused } from "#domain/Errors";
 import { addressLines, PartName, type Place, type Recipient } from "#domain/Places";
 import type { Registrant } from "#domain/Registrant";
@@ -71,6 +71,44 @@ export const postalOf = (where: Whereabouts | null): ReadonlyArray<string> => {
 /** The address of the company as lines, in the order of its country. */
 export const companyLines = ({ companyAddress }: Pick<Settings, "companyAddress">) =>
   companyAddress === null ? [] : linesOf(companyAddress);
+
+/** The postcode of a country at the beginning of a line, after the sign of the country that some put before it. */
+const townLine = (country: CountryCode): Option.Option<RegExp> =>
+  Option.map(
+    Option.fromNullishOr(dataOf(country)?.zip),
+    (postcode) => new RegExp(`^(?:[A-Z]{1,2}-)?(?<postcode>${postcode})[\\s–-]+(?<town>\\S.*)$`, "u"),
+  );
+
+/** A town with the area behind it, by its code. */
+const townWithArea = /^(.+) ([A-Z]{2,3})$/u;
+
+/**
+ * An address that others wrote in a few lines, such as a tax authority. The line with the postcode has the town, and what
+ * stands above it is the street. Nothing if there is no such line, as half an address is worse than none.
+ */
+export const readAddress = (country: CountryCode, text: string): Option.Option<Address> => {
+  const readFrom = (separator: string) =>
+    Option.gen(function* () {
+      const pattern = yield* townLine(country);
+      const lines = pipe(String.split(separator)(text), Array.map(String.trim), Array.filter(String.isNonEmpty));
+      const [index, { postcode = "", town = "" }] = yield* Array.findFirst(lines, (line, at) =>
+        Option.map(String.match(pattern)(line), ({ groups = {} }) => [at, groups] as const),
+      );
+      const [, name = "", code = ""] = Option.getOrElse(String.match(townWithArea)(town), () => []);
+      const hasArea = Array.some(dataOf(country)?.sub_regions ?? [], ({ key }) => key === code);
+      const locality = hasArea ? name : town;
+      return yield* Schema.decodeOption(Address)({
+        country,
+        area: hasArea ? code : "",
+        locality,
+        district: "",
+        postcode,
+        sortingCode: "",
+        lines: Array.filter(Array.take(lines, index), (line) => line !== locality),
+      });
+    });
+  return Option.orElse(readFrom("\n"), () => readFrom(","));
+};
 
 /** Where something is: in a country, and in an area of it, if it is told. */
 interface Located {

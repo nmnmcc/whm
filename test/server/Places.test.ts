@@ -1,5 +1,5 @@
 import { assert, describe, it, layer } from "@effect/vitest";
-import { Array, Effect, Struct } from "effect";
+import { Array, Effect, Option, Struct } from "effect";
 
 import { Profile } from "#domain/Accounts";
 import type { Address } from "#domain/Address";
@@ -11,7 +11,7 @@ import { Database } from "#server/database/Database";
 import * as Management from "#server/Management";
 import { known, operation } from "#server/Operation";
 import * as Payments from "#server/Payments";
-import { placeOf, verifyArea } from "#server/Places";
+import { placeOf, readAddress, verifyArea } from "#server/Places";
 import * as Settings from "#server/Settings";
 
 import { answerOf } from "../support/desk.ts";
@@ -86,4 +86,46 @@ layer(World.layer, { buildPerTest: true })("An address in an area that its count
       assert.deepStrictEqual(answers, Array.replicate("address_area_unknown", answers.length));
     }),
   );
+});
+
+/** What is read of an address that others wrote. */
+const read = (country: string, text: string) => {
+  const found = Option.getOrNull(readAddress(CountryCode.make(country), text));
+  return found === null ? null : [found.lines, found.postcode, found.locality, found.area];
+};
+
+describe("An address that others wrote", () => {
+  it("is taken apart where its postcode stands", () => {
+    assert.deepStrictEqual(read("FR", "12 RUE DE LA REPUBLIQUE\n69001 LYON"), [
+      ["12 RUE DE LA REPUBLIQUE"],
+      "69001",
+      "LYON",
+      "",
+    ]);
+    assert.deepStrictEqual(read("AT", "Ring 1\nAT-1010 Wien"), [["Ring 1"], "1010", "Wien", ""]);
+    assert.deepStrictEqual(read("LU", "1, RUE DU FORT\nL-1234  LUXEMBOURG"), [
+      ["1, RUE DU FORT"],
+      "1234",
+      "LUXEMBOURG",
+      "",
+    ]);
+    assert.deepStrictEqual(read("NL", "\nSTRAAT 00012\n1234AB AMSTERDAM\n"), [
+      ["STRAAT 00012"],
+      "1234AB",
+      "AMSTERDAM",
+      "",
+    ]);
+    assert.deepStrictEqual(read("IT", "VIA ROMA 1 \n20121 MILANO MI\n"), [["VIA ROMA 1"], "20121", "MILANO", "MI"]);
+  });
+
+  it("may be in one line, with the town twice", () => {
+    assert.deepStrictEqual(read("HR", "Ulica 1, Zagreb, 10000 Zagreb"), [["Ulica 1"], "10000", "Zagreb", ""]);
+    assert.deepStrictEqual(read("PL", "UL. PROSTA 1, 00-001 WARSZAWA"), [["UL. PROSTA 1"], "00-001", "WARSZAWA", ""]);
+  });
+
+  it("is none if half of it cannot be read", () => {
+    assert.isNull(read("RO", "MUNICIPIUL BUCURESTI, SECTOR 1\nSTR. LUNGA, NR. 1"));
+    assert.isNull(read("FR", "69001 LYON"));
+    assert.isNull(read("FR", ""));
+  });
 });

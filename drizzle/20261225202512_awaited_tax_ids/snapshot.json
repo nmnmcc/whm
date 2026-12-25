@@ -1,0 +1,50 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "a9cc6865-4dee-48be-96cf-b5a8807ae3ad",
+  "prevIds": [
+    "8c6e4c28-0958-4ad0-91c3-b3b7526b3bf0",
+    "00415be2-9305-42dd-a02a-44c14c80904a",
+    "1377ae84-cad4-4b45-bead-5f48cbfffe04",
+    "6be18e05-5cfe-47f7-868d-3e149a19d0fe"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "invoices",
+        "awaits_tax_id"
+      ],
+      "writes": [
+        "s|col|public.invoices.awaits_tax_id",
+        "n|col|public.invoices.awaits_tax_id",
+        "e|col|public.invoices.awaits_tax_id"
+      ],
+      "reads": [
+        "n|tbl|public.invoices",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoices",
+        "name": "awaits_tax_id",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}
