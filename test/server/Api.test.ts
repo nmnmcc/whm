@@ -1075,6 +1075,19 @@ layer(services, { buildPerTest: true })("The API", (test) => {
     }),
   );
 
+  test.effect("has no browser and no proxy keep what it answers, unless an answer says itself for how long", () =>
+    Effect.gen(function* () {
+      const { token } = yield* World.signUp({ email: Email.make("ada@example.com"), password });
+      const own = yield* send("/api/account", { headers: { cookie: cookieOf("customer", token) } });
+      assert.strictEqual(own.status, 200);
+      assert.strictEqual(own.headers.get("cache-control"), "no-store");
+      const refused = yield* send("/api/account");
+      assert.strictEqual(refused.status, 401);
+      assert.strictEqual(refused.headers.get("cache-control"), "no-store");
+      assert.strictEqual((yield* send("/api/nowhere")).headers.get("cache-control"), "no-store");
+    }),
+  );
+
   test.effect("signs customers in with a code, in the browser that has asked for it and from no other page", () =>
     Effect.gen(function* () {
       const email = Email.make("ada@example.com");

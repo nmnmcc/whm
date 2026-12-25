@@ -123,7 +123,8 @@ curl "$WSCTL/api/staff/reports/income/file?from=2026-12-01&until=2026-12-31" \
   --header "Authorization: Bearer $KEY" --output income.csv
 ```
 
-Calls that have nothing to tell answer with status 204 and no body.
+Calls that have nothing to tell answer with status 204 and no body. Every answer says `Cache-Control: no-store`, so that no
+browser and no proxy on the way keeps what was meant for one reader. Only documents and files say something else.
 
 ## Values
 
