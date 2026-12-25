@@ -36,6 +36,7 @@ import * as Hooks from "#server/hooks/Hooks";
 import * as JobStore from "#server/JobStore";
 import * as Ledger from "#server/Ledger";
 import * as Mails from "#server/Mails";
+import * as Merging from "#server/Merging";
 import * as Modules from "#server/Modules";
 import { inquiry, ofAccount, operation } from "#server/Operation";
 import * as PaymentLinks from "#server/PaymentLinks";
@@ -538,7 +539,7 @@ layer(World.layer, { buildPerTest: true })("An account that nobody pays in", (te
   );
 });
 
-const mergeOf = (one: CustomerId, other: CustomerId) => Desk.answerOf(operation(Erasure.merge(one, other)));
+const mergeOf = (one: CustomerId, other: CustomerId) => Desk.answerOf(operation(Merging.merge(one, other)));
 
 layer(World.layer, { buildPerTest: true })("Two accounts that become one", (test) => {
   test.effect("are the one that remains, with all that both had", () =>
@@ -564,13 +565,23 @@ layer(World.layer, { buildPerTest: true })("Two accounts that become one", (test
             ),
         );
 
-      yield* operation(Erasure.merge(id, remaining));
+      const adminId = yield* Desk.addAdmin("Daily", [], { notices: { customers: "digest" } });
+      const link = `https://example.com/admin/customers/${id}`;
+      yield* operation(
+        Digests.keep({ adminId, mailId: someMail, subject: "Changed: Zenobia Quill", link, names: [id] }),
+      );
+
+      yield* operation(Merging.merge(id, remaining));
       assert.isUndefined(yield* statusOf(id));
+      // Only what tells of the merger itself still knows which account that was.
+      assert.deepStrictEqual(yield* tablesWith([id]), ["activities"]);
       assert.isTrue(Array.every(yield* rowsOf(id), (rows) => rows === 0));
       assert.strictEqual((yield* World.invoiceNow(owed.id)).customerId, remaining);
       assert.strictEqual((yield* World.invoiceNow(owed.id)).buyer.name, "Zenobia Quill");
       assert.strictEqual((yield* World.serviceNow(service.id)).customerId, remaining);
-      assert.strictEqual(yield* World.creditOf(remaining), 350);
+      // The credit of both pays what is open.
+      assert.strictEqual(yield* World.creditOf(remaining), 0);
+      assert.strictEqual((yield* World.invoiceNow(owed.id)).credit, 350);
       assert.lengthOf(yield* read.query.payMethods.findMany({ where: { customerId: remaining } }), 1);
       assert.lengthOf(yield* read.query.affiliates.findMany({ where: { customerId: remaining } }), 1);
 
@@ -586,8 +597,6 @@ layer(World.layer, { buildPerTest: true })("Two accounts that become one", (test
 
       // What was waiting for the one goes on for the other.
       assert.deepStrictEqual(yield* jobsNaming(id), []);
-      yield* World.onAccount(remaining, Billing.payFromCredit(owed.id));
-      assert.strictEqual(yield* World.creditOf(remaining), 0);
     }),
   );
 
@@ -605,7 +614,7 @@ layer(World.layer, { buildPerTest: true })("Two accounts that become one", (test
           writer.update(tables.tickets).set({ contactId: contact.id }).where(eq(tables.tickets.id, theirs.id)),
         ),
       );
-      yield* operation(Erasure.merge(id, remaining));
+      yield* operation(Merging.merge(id, remaining));
       const people = yield* read.query.contacts.findMany({ where: { customerId: remaining } });
       assert.deepStrictEqual(Array.map(people, Struct.get("name")), ["Zenobia Quill"]);
       assert.isNull((yield* read.query.tickets.findFirst({ where: { id: theirs.id } }))?.contactId);
@@ -617,8 +626,8 @@ layer(World.layer, { buildPerTest: true })("Two accounts that become one", (test
       const { id: remaining } = yield* World.addCustomer("Zenobia Quill", { email });
       yield* Desk.addContact(remaining, { email: contactEmail });
       const { id: stranger } = yield* World.addCustomer("Zenobia Quill", { email: contactEmail, isProven: false });
-      const told = yield* Desk.telling(operation(Erasure.merge(stranger, remaining)));
-      assert.deepStrictEqual(told, ["AccountInvitation to Contact"]);
+      const told = yield* Desk.telling(operation(Merging.merge(stranger, remaining)));
+      assert.deepStrictEqual(told, ["AccountInvitation to Contact", "AccountsMerged to Person"]);
       const { read } = yield* Database;
       const people = yield* read.query.contacts.findMany({ where: { customerId: remaining } });
       assert.strictEqual(people.length, 1);
@@ -633,7 +642,7 @@ layer(World.layer, { buildPerTest: true })("Two accounts that become one", (test
       yield* answer(id, { tax_office: Redacted.make("Mitte") });
       const { id: remaining } = yield* World.addCustomer("Grace Hopper");
       yield* answer(remaining, { nickname: Redacted.make("Amazing Grace") });
-      yield* operation(Erasure.merge(id, remaining));
+      yield* operation(Merging.merge(id, remaining));
       const { read } = yield* Database;
       const kept = yield* read
         .select({ key: tables.fields.key, value: tables.fieldValues.value })
@@ -705,7 +714,7 @@ layer(World.layer, { buildPerTest: true })("What else keeps something of custome
       const { id: other } = yield* World.addCustomer("Grace Hopper");
       yield* client`insert into loyalty.points values (${id}, 3), (${other}, 4)`;
       const points = client`select member::text, points from loyalty.points order by points`;
-      yield* operation(Erasure.merge(id, other));
+      yield* operation(Merging.merge(id, other));
       assert.deepStrictEqual(yield* points, [
         { member: other, points: 3 },
         { member: other, points: 4 },
@@ -759,7 +768,7 @@ layer(World.layer, { buildPerTest: true })("What else keeps something of custome
   test.effect("forgets an account and joins two in the same transaction", () =>
     Effect.gen(function* () {
       const { id, other } = yield* furnish;
-      yield* operation(Erasure.merge(id, other)).pipe(taking(holder));
+      yield* operation(Merging.merge(id, other)).pipe(taking(holder));
       assert.deepStrictEqual(yield* kept, [other, other]);
       yield* World.onAccount(other, Erasure.erase(true)).pipe(taking(holder));
       assert.deepStrictEqual(yield* kept, []);
@@ -771,7 +780,7 @@ layer(World.layer, { buildPerTest: true })("What else keeps something of custome
       const { id, other } = yield* furnish;
       const erased = World.onAccount(id, Erasure.erase(true)).pipe(taking(holder, refusing));
       assert.strictEqual(yield* Desk.answerOf(erased), "in_use");
-      const merged = operation(Erasure.merge(id, other)).pipe(taking(holder, refusing));
+      const merged = operation(Merging.merge(id, other)).pipe(taking(holder, refusing));
       assert.strictEqual(yield* Desk.answerOf(merged), "in_use");
       assert.sameMembers(yield* kept, [id, other]);
       assert.strictEqual(yield* statusOf(id), "active");

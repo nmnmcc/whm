@@ -76,6 +76,8 @@ export interface Labelled {
    * the rest is right, such as what the operator demands. What the schema itself refuses need not be said.
    */
   readonly isDemanded?: boolean;
+  /** Why what it holds will be refused, if the page knows that before the form is sent. */
+  readonly refused?: string | undefined;
 }
 
 /** How a text of several lines is written. Without rows it is a single line. */
@@ -188,7 +190,7 @@ export const of = <M, Whole extends object>(
   /** What every field says of itself, whatever it looks like. */
   const about = (
     path: string,
-    { hint, isDemanded = false, label, wrong }: Leading,
+    { hint, isDemanded = false, label, refused, wrong }: Leading,
     isRequired: boolean,
     isEmpty: boolean,
   ): About => ({
@@ -197,7 +199,8 @@ export const of = <M, Whole extends object>(
     hint,
     problem:
       saidBy(path) ??
-      said(form.problem(path) ?? wrong ?? (isDemanded && isEmpty && form.wasTried ? missing : undefined)),
+      said(form.problem(path) ?? wrong ?? (isDemanded && isEmpty && form.wasTried ? missing : undefined)) ??
+      refused,
     isRequired: isRequired || isDemanded,
   });
 

@@ -151,6 +151,13 @@ export const mail: Messages["mail"] = {
         "Falls Sie das nicht erwartet haben, wenden Sie sich bitte umgehend an uns.",
       ),
     },
+    AccountsMerged: {
+      subject: "Zwei Konten bei {{company}} sind jetzt eines",
+      body: letter(
+        "das Konto von {{former}} ({{email}}) bei {{company}} gehört jetzt zum Konto von {{customer}}. Seine Dienste, Domains, Rechnungen und Anfragen sind dort, und wer auf eines der beiden Zugriff hatte, hat ihn jetzt auf alles.",
+        "Falls Sie das nicht erwartet haben, wenden Sie sich bitte umgehend an uns.",
+      ),
+    },
     AccountOffered: {
       subject: "{{owner}} möchte Ihnen das Konto von {{customer}} übergeben",
       body: letter(

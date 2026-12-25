@@ -147,6 +147,12 @@ const unread = ({ payload }: HttpApiEndpoint.Top) => {
   );
 };
 
+/**
+ * How every router reads an address. What is sealed into a link is longer than what a router takes from a path by
+ * itself, and a page whose secret it does not take is found as any other page, whose address the log says.
+ */
+export const routing = { maxParamLength: 1000 };
+
 /** Tells whoever asked the trace of their request, by which others who take part in it, and the log, know it. */
 export const traced = HttpMiddleware.make((httpEffect) =>
   Effect.gen(function* () {

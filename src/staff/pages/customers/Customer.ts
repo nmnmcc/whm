@@ -30,7 +30,7 @@ import { Recurring } from "../sales/Recurring.ts";
 import { AboutCustomer } from "./About.ts";
 import { Calling } from "./Calling.ts";
 import { CustomerActions } from "./CustomerActions.ts";
-import { Endings } from "./Endings.ts";
+import { Erasing } from "./Erasing.ts";
 import { type Customer as Found, CustomerPage, GetCustomer } from "./Frame.ts";
 import { mayCheckCallers } from "./PinCheck.ts";
 import * as Records from "./Records.ts";
@@ -125,7 +125,7 @@ export const Customer = Html.component({
       const { texts, visit, words } = h.reads;
       const { format, messages } = words;
       const { common } = messages;
-      const { call, customer: own, erase, fields: labels, merge, notes: noted } = texts.customers;
+      const { call, customer: own, erase, fields: labels, notes: noted } = texts.customers;
       const { billing, sales, titles } = texts;
       const { activities, billables, customer, domains, invoices, mails, notes, orders, projects, quotes } = h.queries;
       const { services, tickets } = h.queries;
@@ -445,8 +445,7 @@ export const Customer = Html.component({
         if (search.form === undefined) return null;
         if (search.form === "due") return visit.may("billing.change") ? billing.ahead.due : null;
         if (search.form === "call") return mayCheckCallers(visit) ? call.open : null;
-        const isAllowed = visit.may("customers.delete") && (search.form === "erase" || visit.may("customers.access"));
-        return isAllowed ? { merge, erase }[search.form].title(name) : null;
+        return visit.may("customers.delete") ? erase.title(name) : null;
       };
 
       return CustomerPage(
@@ -469,7 +468,7 @@ export const Customer = Html.component({
                       ? DueInvoices(h, { props: { id: params.id } })
                       : search.form === "call"
                         ? Calling(h, { props: { customer: found } })
-                        : Endings(h, { props: { customer: found, form: search.form, otherId: search.other ?? null } }),
+                        : Erasing(h, { props: { id: params.id } }),
               },
             }),
           ),

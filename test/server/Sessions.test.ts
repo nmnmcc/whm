@@ -122,7 +122,7 @@ layer(World.layer, { buildPerTest: true })("Being signed in", (test) => {
       const boss = yield* install;
       const customer = yield* World.addCustomer();
       const token = yield* begin(boss);
-      const acting = yield* World.onAccount(customer.id, Sessions.act(boss)).pipe(asAdmin(boss));
+      const acting = yield* World.onAccount(customer.id, Sessions.act(boss, token)).pipe(asAdmin(boss));
       assert.isTrue(Option.isSome(yield* Sessions.customerOf(acting, office)));
 
       const [, own] = yield* inquiry(Staff.sessions(boss.id, token)).pipe(asAdmin(boss));
@@ -130,6 +130,41 @@ layer(World.layer, { buildPerTest: true })("Being signed in", (test) => {
       if (own !== undefined) yield* operation(Staff.endSession(boss.id, own.id)).pipe(asAdmin(boss));
       assert.isFalse(yield* isStaff(token));
       assert.isTrue(Option.isNone(yield* Sessions.customerOf(acting, office)), "who is out acts for nobody");
+    }),
+  );
+
+  test.effect("lets nobody act for a customer for longer than they are signed in themselves", () =>
+    Effect.gen(function* () {
+      const boss = yield* install;
+      const customer = yield* World.addCustomer();
+      yield* operation(Settings.save({ staffSessionHours: 1 })).pipe(asAdmin(boss));
+      const token = yield* begin(boss);
+      yield* TestClock.adjust("50 minutes");
+      const acting = yield* World.onAccount(customer.id, Sessions.act(boss, token)).pipe(asAdmin(boss));
+      assert.isTrue(Option.isSome(yield* Sessions.customerOf(acting, office)));
+      yield* TestClock.adjust("20 minutes");
+      assert.isFalse(yield* isStaff(token));
+      assert.isTrue(Option.isNone(yield* Sessions.customerOf(acting, office)), "an hour after they signed in");
+    }),
+  );
+
+  test.effect("goes on for whoever acts for a customer, as they are there", () =>
+    Effect.gen(function* () {
+      const boss = yield* install;
+      const customer = yield* World.addCustomer();
+      yield* operation(Settings.save({ staffIdleMinutes: 30 })).pipe(asAdmin(boss));
+      const token = yield* begin(boss);
+      const acting = yield* World.onAccount(customer.id, Sessions.act(boss, token)).pipe(asAdmin(boss));
+      yield* Effect.forEach(Array.range(1, 6), () =>
+        Effect.gen(function* () {
+          yield* TestClock.adjust("10 minutes");
+          assert.isTrue(Option.isSome(yield* Sessions.customerOf(acting, office)));
+        }),
+      );
+      assert.isTrue(yield* isStaff(token), "after an hour for the customer alone");
+      yield* TestClock.adjust("40 minutes");
+      assert.isTrue(Option.isNone(yield* Sessions.customerOf(acting, office)));
+      assert.isFalse(yield* isStaff(token));
     }),
   );
 
@@ -192,7 +227,7 @@ layer(World.layer, { buildPerTest: true })("Being signed in", (test) => {
       const boss = yield* install;
       const customer = yield* World.addCustomer();
       const token = yield* begin(boss);
-      const acting = yield* World.onAccount(customer.id, Sessions.act(boss)).pipe(asAdmin(boss));
+      const acting = yield* World.onAccount(customer.id, Sessions.act(boss, token)).pipe(asAdmin(boss));
       const { key } = yield* operation(
         Staff.addKey(boss.id, { description: "Portal", permissions: ["all"], networks: [], days: null }),
       ).pipe(asAdmin(boss));
