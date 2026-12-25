@@ -13,7 +13,7 @@ import type { RegistrarName } from "#domain/Modules";
 import { PromotionCode, type PromotionInput } from "#domain/Promotions";
 import { Rate } from "#domain/Rate";
 import { CartQuote, FoundDomains, type Narrowing, type Offer, Storefront, StoreProduct } from "#domain/Store";
-import { CurrencyCode, Extension, HostName, Slug } from "#domain/Text";
+import { CountryCode, CurrencyCode, Extension, HostName, Slug } from "#domain/Text";
 import type { ProductStatus } from "#domain/Vocabulary";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
@@ -164,6 +164,84 @@ layer(World.layer, { buildPerTest: true })("The store", (test) => {
       const { currency, groups } = yield* inquiry(Store.front({ ...as(id), currency: jpy }));
       assert.strictEqual(currency.code, World.usd);
       assert.deepStrictEqual(groups[0]?.products[0]?.offers, [offer("monthly", 800)]);
+    }),
+  );
+
+  test.effect("lists prices with the taxes of the place that somebody looks from, or without them", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ taxes: true, taxDomains: true });
+      const vat = { level: 1, name: { en: "VAT", fr: "TVA" }, area: null, follows: false } as const;
+      yield* operation(TaxRules.add({ ...vat, country: CountryCode.make("FR"), rate: Rate.make(20_000) }));
+      yield* World.addProduct({ prices: { monthly: 1000 } });
+      const listed = Effect.fnUntraced(function* (look: Partial<Store.Visitor>) {
+        const { groups, taxes } = yield* inquiry(Store.front({ ...guest, ...look }));
+        const [offered] = groups[0]?.products[0]?.offers ?? [];
+        const extensions = yield* inquiry(Store.extensions({ ...guest, ...look }));
+        assert.deepStrictEqual(extensions.taxes, taxes);
+        return [offered?.price, extensions.extensions[0]?.prices[0]?.register, taxes.areIncluded, taxes.levels];
+      });
+      const country = CountryCode.make("FR");
+      const levels = [{ name: "VAT", rate: 20_000 }];
+      assert.deepStrictEqual<unknown>(yield* listed({}), [1000, 1200, false, []]);
+      assert.deepStrictEqual<unknown>(yield* listed({ country }), [1000, 1200, false, levels]);
+      assert.deepStrictEqual<unknown>(yield* listed({ country, prices: "with_taxes" }), [1200, 1440, true, levels]);
+      yield* World.setRules({ taxes: true, taxDomains: true, taxInclusive: true });
+      assert.deepStrictEqual<unknown>(yield* listed({ country, prices: "without_taxes" }), [833, 1000, false, levels]);
+    }),
+  );
+
+  test.effect("lists what can be had beside its products once, with all of them that it is for", () =>
+    Effect.gen(function* () {
+      const small = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const large = yield* World.addProduct({ prices: { monthly: 2000 } });
+      yield* World.addAddon(small, 300, 0);
+      const option = { hidden: false, moduleKey: "" };
+      const value = { id: null, moduleValue: "", hidden: false };
+      yield* operation(
+        Options.add({
+          name: { en: "Extras" },
+          description: {},
+          products: [small, large],
+          options: [
+            {
+              ...option,
+              id: null,
+              kind: "select",
+              name: { en: "System" },
+              values: [
+                { ...value, name: { en: "Linux" }, prices: [] },
+                { ...value, name: { en: "Windows" }, prices: [monthly(1500)] },
+              ],
+            },
+            {
+              ...option,
+              id: null,
+              kind: "quantity",
+              name: { en: "Storage" },
+              unit: { en: "GB" },
+              minimum: 0,
+              maximum: 100,
+              step: 10,
+              onlyMore: false,
+              prices: [monthly(20)],
+            },
+          ],
+        }),
+      );
+      const { extras } = yield* inquiry(Store.front(guest));
+      assert.deepStrictEqual<unknown>(
+        Array.map(extras, ({ name, offers, products, value: chosen }) => [
+          name.text,
+          chosen?.text,
+          products,
+          offers[0].price,
+        ]),
+        [
+          ["Backups", undefined, [small], 300],
+          ["System", "Windows", [small, large], 1500],
+          ["Storage", "10 GB", [small, large], 200],
+        ],
+      );
     }),
   );
 

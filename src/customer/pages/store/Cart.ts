@@ -20,7 +20,6 @@ import { Basket, Change, changing, countOf, type Item } from "../../Basket.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { Currencies } from "./Currencies.ts";
 import { DomainForm, TermChoice, TermFields } from "./Domains.ts";
 import { Empty } from "./Empty.ts";
 import { inquiryOf } from "./FirstOrder.ts";
@@ -246,7 +245,6 @@ export const Cart = Html.component({
           h.section.class("stack stack-l").children(
             Head(h, {
               title: page.title(h.h1),
-              actions: [Currencies(h, words, store, visit, CustomerRoute.print(h.props.route))],
             }),
             isRead
               ? countOf(contents) === 0

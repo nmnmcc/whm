@@ -14,6 +14,5 @@ export const home: CustomerTexts["home"] = {
   noWebsites: "ウェブサイトはありません",
   noTickets: "対応中のお問い合わせはありません",
   endsOn: (day: string) => `${day}に終了`,
-  offers: "商品",
   allOffers: "すべて",
 };

@@ -311,6 +311,7 @@ export const setup: StaffTexts["setup"] = {
       panels: "Painéis",
       domains: "Busca de domínio",
       products: "Produtos",
+      status: "Status da rede",
       news: "Novidades",
       help: "Ajuda",
     },

@@ -61,6 +61,8 @@ export const reader: Component.Props<typeof Words> = {
     timeZone: "Europe/Berlin",
     isOwnTime: true,
     currency: null,
+    country: null,
+    prices: null,
     mode: "system",
   },
   openedAt: DateTime.makeUnsafe("2026-03-01T12:00:00Z"),

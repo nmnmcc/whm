@@ -4,8 +4,9 @@ import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Loaded } from "#components/Loaded";
+import { Prose } from "#components/Prose";
 import { wordingOf, Words } from "#components/Words";
-import { Shelf } from "#customer/pages/store/Shelf";
+import { Compared } from "#customer/pages/store/Shelf";
 import { type Catalog, load, reworded } from "#customer/Texts";
 import { ProductId } from "#domain/Ids";
 import { Language } from "#domain/Language";
@@ -43,17 +44,23 @@ const storeIn = (language: Language, catalog: Catalog) =>
       const reading = { ...visit.reading, language };
       const said = reworded({ reading, words: preview.words }, catalog);
       const wording = wordingOf({ site: visit.site, reading, openedAt: words.openedAt, messages: said.shared });
-      const { group } = preview;
+      const { currency, extras, group } = preview;
       const [product] = group.products;
       if (product === undefined) return h.p.class("faint").children(texts.catalog.products.notInCurrency);
       const found = (text: typeof name) => wording.find(text) ?? { text: "", language };
-      return h.div.attrs({ inert: "", lang: language }).children(
-        Shelf(h, wording, said.texts.store, {
-          currency: preview.currency,
-          group: { ...group, products: [{ ...product, name: found(name), description: found(description) }] },
-          heading: (title) => h.h3(title),
-        }),
-      );
+      const told = found(description).text;
+      return h.div
+        .class("stack")
+        .attrs({ inert: "", lang: language })
+        .children(
+          Compared(h, wording, said.texts.store, {
+            currency,
+            cycle: undefined,
+            extras,
+            group: { ...group, products: [{ ...product, name: found(name) }] },
+          }),
+          told !== "" && Prose(h, told),
+        );
     },
   });
 

@@ -2,6 +2,7 @@ import type { CustomerTexts } from "../../en/customer/index.ts";
 
 export const content: CustomerTexts["content"] = {
   news: {
+    title: "标题",
     others: "其他新闻",
     subscribe: "订阅",
     copyLink: "复制链接",

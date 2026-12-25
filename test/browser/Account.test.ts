@@ -353,7 +353,7 @@ layer(services, {
       const problems = listenTo(page);
       yield* asked(() => page.goto(at(`/tickets/${number}`), { waitUntil: "networkidle" }));
       const offers = page.locator("main .message-staff .card");
-      yield* asked(() => offers.getByRole("link", { name: "Business wählen" }).waitFor());
+      yield* asked(() => offers.getByRole("link", { name: "Business bestellen" }).waitFor());
       const domain = offers.filter({ hasText: "toechterlein.de" });
       yield* asked(() => domain.getByRole("button", { name: "In den Warenkorb" }).click());
       yield* asked(() => domain.getByRole("link", { name: "Im Warenkorb" }).waitFor());

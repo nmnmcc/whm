@@ -14,6 +14,5 @@ export const home: CustomerTexts["home"] = {
   noWebsites: "没有网站",
   noTickets: "没有未解决的工单",
   endsOn: (day: string) => `${day} 终止`,
-  offers: "产品",
   allOffers: "全部",
 };

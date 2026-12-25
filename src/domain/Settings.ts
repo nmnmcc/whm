@@ -299,7 +299,7 @@ const usual = {
   startHeadline: setting(MaybeLine, {}),
   startText: setting(TranslatedNotes, {}),
   /** What is on the first page, from top to bottom. */
-  startParts: setting(Schema.UniqueArray(StartPart), ["panels", "domains", "products", "news", "help"]),
+  startParts: setting(Schema.UniqueArray(StartPart), ["panels", "domains", "products", "status", "news"]),
   startPanels: setting(Schema.Array(StartPanel).check(Schema.isMaxLength(24)), []),
 
   menu: setting(Menu, [

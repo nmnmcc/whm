@@ -101,6 +101,8 @@ interface Digits {
   readonly finer: number;
   /** Whether it says what something changes by, and always has a sign. */
   readonly isChange?: boolean;
+  /** Whether a whole amount is written without decimals. */
+  readonly isShort?: boolean;
 }
 
 const build = (reader: Reader) => {
@@ -140,11 +142,12 @@ const build = (reader: Reader) => {
   /** Amounts with the sign of their currency, or without one. */
   const amounts = kept(
     50,
-    ({ decimals, finer, isChange = false, sign }: Digits & { readonly sign: CurrencyCode | null }) =>
-      `${sign} ${decimals} ${finer} ${isChange}`,
-    ({ decimals, finer, isChange = false, sign }) =>
+    ({ decimals, finer, isChange = false, isShort = false, sign }: Digits & { readonly sign: CurrencyCode | null }) =>
+      `${sign} ${decimals} ${finer} ${isChange} ${isShort}`,
+    ({ decimals, finer, isChange = false, isShort = false, sign }) =>
       new Intl.NumberFormat(locale, {
         signDisplay: isChange ? "exceptZero" : "auto",
+        trailingZeroDisplay: isShort ? "stripIfInteger" : "auto",
         ...(sign === null ? { useGrouping: false } : { style: "currency", currency: sign }),
         minimumFractionDigits: decimals,
         maximumFractionDigits: decimals + finer,
@@ -207,6 +210,9 @@ const build = (reader: Reader) => {
     /** A percentage without its sign, in a field to fill in. */
     percentage: (rate: Rate.Rate): string => plain.format((rate / Rate.whole) * 100),
     money: ({ amount, currency: { code, decimals } }: Money): string => written(amount, { decimals, finer: 0 }, code),
+    /** The same in large type and in small tiles, where a whole amount has no decimals. */
+    shortMoney: ({ amount, currency: { code, decimals } }: Money): string =>
+      written(amount, { decimals, finer: 0, isShort: true }, code),
     /** By how much an amount is changed, such as "+€2.00". */
     moneyChange: ({ amount, currency: { code, decimals } }: Money): string =>
       written(amount, { decimals, finer: 0, isChange: true }, code),
@@ -280,6 +286,9 @@ const build = (reader: Reader) => {
     /** The days of a span, the last included. */
     span: ({ from, until }: Span): string => days.formatRange(midnight(from), midnight(until)),
     instant: (instant: DateTime.Utc): string => instants.format(DateTime.toEpochMillis(instant)),
+    /** From one moment to another, with the day. */
+    instants: ({ from, until }: { readonly from: DateTime.Utc; readonly until: DateTime.Utc }): string =>
+      instants.formatRange(DateTime.toEpochMillis(from), DateTime.toEpochMillis(until)),
     /** A moment without its year, where many stand beside each other. */
     instantInShort: (instant: DateTime.Utc): string =>
       new Intl.DateTimeFormat(locale, {
