@@ -94,6 +94,7 @@ const shapes = {
   bic: "a BIC of 8 or 11 letters and digits",
   peppol_id: "a Peppol ID of the account for Peppol",
   buyer_reference: "a Leitweg-ID or a buyer reference",
+  year: "a year such as 2027",
   zone: "the name of a time zone",
 } as const;
 export const Shape = Schema.Literals(Struct.keys(shapes));
