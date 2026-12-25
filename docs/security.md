@@ -82,6 +82,8 @@ a member who may change them, allows or declines it:
 
 - To ask changes nothing. Whoever allows it [confirms first that it is them](#before-what-weighs-much). Nobody allows themselves
   anything, nor others what they do not have for good themselves.
+- An answer is to the request that the page shows. If the member has asked for something else meanwhile, nothing is allowed or
+  declined: the page says that the request exists no longer, and shows the new one once it is loaded again.
 - What is allowed for a while ends by itself, also where the member is signed in, at most a minute late. **End** on their page
   ends it before. With such a permission a member does what others with it do, but mails do not bring them passwords of services.
 - A request that nobody answers is void after 7 days. Whoever asks for something else before that asks for both with it, and

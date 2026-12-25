@@ -197,6 +197,16 @@ export const openOf = (request: KeptRequest | null, now: DateTime.Utc): OpenRequ
   return DateTime.isGreaterThan(expiresAt, now) ? { ...request, expiresAt } : null;
 };
 
+/**
+ * The request that somebody answers. Whoever allows or declines says which one they have seen, as the member may have
+ * asked for something else since.
+ */
+export const AnsweredRequest = Schema.Struct({
+  /** When the member asked, as the request itself tells it. */
+  askedAt: Schema.DateTimeUtc,
+});
+export type AnsweredRequest = typeof AnsweredRequest.Type;
+
 /** Something that a member may do for a while, besides what they may do anyway. */
 export const PermissionGrant = Schema.Struct({ permission: ContactPermission, until: Schema.DateTimeUtc });
 export type PermissionGrant = typeof PermissionGrant.Type;
