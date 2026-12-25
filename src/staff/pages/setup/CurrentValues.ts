@@ -104,7 +104,6 @@ export const currentValues = (
       : rules.acceptPaidOrders
         ? setting.acceptPaidOrders.label
         : "",
-    OrderLabels: number(state.orderLabels),
     domains: Array.isReadonlyArrayEmpty(noticeDays) ? "" : now.notices(list(noticeDays)),
     automation: format.hour(rules.dailyHour),
     projects: onOff(rules.projects),

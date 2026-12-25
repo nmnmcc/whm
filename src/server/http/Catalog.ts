@@ -16,6 +16,8 @@ import * as ProductSales from "../ProductSales.ts";
 import * as ProductTranslations from "../ProductTranslations.ts";
 import * as ProductVersions from "../ProductVersions.ts";
 import * as Promotions from "../Promotions.ts";
+import * as PromotionSales from "../PromotionSales.ts";
+import * as PromotionTrials from "../PromotionTrials.ts";
 import * as UsagePrices from "../UsagePrices.ts";
 import { explained } from "./Elsewhere.ts";
 
@@ -67,6 +69,11 @@ export const CatalogLive = HttpApiBuilder.group(Api, "catalog", (handlers) =>
     removeOptionGroup: ({ params }) => operation(Options.remove(params.id)),
 
     promotions: ({ query }) => inquiry(Promotions.list(query)),
+    promotionCounts: ({ query }) => inquiry(Promotions.counts(query)),
+    promotionIncomes: ({ query }) => inquiry(PromotionSales.incomes(query)),
+    promotionUse: ({ params }) => inquiry(PromotionSales.use(params.id)),
+    tryPromotion: ({ payload }) => inquiry(PromotionTrials.tryOut(payload)),
+    stopPromotion: ({ params, payload }) => operation(Promotions.stop(params.id, payload)),
     addPromotion: ({ payload }) => operation(Promotions.add(payload)),
     addPromotions: ({ payload }) => operation(Promotions.addAll(payload)),
     promotion: ({ params }) => inquiry(Promotions.view(params.id)),

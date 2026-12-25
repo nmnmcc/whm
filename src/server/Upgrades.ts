@@ -118,13 +118,9 @@ export const listedIn = Effect.fn("Upgrades.listedIn")(function* (service: Servi
   const { customer } = yield* Account;
   const product = yield* productOf(service);
   const { choices, quantity } = service;
-  const listed = yield* Pricing.list(product, yield* Pricing.buyerOf(customer), {
-    cycle,
-    choices,
-    quantity,
-    has: choices,
-  });
-  const renewal = yield* Pricing.renewalOf(service.promotionId, product, listed, yield* nextRenewal(service.id));
+  const buyer = yield* Pricing.buyerOf(customer);
+  const listed = yield* Pricing.list(product, buyer, { cycle, choices, quantity, has: choices });
+  const renewal = yield* Pricing.renewalOf(service.promotionId, product, listed, yield* nextRenewal(service.id), buyer);
   return agree(renewal.price);
 });
 
@@ -183,7 +179,7 @@ const price = Effect.fn("Upgrades.price")(function* (
     return yield* Ledger.refuse("upgrade_not_offered");
   }
 
-  const { price: full } = yield* Pricing.renewalOf(service.promotionId, product, listed, renewal);
+  const { price: full } = yield* Pricing.renewalOf(service.promotionId, product, listed, renewal, buyer);
   const recurring = charged(full, buyer.terms, product);
   const before = due(service.recurringAmount, buyer.terms, old);
   const quote = {

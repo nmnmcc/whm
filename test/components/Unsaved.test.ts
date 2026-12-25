@@ -29,7 +29,7 @@ const NameForm = Form.make("NameForm", options);
 const FilterForm = Form.make("FilterForm", { ...options, isFleeting: true });
 const DraftForm = Form.make("DraftForm", { ...options, loses: () => "window" });
 
-const { OrderLabels: labels, Tickets: tickets } = Router.navigable(StaffRoute);
+const { CannedReplies: replies, Tickets: tickets } = Router.navigable(StaffRoute);
 
 const Message = UiSchema.TaggedEnum({ Moved: { route: StaffRoute }, Went: {}, Opened: {}, Sent: {} });
 
@@ -41,12 +41,12 @@ const Page = Component.provide(
     message: Message,
     reads: { words: Words },
   }).make({
-    init: () => ({ route: StaffRoute.OrderLabels({ search: {} }) }),
+    init: () => ({ route: StaffRoute.CannedReplies({ search: {} }) }),
     update: {
       Moved: (_, { route }) => ({ route }),
       Went: ($) => $.run(tickets.push().pipe(Command.asNoop)),
-      Opened: ($) => $.run(labels.push({ search: { edit: "new" } }).pipe(Command.asNoop)),
-      Sent: ($) => $.run(labels.push().pipe(Command.asNoop)),
+      Opened: ($) => $.run(replies.push({ search: { edit: "new" } }).pipe(Command.asNoop)),
+      Sent: ($) => $.run(replies.push().pipe(Command.asNoop)),
     },
     subscriptions: ({ model }) => [Router.subscription(StaffRoute, model.route, (route) => Message.Moved({ route }))],
     view: (h, { route }) => {
@@ -60,7 +60,7 @@ const Page = Component.provide(
           h.button.on("click", Message.Went()).children("Weiter"),
           h.button.on("click", Message.Opened()).children("Neu"),
           SessionOver(h, { props: { door: StaffRoute.SignIn.href() } }),
-          route._tag === "OrderLabels" &&
+          route._tag === "CannedReplies" &&
             h.div(
               NameForm(h, { props: { subject: null, initial: { name: "" } }, view: (form) => field("Name", form) }),
               NameForm(h, {
@@ -99,7 +99,7 @@ const question = HtmlLocator.role("alertdialog", { name: shared.common.discardin
 const here = Router.Router.useSync((routing) => routing.location().url);
 
 const begin = Effect.gen(function* () {
-  yield* Router.Router.use((routing) => routing.navigate(StaffRoute.OrderLabels.href({ search: {} })));
+  yield* Router.Router.use((routing) => routing.navigate(StaffRoute.CannedReplies.href({ search: {} })));
   return yield* HtmlPlay.make(Page, {});
 });
 
@@ -119,7 +119,7 @@ layer(services.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true 
         yield* play.click(button("Weiter"));
         yield* play.expect(question).toExist();
         yield* play.click(button(shared.common.cancel));
-        assert.strictEqual(yield* here, "/admin/order-labels");
+        assert.strictEqual(yield* here, "/admin/canned-replies");
         yield* play.expect(textbox("Name")).toHaveValue("Ada");
         yield* play.click(button("Weiter"));
         yield* play.click(button(shared.common.discarding.label));
@@ -188,7 +188,7 @@ layer(services.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true 
         yield* play.click(button("Neu"));
         yield* play.type(textbox("Etikett"), "Wichtig");
         yield* play.click(button("Etikett speichern"));
-        assert.strictEqual(yield* here, "/admin/order-labels");
+        assert.strictEqual(yield* here, "/admin/canned-replies");
         yield* play.expect(question).toBeAbsent();
       }),
     );
@@ -200,7 +200,7 @@ layer(services.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true 
         yield* play.type(textbox("Bestellung"), "Ada");
         yield* play.click(button("Bestellung speichern"));
         yield* play.expect(question).toExist();
-        assert.strictEqual(yield* here, "/admin/order-labels");
+        assert.strictEqual(yield* here, "/admin/canned-replies");
       }),
     );
 
@@ -209,11 +209,11 @@ layer(services.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true 
         const play = yield* begin;
         yield* play.type(textbox("Name"), "Ada");
         yield* play.click(button("Neu"));
-        assert.strictEqual(yield* here, "/admin/order-labels?edit=new");
+        assert.strictEqual(yield* here, "/admin/canned-replies?edit=new");
         // To send what is in front leads back to the page, on which nothing was lost.
         yield* play.type(textbox("Etikett"), "Wichtig");
         yield* play.click(button("Etikett speichern"));
-        assert.strictEqual(yield* here, "/admin/order-labels");
+        assert.strictEqual(yield* here, "/admin/canned-replies");
         yield* play.expect(textbox("Name")).toHaveValue("Ada");
       }),
     );
@@ -225,7 +225,7 @@ layer(services.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true 
         yield* play.type(textbox("Name"), "Ada");
         yield* play.click(button("Neu"));
         const next = yield* routing.changes.pipe(
-          Stream.filter(({ url }) => url === "/admin/order-labels"),
+          Stream.filter(({ url }) => url === "/admin/canned-replies"),
           Stream.runHead,
           Effect.andThen(Effect.yieldNow),
           Effect.andThen(routing.navigate(StaffRoute.Tickets.href())),
@@ -247,9 +247,9 @@ layer(services.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true 
         yield* play.click(button("Weiter"));
         yield* play.expect(question).toExist();
         // Such as a page that writes into its address what it shows.
-        yield* routing.navigate(StaffRoute.OrderLabels.href({ search: { edit: "new" } }), { replace: true });
+        yield* routing.navigate(StaffRoute.CannedReplies.href({ search: { edit: "new" } }), { replace: true });
         yield* TestHost.settle;
-        assert.strictEqual(yield* here, "/admin/order-labels?edit=new");
+        assert.strictEqual(yield* here, "/admin/canned-replies?edit=new");
         yield* play.expect(question).toExist();
         yield* play.click(button(shared.common.discarding.label));
         assert.strictEqual(yield* here, "/admin/tickets");
@@ -261,14 +261,14 @@ layer(services.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true 
         const play = yield* begin;
         yield* play.click(button("Neu"));
         yield* play.click(button(shared.common.close));
-        assert.strictEqual(yield* here, "/admin/order-labels");
+        assert.strictEqual(yield* here, "/admin/canned-replies");
         yield* play.click(button("Neu"));
         yield* play.type(textbox("Etikett"), "Wichtig");
         yield* play.click(button(shared.common.close));
         yield* play.expect(question).toExist();
-        assert.strictEqual(yield* here, "/admin/order-labels?edit=new");
+        assert.strictEqual(yield* here, "/admin/canned-replies?edit=new");
         yield* play.click(button(shared.common.discarding.label));
-        assert.strictEqual(yield* here, "/admin/order-labels");
+        assert.strictEqual(yield* here, "/admin/canned-replies");
       }),
     );
   },

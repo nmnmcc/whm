@@ -35,7 +35,6 @@ export const SetupState = Schema.Struct({
   /** The default currency comes first. */
   currencies: Schema.Array(CurrencyCode),
   taxRules: Schema.Int,
-  orderLabels: Schema.Int,
   projectStatuses: Schema.Int,
   taskLists: Schema.Int,
   blocks: Schema.Int,

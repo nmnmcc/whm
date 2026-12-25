@@ -843,22 +843,44 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       (payload) => catalog.addExtension({ payload }),
     ),
   );
-  yield* catalog.addPromotion({
-    payload: yield* given(PromotionInput, {
-      code: "WELCOME",
-      discount: { _tag: "Percent", rate: 10_000 },
-      recurring: false,
-      renewals: null,
-      cycles: [],
-      products: [],
-      startsOn: null,
-      endsOn: null,
-      maxUses: 100,
-      oncePerCustomer: true,
-      newCustomersOnly: false,
-      notes: "",
-    }),
-  });
+  const promotion = {
+    recurring: false,
+    renewals: null,
+    cycles: [],
+    products: [],
+    domains: null,
+    startsOn: null,
+    endsOn: null,
+    maxUses: null,
+    oncePerCustomer: true,
+    newCustomersOnly: false,
+    notes: "",
+  };
+  const today = yield* DateTime.withCurrentZoneOffset(CalendarDate.today, 0);
+  const promotions: ReadonlyArray<typeof PromotionInput.Encoded> = [
+    {
+      ...promotion,
+      code: "TRANSFER",
+      discount: { _tag: "Percent", rate: 50_000 },
+      domains: { extensions: [], kinds: ["transfer"], years: [] },
+    },
+    { ...promotion, code: "WELCOME", discount: { _tag: "Percent", rate: 10_000 }, maxUses: 100 },
+    {
+      ...promotion,
+      code: "BUSINESS",
+      discount: { _tag: "Fixed", amounts: { EUR: 200, USD: 220, JPY: 340 } },
+      recurring: true,
+      renewals: 3,
+      products: [business],
+      startsOn: CalendarDate.addDays(today, 7),
+      endsOn: CalendarDate.addDays(today, 21),
+      maxUses: 50,
+      notes: "Grace is in charge.",
+    },
+  ];
+  yield* Effect.forEach(promotions, (one) =>
+    Effect.flatMap(given(PromotionInput, one), (payload) => catalog.addPromotion({ payload })),
+  );
   return { machine, migration, starter, storage };
 });
 

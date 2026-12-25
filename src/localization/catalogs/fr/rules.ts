@@ -215,7 +215,7 @@ export const rule: Messages["rule"] = {
   order_not_refunded:
     "Commande annulée, montant ajouté au crédit du compte ; échec du remboursement par le prestataire de paiement",
   order_not_withdrawn: "Commande ni annulée ni signalée comme frauduleuse",
-  order_labels_name_taken: "Nom déjà utilisé par un autre statut de commande",
+  order_labels_name_taken: "Nom déjà utilisé par une autre étiquette",
   record_needed: "Pas encore terminé ou cité sur une facture valable",
   passkey_alone: "Clé d’accès sans vérification de la personne ; seulement en deuxième étape après le mot de passe",
   passkey_missing: "Aucune clé d’accès utilisée",

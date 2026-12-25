@@ -83,9 +83,6 @@ export const pages = {
   Orders: Component.lazy("Orders", () => import("./pages/sales/Orders.ts").then((file) => file.Orders)),
   NewOrder: Component.lazy("NewOrder", () => import("./pages/sales/NewOrder.ts").then((file) => file.NewOrder)),
   Order: Component.lazy("Order", () => import("./pages/sales/Order.ts").then((file) => file.Order)),
-  OrderLabels: Component.lazy("OrderLabels", () =>
-    import("./pages/sales/OrderLabels.ts").then((file) => file.OrderLabels),
-  ),
   Services: Component.lazy("Services", () => import("./pages/sales/Services.ts").then((file) => file.Services)),
   NewService: Component.lazy("NewService", () => import("./pages/sales/NewService.ts").then((file) => file.NewService)),
   Service: Component.lazy("Service", () => import("./pages/sales/Service.ts").then((file) => file.Service)),
@@ -267,6 +264,9 @@ export const pages = {
     import("./pages/catalog/NewPromotion.ts").then((file) => file.NewPromotion),
   ),
   Promotion: Component.lazy("Promotion", () => import("./pages/catalog/Promotion.ts").then((file) => file.Promotion)),
+  EditPromotion: Component.lazy("EditPromotion", () =>
+    import("./pages/catalog/EditPromotion.ts").then((file) => file.EditPromotion),
+  ),
   Extensions: Component.lazy("Extensions", () =>
     import("./pages/catalog/Extensions.ts").then((file) => file.Extensions),
   ),
@@ -446,7 +446,6 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     NewFollowUp: (route) => pages.NewFollowUp(h, of(route)),
     FollowUp: (route) => pages.FollowUp(h, of(route)),
     Orders: (route) => pages.Orders(h, of(route)),
-    OrderLabels: (route) => pages.OrderLabels(h, of(route)),
     NewOrder: (route) => pages.NewOrder(h, of(route)),
     Order: (route) => pages.Order(h, of(route)),
     Services: (route) => pages.Services(h, of(route)),
@@ -537,6 +536,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     Promotions: (route) => pages.Promotions(h, of(route)),
     NewPromotion: (route) => pages.NewPromotion(h, of(route)),
     Promotion: (route) => pages.Promotion(h, of(route)),
+    EditPromotion: (route) => pages.EditPromotion(h, of(route)),
     Extensions: (route) => pages.Extensions(h, of(route)),
     NewExtension: (route) => pages.NewExtension(h, of(route)),
     ExtensionCosts: (route) => pages.ExtensionCosts(h, of(route)),

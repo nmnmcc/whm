@@ -1,51 +1,48 @@
-/** The form for a promotion, whether it is new or there already. */
-import { Array, pipe } from "effect";
+/** The form for a promotion, whether it is new or there already, or for many codes at once. */
+import { Array, Option, pipe, Record, Schema, Struct } from "effect";
 import { UiHttpApi } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
-import * as Fields from "#components/Fields";
+import type { Fields } from "#components/Fields";
 import * as Form from "#components/Form";
-import { currencies } from "#components/Profile";
 import type { Wording } from "#components/Words";
+import type { CatalogChoices } from "#domain/Catalog";
 import { Cycle } from "#domain/Cycle";
 import type { Discount } from "#domain/Discount";
-import { PromotionId } from "#domain/Ids";
 import type { Currency } from "#domain/Money";
 import { noNumber } from "#domain/Problem";
-import { PromotionInput } from "#domain/Promotions";
+import { PromotionInput, PromotionTrial } from "#domain/Promotions";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
-import { commands } from "../../Client.ts";
+import { queries } from "../../Client.ts";
 import { ProductChecks, type Shelves } from "./Parts.ts";
+import { TriedPromotion } from "./PromotionTrial.ts";
 
-export class AddPromotion extends UiHttpApi.CommandService<AddPromotion>()("staff/AddPromotion", {
-  ...commands,
+export class GetPromotion extends UiHttpApi.QueryService<GetPromotion>()("staff/GetPromotion", {
+  ...queries,
   group: "catalog",
-  endpoint: "addPromotion",
-}) {}
-export class EditPromotion extends UiHttpApi.CommandService<EditPromotion>()("staff/EditPromotion", {
-  ...commands,
-  group: "catalog",
-  endpoint: "editPromotion",
+  endpoint: "promotion",
 }) {}
 
-export const AddForm = Form.make("AddForm", {
-  input: PromotionInput,
-  command: AddPromotion,
-  args: (payload) => ({ payload }),
-});
-export const EditForm = Form.about("EditForm", PromotionId, {
-  input: PromotionInput,
-  command: EditPromotion,
-  args: (payload, id) => ({ params: { id }, payload }),
-});
 export const filled = Form.filled(PromotionInput);
 
 type Values = typeof PromotionInput.Encoded;
+/** What a promotion gives, and to whom, whatever its codes are. */
+type Terms = Omit<Values, "code" | "maxUses">;
 type Off = typeof Discount.Encoded;
 
-export const blank: Values = {
-  code: "",
+/** The part of a form for one promotion that promotions with many codes have too. */
+export const termsOf = ({ path, set, value }: Form.Cell<Values, Values>): Form.Cell<Terms, Values> => ({
+  path,
+  value,
+  set: (next) => set({ ...value, ...next }),
+});
+
+/** What an API may leave out, and what that means. */
+const usual = { domains: null, presentCustomersOnly: false, groups: [] } as const satisfies Partial<Terms>;
+
+export const blank: Terms = {
+  ...usual,
   discount: { _tag: "Percent", rate: noNumber },
   recurring: false,
   renewals: null,
@@ -53,118 +50,213 @@ export const blank: Values = {
   products: [],
   startsOn: null,
   endsOn: null,
-  maxUses: null,
   oncePerCustomer: false,
   newCustomersOnly: false,
   notes: "",
 };
 
-export const PromotionInputs = <M>(
+const { promotion: Tried } = PromotionTrial.fields;
+const decode = Schema.decodeOption(Tried);
+
+/** What the form offers to choose from. */
+export interface Offered {
+  readonly shelves: Shelves;
+  readonly customerGroups: CatalogChoices["customerGroups"];
+  /** The default one first. */
+  readonly currencies: ReadonlyArray<Currency>;
+}
+
+export const PromotionInputs = <M, Whole extends object>(
   h: Html.H<M>,
   words: Wording,
   texts: StaffTexts,
-  form: Fields.Parts<Values>,
-  shelves: Shelves,
-  /** Those on offer, the default one first. */
-  offered: ReadonlyArray<Currency>,
+  fields: Fields<M, Whole>,
+  { path, set, value: given }: Form.Cell<Terms, Whole>,
+  { currencies, customerGroups, shelves }: Offered,
+  {
+    code,
+    maxUses,
+    uses,
+  }: {
+    /** The field for the code, or for how all of them begin. */
+    readonly code: Form.Drawn<M>;
+    /** The field for how often it can be used, or how many codes there are. */
+    readonly uses: Form.Drawn<M>;
+    readonly maxUses: number | null;
+  },
 ) => {
-  const fields = Fields.of(h, words, form);
-  const own = texts.catalog.promotions;
-  const { whole } = form;
-  const { discount, recurring } = whole.value;
-  const put = (next: Off): Values => ({ ...whole.value, discount: next });
+  const { catalog, titles } = texts;
+  const own = catalog.promotions;
+  const value = { ...usual, ...given };
+  const terms = { path, set, value };
+  const { discount, domains, recurring } = value;
+  const put = (next: Off): Whole => terms.set({ ...value, discount: next });
+  const at = <K extends keyof Terms>(key: K) => Form.at(terms, key);
 
   /** What is taken off at first, if another kind of discount is chosen. */
-  const blankOff = (tag: Off["_tag"]): Off => {
-    const currency = "currency" in discount ? discount.currency : (offered[0]?.code ?? "");
-    switch (tag) {
-      case "Percent":
-        return { _tag: tag, rate: noNumber };
-      case "Fixed":
-      case "Override":
-        return { _tag: tag, amount: "amount" in discount ? discount.amount : noNumber, currency };
-      default:
-        return { _tag: tag };
-    }
-  };
+  const blankOff = (tag: Off["_tag"]): Off =>
+    tag === "Percent"
+      ? { _tag: tag, rate: noNumber }
+      : tag === "FreeSetup"
+        ? { _tag: tag }
+        : { _tag: tag, amounts: "amounts" in discount ? discount.amounts : {} };
 
-  const amount = () => {
-    if (!("currency" in discount)) return null;
-    const currency = Array.findFirst(offered, ({ code }) => code === discount.currency);
-    return h.div
-      .key("amount")
-      .class("stack")
-      .children(
-        fields.select(
-          { path: "discount.currency", value: discount.currency, set: (code) => put({ ...discount, currency: code }) },
-          { label: own.currency, options: currencies(words, offered) },
+  const amounts = (off: Extract<Off, { readonly amounts: unknown }>) =>
+    fields.group(
+      `${terms.path === "" ? "" : `${terms.path}.`}discount.amounts`,
+      { label: own.amounts, hint: own.amountsHint },
+      ...Array.map(currencies, (currency) =>
+        fields.optionalAmount(
+          {
+            path: `${at("discount").path}.amounts.${currency.code}`,
+            value: off.amounts[currency.code] ?? null,
+            set: (amount) =>
+              put({
+                ...off,
+                amounts:
+                  amount === null
+                    ? Record.remove(off.amounts, currency.code)
+                    : { ...off.amounts, [currency.code]: amount },
+              }),
+          },
+          currency,
+          { label: currency.code },
         ),
-        currency._tag === "Some" &&
-          fields.amount(
-            { path: "discount.amount", value: discount.amount, set: (value) => put({ ...discount, amount: value }) },
-            currency.value,
-            { label: own.amount },
-          ),
-      );
-  };
-
-  return fields.sections(
-    h.section.class("form").children(
-      fields.text(fields.cell("code"), { label: own.code, hint: own.codeHint }),
-      fields.select(
-        { path: "discount._tag", value: discount._tag, set: (tag) => put(blankOff(tag)) },
-        {
-          label: own.discount,
-          options: [
-            { value: "Percent", label: own.kinds.Percent },
-            { value: "Fixed", label: own.kinds.Fixed },
-            { value: "Override", label: own.kinds.Override },
-            { value: "FreeSetup", label: own.kinds.FreeSetup },
-          ],
-        },
       ),
-      discount._tag === "Percent" &&
-        fields.rate(
-          { path: "discount.rate", value: discount.rate, set: (rate) => put({ ...discount, rate }) },
-          { label: own.rate },
+    );
+
+  const forProducts = [
+    ProductChecks(h, words, texts, fields, at("products"), shelves, {
+      label: catalog.forProducts,
+      hint: own.noneMeansAll,
+    }),
+    fields.checks(at("cycles"), {
+      label: own.cycles,
+      hint: own.noneMeansAll,
+      // What is free anyway needs no discount.
+      options: pipe(
+        Cycle.literals,
+        Array.filter((cycle) => cycle !== "free" || Array.contains(value.cycles, cycle)),
+        Array.map((cycle) => ({ value: cycle, label: words.messages.vocabulary.cycle[cycle] })),
+      ),
+    }),
+  ] as const;
+
+  const forDomains = (some: NonNullable<Terms["domains"]>) => {
+    const cell = { path: at("domains").path, value: some, set: at("domains").set };
+    return [
+      fields.lines(Form.at(cell, "extensions"), { label: titles.Extensions, hint: own.emptyMeansAll }),
+      fields.integers(Form.at(cell, "years"), { label: own.years, hint: own.emptyMeansAll }),
+      fields.checks(Form.at(cell, "kinds"), {
+        label: own.domainKinds,
+        hint: own.noneMeansAll,
+        options: [
+          { value: "register", label: catalog.extensions.register },
+          { value: "transfer", label: catalog.extensions.transfer },
+        ],
+      }),
+    ] as const;
+  };
+
+  const kinds = Array.filter(
+    Struct.keys(own.kinds),
+    // Domains have no setup fee.
+    (kind) => domains === null || kind !== "FreeSetup",
+  );
+
+  return h.div.class("columns columns-l").children(
+    h.div.class("stack stack-l").children(
+      h.section.class("form-pairs").children(
+        h.div.class("stack").children(
+          h.h2(own.discount),
+          code,
+          fields.select(
+            { path: `${at("discount").path}._tag`, value: discount._tag, set: (tag) => put(blankOff(tag)) },
+            { label: own.discount, options: Array.map(kinds, (kind) => ({ value: kind, label: own.kinds[kind] })) },
+          ),
+          discount._tag === "Percent" &&
+            fields.rate(
+              { path: `${at("discount").path}.rate`, value: discount.rate, set: (rate) => put({ ...discount, rate }) },
+              { label: own.rate },
+            ),
+          "amounts" in discount && amounts(discount),
+          // There is no setup fee but the first, and domains are renewed at their usual price.
+          discount._tag !== "FreeSetup" &&
+            domains === null &&
+            fields.checkbox(at("recurring"), { label: own.recurring }),
+          discount._tag !== "FreeSetup" &&
+            domains === null &&
+            recurring &&
+            fields.optionalInteger(at("renewals"), { label: own.renewals, none: own.allRenewals }),
         ),
-      amount(),
-    ),
-    h.section.class("form").children(
-      h.h2(own.duration),
-      h.div
-        .class("columns")
+      ),
+      h.section.class("form").children(
+        h.h2(own.limits),
+        fields.segments(
+          {
+            path: `${at("domains").path}-isOn`,
+            value: domains === null ? "products" : "domains",
+            set: (next) =>
+              terms.set({
+                ...value,
+                products: [],
+                cycles: [],
+                recurring: false,
+                renewals: null,
+                ...(next === "products"
+                  ? { domains: null }
+                  : {
+                      domains: { extensions: [], kinds: [], years: [] },
+                      discount: discount._tag === "FreeSetup" ? blankOff("Percent") : discount,
+                    }),
+              }),
+          },
+          {
+            label: own.appliesTo,
+            options: [
+              { value: "products", label: titles.Products },
+              { value: "domains", label: titles.Domains },
+            ],
+          },
+        ),
+        ...(domains === null ? forProducts : forDomains(domains)),
+        fields.checkbox(at("newCustomersOnly"), { label: own.newCustomersOnly }),
+        fields.checkbox(at("presentCustomersOnly"), { label: own.presentCustomersOnly }),
+        fields.checkbox(at("oncePerCustomer"), { label: own.oncePerCustomer }),
+        Array.isReadonlyArrayNonEmpty(customerGroups) &&
+          fields.checks(at("groups"), {
+            label: titles.CustomerGroups,
+            hint: own.noneMeansAll,
+            options: Array.map(customerGroups, ({ id, name }) => ({ value: id, label: name })),
+          }),
+      ),
+      h.section
+        .class("form-pairs")
         .children(
-          fields.optionalDay(fields.cell("startsOn"), { label: own.startsOn }),
-          fields.optionalDay(fields.cell("endsOn"), { label: own.endsOn }),
+          h.div
+            .class("stack")
+            .children(
+              h.h2(own.duration),
+              fields.optionalDay(at("startsOn"), { label: own.startsOn }),
+              fields.optionalDay(at("endsOn"), { label: own.endsOn }),
+              uses,
+              fields.area(at("notes"), { label: own.notes, rows: 2 }),
+            ),
         ),
-      // There is no setup fee but the first.
-      discount._tag !== "FreeSetup" && fields.checkbox(fields.cell("recurring"), { label: own.recurring }),
-      discount._tag !== "FreeSetup" &&
-        recurring &&
-        fields.optionalInteger(fields.cell("renewals"), { label: own.renewals, none: own.allRenewals }),
     ),
-    h.section.class("stack").children(
-      h.h2(own.limits),
-      fields.optionalInteger(fields.cell("maxUses"), { label: own.maxUses, none: own.unlimited }),
-      fields.checkbox(fields.cell("oncePerCustomer"), { label: own.oncePerCustomer }),
-      fields.checkbox(fields.cell("newCustomersOnly"), { label: own.newCustomersOnly }),
-      ProductChecks(h, words, texts, fields, fields.cell("products"), shelves, {
-        label: texts.catalog.forProducts,
-        hint: own.noneMeansAll,
-      }),
-      fields.checks(fields.cell("cycles"), {
-        label: own.cycles,
-        hint: own.noneMeansAll,
-        // What is free anyway needs no discount.
-        options: pipe(
-          Cycle.literals,
-          Array.filter((cycle) => cycle !== "free" || Array.contains(whole.value.cycles, cycle)),
-          Array.map((value) => ({ value, label: words.messages.vocabulary.cycle[value] })),
-        ),
-      }),
-    ),
-    h.section.class("form").children(fields.area(fields.cell("notes"), { label: own.notes, rows: 2 })),
-    fields.save(),
+    TriedPromotion(h, {
+      props: {
+        terms: Option.getOrNull(decode(Struct.pick(value, Struct.keys(Tried.fields)))),
+        isForDomains: domains !== null,
+        maxUses,
+        currencies,
+        products: Array.flatMap(shelves.products, ({ id, name, prices, status }) => {
+          const cycles = Array.map(prices, Struct.get("cycle"));
+          return status === "retired" || Array.isReadonlyArrayEmpty(cycles)
+            ? []
+            : [{ id, name: words.translate(name), cycles }];
+        }),
+      },
+    }),
   );
 };

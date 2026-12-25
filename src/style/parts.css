@@ -1761,6 +1761,90 @@ div.empty {
     margin-block-start: 0;
   }
 }
+/* Rows that are dragged into another order by their grip. A line shows where the one that moves would go. */
+.sorting {
+  display: grid;
+  gap: var(--gap-s);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  & > li {
+    position: relative;
+    display: grid;
+    grid-template-columns: var(--grip) minmax(0, 1fr);
+    align-items: start;
+    background: var(--surface);
+  }
+  & > li > .icon-button {
+    inline-size: var(--grip);
+    block-size: 3rem;
+    margin-inline-start: -0.25rem;
+    color: var(--faint);
+    cursor: grab;
+  }
+  & > [data-moving] > .icon-button {
+    background: var(--key);
+    color: inherit;
+  }
+  & > [data-dragging] {
+    z-index: 1;
+    translate: var(--sortable-drag-x) var(--sortable-drag-y);
+    cursor: grabbing;
+  }
+  & > [data-drop-position]::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    inset-block-start: calc(var(--gap-s) / -2 - 1px);
+    block-size: 2px;
+    background: currentcolor;
+  }
+  & > [data-drop-position="after"]::after {
+    inset-block: auto calc(var(--gap-s) / -2 - 1px);
+  }
+}
+.order-labels {
+  --grip: 1.75rem;
+
+  container: labels / inline-size;
+  display: grid;
+  gap: var(--gap-s);
+
+  & > .task-heads {
+    margin-inline-start: var(--grip);
+  }
+}
+.order-label {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 4rem 2rem;
+  gap: 0 var(--gap-s);
+  align-items: start;
+
+  & > .icon-button {
+    inline-size: 2rem;
+    block-size: 3rem;
+    margin-inline-end: -0.25rem;
+  }
+}
+.order-label-count {
+  text-align: end;
+  overflow: hidden;
+  text-overflow: ellipsis;
+
+  .sorting & {
+    line-height: 3rem;
+  }
+  font-variant-numeric: tabular-nums;
+}
+@container labels (width < 28rem) {
+  .order-label {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 2rem;
+  }
+  .order-label-count {
+    display: none;
+  }
+}
 /* Tasks that a project begins with, one in each line. With little room what else there is of one is below its name. */
 .task-rows {
   container: tasks / inline-size;

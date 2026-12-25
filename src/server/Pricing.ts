@@ -323,7 +323,7 @@ const findPromotion = Effect.fn("Pricing.findPromotion")(function* (
 /** What a promotion takes off, and from what. One that staff only think about has no record yet. */
 export interface Promotion extends Pick<
   typeof tables.promotions.$inferSelect,
-  "code" | "cycles" | "discount" | "domains" | "recurring"
+  "code" | "cycles" | "discount" | "domains" | "recurring" | "renewals"
 > {
   readonly id: typeof tables.promotions.$inferSelect.id | null;
   readonly products: ReadonlyArray<Pick<Product, "id">>;
@@ -341,19 +341,26 @@ const names = (
 const among = <A>(all: ReadonlyArray<A>, one: A): boolean => all.length === 0 || Array.contains(all, one);
 
 /** Whether a promotion is for a domain as somebody wants to have it. */
-const namesDomain = ({ domains }: Pick<Promotion, "domains">, { kind, years }: CartDomain, tld: Extension): boolean =>
+export const namesDomain = (
+  { domains }: Pick<Promotion, "domains">,
+  { kind, years }: Pick<CartDomain, "kind" | "years">,
+  tld: Extension,
+): boolean =>
   domains !== null && among(domains.extensions, tld) && among(domains.kinds, kind) && among(domains.years, years);
 
 /** Whether a promotion is for a product in a cycle. */
-const covers = (
+export const covers = (
   promotion: Pick<Promotion, "cycles" | "domains" | "products">,
   product: Pick<Product, "groupId" | "id">,
   cycle: Cycle.Cycle,
 ): boolean => names(promotion, product) && (promotion.cycles.length === 0 || Array.contains(promotion.cycles, cycle));
 
 /** What a discount takes off a quantity: off each the same. */
-const offAll = (discount: Discount.Discount, { each, quantity }: Pick<Listed, "each" | "quantity">): Discount.Fees =>
-  times(Discount.off(discount, each), quantity);
+export const offAll = (
+  discount: Discount.Discount,
+  { each, quantity }: Pick<Listed, "each" | "quantity">,
+  currency: CurrencyCode,
+): Discount.Fees => times(Discount.off(discount, each, currency), quantity);
 
 /** Makes orders with a code follow each other, so that it is not used more often than it may be. */
 export const lockPromotion = Effect.fn("Pricing.lockPromotion")(function* (code: PromotionCode) {
@@ -378,7 +385,9 @@ const usablePromotion = Effect.fn("Pricing.usablePromotion")(function* (code: Pr
   if (Predicate.isNotNull(startsOn) && CalendarDate.isBefore(today, startsOn)) {
     return yield* refuse("promotion_not_begun");
   }
-  if (Predicate.isNotNull(endsOn) && CalendarDate.isAfter(today, endsOn)) return yield* refuse("promotion_over");
+  if (promotion.isStopped || (Predicate.isNotNull(endsOn) && CalendarDate.isAfter(today, endsOn))) {
+    return yield* refuse("promotion_over");
+  }
   const { orders } = tables;
   const uses = yield* read.$count(orders, and(standing, eq(orders.promotionId, promotion.id)));
   if (Predicate.isNotNull(promotion.maxUses) && uses >= promotion.maxUses) return yield* refuse("promotion_not_valid");
@@ -416,24 +425,32 @@ const usablePromotion = Effect.fn("Pricing.usablePromotion")(function* (code: Pr
   return promotion;
 });
 
-/**
- * What each renewal of a service costs by the list and its promotion, and
- * whether that lowers it. `renewal` counts from 1.
- */
+/** What a promotion takes off one renewal of a service. They are counted from 1. */
+export const offRenewal = (
+  promotion: Pick<Promotion, "cycles" | "discount" | "domains" | "products" | "recurring" | "renewals">,
+  product: Product,
+  listed: Pick<Listed, "cycle" | "each" | "quantity">,
+  renewal: number,
+  currency: CurrencyCode,
+): Amount.Amount =>
+  promotion.recurring &&
+  (Predicate.isNull(promotion.renewals) || renewal <= promotion.renewals) &&
+  covers(promotion, product, listed.cycle)
+    ? offAll(promotion.discount, listed, currency).price
+    : Amount.zero;
+
+/** What each renewal of a service costs by the list and its promotion, and whether that lowers it. */
 export const renewalOf = Effect.fn("Pricing.renewalOf")(function* (
   promotionId: typeof tables.promotions.$inferSelect.id | null,
   product: Product,
   listed: Pick<Listed, "cycle" | "each" | "fees" | "quantity">,
   renewal: number,
+  { currency }: Pick<Buyer, "currency">,
 ) {
-  const { cycle, fees } = listed;
+  const { fees } = listed;
   if (Predicate.isNull(promotionId)) return { price: fees.price, lowered: false };
   const promotion = yield* known(findPromotion({ id: promotionId }));
-  const applies =
-    promotion.recurring &&
-    (Predicate.isNull(promotion.renewals) || renewal <= promotion.renewals) &&
-    covers(promotion, product, cycle);
-  const off = applies ? offAll(promotion.discount, listed).price : Amount.zero;
+  const off = offRenewal(promotion, product, listed, renewal, currency);
   return { price: Amount.subtract(fees.price, off), lowered: off > 0 };
 });
 
@@ -499,7 +516,7 @@ const priced = Effect.fn("Pricing.product")(function* (
   const { anchorDay, first: firstOf } = beginning(cycle);
   const { amount, period } = firstOf(fees.price);
   const applied = promotion !== undefined && covers(promotion, product, cycle) ? promotion : undefined;
-  const off = applied === undefined ? free : offAll(applied.discount, listed);
+  const off = applied === undefined ? free : offAll(applied.discount, listed, buyer.currency);
   // What is off a full cycle is off the first period in the same proportion.
   const offFirst = fees.price === 0 ? Amount.zero : Amount.scale(off.price, amount, fees.price);
   const lessened = charged({ price: offFirst, setup: off.setup }, buyer, product);
@@ -540,6 +557,7 @@ const priced = Effect.fn("Pricing.product")(function* (
     anchorDay,
     period,
     firstAmount: Amount.subtract(Amount.sum(begun.price, begun.setup), lessenedBy),
+    firstDiscount: lessenedBy,
     recurringAmount: Discount.agree(
       !Cycle.isRecurring(cycle) ? Amount.zero : lowered ? Amount.subtract(fees.price, off.price) : fees.price,
     ),
@@ -749,7 +767,7 @@ const pricedDomain = Effect.fn("Pricing.domain")(function* (
   const off =
     applied === undefined
       ? Amount.zero
-      : Discount.off(applied.discount, { price: fees.first, setup: Amount.zero }).price;
+      : Discount.off(applied.discount, { price: fees.first, setup: Amount.zero }, buyer.currency).price;
   const amount = Discount.charged(Amount.subtract(fees.first, off), buyer.terms, what);
   const description = { register: messages.invoice.registration, transfer: messages.invoice.transfer }[item.kind](
     format.host(item.name),
@@ -783,6 +801,7 @@ const pricedDomain = Effect.fn("Pricing.domain")(function* (
     extras,
     premium: premium?.costs ?? null,
     firstAmount: amount,
+    firstDiscount: Amount.subtract(Discount.charged(fees.first, buyer.terms, what), amount),
     recurringAmount: fees.renewal,
     isDiscounted: off > 0,
     period,

@@ -128,6 +128,9 @@ export const common: Common = {
     up: (name: string) => `Monter ${name}`,
     down: (name: string) => `Descendre ${name}`,
     place: (name: string, place: Count, all: Count) => `${name} : place ${place.text} sur ${all.text}`,
+    grip: (name: string) => `Déplacer ${name}`,
+    lifted: (name: string) => `Déplacement de ${name}. Les flèches choisissent la place, Entrée dépose, Échap annule`,
+    back: (name: string, place: Count, all: Count) => `${name} non déplacé, place ${place.text} sur ${all.text}`,
   },
   total: "Total",
   /** Work on several things at once. */
