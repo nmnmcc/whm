@@ -1,11 +1,13 @@
 /**
  * Prints documents in a thread of its own. The program does not start without
- * the fonts for it.
+ * the fonts for it. What people have said to each other can be long, and is
+ * printed one at a time: there is a second thread as long as it is needed, so
+ * no invoice waits for that.
  */
 import { Worker } from "node:worker_threads";
 
 import { NodeWorker } from "@effect/platform-node";
-import { Array, Effect, Layer, Path } from "effect";
+import { Array, Effect, Layer, Path, Semaphore } from "effect";
 import { RpcClient } from "effect/rpc";
 
 import { find } from "./Fonts.ts";
@@ -31,9 +33,12 @@ export const layer = Layer.effect(
   Printer,
   Effect.gen(function* () {
     const press = yield* RpcClient.make(Press);
+    const conversations = yield* Semaphore.make(1);
     return Printer.of({
       print: Effect.fn("Printer.print")(function* (printable) {
-        const { pdf, unknown } = yield* Effect.orDie(press.Print(printable));
+        const isConversation = Array.some(printable.sheets, ({ talk }) => Array.isReadonlyArrayNonEmpty(talk));
+        const printing = Effect.orDie(press.Print(printable));
+        const { pdf, unknown } = yield* isConversation ? conversations.withPermit(printing) : printing;
         if (Array.isReadonlyArrayNonEmpty(unknown)) {
           yield* Effect.logWarning("No font has some characters of a document", {
             document: printable.sheets[0].number,
@@ -44,4 +49,7 @@ export const layer = Layer.effect(
       }),
     });
   }),
-).pipe(Layer.provide(RpcClient.layerProtocolWorker({ size: 1 })), Layer.provide(thread));
+).pipe(
+  Layer.provide(RpcClient.layerProtocolWorker({ minSize: 1, maxSize: 2, timeToLive: "5 minutes" })),
+  Layer.provide(thread),
+);
