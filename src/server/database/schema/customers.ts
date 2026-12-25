@@ -405,10 +405,10 @@ export const invitations = snakeCase.table("invitations", {
     .references(() => contacts.id, { onDelete: "cascade" }),
   /** Of the token in the link. */
   digest: bytes().notNull().unique(),
-  /** Who has sent it, unless that was staff. */
+  /** Who has sent it, unless that was staff. It goes with them, as it stands only while they could send it. */
   inviterId: uuid()
     .$type<UserId>()
-    .references(() => users.id, { onDelete: "set null" }),
+    .references(() => users.id, { onDelete: "cascade" }),
   sentAt: instant().notNull(),
   expiresAt: instant().notNull(),
   /** When somebody asked for a new one, as they came too late. */

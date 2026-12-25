@@ -6,9 +6,10 @@ import { and, eq, isNull } from "drizzle-orm";
 import { Array, DateTime, Duration, Effect, Predicate, Redacted, Struct } from "effect";
 
 import { contactName } from "#domain/Accounts";
-import { isOver } from "#domain/ContactRights";
+import type { CalendarDate } from "#domain/CalendarDate";
+import { couldInvite, isOver, type Standing } from "#domain/ContactRights";
 import { NotFound } from "#domain/Errors";
-import type { ContactId } from "#domain/Ids";
+import type { ContactId, UserId } from "#domain/Ids";
 import type { InvitationView } from "#domain/Users";
 
 import { Actor, columns } from "./Actor.ts";
@@ -76,10 +77,47 @@ const withToken = Effect.fnUntraced(function* (token: Redacted.Redacted) {
 
 export type Found = NonNullable<Effect.Success<ReturnType<typeof withToken>>>;
 
-/** Whether somebody can still accept. It would lead nowhere either once the time is over for which they are let in. */
-export const isOpen = Effect.fnUntraced(function* ({ contact, expiresAt }: Pick<Found, "contact" | "expiresAt">) {
+type Member = Pick<Contact, "grants" | "rights" | "userId">;
+
+/**
+ * Whether an invitation stands in an account as it is now: its week is not over, it would not lead nowhere as the time
+ * is over for which somebody is let in, and whoever sent it could send it still. A member who has left, was removed or
+ * may no more say who gets in backs none, so that nobody comes back by an address to which they sent one before.
+ */
+export const standing =
+  ({
+    members,
+    now,
+    ownerId,
+    today,
+  }: {
+    readonly ownerId: UserId | null;
+    /** Who is in the account besides its owner. */
+    readonly members: ReadonlyArray<Member>;
+    readonly now: DateTime.Utc;
+    readonly today: CalendarDate;
+  }) =>
+  ({ expiresAt, inviterId }: Pick<Found, "expiresAt" | "inviterId">, invited: Standing): boolean =>
+    DateTime.isGreaterThan(expiresAt, now) &&
+    !isOver(invited.rights, today) &&
+    (inviterId === null ||
+      inviterId === ownerId ||
+      Array.some(members, (member) => member.userId === inviterId && couldInvite(member, invited, now, today)));
+
+/** Whether somebody can still accept. */
+export const isOpen = Effect.fnUntraced(function* (invitation: Pick<Found, "contact" | "expiresAt" | "inviterId">) {
+  const { read } = yield* Database;
   const { now, today } = yield* Office;
-  return DateTime.isGreaterThan(expiresAt, now) && !isOver(contact.rights, today);
+  const { contact, inviterId } = invitation;
+  const { customer, customerId } = contact;
+  const members =
+    inviterId === null
+      ? []
+      : yield* read.query.contacts.findMany({
+          where: { customerId, userId: inviterId },
+          columns: { grants: true, rights: true, userId: true },
+        });
+  return standing({ ownerId: customer.ownerId, members, now, today })(invitation, contact);
 });
 
 /** An invitation that can be followed with its link. */

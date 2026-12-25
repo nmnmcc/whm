@@ -320,11 +320,11 @@ layer(World.layer, { buildPerTest: true })("An invitation", (test) => {
 });
 
 layer(World.layer, { buildPerTest: true })("Whoever sent an invitation", (test) => {
-  /** Who is to get the mail that waits, if it is one about an invitation that was declined. */
-  const toldOf = Effect.gen(function* () {
+  /** Who is to get the mails of a kind about an invitation that wait. */
+  const toldOf = Effect.fnUntraced(function* (kind: "InvitationDeclined" | "InvitationWanted") {
     const { waiting } = yield* World.Outside;
     return Array.flatMap(yield* Ref.get(waiting), ({ job }) =>
-      job._tag === "Mail" && job.message._tag === "InvitationDeclined" && job.recipient._tag === "Person"
+      job._tag === "Mail" && job.message._tag === kind && job.recipient._tag === "Person"
         ? [job.recipient.person.id]
         : [],
     );
@@ -369,7 +369,7 @@ layer(World.layer, { buildPerTest: true })("Whoever sent an invitation", (test) 
     }),
   );
 
-  test.effect("is told as long as they have a say in the account, and its owner otherwise", () =>
+  test.effect("backs it only as long as they could send it, and the owner hears of whoever wants another one", () =>
     Effect.gen(function* () {
       const { id: customerId, ownerId } = yield* World.addCustomer();
       const kim = yield* Desk.addMember(customerId, { rights: World.rightsTo("billing", "contacts") });
@@ -382,13 +382,31 @@ layer(World.layer, { buildPerTest: true })("Whoever sent an invitation", (test) 
       const first = yield* World.lastLink;
       World.isWith(yield* seen(first), { owner: "Ada Lovelace", inviter: "Charles Babbage" });
       yield* operation(Joining.decline(first)).pipe(asGuest);
-      assert.deepStrictEqual(yield* toldOf, [kim.userId]);
+      assert.deepStrictEqual(yield* toldOf("InvitationDeclined"), [kim.userId]);
 
+      // Whoever may no more say who gets in has nobody come in either, to an address that may be their own.
       yield* inviting("two@example.org");
       const second = yield* World.lastLink;
+      const invited = Effect.map(
+        contactsOf(customerId),
+        Array.findFirst(({ email }) => email === "two@example.org"),
+      );
+      assert.strictEqual(Option.getOrThrow(yield* invited).state, "invited");
       yield* World.onAccount(customerId, Contacts.editRights(kim.id, World.rightsTo("billing")));
-      yield* operation(Joining.decline(second)).pipe(asGuest);
-      assert.deepStrictEqual(yield* toldOf, [ownerId]);
+      World.isWith(yield* seen(second), { _tag: "Over" });
+      assert.strictEqual(Option.getOrThrow(yield* invited).state, "missed");
+      assert.strictEqual(yield* outcome(follow(second).pipe(asGuest)), "link_expired");
+      assert.strictEqual(yield* outcome(operation(Joining.decline(second)).pipe(asGuest)), "link_expired");
+      yield* operation(Invitations.askAnew(second)).pipe(asGuest);
+      assert.deepStrictEqual(yield* toldOf("InvitationWanted"), [ownerId]);
+
+      yield* World.onAccount(customerId, Contacts.editRights(kim.id, World.rightsTo("billing", "contacts")));
+      World.isWith(yield* seen(second), { _tag: "Open" });
+      yield* World.onAccount(customerId, Contacts.remove(kim.id));
+      World.isWith(yield* seen(second), { _tag: "Over" });
+      // It is not one of staff once nobody knows any more who sent it.
+      yield* operation(Users.remove(kim.userId));
+      assert.isNull(yield* view(second));
     }),
   );
 });

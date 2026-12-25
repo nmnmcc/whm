@@ -1,0 +1,1 @@
+ALTER TABLE "invitations" DROP CONSTRAINT "invitations_inviter_id_users_id_fkey", ADD CONSTRAINT "invitations_inviter_id_users_id_fkey" FOREIGN KEY ("inviter_id") REFERENCES "users"("id") ON DELETE CASCADE;

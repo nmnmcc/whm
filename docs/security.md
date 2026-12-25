@@ -28,9 +28,13 @@ is found in the list from then on, with when they were last there and whether th
 - as somebody new with another address, once a code has shown that this one is theirs.
 
 Whoever signs in with the address to which an invitation went finds it in **Accounts** too, without the mail. They can also decline it,
-with the link even without signing in. Whoever sent the invitation gets a mail then. If its seven days are over, the link
-shows no more than that, and asks for a new one, which is told once. Both mails go to the owner if whoever sent it may not
-manage the members any more, or if staff did.
+with the link even without signing in. Whoever sent the invitation gets a mail then, or the owner if staff sent it.
+
+An invitation of a member stands only as long as that member could send it: they are still in the account, may still manage its
+members, and may themselves do what it gives. Once they leave, are removed or lose that, it is over like one whose seven days
+have passed, so that nobody comes back through an address that they invited before. The link of such an invitation shows no more
+than that it is over, and asks for a new one, which is told once, to whoever sent it or to the owner if they manage the members no
+more. In **Members** such a member is shown as one who has not come.
 
 The owner chooses **All permissions**, **Billing and payments**, **Technical**, **View only**, or one by one:
 
