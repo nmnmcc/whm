@@ -20,9 +20,11 @@ import {
   TemplateEntry,
   TemplateKey,
   TemplateName,
-  TemplateState,
+  TemplatesChange,
+  TemplateVersion,
   TemplateView,
 } from "../Templates.ts";
+import { Line } from "../Text.ts";
 import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 import { UploadLimit, withFiles } from "./Files.ts";
 
@@ -38,12 +40,26 @@ export class MailTemplatesApi extends HttpApiGroup.make("mailTemplates")
     HttpApiEndpoint.get("list", "/mail-templates", { success: Schema.Array(TemplateEntry), error }),
     /** A mail that wsctl sends, in its own words and in those of the operator. */
     HttpApiEndpoint.get("get", "/mail-templates/:message", { params: template, success: TemplateView, error }),
-    /** The messages with a link that lets their reader in, and those that warn of others who get in, need `all`. */
-    HttpApiEndpoint.put("mark", "/mail-templates/:message", {
-      params: template,
-      payload: TemplateState,
+    /**
+     * Has mails sent, or not any more, or gives them the words of wsctl again. Those with a link that lets their reader
+     * in, and those that warn of others who get in, need `all`.
+     */
+    HttpApiEndpoint.put("change", "/mail-templates", {
+      payload: TemplatesChange,
       error: [...error, Forbidden],
     }).annotate(NeedsOfStaff, "settings.change"),
+    /** The templates in which some words stand, in any language. */
+    HttpApiEndpoint.get("find", "/mail-templates/saying", {
+      query: { text: Line },
+      success: Schema.Array(TemplateKey),
+      error,
+    }),
+    /** What a template has said, the newest first: a mail that wsctl sends, or one of the operator. */
+    HttpApiEndpoint.get("versions", "/mail-templates/:template/versions", {
+      params: { template: TemplateKey },
+      success: Schema.Array(TemplateVersion),
+      error,
+    }),
     /** Says a mail in the words of the operator, in one language. */
     HttpApiEndpoint.put("save", "/mail-templates/:message/drafts/:language", {
       params: { ...template, language: Language },

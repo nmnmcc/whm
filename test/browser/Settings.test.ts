@@ -1,6 +1,6 @@
 /** The rules of the operator on the pages: they wait in a draft, are published as a version, and can be restored. */
 import { assert, layer } from "@effect/vitest";
-import { Effect, Schema } from "effect";
+import { Effect, Schema, String } from "effect";
 import type { Page } from "playwright-core";
 
 import { password } from "#demo/Browser";
@@ -117,6 +117,50 @@ layer(services, {
 
       yield* asked(() => page.goto(at("/admin/settings/flow"), { waitUntil: "networkidle" }));
       assert.strictEqual(yield* asked(() => notices.count()), before + 1);
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("keep what a mail said, and put it beside the text of today, to be taken back in parts", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize(wide));
+      const press = (name: string) => asked(() => page.getByRole("button", { name, exact: true }).click());
+      const saved = asked(() => page.getByText("Saved", { exact: true }).waitFor());
+      const text = page.getByRole("textbox", { name: "Text" });
+      const said = asked(() => text.inputValue());
+
+      // The way that leads there is the one of an invoice.
+      yield* asked(() => page.goto(at("/admin/mail-templates"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.getByRole("link", { name: "Payment reminder" }).click());
+      yield* asked(() => text.waitFor());
+      const before = yield* said;
+      yield* asked(() => text.fill(`${before}\n\nWe are closed on Sundays.`));
+      yield* press("Save");
+      yield* saved;
+
+      // One passage of two goes back to what comes with wsctl.
+      yield* asked(() => text.fill(`Good day\n${before}\n\nWe are closed on Sundays.`));
+      yield* press("Save");
+      yield* asked(() => page.getByRole("heading", { name: "Earlier texts" }).waitFor());
+      yield* asked(() => page.getByRole("link", { name: "Compare with default text" }).click());
+      const row = (passage: string) => page.getByRole("row").filter({ hasText: passage });
+      yield* asked(() => row("Sundays").getByText("Removed").waitFor());
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => row("Sundays").getByRole("checkbox").check());
+      yield* press("Save");
+      yield* asked(() => page.waitForURL((url) => url.searchParams.get("form") === null));
+      assert.strictEqual(String.trim(yield* said), `Good day\n${before}`);
+
+      // It is known by whom it was changed, and all of it can be taken back at once.
+      yield* asked(() => page.goto(at("/admin/mail-templates?view=all&state=changed"), { waitUntil: "networkidle" }));
+      yield* asked(() => row("Payment reminder").getByRole("checkbox").check());
+      yield* press("Restore default text");
+      yield* asked(() => row("Payment reminder").waitFor({ state: "detached" }));
+      yield* asked(() => page.goto(at("/admin/mail-templates/InvoiceReminder"), { waitUntil: "networkidle" }));
+      assert.strictEqual(yield* said, before);
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );

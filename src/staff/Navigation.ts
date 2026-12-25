@@ -189,7 +189,6 @@ const setup: ReadonlyArray<SetupGroup> = [
       place("TicketRules", StaffRoute.TicketRules, "play"),
       rules("mails", "send"),
       place("MailTemplates", StaffRoute.MailTemplates, "mail"),
-      place("OwnTemplates", StaffRoute.OwnTemplates, "edit"),
       place("MailFilters", StaffRoute.MailFilters, "filter"),
       rules("content", "announce"),
     ],

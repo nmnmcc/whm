@@ -1,12 +1,11 @@
-/** The form for a template of the operator's own, whether it is new or there already. */
-import { Array, Schema, Struct } from "effect";
+/** The texts of a template of the operator's own, in the form that has its name. */
+import { Array, Struct } from "effect";
 import type { Html } from "effect/ui/html";
 
 import type * as Fields from "#components/Fields";
 import { Part } from "#components/Record";
 import type { Wording } from "#components/Words";
 import { Language } from "#domain/Language";
-import { Topic } from "#domain/Message";
 import type { OwnTemplateInput } from "#domain/Templates";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
@@ -14,29 +13,7 @@ import { type blankDraft, DraftFields, LanguageTabs } from "./Drafts.ts";
 
 type Values = typeof OwnTemplateInput.Encoded;
 
-/** The language whose text is open, if it is not the one of the house. */
-export const Opened = Schema.Struct({ language: Schema.NullOr(Language) });
-
 const isBlank = ({ body, subject }: typeof blankDraft) => body === "" && subject === "";
-
-/** The name of the template and what it is about. That is chosen once, as the texts depend on it. */
-export const NameFields = <M>(
-  h: Html.H<M>,
-  { setup }: StaffTexts,
-  fields: Fields.Fields<M, Values>,
-  isNew: boolean,
-) => {
-  const own = setup.ownTemplates;
-  return h.div.class("form").children(
-    isNew &&
-      fields.radios(fields.cell("topic"), {
-        label: own.topic,
-        hint: own.topicHint,
-        options: Array.map(Topic.literals, (value) => ({ value, label: own.topics[value] })),
-      }),
-    fields.text(fields.cell("name"), { label: own.name }),
-  );
-};
 
 /** Its text in each language that it has one for. */
 export const TextFields = <M>(

@@ -29,6 +29,7 @@ import type {
   ServiceId,
   TicketFeeId,
   TicketId,
+  TemplateId,
   TicketReplyId,
 } from "#domain/Ids";
 import { IssuedStatus } from "#domain/Invoices";
@@ -107,6 +108,7 @@ export interface Ticket {
 
 /** What a mail is made of: its words, who sends it to whom besides, and what goes along. */
 export type Template = Pick<typeof tables.mailTemplates.$inferSelect, "delivery" | "drafts"> & {
+  readonly id?: TemplateId;
   readonly files: ReadonlyArray<StoredFile>;
 };
 

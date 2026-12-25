@@ -168,8 +168,6 @@ export const titles: StaffTexts["titles"] = {
   NewHook: "新しい通知",
   Hook: "通知",
   HookDelivery: "送信",
-  OwnTemplates: "カスタムテンプレート",
-  NewOwnTemplate: "テンプレートの追加",
   OwnTemplate: "カスタムテンプレート",
   Admins: "管理者",
   Admin: "管理者",

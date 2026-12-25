@@ -1,0 +1,535 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "61676b1e-0b11-4006-a98b-4b22e2f9a787",
+  "prevIds": [
+    "e468eb18-edf6-4d8c-aca3-c8d26e7be384",
+    "a68566e7-1fe0-4e85-8975-63d937c55273",
+    "c9b68daa-dd2a-4579-9b96-0ad1b0dbf7c1"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "template_versions"
+      ],
+      "writes": [
+        "s|tbl|public.template_versions",
+        "n|tbl|public.template_versions",
+        "e|tbl|public.template_versions",
+        "n|rel|public.template_versions",
+        "n|type|public.template_versions",
+        "n|rel|public.template_versions_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "email_logs",
+        "template_id"
+      ],
+      "writes": [
+        "s|col|public.email_logs.template_id",
+        "n|col|public.email_logs.template_id",
+        "e|col|public.email_logs.template_id"
+      ],
+      "reads": [
+        "n|tbl|public.email_logs",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "email_logs",
+        "email_logs_message_sent_at_index"
+      ],
+      "writes": [
+        "s|idx|public.email_logs_message_sent_at_index",
+        "n|idx|public.email_logs_message_sent_at_index",
+        "e|idx|public.email_logs_message_sent_at_index",
+        "n|rel|public.email_logs_message_sent_at_index"
+      ],
+      "reads": [
+        "n|tbl|public.email_logs",
+        "n|sch|public",
+        "n|col|public.email_logs.message",
+        "n|col|public.email_logs.sent_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "email_logs",
+        "email_logs_template_id_sent_at_index"
+      ],
+      "writes": [
+        "s|idx|public.email_logs_template_id_sent_at_index",
+        "n|idx|public.email_logs_template_id_sent_at_index",
+        "e|idx|public.email_logs_template_id_sent_at_index",
+        "n|rel|public.email_logs_template_id_sent_at_index"
+      ],
+      "reads": [
+        "n|tbl|public.email_logs",
+        "n|sch|public",
+        "n|col|public.email_logs.template_id",
+        "n|col|public.email_logs.sent_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "template_versions",
+        "template_versions_template_id_language_id_index"
+      ],
+      "writes": [
+        "s|idx|public.template_versions_template_id_language_id_index",
+        "n|idx|public.template_versions_template_id_language_id_index",
+        "e|idx|public.template_versions_template_id_language_id_index",
+        "n|rel|public.template_versions_template_id_language_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.template_versions",
+        "n|sch|public",
+        "n|col|public.template_versions.template_id",
+        "n|col|public.template_versions.language",
+        "n|col|public.template_versions.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "template_versions",
+        "template_versions_admin_id_index"
+      ],
+      "writes": [
+        "s|idx|public.template_versions_admin_id_index",
+        "n|idx|public.template_versions_admin_id_index",
+        "e|idx|public.template_versions_admin_id_index",
+        "n|rel|public.template_versions_admin_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.template_versions",
+        "n|sch|public",
+        "n|col|public.template_versions.admin_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "email_logs"
+      ],
+      "writes": [
+        "s|fk|public.email_logs.email_logs_template_id_mail_templates_id_fkey",
+        "n|fk|public.email_logs.email_logs_template_id_mail_templates_id_fkey",
+        "e|fk|public.email_logs.email_logs_template_id_mail_templates_id_fkey",
+        "n|con|public.email_logs.email_logs_template_id_mail_templates_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.email_logs",
+        "n|sch|public",
+        "n|tbl|public.mail_templates",
+        "n|sch|public",
+        "n|col|public.email_logs.template_id",
+        "n|col|public.mail_templates.id",
+        "e|uniqueness|public.mail_templates.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "template_versions"
+      ],
+      "writes": [
+        "s|fk|public.template_versions.template_versions_template_id_mail_templates_id_fkey",
+        "n|fk|public.template_versions.template_versions_template_id_mail_templates_id_fkey",
+        "e|fk|public.template_versions.template_versions_template_id_mail_templates_id_fkey",
+        "n|con|public.template_versions.template_versions_template_id_mail_templates_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.template_versions",
+        "n|sch|public",
+        "n|tbl|public.mail_templates",
+        "n|sch|public",
+        "n|col|public.template_versions.template_id",
+        "n|col|public.mail_templates.id",
+        "e|uniqueness|public.mail_templates.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "template_versions"
+      ],
+      "writes": [
+        "s|fk|public.template_versions.template_versions_admin_id_admins_id_fkey",
+        "n|fk|public.template_versions.template_versions_admin_id_admins_id_fkey",
+        "e|fk|public.template_versions.template_versions_admin_id_admins_id_fkey",
+        "n|con|public.template_versions.template_versions_admin_id_admins_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.template_versions",
+        "n|sch|public",
+        "n|tbl|public.admins",
+        "n|sch|public",
+        "n|col|public.template_versions.admin_id",
+        "n|col|public.admins.id",
+        "e|uniqueness|public.admins.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "template_versions",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "email_logs",
+        "name": "template_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "template_versions",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "template_versions",
+        "name": "template_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "template_versions",
+        "name": "language",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "template_versions",
+        "name": "draft",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "template_versions",
+        "name": "original",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "template_versions",
+        "name": "admin_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "template_versions",
+        "name": "created_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "email_logs",
+        "name": "email_logs_message_sent_at_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "message",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "sent_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": "\"sent_at\" is not null",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "email_logs",
+        "name": "email_logs_template_id_sent_at_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "template_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "sent_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": "\"template_id\" is not null",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "template_versions",
+        "name": "template_versions_template_id_language_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "template_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "language",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "template_versions",
+        "name": "template_versions_admin_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "admin_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "email_logs",
+        "name": "email_logs_template_id_mail_templates_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "template_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "mail_templates",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "template_versions",
+        "name": "template_versions_template_id_mail_templates_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "template_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "mail_templates",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "template_versions",
+        "name": "template_versions_admin_id_admins_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "admin_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "admins",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "template_versions",
+        "name": "template_versions_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

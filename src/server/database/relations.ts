@@ -223,7 +223,14 @@ export const relations = defineRelations(schema, (r) => ({
       to: r.products.id.through(r.downloadProducts.productId),
     }),
   },
-  mailTemplates: { files: r.many.templateFiles() },
+  mailTemplates: {
+    files: r.many.templateFiles(),
+    welcomes: r.many.products({ from: r.mailTemplates.id, to: r.products.welcomeTemplateId, alias: "welcome" }),
+    farewells: r.many.products({ from: r.mailTemplates.id, to: r.products.farewellTemplateId, alias: "farewell" }),
+  },
+  templateVersions: {
+    admin: r.one.admins({ from: r.templateVersions.adminId, to: r.admins.id, optional: true }),
+  },
   templateFiles: {
     template: r.one.mailTemplates({ from: r.templateFiles.templateId, to: r.mailTemplates.id, optional: false }),
   },

@@ -16,17 +16,17 @@ import { Words } from "#components/Words";
 import type { Addressee as Someone } from "#domain/Job";
 import { Language } from "#domain/Language";
 import { type Audience, type Belongings, Mailing, Meant, topicOf } from "#domain/Mailings";
-import { About, Topic } from "#domain/Message";
+import { About } from "#domain/Message";
 import { type Beginning, OwnTemplateInput, TemplateName } from "#domain/Templates";
 import { find } from "#domain/Translated";
 
-import { commands, queries } from "../../Client.ts";
+import { commands } from "../../Client.ts";
 import { CustomerField, customerQueries } from "../../CustomerField.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { blankDraft, draftLayers } from "../setup/Drafts.ts";
-import { ListOwnTemplates } from "../setup/OwnTemplates.ts";
+import { Beginnings, ListBeginnings, ListOwnTemplates } from "../setup/TemplateParts.ts";
 import { Belonging, GetBelongings, keyOf, peopleIn } from "./Belongings.ts";
 import { countLayer, Reached } from "./Reached.ts";
 import { Writing } from "./Writing.ts";
@@ -39,11 +39,6 @@ class SendMailing extends UiHttpApi.CommandService<SendMailing>()("staff/SendMai
   endpoint: "send",
 }) {}
 
-class ListBeginnings extends UiHttpApi.QueryService<ListBeginnings>()("staff/ListBeginnings", {
-  ...queries,
-  group,
-  endpoint: "beginnings",
-}) {}
 class KeepTemplate extends UiHttpApi.CommandService<KeepTemplate>()("staff/KeepTemplate", {
   ...commands,
   group: "mailTemplates",
@@ -68,19 +63,6 @@ const KeepButton = Action.make("KeepButton", OwnTemplateInput, {
   command: KeepTemplate,
   args: (payload) => ({ payload }),
   needs: "settings.change",
-});
-
-/** The messages of wsctl with whose words a mail about a topic can begin. */
-const Beginnings = Html.component({
-  name: "Beginnings",
-  props: Schema.Struct({ topic: Topic }),
-  model: Schema.Null,
-  message: Schema.Never,
-  queries: { found: { query: ListBeginnings, args: ({ props: { topic } }) => ({ query: { topic } }) } },
-}).make({
-  init: () => null,
-  update: ($) => $.model,
-  parts: (p) => ({ found: p.queries.found }),
 });
 
 const SendButton = Action.make("SendButton", Mailing, {

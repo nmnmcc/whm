@@ -168,8 +168,6 @@ export const titles: StaffTexts["titles"] = {
   NewHook: "新通知",
   Hook: "通知",
   HookDelivery: "傳送紀錄",
-  OwnTemplates: "自訂範本",
-  NewOwnTemplate: "新增範本",
   OwnTemplate: "自訂範本",
   Admins: "管理員",
   Admin: "管理員",

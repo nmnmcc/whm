@@ -336,16 +336,10 @@ export const pages = {
   MailTemplate: Component.lazy("MailTemplate", () =>
     import("./pages/setup/MailTemplate.ts").then((file) => file.MailTemplate),
   ),
-  OwnTemplates: Component.lazy("OwnTemplates", () =>
-    import("./pages/setup/OwnTemplates.ts").then((file) => file.OwnTemplates),
-  ),
   NewHook: Component.lazy("NewHook", () => import("./pages/setup/NewHook.ts").then((file) => file.NewHook)),
   Hook: Component.lazy("Hook", () => import("./pages/setup/Hook.ts").then((file) => file.Hook)),
   HookDelivery: Component.lazy("HookDelivery", () =>
     import("./pages/setup/HookDelivery.ts").then((file) => file.HookDelivery),
-  ),
-  NewOwnTemplate: Component.lazy("NewOwnTemplate", () =>
-    import("./pages/setup/NewOwnTemplate.ts").then((file) => file.NewOwnTemplate),
   ),
   OwnTemplate: Component.lazy("OwnTemplate", () =>
     import("./pages/setup/OwnTemplate.ts").then((file) => file.OwnTemplate),
@@ -570,8 +564,6 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     NewHook: (route) => pages.NewHook(h, of(route)),
     Hook: (route) => pages.Hook(h, of(route)),
     HookDelivery: (route) => pages.HookDelivery(h, of(route)),
-    OwnTemplates: (route) => pages.OwnTemplates(h, of(route)),
-    NewOwnTemplate: (route) => pages.NewOwnTemplate(h, of(route)),
     OwnTemplate: (route) => pages.OwnTemplate(h, of(route)),
     Admins: (route) => pages.Admins(h, of(route)),
     Admin: (route) => pages.Admin(h, of(route)),

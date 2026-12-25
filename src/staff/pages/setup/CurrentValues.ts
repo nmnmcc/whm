@@ -122,8 +122,10 @@ export const currentValues = (
     TicketStatuses: number(state.ticketStatuses),
     TicketRules: number(state.ticketRules),
     mails: state.sendsMails ? now.sending : now.notSending,
-    MailTemplates: now.changed(format.count(state.templates.changed)),
-    OwnTemplates: number(state.templates.own),
+    MailTemplates: together(
+      now.changed(format.count(state.templates.changed)),
+      now.custom(format.count(state.templates.own)),
+    ),
     MailFilters: number(state.mailFilters),
     content: vocabulary.readers[rules.networkReaders],
 

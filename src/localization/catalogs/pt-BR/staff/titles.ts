@@ -168,8 +168,6 @@ export const titles: StaffTexts["titles"] = {
   NewHook: "Nova notificação",
   Hook: "Notificação",
   HookDelivery: "Envio",
-  OwnTemplates: "Modelos personalizados",
-  NewOwnTemplate: "Novo modelo",
   OwnTemplate: "Modelo personalizado",
   Admins: "Contas de administrador",
   Admin: "Conta de administrador",

@@ -120,10 +120,10 @@ layer(Post.layer, { buildPerTest: true })("The expiry of a domain", (test) => {
   test.effect("is not written down as told while staff do not want the message to be sent", () =>
     Effect.gen(function* () {
       yield* World.holding();
-      yield* operation(Templates.mark("DomainExpiring", true));
+      yield* operation(Templates.change({ messages: ["DomainExpiring"], change: "off" }));
       yield* World.liveThrough("2025-12-16");
       assert.deepStrictEqual(yield* notices, []);
-      yield* operation(Templates.mark("DomainExpiring", false));
+      yield* operation(Templates.change({ messages: ["DomainExpiring"], change: "on" }));
       yield* World.liveThrough("2025-12-17");
       assert.deepStrictEqual(yield* notices, ["DomainExpiring -30 2026-01-15"]);
     }),

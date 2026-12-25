@@ -167,8 +167,6 @@ export const titles = {
   NewHook: "New notification",
   Hook: "Notification",
   HookDelivery: "Delivery",
-  OwnTemplates: "Custom templates",
-  NewOwnTemplate: "New template",
   OwnTemplate: "Custom template",
   Admins: "Administrators",
   Admin: "Administrator",
