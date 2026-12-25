@@ -1,5 +1,5 @@
 /** What the operator wants to know about the business: tables that the database computes, and the numbers of today. */
-import { Schema, Struct } from "effect";
+import { type Array, Schema, Struct } from "effect";
 
 import { CalendarDate } from "./CalendarDate.ts";
 import { CreditReason } from "./Credit.ts";
@@ -8,9 +8,10 @@ import { Cycle } from "./Cycle.ts";
 import { DailyState } from "./DailyWork.ts";
 import { CertificateState, Leading } from "./Hosted.ts";
 import { Language } from "./Language.ts";
+import { Related } from "./Matter.ts";
 import { Money } from "./Money.ts";
 import * as Rate from "./Rate.ts";
-import { Span } from "./Spans.ts";
+import { Span, type SpanName } from "./Spans.ts";
 import { Suspension } from "./Suspension.ts";
 import { CountryCode, HostName } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
@@ -33,6 +34,14 @@ export type Age = typeof Age.Type;
 export const Source = Schema.Literals(["product", "addon", "domain"]);
 export type Source = typeof Source.Type;
 
+/** Why something ended or will end. Of a domain only its registrar says how it went. */
+export const LeavingCause = Schema.Literals([...EndCause.literals, "expired", "cancelled", "transferred_away"]);
+export type LeavingCause = typeof LeavingCause.Type;
+
+/** What ends if nobody does anything about it. */
+export const Expiring = Schema.Literals(["domain", "card"]);
+export type Expiring = typeof Expiring.Type;
+
 /** What a customer answered to the custom field that asks where they found the operator, if anything. */
 export const Origin = Schema.Union([Shown, Schema.TaggedStruct("None", {})]);
 export type Origin = typeof Origin.Type;
@@ -50,8 +59,14 @@ export const Cell = Schema.TaggedUnion({
   Day: { value: CalendarDate },
   /** Known by its first day. */
   Month: { value: CalendarDate },
+  /** From Monday, which is 1, to Sunday. */
+  Weekday: { value: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 7 })) },
   /** A name, or what someone wrote. */
   Text: { value: Schema.Union([Schema.String, TranslatedLine]) },
+  /** What a record is called, and the record, if there is a page about it. */
+  Record: {
+    value: Schema.Struct({ name: Schema.Union([Schema.String, TranslatedLine]), about: Schema.NullOr(Related) }),
+  },
   Domain: { value: HostName },
   Country: { value: CountryCode },
   /** The name by which wsctl knows a panel, a registrar or a processor. */
@@ -60,8 +75,9 @@ export const Cell = Schema.TaggedUnion({
   Gateway: { value: Schema.String },
   Registrar: { value: Schema.String },
   Age: { value: Age },
-  EndCause: { value: EndCause },
+  Cause: { value: LeavingCause },
   Source: { value: Source },
+  Expiring: { value: Expiring },
   Answer: { value: Schema.Boolean },
   CustomerStatus: { value: CustomerStatus },
   ServiceStatus: { value: ServiceStatus },
@@ -84,16 +100,16 @@ export const Cell = Schema.TaggedUnion({
 export type Cell = typeof Cell.Type;
 export type CellKind = Exclude<Cell["_tag"], "Nothing">;
 
-/** A report about a period, or else about the present. */
-const about = <Columns extends Readonly<Record<string, CellKind>>>(isDated: boolean, columns: Columns) => ({
-  isDated,
+/** A report about a period, with the one that it is about unless somebody asks for another, or else about the present. */
+const about = <Columns extends Readonly<Record<string, CellKind>>>(span: SpanName | null, columns: Columns) => ({
+  span,
   columns,
 });
 
 /** Every report with its columns. Amounts in different currencies are in rows of their own and never added up. */
 export const reports = {
   /** Months without any income are in it too. */
-  income: about(true, {
+  income: about("this_month", {
     month: "Month",
     currency: "Text",
     payments: "Count",
@@ -102,7 +118,7 @@ export const reports = {
     fees: "Money",
     net: "Money",
   }),
-  gateways: about(true, {
+  gateways: about("this_month", {
     gateway: "Module",
     currency: "Text",
     payments: "Count",
@@ -111,7 +127,18 @@ export const reports = {
     fees: "Money",
     net: "Money",
   }),
-  products: about(true, {
+  /** Every payment, and what was paid back. One that paid several invoices names all of them. */
+  payments: about("this_month", {
+    customer: "Record",
+    day: "Day",
+    invoice: "Record",
+    gateway: "Module",
+    currency: "Text",
+    received: "Money",
+    fees: "Money",
+    net: "Money",
+  }),
+  products: about("this_month", {
     product: "Text",
     currency: "Text",
     sold: "Count",
@@ -119,7 +146,7 @@ export const reports = {
     firstAmounts: "Money",
     invoiced: "Money",
   }),
-  recurring: about(false, {
+  recurring: about(null, {
     source: "Source",
     product: "Text",
     currency: "Text",
@@ -127,9 +154,9 @@ export const reports = {
     monthly: "Money",
   }),
   /** The next twelve months, this one included, by the days on which what renews is due. What is to end is not in it. */
-  forecast: about(false, { month: "Month", currency: "Text", renewals: "Count", expected: "Money" }),
+  forecast: about(null, { month: "Month", currency: "Text", renewals: "Count", expected: "Money" }),
   /** Each month beside the same month a year before. Customers and their orders count in the currency of the customer. */
-  year_on_year: about(true, {
+  year_on_year: about("this_year", {
     month: "Month",
     currency: "Text",
     net: "Money",
@@ -139,7 +166,7 @@ export const reports = {
     orders: "Count",
     ordersYearBefore: "Count",
   }),
-  taxes: about(true, {
+  taxes: about("this_quarter", {
     month: "Month",
     tax: "Text",
     rate: "Rate",
@@ -149,7 +176,7 @@ export const reports = {
     charged: "Money",
   }),
   /** For those who declare in one place what they sold to each state of the European Union. */
-  tax_by_country: about(true, {
+  tax_by_country: about("this_quarter", {
     country: "Country",
     rate: "Rate",
     currency: "Text",
@@ -158,27 +185,58 @@ export const reports = {
     charged: "Money",
   }),
   /** For the summary of sales to companies that owe the tax themselves. */
-  reverse_charge: about(true, {
-    customer: "Text",
+  reverse_charge: about("this_quarter", {
+    customer: "Record",
     vatNumber: "Text",
     country: "Country",
     currency: "Text",
     invoices: "Count",
     base: "Money",
   }),
-  aging: about(false, { age: "Age", currency: "Text", invoices: "Count", outstanding: "Money" }),
+  /** The invoices, and what corrects them, that the taxes of the period are from. */
+  tax_documents: about("this_quarter", {
+    document: "Record",
+    customer: "Record",
+    day: "Day",
+    country: "Country",
+    rate: "Rate",
+    currency: "Text",
+    base: "Money",
+    charged: "Money",
+  }),
+  aging: about(null, { age: "Age", currency: "Text", invoices: "Count", outstanding: "Money" }),
+  /** What each customer owes, by how long it is overdue. */
+  debtors: about(null, {
+    customer: "Record",
+    currency: "Text",
+    notDue: "Money",
+    upTo30: "Money",
+    upTo60: "Money",
+    upTo90: "Money",
+    over90: "Money",
+    outstanding: "Money",
+  }),
+  unpaid_invoices: about(null, {
+    invoice: "Record",
+    customer: "Record",
+    dueOn: "Day",
+    daysLate: "Count",
+    notices: "Count",
+    currency: "Text",
+    outstanding: "Money",
+  }),
   /** Months in which nobody came are in it too. */
-  customers: about(true, { month: "Month", newCustomers: "Count", withService: "Count", orders: "Count" }),
+  customers: about("this_month", { month: "Month", newCustomers: "Count", withService: "Count", orders: "Count" }),
   /** Accounts that are not closed, by the country of their address, with the services that run. Add-ons are none. */
-  countries: about(false, { country: "Country", customers: "Count", withService: "Count", services: "Count" }),
+  countries: about(null, { country: "Country", customers: "Count", withService: "Count", services: "Count" }),
   /** Customers who registered, by the month and what they answered to the field that asks where they found the operator. */
-  origins: about(true, { month: "Month", origin: "Origin", customers: "Count" }),
+  origins: about("this_month", { month: "Month", origin: "Origin", customers: "Count" }),
   /**
    * How many services, add-ons and domains still live, and how many months
    * those that ended lived: from their registration until the day on which
    * they ended. What never ran, such as an order that was withdrawn, is not in it.
    */
-  lifetimes: about(false, {
+  lifetimes: about(null, {
     source: "Source",
     product: "Text",
     cycle: "Term",
@@ -187,17 +245,17 @@ export const reports = {
     averageMonths: "Decimal",
     medianMonths: "Decimal",
   }),
-  top_customers: about(true, {
-    customer: "Text",
+  top_customers: about("this_month", {
+    customer: "Record",
     email: "Text",
     currency: "Text",
     payments: "Count",
     net: "Money",
   }),
-  credit: about(false, { customer: "Text", email: "Text", currency: "Text", credit: "Money" }),
-  promotions: about(true, { code: "Text", currency: "Text", orders: "Count", ordered: "Money" }),
-  affiliates: about(false, {
-    customer: "Text",
+  credit: about(null, { customer: "Record", email: "Text", currency: "Text", credit: "Money" }),
+  promotions: about("this_month", { code: "Text", currency: "Text", orders: "Count", ordered: "Money" }),
+  affiliates: about(null, {
+    customer: "Record",
     email: "Text",
     currency: "Text",
     visitors: "Count",
@@ -205,24 +263,42 @@ export const reports = {
     earned: "Money",
     paidOut: "Money",
   }),
-  cancellations: about(true, {
+  /** Services and domains that ended in the period, and those whose end is asked for, by the day of their end. */
+  leaving: about("this_month", {
+    customer: "Record",
+    item: "Record",
+    startedOn: "Day",
     requestedOn: "Day",
-    customer: "Text",
-    product: "Text",
-    domain: "Domain",
     ending: "Day",
-    cause: "EndCause",
+    cause: "Cause",
     reason: "Text",
+    isEnded: "Answer",
+    currency: "Text",
+    monthly: "Money",
   }),
-  domains: about(false, {
+  /** Domains that end within 30 days as nobody has them renewed or has paid for that, and cards that end or have ended. */
+  expiring: about(null, {
+    item: "Record",
+    customer: "Record",
+    kind: "Expiring",
+    expiresOn: "Day",
+    autoRenew: "Answer",
+    invoice: "Record",
+    toldOn: "Day",
+  }),
+  /** Why services end. */
+  causes: about("this_month", { cause: "Cause", items: "Count" }),
+  /** How many of the services and domains that were there when a month began ended in it. Add-ons are not counted. */
+  churn: about("this_year", { month: "Month", atStart: "Count", ended: "Count", share: "Rate" }),
+  domains: about(null, {
     domain: "Domain",
-    customer: "Text",
+    customer: "Record",
     registrar: "Module",
     expiresOn: "Day",
     autoRenew: "Answer",
   }),
   /** What happened on each day. */
-  daily: about(true, {
+  daily: about("this_month", {
     day: "Day",
     newOrders: "Count",
     acceptedOrders: "Count",
@@ -232,35 +308,35 @@ export const reports = {
     ticketsAnswered: "Count",
     cancellations: "Count",
   }),
-  domain_notices: about(true, {
+  domain_notices: about("this_month", {
     domain: "Domain",
-    customer: "Text",
+    customer: "Record",
     expiresOn: "Day",
     daysFromExpiry: "Count",
     recipient: "Text",
     sentOn: "Day",
   }),
   /** Services that are suspended now, those that are so the longest first. */
-  suspended: about(false, {
+  suspended: about(null, {
     since: "Day",
-    customer: "Text",
+    customer: "Record",
     product: "Text",
     domain: "Domain",
     reason: "Suspension",
   }),
   /** What came to the credit of accounts, day by day, and why. What was used of it is not in it. */
-  credit_given: about(true, {
+  credit_given: about("this_month", {
     day: "Day",
-    customer: "Text",
+    customer: "Record",
     reason: "CreditReason",
     currency: "Text",
     amount: "Money",
   }),
   /** Those that need care first. */
-  hosted_domains: about(false, {
+  hosted_domains: about(null, {
     domain: "Domain",
-    customer: "Text",
-    server: "Text",
+    customer: "Record",
+    server: "Record",
     leading: "Leading",
     addresses: "Text",
     certificate: "Certificate",
@@ -269,8 +345,8 @@ export const reports = {
     checkedOn: "Day",
   }),
   /** The money is that of a month, in the currency of the operator. */
-  servers: about(false, {
-    server: "Text",
+  servers: about(null, {
+    server: "Record",
     module: "Module",
     active: "Count",
     suspended: "Count",
@@ -281,18 +357,18 @@ export const reports = {
     margin: "Money",
   }),
   /** Sizes are in megabytes, as panels tell them; the shares are of the limits. */
-  usage: about(false, {
-    customer: "Text",
+  usage: about(null, {
+    customer: "Record",
     product: "Text",
     domain: "Domain",
-    server: "Text",
+    server: "Record",
     day: "Day",
     disk: "Count",
     diskShare: "Rate",
     traffic: "Count",
     trafficShare: "Rate",
   }),
-  support: about(true, {
+  support: about("this_quarter", {
     department: "Text",
     tickets: "Count",
     stillOpen: "Count",
@@ -300,24 +376,32 @@ export const reports = {
     /** How many of the answers that somebody has said something about were useful. */
     useful: "Rate",
   }),
-  tags: about(true, { tag: "Text", tickets: "Count", stillOpen: "Count" }),
+  /** How long customers wait for the first reply, by the day of the week on which they have written. */
+  reply_days: about("this_quarter", { weekday: "Weekday", tickets: "Count", firstReplyHours: "Decimal" }),
+  tags: about("this_quarter", { tag: "Text", tickets: "Count", stillOpen: "Count" }),
   /** What each administrator answered customers, month by month. Notes among staff are not in it. */
-  answers: about(true, { month: "Month", administrator: "Text", answers: "Count", tickets: "Count" }),
-  scores: about(true, { administrator: "Text", opinions: "Count", rating: "Decimal" }),
-  opinions: about(true, { givenOn: "Day", ticket: "Text", customer: "Text", rating: "Decimal", comment: "Text" }),
-  /** Scores of two or less, each with the last answer of the one who was scored. */
-  low_scores: about(true, {
+  answers: about("this_quarter", { month: "Month", administrator: "Text", answers: "Count", tickets: "Count" }),
+  scores: about("this_quarter", { administrator: "Text", opinions: "Count", rating: "Decimal" }),
+  opinions: about("this_quarter", {
     givenOn: "Day",
-    ticket: "Text",
+    ticket: "Record",
+    customer: "Record",
+    rating: "Decimal",
+    comment: "Text",
+  }),
+  /** Scores of two or less, each with the last answer of the one who was scored. */
+  low_scores: about("this_quarter", {
+    givenOn: "Day",
+    ticket: "Record",
     administrator: "Text",
     score: "Count",
     comment: "Text",
     answer: "Text",
   }),
   /** Projects that were begun in the period, and how far they have come. */
-  projects: about(true, {
-    project: "Text",
-    customer: "Text",
+  projects: about("this_month", {
+    project: "Record",
+    customer: "Record",
     responsible: "Text",
     createdOn: "Day",
     dueOn: "Day",
@@ -327,9 +411,20 @@ export const reports = {
     hours: "Decimal",
   }),
   /** Time that was worked in the period, by whom and on what. */
-  project_time: about(true, { administrator: "Text", project: "Text", hours: "Decimal", billedHours: "Decimal" }),
+  project_time: about("this_month", {
+    administrator: "Text",
+    project: "Record",
+    hours: "Decimal",
+    billedHours: "Decimal",
+  }),
   /** What was paid in the period for time worked on projects. Credit notes count against it. */
-  project_money: about(true, { project: "Text", customer: "Text", currency: "Text", invoices: "Count", paid: "Money" }),
+  project_money: about("this_month", {
+    project: "Record",
+    customer: "Record",
+    currency: "Text",
+    invoices: "Count",
+    paid: "Money",
+  }),
 } as const;
 
 export const ReportName = Schema.Literals(Struct.keys(reports));
@@ -339,6 +434,74 @@ export type ReportName = typeof ReportName.Type;
 export type ColumnName<Name extends ReportName = ReportName> = {
   readonly [N in Name]: keyof (typeof reports)[N]["columns"];
 }[Name];
+
+/**
+ * How one number comes from the rows of a report: what the columns add up to,
+ * how many different values a column has, its largest one, its mean, for which
+ * each row counts as often as another column says, or how many rows there are.
+ */
+export type Tally =
+  | { readonly by: "sum"; readonly of: Array.NonEmptyReadonlyArray<ColumnName> }
+  | { readonly by: "kinds" | "most"; readonly of: ColumnName }
+  | { readonly by: "mean"; readonly of: ColumnName; readonly each: ColumnName }
+  | { readonly by: "rows" };
+
+/** The number that stands beside the name of each report. What is only read together with another report has none. */
+export const tallies = {
+  income: { by: "sum", of: ["net"] },
+  recurring: { by: "sum", of: ["monthly"] },
+  forecast: { by: "sum", of: ["expected"] },
+  aging: { by: "sum", of: ["outstanding"] },
+  gateways: { by: "kinds", of: "gateway" },
+  year_on_year: { by: "sum", of: ["net"] },
+  taxes: { by: "sum", of: ["charged"] },
+  tax_by_country: { by: "kinds", of: "country" },
+  reverse_charge: { by: "sum", of: ["base"] },
+  credit: { by: "sum", of: ["credit"] },
+  credit_given: { by: "sum", of: ["amount"] },
+  project_money: { by: "sum", of: ["paid"] },
+  customers: { by: "sum", of: ["newCustomers"] },
+  leaving: { by: "rows" },
+  causes: { by: "kinds", of: "cause" },
+  churn: { by: "sum", of: ["ended"] },
+  products: { by: "sum", of: ["sold"] },
+  top_customers: { by: "most", of: "net" },
+  lifetimes: { by: "mean", of: "averageMonths", each: "ended" },
+  countries: { by: "kinds", of: "country" },
+  origins: { by: "kinds", of: "origin" },
+  promotions: { by: "sum", of: ["orders"] },
+  affiliates: { by: "rows" },
+  servers: { by: "sum", of: ["margin"] },
+  usage: { by: "most", of: "diskShare" },
+  suspended: { by: "rows" },
+  domains: { by: "rows" },
+  expiring: { by: "rows" },
+  domain_notices: { by: "rows" },
+  hosted_domains: { by: "rows" },
+  support: { by: "sum", of: ["tickets"] },
+  tags: { by: "kinds", of: "tag" },
+  answers: { by: "sum", of: ["answers"] },
+  scores: { by: "mean", of: "rating", each: "opinions" },
+  opinions: { by: "rows" },
+  low_scores: { by: "rows" },
+  daily: {
+    by: "sum",
+    of: ["newOrders", "acceptedOrders", "invoicesIssued", "invoicesPaid", "ticketsOpened", "ticketsAnswered"],
+  },
+  projects: { by: "rows" },
+  project_time: { by: "sum", of: ["hours"] },
+} as const satisfies Partial<Record<ReportName, Tally>>;
+
+export const TalliedReport = Schema.Literals(Struct.keys(tallies));
+export type TalliedReport = typeof TalliedReport.Type;
+
+/** What a report comes to, for the days that it is about unless somebody asks for others. */
+export const ReportFigure = Schema.Struct({
+  name: TalliedReport,
+  /** Money is in the default currency, at the rates of the operator. */
+  value: Cell,
+});
+export type ReportFigure = typeof ReportFigure.Type;
 
 /** How many rows are shown. The file has all of them. */
 export const mostRows = 500;

@@ -28,9 +28,11 @@ import { InvoiceState } from "../billing/InvoiceState.ts";
 import { ListProjects } from "../projects/Queries.ts";
 import { Recurring } from "../sales/Recurring.ts";
 import { AboutCustomer } from "./About.ts";
+import { Calling } from "./Calling.ts";
 import { CustomerActions } from "./CustomerActions.ts";
 import { Endings } from "./Endings.ts";
 import { type Customer as Found, CustomerPage, GetCustomer } from "./Frame.ts";
+import { mayCheckCallers } from "./PinCheck.ts";
 import * as Records from "./Records.ts";
 import { Standing } from "./Standing.ts";
 import { ListNotes } from "./StickyNotes.ts";
@@ -123,7 +125,7 @@ export const Customer = Html.component({
       const { texts, visit, words } = h.reads;
       const { format, messages } = words;
       const { common } = messages;
-      const { customer: own, erase, fields: labels, merge, notes: noted } = texts.customers;
+      const { call, customer: own, erase, fields: labels, merge, notes: noted } = texts.customers;
       const { billing, sales, titles } = texts;
       const { activities, billables, customer, domains, invoices, mails, notes, orders, projects, quotes } = h.queries;
       const { services, tickets } = h.queries;
@@ -442,6 +444,7 @@ export const Customer = Html.component({
       const headlineOf = ({ name }: Found): string | null => {
         if (search.form === undefined) return null;
         if (search.form === "due") return visit.may("billing.change") ? billing.ahead.due : null;
+        if (search.form === "call") return mayCheckCallers(visit) ? call.open : null;
         const isAllowed = visit.may("customers.delete") && (search.form === "erase" || visit.may("customers.access"));
         return isAllowed ? { merge, erase }[search.form].title(name) : null;
       };
@@ -464,7 +467,9 @@ export const Customer = Html.component({
                     ? null
                     : search.form === "due"
                       ? DueInvoices(h, { props: { id: params.id } })
-                      : Endings(h, { props: { customer: found, form: search.form, otherId: search.other ?? null } }),
+                      : search.form === "call"
+                        ? Calling(h, { props: { customer: found } })
+                        : Endings(h, { props: { customer: found, form: search.form, otherId: search.other ?? null } }),
               },
             }),
           ),

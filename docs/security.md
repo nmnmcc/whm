@@ -88,9 +88,12 @@ Mails about signing in, such as a link for a new password, go to the person and 
 the address of the account and its contacts.
 
 In **Customers → People** staff see everyone who can sign in: with or without two-step sign-in, when and from where they last
-did, and which accounts they get into. There they also send links for a new password and take two-step sign-in away from
-whoever [has lost what it asks for](#a-second-step-that-is-lost). Somebody who is in no account can be deleted there or delete themselves, and is forgotten anyway
-after 90 days.
+did, and which accounts they get into. The page of each has what they may do in these accounts and when they were last in
+them, the last times that they signed in or tried to, with the network address and the device, and all places where they are
+signed in now. Tries that failed one after the other from the same place are one line. There staff also sign them out, in one
+place or everywhere, send links for a new password and take two-step sign-in away from whoever
+[has lost what it asks for](#a-second-step-that-is-lost). Somebody who is in no account can be deleted there or delete
+themselves, and is forgotten anyway after 90 days.
 
 ### Who can make an account
 
@@ -297,7 +300,9 @@ the end only to have quiet. Whoever was let in like that can use everything, but
 [before what weighs much](#before-what-weighs-much), and cannot let in anybody else. Neither can who came in by a link, or
 staff who act for a customer.
 
-If no device is left, **staff** take the second step away, in **Customers → People**, with a reason for the log:
+If no device is left, **staff** take the second step away, with **Remove two-step sign-in** on the page of the person in
+**Customers → People** and a reason for the log. The form says when they chose their password: whoever has just done that may
+have used somebody else's mailbox.
 
 - With the right [PIN for the phone](#on-the-phone), it is gone at once.
 - Otherwise it is gone **24 hours later**. The person gets a mail about that with a link to keep it. It also stays if they
@@ -393,8 +398,9 @@ address has to be in the list when you save it. If your networks change and nobo
 [command line](operating.md#locked-out) helps.
 
 **Links** in mails work once: for an hour to choose a password, for a day to confirm an address, for seven days to accept an
-invitation or to take the change of an address back. Once an invitation is sent again, goes to another address or
-is taken back, its old link opens nothing. A link from a portal works for five minutes. Whoever opens it once more sees
+invitation or an account that somebody has made, or to take the change of an address back. Once an invitation is sent again,
+goes to another address or is taken back, its old link opens nothing. A link from a portal works for five minutes. Whoever
+opens it once more sees
 when and with what it was used, until the next night.
 
 Neither the log of wsctl nor its traces have what lets somebody in with such an address, or what stands behind its question
@@ -492,10 +498,19 @@ worth nothing any more, and whoever is signing in to an application at that mome
 ### On the phone
 
 With **Telephone PIN** in the settings, everybody who signs in as a customer can have a PIN of six digits, which they
-see under **Sign-in and security** once they have shown again who they are. When they call, staff enter it in
-**Customers → People** on the page of the person, or beside one of their tickets, and learn only whether it is right.
-The log has who asked and what came out. After five tries in an hour not even the right PIN is confirmed. wsctl has no
-security questions: what can be found out about somebody does not show who they are.
+see under **Sign-in and security** once they have shown again who they are. When they call, staff choose **Check caller** in the
+menu on the page of the customer and say who it is: the owner or a member. They enter the PIN that they hear, and learn only
+whether it is right. Below stands what this person may do in the account, so that nobody is told more on the phone than they
+would see on the pages, and there is room for a note about the call. The PIN can also be compared beside a ticket.
+
+Whoever has no PIN gets a code with **Send code by mail**, at the address with which they sign in. They say it on the phone
+instead. It is good once and for ten minutes, and only for this: nobody signs in with it, and it is not enough to have
+[the second step](#a-second-step-that-is-lost) go at once. The mail says that somebody is on the phone as them, so whoever has
+not called knows of it.
+
+The log has who asked and what came out. After five tries in an hour not even the right PIN is confirmed, and nobody gets
+more than five of these codes in an hour. wsctl has no security questions: what can be found out about somebody does not show
+who they are.
 
 ## Roles
 
@@ -517,8 +532,7 @@ is a permission to **See** it, and others go further and include that one, so ti
 - For projects: **All projects**, **Create projects**, **Edit projects**, with their links and the time of others,
   and **Bill projects**, which has time worked invoiced. Without the first, **See**, **Change** and **Delete** are about the projects that someone is
   responsible for, has a task of, or watches, as [projects](projects.md#who-sees-a-project) say.
-- Each report has its own, as some have figures that not everyone should know. The income at the top of the reports belongs to the
-  report about income. An export is downloaded by whoever may see the records that it holds, such as invoices with **See** of billing,
+- Each report has its own, as some have figures that not everyone should know. An export is downloaded by whoever may see the records that it holds, such as invoices with **See** of billing,
   and made, changed and removed by whoever may change them. The books belong to billing too.
 
 A role also decides [which kinds of work wait](operating.md#what-waits) for those who have it. That shows nobody what they may

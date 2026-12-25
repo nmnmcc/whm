@@ -116,6 +116,8 @@ interface Told<A> {
   readonly about?: string;
   /** What stands at the end of its line, such as what it costs. */
   readonly end?: string;
+  /** It is there, and cannot be chosen now. */
+  readonly isOff?: boolean;
 }
 
 export interface Counted extends Labelled {
@@ -1187,6 +1189,8 @@ export const of = <M, Whole extends object>(
     optionalDecimal: written(optionally(decimals), null),
     rate: (cell: Form.Cell<number, Whole>, options: Labelled) =>
       written(rates, noNumber)(cell, { ...options, unit: "%" }),
+    optionalRate: (cell: Form.Cell<number | null, Whole>, options: Labelled & { readonly none?: string }) =>
+      written(optionally(rates), null)(cell, { ...options, unit: "%" }),
     /** How much of what is measured, such as gigabytes. */
     quantity: written(quantities, noNumber),
     /** What a unit of that costs, which is often less than the smallest coin. */

@@ -5,12 +5,9 @@ import type { FirstKey } from "#domain/Credentials";
 import type { Language } from "#domain/Language";
 import type { Person } from "#domain/Person";
 
-import { asThemselves, columns, Actor } from "./Actor.ts";
-import { Arrival } from "./Arrivals.ts";
+import { Actor, asThemselves, columns } from "./Actor.ts";
 import * as NewPasswords from "./NewPasswords.ts";
-import { Office } from "./Operation.ts";
 import * as SecondSteps from "./SecondSteps.ts";
-import { wordingFor } from "./Wording.ts";
 
 /** What is kept of a password, and nothing for whoever has a passkey. */
 export const hashOf = (key: FirstKey) =>
@@ -20,10 +17,5 @@ export const hashOf = (key: FirstKey) =>
 export const keep = Effect.fn("FirstKeys.keep")(function* (person: Person, key: FirstKey, language: Language) {
   if ("password" in key) return [];
   const { ip } = columns(yield* Actor);
-  const { settings } = yield* Office;
-  const { device } = yield* Arrival;
-  const { messages } = wordingFor({ language, region: null, timeZone: null }, settings);
-  // Nobody is asked what to call their first passkey, so it is known by the device that made it.
-  const passkey = { name: messages.device(device), created: key.passkey };
-  return yield* SecondSteps.keepPasskey(person, passkey).pipe(asThemselves(person, ip));
+  return yield* SecondSteps.keepFirstPasskey(person, language, key.passkey).pipe(asThemselves(person, ip));
 });

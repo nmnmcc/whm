@@ -383,11 +383,11 @@ layer(World.layer, { buildPerTest: true })("Customers", (test) => {
 
 const install = Installations.install({
   companyName: "Analytical Hosting",
-  companyAddress: null,
+  companyTaxId: "",
   language: "ja",
   timeZone: "Asia/Tokyo",
   currency: World.usd,
-  admin: { name: "Root", email: Email.make("root@example.com"), password },
+  administrator: { name: "Root", email: Email.make("root@example.com"), language: "ja", password },
 });
 
 const firstAdmin = Effect.gen(function* () {

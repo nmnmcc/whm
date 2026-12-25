@@ -333,6 +333,8 @@ export const hooks: StaffTexts["hooks"] = {
     ApplicationWithdrawn: "已撤回应用的授权",
     PhonePinMade: "已生成电话 PIN 码",
     PhonePinCompared: "员工已核对电话 PIN 码",
+    PhoneCodeSent: "员工已发送通话验证码",
+    PhoneCodeHeard: "员工已核实通话验证码",
     MailReturned: "邮件被退回",
     VisitorBlocked: "登录失败后已封锁网络",
     ProductTried: "已试开通产品",

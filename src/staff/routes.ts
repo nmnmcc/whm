@@ -132,7 +132,6 @@ import { CurrencyCode, Extension, OptionalLine } from "#domain/Text";
 import { TicketStatusId } from "#domain/TicketStatus";
 import { TodoFilter } from "#domain/Todos";
 import { TransitionFilter } from "#domain/Transitions";
-import { Step } from "#domain/Trend";
 import { UserFilter } from "#domain/Users";
 import { DocumentKind, PayType, ProductStatus, Setup } from "#domain/Vocabulary";
 import { DoneFilter, ListedKind, QueueFilter } from "#domain/Workbench";
@@ -212,6 +211,8 @@ export const StaffRoute = Route.union({
   Recover: Route.make("/admin/password", {
     search: { next: text, way: Schema.optionalKey(Schema.Literals(["link", "code"])) },
   }),
+  /** Where the link from a mail leads with which one of the staff accepts their account, or chooses a new password. */
+  ChoosePassword: Route.make("/admin/password/:token", { params: { token: Schema.String } }),
   Installation: Route.make("/admin/installation/:token", { params: { token: Schema.String } }),
 
   Profile: Route.make("/admin/profile"),
@@ -238,7 +239,7 @@ export const StaffRoute = Route.union({
   Customer: Route.make("/admin/customers/:id", {
     params: { id: CustomerId },
     search: {
-      form: Schema.optionalKey(Schema.Literals(["due", "merge", "erase"])),
+      form: Schema.optionalKey(Schema.Literals(["due", "call", "merge", "erase"])),
       /** The account with which it is to be merged, if that is known already. */
       other: Schema.optionalKey(CustomerId),
     },
@@ -297,7 +298,10 @@ export const StaffRoute = Route.union({
   CustomerGroups: Route.make("/admin/customer-groups", { search: { edit: editing(CustomerGroupId) } }),
   /** The people who sign in, apart from the accounts that they get into. */
   Users: Route.make("/admin/users", { search: UserFilter.fields }),
-  User: Route.make("/admin/users/:id", { params: { id: UserId } }),
+  User: Route.make("/admin/users/:id", {
+    params: { id: UserId },
+    search: { form: Schema.optionalKey(Schema.Literal("steps")) },
+  }),
   /** A mail to many, to one customer, or to that of a record which the mail is about. */
   Mailings: Route.make("/admin/mailing", {
     search: {
@@ -806,12 +810,7 @@ export const StaffRoute = Route.union({
   Role: Route.make("/admin/roles/:id", { params: { id: RoleId } }),
   ApiKeys: Route.make("/admin/keys"),
 
-  Reports: Route.make("/admin/reports", {
-    search: {
-      /** How long the steps of the picture are. */
-      step: Schema.optionalKey(Step),
-    },
-  }),
+  Reports: Route.make("/admin/reports"),
   Report: Route.make("/admin/reports/:name", { params: { name: ReportName }, search: SpanFilter.fields }),
   Exports: Route.make("/admin/exports"),
   Books: Route.make("/admin/books", { search: SpanFilter.fields }),
@@ -890,6 +889,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Done: "any",
   SignIn: "any",
   Recover: "any",
+  ChoosePassword: "any",
   Installation: "any",
   Search: "any",
   Profile: "any",
@@ -1136,6 +1136,6 @@ const isOfCustomer = Schema.is(
 );
 export const customerOn = (route: StaffRoute): CustomerId | null => (isOfCustomer(route) ? route.params.id : null);
 
-const entrances: ReadonlyArray<Tag> = ["SignIn", "Recover", "Installation"];
+const entrances: ReadonlyArray<Tag> = ["SignIn", "Recover", "ChoosePassword", "Installation"];
 export const isEntrance = ({ _tag }: StaffRoute): boolean => Array.contains(entrances, _tag);
 export const isOpen = isEntrance;

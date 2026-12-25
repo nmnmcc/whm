@@ -259,9 +259,13 @@ export const consentPage = (request: string) => link(() => CustomerRoute.Consent
 /** Where a service with which customers sign in sends them back to. */
 export const signInReturnPage = (slug: Slug) => link(() => CustomerRoute.SignInWith.href({ params: { slug } }));
 
-/** Where a link leads that lets someone into an account, choose a password, or verify an address. */
+/** Where a link leads that lets a customer into an account, choose a password, or verify an address. */
 export const tokenPage = (purpose: keyof typeof tokenPages, token: Redacted.Redacted) =>
   link(() => CustomerRoute[tokenPages[purpose]].href({ params: { token: Redacted.value(token) } }));
+
+/** Where one of the staff accepts their account, or chooses a new password. */
+export const staffPasswordPage = (token: Redacted.Redacted) =>
+  link(() => StaffRoute.ChoosePassword.href({ params: { token: Redacted.value(token) } }));
 
 /** Where a customer sees the new password of a service once. */
 export const servicePasswordPage = (token: Redacted.Redacted) =>

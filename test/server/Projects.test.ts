@@ -9,6 +9,7 @@ import * as Amount from "#domain/Amount";
 import { customerCookie } from "#domain/api/Access";
 import { addDays, CalendarDate } from "#domain/CalendarDate";
 import type { CustomerId, ProjectId, ProjectTaskId, TimeEntryId, UserId } from "#domain/Ids";
+import type { Related } from "#domain/Matter";
 import { Page } from "#domain/Page";
 import type { Permission } from "#domain/Permission";
 import {
@@ -65,6 +66,7 @@ const addMember = Effect.fnUntraced(function* (name: string, permissions: Readon
 
 const rowsOf = (name: ReportName) => Effect.map(inquiry(Reports.view(name, {})), ({ rows }) => rows);
 const text = (value: string): Cell => ({ _tag: "Text", value });
+const record = (name: string, about: Related): Cell => ({ _tag: "Record", value: { name, about } });
 const decimal = (value: number): Cell => ({ _tag: "Decimal", value });
 const count = (value: number): Cell => ({ _tag: "Count", value });
 
@@ -949,20 +951,19 @@ layer(World.layer, { buildPerTest: true })("Projects", (test) => {
       yield* bill(ada, id, [billed], 10000);
       const [invoice] = yield* World.unpaid(customerId);
       yield* World.pay(yield* known(Effect.succeed(invoice)), "R-1");
-      assert.deepStrictEqual(yield* rowsOf("project_time"), [
-        [text("Ada"), text("Website relaunch"), decimal(2), decimal(1.5)],
-      ]);
+      const project = record("Website relaunch", { _tag: "Project", id });
+      assert.deepStrictEqual(yield* rowsOf("project_time"), [[text("Ada"), project, decimal(2), decimal(1.5)]]);
       assert.deepStrictEqual(yield* rowsOf("project_money"), [
         [
-          text("Website relaunch"),
-          text("Ada Lovelace"),
+          project,
+          record("Ada Lovelace", { _tag: "Customer", id: customerId }),
           text("USD"),
           count(1),
           { _tag: "Money", value: World.dollars(15000) },
         ],
       ]);
-      const [project] = yield* rowsOf("projects");
-      assert.deepStrictEqual(Array.drop(project ?? [], 6), [
+      const [progress = []] = yield* rowsOf("projects");
+      assert.deepStrictEqual(Array.drop(progress, 6), [
         { _tag: "Count", value: 0 },
         { _tag: "Count", value: 0 },
         decimal(2),

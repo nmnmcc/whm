@@ -1,13 +1,40 @@
+import { type Count, pluralOf } from "../../../Plural.ts";
+
+const plural = pluralOf("en");
+
 export const reports = {
   areas: {
     money: "Money",
     customers: "Customers and sales",
-    operations: "Operations",
-    files: "Files",
+    operations: "Operations and support",
   },
   find: "Find report",
+  table: { name: "Report", value: "Value" },
+  /** What a report comes to, beside its name. */
+  figures: {
+    ways: (count: Count) =>
+      plural(count, { one: `${count.text} payment method`, other: `${count.text} payment methods` }),
+    countries: (count: Count) => plural(count, { one: `${count.text} country`, other: `${count.text} countries` }),
+    customers: (count: Count) => plural(count, { one: `${count.text} customer`, other: `${count.text} customers` }),
+    services: (count: Count) => plural(count, { one: `${count.text} service`, other: `${count.text} services` }),
+    departures: (count: Count) => plural(count, { one: `${count.text} departure`, other: `${count.text} departures` }),
+    causes: (count: Count) => plural(count, { one: `${count.text} cause`, other: `${count.text} causes` }),
+    orders: (count: Count) => plural(count, { one: `${count.text} order`, other: `${count.text} orders` }),
+    affiliates: (count: Count) => plural(count, { one: `${count.text} affiliate`, other: `${count.text} affiliates` }),
+    domains: (count: Count) => plural(count, { one: `${count.text} domain`, other: `${count.text} domains` }),
+    entries: (count: Count) => plural(count, { one: `${count.text} entry`, other: `${count.text} entries` }),
+    mails: (count: Count) => plural(count, { one: `${count.text} email`, other: `${count.text} emails` }),
+    tickets: (count: Count) => plural(count, { one: `${count.text} ticket`, other: `${count.text} tickets` }),
+    tags: (count: Count) => plural(count, { one: `${count.text} tag`, other: `${count.text} tags` }),
+    answers: (count: Count) => plural(count, { one: `${count.text} answer`, other: `${count.text} answers` }),
+    opinions: (count: Count) => plural(count, { one: `${count.text} opinion`, other: `${count.text} opinions` }),
+    origins: (count: Count) => plural(count, { one: `${count.text} origin`, other: `${count.text} origins` }),
+    projects: (count: Count) => plural(count, { one: `${count.text} project`, other: `${count.text} projects` }),
+    rating: (count: Count) => `${count.text} of 5`,
+  },
+  /** Leads from the first rows of a table to all of them. */
+  all: (count: string) => `All ${count}`,
   books: {
-    about: "Postings as journal and DATEV batch",
     notSetUp: "Accounts not set",
     setUp: "Set accounts",
     journal: "Journal (CSV)",
@@ -17,7 +44,6 @@ export const reports = {
     left: "DATEV: only euros, without invoices with two taxes",
   },
   exports: {
-    about: "Customers, services, invoices and other records as a table",
     empty: "No exports",
     kind: "Contents",
     kinds: {
@@ -53,7 +79,7 @@ export const reports = {
     export: "Export",
   },
   present: (value: string) => `As of ${value}`,
-  download: "Download table (CSV)",
+  download: "CSV",
   incomplete: (value: string) => `First ${value} rows; all in the file`,
   chart: {
     inCurrency: (what: string, currency: string) => `${what} (${currency})`,

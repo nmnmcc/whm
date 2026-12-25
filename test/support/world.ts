@@ -1469,13 +1469,11 @@ export const lastLink = Effect.gen(function* () {
   return Redacted.make(String.replace(/^.*\//, "")(yield* known(Effect.succeed(links.at(-1)))));
 });
 
-/** The code of the last mail that somebody has asked for, to sign in or for an account. */
+/** The code of the last mail with one: to sign in, for an account, or for the phone. */
 export const lastCode = Effect.gen(function* () {
   yield* work;
   const { mails } = yield* Outside;
-  const codes = Array.flatMap(yield* Ref.get(mails), (message) =>
-    message._tag === "SignInCode" || message._tag === "AccountCode" ? [message.code] : [],
-  );
+  const codes = Array.flatMap(yield* Ref.get(mails), (message) => ("code" in message ? [message.code] : []));
   return yield* known(Effect.succeed(codes.at(-1)));
 });
 
@@ -1661,15 +1659,17 @@ export const leaveLease = (subject: string, minutesAgo: number) =>
   );
 
 /** Makes the installation ready with its first administrator, who may do everything. */
-export const installed = (admin: Parameters<typeof Installations.install>[0]["admin"]) =>
+export const installed = (
+  administrator: Omit<Parameters<typeof Installations.install>[0]["administrator"], "language">,
+) =>
   Effect.gen(function* () {
     const id = yield* Installations.install({
       companyName: "Analytical Hosting",
-      companyAddress: null,
+      companyTaxId: "",
       language: "en",
       timeZone: "Europe/London",
       currency: usd,
-      admin,
+      administrator: { ...administrator, language: "en" },
     });
     return { _tag: "Admin", id: Option.getOrThrow(id) } satisfies Person;
   });

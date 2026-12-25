@@ -63,7 +63,7 @@ export const view = (person: Person) =>
 export const voidLinks = Effect.fnUntraced(function* (person: Person) {
   const writer = yield* Writer;
   const letsIn = or(
-    inArray(tokens.purpose, ["reset", "verify"]),
+    inArray(tokens.purpose, ["phone", "reset", "verify"]),
     and(eq(tokens.purpose, "enter"), isNull(tokens.usedAt)),
   );
   yield* writer.delete(tokens).where(and(Logins.isOf(tokens, person), letsIn));
@@ -158,7 +158,10 @@ const linkWith = Effect.fnUntraced(function* (
   const { now } = yield* Office;
   const { digest, token } = yield* Tokens.make;
   yield* writer.insert(tokens).values({ ...subject, digest, purpose, expiresAt: DateTime.addDuration(now, validFor) });
-  return Redacted.make((yield* Site.tokenPage(purpose, token)).href);
+  // Staff have nothing but their passwords by mail.
+  const isOfStaff = Predicate.isNotNullish(subject.adminId);
+  const { href } = yield* isOfStaff ? Site.staffPasswordPage(token) : Site.tokenPage(purpose, token);
+  return Redacted.make(href);
 });
 
 /**
@@ -544,8 +547,10 @@ export const removeSecondSteps = Effect.fn("Credentials.removeSecondSteps")(func
   person: UserPerson,
   { pin, reason }: SecondStepsRemoval,
 ) {
-  // That it was compared stays in the log, whether or not it is right.
-  if (pin !== null && !(yield* operation(PhonePins.compare(person.id, pin)))) return yield* refuse("phone_pin_wrong");
+  // That it was compared stays in the log, whether or not it is right. A code from a mail is not enough.
+  if (pin !== null && (yield* operation(PhonePins.compare(person.id, pin))) !== "pin") {
+    return yield* refuse("phone_pin_wrong");
+  }
   return yield* operation(
     Effect.gen(function* () {
       if (!Logins.isTwoStep(yield* Logins.byPerson(person))) return yield* refuse("second_step_missing");

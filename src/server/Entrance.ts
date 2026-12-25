@@ -17,9 +17,11 @@ import type {
   BegunSignIn,
   CodeRequest,
   Confirmation,
+  Joining,
   PasswordReset,
   SecondStep,
   SignIn,
+  StaffLink,
 } from "#domain/Credentials";
 import { Refused, Unauthorized } from "#domain/Errors";
 import type { Recovery } from "#domain/LettingIn";
@@ -36,6 +38,7 @@ import * as Blocks from "./Blocks.ts";
 import * as Credentials from "./Credentials.ts";
 import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
+import * as FirstKeys from "./FirstKeys.ts";
 import * as Guesses from "./Guesses.ts";
 import { mail } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
@@ -449,13 +452,82 @@ export const begun = Effect.fn("Entrance.begun")(function* (realm: Realm, token:
   return answer;
 });
 
-/** Whose password the link from a mail lets somebody choose, if it is still good. */
+/** Which customer's password the link from a mail lets somebody choose, if it is still good. */
 export const passwordLink = Effect.fn("Entrance.passwordLink")((token: Redacted.Redacted) =>
   Credentials.linkOf(token, "reset").pipe(
-    Effect.flatMap(({ expiresAt, login }) => choiceOf(login, expiresAt)),
+    Effect.flatMap(({ expiresAt, login }) =>
+      login.person._tag === "User" ? choiceOf(login, expiresAt) : Effect.succeed(null),
+    ),
     Effect.catchTag("Refused", () => Effect.succeed(null)),
   ),
 );
+
+const linkOfStaff = Effect.fnUntraced(function* (token: Redacted.Redacted) {
+  const { expiresAt, login } = yield* Credentials.linkOf(token, "reset");
+  const { person } = login;
+  return person._tag === "Admin" ? { expiresAt, login, person } : yield* refuse("link_expired");
+});
+
+/** The same for one of the staff, who may also be somebody new. */
+export const staffLink = Effect.fn("Entrance.staffLink")(
+  function* (token: Redacted.Redacted) {
+    const { expiresAt, login, person } = yield* linkOfStaff(token);
+    const { settings } = yield* Office;
+    const link: StaffLink = Logins.isInvited(login)
+      ? {
+          _tag: "Invitation",
+          email: login.email,
+          expiresAt,
+          needsSecondStep: settings.staffSecondStep,
+          ...(yield* Staff.invited(person.id)),
+        }
+      : { _tag: "NewPassword", ...(yield* choiceOf(login, expiresAt)) };
+    return link;
+  },
+  Effect.catchTag("Refused", () => Effect.succeed(null)),
+);
+
+/** Somebody new among the staff, whose account nobody has accepted yet. */
+const colleagueOf = Effect.fnUntraced(function* (token: Redacted.Redacted) {
+  const link = yield* linkOfStaff(token);
+  return Logins.isInvited(link.login) ? link : yield* refuse("link_expired");
+});
+
+/** What a browser needs to have a device make the first passkey of somebody new among the staff. */
+export const proposeColleaguePasskey = Effect.fn("Entrance.proposeColleaguePasskey")(function* (
+  token: Redacted.Redacted,
+) {
+  const { login, person } = yield* colleagueOf(token);
+  return yield* SecondSteps.offerTo(person, login);
+});
+
+/**
+ * Accepts the account of somebody new among the staff, with what they sign in from then on. Answers the token of their
+ * session, and recovery codes for a passkey.
+ */
+export const join = Effect.fn("Entrance.join")(function* ({ key, name, token }: Joining) {
+  // Strangers do not make wsctl hash passwords without a link.
+  const { login, person } = yield* inquiry(colleagueOf(token));
+  const ip = yield* welcome("staff");
+  const accepted = Effect.gen(function* () {
+    if (!login.isOpen) return yield* refuse("account_closed");
+    const passwordHash = yield* FirstKeys.hashOf(key);
+    return yield* operation(
+      Effect.gen(function* () {
+        yield* Credentials.take(token, "reset");
+        const held = yield* Logins.hold(person);
+        // Somebody else may have followed another link meanwhile, or the address may be another one now.
+        if (!Logins.isInvited(held) || held.email !== login.email) return yield* refuse("link_expired");
+        const language = yield* Staff.rename(person.id, name);
+        if (passwordHash !== null) yield* NewPasswords.replace(held, passwordHash);
+        const codes = yield* FirstKeys.keep(person, key, language);
+        yield* auditPerson(person, { _tag: "AccountJoined" });
+        return { codes, token: yield* Sessions.begin(person, ["mail"]) };
+      }),
+    );
+  });
+  return yield* accepted.pipe(asThemselves(person, ip));
+});
 
 /**
  * Chooses a password with the link from a mail, or with a code that was just

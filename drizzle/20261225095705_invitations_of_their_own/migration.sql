@@ -15,7 +15,7 @@ DROP INDEX "tokens_contact_id_index";--> statement-breakpoint
 ALTER TABLE "tokens" DROP CONSTRAINT "tokens_email";--> statement-breakpoint
 ALTER TABLE "tokens" ALTER COLUMN "purpose" SET DATA TYPE text;--> statement-breakpoint
 DROP TYPE "token_purpose";--> statement-breakpoint
-CREATE TYPE "token_purpose" AS ENUM('reset', 'verify', 'enter', 'totp', 'passkey', 'keep', 'restore', 'recovery_codes');--> statement-breakpoint
+CREATE TYPE "token_purpose" AS ENUM('reset', 'verify', 'enter', 'totp', 'passkey', 'keep', 'restore', 'recovery_codes', 'phone');--> statement-breakpoint
 ALTER TABLE "tokens" ALTER COLUMN "purpose" SET DATA TYPE "token_purpose" USING "purpose"::"token_purpose";--> statement-breakpoint
 ALTER TABLE "tokens" ADD CONSTRAINT "tokens_email" CHECK (("email" is not null) = ("purpose"::text in ('reset', 'restore', 'verify')));--> statement-breakpoint
 ALTER TABLE "tokens" DROP COLUMN "contact_id";--> statement-breakpoint

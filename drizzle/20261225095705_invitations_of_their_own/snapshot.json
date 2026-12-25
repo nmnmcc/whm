@@ -2,10 +2,11 @@
   "type": "diff",
   "version": "10",
   "dialect": "postgres",
-  "id": "0c891301-a13e-4552-be75-b7f1fc1490aa",
+  "id": "004fdf00-c169-4182-bbd0-528b8fbda977",
   "prevIds": [
+    "05878369-48cc-4a30-b636-101f901e2f1f",
     "2296bfa5-f2cd-4547-b7b0-42f040258d48",
-    "8a341150-1f06-48a6-97eb-de341d970a31"
+    "b2c67563-1adf-417e-a609-4ccc341fad80"
   ],
   "footprints": [
     {
@@ -89,7 +90,7 @@
         "n|sch|public",
         "n|col|public.tokens.purpose"
       ],
-      "sqlHash": "2e8ef40ba9337d09"
+      "sqlHash": "ced7ad65a18c5287"
     },
     {
       "statementType": "drop_column",
@@ -373,7 +374,8 @@
           "passkey",
           "keep",
           "restore",
-          "recovery_codes"
+          "recovery_codes",
+          "phone"
         ]
       }
     },

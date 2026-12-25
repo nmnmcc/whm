@@ -535,6 +535,8 @@ export const activity: Messages["activity"] = (format) => ({
   SecretReplaced: ({ name, secret }) => `„${secret}“ von ${name} ersetzt`,
   SigningKeyReplaced: () => "Signaturschlüssel für Anwendungen ersetzt",
   PhonePinCompared: ({ isRight }) => (isRight ? "Telefon-PIN richtig" : "Telefon-PIN falsch"),
+  PhoneCodeSent: () => "Code für ein Telefonat gesendet",
+  PhoneCodeHeard: () => "Code für ein Telefonat richtig",
   EntryLinksAllowed: ({ on }) => (on ? "Anmeldelinks erlaubt" : "Anmeldelinks nicht mehr erlaubt"),
   MailsSwitched: ({ on }) => (on ? "E-Mail-Versand wieder aufgenommen" : "E-Mail-Versand angehalten"),
   MailReturned: ({ reason, recipient, subject }) => `E-Mail „${subject}“ an ${recipient} zurückgekommen: ${reason}`,

@@ -332,6 +332,8 @@ export const hooks = {
     ApplicationWithdrawn: "Permission of an application withdrawn",
     PhonePinMade: "PIN for the phone made",
     PhonePinCompared: "PIN for the phone checked by staff",
+    PhoneCodeSent: "Code for a call sent by staff",
+    PhoneCodeHeard: "Code for a call confirmed by staff",
     MailReturned: "Mail came back",
     VisitorBlocked: "Network blocked after failed sign-ins",
     ProductTried: "Setup of a product tested",

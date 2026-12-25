@@ -132,13 +132,18 @@ describe("The contract", () => {
       "entrance.requestReset",
       "entrance.passwordLink",
       "entrance.resetPassword",
+      "entrance.staffLink",
+      "entrance.proposeColleaguePasskey",
+      "entrance.join",
       "entrance.keepLink",
       "entrance.keepSecondStep",
       "entrance.returnLink",
       "entrance.restoreEmail",
       "entrance.entryLinkEnd",
       "entrance.enter",
-      "entrance.isInstallable",
+      "entrance.installationLink",
+      "entrance.examineAdministrator",
+      "entrance.proposeAdministratorPasskey",
       "entrance.install",
       "places.list",
       "places.get",
@@ -246,14 +251,15 @@ describe("The contract", () => {
       const isOpening = need !== "any" && need !== "self" && Array.some(opening, (one) => Array.contains(need, one));
       return called.method !== "GET" && isOpening && !called.isGuarded;
     });
-    // What takes access away opens nothing, and neither does what tells only whether something heard is right, or what
-    // waits in a draft until somebody publishes it, who is asked then.
+    // What takes access away opens nothing, and neither does what tells only whether something heard is right, what sends
+    // somebody a code to say, or what waits in a draft until somebody publishes it, who is asked then.
     assert.deepStrictEqual(Array.map(unguarded, Struct.get("name")), [
       "admins.endSessions",
       "admins.endSession",
       "customers.removeContact",
       "users.endSessions",
       "users.endSession",
+      "users.sendPhoneCode",
       "users.comparePhonePin",
       "setup.draftSafeguards",
       "backups.makeCopy",
@@ -265,6 +271,8 @@ describe("The contract", () => {
     // These are for whoever has just made something, or shows a link that works once, and open nothing else.
     assert.deepStrictEqual(Array.map(unguarded, Struct.get("name")), [
       "entrance.register",
+      "entrance.join",
+      "entrance.install",
       "invitations.answer",
       "tickets.open",
       "guestTickets.open",

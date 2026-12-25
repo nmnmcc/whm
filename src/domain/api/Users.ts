@@ -12,7 +12,7 @@ import { ContactId, CustomerId, LetInId, SessionId, UserId } from "../Ids.ts";
 import { LetIn, LetInAnswer, LetInVerdict, SecondStepsRemoval } from "../LettingIn.ts";
 import { Page } from "../Page.ts";
 import { RecoveryCodes } from "../Password.ts";
-import { SessionView } from "../Sessions.ts";
+import { SessionView, SignInEvent } from "../Sessions.ts";
 import {
   HeardPin,
   InvitationAnswer,
@@ -202,7 +202,21 @@ export class UsersApi extends HttpApiGroup.make("users")
       params: { ...params, sessionId: SessionId },
       error,
     }).annotate(NeedsOfStaff, "customers.access"),
-    /** Says whether somebody on the phone has said the right PIN. */
+    /** The last times that somebody signed in or tried to, the newest first. */
+    HttpApiEndpoint.get("signInLog", "/users/:id/sign-in/log", {
+      params,
+      success: Schema.Array(SignInEvent),
+      error,
+    }),
+    /**
+     * Sends somebody a code by mail, which they say on the phone in place of the PIN. It is good once and for ten
+     * minutes, and the one before is not any more.
+     */
+    HttpApiEndpoint.post("sendPhoneCode", "/users/:id/phone-code", { params, error: limited }).annotate(
+      NeedsOfStaff,
+      "customers.access",
+    ),
+    /** Says whether somebody on the phone has said the right PIN, or the code that was sent to them last. */
     HttpApiEndpoint.post("comparePhonePin", "/users/:id/phone-pin", {
       params,
       payload: HeardPin,

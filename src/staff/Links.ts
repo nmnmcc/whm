@@ -6,6 +6,7 @@ import { InvoiceBadge } from "#components/Status";
 import type { Wording } from "#components/Words";
 import type { ConnectionKind } from "#domain/Connections";
 import type { DomainId } from "#domain/Ids";
+import { Matter } from "#domain/Matter";
 import type { AccountKind, ModuleKind } from "#domain/Modules";
 import type { CustomerName, GroupName, InvoiceName, OrderName, ServiceName, UserName } from "#domain/Reference";
 import type { HostName } from "#domain/Text";
@@ -18,6 +19,21 @@ import { StaffRoute } from "./routes.ts";
 export interface Reader {
   readonly sees: (tag: StaffRoute["_tag"]) => boolean;
 }
+
+/** The page of a record, and what it is called among the pages. */
+export const pageOf = Matter.match({
+  Order: ({ id }) => ({ tag: "Order", href: StaffRoute.Order.href({ params: { id } }) }) as const,
+  Quote: ({ id }) => ({ tag: "Quote", href: StaffRoute.Quote.href({ params: { id } }) }) as const,
+  Ticket: ({ id }) => ({ tag: "Ticket", href: StaffRoute.Ticket.href({ params: { id } }) }) as const,
+  Project: ({ id }) => ({ tag: "Project", href: StaffRoute.Project.href({ params: { id } }) }) as const,
+  Payment: ({ id }) => ({ tag: "Transactions", href: StaffRoute.Transaction.href({ params: { id } }) }) as const,
+  Server: ({ id }) => ({ tag: "Server", href: StaffRoute.Server.href({ params: { id } }) }) as const,
+  Service: ({ id }) => ({ tag: "Service", href: StaffRoute.Service.href({ params: { id } }) }) as const,
+  Domain: ({ id }) => ({ tag: "Domain", href: StaffRoute.Domain.href({ params: { id } }) }) as const,
+  Invoice: ({ id }) => ({ tag: "Invoice", href: StaffRoute.Invoice.href({ params: { id } }) }) as const,
+  Customer: ({ id }) => ({ tag: "Customer", href: StaffRoute.Customer.href({ params: { id } }) }) as const,
+  MailAccount: ({ id }) => ({ tag: "MailAccount", href: StaffRoute.MailAccount.href({ params: { id } }) }) as const,
+});
 
 const link = <M>(h: Html.H<M>, isOpen: boolean, href: string, name: string) =>
   isOpen ? h.a.attr("href", href).children(name) : name;

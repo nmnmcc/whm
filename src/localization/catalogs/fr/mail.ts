@@ -47,6 +47,13 @@ export const mail: Messages["mail"] = {
         "Si vous ne souhaitez pas de compte, vous pouvez ignorer ce message. Aucun compte n’est créé sans ce code.",
       ),
     },
+    PhoneCode: {
+      subject: "Votre code pour l’appel avec {{company}}",
+      body: letter(
+        "une personne est au téléphone avec {{company}} et dit être vous. Si c’est bien vous, donnez ce code maintenant :\n{{code}}",
+        "Il est valable une seule fois, pendant 10 minutes. Si vous ne nous avez pas appelés, ne le communiquez à personne, qui que ce soit qui le demande, et prévenez-nous.",
+      ),
+    },
     MailCodesOff: {
       subject: "Pas de code par e-mail chez {{company}}",
       body: letter(

@@ -8,24 +8,12 @@ import { colleagueEmail } from "#demo/Sample";
 import { SettingsForm } from "#domain/Settings";
 
 import { Installation } from "./installation.ts";
-import { asked, browsers, listenTo, obstacles, opened, signIn, visitor, wide } from "./person.ts";
+import { asked, browsers, giveDevice, listenTo, obstacles, opened, signIn, visitor, wide } from "./person.ts";
 import { at, Office, services } from "./walk.ts";
 
 /** Gives somebody who is signed in a passkey on the computer whose page that is. */
 const keep = Effect.fnUntraced(function* (own: Page, name: string) {
-  const devices = yield* asked(() => own.context().newCDPSession(own));
-  yield* asked(() => devices.send("WebAuthn.enable"));
-  yield* asked(() =>
-    devices.send("WebAuthn.addVirtualAuthenticator", {
-      options: {
-        protocol: "ctap2",
-        transport: "internal",
-        hasResidentKey: true,
-        hasUserVerification: true,
-        isUserVerified: true,
-      },
-    }),
-  );
+  yield* giveDevice(own);
   yield* asked(() => own.goto(at("/admin/profile/security?edit=passkey"), { waitUntil: "networkidle" }));
   yield* asked(() => own.locator("dialog[open] [name=name]").fill(name));
   yield* asked(() => own.locator("dialog[open] button[type=submit]").click());

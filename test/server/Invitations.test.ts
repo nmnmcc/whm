@@ -17,6 +17,7 @@ import * as Joining from "#server/Joining";
 import { inquiry, known, ofAccount, Office, operation } from "#server/Operation";
 import * as SecondSteps from "#server/SecondSteps";
 import * as Sessions from "#server/Sessions";
+import * as Users from "#server/Users";
 
 import * as TestDatabase from "../support/database.ts";
 import * as Desk from "../support/desk.ts";
@@ -413,6 +414,13 @@ layer(World.layer, { buildPerTest: true })("Whoever is signed in", (test) => {
       assert.strictEqual(yield* declineOwn(grace.ownerId, second), "done");
       assert.deepStrictEqual(yield* own(grace.ownerId), []);
       assert.strictEqual((yield* contactsOf(other))[0]?.state, "copies");
+
+      // Staff see them in the account that they have come into, and not in the other one.
+      const { accounts } = yield* inquiry(Users.view(grace.ownerId));
+      const joined = Array.findFirst(accounts, ({ id }) => id === customerId);
+      assert.sameMembers(Array.map(accounts, Struct.get("id")), [grace.id, customerId]);
+      World.isWith(Option.getOrUndefined(joined), { isOwner: false, rights: contact.rights });
+      assert.isNotNull(Option.getOrThrow(joined).lastEnteredAt);
     }),
   );
 

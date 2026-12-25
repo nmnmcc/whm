@@ -53,28 +53,6 @@ export const overview: StaffTexts["overview"] = {
     nobody: "Nenhum cliente nos últimos 15 minutos",
     seen: "Último acesso",
   },
-  income: "Receita",
-  today: "Hoje",
-  month: "Este mês",
-  year: "Este ano",
-  compared: "Em relação a ontem, ao mês e ao ano passados até o mesmo momento",
-  trend: "Pedidos e receita",
-  steps: {
-    day: "Dias",
-    month: "Meses",
-    year: "Anos",
-  },
-  ordersPer: {
-    day: "Pedidos por dia",
-    month: "Pedidos por mês",
-    year: "Pedidos por ano",
-  },
-  incomePer: {
-    day: (c) => `Receita por dia em ${c}`,
-    month: (c) => `Receita por mês em ${c}`,
-    year: (c) => `Receita por ano em ${c}`,
-  },
-  undrawn: "Nenhum dado",
   newRelease: {
     title: (version: string) => `wsctl ${version} disponível`,
     about: (running: string, day: string) => `Lançado em ${day}; instalado: ${running}`,

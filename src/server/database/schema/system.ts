@@ -5,6 +5,7 @@ import {
   boolean,
   check,
   customType,
+  foreignKey,
   index,
   integer,
   pgEnum,
@@ -223,6 +224,8 @@ export const admins = snakeCase.table(
     afterAnswer: text().$type<AfterAnswer>().notNull().default("stay"),
     queueLook: text().$type<QueueLook>().notNull().default("list"),
     disabled: boolean().notNull().default(false),
+    /** The colleague who has made the account. Nobody has for the first one. */
+    madeById: uuid().$type<AdminId>(),
     /** Up to where they have read what they are told, and the newest release that they were told of. */
     readUntil: instant()
       .notNull()
@@ -235,6 +238,7 @@ export const admins = snakeCase.table(
   },
   (t) => [
     unique("admins_email_taken").on(t.email),
+    foreignKey({ columns: [t.madeById], foreignColumns: [t.id] }).onDelete("set null"),
     check("admins_email_lower", sql`${t.email} = lower(${t.email})`),
     check("admins_password", sql`(${t.passwordHash} is null) = (${t.passwordSince} is null)`),
     check("admins_totp", sql`(${t.totpSecret} is null) = (${t.totpSince} is null)`),

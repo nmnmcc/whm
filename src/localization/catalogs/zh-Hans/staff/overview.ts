@@ -45,28 +45,6 @@ export const overview: StaffTexts["overview"] = {
     nobody: "最近 15 分钟没有客户",
     seen: "最近在线",
   },
-  income: "收入",
-  today: "今天",
-  month: "本月",
-  year: "今年",
-  compared: "与昨天、上月和去年同一时刻相比",
-  trend: "订单与收入",
-  steps: {
-    day: "日",
-    month: "月",
-    year: "年",
-  },
-  ordersPer: {
-    day: "每日订单数",
-    month: "每月订单数",
-    year: "每年订单数",
-  },
-  incomePer: {
-    day: (c) => `每日收入（${c}）`,
-    month: (c) => `每月收入（${c}）`,
-    year: (c) => `每年收入（${c}）`,
-  },
-  undrawn: "没有数据",
   newRelease: {
     title: (version: string) => `wsctl ${version} 已发布`,
     about: (running: string, day: string) => `发布于 ${day}；当前版本：${running}`,
