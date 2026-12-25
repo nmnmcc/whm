@@ -18,7 +18,7 @@ import { nextOf } from "#components/Table";
 import { Words } from "#components/Words";
 import { includesAll } from "#domain/Access";
 import { contactName, Members } from "#domain/Accounts";
-import { RightsForm, setOf } from "#domain/ContactRights";
+import { AnsweredRequest, RightsForm, setOf } from "#domain/ContactRights";
 import { ActivityId, ContactId } from "#domain/Ids";
 import { activityText } from "#localization/ActivityText";
 import { permissionsIn } from "#localization/Allowed";
@@ -71,8 +71,16 @@ const RemoveButton = Action.make("RemoveButton", ContactId, {
   args: about,
   backTo: () => CustomerRoute.Members.href(),
 });
-const GrantButton = Action.make("GrantButton", ContactId, { command: GrantRequest, args: about });
-const DeclineButton = Action.make("DeclineButton", ContactId, { command: DeclineRequest, args: about });
+/** The request that the page shows, which is the one that its buttons answer. */
+const Shown = Schema.Struct({ id: ContactId, ...AnsweredRequest.fields });
+const GrantButton = Action.make("GrantButton", Shown, {
+  command: GrantRequest,
+  args: ({ id, ...payload }) => ({ params: { id }, payload }),
+});
+const DeclineButton = Action.make("DeclineButton", Shown, {
+  command: DeclineRequest,
+  args: ({ id, ...query }) => ({ params: { id }, query }),
+});
 const EndButton = Action.make("EndButton", ContactId, { command: EndGrants, args: about });
 const InviteButton = Action.make("InviteButton", ContactId, { command: InviteAgain, args: about });
 
@@ -184,13 +192,17 @@ const One = Html.component({
                 { title: access.asked },
                 Requested(h, words, access, request),
                 isChangeable &&
-                  h.div
-                    .class("row")
-                    .children(
-                      includesAll(held, request.permissions) &&
-                        GrantButton(h, { key: "grant", props: { subject: id, label: access.grant, look: "main" } }),
-                      DeclineButton(h, { key: "decline", props: { subject: id, label: access.decline } }),
-                    ),
+                  h.div.class("row").children(
+                    includesAll(held, request.permissions) &&
+                      GrantButton(h, {
+                        key: "grant",
+                        props: { subject: { id, askedAt: request.askedAt }, label: access.grant, look: "main" },
+                      }),
+                    DeclineButton(h, {
+                      key: "decline",
+                      props: { subject: { id, askedAt: request.askedAt }, label: access.decline },
+                    }),
+                  ),
               ),
             Array.isReadonlyArrayNonEmpty(grants) &&
               Part(
