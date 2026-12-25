@@ -122,6 +122,7 @@ export const rule: Messages["rule"] = {
   picture_too_large: "檔案大於 1 MB",
   picture_unreadable: "檔案已損毀或類型不符",
   picture_unsafe: "SVG 含有指令碼或外部內容",
+  picture_used: "圖片使用中",
   auth_code_required: "缺少轉移碼",
   campaign_not_in_state: "活動目前狀態不允許此操作",
   block_own_address: "目前使用的位址在此網路中",

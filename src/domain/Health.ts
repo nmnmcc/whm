@@ -44,6 +44,8 @@ export const Finding = Schema.TaggedUnion({
    * is. None of it can be invoiced.
    */
   UseUnknown: { services: Schema.Int },
+  /** Files for customers that could not be downloaded when wsctl last looked, which it does once a day. */
+  FilesUnavailable: { files: Schema.Int },
   HookFailing: { id: HookId, name: Schema.String, since: Schema.DateTimeUtc },
   /** A key of the API that ends within a week, or that has ended and is still there. */
   KeyEnding: { name: Schema.String, owner: Schema.String, expiresAt: Schema.DateTimeUtc, hasEnded: Schema.Boolean },

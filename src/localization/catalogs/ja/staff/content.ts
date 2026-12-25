@@ -1,4 +1,7 @@
+import { pluralOf } from "../../../Plural.ts";
 import type { StaffTexts } from "../../en/staff/index.ts";
+
+const plural = pluralOf("ja");
 
 export const content: StaffTexts["content"] = {
   announcements: {
@@ -82,15 +85,49 @@ export const content: StaffTexts["content"] = {
     elsewhere: "外部サイト",
     url: "外部サイトの URL",
     downloads: "ダウンロード数",
-    replace: "現在のファイルと置き換え",
+    replace: (days) => `以前のファイルは ${days} 日間保管`,
+    services: (count) => plural(count, { other: `サービス ${count.text} 件` }),
+    add: "ファイルをアップロード",
+    edit: "ファイルを編集",
+    place: "保存先",
+    here: "アップロード済み",
+    link: "リンク",
+    fine: "正常",
+    broken: "リンク切れ",
+    silent: "応答なし",
+    missing: "ファイルなし",
+    versions: "バージョン",
+    keptUntil: "保管期限",
   },
   pictures: {
-    add: "画像を追加",
-    picture: "画像",
-    mark: "Markdown",
+    add: "画像をアップロード",
     size: "サイズ",
     added: "追加日",
     consequence: "本文には名前だけが残り、元に戻せません",
+    edit: "画像を編集",
+    replace: "差し替え",
+    replaceTitle: "画像の差し替え",
+    name: "名前",
+    nameHint: "代替テキスト、既存の本文では変わりません",
+    format: "形式",
+    use: "使用箇所",
+    unused: "未使用",
+    facts: (type, width, height, size) => `${type}、${width} × ${height}、${size}`,
+    removeMany: (count) => plural(count, { other: `画像 ${count.text} 件を削除` }),
+    uses: {
+      article: (count) => plural(count, { other: `ヘルプ記事 ${count.text} 件` }),
+      announcement: (count) => plural(count, { other: `お知らせ ${count.text} 件` }),
+      network_issue: (count) => plural(count, { other: `障害・メンテナンス ${count.text} 件` }),
+      product: (count) => plural(count, { other: `商品 ${count.text} 件` }),
+      mail: (count) => plural(count, { other: `メールの文面 ${count.text} 件` }),
+      ready_text: (count) => plural(count, { other: `定型文 ${count.text} 件` }),
+      quote: (count) => plural(count, { other: `見積書 ${count.text} 件` }),
+      ticket: (count) => plural(count, { other: `お問い合わせ ${count.text} 件` }),
+      ticket_rule: (count) => plural(count, { other: `お問い合わせのルール ${count.text} 件` }),
+      project: (count) => plural(count, { other: `プロジェクト ${count.text} 件` }),
+      customer: (count) => plural(count, { other: `顧客 ${count.text} 件のメモ` }),
+      settings: (count) => plural(count, { other: `設定 ${count.text} 件` }),
+    },
   },
   networkIssues: {
     edit: "障害・メンテナンスの編集",

@@ -124,6 +124,7 @@ export const rule: Messages["rule"] = {
   picture_too_large: "Fichier de plus de 1 Mo",
   picture_unreadable: "Fichier endommagé ou de type incorrect",
   picture_unsafe: "SVG contenant un script ou un contenu externe",
+  picture_used: "Image utilisée",
   auth_code_required: "Code de transfert manquant",
   campaign_not_in_state: "Impossible dans l’état de la campagne",
   block_own_address: "Adresse actuelle comprise dans ce réseau",

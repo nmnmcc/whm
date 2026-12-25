@@ -526,6 +526,7 @@ export const vocabulary: Messages["vocabulary"] = {
     usage: "讀取服務用量",
     compare: "核對伺服器帳戶",
     test: "測試連接",
+    check_files: "檢查下載檔案",
     announce_work: "預告計劃維護",
     follow_up: "傳送後續郵件",
     affiliate_month: "傳送推廣月報",

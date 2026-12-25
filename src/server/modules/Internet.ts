@@ -7,7 +7,7 @@
 import { connect } from "node:tls";
 
 import { NodeDns, NodeSocket } from "@effect/platform-node";
-import { Array, Duration, Effect, Exit, HashMap, Layer, Option, Schema, Stream, String } from "effect";
+import { Array, Duration, Effect, Exit, HashMap, Layer, Option, pipe, Schema, Stream, String } from "effect";
 import { HttpClient, HttpClientRequest } from "effect/http";
 import * as Dns from "effect/net/Dns";
 import * as NetAddress from "effect/net/NetAddress";
@@ -20,7 +20,8 @@ import { beyond } from "../database/Changes.ts";
 import { isPublic, Reach } from "../security/Reach.ts";
 import { certificateOf, Certificates, issuerOf, missing } from "./Certificates.ts";
 import { type Admits, barring, connector, isBarred, lookingUp } from "./Guard.ts";
-import { exchange, isSuccess, json } from "./Http.ts";
+import { exchange, glance, isSuccess, json } from "./Http.ts";
+import { Links } from "./Links.ts";
 import { unreachable } from "./ModuleError.ts";
 import { NameServers } from "./NameServers.ts";
 import { rdapAddress, Registries } from "./Registries.ts";
@@ -105,6 +106,31 @@ export const registriesWithin = Effect.fnUntraced(function* (admits: Admits) {
   });
 });
 
+/** Asks the servers of files, if a rule admits them. */
+export const linksWithin = Effect.fnUntraced(function* (admits: Admits) {
+  const client = pipe(
+    yield* clientOf({ connect: connector(admits) }, yield* Effect.scope),
+    // Each answer is given up once its status is known, however large the file is that comes with it.
+    HttpClient.withScope,
+    HttpClient.followRedirects(5),
+    HttpClient.mapRequest(HttpClientRequest.setHeader("user-agent", "wsctl")),
+  );
+  const asking = (request: HttpClientRequest.HttpClientRequest) =>
+    Effect.map(glance(client, request), ({ status }) => status).pipe(
+      Effect.timeoutOrElse({ duration: patience, orElse: () => unreachable("There was no answer in time.") }),
+    );
+  return Links.of({
+    ask: (address) =>
+      asking(HttpClientRequest.head(address)).pipe(
+        // Some servers know no question for the head alone, and answer it as if nothing were there.
+        Effect.filterOrElse(
+          (status) => status < 400,
+          () => asking(HttpClientRequest.get(address)),
+        ),
+      ),
+  });
+});
+
 /** So many addresses are asked at most. Others would hardly answer if none of these does. */
 const mostServers = 4;
 
@@ -162,6 +188,8 @@ export const readCertificate = (name: HostName, address: string): Effect.Effect<
 
 export const layer = Layer.mergeAll(
   Layer.effect(Registries, registriesWithin(onTheInternet)),
+  // Such an address may well be one without encryption. Nothing is told there but which file is meant.
+  Layer.effect(Links, linksWithin(isPublic)),
   Layer.effect(NameServers, nameServersWithin({ admits: isPublic, port: 53 })),
   Layer.succeed(Certificates, Certificates.of({ read: readCertificate })),
 );

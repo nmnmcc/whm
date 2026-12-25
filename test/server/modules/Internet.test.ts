@@ -11,7 +11,14 @@ import * as NetAddress from "effect/net/NetAddress";
 
 import * as Played from "#demo/Internet";
 import { HostName } from "#domain/Text";
-import { layer as internet, nameServersWithin, registriesWithin, whoisOver } from "#server/modules/Internet";
+import {
+  layer as internet,
+  linksWithin,
+  nameServersWithin,
+  registriesWithin,
+  whoisOver,
+} from "#server/modules/Internet";
+import { Links } from "#server/modules/Links";
 import { Registries } from "#server/modules/Registries";
 import { isPublic } from "#server/security/Reach";
 
@@ -157,6 +164,78 @@ layer(Layer.provide(internet, NodeDns.layer), { excludeTestServices: true })("Re
           const { detail } = yield* Effect.flip(registries.rdap(server, HostName.make(away)));
           assert.strictEqual(detail, barred, away);
         }
+      }),
+    ),
+  );
+});
+
+/** A server on this machine that hears how it is asked for each file, and answers as each of them is meant to. */
+const offering = Effect.acquireRelease(
+  Effect.callback<{ readonly at: (path: string) => URL; readonly heard: Array<string>; readonly close: () => void }>(
+    (resume) => {
+      const heard: Array<string> = [];
+      const server = createHttpServer((request, response) => {
+        const { method = "", url = "" } = request;
+        heard.push(`${method} ${url}`);
+        if (url === "/moved") response.writeHead(302, { location: "/there" }).end();
+        else if (url === "/round") response.writeHead(302, { location: "/round" }).end();
+        else if (url === "/inward") response.writeHead(302, { location: "http://127.0.0.1/" }).end();
+        else if (url === "/gone") response.writeHead(404).end();
+        else if (url === "/large" && method === "HEAD") response.writeHead(405).end();
+        else if (url === "/large") {
+          // It begins and never ends.
+          response.writeHead(200);
+          response.write("content");
+        } else response.writeHead(200).end();
+      });
+      server.listen(0, "127.0.0.2", () => {
+        const address = server.address();
+        const port = typeof address === "object" && address !== null ? address.port : 0;
+        resume(
+          Effect.succeed({
+            at: (path) => new URL(path, `http://127.0.0.2:${port}/`),
+            heard,
+            close: () => {
+              server.closeAllConnections();
+              server.close();
+            },
+          }),
+        );
+      });
+    },
+  ),
+  ({ close }) => Effect.sync(close),
+);
+
+layer(Layer.provide(internet, NodeDns.layer), { excludeTestServices: true })("Links to files elsewhere", (test) => {
+  test.effect("are asked for their state, and what is there is not loaded", () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const { at, heard } = yield* offering;
+        const { ask } = yield* linksWithin((address) => address === "127.0.0.2" || isPublic(address));
+        assert.strictEqual(yield* ask(at("/there")), 200);
+        assert.strictEqual(yield* ask(at("/moved")), 200);
+        assert.deepStrictEqual(heard.splice(0), ["HEAD /there", "HEAD /moved", "HEAD /there"]);
+        // Whoever does not know the question for the head alone is asked once more.
+        assert.strictEqual(yield* ask(at("/large")), 200);
+        assert.strictEqual(yield* ask(at("/gone")), 404);
+        assert.deepStrictEqual(heard.splice(0), ["HEAD /large", "GET /large", "HEAD /gone", "GET /gone"]);
+        assert.isAtLeast(yield* ask(at("/round")), 300);
+        assert.isAtMost(heard.length, 7);
+      }),
+    ),
+  );
+
+  test.effect("lead to no address in one's own network, however they are written", () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const { at, heard } = yield* offering;
+        const { ask } = yield* Links;
+        for (const address of [at("/there").href, "http://127.1/", "https://[::1]/", "http://169.254.169.254/latest/"])
+          assert.strictEqual((yield* Effect.flip(ask(new URL(address)))).detail, barred, address);
+        assert.deepStrictEqual(heard, []);
+        const within = yield* linksWithin((address) => address === "127.0.0.2" || isPublic(address));
+        assert.strictEqual((yield* Effect.flip(within.ask(at("/inward")))).detail, barred);
       }),
     ),
   );

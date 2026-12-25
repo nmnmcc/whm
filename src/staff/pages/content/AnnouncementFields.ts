@@ -73,7 +73,7 @@ export const AnnouncementSheet = <M, End extends ReturnType<Fields<M, Written>["
     readonly language: Language;
     readonly open: (language: Language) => { readonly href: string };
     readonly subjects: ReadonlyArray<NewsSubjectView>;
-    readonly pictures: AsyncResult.AsyncResult<Page<PictureView>, Failure>;
+    readonly pictures: AsyncResult.AsyncResult<Pick<Page<PictureView>, "entries">, Failure>;
     readonly end: End;
   },
 ) => {

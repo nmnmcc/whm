@@ -179,6 +179,7 @@ export const logs: StaffTexts["logs"] = {
       usage: "Consultar os servidores sobre o uso de seus serviços",
       compare: "Comparar as contas com os serviços",
       test: "Testar as conexões",
+      check_files: "Verificar os arquivos para baixar",
       announce_work: "Anunciar trabalhos planejados",
       follow_up: "Enviar mensagens de acompanhamento",
       affiliate_month: "Enviar os resumos mensais aos afiliados",

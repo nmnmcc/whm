@@ -117,6 +117,7 @@ import { AccountKind, GatewayName, ModuleName, RegistrarName } from "#domain/Mod
 import { StaffOrderFilter } from "#domain/Orders";
 import { PayMethodsSearch, TransactionFilter } from "#domain/Payments";
 import { type Need, neededTo, Permission, PermissionArea } from "#domain/Permission";
+import { PictureFilter } from "#domain/Pictures";
 import { PriceChangeState, RepricedState } from "#domain/PriceChanges";
 import { ProjectFilter, ProjectStanding, ProjectStatusId, ProjectTaskFilter, TimeState } from "#domain/Projects";
 import { PromotionFilter } from "#domain/Promotions";
@@ -666,10 +667,18 @@ export const StaffRoute = Route.union({
     params: { id: ArticleId },
     search: { language: Schema.optionalKey(Language) },
   }),
-  Downloads: Route.make("/admin/downloads", { search: DownloadFilter.fields }),
-  NewDownload: Route.make("/admin/downloads/new"),
-  Download: Route.make("/admin/downloads/:id", { params: { id: DownloadId } }),
-  Pictures: Route.make("/admin/pictures", { search: { before: Schema.optionalKey(PictureId) } }),
+  /** With the form for one of the files, or for a new one, in front of them. */
+  Downloads: Route.make("/admin/downloads", {
+    search: { ...DownloadFilter.fields, edit: Schema.optionalKey(Schema.Union([Schema.Literal("new"), DownloadId])) },
+  }),
+  /** With the form for new pictures in front of them, or the one that gives a picture another name or another file. */
+  Pictures: Route.make("/admin/pictures", {
+    search: {
+      ...PictureFilter.fields,
+      edit: Schema.optionalKey(Schema.Union([Schema.Literal("new"), PictureId])),
+      replace: Schema.optionalKey(PictureId),
+    },
+  }),
   NetworkIssues: Route.make("/admin/network-issues", { search: NetworkIssueFilter.fields }),
   /** Filled in with what does not answer at a server, if that is named. */
   NewNetworkIssue: Route.make("/admin/network-issues/new", { search: { server: Schema.optionalKey(ServerId) } }),
@@ -1126,8 +1135,6 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   NewArticle: "content.change",
   Article: "content",
   Downloads: "content",
-  NewDownload: "content",
-  Download: "content",
   Pictures: "content",
   NetworkIssues: "content",
   NewNetworkIssue: "content.change",

@@ -526,6 +526,7 @@ export const vocabulary: Messages["vocabulary"] = {
     usage: "读取服务用量",
     compare: "核对服务器账户",
     test: "测试连接",
+    check_files: "检查下载文件",
     announce_work: "预告计划维护",
     follow_up: "发送跟进邮件",
     affiliate_month: "发送推广月报",

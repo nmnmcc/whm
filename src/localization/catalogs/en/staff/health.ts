@@ -17,6 +17,7 @@ export const health = {
       WorkFailed: "Completion of jobs",
       SystemSilent: "Connected systems",
       UseUnknown: "Use of services",
+      FilesUnavailable: "Files to download",
       HookFailing: "Notifications",
       KeyEnding: "API keys",
       TestMode: "Payment providers and registrars",
@@ -61,6 +62,11 @@ export const health = {
       plural(services, {
         one: `Use of ${services.text} service unknown for two days, not invoiced until its server reports it`,
         other: `Use of ${services.text} services unknown for two days, not invoiced until their servers report it`,
+      }),
+    FilesUnavailable: (files: Count) =>
+      plural(files, {
+        one: `${files.text} file not available for download`,
+        other: `${files.text} files not available for download`,
       }),
     HookFailing: (name: string, moment: string) => `Notification “${name}” not delivered since ${moment}`,
     KeyEnding: {

@@ -235,10 +235,6 @@ export const pages = {
   ),
   Article: Component.lazy("Article", () => import("./pages/content/Article.ts").then((file) => file.Article)),
   Downloads: Component.lazy("Downloads", () => import("./pages/content/Downloads.ts").then((file) => file.Downloads)),
-  NewDownload: Component.lazy("NewDownload", () =>
-    import("./pages/content/NewDownload.ts").then((file) => file.NewDownload),
-  ),
-  Download: Component.lazy("Download", () => import("./pages/content/Download.ts").then((file) => file.Download)),
   Pictures: Component.lazy("Pictures", () => import("./pages/content/Pictures.ts").then((file) => file.Pictures)),
   NetworkIssues: Component.lazy("NetworkIssues", () =>
     import("./pages/content/NetworkIssues.ts").then((file) => file.NetworkIssues),
@@ -517,8 +513,6 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     NewArticle: (route) => pages.NewArticle(h, of(route)),
     Article: (route) => pages.Article(h, of(route)),
     Downloads: (route) => pages.Downloads(h, of(route)),
-    NewDownload: (route) => pages.NewDownload(h, of(route)),
-    Download: (route) => pages.Download(h, of(route)),
     Pictures: (route) => pages.Pictures(h, of(route)),
     NetworkIssues: (route) => pages.NetworkIssues(h, of(route)),
     NewNetworkIssue: (route) => pages.NewNetworkIssue(h, of(route)),

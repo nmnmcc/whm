@@ -548,6 +548,7 @@ export const vocabulary: Messages["vocabulary"] = {
     usage: "Verbrauch der Dienste abgefragt",
     compare: "Konten auf Servern abgeglichen",
     test: "Verbindungen getestet",
+    check_files: "Dateien zum Herunterladen geprüft",
     announce_work: "Geplante Arbeiten angekündigt",
     follow_up: "Folgemails verschickt",
     affiliate_month: "Monatszahlen an Partner gesendet",
