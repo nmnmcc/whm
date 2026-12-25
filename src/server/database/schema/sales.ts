@@ -115,7 +115,7 @@ import {
 import type { Placed, PlacedRegistrant } from "../../Places.ts";
 import { bytes, day, id, instant, json } from "../columns.ts";
 import { searchable } from "../Search.ts";
-import { currencies, cycle, metric, products, promotions, servers, tlds } from "./catalog.ts";
+import { currencies, cycle, metric, products, promotions, servers, setup, tlds } from "./catalog.ts";
 import { actorKind, contacts, customers, users } from "./customers.ts";
 import { gateways, registrars } from "./drivers.ts";
 import { admins, documentKind, storeOf } from "./system.ts";
@@ -442,6 +442,14 @@ export const services = snakeCase.table(
       .references(() => gateways.name),
     /** What was chosen for the options of the product. A trigger keeps the values it names from being deleted. */
     choices: json(Choices).notNull(),
+    /** When it is set up, if staff have decided that with its order. Otherwise its product says so. */
+    setup: setup(),
+    /** Whether its customer gets a mail once it is set up. */
+    isWelcomed: boolean().notNull().default(true),
+    /** The package at its panel that staff chose in place of the usual one. */
+    packageName: text(),
+    /** The language of its account there, if staff chose another than that of the customer. */
+    language: text().$type<Language>(),
     /** What the module keeps. */
     moduleData: json(Schema.Record(Schema.String, Schema.String)).notNull().default({}),
     notes: text().notNull().default(""),

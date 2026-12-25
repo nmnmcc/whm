@@ -128,8 +128,11 @@ export const sales: StaffTexts["sales"] = {
     notes: "订单留言",
     accept: "接受订单",
     welcome: "发送欢迎邮件",
-    anyServer: "按产品设置",
-    madeUp: "留空则自动生成",
+    choose: "指定设置并接受",
+    made: "自动生成",
+    automatic: (server: string) => `${server}（自动）`,
+    full: "没有可用的服务器",
+    byServer: "按服务器设置",
     endsRunning: "同时删除已开通的服务",
     endsRunningHint: "包括全部数据；已注册的域名保留",
     reopen: "恢复为待处理",
@@ -156,11 +159,6 @@ export const sales: StaffTexts["sales"] = {
       several: { paid: "已付金额", provider: "通过支付平台退款" },
     },
     about: ({ deed, order }: { readonly deed: string; readonly order: string }) => `${deed}：${order}`,
-    ways: {
-      title: "其他接受方式",
-      everything: "接受并全部开通",
-      choose: "选择要开通的项目",
-    },
     told: {
       accepted: (number: string) => `订单 ${number} 已接受`,
       cancelled: (number: string) => `订单 ${number} 已取消`,
@@ -171,7 +169,6 @@ export const sales: StaffTexts["sales"] = {
     cycle: "计费周期",
     /** When something in it is set up. */
     awaited: { acceptance: "接受时", payment: "付款后", staff: "人工" },
-    account: "服务器和登录信息",
     items: "订购内容",
     item: "项目",
     tax: "税",
@@ -192,18 +189,6 @@ export const sales: StaffTexts["sales"] = {
     },
     attempts: (count: Count) => plural(count, { other: `已尝试 ${count.text} 次` }),
     steps: { placed: "下单", paid: "付款", accepted: "接受" },
-    fate: {
-      creates: ({ email, server }: { readonly email: string | null; readonly server: string }) =>
-        email === null ? `在 ${server} 上创建账户，不发送欢迎邮件` : `在 ${server} 上创建账户，欢迎邮件发送至 ${email}`,
-      activates: (email: string | null) =>
-        email === null ? "启用，不发送欢迎邮件；人工开通" : `启用，欢迎邮件发送至 ${email}；人工开通`,
-      full: "没有可用的服务器",
-      registers: (registrar: string) => `通过 ${registrar} 注册`,
-      transfers: (registrar: string) => `通过 ${registrar} 转移`,
-      byHand: "无注册商；人工办理",
-      awaitsPayment: "等待付款",
-      awaitsStaff: "等待开通",
-    },
     /** What there is to know before the order is accepted, one thing in each row. */
     checks: {
       title: "检查",

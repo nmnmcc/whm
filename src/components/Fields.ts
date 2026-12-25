@@ -101,7 +101,12 @@ export interface Texted extends Leading {
 
 export interface Offered<A> extends Labelled {
   readonly autocomplete?: string;
-  readonly options: ReadonlyArray<{ readonly value: A; readonly label: string }>;
+  readonly options: ReadonlyArray<{
+    readonly value: A;
+    readonly label: string;
+    /** It is there, and cannot be chosen now. Only a list says that. */
+    readonly isOff?: boolean;
+  }>;
 }
 
 /** A choice that says more than its name. */
@@ -152,7 +157,7 @@ const noChoice = "-";
 
 /** Choices by the texts that stand for them in the markup. */
 const keyed = <A extends string>(options: Offered<A>["options"]) =>
-  Array.map(options, ({ label, value }) => ({ key: value, label, value }));
+  Array.map(options, ({ isOff, label, value }) => ({ key: value, label, value, isOff }));
 
 /**
  * How a long form stands on its page: its short fields two and two, or each field in a row of its own like a list, with
@@ -671,7 +676,7 @@ export const of = <M, Whole extends object>(
   /** What nobody shall read over the shoulder. Whoever types it can have a look. */
   const hidden = (
     { path, set, value }: Form.Cell<Redacted.Redacted, Whole>,
-    options: Labelled,
+    { none, ...options }: Labelled & Pick<Texted, "none">,
     isRequired: boolean,
     autocomplete: string,
   ) =>
@@ -682,6 +687,7 @@ export const of = <M, Whole extends object>(
           name: path,
           value,
           autocomplete,
+          none,
         },
         onEmit: { Typed: ({ value: next }) => tell(set(next)) },
       }),
@@ -720,7 +726,7 @@ export const of = <M, Whole extends object>(
   /** A secret at another system. One that is stored is never shown, and stays if none is typed. */
   const secret = (
     cell: Form.Cell<Redacted.Redacted | undefined, Whole>,
-    { isStored, ...options }: Labelled & { readonly isStored: boolean },
+    { isStored, ...options }: Labelled & Pick<Texted, "none"> & { readonly isStored: boolean },
   ) =>
     hidden(
       {
@@ -811,7 +817,12 @@ export const of = <M, Whole extends object>(
   const chosen = <A>(
     cell: Form.Cell<A, Whole>,
     options: Labelled & { readonly autocomplete?: string },
-    choices: ReadonlyArray<{ readonly value: A; readonly key: string; readonly label: string }>,
+    choices: ReadonlyArray<{
+      readonly value: A;
+      readonly key: string;
+      readonly label: string;
+      readonly isOff?: boolean | undefined;
+    }>,
     isRequired: boolean,
   ) => {
     const made = Array.findFirst(choices, ({ value }) => value === cell.value);
@@ -820,7 +831,7 @@ export const of = <M, Whole extends object>(
         // What is not a choice was not made yet, or is none any more.
         ...about(cell.path, options, isRequired, Option.isNone(made)),
         name: cell.path,
-        options: Array.map(choices, ({ key, label }) => ({ value: key, label })),
+        options: Array.map(choices, ({ isOff, key, label }) => ({ value: key, label, isOff })),
         value: Option.getOrNull(Option.map(made, Struct.get("key"))),
         autocomplete: options.autocomplete,
         onPick: (picked) =>

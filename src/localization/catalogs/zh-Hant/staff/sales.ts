@@ -128,8 +128,11 @@ export const sales: StaffTexts["sales"] = {
     notes: "訂單留言",
     accept: "接受訂單",
     welcome: "傳送歡迎郵件",
-    anyServer: "依產品設定",
-    madeUp: "留空則自動產生",
+    choose: "指定設定並接受",
+    made: "自動產生",
+    automatic: (server: string) => `${server}（自動）`,
+    full: "沒有可用的伺服器",
+    byServer: "依伺服器設定",
     endsRunning: "同時刪除已開通的服務",
     endsRunningHint: "包括全部資料；已註冊的網域保留",
     reopen: "恢復為待處理",
@@ -156,11 +159,6 @@ export const sales: StaffTexts["sales"] = {
       several: { paid: "已付金額", provider: "透過付款平台退款" },
     },
     about: ({ deed, order }: { readonly deed: string; readonly order: string }) => `${deed}：${order}`,
-    ways: {
-      title: "其他接受方式",
-      everything: "接受並全部開通",
-      choose: "選擇要開通的項目",
-    },
     told: {
       accepted: (number: string) => `訂單 ${number} 已接受`,
       cancelled: (number: string) => `訂單 ${number} 已取消`,
@@ -171,7 +169,6 @@ export const sales: StaffTexts["sales"] = {
     cycle: "計費週期",
     /** When something in it is set up. */
     awaited: { acceptance: "接受時", payment: "付款後", staff: "人工" },
-    account: "伺服器和登入資訊",
     items: "訂購內容",
     item: "項目",
     tax: "稅",
@@ -192,18 +189,6 @@ export const sales: StaffTexts["sales"] = {
     },
     attempts: (count: Count) => plural(count, { other: `已嘗試 ${count.text} 次` }),
     steps: { placed: "下單", paid: "付款", accepted: "接受" },
-    fate: {
-      creates: ({ email, server }: { readonly email: string | null; readonly server: string }) =>
-        email === null ? `在 ${server} 上建立帳戶，不寄送歡迎郵件` : `在 ${server} 上建立帳戶，歡迎郵件寄至 ${email}`,
-      activates: (email: string | null) =>
-        email === null ? "啟用，不寄送歡迎郵件；人工開通" : `啟用，歡迎郵件寄至 ${email}；人工開通`,
-      full: "沒有可用的伺服器",
-      registers: (registrar: string) => `透過 ${registrar} 註冊`,
-      transfers: (registrar: string) => `透過 ${registrar} 轉移`,
-      byHand: "無註冊商；人工辦理",
-      awaitsPayment: "等待付款",
-      awaitsStaff: "等待開通",
-    },
     /** What there is to know before the order is accepted, one thing in each row. */
     checks: {
       title: "檢查",

@@ -157,7 +157,7 @@ all questions and answers. If something went wrong in wsctl itself, the cause is
 
 For a service that could not be set up, both ask a little more:
 
-- **Try again** shows how its invoice, its order and the server are now, and takes another server, domain, user name or
+- **Try again** shows how its invoice, its order and the server are now, and takes another server, package, domain, user name or
   password. Without **Notify the customer by mail**, the mail about the new service stays away.
 - **Dismiss** leaves the service **Pending**. **Active** is for an account that you made at the panel by hand: say its user
   name, its domain and until when it is paid. wsctl keeps with the service what the panel knows to be its account, and creates

@@ -205,6 +205,8 @@ export interface Nature {
   readonly oneUser: boolean;
   /** The setting that names the plan of an account, at panels where the operator sets up plans. */
   readonly plan: string | null;
+  /** The languages that an account can have there. The driver is told one of them, or another that it leaves out. */
+  readonly languages: ReadonlyArray<Language>;
   /** What options of a product may set: settings, which they override, limits, and add-on plans. */
   readonly options: ReadonlyArray<string>;
   /** What staff, and customers where the operator allows it, can do to a machine. */

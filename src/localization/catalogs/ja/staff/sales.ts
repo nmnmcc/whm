@@ -128,8 +128,11 @@ export const sales: StaffTexts["sales"] = {
     notes: "ご注文時のメッセージ",
     accept: "注文を承認する",
     welcome: "開設のお知らせメールを送る",
-    anyServer: "商品の設定どおり",
-    madeUp: "空欄なら自動生成",
+    choose: "設定を指定して承認",
+    made: "自動生成",
+    automatic: (server: string) => `${server}（自動）`,
+    full: "空きのあるサーバーなし",
+    byServer: "サーバーの設定どおり",
     endsRunning: "稼働中のサービスも削除する",
     endsRunningHint: "データもすべて削除、登録済みドメインは残ります",
     reopen: "処理待ちに戻す",
@@ -156,11 +159,6 @@ export const sales: StaffTexts["sales"] = {
       several: { paid: "支払い済みの金額", provider: "決済サービスで返金する" },
     },
     about: ({ deed, order }: { readonly deed: string; readonly order: string }) => `${deed}：${order}`,
-    ways: {
-      title: "その他の承認方法",
-      everything: "承認してすべて開設する",
-      choose: "開設するものを選ぶ",
-    },
     told: {
       accepted: (number: string) => `注文 ${number} を承認済み`,
       cancelled: (number: string) => `注文 ${number} を取り消し済み`,
@@ -171,7 +169,6 @@ export const sales: StaffTexts["sales"] = {
     cycle: "請求サイクル",
     /** When something in it is set up. */
     awaited: { acceptance: "承認時", payment: "支払い後", staff: "担当者が実施" },
-    account: "サーバーとログイン情報",
     items: "注文内容",
     item: "項目",
     tax: "税",
@@ -192,22 +189,6 @@ export const sales: StaffTexts["sales"] = {
     },
     attempts: (count: Count) => plural(count, { other: `${count.text} 回試行` }),
     steps: { placed: "注文", paid: "支払い", accepted: "承認" },
-    fate: {
-      creates: ({ email, server }: { readonly email: string | null; readonly server: string }) =>
-        email === null
-          ? `${server} にアカウントを作成、開設のお知らせメールなし`
-          : `${server} にアカウントを作成、開設のお知らせメールを ${email} に送信`,
-      activates: (email: string | null) =>
-        email === null
-          ? "有効化、開設のお知らせメールなし、設定は手動"
-          : `有効化、開設のお知らせメールを ${email} に送信、設定は手動`,
-      full: "空きのあるサーバーなし",
-      registers: (registrar: string) => `${registrar} で登録`,
-      transfers: (registrar: string) => `${registrar} へ移管`,
-      byHand: "レジストラなし、手動で手配",
-      awaitsPayment: "支払い待ち",
-      awaitsStaff: "開設待ち",
-    },
     /** What there is to know before the order is accepted, one thing in each row. */
     checks: {
       title: "確認",

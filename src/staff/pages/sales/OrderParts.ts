@@ -234,7 +234,7 @@ export const Items = <M>(h: Html.H<M>, reads: Reads, order: StaffOrderView, name
     {
       name: place,
       cell: (row, { coming }) =>
-        coming === null ? null : coming.isStuck ? Status(row, "bad", own.fate.full) : coming.through,
+        coming === null ? null : coming.isStuck ? Status(row, "bad", own.full) : coming.through,
     },
     { name: own.setUp, cell: (_, { coming }) => (coming === null ? null : own.awaited[coming.waitsFor]) },
     { name: own.cycle, cell: (_, { cycle }) => cycle },
@@ -427,41 +427,4 @@ export const Checks = <M>(h: Html.H<M>, { texts, visit, words }: Reads, { checks
       ],
     }),
   );
-};
-
-type Waiting = StaffOrderView["waiting"];
-
-/** What happens to a service once the order is accepted, in one sentence. */
-export const serviceFate = (
-  { texts }: Pick<Reads, "texts">,
-  service: Waiting["services"][number],
-  {
-    email,
-    isSetUp,
-    server,
-  }: {
-    readonly isSetUp: boolean;
-    /** Where the welcome mail goes, or null if none is sent. */
-    readonly email: string | null;
-    /** The name of the server that it goes to. */
-    readonly server: string | null;
-  },
-): string => {
-  const { fate } = texts.sales.order;
-  if (!isSetUp) return service.waitsFor === "payment" ? fate.awaitsPayment : fate.awaitsStaff;
-  if (service.panel === null) return fate.activates(email);
-  return server === null ? fate.full : fate.creates({ email, server });
-};
-
-/** The same for a domain. */
-export const domainFate = (
-  { texts, words }: Omit<Reads, "visit">,
-  domain: Waiting["domains"][number],
-  { isOrdered, registrar }: { readonly isOrdered: boolean; readonly registrar: typeof domain.registrar },
-): string => {
-  const { fate } = texts.sales.order;
-  if (!isOrdered) return domain.waitsFor === "payment" ? fate.awaitsPayment : fate.awaitsStaff;
-  if (registrar === null) return fate.byHand;
-  const through = moduleName(registrar, words.naming);
-  return domain.kind === "register" ? fate.registers(through) : fate.transfers(through);
 };

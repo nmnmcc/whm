@@ -133,8 +133,11 @@ export const sales: StaffTexts["sales"] = {
     notes: "Message joint à la commande",
     accept: "Accepter la commande",
     welcome: "Envoyer l’e-mail de bienvenue",
-    anyServer: "Celui prévu pour le produit",
-    madeUp: "Vide : généré",
+    choose: "Accepter avec des réglages",
+    made: "Généré automatiquement",
+    automatic: (server: string) => `${server} (automatique)`,
+    full: "Aucun serveur disponible",
+    byServer: "Celle du serveur",
     endsRunning: "Supprimer aussi les services actifs",
     endsRunningHint: "Avec toutes leurs données ; les domaines enregistrés restent",
     reopen: "Remettre en attente",
@@ -162,11 +165,6 @@ export const sales: StaffTexts["sales"] = {
       several: { paid: "Montants payés", provider: "Rembourser par le prestataire de paiement" },
     },
     about: ({ deed, order }: { readonly deed: string; readonly order: string }) => `${deed} – ${order}`,
-    ways: {
-      title: "Accepter autrement",
-      everything: "Accepter et tout mettre en place",
-      choose: "Choisir les éléments à mettre en place",
-    },
     told: {
       accepted: (number: string) => `Commande ${number} acceptée`,
       cancelled: (number: string) => `Commande ${number} annulée`,
@@ -177,7 +175,6 @@ export const sales: StaffTexts["sales"] = {
     cycle: "Période de facturation",
     /** When something in it is set up. */
     awaited: { acceptance: "À l’acceptation", payment: "Après paiement", staff: "Par l’équipe" },
-    account: "Serveur et accès",
     items: "Éléments",
     item: "Élément",
     tax: "Taxe",
@@ -203,22 +200,6 @@ export const sales: StaffTexts["sales"] = {
         other: `${count.text} tentatives`,
       }),
     steps: { placed: "Commande passée", paid: "Payée", accepted: "Acceptée" },
-    fate: {
-      creates: ({ email, server }: { readonly email: string | null; readonly server: string }) =>
-        email === null
-          ? `Compte sur ${server}, sans e-mail de bienvenue`
-          : `Compte sur ${server}, e-mail de bienvenue à ${email}`,
-      activates: (email: string | null) =>
-        email === null
-          ? "Actif, sans e-mail de bienvenue ; mise en place manuelle"
-          : `Actif, e-mail de bienvenue à ${email} ; mise en place manuelle`,
-      full: "Aucun serveur disponible",
-      registers: (registrar: string) => `Enregistrement par ${registrar}`,
-      transfers: (registrar: string) => `Transfert par ${registrar}`,
-      byHand: "Pas de bureau d’enregistrement ; commande manuelle",
-      awaitsPayment: "En attente du paiement",
-      awaitsStaff: "En attente de mise en place",
-    },
     /** What there is to know before the order is accepted, one thing in each row. */
     checks: {
       title: "Vérifications",
