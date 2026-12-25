@@ -182,10 +182,10 @@ const makeLink = Effect.fnUntraced(function* (
 const invitations: Limits.Limit = { limit: 20, window: "1 hour" };
 
 /** Asks someone for whom an account was made to choose a password. */
-export const invite = Effect.fn("Credentials.invite")(function* (person: Person) {
+export const invite = Effect.fn("Credentials.invite")(function* (person: Person, validFor = Duration.days(7)) {
   yield* Limits.allow(["invite", person.id], invitations);
   const { email: address } = yield* Logins.byPerson(person);
-  const link = yield* makeLink(person, "reset", Duration.days(7), address);
+  const link = yield* makeLink(person, "reset", validFor, address);
   yield* mail({ _tag: "PersonAt", person, address }, { _tag: "Invitation", link });
 });
 

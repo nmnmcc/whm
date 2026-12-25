@@ -8,7 +8,7 @@ import type { AdminId, UserId } from "#domain/Ids";
 import { Notice } from "#domain/Notices";
 import type { Permission } from "#domain/Permission";
 import { Email } from "#domain/Text";
-import { Actor } from "#server/Actor";
+import { Actor, inPerson } from "#server/Actor";
 import * as Credentials from "#server/Credentials";
 import * as Entrance from "#server/Entrance";
 import * as LettingIn from "#server/LettingIn";
@@ -243,11 +243,10 @@ layer(World.layer, { buildPerTest: true })("Whoever was let in without the secon
 const colleague = Effect.fnUntraced(function* (name: string, permissions: ReadonlyArray<Permission>) {
   const roleId = yield* operation(Staff.addRole({ name, permissions, leavesOut: [] }));
   const email = Email.make(`${name}@example.com`);
-  const profile = { name, email, language: "en", timeZone: null, departments: [], notices: {} } as const;
-  return yield* operation(Staff.add({ ...profile, roleId, disabled: false }));
+  return yield* World.invite(email, roleId);
 });
 
-const as = (id: AdminId) => Effect.provideService(Actor, { _tag: "Admin", id, ip: here, program: null } as const);
+const as = (id: AdminId) => Effect.provideService(Actor, inPerson(id, here));
 
 const asked = (token: Redacted.Redacted) => Entrance.askToBeLetIn("staff", token).pipe(at(away));
 const shows = (token: Redacted.Redacted) =>
@@ -278,7 +277,7 @@ layer(World.layer, { buildPerTest: true })("An administrator who has lost the se
       const { device, id, person, token } = yield* start;
       const boss = yield* colleague("boss", ["all"]);
       yield* operation(Sessions.begin({ _tag: "Admin", id: boss }, ["password"]));
-      World.isWith((yield* inquiry(Entrance.recovery("staff", token)))?.colleagues[0], { name: "boss" });
+      World.isWith((yield* inquiry(Entrance.recovery("staff", token)))?.colleagues[0], { name: "boss@example.com" });
       yield* asked(token);
       const [request] = yield* inquiry(Staff.letIns(id)).pipe(as(boss));
       World.isWith(request, { ip: away, secondSteps: 1 });

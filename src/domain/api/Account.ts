@@ -16,7 +16,7 @@ import {
   Recipients,
 } from "../Accounts.ts";
 import { ClosingView } from "../Closing.ts";
-import { OwnRights, PermissionRequest, Rights } from "../ContactRights.ts";
+import { AnsweredRequest, OwnRights, PermissionRequest, Rights } from "../ContactRights.ts";
 import { EmailChange } from "../Credentials.ts";
 import { NotFound, Refused, TooMany } from "../Errors.ts";
 import { HistoryEntry, HistoryOfOwn, MemberDeed, MemberDeeds } from "../History.ts";
@@ -170,16 +170,18 @@ export class AccountApi extends HttpApiGroup.make("account")
       .annotate(NeedsOfCustomer, "contacts"),
     /**
      * Lets a member do what they have asked for, for as long as they have asked. Nobody lets them do more than they may do
-     * themselves.
+     * themselves. It answers the request that was asked at the given moment: if the member has asked for something else
+     * since, it is not found, and nothing is allowed.
      */
-    HttpApiEndpoint.post("grantRequest", "/account/members/:id/request", { params, error })
+    HttpApiEndpoint.post("grantRequest", "/account/members/:id/request", { params, payload: AnsweredRequest, error })
       .middleware(Confirmed)
       .annotate(NeedsOfCustomer, "contacts"),
-    /** Declines what a member has asked for. They are told, and may ask again. */
-    HttpApiEndpoint.delete("declineRequest", "/account/members/:id/request", { params, error }).annotate(
-      NeedsOfCustomer,
-      "contacts",
-    ),
+    /** Declines the request that a member made at the given moment. They are told, and may ask again. */
+    HttpApiEndpoint.delete("declineRequest", "/account/members/:id/request", {
+      params,
+      query: AnsweredRequest,
+      error,
+    }).annotate(NeedsOfCustomer, "contacts"),
     /** Ends at once what a member may do for a while. What they may do anyway stays. */
     HttpApiEndpoint.delete("endGrants", "/account/members/:id/grants", { params, error }).annotate(
       NeedsOfCustomer,
@@ -190,8 +192,8 @@ export class AccountApi extends HttpApiGroup.make("account")
       .annotate(WithinWebsite, "itself")
       .annotate(NeedsOfCustomer, "any"),
     /**
-     * Asks the owner to let whoever asks do more in the account, in place of what they asked for before. The request counts
-     * no more after 7 days.
+     * Asks the owner to let whoever asks do more in the account. What they asked for before and nobody has answered is
+     * asked for with it, for the same time. The request counts no more after 7 days.
      */
     HttpApiEndpoint.put("requestPermissions", "/account/rights/request", { payload: PermissionRequest, error: limited })
       .annotate(WithinWebsite, "itself")

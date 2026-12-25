@@ -19,6 +19,7 @@ import {
   type InvoiceId,
   type MailAccountId,
   MailId,
+  type OccasionId,
   type PayMethodId,
   type ServerId,
   type ServiceId,
@@ -31,6 +32,7 @@ import type { AuthorityName, GatewayName, ModuleName, RegistrarName } from "#dom
 import type { StaffNotice } from "#domain/Vocabulary";
 
 import * as JobStore from "./JobStore.ts";
+import { Occasion } from "./Occasion.ts";
 import { Vault } from "./security/Vault.ts";
 
 /**
@@ -59,6 +61,7 @@ const laneOf = Job.match({
   Compare: (): Lane => "upkeep",
   EndTrial: (): Lane => "work",
   Publish: (): Lane => "work",
+  HandOver: (): Lane => "work",
   Daily: (): Lane => "upkeep",
   Look: (): Lane => "upkeep",
   // Files take long to move, and nothing else waits for that.
@@ -134,7 +137,9 @@ const redirecting = Effect.map(SqlClient.SqlClient, (sql) =>
       `;
     yield* Effect.forEach(found, ({ element, sequence }) =>
       Schema.decodeEffect(Element)(element).pipe(
-        Effect.flatMap(({ job }) => JobStore.redirect(job, from, to)),
+        Effect.flatMap(({ job, occasion }) =>
+          Effect.map(JobStore.redirect(job, from, to), (sealed) => ({ ...sealed, occasion })),
+        ),
         Effect.flatMap(Schema.encodeEffect(Element)),
         Effect.flatMap((redirected) => sql`update jobs set element = ${redirected} where sequence = ${sequence}`),
       ),
@@ -142,10 +147,11 @@ const redirecting = Effect.map(SqlClient.SqlClient, (sql) =>
   }, Effect.orDie),
 );
 
-/** Which job of the queue it is, and how often that was taken up, this time included. */
+/** Which job of the queue it is, how often that was taken up, this time included, and on which occasion it was ordered. */
 export interface Turn {
   readonly id: string;
   readonly attempt: number;
+  readonly occasion: OccasionId | null;
 }
 
 /** What the queue hears of a job that is to be tried again. It keeps what it hears in the database, so it is not why. */
@@ -192,20 +198,22 @@ export class Jobs extends Context.Service<
         work: laneQueue("work"),
       });
       return yield* make({
-        offer: (job, options) =>
-          Effect.flatMap(JobStore.seal(job).pipe(Effect.provideService(Vault, vault)), (stored) =>
+        offer: Effect.fnUntraced(function* (job, options) {
+          const sealed = yield* Effect.provideService(JobStore.seal(job), Vault, vault);
+          yield* Effect.orDie(
             queues[laneOf(job)].offer(
-              stored,
+              { ...sealed, occasion: yield* Occasion },
               options === undefined ? {} : { id: options.id, deduplicate: "untilExecuted" },
             ),
-          ).pipe(Effect.orDie, Effect.asVoid),
+          );
+        }),
         backlog: yield* backlog,
         drop: yield* dropping,
         redirect: (from, to, beside) => Effect.provideService(redirect(from, to, beside), Vault, vault),
         take: (lane) => (does) =>
-          queues[lane].take(({ job }, { attempts: attempt, id }) =>
+          queues[lane].take(({ job, occasion }, { attempts: attempt, id }) =>
             Effect.flatMap(JobStore.open(job).pipe(Effect.provideService(Vault, vault)), (opened) =>
-              does(opened, { id, attempt }),
+              does(opened, { id, attempt, occasion }),
             ),
           ),
       });
@@ -287,6 +295,10 @@ export const askAccounts = (serverId: ServerId) =>
 /** Has the account of a trial of a product deleted. */
 export const endTrial = (trialId: TrialId) =>
   Jobs.use((jobs) => jobs.offer({ _tag: "EndTrial", trialId }, { id: `endTrial:${trialId}` }));
+
+/** Has the work of a colleague who has left given to others. */
+export const handOn = (work: Omit<Extract<Job, { _tag: "HandOver" }>, "_tag">) =>
+  Jobs.use((jobs) => jobs.offer({ _tag: "HandOver", ...work }));
 
 /** Has parts of a product published that were to be so by now. */
 export const publishProduct = (due: Omit<Extract<Job, { _tag: "Publish" }>, "_tag">) =>

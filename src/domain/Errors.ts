@@ -322,6 +322,9 @@ export const ProgramRule = Schema.Literals([
   "ticket_without_message",
   "ticket_closed_by_staff",
   "template_list_alone",
+  "mail_for_one_person",
+  "mail_without_reader",
+  "mail_incomplete",
   "time_free",
   "time_in_future",
   "time_running",
@@ -449,6 +452,8 @@ export const Obstacle = Schema.Literals([
   "network",
   /** The key may only look, and this changes something. */
   "read_only",
+  /** They look at everything as another role would, and this changes something. */
+  "looks_as_role",
   /** Nobody in the network that the call comes from gets an answer. */
   "blocked",
   /** The page of another site had the browser send it. */

@@ -66,6 +66,7 @@ import * as PlannedChanges from "./PlannedChanges.ts";
 import { agreedFor, type Planned, plannedFor, withPlanned } from "./PlannedPrices.ts";
 import * as Postponements from "./Postponements.ts";
 import * as Pricing from "./Pricing.ts";
+import * as Reach from "./Reach.ts";
 import { itemName, itemTaxable, ofProduct, ofService, serviceName } from "./Reference.ts";
 import * as Services from "./Services.ts";
 import * as Several from "./Several.ts";
@@ -541,10 +542,15 @@ export const priced = Effect.fn("Renewals.priced")(function* (renewals: Cart["re
   if (Array.isReadonlyArrayEmpty(renewals)) return [];
   const { read } = yield* Database;
   const office = yield* Office;
+  const isReached = yield* Reach.ofDomains;
   const domains = Predicate.isNull(buyer.id)
     ? []
     : yield* read.query.domains.findMany({
-        where: { id: { in: Array.map(renewals, Struct.get("domainId")) }, customerId: buyer.id },
+        where: {
+          id: { in: Array.map(renewals, Struct.get("domainId")) },
+          customerId: buyer.id,
+          RAW: (domain) => given(isReached(domain)),
+        },
         with: withBilled("paid"),
       });
   const extensionOf = yield* extensionsOf(domains, buyer);

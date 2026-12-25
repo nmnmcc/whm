@@ -1004,6 +1004,27 @@ export const setup = {
     sendReset: "Send password link",
     inviteAgain: "Send invitation again",
     linkSent: "Link sent",
+    emails: "E-mail addresses",
+    emailsHint: "Several with commas between them",
+    validFor: "Valid for",
+    send: "Send",
+    invitationOver: "Invitation expired",
+    leaving: "To be locked",
+    leavesAt: (time: string) => `Locked from ${time}`,
+    /** What somebody works on. */
+    assigned: "Assigned to them",
+    leave: {
+      action: "Lock account",
+      title: (name: string) => `Lock the account of ${name}`,
+      at: "Time",
+      atHint: "Empty: at once",
+      handOver: "Hand over",
+      nobody: "Nobody",
+      removesKeys: (count: Count): string =>
+        plural(count, { one: `Delete ${count.text} API key`, other: `Delete ${count.text} API keys` }),
+      stay: "Call off locking",
+      back: "Unlock account",
+    },
     /** For a colleague who has lost the second step. */
     letIn: {
       title: (name: string) => `Let in ${name}`,
@@ -1060,6 +1081,7 @@ export const setup = {
   },
   roles: {
     add: "New role",
+    look: "View as this role",
     permissions: "Permissions",
     role: "Role",
     staff: "Staff",

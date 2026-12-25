@@ -4,7 +4,7 @@ import { Effect, Schema } from "effect";
 import type { Page } from "playwright-core";
 
 import { password } from "#demo/Browser";
-import { colleagueEmail } from "#demo/Sample";
+import { colleagueEmail, staffEmail } from "#demo/Sample";
 import { SettingsForm } from "#domain/Settings";
 
 import { Installation } from "./installation.ts";
@@ -121,6 +121,32 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("are as another role sees them, until one goes back", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      // It is a matter of one browser, so the others stay as they are.
+      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
+      yield* signIn(context, url, "staff", staffEmail);
+      const page = yield* opened(context);
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize(wide));
+      const menu = page.getByRole("navigation").first();
+      yield* asked(() => page.goto(at("/admin/roles"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.getByRole("link", { name: "Support", exact: true }).last().click());
+      yield* asked(() => page.getByRole("button", { name: "View as this role" }).click());
+      yield* asked(() => page.getByText("Role Support, read-only").waitFor());
+      yield* asked(() => menu.getByRole("link", { name: "Billing" }).waitFor({ state: "detached" }));
+      yield* asked(() => menu.getByRole("link", { name: "Customers" }).click());
+      yield* asked(() => page.locator("main table").first().waitFor());
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => page.setViewportSize(wide));
+
+      yield* asked(() => page.getByRole("button", { name: "Exit" }).click());
+      yield* asked(() => menu.getByRole("link", { name: "Billing" }).waitFor());
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("let a colleague in who has lost the second step, by the number that they say on the phone", () =>
     Effect.gen(function* () {
       const { url } = yield* Installation;
@@ -175,7 +201,8 @@ layer(services, {
       yield* come("/admin/admins");
       yield* asked(() => row.getByRole("cell", { name: "Yes", exact: true }).waitFor());
       yield* asked(() => row.getByRole("link", { name: "Grace Hopper" }).click());
-      yield* asked(() => page.locator("dialog[open]").getByRole("link", { name: "Let in", exact: true }).click());
+      yield* asked(() => page.locator("main .head").getByRole("button", { name: "Grace Hopper" }).click());
+      yield* asked(() => page.getByRole("link", { name: "Let in", exact: true }).click());
       yield* asked(() => main.getByText("Nobody waits").waitFor());
       assert.deepStrictEqual(yield* obstacles(page), []);
       yield* asked(() => page.setViewportSize(wide));

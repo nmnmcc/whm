@@ -16,6 +16,12 @@ export const ofName = {
   with: { group: { columns: { name: true, hue: true } } },
 } as const;
 
+/** What the logs and the search say of a time that wsctl has failed. */
+export const ofMistake = {
+  columns: { id: true, trace: true, method: true, path: true, device: true, createdAt: true },
+  with: { customer: ofName },
+} as const;
+
 /** The same with the currency of all amounts in the account. */
 export const ofCustomer = {
   ...ofName,

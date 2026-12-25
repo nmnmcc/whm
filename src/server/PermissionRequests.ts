@@ -4,6 +4,7 @@ import { Array, DateTime, Duration, Effect, Option, pipe } from "effect";
 
 import { contactName } from "#domain/Accounts";
 import {
+  type AnsweredRequest,
   completed,
   currentOf,
   isOfWebsites,
@@ -81,11 +82,17 @@ export const ask = Effect.fn("PermissionRequests.ask")(function* ({
   );
 });
 
-/** A member who has asked for something that whoever acts can answer, and who gets the mail about it. */
-const waiting = Effect.fnUntraced(function* (id: ContactId) {
+/**
+ * A member with the request that somebody has seen and can answer, and who gets the mail about it. If the member has
+ * asked for something else since, there is no such request any more: nobody allows what they have not seen.
+ */
+const waiting = Effect.fnUntraced(function* (id: ContactId, { askedAt }: AnsweredRequest) {
   const { now } = yield* Office;
   const contact = yield* Contacts.managed(id);
-  const request = yield* asked(Effect.succeed(openOf(contact.request, now) ?? undefined));
+  const open = openOf(contact.request, now);
+  const request = yield* asked(
+    Effect.succeed(open !== null && DateTime.Equivalence(open.askedAt, askedAt) ? open : undefined),
+  );
   const userId = yield* asked(Effect.succeed(contact.userId ?? undefined));
   return { contact, request, recipient: { _tag: "Person", person: { _tag: "User", id: userId } } as const };
 });
@@ -106,12 +113,12 @@ const joined = (before: ReadonlyArray<PermissionGrant>, more: ReadonlyArray<Perm
   );
 
 /** Lets a member do what they have asked for, for as long as they have asked. */
-export const grant = Effect.fn("PermissionRequests.grant")(function* (id: ContactId) {
+export const grant = Effect.fn("PermissionRequests.grant")(function* (id: ContactId, seen: AnsweredRequest) {
   yield* requireProvenActor;
   const writer = yield* Writer;
   const { customer } = yield* Account;
   const { now } = yield* Office;
-  const { contact, recipient, request } = yield* waiting(id);
+  const { contact, recipient, request } = yield* waiting(id, seen);
   const { permissions, time } = request;
   const rights = yield* Contacts.extended(contact, permissions);
   const until = time === "always" ? null : DateTime.addDuration(now, spans[time]);
@@ -134,10 +141,10 @@ export const grant = Effect.fn("PermissionRequests.grant")(function* (id: Contac
 });
 
 /** Leaves it at what a member may do already. */
-export const decline = Effect.fn("PermissionRequests.decline")(function* (id: ContactId) {
+export const decline = Effect.fn("PermissionRequests.decline")(function* (id: ContactId, seen: AnsweredRequest) {
   const writer = yield* Writer;
   const { customer } = yield* Account;
-  const { contact, recipient, request } = yield* waiting(id);
+  const { contact, recipient, request } = yield* waiting(id, seen);
   yield* writer.update(contacts).set({ request: null }).where(eq(contacts.id, id));
   yield* auditAccount({ _tag: "PermissionsDeclined", name: contactName(contact) });
   yield* mail(recipient, {

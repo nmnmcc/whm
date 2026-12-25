@@ -22,7 +22,7 @@ import { GroupTag } from "../../Links.ts";
 import { type ProfilePart, StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { Days, LogLine } from "../logs/Log.ts";
+import { Days, doerOf, LogLine } from "../logs/LogParts.ts";
 import { type Customer, CustomerPage, GetCustomer } from "./Frame.ts";
 import { ListGroups } from "./Groups.ts";
 import { needOf, ProfileForm } from "./ProfileForm.ts";
@@ -55,7 +55,6 @@ export const CustomerProfile = Html.component({
       const { texts, visit, words } = h.reads;
       const { format, messages } = words;
       const { common, entrance, vocabulary } = messages;
-      const { activities: log } = texts.logs;
       const { edit, parts } = texts.customers.profile;
       const own = texts.customers.fields;
       const { params, search } = h.props.route;
@@ -136,12 +135,12 @@ export const CustomerProfile = Html.component({
         { title: own.consents },
         Loaded(h, words, h.queries.consents, (entries) =>
           Array.isReadonlyArrayNonEmpty(entries)
-            ? Days(h, h.reads, entries, ({ activity, actor, createdAt, id, ip, name, program }) =>
+            ? Days(h, h.reads, entries, (entry) =>
                 LogLine(h, words, {
-                  id,
-                  title: activityText(h.reads.words, activity),
-                  about: [name ?? vocabulary.actorKind[actor], program === null ? "" : log.withKey(program), ip],
-                  createdAt,
+                  id: entry.id,
+                  title: activityText(h.reads.words, entry.activity),
+                  about: [doerOf(h.reads, entry), entry.ip],
+                  createdAt: entry.createdAt,
                   icon: "customer",
                 }),
               )

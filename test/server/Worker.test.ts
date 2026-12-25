@@ -68,7 +68,7 @@ layer(World.layer, { buildPerTest: true })("Jobs", (test) => {
       const known = read.query.attempts.findMany();
       // The mails to staff do not get away either.
       const retried = read.query.attempts.findFirst({ where: { jobId: { like: "again:%" } } });
-      const turn = (id: string, attempt: number) => Effect.exit(Worker.handle(job, { id, attempt }));
+      const turn = (id: string, attempt: number) => Effect.exit(Worker.handle(job, { id, attempt, occasion: null }));
       yield* Ref.set(trouble, World.unreachable);
       yield* turn("setup", 1);
       yield* turn("setup", 2);

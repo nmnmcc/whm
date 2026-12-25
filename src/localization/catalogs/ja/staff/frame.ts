@@ -39,7 +39,6 @@ export const frame: StaffTexts["frame"] = {
     files: "ファイル",
     health: "稼働状況",
     work: "自動タスク",
-    records: "記録",
   },
   keys: {
     title: "キーボードショートカット",
@@ -67,4 +66,8 @@ export const frame: StaffTexts["frame"] = {
   },
   waiting: (count) => `未対応：${count} 件`,
   closed: "顧客向けページは閉鎖中",
+  looking: {
+    as: (role) => `役割 ${role}、閲覧のみ`,
+    end: "終了",
+  },
 };

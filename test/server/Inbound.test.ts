@@ -1,17 +1,31 @@
 import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, Effect, Exit, Fiber, pipe, Record, Runtime, Schema, Stream, String } from "effect";
+import { Array, Effect, Exit, Fiber, pipe, Record, Runtime, Schema, Stream, String, Struct } from "effect";
 import { Base64 } from "effect/encoding";
 
+import type { IncomingMailId } from "#domain/Ids";
+import type { TicketFromMail } from "#domain/Incoming";
 import { ticketTag } from "#domain/Support";
 import { Email, HostName } from "#domain/Text";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Inbound from "#server/Inbound";
-import { known, operation } from "#server/Operation";
+import * as Incoming from "#server/Incoming";
+import { inquiry, known, operation } from "#server/Operation";
 import * as Support from "#server/Support";
 
-import { addContact, addDepartment, addMember, open, share, stored, telling } from "../support/desk.ts";
+import {
+  addAdmin,
+  addContact,
+  addDepartment,
+  addMember,
+  answerOf,
+  asAdmin,
+  open,
+  share,
+  stored,
+  telling,
+} from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
 const desk = Email.make("support@host.example");
@@ -48,6 +62,13 @@ const all = Database.use(({ read }) =>
 /** The ticket that was opened last. */
 const last = Effect.flatMap(all, (tickets) => known(Effect.succeed(tickets.at(-1))));
 const lastMessage = Effect.flatMap(last, ({ replies }) => known(Effect.succeed(replies.at(-1))));
+
+/** The mail that came in last, as staff read it. */
+const newest = Effect.gen(function* () {
+  const { entries } = yield* inquiry(Incoming.list({}));
+  const { id } = yield* known(Effect.succeed(entries[0]));
+  return (yield* inquiry(Incoming.view(id))).entry;
+});
 
 /** What becomes the subject and the message of a ticket. */
 const textsOf = Effect.fnUntraced(function* (bytes: Uint8Array) {
@@ -317,6 +338,81 @@ layer(World.layer, { buildPerTest: true })("Inbound", (test) => {
       });
       assert.strictEqual(yield* broken, "Postponed");
       assert.lengthOf(yield* stored, 0);
+    }),
+  );
+
+  test.effect("makes a ticket of a mail that nobody got to read, for whoever staff say that it is from", () =>
+    Effect.gen(function* () {
+      const departmentId = yield* addDepartment("Desk", { email: desk, customersOnly: true });
+      const { id: customerId } = yield* World.addCustomer("Ada", { email: ada });
+      const colleague = yield* addAdmin("Bea");
+      const reader = yield* addAdmin("Cy");
+      const usual = { departmentId, assigneeId: colleague, priority: "high" } as const;
+      const take = (id: IncomingMailId, asker: TicketFromMail["asker"]) =>
+        operation(Inbound.openFrom(id, { ...usual, asker })).pipe(asAdmin(reader));
+
+      // As a contact, whose further mails get in by themselves.
+      assert.strictEqual(yield* outcome(letter({}, "<b>Friday</b>")), "customers_only");
+      const first = yield* newest;
+      assert.isEmpty(first.accounts);
+      const keeping = { _tag: "Customer", id: customerId, keepsSender: true } as const;
+      const ordered = yield* telling(take(first.id, keeping));
+      assert.include(ordered, "StaffAssignment to Colleague");
+      const ticket = yield* last;
+      World.isWith(ticket, {
+        customerId,
+        departmentId,
+        subject: "No mail",
+        priority: "high",
+        assigneeId: colleague,
+        source: "mail",
+      });
+      // What a stranger writes is never markup, whoever has let it in.
+      World.isWith(ticket.replies[0], { author: "customer", message: "<b>Friday</b>", notation: "plain" });
+      const contact = yield* known(
+        Database.use(({ read }) => read.query.contacts.findFirst({ where: { customerId } })),
+      );
+      World.isWith(contact, { email: "grace@example.org", name: "Grace Hopper", rights: null });
+      assert.strictEqual(ticket.contactId, contact.id);
+      assert.strictEqual(yield* outcome(letter({ Subject: `Re: ${ticketTag(ticket.number)}` }, "Thanks")), "done");
+      World.isWith(yield* lastMessage, { message: "Thanks", held: false });
+      World.isWith((yield* inquiry(Incoming.view(first.id))).entry, {
+        outcome: "opened",
+        reason: null,
+        accounts: [],
+        ticket: { id: ticket.id, number: ticket.number },
+      });
+      // Nobody makes another ticket of the same mail.
+      assert.strictEqual(yield* answerOf(take(first.id, keeping)), "NotFound");
+
+      // Known by now, and still not somebody who may open a ticket by mail.
+      assert.strictEqual(yield* outcome(letter({ Subject: "Another one" })), "customers_only");
+      const second = yield* newest;
+      assert.deepStrictEqual(Array.map(second.accounts, Struct.get("id")), [customerId]);
+      yield* take(second.id, keeping);
+      World.isWith(yield* last, { contactId: contact.id });
+
+      // For the account, without becoming a part of it.
+      yield* outcome(letter({ From: "Eve <eve@example.org>" }));
+      yield* take((yield* newest).id, { ...keeping, keepsSender: false });
+      const third = yield* last;
+      World.isWith(third, { customerId, contactId: null });
+      World.isWith(third.replies[0], { author: "guest", sender: "eve@example.org" });
+      assert.deepStrictEqual(Array.map(third.copies, Struct.get("email")), ["eve@example.org"]);
+      assert.lengthOf(yield* Database.use(({ read }) => read.query.contacts.findMany()), 1);
+
+      // As a guest.
+      yield* outcome(letter({ From: "Eve <eve@example.org>", Subject: "A quote" }));
+      yield* take((yield* newest).id, { _tag: "Guest" });
+      World.isWith(yield* last, { customerId: null, guestName: "Eve", guestEmail: "eve@example.org" });
+      const activities = yield* Database.use(({ read }) => read.query.activities.findMany());
+      const admitted = Array.filter(activities, ({ activity }) => activity._tag === "TicketMailAdmitted");
+      assert.deepStrictEqual(Array.map(admitted, Struct.get("actorId")), [reader, reader, reader, reader]);
+
+      // Nothing can be made of what has no sender.
+      assert.strictEqual(yield* outcome(letter({ From: "undisclosed" })), "no_sender");
+      assert.strictEqual(yield* answerOf(take((yield* newest).id, { _tag: "Guest" })), "mail_incomplete");
+      assert.lengthOf(yield* all, 4);
     }),
   );
 });

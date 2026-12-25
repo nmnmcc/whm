@@ -4,7 +4,7 @@
  * permissions than they have themselves.
  */
 import { and, desc, eq, gt, inArray, isNull, lte, max, ne, sql } from "drizzle-orm";
-import { Array, DateTime, Effect, Option, pipe, Predicate, Redacted, String, Struct } from "effect";
+import { Array, DateTime, Duration, Effect, Option, pipe, Predicate, Redacted, String, Struct } from "effect";
 import type { IpNetwork } from "effect/net";
 
 import type { StaffSession } from "#domain/Access";
@@ -17,6 +17,7 @@ import type { Person } from "#domain/Person";
 import {
   type AdminInput,
   type ApiKeyInput,
+  type Invitations,
   type KeyReplacement,
   keyStateAt,
   type OwnProfile,
@@ -25,7 +26,7 @@ import {
   toldDays,
 } from "#domain/Staff";
 
-import { Actor, type ActorKind } from "./Actor.ts";
+import { actingAdmin, Actor, type ActorKind } from "./Actor.ts";
 import * as Blocks from "./Blocks.ts";
 import * as Credentials from "./Credentials.ts";
 import { Database, Writer } from "./database/Database.ts";
@@ -51,15 +52,26 @@ const adminWith = Effect.fnUntraced(function* (id: AdminId) {
 });
 
 /** What an administrator may do, or the program that acts for them. */
-const ownOf = (actor: Extract<ActorKind, { readonly _tag: "Admin" }>, permissions: ReadonlyArray<Permission>) =>
+const ownOf = (actor: AdminActor, permissions: ReadonlyArray<Permission>) =>
   actor.program === null ? permissions : common(permissions, actor.program.permissions);
+
+type AdminActor = Extract<ActorKind, { readonly _tag: "Admin" }>;
+
+/** The role as which the administrator looks who acts: their own, unless they look as another. */
+const shownRole = Effect.fnUntraced(function* ({ id, looksAsId }: AdminActor) {
+  const { read } = yield* Database;
+  const { role } = yield* asked(adminWith(id));
+  if (looksAsId === null) return role;
+  const shown = yield* asked(read.query.roles.findFirst({ where: { id: looksAsId } }));
+  return { ...shown, permissions: common(role.permissions, shown.permissions) };
+});
 
 /** The administrator who acts, with what they may do and what does not wait for them. Nobody else has anything of their own here. */
 export const self = Effect.gen(function* () {
   const actor = yield* Actor;
   if (actor._tag !== "Admin") return yield* new NotFound();
-  const { role, roleId } = yield* asked(adminWith(actor.id));
-  return { id: actor.id, roleId, permissions: ownOf(actor, role.permissions), leavesOut: role.leavesOut };
+  const { id: roleId, leavesOut, permissions } = yield* shownRole(actor);
+  return { id: actor.id, roleId, permissions: ownOf(actor, permissions), leavesOut };
 });
 
 /** Goes on only if whoever acts has all of these permissions themselves. */
@@ -71,7 +83,7 @@ export const requireOwn = Effect.fnUntraced(function* (permissions: ReadonlyArra
 });
 
 /** An administrator whom the one who acts may manage. */
-const managed = Effect.fnUntraced(function* (id: AdminId) {
+export const managed = Effect.fnUntraced(function* (id: AdminId) {
   const admin = yield* asked(adminWith(id));
   yield* requireOwn(admin.role.permissions);
   return admin;
@@ -145,24 +157,28 @@ const assign = Effect.fnUntraced(function* (adminId: AdminId, departments: Reado
     .values(Array.map(Array.dedupe(departments), (departmentId) => ({ adminId, departmentId })));
 });
 
-/** Makes an account for a colleague, who gets a link to choose a password. */
-export const add = Effect.fn("Staff.add")(function* ({ departments, ...values }: AdminInput) {
+/** Makes accounts for some colleagues, who each get a link to join. They are called by their address until then. */
+export const invite = Effect.fn("Staff.invite")(function* ({
+  days,
+  departments,
+  emails,
+  language,
+  roleId,
+}: Invitations) {
   const writer = yield* Writer;
-  yield* roleOf(values.roleId);
-  const actor = yield* Actor;
-  const madeById = actor._tag === "Admin" ? actor.id : null;
-  const { id } = yield* known(
-    first(
-      writer
-        .insert(admins)
-        .values({ ...values, madeById })
-        .returning({ id: admins.id }),
-    ),
+  yield* roleOf(roleId);
+  const madeById = yield* actingAdmin;
+  return yield* Effect.forEach(
+    emails,
+    Effect.fnUntraced(function* (email) {
+      const admin = { name: email, email, language, roleId, madeById, notices: { tickets: "now" } } as const;
+      const { id } = yield* known(first(writer.insert(admins).values(admin).returning({ id: admins.id })));
+      yield* assign(id, departments);
+      yield* adminSaved(email);
+      yield* Credentials.invite(personOf(id), Duration.days(days));
+      return id;
+    }),
   );
-  yield* assign(id, departments);
-  yield* adminSaved(values.name);
-  if (!values.disabled) yield* Credentials.invite(personOf(id));
-  return id;
 });
 
 /** What somebody reads of the account that was made for them. */
@@ -182,6 +198,13 @@ export const rename = Effect.fnUntraced(function* (id: AdminId, name: string) {
   return language;
 });
 
+/** Sends whoever has not joined yet another link to do so. Answers whether they have not. */
+const inviteAgain = Effect.fnUntraced(function* (person: Person) {
+  const isInvited = Logins.isInvited(yield* Logins.byPerson(person));
+  if (isInvited) yield* Credentials.invite(person);
+  return isInvited;
+});
+
 export const edit = Effect.fn("Staff.edit")(function* (id: AdminId, { departments, ...values }: AdminInput) {
   const writer = yield* Writer;
   const before = yield* managed(id);
@@ -192,17 +215,25 @@ export const edit = Effect.fn("Staff.edit")(function* (id: AdminId, { department
   const person = personOf(id);
   const hasMoved = values.email !== before.email;
   if (hasMoved) yield* Credentials.moved(person, before.email, values.email);
-  if (values.disabled) yield* Credentials.shutOut(person);
-  if (!values.disabled && (hasMoved || before.disabled) && Logins.isInvited(yield* Logins.byPerson(person))) {
-    yield* Credentials.invite(person);
-  }
+  if (hasMoved && !before.disabled) yield* inviteAgain(person);
 });
 
-/** Sends a colleague a link to choose a new password. */
+/** Lets a colleague in again who was shut out. */
+export const comeBack = Effect.fn("Staff.comeBack")(function* (id: AdminId) {
+  const writer = yield* Writer;
+  const { disabled, name } = yield* managed(id);
+  if (!disabled) return;
+  yield* writer.update(admins).set({ disabled: false }).where(eq(admins.id, id));
+  yield* inviteAgain(personOf(id));
+  yield* audit({ _tag: "ColleagueReturned", name });
+});
+
+/** Sends a colleague a link to choose a new password, or to join if they have not yet. */
 export const sendReset = Effect.fn("Staff.sendReset")(function* (id: AdminId) {
   const { disabled } = yield* managed(id);
   if (disabled) return yield* refuse("account_closed");
-  return yield* Credentials.sendReset(personOf(id));
+  const person = personOf(id);
+  return yield* (yield* inviteAgain(person)) ? Effect.void : Credentials.sendReset(person);
 });
 
 /** Everywhere that a colleague is signed in. */
@@ -288,26 +319,37 @@ export const letIn = Effect.fn("Staff.letIn")(function* (id: AdminId, letInId: L
   return yield* LettingIn.answer(personOf(id), letInId, number);
 });
 
-export const list = Effect.gen(function* () {
+/** The administrators, or one of them. */
+export const adminViews = Effect.fn("Staff.adminViews")(function* (id?: AdminId) {
   const { read } = yield* Database;
   const found = yield* read.query.admins.findMany({
+    where: id === undefined ? {} : { id },
     orderBy: { name: "asc", id: "asc" },
     with: {
       role: { columns: { name: true } },
       departments: { columns: { id: true } },
       passkeys: { columns: { id: true } },
       portrait: { columns: { id: true } },
+      links: { columns: { expiresAt: true }, where: { purpose: "reset" } },
     },
   });
-  return Array.map(found, ({ departments, passkeys, passwordHash, portrait, role, totpSecret, ...admin }) => ({
+  return Array.map(found, ({ departments, links, passkeys, passwordHash, portrait, role, totpSecret, ...admin }) => ({
     ...admin,
     picture: portrait?.id ?? null,
     role: role.name,
-    departments: Array.map(departments, ({ id }) => id),
+    departments: Array.map(departments, Struct.get("id")),
     hasJoined: Predicate.isNotNull(passwordHash) || Array.isReadonlyArrayNonEmpty(passkeys),
     isTwoStep: Logins.isTwoStep({ passkeys, totpSecret }),
+    invitedUntil: links[0]?.expiresAt ?? null,
   }));
-}).pipe(Effect.withSpan("Staff.list"));
+});
+
+/** Has the administrator who asks see everything as a role does, in the browser with this session. */
+export const lookAs = Effect.fn("Staff.lookAs")(function* (roleId: RoleId, here: Redacted.Redacted) {
+  const { name } = yield* roleOf(roleId);
+  yield* Sessions.lookAs(here, roleId);
+  yield* audit({ _tag: "LookedAsRole", name });
+});
 
 /** Changes what administrators say about themselves. */
 export const changeProfile = Effect.fn("Staff.changeProfile")(function* (id: AdminId, profile: OwnProfile) {
@@ -484,6 +526,7 @@ export const ofKey = Effect.fn("Staff.ofKey")(function* (key: Redacted.Redacted,
   const session: StaffSession = {
     ...found.staff,
     permissions: common(found.permissions, found.most),
+    looksAs: null,
     needsSecondStep: false,
     system: null,
   };

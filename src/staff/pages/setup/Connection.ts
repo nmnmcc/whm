@@ -16,6 +16,7 @@ import { Table } from "#components/Table";
 import { type Wording, Words } from "#components/Words";
 import { gathered } from "#domain/Completed";
 import type { AccountStanding, Connection as Which } from "#domain/Connections";
+import { TimelineEntry } from "#domain/Logs";
 import {
   AccountKind,
   type AccountView,
@@ -30,10 +31,11 @@ import {
 import { addressIn } from "#domain/Site";
 
 import { commands, queries } from "../../Client.ts";
+import { CustomerLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { ListCalls } from "../logs/Log.ts";
+import { ListTimeline } from "../logs/LogParts.ts";
 import { AccountForm } from "./AccountForm.ts";
 import { LastDays, State } from "./ConnectionParts.ts";
 import { ConnectionTest } from "./ConnectionTest.ts";
@@ -89,9 +91,9 @@ export const Connection = Html.component({
   queries: {
     account: { query: GetAccount, args: ({ props: { route } }) => ({ params: route.params }) },
     calls: {
-      query: ListCalls,
+      query: ListTimeline,
       args: ({ props: { route }, reads: { visit } }) =>
-        visit.sees("ModuleCalls") ? { query: { module: route.params.name } } : undefined,
+        visit.sees("Log") ? { query: { kind: "Call" as const, module: route.params.name } } : undefined,
     },
   },
 })
@@ -221,10 +223,12 @@ export const Connection = Html.component({
             .class("row-apart")
             .children(
               h.h2(own.calls),
-              h.a.attr("href", StaffRoute.ModuleCalls.href({ search: { module: name } })).children(messages.common.all),
+              h.a
+                .attr("href", StaffRoute.Log.href({ search: { kind: "Call", module: name } }))
+                .children(messages.common.all),
             ),
           Loaded(h, words, h.queries.calls, ({ entries }) => {
-            const last = Array.take(entries, callsShown);
+            const last = Array.take(Array.filter(entries, TimelineEntry.guards.Call), callsShown);
             return Table(h, words, {
               rows: last,
               key: ({ id }) => id,
@@ -234,11 +238,12 @@ export const Connection = Html.component({
                 {
                   name: logs.calls.action,
                   cell: ({ action, id }) =>
-                    h.a
-                      .attr("href", StaffRoute.ModuleCalls.href({ search: { module: name, open: id } }))
-                      .children(action),
+                    h.a.attr("href", StaffRoute.LogEntry.href({ params: { id } })).children(action),
                 },
-                { name: logs.calls.request, cell: ({ request }) => request },
+                {
+                  name: texts.titles.Customer,
+                  cell: ({ customer }) => (customer === null ? null : CustomerLink(h, words, visit, customer)),
+                },
                 {
                   name: logs.calls.result,
                   cell: ({ failed }) =>
@@ -313,7 +318,7 @@ export const Connection = Html.component({
                     LastDays(h, words, texts, standing.days),
                     h.div.class("columns columns-l").children(lastTest(standing), configuration(account)),
                     credentials(account, standing),
-                    visit.sees("ModuleCalls") && calls(),
+                    visit.sees("Log") && calls(),
                     Front(h, {
                       props: { title: search.edit === undefined ? null : label, name: "edit" },
                       slots: { form: search.edit === undefined ? null : form(account) },
@@ -330,4 +335,4 @@ export const Connection = Html.component({
       });
     },
   })
-  .pipe(Component.provide([GetAccount.layer, ListCalls.layer, ReplaceSecret.layer]));
+  .pipe(Component.provide([GetAccount.layer, ListTimeline.layer, ReplaceSecret.layer]));

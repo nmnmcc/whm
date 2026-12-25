@@ -562,6 +562,7 @@ export const vocabulary: Messages["vocabulary"] = {
     compare: "核对服务器账户",
     endTrial: "删除试开通的账户",
     publish: "发布产品的更改",
+    handOver: "移交员工的工作",
     daily: "每日任务",
     move: "移动文件",
     backup: "创建备份",

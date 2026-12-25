@@ -115,6 +115,7 @@ const places: Readonly<Record<Task, Place | null>> = {
   look: null,
   daily: null,
   publish: null,
+  handOver: null,
 };
 
 /** The service that was to be set up, if it was about that. Only of this can staff correct what is tried. */
@@ -267,10 +268,10 @@ export const Failure = Html.component({
           {
             title: calls.response,
             more:
-              matter !== null && visit.sees("ModuleCalls")
+              matter !== null && visit.sees("Log")
                 ? h.a
-                    .attr("href", StaffRoute.ModuleCalls.href({ search: { about: matter.id } }))
-                    .children(titles.ModuleCalls)
+                    .attr("href", StaffRoute.Log.href({ search: { kind: "Call", about: matter.id } }))
+                    .children(logs.views.Call)
                 : null,
           },
           h.pre(call.request),

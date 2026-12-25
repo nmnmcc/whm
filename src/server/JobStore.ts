@@ -6,6 +6,7 @@
  */
 import { Array, Effect, Redacted, Result, Schema, String } from "effect";
 
+import { OccasionId } from "#domain/Ids";
 import { Job, Names } from "#domain/Job";
 import { Email } from "#domain/Text";
 
@@ -17,8 +18,11 @@ import { Vault } from "./security/Vault.ts";
  */
 export const JobText = Schema.fromJsonString(Schema.toCodecJson(Job));
 
-/** A job as the database keeps it. */
-export const Stored = Schema.Struct({ job: Schema.Uint8ArrayFromBase64Url, names: Names });
+const Sealed = Schema.Struct({ job: Schema.Uint8ArrayFromBase64Url, names: Names });
+type Sealed = typeof Sealed.Type;
+
+/** A job as it waits in the database, with what it was ordered for. */
+export const Stored = Schema.Struct({ ...Sealed.fields, occasion: Schema.NullOr(OccasionId) });
 export type Stored = typeof Stored.Type;
 
 const text = /"((?:[^"\\]|\\.)*)"/gu;
@@ -35,7 +39,7 @@ const namesIn = (json: string): Names =>
 const sealed = (json: string) =>
   Effect.map(
     Vault.use((vault) => vault.seal("job", Redacted.make(json))),
-    (job): Stored => ({ job, names: namesIn(json) }),
+    (job): Sealed => ({ job, names: namesIn(json) }),
   );
 
 /** Seals a job for the database. */

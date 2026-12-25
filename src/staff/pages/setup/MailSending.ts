@@ -93,8 +93,8 @@ export const MailSending = Html.component({
                       name: sentAt === null ? own.never : own.sentAt(words.format.instant(sentAt)),
                       about: failures,
                       href:
-                        failed > 0 && visit.sees("Mails")
-                          ? StaffRoute.Mails.href({ search: { state: "failed" } })
+                        failed > 0 && visit.sees("Log")
+                          ? StaffRoute.Log.href({ search: { kind: "Mail", only: "failed" } })
                           : undefined,
                     },
                   ]),

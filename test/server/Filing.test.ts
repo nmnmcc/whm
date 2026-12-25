@@ -4,6 +4,7 @@ import { Array, Effect, Redacted, Struct } from "effect";
 import { TestClock } from "effect/testing";
 
 import type { ActivityId, AdminId, CustomerId, TicketId } from "#domain/Ids";
+import { RecordId } from "#domain/Matter";
 import { block } from "#domain/Redaction";
 import { noTargets } from "#domain/ReplyTimes";
 import type {
@@ -16,7 +17,7 @@ import type {
 } from "#domain/Support";
 import { Email } from "#domain/Text";
 import { always } from "#domain/WorkTime";
-import type { ActorKind } from "#server/Actor";
+import { type ActorKind, inPerson } from "#server/Actor";
 import { withFiles } from "#server/Attachments";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
@@ -27,6 +28,7 @@ import { inquiry, known, operation } from "#server/Operation";
 import * as ReplyTimes from "#server/ReplyTimes";
 import * as Staff from "#server/Staff";
 import * as Support from "#server/Support";
+import * as Timeline from "#server/Timeline";
 
 import {
   addAdmin,
@@ -111,12 +113,12 @@ layer(Post.layer, { buildPerTest: true })("Filing", (test) => {
       const latest = Effect.map(staffView(admin, ticket.id), ({ events }) => events[0]?.id ?? null);
       const file = (who: ActorKind, values: TicketEdit, seen: ActivityId | null) =>
         answerOf(operation(Filing.edit(ticket.id, { ...values, seen })).pipe(as(who)));
-      const person = { _tag: "Admin", id: admin, ip, program: null } as const;
+      const person = inPerson(admin, ip);
       const { key } = yield* operation(
         Staff.addKey(admin, { description: "Robot", permissions: ["all"], networks: [], days: null }),
       ).pipe(as(person));
       const { program: robot } = yield* Staff.ofKey(key, ip);
-      const program = { ...person, program: robot } as const;
+      const program = { ...person, program: robot };
 
       const opened = yield* latest;
       yield* reply(id, ticket.number);
@@ -261,10 +263,23 @@ layer(Post.layer, { buildPerTest: true })("Filing", (test) => {
         ]);
         return [...Array.map(logs, ({ entries }) => entries.length), ...found];
       }).pipe(inquiry);
+      /** The same in the list of all logs, on the page of an entry, and before a mail goes out once more. */
+      const inOneList = Effect.gen(function* () {
+        const { entries } = yield* Timeline.list({});
+        const again = { to: { _tag: "Owner" }, language: "en" } as const;
+        const found = yield* Effect.all([
+          ...Array.map([mail, ...incoming], (one) => Effect.isSuccess(Timeline.view(RecordId.make(one.id)))),
+          Effect.isSuccess(Mails.previewAgain(id, mail.id, again)),
+        ]);
+        const kinds = Array.map(entries, ({ _tag }) => _tag);
+        return [Array.filter(kinds, (kind) => kind === "Mail" || kind === "Incoming").length, ...found];
+      }).pipe(inquiry);
       assert.deepStrictEqual(yield* seen.pipe(asAdmin(admin)), [1, 1, 2, true, true, true, true]);
+      assert.deepStrictEqual(yield* inOneList.pipe(asAdmin(admin)), [3, true, true, true, true]);
       // Nobody has filed the last one, so it is in no department.
       const seller = yield* addAdmin("Sales", [yield* addDepartment("Sales")]);
       assert.deepStrictEqual(yield* seen.pipe(asAdmin(seller)), [0, 0, 1, false, false, false, true]);
+      assert.deepStrictEqual(yield* inOneList.pipe(asAdmin(seller)), [1, false, false, true, false]);
       const auditor = yield* addAdmin("Auditor");
       const { roleId } = yield* Database.use(({ read }) =>
         known(read.query.admins.findFirst({ where: { id: auditor } })),
@@ -278,6 +293,7 @@ layer(Post.layer, { buildPerTest: true })("Filing", (test) => {
         ),
       );
       assert.deepStrictEqual(yield* seen.pipe(asAdmin(auditor)), [0, 0, 0, false, false, false, false]);
+      assert.deepStrictEqual(yield* inOneList.pipe(asAdmin(auditor)), [0, false, false, false, false]);
     }),
   );
 

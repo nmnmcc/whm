@@ -2,7 +2,7 @@
  * How far somebody gets in an account. An owner lets some in to one website only. That is what the account has under a
  * domain: the domain, the services that are known by it with their add-ons, and the tickets and projects about those.
  */
-import { and, eq, or, type SQL, sql, type SQLWrapper } from "drizzle-orm";
+import { and, eq, isNull, or, type SQL, sql, type SQLWrapper } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { Array, Context, Effect, Option, Predicate, Schema } from "effect";
 
@@ -66,7 +66,7 @@ export const ofProjects = within(({ website }, { serviceId }: Columns<"serviceId
 
 /** Whoever has opened a ticket sees it as well if it is about nothing in particular. */
 export const ofTickets = within(({ contactId, website }, ticket: Columns<"contactId" | "serviceId", typeof tickets>) =>
-  or(isAbout(website, ticket.serviceId), eq(ticket.contactId, contactId)),
+  or(isAbout(website, ticket.serviceId), and(isNull(ticket.serviceId), eq(ticket.contactId, contactId))),
 );
 
 /** A ticket keeps the number of each that has become a part of it. */

@@ -199,6 +199,9 @@ export type OptionId = typeof OptionId.Type;
 export const OptionValueId = id().pipe(Schema.brand("OptionValueId"));
 export type OptionValueId = typeof OptionValueId.Type;
 
+export const OccasionId = id().pipe(Schema.brand("OccasionId"));
+export type OccasionId = typeof OccasionId.Type;
+
 export const OrderId = id().pipe(Schema.brand("OrderId"));
 export type OrderId = typeof OrderId.Type;
 

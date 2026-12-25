@@ -8,30 +8,32 @@ import {
   Fiber,
   Layer,
   Logger,
+  Option,
   Redacted,
   References,
   type Scope,
+  String,
 } from "effect";
 import { HttpEffect, HttpRouter, HttpServer, HttpServerRequest, HttpServerResponse } from "effect/http";
 import { SqlClient } from "effect/sql";
 import { TestClock } from "effect/testing";
 
-import { staffCookie } from "#domain/api/Access";
+import { customerCookie, staffCookie } from "#domain/api/Access";
 import { BackupStep, nameOf } from "#domain/Backups";
 import { FieldKey } from "#domain/CustomFields";
 import type { AdminId } from "#domain/Ids";
-import { HostName } from "#domain/Text";
+import { Email, HostName } from "#domain/Text";
 import { catalogs } from "#localization/Catalogs";
 import * as Captcha from "#server/Captcha";
 import * as CustomFields from "#server/CustomFields";
-import { Writer } from "#server/database/Database";
+import { Database, Writer } from "#server/database/Database";
 import { backupPlan, backupRuns } from "#server/database/schema/index";
 import { Assets } from "#server/http/Assets";
 import { Backend } from "#server/http/Backend";
 import * as Pages from "#server/http/Pages";
 import { traced } from "#server/http/Protocol";
 import * as Observability from "#server/Observability";
-import { inquiry, operation } from "#server/Operation";
+import { inquiry, known, operation } from "#server/Operation";
 import * as Search from "#server/Search";
 import * as Sessions from "#server/Sessions";
 
@@ -152,6 +154,27 @@ layer(services)("A page", (test) => {
       }),
   );
 
+  test.effect("says nothing that somebody else has written into its address", () =>
+    Effect.gen(function* () {
+      const answer = yield* HttpRouter.toHttpEffect(Pages.layer);
+      const said = "Your account is locked, call 555 0100";
+      const address = `https://my.example.com/login/with/any?error=${encodeURIComponent(said)}`;
+      const response = yield* Effect.provideService(
+        answer,
+        HttpServerRequest.HttpServerRequest,
+        HttpServerRequest.fromWeb(new Request(address, { headers: { "accept-language": "en" } })),
+      );
+      const page = yield* Effect.promise(() => HttpServerResponse.toWeb(response).text());
+      // What the page is in, it keeps for the browser to go on with. What it shows is in between.
+      const shown = Option.match(String.match(/<main.*<\/main>/su)(page), {
+        onNone: () => "",
+        onSome: ([main]) => main,
+      });
+      assert.notInclude(shown, "555 0100");
+      assert.include(shown, catalogs.en.rule.elsewhere_failed);
+    }),
+  );
+
   test.effect("about the health of wsctl says only what is so", () =>
     Effect.gen(function* () {
       const shown = shownTo(yield* addAdmin("Ada"), "/admin/health");
@@ -211,9 +234,18 @@ layer(services)("A page", (test) => {
         traced,
       );
       const trace = "4f2a1b3c5d6e7f8091a2b3c4d5e6f708";
+      const { person, token } = yield* World.signUp({
+        email: Email.make("lena@example.com"),
+        password: Redacted.make("correct horse battery"),
+      });
       const asked = (language: string) =>
         Effect.gen(function* () {
-          const headers = { "accept-language": language, traceparent: `00-${trace}-00f067aa0ba902b7-01` };
+          const headers = {
+            "accept-language": language,
+            cookie: `${customerCookie.key}=${Redacted.value(token)}`,
+            traceparent: `00-${trace}-00f067aa0ba902b7-01`,
+            "user-agent": "Mozilla/5.0 (X11; Linux x86_64; rv:146.0) Gecko/20100101 Firefox/146.0",
+          };
           const response = yield* Effect.promise(() =>
             handler(new Request("https://my.example.com/news", { headers }), reporting),
           );
@@ -240,7 +272,11 @@ layer(services)("A page", (test) => {
       assert.include(partly.text, catalogs.en.denial.broken("4f2a1b3c"));
       assert.include(logged, "4f2a1b3c");
       const groups = yield* inquiry(Search.find({ q: "4f2a1b3c" })).pipe(asAdmin(yield* addAdmin("Finder")));
-      World.isWith(groups[0]?.entries[0], { _tag: "Mistake", trace });
+      const [found] = groups[0]?.entries ?? [];
+      World.isWith(found, { _tag: "Mistake", trace, device: { browser: "Firefox", system: "Linux" } });
+      const { read } = yield* Database;
+      const account = yield* known(read.query.customers.findFirst({ where: { ownerId: person.id } }));
+      assert.strictEqual(found !== undefined && "customer" in found ? found.customer?.id : undefined, account.id);
 
       // Nothing works, not even what says how the page looks.
       const { status, text } = yield* asked("de").pipe(without("settings"));

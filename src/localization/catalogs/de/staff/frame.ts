@@ -39,7 +39,6 @@ export const frame: StaffTexts["frame"] = {
     files: "Dateien",
     health: "Zustand",
     work: "Automatische Aufgaben",
-    records: "Protokolle",
   },
   keys: {
     title: "Tastenkürzel",
@@ -67,4 +66,8 @@ export const frame: StaffTexts["frame"] = {
   },
   waiting: (count) => `Wartend: ${count}`,
   closed: "Seiten für die Kundschaft geschlossen",
+  looking: {
+    as: (role) => `Rolle ${role}, nur zum Lesen`,
+    end: "Beenden",
+  },
 };

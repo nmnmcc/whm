@@ -46,6 +46,7 @@ import {
   colleague,
   create,
   leave,
+  locking,
   openedOf,
   ownerOf,
   record,
@@ -189,6 +190,18 @@ const file = Effect.fnUntraced(function* (ticket: Ticket, adminId: AdminId, { co
 export const edit = Effect.fn("Filing.edit")(function* (id: TicketId, { seen, ...filing }: TicketEditInput) {
   return yield* asStaff(id, (ticket, adminId) => file(ticket, adminId, filing), seen);
 });
+
+/** Gives a ticket of somebody who has left to another, or to nobody. */
+export const passOn = Effect.fn("Filing.passOn")((id: TicketId, from: AdminId, assigneeId: AdminId | null) =>
+  locking(
+    id,
+    Effect.fnUntraced(function* (ticket) {
+      if (ticket.assigneeId !== from) return;
+      yield* changing(ticket, update(id, { assigneeId }));
+      yield* Sendings.follow(id, { assigneeId });
+    }),
+  ),
+);
 
 /**
  * Gives a ticket to a department and to somebody there. Whoever does that can leave them a note, and may see the ticket no

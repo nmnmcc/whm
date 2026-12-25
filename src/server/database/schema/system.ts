@@ -21,23 +21,22 @@ import { Jwk } from "effect/jose";
 import { type CopyName, SftpTarget, StepTaken } from "#domain/Backups";
 import { ExportColumn, type ExportKind, Filter } from "#domain/Exports";
 import { Attempt, DeliveryStatus, Event, EventName, HookConditions } from "#domain/Hooks";
-import type {
+import {
   AdminId,
-  ApiKeyId,
-  BackupRunId,
-  BlockId,
-  HookDeliveryId,
-  ExportId,
-  FailureId,
-  HookId,
-  MailId,
-  MistakeId,
-  PortraitId,
-  RoleId,
-  StoreId,
-  TemplateFileId,
-  TemplateId,
-  VersionId,
+  type ApiKeyId,
+  type BackupRunId,
+  type BlockId,
+  type HookDeliveryId,
+  type ExportId,
+  type FailureId,
+  type HookId,
+  type MailId,
+  type PortraitId,
+  type RoleId,
+  type StoreId,
+  type TemplateFileId,
+  type TemplateId,
+  type VersionId,
 } from "#domain/Ids";
 import { Names, Task } from "#domain/Job";
 import type { Language } from "#domain/Language";
@@ -47,6 +46,7 @@ import { Drafts, type Topic } from "#domain/Message";
 import { Permission } from "#domain/Permission";
 import type { PictureType } from "#domain/Pictures";
 import type { RuleName } from "#domain/SettingsVersions";
+import { Departure } from "#domain/Staff";
 import { FileKind } from "#domain/Stores";
 import { Delivery, type TemplateName, usualDelivery } from "#domain/Templates";
 import type { Email, HostName } from "#domain/Text";
@@ -62,8 +62,7 @@ import {
   SignInNotice,
 } from "#domain/Vocabulary";
 
-import { address, bytes, day, id, instant, json, network } from "../columns.ts";
-import { searchable } from "../Search.ts";
+import { address, bytes, day, id, instant, json, network, occasion } from "../columns.ts";
 
 export const deliveryStatus = pgEnum("delivery_status", DeliveryStatus.literals);
 
@@ -227,6 +226,9 @@ export const admins = snakeCase.table(
     afterAnswer: text().$type<AfterAnswer>().notNull().default("stay"),
     queueLook: text().$type<QueueLook>().notNull().default("list"),
     disabled: boolean().notNull().default(false),
+    /** When they are to be shut out, and what becomes then of what they had, by the word of a colleague. */
+    leavesAt: instant(),
+    departure: json(Schema.Struct({ ...Departure.fields, byId: Schema.NullOr(AdminId) })),
     /** The colleague who has made the account. Nobody has for the first one. */
     madeById: uuid().$type<AdminId>(),
     /** Up to where they have read what they are told, and the newest release that they were told of. */
@@ -244,6 +246,8 @@ export const admins = snakeCase.table(
     foreignKey({ columns: [t.madeById], foreignColumns: [t.id] }).onDelete("set null"),
     check("admins_email_lower", sql`${t.email} = lower(${t.email})`),
     check("admins_password", sql`(${t.passwordHash} is null) = (${t.passwordSince} is null)`),
+    check("admins_leaves_once", sql`(${t.leavesAt} is null) = (${t.departure} is null)`),
+    check("admins_stays_out", sql`${t.leavesAt} is null or not ${t.disabled}`),
     check("admins_totp", sql`(${t.totpSecret} is null) = (${t.totpSince} is null)`),
   ],
 );
@@ -536,27 +540,6 @@ export const templateFiles = snakeCase.table(
   (t) => [index().on(t.templateId), unique().on(t.storedAs), index().on(t.storeId)],
 );
 
-/**
- * At what wsctl itself has failed, so that staff find what somebody tells them
- * the code of. The cause is not here, as it can name anything.
- */
-export const mistakes = snakeCase.table(
-  "mistakes",
-  {
-    id: id<MistakeId>(),
-    trace: text().notNull().unique(),
-    method: text().notNull(),
-    path: text().notNull(),
-    createdAt: instant()
-      .notNull()
-      .default(sql`now()`),
-  },
-  (t) => [
-    index().on(t.createdAt),
-    index("mistakes_searchable").using("gin", sql`${searchable.mistake(t)} gin_trgm_ops`),
-  ],
-);
-
 /** A job that was given up. Staff have it done again, or do without. */
 export const failures = snakeCase.table("failures", {
   id: id<FailureId>(),
@@ -574,6 +557,7 @@ export const failures = snakeCase.table("failures", {
   /** Why it was given up, when it was tried the last time and how many milliseconds that took. */
   trouble: json(Trouble).notNull(),
   took: integer(),
+  occasion: occasion(),
   createdAt: instant()
     .notNull()
     .default(sql`now()`),

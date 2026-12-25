@@ -1,7 +1,7 @@
 /** Who is signed in, and what they may do. */
 import { Array, Schema } from "effect";
 
-import { AdminId, ContactId, CustomerId, PortraitId, UserId } from "./Ids.ts";
+import { AdminId, ContactId, CustomerId, PortraitId, RoleId, UserId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { GatewayName } from "./Modules.ts";
 import { includes, Permission } from "./Permission.ts";
@@ -21,6 +21,8 @@ export const StaffSession = Schema.Struct({
   language: Language,
   timeZone: Schema.NullOr(Schema.String),
   permissions: Schema.Array(Permission),
+  /** The role as which they look at everything, if it is another than their own. They change nothing meanwhile. */
+  looksAs: Schema.NullOr(Schema.Struct({ id: RoleId, name: Schema.String })),
   /** What they want mails about, and at which hour of their day the one comes that gathers some of them. */
   notices: NoticeWays,
   digestHour: DigestHour,

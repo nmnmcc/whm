@@ -103,6 +103,7 @@ import * as Ledger from "./Ledger.ts";
 import * as Metering from "./Metering.ts";
 import * as Modules from "./Modules.ts";
 import * as Network from "./Network.ts";
+import { begun } from "./Occasion.ts";
 import { asked, audit, first, inquiry, known, Office, office, onItsOwn, operation, withAccount } from "./Operation.ts";
 import * as Payments from "./Payments.ts";
 import { isPlanned, plannedOn } from "./PlannedChanges.ts";
@@ -209,7 +210,7 @@ const forEach = <A, E1, R1, E2, R2>({
       Effect.flatMap(attempt(task, null, inquiry(now(task))), (found) =>
         Effect.forEach(
           Option.getOrElse(found, () => []),
-          (item) => attempt(task, about(item), work(item, task)),
+          (item) => begun(attempt(task, about(item), work(item, task))),
           { discard: true },
         ),
       ).pipe(Effect.as(0)),

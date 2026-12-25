@@ -57,7 +57,9 @@ import {
   type DomainId,
   type InvoiceId,
   PayableId,
+  type OccasionId,
   type ProductId,
+  type RoleId,
   type ServiceId,
   UserId,
 } from "#domain/Ids";
@@ -119,6 +121,7 @@ import { type Knocked, Probe } from "#server/modules/Probe";
 import type { ExtensionCosts } from "#server/modules/Registrar";
 import { Registries } from "#server/modules/Registries";
 import { StandardRates } from "#server/modules/StandardRates";
+import { Occasion } from "#server/Occasion";
 import { customerOf, known, first, inquiry, operation, withAccount } from "#server/Operation";
 import * as Orders from "#server/Orders";
 import * as Payments from "#server/Payments";
@@ -139,6 +142,7 @@ import { Vault } from "#server/security/Vault";
 import * as Sessions from "#server/Sessions";
 import { keep as keepVersion } from "#server/Settings";
 import { Site } from "#server/Site";
+import * as Staff from "#server/Staff";
 import * as Ssh from "#server/stores/Ssh";
 import { Storage } from "#server/stores/Storage";
 import * as TaxIds from "#server/TaxIds";
@@ -188,6 +192,7 @@ export interface PanelAccount {
 
 interface Waiting {
   readonly id: string | undefined;
+  readonly occasion: OccasionId | null;
   readonly job: Job;
 }
 
@@ -724,11 +729,13 @@ const asIds = Schema.decodeSync(Schema.fromJsonString(Schema.Record(Schema.Strin
 const jobs = ({ waiting }: Outer) =>
   makeJobs({
     offer: (job, options) =>
-      Ref.update(waiting, (all) =>
-        options !== undefined && Array.some(all, ({ id }) => id === options.id)
-          ? all
-          : // Read back as from the database, so that a job that cannot be is found.
-            Array.append(all, { id: options?.id, job: asJob(asText(job)) }),
+      Effect.flatMap(Occasion, (occasion) =>
+        Ref.update(waiting, (all) =>
+          options !== undefined && Array.some(all, ({ id }) => id === options.id)
+            ? all
+            : // Read back as from the database, so that a job that cannot be is found.
+              Array.append(all, { id: options?.id, occasion, job: asJob(asText(job)) }),
+        ),
       ),
     backlog: Effect.map(Ref.get(waiting), (all) => ({ jobs: all.length, late: null })),
     drop: (keys) =>
@@ -739,9 +746,9 @@ const jobs = ({ waiting }: Outer) =>
       const ids = beside === undefined ? null : Record.keys(asIds(beside));
       const isMeant = (text: string) => ids === null || Array.some(ids, (id) => String.includes(text, `"${id}"`));
       return Ref.update(waiting, (all) =>
-        Array.map(all, ({ id, job }) => {
-          const text = asText(job);
-          return isMeant(text) ? { id, job: asJob(String.replaceAll(text, from, to)) } : { id, job };
+        Array.map(all, (one) => {
+          const text = asText(one.job);
+          return isMeant(text) ? { ...one, job: asJob(String.replaceAll(text, from, to)) } : one;
         }),
       );
     },
@@ -1425,8 +1432,17 @@ export const waiting = Outside.use(({ waiting: all }) =>
   ),
 );
 
+/** Has whoever acts make an account for a colleague, who is invited at this address. */
+export const invite = (email: Email, roleId: RoleId) =>
+  operation(
+    Effect.gen(function* () {
+      const [id] = yield* Staff.invite({ emails: [email], roleId, departments: [], language: "en", days: 7 });
+      return yield* known(Effect.succeed(id));
+    }),
+  );
+
 /** Does a job as a worker does that takes it out of the queue, for the first time or once more. */
-export const handle = (job: Job, attempt: number) => Worker.handle(job, { id: "job", attempt });
+export const handle = (job: Job, attempt: number) => Worker.handle(job, { id: "job", attempt, occasion: null });
 
 /** Has the waiting jobs done, and those that follow from them. A job that shall be tried again later is dropped. */
 export const work: Effect.Effect<void, never, Outside | Effect.Services<ReturnType<typeof Worker.handle>>> = Effect.gen(
@@ -1434,7 +1450,8 @@ export const work: Effect.Effect<void, never, Outside | Effect.Services<ReturnTy
     const { waiting: all } = yield* Outside;
     const next = yield* Ref.modify(all, (jobsNow) => [Array.head(jobsNow), Array.drop(jobsNow, 1)] as const);
     if (Option.isNone(next)) return;
-    yield* Effect.exit(Worker.handle(next.value.job, { id: next.value.id ?? "", attempt: 1 }));
+    const { id = "", job, occasion } = next.value;
+    yield* Effect.exit(Worker.handle(job, { id, attempt: 1, occasion }));
     yield* Effect.suspend(() => work);
   },
 );

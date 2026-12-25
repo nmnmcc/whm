@@ -9,7 +9,7 @@ import { Network } from "#domain/Network";
 import type { Person } from "#domain/Person";
 import type { Device } from "#domain/Sessions";
 import { Email } from "#domain/Text";
-import { Actor, type ActorKind, system } from "#server/Actor";
+import { Actor, type ActorKind, inPerson, system } from "#server/Actor";
 import * as Arrivals from "#server/Arrivals";
 import * as Entrance from "#server/Entrance";
 import * as Logs from "#server/Logs";
@@ -28,7 +28,7 @@ const install = World.installed({ name: "Root", email: root, password });
 
 const firefox: Device = { browser: "Firefox", system: "Linux" };
 const as = (actor: ActorKind) => Effect.provideService(Actor, actor);
-const asAdmin = ({ id }: { readonly id: AdminId }, ip = office) => as({ _tag: "Admin", id, ip, program: null });
+const asAdmin = ({ id }: { readonly id: AdminId }, ip = office) => as(inPerson(id, ip));
 const asUser = ({ id }: { readonly id: UserId }) => as({ _tag: "User", id, contactId: null, ip: elsewhere });
 
 /** Signs somebody in with a browser that has kept who used it before. */
@@ -154,7 +154,12 @@ layer(World.layer, { buildPerTest: true })("Being signed in", (test) => {
       const customer = yield* World.addCustomer();
       yield* operation(Settings.save({ staffIdleMinutes: 30 })).pipe(asAdmin(boss));
       const token = yield* begin(boss);
+      // To begin with it is a use of the session as well, which is not noted every time otherwise.
+      yield* TestClock.adjust("4 minutes");
+      assert.isTrue(yield* isStaff(token));
       const acting = yield* World.onAccount(customer.id, Sessions.act(boss, token)).pipe(asAdmin(boss));
+      yield* TestClock.adjust("28 minutes");
+      assert.isTrue(Option.isSome(yield* Sessions.customerOf(acting, office)), "28 minutes after it began");
       yield* Effect.forEach(Array.range(1, 6), () =>
         Effect.gen(function* () {
           yield* TestClock.adjust("10 minutes");

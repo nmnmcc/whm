@@ -39,7 +39,6 @@ export const frame: StaffTexts["frame"] = {
     files: "文件",
     health: "状态",
     work: "自动任务",
-    records: "记录",
   },
   keys: {
     title: "快捷键",
@@ -67,4 +66,8 @@ export const frame: StaffTexts["frame"] = {
   },
   waiting: (count) => `待处理：${count}`,
   closed: "客户页面已关闭",
+  looking: {
+    as: (role) => `角色 ${role}，只读`,
+    end: "退出",
+  },
 };

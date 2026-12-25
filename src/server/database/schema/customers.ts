@@ -44,6 +44,7 @@ import type {
   PasskeyId,
   PayMethodId,
   ProjectId,
+  RoleId,
   SessionId,
   TaxIdCheckId,
   TicketId,
@@ -52,7 +53,7 @@ import type {
 } from "#domain/Ids";
 import { Names } from "#domain/Job";
 import type { Language } from "#domain/Language";
-import type { MessageName } from "#domain/Message";
+import { Message, type MessageName } from "#domain/Message";
 import type { AuthorityName, GatewayName } from "#domain/Modules";
 import type { PasskeyAlgorithm } from "#domain/Passkeys";
 import type { Month } from "#domain/Payments";
@@ -75,11 +76,11 @@ import {
 } from "#domain/Vocabulary";
 
 import type { Placed } from "../../Places.ts";
-import { bytes, day, id, instant, json } from "../columns.ts";
+import { bytes, day, id, instant, json, occasion } from "../columns.ts";
 import { searchable } from "../Search.ts";
 import { currencies, customerGroups } from "./catalog.ts";
 import { gateways } from "./drivers.ts";
-import { admins, apiKeys, storeOf } from "./system.ts";
+import { admins, apiKeys, roles, storeOf } from "./system.ts";
 
 export const actorKind = pgEnum("actor_kind", ActorKind.literals);
 /** An account that was erased keeps what the books need of it, and nothing of its customer. */
@@ -767,6 +768,10 @@ export const sessions = snakeCase.table(
     customerId: uuid()
       .$type<CustomerId>()
       .references(() => customers.id, { onDelete: "cascade" }),
+    /** The role as which an administrator looks at everything, if it is another than their own. */
+    looksAsId: uuid()
+      .$type<RoleId>()
+      .references(() => roles.id, { onDelete: "set null" }),
     /** The key with which a program began it. Without the key it is no more. */
     keyId: uuid()
       .$type<ApiKeyId>()
@@ -792,6 +797,7 @@ export const sessions = snakeCase.table(
     index().on(t.adminId),
     index().on(t.userId),
     index().on(t.customerId),
+    check("sessions_look_of_staff", sql`${t.looksAsId} is null or ${t.adminId} is not null`),
     check("sessions_subject", sql`num_nonnulls(${t.adminId}, ${t.userId}) = 1`),
     // Nobody acts for a customer by themselves: an administrator began it where they are signed in, or a program did.
     check(
@@ -954,11 +960,13 @@ export const activities = snakeCase.table(
         sql`jsonb_path_query_array(activity, 'strict $.** ? (@.type() == "object").keyvalue() ? (@.key like_regex "(^id|Id)$" && @.value.type() == "string").value')`,
       ),
     ip: text().notNull().default(""),
+    occasion: occasion(),
     createdAt: instant()
       .notNull()
       .default(sql`now()`),
   },
   (t) => [
+    index().on(t.occasion),
     index().on(t.customerId, t.id),
     index().on(t.userId, t.id),
     index().on(t.actorId, t.id),
@@ -1000,16 +1008,21 @@ export const emailLogs = snakeCase.table(
     language: text().$type<Language>().notNull(),
     subject: text().notNull(),
     body: text().notNull(),
+    /** What it was written from, so that it can go to somebody else of the account. Whatever lets its reader in is not kept. */
+    content: json(Message),
     sentAt: instant(),
     /** Why it is not sent. Without a reason the operator had stopped all mails. */
     error: text(),
     /** Why a mail server gave it back later. */
     returned: text(),
+    occasion: occasion(),
     createdAt: instant()
       .notNull()
       .default(sql`now()`),
   },
   (t) => [
+    index().on(t.occasion),
+    index("email_logs_searchable").using("gin", sql`${searchable.mail(t)} gin_trgm_ops`),
     unique("email_logs_once").on(t.mailId, t.recipient),
     index().on(t.customerId, t.id),
     index("email_logs_names").using("gin", t.names),
