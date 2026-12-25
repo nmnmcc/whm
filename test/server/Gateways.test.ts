@@ -10,7 +10,7 @@ import { TestClock } from "effect/testing";
 import { Amount } from "#domain/Amount";
 import { customerCookie } from "#domain/api/Access";
 import { CalendarDate } from "#domain/CalendarDate";
-import { InvoiceId } from "#domain/Ids";
+import { type CustomerId, InvoiceId } from "#domain/Ids";
 import { CurrencyCode } from "#domain/Text";
 import { computer } from "#plugin/Testing";
 import * as Billing from "#server/Billing";
@@ -243,8 +243,11 @@ layer(services, { buildPerTest: true })("Notifications", (test) => {
   );
 });
 
-/** The answer that leads to the page of an invoice. */
-const page = (id: InvoiceId, search = "") => ({ status: 303, location: `https://my.example/invoices/${id}${search}` });
+/** The answer that leads to the page of an invoice, in the account that it is of. */
+const page = ({ customerId, id }: { readonly customerId: CustomerId; readonly id: InvoiceId }, payment?: string) => ({
+  status: 303,
+  location: `https://my.example/invoices/${id}?account=${customerId}${payment === undefined ? "" : `&payment=${payment}`}`,
+});
 
 layer(services, { buildPerTest: true })("The way back from a processor", (test) => {
   const back = Effect.fnUntraced(function* (id: InvoiceId, search = "", request: RequestInit = {}) {
@@ -256,39 +259,42 @@ layer(services, { buildPerTest: true })("The way back from a processor", (test) 
   test.effect("books the payment and leads to the invoice, which says what is missing", () =>
     Effect.gen(function* () {
       const { trouble } = yield* World.Outside;
-      const { id } = yield* invoiced;
-      assert.deepStrictEqual(yield* back(id), page(id, "?payment=pending"));
+      const invoice = yield* invoiced;
+      const { id } = invoice;
+      assert.deepStrictEqual(yield* back(id), page(invoice, "pending"));
       yield* Ref.set(trouble, new ModuleError({ reason: "Refused", detail: "The customer gave up." }));
-      assert.deepStrictEqual(yield* back(id, "?session=one"), page(id, "?payment=failed"));
+      assert.deepStrictEqual(yield* back(id, "?session=one"), page(invoice, "failed"));
       yield* Ref.set(trouble, World.unreachable);
-      assert.deepStrictEqual(yield* back(id, "?session=one"), page(id, "?payment=pending"));
+      assert.deepStrictEqual(yield* back(id, "?session=one"), page(invoice, "pending"));
       yield* Ref.set(trouble, undefined);
       World.isWith(yield* World.invoiceNow(id), { status: "unpaid" });
 
-      assert.deepStrictEqual(yield* back(id, "?session=one"), page(id));
+      assert.deepStrictEqual(yield* back(id, "?session=one"), page(invoice));
       World.isWith(yield* World.invoiceNow(id), { status: "paid", paid: 1000 });
       // The same page again, after the payment is booked.
-      assert.deepStrictEqual(yield* back(id, "?session=one"), page(id));
+      assert.deepStrictEqual(yield* back(id, "?session=one"), page(invoice));
       World.isWith(yield* World.invoiceNow(id), { status: "paid", paid: 1000 });
     }),
   );
 
   test.effect("reads a form that the processor posts as it reads the address", () =>
     Effect.gen(function* () {
-      const { id } = yield* invoiced;
+      const invoice = yield* invoiced;
+      const { id } = invoice;
       const posted = (body: string) =>
         back(id, "", { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body });
-      assert.deepStrictEqual(yield* posted("other=one"), page(id, "?payment=pending"));
-      assert.deepStrictEqual(yield* posted("session=one"), page(id));
+      assert.deepStrictEqual(yield* posted("other=one"), page(invoice, "pending"));
+      assert.deepStrictEqual(yield* posted("session=one"), page(invoice));
       World.isWith(yield* World.invoiceNow(id), { status: "paid", paid: 1000 });
     }),
   );
 
   test.effect("leads to the invoice also when it was taken too often", () =>
     Effect.gen(function* () {
-      const { customerId, id } = yield* invoiced;
+      const invoice = yield* invoiced;
+      const { customerId, id } = invoice;
       yield* Effect.replicateEffect(back(id), 30, { discard: true });
-      assert.deepStrictEqual(yield* back(id, "?session=one"), page(id, "?payment=pending"));
+      assert.deepStrictEqual(yield* back(id, "?session=one"), page(invoice, "pending"));
       // That takes nothing from how often the customer may begin to pay.
       assert.strictEqual((yield* Payments.checkout({ customerId, id }, "stripe", computer))._tag, "Redirect");
     }),
@@ -318,7 +324,7 @@ layer(services, { buildPerTest: true })("The way back from a processor", (test) 
       const { pathname } = yield* returnPage(joint, "stripe");
       const { headers, status } = yield* ask(`${pathname}?session=one`);
       assert.strictEqual(status, 303);
-      assert.isTrue(String.endsWith(`/joint-payments/${joint}`)(headers.get("location") ?? ""));
+      assert.isTrue(String.endsWith(`/joint-payments/${joint}?account=${customerId}`)(headers.get("location") ?? ""));
       World.isWith(yield* World.invoiceNow(id), { status: "paid", paid: 1000 });
     }),
   );

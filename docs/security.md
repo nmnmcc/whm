@@ -9,7 +9,14 @@ order: 12
 Somebody who signs in on the side of customers is a **person**, with an e-mail address, a password and perhaps two-step
 sign-in. An **account** has the services, the invoices and the credit, and belongs to one person, its **owner**. So one person
 can own several accounts and work in the accounts of others, all with the same password. Whoever has more than one account
-chooses after signing in, and can switch at any time.
+chooses after signing in, and can switch at any time in the menu with their name. **Accounts** lists all of them, with what
+waits in each as far as they may see it there: services, unpaid invoices and quotes.
+
+Two tabs can show two accounts. Each page has its account in its address, as `?account=`, and names it with everything that
+it reads or changes, so choosing another account in one tab changes nothing in the next one. Links in mails have it too and open the
+account that the mail is about. It lets nobody in: whoever follows such a link signs in as who they are, and an account that is
+not theirs is not found. A page never goes on in another account than its own, not even when they are taken out of that.
+An address without an account opens the one that was opened last.
 
 **Members** are the other people who get into an account, and **contacts** those who only get copies of its mails. In
 **Members**, **Add member** asks for an e-mail address, for what the member may do, and how far. wsctl sends an invitation
@@ -50,6 +57,9 @@ fails, so that a new page cannot forget them.
 Owners change all of that at any time, and it counts from the next page on. A member who may change members gives others nothing
 that they do not have themselves, no longer than they have it, and no way without a second step if theirs demands one. Nobody
 changes what they may do themselves. On the page of a member is what they did in the account lately.
+
+Members can leave an account by themselves, in the menu at the end of its row in **Accounts**. Before they do, it says which mails
+nobody else gets, as these go to the address of the account from then on.
 
 ### Copies of mails
 

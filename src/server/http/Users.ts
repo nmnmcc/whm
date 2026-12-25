@@ -10,6 +10,7 @@ import * as Credentials from "../Credentials.ts";
 import { beyond } from "../database/Changes.ts";
 import * as LettingIn from "../LettingIn.ts";
 import { asked, inquiry, operation } from "../Operation.ts";
+import * as OwnAccounts from "../OwnAccounts.ts";
 import * as PhonePins from "../PhonePins.ts";
 import * as SecondSteps from "../SecondSteps.ts";
 import * as Sessions from "../Sessions.ts";
@@ -52,10 +53,12 @@ export const SelfLive = HttpApiBuilder.group(Api, "self", (handlers) =>
       own((id) => Effect.map(asked(Effect.map(inquiry(PhonePins.of(id)), Option.getOrUndefined)), (pin) => ({ pin }))),
     renewPhonePin: () => own((id) => operation(PhonePins.renew(id))),
     remove: () => own((id) => operation(Users.remove(id))),
-    accounts: () => own((id) => inquiry(Sessions.memberships(id))),
+    accounts: () => Effect.flatMap(CurrentUser, ({ session }) => inquiry(OwnAccounts.list(session))),
+    leaving: ({ params }) =>
+      Effect.flatMap(CurrentUser, ({ session }) => inquiry(OwnAccounts.leaving(session, params.id))),
     openAccount: ({ payload }) =>
       Effect.flatMap(CurrentUser, ({ session: { id }, token }) =>
-        operation(Effect.flatMap(Accounts.open(id, payload), (customerId) => Sessions.choose(id, token, customerId))),
+        operation(Effect.tap(Accounts.open(id, payload), (customerId) => Sessions.choose(id, token, customerId))),
       ),
     choose: ({ params }) =>
       Effect.flatMap(CurrentUser, ({ session, token }) => operation(Sessions.choose(session.id, token, params.id))),

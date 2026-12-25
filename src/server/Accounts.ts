@@ -417,13 +417,13 @@ export const view = Effect.gen(function* () {
 }).pipe(Effect.withSpan("Accounts.view"));
 
 /** Those besides the owner who get copies of mails now. */
-const otherReaders = Effect.gen(function* () {
+export const otherReaders = Effect.gen(function* () {
   const { read } = yield* Database;
   const { customer } = yield* Account;
   const { today } = yield* Office;
   const contacts = yield* read.query.contacts.findMany({
     where: { customerId: customer.id },
-    columns: { copies: true, rights: true },
+    columns: { copies: true, rights: true, userId: true },
   });
   return Array.filter(contacts, ({ rights }) => !isOver(rights, today));
 });

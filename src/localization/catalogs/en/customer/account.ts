@@ -1,3 +1,5 @@
+import type { Count } from "../../../Plural.ts";
+
 export const account = {
   profile: {
     group: "Details",
@@ -89,14 +91,21 @@ export const account = {
   accounts: {
     none: "No accounts",
     name: "Account",
-    choose: "Open",
     secondStep: "Set up two-step sign-in",
-    isCurrent: "Current",
     add: "New account",
     leave: "Leave",
     question: (name: string) => `Leave account ${name}`,
     consequence: "No access without a new invitation",
-    open: "Save",
+    all: "All accounts",
+    create: "Create",
+    services: "Services",
+    unpaid: "Unpaid invoices",
+    quotes: "Quotes",
+    entered: "Last visit",
+    owed: (count: Count, amount: string) => `${count.text}, ${amount}`,
+    overdue: (count: Count) => `${count.text} overdue`,
+    withdrawn: "removed",
+    mails: (kind: string) => `${kind} mails`,
   },
   members: {
     add: "Add member",

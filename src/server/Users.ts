@@ -129,6 +129,7 @@ export const accept = Effect.fn("Users.accept")(function* (
   const { needsSecondStep } = yield* Sessions.membershipOf(id, customerId);
   // An account that demands a second step waits until they have set one up.
   if (!needsSecondStep) yield* Sessions.choose(id, session, customerId);
+  return customerId;
 });
 
 const answers: Limits.Limit = { limit: 20, window: "1 hour" };

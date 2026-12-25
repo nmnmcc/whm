@@ -15,14 +15,15 @@ import {
   CommissionId,
   ContactId,
   CorrectionId,
+  CustomerId,
   DomainId,
   EmailLogId,
   InvoiceId,
   JointPaymentId,
   NetworkIssueId,
   OrderId,
-  PayableId,
   PayMethodId,
+  PayableId,
   PayoutId,
   ProjectId,
   ProjectTaskId,
@@ -144,8 +145,8 @@ export const CustomerRoute = Route.union({
       code: text,
       state: text,
       error: text,
-      /** What they connect with it, if that is not the account that they have. */
-      account: Schema.optionalKey(Schema.Literal("new")),
+      /** Whether they become somebody new here instead of connecting it with who they are. */
+      do: Schema.optionalKey(Schema.Literal("register")),
     },
   }),
   ChoosePassword: Route.make("/password/:token", { params: { token: Schema.String } }),
@@ -159,8 +160,14 @@ export const CustomerRoute = Route.union({
   Unsubscribe: Route.make("/unsubscribe/:token", { params: { token: Schema.String } }),
 
   /** The accounts that someone gets into. Whoever was on the way to somewhere goes on there. */
-  Accounts: Route.make("/accounts", { search: { next: text } }),
-  NewAccount: Route.make("/accounts/new"),
+  Accounts: Route.make("/accounts", {
+    search: {
+      next: text,
+      do: Schema.optionalKey(Schema.Literal("new")),
+      /** The account that somebody is about to leave. */
+      leave: Schema.optionalKey(CustomerId),
+    },
+  }),
   Account: Route.make("/account", { search: { edit: Schema.optionalKey(AccountPart) } }),
   Security: Route.make("/account/security", { search: { edit: Schema.optionalKey(SecurityPart) } }),
   /** Where someone allows another program of the operator to learn who they are. */
@@ -366,7 +373,7 @@ export const isSecret = (route: CustomerRoute): boolean =>
   letsIn(route.params) || hasKey(route) || route._tag === "SignInWith";
 
 /** The pages for who is signed in, whether or not they have chosen an account. */
-const personal: ReadonlyArray<Name> = ["Accounts", "NewAccount", "Security", "Consent", "VerifyEmail"];
+const personal: ReadonlyArray<Name> = ["Accounts", "Security", "Consent", "VerifyEmail"];
 export const isPersonal = ({ _tag }: CustomerRoute): boolean => Array.contains(personal, _tag);
 
 /** The pages for strangers that are about an account for everyone else. Who has chosen none is asked to. */

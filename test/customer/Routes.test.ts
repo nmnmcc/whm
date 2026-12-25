@@ -2,6 +2,7 @@ import { assert, describe, it } from "@effect/vitest";
 import { Array, Option, pipe, Record, type Schema, SchemaAST } from "effect";
 
 import { CustomerRoute, isSecret, needsChoice, pageAt } from "#customer/routes";
+import { accountInAddress } from "#domain/api/Access";
 import { secretParam } from "#domain/SecretAddress";
 import { TicketNumber } from "#domain/Support";
 import { StaffRoute } from "#staff/routes";
@@ -48,5 +49,13 @@ describe("Routes", () => {
         ),
     );
     assert.deepStrictEqual(free, []);
+  });
+
+  it("leaves the word that names the account of a tab to that, on every page", () => {
+    const taken = Array.filter(Record.toEntries(CustomerRoute.routes), ([, { search }]) => accountInAddress in search);
+    assert.deepStrictEqual(
+      Array.map(taken, ([name]) => name),
+      [],
+    );
   });
 });

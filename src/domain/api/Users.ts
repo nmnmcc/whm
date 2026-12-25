@@ -16,7 +16,8 @@ import {
   HeardPin,
   InvitationAnswer,
   InvitationView,
-  Membership,
+  Leaving,
+  OwnMembership,
   PhonePin,
   PinVerdict,
   UserEdit,
@@ -100,16 +101,25 @@ export class SelfApi extends HttpApiGroup.make("self")
     /** Forgets the person, if no account needs them any more. */
     HttpApiEndpoint.delete("remove", "/self", { error }).middleware(Confirmed),
 
-    /** The accounts that somebody gets into, as their owner or as a contact. */
-    HttpApiEndpoint.get("accounts", "/accounts", { success: Schema.Array(Membership), error }),
-    /** Opens another account, whose owner is whoever asks. */
-    HttpApiEndpoint.post("openAccount", "/accounts", { payload: AccountOpening, error: limited }),
-    /** Goes on in that account. */
+    /** The accounts that somebody gets into, as their owner or as a member, with what waits in each of them. */
+    HttpApiEndpoint.get("accounts", "/accounts", { success: Schema.Array(OwnMembership), error }),
+    /** Opens another account, whose owner is whoever asks, and goes on in it. */
+    HttpApiEndpoint.post("openAccount", "/accounts", { payload: AccountOpening, success: CustomerId, error: limited }),
+    /**
+     * Goes on in that account. The session stays in those that were chosen before: a call says with the header
+     * `wsctl-account` which of them it is about, and is about the one that was chosen last if it does not.
+     */
     HttpApiEndpoint.post("choose", "/accounts/:id/choice", { params: account, error }),
-    /** Gets out of an account in which somebody is a contact. */
+    /** What becomes of the mails of an account when whoever asks leaves it. Nobody can leave their own. */
+    HttpApiEndpoint.get("leaving", "/accounts/:id/membership", { params: account, success: Leaving, error }),
+    /** Gets out of an account in which somebody is a member. */
     HttpApiEndpoint.delete("leave", "/accounts/:id/membership", { params: account, error }),
-    /** Accepts an invitation to an account with the link from the mail. */
-    HttpApiEndpoint.post("accept", "/accounts/memberships", { payload: Schema.Struct({ token: LinkToken }), error }),
+    /** Accepts an invitation to an account with the link from the mail, and says which account it is. */
+    HttpApiEndpoint.post("accept", "/accounts/memberships", {
+      payload: Schema.Struct({ token: LinkToken }),
+      success: CustomerId,
+      error,
+    }),
   )
   .annotate(NeedsOfCustomer, "self")
   .middleware(UserAccess) {}

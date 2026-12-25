@@ -38,6 +38,7 @@ import { CurrentIssues } from "./CurrentIssues.ts";
 import { LetIns } from "./LetIns.ts";
 import * as Navigation from "./Navigation.ts";
 import { OtherMakers, TellPaid } from "./OtherMakers.ts";
+import { OwnAccounts } from "./OwnAccounts.ts";
 import { show } from "./Pages.ts";
 import { CustomerRoute, isSecret } from "./routes.ts";
 import { SecondStepEnding } from "./SecondStepEnding.ts";
@@ -48,6 +49,7 @@ import { Visit } from "./Visit.ts";
 const Message = UiSchema.TaggedEnum({
   ChangedRoute: { route: CustomerRoute },
   ToggledMenu: { isOpen: Schema.Boolean },
+  SawAccounts: {},
   ChoseMode: { mode: Mode },
   SignedOut: {},
   StoppedActing: {},
@@ -82,15 +84,23 @@ const Frame = Html.component({
     route: CustomerRoute,
     /** In a small window the menu is in front of the page. Otherwise it is always there, in the bar. */
     isMenuOpen: Schema.Boolean,
+    /** Whether they have looked at their accounts. What waits in these is asked for only then. */
+    hasSeenAccounts: Schema.Boolean,
     mode: Mode,
   }),
   message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
 }).make({
-  init: ($) => ({ route: $.props.route, isMenuOpen: false, mode: $.props.visit.reading.mode }),
+  init: ($) => ({
+    route: $.props.route,
+    isMenuOpen: false,
+    hasSeenAccounts: false,
+    mode: $.props.visit.reading.mode,
+  }),
   update: {
     ChangedRoute: ($, { route }) => ({ ...$.model, route, isMenuOpen: false }),
     ToggledMenu: ($, { isOpen }) => ({ ...$.model, isMenuOpen: isOpen }),
+    SawAccounts: ($) => ({ ...$.model, hasSeenAccounts: true }),
     ChoseMode: ($, { mode }) => ({ ...$.model, mode }),
     SignedOut: ($) => $.run(Leave.make({ to: CustomerRoute.Home.href() }).pipe(Command.asNoop)),
     StoppedActing: ($) => {
@@ -104,7 +114,7 @@ const Frame = Html.component({
   subscriptions: ({ model }) => [
     Router.subscription(CustomerRoute, model.route, (route) => Message.ChangedRoute({ route })),
   ],
-  view: (h, { isMenuOpen, mode, route }) => {
+  view: (h, { hasSeenAccounts, isMenuOpen, mode, route }) => {
     const { texts, visit, words } = h.reads;
     const { closed, frame: own, person, session, site } = visit;
     const { common } = words.messages;
@@ -271,17 +281,6 @@ const Frame = Html.component({
       ),
     ];
     const area = Option.getOrNull(Array.findFirst(links, ({ isCurrent, pages }) => isCurrent && pages.length > 1));
-    const ownLinks =
-      session === null
-        ? [
-            { label: titles.Accounts, icon: "switch" as const, href: CustomerRoute.Accounts.href() },
-            { label: titles.Security, icon: "lock" as const, href: CustomerRoute.Security.href() },
-          ]
-        : Array.map(Navigation.ownFor(session, site), ({ href, icon, tag }) => ({
-            label: titles[tag],
-            icon,
-            href: href(),
-          }));
 
     const shop = () =>
       h.div.class("shop").children(
@@ -353,14 +352,14 @@ const Frame = Html.component({
                   props: {
                     id: h.id("account"),
                     realm: "customer",
-                    name: person.name,
-                    about: person.email,
-                    links: ownLinks,
+                    name: session?.name ?? person.name,
+                    links: [{ label: titles.Security, icon: "lock", href: CustomerRoute.Security.href() }],
                     mode,
                     hasSignOut: true,
                   },
-                  slots: { more: null },
+                  slots: { first: OwnAccounts(h, { props: { isShown: hasSeenAccounts } }), more: null },
                   onEmit: {
+                    Opened: () => Message.SawAccounts(),
                     ChoseMode: ({ mode: chosen }) => Message.ChoseMode({ mode: chosen }),
                     SignedOut: () => Message.SignedOut(),
                   },

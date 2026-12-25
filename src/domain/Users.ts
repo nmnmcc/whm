@@ -5,12 +5,15 @@
  */
 import { Schema } from "effect";
 
+import { Rights } from "./ContactRights.ts";
 import { LinkToken } from "./Credentials.ts";
 import { CustomerId, UserId } from "./Ids.ts";
 import { Language } from "./Language.ts";
+import { Money } from "./Money.ts";
 import { NewPassword } from "./Password.ts";
 import { Device } from "./Sessions.ts";
 import { Email, Line, OptionalLine } from "./Text.ts";
+import { AccountMailKind } from "./Vocabulary.ts";
 
 /** What people say about themselves, apart from any account. */
 export const UserProfile = Schema.Struct({
@@ -30,6 +33,32 @@ export const Membership = Schema.Struct({
   needsSecondStep: Schema.Boolean,
 });
 export type Membership = typeof Membership.Type;
+
+/** The same for whoever gets into it, with what waits there. Of what they may not see there nothing is said. */
+export const OwnMembership = Schema.Struct({
+  ...Membership.fields,
+  /** The name of whoever owns it. */
+  owner: Schema.NullOr(Schema.String),
+  /** What they may do there, if it is not their own. */
+  rights: Schema.NullOr(Rights),
+  /** How many services there are that have not ended. */
+  services: Schema.NullOr(Schema.Int),
+  unpaid: Schema.NullOr(Schema.Struct({ count: Schema.Int, overdue: Schema.Int, amount: Money })),
+  /** How many quotes wait for an answer. */
+  quotes: Schema.NullOr(Schema.Int),
+  /** When they came into it last. */
+  enteredAt: Schema.NullOr(Schema.DateTimeUtc),
+});
+export type OwnMembership = typeof OwnMembership.Type;
+
+/** What becomes of the mails that somebody gets when they leave an account. */
+export const Leaving = Schema.Struct({
+  /** The kinds that nobody else gets. They go to the address of the account from then on. */
+  kinds: Schema.Array(AccountMailKind),
+  /** The address of the account. It is null, and no kind is named, as long as the second step is missing that is needed there. */
+  email: Schema.NullOr(Email),
+});
+export type Leaving = typeof Leaving.Type;
 
 /** What whoever has the link of an invitation learns of it. */
 export const InvitationView = Schema.Struct({

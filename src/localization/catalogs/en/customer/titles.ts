@@ -22,7 +22,6 @@ export const titles = {
   Invitation: "Invitation",
   Enter: "Sign-in link",
   Accounts: "Accounts",
-  NewAccount: "New account",
   Unsubscribe: "News and offers",
   Account: "Account",
   Security: "Sign-in and security",

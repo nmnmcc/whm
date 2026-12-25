@@ -866,7 +866,7 @@ dialog::backdrop {
 .menu-part {
   padding-block: 0.25rem;
 
-  & + & {
+  :is(&, .menu-parts) + & {
     border-block-start: 1px solid var(--line);
   }
 }
@@ -891,6 +891,7 @@ dialog::backdrop {
   cursor: pointer;
 
   &:hover,
+  &[aria-current],
   &[data-highlighted] {
     background: var(--field);
   }
@@ -914,6 +915,10 @@ dialog::backdrop {
   flex: 1;
   min-inline-size: 0;
   overflow-wrap: anywhere;
+}
+/* What is gone into has its name, and what it is or what waits there below. */
+.menu-parts .menu-text:has(> .field-hint) {
+  font: 700 var(--size-16) var(--face);
 }
 .menu-end {
   color: var(--dim);

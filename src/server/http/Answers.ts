@@ -8,6 +8,7 @@ import { Backend } from "./Backend.ts";
 import * as Blocking from "./Blocking.ts";
 import * as Keeping from "./Keeping.ts";
 import * as Look from "./Look.ts";
+import * as Naming from "./Naming.ts";
 import * as Others from "./Others.ts";
 import * as Pages from "./Pages.ts";
 import * as Panels from "./Panels.ts";
@@ -26,7 +27,7 @@ export const layer = Layer.mergeAll(
   Look.layer,
   Others.layer,
   Websites.layer,
-).pipe(Layer.provide(Attending.layer));
+).pipe(Layer.provide([Attending.layer, Naming.layer]));
 
 /** Puts routes below the path that the installation has on its host. */
 export const below = Layer.provide(

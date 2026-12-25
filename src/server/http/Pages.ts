@@ -349,9 +349,11 @@ const customers = Effect.flatMap(Effect.tap(inMemory(CustomerTexts.load), preloa
     viewer: Effect.gen(function* () {
       const token = yield* HttpApiBuilder.securityDecode(customerCookie);
       const ip = yield* address;
+      const session = Option.getOrNull(yield* Sessions.customerOf(token, ip));
+      if (session !== null) yield* Sessions.opened(token, session);
       return {
         person: Option.getOrNull(yield* Sessions.userOf(token)),
-        session: Option.getOrNull(yield* Sessions.customerOf(token, ip)),
+        session,
         isStaff: Option.isSome(yield* Sessions.staffOf(yield* HttpApiBuilder.securityDecode(staffCookie), ip)),
         closedIssues: closedIssuesOf(yield* HttpServerRequest.HttpServerRequest),
       };

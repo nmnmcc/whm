@@ -638,6 +638,7 @@ export const sessions = snakeCase.table(
     userId: uuid()
       .$type<UserId>()
       .references(() => users.id, { onDelete: "cascade" }),
+    /** The account that was chosen or opened last. It is the one that is meant where none is named. */
     customerId: uuid()
       .$type<CustomerId>()
       .references(() => customers.id, { onDelete: "cascade" }),
@@ -664,6 +665,24 @@ export const sessions = snakeCase.table(
     index().on(t.customerId),
     check("sessions_subject", sql`num_nonnulls(${t.adminId}, ${t.userId}) = 1`),
   ],
+);
+
+/**
+ * The accounts that a session has come into. Every page says which of them it shows, so that several can be open beside
+ * each other, and the log of each has who came in.
+ */
+export const sessionAccounts = snakeCase.table(
+  "session_accounts",
+  {
+    digest: bytes()
+      .notNull()
+      .references(() => sessions.digest, { onDelete: "cascade" }),
+    customerId: uuid()
+      .$type<CustomerId>()
+      .notNull()
+      .references(() => customers.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.digest, t.customerId] }), index().on(t.customerId)],
 );
 
 /** A one-time secret sent to someone, or a one-time code that was used. */

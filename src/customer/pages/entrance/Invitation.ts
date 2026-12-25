@@ -12,10 +12,12 @@ import { Page } from "#components/Page";
 import { languages } from "#components/Profile";
 import { Facts } from "#components/Show";
 import { Words } from "#components/Words";
+import { CustomerId } from "#domain/Ids";
 import { InvitationAnswer } from "#domain/Users";
 
 import { commands, queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
+import { opening } from "../../Tab.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 
@@ -45,7 +47,7 @@ const AcceptButton = Action.make("AcceptButton", Schema.String, {
   args: (token) => ({ payload: { token: Redacted.make(token) } }),
 });
 
-const Message = UiSchema.TaggedEnum({ Joined: {} });
+const Message = UiSchema.TaggedEnum({ Began: {}, Joined: { id: CustomerId } });
 
 export const Invitation = Html.component({
   name: "Invitation",
@@ -62,7 +64,10 @@ export const Invitation = Html.component({
 })
   .make({
     init: () => null,
-    update: { Joined: ($) => $.run(Leave.make({ to: CustomerRoute.Home.href() }).pipe(Command.asNoop)) },
+    update: {
+      Began: ($) => $.run(Leave.make({ to: CustomerRoute.Home.href() }).pipe(Command.asNoop)),
+      Joined: ($, { id }) => $.run(Leave.make({ to: opening(CustomerRoute.Home.href(), id) }).pipe(Command.asNoop)),
+    },
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { account, entrance, titles } = texts;
@@ -104,7 +109,7 @@ export const Invitation = Html.component({
                             password: Redacted.make(""),
                           },
                         },
-                        onEmit: { Sent: () => Message.Joined() },
+                        onEmit: { Sent: () => Message.Began() },
                         view: (form) => {
                           const fields = Fields.of(h, words, form);
                           return fields.form(
@@ -127,7 +132,7 @@ export const Invitation = Html.component({
                       h.p(own.asYou(person.name, person.email)),
                       AcceptButton(h, {
                         props: { subject: token, label: own.accept, look: "main" },
-                        onEmit: { Done: () => Message.Joined() },
+                        onEmit: { Done: ({ result }) => Message.Joined({ id: result }) },
                       }),
                     ),
               );
