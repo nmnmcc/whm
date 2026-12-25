@@ -5,6 +5,7 @@ import { Html } from "effect/ui/html";
 
 import { Failure } from "./Failure.ts";
 import type { Sender } from "./Form.ts";
+import { pursued, Purpose } from "./Purpose.ts";
 import { Rights } from "./Rights.ts";
 import { failed, idle, Outcome, pending, Submission } from "./Submission.ts";
 import { Words } from "./Words.ts";
@@ -44,14 +45,16 @@ export const make = <Answer extends boolean | number | string, Subject, SubjectC
         Pressed: ({ answer: pressed }) =>
           $.model.submission._tag === "Pending"
             ? $.model
-            : $.set({ submission: pending }).run(
-                command.make(args($.props.subject, pressed)).pipe(
-                  Command.match({
-                    onSuccess: () => Message.Done(),
-                    onFailure: (failure) => Message.Failed({ failure }),
-                  }),
+            : $.set({ submission: pending })
+                .send(Purpose, pursued($.props.label))
+                .run(
+                  command.make(args($.props.subject, pressed)).pipe(
+                    Command.match({
+                      onSuccess: () => Message.Done(),
+                      onFailure: (failure) => Message.Failed({ failure }),
+                    }),
+                  ),
                 ),
-              ),
         Done: () => ({ submission: idle }),
         Failed: ({ failure }) => ({ submission: failed(failure) }),
       }),

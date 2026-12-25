@@ -226,6 +226,7 @@ export const Checkout = Html.component({
                   email: "",
                   back: here,
                   lost: CustomerRoute.Recover.href({ search: { next: here } }),
+                  company: visit.site.companyName,
                   entered: Message.SignedIn(),
                 }),
                 isByCode &&

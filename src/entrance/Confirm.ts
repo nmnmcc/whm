@@ -11,7 +11,9 @@ import { Failure, isRefusal } from "#components/Failure";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { AskAgain } from "#components/Leave";
+import { Purpose } from "#components/Purpose";
 import { shared, SharedClient } from "#components/SharedClient";
+import { Facts } from "#components/Show";
 import { SignOut } from "#components/SignOut";
 import { failed, idle, Outcome, pending, Submission } from "#components/Submission";
 import { Words } from "#components/Words";
@@ -104,23 +106,31 @@ export const Confirm = Html.component({
     /** What can be shown. It stays while the dialog closes. */
     question: Schema.NullOr(Schema.toType(Question)),
     isOpen: Schema.Boolean,
+    /** What they confirm. What they show here is not that. */
+    purpose: Purpose.model,
     /** Whether they type a recovery code, as they have nothing else at hand. */
     isRecovering: Schema.Boolean,
     /** How far it is with the passkey. */
     passkey: Submission,
   }),
   message: Message,
-  reads: { words: Words },
+  reads: { words: Words, purpose: Purpose },
 })
   .make({
-    init: () => ({ question: null, isOpen: false, isRecovering: false, passkey: idle }),
+    init: () => ({
+      question: null,
+      isOpen: false,
+      purpose: { operation: null, object: null },
+      isRecovering: false,
+      passkey: idle,
+    }),
     update: ($, message) => {
       const settling = (isConfirmed: boolean) =>
         $.set({ ...$.model, isOpen: false }).run(Settle.make({ isConfirmed }).pipe(Command.asNoop));
       const { realm } = $.props;
       return Message.match(message, {
         Asked: () =>
-          $.run(
+          $.set({ ...$.model, purpose: $.reads.purpose }).run(
             Show.make({ params: { realm }, payload: {} }).pipe(
               Command.match({
                 onSuccess: (answer) => Message.Answered({ answer }),
@@ -133,6 +143,7 @@ export const Confirm = Html.component({
           answer._tag === "Confirmed"
             ? settling(true)
             : {
+                ...$.model,
                 question: answer,
                 isOpen: true,
                 isRecovering: answer._tag === "SecondStep" && !(answer.hasAuthenticator || answer.passkey !== null),
@@ -169,7 +180,7 @@ export const Confirm = Html.component({
         ),
       ),
     ],
-    view: (h, { isOpen, isRecovering, passkey, question }) => {
+    view: (h, { isOpen, isRecovering, passkey, purpose, question }) => {
       const { words } = h.reads;
       const { realm } = h.props;
       const { confirm: own, second, signIn } = words.messages.entrance;
@@ -250,12 +261,14 @@ export const Confirm = Html.component({
         h,
         words,
         { title: own.title, isOpen, onClosed: Message.Closed() },
-        h.div
-          .class("front-body stack")
-          .children(
-            h.p(question?._tag === "Nothing" ? own.nothing : own.intro),
-            question !== null && isOpen && shown(question),
-          ),
+        h.div.class("front-body stack").children(
+          Facts(h, [
+            [own.operation, purpose.operation],
+            [own.object, purpose.object],
+          ]),
+          question?._tag === "Nothing" && h.p(own.nothing),
+          question !== null && isOpen && shown(question),
+        ),
       );
     },
   })

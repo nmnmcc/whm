@@ -202,7 +202,7 @@ export const register = Effect.fn("Accounts.register")(function* (
       const { now: verifiedAt } = yield* Office;
       yield* SignIns.take(token, "new_account");
       const { person } = yield* welcome({ ...values, email }, { id, passwordHash, verifiedAt });
-      const codes = yield* FirstKeys.keep(person, key, values.language);
+      const codes = yield* FirstKeys.keep(person, key);
       return { codes, token: yield* Sessions.begin(person, ["mail"]) };
     }),
   );

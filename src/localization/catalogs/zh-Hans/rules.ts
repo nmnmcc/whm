@@ -287,6 +287,7 @@ export const rule: Messages["rule"] = {
   registration_with_order: "新账户只能在下单时创建",
   second_step_demanded: "必须使用两步验证；没有设置其他方式",
   second_step_missing: "未设置两步验证",
+  second_step_first: "已设置两步验证；通行密钥可在登录后添加",
   recovery_codes_expired: "恢复码已过期或已保存",
   last_way_in: "无法移除唯一的登录方式",
   service_not_active: "服务未处于有效状态",

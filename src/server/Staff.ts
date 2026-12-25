@@ -193,9 +193,7 @@ export const invited = Effect.fnUntraced(function* (id: AdminId) {
 /** Has somebody say themselves what they are called. Answers in which language they read. */
 export const rename = Effect.fnUntraced(function* (id: AdminId, name: string) {
   const writer = yield* Writer;
-  const renamed = writer.update(admins).set({ name }).where(eq(admins.id, id));
-  const { language } = yield* known(first(renamed.returning({ language: admins.language })));
-  return language;
+  yield* writer.update(admins).set({ name }).where(eq(admins.id, id));
 });
 
 /** Sends whoever has not joined yet another link to do so. Answers whether they have not. */

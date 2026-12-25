@@ -152,7 +152,7 @@ export const Transfer = Html.component({
                     isLocked === true
                       ? h.p.class("faint").children(own.lockedFirst)
                       : TransferCode(h, {
-                          props: { id, label: own.showCode, nothing: own.mailed(registrant.email) },
+                          props: { id, object: host, label: own.showCode, nothing: own.mailed(registrant.email) },
                         }),
                   ),
                 (can("release") || can("removal")) && Leaving(h, { props: { id, name, actions } }),

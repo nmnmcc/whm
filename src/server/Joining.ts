@@ -156,7 +156,7 @@ export const answer = Effect.fn("Joining.answer")(function* (
       const invitation = yield* Invitations.open(token);
       yield* SignIns.take(begun, "new_account");
       const person = yield* Users.add({ ...profile, ...newcomer, passwordHash, verifiedAt });
-      const codes = yield* FirstKeys.keep(person, key, profile.language);
+      const codes = yield* FirstKeys.keep(person, key);
       yield* join(person.id, invitation).pipe(asThemselves(person, ip));
       return { codes, token: yield* Sessions.begin(person, ["mail"]) };
     }),

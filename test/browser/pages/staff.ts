@@ -134,7 +134,7 @@ export const auditor = Effect.fn("auditor")(function* () {
   yield* office.shared.entrance.resetPassword({
     payload: yield* given(PasswordReset, {
       token: Redacted.make(token),
-      password: Redacted.make(password),
+      key: { password: Redacted.make(password) },
       endsOthers: true,
     }),
   });

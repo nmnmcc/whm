@@ -71,5 +71,10 @@ export const Front = <M, C extends View.Children<M>[number]>(
   Window(h, {
     key: key ?? props.name,
     props,
-    slots: { form: Unsaved(h, { props: { isInFront: true }, view: () => h.div.class("front-body").children(form) }) },
+    slots: {
+      form: Unsaved(h, {
+        props: { isInFront: true, title: props.title },
+        view: () => h.div.class("front-body").children(form),
+      }),
+    },
   });

@@ -288,6 +288,7 @@ export const rule: Messages["rule"] = {
   registration_with_order: "New account only together with an order",
   second_step_demanded: "Second step required; no other one set up",
   second_step_missing: "Two-step sign-in not set up",
+  second_step_first: "Two-step sign-in set up; a passkey can be added after signing in",
   recovery_codes_expired: "Codes expired or saved already",
   last_way_in: "The only way to sign in cannot be removed",
   service_not_active: "Service not active",

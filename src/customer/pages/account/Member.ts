@@ -166,7 +166,7 @@ const One = Html.component({
                   (state === "invited" || state === "missed") &&
                   InviteButton(h, {
                     key: "invite",
-                    props: { subject: id, label: own.inviteAgain, icon: "send", success: own.invited },
+                    props: { subject: id, object: name, label: own.inviteAgain, icon: "send", success: own.invited },
                   }),
                 isChangeable &&
                   RemoveButton(h, {
@@ -196,7 +196,12 @@ const One = Html.component({
                     includesAll(held, request.permissions) &&
                       GrantButton(h, {
                         key: "grant",
-                        props: { subject: { id, askedAt: request.askedAt }, label: access.grant, look: "main" },
+                        props: {
+                          subject: { id, askedAt: request.askedAt },
+                          object: name,
+                          label: access.grant,
+                          look: "main",
+                        },
                       }),
                     DeclineButton(h, {
                       key: "decline",

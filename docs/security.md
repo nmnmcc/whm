@@ -242,8 +242,9 @@ bcrypt, as those written in PHP do, with argon2id or with PBKDF2. wsctl hashes i
 any other hash they choose a new password.
 
 Whoever has forgotten it chooses another with **Reset password**. Customers get a [code by mail](#signing-in) for that, and say
-at the same time whether they are signed out on their other devices. The second step is asked for then as ever. Staff can
-have a link sent, with **Password reset by mail for staff**. Switch that off if reading a mailbox must not be enough to get in: then a colleague sends the link from **Settings →
+at the same time whether they are signed out on their other devices. The second step is asked for then as ever. Whoever has set
+up none can have their device make a [passkey](#two-steps) instead: the password is gone then, and recovery codes come with the
+passkey. Staff can have a link sent, with **Password reset by mail for staff**. Switch that off if reading a mailbox must not be enough to get in: then a colleague sends the link from **Settings →
 Administrators**, or you use the [command line](operating.md#locked-out).
 
 ## Signing in
@@ -373,8 +374,8 @@ If there is no such colleague, use the [command line](operating.md#locked-out). 
 
 Somebody may find a computer that is unlocked, or get hold of a session. So wsctl asks **once more who is there** before
 somebody does what would let others in or could not be taken back: for a passkey, a code of the authenticator or a recovery
-code from whoever has set up a second step, and for the password from everyone else. Then the same thing is done without
-being filled in again, and nobody is asked again for ten minutes. Signing in counts as well.
+code from whoever has set up a second step, and for the password from everyone else. It says again what was asked for, and for
+whom or what, so that nobody confirms anything else. Then the same thing is done without being filled in again, and nobody is asked again for ten minutes. Signing in counts as well.
 
 This is so for
 

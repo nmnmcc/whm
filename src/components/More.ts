@@ -19,6 +19,7 @@ import { GoingOn, goneTo } from "./GoingOn.ts";
 import { IconName } from "./Icon.ts";
 import { Menu, MenuButton, MenuLink, MenuPart } from "./Menu.ts";
 import { Around } from "./Place.ts";
+import { pursued, Purpose } from "./Purpose.ts";
 import { Rights } from "./Rights.ts";
 import { told } from "./Toasts.ts";
 import { Words } from "./Words.ts";
@@ -189,8 +190,16 @@ export const make = <Subject, SubjectCode, Needs extends Readonly<Record<string,
             onNone: () => $.evolve({ asked: () => null }),
             onSome: ({ run }) =>
               $.model.doing === null
-                ? $.evolve({ asked: () => null, doing: () => which }).run(run(which, whom))
+                ? $.evolve({ asked: () => null, doing: () => which })
+                    .send(Purpose, purposeOf(which))
+                    .run(run(which, whom))
                 : $.evolve({ asked: () => null }),
+          });
+        const purposeOf = (which: string) =>
+          Option.match(doneBy(entries, which), {
+            onNone: () => pursued(null),
+            onSome: ({ doubt, label }) =>
+              doubt === undefined ? pursued(label, $.props.label) : pursued(doubt.question),
           });
         const picked = (which: string) =>
           Option.exists(doneBy(entries, which), ({ doubt }) => doubt !== undefined)

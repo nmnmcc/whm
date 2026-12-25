@@ -87,7 +87,8 @@ export const entrance: Entrance = {
   },
   confirm: {
     title: "身份验证",
-    intro: "十分钟内有效",
+    operation: "操作",
+    object: "对象",
     confirm: "确认",
     nothing: "没有密码或通行密钥；重新登录即可验证",
     again: "重新登录",

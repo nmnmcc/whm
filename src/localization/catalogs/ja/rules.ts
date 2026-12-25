@@ -287,6 +287,7 @@ export const rule: Messages["rule"] = {
   registration_with_order: "アカウントの作成はご注文と同時にのみ可能です",
   second_step_demanded: "2 段階認証が必須です。ほかの手段が設定されていません",
   second_step_missing: "2 段階認証が設定されていません",
+  second_step_first: "2 段階認証が設定されています。パスキーはログイン後に追加できます",
   recovery_codes_expired: "コードの期限切れ、または保存済みです",
   last_way_in: "唯一のログイン方法は削除できません",
   service_not_active: "サービスは有効ではありません",

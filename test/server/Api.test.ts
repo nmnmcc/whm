@@ -142,6 +142,7 @@ describe("The contract", () => {
       "entrance.signOut",
       "entrance.requestReset",
       "entrance.passwordLink",
+      "entrance.proposePasskeyInstead",
       "entrance.resetPassword",
       "entrance.staffLink",
       "entrance.proposeColleaguePasskey",
@@ -284,6 +285,7 @@ describe("The contract", () => {
     // These are for whoever has just made something, or shows a link that works once, and open nothing else.
     assert.deepStrictEqual(Array.map(unguarded, Struct.get("name")), [
       "entrance.register",
+      "entrance.resetPassword",
       "entrance.join",
       "entrance.install",
       "invitations.answer",

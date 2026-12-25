@@ -82,6 +82,8 @@ export const Unsaved = Component.define({
   props: Schema.Struct({
     /** Whether it is around something in front of a page, which goes with any step. What is around the page asks for it. */
     isInFront: Schema.Boolean,
+    /** What that is called, for the forms in it. */
+    title: Schema.optionalKey(Schema.NullOr(Schema.String)),
   }),
   model: Schema.Struct({
     holds: Holding,
@@ -92,12 +94,20 @@ export const Unsaved = Component.define({
   }),
   message: Message,
   shares: {
-    value: ({ model }: { readonly model: { readonly holds: Holding; readonly asked: Step | null } }) => ({
+    value: ({
+      model,
+      props: { title = null },
+    }: {
+      readonly model: { readonly holds: Holding; readonly asked: Step | null };
+      readonly props: { readonly title?: string | null };
+    }) => ({
+      title,
       isHolding: model.holds !== "nothing",
       // What the window keeps is on the page as well.
       asksFor: model.asked === null ? "nothing" : model.holds === "window" ? "page" : model.holds,
     }),
     schema: Schema.Struct({
+      title: Schema.NullOr(Schema.String),
       /** Whether something is not saved. */
       isHolding: Schema.Boolean,
       /** What somebody is about to leave. */

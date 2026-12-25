@@ -288,6 +288,7 @@ export const rule: Messages["rule"] = {
   registration_with_order: "Conta nova só junto com um pedido",
   second_step_demanded: "Segunda etapa obrigatória; nenhuma outra configurada",
   second_step_missing: "Acesso em duas etapas não configurado",
+  second_step_first: "Acesso em duas etapas configurado; uma chave de acesso pode ser adicionada depois de entrar",
   recovery_codes_expired: "Códigos expirados ou já salvos",
   last_way_in: "A única forma de entrar não pode ser removida",
   service_not_active: "Serviço não ativo",

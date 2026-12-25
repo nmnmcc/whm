@@ -1,5 +1,5 @@
 /** Who gets into the account, what they may do there, how far and until when. */
-import { Array, Schema } from "effect";
+import { Array, Schema, Struct } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -40,6 +40,7 @@ const Invite = Form.about("Invite", Language, {
   input: InviteForm,
   command: InviteMember,
   args: (invited, language) => ({ payload: { ...invited, language } }),
+  names: Struct.get("email"),
 });
 
 const about = (id: ContactId) => ({ params: { id } });

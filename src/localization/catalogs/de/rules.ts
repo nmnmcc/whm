@@ -289,6 +289,7 @@ export const rule: Messages["rule"] = {
   registration_with_order: "Neues Konto nur zusammen mit einer Bestellung",
   second_step_demanded: "Zweiter Schritt vorgeschrieben; kein anderer eingerichtet",
   second_step_missing: "Anmeldung in zwei Schritten nicht eingerichtet",
+  second_step_first: "Anmeldung in zwei Schritten eingerichtet; ein Passkey lässt sich nach der Anmeldung hinzufügen",
   recovery_codes_expired: "Codes abgelaufen oder schon gespeichert",
   last_way_in: "Der einzige Weg zur Anmeldung lässt sich nicht entfernen",
   service_not_active: "Dienst nicht aktiv",

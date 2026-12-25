@@ -40,6 +40,7 @@ import * as Problem from "#domain/Problem";
 
 import { Failure } from "./Failure.ts";
 import { GoingOn, goneTo } from "./GoingOn.ts";
+import { pursued, Purpose } from "./Purpose.ts";
 import { Rights } from "./Rights.ts";
 import { SentByKey } from "./SentByKey.ts";
 import { done, failed, idle, pending, restsUntil, Submission } from "./Submission.ts";
@@ -231,6 +232,8 @@ interface Options<A, Whole, Subject, Args, Sent, R> {
   readonly loses?: (values: Whole, subject: Subject) => Holding;
   /** The secret that was wrong, if it was that. It is blank again then, gets the focus, and says so itself. */
   readonly blames?: (failure: Failure, whole: Cell<Whole, Whole>) => Cell<Redacted.Redacted, Whole> | null;
+  /** What or whom it is about, where it is done only once somebody has shown again who they are. */
+  readonly names?: (input: A) => string;
   /** The texts that the browser keeps until they are sent, if the page says under which name. */
   readonly keeps?: (whole: Cell<Whole, Whole>) => ReadonlyArray<Cell<string, Whole>>;
   /**
@@ -303,6 +306,7 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
     isOnceOnly = false,
     keeps = Array.empty,
     loses = Function.constant<Holding>("page"),
+    names,
     needs,
   }: Options<A, Whole, Subject, Args, Sent, R>,
   args: (input: A, subject: Subject) => Args,
@@ -461,14 +465,16 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
                 onFailure: () =>
                   $.set({ ...$.model, tried: true, submission: idle }).run(FormFocusInvalid.make({ ref: Root })),
                 onSuccess: (decoded) =>
-                  $.set({ ...$.model, tried: false, submission: pending }).run(
-                    command.make(args(decoded, $.props.subject)).pipe(
-                      Command.match({
-                        onSuccess: (result) => Message.Sent({ result, values }),
-                        onFailure: (failure) => Message.Failed({ failure }),
-                      }),
+                  $.set({ ...$.model, tried: false, submission: pending })
+                    .send(Purpose, pursued($.reads.unsaved?.title ?? null, names?.(decoded)))
+                    .run(
+                      command.make(args(decoded, $.props.subject)).pipe(
+                        Command.match({
+                          onSuccess: (result) => Message.Sent({ result, values }),
+                          onFailure: (failure) => Message.Failed({ failure }),
+                        }),
+                      ),
                     ),
-                  ),
               });
         },
         Sent: ({ result, values: sent }) => {
