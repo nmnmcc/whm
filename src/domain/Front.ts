@@ -29,7 +29,7 @@ export const Menu = Schema.Array(MenuEntry).check(
 export const SocialAccount = Schema.Struct({ network: Network, url: WebAddress });
 
 /** What the first page can have. */
-export const StartPart = Schema.Literals(["panels", "domains", "products", "news", "help"]);
+export const StartPart = Schema.Literals(["panels", "domains", "products", "status", "news", "help"]);
 export type StartPart = typeof StartPart.Type;
 
 /** Something on the first page that the operator has written, such as why one should come to them. */

@@ -180,7 +180,6 @@ layer(settled, { excludeTestServices: true })("A browser", (it) => {
         assert.isAtMost(pressed - 2, 8);
         assert.lengthOf(yield* post.proofs, 1);
         yield* asked(() => late.goto(`${env.WSCTL_URL}/store`));
-        yield* asked(() => late.getByRole("link", { name: "Web hosting" }).first().click());
         yield* asked(() => late.getByRole("link", { name: "Starter" }).first().click());
         yield* asked(() => late.getByRole("button", { name: "Add to cart" }).waitFor());
         // Whoever sells no domains does not offer to register one either.

@@ -284,6 +284,7 @@ export const setup: StaffTexts["setup"] = {
       panels: "Kästen",
       domains: "Domainsuche",
       products: "Produkte",
+      status: "Netzwerkstatus",
       news: "Neuigkeiten",
       help: "Hilfe",
     },

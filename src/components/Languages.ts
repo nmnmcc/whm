@@ -4,14 +4,8 @@ import type { Html } from "effect/ui/html";
 
 import { endonyms, Language } from "#domain/Language";
 
+import { choosing } from "./Searching.ts";
 import type { Wording } from "./Words.ts";
-
-/** The address of a page with a choice that the server remembers, for this page and all others. */
-export const choosing = (path: string, choice: "currency" | "language", value: string): string => {
-  const url = new URL(path, "https://here.invalid");
-  url.searchParams.set(choice, value);
-  return `${url.pathname}${url.search}`;
-};
 
 export const Languages = <M>(h: Html.H<M>, { language, messages }: Wording, path: string) =>
   h.nav

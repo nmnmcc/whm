@@ -22,7 +22,7 @@ export const view = Effect.fn("ProductPreview.view")(function* (id: ProductId, l
     payType,
     periods,
   };
-  const { currency, group } = yield* Store.sectionWith(
+  const section = yield* Store.sectionWith(
     place.groupId,
     (wanted) => ({
       ...entry,
@@ -30,5 +30,5 @@ export const view = Effect.fn("ProductPreview.view")(function* (id: ProductId, l
     }),
     look,
   );
-  return { currency, group, words: settings.ownWords[look.language] ?? {} } satisfies ProductPreview;
+  return { ...section, words: settings.ownWords[look.language] ?? {} } satisfies ProductPreview;
 });

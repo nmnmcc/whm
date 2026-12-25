@@ -23,7 +23,7 @@ export const records = `${import.meta.dirname}/seed.sql`;
 
 /** The pages that are asked for, of a company with this name. */
 export const pagesOf = (company: string): Pages => ({
-  front: { path: "/", about: `<h1>${company}</h1>` },
+  front: { path: "/", about: `>${company}</h1>` },
   signIn: { path: "/login", about: `type="password"` },
   store: { path: "/store", about: "Starter" },
   home: (customer) => ({ path: "/", about: `site${customer}-1.example` }),
