@@ -41,7 +41,7 @@ test still arrives.
 | Code for a call                                                           | Staff [check who is on the phone](security.md#on-the-phone) and send them a code to say                                           |
 | Too many wrong passwords                                                  | [As the name says](security.md#wrong-passwords), once in a day at most                                                            |
 | Too many wrong codes for the second step                                  | [The same](security.md#wrong-passwords). Somebody knows the password then, or reads the mails                                     |
-| Sign-in with a new browser                                                | Somebody signed in with a browser that they had not used before                                                                   |
+| Sign-in with a new browser                                                | Somebody signed in with a browser that they had not used before, or not since they were signed out everywhere                     |
 | Permissions requested by a member                                         | A member [asks to do more](security.md#asking-for-more) in the account. It goes to the owner                                      |
 | Permissions given, Permissions declined                                   | The answer to that. It goes to the member                                                                                         |
 | Accounts merged                                                           | Staff have [made one account of two](billing.md#two-accounts-of-one-customer)                                                     |

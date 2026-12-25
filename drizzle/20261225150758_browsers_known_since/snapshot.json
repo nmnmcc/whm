@@ -1,0 +1,81 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "6be18e05-5cfe-47f7-868d-3e149a19d0fe",
+  "prevIds": [
+    "817067dd-e0c8-46c4-b1b0-98a14f62b8f4"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "users",
+        "known_since"
+      ],
+      "writes": [
+        "s|col|public.users.known_since",
+        "n|col|public.users.known_since",
+        "e|col|public.users.known_since"
+      ],
+      "reads": [
+        "n|tbl|public.users",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "admins",
+        "known_since"
+      ],
+      "writes": [
+        "s|col|public.admins.known_since",
+        "n|col|public.admins.known_since",
+        "e|col|public.admins.known_since"
+      ],
+      "reads": [
+        "n|tbl|public.admins",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "users",
+        "name": "known_since",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "admins",
+        "name": "known_since",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

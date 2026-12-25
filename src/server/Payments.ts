@@ -9,6 +9,7 @@ import { and, eq, inArray, isNull, max, type SQL, sql } from "drizzle-orm";
 import { Array, DateTime, Duration, Effect, Option, pipe, Predicate, Redacted, Result, Schema, Struct } from "effect";
 import { Base64Url } from "effect/encoding";
 
+import { type CustomerSession, mayAccess } from "#domain/Access";
 import { Address } from "#domain/Address";
 import * as Amount from "#domain/Amount";
 import { isWrongIban } from "#domain/BankTransfers";
@@ -1048,6 +1049,13 @@ export const charged = Effect.gen(function* () {
       : [];
   };
 }).pipe(Effect.withSpan("Payments.charged"));
+
+const nothingKept: Effect.Success<typeof charged> = () => [];
+
+/** The same for whoever asks. Only who sees the invoices of the account is told what is kept to pay them with. */
+export const chargedFor = Effect.fnUntraced(function* (session: CustomerSession) {
+  return mayAccess(session, "billing") ? yield* charged : nothingKept;
+});
 
 type Method = typeof tables.payMethods.$inferSelect;
 

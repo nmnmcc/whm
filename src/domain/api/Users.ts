@@ -122,16 +122,25 @@ export class SelfApi extends HttpApiGroup.make("self")
     HttpApiEndpoint.post("accept", "/accounts/memberships", {
       payload: InvitationLink,
       success: CustomerId,
-      error,
+      error: limited,
     }),
     /** The invitations to accounts that whoever asks can still accept, and the accounts whose owner they are to be. */
     HttpApiEndpoint.get("invitations", "/accounts/invitations", { success: Schema.Array(OwnInvitation), error }),
-    /** Accepts one of these, and says which account it is. */
+    /** Accepts one of these invitations, and says which account it is. */
     HttpApiEndpoint.post("acceptOwn", "/accounts/invitations/:id/acceptance", {
       params: invitation,
       success: CustomerId,
       error,
     }),
+    /**
+     * Takes one of these accounts that whoever asks is to own, and says which one it is. It is theirs from then on, and
+     * its owner until then is one of its members.
+     */
+    HttpApiEndpoint.post("takeOver", "/accounts/invitations/:id/ownership", {
+      params: invitation,
+      success: CustomerId,
+      error,
+    }).middleware(Confirmed),
     /** Declines one of these. Whoever has made the offer is told. */
     HttpApiEndpoint.delete("declineOwn", "/accounts/invitations/:id", { params: invitation, error }),
   )
@@ -145,7 +154,7 @@ export class InvitationsApi extends HttpApiGroup.make("invitations")
     HttpApiEndpoint.get("get", "/invitations", {
       query: InvitationLink.fields,
       success: Schema.NullOr(InvitationView),
-      error,
+      error: limited,
     }),
     /**
      * Notes in the browser that the address to which an invitation went is that of whoever has the link, as a code from a

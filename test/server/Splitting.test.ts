@@ -762,8 +762,9 @@ layer(World.layer, { buildPerTest: true })("Whatever is done in the seven days",
     return nothing;
   });
 
-  test.effect("leaves two accounts whose books balance, or one", () =>
-    Effect.forEach(Array.range(1, 24), (seed) =>
+  // Each seed takes some seconds, so no test tries all 24 of them.
+  test.effect.each([1, 7, 13, 19])("leaves two accounts whose books balance, or one, from seed %i on", (first) =>
+    Effect.forEach(Array.range(first, first + 5), (seed) =>
       Effect.gen(function* () {
         const { id, otherId, plan } = yield* twoOf(seed);
         const { read } = yield* Database;
