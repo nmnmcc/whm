@@ -316,7 +316,8 @@ export const customers: StaffTexts["customers"] = {
     shared: "Commun aux deux comptes",
     submit: "Séparer les comptes",
     question: (name: string) => `Séparer de nouveau le compte de ${name}`,
-    consequence: "Tout retourne dans son compte d’origine, et ce qui est nouveau va dans le compte concerné",
+    consequence:
+      "Tout retourne dans son compte d’origine, et ce qui est nouveau va dans le compte concerné ; les moyens de paiement ajoutés depuis sont supprimés",
     done: "Comptes séparés",
   },
   /** Forgetting a customer for good. */

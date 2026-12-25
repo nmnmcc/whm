@@ -112,7 +112,7 @@ const entryOf = Effect.fnUntraced(function* (invoice: Effect.Success<ReturnType<
   const { allocations, credit, gateway, items, status } = invoice;
   const day = status === "unpaid" ? Invoices.nextCharge(invoice, yield* Office) : null;
   const entry = Billing.entryOf(invoice);
-  const [method, next = null] = chargedFor(gateway, entry.balance.amount);
+  const [method, next = null] = chargedFor(gateway, entry.balance.amount, entry.id);
   const billed = Array.filter(items, ({ standing }) => standing === "billed");
   return {
     ...Struct.omit(entry, ["customer"]),
@@ -273,7 +273,7 @@ export const summary = Effect.gen(function* () {
   const chargedFor = yield* Payments.charged;
   return {
     credit: yield* accountMoney(customer.credit),
-    method: chargedFor(null, Amount.zero)[0] ?? null,
+    method: chargedFor(null, Amount.zero, null)[0] ?? null,
     paidThisYear: yield* accountMoney(moved?.amount ?? Amount.zero),
     years: Array.map(years, Struct.get("year")),
     sites: yield* sites,

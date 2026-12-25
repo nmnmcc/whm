@@ -3,7 +3,7 @@
  * more. For some days it is known what came from where, so that it can go back; after that it is one account for good.
  * Nothing is asked of a server, a panel or a registrar.
  */
-import { and, eq, getColumnTable, getTableName, inArray, isNull, max, or, type SQL, sql } from "drizzle-orm";
+import { and, eq, getColumnTable, getTableName, inArray, isNull, max, notExists, or, type SQL, sql } from "drizzle-orm";
 import { alias, getTableConfig, type PgColumn, type PgTable } from "drizzle-orm/pg-core";
 import { Array, Effect, HashMap, Option, Struct } from "effect";
 
@@ -44,6 +44,7 @@ import {
   present,
   withAccount,
 } from "./Operation.ts";
+import * as Payments from "./Payments.ts";
 import * as Search from "./Search.ts";
 import { permitted } from "./Staff.ts";
 import * as Totals from "./Totals.ts";
@@ -209,6 +210,48 @@ const takeOver = Effect.fnUntraced(function* (merged: Customer, facts: ReadonlyA
 });
 
 /**
+ * What was in both accounts is in the one that both have become only once, and the other is put aside. Whoever was shown
+ * out of that one since, and whatever was removed there, is so in both.
+ */
+const forgetGone = Effect.fnUntraced(function* (mergerId: MergerId, { id, ownerId }: Customer) {
+  const writer = yield* Writer;
+  const { payMethods } = tables;
+  const { holder, kind, row } = mergerRecords;
+  const isPerson = or(
+    sql`${contacts.userId}::text = ${row} ->> 'user_id'`,
+    sql`${contacts.email} = ${row} ->> 'email'`,
+    sql`${ownerId}::text = ${row} ->> 'user_id'`,
+  );
+  const person = writer
+    .select({ id: customers.id })
+    .from(customers)
+    .leftJoin(contacts, eq(contacts.customerId, customers.id))
+    .where(and(eq(customers.id, id), isPerson));
+  const method = writer
+    .select({ id: payMethods.id })
+    .from(payMethods)
+    .where(
+      and(
+        eq(payMethods.customerId, id),
+        sql`${payMethods.gateway} = ${row} ->> 'gateway'`,
+        sql`${payMethods.digest}::text = ${row} ->> 'digest'`,
+      ),
+    );
+  yield* writer
+    .delete(mergerRecords)
+    .where(
+      and(
+        eq(mergerRecords.mergerId, mergerId),
+        eq(kind, "aside"),
+        or(
+          and(eq(holder, getTableName(contacts)), notExists(person)),
+          and(eq(holder, getTableName(payMethods)), notExists(method)),
+        ),
+      ),
+    );
+});
+
+/**
  * Makes two accounts again of one that has taken in another. Each gets back what it had, and what is new goes with what
  * it names, or stays. What names something of both cannot be told apart, so then they stay one. Answers which account is
  * there again.
@@ -218,6 +261,8 @@ export const split = Effect.fn("Merging.split")(function* () {
   const { customer } = yield* Account;
   const { former, formerId, id, ownerId } = yield* asked(Mergers.openOf(customer.id));
   if (Option.isSome(yield* Mergers.hindranceOf(id))) return yield* Ledger.refuse("accounts_grown_together");
+  yield* Payments.forgetShared;
+  yield* forgetGone(id, customer);
   // Whoever it was offered to may be in the other one from now on.
   yield* writer.delete(handovers).where(eq(handovers.customerId, customer.id));
   const { theirs } = yield* known(

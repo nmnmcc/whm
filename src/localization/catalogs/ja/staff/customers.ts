@@ -304,7 +304,8 @@ export const customers: StaffTexts["customers"] = {
     shared: "両方のアカウントに関わる記録",
     submit: "統合を解除する",
     question: (name: string) => `${name} 様のアカウントとの統合を解除する`,
-    consequence: "すべて元のアカウントに戻り、新しい記録は該当するアカウントに移ります",
+    consequence:
+      "すべて元のアカウントに戻り、新しい記録は該当するアカウントに移ります。統合後に追加されたお支払い方法は削除されます",
     done: "統合を解除済み",
   },
   /** Forgetting a customer for good. */

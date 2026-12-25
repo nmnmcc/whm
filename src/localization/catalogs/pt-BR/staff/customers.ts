@@ -316,7 +316,8 @@ export const customers: StaffTexts["customers"] = {
     shared: "Pertence às duas contas",
     submit: "Separar contas",
     question: (name: string) => `Separar a conta de ${name}`,
-    consequence: "Tudo volta para a conta de origem, e o que é novo vai para a conta à qual pertence",
+    consequence:
+      "Tudo volta para a conta de origem, e o que é novo vai para a conta à qual pertence; as formas de pagamento adicionadas desde então são excluídas",
     done: "Contas separadas",
   },
   /** Forgetting a customer for good. */

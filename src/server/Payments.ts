@@ -5,7 +5,7 @@
  * events, each of which counts once, whether it comes with an answer, in a
  * notification or both.
  */
-import { and, eq, max, type SQL, sql } from "drizzle-orm";
+import { and, eq, inArray, max, type SQL, sql } from "drizzle-orm";
 import { Array, DateTime, Duration, Effect, Option, pipe, Predicate, Redacted, Result, Schema, Struct } from "effect";
 import { Base64Url } from "effect/encoding";
 
@@ -60,6 +60,7 @@ import { mailCustomer, mailStaff } from "./Jobs.ts";
 import { exclusively } from "./Lease.ts";
 import * as Ledger from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
+import * as Mergers from "./Mergers.ts";
 import * as Modules from "./Modules.ts";
 import {
   type Event,
@@ -1008,16 +1009,22 @@ export const isCharged = (
   amount: Amount.Amount,
 ): boolean => !chargeExempt && (chargeLimit === null || amount <= chargeLimit);
 
-/** Tells what is charged by itself for so much that the account pays in a way, one if the other is not kept any more. */
+/**
+ * Tells what is charged by itself for so much that the account pays in a way, one if the other is not kept any more, and
+ * for which record that is, if there is one yet.
+ */
 export const charged = Effect.gen(function* () {
   const { customer } = yield* Account;
   const { today } = yield* Office;
   const usable = yield* available;
   const kept = yield* keptBy(customer.id);
-  return (gateway: GatewayName | null, amount: Amount.Amount): ReadonlyArray<KeptMethod> =>
-    isCharged(customer, amount)
-      ? Array.map(methodsAmong(kept, gateway, usable, today), Struct.pick(["id", "label", "name", "expires"]))
+  const pays = yield* Mergers.payingFor(customer.id);
+  return (gateway: GatewayName | null, amount: Amount.Amount, about: string | null): ReadonlyArray<KeptMethod> => {
+    const meant = Array.filter(kept, ({ id }) => pays(id, about));
+    return isCharged(customer, amount)
+      ? Array.map(methodsAmong(meant, gateway, usable, today), Struct.pick(["id", "label", "name", "expires"]))
       : [];
+  };
 }).pipe(Effect.withSpan("Payments.charged"));
 
 type Method = typeof tables.payMethods.$inferSelect;
@@ -1076,10 +1083,16 @@ const declined = <E, R>(
     ),
   );
 
-/** The payment methods of a customer that pay in a way, in the order in which they are charged. */
-export const methodsFor = Effect.fnUntraced(function* (customerId: CustomerId, gateway: GatewayName | null) {
+/** The payment methods of a customer with which an invoice is paid by itself, in the order in which they are charged. */
+export const methodsFor = Effect.fnUntraced(function* ({
+  customerId,
+  gateway,
+  id,
+}: Pick<Ledger.Invoice, "customerId" | "gateway" | "id">) {
   const { today } = yield* Office;
-  return methodsAmong(yield* keptBy(customerId), gateway, yield* available, today);
+  const pays = yield* Mergers.payingFor(customerId);
+  const meant = Array.filter(yield* keptBy(customerId), (method) => pays(method.id, id));
+  return methodsAmong(meant, gateway, yield* available, today);
 });
 
 /**
@@ -1094,10 +1107,10 @@ export const charge = Effect.fn("Payments.charge")(function* (
   subject: Subject & Pick<Ledger.Invoice, "credit" | "gateway" | "id" | "paid" | "payable">,
   before: ReadonlyArray<PayMethodId>,
 ) {
-  const { customerId, gateway, id } = subject;
+  const { customerId, id } = subject;
   const kept = yield* Effect.gen(function* () {
     const { customer } = yield* Account;
-    return isCharged(customer, Ledger.balanceOf(subject)) ? yield* methodsFor(customerId, gateway) : [];
+    return isCharged(customer, Ledger.balanceOf(subject)) ? yield* methodsFor(subject) : [];
   }).pipe(ofAccount(customerId), inquiry);
   const [method, next] = Array.filter(kept, (each) => !Array.contains(before, each.id));
   if (method === undefined) return;
@@ -1663,6 +1676,17 @@ export const forget = Effect.fn("Payments.forget")(function* (customerId: Custom
 
 /** Forgets all of them. They are those of whoever owns the account, and nobody else pays with them. */
 export const forgetAll = Effect.asVoid(drop()).pipe(Effect.withSpan("Payments.forgetAll"));
+
+/**
+ * Forgets those that were left with the account since it has taken in another one. Whoever did that is in one of the two
+ * once they are split, and nobody can say in which.
+ */
+export const forgetShared = Effect.gen(function* () {
+  const { customer } = yield* Account;
+  const isShared = yield* Mergers.sharedBy(customer.id);
+  const shared = Array.filter(Array.map(yield* keptBy(customer.id), Struct.get("id")), isShared);
+  if (Array.isReadonlyArrayNonEmpty(shared)) yield* drop(inArray(tables.payMethods.id, shared));
+}).pipe(Effect.withSpan("Payments.forgetShared"));
 
 /** Has a processor forget a payment method. One that was never set up has nothing to forget. */
 export const letGo = Effect.fn("Payments.letGo")(function* (gateway: GatewayName, token: Uint8Array) {
