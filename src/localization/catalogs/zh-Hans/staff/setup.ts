@@ -281,6 +281,7 @@ export const setup: StaffTexts["setup"] = {
       panels: "板块",
       domains: "域名搜索",
       products: "产品",
+      status: "网络状态",
       news: "新闻",
       help: "帮助",
     },

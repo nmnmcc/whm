@@ -101,6 +101,7 @@ const conditionsOf = ({ messages: { common } }: Wording, parts: ReadonlyArray<Pa
       Choice: ({ label, name, options }): ReadonlyArray<Condition> =>
         Array.isReadonlyArrayNonEmpty(options) ? [{ name, label, says: options }] : [],
       Order: (): ReadonlyArray<Condition> => [],
+      Lasting: (): ReadonlyArray<Condition> => [],
     }),
   );
 

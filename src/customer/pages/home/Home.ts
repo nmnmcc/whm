@@ -4,24 +4,27 @@ import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { Brief } from "#components/Brief";
 import { LinkButton } from "#components/Button";
+import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { beginningOf, foreign, Prose } from "#components/Prose";
-import { Head } from "#components/Record";
-import { Moment } from "#components/Show";
+import { Head, Part } from "#components/Record";
+import { Day } from "#components/Show";
+import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import type { StartView } from "#domain/Front";
-import { leastOf } from "#domain/Store";
 
 import * as About from "../../About.ts";
 import { queries } from "../../Client.ts";
+import { isOpenTo } from "../../Navigation.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { ListExtensions, lookOf, ShowFront } from "../store/Queries.ts";
+import { ExtensionPrices } from "../store/ExtensionPrices.ts";
+import { listedIn, PriceList, TaxNote } from "../store/PriceList.ts";
+import { ListExtensions, listLookOf, ShowFront } from "../store/Queries.ts";
 import { SearchForm } from "../store/SearchForm.ts";
-import { priceOf } from "../store/Shelf.ts";
+import { NetworkBrief } from "./NetworkBrief.ts";
 import { Overview } from "./Overview.ts";
 
 class ShowStart extends UiHttpApi.QueryService<ShowStart>()("customer/home/ShowStart", {
@@ -54,11 +57,11 @@ export const Home = Html.component({
     },
     front: {
       query: ShowFront,
-      args: ({ reads: { visit } }) => (visit.session === null ? { query: lookOf(visit.reading) } : undefined),
+      args: ({ reads: { visit } }) => (visit.session === null ? { query: listLookOf(visit.reading) } : undefined),
     },
     extensions: {
       query: ListExtensions,
-      args: ({ reads: { visit } }) => (visit.session === null ? { query: lookOf(visit.reading) } : undefined),
+      args: ({ reads: { visit } }) => (visit.session === null ? { query: listLookOf(visit.reading) } : undefined),
     },
   },
 })
@@ -73,46 +76,18 @@ export const Home = Html.component({
       if (session !== null) return Overview(h, { props: {} });
       const written = Option.getOrNull(AsyncResult.value(h.queries.start));
       const { extensions, front, news } = h.queries;
-      const latest = () =>
-        Brief(h, words, news, {
-          title: titles.News,
-          all: { label: texts.content.news.all, href: CustomerRoute.News.href() },
-          empty: { text: texts.content.news.empty, add: null },
-          what: ({ id, title }) =>
-            h.a
-              .attrs({
-                href: CustomerRoute.Announcement.href({ params: { id } }),
-                lang: foreign(words, title),
-              })
-              .children(title.text),
-          state: ({ publishedAt }) => h.span.class("faint").children(Moment(h, words, publishedAt)),
-        });
-
-      const help = () =>
-        h.section
-          .class("stack")
-          .children(
-            h.h2(titles.Help),
-            h.div
-              .class("row")
-              .children(
-                LinkButton(h, { label: titles.Help, href: CustomerRoute.Help.href() }),
-                LinkButton(h, { label: titles.NewTicket, href: CustomerRoute.NewTicket.href() }),
-              ),
-          );
 
       /** What visitors find, in the order that the operator wants. */
       const forVisitors = ({ panels, parts }: StartView) => {
-        const groups = Option.match(AsyncResult.value(front), {
-          onNone: () => [],
-          onSome: ({ currency, groups: found }) =>
-            Array.map(found, (group) => ({
-              ...group,
-              price: Option.map(leastOf(group), (least) => priceOf(words, store, currency, least)),
-            })),
-        });
-        const hasDomains = Option.exists(AsyncResult.value(extensions), (found) =>
+        const sold = Option.filter(AsyncResult.value(extensions), (found) =>
           Array.isReadonlyArrayNonEmpty(found.extensions),
+        );
+        const listed = Option.flatMap(AsyncResult.value(front), ({ currency, groups, taxes }) =>
+          Option.map(Option.liftPredicate(listedIn(groups), Array.isReadonlyArrayNonEmpty), (rows) => ({
+            currency,
+            rows,
+            taxes,
+          })),
         );
         const sections = {
           panels: () =>
@@ -132,37 +107,68 @@ export const Home = Html.component({
               ),
             ),
           domains: () =>
-            hasDomains &&
-            h.section.class("wide stack").children(h.h2(titles.DomainSearch), SearchForm(h, words, texts, {})),
+            Option.isSome(sold) &&
+            h.div
+              .class("wide stack")
+              .children(
+                h.h2.class("display").children(titles.Domains),
+                SearchForm(h, words, texts, {}),
+                ExtensionPrices(h, words, sold.value),
+              ),
           products: () =>
-            Array.isReadonlyArrayNonEmpty(groups) &&
-            h.section.class("wide stack").children(
-              h.div
-                .class("row-apart")
-                .children(h.h2(own.offers), h.a.attr("href", CustomerRoute.Store.href()).children(own.allOffers)),
-              h.div.class("columns").children(
-                ...Array.map(groups, ({ headline, id, name, price, products, slug }) =>
-                  h.article
-                    .key(id)
-                    .class("card stack")
-                    .children(
-                      h.h3(
+            Option.isSome(listed) &&
+            h.div
+              .class("wide stack")
+              .children(
+                h.h2.class("display").children(titles.ProductGroup),
+                PriceList(h, words, texts, listed.value),
+                TaxNote(h, words, store, listed.value.taxes),
+              ),
+          status: () => isOpenTo("Status", null, site) && NetworkBrief(h, {}),
+          news: () =>
+            Loaded(h, words, news, ({ entries }) =>
+              Part(
+                h,
+                {
+                  title: titles.News,
+                  more: h.a.attr("href", CustomerRoute.News.href()).children(texts.content.news.all),
+                },
+                Table(h, words, {
+                  rows: Array.take(entries, 5),
+                  key: ({ id }) => id,
+                  empty: { text: texts.content.news.empty, add: null },
+                  columns: [
+                    {
+                      name: texts.content.news.title,
+                      cell: ({ id, title }) =>
                         h.a
                           .attrs({
-                            href: CustomerRoute.ProductGroup.href({ params: { group: slug } }),
-                            lang: foreign(words, name),
+                            href: CustomerRoute.Announcement.href({ params: { id } }),
+                            lang: foreign(words, title),
                           })
-                          .children(name.text),
-                      ),
-                      headline.text !== "" && h.p.attr("lang", foreign(words, headline)).children(headline.text),
-                      Option.isSome(price) && h.p(h.strong(store.from(price.value))),
-                      h.p.class("faint").children(format.list(Array.map(products, (product) => product.name.text))),
-                    ),
-                ),
+                          .children(title.text),
+                    },
+                    {
+                      name: texts.content.status.day,
+                      isNumber: true,
+                      cell: ({ publishedAt }) => Day(h, words, format.dayOf(publishedAt)),
+                    },
+                  ],
+                }),
               ),
             ),
-          news: latest,
-          help,
+          help: () =>
+            h.section
+              .class("stack")
+              .children(
+                h.h2(titles.Help),
+                h.div
+                  .class("row")
+                  .children(
+                    LinkButton(h, { label: titles.Help, href: CustomerRoute.Help.href() }),
+                    LinkButton(h, { label: titles.NewTicket, href: CustomerRoute.NewTicket.href() }),
+                  ),
+              ),
         };
         return h.div
           .class("parts")
@@ -178,13 +184,14 @@ export const Home = Html.component({
           about: About.company(site, visit.frame),
         },
         view: (page) =>
-          h.section
-            .class("stack stack-l")
-            .children(
-              Head(h, { title: page.title(h.h1) }),
-              text !== null && h.div.attr("lang", foreign(words, text)).children(Prose(h, text.text)),
-              written !== null && forVisitors(written),
-            ),
+          h.section.class("stack stack-l").children(
+            // Whoever has nothing to say here begins with what there is.
+            headline === null
+              ? page.title(h.h1.class("unseen"))
+              : Head(h, { title: page.title(h.h1.class("display").attr("lang", foreign(words, headline))) }),
+            text !== null && h.div.attr("lang", foreign(words, text)).children(Prose(h, text.text)),
+            written !== null && forVisitors(written),
+          ),
       });
     },
   })

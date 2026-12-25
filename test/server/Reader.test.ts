@@ -13,6 +13,13 @@ const closed = (value: string) => {
   return closedIssuesOf(HttpServerRequest.fromWeb(new Request("https://my.example.com/", { headers: { cookie } })));
 };
 
+/** What the server has a browser keep that comes with this link. */
+const keptOf = (search: string) => {
+  const request = HttpServerRequest.fromWeb(new Request(`https://my.example.com/store?${search}`));
+  const { headers } = HttpServerResponse.toWeb(remembering(request, HttpServerResponse.empty()));
+  return Array.map(headers.getSetCookie(), (cookie) => String.split(cookie, ";")[0]);
+};
+
 const attributes = ["Max-Age=31536000", "Path=/", "Secure", "SameSite=Lax"];
 
 const firstWeekdayIn = (region: string) => firstWeekdayOf({ language: "en", region: CountryCode.make(region) });
@@ -33,10 +40,19 @@ describe("What a browser keeps of a reader", () => {
     const request = HttpServerRequest.fromWeb(new Request("https://my.example.com/?language=de"));
     const response = remembering(request, HttpServerResponse.empty());
     const ofServer = HttpServerResponse.toWeb(response).headers.get("set-cookie") ?? "";
-    const names: ReadonlyArray<Preference> = ["language", "currency", "timeZone", "mode"];
+    const names: ReadonlyArray<Preference> = ["language", "currency", "country", "prices", "timeZone", "mode"];
     const ofPages = Array.map(names, (name) => Cookies.serializeCookie(cookieOf(name, "Europe/Berlin")));
     for (const cookie of [ofServer, ...ofPages]) assert.sameMembers(String.split(cookie, "; ").slice(1), attributes);
     assert.isTrue(String.startsWith("wsctl_language=de;")(ofServer));
+  });
+
+  it("is what a link asks for, unless nobody could mean it", () => {
+    assert.deepStrictEqual(keptOf("country=FR&currency=EUR&prices=with_taxes"), [
+      "wsctl_currency=EUR",
+      "wsctl_country=FR",
+      "wsctl_prices=with_taxes",
+    ]);
+    assert.deepStrictEqual(keptOf("country=France&currency=euro&prices=low&mode=dark"), []);
   });
 
   it("is read as it was written", () => {

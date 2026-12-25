@@ -52,6 +52,14 @@ const pages: Readonly<Record<Area, ReadonlyArray<Entry>>> = {
   ],
 };
 
+/** What a page for everyone is called. Whoever is signed in has products and domains, and finds others in the store. */
+export const nameOf = ({ titles }: CustomerTexts, session: CustomerSession | null, page: MenuPage): string =>
+  session === null && page === "Store"
+    ? titles.ProductGroup
+    : session === null && page === "DomainSearch"
+      ? titles.Domains
+      : titles[page];
+
 /** The pages that everyone may see, unless the operator wants it otherwise. The menu of the operator leads to them. */
 export const open: Readonly<Record<MenuPage, { readonly icon: IconName; readonly href: () => string }>> = {
   Store: { icon: "cart", href: CustomerRoute.Store.href },

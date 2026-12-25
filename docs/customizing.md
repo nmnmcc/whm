@@ -46,19 +46,31 @@ wrong, the way back is always open. Pictures and fonts from other addresses do n
 ## The start page
 
 Visitors who are not signed in see the start page first. Under **Settings → Start page** you write its **Headline** and
-**Text**, and choose the **Parts of the page**, from top to bottom: the search for a domain, your products, the news,
-where to get help, and panels of your own. Such a panel has a title, a text, and a link if it should lead somewhere.
+**Text**, and choose the **Parts of the page**, from top to bottom: the search for a domain with what your extensions
+cost in a year, a list of all products with their prices, the state of your network, the news, where to get help, and
+panels of your own. Such a panel has a title, a text, and a link if it should lead somewhere.
 Each text can be written in several languages. A visitor reads theirs, or else the language of your company.
 
-Each of your product groups has its lowest price there. Prices of different cycles are compared by what they come to in a month.
-What is free, sold out or, next to something that is paid again and again, paid only once does not count.
+The list has a column for what a month costs and one for a year. What is not sold for either stands in the first one with the time
+that it is for. Beside each product are the first three lines of its [comparison table](#plans-side-by-side), or its description
+where there is none.
 
 Customers who are signed in see [an overview of what they have](billing.md#the-first-page-of-customers) there instead.
 
+## The store
+
+**Products** in the menu leads to the list of everything that is on sale, with a tab for each product group. Above it, visitors
+choose where they are, in which currency they read prices, and whether these are **With taxes** or **Without taxes**. As long as
+they have not chosen, the country is that of your company, and the prices are as you have entered them. Their browser remembers the
+choice for a year. Below the list stands which taxes come to the prices or are in them. Customers who are signed in see
+the currency and the taxes of their account.
+
+Below the products are the add-ons and options that cost something, with the products that they go with.
+
 ## Plans side by side
 
-The store shows the products of a group beside each other, and on a phone one below the other. What they are compared by is up
-to you:
+The tab of a group shows its products beside each other, with a switch between the billing cycles that they are sold for. What they
+are compared by is up to you:
 
 1. Choose **Edit product group** beside the group in **Products → Products**. Its **Comparison table** has a column for each
    product, also for those that are drafts or hidden, and a row for each feature.

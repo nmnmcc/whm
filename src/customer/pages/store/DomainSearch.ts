@@ -22,7 +22,6 @@ import { Basket, Change, changing } from "../../Basket.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { Currencies } from "./Currencies.ts";
 import { canOrder, DomainForm, Finds, PriceList, TermFields, usualDomain } from "./Domains.ts";
 import { FindDomains, ListExtensions, lookOf, SuggestDomains } from "./Queries.ts";
 import { SearchForm } from "./SearchForm.ts";
@@ -146,7 +145,6 @@ export const DomainSearch = Html.component({
           h.section.class("stack stack-l").children(
             Head(h, {
               title: page.title(h.h1),
-              actions: [Currencies(h, words, store, visit, CustomerRoute.print(h.props.route))],
             }),
             SearchForm(h, words, texts, { name, narrowing, problem }),
             transfer !== undefined &&
