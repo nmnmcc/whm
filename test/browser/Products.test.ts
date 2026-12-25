@@ -469,4 +469,79 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The produc
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );
+
+  it.effect("have promotions, which are tried before they are there, told by what they brought in, and ended", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize(wide));
+      const cell = (row: string, text: string) =>
+        asked(() =>
+          page
+            .getByRole("row")
+            .filter({ has: page.getByRole("rowheader", { name: row }) })
+            .getByRole("cell", { name: text, exact: true })
+            .first()
+            .waitFor(),
+        );
+      const pick = (label: string, option: string) =>
+        asked(() => page.getByRole("complementary").getByLabel(label).selectOption({ label: option }));
+
+      yield* go(page, "/admin/promotions");
+      yield* cell("WELCOME", "1 of 100");
+      yield* follow(page, "New promotion");
+      yield* fill(page, "code", "spring");
+      yield* asked(() => page.locator("form [name='discount._tag']").selectOption({ label: "Amount off" }));
+      yield* fill(page, "discount.amounts.EUR", "2");
+      yield* asked(() => page.locator("form [name=recurring]").check());
+      yield* fill(page, "renewals", "3");
+      yield* fill(page, "maxUses", "50");
+      yield* pick("Product", "Business");
+      yield* pick("Billing cycle", "Monthly");
+      // €12.00 for the first payment and for three renewals, and 50 orders.
+      yield* seen(page, "First 3 renewals");
+      yield* seen(page, "€10.00");
+      yield* seen(page, "€400.00");
+      yield* asked(() => page.getByRole("complementary").getByLabel("Currency").selectOption("USD"));
+      yield* asked(() => page.getByRole("complementary").locator(".notice").waitFor());
+      yield* press(page, "Save");
+
+      yield* asked(() => page.getByRole("heading", { level: 1, name: "SPRING" }).waitFor());
+      yield* seen(page, "€2.00 off");
+      yield* follow(page, "Edit");
+      yield* asked(() => page.waitForURL(/edit$/));
+      yield* fill(page, "maxUses", "40");
+      yield* press(page, "Save");
+      yield* seen(page, "0 of 40");
+
+      yield* press(page, "End");
+      yield* asked(() => page.getByRole("alertdialog").getByRole("button", { name: "End", exact: true }).click());
+      yield* seen(page, "Stopped");
+      yield* go(page, "/admin/promotions?state=ended");
+      yield* follow(page, "SPRING");
+      yield* press(page, "Resume");
+      yield* seen(page, "Running");
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("have many codes at once, each for one order", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* go(page, "/admin/promotions/new");
+      yield* follow(page, "Several codes");
+      yield* fill(page, "prefix", "fair");
+      yield* fill(page, "promotion.discount.rate", "15");
+      yield* fill(page, "count", "3");
+      yield* press(page, "Save");
+      yield* seen(page, "3 codes created");
+      const codes = yield* asked(() => page.locator("main textarea").inputValue());
+      assert.match(codes, /^(?:FAIR-[A-Z2-9]{10}\n){2}FAIR-[A-Z2-9]{10}$/u);
+      yield* follow(page, "Show codes");
+      yield* asked(() => page.getByRole("link", { name: /^All 3/u }).waitFor());
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
 });

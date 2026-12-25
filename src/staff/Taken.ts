@@ -1,29 +1,29 @@
 /** What a promotion takes off, in few words. */
-import { Array, Match, Option } from "effect";
+import { Array, Match, Option, Record } from "effect";
 
 import type { Wording } from "#components/Words";
-import type { Amount } from "#domain/Amount";
 import type { Discount } from "#domain/Discount";
 import type { Currency } from "#domain/Money";
-import type { CurrencyCode } from "#domain/Text";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
-/** Amounts are in one of the currencies that are named. */
+/** An amount is told in the first of the currencies for which there is one. */
 export const taken = (
   { format }: Wording,
   { promotions }: StaffTexts["catalog"],
   currencies: ReadonlyArray<Currency>,
   discount: Discount,
 ): string => {
-  const money = (amount: Amount, code: CurrencyCode): string =>
+  const money = (amounts: Extract<Discount, { readonly _tag: "Fixed" }>["amounts"]): string =>
     Option.match(
-      Array.findFirst(currencies, (currency) => currency.code === code),
-      { onNone: () => code, onSome: (currency) => format.money({ amount, currency }) },
+      Array.findFirst(currencies, (currency) =>
+        Option.map(Record.get(amounts, currency.code), (amount) => ({ amount, currency })),
+      ),
+      { onNone: () => "–", onSome: format.money },
     );
   return Match.valueTags(discount, {
     Percent: ({ rate }) => promotions.off(format.rate(rate)),
-    Fixed: ({ amount, currency }) => promotions.off(money(amount, currency)),
-    Override: ({ amount, currency }) => promotions.instead(money(amount, currency)),
+    Fixed: ({ amounts }) => promotions.off(money(amounts)),
+    Override: ({ amounts }) => promotions.instead(money(amounts)),
     FreeSetup: () => promotions.kinds.FreeSetup,
   });
 };

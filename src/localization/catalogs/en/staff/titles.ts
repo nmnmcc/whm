@@ -128,6 +128,7 @@ export const titles = {
   OptionGroup: "Configurable options",
   Promotions: "Promotions",
   NewPromotion: "New promotion",
+  EditPromotion: "Edit promotion",
   Promotion: "Promotion",
   Extensions: "Domain extensions",
   NewExtension: "New domain extension",

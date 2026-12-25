@@ -1,0 +1,162 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "bcd49caf-bc6a-4503-8c28-9dee352d15f0",
+  "prevIds": [
+    "2c280fa2-eae4-45aa-96de-2244475c9a8a",
+    "b26a75f9-67ae-4d95-94a6-471f5c6553fe",
+    "bda2231f-1748-4d75-9580-11f4121bbdf4"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "promotions"
+      ],
+      "writes": [
+        "s|fk|public.promotions.promotions_currency_currencies_code_fkey",
+        "n|fk|public.promotions.promotions_currency_currencies_code_fkey",
+        "e|fk|public.promotions.promotions_currency_currencies_code_fkey",
+        "n|con|public.promotions.promotions_currency_currencies_code_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.promotions",
+        "n|sch|public",
+        "e|col|public.promotions.currency"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "promotions",
+        "is_stopped"
+      ],
+      "writes": [
+        "s|col|public.promotions.is_stopped",
+        "n|col|public.promotions.is_stopped",
+        "e|col|public.promotions.is_stopped"
+      ],
+      "reads": [
+        "n|tbl|public.promotions",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "domains",
+        "first_discount"
+      ],
+      "writes": [
+        "s|col|public.domains.first_discount",
+        "n|col|public.domains.first_discount",
+        "e|col|public.domains.first_discount"
+      ],
+      "reads": [
+        "n|tbl|public.domains",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "services",
+        "first_discount"
+      ],
+      "writes": [
+        "s|col|public.services.first_discount",
+        "n|col|public.services.first_discount",
+        "e|col|public.services.first_discount"
+      ],
+      "reads": [
+        "n|tbl|public.services",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "promotions",
+        "currency"
+      ],
+      "writes": [
+        "s|col|public.promotions.currency",
+        "n|col|public.promotions.currency",
+        "e|col|public.promotions.currency"
+      ],
+      "reads": [
+        "n|tbl|public.promotions",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "promotions",
+        "name": "is_stopped",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "domains",
+        "name": "first_discount",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "services",
+        "name": "first_discount",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"promotions\",\"currency\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"promotions\",\"promotions_currency_currencies_code_fkey\"]"
+    }
+  ]
+}

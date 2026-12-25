@@ -269,6 +269,9 @@ export const pages = {
     import("./pages/catalog/NewPromotion.ts").then((file) => file.NewPromotion),
   ),
   Promotion: Component.lazy("Promotion", () => import("./pages/catalog/Promotion.ts").then((file) => file.Promotion)),
+  EditPromotion: Component.lazy("EditPromotion", () =>
+    import("./pages/catalog/EditPromotion.ts").then((file) => file.EditPromotion),
+  ),
   Extensions: Component.lazy("Extensions", () =>
     import("./pages/catalog/Extensions.ts").then((file) => file.Extensions),
   ),
@@ -538,6 +541,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     Promotions: (route) => pages.Promotions(h, of(route)),
     NewPromotion: (route) => pages.NewPromotion(h, of(route)),
     Promotion: (route) => pages.Promotion(h, of(route)),
+    EditPromotion: (route) => pages.EditPromotion(h, of(route)),
     Extensions: (route) => pages.Extensions(h, of(route)),
     NewExtension: (route) => pages.NewExtension(h, of(route)),
     ExtensionCosts: (route) => pages.ExtensionCosts(h, of(route)),

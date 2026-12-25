@@ -845,6 +845,9 @@
     inset-block-start: calc(var(--bar) + var(--gap-m));
     max-block-size: calc(100dvb - var(--bar) - 2 * var(--gap-m));
     overflow-y: auto;
+    /* It scrolls, so it is as wide as the tables in it, which reach beyond the text. */
+    margin-inline: -1rem;
+    padding-inline: 1rem;
   }
 }
 @media (width < 600px) {
