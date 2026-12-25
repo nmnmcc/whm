@@ -168,7 +168,7 @@ Your service {{product}}{{#domain}} for {{domain}}{{/domain}} is ready.
   `{{/domain}}` only if there is none.
 - Every mail knows `{{greeting}}`, `{{name}}`, `{{company}}` and `{{signature}}`.
 - Some words are lists, such as `{{#lines}}` in the mails about orders, invoices and quotes. What stands between it and
-  `{{/lines}}` is said once for each entry, and there you can insert what an entry has:
+  `{{/lines}}` is said once for each entry, and there you can insert what an entry has, but no other list:
 
 ```text
 {{#lines}}

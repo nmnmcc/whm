@@ -309,6 +309,7 @@ export const rule: Messages["rule"] = {
   ticket_closed_by_staff: "お問い合わせを終了できるのはスタッフだけです",
   ticket_without_message: "問い合わせ元に表示されるメッセージが残りません",
   template_list_alone: "一覧が単独の値として使われています。{{#lines}} … {{/lines}} がありません",
+  template_list_in_list: "一覧の中に別の一覧があります",
   mail_for_one_person: "一人だけに宛てたリンクまたはコードを含むメールです",
   mail_without_reader:
     "この種類のメールはオフになっているか、受信者が希望していないか、受信者に閲覧する権限がありません",

@@ -310,6 +310,7 @@ export const rule: Messages["rule"] = {
   ticket_closed_by_staff: "Ticket can only be closed by staff",
   ticket_without_message: "No message left that the requester can see",
   template_list_alone: "List used like a single text; {{#lines}} … {{/lines}} missing",
+  template_list_in_list: "List within another list",
   mail_for_one_person: "Mail held a link or a code for one person alone",
   mail_without_reader: "Mails of this kind switched off, not wanted by the recipient, or about what they may not see",
   mail_incomplete: "Mail without a sender or a text",

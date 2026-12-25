@@ -317,6 +317,7 @@ export const ProgramRule = Schema.Literals([
   "ticket_without_message",
   "ticket_closed_by_staff",
   "template_list_alone",
+  "template_list_in_list",
   "mail_for_one_person",
   "mail_without_reader",
   "mail_incomplete",
