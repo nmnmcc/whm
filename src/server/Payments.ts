@@ -1189,13 +1189,15 @@ const chargeNow = Effect.fn("Payments.chargeNow")(function* (subject: Subject, i
   );
 }, alone);
 
-/** Has a customer pay with a payment method that they chose. */
+/** Pays with a payment method that the customer chose, or staff who are there for them. */
 export const pay = Effect.fn("Payments.pay")(function* (subject: Subject, id: PayMethodId) {
   yield* allow(subject.customerId);
   const { gateway } = yield* inquiry(asked(methodOf(subject.customerId, id)));
   if (!Array.contains(yield* payingWays, gateway)) return yield* Ledger.refuse("gateway_disabled");
   yield* inquiry(holdTo(subject, gateway));
-  return yield* chargeNow(subject, id, "customer").pipe(
+  // Staff are not the holder of the card, and their bank is told who started the charge.
+  const actor = yield* Actor;
+  return yield* chargeNow(subject, id, actor._tag === "Admin" ? "unscheduled" : "customer").pipe(
     Effect.mapError((error) =>
       error._tag === "ModuleError" && isRefusal(error) ? new Refused({ rule: "payment_declined" }) : error,
     ),
