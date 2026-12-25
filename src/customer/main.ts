@@ -1,5 +1,6 @@
 /** The script of the pages for customers. */
 import { Effect, Layer, Schema } from "effect";
+import { HttpClient } from "effect/http";
 import { Router } from "effect/ui";
 import { BrowserRouter, HtmlHydrate } from "effect/ui/html";
 
@@ -16,6 +17,7 @@ import { App } from "./App.ts";
 import { CustomerClient } from "./Client.ts";
 import { pages } from "./Pages.ts";
 import { CustomerRoute } from "./routes.ts";
+import { keeping, saying } from "./Tab.ts";
 import { load, reworded } from "./Texts.ts";
 
 import "../style/index.css";
@@ -28,6 +30,7 @@ const page = Effect.gen(function* () {
     StaffRoute.setBase(base);
     PictureRoute.setBase(base);
   });
+  yield* keeping(visit);
 
   const catalog = reworded(visit, yield* Effect.promise(load[visit.reading.language]));
   const taken = Effect.gen(function* () {
@@ -37,6 +40,7 @@ const page = Effect.gen(function* () {
     yield* takeOver(pages, route, HtmlHydrate.hydrateEffect(App, props, yield* container, state));
   });
   const clients = Layer.mergeAll(CustomerClient.layer, RegistrarClient.forCustomers, SharedClient.layer).pipe(
+    Layer.provide(Layer.effect(HttpClient.HttpClient, Effect.map(HttpClient.HttpClient, saying(visit)))),
     Layer.provide(http(base, catalog.shared.common)),
     Layer.provideMerge(Layer.merge(Confirmer.layer, SessionStanding.layer)),
   );

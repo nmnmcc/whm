@@ -99,11 +99,41 @@ export const mail: Messages["mail"] = {
         "如果您不清楚這份邀請的來由，請忽略此郵件。",
       ),
     },
+    InvitationDeclined: {
+      subject: "{{invited}} 拒絕了邀請",
+      body: letter(
+        "{{invited}} 不加入 {{customer}} 在 {{company}} 的帳戶。",
+        "邀請已失效。您可以在成員清單中重新傳送邀請。",
+      ),
+    },
+    InvitationWanted: {
+      subject: "{{invited}} 申請新的邀請",
+      body: letter(
+        "{{invited}} 想接受加入 {{customer}} 帳戶的邀請，但邀請已過期。",
+        "您可以在成員清單中重新傳送邀請：\n{{link}}",
+        "如果您不再需要對方加入，無需任何操作。",
+      ),
+    },
     OwnerChanged: {
       subject: "{{customer}} 的帳戶已更換擁有者",
       body: letter(
         "{{customer}} 在 {{company}} 的帳戶現在歸 {{owner}} 所有。",
+        "原擁有者的付款方式已刪除。新增付款方式之前不會自動扣款，新帳單需要手動支付。",
         "如果您對此並不知情，請立即與我們聯絡。",
+      ),
+    },
+    AccountOffered: {
+      subject: "{{owner}} 希望將 {{customer}} 的帳戶轉讓給您",
+      body: letter(
+        "{{owner}} 希望將 {{customer}} 在 {{company}} 的帳戶轉讓給您。",
+        "您接受後，帳戶即歸您所有。您可以在 {{until}} 前在此接受或拒絕：\n{{link}}",
+      ),
+    },
+    OfferDeclined: {
+      subject: "{{invited}} 不接受帳戶轉讓",
+      body: letter(
+        "{{invited}} 不接受 {{customer}} 在 {{company}} 的帳戶轉讓。",
+        "帳戶仍歸您所有。您可以將帳戶轉讓給其他成員。",
       ),
     },
     EmailChanged: {
@@ -846,6 +876,8 @@ export const mail: Messages["mail"] = {
   },
   action: {
     accept_invitation: "接受邀請",
+    see_members: "開啟成員清單",
+    see_accounts: "開啟帳戶清單",
     answer: "回覆",
     check_details: "核對資料",
     choose_password: "設定密碼",

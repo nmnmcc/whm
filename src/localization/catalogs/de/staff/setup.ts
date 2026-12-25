@@ -871,6 +871,7 @@ export const setup: StaffTexts["setup"] = {
       greeting: "Anrede",
       holdings: "Dienste und Domains",
       included: "Enthaltene Menge",
+      invited: "Eingeladene Person",
       invoice: "Rechnungsnummer",
       invoices: "Offene Rechnungen",
       ip: "IP-Adresse",

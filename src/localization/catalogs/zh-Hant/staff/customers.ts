@@ -315,7 +315,8 @@ export const customers: StaffTexts["customers"] = {
     endPayer: "帳單抬頭改回帳戶",
     handOver: "設為擁有者",
     handOverQuestion: (name: string) => `將 ${name} 設為擁有者`,
-    handOverConsequence: "原擁有者作為擁有全部權限的聯絡人保留；雙方都會收到郵件",
+    handOverConsequence:
+      "原擁有者作為擁有全部權限的聯絡人保留；其付款方式將被刪除，新增付款方式之前不會自動扣款；雙方都會收到郵件",
   },
   taxIds: {
     none: "沒有可查詢此稅號的機關",

@@ -468,7 +468,7 @@ const findReply = Effect.fnUntraced(function* (id: TicketReplyId, side: "for sta
 
 /** Where each of those who get a mail about a ticket finds it. Only those who can open its page are sent there. */
 const linksTo = Effect.fnUntraced(function* ({ accessKey, customerId, guestEmail, number }: Conversation) {
-  const page = yield* Site.ticketPage(number, null);
+  const page = yield* Effect.provideService(Site.ticketPage(number, null), Site.Within, customerId);
   const key = accessKey === null ? null : Redacted.value(yield* GuestKeys.open(accessKey));
   const guestPage = yield* Site.ticketPage(number, key);
   return (reader: Reader): Fact => {
@@ -700,6 +700,12 @@ const termsOf = (quote: QuoteView, wording: Wording) => {
 
 type Uses<Name extends Purpose> = Effect.Effect<About<FactsFor<VariableOf<Name>>>, unknown, unknown>;
 
+const nameOfAccount = Effect.fnUntraced(function* (id: CustomerId) {
+  const { read } = yield* Database;
+  const { name } = yield* asked(read.query.customers.findFirst({ where: { id }, columns: { name: true } }));
+  return name;
+});
+
 const abouts = {
   Welcome: () =>
     Effect.map(Site.signInPage, ({ href: link }) => ({
@@ -741,6 +747,15 @@ const abouts = {
     const { customer } = yield* asked(read.query.contacts.findFirst({ where: { id }, with: { customer: true } }));
     return { facts: () => ({ customer: customer.name, link }) };
   }),
+  InvitationDeclined: Effect.fnUntraced(function* ({ customerId, name: invited }) {
+    const customer = yield* nameOfAccount(customerId);
+    return { facts: () => ({ customer, invited }) };
+  }),
+  InvitationWanted: Effect.fnUntraced(function* ({ customerId, name: invited }) {
+    const customer = yield* nameOfAccount(customerId);
+    const { href: link } = yield* Effect.provideService(Site.membersPage, Site.Within, customerId);
+    return { facts: () => ({ customer, invited, link }) };
+  }),
   EmailChanged: ({ email }) => Effect.succeed({ facts: () => ({ email }) }),
   EmailReplaced: ({ email, link, until }) =>
     Effect.succeed({ facts: ({ format }) => ({ email, until: format.instantWithZone(until), link }) }),
@@ -763,6 +778,17 @@ const abouts = {
     const { name, owner } = yield* asked(read.query.customers.findFirst({ where: { id }, with: { owner: true } }));
     const { name: ownerName } = yield* asked(Effect.succeed(owner ?? undefined));
     return { facts: () => ({ customer: name, owner: ownerName }) };
+  }),
+  AccountOffered: Effect.fnUntraced(function* ({ customerId: id, until }) {
+    const { read } = yield* Database;
+    const { name, owner } = yield* asked(read.query.customers.findFirst({ where: { id }, with: { owner: true } }));
+    const { name: ownerName } = yield* asked(Effect.succeed(owner ?? undefined));
+    const { href: link } = yield* Site.accountsPage;
+    return { facts: ({ format }) => ({ customer: name, owner: ownerName, until: format.day(until), link }) };
+  }),
+  OfferDeclined: Effect.fnUntraced(function* ({ customerId, name: invited }) {
+    const customer = yield* nameOfAccount(customerId);
+    return { facts: () => ({ customer, invited }) };
   }),
   OrderConfirmation: Effect.fnUntraced(function* ({ orderId }) {
     const { invoice, factsOf } = yield* findOrder(orderId);

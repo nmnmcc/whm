@@ -146,6 +146,7 @@ export const ProgramRule = Schema.Literals([
   "draft_keeps_no_line",
   "billable_recurs",
   "due_day_out_of_reach",
+  "handover_day_out_of_reach",
   "day_not_ahead",
   "due_too_early",
   "end_decided",

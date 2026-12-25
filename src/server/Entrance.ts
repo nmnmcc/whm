@@ -38,6 +38,7 @@ import * as Blocks from "./Blocks.ts";
 import * as Credentials from "./Credentials.ts";
 import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
+import * as FirstKeys from "./FirstKeys.ts";
 import * as Guesses from "./Guesses.ts";
 import { mail } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
@@ -510,7 +511,7 @@ export const join = Effect.fn("Entrance.join")(function* ({ key, name, token }: 
   const ip = yield* welcome("staff");
   const accepted = Effect.gen(function* () {
     if (!login.isOpen) return yield* refuse("account_closed");
-    const passwordHash = "password" in key ? yield* NewPasswords.hash(key.password, Option.none()) : null;
+    const passwordHash = yield* FirstKeys.hashOf(key);
     return yield* operation(
       Effect.gen(function* () {
         yield* Credentials.take(token, "reset");
@@ -519,7 +520,7 @@ export const join = Effect.fn("Entrance.join")(function* ({ key, name, token }: 
         if (!Logins.isInvited(held) || held.email !== login.email) return yield* refuse("link_expired");
         const language = yield* Staff.rename(person.id, name);
         if (passwordHash !== null) yield* NewPasswords.replace(held, passwordHash);
-        const codes = "passkey" in key ? yield* SecondSteps.keepFirstPasskey(person, language, key.passkey) : [];
+        const codes = yield* FirstKeys.keep(person, key, language);
         yield* auditPerson(person, { _tag: "AccountJoined" });
         return { codes, token: yield* Sessions.begin(person, ["mail"]) };
       }),

@@ -99,11 +99,41 @@ export const mail: Messages["mail"] = {
         "If you did not expect this invitation, you can ignore this message.",
       ),
     },
+    InvitationDeclined: {
+      subject: "{{invited}} declined the invitation",
+      body: letter(
+        "{{invited}} does not want to join the account of {{customer}} at {{company}}.",
+        "The invitation is no longer valid. You can send another one from the list of members.",
+      ),
+    },
+    InvitationWanted: {
+      subject: "{{invited}} asks for a new invitation",
+      body: letter(
+        "{{invited}} wanted to accept the invitation to the account of {{customer}}, but it had expired.",
+        "You can send it again from the list of members:\n{{link}}",
+        "If you no longer want to let them in, there is nothing to do.",
+      ),
+    },
     OwnerChanged: {
       subject: "A new owner for the account of {{customer}}",
       body: letter(
         "The account of {{customer}} at {{company}} now belongs to {{owner}}.",
+        "The payment methods of the owner until then are deleted. Until a new one is added, nothing is charged automatically, and new invoices have to be paid by hand.",
         "If you did not expect this, please contact us at once.",
+      ),
+    },
+    AccountOffered: {
+      subject: "{{owner}} offers you the account of {{customer}}",
+      body: letter(
+        "{{owner}} wants to hand the account of {{customer}} at {{company}} over to you.",
+        "It belongs to you once you accept. You can accept or decline here until {{until}}:\n{{link}}",
+      ),
+    },
+    OfferDeclined: {
+      subject: "{{invited}} does not take over the account",
+      body: letter(
+        "{{invited}} does not want to take over the account of {{customer}} at {{company}}.",
+        "The account still belongs to you. You can offer it to another member.",
       ),
     },
     EmailChanged: {
@@ -906,6 +936,8 @@ export const mail: Messages["mail"] = {
   },
   action: {
     accept_invitation: "Accept invitation",
+    see_members: "Open members",
+    see_accounts: "Open accounts",
     answer: "Reply",
     check_details: "Check details",
     choose_password: "Choose a password",

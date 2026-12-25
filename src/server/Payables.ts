@@ -17,7 +17,7 @@ import * as Ledger from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
 import type { Concern } from "./Modules.ts";
 import { Account, accountMoney, asked, auditAccount, first, inquiry, known, Office } from "./Operation.ts";
-import { invoicePage, jointPaymentPage } from "./Site.ts";
+import { invoicePage, jointPaymentPage, Within } from "./Site.ts";
 
 const paidWith = (id: PayableId) => ({
   OR: [{ id: InvoiceId.make(id) }, { jointPayments: { id: JointPaymentId.make(id) } }],
@@ -79,8 +79,11 @@ export const nameOf = (invoices: ReadonlyArray<Ledger.Invoice>): string => {
 /** The page where the customer pays it. */
 export const pageOf = Effect.fn("Payables.pageOf")(function* (id: PayableId) {
   const { read } = yield* Database;
-  const invoice = yield* read.query.invoices.findFirst({ where: { id: InvoiceId.make(id) }, columns: { id: true } });
-  return yield* invoice === undefined ? jointPaymentPage(JointPaymentId.make(id)) : invoicePage(invoice.id);
+  const columns = { id: true, customerId: true } as const;
+  const invoice = yield* read.query.invoices.findFirst({ where: { id: InvoiceId.make(id) }, columns });
+  if (invoice !== undefined) return yield* Effect.provideService(invoicePage(invoice.id), Within, invoice.customerId);
+  const joint = yield* asked(read.query.jointPayments.findFirst({ where: { id: JointPaymentId.make(id) }, columns }));
+  return yield* Effect.provideService(jointPaymentPage(joint.id), Within, joint.customerId);
 });
 
 /** Makes one payment of some unpaid invoices of the account. */

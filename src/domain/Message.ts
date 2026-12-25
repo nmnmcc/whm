@@ -119,6 +119,10 @@ export const Message = Schema.TaggedUnion({
   Invitation: { link: Link },
   /** The owner of an account asks a contact to come in. */
   AccountInvitation: { contactId: ContactId, link: Link },
+  /** Somebody whom they have invited into an account does not want to come. */
+  InvitationDeclined: { customerId: CustomerId, name: Schema.String },
+  /** Somebody whom they have invited came when the link did not work any more, and wants another one. */
+  InvitationWanted: { customerId: CustomerId, name: Schema.String },
   /** Goes to the address with which someone signed in before. */
   EmailChanged: { email: Schema.String },
   /** The same after they have changed it themselves. With the link it is taken back. */
@@ -131,6 +135,10 @@ export const Message = Schema.TaggedUnion({
   AddressChanged: { email: Schema.String },
   /** Goes to both the former owner of an account and the new one. */
   OwnerChanged: { customerId: CustomerId },
+  /** Goes to a member who is to own the account from then on. */
+  AccountOffered: { customerId: CustomerId, until: CalendarDate },
+  /** A member does not want to own the account. */
+  OfferDeclined: { customerId: CustomerId, name: Schema.String },
   OrderConfirmation: { orderId: OrderId },
   /** With what staff have written about it, if anything. */
   OrderCancelled: { orderId: OrderId, message: Schema.String },
@@ -392,12 +400,16 @@ export const kinds: Record<Purpose, MailKind> = {
   SecondStepsEnding: "general",
   Invitation: "general",
   AccountInvitation: "general",
+  InvitationDeclined: "general",
+  InvitationWanted: "general",
   EmailChanged: "general",
   EmailReplaced: "general",
   SignInChanged: "general",
   NewSignIn: "general",
   AddressChanged: "general",
   OwnerChanged: "general",
+  AccountOffered: "general",
+  OfferDeclined: "general",
   OrderConfirmation: "product",
   OrderCancelled: "product",
   InvoiceCreated: "invoice",

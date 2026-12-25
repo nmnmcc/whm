@@ -15,14 +15,15 @@ import {
   CommissionId,
   ContactId,
   CorrectionId,
+  CustomerId,
   DomainId,
   EmailLogId,
   InvoiceId,
   JointPaymentId,
   NetworkIssueId,
   OrderId,
-  PayableId,
   PayMethodId,
+  PayableId,
   PayoutId,
   ProjectId,
   ProjectTaskId,
@@ -51,7 +52,7 @@ const text = Schema.optional(Schema.String);
 const New = Schema.Literal("new");
 
 /** The parts of a page of settings, each of which is changed in front of it. */
-const AccountPart = Schema.Literals(["profile", "address", "reading", "receiving", "news", "entryLinks", "handover"]);
+const AccountPart = Schema.Literals(["profile", "address", "reading", "receiving", "news", "entryLinks", "owner"]);
 export type AccountPart = typeof AccountPart.Type;
 const SecurityPart = Schema.Literals([...SignInPart.literals, "email"]);
 export type SecurityPart = typeof SecurityPart.Type;
@@ -144,8 +145,8 @@ export const CustomerRoute = Route.union({
       code: text,
       state: text,
       error: text,
-      /** What they connect with it, if that is not the account that they have. */
-      account: Schema.optionalKey(Schema.Literal("new")),
+      /** Whether they become somebody new here instead of connecting it with who they are. */
+      do: Schema.optionalKey(Schema.Literal("register")),
     },
   }),
   ChoosePassword: Route.make("/password/:token", { params: { token: Schema.String } }),
@@ -153,14 +154,24 @@ export const CustomerRoute = Route.union({
   ServicePassword: Route.make("/service-password/:token", { params: { token: Schema.String } }),
   VerifyEmail: Route.make("/verify/:token", { params: { token: Schema.String } }),
   /** Where the invitation into the account of somebody else leads. */
-  Invitation: Route.make("/invitation/:token", { params: { token: Schema.String } }),
+  Invitation: Route.make("/invitation/:token", {
+    params: { token: Schema.String },
+    /** Whoever is new can sign in with another address than the one to which the invitation went. */
+    search: { do: Schema.optionalKey(Schema.Literal("address")) },
+  }),
   /** Where a link leads with which a program of the operator signs someone in. */
   Enter: Route.make("/enter/:token", { params: { token: Schema.String }, search: { next: text } }),
   Unsubscribe: Route.make("/unsubscribe/:token", { params: { token: Schema.String } }),
 
   /** The accounts that someone gets into. Whoever was on the way to somewhere goes on there. */
-  Accounts: Route.make("/accounts", { search: { next: text } }),
-  NewAccount: Route.make("/accounts/new"),
+  Accounts: Route.make("/accounts", {
+    search: {
+      next: text,
+      do: Schema.optionalKey(Schema.Literal("new")),
+      /** The account that somebody is about to leave. */
+      leave: Schema.optionalKey(CustomerId),
+    },
+  }),
   Account: Route.make("/account", { search: { edit: Schema.optionalKey(AccountPart) } }),
   Security: Route.make("/account/security", { search: { edit: Schema.optionalKey(SecurityPart) } }),
   /** Where someone allows another program of the operator to learn who they are. */
@@ -358,15 +369,19 @@ export const pageAt = (address: string, place: URL): Option.Option<CustomerRoute
 /** Whether somebody comes to a ticket with its key from a mail. Without it, a visitor is asked where to send another one. */
 const hasKey = (route: CustomerRoute): boolean => route._tag === "Ticket" && route.search.key !== undefined;
 
+/** The page to which another one leads on, such as the sign-in. */
+const nextOf = ({ search }: CustomerRoute): Option.Option<CustomerRoute> =>
+  "next" in search && search.next !== undefined ? pageAt(search.next, new URL("https://here.invalid")) : Option.none();
+
 /**
  * Whether whoever has the address of a page gets in with it, as with what another service says of who comes back. Nobody
  * else learns of it, such as a script that counts visits.
  */
 export const isSecret = (route: CustomerRoute): boolean =>
-  letsIn(route.params) || hasKey(route) || route._tag === "SignInWith";
+  letsIn(route.params) || hasKey(route) || route._tag === "SignInWith" || Option.exists(nextOf(route), isSecret);
 
 /** The pages for who is signed in, whether or not they have chosen an account. */
-const personal: ReadonlyArray<Name> = ["Accounts", "NewAccount", "Security", "Consent", "VerifyEmail"];
+const personal: ReadonlyArray<Name> = ["Accounts", "Security", "Consent", "VerifyEmail"];
 export const isPersonal = ({ _tag }: CustomerRoute): boolean => Array.contains(personal, _tag);
 
 /** The pages for strangers that are about an account for everyone else. Who has chosen none is asked to. */

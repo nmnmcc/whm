@@ -21,7 +21,7 @@ import { provision } from "./Jobs.ts";
 import type { Link, LinkKind } from "./modules/Panel.ts";
 import { operation, withAccount } from "./Operation.ts";
 import * as Tokens from "./security/Tokens.ts";
-import { customerPage, panelEntrance } from "./Site.ts";
+import { customerPage, panelEntrance, Within } from "./Site.ts";
 import { wordingFor } from "./Wording.ts";
 
 const { panelEntries, services } = tables;
@@ -115,7 +115,7 @@ export const enter = Effect.fn("PanelLinks.enter")(function* ({ token }: typeof 
   const page = routes[found.page](found.id);
   const signedIn = operation(withAccount(found.customerId)(EntryLinks.into(page))).pipe(
     Effect.map(({ url }) => new URL(Redacted.value(url))),
-    Effect.catchTag(["Refused", "NotFound"], () => customerPage(page)),
+    Effect.catchTag(["Refused", "NotFound"], () => Effect.provideService(customerPage(page), Within, found.customerId)),
   );
   return Option.some(yield* signedIn);
 });

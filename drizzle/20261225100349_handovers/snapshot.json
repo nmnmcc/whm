@@ -1,0 +1,251 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "8bd92729-c0e7-4337-8e5d-2bc20de48d21",
+  "prevIds": [
+    "004fdf00-c169-4182-bbd0-528b8fbda977"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "named_set"
+      ],
+      "writes": [
+        "s|enum|public.named_set",
+        "n|enum|public.named_set",
+        "e|enum|public.named_set",
+        "n|type|public.named_set"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "handovers"
+      ],
+      "writes": [
+        "s|tbl|public.handovers",
+        "n|tbl|public.handovers",
+        "e|tbl|public.handovers",
+        "n|rel|public.handovers",
+        "n|type|public.handovers",
+        "n|rel|public.handovers_pkey",
+        "n|rel|public.handovers_contact_id_key"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.named_set"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "handovers"
+      ],
+      "writes": [
+        "s|fk|public.handovers.handovers_customer_id_customers_id_fkey",
+        "n|fk|public.handovers.handovers_customer_id_customers_id_fkey",
+        "e|fk|public.handovers.handovers_customer_id_customers_id_fkey",
+        "n|con|public.handovers.handovers_customer_id_customers_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.handovers",
+        "n|sch|public",
+        "n|tbl|public.customers",
+        "n|sch|public",
+        "n|col|public.handovers.customer_id",
+        "n|col|public.customers.id",
+        "e|uniqueness|public.customers.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "handovers"
+      ],
+      "writes": [
+        "s|fk|public.handovers.handovers_contact_id_contacts_id_fkey",
+        "n|fk|public.handovers.handovers_contact_id_contacts_id_fkey",
+        "e|fk|public.handovers.handovers_contact_id_contacts_id_fkey",
+        "n|con|public.handovers.handovers_contact_id_contacts_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.handovers",
+        "n|sch|public",
+        "n|tbl|public.contacts",
+        "n|sch|public",
+        "n|col|public.handovers.contact_id",
+        "n|col|public.contacts.id",
+        "e|uniqueness|public.contacts.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "handovers",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "named_set",
+        "values": [
+          "everything",
+          "billing",
+          "technical",
+          "look"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "handovers",
+        "name": "customer_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "handovers",
+        "name": "contact_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "handovers",
+        "name": "role",
+        "type": "named_set",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "handovers",
+        "name": "until",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "handovers",
+        "name": "handovers_customer_id_customers_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "customer_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "customers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "handovers",
+        "name": "handovers_contact_id_contacts_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "contact_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "contacts",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "handovers",
+        "name": "handovers_pkey",
+        "columns": [
+          "customer_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "handovers",
+        "name": "handovers_contact_id_key",
+        "nameExplicit": false,
+        "columns": [
+          "contact_id"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    }
+  ]
+}

@@ -49,7 +49,6 @@ const pages: Readonly<Record<Area, ReadonlyArray<Entry>>> = {
     { tag: "Contacts", icon: "customer", href: CustomerRoute.Contacts.href, needs: "contacts" },
     { tag: "Mails", icon: "mail", href: CustomerRoute.Mails.href, needs: "mails" },
     { tag: "Files", icon: "folder", href: CustomerRoute.Files.href, needs: "profile" },
-    { tag: "Accounts", icon: "switch", href: CustomerRoute.Accounts.href, needs: "self" },
   ],
 };
 
@@ -117,7 +116,6 @@ const home: Readonly<Record<Tag, { readonly area: Area; readonly of: Tag } | nul
   Mail: { area: "account", of: "Mails" },
   Files: { area: "account", of: "Files" },
   Accounts: { area: "account", of: "Accounts" },
-  NewAccount: { area: "account", of: "Accounts" },
   Home: null,
   Store: null,
   ProductGroup: null,
@@ -250,10 +248,6 @@ export const above = (
 
 /** Whether a page says itself where it stands, as it knows more of that than the menu. */
 export const isPlaced = ({ _tag }: CustomerRoute): boolean => _tag === "Article" || _tag === "HelpCategory";
-
-/** The pages about the account itself. */
-export const ownFor = (session: CustomerSession, site: SiteView): ReadonlyArray<Entry> =>
-  reach(session, site, "account");
 
 /**
  * The pages before the door: they have a form and the name of the company, and no way around them. Most of them are where

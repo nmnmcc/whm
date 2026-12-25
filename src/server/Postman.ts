@@ -38,7 +38,7 @@ import { ModuleError } from "./modules/ModuleError.ts";
 import { type Herald, inquiry, Office } from "./Operation.ts";
 import type { Registry } from "./plugins/Registry.ts";
 import type { Vault } from "./security/Vault.ts";
-import { followingPage, Site, unsubscribeCall, unsubscribePage } from "./Site.ts";
+import { followingPage, Site, unsubscribeCall, unsubscribePage, Within } from "./Site.ts";
 import type { Storage } from "./stores/Storage.ts";
 import { wordingFor } from "./Wording.ts";
 
@@ -257,7 +257,8 @@ const deliver = Effect.fn("Postman.deliver")(function* (mail: Mail) {
       ? undefined
       : yield* read.query.mailTemplates.findFirst({ where: { message: message._tag }, with: { files: true } });
   if (changed?.disabled === true) return undefined;
-  const subject: Subject = yield* subjectOf(message);
+  const account = "customerId" in recipient ? recipient.customerId : null;
+  const subject: Subject = yield* Effect.provideService(subjectOf(message), Within, account);
   const template = subject.template ?? changed ?? unchanged;
   const { delivery, files } = template;
   const readers = yield* readersOf(recipient, message, subject);

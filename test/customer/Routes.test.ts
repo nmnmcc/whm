@@ -2,6 +2,7 @@ import { assert, describe, it } from "@effect/vitest";
 import { Array, Option, pipe, Record, type Schema, SchemaAST } from "effect";
 
 import { CustomerRoute, isSecret, needsChoice, pageAt } from "#customer/routes";
+import { accountInAddress } from "#domain/api/Access";
 import { secretParam } from "#domain/SecretAddress";
 import { TicketNumber } from "#domain/Support";
 import { StaffRoute } from "#staff/routes";
@@ -33,6 +34,12 @@ describe("Routes", () => {
     assert.isTrue(isSecret({ _tag: "VerifyEmail", params, search: {} }));
     assert.isTrue(isSecret({ _tag: "Unsubscribe", params, search: {} }));
     assert.isFalse(isSecret({ _tag: "Accounts", params: {}, search: {} }));
+    // A page that leads on to such an address names it.
+    const next = CustomerRoute.Invitation.href({ params: { token: "secret" } });
+    assert.isTrue(isSecret({ _tag: "SignIn", params: {}, search: { next } }));
+    assert.isTrue(isSecret({ _tag: "Recover", params: {}, search: { next } }));
+    assert.isFalse(isSecret({ _tag: "SignIn", params: {}, search: { next: CustomerRoute.Invoices.href() } }));
+    assert.isFalse(isSecret({ _tag: "SignIn", params: {}, search: { next: "https://elsewhere.example" } }));
   });
 
   it("calls what may be any text in an address a token, as nothing else says that it is no secret", () => {
@@ -48,5 +55,13 @@ describe("Routes", () => {
         ),
     );
     assert.deepStrictEqual(free, []);
+  });
+
+  it("leaves the word that names the account of a tab to that, on every page", () => {
+    const taken = Array.filter(Record.toEntries(CustomerRoute.routes), ([, { search }]) => accountInAddress in search);
+    assert.deepStrictEqual(
+      Array.map(taken, ([name]) => name),
+      [],
+    );
   });
 });
