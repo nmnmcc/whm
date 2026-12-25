@@ -43,12 +43,14 @@ import { quantityText } from "#localization/Measures";
 
 import { Database, type Failure, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
+import * as Search from "./database/Search.ts";
 import type { Content } from "./Invoices.ts";
 import { refuse } from "./Ledger.ts";
 import { first, known, Office } from "./Operation.ts";
 import { abilitiesOf } from "./plugins/Registry.ts";
 import * as Premiums from "./Premiums.ts";
 import { standing } from "./Promotions.ts";
+import * as Reach from "./Reach.ts";
 import * as Services from "./Services.ts";
 import * as Taxes from "./Taxes.ts";
 import { termsOf } from "./Terms.ts";
@@ -832,7 +834,10 @@ const parentFor = Effect.fnUntraced(function* (id: ServiceId, buyer: Buyer) {
   const { read } = yield* Database;
   // Nobody learns here whether somebody else has a service.
   if (Predicate.isNull(buyer.id)) return yield* refuse("addon_not_offered");
-  const service = yield* read.query.services.findFirst({ where: { id, customerId: buyer.id } });
+  const isReached = yield* Reach.ofServices;
+  const service = yield* read.query.services.findFirst({
+    where: { id, customerId: buyer.id, RAW: (one) => Search.given(isReached(one)) },
+  });
   if (service === undefined || Predicate.isNull(service.productId)) return yield* refuse("addon_not_offered");
   yield* Services.requireChangeable(service);
   return { service, product: yield* known(findProduct(service.productId, buyer.currency)) };

@@ -14,6 +14,7 @@ export const relations = defineRelations(schema, (r) => ({
     }),
     passkeys: r.many.passkeys(),
     keys: r.many.apiKeys(),
+    links: r.many.tokens({ from: r.admins.id, to: r.tokens.adminId }),
   },
   roles: { admins: r.many.admins() },
   identityProviders: { identities: r.many.identities() },

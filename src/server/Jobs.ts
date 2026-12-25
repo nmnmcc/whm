@@ -61,6 +61,7 @@ const laneOf = Job.match({
   Compare: (): Lane => "upkeep",
   EndTrial: (): Lane => "work",
   Publish: (): Lane => "work",
+  HandOver: (): Lane => "work",
   Daily: (): Lane => "upkeep",
   Look: (): Lane => "upkeep",
   // Files take long to move, and nothing else waits for that.
@@ -290,6 +291,10 @@ export const askAccounts = (serverId: ServerId) =>
 /** Has the account of a trial of a product deleted. */
 export const endTrial = (trialId: TrialId) =>
   Jobs.use((jobs) => jobs.offer({ _tag: "EndTrial", trialId }, { id: `endTrial:${trialId}` }));
+
+/** Has the work of a colleague who has left given to others. */
+export const handOn = (work: Omit<Extract<Job, { _tag: "HandOver" }>, "_tag">) =>
+  Jobs.use((jobs) => jobs.offer({ _tag: "HandOver", ...work }));
 
 /** Has parts of a product published that were to be so by now. */
 export const publishProduct = (due: Omit<Extract<Job, { _tag: "Publish" }>, "_tag">) =>

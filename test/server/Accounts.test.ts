@@ -14,10 +14,11 @@ import type { Person } from "#domain/Person";
 import type { AdminInput } from "#domain/Staff";
 import { CountryCode, Email, HostName } from "#domain/Text";
 import * as Accounts from "#server/Accounts";
-import { Actor, type ActorKind } from "#server/Actor";
+import { Actor, type ActorKind, inPerson } from "#server/Actor";
 import * as Credentials from "#server/Credentials";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
+import * as Departures from "#server/Departures";
 import * as Entrance from "#server/Entrance";
 import * as Erasure from "#server/Erasure";
 import * as Installations from "#server/Installations";
@@ -416,13 +417,15 @@ const install = Installations.install({
   administrator: { name: "Root", email: Email.make("root@example.com"), language: "ja", password },
 });
 
+const nobody = { tickets: null, todos: null, projects: null, waiting: null };
+
 const firstAdmin = Effect.gen(function* () {
   yield* install;
   const { read } = yield* Database;
   return yield* known(read.query.admins.findFirst({ with: { role: true } }));
 });
 
-const acting = (id: AdminId) => as({ _tag: "Admin", id, ip: here, program: null });
+const acting = (id: AdminId) => as(inPerson(id, here));
 
 const leave = (id: AdminId) =>
   answer(
@@ -444,14 +447,13 @@ const hire = (name: string, permissions: ReadonlyArray<Permission>) =>
       roleId: yield* operation(Staff.addRole({ name, permissions, leavesOut: [] })),
       departments: [],
       notices: {},
-      disabled: false,
     };
-    const id = yield* operation(Staff.add(input));
+    const id = yield* World.invite(email, input.roleId);
     yield* operation(
       Writer.use((writer) =>
         writer
           .update(tables.admins)
-          .set({ passwordHash, passwordSince: DateTime.makeUnsafe(0) })
+          .set({ name, passwordHash, passwordSince: DateTime.makeUnsafe(0) })
           .where(eq(tables.admins.id, id)),
       ),
     );
@@ -531,24 +533,16 @@ layer(World.layer, { buildPerTest: true })("Administrators", (test) => {
   test.effect("always keep one who may do everything", () =>
     Effect.gen(function* () {
       const root = yield* firstAdmin;
-      const { departments, ...input }: AdminInput = { ...root, departments: [], disabled: true };
-      assert.strictEqual(
-        yield* answer(
-          operation(
-            Staff.edit(root.id, {
-              departments,
-              disabled: input.disabled,
-              email: input.email,
-              language: input.language,
-              name: input.name,
-              notices: input.notices,
-              roleId: input.roleId,
-              timeZone: input.timeZone,
-            }),
-          ).pipe(acting(root.id)),
-        ),
-        "admins_full_access",
-      );
+      const going = (when: DateTime.Utc | null) =>
+        answer(
+          operation(Departures.leave(root.id, { at: when, heirs: nobody, removesKeys: false })).pipe(acting(root.id)),
+        );
+      assert.strictEqual(yield* going(null), "admins_full_access");
+      // Whoever is to leave soon is not the one who stays.
+      const later = DateTime.add(yield* DateTime.now, { days: 1 });
+      assert.strictEqual(yield* going(later), "admins_full_access");
+      yield* hire("Second", ["all"]);
+      assert.strictEqual(yield* going(later), "done");
     }),
   );
 
@@ -578,10 +572,16 @@ layer(World.layer, { buildPerTest: true })("Administrators", (test) => {
       for (const elsewhere of ["198.51.100.9", "unknown"]) {
         World.isWith(yield* Effect.flip(Staff.ofKey(key, elsewhere)), { why: "network" });
       }
-      yield* operation(Staff.edit(agent.id, { ...agent.input, disabled: true }));
+      yield* operation(Departures.leave(agent.id, { at: null, heirs: nobody, removesKeys: false }));
       assert.isTrue(Option.isNone(yield* Sessions.staffOf(token, "")));
       World.isWith(yield* Effect.flip(Staff.ofKey(key, "192.0.2.9")), { why: "unknown" });
       assert.strictEqual(yield* answer(agent.signIn), "account_closed");
+      // The key only rests until they are back.
+      yield* operation(Staff.comeBack(agent.id));
+      World.isWith((yield* Staff.ofKey(key, "192.0.2.9")).session, { id: agent.id });
+      yield* operation(Departures.leave(agent.id, { at: null, heirs: nobody, removesKeys: true }));
+      yield* operation(Staff.comeBack(agent.id));
+      World.isWith(yield* Effect.flip(Staff.ofKey(key, "192.0.2.9")), { why: "unknown" });
     }),
   );
 
@@ -600,7 +600,7 @@ layer(World.layer, { buildPerTest: true })("Administrators", (test) => {
       const { program, session } = yield* Staff.ofKey(key, here);
       assert.deepStrictEqual(session.permissions, ["admins", "admins.change"]);
 
-      const byProgram = as({ _tag: "Admin", id: chief.id, ip: here, program });
+      const byProgram = as({ ...inPerson(chief.id, here), program });
       yield* operation(Staff.addRole({ name: "Clerk", permissions: ["admins"], leavesOut: [] })).pipe(byProgram);
       // The administrator could give this away, but the key is not for that.
       const beyond = operation(Staff.addRole({ name: "Desk", permissions: ["customers"], leavesOut: [] }));
@@ -638,7 +638,7 @@ layer(World.layer, { buildPerTest: true })("Administrators", (test) => {
         Staff.addKey(agent.id, { description: "Portal", permissions: ["customers.act"], networks: [], days: null }),
       );
       const { program } = yield* Staff.ofKey(key, here);
-      const byProgram = as({ _tag: "Admin", id: agent.id, ip: here, program });
+      const byProgram = as({ ...inPerson(agent.id, here), program });
       const begun = yield* World.onAccount(customerId, Sessions.act(agent, Redacted.make(""))).pipe(byProgram);
       assert.isTrue(yield* isSignedIn(begun));
       // It is good where the key is, and as long as the key may do that.

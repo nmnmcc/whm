@@ -17,7 +17,7 @@ import type {
 } from "#domain/Support";
 import { Email } from "#domain/Text";
 import { always } from "#domain/WorkTime";
-import type { ActorKind } from "#server/Actor";
+import { type ActorKind, inPerson } from "#server/Actor";
 import { withFiles } from "#server/Attachments";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
@@ -113,12 +113,12 @@ layer(Post.layer, { buildPerTest: true })("Filing", (test) => {
       const latest = Effect.map(staffView(admin, ticket.id), ({ events }) => events[0]?.id ?? null);
       const file = (who: ActorKind, values: TicketEdit, seen: ActivityId | null) =>
         answerOf(operation(Filing.edit(ticket.id, { ...values, seen })).pipe(as(who)));
-      const person = { _tag: "Admin", id: admin, ip, program: null } as const;
+      const person = inPerson(admin, ip);
       const { key } = yield* operation(
         Staff.addKey(admin, { description: "Robot", permissions: ["all"], networks: [], days: null }),
       ).pipe(as(person));
       const { program: robot } = yield* Staff.ofKey(key, ip);
-      const program = { ...person, program: robot } as const;
+      const program = { ...person, program: robot };
 
       const opened = yield* latest;
       yield* reply(id, ticket.number);

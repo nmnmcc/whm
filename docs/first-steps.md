@@ -158,9 +158,11 @@ An extension can do without a registrar. Then staff register each domain by hand
 
 **Settings → Roles** has **Full access** and **Support** from the start. Add roles as you need them: each permission
 lets its owner see a part of wsctl, change it, or [do something in it that more depends on](security.md#roles). Then add
-people in **Settings → Administrators**. Each gets a mail with a link that works for seven days. Its page says who has made
-the account and which role it has. There they check their name and choose a [passkey or a password](security.md#two-steps),
-and are signed in. Nobody can give away permissions that they do not have themselves.
+people in **Settings → Administrators**: enter their addresses, up to 20 at once, and choose a role, the language of the mail
+and for how many days its link works. Its page says who has made the account and which role it has. There they enter their
+name and choose a [passkey or a password](security.md#two-steps), and are signed in. Until then they are listed by their
+address, and a link that has expired is sent again on the page of that person. Nobody can give away permissions that they do
+not have themselves.
 
 In **Settings → Departments**, give each department its address. For each person, choose whose tickets they see and
 [what they get mails about](mail.md#what-is-sent-and-to-whom), which they can change in their profile.

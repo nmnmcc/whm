@@ -6,7 +6,7 @@ import { TemplateName } from "#domain/Templates";
 import { Line } from "#domain/Text";
 import { Email } from "#domain/Text";
 import { catalogs } from "#localization/Catalogs";
-import { Actor } from "#server/Actor";
+import { Actor, inPerson } from "#server/Actor";
 import { Database } from "#server/database/Database";
 import type { Letter } from "#server/mail/Mailer";
 import { inquiry, operation } from "#server/Operation";
@@ -149,7 +149,7 @@ layer(Post.layer, { buildPerTest: true })("Templates", (test) => {
           language: "pt-BR",
           draft: draft("{{ticket}}", "{{greeting}}"),
         }),
-      ).pipe(Effect.provideService(Actor, { _tag: "Admin", id, ip: "", program: null }));
+      ).pipe(Effect.provideService(Actor, inPerson(id)));
       yield* trial;
       const letter = yield* Post.onlyLetter;
       assert.strictEqual(letter.to.address, "grace@example.com");

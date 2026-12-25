@@ -358,6 +358,7 @@ export const denial: Messages["denial"] = {
     second_step: "Second step for signing in not set up",
     network: "Key not valid in the network of this call",
     read_only: "Key only for reading",
+    looks_as_role: "Only for looking: shown as another role",
     blocked: "Site not available from this network",
     other_site: "Sent by another website; nothing changed",
   },

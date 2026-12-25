@@ -66,6 +66,7 @@ fails, so that a new page cannot forget them.
 Owners change all of that at any time, and it counts from the next page on. A member who may change members gives others nothing
 that they do not have themselves, no longer than they have it, and no way without a second step if theirs demands one. They
 have no say about a member or an invitation with more than that, so that they send no such invitation to another address either.
+What a member was [allowed for a while](#asking-for-more) counts as theirs here as long as it lasts, but not as something to give.
 Nobody changes what they may do themselves. On the page of a member is what they did in the account lately.
 
 Members can leave an account by themselves, in the menu at the end of its row in **Accounts**. Before they do, it says which mails
@@ -82,6 +83,8 @@ a member who may change them, allows or declines it:
 
 - To ask changes nothing. Whoever allows it [confirms first that it is them](#before-what-weighs-much). Nobody allows themselves
   anything, nor others what they do not have for good themselves.
+- An answer is to the request that the page shows. If the member has asked for something else meanwhile, nothing is allowed or
+  declined: the page says that the request exists no longer, and shows the new one once it is loaded again.
 - What is allowed for a while ends by itself, also where the member is signed in, at most a minute late. **End** on their page
   ends it before. With such a permission a member does what others with it do, but mails do not bring them passwords of services.
 - A request that nobody answers is void after 7 days. Whoever asks for something else before that asks for both with it, and
@@ -517,7 +520,7 @@ its secret, for an ID token signed with RS256 and a token with which it asks for
 back at once. Under **Sign-in and security** they see the applications that they have allowed and withdraw them; the
 tokens then stop working, and the application has to ask again.
 
-wsctl sends nobody to an address that the application has not named. PKCE with `S256` is used if the application sends a
+wsctl sends nobody to an address that the application has not named, or names no more when they answer. PKCE with `S256` is used if the application sends a
 challenge, and `prompt=none` and `prompt=consent` are understood. The subject is the same for every application, and the log
 says who allowed or withdrew what. **New secret** gives an application a new secret, and the old one stops working at once.
 
@@ -589,8 +592,27 @@ neither sees passwords nor acts as a customer, and it deletes nothing.
 Nobody can give away more than they have: not in a role, not with an account, not with an API key. There is always at least
 one administrator who may do everything. The database refuses to let the last one go.
 
+To see what a role shows, choose **View as this role** on its page, unless it may do more than you. You then get the pages with the
+permissions of that role, and can change nothing. A bar above every page says so, and its **Exit** ends it. It is only about the
+browser in which you do it.
+
 **Customers** decide the same [for the members of their account](#people-and-accounts). What belongs to other customers does not exist for a
 customer, and that is also what the API says.
+
+## Colleagues who leave
+
+**Settings → Administrators** leads to a page for each colleague, with their work, where they are signed in, their API keys and what
+they have done. **Lock account** is there for whoever leaves:
+
+- Without a time it happens at once: they are signed out everywhere, and neither their password nor their API keys let anybody in.
+  With a time wsctl does it then. Until it comes, **Call off locking** has them stay.
+- Under **Hand over** you choose who goes on with their open tickets, their to-dos, their projects with the tasks in them, and what
+  else [waits](operating.md#what-waits) for them. Whoever gets the tickets also takes their place in the rules that assign
+  tickets. What goes to **Nobody** is there for everyone who may see it. That takes a moment after the account is locked.
+- What they have written and done stays under their name.
+
+**Unlock account** lets them in again with the password and the second step that they had. What others have taken over by then
+stays with them. The last administrator who may do everything can neither be locked nor be planned to be.
 
 ## Limits
 

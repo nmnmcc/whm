@@ -358,6 +358,7 @@ export const denial: Messages["denial"] = {
     second_step: "ログインの 2 段階認証が設定されていません",
     network: "このキーは呼び出し元のネットワークでは使えません",
     read_only: "閲覧専用のキーです",
+    looks_as_role: "別の役割での表示中は閲覧のみです",
     blocked: "このネットワークからはサイトにアクセスできません",
     other_site: "別のウェブサイトから送信されました。変更はありません",
   },
