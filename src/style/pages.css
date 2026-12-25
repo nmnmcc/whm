@@ -694,7 +694,7 @@
     }
     & .button {
       padding-inline: 0.25rem;
-      font-size: var(--size-14);
+      font: 700 var(--size-14) var(--face);
     }
     & tbody th {
       grid-column: 1 / -1;
