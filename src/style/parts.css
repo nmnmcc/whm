@@ -124,6 +124,10 @@
 }
 .late {
   color: var(--bad-strong);
+
+  &.due {
+    font-weight: 700;
+  }
 }
 @media (width >= 840px) {
   .only-narrow {
@@ -1292,6 +1296,10 @@ div.empty {
       & > a:first-child {
         text-decoration: none;
       }
+      /* Where nothing stands beside the name, it has the whole line. */
+      &:last-child {
+        grid-column: 1 / -1;
+      }
     }
     /* Boxes stand two and two, each before its name. */
     & tbody tr:has(> .cell-box) {
@@ -1572,6 +1580,7 @@ div.empty {
 .filter-end {
   display: grid;
   align-items: center;
+  justify-items: start;
   block-size: 3rem;
 }
 /* As narrow as this, the list below has turned into blocks. It is wider by the space at both edges. */
@@ -1599,6 +1608,24 @@ div.empty {
       display: none;
     }
   }
+}
+
+/* Above a slim list there is room for a search and the order, and below them for what else somebody has asked. */
+.filter-brief > .filter-fields {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 9rem);
+  gap: 0.5rem;
+
+  & > .field:not(.filter-text) {
+    grid-column: auto;
+  }
+  & > :is(.field:nth-child(n + 3), .filter-end) {
+    grid-column: 1 / -1;
+  }
+}
+/* It belongs to the list below it. */
+.inbox {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
 }
 
 /* What can be done to the rows that are chosen. It stays in view while the list goes by. */

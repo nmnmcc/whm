@@ -40,6 +40,7 @@ import type {
   IdentityProviderId,
   LetInId,
   MailId,
+  MergerId,
   PasskeyId,
   PayMethodId,
   ProjectId,
@@ -258,6 +259,75 @@ export const customerNotes = snakeCase.table(
     editedAt: instant(),
   },
   (t) => [index().on(t.customerId, t.id), index().on(t.adminId)],
+);
+
+/**
+ * Another account that has become part of this one, and can still be split off again. The other one is no more, and what
+ * its row said is kept here. As soon as that cannot be taken back any more, there is no merger either.
+ */
+export const mergers = snakeCase.table(
+  "mergers",
+  {
+    id: id<MergerId>(),
+    customerId: uuid()
+      .$type<CustomerId>()
+      .notNull()
+      .references(() => customers.id),
+    formerId: uuid().$type<CustomerId>().notNull(),
+    /** Whose the other account was. Without them nobody could have it again, so who goes makes the merger final first. */
+    ownerId: uuid()
+      .$type<UserId>()
+      .notNull()
+      .references(() => users.id),
+    /** The row of the other account, as the database writes it. */
+    former: json(Schema.Struct({ name: Schema.String, email: Schema.String })).notNull(),
+    /** The last day on which they can be split. */
+    until: day().notNull(),
+  },
+  // An account that takes in another one, or goes itself, does so after the last merger is final.
+  (t) => [
+    unique("mergers_customer_once").on(t.customerId),
+    unique("mergers_former_once").on(t.formerId),
+    index().on(t.ownerId),
+  ],
+);
+
+/** Where a record was when two accounts became one. */
+export const mergedRecordKind = pgEnum("merged_record_kind", [
+  /** It was in the account that remains already. */
+  "own",
+  /** It came with the other one. */
+  "moved",
+  /** It was made for the merger, such as the access of the other owner. */
+  "made",
+  /** It is taken out as long as they are one, as there is room for one only. */
+  "aside",
+  /** Some of what it says has become something else. */
+  "changed",
+  /** It names records of both accounts, and did so before. */
+  "between",
+]);
+
+/** The records of two accounts that have become one, and whose they were. */
+export const mergerRecords = snakeCase.table(
+  "merger_records",
+  {
+    mergerId: uuid()
+      .$type<MergerId>()
+      .notNull()
+      .references(() => mergers.id, { onDelete: "cascade" }),
+    /** The table that it is in. */
+    holder: text().notNull(),
+    /** What the primary key of that says, without the account. */
+    key: jsonb().notNull(),
+    kind: mergedRecordKind().notNull(),
+    /** The whole row that is aside, or what some columns said before, as `was`, and what they `became`. */
+    row: jsonb(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.mergerId, t.kind, t.holder, t.key] }),
+    check("merger_records_row", sql`(${t.kind} in ('aside', 'changed')) = (${t.row} is not null)`),
+  ],
 );
 
 /** Two accounts of which somebody has said that they do not belong to the same customer, whatever is alike. */

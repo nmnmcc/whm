@@ -53,6 +53,8 @@ export const Filing = Html.component({
     assignee: StaffTicketView.fields.assignee,
     customerId: Schema.NullOr(CustomerId),
     choices: Choices,
+    /** Whether only what is changed often is there, for want of room. */
+    isBrief: Schema.Boolean,
   }),
   model: Schema.Struct({
     /** What is typed of the next tag. */
@@ -87,7 +89,7 @@ export const Filing = Html.component({
       const { rights, texts, visit, words } = h.reads;
       const { vocabulary } = words.messages;
       const { newTicket, ticket: own, tickets } = texts.support;
-      const { assignee, choices, customerId, filing } = h.props;
+      const { assignee, choices, customerId, filing, isBrief } = h.props;
       const { colleagues, departments, statuses } = choices;
 
       const choosing = <A extends string | null>(
@@ -176,7 +178,8 @@ export const Filing = Html.component({
                   ),
                 ),
           ),
-          customerId !== null &&
+          !isBrief &&
+            customerId !== null &&
             ServicesOf(h, {
               props: { chosen: customerId },
               view: ({ services }) =>
@@ -191,16 +194,17 @@ export const Filing = Html.component({
                     ),
                 ),
             }),
-          choosing(
-            "closedBy",
-            vocabulary.ticketField.closedBy,
-            filing.closedBy,
-            [
-              { value: null, label: own.asDepartment },
-              ...Array.map(Closers.literals, (value) => ({ value, label: vocabulary.closers[value] })),
-            ],
-            (closedBy) => ({ closedBy }),
-          ),
+          !isBrief &&
+            choosing(
+              "closedBy",
+              vocabulary.ticketField.closedBy,
+              filing.closedBy,
+              [
+                { value: null, label: own.asDepartment },
+                ...Array.map(Closers.literals, (value) => ({ value, label: vocabulary.closers[value] })),
+              ],
+              (closedBy) => ({ closedBy }),
+            ),
         );
       return h.section.class("card stack").children(h.h2(own.filing), shown);
     },

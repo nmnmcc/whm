@@ -41,6 +41,8 @@ export const Part = Schema.TaggedUnion({
     options: Schema.Array(Schema.Struct({ value: Schema.String, label: Schema.String })),
     /** What is shown without a choice, if that is not everything. */
     none: Schema.UndefinedOr(Schema.String),
+    /** Whether a view above the filter asks it. It is not cleared with the rest, or the view would be another one. */
+    isOfView: Schema.Boolean,
   },
   /** The order that the list is in. On a wide screen the heads of its columns have that. */
   Order: { now: Schema.String, columns: Schema.Array(Schema.Struct({ by: Schema.String, label: Schema.String })) },
@@ -50,6 +52,9 @@ export type Part = typeof Part.Type;
 /** What the address has of it that leaves something out of the list: one name, or two for the ends of a span. */
 const entriesOf = (part: Part): ReadonlyArray<{ readonly name: string; readonly value: string | undefined }> =>
   part._tag === "Order" ? [] : part._tag === "Span" ? [part.from, part.until] : [part];
+
+/** What of it is cleared. */
+const clearedOf = (part: Part) => (part._tag === "Choice" && part.isOfView ? [] : entriesOf(part));
 
 /** Whether the address says something of it. */
 export const isSaid = (part: Part): boolean => Array.some(entriesOf(part), ({ value }) => value !== undefined);
@@ -85,7 +90,10 @@ export const FilterChoice = <A extends string>({
 }: Named<A> & {
   readonly options: ReadonlyArray<{ readonly value: A; readonly label: string }>;
   readonly none?: string;
-}): Part => ({ _tag: "Choice", none, ...choice });
+}): Part => ({ _tag: "Choice", none, isOfView: false, ...choice });
+
+/** The same choice below views, one of which asks it if that is the one that is shown. */
+export const ofView = (isOfView: boolean, part: Part): Part => (part._tag === "Choice" ? { ...part, isOfView } : part);
 
 /** The columns by which the list can be put in order, with their names. */
 export const FilterOrder = <By extends string>({ now }: Sorting<By>, names: Readonly<Record<By, string>>): Part => ({
@@ -122,7 +130,11 @@ const narrow = (patch: Readonly<Record<string, string | undefined>>) =>
 
 const Bar = Html.component({
   name: "Filter",
-  props: Schema.Struct({ parts: Schema.Array(Part) }),
+  props: Schema.Struct({
+    parts: Schema.Array(Part),
+    /** Whether it stands above a list with little room: the first two beside each other, and all of them open. */
+    isBrief: Schema.Boolean,
+  }),
   model: Schema.Struct({
     /** What is in a field, and not in the address yet. */
     typed: Schema.NullOr(Schema.Struct({ name: Schema.String, text: Schema.String })),
@@ -152,7 +164,7 @@ const Bar = Html.component({
           $.evolve({ typed: () => null, byDays: () => null }).run(
             narrow(
               Record.fromEntries(
-                Array.map(Array.flatMap($.props.parts, entriesOf), ({ name }) => [name, undefined] as const),
+                Array.map(Array.flatMap($.props.parts, clearedOf), ({ name }) => [name, undefined] as const),
               ),
             ),
           ),
@@ -165,7 +177,7 @@ const Bar = Html.component({
         ),
     ],
     view: (h, { byDays, isUnfolded, typed }) => {
-      const { parts } = h.props;
+      const { isBrief, parts } = h.props;
       const { messages, today } = h.reads.words;
       const { common } = messages;
       const field = (name: string, label: string) => ({ id: h.id(name), name, label, isRequired: false });
@@ -289,17 +301,18 @@ const Bar = Html.component({
       const texts = Array.filter(parts, ({ _tag }) => _tag === "Text");
       const others = Array.filter(parts, ({ _tag }) => _tag !== "Text");
       const isAlone = Array.isReadonlyArrayEmpty(texts) || Array.isReadonlyArrayEmpty(others);
-      const isNarrowed = Array.some(Array.flatMap(parts, entriesOf), ({ value }) => value !== undefined);
+      const isNarrowed = Array.some(Array.flatMap(parts, clearedOf), ({ value }) => value !== undefined);
       return h.div
-        .class("filter")
+        .class("filter", isBrief && "filter-brief")
         .attr("role", "search")
         .children(
           h.div
             .class("filter-fields")
-            .attr("data-open", isUnfolded || isAlone ? "" : undefined)
+            .attr("data-open", isUnfolded || isAlone || isBrief ? "" : undefined)
             .children(
               ...Array.map(texts, part),
               !isAlone &&
+                !isBrief &&
                 h.div
                   .class("filter-more")
                   .children(
@@ -323,4 +336,8 @@ const Bar = Html.component({
 
 /** Parts that do not apply are left out. */
 export const Filter = <M>(h: Html.H<M>, ...parts: ReadonlyArray<Part | false>) =>
-  Bar(h, { props: { parts: Array.filter(parts, (part) => part !== false) } });
+  Bar(h, { props: { parts: Array.filter(parts, (part) => part !== false), isBrief: false } });
+
+/** The same above a list with little room, with those parts that matter there. */
+export const BriefFilter = <M>(h: Html.H<M>, ...parts: ReadonlyArray<Part | false>) =>
+  Bar(h, { props: { parts: Array.filter(parts, (part) => part !== false), isBrief: true } });

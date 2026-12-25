@@ -197,7 +197,7 @@ const Frame = Html.component({
         onSome: (counts) =>
           waitingOf(
             counts,
-            Option.getOrElse(AsyncResult.value(h.queries.tickets), () => []),
+            Option.getOrElse(AsyncResult.value(h.queries.tickets), () => ({ waiting: 0 })),
           ),
       }),
       Queue: Number.sumAll(

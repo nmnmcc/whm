@@ -174,6 +174,7 @@ export const hooks: StaffTexts["hooks"] = {
     AccountClosed: "Conta encerrada",
     CustomerErased: "Cliente eliminado",
     CustomersMerged: "Contas unidas",
+    CustomersSplit: "Contas separadas novamente",
     ProfileChanged: "Dados da conta alterados",
     TermChanged: "Condições do cliente alteradas",
     GroupChanged: "Grupo do cliente alterado",

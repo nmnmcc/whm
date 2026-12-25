@@ -4,7 +4,7 @@ import { AsyncResult } from "effect/reactivity";
 import { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { Filter, FilterChoice, FilterOrder, FilterText } from "#components/Filter";
+import { Filter, FilterChoice, FilterOrder, FilterText, ofView } from "#components/Filter";
 import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
@@ -184,6 +184,7 @@ export const Projects = Html.component({
         // Those that wsctl gives by itself say nothing else than how a project stands.
         ...Array.filter(statusesIn(words, statuses), ({ value }) => value !== "open" && value !== "done"),
       ];
+      const isOfTab = Array.some(tabs, ({ isCurrent }) => isCurrent);
       const parts = (byState: ReturnType<typeof FilterChoice>) => [
         FilterText({ label: own.search, name: "search", value: search }),
         FilterChoice({
@@ -192,8 +193,8 @@ export const Projects = Html.component({
           value: assigneeId,
           options: colleaguesIn(workers, visit.session, texts.support.tickets.me),
         }),
-        byState,
-        ChoiceOfDue(texts, due),
+        ofView(isOfTab, byState),
+        ofView(isOfTab, ChoiceOfDue(texts, due)),
       ];
       const choice = { label: own.state, name: "state" };
       // The list has those that go on unless it is asked for more, so that going back to them clears the choice.
