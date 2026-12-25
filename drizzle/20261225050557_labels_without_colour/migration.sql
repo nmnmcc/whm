@@ -1,0 +1,1 @@
+ALTER TABLE "order_labels" DROP COLUMN "hue";

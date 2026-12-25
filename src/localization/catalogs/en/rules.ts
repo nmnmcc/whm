@@ -210,7 +210,7 @@ export const rule: Messages["rule"] = {
   order_label_unfit: "Label is for orders with another status",
   order_not_refunded: "Order cancelled, amount now credit of the account; refund by the payment provider failed",
   order_not_withdrawn: "Order neither cancelled nor marked as fraud",
-  order_labels_name_taken: "Name already used by another order status",
+  order_labels_name_taken: "Name already used by another label",
   record_needed: "Not ended yet, or named on a valid invoice",
   passkey_alone: "Passkey without a check of the person; only as second step after the password",
   passkey_missing: "No passkey used",

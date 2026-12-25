@@ -26,7 +26,6 @@ import { TranslatedLine } from "./Translated.ts";
 import {
   DomainKind,
   DomainStatus,
-  Hue,
   type InvoiceStatus,
   OrderStatus,
   OwnOrderStatus,
@@ -113,18 +112,35 @@ export const Refusal = Schema.Struct({
 });
 export type Refusal = typeof Refusal.Type;
 
-/** What the operator calls some of the orders that have a status. Only staff see it. */
-export const OrderLabelInput = Schema.Struct({
+const orderLabel = {
   name: Line,
-  hue: Schema.NullOr(Hue),
+  /** It is for orders with this status alone. */
   status: OrderStatus,
-  /** Those with smaller numbers come first. */
-  position: Schema.Int,
-});
-export type OrderLabelInput = typeof OrderLabelInput.Type;
+};
 
-export const OrderLabel = Schema.Struct({ id: OrderLabelId, ...OrderLabelInput.fields });
+/** What the operator calls some of the orders that have a status. Only staff see it. */
+export const OrderLabel = Schema.Struct({ id: OrderLabelId, ...orderLabel });
 export type OrderLabel = typeof OrderLabel.Type;
+
+export const OrderLabelView = Schema.Struct({
+  ...OrderLabel.fields,
+  /** How many orders have it. */
+  orders: Schema.Int,
+});
+export type OrderLabelView = typeof OrderLabelView.Type;
+
+/** One of the labels as it shall be. A new one has no ID yet. */
+export const OrderLabelDraft = Schema.Struct({ id: Schema.NullOr(OrderLabelId), ...orderLabel });
+export type OrderLabelDraft = typeof OrderLabelDraft.Type;
+
+/** What there shall be of labels. One that is named nowhere, as somebody has just added it, stays and comes last. */
+export const OrderLabelsInput = Schema.Struct({
+  /** In the order in which they are offered. */
+  labels: Schema.Array(OrderLabelDraft),
+  /** Those that are deleted. Orders that had one keep their status. */
+  removed: Schema.Array(OrderLabelId),
+});
+export type OrderLabelsInput = typeof OrderLabelsInput.Type;
 
 /** The label that an order gets, or none. */
 export const Labelling = Schema.Struct({ labelId: Schema.NullOr(OrderLabelId) });

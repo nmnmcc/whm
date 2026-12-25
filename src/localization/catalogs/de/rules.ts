@@ -211,7 +211,7 @@ export const rule: Messages["rule"] = {
   order_not_refunded:
     "Bestellung storniert, Betrag jetzt Guthaben des Kontos; Erstattung durch den Zahlungsanbieter fehlgeschlagen",
   order_not_withdrawn: "Bestellung weder storniert noch als Betrug markiert",
-  order_labels_name_taken: "Name bereits von einem anderen Bestellstatus verwendet",
+  order_labels_name_taken: "Name bereits von einem anderen Label verwendet",
   record_needed: "Noch nicht beendet oder auf einer gültigen Rechnung genannt",
   passkey_alone: "Passkey ohne Prüfung der Person; nur als zweiter Schritt nach dem Passwort",
   passkey_missing: "Kein Passkey verwendet",

@@ -128,6 +128,9 @@ export const common: Common = {
     up: (name: string) => `Mover ${name} para cima`,
     down: (name: string) => `Mover ${name} para baixo`,
     place: (name: string, place: Count, all: Count) => `${name}: posição ${place.text} de ${all.text}`,
+    grip: (name: string) => `Mover ${name}`,
+    lifted: (name: string) => `Movendo ${name}. As setas escolhem a posição, Enter solta, Esc cancela`,
+    back: (name: string, place: Count, all: Count) => `${name} não foi movido, posição ${place.text} de ${all.text}`,
   },
   total: "Total",
   /** Work on several things at once. */

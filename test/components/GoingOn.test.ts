@@ -140,13 +140,13 @@ const Site = Component.provide(
     reads: { words: Words },
     queries: { things: { query: ListThings, args: () => ({}) } },
   }).make({
-    init: () => ({ route: StaffRoute.OrderLabels({ search: {} }) }),
+    init: () => ({ route: StaffRoute.CannedReplies({ search: {} }) }),
     update: { Moved: (_, { route }) => ({ route }) },
     subscriptions: ({ model }) => [
       Router.subscription(StaffRoute, model.route, (route) => ({ _tag: "Moved" as const, route })),
     ],
     view: (h, { route }) =>
-      Telling(h, h.reads.words, () => h.main(route._tag === "OrderLabels" ? Thing(h, {}) : h.p("Liste"))),
+      Telling(h, h.reads.words, () => h.main(route._tag === "CannedReplies" ? Thing(h, {}) : h.p("Liste"))),
   }),
   [{ provider: Words, props: () => reader }, Rights, Around, GoingOn.layer],
 );
@@ -270,7 +270,7 @@ const button = (name: string) => HtmlLocator.role("button", { name });
 const here = Router.Router.useSync((routing) => routing.location().url);
 
 const begin = Effect.gen(function* () {
-  yield* Router.Router.use((routing) => routing.navigate(StaffRoute.OrderLabels.href({ search: {} })));
+  yield* Router.Router.use((routing) => routing.navigate(StaffRoute.CannedReplies.href({ search: {} })));
   const play = yield* HtmlPlay.make(Site, {});
   const { questions } = yield* Server;
   assert.deepStrictEqual(Array.sort(yield* Ref.getAndSet(questions, []), Order.String), ["list", "thing"]);
@@ -299,7 +299,7 @@ for (const flush of ["first", "queued", "last"] as const) {
             const play = yield* begin;
             yield* Ref.set(isWilling, false);
             yield* play.click(button(way));
-            assert.strictEqual(yield* here, StaffRoute.OrderLabels.href({ search: {} }));
+            assert.strictEqual(yield* here, StaffRoute.CannedReplies.href({ search: {} }));
             assert.deepStrictEqual(Array.sort(yield* Ref.get(questions), Order.String), ["list", "thing"]);
           }),
         );

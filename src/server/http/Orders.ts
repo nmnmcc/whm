@@ -82,8 +82,6 @@ export const StaffOrdersLive = HttpApiBuilder.group(Api, "staffOrders", (handler
     labelSeveral: ({ payload: { labelId, orders } }) =>
       Several.each(orders, (id) => on(id, OrderLabels.give(id, labelId))),
     labels: () => inquiry(OrderLabels.list),
-    addLabel: ({ payload }) => operation(OrderLabels.add(payload)),
-    editLabel: ({ params, payload }) => operation(OrderLabels.edit(params.id, payload)),
-    removeLabel: ({ params }) => operation(OrderLabels.remove(params.id)),
+    saveLabels: ({ payload }) => operation(OrderLabels.save(payload)),
   }),
 );

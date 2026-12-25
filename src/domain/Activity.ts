@@ -133,7 +133,6 @@ export const RecordKind = Schema.Literals([
   "networkIssue",
   "optionGroup",
   "order",
-  "orderLabel",
   "picture",
   "plugin",
   "product",
@@ -287,6 +286,8 @@ export const Activity = Schema.TaggedUnion({
   /** The customer has changed what they say about it. */
   OrderNoted: Order,
   OrderLabelled: { ...Order, label: Schema.NullOr(Text) },
+  /** All labels that orders can have from now on, in their order. */
+  OrderLabelsSaved: { labels: Schema.Array(Text) },
   OrderReferred: { ...Order, affiliate: Text },
   OrderNotReferred: Order,
   OrderCredited: { ...Invoice, order: Text, amount: Money },

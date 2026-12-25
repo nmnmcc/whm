@@ -126,6 +126,9 @@ export const common: Common = {
     up: (name: string) => `上移${name}`,
     down: (name: string) => `下移${name}`,
     place: (name: string, place: Count, all: Count) => `${name}：第 ${place.text} 位，共 ${all.text} 位`,
+    grip: (name: string) => `移動${name}`,
+    lifted: (name: string) => `正在移動${name}。以方向鍵選擇位置，按 Enter 放下，按 Esc 取消`,
+    back: (name: string, place: Count, all: Count) => `${name}未移動，第 ${place.text} 位，共 ${all.text} 位`,
   },
   total: "合計",
   /** Work on several things at once. */

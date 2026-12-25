@@ -52,7 +52,6 @@ export const view = Effect.gen(function* () {
         hooks: read.$count(hooks, eq(hooks.enabled, true)),
         customFields: read.$count(tables.fields),
         taxRules: read.$count(tables.taxRules),
-        orderLabels: read.$count(tables.orderLabels),
         projectStatuses: read.$count(tables.projectStatuses),
         taskLists: read.$count(tables.taskLists),
         blocks: read.$count(tables.blocks),
