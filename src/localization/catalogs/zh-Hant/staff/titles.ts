@@ -94,6 +94,7 @@ export const titles: StaffTexts["titles"] = {
   TicketStatuses: "工單狀態",
   ProjectStatuses: "專案狀態",
   TaskLists: "任務清單",
+  ReplyTimes: "回覆時限",
   TicketRules: "工單規則",
   MailFilters: "不想收到的郵件",
   OwnWords: "頁面文字",

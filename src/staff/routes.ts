@@ -630,6 +630,7 @@ export const StaffRoute = Route.union({
   TicketStatuses: Route.make("/admin/ticket-statuses", {
     search: { edit: editing(TicketStatusId), remove: Schema.optionalKey(OwnTicketStatusId) },
   }),
+  ReplyTimes: Route.make("/admin/reply-times"),
   TicketRules: Route.make("/admin/ticket-rules", { search: { edit: editing(TicketRuleId) } }),
   ProjectStatuses: Route.make("/admin/project-statuses", {
     search: { edit: editing(ProjectStatusId), remove: Schema.optionalKey(OwnProjectStatusId) },
@@ -1080,6 +1081,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Departments: "settings",
   CustomFields: "settings",
   TicketStatuses: "settings",
+  ReplyTimes: "settings",
   TicketRules: "settings",
   Announcements: "content",
   Articles: "content",

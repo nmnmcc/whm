@@ -217,6 +217,9 @@ export const pages = {
   TicketStatuses: Component.lazy("TicketStatuses", () =>
     import("./pages/support/TicketStatuses.ts").then((file) => file.TicketStatuses),
   ),
+  ReplyTimes: Component.lazy("ReplyTimes", () =>
+    import("./pages/support/ReplyTimes.ts").then((file) => file.ReplyTimes),
+  ),
   TicketRules: Component.lazy("TicketRules", () =>
     import("./pages/support/TicketRules.ts").then((file) => file.TicketRules),
   ),
@@ -506,6 +509,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     ProjectLog: (route) => pages.ProjectLog(h, of(route)),
     ProjectStatuses: (route) => pages.ProjectStatuses(h, of(route)),
     TaskLists: (route) => pages.TaskLists(h, of(route)),
+    ReplyTimes: (route) => pages.ReplyTimes(h, of(route)),
     TicketRules: (route) => pages.TicketRules(h, of(route)),
     Announcements: (route) => pages.Announcements(h, of(route)),
     Articles: (route) => pages.Articles(h, of(route)),

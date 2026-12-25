@@ -94,6 +94,7 @@ export const titles: StaffTexts["titles"] = {
   TicketStatuses: "Statuts des demandes",
   ProjectStatuses: "Statuts des projets",
   TaskLists: "Listes de tâches",
+  ReplyTimes: "Délais de réponse",
   TicketRules: "Règles pour les demandes",
   MailFilters: "E-mails indésirables",
   OwnWords: "Textes des pages",

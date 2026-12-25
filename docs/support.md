@@ -345,23 +345,27 @@ of [notifications](notifications.md#conditions). The same goes for a department.
 
 ## When an answer is due
 
-You can say within which time your staff answer. In the API, all of this is one record, `PUT /api/staff/reply-times`:
+Under **Settings → Reply times** you say within which time your staff answer:
 
-- the **hours** in which somebody is there on each day of the week, and the **rest days** with a name each, on which nobody is
-  there or only for some hours. They are on the clocks of your time zone, also when these are changed for summer. Until you say
-  something else, somebody is always there.
-- the **times**, in minutes of these hours: one for the first answer in a ticket of high, medium and low priority, and one for each
-  answer after that. A department can have others. Without a time, no answer is due.
-- the **reminders**: how long before or after an answer is due somebody gets a mail about it. That is whoever takes care of
+- **Time to reply** has one time for the first answer in a ticket of high, medium and low priority, and one for each answer after
+  that. Type `4` for four hours or `0:30` for half of one: only working hours count. What a department leaves blank is as it is for
+  all, which stands there in grey. Without a time, no answer is due. Beside each stands how many answers were due in the last 30
+  days, and how many of them came in time.
+- **Working hours** are those in which somebody is there on each day of the week. They are on the clocks of your time zone, also when
+  these are changed for summer. Until you say something else, somebody is always there.
+- On **rest days** nobody is there, or only for some hours. Each has a name.
+- **Reminders** say how long before or after an answer is due somebody gets a mail about it. That is whoever takes care of
   the ticket, or the whole department if nobody does; always the whole department; or one person, such as whoever leads the team.
-- whether customers see until when they get an answer, and whether customers and visitors see your hours.
+- **Customer area** says whether customers see until when they get an answer, and whether customers and visitors see your
+  hours.
+
+In the API, all of this is one record, `PUT /api/staff/reply-times`.
 
 An answer within four hours, asked for on a Friday an hour before you close, is due on Monday three hours after you open.
 The time runs from the first message that nobody has answered, and a note of your staff is no answer. What was promised stays: other
 hours, other times or another department change nothing for somebody who waits already. Only another priority does,
 from the moment at which they wrote. While a ticket is put off, or waits for the customer, nothing is due in it.
 
-The same record says how many answers were due in the last 30 days and how many of them came in time, for each department and for all.
 Somebody who still waits after an answer was due counts as one that came too late. A ticket that was closed without an answer
 does not count.
 

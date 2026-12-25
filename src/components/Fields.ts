@@ -1184,6 +1184,8 @@ export const of = <M, Whole extends object>(
     /** Some time in minutes, as hours and minutes. The keys for numbers of a telephone have no colon. */
     duration: (cell: Form.Cell<number, Whole>, { none, unit, ...options }: Counted) =>
       inNotation(cell, durations, options, form.isRequired(cell, noNumber), { placeholder: none, unit }),
+    optionalDuration: (cell: Form.Cell<number | null, Whole>, { none, unit, ...options }: Counted) =>
+      inNotation(cell, optionally(durations), options, form.isRequired(cell, null), { placeholder: none, unit }),
     optionalDecimal: written(optionally(decimals), null),
     rate: (cell: Form.Cell<number, Whole>, options: Labelled) =>
       written(rates, noNumber)(cell, { ...options, unit: "%" }),

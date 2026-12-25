@@ -93,6 +93,7 @@ export const titles = {
   TicketStatuses: "Statuses of tickets",
   ProjectStatuses: "Statuses of projects",
   TaskLists: "Task lists",
+  ReplyTimes: "Reply times",
   TicketRules: "Rules for tickets",
   MailFilters: "Unwanted mail",
   OwnWords: "Page texts",

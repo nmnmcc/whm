@@ -185,6 +185,7 @@ const setup: ReadonlyArray<SetupGroup> = [
     places: [
       rules("support", "ticket"),
       place("Departments", StaffRoute.Departments, "team"),
+      place("ReplyTimes", StaffRoute.ReplyTimes, "schedule"),
       place("TicketStatuses", StaffRoute.TicketStatuses, "flag"),
       place("TicketRules", StaffRoute.TicketRules, "play"),
       rules("mails", "send"),
