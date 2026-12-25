@@ -284,6 +284,12 @@ also for those who are signed in already. Before you change it, it is
 | Staff     | 12 hours           | 7 days            | from 15 minutes on, up to 30 days in any case |
 | Customers | 14 days            | 90 days           | from 1 hour on, up to a year in any case      |
 
+**Without being used** means that nobody was there: no key, no pointer, no scrolling. An open page also asks for what is
+new by itself, and tells wsctl how long ago somebody did something in its window. So a page that somebody has left open does
+not keep them signed in, and whoever writes a long answer stays signed in without sending anything. Somebody who has got
+hold of a session and asks with a program of their own can say what they like there. That is what **In any case after** is
+for.
+
 Once a session is over, its page makes way for the sign-in as soon as it asks for something, and comes back afterwards. If
 something on it was entered and not sent, the page stays as it is, and leads to the sign-in when that is sent. What the page
 shows can be read until then, so lock your screen when you leave.

@@ -1,11 +1,12 @@
 /** What customers do with their account and their tickets. */
 import { assert, layer } from "@effect/vitest";
-import { DateTime, Effect, String, Struct } from "effect";
+import { DateTime, Effect, Number, Option, String, Struct } from "effect";
 import type { Page } from "playwright-core";
 
 import { open, password } from "#demo/Browser";
 import { signIn as enter } from "#demo/Browser";
 import { hanako, joao, lena, staffEmail, written } from "#demo/Sample";
+import { idleHeader } from "#domain/api/Access";
 import { NetworkIssueInput } from "#domain/NetworkIssues";
 import { StaffReplyInput } from "#domain/Support";
 
@@ -100,6 +101,45 @@ layer(services, {
       yield* later;
       yield* asked(() => page.waitForURL("**/login?next=*"));
       assert.deepStrictEqual(dialogs, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("are asked for what is new also while nobody is there, and say so", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      yield* Effect.forEach(
+        [
+          { side: "customer", email: lena, path: "/", polled: "**/api/sign-in/requests" },
+          { side: "staff", email: staffEmail, path: "/admin", polled: "**/api/staff/notices" },
+        ] as const,
+        ({ email, path, polled, side }) =>
+          Effect.gen(function* () {
+            const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en", viewport: wide });
+            yield* signIn(context, url, side, email);
+            const page = yield* opened(context);
+            yield* asked(() => page.clock.install());
+            yield* asked(() => page.goto(at(path), { waitUntil: "networkidle" }));
+            /** How many seconds ago somebody was there, as the page says when it next asks by itself. */
+            const said = Effect.fnUntraced(function* (passes: string) {
+              const [request] = yield* asked(() =>
+                Promise.all([page.waitForRequest(polled), page.clock.fastForward(passes)]),
+              );
+              const told = yield* asked(() => request.headerValue(idleHeader));
+              return Option.getOrThrow(Number.parse(told ?? ""));
+            });
+            assert.isAtLeast(yield* said("20:00"), 1200, side);
+            yield* asked(() => page.keyboard.press("Shift"));
+            assert.isAtMost(yield* said("02:00"), 200, side);
+            // A real wheel turns some time after it was asked to.
+            yield* Effect.forEach(["wheel", "touchmove", "pointerdown"], (sign) =>
+              Effect.gen(function* () {
+                assert.isAtLeast(yield* said("20:00"), 1200, side);
+                yield* asked(() => page.locator("main").dispatchEvent(sign));
+                assert.isAtMost(yield* said("02:00"), 200, `${side} ${sign}`);
+              }),
+            );
+          }),
+      );
     }).pipe(Effect.scoped),
   );
 

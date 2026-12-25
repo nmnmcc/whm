@@ -3,6 +3,7 @@ import { Effect, Layer } from "effect";
 import { HttpRouter } from "effect/http";
 
 import { Site } from "../Site.ts";
+import * as Attending from "./Attending.ts";
 import { Backend } from "./Backend.ts";
 import * as Blocking from "./Blocking.ts";
 import * as Keeping from "./Keeping.ts";
@@ -25,7 +26,7 @@ export const layer = Layer.mergeAll(
   Look.layer,
   Others.layer,
   Websites.layer,
-);
+).pipe(Layer.provide(Attending.layer));
 
 /** Puts routes below the path that the installation has on its host. */
 export const below = Layer.provide(

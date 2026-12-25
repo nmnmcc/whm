@@ -8,6 +8,7 @@ import type { SiteView } from "#domain/Site";
 
 import { Confirmer, confirming } from "./Confirming.ts";
 import type { Signal } from "./Early.ts";
+import { telling } from "./Idle.ts";
 import { noticing, renewing } from "./Outdated.ts";
 import { proving } from "./Proving.ts";
 import { heeding, SessionStanding } from "./SessionOver.ts";
@@ -31,7 +32,8 @@ export const baseOf = ({ url }: SiteView): string => new URL(url).pathname;
  * Calls the API of the installation, which is below `base`. Where wsctl wants
  * to know that a person is there, the puzzle is solved and the request sent
  * again, and so it is where whoever is signed in has to show first that it is
- * them. The page is told when the session is over.
+ * them. The page is told when the session is over, and tells how long ago
+ * somebody was there.
  */
 export const http = (base: string, said: Said) =>
   Layer.effect(
@@ -45,6 +47,7 @@ export const http = (base: string, said: Said) =>
         HttpClient.mapRequest(HttpClientRequest.prependUrl(base)),
         noticing,
         heeding(yield* SessionStanding),
+        yield* telling,
       );
     }),
   ).pipe(Layer.provide([FetchHttpClient.layer, Digest.layerWebCrypto]));
