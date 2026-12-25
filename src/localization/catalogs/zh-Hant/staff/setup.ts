@@ -19,6 +19,8 @@ const ended = {
 export const setup: StaffTexts["setup"] = {
   hub: {
     find: "搜尋設定",
+    value: "值",
+    fields: (count: Count): string => plural(count, { other: `${count.text} 個欄位` }),
     broken: (count: Count) => plural(count, { other: `${count.text} 個連接發生錯誤` }),
     now: {
       mail: (read: string, sending: string) => `收信 ${read}，寄信 ${sending}`,

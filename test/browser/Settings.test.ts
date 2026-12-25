@@ -6,6 +6,7 @@ import type { Page } from "playwright-core";
 import { password } from "#demo/Browser";
 import { colleagueEmail, staffEmail } from "#demo/Sample";
 import { SettingsForm } from "#domain/Settings";
+import { SettingsDraft } from "#domain/SettingsVersions";
 
 import { Installation } from "./installation.ts";
 import { asked, browsers, giveDevice, listenTo, obstacles, opened, signIn, visitor, wide } from "./person.ts";
@@ -85,6 +86,47 @@ layer(services, {
       yield* asked(() => page.getByRole("link", { name: "Errors" }).click());
       yield* asked(() => page.getByRole("button", { name: "Undo", exact: true }).click());
       yield* asked(() => box.waitFor({ state: "detached" }));
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("are found by their name, and changed there", () =>
+    Effect.gen(function* () {
+      const office = yield* Office;
+      const page = yield* opened(office);
+      const problems = listenTo(page);
+      const seen = (text: string) => asked(() => page.getByText(text, { exact: true }).first().waitFor());
+      const find = (text: string) =>
+        asked(() => page.getByRole("searchbox", { name: "Search settings" }).first().fill(text));
+      const row = (name: string) => page.getByRole("row").filter({ hasText: name });
+      yield* asked(() => page.setViewportSize(wide));
+
+      // From any page of the settings.
+      yield* asked(() => page.goto(at("/admin/settings/taxes"), { waitUntil: "networkidle" }));
+      yield* find("network status");
+      yield* asked(() => page.getByRole("link", { name: "1 setting", exact: true }).click());
+      yield* asked(() =>
+        page.getByRole("combobox", { name: "Visibility of the network status" }).selectOption({ label: "Only staff" }),
+      );
+      // What was changed stays while something else is looked for.
+      yield* find("unpaid orders");
+      yield* asked(() => page.getByRole("textbox", { name: "Cancel unpaid orders" }).fill("21"));
+      yield* asked(() => row("Cancel unpaid orders").getByRole("button", { name: "Undo" }).waitFor());
+      yield* seen("2 changes");
+      yield* asked(() => page.getByRole("button", { name: "Save", exact: true }).click());
+      yield* seen("Saved");
+      const response = yield* asked(() => office.request.get(at("/api/staff/settings/draft")));
+      const { rules } = yield* Schema.decodeUnknownEffect(Schema.toCodecJson(SettingsDraft))(
+        yield* asked(() => response.json()),
+      );
+      assert.deepStrictEqual([rules.networkReaders, rules.cancelOrdersAfter], ["nobody", 21]);
+
+      yield* find("departments");
+      yield* asked(() => page.locator("main").getByRole("link", { name: "Departments", exact: true }).waitFor());
+      yield* find("service suspended");
+      yield* asked(() => page.getByRole("link", { name: "Service suspended", exact: true }).waitFor());
+      yield* find("nothing like this");
+      yield* seen("Nothing found");
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );

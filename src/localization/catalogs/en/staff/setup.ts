@@ -23,6 +23,9 @@ const ended: Record<Brought, string> = {
 export const setup = {
   hub: {
     find: "Search settings",
+    value: "Value",
+    /** How many settings have what somebody looks for in their name. */
+    fields: (count: Count): string => plural(count, { one: `${count.text} setting`, other: `${count.text} settings` }),
     /** How many of what is connected does not work. */
     broken: (count: Count) =>
       plural(count, { one: `${count.text} connection failed`, other: `${count.text} connections failed` }),

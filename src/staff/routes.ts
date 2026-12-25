@@ -752,7 +752,7 @@ export const StaffRoute = Route.union({
   ExtensionCategories: Route.make("/admin/extension-categories", { search: { edit: editing(ExtensionCategoryId) } }),
   Extension: Route.make("/admin/extensions/:extension", { params: { extension: Extension } }),
 
-  Setup: Route.make("/admin/setup"),
+  Setup: Route.make("/admin/setup", { search: { find: text } }),
   Settings: Route.make("/admin/settings/:section", { params: { section: Section } }),
   Servers: Route.make("/admin/servers"),
   NewServer: Route.make("/admin/servers/new"),

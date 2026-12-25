@@ -19,6 +19,8 @@ const ended = {
 export const setup: StaffTexts["setup"] = {
   hub: {
     find: "搜索设置",
+    value: "值",
+    fields: (count: Count): string => plural(count, { other: `${count.text} 个字段` }),
     broken: (count: Count) => plural(count, { other: `${count.text} 个连接出错` }),
     now: {
       mail: (read: string, sending: string) => `收信 ${read}，发信 ${sending}`,

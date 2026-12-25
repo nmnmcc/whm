@@ -19,6 +19,9 @@ const ended = {
 export const setup: StaffTexts["setup"] = {
   hub: {
     find: "Einstellungen durchsuchen",
+    value: "Wert",
+    fields: (count: Count): string =>
+      plural(count, { one: `${count.text} Einstellung`, other: `${count.text} Einstellungen` }),
     broken: (count: Count) =>
       plural(count, { one: `${count.text} Verbindung gestört`, other: `${count.text} Verbindungen gestört` }),
     now: {
