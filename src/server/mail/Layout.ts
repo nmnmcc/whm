@@ -12,7 +12,7 @@ import { beginningOf, lineOf } from "#domain/Markdown";
 import type { Draft } from "#domain/Message";
 import { accesses, figures } from "#domain/Templates";
 
-import { byName, each, type Fact, type Facts, Items, type Row, textOf } from "./Facts.ts";
+import { byName, each, type Fact, type Facts, Items, type Row, textOf, knownFrom } from "./Facts.ts";
 import { Passage } from "./Passage.ts";
 import { fillBoth } from "./Template.ts";
 
@@ -43,8 +43,9 @@ const kindOf = (name: string): Option.Option<TableKind> => {
 /** What a line shows that has nothing but a fact. */
 const aloneOf = (name: string, fact: Fact): Block => {
   const text = textOf(fact);
-  if (fact instanceof Passage) return Block.Passage({ text, html: fact.html });
-  if (fact instanceof Items) return Block.Table({ text, kind: "items", rows: fact.rows });
+  const known = knownFrom(fact);
+  if (known instanceof Passage) return Block.Passage({ text, html: known.html });
+  if (known instanceof Items) return Block.Table({ text, kind: "items", rows: known.rows });
   return name === "link" ? Block.Action({ text }) : Block.Words({ text });
 };
 

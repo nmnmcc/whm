@@ -124,6 +124,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   customer: "客户",
   customerGroup: "客户组",
   department: "部门",
+  dispatch: "定期发送",
   domain: "域名",
   followUp: "跟进邮件",
   extensionCategory: "后缀分类",
@@ -576,6 +577,7 @@ export const activity: Messages["activity"] = (format) => ({
   DailyWorkOrdered: ({ tasks }) =>
     tasks === null ? "手动启动每日任务" : `手动启动部分每日任务：${dailyTasks(format, tasks)}`,
   HookTested: ({ hook }) => `通过通知 ${hook} 发送测试`,
+  ReportsSent: ({ reports }) => `已发送报表：${reports}`,
   DailyWorkDone: ({ failures, tasks }) => {
     if (tasks === null) return failures === 0 ? "完成每日任务" : `完成每日任务，其中 ${format.number(failures)} 项失败`;
     return failures === 0

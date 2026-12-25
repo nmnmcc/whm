@@ -911,6 +911,10 @@ export const mail: Messages["mail"] = {
       subject: "{{view}}: {{count}} neu",
       body: paragraphs("Neu in der Ansicht „{{view}}“: {{count}}", given("details", "{{details}}"), "{{link}}"),
     },
+    StaffReports: {
+      subject: "Berichte: {{period}}",
+      body: "Zeitraum: {{period}}\n\n{{#reports}}{{report}}\n{{details}}{{#reason}}\n{{reason}}{{/reason}}{{#link}}\n{{link}}{{/link}}\n\n{{/reports}}",
+    },
     StaffSummary: {
       subject: "Tägliche Arbeiten vom {{day}}{{#failures}}: {{failures}} fehlgeschlagen{{/failures}}",
       body: paragraphs(
@@ -1087,6 +1091,10 @@ export const mail: Messages["mail"] = {
     following: "Welche dieser Nachrichten an wen gehen, lässt sich hier einstellen:",
     follower:
       "Sie erhalten diese Nachricht, weil Sie unseren Netzwerkstatus abonniert haben. Hier können Sie ihn abbestellen:",
+  },
+  reports: {
+    entries: "Einträge",
+    tooLarge: "Keine Datei, da sie für eine E-Mail zu groß wäre",
   },
   signInChange: {
     password: "Ihr Passwort wurde geändert",

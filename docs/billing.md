@@ -2036,7 +2036,8 @@ stands how much more or less it is than in as many days before.
 What a report is made of stands below its figures, for the same period: below **Income** each payment, below **Taxes** the
 taxes by country, the companies that owe the tax themselves, and the invoices, below **Unpaid amounts by age** who owes how much and
 each unpaid invoice. Each is a report of its own as well, with a file. Months are drawn, and a press on one shows its days. The names of
-customers, services, invoices and tickets lead to them.
+customers, services, invoices and tickets lead to them. Any of them can go [out by email](operating.md#reports-by-email) every
+month.
 
 Taxes and the sales of products count when they are paid, and in the period of the payment. A credit note or a debit note
 counts on its own day, and only if its invoice was paid. So the numbers of a month that is over stay as they were reported,

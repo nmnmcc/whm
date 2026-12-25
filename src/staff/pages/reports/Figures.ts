@@ -16,8 +16,6 @@ export interface Supplement {
 }
 
 interface Shape {
-  /** The columns whose sums say the most. */
-  readonly totals: ReadonlyArray<ColumnName>;
   /** Whether the sums, and what is drawn, say all that there is to say of a single month, or of a report without months. */
   readonly isSummed?: boolean;
   /** The columns that are drawn, and by what. */
@@ -29,82 +27,101 @@ interface Shape {
 const listed = (name: ReportName): Supplement => ({ name, look: "table" });
 const drawn = (name: ReportName): Supplement => ({ name, look: "picture" });
 
-export const shapes: Readonly<Record<ReportName, Shape>> = {
+const shapes: Readonly<Partial<Record<ReportName, Shape>>> = {
   income: {
-    totals: ["received", "refunded", "fees", "net"],
     isSummed: true,
     picture: { by: "month", values: ["net"] },
     more: [[listed("payments")], [listed("gateways")]],
   },
-  gateways: { totals: ["received", "refunded", "fees", "net"], picture: { by: "gateway", values: ["net"] } },
-  payments: { totals: ["received", "fees", "net"] },
-  products: { totals: ["sold", "invoiced"], picture: { by: "product", values: ["invoiced"] } },
-  recurring: { totals: ["monthly", "active"], picture: { by: "product", values: ["monthly"] } },
-  forecast: { totals: ["expected", "renewals"], picture: { by: "month", values: ["expected"] } },
+  gateways: {
+    picture: { by: "gateway", values: ["net"] },
+  },
+  products: {
+    picture: { by: "product", values: ["invoiced"] },
+  },
+  recurring: {
+    picture: { by: "product", values: ["monthly"] },
+  },
+  forecast: {
+    picture: { by: "month", values: ["expected"] },
+  },
   year_on_year: {
-    totals: ["net", "newCustomers", "orders"],
     picture: { by: "month", values: ["net", "netYearBefore"] },
   },
   taxes: {
-    totals: ["charged", "base"],
     picture: { by: "month", values: ["charged"] },
     more: [[listed("tax_by_country")], [listed("reverse_charge")], [listed("tax_documents")]],
   },
-  tax_by_country: { totals: ["charged", "base"], picture: { by: "country", values: ["charged"] } },
-  reverse_charge: { totals: ["base", "invoices"], picture: { by: "country", values: ["base"] } },
-  tax_documents: { totals: ["charged", "base"] },
+  tax_by_country: {
+    picture: { by: "country", values: ["charged"] },
+  },
+  reverse_charge: {
+    picture: { by: "country", values: ["base"] },
+  },
   aging: {
-    totals: ["outstanding", "invoices"],
     isSummed: true,
     picture: { by: "age", values: ["outstanding"] },
     more: [[listed("debtors")], [listed("unpaid_invoices")]],
   },
-  debtors: { totals: ["outstanding"] },
-  unpaid_invoices: { totals: ["outstanding"] },
   customers: {
-    totals: ["newCustomers", "withService", "orders"],
     isSummed: true,
     picture: { by: "month", values: ["newCustomers", "orders"] },
     more: [[drawn("origins"), drawn("countries")]],
   },
-  countries: { totals: ["customers", "withService", "services"], picture: { by: "country", values: ["customers"] } },
-  origins: { totals: ["customers"], picture: { by: "origin", values: ["customers"] } },
-  lifetimes: { totals: ["live", "ended"] },
-  top_customers: { totals: ["net", "payments"], picture: { by: "customer", values: ["net"] } },
-  credit: { totals: ["credit"], more: [[listed("credit_given")]] },
-  promotions: { totals: ["ordered", "orders"], picture: { by: "code", values: ["orders"] } },
-  affiliates: { totals: ["earned", "paidOut", "referrals", "visitors"] },
-  leaving: { totals: ["monthly"], more: [[listed("expiring")], [drawn("churn"), drawn("causes")]] },
-  expiring: { totals: [] },
-  causes: { totals: ["items"], picture: { by: "cause", values: ["items"] } },
-  churn: { totals: ["ended"], picture: { by: "month", values: ["ended"] } },
-  domains: { totals: [] },
-  domain_notices: { totals: [] },
-  suspended: { totals: [] },
-  credit_given: { totals: ["amount"] },
-  hosted_domains: { totals: [] },
-  daily: { totals: ["newOrders", "invoicesIssued", "invoicesPaid", "ticketsOpened", "cancellations"] },
-  servers: { totals: ["income", "cost", "margin", "active"], picture: { by: "server", values: ["income"] } },
-  usage: { totals: [] },
+  countries: {
+    picture: { by: "country", values: ["customers"] },
+  },
+  origins: {
+    picture: { by: "origin", values: ["customers"] },
+  },
+  top_customers: {
+    picture: { by: "customer", values: ["net"] },
+  },
+  credit: {
+    more: [[listed("credit_given")]],
+  },
+  promotions: {
+    picture: { by: "code", values: ["orders"] },
+  },
+  leaving: {
+    more: [[listed("expiring")], [drawn("churn"), drawn("causes")]],
+  },
+  causes: {
+    picture: { by: "cause", values: ["items"] },
+  },
+  churn: {
+    picture: { by: "month", values: ["ended"] },
+  },
+  servers: {
+    picture: { by: "server", values: ["income"] },
+  },
   support: {
-    totals: ["tickets", "stillOpen"],
     more: [[drawn("reply_days"), drawn("tags")], [listed("answers"), listed("scores")], [listed("low_scores")]],
   },
-  reply_days: { totals: ["tickets"], picture: { by: "weekday", values: ["firstReplyHours"] } },
-  tags: { totals: ["tickets", "stillOpen"], picture: { by: "tag", values: ["tickets"] } },
-  answers: { totals: ["answers"] },
-  scores: { totals: ["opinions"], picture: { by: "administrator", values: ["opinions"] } },
-  opinions: { totals: [] },
-  low_scores: { totals: [] },
-  projects: { totals: ["tasks", "tasksDone", "hours"] },
-  project_time: { totals: ["hours", "billedHours"], picture: { by: "administrator", values: ["hours"] } },
-  project_money: { totals: ["paid", "invoices"], picture: { by: "project", values: ["paid"] } },
+  reply_days: {
+    picture: { by: "weekday", values: ["firstReplyHours"] },
+  },
+  tags: {
+    picture: { by: "tag", values: ["tickets"] },
+  },
+  scores: {
+    picture: { by: "administrator", values: ["opinions"] },
+  },
+  project_time: {
+    picture: { by: "administrator", values: ["hours"] },
+  },
+  project_money: {
+    picture: { by: "project", values: ["paid"] },
+  },
 };
+
+/** How a report looks besides its table. */
+export const shapeOf = (name: ReportName): Shape => shapes[name] ?? {};
 
 /** The months that are drawn of a report about fewer of them: a year of which they are a part, up to now if they are in it. */
 export const courseOf = (name: ReportName, { from, until }: Span, today: CalendarDate): Span | undefined => {
   const isShort = isBefore(addMonths(until, -3, 1), from);
-  if (reports[name].span === null || shapes[name].picture?.by !== "month" || !isShort) return undefined;
+  if (reports[name].span === null || shapeOf(name).picture?.by !== "month" || !isShort) return undefined;
   const isRecent = !isBefore(from, usualSpans(today).twelve_months.from);
   return usualSpans(isRecent ? max(today, until) : until).twelve_months;
 };
@@ -162,7 +179,7 @@ export const sumsOf = (report: ReportName, rows: ReadonlyArray<Row>, column: Col
 
 /** Whether the sums and the pictures say all that the table does. If there are several months, each has more to say. */
 export const isSaidBefore = (report: ReportName, rows: ReadonlyArray<Row>): boolean =>
-  shapes[report].isSummed === true &&
+  shapeOf(report).isSummed === true &&
   rows.length > 0 &&
   Array.dedupe(Array.getSomes(Array.map(rows, (row) => Option.map(cellOf(report, row, "month"), monthIn)))).length < 2;
 
@@ -183,7 +200,7 @@ const ordered: ReadonlyArray<Cell["_tag"]> = ["Month", "Weekday", "Age"];
 
 /** What is drawn of a report, one picture for each currency. */
 export const picturesOf = (report: ReportName, rows: ReadonlyArray<Row>): ReadonlyArray<Picture> => {
-  const { picture } = shapes[report];
+  const { picture } = shapeOf(report);
   if (picture === undefined) return [];
   const { by, values } = picture;
   const known = pipe(

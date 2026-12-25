@@ -905,6 +905,8 @@ export const setup: StaffTexts["setup"] = {
       referred: "注文されたサービス",
       renewableUntil: "更新期限",
       renewal: "更新",
+      report: "レポート",
+      reports: "レポート一覧",
       rest: "残金",
       restOn: "残金の期限",
       resumesOn: "再開日",

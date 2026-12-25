@@ -93,6 +93,16 @@ export const relations = defineRelations(schema, (r) => ({
   campaignRecipients: {
     customer: r.one.customers({ from: r.campaignRecipients.customerId, to: r.customers.id, optional: false }),
   },
+  dispatches: {
+    exports: r.many.exports({
+      from: r.dispatches.id.through(r.dispatchExports.dispatchId),
+      to: r.exports.id.through(r.dispatchExports.exportId),
+    }),
+    admins: r.many.admins({
+      from: r.dispatches.id.through(r.dispatchAdmins.dispatchId),
+      to: r.admins.id.through(r.dispatchAdmins.adminId),
+    }),
+  },
   hooks: { deliveries: r.many.hookDeliveries() },
   hookDeliveries: { hook: r.one.hooks({ from: r.hookDeliveries.hookId, to: r.hooks.id, optional: false }) },
   apiKeys: {

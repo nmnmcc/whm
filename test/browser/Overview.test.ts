@@ -611,7 +611,11 @@ layer(services, {
       const main = page.locator("main");
       yield* asked(() => page.goto(at("/admin/reports"), { waitUntil: "networkidle" }));
       yield* asked(() => main.getByRole("searchbox", { name: "Find report" }).fill("income"));
-      const income = main.getByRole("row").filter({ has: page.getByRole("link", { name: "Income", exact: true }) });
+      // What goes out regularly stands below the reports, and has links to them as well.
+      const income = main
+        .getByRole("row")
+        .filter({ has: page.getByRole("link", { name: "Income", exact: true }) })
+        .first();
       // What it comes to follows once it is counted, which the list does not wait for.
       yield* asked(() => income.getByText(/^\D?[\d,.]+$/u).waitFor());
       assert.strictEqual(yield* asked(() => main.getByRole("link", { name: "Credit balances" }).count()), 0);

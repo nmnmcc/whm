@@ -847,6 +847,10 @@ export const mail: Messages["mail"] = {
       subject: "{{view}}：新增 {{count}} 項",
       body: paragraphs("檢視「{{view}}」中新增 {{count}} 項", given("details", "{{details}}"), "{{link}}"),
     },
+    StaffReports: {
+      subject: "報表：{{period}}",
+      body: "期間：{{period}}\n\n{{#reports}}{{report}}\n{{details}}{{#reason}}\n{{reason}}{{/reason}}{{#link}}\n{{link}}{{/link}}\n\n{{/reports}}",
+    },
     StaffSummary: {
       subject: "{{day}} 每日工作{{#failures}}：{{failures}} 項失敗{{/failures}}",
       body: paragraphs(
@@ -1014,6 +1018,10 @@ export const mail: Messages["mail"] = {
     news: "您收到此郵件，是因為您選擇了接收最新消息和優惠資訊。您可以在此取消訂閱：",
     following: "您可以在此選擇傳送哪些通知、傳送給誰：",
     follower: "您收到此郵件，是因為您訂閱了我們的網路狀態。您可以在此取消訂閱：",
+  },
+  reports: {
+    entries: "筆數",
+    tooLarge: "檔案過大，無法隨郵件寄送",
   },
   signInChange: {
     password: "您的密碼已變更",

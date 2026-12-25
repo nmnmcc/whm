@@ -34,13 +34,13 @@ import { DeliveryFilter, EventArea } from "#domain/Hooks";
 import { HostedFilter } from "#domain/Hosted";
 import {
   ActivityId,
-  BackupRunId,
   AdminId,
   AffiliateId,
-  ApplicationId,
   AnnouncementId,
   ApiKeyId,
+  ApplicationId,
   ArticleId,
+  BackupRunId,
   BillableId,
   BlockId,
   BoardNoteId,
@@ -53,21 +53,22 @@ import {
   CustomerFileId,
   CustomerGroupId,
   CustomerId,
-  HookDeliveryId,
   CustomerNoteId,
-  ExportId,
-  DepartmentId,
-  DisputeId,
-  FailureId,
-  FieldId,
   DailyRunId,
+  DepartmentId,
+  DispatchId,
+  DisputeId,
   DomainId,
   DownloadId,
   EmailLogId,
+  ExportId,
+  ExtensionCategoryId,
+  FailureId,
+  FieldId,
   FollowUpId,
+  HookDeliveryId,
   HookId,
   IdentityProviderId,
-  ExtensionCategoryId,
   InvoiceId,
   MailAccountId,
   NetworkIssueId,
@@ -81,6 +82,8 @@ import {
   PriceChangeId,
   ProductGroupId,
   ProductId,
+  ProjectId,
+  ProjectTaskId,
   PromotionId,
   QuoteId,
   ReferralId,
@@ -88,23 +91,21 @@ import {
   RoleId,
   SavedViewId,
   ServerId,
-  StoreId,
   ServiceId,
+  StoreId,
+  TaskListId,
   TaxRuleId,
   TemplateId,
   TemplateVersionId,
-  ProjectId,
-  ProjectTaskId,
-  TaskListId,
-  TimeEntryId,
   TicketId,
   TicketReplyId,
   TicketRuleId,
-  TransitionId,
+  TimeEntryId,
   TodoId,
   TransactionId,
-  UserId,
+  TransitionId,
   TrialId,
+  UserId,
 } from "#domain/Ids";
 import { StaffInvoiceFilter } from "#domain/Invoices";
 import { NetworkIssueFilter } from "#domain/IssueRecords";
@@ -154,6 +155,9 @@ const editing = <Id extends Schema.Codec<string, string>>(id: Id) => Schema.opti
 const saving = editing(SavedViewId);
 /** Whether a mail is about to go out once more. */
 const resending = { do: Schema.optionalKey(Schema.Literal("resend")) };
+
+/** Whether the report or export of the page is about to go out regularly. */
+const dispatching = { do: Schema.optionalKey(Schema.Literal("send")) };
 
 /** How much the calendar shows at once. */
 export const CalendarView = Schema.Literals(["month", "week", "day"]);
@@ -912,12 +916,15 @@ export const StaffRoute = Route.union({
   ApiKeys: Route.make("/admin/keys", { search: { state: Schema.optionalKey(KeyFilter) } }),
   ApiKey: Route.make("/admin/keys/:id", { params: { id: ApiKeyId } }),
 
-  Reports: Route.make("/admin/reports"),
-  Report: Route.make("/admin/reports/:name", { params: { name: ReportName }, search: SpanFilter.fields }),
+  Reports: Route.make("/admin/reports", { search: { form: editing(DispatchId) } }),
+  Report: Route.make("/admin/reports/:name", {
+    params: { name: ReportName },
+    search: { ...SpanFilter.fields, ...dispatching },
+  }),
   Exports: Route.make("/admin/exports"),
   Books: Route.make("/admin/books", { search: SpanFilter.fields }),
   NewExport: Route.make("/admin/exports/new"),
-  Export: Route.make("/admin/exports/:id", { params: { id: ExportId } }),
+  Export: Route.make("/admin/exports/:id", { params: { id: ExportId }, search: dispatching }),
 
   /** All logs in one list. */
   Log: Route.make("/admin/records", { search: TimelineFilter.fields }),
