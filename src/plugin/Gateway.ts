@@ -21,7 +21,7 @@ export type { Balance, Holdings, Movement, NextPayout } from "#domain/Balances";
 export type { Payee } from "#domain/BankTransfers";
 export type { DisputeState, Evidence } from "#domain/Disputes";
 export { CustomerId, PayableId } from "#domain/Ids";
-export { type Element, Month, type StripeLocale } from "#domain/Payments";
+export { type Element, type FailureCause, Month, type StripeLocale } from "#domain/Payments";
 export type {
   Begun,
   ByHand,

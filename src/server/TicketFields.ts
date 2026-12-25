@@ -6,10 +6,10 @@
  * its customer, and rules and plans can set a field.
  */
 import { and, asc, eq, inArray, ne, notInArray } from "drizzle-orm";
-import { Array, Effect, Option, pipe, Predicate, Record, Redacted, Schema, Struct } from "effect";
+import { Array, Effect, Equal, Option, pipe, Predicate, Record, Redacted, Schema, Struct } from "effect";
 
 import type { FieldSetting } from "#domain/Automation";
-import { type Answers, type FieldInput, type FilledField, questionOf } from "#domain/CustomFields";
+import { type Answers, type FieldInput, type FilledField, otherKey, questionOf } from "#domain/CustomFields";
 import { Refused } from "#domain/Errors";
 import type { CustomerId, DepartmentId, FieldId, TicketId } from "#domain/Ids";
 import { unknownIn } from "#domain/Placeholders";
@@ -18,6 +18,7 @@ import type { FieldPlaceholder, TicketNumber } from "#domain/Support";
 
 import * as CustomFields from "./CustomFields.ts";
 import { Database, Writer } from "./database/Database.ts";
+import { last } from "./database/Position.ts";
 import * as tables from "./database/schema/index.ts";
 import { asked } from "./Operation.ts";
 
@@ -209,6 +210,61 @@ export const takeOver = Effect.fnUntraced(function* (id: TicketId, others: Reado
         .update(fieldValues)
         .set({ ticketId: id })
         .where(and(eq(fieldValues.ticketId, other), notInArray(fieldValues.fieldId, own))),
+    { discard: true },
+  );
+});
+
+const fieldsAt = Effect.fnUntraced(function* (departmentId: DepartmentId) {
+  const writer = yield* Writer;
+  return yield* writer
+    .select()
+    .from(fields)
+    .where(eq(fields.departmentId, departmentId))
+    .orderBy(asc(fields.position), asc(fields.key));
+});
+
+/** Whether two fields ask the same of the same people, so that what one of them holds or is set to suits the other. */
+const isAlike = (one: typeof fields.$inferSelect, other: typeof fields.$inferSelect): boolean => {
+  const asks = ({ enabled, shape, staffOnly }: typeof fields.$inferSelect) => ({ enabled, shape, staffOnly });
+  return Equal.equals(asks(one), asks(other));
+};
+
+/**
+ * Brings the fields of a department to the one that takes its place, with what was filled in for them and with the
+ * rules and plans that set them. One that is asked there alike becomes one with that, unless a ticket has an answer to
+ * each. Otherwise it gets another key, if its own is taken there.
+ */
+export const handOver = Effect.fnUntraced(function* (from: DepartmentId, to: DepartmentId) {
+  const writer = yield* Writer;
+  const going = yield* fieldsAt(from);
+  yield* Effect.forEach(
+    going,
+    Effect.fnUntraced(function* (field) {
+      const there = yield* fieldsAt(to);
+      const twin = Array.findFirst(there, ({ key }) => key === field.key);
+      const answered = writer
+        .select({ ticketId: fieldValues.ticketId })
+        .from(fieldValues)
+        .where(eq(fieldValues.fieldId, field.id));
+      if (Option.isSome(twin) && isAlike(field, twin.value)) {
+        const { id: fieldId } = twin.value;
+        const both = and(eq(fieldValues.fieldId, fieldId), inArray(fieldValues.ticketId, answered));
+        if ((yield* writer.$count(fieldValues, both)) === 0) {
+          yield* writer.update(fieldValues).set({ fieldId }).where(eq(fieldValues.fieldId, field.id));
+          yield* writer.update(ticketRules).set({ fieldId }).where(eq(ticketRules.fieldId, field.id));
+          yield* writer.update(ticketPlans).set({ fieldId }).where(eq(ticketPlans.fieldId, field.id));
+          yield* writer.delete(fields).where(eq(fields.id, field.id));
+          return;
+        }
+      }
+      const key = Option.isNone(twin)
+        ? field.key
+        : otherKey(field.key, Array.map([...going, ...there], Struct.get("key")));
+      yield* writer
+        .update(fields)
+        .set({ departmentId: to, key, position: last(fields.position) })
+        .where(eq(fields.id, field.id));
+    }),
     { discard: true },
   );
 });

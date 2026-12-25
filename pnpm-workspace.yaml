@@ -12,14 +12,14 @@ allowBuilds:
 
 catalog:
   "@axe-core/playwright": ^4.14.1
-  "@effect/docgen": ^4.2.1
-  "@effect/platform-browser": ^4.2.1
-  "@effect/platform-node": ^4.2.1
-  "@effect/sql-pg": ^4.2.1
-  "@effect/sql-pglite": ^4.2.1
+  "@effect/docgen": ^4.2.2
+  "@effect/platform-browser": ^4.2.2
+  "@effect/platform-node": ^4.2.2
+  "@effect/sql-pg": ^4.2.2
+  "@effect/sql-pglite": ^4.2.2
   "@electric-sql/pglite": ^0.5.17
-  "@effect/tsgo": 0.79.0
-  "@effect/vitest": ^4.2.1
+  "@effect/tsgo": 0.80.0
+  "@effect/vitest": ^4.2.2
   "@formatjs/intl-localematcher": ^0.10.4
   "@types/mustache": ^4.2.6
   "@types/negotiator": ^0.6.5
@@ -29,7 +29,7 @@ catalog:
   "@types/punycode": ^2.1.4
   drizzle-kit: 1.0.0-rc.6
   drizzle-orm: 1.0.0-rc.6
-  effect: ^4.2.1
+  effect: ^4.2.2
   country-to-currency: ^3.0.2
   imapflow: ^2.15.1
   lib-address: ^0.7.0

@@ -159,10 +159,11 @@ const failuresOf = Effect.fnUntraced(function* (id: InvoiceId) {
   });
   return Array.flatMap(found, ({ activity, createdAt: at, id: key }): OwnInvoiceView["failures"] => {
     if (activity._tag === "PaymentFailed") {
-      return [{ id: key, at, gateway: activity.gateway, method: "", amount: null, isEnded: false }];
+      return [{ id: key, at, ...Struct.pick(activity, ["gateway", "cause"]), method: "", amount: null }];
     }
     if (activity._tag !== "ChargeFailed") return [];
-    const { amount, gateway, method } = activity;
+    const { amount, cause, gateway, method } = activity;
+    // A card that had passed its last month needs nobody to say why.
     const isEnded = Array.some(
       kept,
       (one) =>
@@ -170,7 +171,7 @@ const failuresOf = Effect.fnUntraced(function* (id: InvoiceId) {
         one.label === method &&
         hasEnded(one, CalendarDate.ofInstant(DateTime.setZone(at, settings.timeZone))),
     );
-    return [{ id: key, at, gateway, method, amount, isEnded }];
+    return [{ id: key, at, gateway, method, amount, cause: isEnded ? "expired" : cause }];
   });
 });
 

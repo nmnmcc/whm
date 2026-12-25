@@ -122,7 +122,7 @@ export const MailAccountInputs = <M>(
     site,
   }: {
     /** Who may get its mails as tickets, or nothing if the account is only there to send. */
-    readonly departments: ReadonlyArray<typeof DepartmentView.Type> | null;
+    readonly departments: ReadonlyArray<DepartmentView> | null;
     readonly site: Pick<SiteView, "url">;
     /** Whether the provider is asked first, which matters more than what stands here. */
     readonly isWaiting?: boolean;

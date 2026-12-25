@@ -245,6 +245,16 @@ export const vocabulary: Messages["vocabulary"] = {
     signed: "已签署",
   },
   newsChoice: { all: "全部", quarterly: "每季度一封", none: "不接收" },
+  failureCause: {
+    funds: "余额或额度不足",
+    expired: "银行卡已过期",
+    details: "卡号或账户信息有误",
+    unconfirmed: "未在银行完成确认",
+    disallowed: "银行未开启此类付款",
+    closed: "账户已关闭或扣款授权已撤销",
+    abandoned: "未完成付款",
+    declined: "银行拒绝付款",
+  },
   ownOrderStatus: {
     pending: "进行中",
     active: "已完成",

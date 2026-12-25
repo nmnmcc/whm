@@ -64,10 +64,8 @@ export const PictureTiles = Html.component({
       const { format, messages } = words;
       const { common } = messages;
       const own = texts.content.pictures;
-      const {
-        pictures,
-        route: { search },
-      } = h.props;
+      const { pictures, route } = h.props;
+      const { edit: _edit, part: _part, ...search } = route.search;
       const mayChange = visit.may("content.change");
       return h.ul.class("card gallery").children(
         ...Array.map(pictures, (picture) => {
@@ -108,7 +106,7 @@ export const PictureTiles = Html.component({
                 LinkButton(h, {
                   label: own.replace,
                   look: "text",
-                  href: StaffRoute.Pictures.href({ search: { ...search, replace: id } }),
+                  href: StaffRoute.Pictures.href({ search: { ...search, edit: id, part: "file" } }),
                 }),
               RemoveButton(h, {
                 key: id,

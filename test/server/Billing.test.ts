@@ -526,7 +526,7 @@ layer(World.layer, { buildPerTest: true })("Money goes back", (test) => {
   const paidByCard = Effect.gen(function* () {
     const { id: customerId } = yield* World.addCustomer();
     const id = yield* invoiceFor(customerId, 1000);
-    yield* Payments.returned(id, "stripe", { session: "session-1" });
+    yield* Payments.returned({ id }, "stripe", { session: "session-1" });
     return { customerId, id };
   });
 

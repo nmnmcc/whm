@@ -2,13 +2,14 @@ import { assert, describe, it, layer } from "@effect/vitest";
 import { ConfigProvider, Effect, Exit, Layer } from "effect";
 
 import { CustomerRoute } from "#customer/routes";
-import { FailureId, InvoiceId } from "#domain/Ids";
-import { returnPage, signInPage, Site, staffFailurePage } from "#server/Site";
+import { FailureId, InvoiceId, OrderId } from "#domain/Ids";
+import { orderReturnPage, returnPage, signInPage, Site, staffFailurePage } from "#server/Site";
 
 const at = (url: string) =>
   Site.layer.pipe(Layer.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { WSCTL_URL: url } }))));
 
 const invoice = InvoiceId.make("0193f3a4-7d2e-7c44-8b1e-0a4f7f1f2d11");
+const order = OrderId.make("0193f3a4-7d2e-7c44-8b1e-0a4f7f1f2d13");
 const failure = FailureId.make("0193f3a4-7d2e-7c44-8b1e-0a4f7f1f2d12");
 
 layer(at("https://my.example"))("An installation with a host of its own", (test) => {
@@ -32,6 +33,10 @@ layer(at("https://example.com/billing"))("An installation below a path", (test) 
       assert.strictEqual(
         (yield* returnPage(invoice, "stripe")).href,
         `https://example.com/billing/api/payables/${invoice}/return/stripe`,
+      );
+      assert.strictEqual(
+        (yield* orderReturnPage(order, "stripe")).href,
+        `https://example.com/billing/api/orders/${order}/return/stripe`,
       );
     }),
   );

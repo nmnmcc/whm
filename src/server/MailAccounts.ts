@@ -3,7 +3,7 @@
  * only if it works, as far as that can be found out, and what lets wsctl in is
  * sealed.
  */
-import { and, eq, isNull, ne } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 import { Array, DateTime, Duration, Effect, Equal, Option, Predicate, Redacted, Result, Schema, Struct } from "effect";
 import { Base64Url } from "effect/encoding";
 
@@ -38,7 +38,7 @@ import * as Tokens from "./security/Tokens.ts";
 import { Vault } from "./security/Vault.ts";
 import { consentReturn } from "./Site.ts";
 
-const { departments, mailAccounts, takenMails } = tables;
+const { departmentAddresses, departments, mailAccounts, takenMails } = tables;
 
 export type Account = typeof mailAccounts.$inferSelect;
 /** An account, be it stored or about to be, without what lets wsctl in. */
@@ -186,12 +186,12 @@ const replacing = (id: MailAccountId | null) =>
 const reachable = Effect.fnUntraced(function* (address: Email, id: DepartmentId) {
   const writer = yield* Writer;
   const { read } = yield* Database;
-  const taken = yield* read.query.departments.findFirst({ where: { email: address }, columns: { id: true } });
-  if (taken !== undefined) return;
-  yield* writer
-    .update(departments)
-    .set({ email: address })
-    .where(and(eq(departments.id, id), isNull(departments.email)));
+  const { email } = yield* known(read.query.departments.findFirst({ where: { id }, columns: { email: true } }));
+  if (Predicate.isNotNull(email)) return;
+  yield* writer.insert(departmentAddresses).values({ address, departmentId: id }).onConflictDoNothing();
+  const holder = yield* read.query.departmentAddresses.findFirst({ where: { address } });
+  if (holder?.departmentId !== id) return;
+  yield* writer.update(departments).set({ email: address }).where(eq(departments.id, id));
 });
 
 /** How long something took. */

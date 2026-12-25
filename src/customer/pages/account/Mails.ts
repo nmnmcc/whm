@@ -33,7 +33,11 @@ class ListMails extends UiHttpApi.QueryService<ListMails>()("customer/ListMails"
   group,
   endpoint: "list",
 }) {}
-class GetMail extends UiHttpApi.QueryService<GetMail>()("customer/GetMail", { ...queries, group, endpoint: "get" }) {}
+class ReadMail extends UiHttpApi.QueryService<ReadMail>()("customer/ReadMail", {
+  ...queries,
+  group,
+  endpoint: "get",
+}) {}
 class RepeatMail extends UiHttpApi.CommandService<RepeatMail>()("customer/RepeatMail", {
   ...commands,
   group,
@@ -70,7 +74,7 @@ export const Mails = Html.component({
     summary: { query: SumUpMails, args: () => ({}) },
     mails: { query: ListMails, args: ({ props }) => ({ query: Struct.omit(props.route.search, ["open"]) }) },
     mail: {
-      query: GetMail,
+      query: ReadMail,
       args: ({ props: { route } }) =>
         route.search.open === undefined ? undefined : { params: { id: route.search.open } },
     },
@@ -184,4 +188,4 @@ export const Mails = Html.component({
       });
     },
   })
-  .pipe(Component.provide([SumUpMails.layer, ListMails.layer, GetMail.layer, RepeatMail.layer, PatchAddress.layer]));
+  .pipe(Component.provide([SumUpMails.layer, ListMails.layer, ReadMail.layer, RepeatMail.layer, PatchAddress.layer]));

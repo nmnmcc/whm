@@ -122,7 +122,7 @@ export const TopUp = Html.component({
             begun: going.begun,
             back,
           },
-          onEmit: { Begun: () => Message.Pending(), Paid: () => Message.Finished() },
+          onEmit: { Begun: () => Message.Pending(), Done: () => Message.Finished() },
         });
       }
 

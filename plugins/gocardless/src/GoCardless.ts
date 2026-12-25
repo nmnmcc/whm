@@ -144,6 +144,20 @@ const bounced = ["bounced", "funds_returned"];
 const holderIn = (metadata: Readonly<Record<string, string>>) =>
   Schema.decodeUnknownOption(Gateway.CustomerId)(metadata["wsctl"]);
 
+/** What whoever pays is told of the causes that GoCardless names. */
+const causes: Readonly<Record<string, Gateway.FailureCause>> = {
+  insufficient_funds: "funds",
+  invalid_bank_details: "details",
+  customer_approval_denied: "unconfirmed",
+  direct_debit_not_enabled: "disallowed",
+  authorisation_disputed: "closed",
+  bank_account_closed: "closed",
+  bank_account_transferred: "closed",
+  mandate_cancelled: "closed",
+  mandate_expired: "closed",
+  refer_to_payer: "declined",
+};
+
 /** What has become of a debit, if it is ours. */
 const outcomeOf = (payment: Payment, reason: string, isReinstated = false): ReadonlyArray<Gateway.Event> => {
   const payableId = Gateway.payableIn(payment.metadata["wsctl"]);
@@ -166,9 +180,10 @@ const outcomeOf = (payment: Payment, reason: string, isReinstated = false): Read
   if (Array.contains(underway, payment.status)) return [{ _tag: "Pending", ...debit }];
   if (Array.contains(collected, payment.status)) return isReinstated ? [paid, takenBack("won")] : [paid];
   // Of a debit that the books do not have yet, only the failure counts. Of one that they have, only what is taken back.
-  if (payment.status === "failed") return [{ _tag: "Failed", ...debit, reason }, takenBack("lost")];
+  if (payment.status === "failed")
+    return [{ _tag: "Failed", ...debit, reason, cause: causes[reason] }, takenBack("lost")];
   if (payment.status === "charged_back") return [takenBack("lost")];
-  return [{ _tag: "Failed", ...debit, reason }];
+  return [{ _tag: "Failed", ...debit, reason, cause: causes[reason] }];
 };
 
 /** Whoever pays gives a mandate for it, which is the customer's own. wsctl offers this way to nobody else. */

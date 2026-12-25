@@ -439,10 +439,15 @@ What the provider tells is a list of events: `Paid`, `Pending`, `Failed`, `Refun
 those of kept payment methods. wsctl books them, each once, however often the provider tells them. Of a payment by
 card, `Gateway.cardFrom` tells which country the card is from, as staff see at an order if it is not that of the customer.
 
+If a payment fails, customers read why, but not in the words of the provider: these are for staff. `Failed` and
+`Failure.refused` therefore take a `cause` beside the reason, one of `funds`, `expired`, `details`, `unconfirmed`,
+`disallowed`, `closed`, `abandoned` and `declined`. Leave it out if the provider does not say. If it reports a card as lost or
+stolen, say `declined`: whoever has the card in hand need not know.
+
 The provider sends its notifications to `/api/gateways/<name>/notifications` and customers back to
-`/api/payables/<id>/return/<name>`, both below `WSCTL_URL`, which wsctl gives the provider with each payment. A return
-may be a form that the provider posts. A provider that wants an answer to its notification other than an empty one says
-which, with `taken`.
+`/api/payables/<id>/return/<name>`, or to `/api/orders/<id>/return/<name>` if they pay for what they have just ordered. All
+are below `WSCTL_URL`, and wsctl gives the provider the right one with each payment. A return may be a form that the
+provider posts. A provider that wants an answer to its notification other than an empty one says which, with `taken`.
 
 ## A tax authority
 

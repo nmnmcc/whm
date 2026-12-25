@@ -20,6 +20,7 @@ import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import type { CartDomain, CartProduct, saidLast } from "#domain/Cart";
 import { type Cycle, after as daysAfter, isRecurring } from "#domain/Cycle";
+import * as Discount from "#domain/Discount";
 import { Refused } from "#domain/Errors";
 import type { Hold } from "#domain/Hold";
 import { type CustomerId, DomainId, type OrderId, ServiceId, type UserId } from "#domain/Ids";
@@ -46,6 +47,7 @@ import {
 import type { PaidOrder } from "#domain/Others";
 import { pageOf, size } from "#domain/Page";
 import { givenUpOn } from "#domain/Pursuit";
+import * as Rate from "#domain/Rate";
 import { ownRegistrant, type Registrant } from "#domain/Registrant";
 import type { Cell } from "#domain/Reports";
 import * as Tax from "#domain/Tax";
@@ -831,6 +833,7 @@ const details = Effect.fnUntraced(function* (id: OrderId, customerId?: CustomerI
             nextDue: true,
             autoRenew: true,
           },
+          with: { extras: { where: { endsOn: { isNull: true } }, columns: { recurringAmount: true } } },
           orderBy: { id: "asc" },
         },
         upgrade: ofChange,
@@ -882,8 +885,8 @@ const bills = ({ customer: { money: currency }, invoice }: Details) => {
 const isPending = ({ status }: { readonly status: DomainStatus | ServiceStatus }) => status === "pending";
 
 /**
- * Whether nothing of an order is paid, runs or is on its way. Only then can its customer cancel it, and only then does
- * it end by itself if nobody pays.
+ * Whether nothing of an order is paid, runs or is on its way. Only then can its customer cancel it. Nobody has seen the
+ * money yet that they have only said to send themselves.
  */
 export const isUntouched = ({
   domains,
@@ -898,7 +901,7 @@ export const isUntouched = ({
 }): boolean =>
   status === "pending" &&
   invoice?.status === "unpaid" &&
-  invoice.hold === null &&
+  (invoice.hold === null || invoice.hold._tag === "Transfer") &&
   Array.every(services, isPending) &&
   Array.every(domains, (domain) => isPending(domain) && domain.orderedFrom === null);
 
@@ -946,6 +949,55 @@ const told = (order: Details) => {
   };
 };
 
+/** The day from which more is due for a service. That of one that is not set up yet begins with its order. */
+const renewalOf = (service: Details["services"][number]) =>
+  isPending(service) ? service.nextDue : Services.nextPayment(service);
+
+/** The same for a domain, unless it ends then. */
+const renewalOfDomain = ({ autoRenew, nextDue, status }: Details["domains"][number]) =>
+  isOpenDomain(status) && autoRenew ? nextDue : null;
+
+/** The first day on which something in an order is paid again. Before it is accepted, nobody knows from when it runs. */
+const renewsOn = ({ domains, services, status }: Details, today: CalendarDate.CalendarDate) =>
+  status === "active"
+    ? pipe(
+        Array.filter([...Array.map(services, renewalOf), ...Array.map(domains, renewalOfDomain)], Predicate.isNotNull),
+        Array.filter((day) => CalendarDate.isAfter(day, today)),
+        Array.sortWith((day) => day, Order.String),
+        Array.head,
+        Option.getOrNull,
+      )
+    : null;
+
+/** What the customer pays then, with the taxes of today. */
+const nextOf = Effect.fnUntraced(function* (order: Details) {
+  const { customer } = yield* Account;
+  const { settings, today } = yield* Office;
+  const on = renewsOn(order, today);
+  if (on === null) return null;
+  const { relief, taxes } = yield* Taxes.ofAccount(customer);
+  const terms = { discount: order.customer.group?.discount ?? Rate.zero, relief };
+  const line = (agreed: Discount.Agreed, times: number, what: Discount.Taxable) => ({
+    ...what,
+    amount: Amount.times(Discount.due(agreed, terms, what), times),
+  });
+  const ofDomains = { taxable: settings.taxDomains };
+  const lines = [
+    ...Array.flatMap(order.services, (service) =>
+      renewalOf(service) === on ? [line(service.recurringAmount, 1, itemTaxable(service))] : [],
+    ),
+    ...Array.flatMap(order.domains, (domain) =>
+      renewalOfDomain(domain) === on
+        ? [
+            line(domain.recurringAmount, 1, ofDomains),
+            ...Array.map(domain.extras, ({ recurringAmount: yearly }) => line(yearly, domain.years, ofDomains)),
+          ]
+        : [],
+    ),
+  ];
+  return { on, total: { amount: Tax.compute(taxes, lines).total, currency: order.customer.money } };
+});
+
 /** An order of the account as its customer sees it. */
 export const view = Effect.fn("Orders.view")(function* (id: OrderId) {
   const { customer } = yield* Account;
@@ -961,7 +1013,8 @@ export const view = Effect.fn("Orders.view")(function* (id: OrderId) {
       admin === null && user === null ? null : { kind: user === null ? "admin" : "customer", name: user?.name ?? null },
     promotion: promotion?.code ?? null,
     isCancellable,
-    givenUpOn: invoice !== null && isCancellable ? givenUpOn(invoice.dueOn, settings) : null,
+    givenUpOn: isCancellable && invoice !== null && invoice.hold === null ? givenUpOn(invoice.dueOn, settings) : null,
+    next: yield* nextOf(order),
   } satisfies OrderView;
 });
 
@@ -977,30 +1030,11 @@ export const note = Effect.fn("Orders.note")(function* (id: OrderId, { notes }: 
   return yield* auditAccount({ _tag: "OrderNoted", ...reference(order) });
 });
 
-/** The day from which more is due for a service. That of one that is not set up yet begins with its order. */
-const renewalOf = (service: Details["services"][number]) =>
-  isPending(service) ? service.nextDue : Services.nextPayment(service);
-
 /** What the things in an order cost from now on, and where they are. */
-const goingOn = Effect.fnUntraced(function* ({ customer, domains, services, status }: Details) {
-  const { settings, today } = yield* Office;
+const goingOn = Effect.fnUntraced(function* ({ customer }: Details) {
+  const { settings } = yield* Office;
   const { due } = payerFrom(customer, yield* Taxes.now);
-  const days = [
-    ...Array.map(services, renewalOf),
-    ...Array.map(domains, (domain) => (isOpenDomain(domain.status) && domain.autoRenew ? domain.nextDue : null)),
-  ];
   return {
-    // Before it is accepted, nobody knows from when it runs.
-    renewsOn:
-      status === "active"
-        ? pipe(
-            Array.filter(days, Predicate.isNotNull),
-            Array.filter((day) => CalendarDate.isAfter(day, today)),
-            Array.sortWith((day) => day, Order.String),
-            Array.head,
-            Option.getOrNull,
-          )
-        : null,
     keptFor: (service: Details["services"][number]) => ({
       server: service.server ?? service.parent?.server ?? null,
       recurring: renewalOf(service) === null ? null : due(service.recurringAmount, itemTaxable(service)),
@@ -1017,7 +1051,8 @@ export const staffView = Effect.fn("Orders.staffView")(function* (id: OrderId) {
   const order = yield* details(id);
   const { admin, customer, domains, invoice, ip, label, promotion, services, user } = order;
   const seen = told(order);
-  const { heldFor, keptFor, renewsOn } = yield* goingOn(order);
+  const { today } = yield* Office;
+  const { heldFor, keptFor } = yield* goingOn(order);
   return {
     ...seen,
     services: Array.zipWith(seen.services, services, (service, kept) => ({ ...service, ...keptFor(kept) })),
@@ -1026,7 +1061,7 @@ export const staffView = Effect.fn("Orders.staffView")(function* (id: OrderId) {
     state: yield* stateOf(id),
     acceptedAt: order.acceptedAt,
     dueOn: invoice?.status === "unpaid" ? invoice.dueOn : null,
-    renewsOn,
+    renewsOn: renewsOn(order, today),
     placedAt: order.createdAt,
     promotion,
     label,

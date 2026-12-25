@@ -68,13 +68,15 @@ import { type Message, noticeOf, type OpenMessage } from "#domain/Message";
 import { pageOf, size } from "#domain/Page";
 import { grants } from "#domain/Permission";
 import { type Facts, filled } from "#domain/Placeholders";
-import { type ReplyTargets, targetOf } from "#domain/ReplyTimes";
+import { countedDays, type ReplyTargets, targetOf } from "#domain/ReplyTimes";
 import { departmentsIn } from "#domain/Settings";
 import {
   type Admission,
   type CannedReplyInput,
   type CannedReplyView,
   type ColleagueView,
+  type DepartmentDetail,
+  type DepartmentFigures,
   type DepartmentInput,
   type GuestTicketInput,
   type CopyRecord,
@@ -132,6 +134,7 @@ import * as CustomFields from "./CustomFields.ts";
 import { nextOf } from "./database/Counting.ts";
 import { Database, type Failure, Writer } from "./database/Database.ts";
 import { isAfter } from "./database/Paging.ts";
+import { last, placeIn } from "./database/Position.ts";
 import * as tables from "./database/schema/index.ts";
 import { containing, folded, given, matching, naming, searchable } from "./database/Search.ts";
 import * as Fees from "./Fees.ts";
@@ -144,6 +147,7 @@ import * as Mentions from "./Mentions.ts";
 import * as Named from "./Named.ts";
 import {
   Account,
+  among,
   asked,
   audit,
   first,
@@ -171,6 +175,7 @@ const {
   attachments,
   cannedReplies,
   cannedReplyUses,
+  departmentAddresses,
   departments,
   incomingMails,
   ticketAliases,
@@ -936,7 +941,7 @@ export const fill = Effect.fn("Support.fill")(function* (number: TicketNumber, {
 });
 
 interface Listed extends Pick<Ticket, "id" | "lastReplyAt" | "number" | "priority" | "subject"> {
-  readonly department: { readonly name: Translated };
+  readonly department: { readonly name: Translated; readonly closesAfter: number | null };
   readonly state: TicketStatus;
   readonly assignee: { readonly name: string } | null;
   readonly waits: ReadonlyArray<{ readonly dueAt: DateTime.Utc | null }>;
@@ -945,28 +950,31 @@ interface Listed extends Pick<Ticket, "id" | "lastReplyAt" | "number" | "priorit
 /** What is shown of a ticket in lists. */
 const entryOf =
   ({ closeTicketsAfter }: KeptSettings) =>
-  ({ assignee, department, id, lastReplyAt, number, priority, state, subject, waits }: Listed): TicketEntry => ({
-    id,
-    lastReplyAt,
-    number,
-    priority,
-    status: state,
-    subject,
-    department: department.name,
-    assignee: assignee?.name ?? null,
-    dueAt:
-      state.meaning === "waiting"
-        ? pipe(
-            Array.head(waits),
-            Option.map(({ dueAt }) => dueAt),
-            Option.getOrNull,
-          )
-        : null,
-    closesAt:
-      state.meaning === "resting" && closeTicketsAfter !== null
-        ? DateTime.addDuration(lastReplyAt, Duration.hours(closeTicketsAfter))
-        : null,
-  });
+  ({ assignee, department, id, lastReplyAt, number, priority, state, subject, waits }: Listed): TicketEntry => {
+    const silence = department.closesAfter ?? closeTicketsAfter;
+    return {
+      id,
+      lastReplyAt,
+      number,
+      priority,
+      status: state,
+      subject,
+      department: department.name,
+      assignee: assignee?.name ?? null,
+      dueAt:
+        state.meaning === "waiting"
+          ? pipe(
+              Array.head(waits),
+              Option.map(({ dueAt }) => dueAt),
+              Option.getOrNull,
+            )
+          : null,
+      closesAt:
+        state.meaning === "resting" && silence !== null
+          ? DateTime.addDuration(lastReplyAt, Duration.hours(silence))
+          : null,
+    };
+  };
 
 /** The same for whoever asked, who sees until when they get an answer if the operator lets them. */
 const ownEntryOf = Effect.gen(function* () {
@@ -984,7 +992,7 @@ export const state = { columns: { id: true, name: true, hue: true, meaning: true
 /** What a ticket in a list needs besides itself. */
 const listed = {
   state,
-  department: { columns: { name: true } },
+  department: { columns: { name: true, closesAfter: true } },
   assignee: { columns: { id: true, name: true } },
   waits: { where: { answeredAt: { isNull: true } }, columns: { dueAt: true } },
 } as const;
@@ -1134,7 +1142,7 @@ const load = Effect.fnUntraced(function* (id: TicketId, side: "for staff" | "for
       where: { id },
       with: {
         ...listed,
-        department: { columns: { name: true, closedBy: true, asksOpinion: true } },
+        department: { columns: { name: true, closedBy: true, asksOpinion: true, closesAfter: true } },
         opinion: { with: { scores: true } },
         customer: { columns: { id: true, name: true, email: true, ownerId: true }, with: ofName.with },
         contact: { columns: { id: true, name: true, email: true, userId: true } },
@@ -2154,26 +2162,92 @@ export const departmentList = Effect.gen(function* () {
   const { read } = yield* Database;
   const found = yield* read.query.departments.findMany({
     orderBy: { position: "asc", id: "asc" },
-    columns: { targets: false },
-    with: { admins: { columns: { id: true, name: true }, orderBy: { name: "asc" } } },
+    columns: { position: false },
+    with: {
+      addresses: { columns: { address: true }, orderBy: { address: "asc" } },
+      admins: { columns: { id: true, name: true }, orderBy: { name: "asc" } },
+    },
   });
-  return yield* Effect.forEach(found, ({ admins, ...department }) =>
+  return yield* Effect.forEach(found, ({ addresses, admins, ...department }) =>
     Effect.map(CustomFields.askedFields({ _tag: "Department", departmentId: department.id }, "staff"), (fields) => ({
       ...department,
+      aliases: Array.filter(
+        Array.map(addresses, ({ address }) => address),
+        (address) => address !== department.email,
+      ),
       staff: admins,
       fields,
     })),
   );
 }).pipe(Effect.withSpan("Support.departmentList"));
 
+/** How many tickets of each department are not closed. One without any is left out. */
+export const departmentCounts = Database.use(({ read }) =>
+  read
+    .select({ id: tickets.departmentId, open: count() })
+    .from(tickets)
+    .where(isNull(tickets.closedAt))
+    .groupBy(tickets.departmentId),
+).pipe(Effect.withSpan("Support.departmentCounts"));
+
+/** How a department did of late. */
+const figuresOf = Effect.fnUntraced(function* (id: DepartmentId) {
+  const { read } = yield* Database;
+  const { now } = yield* Office;
+  const since = DateTime.subtractDuration(now, Duration.days(countedDays));
+  const [found] = yield* read
+    .select({ opened: count() })
+    .from(tickets)
+    .where(and(eq(tickets.departmentId, id), gte(tickets.createdAt, since)));
+  const [rated] = yield* read
+    .select({ score: sql`round(avg(${ticketScores.score}), 1)`.mapWith(globalThis.Number) })
+    .from(ticketScores)
+    .innerJoin(ticketOpinions, eq(ticketOpinions.ticketId, ticketScores.ticketId))
+    .innerJoin(tickets, eq(tickets.id, ticketScores.ticketId))
+    .where(and(eq(tickets.departmentId, id), gte(ticketOpinions.createdAt, since)));
+  return {
+    opened: found?.opened ?? 0,
+    score: rated?.score ?? null,
+    ...(yield* ReplyTimes.keptBy(id)),
+  } satisfies DepartmentFigures;
+});
+
+export const departmentDetail = Effect.fn("Support.departmentDetail")(function* (id: DepartmentId) {
+  const department = yield* among(yield* departmentList, id);
+  return { ...department, lately: yield* figuresOf(id) } satisfies DepartmentDetail;
+});
+
 const departmentSaved = Effect.fnUntraced(function* ({ name }: DepartmentInput) {
   const { translate } = yield* officeWording;
   yield* audit({ _tag: "RecordSaved", record: "department", name: translate(name) });
 });
 
+/** Keeps at which addresses the mail of a department arrives, and from which of them it answers. */
+const keepAddresses = Effect.fnUntraced(function* (
+  id: DepartmentId,
+  { aliases, email }: Pick<DepartmentInput, "aliases" | "email">,
+) {
+  const writer = yield* Writer;
+  const all = Array.dedupe([...Array.fromNullishOr(email), ...aliases]);
+  yield* writer.update(departments).set({ email: null }).where(eq(departments.id, id));
+  yield* writer.delete(departmentAddresses).where(eq(departmentAddresses.departmentId, id));
+  if (Array.isReadonlyArrayNonEmpty(all)) {
+    yield* writer.insert(departmentAddresses).values(Array.map(all, (address) => ({ address, departmentId: id })));
+  }
+  yield* writer.update(departments).set({ email }).where(eq(departments.id, id));
+});
+
 export const addDepartment = Effect.fn("Support.addDepartment")(function* (input: DepartmentInput) {
   const writer = yield* Writer;
-  const { id } = yield* known(first(writer.insert(departments).values(input).returning({ id: departments.id })));
+  const { id } = yield* known(
+    first(
+      writer
+        .insert(departments)
+        .values({ ...Struct.omit(input, ["aliases", "email"]), position: last(departments.position) })
+        .returning({ id: departments.id }),
+    ),
+  );
+  yield* keepAddresses(id, input);
   yield* departmentSaved(input);
   return id;
 });
@@ -2181,9 +2255,26 @@ export const addDepartment = Effect.fn("Support.addDepartment")(function* (input
 export const editDepartment = Effect.fn("Support.editDepartment")(function* (id: DepartmentId, input: DepartmentInput) {
   const writer = yield* Writer;
   yield* asked(
-    first(writer.update(departments).set(input).where(eq(departments.id, id)).returning({ id: departments.id })),
+    first(
+      writer
+        .update(departments)
+        .set(Struct.omit(input, ["aliases", "email"]))
+        .where(eq(departments.id, id))
+        .returning({ id: departments.id }),
+    ),
   );
+  yield* keepAddresses(id, input);
   yield* departmentSaved(input);
+});
+
+/** Puts the departments in another order, in which people choose among them. */
+export const arrangeDepartments = Effect.fn("Support.arrangeDepartments")(function* (ids: ReadonlyArray<DepartmentId>) {
+  const writer = yield* Writer;
+  yield* writer
+    .update(departments)
+    .set({ position: placeIn(ids, departments.id) })
+    .where(inArray(departments.id, ids));
+  yield* audit({ _tag: "RecordsArranged", record: "department" });
 });
 
 /** The rules of the operator with another department wherever they name this one. */
@@ -2200,11 +2291,16 @@ export const departmentUses = Effect.fn("Support.departmentUses")(function* (id:
   const { read } = yield* Database;
   const { settings } = yield* Office;
   const { adminDepartments, mailAccounts, ticketRules } = tables;
-  const mailboxes = yield* read
+  const mailboxes = read
     .select({ address: mailAccounts.address })
     .from(mailAccounts)
-    .where(eq(mailAccounts.departmentId, id))
-    .orderBy(asc(mailAccounts.address));
+    .where(eq(mailAccounts.departmentId, id));
+  const addresses = yield* read
+    .select({ address: departmentAddresses.address })
+    .from(departmentAddresses)
+    .where(eq(departmentAddresses.departmentId, id))
+    .union(mailboxes)
+    .orderBy(asc(departmentAddresses.address));
   return {
     ...(yield* Named.uses(id, {
       held: tickets.departmentId,
@@ -2212,15 +2308,17 @@ export const departmentUses = Effect.fn("Support.departmentUses")(function* (id:
       ruled: ticketRules.departmentId,
     })),
     settings: Array.countBy(departmentsIn(settings), (named) => named === id),
-    mailboxes: Array.map(mailboxes, ({ address }) => address),
+    fields: yield* read.$count(tables.fields, eq(tables.fields.departmentId, id)),
+    addresses: Array.map(addresses, ({ address }) => address),
     staff: yield* read.$count(adminDepartments, eq(adminDepartments.departmentId, id)),
   } satisfies DepartmentUses;
 });
 
 /**
  * Removes a department. Another one takes its place wherever it is named: at its tickets, in the rules, in what is
- * planned, and in the conditions of hooks, views and rules. The staff and the mailboxes of the one belong to the other
- * then: whoever belonged to no department any more would see all tickets.
+ * planned, and in the conditions of hooks, views and rules. The staff, the fields, the addresses and the mailboxes of the
+ * one belong to the other then: whoever belonged to no department any more would see all tickets, and what was filled in
+ * for a field goes with it.
  */
 export const removeDepartment = Effect.fn("Support.removeDepartment")(function* (
   id: DepartmentId,
@@ -2229,12 +2327,21 @@ export const removeDepartment = Effect.fn("Support.removeDepartment")(function* 
   if (successor === id) return yield* refuse("in_use");
   const writer = yield* Writer;
   const { translate } = yield* officeWording;
+  const { email, name } = yield* asked(
+    writer.query.departments.findFirst({ where: { id }, columns: { email: true, name: true } }),
+  );
   const there = { departmentId: successor };
   const { adminDepartments, mailAccounts, ticketRules } = tables;
   yield* writer.update(tickets).set(there).where(eq(tickets.departmentId, id));
   yield* writer.update(ticketPlans).set(there).where(eq(ticketPlans.departmentId, id));
   yield* writer.update(ticketRules).set(there).where(eq(ticketRules.departmentId, id));
   yield* writer.update(mailAccounts).set(there).where(eq(mailAccounts.departmentId, id));
+  yield* writer.update(departments).set({ email: null }).where(eq(departments.id, id));
+  yield* writer.update(departmentAddresses).set(there).where(eq(departmentAddresses.departmentId, id));
+  yield* writer
+    .update(departments)
+    .set({ email })
+    .where(and(eq(departments.id, successor), isNull(departments.email)));
   const staff = yield* writer.query.adminDepartments.findMany({
     where: { departmentId: id },
     columns: { adminId: true },
@@ -2245,11 +2352,10 @@ export const removeDepartment = Effect.fn("Support.removeDepartment")(function* 
       .values(Array.map(staff, ({ adminId }) => ({ adminId, ...there })))
       .onConflictDoNothing();
   }
+  yield* TicketFields.handOver(id, successor);
   yield* Named.replace(id, successor);
   yield* Settings.change(instead(id, successor));
-  const { name } = yield* asked(
-    first(writer.delete(departments).where(eq(departments.id, id)).returning({ name: departments.name })),
-  );
+  yield* writer.delete(departments).where(eq(departments.id, id));
   return yield* audit({ _tag: "RecordDeleted", record: "department", name: translate(name) });
 });
 

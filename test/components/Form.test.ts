@@ -470,7 +470,7 @@ layer(clients.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true }
       yield* play.submit(name);
       const { answer, sent } = yield* Fees;
       assert.deepStrictEqual(yield* Ref.get(sent), [setupFee]);
-      yield* play.expect(Locator.text(shared.common.saved)).toBeAbsent();
+      yield* play.expect(Locator.text(shared.common.saved, { exact: false })).toBeAbsent();
       yield* Deferred.succeed(answer, "fee");
       yield* play.expect(Locator.text(shared.common.saved)).toExist();
       yield* play.expect(save).toHaveAttribute("aria-busy", false);

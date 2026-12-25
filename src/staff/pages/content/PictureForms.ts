@@ -1,5 +1,5 @@
 /** The forms for new pictures, for the name of one, and for another file in its place. They stand in front of the list. */
-import { Array, Option, Schema, Struct } from "effect";
+import { Schema, Struct } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -7,7 +7,6 @@ import { Editing } from "#components/Editing";
 import * as Fields from "#components/Fields";
 import { enclosing, Files, SomeEnclosures } from "#components/Files";
 import * as Form from "#components/Form";
-import { Front } from "#components/Front";
 import { Words } from "#components/Words";
 import { PictureId } from "#domain/Ids";
 import { PictureInput, PictureView } from "#domain/Pictures";
@@ -68,7 +67,7 @@ export const PictureForms = Html.component({
     init: () => null,
     update: {
       Saved: ($) =>
-        $.run(address.push({ search: Struct.omit($.props.route.search, ["edit", "replace"]) }).pipe(Command.asNoop)),
+        $.run(address.push({ search: Struct.omit($.props.route.search, ["edit", "part"]) }).pipe(Command.asNoop)),
     },
     view: (h) => {
       const { texts, visit, words } = h.reads;
@@ -76,69 +75,55 @@ export const PictureForms = Html.component({
       const { titles } = texts;
       const own = texts.content.pictures;
       const { pictures, route } = h.props;
-      const { edit, replace, ...search } = route.search;
+      const { edit, part, ...search } = route.search;
       const back = StaffRoute.Pictures.href({ search });
       const limits = visit.site.files.pictures;
       const onEmit = { Sent: () => Message.Saved() };
-      const replaced = Option.getOrUndefined(Array.findFirst(pictures, ({ id }) => id === replace));
 
-      return h.div.class("as-is").children(
-        Editing(h, edit, pictures, {
-          adding: {
-            title: own.add,
-            form: () =>
-              AddForm(h, {
-                props: { subject: null, initial: { enclosures: { files: [], limits } } },
-                onEmit,
-                view: (form) => {
-                  const fields = Fields.of(h, words, form);
-                  return fields.form(
-                    fields.files(fields.cell("enclosures"), { label: titles.Pictures }),
-                    fields.finish(own.add, back),
-                  );
-                },
-              }),
-          },
-          changing: {
-            title: own.edit,
-            form: ({ id, name }) =>
-              EditForm(h, {
-                props: { subject: id, initial: { name } },
-                onEmit,
-                view: (form) => {
-                  const fields = Fields.of(h, words, form);
-                  return fields.form(
-                    fields.text(fields.cell("name"), { label: own.name, hint: own.nameHint }),
-                    fields.finish(common.save, back),
-                  );
-                },
-              }),
-          },
-        }),
-        Front(h, {
-          props: { title: replaced === undefined ? null : own.replaceTitle, name: "replace" },
-          slots: {
-            form: h.div.key(replace ?? "none").children(
-              replaced === undefined
-                ? null
-                : ReplaceForm(h, {
-                    props: {
-                      subject: replaced.id,
-                      initial: { enclosures: { files: [], limits: { ...limits, most: 1 } } },
-                    },
-                    onEmit,
-                    view: (form) => {
-                      const fields = Fields.of(h, words, form);
-                      return fields.form(
-                        fields.files(fields.cell("enclosures"), { label: texts.content.downloads.file }),
-                        fields.finish(own.replace, back),
-                      );
-                    },
-                  }),
-            ),
-          },
-        }),
-      );
+      return Editing(h, edit, pictures, {
+        adding: {
+          title: own.add,
+          form: () =>
+            AddForm(h, {
+              props: { subject: null, initial: { enclosures: { files: [], limits } } },
+              onEmit,
+              view: (form) => {
+                const fields = Fields.of(h, words, form);
+                return fields.form(
+                  fields.files(fields.cell("enclosures"), { label: titles.Pictures }),
+                  fields.finish(own.add, back),
+                );
+              },
+            }),
+        },
+        changing: {
+          title: part === "file" ? own.replaceTitle : own.edit,
+          form: ({ id, name }) =>
+            part === "file"
+              ? ReplaceForm(h, {
+                  props: { subject: id, initial: { enclosures: { files: [], limits: { ...limits, most: 1 } } } },
+                  onEmit,
+                  view: (form) => {
+                    const fields = Fields.of(h, words, form);
+                    return fields.form(
+                      fields.files(fields.cell("enclosures"), { label: texts.content.downloads.file }),
+                      fields.finish(own.replace, back),
+                    );
+                  },
+                })
+              : EditForm(h, {
+                  props: { subject: id, initial: { name } },
+                  onEmit,
+                  view: (form) => {
+                    const fields = Fields.of(h, words, form);
+                    return fields.form(
+                      fields.text(fields.cell("name"), { label: own.name, hint: own.nameHint }),
+                      fields.finish(common.save, back),
+                    );
+                  },
+                }),
+        },
+      });
     },
   })
   .pipe(Component.provide([AddPictures.layer, EditPicture.layer, ReplacePicture.layer]));

@@ -60,7 +60,6 @@ export const siteView = (settings: Settings, modules: NamedModules) =>
       consent: { isAsked: settings.askForConsent, text: settings.consentText },
       affiliates: settings.affiliates,
       cancellation: settings.cancellation,
-      afterOrder: settings.afterOrder,
       renewAhead: settings.renewAhead,
       keepsPayMethods: Array.isReadonlyArrayNonEmpty(keepers),
       looksAtDomains: settings.lookAtDomains,
