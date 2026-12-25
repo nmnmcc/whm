@@ -1791,11 +1791,11 @@ layer(services, {
         yield* asked(() => page.setViewportSize(wide));
         yield* asked(() => page.goto(at(`/admin/customers/${one}/merge?other=${other}`), { waitUntil: "networkidle" }));
         const radio = (name: string) => page.getByRole("radio", { name, exact: true });
-        const address = radio("E-mail address, Other account: s.kaya@example.net");
-        yield* asked(() => address.waitFor());
+        const theirs = radio("E-mail address, Other account: s.kaya@example.net");
+        yield* asked(() => theirs.waitFor());
         // What nobody has chosen is as in the account that remains.
         yield* asked(() => radio("Remaining account, Other account: Selin Kaya").click());
-        assert.isTrue(yield* asked(() => address.isChecked()));
+        assert.isTrue(yield* asked(() => theirs.isChecked()));
         yield* asked(() => radio("E-mail address, This account: selin@example.com").click());
         yield* asked(() => page.getByText("Mails", { exact: true }).first().waitFor());
         assert.deepStrictEqual(yield* obstacles(page), []);
@@ -1803,7 +1803,20 @@ layer(services, {
         assert.deepStrictEqual(yield* cutOff(page), []);
         yield* asked(() => merge.click());
         yield* asked(() => page.waitForURL(`**/admin/customers/${other}`));
-        yield* asked(() => page.locator("main .head").getByText("selin@example.com").waitFor());
+        const address = (text: string) => page.locator("main .head").getByText(text);
+        yield* asked(() => address("selin@example.com").waitFor());
+
+        // For some days both can be had back.
+        const notice = page.locator(".notice", { hasText: "can be split until" });
+        yield* asked(() => notice.waitFor());
+        assert.deepStrictEqual(yield* cutOff(page), []);
+        assert.deepStrictEqual(yield* obstacles(page), []);
+        yield* asked(() => notice.getByRole("button", { name: "Split accounts" }).click());
+        yield* asked(() => page.locator("dialog[open]").getByRole("button", { name: "Split accounts" }).click());
+        yield* asked(() => notice.waitFor({ state: "detached" }));
+        yield* asked(() => address("s.kaya@example.net").waitFor());
+        yield* asked(() => page.goto(at(`/admin/customers/${one}`), { waitUntil: "networkidle" }));
+        yield* asked(() => address("selin@example.com").waitFor());
         assert.deepStrictEqual(problems, []);
       }).pipe(Effect.scoped),
   );

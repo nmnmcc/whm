@@ -100,16 +100,17 @@ export const dueToday = Effect.gen(function* () {
   return Array.flatten(lines);
 }).pipe(Effect.withSpan("Billables.dueToday"));
 
-/** Those that wait for another invoice of the account to go with. */
-export const forNextInvoice = Effect.gen(function* () {
+/** Those that wait for another invoice of the account to go with, as far as this is one that they can go with. */
+export const forNextInvoice = Effect.fn("Billables.forNextInvoice")(function* (isMeant: (id: BillableId) => boolean) {
   const { read } = yield* Database;
   const { customer } = yield* Account;
   const found = yield* read.query.billables.findMany({
     where: { customerId: customer.id, RAW: ({ plan }) => sql`${plan}->>'_tag' = 'NextInvoice'` },
     orderBy: { id: "asc" },
   });
-  return Array.flatten(yield* Effect.forEach(found, (billable) => bill(billable, [null])));
-}).pipe(Effect.withSpan("Billables.forNextInvoice"));
+  const meant = Array.filter(found, ({ id }) => isMeant(id));
+  return Array.flatten(yield* Effect.forEach(meant, (billable) => bill(billable, [null])));
+});
 
 /** Whether the next invoices of the account have any, if they are issued on a day. */
 export const isNext = Effect.fn("Billables.isNext")(function* (day: CalendarDate.CalendarDate) {

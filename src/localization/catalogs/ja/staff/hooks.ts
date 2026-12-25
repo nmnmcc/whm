@@ -169,6 +169,7 @@ export const hooks: StaffTexts["hooks"] = {
     AccountClosed: "アカウントの閉鎖",
     CustomerErased: "顧客情報の消去",
     CustomersMerged: "アカウントの統合",
+    CustomersSplit: "アカウントの統合の解除",
     ProfileChanged: "アカウント情報の変更",
     TermChanged: "取引条件の変更",
     GroupChanged: "顧客グループの変更",

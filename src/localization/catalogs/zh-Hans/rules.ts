@@ -69,6 +69,7 @@ export const rule: Messages["rule"] = {
   action_not_offered: "此机器不提供该操作",
   account_has_credit: "账户仍有客户余额",
   account_has_payouts: "仍有待汇至银行账户的提取",
+  accounts_grown_together: "两个账户已有共同的记录",
   account_disputed: "账户有一笔付款的争议尚未解决",
   invoices_stay: "账单已开具；只能取消或用贷项通知单冲回",
   accounts_same: "两次选择了同一账户",

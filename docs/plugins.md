@@ -337,7 +337,13 @@ export default Plugin.make({
 Both run in the transaction in which the account is erased or joined, while everything is still there, and also if the
 plugin is switched off. A plugin that must not let an account go fails with `Failure.refused`: then nothing has happened,
 and staff read which plugin it was and what it says. What it keeps in another system has to wait, as a transaction must
-not wait for others: the plugin hears of `CustomerErased` and `CustomersMerged` [afterwards](#hearing-of-what-happens).
+not wait for others: the plugin hears of `CustomerErased` [afterwards](#hearing-of-what-happens).
+
+Two accounts that have become one [can be split again](billing.md#two-accounts-of-one-customer) for seven days, so `merge` runs
+only after that, and finds both accounts as they were. If it refuses, they stay as they are, and the daily work tries it
+again the next day. In the meantime, rows with a column that refers to `Tables.customers` belong to the account that
+remains, and one that has no room there is kept aside. What the plugin finds only by the number of the account that went is
+still there under that number, which `CustomersMerged` tells it at once. If they are split, `CustomersSplit` comes for each of the two.
 
 ## A panel
 

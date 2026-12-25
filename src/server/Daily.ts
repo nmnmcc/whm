@@ -78,6 +78,7 @@ import * as Domains from "./Domains.ts";
 import * as Erasure from "./Erasure.ts";
 import * as ExtensionPrices from "./ExtensionPrices.ts";
 import * as Failures from "./Failures.ts";
+import * as Finality from "./Finality.ts";
 import * as Findings from "./Findings.ts";
 import * as FollowUps from "./FollowUps.ts";
 import * as Holds from "./Holds.ts";
@@ -1094,6 +1095,13 @@ const affiliateMonths = part({
   act: ({ customerId, id }) => withAccount(customerId)(Affiliates.tellMonth(id)),
 });
 
+/** Accounts that have taken in another one, once the last day is over on which the two can be split. */
+const mergers = part({
+  find: Finality.due,
+  about: ({ customerId }) => ({ customerId }),
+  act: ({ customerId }) => withAccount(customerId)(Finality.finish()),
+});
+
 /** Accounts in which nobody has paid anything for as long as the operator keeps them. */
 const erasures = part({
   find: Erasure.forgettable(),
@@ -1267,6 +1275,7 @@ const parts = {
   reprice: premiumPrices,
   price_change: priceChanges,
   change_plan: plannedChanges,
+  merge: mergers,
   meter: meterTurns,
   invoice: renewals,
   lapse: missingPayments,

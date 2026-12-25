@@ -24,6 +24,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     AddressChanged: "Endereço da conta alterado",
     OwnerChanged: "Novo titular da conta",
     AccountsMerged: "Contas unidas",
+    AccountsSplit: "Contas separadas novamente",
     AccountOffered: "Conta oferecida a um membro",
     OfferDeclined: "Oferta de uma conta recusada",
     OrderConfirmation: "Confirmação do pedido",
@@ -154,7 +155,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     holder: "O titular de uma conta bancária",
     reference: "A identificação de uma transferência",
     failures: "Quantas falhas houve, se houve alguma",
-    former: "O nome da conta que passou a fazer parte da outra",
+    other: "O nome da outra das duas contas",
     heldBack: "O que aguarda aprovação por passar do limite",
     fields:
       "O que o destinatário preencheu em um campo personalizado da conta, indicado pela chave, como {{fields.origin}}",

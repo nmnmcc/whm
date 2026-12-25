@@ -43,6 +43,7 @@ test still arrives.
 | Too many wrong codes for the second step                                  | [The same](security.md#wrong-passwords). Somebody knows the password then, or reads the mails                                     |
 | Sign-in with a new browser                                                | Somebody signed in with a browser that they had not used before                                                                   |
 | Accounts merged                                                           | Staff have [made one account of two](billing.md#two-accounts-of-one-customer)                                                     |
+| Accounts split again                                                      | Staff have [split two accounts](billing.md#two-accounts-of-one-customer) that had been one for some days                          |
 | Account offered to a member, Offer of an account declined                 | [An owner wants to hand the account over](security.md#who-owns-an-account). The first goes to the member, the second to the owner |
 | Address of the account changed, New owner of the account                  | As the names say                                                                                                                  |
 | Order confirmation                                                        | An order was placed                                                                                                               |

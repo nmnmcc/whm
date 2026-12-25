@@ -24,6 +24,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     AddressChanged: "Address of the account changed",
     OwnerChanged: "New owner of the account",
     AccountsMerged: "Accounts merged",
+    AccountsSplit: "Accounts split again",
     AccountOffered: "Account offered to a member",
     OfferDeclined: "Offer of an account declined",
     OrderConfirmation: "Order confirmation",
@@ -154,7 +155,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     holder: "The holder of a bank account",
     reference: "The reference on a transfer",
     failures: "How often something failed, if it did",
-    former: "The name of the account that has become part of the other",
+    other: "The name of the other of two accounts",
     heldBack: "What waits for approval because it is above the limit",
     fields:
       "What the reader has filled into a custom field of their account, named by its key, such as {{fields.origin}}",

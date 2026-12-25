@@ -69,6 +69,7 @@ export const rule: Messages["rule"] = {
   action_not_offered: "この操作はこのマシンでは利用できません",
   account_has_credit: "アカウントに顧客の残高があります",
   account_has_payouts: "銀行口座への未送金の支払いがあります",
+  accounts_grown_together: "両方のアカウントにまたがる記録があります",
   account_disputed: "アカウントの支払いに未解決の異議申し立てがあります",
   invoices_stay: "発行済みの請求書です。取り消しか返還請求書のみ可能です",
   accounts_same: "同じアカウントが選択されています",

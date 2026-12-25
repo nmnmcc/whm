@@ -70,6 +70,7 @@ export const rule: Messages["rule"] = {
   action_not_offered: "Ação indisponível para esta máquina",
   account_has_credit: "Conta ainda tem crédito do cliente",
   account_has_payouts: "Pagamento para uma conta bancária ainda a enviar",
+  accounts_grown_together: "Contas já têm registros em comum",
   account_disputed: "Contestação de um pagamento da conta ainda aberta",
   invoices_stay: "Fatura emitida; só cancelamento ou nota de crédito",
   accounts_same: "Mesma conta escolhida duas vezes",

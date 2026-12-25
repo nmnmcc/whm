@@ -14,6 +14,7 @@ const marks: Readonly<Record<TaskMark, string>> = {
   sign_in: "do último acesso",
   entry: "da criação",
   begin: "do início",
+  merger: "da união",
 };
 const onMarks: Readonly<Record<TaskMark, string>> = {
   renewal: "No dia da renovação",
@@ -23,6 +24,7 @@ const onMarks: Readonly<Record<TaskMark, string>> = {
   sign_in: "No dia do último acesso",
   entry: "No dia da criação",
   begin: "No dia do início",
+  merger: "No dia da união",
 };
 
 export const logs: StaffTexts["logs"] = {
@@ -163,6 +165,7 @@ export const logs: StaffTexts["logs"] = {
       announce_work: "Anunciar trabalhos planejados",
       follow_up: "Enviar mensagens de acompanhamento",
       affiliate_month: "Enviar os resumos mensais aos afiliados",
+      merge: "Concluir as uniões de contas",
       delete: "Excluir registros antigos",
       erase: "Eliminar contas inativas",
       sweep: "Remover arquivos sem uso",

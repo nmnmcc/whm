@@ -423,6 +423,7 @@ export const activity: Messages["activity"] = (format) => ({
   AccountClosed: () => "关闭账户",
   CustomerErased: () => "清除客户资料；保留账务记录",
   CustomersMerged: ({ from }) => `将账户 ${from} 合并到此账户`,
+  CustomersSplit: ({ from }) => `已与账户 ${from} 重新拆分`,
   DuplicateIgnored: () => "标记为与另一账户不是同一客户",
   DuplicateRestored: () => "重新列为另一账户的疑似重复",
   AccountMarked: ({ status }) => ({ active: "将客户标记为正常", inactive: "将客户标记为未使用" })[status],

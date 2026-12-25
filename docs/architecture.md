@@ -124,17 +124,25 @@ The logs hold copies: an activity, a sent mail, a job, a failure. Each row is lo
 that are gone. So write down the ID of the customer, or of what the entry is about, in whatever you add there. What is sealed
 cannot be looked through, so its names stand beside it, as `JobStore.ts` does it for jobs.
 
+For some days a merger can be taken back. Until then `mergers` has what the row of the other account said, and
+`merger_records` has whose each record was and what had to give way: a row of which an account can have only one is taken out
+and kept there. When staff split the two, the database follows the references from one record to the next, so that what is new goes
+to the account that it belongs to. That is why a table with something of a customer, or of a record of theirs, needs its
+references. What names records of both cannot be split, and the database refuses it, whatever the code does.
+`Finality.ts` makes a merger final.
+
 Code that keeps something elsewhere, or something that an account can have only once, takes part as one of the `Holders`:
 
 ```ts
-const points: Erasure.Holder = {
+const points: Holder = {
   erase: (customerId) => forgetCard(customerId),
   merge: (merged, remaining) => addUp(merged, remaining),
 };
 ```
 
-It runs in the same transaction, while everything is still there. If it refuses, nothing has happened. When staff only want to
-know what a merger would bring, it is not asked, as what it does elsewhere could not be taken back. A
+It runs in the same transaction, while everything is still there. If it refuses, nothing has happened. `merge` is called
+once the merger is final, as what it does elsewhere could not be taken back, and both accounts are there for that moment. So it is
+not asked either when staff only want to know what a merger would bring. A
 [plugin](plugins.md#what-it-keeps-of-customers) says in its definition what it `holds`, and the loader makes that one of them.
 
 ## Answers that are kept

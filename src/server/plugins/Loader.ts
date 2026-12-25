@@ -48,7 +48,7 @@ import { isPlugin, type Plugin } from "#plugin/Plugin";
 import { isDemanding, isSetting } from "#plugin/Setting";
 
 import { Database, type Failure, type Writer } from "../database/Database.ts";
-import { type Holder, Holders } from "../Erasure.ts";
+import { type Holder, Holders } from "../Holders.ts";
 import type { AccessPoint, AccessPointModule } from "../modules/AccessPoint.ts";
 import type { Authority, AuthorityModule } from "../modules/Authority.ts";
 import { discreet, settingsIn } from "../modules/Discretion.ts";

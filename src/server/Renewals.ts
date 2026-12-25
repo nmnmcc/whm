@@ -46,6 +46,7 @@ import { given, matching, searchable } from "./database/Search.ts";
 import * as Domains from "./Domains.ts";
 import * as Invoices from "./Invoices.ts";
 import * as Ledger from "./Ledger.ts";
+import * as Mergers from "./Mergers.ts";
 import * as Metering from "./Metering.ts";
 import {
   Account,
@@ -810,10 +811,15 @@ const gatewayOf = (parts: ReadonlyArray<Renewed>) => {
   return others.length === 0 ? (gateway ?? undefined) : undefined;
 };
 
+/** Whether one of the IDs in a line is meant, whatever it is of. No two records have the same one. */
+const namesOne = (line: Invoices.Line, isMeant: (id: string) => boolean) =>
+  Array.some(Record.values<string, unknown>({ ...line }), (value) => Predicate.isString(value) && isMeant(value));
+
 /**
  * Invoices the periods that are chosen of everything and what else there is
  * to invoice: together, or each service with its add-ons and each domain by
- * itself. The customer is mailed the invoices if they are `announced`.
+ * itself, and what has just come from another account apart from the rest. The
+ * customer is mailed the invoices if they are `announced`.
  */
 const renew = Effect.fnUntraced(function* <E, R>(
   { domains, services }: Kept,
@@ -850,21 +856,32 @@ const renew = Effect.fnUntraced(function* <E, R>(
     )),
   ];
 
-  const groups = separateInvoices ? Record.values(Array.groupBy(renewed, Struct.get("about"))) : [renewed];
   const linesOf = (parts: ReadonlyArray<Renewed>) => Array.flatMap(parts, Struct.get("lines"));
-  const parted: ReadonlyArray<{
-    readonly parts: ReadonlyArray<Renewed>;
-    readonly lines: ReadonlyArray<Invoices.Line>;
-  }> = separateInvoices
-    ? [...Array.map(groups, (parts) => ({ parts, lines: linesOf(parts) })), { parts: [], lines: others }]
-    : [{ parts: renewed, lines: [...linesOf(renewed), ...others] }];
-  const bills = Array.flatMap(parted, ({ lines, parts }): ReadonlyArray<Bill> =>
-    Array.isReadonlyArrayNonEmpty(lines) ? [{ parts, lines }] : [],
+  const isMoved = yield* Mergers.movedInto(customer.id);
+  const bills = yield* Effect.forEach(
+    [false, true],
+    Effect.fnUntraced(function* (side) {
+      const own = Array.filter(renewed, ({ about }) => isMoved(about) === side);
+      const beside = Array.filter(others, (line) => namesOne(line, isMoved) === side);
+      const parted = separateInvoices
+        ? [
+            ...Array.map(Record.values(Array.groupBy(own, Struct.get("about"))), (parts) => ({
+              parts,
+              lines: linesOf(parts),
+            })),
+            { parts: [], lines: beside },
+          ]
+        : [{ parts: own, lines: [...linesOf(own), ...beside] }];
+      const found = Array.flatMap(parted, ({ lines, parts }): ReadonlyArray<Bill> =>
+        Array.isReadonlyArrayNonEmpty(lines) ? [{ parts, lines }] : [],
+      );
+      if (!Array.isReadonlyArrayNonEmpty(found)) return [];
+      const [next, ...more] = found;
+      const waiting = yield* Billables.forNextInvoice((id) => isMoved(id) === side);
+      return [{ ...next, lines: Array.appendAll(next.lines, waiting) }, ...more];
+    }),
   );
-  if (!Array.isReadonlyArrayNonEmpty(bills)) return [];
-  const [next, ...more] = bills;
-  const first: Bill = { ...next, lines: [...next.lines, ...(yield* Billables.forNextInvoice)] };
-  return yield* Effect.forEach([first, ...more], ({ lines, parts }) =>
+  return yield* Effect.forEach(Array.flatten(bills), ({ lines, parts }) =>
     Invoices.raise({
       lines,
       due: pipe(

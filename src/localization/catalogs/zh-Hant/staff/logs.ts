@@ -15,6 +15,7 @@ const marks: Readonly<Record<TaskMark, string>> = {
   sign_in: "上次登入",
   entry: "建立",
   begin: "開始",
+  merger: "合併",
 };
 
 export const logs: StaffTexts["logs"] = {

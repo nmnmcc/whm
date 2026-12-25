@@ -889,7 +889,7 @@ export const setup = {
       event: "Event",
       expiresOn: "Expiry date",
       failures: "Failures",
-      former: "Former account",
+      other: "Other account",
       heldBack: "Waiting",
       fields: "Custom fields",
       greeting: "Greeting",
