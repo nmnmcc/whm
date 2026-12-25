@@ -51,7 +51,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The pages"
           at("/service-password/token"),
           at("/unsubscribe/token"),
           at("/status/follow/token"),
-          at("/login/with/google?error=access_denied"),
+          at("/login/with/google?error=server_error"),
           at(`/a/${code}`),
           shared,
           `${shared}/transfer/banktransfer`,

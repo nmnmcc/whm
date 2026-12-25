@@ -556,6 +556,54 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("connect an account at another service once they have shown who they are here, or make one with it", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const next = at("/invoices");
+      const described = { slug: "aoi-id", provider: "Aoi ID", name: "Lena Schmidt", email: lena, next };
+      // The tests of the server have a service that answers. Here only what the server says of it is played.
+      const back = Effect.gen(function* () {
+        const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
+        const page = yield* opened(context);
+        const joined: Array<string> = [];
+        const answer = (path: string, json: unknown) =>
+          asked(() =>
+            page.route(`**/api${path}`, (route) => {
+              joined.push(`${route.request().method()} ${path}`);
+              return route.fulfill({ json });
+            }),
+          );
+        yield* answer("/elsewhere/aoi-id/return", { _tag: "Unknown", next });
+        yield* answer("/elsewhere/newcomer", described);
+        yield* answer("/self/identities", { next });
+        yield* asked(() => page.goto(at("/login/with/aoi-id?code=a&state=b"), { waitUntil: "networkidle" }));
+        yield* asked(() => page.getByRole("heading", { name: "Connect Aoi ID", level: 1 }).waitFor());
+        // What the service gave is of use once, and is not kept in the address.
+        assert.strictEqual(new URL(page.url()).search, "");
+        return { page, joined };
+      });
+      const { joined, page } = yield* back;
+      const problems = listenTo(page);
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => page.getByRole("radio", { name: "Password" }).check({ force: true }));
+      yield* asked(() => page.locator("main [name=password]").fill(password));
+      assert.notInclude(joined, "POST /self/identities");
+      yield* asked(() => page.getByRole("button", { name: "Connect", exact: true }).click());
+      yield* asked(() => page.waitForURL(`${url}/invoices`));
+      assert.include(joined, "POST /self/identities");
+      yield* asked(() => page.getByRole("heading", { name: "Rechnungen", level: 1 }).waitFor());
+
+      // The address is proposed, and a code goes there first, as nobody says that it is theirs.
+      const { page: other } = yield* back;
+      yield* asked(() => other.getByRole("radio", { name: "New account" }).check({ force: true }));
+      yield* asked(() => other.waitForURL("**/login/with/aoi-id?account=new"));
+      yield* asked(() => other.getByRole("button", { name: "Send code" }).waitFor());
+      assert.strictEqual(yield* asked(() => other.locator("main [name=email]").inputValue()), lena);
+      assert.deepStrictEqual(yield* obstacles(other), []);
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("switch on and off with what they sign in, and are never left without anything", () =>
     Effect.gen(function* () {
       const { url } = yield* Installation;

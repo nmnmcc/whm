@@ -380,12 +380,21 @@ Sign-in**:
 3. Enter the client ID and the secret that the service gives you. wsctl keeps the secret sealed.
 
 Buttons for the services then stand on the pages to sign in and to make an account. Whoever comes back from one with
-an account there that nobody has connected yet can make a new account with it, without a password, or place their first
-order with it if they were at the checkout. If the service has
-made sure that the address is theirs, wsctl takes it as confirmed. Microsoft does not do that for every directory, so
-its addresses are always confirmed by mail. Who has an account already signs in with the password and connects the
-service in **Sign-in and security**, where they also disconnect it. wsctl never connects two accounts because their
-addresses are the same: an address at a service that does not make sure of it would let anybody in.
+an account there that nobody has connected yet chooses:
+
+- **Existing account** connects it with the account that they have with you. They show first that it is theirs, with a
+  code from a mail or the password, and with the second step if there is one.
+- **New account** makes one without a password. If the service has made sure that the address is theirs, wsctl takes it
+  as confirmed, and otherwise sends a code there. Microsoft does not do that for every directory, so its addresses always
+  get a code.
+
+From the checkout they go on with their first order, which makes the account, and connect an existing one from there.
+Customers also connect and disconnect services in **Sign-in and security**.
+
+wsctl never connects two accounts because their addresses are the same: an address at a service that does not make sure
+of it would let anybody in. The page does not say either whether there is an account with an address. An account whose
+address nobody has confirmed connects no service, so that nobody can wait in it for the person to whom the address
+belongs. Whoever changes their mind at the service is back where they went from.
 
 A second step is asked for as after a password. The browser goes to the service with a random state, a nonce and a PKCE
 challenge, and the note that binds them to it lives for 15 minutes in a cookie that no other site gets. wsctl keeps who

@@ -2,7 +2,7 @@
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
-import { Introduction } from "../Accounts.ts";
+import { RegistrationElsewhere } from "../Accounts.ts";
 import { NotFound, Refused, TooMany } from "../Errors.ts";
 import {
   Departure,
@@ -58,9 +58,12 @@ export class ElsewhereApi extends HttpApiGroup.make("elsewhere")
     }),
     /** What the service has told of someone who is new here. */
     HttpApiEndpoint.get("newcomer", "/elsewhere/newcomer", { success: Newcomer, error }),
-    /** Makes an account for somebody new who has signed in at another service. */
+    /**
+     * Makes an account for somebody new who has signed in at another service. The address has to be known to be theirs:
+     * the service has made sure of it, or they have entered a code that `entrance.requestAccountCode` has sent.
+     */
     HttpApiEndpoint.post("register", "/elsewhere/newcomer", {
-      payload: Introduction,
+      payload: RegistrationElsewhere,
       success: Schema.Struct({ next: Schema.String }),
       error: limited,
     })
@@ -87,6 +90,14 @@ export class OwnIdentitiesApi extends HttpApiGroup.make("identities")
       params: service,
       success: Destination,
       error: limited,
+    }).middleware(Confirmed),
+    /**
+     * Connects the account of the service from which the browser has just come back, once somebody has shown who they
+     * are here. Answers where they wanted to go.
+     */
+    HttpApiEndpoint.post("join", "/self/identities", {
+      success: Schema.Struct({ next: Schema.String }),
+      error,
     }).middleware(Confirmed),
     /** Does not let somebody sign in with that service any more. */
     HttpApiEndpoint.delete("disconnect", "/self/identities/:slug", { params: service, error }),
