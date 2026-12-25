@@ -1,22 +1,48 @@
 import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, Effect, Stream, Struct } from "effect";
+import { Array, Context, Effect, Layer, Ref, Stream, Struct } from "effect";
 
-import { type AdminId, OrderId, QuoteId, TodoId } from "#domain/Ids";
+import { type AdminId, OrderId, QuoteId, type TicketId, TodoId } from "#domain/Ids";
 import type { Message } from "#domain/Message";
 import type { Permission } from "#domain/Permission";
 import { Email } from "#domain/Text";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
+import * as Filing from "#server/Filing";
 import * as Inbound from "#server/Inbound";
 import * as Incoming from "#server/Incoming";
+import { Mailer } from "#server/mail/Mailer";
 import { readersOf } from "#server/mail/Readers";
 import * as Mails from "#server/Mails";
 import { inquiry, known, operation } from "#server/Operation";
+import { Postman } from "#server/Postman";
 
-import { addAdmin, addDepartment, asAdmin } from "../support/desk.ts";
+import { addAdmin, addDepartment, asAdmin, open } from "../support/desk.ts";
 import * as Post from "../support/mail.ts";
 import * as World from "../support/world.ts";
+
+/** What happens while the mail server takes a letter. */
+class Meanwhile extends Context.Service<Meanwhile, Ref.Ref<Effect.Effect<void>>>()("test/Meanwhile") {
+  static readonly layer = Layer.effect(this, Ref.make(Effect.void));
+}
+
+const busyMailer = Layer.effect(
+  Mailer,
+  Effect.gen(function* () {
+    const mailer = yield* Mailer;
+    const meanwhile = yield* Meanwhile;
+    return Mailer.of({
+      ...mailer,
+      send: (route, letter) =>
+        Effect.andThen(mailer.send(route, letter), Effect.flatten(Ref.getAndSet(meanwhile, Effect.void))),
+    });
+  }),
+);
+
+const office = Postman.layer.pipe(
+  Layer.provide(busyMailer),
+  Layer.provideMerge(Layer.merge(World.layer, Meanwhile.layer)),
+);
 
 /** Somebody of the staff who may do only this. */
 const addColleague = (
@@ -41,7 +67,14 @@ const addColleague = (
 const subjectsFor = (id: AdminId) =>
   Effect.map(inquiry(Mails.log({})).pipe(asAdmin(id)), ({ entries }) => Array.map(entries, Struct.get("message")));
 
-layer(Post.layer, { buildPerTest: true })("The log of mails", (test) => {
+/** Those of the staff who are told of an order or a quote. */
+const toldBy = (message: Message) =>
+  Effect.map(
+    inquiry(readersOf({ _tag: "Staff", notice: "orders" }, message, { facts: () => ({}) })),
+    Array.map(({ address }) => address),
+  );
+
+layer(office, { buildPerTest: true })("The log of mails", (test) => {
   test.effect("has each mail only for whoever may see what it tells of", () =>
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer("Ada");
@@ -112,23 +145,55 @@ layer(Post.layer, { buildPerTest: true })("The log of mails", (test) => {
     () =>
       Effect.gen(function* () {
         yield* addAdmin("Root");
-      const hear = { notices: { orders: "now" } } as const;
+        const hear = { notices: { orders: "now" } } as const;
         const seller = yield* addColleague("Seller", ["orders"], hear);
         yield* addColleague("Books", ["orders", "billing"], hear);
-        const readers = (message: Message) =>
-          Effect.map(
-            inquiry(readersOf({ _tag: "Staff", notice: "orders" }, message, { facts: () => ({}) })),
-            Array.map(({ address }) => address),
-          );
         const quoteId = QuoteId.make("6f0c1d2e-3b4a-7c5d-8e6f-7a8b9c0d1eff");
         const orderId = OrderId.make("6f0c1d2e-3b4a-7c5d-8e6f-7a8b9c0d1eff");
         const [sales, books] = [Email.make("seller@staff.example"), Email.make("books@staff.example")];
-        assert.deepStrictEqual(yield* readers({ _tag: "StaffNewOrder", orderId }), [sales, books]);
-        assert.deepStrictEqual(yield* readers({ _tag: "StaffQuoteAnswered", quoteId, stage: "accepted" }), [books]);
+        assert.deepStrictEqual(yield* toldBy({ _tag: "StaffNewOrder", orderId }), [sales, books]);
+        assert.deepStrictEqual(yield* toldBy({ _tag: "StaffQuoteAnswered", quoteId, stage: "accepted" }), [books]);
         const alone = { _tag: "Colleague", id: seller, notice: "orders" } as const;
         const told = readersOf(alone, { _tag: "StaffQuoteAnswered", quoteId, stage: "lost" }, { facts: () => ({}) });
         assert.isEmpty(yield* inquiry(told));
       }),
+  );
+
+  test.effect("has a mail once whose ticket became part of another one or went while it was sent", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer("Ada");
+      const desk = yield* addDepartment("Desk");
+      const admin = yield* addAdmin("Grace");
+      const meanwhile = yield* Meanwhile;
+      const context = yield* Effect.context<Layer.Success<typeof World.layer>>();
+      const first = yield* open(id, desk);
+      const second = yield* open(id, desk);
+      const third = yield* open(id, desk);
+      const deliver = (ticketId: TicketId, number: number) =>
+        Effect.gen(function* () {
+          const reply = yield* Database.use(({ read }) =>
+            known(read.query.ticketReplies.findFirst({ where: { ticketId } })),
+          );
+          yield* Post.deliver(
+            { _tag: "Customer", id },
+            { _tag: "TicketOpened", replyId: reply.id },
+            Post.mailOf(number),
+          );
+        });
+
+      const merge = operation(Filing.merge({ tickets: [first.id, second.id] })).pipe(asAdmin(admin), Effect.orDie);
+      yield* Ref.set(meanwhile, Effect.provideContext(Effect.asVoid(merge), context));
+      yield* deliver(second.id, 1);
+      const [kept, ...others] = yield* Database.use(({ read }) => read.query.emailLogs.findMany());
+      assert.isEmpty(others);
+      assert.strictEqual(kept?.ticketId, first.id);
+
+      const remove = operation(Filing.remove(third.id)).pipe(asAdmin(admin), Effect.orDie);
+      yield* Ref.set(meanwhile, Effect.provideContext(Effect.asVoid(remove), context));
+      yield* deliver(third.id, 2);
+      assert.lengthOf(yield* Database.use(({ read }) => read.query.emailLogs.findMany()), 1);
+      assert.lengthOf(yield* Post.letters, 2);
+    }),
   );
 });
 
