@@ -45,8 +45,6 @@ export const OtherPayerForm = Html.component({
     payer: Schema.NullOr(PayerNamed),
     /** What there is to pay. */
     total: Schema.String,
-    /** Whether they can write something. Whoever has no account yet cannot, as nobody knows who sends it. */
-    mayWrite: Schema.Boolean,
     /** The page that this is in front of. */
     back: Schema.String,
   }),
@@ -60,7 +58,7 @@ export const OtherPayerForm = Html.component({
     update: { Named: ($, { payer }) => $.emit({ _tag: "Named", payer }) },
     view: (h) => {
       const { texts, words } = h.reads;
-      const { back, mayWrite, payer, total } = h.props;
+      const { back, payer, total } = h.props;
       const { share } = texts.billing;
       return Body(h, {
         props: {
@@ -73,7 +71,7 @@ export const OtherPayerForm = Html.component({
           const fields = Fields.of(h, words, form);
           return fields.form(
             fields.text(fields.cell("recipient"), { label: share.recipient, type: "email" }),
-            mayWrite && NoteField(words, texts, fields, fields.cell("note")),
+            NoteField(words, texts, fields, fields.cell("note")),
             TermsFields(h, words, texts, fields, { days: fields.cell("days"), language: fields.cell("language") }),
             fields.checkbox(fields.cell("isEnclosed"), { label: share.enclose }),
             Effects(h, words, [

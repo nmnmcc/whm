@@ -42,6 +42,7 @@ import { commands, queries } from "../../Client.ts";
 import { Elsewhere, GetNewcomer } from "../../Elsewhere.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
+import { hasUnconfirmedAddress } from "../../UnconfirmedAddress.ts";
 import { Visit } from "../../Visit.ts";
 import { ListPayMethods, usableIn } from "../billing/Way.ts";
 import { Begun, begunOf, goingOn, PassOn, TakeOver } from "./Begun.ts";
@@ -86,11 +87,22 @@ class NameRegistrant extends Command.Service<NameRegistrant>()("customer/NameReg
   static readonly layer = this.toLayer(() => Effect.void);
 }
 
-const OrderForm = Form.about("OrderForm", Ordering, {
-  input: Schema.Struct({ order: OrderInput }),
-  command: PlaceOrder,
-  args: ({ order }, ordering) => ({ payload: placementOf(order, ordering) }),
-});
+const OrderForm = Form.about(
+  "OrderForm",
+  Schema.Struct({
+    ...Ordering.fields,
+    /** Who pays instead of them, if somebody does. */
+    payer: Schema.NullOr(PayerNamed),
+  }),
+  {
+    input: Schema.Struct({ order: OrderInput }),
+    command: PlaceOrder,
+    args: ({ order }, { payer, ...ordering }) => {
+      const placement = placementOf(order, ordering);
+      return { payload: payer === null ? placement : { ...placement, gateway: null, payer } };
+    },
+  },
+);
 
 const RegistrantForm = Form.make("RegistrantForm", {
   input: Registrant,
@@ -383,22 +395,27 @@ export const Checkout = Html.component({
           ...above,
           remedy === null && Outcome(h, words, submission),
           Submit(h, label, submission, "main", isRefused || isWaiting || quote === null),
-          payer === null &&
-            mayName &&
+          mayName &&
+            named === null &&
             LinkButton(h, {
               label: texts.billing.share.title,
               href: CustomerRoute.Checkout.href({ search: { form: "payer" } }),
             }),
         );
-      /** Whether somebody else can be asked to pay. They read what is billed. */
-      const mayName = quote !== null && quote.total > 0 && (session === null || mayAccess(session, "billing"));
+      /** Whether somebody else can be asked to pay. They read what is billed, and get a mail from the operator. */
+      const mayName =
+        quote !== null &&
+        quote.total > 0 &&
+        session !== null &&
+        mayAccess(session, "billing") &&
+        !hasUnconfirmedAddress(visit);
+      const named = mayName ? payer : null;
       const payLabel =
         quote === null || quote.total === 0
           ? own.orderFree
-          : payer === null
+          : named === null
             ? own.pay(money(quote.total))
             : own.sendLink;
-      const payerPart = mayName && payer !== null ? PayerPart(h, words, texts, payer, Message.PaysThemselves()) : null;
 
       /** What keeps the order from being placed, with what can take its place. */
       const changes =
@@ -480,7 +497,6 @@ export const Checkout = Html.component({
         total,
         referrer: contents.referral?.code ?? null,
         registrant: Option.getOrNull(who),
-        payer: mayName ? payer : null,
         ways,
       });
       const taxId = quote?.taxId ?? null;
@@ -505,12 +521,12 @@ export const Checkout = Html.component({
           OrderForm(h, {
             props: {
               success: null,
-              subject: subjectOf(priced, ways),
+              subject: { ...subjectOf(priced, ways), payer: named },
               initial: { order: goingOn(beginningOrder(priced, ways, { gateway: reader.gateway, site }), begun) },
             },
             onEmit: {
               Sent: ({ result, values }) =>
-                Message.Ordered({ placed: result, way: payer === null ? wayIn(ways, values.order.way) : null }),
+                Message.Ordered({ placed: result, way: named === null ? wayIn(ways, values.order.way) : null }),
             },
             view: (form) => {
               const fields = Fields.of(h, words, form);
@@ -539,7 +555,7 @@ export const Checkout = Html.component({
                   ...OrderFields(h, words, texts, fields, order, {
                     contents,
                     priced,
-                    payer: payerPart,
+                    payer: named === null ? null : PayerPart(h, words, texts, named, Message.PaysThemselves()),
                     domains: domainPart({ usual }),
                     ways,
                   }),
@@ -584,8 +600,7 @@ export const Checkout = Html.component({
               },
             },
             onEmit: {
-              Sent: ({ result, values }) =>
-                Message.Ordered({ placed: result, way: payer === null ? wayIn(ways, values.order.way) : null }),
+              Sent: ({ result, values }) => Message.Ordered({ placed: result, way: wayIn(ways, values.order.way) }),
             },
             view: (form) => {
               const fields = Fields.of(h, words, form);
@@ -605,7 +620,7 @@ export const Checkout = Html.component({
                   ...OrderFields(h, words, texts, fields, order, {
                     contents,
                     priced,
-                    payer: payerPart,
+                    payer: null,
                     domains: domainPart({ usual: String.trim(account.value.name) || own.registrant.above }),
                     ways,
                   }),
@@ -804,10 +819,9 @@ export const Checkout = Html.component({
           props: {
             payer,
             total: quote === null ? "" : money(quote.total),
-            mayWrite: session !== null,
             back: here,
           },
-          onEmit: { Named: ({ payer: named }) => Message.PayerNamed({ payer: named }) },
+          onEmit: { Named: (chosen) => Message.PayerNamed(chosen) },
         });
 
       const domainForm = (domain: KeptDomain) =>

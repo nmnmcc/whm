@@ -63,14 +63,11 @@ export type RenewalOrder = typeof RenewalOrder.Type;
 
 /**
  * An order of somebody who has no account yet. The account is made with it, and there is none without the order. As
- * nobody knows them, wsctl sends no words of theirs to whoever is to pay.
+ * nobody knows them, wsctl writes to nobody else for them: they get a link for whoever is to pay once they have ordered.
  */
 export const FirstOrder = Schema.Struct({
   account: FirstAccount,
-  order: Schema.Struct({
-    ...Placement.fields,
-    payer: Schema.optionalKey(Schema.Struct(Struct.omit(OtherPayer.fields, ["note"]))),
-  }),
+  order: Schema.Struct(Struct.omit(Placement.fields, ["payer"])),
 });
 export type FirstOrder = typeof FirstOrder.Type;
 

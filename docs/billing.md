@@ -132,8 +132,9 @@ provider. Then they are on the page of their order, which shows what is left to 
 
 Somebody else can pay an order as well, such as the accounts department of the customer. **Payment link** at the checkout
 asks for their address, and they get a mail with [a link](#when-somebody-else-pays) once the order is placed. The invoice is
-then due on the last day of the link, so what they pay stays as it was ordered until then. Of a new customer, whom nobody
-knows yet, wsctl sends no message along with the link.
+then due on the last day of the link, so what they pay stays as it was ordered until then. Whoever is new, or has
+[not confirmed their address](security.md#whose-an-address-is), makes the link on the page of their order instead, and passes it
+on themselves.
 
 **Mail the first invoice** says whether the invoice of an order also comes by mail.
 
@@ -691,7 +692,8 @@ that is good for 14 days, and asks the customer by mail to pay if you want. You 
 **Payment link** on the page of an invoice, or of several that are paid at once, makes a link with which somebody pays them
 without an account, such as the accountant of the customer. The customer chooses for how long it is good, 14 days at first, and
 copies it or has wsctl send it by mail, with a few words of their own and with the invoices as files. Whoever may pay the
-invoices of an account can do this.
+invoices of an account can do this. wsctl sends it only for those who have [confirmed their own
+address](security.md#whose-an-address-is). Others copy the link.
 
 Whoever has the link sees who the customer is, the invoices that it is for, their files and what is left to pay, and nothing else
 of the account. They pay in any way that you offer, and get the receipt at the address that they enter. Nothing of what they pay

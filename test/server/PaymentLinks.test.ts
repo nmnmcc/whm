@@ -1,12 +1,14 @@
 import { assert, layer } from "@effect/vitest";
 import { Array, Effect, Layer, Option, pipe, Redacted, Ref, String, Struct } from "effect";
 
-import { Actor, type ActorKind } from "#domain/Actor";
+import type { ActorKind } from "#domain/Actor";
 import * as Amount from "#domain/Amount";
 import type { CustomerId, InvoiceId } from "#domain/Ids";
 import type { PaymentLinkInput } from "#domain/PaymentLinks";
 import { Email } from "#domain/Text";
 import { computer } from "#plugin/Testing";
+import { Actor, inPerson } from "#server/Actor";
+import { Database } from "#server/database/Database";
 import { enclosures, sharedInvoicePdf } from "#server/documents/Documents";
 import * as Erasure from "#server/Erasure";
 import * as History from "#server/History";
@@ -18,7 +20,7 @@ import * as OwnInvoices from "#server/OwnInvoices";
 import * as PaymentLinks from "#server/PaymentLinks";
 import * as Payments from "#server/Payments";
 
-import { answerOf } from "../support/desk.ts";
+import { addAdmin, answerOf } from "../support/desk.ts";
 import * as Post from "../support/mail.ts";
 import * as World from "../support/world.ts";
 
@@ -209,6 +211,34 @@ layer(Layer.provideMerge(Post.layer, Layer.provide(enclosures, World.layer)), { 
         yield* pay(tokenOf({ url }));
         const ordered = yield* inquiry(ofAccount(customerId)(Orders.view(order.id)));
         World.isWith(ordered, { status: "pending", givenUpOn: "2025-02-15" });
+      }),
+    );
+
+    test.effect("is mailed to nobody for a customer who has not shown that their own address is theirs", () =>
+      Effect.gen(function* () {
+        const { id: customerId } = yield* World.addCustomer("Mallory", { isProven: false });
+        const invoice = yield* invoiceFor(customerId, 1000);
+        const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+        const themselves = Effect.provideService(Actor, yield* asOwner(customerId));
+        const mailed = share(customerId, [invoice], { recipient: office }).pipe(themselves);
+        const payer = { recipient: office, note: "", days: 14, language: "en", isEnclosed: true } as const;
+        const wanted = { products: [World.cartProduct(plan)] };
+        const ordered = World.order(customerId, wanted, null, payer).pipe(themselves);
+        assert.strictEqual(yield* answerOf(mailed), "email_not_verified");
+        assert.strictEqual(yield* answerOf(ordered), "email_not_verified");
+        const { read } = yield* Database;
+        assert.lengthOf(yield* read.query.orders.findMany(), 0);
+        yield* World.work;
+        assert.notInclude(yield* Post.addressesWritten, office);
+
+        // They can pass a link on themselves, and staff know whom they write to.
+        World.isWith(yield* view(tokenOf(yield* share(customerId, [invoice]).pipe(themselves))), { _tag: "Open" });
+        const adminId = yield* addAdmin("Ada");
+        yield* share(customerId, [invoice], { recipient: office }).pipe(
+          Effect.provideService(Actor, inPerson(adminId)),
+        );
+        yield* World.work;
+        assert.include(yield* Post.addressesWritten, office);
       }),
     );
 

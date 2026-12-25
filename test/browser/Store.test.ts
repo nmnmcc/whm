@@ -105,6 +105,8 @@ layer(services, {
       yield* checkOut(page);
       const kept = asked(() => page.evaluate(() => localStorage.getItem("wsctl-cart")));
       const cart = yield* kept;
+      // Nobody else is asked to pay for somebody whom nobody knows.
+      assert.strictEqual(yield* asked(() => page.locator("main a[href*='form=payer']").count()), 0);
       // Whoever has an account and forgot about it signs in where they are, with the address that they typed.
       yield* send(
         page,

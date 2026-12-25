@@ -1,14 +1,18 @@
 import { assert, layer } from "@effect/vitest";
+import { eq } from "drizzle-orm";
 import { Array, Effect, Redacted, Ref, Stream } from "effect";
 
 import type { CustomerId } from "#domain/Ids";
 import type { MailboxEdit, NewMailbox, SiteForward } from "#domain/SiteMail";
 import { Email } from "#domain/Text";
 import { Actor } from "#server/Actor";
-import { Database } from "#server/database/Database";
+import { Database, Writer } from "#server/database/Database";
+import * as tables from "#server/database/schema/index";
+import { operation } from "#server/Operation";
 import * as Provisioning from "#server/Provisioning";
 import * as SiteMail from "#server/SiteMail";
 
+import { answerOf } from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
 /** Acts as the person who owns the account. */
@@ -168,6 +172,21 @@ layer(World.layer, { buildPerTest: true })("The mail of a service", (test) => {
       const failure = yield* Effect.flip(told(10));
       assert.strictEqual(failure._tag, "TooMany");
       assert.deepStrictEqual(yield* calls, before);
+    }),
+  );
+
+  test.effect("sends them to nobody for a customer whose own address may be somebody else's", () =>
+    Effect.gen(function* () {
+      const { as, customerId, subject } = yield* setting;
+      const { id } = yield* World.ownerOf(customerId);
+      yield* operation(
+        Writer.use((writer) => writer.update(tables.users).set({ verifiedAt: null }).where(eq(tables.users.id, id))),
+      );
+      const before = yield* calls;
+      const told = as(SiteMail.addMailbox(subject, { ...mailbox, tells: Email.make("mira@example.org") }));
+      assert.strictEqual(yield* answerOf(told), "email_not_verified");
+      assert.deepStrictEqual(yield* calls, before);
+      yield* as(SiteMail.addMailbox(subject, mailbox));
     }),
   );
 

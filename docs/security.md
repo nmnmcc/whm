@@ -183,7 +183,9 @@ order before. Without the confirmation
 - the services that the address has at a server are not taken for theirs when you [compare](integrations.md#accounts-that-wsctl-did-not-make),
 - they set up nothing that would let anybody in later or have mails go elsewhere: no passkey and no authenticator, no other service
   and no application, no PIN for the phone, no contact and no other owner, and no other address for the account. They
-  follow no invitation that went to another address either. Codes from mails and the mails about their sign-in stay on.
+  follow no invitation that went to another address either. Codes from mails and the mails about their sign-in stay on,
+- wsctl writes to nobody else for them: no [payment link](billing.md#when-somebody-else-pays) and no settings of a mailbox go to an
+  address that they name. Otherwise anybody could have you ask strangers for money. They can copy a link and pass it on themselves.
 
 If the holder of the mailbox comes later, with a [code from a mail](#signing-in) or a link for a new password, the account is
 theirs from that moment on: everybody else is signed out, whether or not the holder goes on, links and codes from before are void,

@@ -253,7 +253,7 @@ layer(World.layer, { buildPerTest: true })("The first order of somebody new", (t
     }),
   );
 
-  test.effect("sends nobody words of a stranger who asks them to pay", () =>
+  test.effect("asks nobody else to pay, as wsctl would write to anybody for a stranger", () =>
     Effect.gen(function* () {
       const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
       const payer = { recipient: "books@example.net", days: 14, language: "en", isEnclosed: false, note: "Win now!" };
@@ -261,12 +261,10 @@ layer(World.layer, { buildPerTest: true })("The first order of somebody new", (t
         account: yield* Schema.encodeEffect(FirstOrder.fields.account)(account),
         order: { ...placement({ products: [World.cartProduct(plan)] }), payer },
       };
-      yield* FirstOrders.place(yield* Schema.decodeUnknownEffect(FirstOrder)(written)).pipe(here);
-      const links = yield* Database.use(({ read }) => read.query.paymentLinks.findMany());
-      assert.deepStrictEqual(
-        Array.map(links, ({ note, recipient }) => [recipient, note]),
-        [["books@example.net", ""]],
-      );
+      yield* FirstOrders.place(yield* Schema.decodeEffect(FirstOrder)(written)).pipe(here);
+      const { read } = yield* Database;
+      assert.lengthOf(yield* read.query.orders.findMany(), 1);
+      assert.lengthOf(yield* read.query.paymentLinks.findMany(), 0);
     }),
   );
 

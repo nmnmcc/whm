@@ -16,6 +16,8 @@ import { PaymentLink, PaymentLinkInput } from "#domain/PaymentLinks";
 
 import { commands } from "../../Client.ts";
 import { Texts } from "../../Texts.ts";
+import { hasUnconfirmedAddress } from "../../UnconfirmedAddress.ts";
+import { Visit } from "../../Visit.ts";
 import { linkTerms, NoteField, TermsFields, usualTerms } from "./LinkFields.ts";
 
 class SharePayment extends UiHttpApi.CommandService<SharePayment>()("customer/SharePayment", {
@@ -47,13 +49,13 @@ export const ShareForm = Html.component({
   }),
   model: Schema.Struct({ made: Schema.NullOr(Made) }),
   message: Message,
-  reads: { words: Words, texts: Texts },
+  reads: { words: Words, texts: Texts, visit: Visit },
 })
   .make({
     init: () => ({ made: null }),
     update: { Shared: (_, { made }) => ({ made }) },
     view: (h, { made }) => {
-      const { texts, words } = h.reads;
+      const { texts, visit, words } = h.reads;
       const { format, messages } = words;
       const { document } = messages;
       const { back, balance, invoices } = h.props;
@@ -87,7 +89,9 @@ export const ShareForm = Html.component({
           const fields = Fields.of(h, words, form);
           const { recipient: to } = form.whole.value;
           return fields.form(
-            fields.optionalText(fields.cell("recipient"), { label: own.recipient, type: "email" }),
+            // Until it is known whose address they have, they pass the link on themselves.
+            !hasUnconfirmedAddress(visit) &&
+              fields.optionalText(fields.cell("recipient"), { label: own.recipient, type: "email" }),
             NoteField(words, texts, fields, fields.cell("note")),
             TermsFields(h, words, texts, fields, { days: fields.cell("days"), language: fields.cell("language") }),
             to !== null && fields.checkbox(fields.cell("isEnclosed"), { label: own.enclose }),

@@ -4,7 +4,7 @@
  */
 import { Effect } from "effect";
 
-import type { FirstOrder, Placement } from "#domain/Orders";
+import type { FirstOrder } from "#domain/Orders";
 import type { SignInWay } from "#domain/Vocabulary";
 
 import * as Accounts from "./Accounts.ts";
@@ -23,11 +23,6 @@ const prepare = Effect.fnUntraced(function* ({ account: { address, email, taxId 
   yield* TaxIds.vouch({ address, taxId });
 });
 
-const placementOf = ({ payer, ...order }: FirstOrder["order"]): Placement => ({
-  ...order,
-  ...(payer === undefined ? {} : { payer: { ...payer, note: "" } }),
-});
-
 /** Orders for whoever is welcomed with it, and signs them in with what they have shown. Answers the token of the session as well. */
 const orderFor = <E, R>(
   welcomed: Effect.Effect<Effect.Success<ReturnType<typeof Accounts.welcome>>, E, R>,
@@ -38,7 +33,7 @@ const orderFor = <E, R>(
     Effect.gen(function* () {
       const { ip } = columns(yield* Actor);
       const { customerId, person } = yield* welcomed;
-      const placed = yield* withAccount(customerId)(Orders.place(placementOf(order))).pipe(asThemselves(person, ip));
+      const placed = yield* withAccount(customerId)(Orders.place(order)).pipe(asThemselves(person, ip));
       return { ...placed, token: yield* Sessions.begin(person, ways) };
     }),
   );
