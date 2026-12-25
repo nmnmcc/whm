@@ -2,12 +2,30 @@
  * What owners let others do in their account: every permission by the part it is about, the sets that most people want,
  * and what limits them.
  */
-import { Array, Equal, HashSet, Option, Schema, SchemaIssue, SchemaTransformation, Struct } from "effect";
+import {
+  Array,
+  DateTime,
+  Duration,
+  Equal,
+  HashSet,
+  Option,
+  Schema,
+  SchemaIssue,
+  SchemaTransformation,
+  Struct,
+} from "effect";
 
 import { CalendarDate } from "./CalendarDate.ts";
 import { fitting } from "./Problem.ts";
-import { HostName } from "./Text.ts";
-import { AccountMailKind, ContactPermission, type NamedSet, type PermissionArea, PermissionSet } from "./Vocabulary.ts";
+import { HostName, Notes } from "./Text.ts";
+import {
+  AccountMailKind,
+  ContactPermission,
+  type NamedSet,
+  type PermissionArea,
+  PermissionSet,
+  PermissionTime,
+} from "./Vocabulary.ts";
 
 const areas: Readonly<Record<ContactPermission, PermissionArea>> = {
   services: "services",
@@ -149,6 +167,78 @@ export const isOver = (rights: Rights | null, today: CalendarDate): boolean =>
 export const isWithin = (own: Rights, given: Rights): boolean =>
   (own.until === null || (given.until !== null && given.until <= own.until)) &&
   (!own.needsSecondStep || given.needsSecondStep);
+
+/** What a member asks for who may not do something in the account, for how long, and why. */
+export const PermissionRequest = Schema.Struct({
+  permissions: Permissions,
+  time: PermissionTime,
+  note: Notes.check(Schema.isMaxLength(1000)),
+});
+export type PermissionRequest = typeof PermissionRequest.Type;
+
+/** The same as it is kept until it is answered. */
+export const KeptRequest = Schema.Struct({ ...PermissionRequest.fields, askedAt: Schema.DateTimeUtc });
+export type KeptRequest = typeof KeptRequest.Type;
+
+export const OpenRequest = Schema.Struct({
+  ...KeptRequest.fields,
+  /** From when on it counts no more. */
+  expiresAt: Schema.DateTimeUtc,
+});
+export type OpenRequest = typeof OpenRequest.Type;
+
+/** For how long a request waits for an answer. */
+const patience = Duration.days(7);
+
+/** A request, as long as it can be answered. */
+export const openOf = (request: KeptRequest | null, now: DateTime.Utc): OpenRequest | null => {
+  if (request === null) return null;
+  const expiresAt = DateTime.addDuration(request.askedAt, patience);
+  return DateTime.isGreaterThan(expiresAt, now) ? { ...request, expiresAt } : null;
+};
+
+/** Something that a member may do for a while, besides what they may do anyway. */
+export const PermissionGrant = Schema.Struct({ permission: ContactPermission, until: Schema.DateTimeUtc });
+export type PermissionGrant = typeof PermissionGrant.Type;
+
+/** Those of them that have not ended. */
+export const currentOf = (grants: ReadonlyArray<PermissionGrant>, now: DateTime.Utc): ReadonlyArray<PermissionGrant> =>
+  Array.filter(grants, ({ until }) => DateTime.isGreaterThan(until, now));
+
+interface Allowed {
+  readonly rights: Rights | null;
+  readonly grants: ReadonlyArray<PermissionGrant>;
+}
+
+/** All that a member may do at a moment, for a while or for good. */
+export const permissionsAt = ({ grants, rights }: Allowed, now: DateTime.Utc): ReadonlyArray<ContactPermission> =>
+  Array.dedupe([...(rights?.permissions ?? []), ...Array.map(currentOf(grants, now), ({ permission }) => permission)]);
+
+/** What somebody who may do this in an account can ask for besides. Whoever gets to one website gets nothing about the rest. */
+export const missingFor = ({
+  permissions,
+  website,
+}: {
+  readonly permissions: ReadonlyArray<ContactPermission>;
+  readonly website: HostName | null;
+}): ReadonlyArray<ContactPermission> =>
+  Array.filter(
+    Array.difference(ContactPermission.literals, permissions),
+    (each) => website === null || isOfWebsites(each),
+  );
+
+/** What somebody may do in an account besides its owner, and whom they ask for more. */
+export const OwnRights = Schema.Struct({
+  /** The name of whoever owns the account, and answers. */
+  owner: Schema.String,
+  /** What they may do always, and how far. The owner may do everything, and has none. */
+  rights: Schema.NullOr(Rights),
+  /** What they may do besides for a while. */
+  grants: Schema.Array(PermissionGrant),
+  /** What they have asked for, as long as it waits for an answer. */
+  request: Schema.NullOr(OpenRequest),
+});
+export type OwnRights = typeof OwnRights.Type;
 
 const ofWebsites = Schema.is(AccountMailKind.pick(["product", "domain", "support"]));
 

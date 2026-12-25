@@ -119,6 +119,30 @@ export const mail: Messages["mail"] = {
         "Falls Sie diesen Zugang nicht mehr geben möchten, brauchen Sie nichts zu tun.",
       ),
     },
+    PermissionsRequested: {
+      subject: "{{member}} bittet um weitere Rechte",
+      body: letter(
+        "{{member}} möchte im Konto von {{customer}} mehr tun können.",
+        "Rechte: {{permissions}}\nDauer: {{time}}",
+        "{{#reason}}{{reason}}{{/reason}}",
+        "Sie können das innerhalb von 7 Tagen erlauben oder ablehnen:\n{{link}}",
+        "Wenn Sie nichts tun, bleibt alles, wie es ist.",
+      ),
+    },
+    PermissionsGranted: {
+      subject: "Neue Rechte im Konto von {{customer}}",
+      body: letter(
+        "Sie haben jetzt diese Rechte im Konto von {{customer}} bei {{company}}: {{permissions}}.{{#until}} Sie enden am {{until}}.{{/until}}",
+        "Hier geht es weiter:\n{{link}}",
+      ),
+    },
+    PermissionsDeclined: {
+      subject: "Rechte im Konto von {{customer}} abgelehnt",
+      body: letter(
+        "Diese Rechte im Konto von {{customer}} bei {{company}} haben Sie nicht erhalten: {{permissions}}.",
+        "Ihre bisherigen Rechte bleiben, wie sie sind.",
+      ),
+    },
     OwnerChanged: {
       subject: "Das Konto von {{customer}} gehört jetzt jemand anderem",
       body: letter(
