@@ -31,10 +31,10 @@ import { withAnswers, withQuestions } from "#domain/Questions";
 import { AccountMailKind, type LockableField } from "#domain/Vocabulary";
 
 import { commands, queries } from "../../Client.ts";
-import { beginningAddress, demands, OwnAddress } from "../../Opening.ts";
 import { type AccountPart, CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { demands, OwnAddress } from "../entrance/Opening.ts";
 
 class GetAccount extends UiHttpApi.QueryService<GetAccount>()("customer/GetAccount", {
   ...queries,
@@ -378,7 +378,7 @@ export const Account = Html.component({
                   ? null
                   : {
                       title: common.address,
-                      form: changePart({ ...known, address: beginningAddress(visit, known.address) }, (fields) =>
+                      form: changePart(known, (fields) =>
                         OwnAddress(h, words, texts, visit, fields, fields.cell("address")),
                       ),
                     },

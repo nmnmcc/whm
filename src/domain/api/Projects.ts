@@ -25,8 +25,13 @@ import {
   OwnProjectView,
   ProjectCosts,
   ProjectEdit,
+  ProjectCounts,
   ProjectEntry,
   ProjectFilter,
+  ProjectOrder,
+  ProjectTaskEntry,
+  ProjectTaskFilter,
+  ProjectTaskOrder,
   ProjectInput,
   ProjectMessageInput,
   ProjectPayer,
@@ -40,6 +45,7 @@ import {
   TaskListChoice,
   TaskListInput,
   TaskListOfProject,
+  TaskListProduct,
   TaskListView,
   TaskOrder,
   TicketLink,
@@ -49,6 +55,7 @@ import {
   Workdays,
 } from "../Projects.ts";
 import { Colleague } from "../Support.ts";
+import { ProjectPart } from "../Vocabulary.ts";
 import {
   AreaOfCustomer,
   AreaOfStaff,
@@ -69,8 +76,20 @@ const ofFile = { ...params, fileId: ProjectFileId };
 /** Projects, for the staff who work on them. */
 export class ProjectsApi extends HttpApiGroup.make("projects")
   .add(
-    /** The projects that the administrator may see, the newest first. */
-    HttpApiEndpoint.get("list", "/projects", { query: ProjectFilter, success: Page(ProjectEntry), error }),
+    /** The projects that the administrator may see. */
+    HttpApiEndpoint.get("list", "/projects", {
+      query: ProjectFilter,
+      success: ProjectOrder.Part(ProjectEntry),
+      error,
+    }),
+    /** What is still to be done on the projects that the administrator may see. */
+    HttpApiEndpoint.get("tasks", "/project-tasks", {
+      query: ProjectTaskFilter,
+      success: ProjectTaskOrder.Part(ProjectTaskEntry),
+      error,
+    }),
+    /** How many projects and tasks there are: those that go on, those of the administrator, those that are late, and others. */
+    HttpApiEndpoint.get("counts", "/project-counts", { success: ProjectCounts, error }),
     /** Begins a project. */
     HttpApiEndpoint.post("create", "/projects", { payload: ProjectInput, success: ProjectId, error }).annotate(
       NeedsOfStaff,
@@ -80,8 +99,8 @@ export class ProjectsApi extends HttpApiGroup.make("projects")
     HttpApiEndpoint.get("payer", "/project-payers/:id", { params: { id: CustomerId }, success: ProjectPayer, error }),
     /** A project with its tasks, its time, its messages and its files. */
     HttpApiEndpoint.get("get", "/projects/:id", { params, success: ProjectView, error }),
-    /** Changes a project. */
-    HttpApiEndpoint.put("edit", "/projects/:id", { params, payload: ProjectEdit, error }).annotate(
+    /** Changes what a project is about. What is left out stays as it is. */
+    HttpApiEndpoint.patch("edit", "/projects/:id", { params, payload: ProjectEdit, error }).annotate(
       NeedsOfStaff,
       "projects.edit",
     ),
@@ -95,6 +114,12 @@ export class ProjectsApi extends HttpApiGroup.make("projects")
       NeedsOfStaff,
       "projects.bill",
     ),
+    /** Says whether the customer sees a part of a project, whatever the settings say of all of them. */
+    HttpApiEndpoint.put("show", "/projects/:id/parts/:part", {
+      params: { ...params, part: ProjectPart },
+      payload: Schema.Struct({ isShown: Schema.Boolean }),
+      error,
+    }).annotate(NeedsOfStaff, "projects.edit"),
     /** What has happened to it, the latest first. */
     HttpApiEndpoint.get("log", "/projects/:id/log", {
       params,
@@ -182,13 +207,15 @@ export class ProjectsApi extends HttpApiGroup.make("projects")
       NeedsOfStaff,
       "projects.bill",
     ),
-    /** Writes a message in a project. */
+    /** Writes a message in a project. Only staff see a note and its files. */
     HttpApiEndpoint.post("post", "/projects/:id/messages", {
       params,
-      payload: ProjectMessageInput,
+      payload: withFiles(ProjectMessageInput),
       success: ProjectMessageId,
       error,
-    }).annotate(NeedsOfStaff, "projects.change"),
+    })
+      .annotate(NeedsOfStaff, "projects.change")
+      .middleware(UploadLimit),
     /** Puts files into a project. */
     HttpApiEndpoint.post("addFiles", "/projects/:id/files", { params, payload: OnlyFiles, error })
       .annotate(NeedsOfStaff, "projects.change")
@@ -259,6 +286,8 @@ export class ProjectSetupApi extends HttpApiGroup.make("projectSetup")
     HttpApiEndpoint.get("workdays", "/workdays", { success: Workdays, error }),
     /** The lists of tasks with which projects can begin. */
     HttpApiEndpoint.get("taskLists", "/task-lists", { success: Schema.Array(TaskListView), error }),
+    /** The products that a list can belong to, so that a project begins with it once one of them is ordered. */
+    HttpApiEndpoint.get("taskListProducts", "/task-list-products", { success: Schema.Array(TaskListProduct), error }),
     /** Adds a list of tasks with which projects can begin. */
     HttpApiEndpoint.post("addTaskList", "/task-lists", { payload: TaskListInput, success: TaskListId, error }).annotate(
       NeedsOfStaff,

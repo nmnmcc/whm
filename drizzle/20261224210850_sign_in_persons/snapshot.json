@@ -1,0 +1,115 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "4bbf50af-a31b-4db6-aeae-27ab5ca1b127",
+  "prevIds": [
+    "6768c81d-e8d4-4103-b39d-cb79abf89f66"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "wrong_passwords"
+      ],
+      "writes": [
+        "s|tbl|public.wrong_passwords",
+        "n|tbl|public.wrong_passwords",
+        "e|tbl|public.wrong_passwords",
+        "n|rel|public.wrong_passwords",
+        "n|type|public.wrong_passwords"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "sign_ins"
+      ],
+      "writes": [
+        "s|ck|public.sign_ins.sign_ins_stage"
+      ],
+      "reads": [
+        "n|tbl|public.sign_ins",
+        "n|sch|public",
+        "n|col|public.sign_ins.stage",
+        "n|col|public.sign_ins.email",
+        "n|col|public.sign_ins.code_digest",
+        "n|col|public.sign_ins.tries_left",
+        "n|col|public.sign_ins.sent_at",
+        "n|col|public.sign_ins.admin_id",
+        "n|col|public.sign_ins.user_id",
+        "e|col|public.sign_ins.stage",
+        "e|col|public.sign_ins.email",
+        "e|col|public.sign_ins.code_digest",
+        "e|col|public.sign_ins.tries_left",
+        "e|col|public.sign_ins.sent_at",
+        "e|col|public.sign_ins.admin_id",
+        "e|col|public.sign_ins.user_id"
+      ],
+      "sqlHash": "4d13e51a51422d3f"
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "tokens"
+      ],
+      "writes": [
+        "s|ck|public.tokens.tokens_email"
+      ],
+      "reads": [
+        "n|tbl|public.tokens",
+        "n|sch|public",
+        "n|col|public.tokens.email",
+        "n|col|public.tokens.purpose",
+        "e|col|public.tokens.email",
+        "e|col|public.tokens.purpose"
+      ],
+      "sqlHash": "f02153d77e9aa40e"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"wrong_passwords\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"wrong_passwords\",\"subject\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"wrong_passwords\",\"tries\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"wrong_passwords\",\"until\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"wrong_passwords\",\"wrong_passwords_pkey\"]"
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"sign_ins\",\"sign_ins_stage\"]",
+      "set": {
+        "value": "case when \"stage\" = 'code'\n        then num_nonnulls(\"email\", \"code_digest\", \"tries_left\", \"sent_at\") = 4 and \"admin_id\" is null\n        else num_nonnulls(\"code_digest\", \"tries_left\", \"sent_at\") = 0 and num_nonnulls(\"admin_id\", \"user_id\") = 1 end"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"tokens\",\"tokens_email\"]",
+      "set": {
+        "value": "(\"email\" is not null) = (\"purpose\"::text in ('reset', 'restore', 'verify'))"
+      }
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-/** The statuses that the operator gives to orders. */
+/** The labels that staff give to orders. */
 import { UiHttpApi } from "effect/ui";
 import type { Html } from "effect/ui/html";
 

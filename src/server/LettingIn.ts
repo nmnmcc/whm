@@ -7,7 +7,7 @@
  * password has to be shown again.
  */
 import { and, desc, eq, gt } from "drizzle-orm";
-import { Array, DateTime, Duration, Effect, Order, type Redacted } from "effect";
+import { Array, DateTime, Duration, Effect, Option, Order, type Redacted } from "effect";
 import { SecureRandom } from "effect/crypto";
 
 import { NotFound } from "#domain/Errors";
@@ -18,8 +18,10 @@ import { Actor, columns } from "./Actor.ts";
 import { Arrival } from "./Arrivals.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
+import * as Guesses from "./Guesses.ts";
 import { refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
+import type { Login } from "./Logins.ts";
 import * as Logins from "./Logins.ts";
 import { asked, auditPerson, first, Office, operation } from "./Operation.ts";
 import * as Tokens from "./security/Tokens.ts";
@@ -29,7 +31,7 @@ import * as SignIns from "./SignIns.ts";
 const { letIns, signIns } = tables;
 
 /** So few that nobody presses something in the end only to have quiet. */
-const asks: Limits.Limit = { limit: 5, window: "1 hour" };
+const asks = { each: { limit: 3, window: "1 hour" }, all: { limit: 5, window: "1 hour" } } as const;
 
 /** How long a browser waits. A colleague has to be called first. */
 const patience = { customer: Duration.minutes(5), staff: Duration.minutes(10) };
@@ -46,8 +48,9 @@ const drawn = Effect.gen(function* () {
 });
 
 /** Has a browser wait to be let in, with another number than before. */
-export const ask = Effect.fn("LettingIn.ask")(function* (person: Person, token: Redacted.Redacted) {
-  yield* Limits.allow(["let in", person.id], asks);
+export const ask = Effect.fn("LettingIn.ask")(function* (login: Login, token: Redacted.Redacted) {
+  const { person } = login;
+  yield* Limits.allowShared("let in", person.id, yield* Guesses.strangerFor(Option.some(login)), asks);
   return yield* operation(
     Effect.gen(function* () {
       const writer = yield* Writer;

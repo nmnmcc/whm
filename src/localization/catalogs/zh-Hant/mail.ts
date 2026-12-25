@@ -35,12 +35,29 @@ export const mail: Messages["mail"] = {
         "如果您沒有申請驗證碼，可以忽略此郵件。沒有驗證碼，任何人都無法登入。",
       ),
     },
-    PasswordLocked: {
-      subject: "您的 {{company}} 密碼暫時鎖定",
+    AccountCode: {
+      subject: "您的 {{company}} 驗證碼",
       body: letter(
-        "有人在 {{company}} 為您的電子郵件地址多次輸入錯誤密碼，因此密碼鎖定至 {{until}}。其他登入方式仍可使用。",
+        "您可以用此驗證碼確認電子郵件地址，以便在 {{company}} 新增帳戶：\n{{code}}",
+        "驗證碼 10 分鐘內有效，且僅限申請時使用的瀏覽器。請勿告訴任何人，{{company}} 的員工不會向您索取。",
+        "裝置：{{device}}\n網路位址：{{origin}}",
+        "如果您不需要帳戶，可以忽略此郵件。沒有驗證碼，不會新增帳戶。",
+      ),
+    },
+    PasswordLocked: {
+      subject: "{{company}}：錯誤密碼次數過多",
+      body: letter(
+        "有人在 {{company}} 為您的電子郵件地址多次輸入錯誤密碼，因此在 {{until}} 之前，不再接受來自該處的密碼。其他登入方式仍可使用。",
         "裝置：{{device}}\n網路位址：{{origin}}",
         "如果不是您本人的操作，則無需處理。沒有人登入成功。",
+      ),
+    },
+    SecondStepLocked: {
+      subject: "{{company}}：錯誤驗證碼次數過多",
+      body: letter(
+        "有人在 {{company}} 通過了您登入的第一步，隨後在第二步多次輸入錯誤的驗證碼。因此在 {{until}} 之前，不再接受來自該處的驗證碼。沒有人登入成功。",
+        "裝置：{{device}}\n網路位址：{{origin}}",
+        "如果是您本人，則無需任何操作。如果不是，則可能有人知道您的密碼。請設定新密碼：\n{{link}}",
       ),
     },
     SecondStepsEnding: {
@@ -78,6 +95,13 @@ export const mail: Messages["mail"] = {
       body: letter(
         "您現在使用 {{email}} 登入 {{company}}，不再使用此地址。",
         "如果這不是您本人的操作，可能有他人能以您的名義登入，請立即與我們聯絡。",
+      ),
+    },
+    EmailReplaced: {
+      subject: "您的登入地址已變更",
+      body: letter(
+        "您現在使用 {{email}} 登入 {{company}}，不再使用此地址。",
+        "如果這不是您本人的操作，請在 {{until}} 之前在此撤回。撤回後，所有裝置都會登出，您需要設定新密碼：\n{{link}}",
       ),
     },
     SignInChanged: {
@@ -794,6 +818,7 @@ export const mail: Messages["mail"] = {
     check_details: "核對資料",
     choose_password: "設定密碼",
     keep_second_step: "保留兩步驟驗證",
+    take_back: "撤回變更",
     see_password: "查看密碼",
     confirm_address: "確認電子郵件",
     open: "開啟",

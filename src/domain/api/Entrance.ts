@@ -5,11 +5,13 @@ import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 import { Realm } from "../Access.ts";
 import { Registration } from "../Accounts.ts";
 import {
+  AccountRequest,
   BegunSignIn,
   CodeEntry,
   CodeRequest,
   Confirmation,
   ConfirmationAnswer,
+  AddressReturn,
   LinkToken,
   PasswordChoice,
   PasswordReset,
@@ -23,7 +25,9 @@ import { NotFound, Refused, Unauthorized, TooMany } from "../Errors.ts";
 import { InstallationByLink } from "../Installation.ts";
 import { Recovery, SecondStepsEnd } from "../LettingIn.ts";
 import { FirstOrder, Placed } from "../Orders.ts";
-import { PasskeyProof, PasskeyRequest } from "../Passkeys.ts";
+import { PasskeyOffer, PasskeyProof, PasskeyRequest } from "../Passkeys.ts";
+import { RecoveryCodes } from "../Password.ts";
+import { EntryLinkEnd } from "../Users.ts";
 import { HumanCheck, ProvenHuman, VisitorAccess } from "./Access.ts";
 
 const error = [Refused, NotFound];
@@ -34,10 +38,24 @@ const staff = { realm: Schema.Literal("staff") };
 
 export class EntranceApi extends HttpApiGroup.make("entrance")
   .add(
-    /** Makes an account for somebody new, and signs them in. */
-    HttpApiEndpoint.post("register", "/registration", { payload: Registration, error: limited })
+    /**
+     * Sends a code of six digits to an address with which somebody wants an account. It signs in whoever has one already.
+     * The answer does not tell whether.
+     */
+    HttpApiEndpoint.post("requestAccountCode", "/registration/code", { payload: AccountRequest, error: limited })
       .middleware(HumanCheck)
       .annotate(ProvenHuman, ["registration"]),
+    /** Answers with what a browser needs to have a device make the passkey with which somebody new signs in. */
+    HttpApiEndpoint.post("proposeFirstPasskey", "/registration/passkey", { success: PasskeyOffer, error: limited }),
+    /**
+     * Makes an account for somebody new who has shown with a code that the address is theirs, and signs them in. Answers
+     * with recovery codes if they chose a passkey, for the day on which they have lost it.
+     */
+    HttpApiEndpoint.post("register", "/registration", {
+      payload: Registration,
+      success: RecoveryCodes,
+      error: limited,
+    }),
     /**
      * Places the first order of somebody new, makes the account for it and signs them in. There is neither if anything is
      * refused.
@@ -160,6 +178,28 @@ export class EntranceApi extends HttpApiGroup.make("entrance")
     /** Keeps the second step of somebody, which staff were asked to take away. */
     HttpApiEndpoint.post("keepSecondStep", "/second-step", {
       payload: Schema.Struct({ token: LinkToken }),
+      error,
+    }),
+    /**
+     * What the link takes back that was sent to the address with which somebody signed in before. `null` if that is over.
+     */
+    HttpApiEndpoint.get("returnLink", "/email-return", {
+      query: { token: LinkToken },
+      success: Schema.NullOr(AddressReturn),
+      error,
+    }),
+    /**
+     * Takes the change of an address back, which works for seven days. Everybody is signed out, and what lets people in
+     * is gone if it was added since. The browser goes on with a new password.
+     */
+    HttpApiEndpoint.post("restoreEmail", "/email-return", {
+      payload: Schema.Struct({ token: LinkToken }),
+      error: limited,
+    }),
+    /** Why such a link does not work any more. `null` if it still does, or if there is none like it. */
+    HttpApiEndpoint.get("entryLinkEnd", "/entry", {
+      query: { token: LinkToken },
+      success: Schema.NullOr(EntryLinkEnd),
       error,
     }),
     /** Signs in whoever got such a link from a program of the operator. */

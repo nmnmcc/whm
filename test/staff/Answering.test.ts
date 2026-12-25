@@ -10,6 +10,7 @@ import { ToasterRelay } from "effect/ui/kit";
 import { Locator, TestHost } from "effect/ui/testing";
 
 import { Telling } from "#components/Frame";
+import * as GoingOn from "#components/GoingOn";
 import { Undo } from "#components/Undo";
 import { Words } from "#components/Words";
 import { blankDraft, DraftInput, Drafts, DraftView, Sending } from "#domain/Drafts";
@@ -68,6 +69,7 @@ const Page = Component.provide(
     { provider: Texts, props: () => ({ texts }) },
     Answering.Answering,
     Answering.layer.pipe(Layer.provideMerge(Undo.layer)),
+    GoingOn.layer,
   ],
 );
 

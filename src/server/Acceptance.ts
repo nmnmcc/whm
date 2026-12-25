@@ -4,6 +4,7 @@ import { Array, Effect, Option, Struct } from "effect";
 
 import type { OrderId } from "#domain/Ids";
 import type { Acceptance } from "#domain/Orders";
+import { isOpenService } from "#domain/Vocabulary";
 
 import { Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -13,6 +14,7 @@ import { refuse } from "./Ledger.ts";
 import * as Newcomers from "./Newcomers.ts";
 import { asked, auditAccount, known, Office } from "./Operation.ts";
 import { find, type Found, isDomainDue, isDue, reference } from "./Orders.ts";
+import * as Projects from "./Projects.ts";
 import { Vault } from "./security/Vault.ts";
 import * as Services from "./Services.ts";
 
@@ -64,6 +66,11 @@ const activate = Effect.fnUntraced(function* (order: Found, { domains, services 
     return isOrdered ? registrar(domain.id, domain.kind) : Effect.void;
   });
   yield* auditAccount({ _tag: "OrderAccepted", ...reference(order) });
+  yield* Effect.forEach(
+    Array.filter(order.services, ({ status }) => isOpenService(status)),
+    ({ id }) => Projects.comeWith(id),
+    { discard: true },
+  );
 });
 
 /** Accepts an order that waits for staff. */

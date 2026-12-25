@@ -41,13 +41,22 @@ export const isWithin = (networks: ReadonlyArray<IpNetwork.IpNetwork>, ip: strin
     onSuccess: (address) => Array.some(networks, (network) => IpNetwork.contains(network, address)),
   });
 
+/** The network in which an address is, by how much of it is the same for all of that network. */
+const around = (ip: string, bits: { readonly v4: number; readonly v6: number }): Option.Option<IpNetwork.IpNetwork> =>
+  Result.getSuccess(
+    Result.flatMap(addressOf(ip), (address) =>
+      IpNetwork.fromAddress(address, NetAddress.isIpv6Address(address) ? bits.v6 : bits.v4),
+    ),
+  );
+
 /**
  * What counts as one visitor: an address or, as everyone has a whole network
  * of them in IPv6, the smallest network that providers give to a customer.
  */
-export const networkOfVisitor = (ip: string): Option.Option<IpNetwork.IpNetwork> =>
-  Result.getSuccess(
-    Result.flatMap(addressOf(ip), (address) =>
-      IpNetwork.fromAddress(address, NetAddress.isIpv6Address(address) ? 64 : 32),
-    ),
-  );
+export const networkOfVisitor = (ip: string) => around(ip, { v4: 32, v6: 64 });
+
+/**
+ * What one stranger can have at most without effort, where it matters that many are not the same one: all that a
+ * provider gives to a customer in IPv6, and the neighbours of an address in IPv4.
+ */
+export const networkOfStranger = (ip: string) => around(ip, { v4: 24, v6: 48 });

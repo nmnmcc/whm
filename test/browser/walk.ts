@@ -76,9 +76,20 @@ const kindOf = ({ _tag, params: { part, section } = {}, search }: Route): string
 /** The heading of a page on which nothing is still to come. */
 const heading = "body:not(:has(.loading)) h1";
 
-/** What changes something: to send a form, unless it only filters a list, and to have something done. */
-const changing =
-  "main :is(form:not([method=get]) button[type=submit], .action button, .actions > button, button.menu-entry):not(:disabled)";
+/**
+ * What changes something: to send a form, unless it only filters a list, to have something done, and to switch
+ * something or tick it off, which acts at once outside a form.
+ */
+const changing = `main :is(${Array.join(
+  [
+    "form:not([method=get]) button[type=submit]",
+    ".action button",
+    ".actions > button",
+    "button.menu-entry",
+    ":is([role=switch], .with-box input):not(form *)",
+  ],
+  ", ",
+)}):not(:disabled)`;
 
 /** The links of a page to other pages of wsctl. */
 const linksOn = (page: Page) =>
@@ -342,13 +353,6 @@ export const consentOf = Effect.fn("consentOf")(function* (
   const { pathname, search } = new URL(sent.headers()["location"] ?? "", url);
   return `${pathname}${search}`;
 });
-
-/** An address in the country that a browser from Great Britain proposes. */
-export const residence = {
-  "address.lines": "1 High Street",
-  "address.locality": "Leeds",
-  "address.postcode": "LS1 4AP",
-};
 
 /** Fills in the form of a page and sends it, which leads to another page. */
 export const send = Effect.fn("send")(function* (

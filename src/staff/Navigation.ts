@@ -285,7 +285,7 @@ const all: ReadonlyArray<Section> = [
     icon: "ticket",
     pages: [
       page("Tickets", StaffRoute.Tickets),
-      page("Projects", StaffRoute.Projects),
+      { ...page("Projects", StaffRoute.Projects), below: [entry("Tasks", StaffRoute.Tasks)] },
       pages(null, entry("Articles", StaffRoute.Articles), entry("Categories", StaffRoute.Categories)),
       page("CannedReplies", StaffRoute.CannedReplies),
       page("Announcements", StaffRoute.Announcements),
@@ -352,8 +352,11 @@ type Installation = Pick<SiteView, "projects">;
 /** The pages of projects, which nobody sees while the operator does without them. Their rules stay to be found. */
 const ofProjects: ReadonlyArray<StaffRoute["_tag"]> = [
   "Projects",
+  "Tasks",
   "NewProject",
   "Project",
+  "ProjectTime",
+  "ProjectLog",
   "ProjectStatuses",
   "TaskLists",
 ];

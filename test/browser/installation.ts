@@ -16,12 +16,14 @@ import {
   type Scope,
   Stream,
 } from "effect";
+import type { Digest } from "effect/crypto";
 import { FetchHttpClient, HttpClient } from "effect/http";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { SqlClient } from "effect/sql";
 
 import { type Browser, open, password, signIn } from "#demo/Browser";
-import { furnish, joao, lena, placeHosting, staffEmail } from "#demo/Sample";
+import { furnish, joao, lena, placeHosting, signUp, staffEmail } from "#demo/Sample";
+import type { Introduction } from "#domain/Accounts";
 import { HostName } from "#domain/Text";
 
 import packageJson from "../../package.json" with { type: "json" };
@@ -144,6 +146,8 @@ export class Installation extends Context.Service<
     readonly url: string;
     /** Has the program make a link for an administrator to choose a password, as an operator does on the machine. */
     readonly recover: (email: string) => Effect.Effect<string>;
+    /** Has somebody new make an account. */
+    readonly signUp: (person: typeof Introduction.Encoded) => Effect.Effect<void>;
     /** Has the program run once more beside itself, at this port and for whoever comes to it by another address. */
     readonly serveAlso: (url: string, port: number) => Effect.Effect<void, never, Scope.Scope>;
   }
@@ -221,7 +225,10 @@ export class Installation extends Context.Service<
             ChildProcess.make("node", ["src/main.ts", "recover", email], { cwd: directory, env, extendEnv: true }),
           ),
         );
-      return Installation.of({ url, recover, serveAlso: serve });
+      const context = yield* Effect.context<Digest.Digest | HttpClient.HttpClient>();
+      const newcomer = (person: typeof Introduction.Encoded) =>
+        within(name, signUp(url, person)).pipe(Effect.provideContext(context), Effect.orDie, Effect.asVoid);
+      return Installation.of({ url, recover, signUp: newcomer, serveAlso: serve });
     }),
   ).pipe(Layer.provide([NodeServices.layer, FetchHttpClient.layer, TestDatabase.copying, Whm.layer]));
 }

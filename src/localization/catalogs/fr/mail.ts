@@ -38,12 +38,29 @@ export const mail: Messages["mail"] = {
         "Si vous n’avez pas demandé de code, vous pouvez ignorer ce message. Personne ne peut entrer sans lui.",
       ),
     },
-    PasswordLocked: {
-      subject: "Votre mot de passe chez {{company}} est bloqué pour le moment",
+    AccountCode: {
+      subject: "Votre code pour {{company}}",
       body: letter(
-        "Trop de mots de passe incorrects ont été saisis pour votre adresse chez {{company}}. Le mot de passe est donc bloqué jusqu’au {{until}}. Les autres moyens de connexion restent disponibles.",
+        "avec ce code, vous confirmez votre adresse e-mail pour un nouveau compte chez {{company}} :\n{{code}}",
+        "Il est valable 10 minutes, et uniquement dans le navigateur où il a été demandé. Ne le communiquez à personne. Chez {{company}}, personne ne vous le demandera.",
+        "Appareil : {{device}}\nAdresse réseau : {{origin}}",
+        "Si vous ne souhaitez pas de compte, vous pouvez ignorer ce message. Aucun compte n’est créé sans ce code.",
+      ),
+    },
+    PasswordLocked: {
+      subject: "Trop de mots de passe incorrects chez {{company}}",
+      body: letter(
+        "Trop de mots de passe incorrects ont été saisis pour votre adresse chez {{company}}. Aucun n’est donc plus accepté depuis cet endroit jusqu’au {{until}}. Les autres moyens de connexion restent disponibles.",
         "Appareil : {{device}}\nAdresse réseau : {{origin}}",
         "S’il ne s’agit pas de vous, vous n’avez rien à faire. Personne ne s’est connecté.",
+      ),
+    },
+    SecondStepLocked: {
+      subject: "Trop de codes incorrects chez {{company}}",
+      body: letter(
+        "Quelqu’un a franchi la première étape de votre connexion chez {{company}}, puis a saisi trop de codes incorrects pour la deuxième. Aucun n’est donc plus accepté depuis cet endroit jusqu’au {{until}}. Personne ne s’est connecté.",
+        "Appareil : {{device}}\nAdresse réseau : {{origin}}",
+        "S’il s’agit de vous, vous n’avez rien à faire. Sinon, quelqu’un d’autre connaît peut-être votre mot de passe. Choisissez-en un nouveau :\n{{link}}",
       ),
     },
     SecondStepsEnding: {
@@ -81,6 +98,13 @@ export const mail: Messages["mail"] = {
       body: letter(
         "Vous vous connectez désormais chez {{company}} avec {{email}}, et non plus avec cette adresse.",
         "Si vous n’êtes pas à l’origine de ce changement, veuillez nous contacter immédiatement : quelqu’un d’autre peut peut-être se connecter en votre nom.",
+      ),
+    },
+    EmailReplaced: {
+      subject: "Votre adresse de connexion a été modifiée",
+      body: letter(
+        "Vous vous connectez désormais chez {{company}} avec {{email}}, et non plus avec cette adresse.",
+        "Si vous n’êtes pas à l’origine de ce changement, annulez-le ici jusqu’au {{until}}. Tous les appareils seront alors déconnectés, et vous choisirez un nouveau mot de passe :\n{{link}}",
       ),
     },
     SignInChanged: {
@@ -856,6 +880,7 @@ export const mail: Messages["mail"] = {
     check_details: "Vérifier les informations",
     choose_password: "Choisir un mot de passe",
     keep_second_step: "Conserver la deuxième étape",
+    take_back: "Reprendre l’adresse",
     see_password: "Afficher le mot de passe",
     confirm_address: "Confirmer l’adresse",
     open: "Ouvrir",

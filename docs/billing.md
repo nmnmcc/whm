@@ -172,12 +172,15 @@ cancelled. An accepted order can be set back too, which changes nothing but the 
 **Delete order** is for orders that are cancelled or fraud. The services and domains in it that never ran disappear with it.
 Invoices stay, and so does everything that a paid one names.
 
-Under **Settings → Order statuses** you can make statuses of your own, such as “Waits for documents”, with a colour and
-a place in the list. Each counts as one of those that wsctl has. Only staff see them, and an order loses its own status
-when the other one changes.
+Under **Settings → Order labels** you can make labels, such as “Waits for documents”, with a colour and a place in the list.
+Each is for orders of one status. Only staff see them, and an order loses its label when its status changes.
 
-The list finds orders by their number, by the name or the e-mail address of the customer, and by a domain in them. You can
-narrow it down to those that are paid, unpaid or have nothing to pay.
+The list has a tab for the orders that wait for somebody to accept them, for those whose **set-up failed**, for those that
+**wait for payment** and for those that were cancelled, each with how many there are. A set-up failed if the order was
+accepted and a panel or a registrar could not do what it was asked for. An order waits for payment if it was accepted before
+its invoice was paid. The list finds orders by their number, by the name or the e-mail address of the customer, by a
+domain in them, and by the IP address or the network that they were placed from. You can narrow it down to those that are paid, unpaid or have nothing to pay, to a label, and to the days on
+which they were placed. **Export** downloads what the list shows then, all pages of it, for a spreadsheet.
 
 Tick some orders [in the list](first-steps.md#lists) to accept, cancel or delete them at once. Those for which a rule
 forbids it stay as they are and stay ticked, and you read why. **Write to customers** begins a
@@ -969,8 +972,8 @@ The list of extensions shows what a year of each costs you beside what customers
 the taxes in the price are taken off. A margin below nothing is red. **For** shows the prices for several years at once, and
 **Currency** those in another currency.
 
-A registrar that tells its prices gives the cost. wsctl asks every such registrar once a day. **Read costs from** it under **Products →
-Domain extensions → Cost changes** asks at once. For all other extensions, enter the **Cost** at the extension itself. What a
+A registrar that tells its prices gives the cost. wsctl asks every such registrar once a day. **Cost changes** at the
+list of extensions has a button that asks one at once. For all other extensions, enter the **Cost** at the extension itself. What a
 registrar asks in another currency is converted by your [exchange rates](#several-currencies). If one is missing, the page
 names the currency: add it with its rate.
 

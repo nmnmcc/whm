@@ -58,8 +58,8 @@ export const MessageMenu = Html.component({
           label,
           entries: [
             mayChange && {
-              label: words.messages.common.edit,
-              icon: "edit",
+              label: own.redact,
+              icon: "shield",
               href: StaffRoute.Ticket.href({ params, search: { reply: reply.id } }),
             },
             mayChange &&

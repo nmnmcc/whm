@@ -126,6 +126,7 @@ export const common: Common = {
     down: (name: string) => `下移${name}`,
     place: (name: string, place: Count, all: Count) => `${name}：第 ${place.text} 位，共 ${all.text} 位`,
   },
+  total: "合計",
   /** Work on several things at once. */
   several: {
     all: "全選",
@@ -142,6 +143,7 @@ export const common: Common = {
     question: "捨棄變更",
     label: "捨棄",
   },
+  signedOut: "已填寫的內容保留在本頁，登入在另一個視窗中進行",
   cancel: "取消",
   close: "關閉",
   /** Above the puzzle of a service that is not sure that a person sends a form. */

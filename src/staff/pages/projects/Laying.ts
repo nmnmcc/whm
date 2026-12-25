@@ -3,23 +3,25 @@
  * they like. Each task keeps what the list has said of it, so that the days move along with the start until somebody
  * writes one.
  */
-import { Array, Option, Schema, String } from "effect";
+import { Array, Option, Schema } from "effect";
 
 import { CalendarDate } from "#domain/CalendarDate";
-import { dueOf, TaskInput, TaskListItem, type Workdays } from "#domain/Projects";
+import { dueOf, lastDay, TaskInput, TaskListItem, type Workdays } from "#domain/Projects";
 
 const { dueOn, title } = TaskInput.fields;
 
 export const PlannedTask = Schema.Struct({
   title,
   dueOn,
+  /** Whom the list has given it to, unless that is whoever is responsible for the project. */
+  assigneeId: TaskListItem.fields.assigneeId,
   listed: Schema.NullOr(
     Schema.Struct({ title: Schema.String, days: TaskListItem.fields.days, dueOn: Schema.NullOr(Schema.String) }),
   ),
 });
 export type PlannedTask = typeof PlannedTask.Encoded;
 
-export const blankTask: PlannedTask = { title: "", dueOn: null, listed: null };
+export const blankTask: PlannedTask = { title: "", dueOn: null, assigneeId: null, listed: null };
 
 export interface Plan {
   /** What stands in the field, which may be no day yet. */
@@ -36,11 +38,7 @@ const dayFrom = (days: number | null, startsOn: string, time: Workdays): string 
 
 /** The last day that a list has given to one of the tasks. */
 const lastListed = (tasks: Plan["tasks"]): string | null =>
-  Option.getOrNull(
-    Array.last(
-      Array.sort(Array.getSomes(Array.map(tasks, ({ listed }) => Option.fromNullishOr(listed?.dueOn))), String.Order),
-    ),
-  );
+  lastDay(Array.map(tasks, ({ listed }) => listed?.dueOn ?? null));
 
 /** The project is due with its last task, unless staff have written another day. */
 const planned = (before: Plan, startsOn: string, tasks: Plan["tasks"]): Plan => ({
@@ -70,9 +68,9 @@ const isAsListed = ({ dueOn: day, listed, title: name }: PlannedTask) =>
 /** The plan with the tasks of another list in place of the former ones. What staff have written or changed stays. */
 export const following = (plan: Plan, tasks: ReadonlyArray<TaskListItem>, time: Workdays): Plan =>
   planned(plan, plan.startsOn, [
-    ...Array.map(tasks, ({ days, title: name }): PlannedTask => {
+    ...Array.map(tasks, ({ assigneeId, days, title: name }): PlannedTask => {
       const day = dayFrom(days, plan.startsOn, time);
-      return { title: name, dueOn: day, listed: { title: name, days, dueOn: day } };
+      return { title: name, dueOn: day, assigneeId, listed: { title: name, days, dueOn: day } };
     }),
     ...Array.map(
       Array.filter(plan.tasks, (task) => task.title !== "" && !isAsListed(task)),

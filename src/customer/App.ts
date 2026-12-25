@@ -9,7 +9,7 @@ import * as Address from "#components/Address";
 import { IconButton, LinkButton, LinkIconButton } from "#components/Button";
 import { CustomerEntrance } from "#components/Entrance";
 import { Brand, Telling } from "#components/Frame";
-import { GoingOn, GoOn } from "#components/GoingOn";
+import * as GoingOn from "#components/GoingOn";
 import { Icon } from "#components/Icon";
 import { Languages } from "#components/Languages";
 import { Leave } from "#components/Leave";
@@ -18,6 +18,7 @@ import { Page } from "#components/Page";
 import { Around, Path } from "#components/Place";
 import { foreign, Prose } from "#components/Prose";
 import { Rights } from "#components/Rights";
+import { SessionOver } from "#components/SessionOver";
 import { SignOut } from "#components/SignOut";
 import { Undo } from "#components/Undo";
 import * as Unsent from "#components/Unsent";
@@ -38,7 +39,7 @@ import { LetIns } from "./LetIns.ts";
 import * as Navigation from "./Navigation.ts";
 import { OtherMakers, TellPaid } from "./OtherMakers.ts";
 import { show } from "./Pages.ts";
-import { CustomerRoute } from "./routes.ts";
+import { CustomerRoute, isSecret } from "./routes.ts";
 import { SecondStepEnding } from "./SecondStepEnding.ts";
 import { Texts } from "./Texts.ts";
 import { hasUnconfirmedAddress, UnconfirmedAddress } from "./UnconfirmedAddress.ts";
@@ -162,6 +163,9 @@ const Frame = Html.component({
     const main = h.main.class("content").id("content");
     const waysOn = Navigation.waysOn(texts, words.messages, visit, route);
 
+    // An address that lets in whoever has it is not handed on.
+    const door = CustomerRoute.SignIn.href({ search: isSecret(route) ? {} : { next: CustomerRoute.print(route) } });
+
     if (closed !== null) {
       return Telling(h, words, () =>
         h.div.class("shop").children(
@@ -186,7 +190,7 @@ const Frame = Html.component({
       );
     }
 
-    if (session === null && Navigation.isDoor(route)) {
+    if (Navigation.isDoor(route, session)) {
       return Telling(h, words, () =>
         h.div
           .class("entrance")
@@ -201,6 +205,7 @@ const Frame = Html.component({
                 foot,
               ),
             Confirm(h, { props: { realm: "customer" } }),
+            SessionOver(h, { props: { door } }),
           ),
       );
     }
@@ -384,6 +389,7 @@ const Frame = Html.component({
         }),
         foot,
         Confirm(h, { props: { realm: "customer" } }),
+        SessionOver(h, { props: { door } }),
         person !== null && LetIns(h, { props: {} }),
       );
     return Telling(h, words, shop, (id) => Message.TookBack({ id }));
@@ -406,7 +412,6 @@ export const App = Component.provide(Frame, [
   { provider: Visit, props: ({ visit }) => visit },
   Rights,
   Around,
-  GoingOn,
   Basket.Basket,
   Basket.layer,
   {
@@ -417,5 +422,5 @@ export const App = Component.provide(Frame, [
   Address.layer,
   TellPaid.layer,
   Undo.layer,
-  GoOn.layer,
+  GoingOn.layer,
 ]);

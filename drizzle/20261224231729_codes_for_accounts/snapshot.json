@@ -1,0 +1,200 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "bda2231f-1748-4d75-9580-11f4121bbdf4",
+  "prevIds": [
+    "6fd9c5c7-67e0-46bf-a192-b8654ec0424d",
+    "c31bc936-3826-4481-8cb6-afd13df0aad5"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "sign_in_stage"
+      ],
+      "writes": [
+        "s|enum|public.sign_in_stage"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "sign_ins",
+        "is_for_password"
+      ],
+      "writes": [
+        "s|col|public.sign_ins.is_for_password",
+        "n|col|public.sign_ins.is_for_password",
+        "e|col|public.sign_ins.is_for_password"
+      ],
+      "reads": [
+        "n|tbl|public.sign_ins",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "code_purpose"
+      ],
+      "writes": [
+        "s|enum|public.code_purpose",
+        "n|enum|public.code_purpose",
+        "e|enum|public.code_purpose",
+        "n|type|public.code_purpose"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "sign_ins",
+        "purpose"
+      ],
+      "writes": [
+        "s|col|public.sign_ins.purpose",
+        "n|col|public.sign_ins.purpose",
+        "e|col|public.sign_ins.purpose"
+      ],
+      "reads": [
+        "n|tbl|public.sign_ins",
+        "n|sch|public",
+        "n|enum|public.code_purpose"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "sign_ins",
+        "new_user_id"
+      ],
+      "writes": [
+        "s|col|public.sign_ins.new_user_id",
+        "n|col|public.sign_ins.new_user_id",
+        "e|col|public.sign_ins.new_user_id"
+      ],
+      "reads": [
+        "n|tbl|public.sign_ins",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "sign_ins"
+      ],
+      "writes": [
+        "s|ck|public.sign_ins.sign_ins_stage"
+      ],
+      "reads": [
+        "n|tbl|public.sign_ins",
+        "n|sch|public",
+        "n|col|public.sign_ins.stage",
+        "n|col|public.sign_ins.email",
+        "n|col|public.sign_ins.purpose",
+        "n|col|public.sign_ins.code_digest",
+        "n|col|public.sign_ins.tries_left",
+        "n|col|public.sign_ins.sent_at",
+        "n|col|public.sign_ins.admin_id",
+        "n|col|public.sign_ins.new_user_id",
+        "n|col|public.sign_ins.user_id",
+        "e|col|public.sign_ins.stage",
+        "e|col|public.sign_ins.email",
+        "e|col|public.sign_ins.code_digest",
+        "e|col|public.sign_ins.tries_left",
+        "e|col|public.sign_ins.sent_at",
+        "e|col|public.sign_ins.admin_id",
+        "e|col|public.sign_ins.user_id"
+      ],
+      "sqlHash": "ef04dd9fdf85f677"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"sign_ins\",\"is_for_password\"]"
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"sign_in_stage\"]",
+      "set": {
+        "values": [
+          "code",
+          "second_step",
+          "new_password",
+          "new_account"
+        ]
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "code_purpose",
+        "values": [
+          "sign_in",
+          "password",
+          "account"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sign_ins",
+        "name": "purpose",
+        "type": "code_purpose",
+        "typeSchema": "public",
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sign_ins",
+        "name": "new_user_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"sign_ins\",\"sign_ins_stage\"]",
+      "set": {
+        "value": "case \"stage\"::text\n        when 'code' then num_nonnulls(\"email\", \"purpose\", \"code_digest\", \"tries_left\", \"sent_at\") = 5\n          and num_nonnulls(\"admin_id\", \"new_user_id\") = 0\n        when 'new_account' then num_nonnulls(\"email\", \"new_user_id\") = 2\n          and num_nonnulls(\"admin_id\", \"user_id\", \"purpose\", \"code_digest\", \"tries_left\", \"sent_at\") = 0\n        else num_nonnulls(\"admin_id\", \"user_id\") = 1\n          and num_nonnulls(\"new_user_id\", \"purpose\", \"code_digest\", \"tries_left\", \"sent_at\") = 0 end"
+      }
+    }
+  ]
+}

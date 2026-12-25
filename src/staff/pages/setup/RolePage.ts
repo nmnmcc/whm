@@ -18,7 +18,7 @@ import { QueueKind } from "#domain/Vocabulary";
 import { needsOfWaiting } from "#domain/Workbench";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
-import { commands, queries, removals } from "../../Client.ts";
+import { commands, queries } from "../../Client.ts";
 import { changesOf, permissionFields } from "../../Permissions.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -38,7 +38,7 @@ class EditRole extends UiHttpApi.CommandService<EditRole>()("staff/EditRole", {
   endpoint: "editRole",
 }) {}
 class RemoveRole extends UiHttpApi.CommandService<RemoveRole>()("staff/RemoveRole", {
-  ...removals,
+  ...commands,
   group,
   endpoint: "removeRole",
 }) {}

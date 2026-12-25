@@ -13,10 +13,10 @@ import {
   Ref,
   Result,
   Schema,
-  Semaphore,
   Stream,
   Struct,
   SubscriptionRef,
+  TxReentrantLock,
 } from "effect";
 import { Cookies, FetchHttpClient, Headers, HttpClient, HttpClientRequest } from "effect/http";
 import { RpcServer } from "effect/rpc";
@@ -206,12 +206,13 @@ const play = Effect.gen(function* () {
   const theirs = HttpClient.mapRequest(client, HttpClientRequest.setHeader("user-agent", navigator.userAgent));
   const browser = yield* Effect.provideService(Browser.open(url.href, jar), HttpClient.HttpClient, theirs);
   const customer = yield* Ref.make(lena);
-  // One at a time, or else who has just left would come back in.
-  const door = yield* Semaphore.make(1);
   const signedIn = Effect.gen(function* () {
     yield* Browser.signIn(browser, "customer", yield* Ref.get(customer));
     yield* Browser.signIn(browser, "staff", staffEmail);
-  }).pipe(Effect.orDie, (entering) => door.withPermit(entering));
+  }).pipe(Effect.orDie);
+  // Whoever asks for something waits until it is clear who is signed in. A day that passes ends the sessions before it
+  // begins new ones, and somebody else comes in only once the one before has left.
+  const door = yield* TxReentrantLock.make();
 
   yield* next("guests");
   yield* signedIn;
@@ -232,7 +233,7 @@ const play = Effect.gen(function* () {
         HttpClientRequest.setHeaders({ ...headers, "accept-language": language }),
         body.length === 0 ? (empty) => empty : HttpClientRequest.bodyUint8Array(body, headers["content-type"]),
       );
-      const response = yield* asked.execute(request);
+      const response = yield* TxReentrantLock.withReadLock(door, asked.execute(request));
       return {
         status: response.status,
         // The demo shows the pages in frames of its own, which their policy forbids everywhere else.
@@ -241,7 +242,9 @@ const play = Effect.gen(function* () {
       };
     }, Effect.orDie),
     // Sessions end while nobody is there, so that the visitor signs in each day.
-    passDay: passed.pipe(Effect.provideContext(services), Effect.orDie, Effect.tap(signedIn)),
+    passDay: passed.pipe(Effect.provideContext(services), Effect.orDie, Effect.tap(signedIn), (day) =>
+      TxReentrantLock.withWriteLock(door, day),
+    ),
     // A telephone that is held to the screen sees a new code within a second.
     codes: Stream.changes(Stream.mapEffect(Stream.tick("1 second"), () => codes)),
     pay: (channel: Channel, trade: string) => Effect.provideService(scan(client, channel, trade), Channels, channels),
@@ -251,6 +254,7 @@ const play = Effect.gen(function* () {
         Effect.andThen(Ref.set(customer, email)),
         Effect.catch(() => browser.shared.entrance.signOut({ params: { realm: "customer" } })),
         Effect.ignore,
+        (entering) => TxReentrantLock.withWriteLock(door, entering),
       ),
   };
 });

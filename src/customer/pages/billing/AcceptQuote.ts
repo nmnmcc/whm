@@ -14,10 +14,10 @@ import { InvoiceId } from "#domain/Ids";
 import { OwnQuoteAcceptance, QuoteView } from "#domain/Quotes";
 import { Rate, whole } from "#domain/Rate";
 
+import { Agreed, Agreement } from "../../Agreement.ts";
 import { commands } from "../../Client.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { Agreed, Terms } from "../store/Terms.ts";
 
 class Accept extends UiHttpApi.CommandService<Accept>()("customer/AcceptQuote", {
   ...commands,
@@ -101,12 +101,7 @@ export const AcceptQuote = Html.component({
               sums: [{ label: document.total, value: format.money({ amount: total, currency }), isTotal: true }],
             }),
             fields.text(fields.cell("purchaseOrder"), { label: document.purchaseOrder }),
-            site.termsUrl !== null &&
-              Terms(h, {
-                url: site.termsUrl,
-                label: texts.frame.terms,
-                box: fields.checkbox(fields.cell("isAgreed"), { label: texts.store.checkout.agree }),
-              }),
+            Agreement(texts, fields, fields.cell("isAgreed"), site),
             Effects(h, words, [
               ...Array.map(invoices, ({ amount, name }) => ({
                 icon: "invoice" as const,

@@ -10,8 +10,9 @@ import { Array, DateTime, Duration, Effect, Option, Predicate, Redacted, Result,
 import { Base64Url } from "effect/encoding";
 
 import { CustomerRoute } from "#customer/routes";
+import type { Introduction } from "#domain/Accounts";
 import { NotFound } from "#domain/Errors";
-import type { NewcomerRegistration, ProviderEdit, ProviderInput, Return } from "#domain/Identities";
+import type { ProviderEdit, ProviderInput, Return } from "#domain/Identities";
 import { IdentityProviderId, UserId } from "#domain/Ids";
 import type { Person } from "#domain/Person";
 import { Email, Slug } from "#domain/Text";
@@ -227,8 +228,13 @@ export const setOut = Effect.fn("Identities.setOut")(function* (slug: Slug, next
 });
 
 /** For someone who connects an account there to themselves. */
-export const setOutToConnect = Effect.fn("Identities.setOutToConnect")((userId: UserId, slug: Slug) =>
-  inquiry(depart(slug, CustomerRoute.Security.href(), userId)),
+export const setOutToConnect = Effect.fn("Identities.setOutToConnect")((id: UserId, slug: Slug) =>
+  inquiry(
+    Logins.byPerson({ _tag: "User", id }).pipe(
+      Effect.flatMap(Logins.requireProven),
+      Effect.andThen(depart(slug, CustomerRoute.Security.href(), id)),
+    ),
+  ),
 );
 
 type Back = Omit<Extract<Stage, { readonly _tag: "Back" }>, "_tag" | "until">;
@@ -244,6 +250,7 @@ const proceed = Effect.fnUntraced(function* (userId: UserId, back: Back) {
     Effect.gen(function* () {
       const writer = yield* Writer;
       const { now } = yield* Office;
+      const login = yield* Logins.hold(person);
       const used = yield* first(
         writer
           .update(identities)
@@ -259,9 +266,7 @@ const proceed = Effect.fnUntraced(function* (userId: UserId, back: Back) {
           .returning(),
       );
       // It may have been disconnected since it was looked up.
-      return used === undefined
-        ? yield* refuse("sign_in_expired")
-        : yield* Entrance.pass(yield* Logins.byPerson(person));
+      return yield* used === undefined ? refuse("sign_in_expired") : Entrance.pass(login, null);
     }),
   ).pipe(asThemselves(person, ip));
 });
@@ -295,9 +300,12 @@ export const arrive = Effect.fn("Identities.arrive")(function* (
     // What one person set out for, nobody else connects to themselves.
     if (signedIn !== away.userId) return yield* refuse("sign_in_expired");
     const person: Person = { _tag: "User", id: away.userId };
-    yield* operation(Effect.andThen(connect(away.userId, back), SecondSteps.tell(person, "identity_added"))).pipe(
-      asThemselves(person, ip),
-    );
+    yield* operation(
+      Logins.holdProven(person).pipe(
+        Effect.andThen(connect(away.userId, back)),
+        Effect.andThen(SecondSteps.tell(person, "identity_added")),
+      ),
+    ).pipe(asThemselves(person, ip));
     return { answer: { _tag: "Entered", next: away.next } as const, note: null, passed: null };
   }
   const known = yield* inquiry(
@@ -326,7 +334,7 @@ export const newcomer = (note: string | null) =>
 /** Makes an account for them, with which they sign in at the service. */
 export const welcome = Effect.fn("Identities.welcome")(function* (
   back: Effect.Success<ReturnType<typeof newHere>>,
-  values: NewcomerRegistration,
+  values: Introduction,
 ) {
   const { ip } = columns(yield* Actor);
   const { now } = yield* Office;
@@ -338,7 +346,7 @@ export const welcome = Effect.fn("Identities.welcome")(function* (
 });
 
 /** Makes an account for someone who is back from the service, and signs them in. Answers the token of the session. */
-export const register = Effect.fn("Identities.register")(function* (note: string | null, values: NewcomerRegistration) {
+export const register = Effect.fn("Identities.register")(function* (note: string | null, values: Introduction) {
   const back = yield* inquiry(newHere(note));
   yield* Accounts.admit(values.email);
   return yield* operation(
@@ -371,6 +379,7 @@ export const disconnect = Effect.fn("Identities.disconnect")(function* (userId: 
   const { read } = yield* Database;
   const writer = yield* Writer;
   const person: Person = { _tag: "User", id: userId };
+  yield* Logins.holdProven(person);
   const provider = yield* asked(read.query.identityProviders.findFirst({ where: { slug } }));
   yield* asked(
     first(

@@ -5,9 +5,10 @@ import { TestClock } from "effect/testing";
 import { type AdminId, TicketId } from "#domain/Ids";
 import type { TicketEdit, TicketFilter } from "#domain/Support";
 import { Email, Tag } from "#domain/Text";
+import { withFiles } from "#server/Attachments";
 import * as Filing from "#server/Filing";
 import * as Incoming from "#server/Incoming";
-import { inquiry, operation } from "#server/Operation";
+import { inquiry, known, operation } from "#server/Operation";
 import * as Support from "#server/Support";
 
 import {
@@ -18,9 +19,11 @@ import {
   asAdmin,
   open,
   openAsGuest,
+  question,
   reply,
   staffView,
   telling,
+  upload,
 } from "../support/desk.ts";
 import * as Post from "../support/mail.ts";
 import * as World from "../support/world.ts";
@@ -247,6 +250,30 @@ layer(Post.layer, { buildPerTest: true })("Some tickets", (test) => {
       assert.deepStrictEqual(yield* inquiry(Incoming.filters), []);
       yield* Filing.removeSome({ ...some, block: false }).pipe(asAdmin(admin));
       assert.strictEqual(yield* answerOf(staffView(admin, first.id)), "NotFound");
+    }),
+  );
+
+  test.effect("tell what goes with them before they are deleted, of those that one sees", () =>
+    Effect.gen(function* () {
+      const { admin, desk, id, first } = yield* office;
+      const ida = yield* addAdmin("Ida", [yield* addDepartment("Sales")]);
+      const withFile = yield* withFiles(
+        [upload("letter.txt", "Dear all")],
+        (files) => World.onAccount(id, Support.open({ ...question, departmentId: desk }, files)),
+        "attachments",
+      );
+      yield* answer(admin, first.id);
+      const { replies } = yield* staffView(admin, first.id);
+      const { id: replyId } = yield* known(Effect.succeed(replies[1]));
+      yield* Post.deliver({ _tag: "Customer", id }, { _tag: "TicketReplied", replyId });
+      const foreseen = inquiry(Filing.foreseeRemoval({ tickets: [first.id, withFile.id] }));
+      assert.deepStrictEqual(yield* foreseen.pipe(asAdmin(admin)), [
+        { _tag: "Tickets", count: 2 },
+        { _tag: "Messages", count: 3 },
+        { _tag: "Files", count: 1 },
+        { _tag: "Copies", count: 1 },
+      ]);
+      assert.deepStrictEqual(yield* foreseen.pipe(asAdmin(ida)), []);
     }),
   );
 

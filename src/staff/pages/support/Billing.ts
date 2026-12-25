@@ -3,12 +3,12 @@ import { Array, Option, Schema } from "effect";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { Field } from "#components/Control";
 import { Effects } from "#components/Effects";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
-import { type Wording, Words } from "#components/Words";
+import { Reckoned } from "#components/Reckoned";
+import { Words } from "#components/Words";
 import * as CalendarDate from "#domain/CalendarDate";
 import { amountOf, TicketBill, validity } from "#domain/Fees";
 import { TicketId } from "#domain/Ids";
@@ -17,11 +17,11 @@ import * as Tax from "#domain/Tax";
 import { Email } from "#domain/Text";
 import * as Translated from "#domain/Translated";
 import type { Invoicing } from "#domain/Vocabulary";
-import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { commands, queries } from "../../Client.ts";
 import { ListProductOffers, ProductField } from "../../ProductField.ts";
 import { StaffRoute } from "../../routes.ts";
+import { TaxField } from "../../TaxField.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 
@@ -56,14 +56,6 @@ const blank: Written = {
 /** Nothing is known of a day on which nothing is invoiced. */
 const noDay = "–";
 
-/** What the customer pays for something that is taxed. */
-const taxText = ({ format }: Wording, own: StaffTexts["support"]["fee"], policy: Tax.Policy) => {
-  const rates = Array.filter([policy.tax1.rate, policy.tax2.rate], (rate) => rate > 0);
-  if (Array.isReadonlyArrayEmpty(rates)) return own.taxFree;
-  const all = format.list(Array.map(rates, format.rate));
-  return policy.inclusive ? own.taxIncluded(all) : own.taxAdded(all);
-};
-
 const Message = UiSchema.TaggedEnum({ Sent: {} });
 const Events = UiSchema.TaggedEnum({ Billed: {} });
 
@@ -95,7 +87,7 @@ export const Billing = Html.component({
           onEmit: { Sent: () => Message.Sent() },
           view: (form) => {
             const fields = Fields.of(h, words, form);
-            const { set, value: whole } = form.whole;
+            const { value: whole } = form.whole;
             const cell = fields.cell("terms");
             const offer = fields.cell("offer");
             const { value: terms } = cell;
@@ -122,7 +114,6 @@ export const Billing = Html.component({
               Schema.decodeOption(TicketBill.fields.terms)(terms),
               (read) => Tax.compute(taxes, [{ amount: amountOf(read), taxable: whole.taxable }]).total,
             );
-            const totalId = h.id("total");
 
             return fields.form(
               h.div.class("stack").children(
@@ -160,34 +151,13 @@ export const Billing = Html.component({
                     : fields.integer(Form.at({ ...cell, value: terms }, "quantity"), {
                         label: messages.document.quantity,
                       }),
-                  fields.select<"taxed" | "untaxed">(
-                    {
-                      path: "tax",
-                      value: whole.taxable ? "taxed" : "untaxed",
-                      set: (tax) => set({ ...whole, taxable: tax === "taxed" }),
-                    },
-                    {
-                      label: own.tax,
-                      options: [
-                        { value: "taxed", label: taxText(words, own, taxes) },
-                        { value: "untaxed", label: own.untaxed },
-                      ],
-                    },
-                  ),
-                  Field(
-                    h,
-                    words,
-                    { id: totalId, label: messages.document.total, isRequired: true },
-                    h.div.class("box").children(
-                      h.output.id(totalId).children(
-                        Option.match(total, {
-                          onNone: () => noDay,
-                          onSome: (amount) => format.amount({ amount, currency }),
-                        }),
-                      ),
-                      h.span.class("box-unit").children(currency.code),
-                    ),
-                  ),
+                  TaxField(fields, words, texts, fields.cell("taxable"), taxes),
+                  Reckoned(h, words, {
+                    name: "total",
+                    label: messages.document.total,
+                    amount: Option.getOrNull(total),
+                    currency,
+                  }),
                 ),
               ),
               fields.radios(way, {

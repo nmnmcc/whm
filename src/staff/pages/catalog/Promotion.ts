@@ -10,7 +10,7 @@ import { Head } from "#components/Record";
 import { Words } from "#components/Words";
 import { PromotionId } from "#domain/Ids";
 
-import { queries, removals } from "../../Client.ts";
+import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -23,7 +23,7 @@ class GetPromotion extends UiHttpApi.QueryService<GetPromotion>()("staff/GetProm
   endpoint: "promotion",
 }) {}
 class RemovePromotion extends UiHttpApi.CommandService<RemovePromotion>()("staff/RemovePromotion", {
-  ...removals,
+  ...commands,
   group: "catalog",
   endpoint: "removePromotion",
 }) {}

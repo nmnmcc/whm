@@ -1,7 +1,7 @@
 /** Who a domain is registered for. Registries want names in two parts, where a person has two. */
 import { Array, Equal, Option, pipe, Schema, String } from "effect";
 
-import { Address } from "./Address.ts";
+import { Address, type Whereabouts } from "./Address.ts";
 import { Phone, reachable } from "./Phone.ts";
 import { Email, Line, OptionalLine } from "./Text.ts";
 
@@ -98,7 +98,7 @@ export interface Known {
   readonly email: string;
   readonly company?: string;
   readonly phone?: string | null;
-  readonly address?: typeof Address.Encoded | null;
+  readonly address?: typeof Whereabouts.Encoded | null;
 }
 
 /** The customer at an address as whoever a domain is for. */
@@ -117,7 +117,7 @@ const read = Schema.decodeOption(Registrant);
 
 /** The customer as whoever their domains are for, if the account says all that a registry has to be told. */
 export const ownRegistrant = ({ address = null, ...known }: Known): Option.Option<Registrant> =>
-  address === null ? Option.none() : read(registrantAt(known, address));
+  address === null || address.lines === undefined ? Option.none() : read(registrantAt(known, address));
 
 /** The whole name in the order that is usual in its script or, for Latin letters, in the country. */
 export const nameOf = ({

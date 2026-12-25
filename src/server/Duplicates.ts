@@ -15,7 +15,7 @@ import * as tables from "./database/schema/index.ts";
 import { folded } from "./database/Search.ts";
 import { refuse } from "./Ledger.ts";
 import { Account, asked, auditAccount } from "./Operation.ts";
-import { linesOf } from "./Places.ts";
+import { postalOf } from "./Places.ts";
 import { ofCustomer } from "./Reference.ts";
 import { self } from "./Staff.ts";
 
@@ -45,7 +45,8 @@ const pairs = Effect.fnUntraced(function* (
     .from(customers)
     .crossJoin(
       sql`lateral (values ('email', ${customers.email}), ('phone', ${customers.phone}),
-        ('address', ${plain(sql`${customers.address}::text`)})) as trait (name, value)`,
+        ('address', case when ${customers.address} ? 'lines' then ${plain(sql`${customers.address}::text`)} end))
+        as trait (name, value)`,
     )
     .where(sql`trait.value is not null`)
     .groupBy(sql`trait.name`, sql`trait.value`)
@@ -108,7 +109,7 @@ const sidesOf = Effect.fnUntraced(function* (ids: ReadonlyArray<CustomerId>) {
               ...customer,
               email,
               status,
-              postal: address === null ? [] : linesOf(address),
+              postal: postalOf(address),
               credit: { amount: credit, currency: money },
               products: products[customer.id] ?? [],
             },

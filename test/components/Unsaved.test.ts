@@ -1,5 +1,5 @@
 import { assert, layer } from "@effect/vitest";
-import { Effect, Fiber, Layer, Schema, Stream } from "effect";
+import { Effect, Fiber, Layer, Schema, Stream, SubscriptionRef } from "effect";
 import { Command, Component, Router, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { HtmlLocator, HtmlPlay } from "effect/ui/html/testing";
@@ -10,8 +10,9 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Telling } from "#components/Frame";
 import { Front } from "#components/Front";
-import { GoingOn, GoOn } from "#components/GoingOn";
+import * as GoingOn from "#components/GoingOn";
 import { Rights } from "#components/Rights";
+import { SessionOver, SessionStanding } from "#components/SessionOver";
 import { Words } from "#components/Words";
 import { Line } from "#domain/Text";
 import { shared } from "#localization/catalogs/de/shared";
@@ -58,6 +59,7 @@ const Page = Component.provide(
         h.main(
           h.button.on("click", Message.Went()).children("Weiter"),
           h.button.on("click", Message.Opened()).children("Neu"),
+          SessionOver(h, { props: { door: StaffRoute.SignIn.href() } }),
           route._tag === "OrderLabels" &&
             h.div(
               NameForm(h, { props: { subject: null, initial: { name: "" } }, view: (form) => field("Name", form) }),
@@ -87,7 +89,7 @@ const Page = Component.provide(
       );
     },
   }),
-  [{ provider: Words, props: () => reader }, Rights, GoingOn, GoOn.layer],
+  [{ provider: Words, props: () => reader }, Rights, GoingOn.layer],
 );
 
 const textbox = (name: string) => HtmlLocator.role("textbox", { name });
@@ -104,6 +106,7 @@ const begin = Effect.gen(function* () {
 const services = Layer.mergeAll(
   Rename.toLayer(() => Effect.void),
   router,
+  SessionStanding.layer,
 );
 
 layer(services.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true })(
@@ -116,11 +119,31 @@ layer(services.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true 
         yield* play.click(button("Weiter"));
         yield* play.expect(question).toExist();
         yield* play.click(button(shared.common.cancel));
-        assert.strictEqual(yield* here, "/admin/order-statuses");
+        assert.strictEqual(yield* here, "/admin/order-labels");
         yield* play.expect(textbox("Name")).toHaveValue("Ada");
         yield* play.click(button("Weiter"));
         yield* play.click(button(shared.common.discarding.label));
         assert.strictEqual(yield* here, "/admin/tickets");
+      }),
+    );
+
+    effect("stays once the session is over, and whoever sends it is led to the sign-in", () =>
+      Effect.gen(function* () {
+        const play = yield* begin;
+        const standing = yield* SessionStanding;
+        const over = HtmlLocator.role("alertdialog", { name: shared.denial.unauthorized.unknown });
+        const door = HtmlLocator.role("link", { name: shared.common.signIn });
+        yield* play.type(textbox("Name"), "Ada");
+        // A question that the page asks by itself is no reason to disturb anybody.
+        yield* SubscriptionRef.set(standing, "over");
+        yield* play.expect(over).toBeAbsent();
+        yield* SubscriptionRef.set(standing, "refuses");
+        yield* play.expect(over).toExist();
+        yield* play.expect(door).toHaveAttribute("href", "/admin/login");
+        yield* play.click(door);
+        yield* SubscriptionRef.set(standing, "over");
+        yield* play.expect(over).toBeAbsent();
+        yield* play.expect(textbox("Name")).toHaveValue("Ada");
       }),
     );
 
@@ -165,7 +188,7 @@ layer(services.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true 
         yield* play.click(button("Neu"));
         yield* play.type(textbox("Etikett"), "Wichtig");
         yield* play.click(button("Etikett speichern"));
-        assert.strictEqual(yield* here, "/admin/order-statuses");
+        assert.strictEqual(yield* here, "/admin/order-labels");
         yield* play.expect(question).toBeAbsent();
       }),
     );
@@ -177,7 +200,7 @@ layer(services.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true 
         yield* play.type(textbox("Bestellung"), "Ada");
         yield* play.click(button("Bestellung speichern"));
         yield* play.expect(question).toExist();
-        assert.strictEqual(yield* here, "/admin/order-statuses");
+        assert.strictEqual(yield* here, "/admin/order-labels");
       }),
     );
 
@@ -186,11 +209,11 @@ layer(services.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true 
         const play = yield* begin;
         yield* play.type(textbox("Name"), "Ada");
         yield* play.click(button("Neu"));
-        assert.strictEqual(yield* here, "/admin/order-statuses?edit=new");
+        assert.strictEqual(yield* here, "/admin/order-labels?edit=new");
         // To send what is in front leads back to the page, on which nothing was lost.
         yield* play.type(textbox("Etikett"), "Wichtig");
         yield* play.click(button("Etikett speichern"));
-        assert.strictEqual(yield* here, "/admin/order-statuses");
+        assert.strictEqual(yield* here, "/admin/order-labels");
         yield* play.expect(textbox("Name")).toHaveValue("Ada");
       }),
     );
@@ -202,7 +225,7 @@ layer(services.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true 
         yield* play.type(textbox("Name"), "Ada");
         yield* play.click(button("Neu"));
         const next = yield* routing.changes.pipe(
-          Stream.filter(({ url }) => url === "/admin/order-statuses"),
+          Stream.filter(({ url }) => url === "/admin/order-labels"),
           Stream.runHead,
           Effect.andThen(Effect.yieldNow),
           Effect.andThen(routing.navigate(StaffRoute.Tickets.href())),
@@ -216,19 +239,36 @@ layer(services.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true 
       }),
     );
 
+    effect("is still asked about after another step that keeps it", () =>
+      Effect.gen(function* () {
+        const play = yield* begin;
+        const routing = yield* Router.Router;
+        yield* play.type(textbox("Name"), "Ada");
+        yield* play.click(button("Weiter"));
+        yield* play.expect(question).toExist();
+        // Such as a page that writes into its address what it shows.
+        yield* routing.navigate(StaffRoute.OrderLabels.href({ search: { edit: "new" } }), { replace: true });
+        yield* TestHost.settle;
+        assert.strictEqual(yield* here, "/admin/order-labels?edit=new");
+        yield* play.expect(question).toExist();
+        yield* play.click(button(shared.common.discarding.label));
+        assert.strictEqual(yield* here, "/admin/tickets");
+      }),
+    );
+
     effect("is asked about when what is in front of the page is closed", () =>
       Effect.gen(function* () {
         const play = yield* begin;
         yield* play.click(button("Neu"));
         yield* play.click(button(shared.common.close));
-        assert.strictEqual(yield* here, "/admin/order-statuses");
+        assert.strictEqual(yield* here, "/admin/order-labels");
         yield* play.click(button("Neu"));
         yield* play.type(textbox("Etikett"), "Wichtig");
         yield* play.click(button(shared.common.close));
         yield* play.expect(question).toExist();
-        assert.strictEqual(yield* here, "/admin/order-statuses?edit=new");
+        assert.strictEqual(yield* here, "/admin/order-labels?edit=new");
         yield* play.click(button(shared.common.discarding.label));
-        assert.strictEqual(yield* here, "/admin/order-statuses");
+        assert.strictEqual(yield* here, "/admin/order-labels");
       }),
     );
   },

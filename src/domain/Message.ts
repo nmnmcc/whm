@@ -101,8 +101,12 @@ export const Message = Schema.TaggedUnion({
   ResetPassword: { link: Link },
   /** They signed in, or wanted to choose a new password. The browser that asked for the code needs it as well. */
   SignInCode: { code: Schema.RedactedFromValue(Schema.String), device: Device, ip: Schema.String },
+  /** They want an account, with which they show that the address is theirs. */
+  AccountCode: { code: Schema.RedactedFromValue(Schema.String), device: Device, ip: Schema.String },
   /** Somebody has tried too many wrong passwords for their address. */
   PasswordLocked: { until: Schema.DateTimeUtc, device: Device, ip: Schema.String },
+  /** Somebody got past the first step of signing in as them, and has tried too many wrong codes for the second. */
+  SecondStepLocked: { realm: Realm, until: Schema.DateTimeUtc, device: Device, ip: Schema.String },
   /** Staff take the second step away, and with the link they keep it. */
   SecondStepsEnding: { until: Schema.DateTimeUtc, link: Link },
   /** Someone else made an account for them; the link lets them choose a password. */
@@ -111,6 +115,8 @@ export const Message = Schema.TaggedUnion({
   AccountInvitation: { contactId: ContactId, link: Link },
   /** Goes to the address with which someone signed in before. */
   EmailChanged: { email: Schema.String },
+  /** The same after they have changed it themselves. With the link it is taken back. */
+  EmailReplaced: { email: Schema.String, until: Schema.DateTimeUtc, link: Link },
   /** Goes to the one whose sign-in was changed. */
   SignInChanged: { change: SignInChange },
   /** Somebody signed in with a browser that they have not used before. */
@@ -312,9 +318,18 @@ export type MessageName = typeof MessageName.Type;
 export const ExpiryMessage = MessageName.pick(["DomainExpiring", "DomainExpired", "DomainEnded"]);
 export type ExpiryMessage = typeof ExpiryMessage.Type;
 
-/** A message whose link lets its reader into an account. Nobody else may get it. */
-export type PrivateMessage = Extract<Message, { readonly link: Redacted.Redacted }>;
+/** A message whose link or code lets its reader into an account. Nobody else may get it. */
+export type PrivateMessage = Extract<
+  Message,
+  { readonly code: Redacted.Redacted } | { readonly link: Redacted.Redacted }
+>;
 export type OpenMessage = Exclude<Message, PrivateMessage>;
+
+/** Whether a message is one of those. */
+export const letsIn = (name: MessageName): boolean => {
+  const { fields } = Message.cases[name];
+  return "link" in fields || "code" in fields;
+};
 
 /** The messages about the state of the network, which go to whoever follows it. */
 export type NetworkMessage = Extract<Message, { readonly _tag: "IssueSummary" | "IssueTold" | "WorkAhead" }>;
@@ -354,11 +369,14 @@ export const kinds: Record<Purpose, MailKind> = {
   VerifyEmail: "general",
   ResetPassword: "general",
   SignInCode: "general",
+  AccountCode: "general",
   PasswordLocked: "general",
+  SecondStepLocked: "general",
   SecondStepsEnding: "general",
   Invitation: "general",
   AccountInvitation: "general",
   EmailChanged: "general",
+  EmailReplaced: "general",
   SignInChanged: "general",
   NewSignIn: "general",
   AddressChanged: "general",

@@ -5,14 +5,14 @@
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
-import { EmailChange, LinkToken } from "../Credentials.ts";
+import { AccountOpening } from "../Accounts.ts";
+import { AddressProof, EmailChange, LinkToken } from "../Credentials.ts";
 import { NotFound, Refused, TooMany } from "../Errors.ts";
 import { CustomerId, LetInId, SessionId, UserId } from "../Ids.ts";
 import { LetIn, LetInAnswer, LetInVerdict, SecondStepsRemoval } from "../LettingIn.ts";
 import { Page } from "../Page.ts";
 import { SessionView } from "../Sessions.ts";
 import {
-  AccountOpening,
   HeardPin,
   InvitationAnswer,
   InvitationView,
@@ -64,13 +64,22 @@ export class SelfApi extends HttpApiGroup.make("self")
     /** Changes who somebody is and how they read. */
     HttpApiEndpoint.put("edit", "/self", { payload: UserProfile, error }),
     /**
-     * Changes the address with which somebody signs in, at once. The new one gets a link to confirm it, and the old
-     * one is told.
+     * Asks for another address to sign in with. It gets a link, and the one of now stays until somebody has followed
+     * that.
      */
     HttpApiEndpoint.put("changeEmail", "/self/email", { payload: EmailChange, error: limited }).middleware(Confirmed),
-    /** Sends the mail again in which somebody confirms their address. */
+    /** Sends the mail again in which somebody confirms the address with which they sign in. */
     HttpApiEndpoint.post("requestVerification", "/self/verification", { error: limited }),
-    /** Shows with the link from the mail that the address is theirs. */
+    /** What the link does that was sent to an address. `null` if it does not work any more, or is not theirs. */
+    HttpApiEndpoint.get("verificationLink", "/self/verification", {
+      query: { token: LinkToken },
+      success: Schema.NullOr(AddressProof),
+      error,
+    }),
+    /**
+     * Shows with the link that the address is theirs, and has them sign in with it from now on. The one before gets a
+     * link with which that is taken back within seven days.
+     */
     HttpApiEndpoint.put("verifyEmail", "/self/verification", {
       payload: Schema.Struct({ token: LinkToken }),
       error,
@@ -112,6 +121,7 @@ export class InvitationsApi extends HttpApiGroup.make("invitations")
     }),
     /**
      * Accepts an invitation as somebody who has not signed in here before. They choose a password and are signed in.
+     * From then on they sign in with the address to which the invitation went.
      */
     HttpApiEndpoint.post("answer", "/invitations", { payload: InvitationAnswer, error: limited }),
   )

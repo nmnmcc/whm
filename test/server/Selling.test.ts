@@ -10,6 +10,7 @@ import { Slug } from "#domain/Text";
 import { Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import { inquiry, ofAccount, operation } from "#server/Operation";
+import * as OrderList from "#server/OrderList";
 import * as Orders from "#server/Orders";
 import * as Products from "#server/Products";
 import * as Selling from "#server/Selling";
@@ -191,7 +192,7 @@ layer(World.layer, { buildPerTest: true })("What staff sell", (test) => {
 
       const bob = yield* World.addCustomer("Bob");
       const { promotion } = yield* inquiry(
-        Effect.flatMap(Orders.staffList({ customerId: id }), ({ entries }) =>
+        Effect.flatMap(OrderList.list({ customerId: id }), ({ entries }) =>
           Effect.flatMap(Effect.fromOption(Array.head(entries)), (order) => Orders.staffView(order.id)),
         ),
       );
@@ -214,7 +215,7 @@ layer(World.layer, { buildPerTest: true })("What staff sell", (test) => {
       yield* World.work;
       assert.strictEqual(yield* World.mailsOf("OrderConfirmation"), 0);
       assert.strictEqual(yield* World.mailsOf("InvoiceCreated"), 0);
-      const { entries } = yield* inquiry(Orders.staffList({ customerId: id }));
+      const { entries } = yield* inquiry(OrderList.list({ customerId: id }));
       assert.deepStrictEqual(Array.map(entries, Struct.get("status")), ["active"]);
       assert.deepStrictEqual(Array.map(yield* servicesOf(id), Struct.get("status")), ["active"]);
 
@@ -243,7 +244,7 @@ layer(World.layer, { buildPerTest: true })("What staff sell", (test) => {
       World.isWith(service, { status: "active", nextDue: "2025-02-15" });
       World.isWith(yield* World.onlyDomain, { status: "active", nextDue: "2026-01-15" });
       assert.lengthOf(yield* World.unpaid(id), 0);
-      const { entries } = yield* inquiry(Orders.staffList({ customerId: id }));
+      const { entries } = yield* inquiry(OrderList.list({ customerId: id }));
       World.isWith(entries[0], { status: "active", invoice: null });
       yield* World.liveThrough("2025-02-10");
       const [renewal] = yield* World.unpaid(id);

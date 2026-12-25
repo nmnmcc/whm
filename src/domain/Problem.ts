@@ -3,7 +3,7 @@
  * say it in a form that every language can put into words, so that the rules
  * for a form are written down once.
  */
-import { Array, Match, Option, pipe, Redacted, Schema, type SchemaAST, type SchemaIssue, Struct } from "effect";
+import { Array, Match, Option, pipe, Redacted, Schema, SchemaAST, type SchemaIssue, Struct } from "effect";
 
 /** Shapes that a check expects, with the words for programs that call the API. */
 const shapes = {
@@ -221,6 +221,14 @@ const placesOf = (issue: SchemaIssue.Issue, path: string): ReadonlyArray<string>
       ? Array.flatMap(issue.issues, (each) => placesOf(each, path))
       : [path];
 
+/** Whether a form has no place for something that is there, so that it cannot be the one that is meant. */
+const isAnother = (issue: SchemaIssue.Issue): boolean =>
+  issue._tag === "Pointer"
+    ? isAnother(issue.issue)
+    : issue._tag === "Composite"
+      ? Array.some(issue.issues, isAnother)
+      : issue._tag === "InvalidType" && SchemaAST.isNever(issue.ast);
+
 const collect = (issue: SchemaIssue.Issue, path: string): ReadonlyArray<readonly [string, Problem]> => {
   if ("input" in issue && isBlank(issue.input)) return [[path, missing]];
   if ("input" in issue && issue.input === unreadableNumber) return [[path, notNumber]];
@@ -230,9 +238,10 @@ const collect = (issue: SchemaIssue.Issue, path: string): ReadonlyArray<readonly
     case "Composite":
       return Array.flatMap(issue.issues, (each) => collect(each, path));
     case "AnyOf": {
-      const problems = Array.flatMap(issue.issues, (each) => collect(each, path));
+      const forms = Array.filter(issue.issues, (each) => !isAnother(each));
+      const problems = Array.flatMap(forms, (each) => collect(each, path));
       // If it is clear which form is meant, such as by its name, everything that is wrong with it counts.
-      if (issue.issues.length === 1) return problems;
+      if (forms.length === 1) return problems;
       // What fits none of several forms is told what keeps it from the first that says so.
       return pipe(Array.head(problems), Option.match({ onNone: () => [[path, unknown]], onSome: Array.of }));
     }

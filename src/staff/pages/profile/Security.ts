@@ -4,7 +4,7 @@ import { HttpApiClientError } from "effect/http-api";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { Everything } from "#components/Everything";
+import { changing } from "#components/Everything";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Facts } from "#components/Show";
@@ -46,7 +46,7 @@ class DisableTotp extends UiHttpApi.CommandService<DisableTotp>()("staff/Disable
 }) {}
 class AddPasskey extends Command.Service<AddPasskey>()("staff/AddPasskey", {
   ...addition,
-  invalidates: () => [Everything],
+  ...changing,
 }) {
   static readonly layer = this.toLayer(
     Effect.map(Effect.service(StaffClient), (client) => (args) => HttpApiClientError.wrap(adding(client[group])(args))),
@@ -102,6 +102,7 @@ export const Security = Html.component({
                 Protection(h, {
                   props: {
                     signIn,
+                    company: visit.site.companyName,
                     open: h.props.route.search.edit ?? null,
                     links: Entrance.linksBy((edit) => StaffRoute.Security.href({ search: { edit } })),
                     back: StaffRoute.Security.href(),

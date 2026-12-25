@@ -17,7 +17,7 @@ import { UserId } from "#domain/Ids";
 import { Line } from "#domain/Text";
 import { HeardPin, UserEdit } from "#domain/Users";
 
-import { commands, queries, removals } from "../../Client.ts";
+import { commands, queries } from "../../Client.ts";
 import { CustomerLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -45,7 +45,7 @@ class RemoveSteps extends UiHttpApi.CommandService<RemoveSteps>()("staff/RemoveS
   endpoint: "removeSecondSteps",
 }) {}
 class RemoveUser extends UiHttpApi.CommandService<RemoveUser>()("staff/RemoveUser", {
-  ...removals,
+  ...commands,
   group: "users",
   endpoint: "remove",
   // The page about the person is about nobody then.

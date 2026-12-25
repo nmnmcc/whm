@@ -146,7 +146,6 @@ export const store: CustomerTexts["store"] = {
     notes: "Anmerkungen",
     awaitsTaxId: "USt-IdNr. nicht bestätigt, Steuern werden berechnet",
     toProfile: "Profil",
-    agree: "Geschäftsbedingungen akzeptiert",
     order: "Zahlungspflichtig bestellen",
     orderFree: "Bestellen",
   },

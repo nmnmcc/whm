@@ -18,6 +18,7 @@ import { Phone } from "#domain/Phone";
 import { CurrencyCode, Email } from "#domain/Text";
 import { ContactPermission } from "#domain/Vocabulary";
 import * as Accounts from "#server/Accounts";
+import { Actor } from "#server/Actor";
 import * as Affiliates from "#server/Affiliates";
 import * as Attachments from "#server/Attachments";
 import * as Billing from "#server/Billing";
@@ -27,6 +28,7 @@ import * as CustomerNotes from "#server/CustomerNotes";
 import * as CustomFields from "#server/CustomFields";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
+import * as Entrance from "#server/Entrance";
 import * as Erasure from "#server/Erasure";
 import * as Failures from "#server/Failures";
 import * as Hooks from "#server/hooks/Hooks";
@@ -150,6 +152,10 @@ const lived = Effect.gen(function* () {
   );
   const admin = yield* Desk.addAdmin("Ida");
   const desk = yield* Desk.addDepartment("Help");
+  // Nobody has the address yet, so the row of this code names no person.
+  yield* Entrance.requestCode({ email: contactEmail, purpose: "sign_in" }).pipe(
+    Effect.provideService(Actor, { _tag: "Guest", ip: "::1" }),
+  );
   const { id } = yield* addCustomer();
   const contact = yield* Desk.addMember(id, { email: contactEmail, name: "Barnaby Quill" });
 
@@ -314,6 +320,7 @@ layer(World.layer, { buildPerTest: true })("An account that is erased", (test) =
         "payment_links",
         "payout_requests",
         "projects",
+        "sign_ins",
         "ticket_replies",
         "tickets",
         "users",

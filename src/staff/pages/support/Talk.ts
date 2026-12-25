@@ -8,12 +8,12 @@ import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { ToastProvider } from "effect/ui/kit";
 
-import { Button, LinkButton } from "#components/Button";
+import { Button, DownloadButton, LinkButton } from "#components/Button";
 import { Conversation, type Voice } from "#components/Conversation";
 import { Doubting } from "#components/Doubt";
 import { explain, Failure } from "#components/Failure";
 import { Front } from "#components/Front";
-import { GoingOn, goneTo, kept } from "#components/GoingOn";
+import { GoingOn, goneTo } from "#components/GoingOn";
 import { Icon } from "#components/Icon";
 import { Loaded } from "#components/Loaded";
 import { Log } from "#components/Log";
@@ -41,12 +41,13 @@ import {
 import { activityText } from "#localization/ActivityText";
 
 import * as Answering from "../../Answering.ts";
-import { addresses, commands, removals } from "../../Client.ts";
+import { addresses, commands } from "../../Client.ts";
 import { CustomerLink, ServiceLink } from "../../Links.ts";
 import { StaffRoute, TicketForm } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { Billing } from "./Billing.ts";
+import { ClosedCourse, ClosedFigures, closerOf } from "./Closed.ts";
 import { Composer, Composition, spoken } from "./Composer.ts";
 import { Describing } from "./Describing.ts";
 import { type Choices, choices, choicesLayer, isSeenBy, latestOf } from "./Desk.ts";
@@ -58,8 +59,8 @@ import { MessageMenu } from "./MessageMenu.ts";
 import { Online } from "./Online.ts";
 import { People } from "./People.ts";
 import { Planning, Plans } from "./Plans.ts";
+import { Redacting } from "./Redacting.ts";
 import { Related } from "./Related.ts";
-import { Rewriting } from "./Rewriting.ts";
 import { TicketCustomer } from "./TicketCustomer.ts";
 import { Filling, hasFields, TicketFields } from "./TicketFields.ts";
 import { TicketMenu } from "./TicketMenu.ts";
@@ -69,13 +70,6 @@ class FindWaiting extends UiHttpApi.CommandService<FindWaiting>()("staff/FindWai
   invalidates: () => [],
   group: "staffTickets",
   endpoint: "nextWaiting",
-}) {}
-
-/** A change after which they do not see the ticket any more. */
-class GiveTicketAway extends UiHttpApi.CommandService<GiveTicketAway>()("staff/GiveTicketAway", {
-  ...removals,
-  group: "staffTickets",
-  endpoint: "edit",
 }) {}
 
 const Message = UiSchema.TaggedEnum({
@@ -179,20 +173,20 @@ export const Talk = Html.component({
         );
       const file = (filing: TicketEdit, before: TicketEdit | null) => {
         const change = { params: { id }, payload: { ...filing, seen: latestOf(ticket) } };
-        const outcome = {
-          onSuccess: () => Message.Filed(),
-          onFailure: (failure: Failure) => Message.Failed({ filing, failure }),
-        };
-        const next = $.set({
+        return $.set({
           ...model,
           asked: null,
           before,
           changed: { ...model.changed, ...filing },
           underway: model.underway + 1,
-        });
-        return isAway({ ...filed, ...filing })
-          ? next.run(GiveTicketAway.make(change).pipe(Command.match(outcome)))
-          : next.run(EditTicket.make(change).pipe(Command.match(outcome)));
+        }).run(
+          EditTicket.make(change).pipe(
+            Command.match({
+              onSuccess: () => Message.Filed(),
+              onFailure: (failure) => Message.Failed({ filing, failure }),
+            }),
+          ),
+        );
       };
       const landed = { ...model, underway: model.underway - 1 };
 
@@ -212,13 +206,11 @@ export const Talk = Html.component({
                 ToastProvider,
                 model.before === null ? told(words.messages.common.undone) : undoable(words, id),
               ),
-        Failed: ({ failure, filing }) => {
-          const next = $.set({ ...landed, before: null, changed: Struct.omit(model.changed, keysOf(filing)) }).send(
+        Failed: ({ failure, filing }) =>
+          $.set({ ...landed, before: null, changed: Struct.omit(model.changed, keysOf(filing)) }).send(
             ToastProvider,
             told(explain(failure, words)),
-          );
-          return isAway(filed) ? next.send(GoingOn, kept) : next;
-        },
+          ),
         TookBack: () => (model.before === null ? model : file(model.before, null)),
         Loaded: () => (model.underway === 0 ? { ...model, changed: {} } : model),
         Finished: () => $.run(address.push({ params: { id } }).pipe(Command.asNoop)),
@@ -390,7 +382,7 @@ export const Talk = Html.component({
         const { form, title } = front(offered);
         return Front(h, { key: "form", props: { name: "form", title }, slots: { form } });
       };
-      const rewritten = Option.getOrUndefined(Array.findFirst(ticket.replies, (reply) => reply.id === search.reply));
+      const redactedIn = Option.getOrUndefined(Array.findFirst(ticket.replies, (reply) => reply.id === search.reply));
 
       const asksToGive = Doubting(h, words, {
         doubt: { question: own.give.question, consequence: own.give.consequence },
@@ -404,7 +396,25 @@ export const Talk = Html.component({
       const log = Part(h, { title: own.history }, Log(h, Array.map(ticket.events, lineOf)));
 
       const customerId = requester._tag === "Customer" ? requester.id : null;
+      const isClosed = ticket.status.id === "closed";
+      const closer = isClosed ? closerOf(ticket) : null;
+      const opinion =
+        ticket.opinion !== null &&
+        Part(
+          h,
+          { title: own.opinion },
+          Facts(h, [
+            ...Array.map(
+              ticket.opinion.scores,
+              ({ name, score }) => [name, score === null ? null : vocabulary.rating[score]] as const,
+            ),
+            [own.ratedAt, ticket.ratedAt === null ? null : Moment(h, words, ticket.ratedAt)],
+          ]),
+          Unlinked(h, ticket.opinion.comment),
+        );
       const aside = [
+        // What the help was worth is what there is to know once it is over.
+        isClosed && opinion,
         Online(h, { props: { ticketId: id, others: drafts.others } }),
         Loaded(h, words, offers, (offered) =>
           h.div.class("stack stack-l").children(
@@ -429,26 +439,17 @@ export const Talk = Html.component({
           Plans(h, { props: { ticketId: id, plans: ticket.plans, choices: offered } }),
         ),
         Related(h, { props: { ticketId: id, customerId, ...Struct.pick(ticket, ["fees", "invoices"]) } }),
-        ticket.opinion !== null &&
-          Part(
-            h,
-            { title: own.opinion },
-            Facts(
-              h,
-              Array.map(ticket.opinion.scores, ({ name, score }) => [
-                name,
-                score === null ? null : vocabulary.rating[score],
-              ]),
-            ),
-            Unlinked(h, ticket.opinion.comment),
-          ),
-        (Array.isReadonlyArrayNonEmpty(ticket.formerNumbers) || Array.isReadonlyArrayNonEmpty(ticket.watchers)) &&
+        !isClosed && opinion,
+        (Array.isReadonlyArrayNonEmpty(ticket.formerNumbers) ||
+          Array.isReadonlyArrayNonEmpty(ticket.watchers) ||
+          closer !== null) &&
           Part(
             h,
             { title: own.about },
             Facts(h, [
               [common.conversation.formerNumbers, words.format.list(ticket.formerNumbers)],
               [own.watchers, words.format.list(Array.map(ticket.watchers, ({ name }) => name))],
+              [own.closer, closer],
             ]),
           ),
       ] as const;
@@ -557,36 +558,48 @@ export const Talk = Html.component({
                     h.span.class("faint number").children(ticket.number),
                   ),
                 actions: [
-                  rights.may() &&
+                  status.id !== "closed" &&
+                    rights.may() &&
                     LinkButton(h, {
                       label: own.give.label,
                       href: StaffRoute.Ticket.href({ params: { id }, search: { form: "hand" } }),
                     }),
-                  status.meaning !== "done" && change(own.close, { status: "closed" }),
+                  status.meaning === "done"
+                    ? change(own.reopen, { status: "open" })
+                    : change(own.close, { status: "closed" }),
+                  status.id === "closed" &&
+                    DownloadButton(h, visit.site, {
+                      label: texts.billing.pdf,
+                      path: addresses.staffTickets.document({ params: { id } }),
+                    }),
                   TicketMenu(h, { props: { ticket }, onEmit: { Removed: () => Message.Removed() } }),
                 ],
-                figures: Figures(h, [
-                  requester._tag === "Customer"
-                    ? [texts.titles.Customer, CustomerLink(h, words, visit, requester)]
-                    : [own.guest, requester.name],
-                  [
-                    texts.support.newTicket.email,
-                    requester._tag === "Guest"
-                      ? h.a.attr("href", `mailto:${requester.email}`).children(requester.email)
-                      : null,
-                  ],
-                  [
-                    own.answerBy,
-                    ticket.dueAt === null
-                      ? null
-                      : h.span
-                          .class(DateTime.isLessThan(ticket.dueAt, words.openedAt) && "late")
-                          .children(Moment(h, words, ticket.dueAt)),
-                  ],
-                  [own.opened, Moment(h, words, ticket.createdAt)],
-                  [own.source, own.sources[ticket.source]],
-                  [own.service, ticket.service === null ? null : ServiceLink(h, words, visit, ticket.service)],
-                ]),
+                timeline: status.id === "closed" && ClosedCourse(h, { texts, words }, ticket),
+                figures:
+                  status.id === "closed"
+                    ? ClosedFigures(h, { texts, words }, visit, ticket)
+                    : Figures(h, [
+                        requester._tag === "Customer"
+                          ? [texts.titles.Customer, CustomerLink(h, words, visit, requester)]
+                          : [own.guest, requester.name],
+                        [
+                          texts.support.newTicket.email,
+                          requester._tag === "Guest"
+                            ? h.a.attr("href", `mailto:${requester.email}`).children(requester.email)
+                            : null,
+                        ],
+                        [
+                          own.answerBy,
+                          ticket.dueAt === null
+                            ? null
+                            : h.span
+                                .class(DateTime.isLessThan(ticket.dueAt, words.openedAt) && "late")
+                                .children(Moment(h, words, ticket.dueAt)),
+                        ],
+                        [own.opened, Moment(h, words, ticket.createdAt)],
+                        [own.source, own.sources[ticket.source]],
+                        [own.service, ticket.service === null ? null : ServiceLink(h, words, visit, ticket.service)],
+                      ]),
                 notices: [notice],
                 aside: unsent === null ? aside : [],
               },
@@ -597,14 +610,14 @@ export const Talk = Html.component({
             Option.match(AsyncResult.value(offers), { onNone: () => null, onSome: fronts }),
             Front(h, {
               key: "reply",
-              props: { name: "reply", title: rewritten === undefined ? null : own.rewrite },
+              props: { name: "reply", title: redactedIn === undefined ? null : own.redact },
               slots: {
                 form:
-                  rewritten === undefined
+                  redactedIn === undefined
                     ? null
-                    : Rewriting(h, {
-                        props: { ticketId: id, reply: rewritten },
-                        onEmit: { Rewritten: finished },
+                    : Redacting(h, {
+                        props: { ticketId: id, replies: ticket.replies, first: redactedIn },
+                        onEmit: { Redacted: finished },
                       }),
               },
             }),
@@ -612,4 +625,4 @@ export const Talk = Html.component({
       });
     },
   })
-  .pipe(Component.provide([choicesLayer, EditTicket.layer, GiveTicketAway.layer, FindWaiting.layer]));
+  .pipe(Component.provide([choicesLayer, EditTicket.layer, FindWaiting.layer]));

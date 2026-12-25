@@ -13,7 +13,7 @@ chooses after signing in, and can switch at any time.
 
 **Contacts** are the other people of an account. Some only get copies of mails. If one may sign in, wsctl sends an
 invitation that works once and for seven days, and whoever follows it either signs in as who they are already or chooses
-a password. It may be another address than the one that was invited. Such a new address has to be confirmed.
+a password, and signs in with the invited address from then on.
 
 The owner decides for each contact what they may do, and can do all of it:
 
@@ -60,37 +60,68 @@ after 90 days.
 somebody needs something in the cart that they can order. Whoever is signed in already can open further accounts with
 the first two.
 
+Somebody new enters an e-mail address and gets a [code](#signing-in) there, which shows that it is theirs. Then they say what they
+are called and in which country they are, and choose a password, or have their device make a [passkey](#two-steps). With a passkey
+come ten recovery codes for the day on which the device is gone. If somebody has an account with the address already, the code signs
+them in there. The page does not say which of both it will be: only the mail does, and so it is known to nobody but whoever reads it.
+
 Somebody new says who they are at the checkout, on the same page as everything else about the order, and the account is
 made with it. If the order is refused, for example because a price has changed in the meantime, there is no account
 either. Only where you **require a confirmed e-mail address** does the account come before the order.
 
 In **Settings → Blocked mail domains** you turn away addresses of providers that only give out throwaway mailboxes,
-with everything below those domains. It counts how often somebody has tried. It holds for new accounts, for another
-address to sign in with, and for those who are invited and want to use another address than the one that was invited.
-Staff are not bound by it.
+with everything below those domains. It counts how often somebody has tried. It holds for new accounts and for another
+address to sign in with. Staff are not bound by it.
 
 ### Whose an address is
 
-Anybody can make an account with the address of somebody else. So wsctl always sends a link to a new address, and until
-it is opened by whoever is signed in with that address, the address says nothing about who they are. **Require a confirmed e-mail
-address for orders** only decides whether they can order before. Without the confirmation
+Whoever makes an account by themselves has shown with a code that the address is theirs. An order makes one without that, so that
+nobody has to look for a mail before they can buy something, and staff may mistype an address. So anybody can have an account with the
+address of somebody else. wsctl sends a link to such an address, and until it is opened by whoever is signed in with it, the
+address says nothing about who they are. **Require a confirmed e-mail address for orders** only decides whether they can
+order before. Without the confirmation
 
 - staff cannot make another account for this address, as it would belong to somebody whom nobody knows,
 - a [ticket by mail](mail.md#tickets-by-mail) from this address is that of a visitor, and does not show up in the account,
   and neither does what a visitor [has asked with it](support.md#who-sees-a-ticket),
 - a [panel](integrations.md#panels) that knows people by their address gives them no user that somebody has already,
-- the services that the address has at a server are not taken for theirs when you [compare](integrations.md#accounts-that-wsctl-did-not-make).
+- the services that the address has at a server are not taken for theirs when you [compare](integrations.md#accounts-that-wsctl-did-not-make),
+- they set up nothing that would let anybody in later or have mails go elsewhere: no passkey and no authenticator, no other service
+  and no application, no PIN for the phone, no contact and no other owner, and no other address for the account. They
+  follow no invitation that went to another address either.
 
-If the holder of the mailbox comes later and signs in with a [code from a mail](#signing-in), they choose a password first, and
-the account is theirs: the password from before counts no more, everybody else is signed out, whatever had been connected to
-sign in with goes, and so do the applications that had been let in. Only a second step stays, which no code and no link takes
-away. If that is not theirs, delete the person in **Customers → People**.
+If the holder of the mailbox comes later, with a [code from a mail](#signing-in) or a link for a new password, the account is
+theirs from that moment on: everybody else is signed out, whether or not the holder goes on, links and codes from before are void,
+and the password and what had been connected to sign in with count no more. They choose a password of their own then. What the
+other person was just about to change comes too late.
+
+There is a second step beside an address that nobody has confirmed only after **staff have changed the address** of somebody. No code and no
+link from a mail takes it away. Whoever reads the mails there has to show it too, and with that the address is confirmed. If they
+cannot, as it was mistyped, correct it, or delete the person in **Customers → People**.
+
+A code or a link from a mail counts for one person and one address. It goes to that address and nowhere else, also if the
+person signs in with another by the time that it is sent, and is worth nothing for either of them then.
+
+Somebody who wants to sign in **with another address** enters it in **Sign-in and security**. A link goes there, and until whoever
+is signed in has followed it, the address from before counts. Whoever reads the mails at the new address cannot do anything
+with the link alone, as somebody may have mistyped it. The address of the account stays, as it is the one for invoices.
+
+Then the **old address** gets a mail with a link that takes the change back, for seven days. Somebody else may have made
+it, with a session or a password that they had got hold of. So everybody is signed out then, the password and the PIN for the
+phone count no more, and passkeys, the authenticator, connected services and applications go if they were added since the
+change. What was there before stays, and so a second step is asked for as ever. If the address was changed several times in
+that week, the link that went to the first one takes all of it back. There is no such link
+
+- for an address that nobody had shown to be theirs, as a stranger may read the mails there,
+- after staff have changed the address of somebody in **Customers → People**, as they do if somebody else reads the mails at the old
+  one. That also voids the links from before.
 
 Staff correct the address of an account on its page, for which they need **Sign-in and contacts**. An
 owner who has never signed in gets the invitation at the new address.
 
-In the same settings you decide what a customer **has to fill in** (the address to begin with) and what they **cannot change by
-themselves** once it is there, such as the name. They can still fill in what is empty. Everybody writes a telephone number as
+In the same settings you decide what a customer **has to fill in** besides the name and the country, and what they **cannot change by
+themselves** once it is there, such as the name. The country decides about the currency and the taxes. The rest of the address is
+needed for a domain, as its registry asks for it, and wherever the law wants it on an invoice: then have everybody fill it in. They can still fill in what is empty. Everybody writes a telephone number as
 it is dialled in the country of their address, and wsctl keeps it with the country calling code. If the name, the company, the address
 or the tax number is locked, only staff choose [another payer](billing.md#who-pays) too. Staff can change everything, and can have
 a mail with the old and the new details whenever a customer changes them: each colleague chooses **Changed customer details** in **Profile**.
@@ -146,23 +177,37 @@ except for the passkey, which stands for both.
 
 A **code from a mail** is good for ten minutes and for five tries, and only in the browser that asked for it. So nobody gets in
 who only sees the mail. Somebody could ask for one with the address of another person and have it told to them on the phone,
-which is why the mail names the device and the network address that it was asked from, and says to give it to nobody. For an
-address that nobody has here, the pages show the same, and no mail goes out.
+which is why the mail names the device and the network address that it was asked from, and says to give it to nobody. If somebody
+wants to sign in with an address that nobody has here, the pages show the same, and no mail goes out.
 
 wsctl keeps how far a browser has come, for fifteen minutes after the first step. The browser has only a random token in a
 cookie that scripts cannot read, and the database only digests of it and of the code. Once somebody chooses a new
-password, all that was begun with the old one is over.
+password or signs out everywhere else, all that was begun before is over, also a code that is on its way.
 
 ### Wrong passwords
 
-After **ten wrong passwords** for an address within 15 minutes, none is taken for it for 15 minutes, not even the right one. The
-page says how many tries are left and until when it is closed, and says the same of an address that nobody has. Whose address
-it is gets a mail, one in a day at most. Passkeys, codes from mails and other services work meanwhile, so that nobody can keep
-somebody out by trying. Besides, browsers with which a person has signed in before are counted by themselves: there the
-password still works while a stranger is guessing.
+What is wrong is counted for each address, from three sides:
 
-Staff have no codes from mails. For them wsctl [closes the network](#blocked-networks) from which the wrong ones come. If you have
-switched that off or trust the network, the ten tries are counted for each address and each network.
+- **One stranger** has ten tries. All addresses of a network count as one stranger, /24 with IPv4 and /48 with IPv6.
+- **All strangers together** have more than one of them, so that nobody alone can close a way in for the person whose address it is.
+- **The browsers with which the person signs in** are counted by themselves. There everything still works, whatever
+  strangers do. A browser that somebody used before the address was confirmed is not one of them.
+
+| Wrong ones, for an address                | A stranger | All strangers | Within, and closed for |
+| ----------------------------------------- | ---------- | ------------- | ---------------------- |
+| Passwords                                 | 10         | 30            | 15 minutes             |
+| Codes from mails                          | 10         | 20            | a day                  |
+| Codes of an authenticator, recovery codes | 10         | 20            | a day                  |
+
+Then none is looked at from there, not even the right one. The other ways to sign in go on. The page says how many tries are
+left and until when it is closed, and says the same of an address that nobody has. The log of the person has each wrong try, with
+the device and the network address. They get a mail when passwords are closed, and also when codes for the second step are, as
+somebody then knows the password or reads their mails: one of each in a day at most.
+
+Whoever comes in takes back their own wrong tries, and not those of others. So it does not help to sign in as oneself in between.
+
+Staff are counted in the same way, wherever they show who they are, also while they act for a customer. Besides, wsctl [closes
+the network](#blocked-networks) from which the wrong ones come.
 
 ### Two steps
 
@@ -193,7 +238,7 @@ nothing without the first step, and is over once the password is changed.
 **Customers** are let in by another device of theirs that is signed in. The browser that asks shows a number. On the other
 device the pages say from which browser and which network address somebody wants to get in, and show three numbers. The right one
 lets that browser in, once and within two minutes. A wrong one refuses it, and so does **Refuse**, and then the password has to be
-shown again. A browser waits for five minutes, and somebody can ask five times in an hour, so that nobody presses something in
+shown again. A browser waits for five minutes, and [nobody can ask without end](#limits), so that nobody presses something in
 the end only to have quiet. Whoever was let in like that can use everything, but is still asked for the second step
 [before what weighs much](#before-what-weighs-much), and cannot let in anybody else. Neither can who came in by a link, or
 staff who act for a customer.
@@ -247,6 +292,16 @@ also for those who are signed in already. Before you change it, it is
 | Staff     | 12 hours           | 7 days            | from 15 minutes on, up to 30 days in any case |
 | Customers | 14 days            | 90 days           | from 1 hour on, up to a year in any case      |
 
+**Without being used** means that nobody was there: no key, no pointer, no scrolling. An open page also asks for what is
+new by itself, and tells wsctl how long ago somebody did something in its window. So a page that somebody has left open does
+not keep them signed in, and whoever writes a long answer stays signed in without sending anything. Somebody who has got
+hold of a session and asks with a program of their own can say what they like there. That is what **In any case after** is
+for.
+
+Once a session is over, its page makes way for the sign-in as soon as it asks for something, and comes back afterwards. If
+something on it was entered and not sent, the page stays as it is, and leads to the sign-in when that is sent. What the page
+shows can be read until then, so lock your screen when you leave.
+
 The browser keeps a random token in a cookie that scripts cannot read and that is only sent over HTTPS. The database has only
 a digest of it. Whoever changes their password is signed out everywhere else.
 
@@ -271,7 +326,12 @@ address has to be in the list when you save it. If your networks change and nobo
 [command line](operating.md#locked-out) helps.
 
 **Links** in mails work once: for an hour to choose a password, for a day to confirm an address, for seven days to accept an
-invitation.
+invitation or to take the change of an address back. A link from a portal works for five minutes. Whoever opens it once more sees
+when and with what it was used, until the next night.
+
+Neither the log of wsctl nor its traces have what lets somebody in with such an address, or what stands behind its question
+mark: there it says `<redacted>`. The web server in front of wsctl may keep whole addresses in a log of its own, so look at who can
+read that.
 
 **Staff can act for a customer**, with **Act for this customer**. They see what the customer sees, and the log names the
 administrator for all that is done that way. It ends when they sign out as staff.
@@ -403,36 +463,39 @@ customer, and that is also what the API says.
 
 ## Limits
 
-| What                                          | How often                                                       |
-| --------------------------------------------- | --------------------------------------------------------------- |
-| Signing in                                    | 100 times in 15 minutes for a visitor, with whatever            |
-| Wrong passwords                               | 10 in 15 minutes for an address, as [above](#wrong-passwords)   |
-| Codes to sign in, by mail                     | 5 in an hour and 20 in a day for an address                     |
-| Tries for each of these codes                 | 5                                                               |
-| Codes of an authenticator, and recovery codes | 10 in an hour for a person                                      |
-| Asking to be let in without the second step   | 5 in an hour for a person                                       |
-| Links for a new password, for staff           | 5 in an hour for an address                                     |
-| New accounts                                  | 10 in an hour for a visitor, and for a person who is signed in  |
-| Invitations                                   | 20 in an hour for an account                                    |
-| Answers to an invitation                      | 20 in an hour for a visitor                                     |
-| Orders, and attempts to pay                   | 30 each in an hour for a customer                               |
-| Questions about VAT numbers                   | 10 in an hour for an account, and for a visitor who orders      |
-| Search for domains                            | 60 in a minute for a visitor                                    |
-| Tickets of people without an account          | 10 in an hour for a visitor                                     |
-| New links to such tickets                     | 5 in an hour for an address, and 30 in 15 minutes for a visitor |
-| Messages and files                            | 60 in an hour for a visitor, and for a person who is signed in  |
-| Mails to the departments                      | 10 in 15 minutes for an address                                 |
-| Searches in the help that find nothing        | 20 in a day for a visitor. More are not noted                   |
+| What                                        | How often                                                      |
+| ------------------------------------------- | -------------------------------------------------------------- |
+| Signing in                                  | 100 times in 15 minutes for a visitor, with whatever           |
+| Wrong passwords and codes                   | For each address, as [above](#wrong-passwords)                 |
+| Tries for each code from a mail             | 5                                                              |
+| Codes by mail, to sign in or for an account | 20 in a day for an address, 10 of them for one stranger        |
+| Links for a new password, for staff         | The same                                                       |
+| Links to confirm an address                 | 20 in a day for an address, 10 of them for one person          |
+| Another address to sign in with             | 5 in an hour for a person                                      |
+| Asking to be let in without the second step | 5 in an hour for a person, 3 of them for one stranger          |
+| New accounts, and codes for them            | 10 in an hour for a visitor, and for a person who is signed in |
+| Invitations                                 | 20 in an hour for an account                                   |
+| Answers to an invitation                    | 20 in an hour for a visitor                                    |
+| Orders, and attempts to pay                 | 30 each in an hour for a customer                              |
+| Questions about VAT numbers                 | 10 in an hour for an account, and for a visitor who orders     |
+| Search for domains                          | 60 in a minute for a visitor                                   |
+| Tickets of people without an account        | 10 in an hour for a visitor                                    |
+| New links to such tickets                   | 20 in a day for an address, 10 of them for one stranger        |
+| Messages and files                          | 60 in an hour for a visitor, and for a person who is signed in |
+| Mails to the departments                    | 10 in 15 minutes for an address                                |
+| Searches in the help that find nothing      | 20 in a day for a visitor. More are not noted                  |
 
-A visitor is an IP address, or a network of the size /64 with IPv6. The database has the counts, so
+A visitor is an IP address, or a network of the size /64 with IPv6. A stranger is a whole network, as [above](#wrong-passwords), and
+browsers with which a person signs in are counted by themselves here too. Tries come back one by one as time passes, so each number
+says how many there can be at once. The database has the counts, so
 [several processes](installation.md#several-processes) count together, and a restart forgives nothing. It has a digest of who
-tried what, and forgets it a day later at most. The address is right only if [`WSCTL_TRUSTED_PROXIES`](configuration.md#where-it-listens) is.
+tried what, and forgets it in the night after it has stopped to count. The address is right only if [`WSCTL_TRUSTED_PROXIES`](configuration.md#where-it-listens) is.
 
 ### Blocked networks
 
 After **three failed attempts** to sign in as staff within 15 minutes, nobody can sign in as staff with a password from there
 for 15 minutes. A passkey still works. Wrong passwords count for whatever address, so that nobody learns whose is one of
-staff, and so do wrong second steps. Once somebody is in, wsctl begins to count anew. Who is told are
+staff, and so do wrong second steps. Whoever comes in takes back only their own wrong passwords. Who is told are
 the administrators who may do everything and want mails about **Many failed staff sign-ins**, once in an hour at
 most. Both numbers, and whether there is such a pause at all, are in **Settings → Sign-in and security**.
 

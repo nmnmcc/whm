@@ -1,6 +1,6 @@
 /** The support desk of a test: staff, departments, and who was told what. */
 import { eq } from "drizzle-orm";
-import { Array, Effect, Predicate, type Redacted, Ref, Schema, Stream, String, Struct } from "effect";
+import { Array, DateTime, Effect, Predicate, type Redacted, Ref, Schema, Stream, String, Struct } from "effect";
 
 import { contactName } from "#domain/Accounts";
 import { Refused } from "#domain/Errors";
@@ -113,7 +113,8 @@ export const addMember = Effect.fnUntraced(function* (
 ) {
   const { id, ...contact } = yield* addContact(customerId, { permissions: ["support"], ...values });
   const { email, language } = contact;
-  const { id: userId } = yield* operation(Users.add({ email, language, name: contactName(contact) }));
+  const verifiedAt = yield* DateTime.now;
+  const { id: userId } = yield* operation(Users.add({ email, language, name: contactName(contact), verifiedAt }));
   yield* operation(
     Writer.use((writer) => writer.update(tables.contacts).set({ userId }).where(eq(tables.contacts.id, id))),
   );

@@ -1,7 +1,7 @@
 /** What staff sell to a customer: an order that they place, at the prices of the catalogue or at others. */
 import { Schema } from "effect";
 
-import { Address } from "./Address.ts";
+import { Whereabouts } from "./Address.ts";
 import { Price } from "./Amount.ts";
 import { CartAddon, CartDomain, CartProduct, extrasOf, isOrderable } from "./Cart.ts";
 import { Cycle } from "./Cycle.ts";
@@ -113,7 +113,7 @@ export const Assortment = Schema.Struct({
     company: Schema.String,
     email: Schema.String,
     phone: Schema.String,
-    address: Schema.NullOr(Address),
+    address: Schema.NullOr(Whereabouts),
   }),
 });
 export type Assortment = typeof Assortment.Type;

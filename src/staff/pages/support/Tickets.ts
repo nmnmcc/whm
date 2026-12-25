@@ -189,7 +189,7 @@ export const Tickets = Html.component({
                       .attr(
                         "href",
                         StaffRoute.Tickets.href({
-                          search: Struct.omit(h.props.route.search, ["before", "customerId", "saving"]),
+                          search: Struct.omit(h.props.route.search, ["before", "customerId", "form", "saving"]),
                         }),
                       )
                       .children(own.everyone),
@@ -200,7 +200,9 @@ export const Tickets = Html.component({
                   {
                     rows: tickets.entries,
                     name: ({ subject }) => subject,
-                    actions: visit.may("support.change") && ((chosen) => [TicketsActions(h, { props: { chosen } })]),
+                    actions:
+                      visit.may("support.change") &&
+                      ((chosen) => [TicketsActions(h, { props: { route: h.props.route, chosen } })]),
                   },
                   List(h, words, {
                     label: texts.titles.Tickets,

@@ -391,7 +391,8 @@ export const Activity = Schema.TaggedUnion({
   TicketsMerged: { ...Ticket, merged: Schema.Array(Text) },
   /** Some of its messages became a ticket of their own. */
   TicketSplit: { ...Ticket, into: Text },
-  TicketMessageEdited: Ticket,
+  /** Words were blacked out in it. Which ones is not said. */
+  TicketRedacted: Ticket,
   TicketMessageDeleted: Ticket,
   /** A rule of the operator has done something with it. */
   TicketRuled: { ...Ticket, rule: Text },
@@ -486,6 +487,10 @@ export const Activity = Schema.TaggedUnion({
   ConsentGiven: { words: Schema.NullOr(Text) },
   ConsentWithdrawn: {},
   EmailChanged: { email: Text },
+  /** Somebody wants to sign in with another address, and has not shown yet that it is theirs. */
+  EmailChangeRequested: { email: Text },
+  /** Whoever reads the mails at the address before has taken the change back. */
+  EmailRestored: { email: Text },
   EmailVerified: {},
   /** What an authority said about the number of the customer. */
   TaxIdConfirmed: { taxId: Text },

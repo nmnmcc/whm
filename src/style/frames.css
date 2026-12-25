@@ -1084,6 +1084,23 @@
   }
 }
 
+/* Beside the menu and the places there is room for one of them, even if the list needs little. */
+@media (840px <= width < 1200px) {
+  .content-setup .panes-early {
+    grid-template-columns: minmax(0, 1fr);
+
+    & > .pane-none {
+      display: none;
+    }
+    & > .pane-entry > .pane-back {
+      display: block;
+    }
+    &.panes-open > .pane-list {
+      display: none;
+    }
+  }
+}
+
 /* The pages of customers: everything is in the bar, and what belongs to the area below it. */
 .shop {
   --margin: 3rem;
@@ -1369,9 +1386,16 @@
   & .content h1 {
     font: 700 var(--size-48) var(--face);
   }
-  /* What goes on from here is as wide as what is filled in. */
-  & .content :is(.action, .button:not(.button-text)) {
+  /* What goes on from here is as wide as what is filled in, unless several things stand beside each other. */
+  & .content :is(.action, .button:not(.button-text)):not(.row > *) {
     inline-size: 100%;
+  }
+  & .content .segments {
+    inline-size: 100%;
+
+    & > * {
+      flex: 1;
+    }
   }
   & > .foot {
     padding-inline: 6rem;

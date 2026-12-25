@@ -6,7 +6,7 @@ import { Array, HashSet, Option, pipe, Record, Schema, String } from "effect";
 
 import type { Address, Part } from "./Address.ts";
 import type { Language } from "./Language.ts";
-import { CountryCode } from "./Text.ts";
+import { CountryCode, CurrencyCode } from "./Text.ts";
 
 /** What a part of an address is called somewhere, in the words of CLDR and of Google's address data. */
 export const PartName = Schema.Literals([
@@ -64,6 +64,8 @@ export type Place = typeof Place.Type;
 
 export const PlaceList = Schema.Struct({
   countries: Schema.Array(CountryCode),
+  /** What is paid with in each of them, as far as it is known. */
+  currencies: Schema.Record(Schema.String, CurrencyCode),
   timeZones: Schema.Array(Schema.String),
 });
 

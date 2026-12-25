@@ -37,6 +37,7 @@ import { grants, type Need, onlyLooks } from "#domain/Permission";
 
 import * as Captcha from "../Captcha.ts";
 import type { Database } from "../database/Database.ts";
+import { OwnSession } from "../Logins.ts";
 import type { Http } from "../modules/Http.ts";
 import type { Vault } from "../security/Vault.ts";
 import * as Sessions from "../Sessions.ts";
@@ -118,6 +119,7 @@ const staffAccess = Layer.effect(
         return yield* onlyOnce(callerOf(call), httpEffect).pipe(
           Effect.provideService(CurrentStaff, call),
           Effect.provideService(SessionToken, call.token),
+          Effect.provideService(OwnSession, call.token),
           Effect.provideService(Actor, { _tag: "Admin", id, ip: call.ip, program: call.program }),
         );
       }),
@@ -158,6 +160,7 @@ const customerAccess = Layer.effect(
           return yield* onlyOnce(token, httpEffect).pipe(
             Effect.provideService(CurrentCustomer, { session, token, ip }),
             Effect.provideService(SessionToken, token),
+            Effect.provideService(OwnSession, token),
             Effect.provideService(Actor, actorOf(session, ip)),
           );
         }),
@@ -178,6 +181,7 @@ const visitorAccess = Layer.effect(
           if (Predicate.isNull(customer)) yield* byStranger;
           return yield* (Predicate.isNull(customer) ? httpEffect : onlyOnce(token, httpEffect)).pipe(
             Effect.provideService(CurrentVisitor, { customer, ip }),
+            Effect.provideService(OwnSession, Predicate.isNull(customer) ? null : token),
             Effect.provideService(Actor, Predicate.isNull(customer) ? { _tag: "Guest", ip } : actorOf(customer, ip)),
           );
         }),
@@ -221,6 +225,7 @@ const userAccess = Layer.effect(
           return yield* onlyOnce(token, httpEffect).pipe(
             Effect.provideService(CurrentUser, { session, token, ip }),
             Effect.provideService(SessionToken, token),
+            Effect.provideService(OwnSession, token),
             Effect.provideService(CurrentPerson, { person: { _tag: "User", id }, token }),
             Effect.provideService(Actor, { _tag: "User", id, contactId: null, ip }),
           );

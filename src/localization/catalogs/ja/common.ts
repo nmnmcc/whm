@@ -126,6 +126,7 @@ export const common: Common = {
     down: (name: string) => `${name}を下へ移動`,
     place: (name: string, place: Count, all: Count) => `${name}：${all.text} 件中 ${place.text} 番目`,
   },
+  total: "合計",
   /** Work on several things at once. */
   several: {
     all: "すべて選択",
@@ -142,6 +143,7 @@ export const common: Common = {
     question: "変更を破棄",
     label: "破棄する",
   },
+  signedOut: "入力内容はこのページに残り、ログインは別のウィンドウで開きます",
   cancel: "キャンセル",
   close: "閉じる",
   /** Above the puzzle of a service that is not sure that a person sends a form. */

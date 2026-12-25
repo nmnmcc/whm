@@ -29,24 +29,16 @@ export const support = {
       unpin: "Unpin",
       merge: "Merge",
       remove: "Delete",
-      block: "Block senders and delete",
     },
     deedTitles: {
       merge: (tickets: Count): string =>
         plural(tickets, { one: `Merge ${tickets.text} ticket`, other: `Merge ${tickets.text} tickets` }),
       remove: (tickets: Count): string =>
         plural(tickets, { one: `Delete ${tickets.text} ticket`, other: `Delete ${tickets.text} tickets` }),
-      block: (tickets: Count): string =>
-        plural(tickets, {
-          one: `Block the sender and delete ${tickets.text} ticket`,
-          other: `Block the senders and delete ${tickets.text} tickets`,
-        }),
     },
-    deedHints: {
-      merge: "The oldest one stays, with its number",
-      remove: "All messages and files go with them; cannot be undone",
-      block: "Mail from the senders is ignored from then on; deletion cannot be undone",
-    },
+    mergeHint: "The oldest one stays, with its number",
+    block: (senders: Count): string =>
+      plural(senders, { one: `Block ${senders.text} sender`, other: `Block ${senders.text} senders` }),
     everyone: "All tickets",
     empty: "No tickets",
   },
@@ -93,6 +85,14 @@ export const support = {
     watchers: "Watched by",
     asDepartment: "As set for the department",
     opinion: "Opinion of the requester",
+    reopen: "Reopen",
+    firstAnswer: "First reply",
+    took: "Time to close",
+    rating: "Rating",
+    ratedAt: "Rated",
+    closer: "Closed by",
+    /** What became of a ticket that is closed, step by step. */
+    steps: { opened: "Opened", answered: "First reply", closed: "Closed", rated: "Rated", removed: "Deleted" },
     useful: "Useful to the requester",
     useless: "Not useful to the requester",
     close: "Close ticket",
@@ -112,7 +112,7 @@ export const support = {
       plural(tickets, { one: `${tickets.text} more open`, other: `${tickets.text} more open` }),
     moveHint: "The previous requester loses access",
     noContact: "The account itself",
-    rewrite: "Edit message",
+    redact: "Black out words",
     removeReply: "Delete message",
     removeReplyConsequence: "Its files and its copy in the log of mails go too; cannot be undone",
     remove: "Delete ticket",
@@ -134,6 +134,20 @@ export const support = {
       blocked: "Blocked",
     },
   },
+  /** Taking words out of a ticket for good. */
+  redaction: {
+    text: "Text",
+    hint: "Select words here; they vanish wherever they stand in the ticket and its mails",
+    add: "Add selection",
+    selected: "Selected",
+    length: "Characters",
+    piece: (number: string): string => `Part ${number}`,
+    remove: (number: string): string => `Remove part ${number}`,
+    send: (places: Count): string =>
+      plural(places, { one: `Black out ${places.text} place`, other: `Black out ${places.text} places` }),
+  },
+  removal: "Delete tickets",
+  final: "Cannot be undone",
   people: {
     title: "Participants",
     count: (count: string, most: string): string => `${count} of ${most}`,

@@ -7,7 +7,7 @@ import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
 import { LinkButton } from "#components/Button";
-import { Everything } from "#components/Everything";
+import { changing } from "#components/Everything";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Front } from "#components/Front";
@@ -117,8 +117,6 @@ class RemoveSelf extends UiHttpApi.CommandService<RemoveSelf>()("customer/Remove
   ...commands,
   group,
   endpoint: "remove",
-  // Nobody is signed in any more who could ask for anything.
-  invalidates: () => [],
 }) {}
 class GetSignIn extends UiHttpApi.QueryService<GetSignIn>()("customer/GetSignIn", {
   ...queries,
@@ -152,7 +150,7 @@ class DisableTotp extends UiHttpApi.CommandService<DisableTotp>()("customer/Disa
 }) {}
 class AddPasskey extends Command.Service<AddPasskey>()("customer/AddPasskey", {
   ...addition,
-  invalidates: () => [Everything],
+  ...changing,
 }) {
   static readonly layer = this.toLayer(
     Effect.map(
@@ -449,6 +447,7 @@ export const Security = Html.component({
                 Protection(h, {
                   props: {
                     signIn,
+                    company: visit.site.companyName,
                     open: isOwn(edit) ? edit : null,
                     links: Entrance.linksBy(linkTo),
                     back,

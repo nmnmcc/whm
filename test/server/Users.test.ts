@@ -1,14 +1,15 @@
 import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, Effect, Option, Redacted, Schema, String, Struct } from "effect";
+import { Array, DateTime, Effect, Option, Redacted, Schema, String, Struct } from "effect";
 import { TestClock } from "effect/testing";
 
-import type { ContactInput } from "#domain/Accounts";
+import type { AccountOpening, ContactInput } from "#domain/Accounts";
 import { Refused } from "#domain/Errors";
 import type { ContactId, CustomerId, UserId } from "#domain/Ids";
 import { Rate } from "#domain/Rate";
+import { deviceOf } from "#domain/Sessions";
 import { CountryCode, Email } from "#domain/Text";
-import type { AccountOpening, EntryRequest, InvitationAnswer } from "#domain/Users";
+import type { EntryRequest, InvitationAnswer } from "#domain/Users";
 import * as Accounts from "#server/Accounts";
 import { Actor, type ActorKind } from "#server/Actor";
 import * as Credentials from "#server/Credentials";
@@ -59,11 +60,12 @@ const invite = Effect.fnUntraced(function* (customerId: CustomerId, values: Part
 });
 
 const answer = (token: Redacted.Redacted, values: Partial<InvitationAnswer> = {}) =>
-  Users.answer({ name: "Charles Babbage", language: "fr", email: charles, password, token, ...values }).pipe(asGuest);
+  Users.answer({ name: "Charles Babbage", language: "fr", password, token, ...values }).pipe(asGuest);
 
 const signIn = (email: Email) => World.entered("customer", { email, password }).pipe(asGuest);
 
 const follow = (entry: Redacted.Redacted) => operation(EntryLinks.follow(entry)).pipe(asGuest);
+const endOf = (entry: Redacted.Redacted) => inquiry(EntryLinks.endOf(entry));
 
 /** In which account the holder of a session is, and as what. */
 const place = (token: Redacted.Redacted) =>
@@ -113,7 +115,7 @@ layer(World.layer, { buildPerTest: true })("People who sign in", (test) => {
       assert.isNotNull((yield* userWith(charles)).verifiedAt);
       assert.strictEqual((yield* contactsOf(customerId))[0]?.state, "member");
       assert.isNull(yield* inquiry(Users.invitation(link)));
-      assert.strictEqual(yield* outcome(answer(link, { email: Email.make("eve@example.org") })), "link_expired");
+      assert.strictEqual(yield* outcome(answer(link)), "link_expired");
 
       const { id: stranger } = yield* World.addCustomer("Mallory");
       assert.strictEqual(yield* outcome(World.onAccount(stranger, Accounts.removeContact(id))), "NotFound");
@@ -128,29 +130,42 @@ layer(World.layer, { buildPerTest: true })("People who sign in", (test) => {
     }),
   );
 
-  test.effect("show that an address is theirs if it is not the one that was invited", () =>
+  test.effect("have to show whose their address is, unless it is the one that was invited", () =>
     Effect.gen(function* () {
       const { id: customerId } = yield* World.addCustomer();
-      const { link } = yield* invite(customerId);
+      // Whoever reads the mails there gets in wherever this person does, and may be somebody else.
       const home = Email.make("babbage@example.net");
-      const token = yield* answer(link, { email: home });
-      assert.isNotNull(yield* place(token));
-      assert.isNull((yield* userWith(home)).verifiedAt);
-      assert.strictEqual(yield* World.mailsOf("VerifyEmail"), 0);
-      yield* World.work;
-      assert.strictEqual(yield* World.mailsOf("VerifyEmail"), 1);
-      // The copies still go where the customer wants them.
-      assert.strictEqual((yield* contactsOf(customerId))[0]?.email, charles);
+      const { id: own } = yield* World.addCustomer("Charles Babbage", { email: home, isProven: false });
+      const person = yield* World.ownerOf(own);
+      const token = yield* operation(Sessions.begin(person));
+      const { link } = yield* invite(customerId);
+      const accept = outcome(operation(Users.accept(person.id, token, link)));
+      assert.strictEqual(yield* accept, "email_not_verified");
+      yield* operation(Credentials.prove(person, home, token));
+      assert.strictEqual(yield* accept, "done");
+      assert.deepStrictEqual((yield* place(token))?.id, customerId);
+
+      const { id: another } = yield* World.addCustomer("Grace Hopper", { email: charles, isProven: false });
+      const grace = yield* World.ownerOf(another);
+      const session = yield* operation(Sessions.begin(grace));
+      const { id: third } = yield* World.addCustomer("Joan Clarke");
+      const { link: second } = yield* invite(third);
+      yield* operation(Users.accept(grace.id, session, second));
+      assert.isNotNull((yield* userWith(charles)).verifiedAt);
+      assert.deepStrictEqual((yield* place(session))?.id, third);
     }),
   );
 
-  test.effect("cannot take the address of somebody else, whom the link does not let in either", () =>
+  test.effect("cannot sign up again with the address that they have already", () =>
     Effect.gen(function* () {
       const { email, id: customerId } = yield* World.addCustomer();
-      const { link } = yield* invite(customerId);
-      assert.strictEqual(yield* outcome(answer(link, { email })), "users_email_taken");
+      const { id: other } = yield* World.addCustomer("Mallory");
+      const { link } = yield* invite(other, { email });
+      assert.strictEqual(yield* outcome(answer(link)), "users_email_taken");
       // Nothing of it is left, and the link still works.
-      assert.strictEqual(yield* outcome(answer(link)), "done");
+      const owner = yield* World.ownerOf(customerId);
+      const token = yield* operation(Sessions.begin(owner));
+      assert.strictEqual(yield* outcome(operation(Users.accept(owner.id, token, link))), "done");
     }),
   );
 
@@ -358,15 +373,20 @@ layer(World.layer, { buildPerTest: true })("People who sign in", (test) => {
       const link = new URL(Redacted.value(url));
       assert.strictEqual(link.searchParams.get("next"), "/invoices?status=unpaid");
       const token = Redacted.make(String.replace(/^.*\//, "")(link.pathname));
+      assert.isNull(yield* endOf(token));
       const session = yield* follow(token);
       assert.deepInclude(yield* place(session), { id, as: "Owner" });
       assert.strictEqual(yield* outcome(follow(token)), "link_expired");
+      assert.deepStrictEqual(yield* endOf(token), { at: yield* DateTime.now, usedWith: deviceOf("") });
 
       const late = yield* make();
       yield* TestClock.adjust("6 minutes");
       const secretOf = (made: typeof late) =>
         Redacted.make(String.replace(/^.*\/|\?.*$/g, "")(Redacted.value(made.url)));
       assert.strictEqual(yield* outcome(follow(secretOf(late))), "link_expired");
+      assert.deepStrictEqual(yield* endOf(secretOf(late)), { at: late.expiresAt, usedWith: null });
+      // It tells nothing of a link that there never was.
+      assert.isNull(yield* endOf(Redacted.make("another")));
 
       // Nobody comes in who is not in the account, and no link leads to another site or to nowhere.
       const stranger = yield* World.ownerOf((yield* World.addCustomer("Grace Hopper")).id);

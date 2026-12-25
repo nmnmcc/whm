@@ -313,8 +313,9 @@ export const vocabulary: Messages["vocabulary"] = {
     rate: "單價",
     invoicing: "開立帳單",
     hours: "約定工時",
+    shown: "客戶可見",
   },
-  projectTerms: { Fixed: "固定價", Hours: "按工時", Free: "不收費" },
+  projectTerms: { Fixed: "固定價", Hours: "按工時", Free: "不收費", Ordered: "隨訂單付款" },
   invoicing: {
     done: "專案完成時",
     now: "立即出帳，單獨開立帳單",

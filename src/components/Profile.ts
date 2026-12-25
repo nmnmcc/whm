@@ -3,26 +3,14 @@ import { Array, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Html } from "effect/ui/html";
 
-import type { Address } from "#domain/Address";
 import { endonyms, Language } from "#domain/Language";
-import type { CountryCode, CurrencyCode } from "#domain/Text";
+import type { CurrencyCode } from "#domain/Text";
 import { timeZones } from "#localization/Names";
 
 import { ListPlaces } from "./Address.ts";
 import type { Fields, Labelled } from "./Fields.ts";
 import type * as Form from "./Form.ts";
 import type { Wording } from "./Words.ts";
-
-/** An address that nobody has written yet. */
-export const blankAddress = (country: CountryCode | null): typeof Address.Encoded => ({
-  country: country ?? "",
-  area: "",
-  locality: "",
-  district: "",
-  postcode: "",
-  sortingCode: "",
-  lines: [],
-});
 
 /** The languages to choose from, each by its own name. */
 export const languages = Array.map(Language.literals, (value) => ({ value, label: endonyms[value] }));

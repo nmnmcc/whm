@@ -3,7 +3,7 @@ import { assert, it, layer } from "@effect/vitest";
 import { Effect, Layer, Redacted } from "effect";
 import { KeyValueStore } from "effect/persistence";
 
-import { blankAddress } from "#components/Profile";
+import { blankAddress } from "#components/Address";
 import { begunOf, goingOn, PassOn, TakeOver } from "#customer/pages/store/Begun";
 import type { OrderWritten } from "#customer/pages/store/OrderFields";
 import { FieldKey } from "#domain/CustomFields";

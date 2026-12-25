@@ -10,9 +10,6 @@ import { shared } from "#components/SharedClient";
 import type { Wording } from "#components/Words";
 import { FirstAccount } from "#domain/Accounts";
 import type { Cart } from "#domain/Cart";
-import { NewcomerOrder } from "#domain/Identities";
-import { reachable } from "#domain/Phone";
-import { withAnswers, withQuestions } from "#domain/Questions";
 import type { CustomerVisit } from "#domain/Site";
 import { Stranger } from "#domain/Store";
 import { Or } from "#entrance/Or";
@@ -21,8 +18,16 @@ import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
 import type { Contents } from "../../Basket.ts";
 import { commands } from "../../Client.ts";
 import { Elsewhere } from "../../Elsewhere.ts";
-import { AccountFields, beginningOf, reachableIn } from "../../Opening.ts";
 import { CustomerRoute } from "../../routes.ts";
+import {
+  AccountFields,
+  beginningOf,
+  ConsentField,
+  OpeningInput,
+  openingOf,
+  type OpeningWritten,
+  reachableIn,
+} from "../entrance/Opening.ts";
 import { Begun } from "./Begun.ts";
 import { OrderInput, Ordering, placementOf } from "./OrderFields.ts";
 import { lookOf } from "./Queries.ts";
@@ -37,50 +42,38 @@ export class PlaceNewcomerOrder extends UiHttpApi.CommandService<PlaceNewcomerOr
   ...commands,
   group: "elsewhere",
   endpoint: "order",
-  // The page goes away.
-  invalidates: () => [],
 }) {}
-
-/** What both say about themselves. How they sign in from now on is apart. */
-const AccountInput = reachable(withQuestions(NewcomerOrder.fields.account.to.fields));
-export type AccountWritten = typeof AccountInput.Encoded;
 
 export const FirstOrderForm = Form.about("FirstOrderForm", Ordering, {
   input: Schema.Struct({
-    account: AccountInput,
-    ...Struct.pick(FirstAccount.to.fields, ["password"]),
+    account: OpeningInput,
+    ...Struct.pick(FirstAccount.to.fields, ["email", "password"]),
     order: OrderInput,
   }),
   command: PlaceFirstOrder,
-  args: ({ account, order, password }, ordering) => ({
-    payload: { account: { ...withAnswers(account), password }, order: placementOf(order, ordering) },
+  args: ({ account, email, order, password }, ordering) => ({
+    payload: { account: { ...openingOf(account), email, password }, order: placementOf(order, ordering) },
   }),
 });
 
 /** For whoever has come back from another service, and signs in with it from now on. */
 export const NewcomerOrderForm = Form.about("NewcomerOrderForm", Ordering, {
-  input: Schema.Struct({ account: AccountInput, order: OrderInput }),
-  command: PlaceNewcomerOrder,
-  args: ({ account, order }, ordering) => ({
-    payload: { account: withAnswers(account), order: placementOf(order, ordering) },
+  input: Schema.Struct({
+    account: OpeningInput,
+    ...Struct.pick(FirstAccount.to.fields, ["email"]),
+    order: OrderInput,
   }),
-});
-
-export const beginningAccount = (
-  visit: CustomerVisit,
-  known: Pick<AccountWritten, "email" | "name">,
-): AccountWritten => ({
-  ...known,
-  ...beginningOf(visit, []),
+  command: PlaceNewcomerOrder,
+  args: ({ account, email, order }, ordering) => ({
+    payload: { account: { ...openingOf(account), email }, order: placementOf(order, ordering) },
+  }),
 });
 
 const readStranger = Schema.decodeOption(Stranger);
 
 /** What of them decides about the taxes, as soon as it says where they are. */
-export const strangerOf = ({ address, taxId }: Pick<AccountWritten, "address" | "taxId">): Stranger | null =>
-  address === null ? null : Option.getOrNull(readStranger({ country: address.country, area: address.area, taxId }));
-
-export const nobody = { name: "", email: "" };
+export const strangerOf = ({ address: { area, country }, taxId }: OpeningWritten): Stranger | null =>
+  Option.getOrNull(readStranger({ country, area, taxId }));
 
 /** What is asked of an account that is made with the order. */
 export const asking = (
@@ -110,7 +103,7 @@ export const inquiryOf = (visit: CustomerVisit, contents: Contents, said: Said |
         visit.session !== null
           ? null
           : said === null
-            ? strangerOf(beginningAccount(asking(visit, cart), nobody))
+            ? strangerOf(beginningOf(asking(visit, cart), ""))
             : said.stranger;
       return { query: lookOf(visit.reading), payload: stranger === null ? cart : { ...cart, stranger } };
     },
@@ -139,11 +132,13 @@ export const AccountSection = <M, Whole extends object>(
   texts: CustomerTexts,
   visit: CustomerVisit,
   fields: Fields<M, Whole>,
-  account: Form.Cell<AccountWritten, Whole>,
+  account: Form.Cell<OpeningWritten, Whole>,
   {
+    email,
     password,
     provider,
   }: {
+    readonly email: Form.Cell<string, Whole>;
     /** Nothing for whoever signs in with another service. */
     readonly password: Form.Cell<typeof FirstAccount.Encoded.password, Whole> | null;
     /** What that service is called. */
@@ -151,7 +146,6 @@ export const AccountSection = <M, Whole extends object>(
   },
 ) => {
   const {
-    account: { profile },
     entrance: { register },
     store: { checkout: own },
   } = texts;
@@ -173,26 +167,14 @@ export const AccountSection = <M, Whole extends object>(
           Elsewhere(h, { props: { next: CustomerRoute.Checkout.href() } }),
           Or(h, words),
         ],
-      fields.text(Form.at(account, "name"), {
-        label: profile.name,
-        autocomplete: "name",
-      }),
-      fields.text(Form.at(account, "email"), {
+      fields.text(email, {
         label: signIn.email,
         hint: provider === null ? undefined : register.emailHint,
         type: "email",
         autocomplete: password === null ? "email" : "username",
       }),
       password !== null && fields.newPassword(password, signIn.password),
-      AccountFields(h, words, texts, visit, fields, {
-        address: Form.at(account, "address"),
-        company: Form.at(account, "company"),
-        phone: Form.at(account, "phone"),
-        taxId: Form.at(account, "taxId"),
-        marketing: Form.at(account, "marketing"),
-        questions: Form.at(account, "questions"),
-        // They have seen all prices in it.
-        currency: null,
-      }),
+      AccountFields(h, words, texts, visit, fields, account, true),
+      ConsentField(texts, words, visit, fields, account),
     );
 };

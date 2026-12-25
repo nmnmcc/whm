@@ -135,6 +135,8 @@ export const common = {
     down: (name: string) => `Move ${name} down`,
     place: (name: string, place: Count, all: Count) => `${name}: place ${place.text} of ${all.text}`,
   },
+  /** What all of a list comes to, be it time, a number or an amount. */
+  total: "Total",
   /** Work on several things at once. */
   several: {
     all: "Select all",
@@ -154,6 +156,8 @@ export const common = {
     question: "Discard changes",
     label: "Discard",
   },
+  /** Before somebody sends something whose session is over. */
+  signedOut: "What was entered stays on this page; sign-in opens in another window",
   cancel: "Cancel",
   close: "Close",
   /** Above the puzzle of a service that is not sure that a person sends a form. */

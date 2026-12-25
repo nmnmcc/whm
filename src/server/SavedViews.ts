@@ -23,7 +23,8 @@ import * as InvoiceList from "./InvoiceList.ts";
 import { mailAdmin } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import { asked, audit, first, inquiry, known as certain, Office, onItsOwn, operation } from "./Operation.ts";
-import * as Orders from "./Orders.ts";
+import * as OrderList from "./OrderList.ts";
+import * as ProjectList from "./ProjectList.ts";
 import * as ServiceList from "./ServiceList.ts";
 import { self } from "./Staff.ts";
 import * as Support from "./Support.ts";
@@ -42,7 +43,7 @@ interface Match {
 }
 
 const being =
-  <Kind extends "Customer" | "Invoice" | "Order" | "Service" | "Ticket">(_tag: Kind) =>
+  <Kind extends "Customer" | "Invoice" | "Order" | "Project" | "Service" | "Ticket">(_tag: Kind) =>
   <Id extends string>(rows: ReadonlyArray<{ readonly id: Id }>) =>
     Array.map(rows, ({ id }) => ({ id, about: { _tag, id }, title: null }));
 
@@ -51,7 +52,7 @@ const matches = (conditions: ViewConditions, most: number) =>
   ViewConditions.match(conditions, {
     Queue: ({ filter }) => Workbench.matches(filter, most),
     Customers: ({ filter }) => Effect.map(Accounts.idsOf(filter, most), being("Customer")),
-    Orders: ({ filter }) => Effect.map(Orders.idsOf(filter, most), being("Order")),
+    Orders: ({ filter }) => Effect.map(OrderList.idsOf(filter, most), being("Order")),
     Services: ({ filter }) => Effect.map(ServiceList.idsOf(filter, most), being("Service")),
     Changes: ({ filter }) =>
       Effect.map(Transitions.idsOf(filter, most), (found) =>
@@ -63,6 +64,15 @@ const matches = (conditions: ViewConditions, most: number) =>
       ),
     Invoices: ({ filter }) => Effect.map(InvoiceList.idsOf(filter, most), being("Invoice")),
     Tickets: ({ filter }) => Effect.map(Support.idsOf(filter, most), being("Ticket")),
+    Projects: ({ filter }) => Effect.map(ProjectList.idsOf(filter, most), being("Project")),
+    Tasks: ({ filter }) =>
+      Effect.map(ProjectList.matchingTasks(filter, most), (found) =>
+        Array.map(found, ({ id, projectId, title }) => ({
+          id,
+          about: { _tag: "Project" as const, id: projectId },
+          title,
+        })),
+      ),
   });
 
 /** How many entries the list shows that is asked this. What waits is gathered there, so it is counted as it is on its page. */
@@ -88,6 +98,7 @@ const readerOf = ({ adminId, roleId }: Row): ViewReader => {
  */
 const readable = Effect.gen(function* () {
   const { id, permissions, roleId } = yield* self;
+  const { settings } = yield* Office;
   const mayShare = grants(permissions, "settings.change");
   const isNull = true as const;
   const ofRole = mayShare ? {} : { roleId: { OR: [{ isNull }, { eq: roleId }] } };
@@ -97,7 +108,8 @@ const readable = Effect.gen(function* () {
     where: { OR: [{ adminId: id }, { adminId: { isNull }, ...ofRole }] },
     sees: ({ conditions: { _tag } }: Pick<Row, "conditions">) => {
       const needs = needsOfView[_tag];
-      return needs === "any" || grants(permissions, needs);
+      // What the operator has switched off is no list.
+      return needs === "any" || (grants(permissions, needs) && (needs !== "projects" || settings.projects));
     },
   };
 });

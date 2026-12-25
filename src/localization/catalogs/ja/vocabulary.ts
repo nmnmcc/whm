@@ -319,8 +319,9 @@ export const vocabulary: Messages["vocabulary"] = {
     rate: "単価",
     invoicing: "請求書",
     hours: "合意した時間数",
+    shown: "顧客に公開",
   },
-  projectTerms: { Fixed: "固定料金", Hours: "時間制", Free: "無料" },
+  projectTerms: { Fixed: "固定料金", Hours: "時間制", Free: "無料", Ordered: "注文に含む" },
   invoicing: {
     done: "プロジェクトの完了時",
     now: "すぐに単独の請求書で",

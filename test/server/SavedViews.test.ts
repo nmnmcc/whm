@@ -12,12 +12,14 @@ import { Writer } from "#server/database/Database";
 import { domains } from "#server/database/schema/index";
 import * as Filing from "#server/Filing";
 import { inquiry, operation } from "#server/Operation";
+import * as Projects from "#server/Projects";
 import * as SavedViews from "#server/SavedViews";
 import * as Staff from "#server/Staff";
 import * as Support from "#server/Support";
 import * as TicketStatuses from "#server/TicketStatuses";
 
 import { addAdmin, addDepartment, addStatus, answer, answerOf, asAdmin, open, staffView } from "../support/desk.ts";
+import { blank } from "../support/projects.ts";
 import * as World from "../support/world.ts";
 
 const isNot = false;
@@ -31,6 +33,11 @@ const tickets = (...of: ReadonlyArray<ListCondition>): ViewConditions => ({
 
 const customers = (filter: Extract<ViewConditions, { readonly _tag: "Customers" }>["filter"]): ViewConditions => ({
   _tag: "Customers",
+  filter,
+});
+
+const projects = (filter: Extract<ViewConditions, { readonly _tag: "Projects" }>["filter"]): ViewConditions => ({
+  _tag: "Projects",
   filter,
 });
 
@@ -102,6 +109,36 @@ layer(World.layer, { buildPerTest: true })("Saved views", (test) => {
       assert.strictEqual(yield* countOf(ann, { _tag: "Tickets", filter: { status: "waiting" } }), 1);
       assert.strictEqual(yield* countOf(ann, { _tag: "Queue", filter: { kind: "Ticket" } }), 1);
       assert.strictEqual(yield* countOf(ann, { _tag: "Queue", filter: { search: "shelley", kind: "Ticket" } }), 0);
+    }),
+  );
+
+  test.effect("have projects and their tasks for whoever may see them, as long as the operator keeps projects", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ projects: true });
+      const ann = yield* addAdmin("Ann");
+      const { id: clerk } = yield* addClerk("Ben", ["customers"]);
+      const { id: lena } = yield* World.addCustomer("Lena");
+      yield* operation(
+        Projects.create(
+          {
+            ...blank,
+            title: "Shop",
+            customerId: lena,
+            tasks: [{ title: "Write the texts", assigneeId: null, dueOn: null, checklist: [] }],
+          },
+          { id: ann, permissions: ["all"] },
+        ),
+      ).pipe(asAdmin(ann));
+      assert.strictEqual(yield* countOf(ann, projects({ state: "unfinished" })), 1);
+      assert.strictEqual(yield* countOf(ann, projects({ state: "finished" })), 0);
+      assert.strictEqual(yield* countOf(ann, { _tag: "Tasks", filter: { search: "texts" } }), 1);
+
+      const kept = { reader: { _tag: "Everyone" }, conditions: projects({}) } as const;
+      yield* keep(ann, { ...kept, name: "Work" });
+      assert.deepStrictEqual(yield* countsFor(ann, "Projects"), [["Work", 1]]);
+      assert.deepStrictEqual(yield* countsFor(clerk, "Projects"), []);
+      yield* World.setRules({ projects: false });
+      assert.deepStrictEqual(yield* countsFor(ann, "Projects"), []);
     }),
   );
 

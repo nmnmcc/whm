@@ -5,13 +5,18 @@ import { RateLimiter } from "effect/persistence";
 
 import { TooMany } from "#domain/Errors";
 import type { CustomerId } from "#domain/Ids";
-import { networkOfVisitor } from "#domain/Network";
+import { networkOfStranger, networkOfVisitor } from "#domain/Network";
 
 import { beyond } from "./database/Changes.ts";
 
+const named = (ip: string, network: Option.Option<IpNetwork.IpNetwork>) =>
+  Option.match(network, { onNone: () => ip, onSome: IpNetwork.format });
+
 /** What counts as one visitor. */
-export const visitorOf = (ip: string): string =>
-  Option.match(networkOfVisitor(ip), { onNone: () => ip, onSome: IpNetwork.format });
+export const visitorOf = (ip: string): string => named(ip, networkOfVisitor(ip));
+
+/** What counts as one stranger, for what a single one must not use up. */
+export const strangerOf = (ip: string): string => named(ip, networkOfStranger(ip));
 
 export interface Limit {
   readonly limit: number;
@@ -40,6 +45,25 @@ export const allow = (key: Key, { limit, window }: Limit) =>
     ),
     Effect.asVoid,
   );
+
+/** How often something may be done for somebody, by each who asks for it and by all of them together. */
+interface Shares {
+  readonly each: Limit;
+  readonly all: Limit;
+}
+
+/**
+ * Counts what anybody can have done for somebody else, such as a mail to their address. Each who asks has a share that is
+ * smaller than what there is for all, so that nobody alone can use it up and keep the one whom it is about from it. Who
+ * is known to be that one, and has no name here, does not count among the others.
+ */
+export const allowShared = (name: string, about: string, who: string | null, { all, each }: Shares) =>
+  who === null
+    ? allow([name, "known", about], all)
+    : Effect.andThen(allow([name, who, about], each), allow([name, about], all));
+
+/** Mails to an address, which need not be that of whoever asks for them. */
+export const mailsToAddress: Shares = { each: { limit: 10, window: "1 day" }, all: { limit: 20, window: "1 day" } };
 
 /** Counts an order of a customer. Each raises an invoice, sends mail and may have a panel set something up. */
 export const allowOrder = (customerId: CustomerId) => allow(["order", customerId], { limit: 30, window: "1 hour" });

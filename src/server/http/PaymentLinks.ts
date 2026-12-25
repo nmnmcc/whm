@@ -5,6 +5,7 @@ import { HttpApiBuilder } from "effect/http-api";
 
 import { Api } from "#domain/api/Api";
 import { GatewayName } from "#domain/Modules";
+import { secretParam } from "#domain/SecretAddress";
 
 import { changing } from "../database/Changes.ts";
 import { sharedInvoicePdf, sharedInvoiceXml, sharedPdf } from "../documents/Documents.ts";
@@ -44,7 +45,9 @@ const returned = Effect.gen(function* () {
   return HttpServerResponse.redirect(page, { status: 303 });
 }).pipe(Effect.catchTag(["SchemaError", "NotFound"], () => answer(404)));
 
+const back = "/api/payment-links/:token/return/:gateway";
+const discreet = { redactedParams: [secretParam] };
 export const routes = [
-  HttpRouter.route("GET", "/api/payment-links/:token/return/:gateway", returned),
-  HttpRouter.route("POST", "/api/payment-links/:token/return/:gateway", returned),
+  HttpRouter.route("GET", back, returned, discreet),
+  HttpRouter.route("POST", back, returned, discreet),
 ];

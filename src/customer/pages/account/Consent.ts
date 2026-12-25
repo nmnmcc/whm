@@ -17,16 +17,14 @@ import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 
 const group = "consents";
-// Each of them leaves the page.
-const nothing = { ...commands, invalidates: () => [] };
 
 class GetQuestion extends UiHttpApi.QueryService<GetQuestion>()("customer/GetQuestion", {
   ...queries,
   group,
   endpoint: "question",
 }) {}
-class Allow extends UiHttpApi.CommandService<Allow>()("customer/Allow", { ...nothing, group, endpoint: "allow" }) {}
-class Deny extends UiHttpApi.CommandService<Deny>()("customer/Deny", { ...nothing, group, endpoint: "deny" }) {}
+class Allow extends UiHttpApi.CommandService<Allow>()("customer/Allow", { ...commands, group, endpoint: "allow" }) {}
+class Deny extends UiHttpApi.CommandService<Deny>()("customer/Deny", { ...commands, group, endpoint: "deny" }) {}
 
 const AllowButton = Action.make("AllowButton", Schema.String, {
   command: Allow,

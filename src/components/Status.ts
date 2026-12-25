@@ -173,7 +173,7 @@ export const TaskBadge = badge<TaskState>((names) => names.taskState, {
 });
 
 /** A project that is done needs nobody any more. */
-const projectMoods: Readonly<Record<ProjectMeaning, Mood>> = { open: "good", done: "quiet" };
+const projectMoods: Readonly<Record<ProjectMeaning, Mood>> = { open: "info", done: "quiet" };
 
 /** The status of a project, in the colour that the operator chose, or else the one of its meaning. */
 export const ProjectBadge = <M>(h: Html.H<M>, words: Wording, status: ProjectStatus) =>

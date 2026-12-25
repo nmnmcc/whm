@@ -13,11 +13,11 @@ import {
   PermissionSet as Sets,
 } from "#domain/Vocabulary";
 
-import { OptionalAddressFields } from "./Address.ts";
+import { blankAddress, OptionalAddressFields } from "./Address.ts";
 import type { Fields } from "./Fields.ts";
 import * as Form from "./Form.ts";
 import { dialled } from "./Phone.ts";
-import { blankAddress, languages } from "./Profile.ts";
+import { languages } from "./Profile.ts";
 import type { Wording } from "./Words.ts";
 
 type Choice = typeof PermissionChoice.Encoded;

@@ -6,7 +6,7 @@
 import { Array, Cause, DateTime, Effect, Option, Record, Redacted, Schema } from "effect";
 import { SqlClient } from "effect/sql";
 
-import { ContactInput, GroupInput, Registration } from "#domain/Accounts";
+import { ContactInput, GroupInput, type Introduction, Registration } from "#domain/Accounts";
 import { noAction, TicketPlanInput } from "#domain/Automation";
 import { BillableInput } from "#domain/Billables";
 import { BlockInput } from "#domain/Blocks";
@@ -17,6 +17,7 @@ import { ClockTime } from "#domain/ClockTime";
 import { anyCustomer, anyService } from "#domain/Conditions";
 import { AnnouncementInput, ArticleCounts, ArticleInput, CategoryInput } from "#domain/Content";
 import { CreditNoteInput } from "#domain/Corrections";
+import { AccountRequest } from "#domain/Credentials";
 import { CreditChange } from "#domain/Credit";
 import { CurrencyInput } from "#domain/Currencies";
 import { NoteInput } from "#domain/CustomerNotes";
@@ -44,7 +45,7 @@ import { PayoutWish } from "#domain/Payouts";
 import { PriceChangeTerms } from "#domain/PriceChanges";
 import { ProductGroupInput } from "#domain/ProductGroups";
 import { ProductChange, ProductInput, ProductStart } from "#domain/Products";
-import { ProjectInput, ProjectMessageInput } from "#domain/Projects";
+import { ProjectInput, ProjectMessageInput, TaskListInput, TimeInput } from "#domain/Projects";
 import { PromotionInput } from "#domain/Promotions";
 import { QuoteInput } from "#domain/Quotes";
 import { noTargets, ReplyTimesInput } from "#domain/ReplyTimes";
@@ -205,7 +206,7 @@ export const people = [
       lines: ["Avenida Paulista, 1000"],
     },
   },
-] as const satisfies ReadonlyArray<Omit<typeof Registration.Encoded, "password">>;
+] as const satisfies ReadonlyArray<typeof Introduction.Encoded>;
 
 const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
   const { catalog, connections, mailTemplates, setup } = staff;
@@ -626,7 +627,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       status: "draft",
     }),
   });
-  yield* catalog.addProduct({
+  const migration = yield* catalog.addProduct({
     payload: yield* given(ProductInput, {
       ...product,
       place: { groupId: help.id, slug: "site-migration" },
@@ -858,7 +859,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       notes: "",
     }),
   });
-  return { starter, storage, machine };
+  return { machine, migration, starter, storage };
 });
 
 /** What customers are asked besides their name and address. */
@@ -1352,22 +1353,26 @@ const raising = Effect.fn("Sample.raising")(function* (
 });
 
 /**
- * Somebody signs up, and shows that the address is theirs. Nobody here has a mailbox in which to follow the link, so
- * this is written as wsctl would have written it, which only whoever holds its database can do.
+ * Somebody signs up, and shows that the address is theirs. Nobody here has a mailbox in which to read the code, so this is
+ * written as wsctl would have written it, which only whoever holds its database can do.
  */
 export const signUp = Effect.fn("Sample.signUp")(function* (
   baseUrl: string,
-  person: Omit<typeof Registration.Encoded, "password">,
+  { email, ...person }: typeof Introduction.Encoded,
 ) {
   const sql = yield* SqlClient.SqlClient;
   const visitor = yield* open(baseUrl);
-  yield* visitor.shared.entrance.register({
-    payload: yield* given(Registration, { ...person, password: Redacted.make(password) }),
+  const { entrance } = visitor.shared;
+  yield* entrance.requestAccountCode({ payload: yield* given(AccountRequest, { email, language: person.language }) });
+  const shown = yield* sql`UPDATE sign_ins SET stage = 'new_account', new_user_id = uuidv7(), purpose = null,
+    code_digest = null, tries_left = null, sent_at = null WHERE email = ${email} RETURNING email`;
+  if (Array.isReadonlyArrayEmpty(shown)) {
+    return yield* new Cause.NoSuchElementError(`The database has no ${email}. Is it that of ${baseUrl}?`);
+  }
+  yield* entrance.register({
+    payload: yield* given(Registration, { ...person, key: { password: Redacted.make(password) } }),
   });
-  const confirmed = yield* sql`UPDATE users SET verified_at = now() WHERE email = ${person.email} RETURNING id`;
-  return Array.isReadonlyArrayNonEmpty(confirmed)
-    ? visitor
-    : yield* new Cause.NoSuchElementError(`The database has no ${person.email}. Is it that of ${baseUrl}?`);
+  return visitor;
 });
 
 /** A colleague who answers tickets, and for whom nothing waits that others look after. She asks another one something in a note. */
@@ -1419,7 +1424,7 @@ const helper = Effect.fn("Sample.helper")(function* (
 export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
   const office = yield* open(baseUrl);
   yield* signIn(office, "staff", staffEmail);
-  const { machine, starter, storage } = yield* catalogue(office);
+  const { machine, migration, starter, storage } = yield* catalogue(office);
   const departmentId = yield* publications(baseUrl, office);
   yield* mailings(office, starter);
   yield* questions(office);
@@ -1859,8 +1864,39 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
   });
   yield* office.staff.staffQuotes.send({ params: { id: quote } });
 
+  const { projects, projectSetup } = office.staff;
+  // Whoever orders the move of a website gets a project with these tasks.
+  yield* projectSetup.addTaskList({
+    payload: yield* given(TaskListInput, {
+      name: "Site migration",
+      productId: migration,
+      way: "Fixed",
+      responsible: "fewest",
+      tasks: [
+        { title: "List the sites and mailboxes", days: 0, assigneeId: null },
+        { title: "Set up the account", days: 1, assigneeId: null },
+        { title: "Copy files and databases", days: 2, assigneeId: null },
+        { title: "Customer checks the copy", days: 4, assigneeId: null },
+        { title: "Switch the domain", days: 5, assigneeId: ada?.id ?? null },
+        { title: "Watch for a week, then tidy up", days: 12, assigneeId: null },
+      ],
+    }),
+  });
+  yield* projectSetup.addTaskList({
+    payload: yield* given(TaskListInput, {
+      name: "Online shop",
+      productId: null,
+      way: "Hours",
+      responsible: null,
+      tasks: [
+        { title: "Set up the shop", days: 3, assigneeId: null },
+        { title: "Connect payments", days: 5, assigneeId: null },
+        { title: "Place a test order", days: 6, assigneeId: null },
+      ],
+    }),
+  });
+
   // The move is planned as a project, which Lena follows in her account.
-  const { projects } = office.staff;
   const moving = yield* projects.create({
     payload: yield* given(ProjectInput, {
       title: "Umzug von drei Websites",
@@ -1873,6 +1909,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
       draft: "https://kopie.toechter.example/",
       costs: { terms: { _tag: "Hours", rate: null }, hours: 8 },
       ticketId: null,
+      taskListId: null,
       tasks: Array.map(
         [
           { title: "Kopie der Websites einrichten", dueOn: CalendarDate.addDays(today, 7) },
@@ -1892,16 +1929,21 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
     tasks: [copied],
   } = yield* projects.get({ params: { id: moving } });
   if (ada !== undefined && copied !== undefined) {
-    const endedAt = yield* DateTime.now;
     yield* projects.enterTime({
       params: { id: moving },
-      payload: { adminId: ada.id, taskId: copied.id, startedAt: DateTime.subtract(endedAt, { minutes: 105 }), endedAt },
+      payload: yield* given(TimeInput, {
+        adminId: ada.id,
+        taskId: copied.id,
+        span: { _tag: "Day", day: today, minutes: 105 },
+        note: "Dateien, Datenbanken und die Umleitung alter Adressen",
+        isCharged: true,
+      }),
     });
     yield* projects.tick({ params: { id: moving, taskId: copied.id }, payload: { isDone: true } });
   }
   yield* projects.post({
     params: { id: moving },
-    payload: yield* given(ProjectMessageInput, {
+    payload: yield* written(ProjectMessageInput, {
       message: "Die Kopie Ihrer Websites ist eingerichtet. Die Zugangsdaten zum Prüfen kommen gleich per E-Mail.",
       toCustomer: true,
     }),

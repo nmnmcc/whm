@@ -19,7 +19,7 @@ import {
 import { Schema } from "effect";
 
 import { Activity } from "#domain/Activity";
-import { Address } from "#domain/Address";
+import { Address, Whereabouts } from "#domain/Address";
 import * as Amount from "#domain/Amount";
 import { Scope } from "#domain/Applications";
 import { Permissions } from "#domain/ContactRights";
@@ -65,6 +65,7 @@ import {
   type MailKind,
   ProviderKind,
   SignInStage,
+  CodePurpose,
   TokenPurpose,
 } from "#domain/Vocabulary";
 
@@ -79,6 +80,7 @@ export const actorKind = pgEnum("actor_kind", ActorKind.literals);
 /** An account that was erased keeps what the books need of it, and nothing of its customer. */
 export const customerStatus = pgEnum("customer_status", [...CustomerStatus.literals, "erased"]);
 export const signInStage = pgEnum("sign_in_stage", SignInStage.literals);
+export const codePurpose = pgEnum("code_purpose", CodePurpose.literals);
 export const tokenPurpose = pgEnum("token_purpose", TokenPurpose.literals);
 export const providerKind = pgEnum("provider_kind", ProviderKind.literals);
 
@@ -140,7 +142,7 @@ export const customers = snakeCase.table(
     /** The whole name, written as its bearer writes it. */
     name: text().notNull(),
     company: text().notNull().default(""),
-    address: json(Address).$type<Placed<Address>>(),
+    address: json(Whereabouts).$type<Placed<Whereabouts>>(),
     phone: text().$type<Phone>(),
     taxId: text().notNull().default(""),
     /** The number that an authority has confirmed last, without spaces. It counts only as long as `taxId` is that number. */
@@ -671,13 +673,20 @@ export const tokens = snakeCase.table(
     customerId: uuid()
       .$type<CustomerId>()
       .references(() => customers.id, { onDelete: "cascade" }),
+    /** Where the link was sent, or with what they sign in once they have followed it. */
+    email: text().$type<Email>(),
     expiresAt: instant().notNull(),
+    /** A link that signs someone in is kept until it is over, to say when it was used, and with what. */
+    usedAt: instant(),
+    usedWith: jsonb().$type<Device>(),
   },
   (t) => [
     index().on(t.expiresAt),
     index().on(t.contactId),
     index().on(t.customerId),
     check("tokens_subject", sql`num_nonnulls(${t.adminId}, ${t.userId}, ${t.contactId}) = 1`),
+    check("tokens_used", sql`(${t.usedAt} is null) = (${t.usedWith} is null)`),
+    check("tokens_email", sql`(${t.email} is not null) = (${t.purpose}::text in ('reset', 'restore', 'verify'))`),
   ],
 );
 
@@ -694,10 +703,12 @@ export const signIns = snakeCase.table(
     userId: uuid()
       .$type<UserId>()
       .references(() => users.id, { onDelete: "cascade" }),
-    /** Where the code went, or would have gone. Whether it is somebody's is found out only once the code is right. */
+    /** Where a code went, or would have gone if it were somebody's. Whoever goes on with it reads the mails there. */
     email: text().$type<Email>(),
-    /** Whether they want to choose a new password with the code. */
-    isForPassword: boolean().notNull().default(false),
+    /** What they want with the code. */
+    purpose: codePurpose(),
+    /** By which ID they are known from then on who make an account, so that a device can make a passkey for them before. */
+    newUserId: uuid().$type<UserId>(),
     /** Of the token and the code together. */
     codeDigest: bytes(),
     triesLeft: integer(),
@@ -710,9 +721,13 @@ export const signIns = snakeCase.table(
     index().on(t.userId),
     check(
       "sign_ins_stage",
-      sql`case when ${t.stage} = 'code'
-        then num_nonnulls(${t.email}, ${t.codeDigest}, ${t.triesLeft}, ${t.sentAt}) = 4 and num_nonnulls(${t.adminId}, ${t.userId}) = 0
-        else num_nonnulls(${t.email}, ${t.codeDigest}, ${t.triesLeft}, ${t.sentAt}) = 0 and num_nonnulls(${t.adminId}, ${t.userId}) = 1 end`,
+      sql`case ${t.stage}::text
+        when 'code' then num_nonnulls(${t.email}, ${t.purpose}, ${t.codeDigest}, ${t.triesLeft}, ${t.sentAt}) = 5
+          and num_nonnulls(${t.adminId}, ${t.newUserId}) = 0
+        when 'new_account' then num_nonnulls(${t.email}, ${t.newUserId}) = 2
+          and num_nonnulls(${t.adminId}, ${t.userId}, ${t.purpose}, ${t.codeDigest}, ${t.triesLeft}, ${t.sentAt}) = 0
+        else num_nonnulls(${t.adminId}, ${t.userId}) = 1
+          and num_nonnulls(${t.newUserId}, ${t.purpose}, ${t.codeDigest}, ${t.triesLeft}, ${t.sentAt}) = 0 end`,
     ),
     check("sign_ins_tries", sql`${t.triesLeft} >= 0`),
   ],
@@ -741,8 +756,8 @@ export const letIns = snakeCase.table(
   (t) => [check("let_ins_number", sql`${t.numbers} @> to_jsonb(${t.number})`)],
 );
 
-/** How many wrong passwords were tried lately. Once there are too many, none can be tried until then. */
-export const wrongPasswords = snakeCase.table("wrong_passwords", {
+/** How many wrong passwords or codes were tried lately. Once there are too many, none can be tried until then. */
+export const wrongTries = snakeCase.table("wrong_tries", {
   /** A digest of for whom and by whom, as that has the address of a person. */
   subject: bytes().primaryKey(),
   tries: integer().notNull(),

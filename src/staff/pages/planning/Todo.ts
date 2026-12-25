@@ -21,7 +21,7 @@ import { TodoId, TodoStepId } from "#domain/Ids";
 import { TodoInput, type TodoView } from "#domain/Todos";
 import { activityText } from "#localization/ActivityText";
 
-import { commands, queries, removals } from "../../Client.ts";
+import { commands, queries } from "../../Client.ts";
 import { HitLink, relatedOf } from "../../Hits.ts";
 import { recordQueries } from "../../RecordField.ts";
 import { StaffRoute } from "../../routes.ts";
@@ -45,7 +45,7 @@ class SettleStep extends UiHttpApi.CommandService<SettleStep>()("staff/SettleSte
   endpoint: "settleStep",
 }) {}
 class RemoveTodo extends UiHttpApi.CommandService<RemoveTodo>()("staff/RemoveTodo", {
-  ...removals,
+  ...commands,
   group,
   endpoint: "removeTodo",
 }) {}
@@ -149,9 +149,9 @@ export const Todo = Html.component({
                         subject: { id, stepId: step.id },
                         id: step.id,
                         isOn: step.doneAt !== null,
-                        isOff: false,
                         label: own.tick(step.title),
                         isBox: true,
+                        isBare: true,
                         told: { on: texts.overview.queue.finished, off: common.saved },
                       },
                     }),

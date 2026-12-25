@@ -395,6 +395,7 @@ export const relations = defineRelations(schema, (r) => ({
     lines: r.many.invoiceItems(),
     usageDays: r.many.usageDays(),
     look: r.one.hostedLooks({ from: r.services.id, to: r.hostedLooks.serviceId }),
+    projects: r.many.projects(),
     tickets: r.many.tickets(),
     postponements: r.many.postponements(),
   },
@@ -454,6 +455,8 @@ export const relations = defineRelations(schema, (r) => ({
       from: r.billables.id.through(r.ticketBillables.billableId),
       to: r.tickets.id.through(r.ticketBillables.ticketId),
     }),
+    project: r.one.projects({ from: r.billables.id, to: r.projects.billableId }),
+    time: r.many.timeEntries(),
   },
   quotes: {
     customer: r.one.customers({ from: r.quotes.customerId, to: r.customers.id }),
@@ -594,6 +597,7 @@ export const relations = defineRelations(schema, (r) => ({
       to: r.invoices.id.through(r.projectInvoices.invoiceId),
     }),
   },
+  taskLists: { product: r.one.products({ from: r.taskLists.productId, to: r.products.id }) },
   projectTasks: {
     project: r.one.projects({ from: r.projectTasks.projectId, to: r.projects.id, optional: false }),
     assignee: r.one.admins({ from: r.projectTasks.assigneeId, to: r.admins.id }),
@@ -609,11 +613,13 @@ export const relations = defineRelations(schema, (r) => ({
     project: r.one.projects({ from: r.projectMessages.projectId, to: r.projects.id, optional: false }),
     admin: r.one.admins({ from: r.projectMessages.adminId, to: r.admins.id }),
     contact: r.one.contacts({ from: r.projectMessages.contactId, to: r.contacts.id }),
+    files: r.many.projectFiles(),
   },
   projectFiles: {
     project: r.one.projects({ from: r.projectFiles.projectId, to: r.projects.id, optional: false }),
     admin: r.one.admins({ from: r.projectFiles.adminId, to: r.admins.id }),
     contact: r.one.contacts({ from: r.projectFiles.contactId, to: r.contacts.id }),
+    message: r.one.projectMessages({ from: r.projectFiles.messageId, to: r.projectMessages.id }),
   },
   categories: { articles: r.many.articles() },
   announcements: { admin: r.one.admins({ from: r.announcements.adminId, to: r.admins.id }) },

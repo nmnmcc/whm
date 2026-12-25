@@ -33,6 +33,44 @@ describe("Format", () => {
     assert.strictEqual(plain(formatFor("fr").fileSize(1.5 * 1024 ** 2)), "1,5 Mo");
   });
 
+  it("writes hours of work with their minutes", () => {
+    assert.deepStrictEqual(Array.map([0, 5, 424, 60_600], formatFor("de").worked), [
+      "0:00",
+      "0:05",
+      "7:04",
+      "1.010:00",
+    ]);
+  });
+
+  it("reads some time however people write it down", () => {
+    const { parseWorked } = formatFor("en");
+    const quarter = [
+      "1:15",
+      "01:15",
+      "1 h 15",
+      "1h15min",
+      "1 Std. 15 Min.",
+      "75 min",
+      "75分",
+      "1時間15分",
+      "1小时15分钟",
+      "１：１５",
+      "1.25",
+    ];
+    assert.deepStrictEqual(Array.dedupe(Array.map(quarter, parseWorked)), [Option.some(75)]);
+    // A number alone counts hours, with the decimals of the reader.
+    assert.deepStrictEqual(Array.map(["2", "2 h", "0,5 heures", "1.5"], formatFor("fr").parseWorked), [
+      Option.some(120),
+      Option.some(120),
+      Option.some(30),
+      Option.none(),
+    ]);
+    assert.deepStrictEqual(
+      Array.map(["", "1:75", "soon", "1:", "h"], parseWorked),
+      Array.makeBy(5, () => Option.none()),
+    );
+  });
+
   it("writes amounts as the reader does", () => {
     const told = Array.map(
       [formatFor("en", "IN"), formatFor("de"), formatFor("de", "CH"), formatFor("fr"), formatFor("pt-BR")],

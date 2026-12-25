@@ -1,13 +1,19 @@
 import { assert, describe, it } from "@effect/vitest";
 import { Array, Effect, Redacted, Result, Schema, Struct } from "effect";
 
-import { ContactInput, CustomerEdit, NewCustomer, Profile, Registration } from "#domain/Accounts";
-import { NewcomerRegistration } from "#domain/Identities";
+import {
+  AccountOpening,
+  ContactInput,
+  CustomerEdit,
+  Introduction,
+  NewCustomer,
+  Profile,
+  Registration,
+} from "#domain/Accounts";
 import { format, Phone, reachable } from "#domain/Phone";
 import * as Problem from "#domain/Problem";
 import { Registrant } from "#domain/Registrant";
 import { Settings, SettingsForm } from "#domain/Settings";
-import { AccountOpening } from "#domain/Users";
 
 const Person = reachable(
   Schema.Struct({
@@ -81,16 +87,15 @@ describe("A telephone number", () => {
     const blank = {
       ...hanako,
       name: "",
-      email: "",
       phone: "12",
       address: { ...hanako.address, country: "", lines: [] },
-      password: Redacted.make(""),
+      key: { password: Redacted.make("") },
     };
     const wrong = Result.match(Schema.decodeResult(Registration, { errors: "all", reportInput: true })(blank), {
       onFailure: ({ issue }) => Array.fromIterable(Problem.ofIssue(issue).keys()),
       onSuccess: () => [],
     });
-    assert.sameMembers(wrong, ["name", "email", "phone", "address.country", "address.lines", "password"]);
+    assert.sameMembers(wrong, ["name", "phone", "address.country", "address.lines", "key.password"]);
   });
 
   it.effect("is read so wherever somebody writes down a person", () =>
@@ -109,10 +114,10 @@ describe("A telephone number", () => {
         yield* Schema.decodeEffect(ContactInput)(contact),
         yield* Schema.decodeEffect(CustomerEdit)(customer),
         yield* Schema.decodeEffect(NewCustomer)(hanako),
-        yield* Schema.decodeEffect(NewcomerRegistration)(hanako),
+        yield* Schema.decodeEffect(Introduction)(hanako),
         yield* Schema.decodeEffect(Profile)(hanako),
         yield* Schema.decodeEffect(Registrant)(hanako),
-        yield* Schema.decodeEffect(Registration)({ ...hanako, password }),
+        yield* Schema.decodeEffect(Registration)({ ...hanako, key: { password } }),
       ];
       assert.deepStrictEqual(
         Array.map(people, Struct.get("phone")),

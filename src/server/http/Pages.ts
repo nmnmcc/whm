@@ -11,6 +11,7 @@ import {
   Effect,
   Layer,
   Option,
+  pipe,
   Record,
   Schema,
   String,
@@ -26,6 +27,7 @@ import { Confirmer } from "#components/Confirming";
 import type { Marks, Told } from "#components/Early";
 import { within } from "#components/Leave";
 import { RegistrarClient } from "#components/RegistrarClient";
+import { SessionStanding } from "#components/SessionOver";
 import { SharedClient } from "#components/SharedClient";
 import { App } from "#customer/App";
 import { CustomerClient } from "#customer/Client";
@@ -35,6 +37,7 @@ import * as CustomerTexts from "#customer/Texts";
 import type { StaffSession } from "#domain/Access";
 import { customerCookie, staffCookie } from "#domain/api/Access";
 import { Language } from "#domain/Language";
+import { letsIn, secretParam } from "#domain/SecretAddress";
 import type { Settings } from "#domain/Settings";
 import { CustomerVisit, type Reading, type SiteView, StaffVisit } from "#domain/Site";
 import type { SharedMessages } from "#localization/Messages";
@@ -337,7 +340,13 @@ const customers = Effect.flatMap(Effect.tap(inMemory(CustomerTexts.load), preloa
   answer({
     look: sightOf(CustomerRoute, Customer.isOpen),
     routes: CustomerRoute,
-    clients: Layer.mergeAll(CustomerClient.layer, RegistrarClient.forCustomers, SharedClient.layer, Confirmer.layer),
+    clients: Layer.mergeAll(
+      CustomerClient.layer,
+      RegistrarClient.forCustomers,
+      SharedClient.layer,
+      Confirmer.layer,
+      SessionStanding.layer,
+    ),
     viewer: Effect.gen(function* () {
       const token = yield* HttpApiBuilder.securityDecode(customerCookie);
       const ip = yield* address;
@@ -405,7 +414,13 @@ const staff = Effect.flatMap(Effect.tap(inMemory(StaffTexts.load), preloaded(sta
   answer({
     look: sightOf(StaffRoute, Staff.isOpen),
     routes: StaffRoute,
-    clients: Layer.mergeAll(StaffClient.layer, RegistrarClient.forStaff, SharedClient.layer, Confirmer.layer),
+    clients: Layer.mergeAll(
+      StaffClient.layer,
+      RegistrarClient.forStaff,
+      SharedClient.layer,
+      Confirmer.layer,
+      SessionStanding.layer,
+    ),
     viewer: Effect.gen(function* () {
       const token = yield* HttpApiBuilder.securityDecode(staffCookie);
       return { session: Option.getOrNull(yield* Sessions.staffOf(token, yield* address)) };
@@ -443,31 +458,41 @@ const staff = Effect.flatMap(Effect.tap(inMemory(StaffTexts.load), preloaded(sta
   }),
 );
 
+/** Where pages are whose address lets in whoever knows it, with all that is below. */
+const secretPaths = (routes: Readonly<Record<string, Route.Any>>) =>
+  pipe(
+    Record.values(routes),
+    Array.filter(({ params }) => letsIn(params)),
+    Array.map(({ path }) => `/${String.slice(1)(path)}/*` as const),
+  );
+
 export const layer = HttpRouter.use((router) =>
   Effect.gen(function* () {
     const forCustomers = yield* customers;
-    yield* router.add("GET", "/*", forCustomers);
-    // The log does not say what is secret in an address.
-    yield* Effect.forEach(Customer.secret, (name) =>
-      router.add("GET", CustomerRoute.routes[name].path, forCustomers, { redactedParams: ["token"] }),
-    );
     const shown = yield* staff;
     const forStaff = Effect.gen(function* () {
       const isThere = yield* Blocks.isStaffPlace(yield* address);
       return yield* isThere ? shown : Blocking.refusal(yield* HttpServerRequest.HttpServerRequest);
     });
-    yield* router.add("GET", "/admin", forStaff);
-    yield* router.add("GET", "/admin/*", forStaff);
-    yield* router.add("GET", StaffRoute.routes.Installation.path, forStaff, { redactedParams: ["token"] });
     // A browser that runs no scripts sends a form of a page by itself. It stays where it is then, with all that is filled
     // in. Whoever comes from another site by such a form, as from a payment, sees the page that they were sent to.
     const { url } = yield* Site;
-    yield* router.add("POST", "/*", (request) =>
+    const staying = (request: HttpServerRequest.HttpServerRequest) =>
       Effect.succeed(
         request.headers["sec-fetch-site"] === "same-origin"
           ? HttpServerResponse.empty({ status: 204 })
           : elsewhere(within(asked(url, request), "/"), 303),
-      ),
+      );
+    yield* router.add("GET", "/*", forCustomers);
+    yield* router.add("GET", "/admin", forStaff);
+    yield* router.add("GET", "/admin/*", forStaff);
+    yield* router.add("POST", "/*", staying);
+    // The log does not say what lets somebody in, whatever stands behind it in the address.
+    const discreet = { redactedParams: [secretParam] };
+    yield* Effect.forEach(secretPaths(CustomerRoute.routes), (path) => router.add("GET", path, forCustomers, discreet));
+    yield* Effect.forEach(secretPaths(StaffRoute.routes), (path) => router.add("GET", path, forStaff, discreet));
+    yield* Effect.forEach([...secretPaths(CustomerRoute.routes), ...secretPaths(StaffRoute.routes)], (path) =>
+      router.add("POST", path, staying, discreet),
     );
   }),
 );

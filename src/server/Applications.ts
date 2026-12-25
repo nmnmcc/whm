@@ -21,6 +21,7 @@ import type { Person } from "#domain/Person";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { refuse } from "./Ledger.ts";
+import * as Logins from "./Logins.ts";
 import { asked, audit, auditPerson, first, known, operation } from "./Operation.ts";
 import * as SecondSteps from "./SecondSteps.ts";
 import { isSame } from "./security/Sameness.ts";
@@ -322,6 +323,7 @@ export const question = Effect.fn("Applications.question")(function* (request: s
 export const allow = Effect.fn("Applications.allow")(function* (request: string, userId: UserId) {
   const writer = yield* Writer;
   const person: Person = { _tag: "User", id: userId };
+  yield* Logins.holdProven(person);
   const pending = yield* opened(request);
   const { applicationId } = pending;
   const { name } = yield* asked(applicationOf(applicationId));

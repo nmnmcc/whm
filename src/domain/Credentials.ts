@@ -2,23 +2,40 @@
 import { Schema } from "effect";
 
 import { Realm } from "./Access.ts";
-import { PasskeyProof, PasskeyRequest, PasskeyView } from "./Passkeys.ts";
+import { Language } from "./Language.ts";
+import { PasskeyCreated, PasskeyProof, PasskeyRequest, PasskeyView } from "./Passkeys.ts";
 import { NewPassword, Password, SecondCode, TotpCode } from "./Password.ts";
 import { expects, secretly } from "./Problem.ts";
 import { Email } from "./Text.ts";
+import { CodePurpose } from "./Vocabulary.ts";
 
 export const SignIn = Schema.Struct({ email: Email, password: Password });
 export type SignIn = typeof SignIn.Type;
 
-/** For whom a code is, and whether they want to choose a new password with it instead of only signing in. */
-export const CodeRequest = Schema.Struct({ email: Email, isForPassword: Schema.Boolean });
+/** For whom a code is, and what they want with it. */
+export const CodeRequest = Schema.Struct({ email: Email, purpose: CodePurpose.pick(["sign_in", "password"]) });
 export type CodeRequest = typeof CodeRequest.Type;
+
+/** Who wants an account. */
+export const AccountRequest = Schema.Struct({
+  email: Email,
+  /** In which the mail with the code is written, unless somebody signs in with the address already. */
+  language: Language,
+});
+export type AccountRequest = typeof AccountRequest.Type;
 
 /** How often a code from a mail can be tried. */
 export const codeTries = 5;
 
 /** The six digits from a mail. */
 export const CodeEntry = Schema.Struct({ code: TotpCode });
+
+/** With what somebody new signs in from then on. */
+export const FirstKey = Schema.Union([
+  Schema.Struct({ password: NewPassword }),
+  Schema.Struct({ passkey: PasskeyCreated }),
+]);
+export type FirstKey = typeof FirstKey.Type;
 
 /** What somebody shows besides the first thing: a code of the authenticator or a recovery code, or a passkey. */
 export const SecondStep = Schema.Union([Schema.Struct({ code: SecondCode }), Schema.Struct({ passkey: PasskeyProof })]);
@@ -33,6 +50,8 @@ export const SignInAnswer = Schema.TaggedUnion({
   SecondStep: asked,
   /** They wanted to choose a new password, or have to, as nobody had shown before that the address is theirs. */
   NewPassword: { email: Email },
+  /** They wanted an account, and nobody signs in with the address yet. */
+  NewAccount: { email: Email },
 });
 export type SignInAnswer = typeof SignInAnswer.Type;
 
@@ -49,9 +68,10 @@ export type PasswordChoice = typeof PasswordChoice.Type;
 export const BegunSignIn = Schema.TaggedUnion({
   /** Nothing, or it is over. */
   Nothing: {},
-  /** A code was sent, if the address belongs to somebody. */
+  /** A code was sent, if the address belongs to somebody or is for a new account. */
   Code: {
-    ...CodeRequest.fields,
+    email: Email,
+    purpose: CodePurpose,
     /** From where it comes, if wsctl sends mails. */
     sender: Schema.NullOr(Email),
     sentAt: Schema.DateTimeUtc,
@@ -59,6 +79,8 @@ export const BegunSignIn = Schema.TaggedUnion({
   },
   SecondStep: asked,
   NewPassword: PasswordChoice.fields,
+  /** They have shown that the address is theirs, and say next who they are. */
+  NewAccount: { email: Email, expiresAt: Schema.DateTimeUtc },
 });
 export type BegunSignIn = typeof BegunSignIn.Type;
 
@@ -124,6 +146,28 @@ export type ResetAnswer = typeof ResetAnswer.Type;
 export const PasswordChange = Schema.Struct({ password: NewPassword });
 
 export const EmailChange = Schema.Struct({ email: Email });
+
+/** What the link does that was sent to an address, for whoever is signed in and has asked for it. */
+export const AddressProof = Schema.Struct({
+  /** With what they sign in now. It is the same if they only show that it is theirs. */
+  from: Email,
+  to: Email,
+  /** Where the mails about their accounts go, which changes nothing of. */
+  accounts: Schema.Array(Email),
+  /** Until when whoever reads the mails at the address of now could take it back. Nobody can if it was never shown to be theirs. */
+  returnableUntil: Schema.NullOr(Schema.DateTimeUtc),
+});
+export type AddressProof = typeof AddressProof.Type;
+
+/** A change of an address that can still be taken back. */
+export const AddressReturn = Schema.Struct({
+  /** With what they signed in before, and do again. */
+  email: Email,
+  /** With what they sign in until then. */
+  current: Email,
+  until: Schema.DateTimeUtc,
+});
+export type AddressReturn = typeof AddressReturn.Type;
 
 /** The secret that an authenticator keeps, in Base32. */
 export const TotpSecret = Schema.Redacted(Schema.String).check(

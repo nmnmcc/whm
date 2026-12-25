@@ -1,11 +1,12 @@
 /** What customers do with their account and their tickets. */
 import { assert, layer } from "@effect/vitest";
-import { DateTime, Effect, String, Struct } from "effect";
+import { DateTime, Effect, Number, Option, String, Struct } from "effect";
 import type { Page } from "playwright-core";
 
 import { open, password } from "#demo/Browser";
 import { signIn as enter } from "#demo/Browser";
 import { hanako, joao, lena, staffEmail, written } from "#demo/Sample";
+import { idleHeader } from "#domain/api/Access";
 import { NetworkIssueInput } from "#domain/NetworkIssues";
 import { StaffReplyInput } from "#domain/Support";
 
@@ -52,6 +53,93 @@ layer(services, {
       yield* signIn(context, url, "customer", hanako);
       yield* come;
       assert.strictEqual(yield* asked(() => text.inputValue()), "");
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("lead whoever is not signed in any more to the sign-in, but keep what is not saved", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en", viewport: wide });
+      yield* signIn(context, url, "customer", lena);
+      const page = yield* opened(context);
+      const dialogs: Array<string> = [];
+      page.on("dialog", (dialog) => {
+        dialogs.push(dialog.type());
+        void dialog.accept();
+      });
+      yield* asked(() => page.clock.install());
+      const over = page.getByRole("alertdialog", { name: "Nicht angemeldet" });
+      /** So long that every page has asked for something by itself. */
+      const later = asked(() => page.clock.runFor("00:30"));
+
+      yield* asked(() => page.goto(at("/tickets/new"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.locator("main form select").first().selectOption({ index: 1 }));
+      const message = page.locator('main form [name="message"]');
+      yield* asked(() => page.locator('main form [name="subject"]').fill("A question"));
+      yield* asked(() => message.fill("Where do I begin?"));
+      yield* asked(() => context.clearCookies());
+      yield* later;
+      // Whoever is still writing is left alone.
+      assert.isFalse(yield* asked(() => over.isVisible()));
+      const submit = asked(() => page.locator("main form button[type=submit]").click());
+      yield* submit;
+      const [door] = yield* asked(() =>
+        Promise.all([context.waitForEvent("page"), over.getByRole("link", { name: "Anmelden" }).click()]),
+      );
+      yield* asked(() => door.waitForURL("**/login?next=*"));
+      yield* later;
+      yield* asked(() => over.waitFor({ state: "hidden" }));
+      yield* signIn(context, url, "customer", lena);
+      assert.strictEqual(yield* asked(() => message.inputValue()), "Where do I begin?");
+      yield* submit;
+      yield* asked(() => page.waitForURL(/\/tickets\/[A-Z\d]+$/u));
+      assert.deepStrictEqual(dialogs, []);
+
+      // Without anything to lose, the page makes way for the sign-in, which leads back to it.
+      yield* asked(() => page.goto(at("/invoices"), { waitUntil: "networkidle" }));
+      yield* asked(() => context.clearCookies());
+      yield* later;
+      yield* asked(() => page.waitForURL("**/login?next=*"));
+      assert.deepStrictEqual(dialogs, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("are asked for what is new also while nobody is there, and say so", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      yield* Effect.forEach(
+        [
+          { side: "customer", email: lena, path: "/", polled: "**/api/sign-in/requests" },
+          { side: "staff", email: staffEmail, path: "/admin", polled: "**/api/staff/notices" },
+        ] as const,
+        ({ email, path, polled, side }) =>
+          Effect.gen(function* () {
+            const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en", viewport: wide });
+            yield* signIn(context, url, side, email);
+            const page = yield* opened(context);
+            yield* asked(() => page.clock.install());
+            yield* asked(() => page.goto(at(path), { waitUntil: "networkidle" }));
+            /** How many seconds ago somebody was there, as the page says when it next asks by itself. */
+            const said = Effect.fnUntraced(function* (passes: string) {
+              const [request] = yield* asked(() =>
+                Promise.all([page.waitForRequest(polled), page.clock.fastForward(passes)]),
+              );
+              const told = yield* asked(() => request.headerValue(idleHeader));
+              return Option.getOrThrow(Number.parse(told ?? ""));
+            });
+            assert.isAtLeast(yield* said("20:00"), 1200, side);
+            yield* asked(() => page.keyboard.press("Shift"));
+            assert.isAtMost(yield* said("02:00"), 200, side);
+            // A real wheel turns some time after it was asked to.
+            yield* Effect.forEach(["wheel", "touchmove", "pointerdown"], (sign) =>
+              Effect.gen(function* () {
+                assert.isAtLeast(yield* said("20:00"), 1200, side);
+                yield* asked(() => page.locator("main").dispatchEvent(sign));
+                assert.isAtMost(yield* said("02:00"), 200, `${side} ${sign}`);
+              }),
+            );
+          }),
+      );
     }).pipe(Effect.scoped),
   );
 
@@ -414,7 +502,8 @@ layer(services, {
       yield* asked(() => front.locator("button[type=submit]").click());
       const code = yield* asked(() => front.locator("li code").first().innerText());
       // Once the codes are kept, the list says what is different now.
-      yield* asked(() => front.locator("button:has-text('Guardados')").click());
+      yield* asked(() => front.getByRole("checkbox", { name: "Salvos" }).check());
+      yield* asked(() => front.getByRole("button", { name: "Concluir" }).click());
       yield* asked(() => page.waitForURL(`${url}/account/security`));
       yield* asked(() => page.locator("main li:has(a[href*='edit=passkeys'])", { hasText: "Work laptop" }).waitFor());
 
@@ -554,6 +643,9 @@ layer(services, {
       const entry = yield* entryOf();
       yield* asked(() => page.goto(entry));
       yield* asked(() => page.waitForURL("**/invoices"));
+      // It lets nobody in again, and says that it was used.
+      yield* asked(() => page.goto(entry));
+      yield* asked(() => page.locator("main .status-bad").waitFor());
       yield* asked(() => page.goto(at("/account?edit=entryLinks"), { waitUntil: "networkidle" }));
       const choice = page.locator("dialog[open] form:has([type=checkbox])");
       const save = asked(() => choice.locator("button[type=submit]").click());

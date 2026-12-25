@@ -12,7 +12,8 @@ export const blank: ProjectInput = {
   dueOn: null,
   serviceId: null,
   draft: null,
-  costs: { terms: { _tag: "Hours", rate: null }, hours: null },
+  costs: null,
   ticketId: null,
+  taskListId: null,
   tasks: [],
 };

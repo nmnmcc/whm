@@ -59,7 +59,7 @@ lists and names of countries are written by `words.format`. Styles use logical p
 
 A page is a component with the name of its route. What can be known from the address, the queries or the props is not in its
 state. Forms are made from the schema of what they send (`components/Form.ts`, `components/Fields.ts`), so the rules are never written
-twice. Every command makes everything on the page fresh (`Everything`).
+twice. Every command makes everything on the page fresh, once nobody is on the way to another one (`Everything`).
 
 The pages wear wsctl's own design: black on white with one red, square corners, and grounds instead of frames and
 shadows (`style/index.css`, `style/grounds.css`). No component library is used: menus, dialogs, selects, dates and

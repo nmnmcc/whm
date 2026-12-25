@@ -33,9 +33,9 @@ export const account: CustomerTexts["account"] = {
     isConfirmed: "已验证",
     isUnconfirmed: "未验证",
     next: "新的电子邮箱",
-    hint: "用于登录；通过链接验证",
+    hint: "用于登录；通过链接验证后生效",
     save: "保存",
-    done: "已更改；验证链接已发送",
+    done: "验证链接已发送；验证前旧邮箱继续有效",
   },
   address: {
     title: "接收邮件的地址",

@@ -12,7 +12,7 @@ import { Head } from "#components/Record";
 import { Words } from "#components/Words";
 import { Extension as ExtensionName } from "#domain/Text";
 
-import { commands, queries, removals } from "../../Client.ts";
+import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { EditExtension, EditForm, ExtensionInputs, filled } from "./ExtensionForm.ts";
@@ -24,7 +24,7 @@ class GetExtension extends UiHttpApi.QueryService<GetExtension>()("staff/GetExte
   endpoint: "extension",
 }) {}
 class RemoveExtension extends UiHttpApi.CommandService<RemoveExtension>()("staff/RemoveExtension", {
-  ...removals,
+  ...commands,
   group: "catalog",
   endpoint: "removeExtension",
 }) {}

@@ -34,15 +34,14 @@ export const SignInCode = Html.component({
     },
     view: (h) => {
       const { words } = h.reads;
-      const { for: purpose, ...search } = h.props.route.search;
-      const isForPassword = purpose === "password";
+      const { for: purpose = "sign_in", ...search } = h.props.route.search;
       const { begun } = h.queries;
       return Page(h, {
         props: {
           title: titleOf(
             words,
             Option.getOrElse(AsyncResult.value(begun), () => nothing),
-            isForPassword,
+            purpose,
           ),
         },
         view: (page) =>
@@ -50,7 +49,7 @@ export const SignInCode = Html.component({
             page.title(h.h1),
             Loaded(h, words, begun, (now) =>
               Steps(h, now, {
-                isForPassword,
+                purpose,
                 back: null,
                 lost: CustomerRoute.Recover.href({ search }),
                 entered: Message.Entered(),

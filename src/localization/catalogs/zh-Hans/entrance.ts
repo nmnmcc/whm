@@ -10,7 +10,7 @@ export const entrance: Entrance = {
     mailCode: "邮箱验证码",
     withPassword: "密码登录",
     reset: "重设密码",
-    register: "创建账户",
+    register: "新建账户",
     customers: "客户登录",
   },
   code: {
@@ -135,8 +135,13 @@ export const entrance: Entrance = {
     codes: {
       title: "恢复码",
       fresh: "恢复码",
-      freshHint: "仅显示一次；每个仅可使用一次",
+      made: "生成",
+      shown: "显示",
+      once: "仅一次",
+      save: "下载",
+      print: "打印",
       kept: "已保存",
+      done: "完成",
       renew: "新建恢复码",
       question: "新的恢复码",
       consequence: "现有恢复码将失效",

@@ -2,7 +2,7 @@
  * Texts with the marks of Markdown. They are read into a tree, and only that
  * is ever drawn. HTML in them stays the text that it is.
  */
-import { Array, Match, pipe, Schema, String } from "effect";
+import { Array, Match, Option, pipe, Schema, String } from "effect";
 import type { Markdown } from "effect/ui/html";
 import { parseMarkdownLenient } from "effect/ui/html/MarkdownParser";
 
@@ -44,6 +44,72 @@ const contentsIn = (block: Markdown.Block): ReadonlyArray<string | ReadonlyArray
 
 const textsIn = (block: Markdown.Block): ReadonlyArray<string> =>
   Array.map(contentsIn(block), (content) => (typeof content === "string" ? content : textOf(content)));
+
+/** The same with the addresses of its links, where nobody can follow them. */
+const spelled = (content: ReadonlyArray<Markdown.Inline>): string =>
+  Array.join(
+    Array.map(content, (inline) => {
+      if (inline._tag === "HardBreak") return "\n";
+      if (inline._tag !== "Link") return "content" in inline ? spelled(inline.content) : wordsOf(inline);
+      const said = textOf(inline.content);
+      return Array.contains([said, `mailto:${said}`], inline.url) ? said : `${said} (${inline.url})`;
+    }),
+    "",
+  );
+
+const plainIn = (blocks: ReadonlyArray<Markdown.Block>, between: string): string =>
+  Array.join(Array.map(blocks, plainBlock), between);
+
+const plainBlock = (block: Markdown.Block): string =>
+  Match.valueTags(block, {
+    Heading: ({ content }) => spelled(content),
+    Paragraph: ({ content }) => spelled(content),
+    CodeBlock: ({ value }) => value,
+    List: ({ isOrdered, items, startNumber }) =>
+      Array.join(
+        Array.map(items, ({ blocks }, index) => {
+          const mark = isOrdered ? `${Option.getOrElse(startNumber, () => 1) + index}.` : "•";
+          return `${mark} ${plainIn(blocks, "\n")}`;
+        }),
+        "\n",
+      ),
+    Blockquote: ({ blocks }) =>
+      Array.join(
+        Array.map(Array.fromIterable(String.linesIterator(plainIn(blocks, "\n"))), (line) => `> ${line}`),
+        "\n",
+      ),
+    Island: ({ blocks }) => plainIn(blocks, "\n"),
+    Table: ({ bodyRows, headerRow }) =>
+      Array.join(
+        Array.map([headerRow, ...bodyRows], ({ cells }) =>
+          Array.join(
+            Array.map(cells, ({ content }) => spelled(content)),
+            " | ",
+          ),
+        ),
+        "\n",
+      ),
+    ThematicBreak: () => "",
+  });
+
+/**
+ * A text for paper, where nothing is bold or can be clicked: its paragraphs, a line for each point of a list, and the
+ * addresses of links.
+ *
+ * **Example** (An answer with a list and a link)
+ *
+ * ```ts
+ * import { deepStrictEqual } from "node:assert/strict";
+ *
+ * import { plainOf } from "#domain/Markdown";
+ *
+ * deepStrictEqual(
+ *   plainOf("**Two** steps:\n\n1. Log in\n2. Read [the guide](https://example.com/guide)"),
+ *   "Two steps:\n\n1. Log in\n2. Read the guide (https://example.com/guide)",
+ * );
+ * ```
+ */
+export const plainOf = (text: string): string => plainIn(read(text).blocks, "\n\n");
 
 /** A heading with the name by which a link finds it. */
 export interface Chapter {

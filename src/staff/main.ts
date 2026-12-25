@@ -6,6 +6,7 @@ import { BrowserRouter, HtmlHydrate } from "effect/ui/html";
 import { Confirmer } from "#components/Confirming";
 import { PictureRoute } from "#components/Pictures";
 import { RegistrarClient } from "#components/RegistrarClient";
+import { SessionStanding } from "#components/SessionOver";
 import { SharedClient } from "#components/SharedClient";
 import { baseOf, container, embedded, http, logging, orStuck, storage, takeOver } from "#components/Start";
 import { CustomerRoute } from "#customer/routes";
@@ -37,7 +38,7 @@ const page = Effect.gen(function* () {
   });
   const clients = Layer.mergeAll(StaffClient.layer, RegistrarClient.forStaff, SharedClient.layer).pipe(
     Layer.provide(http(base, catalog.shared.common)),
-    Layer.provideMerge(Confirmer.layer),
+    Layer.provideMerge(Layer.merge(Confirmer.layer, SessionStanding.layer)),
   );
   return Layer.effectDiscard(taken).pipe(
     Layer.provide([BrowserRouter.layer({ routes: StaffRoute, base }), clients, storage]),

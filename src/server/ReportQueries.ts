@@ -273,10 +273,9 @@ const yearBefore = (question: Question): Question => ({
 /** How many of the tickets are not done. */
 const stillOpen = sql`count(*) filter (where ${ticketStatuses.meaning} <> 'done')`;
 
-/** Hours of time that has ended, from whole minutes as time is billed. */
+/** Hours of time that has ended. */
 const hoursOf = (isCounted: SQL = sql`true`) =>
-  sql`round(coalesce(sum(round(extract(epoch from ${timeEntries.endedAt} - ${timeEntries.startedAt}) / 60))
-    filter (where ${isCounted}), 0) / 60, 2)`;
+  sql`round(coalesce(sum(${timeEntries.minutes}) filter (where ${isCounted}), 0) / 60.0, 2)`;
 
 /** A month as long as months are on average, in days. */
 const daysInMonth = sql`30.4375`;
@@ -1043,7 +1042,7 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
     from: sql`from ${timeEntries}
       join ${projects} on ${projects.id} = ${timeEntries.projectId}
       left join ${admins} on ${admins.id} = ${timeEntries.adminId}
-      where ${timeEntries.endedAt} is not null and ${within(timeEntries.startedAt, question)}
+      where ${timeEntries.minutes} is not null and ${timeEntries.workedOn} between ${question.from} and ${question.until}
       group by ${admins.id}, ${projects.id}
       order by ${admins.name}, ${admins.id}, ${hoursOf()} desc, ${projects.id}`,
   }),

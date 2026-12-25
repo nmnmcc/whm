@@ -1,6 +1,6 @@
 /** Where people are signed in, for how long, and from where staff get in. */
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Option, Redacted, Ref, Schema, Struct } from "effect";
+import { Array, DateTime, Effect, Option, Redacted, Ref, Schema, Struct } from "effect";
 import { TestClock } from "effect/testing";
 
 import { Forbidden, NotFound, Refused } from "#domain/Errors";
@@ -32,14 +32,18 @@ const asAdmin = ({ id }: { readonly id: AdminId }, ip = office) => as({ _tag: "A
 const asUser = ({ id }: { readonly id: UserId }) => as({ _tag: "User", id, contactId: null, ip: elsewhere });
 
 /** Signs somebody in with a browser that has kept who used it before. */
-const begin = (person: Person, before: ReadonlyArray<string> = [person.id], ip = office) =>
+const begin = (person: Person, by: ReadonlyArray<string> = [person.id], ip = office) =>
   operation(Sessions.begin(person)).pipe(
     as({ _tag: "Guest", ip }),
-    Effect.provideService(Arrivals.Arrival, { device: firefox, before }),
+    Effect.provideService(Arrivals.Arrival, {
+      device: firefox,
+      before: Array.map(by, (id) => ({ id, at: DateTime.makeUnsafe(0) })),
+    }),
   );
 
 /** Who has used a browser before, by its note. */
-const readers = (note: Redacted.Redacted) => Effect.map(Arrivals.read("", note), Struct.get("before"));
+const readers = (note: Redacted.Redacted) =>
+  Effect.map(Arrivals.read("", note), ({ before }) => Array.map(before, Struct.get("id")));
 
 const placesOf = (person: Person, here: Redacted.Redacted | null = null) => inquiry(Sessions.list(person, here));
 

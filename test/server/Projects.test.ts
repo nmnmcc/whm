@@ -7,7 +7,7 @@ import { TestClock } from "effect/testing";
 
 import * as Amount from "#domain/Amount";
 import { customerCookie } from "#domain/api/Access";
-import { CalendarDate } from "#domain/CalendarDate";
+import { addDays, CalendarDate } from "#domain/CalendarDate";
 import type { CustomerId, ProjectId, ProjectTaskId, TimeEntryId, UserId } from "#domain/Ids";
 import { Page } from "#domain/Page";
 import type { Permission } from "#domain/Permission";
@@ -16,15 +16,19 @@ import {
   type OwnProjectFilter,
   OwnProjectView,
   limitOf,
+  minutesIn,
   type ProjectCosts,
   type ProjectEdit,
+  type ProjectFilter,
   type ProjectInput,
+  type ProjectTaskFilter,
+  type ProjectView,
   type TaskAnswerInput,
 } from "#domain/Projects";
 import { noTargets } from "#domain/ReplyTimes";
 import type { Cell, ReportName } from "#domain/Reports";
 import { CurrencyCode, Email } from "#domain/Text";
-import type { PriceInvoicing } from "#domain/Vocabulary";
+import type { PriceInvoicing, ProjectPart } from "#domain/Vocabulary";
 import { always } from "#domain/WorkTime";
 import * as Attachments from "#server/Attachments";
 import * as Currencies from "#server/Currencies";
@@ -33,6 +37,7 @@ import * as tables from "#server/database/schema/index";
 import * as Filing from "#server/Filing";
 import { Backend } from "#server/http/Backend";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
+import * as ProjectList from "#server/ProjectList";
 import * as Projects from "#server/Projects";
 import * as ProjectTime from "#server/ProjectTime";
 import * as ReplyTimes from "#server/ReplyTimes";
@@ -92,26 +97,58 @@ const enter = (
   id: ProjectId,
   {
     ago = 0,
+    isCharged = true,
     minutes,
     taskId = null,
-  }: { readonly minutes: number; readonly ago?: number; readonly taskId?: ProjectTaskId | null },
+  }: {
+    readonly minutes: number;
+    readonly ago?: number;
+    readonly taskId?: ProjectTaskId | null;
+    readonly isCharged?: boolean;
+  },
 ) =>
   Effect.gen(function* () {
     const now = yield* DateTime.now;
     const endedAt = DateTime.subtract(now, { minutes: ago });
+    const span = { _tag: "Clock", startedAt: DateTime.subtract(endedAt, { minutes }), endedAt } as const;
     return yield* by(member, (who) =>
-      ProjectTime.enter(
-        id,
-        { adminId: member.id, taskId, startedAt: DateTime.subtract(endedAt, { minutes }), endedAt },
-        who,
-      ),
+      ProjectTime.enter(id, { adminId: member.id, taskId, span, note: "", isCharged }, who),
     );
   });
+
+/** How long each entry of time is, and nothing for a timer that runs. */
+const lengthsOf = (time: ProjectView["time"]) =>
+  Effect.map(DateTime.now, (now) =>
+    Array.map(time, ({ span }) => (span._tag === "Running" ? null : minutesIn(span, now))),
+  );
 
 const bill = (member: Projects.Member, id: ProjectId, entries: ReadonlyArray<TimeEntryId>, rate: number) =>
   by(member, (who) =>
     ProjectTime.bill(id, { entries, rate: Amount.Price.make(rate), taxable: false, invoicing: "now" }, who),
   );
+
+const start = (member: Projects.Member, id: ProjectId, on: ProjectTaskId | null) =>
+  by(member, (who) => ProjectTime.start(id, { taskId: on }, who));
+
+const post = (
+  member: Projects.Member,
+  id: ProjectId,
+  message: string,
+  toCustomer: boolean,
+  files: ReadonlyArray<string> = [],
+) =>
+  Attachments.withFiles(
+    Array.map(files, (name) => ({ name, content: Stream.make(new TextEncoder().encode("9.99")) })),
+    (kept) => by(member, (who) => Projects.post(id, { message, toCustomer }, kept, who)),
+    "attachments",
+  );
+
+const show = (member: Projects.Member, id: ProjectId, part: ProjectPart, shows: boolean) =>
+  by(member, (who) => Projects.show(id, part, shows, who));
+
+const projectsFor = (member: Projects.Member, filter: ProjectFilter) => seen(member, () => ProjectList.list(filter));
+
+const counted = (member: Projects.Member) => seen(member, () => ProjectList.counts);
 
 const switchOn = World.setRules({ projects: true, projectsShown: ["tasks"] });
 
@@ -128,6 +165,109 @@ layer(World.layer, { buildPerTest: true })("Projects", (test) => {
       assert.strictEqual(yield* Desk.answerOf(begin(ada)), "done");
     }),
   );
+  test.effect("are listed by how they stand, who works on them, when they are due and what is not billed yet", () =>
+    Effect.gen(function* () {
+      yield* switchOn;
+      const ada = yield* addMember("Ada");
+      const grace = yield* addMember("Grace", ["projects", "projects.change"]);
+      const { id: lena } = yield* World.addCustomer("Lena Schmidt");
+      const today = CalendarDate.make("2025-01-15");
+
+      const shop = yield* begin(ada, {
+        title: "Shop",
+        customerId: lena,
+        assigneeId: grace.id,
+        dueOn: addDays(today, 3),
+      });
+      const move = yield* begin(ada, {
+        title: "Move",
+        customerId: lena,
+        startsOn: addDays(today, -13),
+        dueOn: addDays(today, -1),
+      });
+      const ideas = yield* begin(ada, { title: "Ideas" });
+      const old = yield* begin(ada, { title: "Old", status: "done" });
+      yield* by(ada, (who) => Projects.setCosts(shop, { terms: hourly(6000), hours: null }, who));
+      yield* by(ada, (who) => Projects.setCosts(move, fixed(40_000, "done"), who));
+
+      const task = yield* addTask(ada, shop, "Write the texts");
+      const asked = yield* by(ada, (who) =>
+        Projects.addTask(
+          shop,
+          { title: "Send the pictures", assigneeId: "customer", dueOn: addDays(today, -2), checklist: [] },
+          who,
+        ),
+      );
+      yield* enter(ada, shop, { minutes: 30, taskId: task });
+      yield* enter(ada, shop, { minutes: 15, isCharged: false });
+      yield* start(grace, shop, task);
+
+      const titled = (filter: ProjectFilter, member = ada) =>
+        Effect.map(projectsFor(member, filter), ({ entries }) => Array.map(entries, Struct.get("title")));
+      const byDay = { order: { by: "dueOn", isDescending: false } } as const;
+
+      assert.deepStrictEqual(yield* titled({}), ["Old", "Ideas", "Move", "Shop"]);
+      // What is due on no day comes last.
+      assert.deepStrictEqual(yield* titled({ state: "unfinished", ...byDay }), ["Move", "Shop", "Ideas"]);
+      assert.deepStrictEqual(yield* titled({ state: "finished" }), ["Old"]);
+      assert.deepStrictEqual(yield* titled({ state: "done" }), ["Old"]);
+      assert.deepStrictEqual(yield* titled({ state: "waiting" }), ["Shop"]);
+      assert.deepStrictEqual(yield* titled({ assigneeId: grace.id }), ["Shop"]);
+      assert.deepStrictEqual(yield* titled({ only: "mine" }, grace), ["Shop"]);
+      assert.deepStrictEqual(yield* titled({ due: "late" }), ["Move"]);
+      assert.deepStrictEqual(yield* titled({ due: "week", ...byDay }), ["Move", "Shop"]);
+      assert.deepStrictEqual(yield* titled({ billing: "unbilled" }), ["Move", "Shop"]);
+      assert.deepStrictEqual(yield* titled({ search: "schmidt" }), ["Move", "Shop"]);
+
+      // Only time that has ended and is charged is not billed yet, and all of it was worked.
+      const { entries } = yield* projectsFor(ada, { search: "shop" });
+      const [entry] = entries;
+      assert.lengthOf(entries, 1);
+      World.isWith(entry ?? {}, { minutes: 45, isWaiting: true, progress: { tasks: 2, done: 0 } });
+      assert.strictEqual(entry?.unbilled?.amount, 3000);
+      assert.deepStrictEqual(
+        Array.map(entry?.timers ?? [], ({ admin }) => admin?.name),
+        ["Grace"],
+      );
+
+      const open = (filter: ProjectTaskFilter, member = ada) =>
+        Effect.map(
+          seen(member, () => ProjectList.tasks(filter)),
+          ({ entries: found }) => Array.map(found, Struct.get("title")),
+        );
+      yield* addTask(ada, old, "Never done");
+      yield* by(ada, (who) =>
+        Projects.addTask(ideas, { title: "Collect", assigneeId: ada.id, dueOn: null, checklist: [] }, who),
+      );
+      assert.deepStrictEqual(yield* open({}), ["Send the pictures", "Write the texts", "Collect"]);
+      assert.deepStrictEqual(yield* open({}, grace), ["Send the pictures", "Write the texts"]);
+      assert.deepStrictEqual(yield* open({ only: "mine" }), ["Collect"]);
+      assert.deepStrictEqual(yield* open({ holder: "customer" }), ["Send the pictures"]);
+      assert.deepStrictEqual(yield* open({ projectId: ideas }), ["Collect"]);
+      // The words may be of the task and of its project.
+      assert.deepStrictEqual(yield* open({ search: "shop texts" }), ["Write the texts"]);
+      assert.deepStrictEqual(yield* open({ search: "ideas texts" }), []);
+      assert.deepStrictEqual(yield* open({ due: "late" }), ["Send the pictures"]);
+
+      // Whoever begins a project watches it, so that it is theirs too.
+      assert.deepStrictEqual(yield* counted(ada), {
+        projects: { unfinished: 3, mine: 3, waiting: 1, late: 1, unbilled: 2, finished: 1 },
+        tasks: { all: 3, mine: 1, late: 1, week: 1 },
+      });
+      assert.deepStrictEqual(yield* counted(grace), {
+        projects: { unfinished: 1, mine: 1, waiting: 1, late: 0, unbilled: 1, finished: 0 },
+        tasks: { all: 2, mine: 0, late: 1, week: 1 },
+      });
+
+      // A price that does not wait until the project is done is billed at once.
+      yield* by(ada, (who) => Projects.setCosts(move, fixed(40_000, "next"), who));
+      assert.deepStrictEqual(yield* titled({ billing: "unbilled" }), ["Shop"]);
+
+      yield* by(ada, (who) => Projects.tick(shop, asked, true, who));
+      assert.deepStrictEqual(yield* titled({ state: "waiting" }), []);
+      assert.deepStrictEqual(yield* open({ holder: "customer" }), []);
+    }),
+  );
 
   test.effect("are seen by whoever works on them, and all of them only by those who may", () =>
     Effect.gen(function* () {
@@ -139,7 +279,7 @@ layer(World.layer, { buildPerTest: true })("Projects", (test) => {
       const other = yield* begin(lead, { title: "Mail migration" });
       const titlesFor = (member: Projects.Member) =>
         Effect.map(
-          seen(member, (who) => Projects.list({}, who)),
+          seen(member, () => ProjectList.list({})),
           ({ entries }) => Array.map(entries, Struct.get("title")),
         );
       assert.deepStrictEqual(yield* titlesFor(grace), ["Website relaunch"]);
@@ -169,20 +309,57 @@ layer(World.layer, { buildPerTest: true })("Projects", (test) => {
       const ada = yield* addMember("Ada");
       const one = yield* begin(ada);
       const other = yield* begin(ada, { title: "Mail migration" });
-      const results = yield* Effect.all(
-        [
-          Desk.answerOf(by(ada, (who) => ProjectTime.start(one, { taskId: null }, who))),
-          Desk.answerOf(by(ada, (who) => ProjectTime.start(other, { taskId: null }, who))),
-        ],
-        { concurrency: 2 },
-      );
-      assert.sameMembers(results, ["done", "time_entries_one_running"]);
-      const running = results[0] === "done" ? one : other;
+      yield* Effect.forEach([one, other], (id) => start(ada, id, null), { concurrency: 2 });
+      const isRunning = (id: ProjectId) =>
+        Effect.map(
+          seen(ada, (who) => Projects.view(id, who)),
+          ({ time }) => Array.isReadonlyArrayNonEmpty(time),
+        );
+      const [running = assert.fail("No timer runs"), ...more] = yield* Effect.filter([one, other], isRunning);
+      assert.deepStrictEqual(more, []);
       yield* TestClock.adjust("95 minutes");
       yield* by(ada, (who) => ProjectTime.stop(running, who));
-      const { time } = yield* seen(ada, (who) => Projects.view(running, who));
-      assert.strictEqual(Projects.minutesOf(time), 95);
+      const lengths = Effect.flatMap(
+        seen(ada, (who) => Projects.view(running, who)),
+        ({ time }) => lengthsOf(time),
+      );
+      assert.deepStrictEqual(yield* lengths, [95]);
+      // Whoever has only pressed the wrong button has not worked.
+      yield* start(ada, running, null);
+      assert.deepStrictEqual(yield* lengths, [null, 95]);
+      yield* TestClock.adjust("20 seconds");
+      yield* by(ada, (who) => ProjectTime.stop(running, who));
+      assert.deepStrictEqual(yield* lengths, [95]);
       assert.strictEqual(yield* Desk.answerOf(by(ada, (who) => ProjectTime.stop(running, who))), "NotFound");
+    }),
+  );
+
+  test.effect("end the timer of whoever begins with something else", () =>
+    Effect.gen(function* () {
+      yield* switchOn;
+      const ada = yield* addMember("Ada");
+      const grace = yield* addMember("Grace");
+      const one = yield* begin(ada);
+      const other = yield* begin(ada, { title: "Mail migration" });
+      const taskId = yield* addTask(ada, one, "Design");
+      const times = (id: ProjectId) =>
+        Effect.gen(function* () {
+          const { time } = yield* seen(ada, (who) => Projects.view(id, who));
+          const names = Array.map(time, ({ admin }) => admin?.name);
+          return Array.zip(names, yield* lengthsOf(time));
+        });
+      yield* start(grace, one, null);
+      yield* start(ada, one, taskId);
+      yield* TestClock.adjust("20 minutes");
+      yield* start(ada, other, null);
+      assert.deepStrictEqual(yield* times(one), [
+        ["Ada", 20],
+        ["Grace", null],
+      ]);
+      assert.deepStrictEqual(yield* times(other), [["Ada", null]]);
+      yield* TestClock.adjust("5 minutes");
+      yield* start(ada, one, null);
+      assert.deepStrictEqual(yield* times(other), [["Ada", 5]]);
     }),
   );
 
@@ -209,7 +386,8 @@ layer(World.layer, { buildPerTest: true })("Projects", (test) => {
       assert.deepStrictEqual(Array.map(invoices ?? [], Struct.get("isLinked")), [false]);
 
       const now = yield* DateTime.now;
-      const changed = { adminId: ada.id, taskId: null, startedAt: DateTime.subtract(now, { hours: 2 }), endedAt: now };
+      const span = { _tag: "Clock", startedAt: DateTime.subtract(now, { hours: 2 }), endedAt: now } as const;
+      const changed = { adminId: ada.id, taskId: null, span, note: "", isCharged: true };
       assert.strictEqual(
         yield* Desk.answerOf(by(ada, (who) => ProjectTime.edit(id, first, changed, who))),
         "time_entries_billed",
@@ -221,6 +399,50 @@ layer(World.layer, { buildPerTest: true })("Projects", (test) => {
       assert.strictEqual(yield* Desk.answerOf(bill(ada, id, [first], 100)), "time_entries_billed");
       // Nothing of it goes away with the project either.
       assert.strictEqual(yield* Desk.answerOf(by(ada, (who) => Projects.remove(id, who))), "time_entries_billed");
+    }),
+  );
+
+  test.effect("take time of a day whose hours nobody has noted, and charge only what costs something", () =>
+    Effect.gen(function* () {
+      yield* switchOn;
+      const ada = yield* addMember("Ada");
+      const { id: customerId } = yield* World.addCustomer();
+      const id = yield* begin(ada, { customerId });
+      const design = yield* addTask(ada, id, "Design");
+      const today = CalendarDate.make("2025-01-15");
+      const onDay = (day: CalendarDate) =>
+        by(ada, (who) =>
+          ProjectTime.enter(
+            id,
+            {
+              adminId: ada.id,
+              taskId: null,
+              span: { _tag: "Day", day, minutes: 75 },
+              note: "Mended what we had broken",
+              isCharged: false,
+            },
+            who,
+          ),
+        );
+      assert.strictEqual(yield* Desk.answerOf(onDay(addDays(today, 1))), "time_in_future");
+      const free = yield* onDay(today);
+      assert.strictEqual(yield* Desk.answerOf(bill(ada, id, [free], 5000)), "time_free");
+
+      const short = yield* Effect.forEach([200, 300, 400], (ago) =>
+        enter(ada, id, { minutes: 10, ago, taskId: design }),
+      );
+      yield* bill(ada, id, short, 5000);
+      const { time } = yield* seen(ada, (who) => Projects.view(id, who));
+      World.isWith(Option.getOrThrow(Array.findFirst(time, (entry) => entry.id === free)), {
+        span: { _tag: "Day", day: today, minutes: 75 },
+        note: "Mended what we had broken",
+        isCharged: false,
+        billed: null,
+      });
+      // Half an hour is one item of 25.00, of which each third has its share.
+      const billed = Array.flatMap(time, (entry) => (entry.billed === null ? [] : [entry.billed]));
+      assert.deepStrictEqual(Array.map(billed, Struct.get("amount")), [834, 833, 833]);
+      assert.lengthOf(Array.dedupe(Array.map(billed, Struct.get("billableId"))), 1);
     }),
   );
 
@@ -257,7 +479,7 @@ layer(World.layer, { buildPerTest: true })("Projects", (test) => {
       // A ticket that takes in another one is of its projects too, and one that goes to somebody else of none of them.
       const older = yield* Desk.open(lena, department);
       const projectsOf = (ticketId: typeof ticket) =>
-        by(ada, (who) => Projects.list({ ticketId }, who)).pipe(
+        seen(ada, () => ProjectList.list({ ticketId })).pipe(
           Effect.map(({ entries }) => Array.map(entries, ({ title }) => title)),
         );
       const merged = yield* operation(Filing.merge({ tickets: [older.id, ofLena.id] })).pipe(Desk.asAdmin(ada.id));
@@ -278,8 +500,8 @@ layer(World.layer, { buildPerTest: true })("Projects", (test) => {
       const id = yield* begin(ada, { customerId: lena });
       yield* addTask(ada, id, "Design");
       yield* enter(ada, id, { minutes: 10 });
-      yield* by(ada, (who) => Projects.post(id, { message: "Only for us.", toCustomer: false }, who));
-      yield* by(ada, (who) => Projects.post(id, { message: "The design is ready.", toCustomer: true }, who));
+      yield* post(ada, id, "Only for us.", false);
+      yield* post(ada, id, "The design is ready.", true);
       const shown = yield* ownView(lena, id);
       assert.deepStrictEqual(Array.map(shown.tasks ?? [], Struct.get("title")), ["Design"]);
       assert.isNull(shown.time);
@@ -294,6 +516,96 @@ layer(World.layer, { buildPerTest: true })("Projects", (test) => {
 
       yield* World.setRules({ projects: true, projectsShown: null });
       assert.strictEqual(yield* Desk.answerOf(ownView(lena, id)), "NotFound");
+    }),
+  );
+
+  test.effect("show more of one of them, and less of another", () =>
+    Effect.gen(function* () {
+      yield* switchOn;
+      const ada = yield* addMember("Ada");
+      const { id: lena } = yield* World.addCustomer("Lena");
+      const id = yield* begin(ada, { customerId: lena });
+      const other = yield* begin(ada, { customerId: lena, title: "Logo" });
+      yield* addTask(ada, id, "Design");
+      yield* post(ada, id, "Only for us.", false, ["costs.txt"]);
+      yield* post(ada, id, "The design is ready.", true, ["design.txt"]);
+      yield* show(ada, id, "tasks", false);
+      yield* show(ada, id, "files", true);
+      yield* show(ada, id, "messages", true);
+      const { files, messages, tasks } = yield* ownView(lena, id);
+      assert.isNull(tasks);
+      assert.deepStrictEqual(Array.map(messages ?? [], Struct.get("message")), ["The design is ready."]);
+      // What staff keep with a note is theirs.
+      assert.deepStrictEqual(Array.map(files ?? [], Struct.get("name")), ["design.txt"]);
+      const view = yield* seen(ada, (who) => Projects.view(id, who));
+      assert.deepStrictEqual(view.shown, ["files", "messages"]);
+      assert.deepStrictEqual(
+        Array.map(view.messages, (message) => Array.map(message.files, Struct.get("name"))),
+        [["design.txt"], ["costs.txt"]],
+      );
+      const own = (name: string) =>
+        Option.match(
+          Array.findFirst(view.files, (file) => file.name === name),
+          {
+            onNone: () => assert.fail("The file is gone."),
+            onSome: (file) => Desk.answerOf(inquiry(ofAccount(lena)(Projects.ownFile(id, file.id)))),
+          },
+        );
+      assert.strictEqual(yield* own("design.txt"), "done");
+      assert.strictEqual(yield* own("costs.txt"), "NotFound");
+      assert.isNotNull((yield* ownView(lena, other)).tasks);
+
+      // The settings say it for the others, and whether customers see any.
+      yield* World.setRules({ projects: true, projectsShown: ["time"] });
+      assert.isNull((yield* ownView(lena, id)).time);
+      assert.isNotNull((yield* ownView(lena, other)).time);
+      yield* World.setRules({ projects: true, projectsShown: null });
+      assert.strictEqual(yield* Desk.answerOf(ownView(lena, id)), "NotFound");
+      assert.isNull((yield* seen(ada, (who) => Projects.view(id, who))).shown);
+    }),
+  );
+
+  test.effect("do not hide a task from the customer who has to confirm it", () =>
+    Effect.gen(function* () {
+      yield* switchOn;
+      const ada = yield* addMember("Ada");
+      const { id: lena } = yield* World.addCustomer("Lena");
+      const id = yield* begin(ada, { customerId: lena });
+      const task = { title: "Look at the design", assigneeId: "customer", dueOn: null, checklist: [] } as const;
+      const showTasks = (shows: boolean) => Desk.answerOf(show(ada, id, "tasks", shows));
+      const add = Desk.answerOf(by(ada, (who) => Projects.addTask(id, task, who)));
+      assert.strictEqual(yield* showTasks(false), "done");
+      assert.strictEqual(yield* add, "task_unseen");
+      assert.strictEqual(yield* showTasks(true), "done");
+      assert.strictEqual(yield* add, "done");
+      assert.strictEqual(yield* showTasks(false), "task_waiting");
+      const loose = yield* begin(ada);
+      assert.strictEqual(yield* Desk.answerOf(show(ada, loose, "files", true)), "project_without_customer");
+    }),
+  );
+
+  test.effect("change in one thing, and stay as they are in the others", () =>
+    Effect.gen(function* () {
+      yield* switchOn;
+      const ada = yield* addMember("Ada");
+      const { id: lena } = yield* World.addCustomer("Lena");
+      const { id: sam } = yield* World.addCustomer("Sam");
+      const product = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const { id: serviceId } = yield* World.running(lena, product);
+      const id = yield* begin(ada, { customerId: lena, serviceId, assigneeId: ada.id });
+      const edit = (values: ProjectEdit) => Desk.answerOf(by(ada, (who) => Projects.edit(id, values, who)));
+      const dueOn = addDays(blank.startsOn, 10);
+      assert.strictEqual(yield* edit({ dueOn }), "done");
+      const before = yield* seen(ada, (who) => Projects.view(id, who));
+      World.isWith(before, { title: blank.title, dueOn, startsOn: blank.startsOn });
+      assert.strictEqual(before.assignee?.id, ada.id);
+      assert.strictEqual(before.service?.id, serviceId);
+      // The day on which it begins is not in what is sent, and counts all the same.
+      assert.strictEqual(yield* edit({ dueOn: addDays(blank.startsOn, -1) }), "projects_due");
+      assert.strictEqual(yield* edit({ customerId: sam }), "done");
+      const after = yield* seen(ada, (who) => Projects.view(id, who));
+      World.isWith(after, { title: blank.title, dueOn, service: null });
+      assert.strictEqual(after.customer?.id, sam);
     }),
   );
 
@@ -397,8 +709,8 @@ layer(World.layer, { buildPerTest: true })("Projects", (test) => {
       assert.strictEqual((yield* own(lena)).name, "prices.txt");
       assert.strictEqual(yield* Desk.answerOf(own(sam)), "NotFound");
       // What staff write to the customer is told by mail, and what they write to each other is not.
-      yield* by(ada, (who) => Projects.post(id, { message: "Thank you.", toCustomer: true }, who));
-      yield* by(ada, (who) => Projects.post(id, { message: "Cheap!", toCustomer: false }, who));
+      yield* post(ada, id, "Thank you.", true);
+      yield* post(ada, id, "Cheap!", false);
       yield* World.work;
       assert.strictEqual(yield* World.mailsOf("ProjectMessage"), 1);
     }),
@@ -435,8 +747,7 @@ layer(World.layer, { buildPerTest: true })("Projects", (test) => {
         serviceId: service,
         draft: new URL("https://draft.example.com/shop"),
       } as const;
-      const edit = (values: Partial<ProjectEdit>) =>
-        by(ada, (who) => Projects.edit(older, { ...about, ...values }, who));
+      const edit = (values: ProjectEdit) => by(ada, (who) => Projects.edit(older, { ...about, ...values }, who));
       assert.strictEqual(yield* Desk.answerOf(edit({ serviceId: others.id })), "NotFound");
       yield* edit({});
       const entry = yield* enter(ada, older, { minutes: 90 });
@@ -459,9 +770,7 @@ layer(World.layer, { buildPerTest: true })("Projects", (test) => {
       const grace = yield* addMember("Grace");
       const alan = yield* addMember("Alan");
       const id = yield* begin(ada, { assigneeId: grace.id });
-      const told = yield* Desk.telling(
-        by(ada, (who) => Projects.post(id, { message: "@Alan, can you look at it?", toCustomer: false }, who)),
-      );
+      const told = yield* Desk.telling(post(ada, id, "@Alan, can you look at it?", false));
       assert.sameMembers(told, ["StaffProjectMention to Person", "StaffProjectNews to Person"]);
       const { watchers } = yield* seen(ada, (who) => Projects.view(id, who));
       assert.sameMembers(Array.map(watchers, Struct.get("id")), [ada.id, grace.id, alan.id]);
@@ -589,9 +898,8 @@ layer(World.layer, { buildPerTest: true })("Projects", (test) => {
       const euro = CurrencyCode.make("EUR");
       yield* operation(Currencies.add({ code: euro, decimals: 2, rate: 0.5 }));
       const { id: sam } = yield* World.addCustomer("Sam", { currency: euro });
-      const { costs, ...rest } = blank;
-      const { tasks: _tasks, ticketId: _ticketId, ...about } = rest;
-      const id = yield* begin(ada, { costs: { ...costs, hours: 8 } });
+      const { costs: _costs, taskListId: _taskListId, tasks: _tasks, ticketId: _ticketId, ...about } = blank;
+      const id = yield* begin(ada, { costs: { terms: hourly(null), hours: 8 } });
       const costOf = Effect.map(
         seen(ada, (who) => Projects.view(id, who)),
         ({ costs: now }): readonly [ProjectCosts["terms"], number | null] => [now.terms, limitOf(now)],
@@ -697,7 +1005,7 @@ layer(services, { buildPerTest: true })("Projects of customers", (test) => {
       const shop = yield* begin(ada, { customerId: lena, title: "Shop" });
       const blog = yield* begin(ada, { customerId: sam, title: "Blog" });
       yield* addTask(ada, shop, "Design");
-      yield* by(ada, (who) => Projects.post(shop, { message: "Ready.", toCustomer: true }, who));
+      yield* post(ada, shop, "Ready.", true);
       // Jo works in both accounts and may see projects there. Max is in Lena's account, but may not.
       const email = Email.make("jo@example.org");
       const { userId: jo } = yield* Desk.addMember(lena, { name: "Jo", email, permissions: ["projects"] });
@@ -750,7 +1058,7 @@ layer(Post.layer, { buildPerTest: true })("Mails about projects", (test) => {
       yield* World.work;
       yield* Post.clear;
       yield* by(ada, (who) =>
-        Projects.post(id, { message: "@Grace, @Alan: could you check the <b>copy</b>?", toCustomer: false }, who),
+        Projects.post(id, { message: "@Grace, @Alan: could you check the <b>copy</b>?", toCustomer: false }, [], who),
       );
       const task = yield* addTask(ada, id, "Proofread the copy");
       yield* by(ada, (who) => Projects.tick(id, task, true, who));

@@ -708,6 +708,8 @@ const abouts = {
   ResetPassword: ({ link }) => Effect.succeed({ facts: () => ({ link }) }),
   SignInCode: ({ code, device, ip }) =>
     Effect.succeed({ facts: ({ messages }) => ({ code, device: messages.device(device), origin: ip }) }),
+  AccountCode: ({ code, device, ip }) =>
+    Effect.succeed({ facts: ({ messages }) => ({ code, device: messages.device(device), origin: ip }) }),
   PasswordLocked: ({ device, ip, until }) =>
     Effect.succeed({
       facts: ({ format, messages }) => ({
@@ -716,6 +718,17 @@ const abouts = {
         origin: ip,
       }),
     }),
+  SecondStepLocked: Effect.fnUntraced(function* ({ device, ip, realm, until }) {
+    const { href: link } = yield* Site.securityPage(realm);
+    return {
+      facts: ({ format, messages }) => ({
+        until: format.instantWithZone(until),
+        device: messages.device(device),
+        origin: ip,
+        link,
+      }),
+    };
+  }),
   SecondStepsEnding: ({ link, until }) =>
     Effect.succeed({ facts: ({ format }) => ({ until: format.instantWithZone(until), link }) }),
   Invitation: ({ link }) => Effect.succeed({ facts: (_, { address }) => ({ email: address, link }) }),
@@ -725,6 +738,8 @@ const abouts = {
     return { facts: () => ({ customer: customer.name, link }) };
   }),
   EmailChanged: ({ email }) => Effect.succeed({ facts: () => ({ email }) }),
+  EmailReplaced: ({ email, link, until }) =>
+    Effect.succeed({ facts: ({ format }) => ({ email, until: format.instantWithZone(until), link }) }),
   SignInChanged: ({ change }) =>
     Effect.succeed({ facts: ({ messages }) => ({ change: messages.mail.signInChange[change] }) }),
   NewSignIn: Effect.fnUntraced(function* ({ at, device, ip, realm }) {

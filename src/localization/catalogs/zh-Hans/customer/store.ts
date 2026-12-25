@@ -138,7 +138,6 @@ export const store: CustomerTexts["store"] = {
     notes: "备注",
     awaitsTaxId: "增值税号未确认，照常计税",
     toProfile: "资料",
-    agree: "接受服务条款",
     order: "提交订单并付款",
     orderFree: "提交订单",
   },

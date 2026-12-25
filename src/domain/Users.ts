@@ -3,14 +3,13 @@
  * of them, and its owner can let others in. So someone can get into several
  * accounts, or for the time being into none, with one address and password.
  */
-import { Schema, Struct } from "effect";
+import { Schema } from "effect";
 
-import { NewCustomer } from "./Accounts.ts";
 import { LinkToken } from "./Credentials.ts";
 import { CustomerId, UserId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { NewPassword } from "./Password.ts";
-import { reachable } from "./Phone.ts";
+import { Device } from "./Sessions.ts";
 import { Email, Line, OptionalLine } from "./Text.ts";
 
 /** What people say about themselves, apart from any account. */
@@ -30,10 +29,6 @@ export const Membership = Schema.Struct({
 });
 export type Membership = typeof Membership.Type;
 
-/** What someone who is signed in already fills in for a further account. It begins with the address of theirs. */
-export const AccountOpening = reachable(Schema.Struct(Struct.omit(NewCustomer.to.fields, ["email"])));
-export type AccountOpening = typeof AccountOpening.Type;
-
 /** What whoever has the link of an invitation learns of it. */
 export const InvitationView = Schema.Struct({
   /** The name of the account, and of its company if it has one. */
@@ -45,11 +40,10 @@ export const InvitationView = Schema.Struct({
   language: Language,
 });
 
-/** What someone fills in who follows an invitation and has not signed in here before. */
+/** What someone fills in who follows an invitation and has not signed in here before. They sign in with the address that was invited. */
 export const InvitationAnswer = Schema.Struct({
   ...UserProfile.fields,
   token: LinkToken,
-  email: Email,
   password: NewPassword,
 });
 export type InvitationAnswer = typeof InvitationAnswer.Type;
@@ -104,6 +98,15 @@ export const EntryLink = Schema.Struct({
   url: Schema.Redacted(Schema.String),
   expiresAt: Schema.DateTimeUtc,
 });
+
+/** Why a link that signs someone in does not do so any more. */
+export const EntryLinkEnd = Schema.Struct({
+  /** When it was used, or else when its time was over. */
+  at: Schema.DateTimeUtc,
+  /** With what it was used, if it was. */
+  usedWith: Schema.NullOr(Device),
+});
+export type EntryLinkEnd = typeof EntryLinkEnd.Type;
 
 /** What someone says on the phone to show who they are. */
 export const PhonePin = Schema.Struct({ pin: Schema.Redacted(Schema.String) });

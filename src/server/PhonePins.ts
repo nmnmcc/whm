@@ -12,6 +12,7 @@ import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
+import * as Logins from "./Logins.ts";
 import { asked, auditPerson, first, Office } from "./Operation.ts";
 import { isSame } from "./security/Sameness.ts";
 import * as Tokens from "./security/Tokens.ts";
@@ -40,6 +41,7 @@ export const of = Effect.fn("PhonePins.of")(function* (id: UserId) {
 export const renew = Effect.fn("PhonePins.renew")(function* (id: UserId) {
   const writer = yield* Writer;
   yield* requireUse;
+  yield* Logins.holdProven({ _tag: "User", id });
   const pin = Redacted.make(yield* Tokens.text(6, "0123456789"));
   const phonePin = yield* Vault.use((vault) => vault.seal("phonePin", pin));
   yield* asked(first(writer.update(users).set({ phonePin }).where(eq(users.id, id)).returning({ id: users.id })));

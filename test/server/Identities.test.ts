@@ -8,10 +8,8 @@ import { TestClock } from "effect/testing";
 import { NotFound, Refused } from "#domain/Errors";
 import type { ProviderInput, Return, ReturnAnswer } from "#domain/Identities";
 import type { UserId } from "#domain/Ids";
-import type { Person } from "#domain/Person";
 import { Email, Slug } from "#domain/Text";
 import type { ProviderKind, SignInChange } from "#domain/Vocabulary";
-import * as Accounts from "#server/Accounts";
 import { Actor } from "#server/Actor";
 import * as Credentials from "#server/Credentials";
 import { Database } from "#server/database/Database";
@@ -25,6 +23,7 @@ import * as Totp from "#server/security/Totp";
 import * as Sessions from "#server/Sessions";
 
 import { type Received, simulate } from "../support/http.ts";
+import { overtaken } from "../support/overtaken.ts";
 import * as World from "../support/world.ts";
 
 const issuer = "https://id.example.com";
@@ -186,13 +185,7 @@ const newcomer = {
   currency: World.usd,
 } as const;
 
-const register = (email = ada) =>
-  Effect.gen(function* () {
-    yield* Accounts.register({ ...newcomer, email, password }).pipe(fromHere);
-    const { read } = yield* Database;
-    const { id } = yield* known(read.query.users.findFirst({ where: { email } }));
-    return { _tag: "User", id } satisfies Person;
-  });
+const register = (email = ada) => Effect.map(World.signUp({ email, password }).pipe(fromHere), ({ person }) => person);
 
 const userOf = (email: Email) =>
   Effect.flatMap(Database, ({ read }) => known(read.query.users.findFirst({ where: { email } })));
@@ -396,7 +389,10 @@ layer(World.layer, { buildPerTest: true })("Signing in with another service", (t
         const second = yield* visit({ sub: "8" }, { by: owner.id });
         assert.strictEqual(yield* outcome(arrive(second, owner.id)), "identities_one_each");
 
-        yield* operation(Identities.disconnect(owner.id, slug));
+        // Somebody comes in with it at the same moment.
+        const last = yield* visit({ sub: "7" });
+        const came = yield* overtaken(owner, Identities.disconnect(owner.id, slug), outcome(arrive(last)));
+        assert.strictEqual(came, "sign_in_expired");
         assert.isEmpty(yield* inquiry(Identities.own(owner.id)));
         assert.strictEqual(yield* outcome(arrive(yield* visit({ sub: "7" }))), "Unknown");
         assert.deepStrictEqual(yield* told, ["identity_added", "identity_removed"]);

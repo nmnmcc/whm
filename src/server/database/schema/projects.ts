@@ -1,6 +1,7 @@
 /** Work for customers, with its tasks, the time that was worked, and what was said and kept about it. */
 import { sql } from "drizzle-orm";
 import {
+  type AnyPgColumn,
   bigint,
   boolean,
   check,
@@ -24,6 +25,7 @@ import type {
   ContactId,
   CustomerId,
   InvoiceId,
+  ProductId,
   ProjectFileId,
   ProjectId,
   ProjectMessageId,
@@ -33,12 +35,21 @@ import type {
   TicketId,
   TimeEntryId,
 } from "#domain/Ids";
-import { type ProjectStatusId, ProjectTerms, TaskAnswer, TaskInput, TaskListItem } from "#domain/Projects";
+import {
+  ProjectParts,
+  type ProjectStatusId,
+  ProjectTerms,
+  type ProjectWay,
+  TaskAnswer,
+  TaskInput,
+  TaskListItem,
+} from "#domain/Projects";
 import { TranslatedNotes } from "#domain/Translated";
 import { type Hue, ProjectMeaning } from "#domain/Vocabulary";
 
 import { day, id, instant, json } from "../columns.ts";
 import { searchable } from "../Search.ts";
+import { products } from "./catalog.ts";
 import { contacts, customers } from "./customers.ts";
 import { billables, invoices, services } from "./sales.ts";
 import { tickets } from "./support.ts";
@@ -104,12 +115,18 @@ export const projects = snakeCase.table(
     billableId: uuid()
       .$type<BillableId>()
       .references(() => billables.id, { onDelete: "set null" }),
+    /** The list that it has begun with. */
+    taskListId: uuid()
+      .$type<TaskListId>()
+      .references((): AnyPgColumn => taskLists.id, { onDelete: "set null" }),
     /** What of the customer it is about. */
     serviceId: uuid()
       .$type<ServiceId>()
       .references(() => services.id, { onDelete: "set null" }),
     /** Where the customer sees how far the work is. */
     draft: text(),
+    /** What the customer sees of it. Without it, that is what the operator shows them of all projects. */
+    shown: json(ProjectParts),
     createdAt: instant()
       .notNull()
       .default(sql`now()`),
@@ -120,10 +137,12 @@ export const projects = snakeCase.table(
       "projects_priced",
       sql`${t.customerId} is not null or ${t.terms} ->> '_tag' = 'Free' or ${t.terms} = '{"_tag": "Hours", "rate": null}'`,
     ),
+    check("projects_due", sql`${t.dueOn} is null or ${t.dueOn} >= ${t.startsOn}`),
     index().on(t.customerId, t.id),
     index().on(t.assigneeId),
     index().on(t.serviceId),
     index().on(t.billableId),
+    index().on(t.taskListId),
     index().on(t.status),
     index("projects_searchable").using("gin", sql`${searchable.project(t)} gin_trgm_ops`),
   ],
@@ -197,8 +216,14 @@ export const timeEntries = snakeCase.table(
     adminId: uuid()
       .$type<AdminId>()
       .references(() => admins.id, { onDelete: "set null" }),
-    startedAt: instant().notNull(),
-    endedAt: instant(),
+    /** In the time zone of the operator. Time that goes on past midnight belongs to the day on which it began. */
+    workedOn: day().notNull(),
+    /** Is not known of time that was entered for a day. */
+    startedAt: instant(),
+    /** Not yet, while the timer runs. */
+    minutes: integer(),
+    note: text().notNull().default(""),
+    isCharged: boolean().notNull().default(true),
     /** What it was billed as. If that is deleted, the time can be billed again. */
     billableId: uuid()
       .$type<BillableId>()
@@ -208,14 +233,15 @@ export const timeEntries = snakeCase.table(
       .default(sql`now()`),
   },
   (t) => [
-    index().on(t.projectId, t.startedAt),
+    index().on(t.projectId, t.workedOn),
     index().on(t.taskId),
     index().on(t.billableId),
     uniqueIndex("time_entries_one_running")
       .on(t.adminId)
-      .where(sql`${t.endedAt} is null`),
-    check("time_entries_order", sql`${t.endedAt} is null or ${t.endedAt} > ${t.startedAt}`),
-    check("time_entries_billed_ended", sql`${t.billableId} is null or ${t.endedAt} is not null`),
+      .where(sql`${t.minutes} is null`),
+    check("time_entries_some", sql`${t.minutes} > 0`),
+    check("time_entries_known", sql`${t.minutes} is not null or ${t.startedAt} is not null`),
+    check("time_entries_billable", sql`${t.billableId} is null or (${t.minutes} is not null and ${t.isCharged})`),
     /** Time of a task that is removed stays with the project, as the migration says. */
     foreignKey({
       name: "time_entries_task",
@@ -266,6 +292,10 @@ export const projectFiles = snakeCase.table(
       .$type<AdminId>()
       .references(() => admins.id, { onDelete: "set null" }),
     ...fromCustomer(),
+    /** The message that it came with. Only staff see the files of their notes. */
+    messageId: uuid()
+      .$type<ProjectMessageId>()
+      .references(() => projectMessages.id, { onDelete: "cascade" }),
     /** What the sender called it. */
     name: text().notNull(),
     size: bigint({ mode: "number" }).notNull(),
@@ -276,7 +306,7 @@ export const projectFiles = snakeCase.table(
       .notNull()
       .default(sql`now()`),
   },
-  (t) => [index().on(t.projectId), unique().on(t.storedAs), index().on(t.storeId)],
+  (t) => [index().on(t.projectId), index().on(t.messageId), unique().on(t.storedAs), index().on(t.storeId)],
 );
 
 /** The tickets that a project came from, or that are about it. */
@@ -312,8 +342,26 @@ export const projectInvoices = snakeCase.table(
 );
 
 /** Tasks that projects can begin with. */
-export const taskLists = snakeCase.table("task_lists", {
-  id: id<TaskListId>(),
-  name: text().notNull(),
-  tasks: json(Schema.Array(TaskListItem)).notNull(),
-});
+export const taskLists = snakeCase.table(
+  "task_lists",
+  {
+    id: id<TaskListId>(),
+    name: text().notNull(),
+    /** Whoever orders it gets a project that begins with the list. */
+    productId: uuid()
+      .$type<ProductId>()
+      .references(() => products.id, { onDelete: "set null" }),
+    way: text().$type<ProjectWay>().notNull().default("Hours"),
+    /** Who is responsible for the projects that begin with it, unless that is whoever has the fewest open ones. */
+    assigneeId: uuid()
+      .$type<AdminId>()
+      .references(() => admins.id, { onDelete: "set null" }),
+    byLoad: boolean().notNull().default(false),
+    tasks: json(Schema.Array(TaskListItem)).notNull(),
+  },
+  (t) => [
+    check("task_lists_responsible", sql`not (${t.byLoad} and ${t.assigneeId} is not null)`),
+    index().on(t.productId),
+    index().on(t.assigneeId),
+  ],
+);

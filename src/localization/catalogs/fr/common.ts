@@ -128,6 +128,7 @@ export const common: Common = {
     down: (name: string) => `Descendre ${name}`,
     place: (name: string, place: Count, all: Count) => `${name} : place ${place.text} sur ${all.text}`,
   },
+  total: "Total",
   /** Work on several things at once. */
   several: {
     all: "Tout sélectionner",
@@ -149,6 +150,7 @@ export const common: Common = {
     question: "Abandonner les modifications",
     label: "Abandonner",
   },
+  signedOut: "Les saisies restent sur cette page ; la connexion s’ouvre dans une autre fenêtre",
   cancel: "Annuler",
   close: "Fermer",
   /** Above the puzzle of a service that is not sure that a person sends a form. */

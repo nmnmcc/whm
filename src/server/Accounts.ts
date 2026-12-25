@@ -18,10 +18,11 @@ import {
   type SQL,
   sql,
 } from "drizzle-orm";
-import { Array, DateTime, Effect, Equal, Option, pipe, Predicate, Struct } from "effect";
+import { Array, DateTime, Effect, Equal, Option, pipe, Predicate, type Redacted, Struct } from "effect";
 
 import { includesAll } from "#domain/Access";
 import {
+  type AccountOpening,
   type ContactInput,
   contactName,
   type CustomerCard,
@@ -31,6 +32,7 @@ import {
   type CustomerFilter,
   CustomerOrder,
   type GroupInput,
+  type Introduction,
   isComplete,
   isTold,
   type NewCustomer,
@@ -53,7 +55,6 @@ import type { Settings } from "#domain/Settings";
 import { Term, type TermsChange } from "#domain/Terms";
 import type { CountryCode, CurrencyCode, Email } from "#domain/Text";
 import { find } from "#domain/Translated";
-import type { AccountOpening } from "#domain/Users";
 import {
   AccountMailKind,
   type ContactMailKind,
@@ -66,6 +67,7 @@ import {
 } from "#domain/Vocabulary";
 
 import { Actor, asThemselves, columns, contactId } from "./Actor.ts";
+import { Arrival } from "./Arrivals.ts";
 import { dayIn } from "./Books.ts";
 import * as Credentials from "./Credentials.ts";
 import * as CustomFields from "./CustomFields.ts";
@@ -78,17 +80,31 @@ import * as GuestTickets from "./GuestTickets.ts";
 import { mail, mailCustomer, mailStaff } from "./Jobs.ts";
 import { balanceOf, refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
-import { isProven, isTwoStep, proof } from "./Logins.ts";
+import { isProven, isTwoStep, proof, requireProvenActor } from "./Logins.ts";
 import * as MailDomains from "./MailDomains.ts";
 import * as NewPasswords from "./NewPasswords.ts";
-import { Account, accountMoney, asked, audit, auditAccount, first, known, Office, operation } from "./Operation.ts";
-import { linesOf, verifyArea } from "./Places.ts";
+import {
+  Account,
+  accountMoney,
+  asked,
+  audit,
+  auditAccount,
+  first,
+  inquiry,
+  known,
+  Office,
+  operation,
+} from "./Operation.ts";
+import { postalOf, verifyArea } from "./Places.ts";
 import { ofCustomer } from "./Reference.ts";
+import * as SecondSteps from "./SecondSteps.ts";
 import * as Sessions from "./Sessions.ts";
+import * as SignIns from "./SignIns.ts";
 import * as Store from "./Store.ts";
 import * as Support from "./Support.ts";
 import * as TaxIds from "./TaxIds.ts";
 import * as Users from "./Users.ts";
+import { wordingFor } from "./Wording.ts";
 
 const { contacts, currencies, customerGroups, customers, domains, invoices, services, sessions } = tables;
 
@@ -140,7 +156,7 @@ const registrations: Limits.Limit = { limit: 10, window: "1 hour" };
 /** Refuses someone who wants an account and nothing else, or only what they could not order. */
 const expectOrder = Effect.fnUntraced(function* (
   cart: Cart | undefined,
-  { currency, language }: Pick<Registration, "currency" | "language">,
+  { currency, language }: Pick<Introduction, "currency" | "language">,
 ) {
   if (cart === undefined) return yield* refuse("registration_with_order");
   return yield* Store.quote(cart, { currency, customerId: null, language });
@@ -155,8 +171,8 @@ export const admit = Effect.fn("Accounts.admit")(function* (email: Email) {
 
 /** Makes an account for a visitor, as they sign in from then on. Answers who they are, and which account it is. */
 export const welcome = Effect.fn("Accounts.welcome")(function* (
-  { cart, ...values }: Omit<Registration, "password">,
-  login: { readonly passwordHash: string | null; readonly verifiedAt: DateTime.Utc | null },
+  { cart, ...values }: Introduction,
+  login: Pick<Users.Values, "id" | "passwordHash" | "verifiedAt">,
 ) {
   const { ip } = columns(yield* Actor);
   const { settings } = yield* Office;
@@ -166,18 +182,41 @@ export const welcome = Effect.fn("Accounts.welcome")(function* (
   const person = yield* Users.add({ ...Struct.pick(values, ["email", "language", "name"]), ...login });
   const id = yield* insert({ ...values, ownerId: person.id }, "first").pipe(asThemselves(person, ip));
   yield* mailCustomer(id, { _tag: "Welcome" });
-  yield* Predicate.isNull(login.verifiedAt)
-    ? Credentials.sendVerification(person)
+  yield* Predicate.isNullish(login.verifiedAt)
+    ? Credentials.sendVerification(person, values.email)
     : GuestTickets.claim(person.id).pipe(asThemselves(person, ip));
   return { person, customerId: id };
 });
 
-/** Makes an account for a visitor and signs them in. Answers the token of the session. */
-export const register = Effect.fn("Accounts.register")(function* ({ password, ...values }: Registration) {
-  yield* admit(values.email);
-  const passwordHash = yield* NewPasswords.hash(password, Option.none());
+/**
+ * Makes an account for whoever has shown in a browser that an address is
+ * theirs, and signs them in. Answers the token of the session, and recovery
+ * codes if they sign in with a passkey from then on.
+ */
+export const register = Effect.fn("Accounts.register")(function* (
+  token: Redacted.Redacted,
+  { key, ...values }: Registration,
+) {
+  const { ip } = columns(yield* Actor);
+  // Strangers do not make wsctl hash passwords without a code.
+  const { email, id } = yield* inquiry(SignIns.newcomer(token));
+  const passwordHash = "password" in key ? yield* NewPasswords.hash(key.password, Option.none()) : null;
   return yield* operation(
-    Effect.flatMap(welcome(values, { passwordHash, verifiedAt: null }), ({ person }) => Sessions.begin(person)),
+    Effect.gen(function* () {
+      const { now: verifiedAt, settings } = yield* Office;
+      const { device } = yield* Arrival;
+      yield* SignIns.take(token, "new_account");
+      const { person } = yield* welcome({ ...values, email }, { id, passwordHash, verifiedAt });
+      const { messages } = wordingFor({ language: values.language, region: null, timeZone: null }, settings);
+      // Nobody is asked what to call their first passkey, so it is known by the device that made it.
+      const codes =
+        "passkey" in key
+          ? yield* SecondSteps.keepPasskey(person, { name: messages.device(device), created: key.passkey }).pipe(
+              asThemselves(person, ip),
+            )
+          : [];
+      return { codes, token: yield* Sessions.begin(person) };
+    }),
   );
 });
 
@@ -234,7 +273,7 @@ const written = ({
   ...Struct.pick(texts, ["company", "taxId"]),
   name: name ?? "",
   phone: phone ?? "",
-  address: address === null ? "" : Array.join([...linesOf(address), address.country], ", "),
+  address: address === null ? "" : Array.join([...postalOf(address), address.country], ", "),
 });
 
 /** Changes what customers say about themselves, and tells staff who want to know. */
@@ -275,6 +314,7 @@ export const chooseNews = Effect.fn("Accounts.chooseNews")(function* (isWanted: 
 
 /** Has everything about the account go to another address, and tells whoever reads the one before. */
 export const moveTo = Effect.fn("Accounts.moveTo")(function* (email: Email) {
+  yield* requireProvenActor;
   const { customer } = yield* Account;
   const { email: from, id: customerId } = customer;
   if (email === from) return;
@@ -396,6 +436,7 @@ const managed = Effect.fnUntraced(function* (id: ContactId) {
 });
 
 export const addContact = Effect.fn("Accounts.addContact")(function* (input: ContactInput) {
+  yield* requireProvenActor;
   const writer = yield* Writer;
   const { customer } = yield* Account;
   yield* requireOwn(input);
@@ -414,6 +455,7 @@ export const addContact = Effect.fn("Accounts.addContact")(function* (input: Con
 });
 
 export const editContact = Effect.fn("Accounts.editContact")(function* (id: ContactId, input: ContactInput) {
+  yield* requireProvenActor;
   const writer = yield* Writer;
   const before = yield* managed(id);
   const { customer } = yield* Account;
@@ -448,6 +490,7 @@ export const choosePayer = Effect.fn("Accounts.choosePayer")(function* (id: Cont
 
 /** Invites a contact again who has not come yet. The link before works no more. */
 export const inviteAgain = Effect.fn("Accounts.inviteAgain")(function* (id: ContactId) {
+  yield* requireProvenActor;
   const contact = yield* managed(id);
   if (Predicate.isNull(contact.permissions) || Predicate.isNotNull(contact.userId))
     return yield* refuse("invitation_not_open");
@@ -469,6 +512,7 @@ export const removeContact = Effect.fn("Accounts.removeContact")(function* (id: 
  * everything that a contact can. What either has asked stays theirs.
  */
 export const handOver = Effect.fn("Accounts.handOver")(function* (id: ContactId) {
+  yield* requireProvenActor;
   const writer = yield* Writer;
   const { read } = yield* Database;
   const { customer } = yield* Account;
@@ -503,8 +547,6 @@ export const handOver = Effect.fn("Accounts.handOver")(function* (id: ContactId)
   return customer.email === before.email ? yield* moveTo(after.email) : undefined;
 });
 
-const postalOf = ({ address }: Pick<Profile, "address">) => (Predicate.isNull(address) ? [] : linesOf(address));
-
 /** The account as its customer sees it. */
 export const view = Effect.gen(function* () {
   const { customer } = yield* Account;
@@ -525,7 +567,7 @@ export const view = Effect.gen(function* () {
       "receiving",
       "createdAt",
     ]),
-    postal: postalOf(customer),
+    postal: postalOf(customer.address),
     locked: lockedOf(customer, settings),
     taxIdState: yield* TaxIds.state,
     entryLinks: settings.entryLinks ? customer.entryLinks : null,
@@ -562,7 +604,7 @@ export const staffView = Effect.gen(function* () {
   const sumOf = (some: typeof unpaid) => accountMoney(Amount.sumAll(Array.map(some, balanceOf)));
   return {
     ...shown,
-    postal: postalOf(customer),
+    postal: postalOf(customer.address),
     credit: yield* accountMoney(customer.credit),
     unpaid: yield* sumOf(unpaid),
     overdue: yield* sumOf(Array.filter(unpaid, ({ dueOn }) => dueOn < today)),

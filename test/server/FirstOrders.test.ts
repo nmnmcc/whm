@@ -168,7 +168,10 @@ layer(World.layer, { buildPerTest: true })("The first order of somebody new", (t
       // A registry wants to know how to reach somebody, also where nobody else asks.
       yield* World.setRules({ requiredFields: [] });
       assert.strictEqual(yield* outcome(place(placement({ domains }), { phone: null })), "registrant_required");
-      assert.strictEqual(yield* outcome(place(placement({ domains }), { address: null })), "registrant_required");
+      assert.strictEqual(
+        yield* outcome(place(placement({ domains }), { address: { country: address.country, area: "" } })),
+        "registrant_required",
+      );
       assert.deepStrictEqual(yield* made, none);
       yield* place(placement({ domains }));
       const own = yield* World.onlyDomain;
@@ -205,7 +208,10 @@ layer(World.layer, { buildPerTest: true })("The first order of somebody new", (t
       const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
       const order = placement({ products: [World.cartProduct(plan)] });
       const there = { address: { ...address, ...addressIn("AT") } };
-      World.isWith(yield* quoted(order, { address: null }), { total: 1190, awaitsTaxId: false });
+      World.isWith(yield* quoted(order, { address: { country: CountryCode.make("DE"), area: "" } }), {
+        total: 1190,
+        awaitsTaxId: false,
+      });
       const { total } = yield* quoted(order, there);
       assert.strictEqual(total, 1200);
       assert.strictEqual(

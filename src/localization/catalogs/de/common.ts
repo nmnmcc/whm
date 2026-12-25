@@ -128,6 +128,7 @@ export const common: Common = {
     down: (name: string) => `${name} nach unten`,
     place: (name: string, place: Count, all: Count) => `${name}: Platz ${place.text} von ${all.text}`,
   },
+  total: "Gesamt",
   /** Work on several things at once. */
   several: {
     all: "Alle auswählen",
@@ -145,6 +146,7 @@ export const common: Common = {
     question: "Änderungen verwerfen",
     label: "Verwerfen",
   },
+  signedOut: "Die Eingaben bleiben auf dieser Seite; die Anmeldung öffnet sich in einem anderen Fenster",
   cancel: "Abbrechen",
   close: "Schließen",
   /** Above the puzzle of a service that is not sure that a person sends a form. */

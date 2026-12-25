@@ -3,7 +3,7 @@ import { DateTime } from "effect";
 import type { Html } from "effect/ui/html";
 
 import { Day, Moment, Status } from "#components/Show";
-import { InvoiceBadge } from "#components/Status";
+import { DisputeBadge, InvoiceBadge } from "#components/Status";
 import type { Wording } from "#components/Words";
 import { DisputeId, FailureId, PayoutRequestId, TodoId } from "#domain/Ids";
 import { type Due, type QueueEntry, Waiting } from "#domain/Workbench";
@@ -51,13 +51,15 @@ export const placeOf = (
   });
 };
 
-/** What there is to know of it besides its name, such as what is owed or what a to-do is about. */
+/** What there is to know of it besides its name, such as what is owed, why a payment is disputed or what a to-do is about. */
 export const aboutOf = ({ words }: Reads, { record, what }: QueueEntry): string =>
   Waiting.guards.Invoices(what)
     ? words.format.money(what.total)
-    : Waiting.isAnyOf(["Todo", "Failure"])(what) && record !== null
-      ? shown(words)(record).name
-      : "";
+    : Waiting.guards.Dispute(what)
+      ? what.reason
+      : Waiting.isAnyOf(["Todo", "Failure"])(what) && record !== null
+        ? shown(words)(record).name
+        : "";
 
 /** Whose it is. */
 export const customerOf = ({ texts, words }: Reads, { record, what }: QueueEntry): string | null =>
@@ -79,7 +81,7 @@ export const stateOf = <M>(h: Html.H<M>, { texts, words }: Reads, { record, what
     Invoice: overdue,
     Invoices: overdue,
     Domain: own,
-    Dispute: ({ reason }) => (reason === "" ? null : Status(h, "warn", reason)),
+    Dispute: () => DisputeBadge(h, words, "answer"),
     Payout: ({ source }) => words.messages.vocabulary.payoutSource[source],
     Quote: ({ wish }) => (wish === null ? null : words.messages.vocabulary.quoteWish[wish]),
     Todo: () => texts.planning.todos.open,

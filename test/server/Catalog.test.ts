@@ -21,7 +21,7 @@ import * as ExtensionPrices from "#server/ExtensionPrices";
 import * as Extensions from "#server/Extensions";
 import { inquiry, known, Office, operation } from "#server/Operation";
 import * as Options from "#server/Options";
-import * as Orders from "#server/Orders";
+import * as OrderList from "#server/OrderList";
 import * as PanelPackages from "#server/PanelPackages";
 import * as ProductGroups from "#server/ProductGroups";
 import * as Products from "#server/Products";
@@ -397,7 +397,7 @@ layer(World.layer, { buildPerTest: true })("The catalogue", (test) => {
 
       const [entry] = (yield* inquiry(Promotions.list({ search: used }))).entries;
       assert.isDefined(entry);
-      const withCode = yield* inquiry(Orders.staffList({ promotionId: entry.id }));
+      const withCode = yield* inquiry(OrderList.list({ promotionId: entry.id }));
       assert.lengthOf(withCode.entries, 1);
     }),
   );

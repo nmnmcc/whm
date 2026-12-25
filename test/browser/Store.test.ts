@@ -1,13 +1,13 @@
 /** What visitors do in the store, from the first look to an order. */
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Record, String } from "effect";
+import { Array, Effect, String } from "effect";
 
 import { password } from "#demo/Browser";
 import { lena, staffEmail } from "#demo/Sample";
 
 import { Installation, path } from "./installation.ts";
 import { asked, browsers, isInSight, listenTo, opened, settled, signIn, visitor, wide } from "./person.ts";
-import { at, affiliateOf, residence, send, follow, fillCart, services } from "./walk.ts";
+import { at, affiliateOf, send, follow, fillCart, services } from "./walk.ts";
 
 layer(services, {
   timeout: "2 minutes",
@@ -28,7 +28,8 @@ layer(services, {
       yield* send(
         page,
         {
-          ...Record.mapKeys({ ...residence, name: "Sam Reed", email: "sam@example.com" }, (name) => `account.${name}`),
+          "account.name": "Sam Reed",
+          email: "sam@example.com",
           password,
           "order.notes": "The old site goes on 1 March.",
         },
@@ -69,14 +70,14 @@ layer(services, {
       const kept = asked(() => page.evaluate(() => localStorage.getItem("wsctl-cart")));
       const cart = yield* kept;
       // What was filled in for a new account is not needed any more, and what belongs to the order stays.
-      yield* asked(() => page.locator('main form [name="account.email"]').fill(lena));
+      yield* asked(() => page.locator('main form [name="email"]').fill(lena));
       yield* asked(() => page.locator('main form [name="order.notes"]').fill("As before, please."));
       yield* asked(() => page.locator("main").getByRole("link", { name: "Sign in", exact: true }).click());
       const dialog = page.getByRole("dialog");
       yield* asked(() => dialog.locator("[name=email]").fill(lena));
       yield* asked(() => dialog.locator("[name=password]").fill(password));
       yield* asked(() => dialog.locator("button[type=submit]").click());
-      yield* asked(() => page.locator('main form:not(:has([name="account.email"])) [name="order.notes"]').waitFor());
+      yield* asked(() => page.locator('main form:not(:has([name="email"])) [name="order.notes"]').waitFor());
       assert.strictEqual(new URL(page.url()).pathname, at("/checkout"));
       assert.strictEqual(yield* kept, cart);
       const notes = page.locator('main form [name="order.notes"]');
@@ -96,6 +97,7 @@ layer(services, {
       yield* follow(page, at("/checkout"));
       const field = (name: string) => page.locator(`main form [name="${name}"]`);
       yield* asked(() => field("account.name").fill("Sam Reed"));
+      yield* asked(() => page.getByRole("switch", { name: "Company" }).click());
       // The price depends on the number, so it is asked for anew.
       const quotes = "**/api/store/quotes*";
       yield* asked(() => page.route(quotes, (route) => route.abort()));
@@ -201,14 +203,18 @@ layer(services, {
     Effect.gen(function* () {
       const { url } = yield* Installation;
       const browser = yield* browsers;
-      const page = yield* opened(yield* visitor(browser, { baseURL: url, locale: "de" }));
-      const country = page.getByRole("combobox", { name: "Land" });
-      yield* asked(() => page.goto(at("/register"), { waitUntil: "networkidle" }));
-      assert.strictEqual(yield* asked(() => country.inputValue()), "");
-      assert.strictEqual(yield* asked(() => country.locator("option:not([value=''])").first().textContent()), "Japan");
-      const abroad = yield* opened(yield* visitor(browser, { baseURL: url, locale: "de-AT" }));
-      yield* asked(() => abroad.goto(at("/register"), { waitUntil: "networkidle" }));
-      assert.strictEqual(yield* asked(() => abroad.getByRole("combobox", { name: "Land" }).inputValue()), "AT");
+      const proposed = Effect.fnUntraced(function* (locale: string) {
+        const page = yield* opened(yield* visitor(browser, { baseURL: url, locale }));
+        yield* asked(() => page.goto(at("/store")));
+        yield* fillCart(page);
+        yield* follow(page, at("/checkout"));
+        const country = page.getByRole("combobox", { name: "Land" });
+        // Nothing is chosen before the list has come.
+        const first = yield* asked(() => country.locator("option:not([value=''])").first().textContent());
+        return { first, chosen: yield* asked(() => country.inputValue()) };
+      });
+      assert.deepStrictEqual(yield* proposed("de"), { first: "Japan", chosen: "" });
+      assert.deepStrictEqual(yield* proposed("de-AT"), { first: "Japan", chosen: "AT" });
     }).pipe(Effect.scoped),
   );
 

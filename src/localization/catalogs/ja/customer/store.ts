@@ -138,7 +138,6 @@ export const store: CustomerTexts["store"] = {
     notes: "備考",
     awaitsTaxId: "VAT 番号は未確認のため、税金がかかります",
     toProfile: "プロフィール",
-    agree: "利用規約に同意します",
     order: "注文を確定する",
     orderFree: "注文を確定する",
   },

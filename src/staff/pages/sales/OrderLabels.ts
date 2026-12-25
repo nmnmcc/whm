@@ -1,4 +1,4 @@
-/** The statuses that the operator gives to orders, besides those that wsctl knows. */
+/** The labels that staff give to orders, each for those of one status. */
 import { Array, Number, Schema } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
