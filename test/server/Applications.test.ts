@@ -226,6 +226,18 @@ layer(Layer.merge(World.layer, HttpServer.layerServices), { buildPerTest: true }
       }),
     );
 
+    test.effect("gives no code for whoever still has to set up a second step", () =>
+      Effect.gen(function* () {
+        const { asked, person } = yield* forum;
+        yield* World.setRules({ customerSecondStep: true });
+        const first = yield* asked();
+        assert.strictEqual(where(first).pathname, "/consent");
+        const request = where(first).searchParams.get("request") ?? "";
+        const allowing = operation(asThemselves(person, "198.51.100.7")(Applications.allow(request, person.id)));
+        assert.isTrue(Exit.isFailure(yield* Effect.exit(allowing)));
+      }),
+    );
+
     test.effect("forgets what someone withdraws, and tells them what they allowed", () =>
       Effect.gen(function* () {
         const { asked, clientId, exchange, person } = yield* forum;

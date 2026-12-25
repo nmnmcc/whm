@@ -22,7 +22,7 @@ import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { refuse } from "./Ledger.ts";
 import * as Logins from "./Logins.ts";
-import { asked, audit, auditPerson, first, known, operation } from "./Operation.ts";
+import { asked, audit, auditPerson, first, known, Office, operation } from "./Operation.ts";
 import * as SecondSteps from "./SecondSteps.ts";
 import { isSame } from "./security/Sameness.ts";
 import * as Tokens from "./security/Tokens.ts";
@@ -334,7 +334,10 @@ export const question = Effect.fn("Applications.question")(function* (request: s
 export const allow = Effect.fn("Applications.allow")(function* (request: string, userId: UserId) {
   const writer = yield* Writer;
   const person: Person = { _tag: "User", id: userId };
-  yield* Logins.holdProven(person);
+  const login = yield* Logins.holdProven(person);
+  const { settings } = yield* Office;
+  // Who still has to set up a second step does that first, here as on the way.
+  if (settings.customerSecondStep && !Logins.isTwoStep(login)) return yield* refuse("second_step_missing");
   const { application, pending } = yield* opened(request);
   const { applicationId } = pending;
   const { name } = application;
