@@ -984,6 +984,21 @@ const abouts = {
   }),
   PaymentRefunded: aboutReturn,
   PaymentCredited: aboutReturn,
+  CreditChanged: Effect.fnUntraced(function* ({ amount, customerId: id, reason }) {
+    const { read } = yield* Database;
+    const { credit, money: currency } = yield* asked(
+      read.query.customers.findFirst({ where: { id }, columns: { credit: true }, with: { money: true } }),
+    );
+    const { href: link } = yield* Effect.provideService(Site.creditPage, Site.Within, id);
+    return {
+      facts: ({ format }) => ({
+        amount: format.money(amount),
+        reason,
+        credit: format.money(money(credit, currency)),
+        link,
+      }),
+    };
+  }),
   CreditNoteIssued: aboutCorrection,
   DebitNoteIssued: aboutCorrection,
   ServiceWelcome: Effect.fnUntraced(function* ({ serviceId }) {

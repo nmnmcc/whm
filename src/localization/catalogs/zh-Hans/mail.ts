@@ -357,6 +357,14 @@ export const mail: Messages["mail"] = {
         "您可以在此查看账单：\n{{link}}",
       ),
     },
+    CreditChanged: {
+      subject: "您的余额有变动：{{amount}}",
+      body: letter(
+        "我们已调整您的账户余额。",
+        "变动：{{amount}}\n原因：{{reason}}\n当前余额：{{credit}}",
+        "您可以在此查看全部变动：\n{{link}}",
+      ),
+    },
     CreditNoteIssued: {
       subject: "账单 {{invoice}} 的贷项通知单 {{note}}",
       body: letter(
@@ -961,6 +969,7 @@ export const mail: Messages["mail"] = {
     see_domain: "查看域名",
     see_failures: "查看失败的任务",
     see_invoice: "查看账单",
+    see_credit: "查看余额",
     see_notes: "查看备注",
     see_order: "打开订单",
     see_payment: "打开付款",

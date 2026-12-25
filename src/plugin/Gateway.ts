@@ -17,7 +17,7 @@ import type { ModuleError } from "#server/modules/ModuleError";
 
 import { type GatewayKind, opening, type Services, type Settings } from "./Kinds.ts";
 
-export type { Balance } from "#domain/Balances";
+export type { Balance, Holdings, Movement, NextPayout } from "#domain/Balances";
 export type { Payee } from "#domain/BankTransfers";
 export type { DisputeState, Evidence } from "#domain/Disputes";
 export { CustomerId, PayableId } from "#domain/Ids";

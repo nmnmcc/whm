@@ -160,7 +160,13 @@ const AboutRefund = Schema.Struct({
 
 /** What PayPal holds in each currency. Only the total is always told. */
 const Holdings = Schema.Struct({
-  balances: Schema.Array(Schema.Struct({ total_balance: Sum, available_balance: Schema.optionalKey(Sum) })),
+  balances: Schema.Array(
+    Schema.Struct({
+      total_balance: Sum,
+      available_balance: Schema.optionalKey(Sum),
+      withheld_balance: Schema.optionalKey(Sum),
+    }),
+  ),
 });
 
 const signature = {
@@ -179,6 +185,8 @@ const Words = Schema.fromJsonString(Schema.Record(Schema.String, Schema.String))
 const Verdict = Schema.Struct({ verification_status: Schema.String });
 
 const moneyOf = ({ currency_code: code, value }: typeof Sum.Type) => fromPayPal(value, code);
+/** The same of what PayPal does not always tell. */
+const toldOf = (sum: typeof Sum.Type | undefined) => (sum === undefined ? Effect.succeed(null) : moneyOf(sum));
 
 const isSame = (some: Money.Money, other: Money.Money): boolean =>
   some.currency.code === other.currency.code &&
@@ -407,12 +415,21 @@ export const paypal = Gateway.make({
       // It also finds out whether the webhook is one of this account.
       balance: Effect.gen(function* () {
         const { balances } = yield* ask(Holdings, HttpClientRequest.get(`${base}/v1/reporting/balances`));
-        return yield* Effect.forEach(balances, ({ available_balance: available, total_balance: total }) =>
-          Effect.all({
-            available: available === undefined ? Effect.succeed(null) : moneyOf(available),
-            total: moneyOf(total),
-          }),
-        );
+        return {
+          balances: yield* Effect.forEach(balances, (each) =>
+            Effect.gen(function* () {
+              return {
+                available: yield* toldOf(each.available_balance),
+                inTransit: null,
+                held: yield* toldOf(each.withheld_balance),
+                total: yield* moneyOf(each.total_balance),
+                // Money stays at PayPal until the operator takes it out there.
+                payout: { _tag: "ByHand" },
+              } satisfies Gateway.Balance;
+            }),
+          ),
+          movements: [],
+        };
       }).pipe(Effect.withSpan("PayPal.balance")),
       trial: Effect.gen(function* () {
         const id = yield* Gateway.named(Name, settings.webhookId);

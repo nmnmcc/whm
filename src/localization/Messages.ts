@@ -12,7 +12,7 @@ import type { JournalColumn } from "#domain/Books";
 import type { CampaignStatus } from "#domain/Campaigns";
 import type { CaptchaKind, CaptchaPlace } from "#domain/Captcha";
 import type { OwnCorrectionColumn } from "#domain/Corrections";
-import type { CreditKind, CreditReason } from "#domain/Credit";
+import type { CreditCause, CreditKind, CreditReason } from "#domain/Credit";
 import type { DataPart } from "#domain/CustomerData";
 import type { Cycle } from "#domain/Cycle";
 import type { ScheduledTask } from "#domain/DailySchedule";
@@ -338,6 +338,7 @@ export interface Vocabulary {
   readonly invoiceStatus: Names<InvoiceStatus>;
   readonly objectionKind: Names<ObjectionKind>;
   readonly pursuitStep: Names<PursuitStep>;
+  readonly creditCause: Names<CreditCause>;
   readonly creditKind: Names<CreditKind>;
   readonly documentKind: Names<DocumentKind>;
   readonly transactionKind: Names<TransactionKind>;

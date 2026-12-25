@@ -884,6 +884,7 @@ export const setup: StaffTexts["setup"] = {
       closing: "Saldo final",
       company: "Empresa",
       count: "Quantidade",
+      credit: "Crédito",
       customer: "Cliente",
       day: "Dia",
       daysLate: "Atraso",

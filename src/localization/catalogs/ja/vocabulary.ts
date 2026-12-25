@@ -196,6 +196,7 @@ export const vocabulary: Messages["vocabulary"] = {
     cancellation: "キャンセル",
     expiry: "ドメインの期限",
   },
+  creditCause: { compensation: "補償", goodwill: "サービス", promotion: "プロモーション", correction: "訂正" },
   creditKind: {
     bought: "追加",
     used: "使用",

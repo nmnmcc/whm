@@ -196,6 +196,7 @@ export const vocabulary: Messages["vocabulary"] = {
     cancellation: "Stornierung",
     expiry: "Domain läuft ab",
   },
+  creditCause: { compensation: "Entschädigung", goodwill: "Kulanz", promotion: "Aktion", correction: "Korrektur" },
   creditKind: {
     bought: "Aufladung",
     used: "Verwendet",

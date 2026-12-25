@@ -888,6 +888,7 @@ export const setup: StaffTexts["setup"] = {
       closing: "Solde final",
       company: "Entreprise",
       count: "Nombre",
+      credit: "Crédit",
       customer: "Client",
       day: "Jour",
       daysLate: "Retard",

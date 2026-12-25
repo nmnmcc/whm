@@ -2,7 +2,7 @@
  * Raises the invoices for what a customer keeps: services, their add-ons and
  * domains. Customers can also renew domains and services in an order.
  */
-import { Array, Effect, Option, Order, pipe, Predicate, Record, Result, Struct } from "effect";
+import { Array, Effect, HashMap, Option, Order, pipe, Predicate, Record, Result, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import { type BillableInput, costOf, type PlanInput } from "#domain/Billables";
@@ -102,21 +102,28 @@ export const horizon = Effect.gen(function* () {
 });
 
 /**
- * The day on which the account gets the invoice for a period. What should have been before is issued next, or when staff
+ * The day on which an account gets the invoice for a period. What should have been before is issued next, or when staff
  * have said.
  */
-export const invoicedOn = Effect.gen(function* () {
+const invoiceDays = Effect.fnUntraced(function* (ids: ReadonlyArray<CustomerId>) {
   const { read } = yield* Database;
-  const { customer } = yield* Account;
   const { today } = yield* Office;
   const days = yield* lead;
   const postponed = yield* read.query.postponements.findMany({
-    ...Postponements.ofPostponements,
-    where: { customerId: customer.id },
+    columns: { ...Postponements.ofPostponements.columns, customerId: true },
+    where: { customerId: { in: [...ids] } },
   });
-  const from = Postponements.movedBy(postponed, "invoice")(today);
-  return (kind: Kind, start: CalendarDate.CalendarDate) =>
-    CalendarDate.max(from, CalendarDate.addDays(start, -days(kind)));
+  return (id: CustomerId) => {
+    const own = Array.filter(postponed, ({ customerId }) => customerId === id);
+    const from = Postponements.movedBy(own, "invoice")(today);
+    return (kind: Kind, start: CalendarDate.CalendarDate) =>
+      CalendarDate.max(from, CalendarDate.addDays(start, -days(kind)));
+  };
+});
+
+export const invoicedOn = Effect.gen(function* () {
+  const { customer } = yield* Account;
+  return (yield* invoiceDays([customer.id]))(customer.id);
 });
 
 /** The last day on which a period can begin that is billed, before any of some days on which billing stops. */
@@ -718,11 +725,11 @@ export const prepare = Effect.fn("Renewals.prepare")(function* ({
   yield* take(renewals);
 });
 
-/** Everything that goes on until somebody ends it. */
-const kept = Effect.gen(function* () {
+/** Everything of some customers that goes on until somebody ends it. */
+const keptBy = Effect.fnUntraced(function* (ids: ReadonlyArray<CustomerId>) {
   const { read } = yield* Database;
-  const { customer } = yield* Account;
   const { today } = yield* Office;
+  const customerId = { in: [...ids] };
   // What only waits for its panel to be deleted, or for that of the one that it is an add-on for, is not billed any more.
   const isEnding = { cancelRequests: { done: false, endsOn: { lte: today } } } as const;
   const isPaused = { billingPausedOn: { isNotNull: true } } as const;
@@ -730,7 +737,7 @@ const kept = Effect.gen(function* () {
     services: yield* Upgrades.asRenewed(
       yield* read.query.services.findMany({
         where: {
-          customerId: customer.id,
+          customerId,
           status: { in: [...BilledServiceStatus.literals] },
           NOT: { OR: [isEnding, isPaused, { parent: { OR: [isEnding, isPaused] } }] },
         },
@@ -739,12 +746,13 @@ const kept = Effect.gen(function* () {
       }),
     ),
     domains: yield* read.query.domains.findMany({
-      where: { customerId: customer.id, status: { in: [...LiveDomainStatus.literals] } },
+      where: { customerId, status: { in: [...LiveDomainStatus.literals] } },
       with: { ...withBilled("any"), ...withPlanned },
       orderBy: { id: "asc" },
     }),
   };
 });
+const kept = Effect.flatMap(Account, ({ customer }) => keptBy([customer.id]));
 type Kept = Effect.Success<typeof kept>;
 
 const serviceLines = Effect.fnUntraced(function* (
@@ -1199,6 +1207,49 @@ export const upcoming = Effect.gen(function* () {
     billables: Array.map(billables, ({ description, id, worth }) => ({ id, description, cost: money(costOf(worth)) })),
   } satisfies UpcomingRenewals;
 }).pipe(Effect.withSpan("Renewals.upcoming"));
+
+/** The day on which each of some customers gets the next invoice for what they keep. Who has nothing to renew is left out. */
+export const nextInvoices = Effect.fn("Renewals.nextInvoices")(function* (ids: ReadonlyArray<CustomerId>) {
+  const { domains, services } = yield* keptBy(ids);
+  const dayFor = yield* invoiceDays(ids);
+  const found = yield* Effect.forEach(
+    ids,
+    Effect.fnUntraced(function* (id) {
+      const dayOf = dayFor(id);
+      const coming = Array.sort(
+        Array.flatMap(services, (service) => {
+          const { customerId, cycle, nextInvoice } = service;
+          return customerId !== id || Predicate.isNull(nextInvoice) || !Cycle.isRecurring(cycle)
+            ? []
+            : [{ service, on: dayOf(renewedAs(cycle), nextInvoice) }];
+        }),
+        Order.mapInput(Order.String, ({ on }: { readonly on: CalendarDate.CalendarDate }) => on),
+      );
+      // Until when a service is billed is asked only of those that come first.
+      const first = yield* ofAccount(id)(
+        Effect.findFirst(coming, ({ service }) =>
+          Effect.map(
+            repeated(service),
+            Option.exists(({ limits, start }) => Predicate.isNotNull(start) && lastStart(limits, start) === start),
+          ),
+        ),
+      );
+      const days = [
+        ...Array.fromOption(Option.map(first, ({ on }) => on)),
+        ...pipe(
+          domains,
+          // Who wants a domain back from redemption has to say so.
+          Array.filter(
+            ({ autoRenew, customerId, status }) => customerId === id && autoRenew && status !== "redemption",
+          ),
+          Array.map(({ nextInvoice }) => dayOf("domains", nextInvoice)),
+        ),
+      ];
+      return Array.isReadonlyArrayNonEmpty(days) ? [[id, Array.min(days, Order.String)] as const] : [];
+    }),
+  );
+  return HashMap.fromIterable(Array.flatten(found));
+});
 
 /** What a line for a domain or one of its extras says, for another invoice. */
 const again = ({ domainExtraId, domainId, ...item }: Invoices.Item): Option.Option<Invoices.Line> => {
