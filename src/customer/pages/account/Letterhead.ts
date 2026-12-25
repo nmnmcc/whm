@@ -40,7 +40,7 @@ export const Letterhead = <M>(
     ? Part(
         h,
         { title: own.title },
-        h.div.class("letterhead").children(
+        h.div.class("paper").children(
           h.div.children(
             h.p.class("faint small").children(seller),
             h.div.children(

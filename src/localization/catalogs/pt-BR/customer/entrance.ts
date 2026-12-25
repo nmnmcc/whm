@@ -77,7 +77,12 @@ export const entrance: CustomerTexts["entrance"] = {
     show: "Mostrar senha",
   },
   unsubscribe: {
-    intro: "Faturas e mensagens sobre serviços não são afetadas",
+    others: "Outros e-mails",
+    billing: "Faturas e pagamentos",
+    changes: "Alterações de preços e termos",
+    rest: "Serviços, domínios e chamados",
+    always: "Sempre enviados",
+    network: "Falhas e trabalhos planejados na rede",
     confirm: "Cancelar inscrição",
     done: "Inscrição cancelada",
   },

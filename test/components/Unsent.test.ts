@@ -44,7 +44,7 @@ const Page = Component.provide(
     update: ($) => $.model,
     view: (h) => {
       const { unsent, words } = h.reads;
-      return Telling(h, words, () =>
+      return Telling(h, words, null, () =>
         MessageForm(h, {
           props: {
             subject: null,

@@ -29,7 +29,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The bank o
           phone: null,
           taxId: "",
           timeZone: null,
-          marketing: false,
+          marketing: "none",
           email: "elif@example.com",
           language: "de",
           currency: "EUR",

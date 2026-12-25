@@ -335,6 +335,11 @@ export const confirm = Effect.fn("Following.confirm")(function* (token: Redacted
 });
 
 /** Sends an address no more mails about the network. */
+export const isFollower = Effect.fn("Following.isFollower")(function* (email: Email) {
+  const { read } = yield* Database;
+  return (yield* read.$count(followers, eq(followers.email, email))) > 0;
+});
+
 export const leave = Effect.fn("Following.leave")(function* (email: Email) {
   const writer = yield* Writer;
   const gone = yield* writer.delete(followers).where(eq(followers.email, email)).returning({ email: followers.email });

@@ -48,6 +48,7 @@ import {
   DomainExtra,
   Guessed,
   IssueStatus,
+  NewsChoice,
   PlanState,
   ProfilePart,
   ProjectField,
@@ -521,8 +522,8 @@ export const Activity = Schema.TaggedUnion({
   CreditUseChosen: { isAutomatic: Schema.Boolean },
   /** How invoices, credit notes and debit notes arrive. */
   ReceivingChosen: {},
-  /** They want news and offers, as these words of the operator asked them, or those of wsctl. */
-  ConsentGiven: { words: Schema.NullOr(Text) },
+  /** They want news and offers, and how many mails with them, as these words of the operator asked them, or those of wsctl. */
+  ConsentGiven: { choice: NewsChoice.pick(["all", "quarterly"]), words: Schema.NullOr(Text) },
   ConsentWithdrawn: {},
   EmailChanged: { email: Text },
   /** Somebody wants to sign in with another address, and has not shown yet that it is theirs. */

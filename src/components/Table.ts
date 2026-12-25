@@ -18,6 +18,8 @@ export interface Column<A, C> {
   readonly isNumber?: boolean;
   /** A few words that stay in one line, such as a state. What is longer beside them gives way. */
   readonly isShort?: boolean;
+  /** It stands beside the name of its row on a narrow screen, where otherwise the last column does. */
+  readonly isBeside?: boolean;
   /** A box to tick stands below its name, and in a narrow window before it. */
   readonly isBox?: boolean;
   /** Whether it names the thing of its row although others stand before it. In a narrow window it comes first. */
@@ -100,11 +102,15 @@ export const Rows = <M, A, const Cells extends ReadonlyArray<Cell<M>>>(
   }: Shown<M, A, Cells> & { readonly rows: Array.NonEmptyReadonlyArray<A> },
 ) => {
   const all: ReadonlyArray<Column<A, Cells[number]>> = columns;
-  // On a narrow screen it stands beside the name of its row: what can be done with it, or else what it comes to.
-  const last = all.length - 1;
+  // On a narrow screen the name of a row has at its side what can be done with it, or else what it comes to. Those are the
+  // first and the last column, unless one says otherwise.
   const naming = Option.getOrElse(
-    Array.findFirstIndex(all, ({ isName }) => isName === true),
+    Array.findFirstIndex(all, ({ isName = false }) => isName),
     () => 0,
+  );
+  const beside = Option.getOrElse(
+    Array.findFirstIndex(all, ({ isBeside = false }) => isBeside),
+    () => all.length - 1,
   );
   const isChosen = (row: A) => choosing !== undefined && Array.contains(choosing.chosen, row);
   return h.div.class("scroll", isNarrow && "scroll-narrow").children(
@@ -151,7 +157,7 @@ export const Rows = <M, A, const Cells extends ReadonlyArray<Cell<M>>>(
                     column.isNumber && "number",
                     column.isShort && "short",
                     column.isBox && "cell-box",
-                    index !== naming && index === last && "cell-beside",
+                    index !== naming && index === beside && "cell-beside",
                   )
                   // A narrow window has no head. There the name of the column stands before the cell.
                   .attr("data-name", column.name ?? undefined)

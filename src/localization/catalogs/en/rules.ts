@@ -160,6 +160,8 @@ export const rule: Messages["rule"] = {
   domain_required: "Domain missing",
   download_empty: "File or address missing",
   file_missing: "File missing",
+  signature_not_wanted: "File no longer to be signed",
+  mail_not_repeatable: "Mail cannot be sent again",
   draft_keeps_no_line: "Draft without a line",
   billable_recurs: "Item with invoice days of its own",
   email_not_verified: "E-mail address not confirmed",

@@ -159,6 +159,8 @@ export const rule: Messages["rule"] = {
   domain_required: "缺少網域",
   download_empty: "缺少檔案或網址",
   file_missing: "缺少檔案",
+  signature_not_wanted: "此檔案已無需簽署",
+  mail_not_repeatable: "此郵件無法重新傳送",
   draft_keeps_no_line: "草稿沒有項目",
   billable_recurs: "此項有自己的出帳日期",
   email_not_verified: "電子郵件地址未驗證",

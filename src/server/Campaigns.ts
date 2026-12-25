@@ -26,7 +26,7 @@ import {
   type SQLWrapper,
 } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { Array, DateTime, Duration, Effect, Number as Num, Option, Order, Struct } from "effect";
+import { Array, DateTime, Duration, Effect, HashSet, Number as Num, Option, Order, Struct } from "effect";
 
 import {
   type CampaignEntry,
@@ -55,7 +55,6 @@ import type { CampaignId, CustomerId, MailId } from "#domain/Ids";
 import { pageOf, size } from "#domain/Page";
 import { variablesOf } from "#domain/Templates";
 import type { Halt } from "#domain/Trouble";
-import { OpenCustomerStatus } from "#domain/Vocabulary";
 
 import { Actor, system } from "./Actor.ts";
 import { ofCustomers } from "./Conditions.ts";
@@ -65,6 +64,7 @@ import { after, containing } from "./database/Search.ts";
 import { mailKept, mailStaff } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import { checkAll } from "./mail/Template.ts";
+import { admit, hadNews, isReader } from "./News.ts";
 import { asked, audit, first, known, Office, onItsOwn, operation } from "./Operation.ts";
 import { ofName } from "./Reference.ts";
 import { troubleOf } from "./Trouble.ts";
@@ -72,10 +72,6 @@ import { troubleOf } from "./Trouble.ts";
 const { campaignExclusions: exclusions, campaignRecipients: recipients, campaigns, customers, emailLogs } = tables;
 
 type Campaign = typeof campaigns.$inferSelect;
-
-/** Whoever may get a mail at all. */
-export const mayGet = (isMarketing: boolean) =>
-  and(inArray(customers.status, OpenCustomerStatus.literals), isMarketing ? eq(customers.marketing, true) : undefined);
 
 /**
  * Whether the last mail to the address of a customer came back. Mail servers think less of a sender who goes on writing
@@ -113,11 +109,14 @@ const comesBack = Effect.gen(function* () {
 
 /** Whom some conditions mean, and why not everybody of them gets the mail. Closed accounts are never meant. */
 const meantBy = Effect.fnUntraced(function* ({ conditions, isMarketing }: typeof Reach.Type) {
+  const { today } = yield* Office;
   const returns = yield* comesBack;
-  const wantsNone = isMarketing ? not(customers.marketing) : sql`false`;
+  const isUnwanted = isMarketing
+    ? sql`when ${eq(customers.marketing, "none")} then 'news' when ${hadNews(today)} then 'quarter'`
+    : undefined;
   return {
-    isMeant: and(mayGet(false), yield* ofCustomers(conditions)),
-    skipped: sql<SkipReason | null>`case when ${wantsNone} then 'news' when ${returns} then 'returned' end`,
+    isMeant: and(isReader(false), yield* ofCustomers(conditions)),
+    skipped: sql<SkipReason | null>`case ${isUnwanted} when ${returns} then 'returned' end`,
   };
 });
 
@@ -539,24 +538,22 @@ const order = Effect.fnUntraced(function* (campaign: Campaign) {
     ),
   );
   const next = yield* writer
-    .select({
-      customerId: recipients.customerId,
-      mailId: recipients.mailId,
-      isReader: sql<boolean>`${mayGet(isMarketing)}`,
-    })
+    .select({ customerId: recipients.customerId, mailId: recipients.mailId })
     .from(recipients)
-    .innerJoin(customers, eq(customers.id, recipients.customerId))
     .where(waiting(id))
     .orderBy(recipients.customerId)
     .limit(portion + 1);
+  const portioned = Array.take(next, portion);
+  const admitted = yield* admit(Array.map(portioned, Struct.get("customerId")), isMarketing);
   yield* Effect.forEach(
-    Array.take(next, portion),
-    Effect.fnUntraced(function* ({ customerId, isReader, mailId }) {
+    portioned,
+    Effect.fnUntraced(function* ({ customerId, mailId }) {
+      const isAdmitted = HashSet.has(admitted, customerId);
       yield* writer
         .update(recipients)
-        .set(isReader ? { orderedAt: now, portion: (last ?? 0) + 1 } : { skipped: true })
+        .set(isAdmitted ? { orderedAt: now, portion: (last ?? 0) + 1 } : { skipped: true })
         .where(and(eq(recipients.campaignId, id), eq(recipients.customerId, customerId)));
-      if (isReader) yield* mailTo(campaign, customerId, mailId);
+      if (isAdmitted) yield* mailTo(campaign, customerId, mailId);
     }),
     { discard: true },
   );

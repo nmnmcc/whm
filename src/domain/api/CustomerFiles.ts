@@ -1,11 +1,19 @@
-/** Files that staff keep with an account, and those of them that its customer sees. */
+/** Files that staff keep with an account, and those that its customer sees and sends. */
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
-import { AccountFileView, FileInput, OwnFileView } from "../CustomerFiles.ts";
-import { NotFound, Refused } from "../Errors.ts";
+import { AccountFileView, FileInput, OwnFileInput, OwnFileView } from "../CustomerFiles.ts";
+import { NotFound, Refused, TooMany } from "../Errors.ts";
 import { CustomerFileId, CustomerId } from "../Ids.ts";
-import { AreaOfCustomer, AreaOfStaff, CustomerAccess, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
+import {
+  AreaOfCustomer,
+  AreaOfStaff,
+  CustomerAccess,
+  NeedsOfCustomer,
+  NeedsOfStaff,
+  StaffAccess,
+  StaffIdentity,
+} from "./Access.ts";
 import { Download, FilesFor, UploadLimit, withFiles } from "./Files.ts";
 
 const error = [Refused, NotFound];
@@ -26,7 +34,7 @@ export class CustomerFilesApi extends HttpApiGroup.make("customerFiles")
       .annotate(NeedsOfStaff, "customers.change")
       .annotate(FilesFor, "downloads")
       .middleware(UploadLimit),
-    /** Changes what a file is called, and whether the customer sees it. */
+    /** Changes what a file is called and is about, whether the customer sees it, and whether they are to sign it. */
     HttpApiEndpoint.put("edit", "/customers/:id/files/:fileId", { params: file, payload: FileInput, error }).annotate(
       NeedsOfStaff,
       "customers.change",
@@ -45,13 +53,24 @@ export class CustomerFilesApi extends HttpApiGroup.make("customerFiles")
   .middleware(StaffIdentity)
   .prefix("/staff") {}
 
-/** The files that staff share with an account. They belong to its details. */
+/** The files that staff share with an account, and that its people send. Whoever reads its mails sees them. */
 export class OwnFilesApi extends HttpApiGroup.make("ownFiles")
   .add(
-    /** The files that staff share with the customer. */
+    /** The files of the account that the customer sees, the newest first. */
     HttpApiEndpoint.get("list", "/files", { success: Schema.Array(OwnFileView), error }),
-    /** A file that staff share with the customer. */
+    /**
+     * Sends a file to staff, of a type and a size that they accept in messages. With the ID of a file that is to be
+     * signed, it is that one with the signature.
+     */
+    HttpApiEndpoint.post("send", "/files", {
+      payload: withFiles(OwnFileInput),
+      success: CustomerFileId,
+      error: [...error, TooMany],
+    })
+      .annotate(NeedsOfCustomer, "mails")
+      .middleware(UploadLimit),
+    /** One of these files. */
     HttpApiEndpoint.get("download", "/files/:id", { params: { id: CustomerFileId }, success: Download, error }),
   )
-  .annotate(AreaOfCustomer, "profile")
+  .annotate(AreaOfCustomer, "mails")
   .middleware(CustomerAccess) {}

@@ -5,7 +5,7 @@ import { WhereFields } from "#components/Address";
 import type * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { dialled } from "#components/Phone";
-import { currencies, languages, ZoneField } from "#components/Profile";
+import { currencies, languages, newsChoices, ZoneField } from "#components/Profile";
 import { NewCustomer } from "#domain/Accounts";
 import { reachable } from "#domain/Phone";
 import { withQuestions } from "#domain/Questions";
@@ -87,6 +87,10 @@ export const CommunicationInputs = <M, Whole extends object>(
       options: languages,
     }),
     ZoneField(h, words, fields, Form.at(part, "timeZone"), { label: own.timeZone, none: own.timeZoneNone }),
-    fields.checkbox(Form.at(part, "marketing"), { label: own.marketing, hint: own.marketingHint }),
+    fields.select(Form.at(part, "marketing"), {
+      label: own.marketing,
+      hint: own.marketingHint,
+      options: newsChoices(words),
+    }),
   );
 };

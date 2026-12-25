@@ -71,7 +71,7 @@ const SettingsPage = Component.provide(
     update: ($) => $.model,
     view: (h) => {
       const { words } = h.reads;
-      return Telling(h, words, () =>
+      return Telling(h, words, null, () =>
         h.main(
           SettingsForm(h, {
             props: {

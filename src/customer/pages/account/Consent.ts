@@ -8,13 +8,18 @@ import { Failure } from "#components/Failure";
 import { Leave } from "#components/Leave";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Part } from "#components/Record";
+import { Facts } from "#components/Show";
+import { SignOut } from "#components/SignOut";
 import { failed, Outcome, pending, Submission } from "#components/Submission";
 import { Words } from "#components/Words";
 import { Onward } from "#domain/Applications";
+import { endonyms } from "#domain/Language";
 
 import { commands, queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
+import { Visit } from "../../Visit.ts";
 
 const group = "consents";
 
@@ -36,7 +41,11 @@ const DenyButton = Action.make("DenyButton", Schema.String, {
 });
 
 const Message = UiSchema.TaggedEnum({ Onward: Onward.fields, Failed: { failure: Failure } });
-const Answered = UiSchema.TaggedEnum({ Onward: Onward.fields });
+const Answered = UiSchema.TaggedEnum({
+  Onward: Onward.fields,
+  /** Somebody else is to sign in, who is asked instead. */
+  Left: {},
+});
 
 const away = (url: string) => Leave.make({ to: url }).pipe(Command.asNoop);
 
@@ -77,43 +86,64 @@ export const Consent = Html.component({
   props: Schema.Struct({ route: CustomerRoute.subset(["Consent"]) }),
   model: Schema.Null,
   message: Answered,
-  reads: { words: Words, texts: Texts },
+  reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     question: { query: GetQuestion, args: ({ props }) => ({ query: { request: props.route.search.request } }) },
   },
 })
   .make({
     init: () => null,
-    update: { Onward: ($, { url }) => $.run(away(url)) },
+    update: {
+      Onward: ($, { url }) => $.run(away(url)),
+      Left: ($) =>
+        $.run(away(CustomerRoute.SignIn.href({ search: { next: CustomerRoute.Consent.href($.props.route) } }))),
+    },
     view: (h) => {
-      const { texts, words } = h.reads;
-      const own = texts.account.consent;
-      const { vocabulary } = words.messages;
+      const { texts, visit, words } = h.reads;
+      const { consent: own, profile } = texts.account;
+      const { change, signedIn } = texts.entrance.invitation;
+      const { messages } = words;
       const { request } = h.props.route.search;
       return Page(h, {
         props: { title: texts.titles.Consent },
         view: (page) =>
-          h.section.class("narrow stack").children(
-            page.title(h.h1),
-            Loaded(h, words, h.queries.question, ({ address, isAllowed, name, scopes }) =>
+          h.section.class("stack").children(
+            Loaded(h, words, h.queries.question, ({ address, claims, isAllowed, name }) =>
               isAllowed
-                ? Going(h, { props: { request } })
+                ? h.div.class("stack").children(page.title(h.h1), Going(h, { props: { request } }))
                 : h.div.class("stack").children(
-                    h.p(own.asks(name)),
-                    h.ul.children(...Array.map(scopes, (scope) => h.li(vocabulary.scope[scope]))),
-                    h.p
-                      .class("faint")
-                      .children(h.a.attrs({ href: address.href, rel: "external noreferrer" }).children(address.host)),
-                    h.div.class("row").children(
-                      AllowButton(h, {
-                        props: { subject: request, label: own.allow },
-                        onEmit: { Done: ({ result }) => Answered.Onward(result) },
-                      }),
-                      DenyButton(h, {
-                        props: { subject: request, label: own.deny, look: "text" },
-                        onEmit: { Done: ({ result }) => Answered.Onward(result) },
-                      }),
+                    h.hgroup.children(page.title(h.h1), h.p(Array.join([name, address.host], " · "))),
+                    Part(
+                      h,
+                      { title: own.sent },
+                      Facts(h, [
+                        [own.id, h.code(claims.sub)],
+                        [profile.name, claims.name ?? null],
+                        [profile.language, claims.locale === undefined ? null : endonyms[claims.locale]],
+                        [messages.entrance.signIn.email, claims.email ?? null],
+                      ]),
                     ),
+                    visit.person !== null &&
+                      Facts(h, [
+                        [
+                          signedIn,
+                          h.span.class("row").children(
+                            h.span(visit.person.name),
+                            SignOut(h, {
+                              props: { subject: "customer", label: change, look: "text" },
+                              onEmit: { Done: () => Answered.Left() },
+                            }),
+                          ),
+                        ],
+                      ]),
+                    AllowButton(h, {
+                      props: { subject: request, label: own.allow, look: "main" },
+                      onEmit: { Done: ({ result }) => Answered.Onward(result) },
+                    }),
+                    DenyButton(h, {
+                      props: { subject: request, label: own.deny },
+                      onEmit: { Done: ({ result }) => Answered.Onward(result) },
+                    }),
                   ),
             ),
           ),

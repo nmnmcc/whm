@@ -52,6 +52,7 @@ const Page = Component.provide(
       return Telling(
         h,
         words,
+        (id) => Message.Undid({ id }),
         () =>
           h.main(
             ToasterRelay(h, {}),
@@ -60,7 +61,6 @@ const Page = Component.provide(
             h.output(isLost ? "nirgends" : isSaved ? "auf dem Server" : "im Fenster"),
             h.blockquote(returned?.draft.message ?? ""),
           ),
-        (id) => Message.Undid({ id }),
       );
     },
   }),

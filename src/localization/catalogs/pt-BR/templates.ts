@@ -31,6 +31,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     AccountOffered: "Conta oferecida a um membro",
     OfferDeclined: "Oferta de uma conta recusada",
     AccountClosed: "Conta encerrada pelo titular",
+    SignatureWanted: "Arquivo a ser assinado",
     OrderConfirmation: "Confirmação do pedido",
     OrderCancelled: "Pedido cancelado",
     InvoiceCreated: "Nova fatura",
@@ -108,6 +109,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     StaffReplyDue: "Para a equipe: resposta a vencer",
     StaffAnswerUnsent: "Para a equipe: resposta não enviada",
     StaffProfileChanged: "Para a equipe: dados alterados",
+    StaffFileReceived: "Para a equipe: arquivo de um cliente",
     StaffDomains: "Para a equipe: diferenças nos registradores",
     StaffKeyEnding: "Para a equipe: chave de API expira em breve",
     StaffTicketRule: "Para a equipe: chamado esperando demais",
@@ -159,6 +161,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     holder: "O titular de uma conta bancária",
     reference: "A identificação de uma transferência",
     failures: "Quantas falhas houve, se houve alguma",
+    file: "O nome do arquivo",
     other: "O nome da outra das duas contas",
     heldBack: "O que aguarda aprovação por passar do limite",
     fields:

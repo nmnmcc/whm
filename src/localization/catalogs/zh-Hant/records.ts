@@ -461,7 +461,10 @@ export const activity: Messages["activity"] = (format) => ({
   MailsChosen: () => "修改要接收的郵件",
   CreditUseChosen: ({ isAutomatic }) => (isAutomatic ? "新帳單自動使用餘額" : "新帳單不再自動使用餘額"),
   ReceivingChosen: () => "修改帳單的接收方式",
-  ConsentGiven: ({ words }) => (words === null ? "同意接收最新消息與優惠" : `同意接收最新消息與優惠：「${words}」`),
+  ConsentGiven: ({ choice, words }) => {
+    const said = choice === "all" ? "同意接收最新消息與優惠" : "同意每季接收一封最新消息與優惠";
+    return words === null ? said : `${said}：「${words}」`;
+  },
   ConsentWithdrawn: () => "撤回接收最新消息與優惠的同意",
   EmailChanged: ({ email }) => `將電子郵件地址改為 ${email}`,
   EmailChangeRequested: ({ email }) => `申請將電子郵件地址改為 ${email}`,

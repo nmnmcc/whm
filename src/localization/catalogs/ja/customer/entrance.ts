@@ -77,7 +77,12 @@ export const entrance: CustomerTexts["entrance"] = {
     show: "パスワードを表示する",
   },
   unsubscribe: {
-    intro: "請求書とサービスに関する連絡には影響しません",
+    others: "その他のメール",
+    billing: "請求書とお支払い",
+    changes: "価格と規約の変更",
+    rest: "サービス、ドメイン、お問い合わせ",
+    always: "必ず配信",
+    network: "ネットワークの障害と計画作業",
     confirm: "配信を停止",
     done: "配信を停止しました",
   },

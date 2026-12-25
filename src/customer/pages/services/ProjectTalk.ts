@@ -4,7 +4,7 @@ import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Fields from "#components/Fields";
-import { enclosing, Enclosures, Files, packing } from "#components/Files";
+import { enclosing, Enclosures, Files, packing, SomeEnclosures } from "#components/Files";
 import * as Form from "#components/Form";
 import { Words } from "#components/Words";
 import { ProjectId } from "#domain/Ids";
@@ -38,7 +38,7 @@ const WritingForm = Form.about("ProjectWritingForm", ProjectId, {
   isOnceOnly: true,
 });
 const FilesForm = Form.about("ProjectFilesForm", ProjectId, {
-  input: Schema.Struct({ enclosures: Enclosures }),
+  input: Schema.Struct({ enclosures: SomeEnclosures }),
   command: AddProjectFiles,
   args: ({ enclosures: { files } }, id) => ({ id, files }),
   isOnceOnly: true,

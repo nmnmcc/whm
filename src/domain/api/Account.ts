@@ -22,6 +22,7 @@ import { NotFound, Refused, TooMany } from "../Errors.ts";
 import { HistoryEntry, HistoryOfOwn, MemberDeed, MemberDeeds } from "../History.ts";
 import { HoldingsRefusals } from "../Holdings.ts";
 import { ContactId } from "../Ids.ts";
+import { NewsInput } from "../News.ts";
 import {
   AutomaticRenewals,
   OwnProduct,
@@ -109,9 +110,9 @@ export class AccountApi extends HttpApiGroup.make("account")
      * if it would change a field that the operator has locked.
      */
     HttpApiEndpoint.put("edit", "/account", { payload: ProfileChange, error }).annotate(NeedsOfCustomer, "profile"),
-    /** Says whether the account wants news and offers by mail. The log keeps when that was, and to which words. */
+    /** Says how many mails with news and offers the account wants. The log keeps when that was, and to which words. */
     HttpApiEndpoint.put("chooseNews", "/account/news", {
-      payload: Schema.Struct({ isWanted: Schema.Boolean }),
+      payload: NewsInput,
       error,
     }).annotate(NeedsOfCustomer, "profile"),
     /**

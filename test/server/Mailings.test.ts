@@ -20,7 +20,11 @@ import * as World from "../support/world.ts";
 const keep = (customerId: CustomerId, name: string) =>
   Attachments.withFiles(
     [upload(name, "signed")],
-    (stored) => World.onAccount(customerId, CustomerFiles.add({ title: name, shared: false }, stored)),
+    (stored) =>
+      World.onAccount(
+        customerId,
+        CustomerFiles.add({ title: name, standing: "internal", signBy: null, serviceId: null }, stored),
+      ),
     "accounts",
   );
 
@@ -70,7 +74,7 @@ layer(Post.layer, { buildPerTest: true })("Mails that staff write", (test) => {
   test.effect("to one customer go to whom staff choose, with files of the account", () =>
     Effect.gen(function* () {
       const owner = "ada@example.com";
-      const { id } = yield* World.addCustomer("Ada", { marketing: true, email: Email.make(owner) });
+      const { id } = yield* World.addCustomer("Ada", { marketing: "all", email: Email.make(owner) });
       yield* addContact(id, { email: Email.make("kim@example.com"), name: "Kim", copies: ["general"] });
       const lou = yield* addContact(id, { email: Email.make("lou@example.com"), name: "Lou" });
       const contract = yield* keep(id, "contract.pdf");
@@ -99,7 +103,10 @@ layer(Post.layer, { buildPerTest: true })("Mails that staff write", (test) => {
   test.effect("go to the customers who were chosen from the list, and to nobody else", () =>
     Effect.gen(function* () {
       const [ada, , cleo] = yield* Effect.forEach(["ada", "ben", "cleo"], (name) =>
-        World.addCustomer(name, { email: Email.make(`${name}@example.com`), marketing: name === "ada" }),
+        World.addCustomer(name, {
+          email: Email.make(`${name}@example.com`),
+          marketing: name === "ada" ? "all" : "none",
+        }),
       );
       assert.isDefined(ada);
       assert.isDefined(cleo);

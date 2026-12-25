@@ -356,7 +356,7 @@ const arrive = Effect.fnUntraced(function* (newcomer: Newcomer) {
     ...person,
     phone: null,
     timeZone: null,
-    marketing: true,
+    marketing: "all",
     answers: origin === undefined ? {} : { origin: Redacted.make(origin) },
     address: { country, area, locality, district, postcode, sortingCode: "", lines: [line] },
   });
