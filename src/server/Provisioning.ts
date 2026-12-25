@@ -83,6 +83,7 @@ import * as PanelChoices from "./PanelChoices.ts";
 import * as PanelLinks from "./PanelLinks.ts";
 import * as PasswordLinks from "./PasswordLinks.ts";
 import * as Registry from "./plugins/Registry.ts";
+import * as Reach from "./Reach.ts";
 import * as Tokens from "./security/Tokens.ts";
 import { Vault } from "./security/Vault.ts";
 import * as Servers from "./Servers.ts";
@@ -162,6 +163,18 @@ export const heldOf = ({ domain, id, moduleData, username }: Services.Service): 
 });
 
 /**
+ * A panel as far as whoever acts may use it. Where a customer is one user, whoever gets into that user or chooses its
+ * password gets to all that is theirs, so whoever gets to one website only does neither there.
+ */
+const openPanel = Effect.fnUntraced(function* (module: string, server: Server, settings: Schema.Json) {
+  const { driver, nature } = yield* Registry.panelOf(module);
+  const all: Panel.Panel = yield* driver.open(yield* serverOf(server), settings);
+  const isKept = nature.oneUser && Predicate.isNotNull(yield* Reach.OnlyWebsite);
+  const panel: Panel.Panel = isKept ? Struct.omit(all, ["login", "newPassword", "setPassword"]) : all;
+  return panel;
+});
+
+/**
  * A service with its panel. A service without a module or a server is at no
  * panel: there is nothing to do for it, or staff do it.
  */
@@ -177,7 +190,7 @@ const panelOf = Effect.fnUntraced(function* <S extends Pick<Services.Service, "p
       : {
           module,
           serverId: server.id,
-          panel: yield* (yield* Registry.panelOf(module)).driver.open(yield* serverOf(server), moduleSettings),
+          panel: yield* openPanel(module, server, moduleSettings),
         };
   return { service, place, byHand: Predicate.isNull(module) };
 });

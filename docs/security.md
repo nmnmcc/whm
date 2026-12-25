@@ -62,7 +62,9 @@ seeing services and domains, and nothing that costs or changes something.
   add-ons, the domain of this name, and the tickets and projects about the service. Whoever is limited like that finds
   nothing else, neither in lists and sums nor in the search or by an address that they know, and gets no copies of mails about
   anything else. Only permissions about services, domains, tickets and projects go together with it, as invoices, mails and
-  members are about the whole account. A ticket about nothing in particular is seen by the member who opened it.
+  members are about the whole account. A ticket about nothing in particular is seen by the member who opened it. Some panels,
+  such as Enhance and Pterodactyl, know a customer as one user, who gets into all that the customer has there. Whoever is
+  limited is not signed in to such a panel and does not choose its password.
 - **Access until** is the last day. On the day after, wsctl lets the member in no more, also where they are signed in, sends them no
   more copies, and takes their mails as those of a stranger. They stay in the list as **Access ended**, and get in again once the
   owner chooses a later day.
@@ -758,8 +760,12 @@ issuer of a service to sign in with, or the address that a plugin speaks to has 
 that system.
 
 Each ticket of a guest has a key of its own, which is in the links of its mails and is sealed in the database. It stops
-working when the ticket gets a customer, and when the guest [asks for another link](support.md#who-sees-a-ticket). Where tickets are merged, the key of the other one goes on only if both are of the
-same guest.
+working when the ticket gets a customer, and when the guest [asks for another link](support.md#who-sees-a-ticket). Where
+tickets are merged, the key of the other one goes on only if both are of the same guest.
+
+Whoever writes without an account can type any address. So the form gives them another key than the one in the mails, which
+reads that ticket as they wrote it. It ends once another ticket is merged with it, either way round: what others wrote is
+only for who reads the mail at the address.
 
 If wsctl itself fails, staff read only that it did. The cause is in [the log](operating.md#watching-it), where
 passwords, keys and one-time links are left out, as are the values in queries to the database. Some systems repeat what they

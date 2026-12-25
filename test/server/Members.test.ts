@@ -33,11 +33,12 @@ import * as tables from "#server/database/schema/index";
 import { Backend } from "#server/http/Backend";
 import * as Joining from "#server/Joining";
 import { addressesOf } from "#server/mail/Readers";
-import { inquiry, known, ofAccount, operation } from "#server/Operation";
+import { first, inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Projects from "#server/Projects";
 import * as Reach from "#server/Reach";
 import * as SecondSteps from "#server/SecondSteps";
 import * as Totp from "#server/security/Totp";
+import { Vault } from "#server/security/Vault";
 import * as Sessions from "#server/Sessions";
 import * as Support from "#server/Support";
 
@@ -88,6 +89,13 @@ const asMember =
   <A, E, R>(effect: Effect.Effect<A, E, R>) =>
     Effect.provideService(effect, Actor, { _tag: "User", id, contactId, ip: "" });
 
+/** What a view of a service says that whoever reads it can reach at its panel. */
+const Reaches = Schema.fromJsonString(
+  Schema.Struct({
+    abilities: Schema.Struct({ login: Schema.Boolean, password: Schema.NullOr(Schema.String) }),
+  }),
+);
+
 const one = HostName.make("one.com");
 const two = HostName.make("two.com");
 
@@ -132,8 +140,8 @@ const callOf = (name: string) =>
 const pathOf = ({ path, way }: Called, about: Website): string => {
   const record = Option.getOrThrow(way);
   const [of, ...others] = String.split(/:[a-zA-Z]+/g)(path);
-  const first = record === "itself" ? about.service : about[record];
-  return Array.join([of, ...Array.flatMap(others, (part, place) => [place === 0 ? first : about.service, part])], "");
+  const leading = record === "itself" ? about.service : about[record];
+  return Array.join([of, ...Array.flatMap(others, (part, place) => [place === 0 ? leading : about.service, part])], "");
 };
 
 describe("A call that somebody could make who gets to one website only", () => {
@@ -288,6 +296,70 @@ layer(services, { buildPerTest: true })("Somebody who gets to one website only",
       assert.strictEqual(yield* asking(other.service), "NotFound");
       assert.strictEqual(yield* asking(theirs.service), "done");
       assert.strictEqual(yield* asking(null), "done");
+    }),
+  );
+
+  test.effect("is let into no panel that would show them all of the account", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      const theirs = yield* website(customerId, one);
+      // At this panel a customer is one user, who gets into everything that is theirs there.
+      const values = { module: "enhance", moduleSettings: { plan: "starter" } };
+      const productId = yield* World.addProduct({ prices: { monthly: 0 }, values });
+      yield* operation(
+        Effect.gen(function* () {
+          const writer = yield* Writer;
+          const secret = yield* Vault.use((vault) => vault.seal("server", Redacted.make("token")));
+          const server = { name: "Websites", module: "enhance", username: "org", secret, nameservers: [] };
+          const hostname = HostName.make("enhance.example.net");
+          const { id: serverId } = yield* known(
+            first(
+              writer
+                .insert(tables.servers)
+                .values({ ...server, hostname })
+                .returning({ id: tables.servers.id }),
+            ),
+          );
+          yield* writer
+            .update(tables.services)
+            .set({ productId, serverId })
+            .where(eq(tables.services.id, theirs.service));
+        }),
+      );
+      const permissions = Array.filter(ContactPermission.literals, isOfWebsites);
+      const member = yield* Desk.addMember(customerId, { rights: { ...allRights, permissions, website: one } });
+      const { read } = yield* Database;
+      const { ownerId } = yield* known(read.query.customers.findFirst({ where: { id: customerId } }));
+      const reachOf = Effect.fnUntraced(function* (id: UserId) {
+        const headers = { cookie: cookieOf("customer", yield* enter(id)) };
+        const answer = yield* send(`/api/services/${theirs.service}`, { headers });
+        const { abilities } = yield* Effect.flatMap(
+          Effect.promise(() => answer.text()),
+          Schema.decodeEffect(Reaches),
+        );
+        return { headers, abilities };
+      });
+
+      const owner = yield* reachOf(yield* Effect.fromNullishOr(ownerId));
+      assert.deepStrictEqual(owner.abilities, { login: true, password: "reader" });
+      const limited = yield* reachOf(member.userId);
+      assert.deepStrictEqual(limited.abilities, { login: false, password: null });
+      const calls = [
+        ["POST", "sign-ins"],
+        ["PUT", "password"],
+        ["POST", "new-password"],
+      ] as const;
+      yield* Effect.forEach(calls, ([method, path]) =>
+        Effect.gen(function* () {
+          const body = method === "PUT" ? { password: "Long-Enough-For-A-Panel-7" } : {};
+          const answer = yield* send(`/api/services/${theirs.service}/${path}`, {
+            method,
+            headers: limited.headers,
+            body,
+          });
+          assert.include(yield* Effect.promise(() => answer.text()), "module_unavailable", path);
+        }),
+      );
     }),
   );
 });

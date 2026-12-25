@@ -119,7 +119,8 @@ export const make = <
   readonly reservedPrefixes?: ReadonlyArray<string>;
   /**
    * Whether a customer is one user there, who gets into all that is theirs. Services of such a panel cannot be given to
-   * another customer.
+   * another customer, and a contact who gets to one website only is not signed in to it, nor chooses its password.
+   * A driver that takes somebody again whom it knows, with `personFor`, is of such a panel.
    */
   readonly oneUser?: boolean;
   /** The setting that names the plan of an account, if the operator sets up plans at the panel. */

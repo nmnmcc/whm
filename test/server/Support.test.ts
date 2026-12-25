@@ -36,6 +36,7 @@ import {
   ip,
   look,
   open,
+  mailedKey,
   openAsGuest,
   question,
   reply,
@@ -271,13 +272,15 @@ layer(World.layer, { buildPerTest: true })("Support", (test) => {
       const [ticket, other] = [yield* openAsGuest(desk), yield* openAsGuest(desk)];
       const [key, otherKey] = yield* Effect.all([Effect.fromNullishOr(ticket.key), Effect.fromNullishOr(other.key)]);
       const row = yield* Database.use(({ read }) => read.query.tickets.findFirst({ where: { id: ticket.id } }));
+      const mailed = yield* mailedKey(ticket.number);
       assert.notInclude(Inspectable.toStringUnknown(row), Redacted.value(key));
+      assert.notInclude(Inspectable.toStringUnknown(row), Redacted.value(mailed));
 
       const another = Redacted.make("another");
       const accessKey = yield* Vault.use((vault) => vault.seal("ticket", another));
       yield* operation(
         Writer.use((writer) =>
-          writer.update(tables.tickets).set({ accessKey }).where(eq(tables.tickets.id, ticket.id)),
+          writer.update(tables.tickets).set({ accessKey, openerKey: null }).where(eq(tables.tickets.id, ticket.id)),
         ),
       );
       assert.strictEqual(yield* look(ticket.number, key), "NotFound");

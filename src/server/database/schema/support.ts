@@ -177,8 +177,13 @@ export const tickets = snakeCase.table(
     id: id<TicketId>(),
     /** The number people see. */
     number: text().$type<TicketNumber>().notNull(),
-    /** Lets a guest read the ticket, sealed for `ticket`. Customers sign in instead. */
+    /** Lets a guest read the ticket, sealed for `ticket`, and reaches them by mail alone. Customers sign in instead. */
     accessKey: bytes(),
+    /**
+     * The key that the form gave whoever opened it without an account, sealed like the other. It proves no more than
+     * that, as the address that they typed may be somebody else's: it ends once anything else becomes part of the ticket.
+     */
+    openerKey: bytes(),
     /** Until when it does. It ends only if whoever has the ticket has asked for a new one. */
     accessEndsAt: instant(),
     departmentId: uuid()
@@ -241,7 +246,7 @@ export const tickets = snakeCase.table(
       "tickets_requester",
       sql`case when ${t.customerId} is null
         then num_nulls(${t.guestName}, ${t.guestEmail}, ${t.accessKey}) = 0 and num_nonnulls(${t.contactId}, ${t.serviceId}) = 0
-        else num_nonnulls(${t.guestName}, ${t.guestEmail}, ${t.accessKey}, ${t.accessEndsAt}) = 0 end`,
+        else num_nonnulls(${t.guestName}, ${t.guestEmail}, ${t.accessKey}, ${t.openerKey}, ${t.accessEndsAt}) = 0 end`,
     ),
   ],
 );
