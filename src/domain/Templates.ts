@@ -303,6 +303,7 @@ const ofMessages = {
   StaffServer: ["event", "link"],
   StaffVisitorBlocked: ["network", "email", "until", "link"],
   StaffDomains: ["items", "link"],
+  StaffKeyEnding: ["description", "ending", "until", "at", "link"],
 } as const satisfies Record<Exclude<MessageName, "Custom">, ReadonlyArray<Variable>>;
 
 /**
@@ -455,6 +456,7 @@ const actions = {
   StaffServer: "see_servers",
   StaffVisitorBlocked: "see_blocks",
   StaffDomains: "see_differences",
+  StaffKeyEnding: "replace_key",
 } as const satisfies Record<Leading, string>;
 export type MailAction = (typeof actions)[Leading];
 const known: Readonly<Record<string, MailAction>> = actions;

@@ -1,40 +1,20 @@
 /** The keys with which programs of an administrator use the API. */
 import { Schema } from "effect";
-import { Component, UiHttpApi } from "effect/ui";
+import { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import * as Action from "#components/Action";
 import { Heading } from "#components/Editing";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Words } from "#components/Words";
 import { openapiPath } from "#domain/api/StaffSide";
-import { ApiKeyId } from "#domain/Ids";
 import { addressIn } from "#domain/Site";
 
-import { commands, queries } from "../../Client.ts";
-import { KeyTable } from "../../Keys.ts";
+import { KeyList } from "../../Keys.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-
-const group = "staffSignIn";
-
-class ListKeys extends UiHttpApi.QueryService<ListKeys>()("staff/ListOwnKeys", {
-  ...queries,
-  group,
-  endpoint: "keys",
-}) {}
-class RemoveKey extends UiHttpApi.CommandService<RemoveKey>()("staff/RemoveOwnKey", {
-  ...commands,
-  group,
-  endpoint: "removeKey",
-}) {}
-
-const RemoveButton = Action.make("RemoveButton", ApiKeyId, {
-  command: RemoveKey,
-  args: (id) => ({ params: { id } }),
-});
+import { ListOwnKeys } from "./Keys.ts";
 
 export const OwnKeys = Html.component({
   name: "OwnKeys",
@@ -42,7 +22,7 @@ export const OwnKeys = Html.component({
   model: Schema.Null,
   message: Schema.Never,
   reads: { words: Words, texts: Texts, visit: Visit },
-  queries: { keys: { query: ListKeys, args: () => ({}) } },
+  queries: { keys: { query: ListOwnKeys, args: () => ({}) } },
 })
   .make({
     init: () => null,
@@ -58,14 +38,16 @@ export const OwnKeys = Html.component({
             Heading(h, page.title(h.h1), { label: own.add, href: StaffRoute.NewKey.href() }),
             h.p(h.a.attrs({ href: addressIn(visit.site, openapiPath), rel: "external" }).children(own.manual)),
             Loaded(h, words, h.queries.keys, (keys) =>
-              KeyTable(h, words, texts, keys, {
+              KeyList(h, words, texts, keys, {
+                label: titles.OwnKeys,
                 hasOwners: false,
-                hasLog: visit.sees("Activities"),
-                remove: (id, props) => RemoveButton(h, { key: id, props: { subject: id, ...props } }),
+                filter: h.props.route.search.state,
+                hrefOf: (id) => StaffRoute.OwnKey.href({ params: { id } }),
+                listed: (state) => StaffRoute.OwnKeys.href({ search: state === undefined ? {} : { state } }),
               }),
             ),
           ),
       });
     },
   })
-  .pipe(Component.provide([ListKeys.layer, RemoveKey.layer]));
+  .pipe(Component.provide(ListOwnKeys.layer));

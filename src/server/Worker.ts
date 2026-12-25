@@ -46,6 +46,7 @@ import * as Registration from "./Registration.ts";
 import * as SavedViews from "./SavedViews.ts";
 import * as Sendings from "./Sendings.ts";
 import * as Services from "./Services.ts";
+import * as Staff from "./Staff.ts";
 import * as Stores from "./stores/Stores.ts";
 import * as TaxIds from "./TaxIds.ts";
 import * as TaxRules from "./TaxRules.ts";
@@ -323,6 +324,7 @@ export const layer = Layer.effectDiscard(
     yield* everyMinute(Products.retireDue, "The sale of no product was ended");
     yield* everyMinute(Products.orderPublications, "No change of a product was ordered to be published");
     yield* everyMinute(Credentials.endDue, "Nobody lost the second steps that they have lost");
+    yield* everyMinute(Staff.tellOfKeys, "Nobody was told of a key that ends soon");
     yield* everyMinute(Trials.orderEnds, "No account of a trial was ordered to be deleted");
     yield* everyMinute(yield* Usage.orderReadings, "No server was ordered to be asked what services use");
   }),

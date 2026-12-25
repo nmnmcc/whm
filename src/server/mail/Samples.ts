@@ -81,7 +81,7 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
     message: sample.message,
     metric: messages.vocabulary.metric.traffic,
     nameservers: "ns1.example.net\nns2.example.net",
-    network: "203.0.113.10/32",
+    network: "203.0.113.10",
     note: write(settings.creditNoteNumbers ?? settings.invoiceNumbers, 1025, today),
     notice: format.number(1),
     opinion: link,

@@ -2,7 +2,8 @@
 export const permissions = {
   everything: "Everything, now and in the future",
   nothing: "None",
-  presets: "Presets",
+  template: "Template",
+  ownChoice: "Own selection",
   onlyLook: "Read only",
   name: "Permission",
   area: "Area",

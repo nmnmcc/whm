@@ -1,6 +1,5 @@
 /** The networks from which wsctl answers nothing, and those from which nobody signs in as staff for a while. */
 import { Schema } from "effect";
-import { IpNetwork } from "effect/net";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -15,6 +14,7 @@ import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { BlockInput } from "#domain/Blocks";
 import { BlockId } from "#domain/Ids";
+import { writtenAs } from "#domain/Network";
 
 import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
@@ -132,9 +132,7 @@ export const Blocks = Html.component({
                     {
                       name: own.network,
                       cell: ({ id, network }) =>
-                        h.a
-                          .attr("href", StaffRoute.Blocks.href({ search: { edit: id } }))
-                          .children(IpNetwork.format(network)),
+                        h.a.attr("href", StaffRoute.Blocks.href({ search: { edit: id } })).children(writtenAs(network)),
                     },
                     { name: own.reason, cell: ({ isAutomatic, reason }) => (isAutomatic ? own.automatic : reason) },
                     {

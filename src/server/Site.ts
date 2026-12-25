@@ -9,6 +9,7 @@ import { CustomerSide } from "#domain/api/CustomerSide";
 import type { Event } from "#domain/Hooks";
 import type {
   AnnouncementId,
+  ApiKeyId,
   CampaignId,
   CustomerId,
   DailyRunId,
@@ -241,6 +242,9 @@ export const signInReturnPage = (slug: Slug) => link(() => CustomerRoute.SignInW
 /** Where a link leads that lets a customer into an account, choose a password, or verify an address. */
 export const tokenPage = (purpose: keyof typeof tokenPages, token: Redacted.Redacted) =>
   link(() => CustomerRoute[tokenPages[purpose]].href({ params: { token: Redacted.value(token) } }));
+
+/** Where an administrator replaces a key of their own. */
+export const ownKeyPage = (id: ApiKeyId) => link(() => StaffRoute.OwnKey.href({ params: { id } }));
 
 /** Where one of the staff accepts their account, or chooses a new password. */
 export const staffPasswordPage = (token: Redacted.Redacted) =>

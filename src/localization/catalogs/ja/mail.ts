@@ -707,6 +707,14 @@ export const mail: Messages["mail"] = {
       subject: "レジストラとの差異",
       body: paragraphs("次のドメインについて、記録と異なる情報がレジストラにあります。", "{{items}}", "{{link}}"),
     },
+    StaffKeyEnding: {
+      subject: "API キー「{{description}}」の有効期限は {{until}} です",
+      body: paragraphs(
+        "末尾が {{ending}} の API キー「{{description}}」は {{until}} まで有効です。それ以降、このキーを使うプログラムは拒否されます。",
+        given("at", "最終使用：{{at}}"),
+        "交換後の新しいキーには同じ権限があります。これまでのキーも数日間は有効なので、その間に新しいキーを設定できます。\n{{link}}",
+      ),
+    },
     StaffTicketRule: {
       subject: "未対応のお問い合わせ：{{subject}}（{{rule}}）",
       body: paragraphs(
@@ -915,6 +923,7 @@ export const mail: Messages["mail"] = {
     see_commissions: "報酬を表示",
     see_customer: "顧客を開く",
     see_day: "日次処理を表示",
+    replace_key: "キーを交換",
     see_differences: "相違を表示",
     see_dispute: "異議申し立てを開く",
     see_domain: "ドメインを表示",

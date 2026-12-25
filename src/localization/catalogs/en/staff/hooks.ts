@@ -338,6 +338,7 @@ export const hooks = {
     PromotionCodesMade: "Many promotion codes made at once",
     ExtensionsChanged: "Several extensions changed at once",
     ApplicationSecretRenewed: "New secret of an application made",
+    ApiKeyReplaced: "API key replaced",
     SecretReplaced: "Secret of a connection replaced",
     SigningKeyReplaced: "Key that signs for applications replaced",
     EntryLinksAllowed: "Links into accounts allowed or forbidden",

@@ -4,7 +4,6 @@
  * once it is done, so that everybody sees what came of it.
  */
 import { Array, Option, Schema, Struct } from "effect";
-import { IpNetwork } from "effect/net";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html, HtmlSubscription } from "effect/ui/html";
@@ -25,7 +24,7 @@ import { undoable, undone } from "#components/Undo";
 import { Words } from "#components/Words";
 import { BlockInput } from "#domain/Blocks";
 import { OrderId } from "#domain/Ids";
-import { networkOfVisitor } from "#domain/Network";
+import { networkOfVisitor, writtenAs } from "#domain/Network";
 import { type Acceptance, paymentOf, StaffOrderFilter, type StaffOrderView, WithdrawnStatus } from "#domain/Orders";
 import { moduleName, paymentName } from "#localization/Cells";
 
@@ -395,7 +394,7 @@ export const OrderWork = Html.component({
                       icon: "lock",
                       isBad: true,
                       doubt: {
-                        question: own.visitor.question(IpNetwork.format(network)),
+                        question: own.visitor.question(writtenAs(network)),
                         consequence: own.visitor.consequence,
                       },
                       success: own.visitor.blocked,
