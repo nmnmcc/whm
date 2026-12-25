@@ -75,6 +75,15 @@ cart     A 203.0.113.9`;
     });
   });
 
+  // A pattern that can split digits in many ways takes twice as long for each one more, and a tab stands still.
+  it("is read at once, whatever a word of it looks like", { timeout: 1000 }, () => {
+    const word = `${String.repeat(30)("0")}x`;
+    const before = performance.now();
+    assert.deepStrictEqual(reads(`www ${word} A 203.0.113.7`).records, []);
+    assert.deepStrictEqual(reads(`$TTL ${word}\nwww 1h30m A 203.0.113.7`).records, ["5400 A www 203.0.113.7"]);
+    assert.isBelow(performance.now() - before, 500);
+  });
+
   it("says which of its lines are nothing that can be kept, and takes each record once", () => {
     const wrong = [
       "www A 203.0.113.256",
