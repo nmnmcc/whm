@@ -29,6 +29,11 @@ export class ListDepartments extends UiHttpApi.QueryService<ListDepartments>()("
   group: "desk",
   endpoint: "departments",
 }) {}
+export class GetReplyTimes extends UiHttpApi.QueryService<GetReplyTimes>()("staff/GetReplyTimes", {
+  ...queries,
+  group: "desk",
+  endpoint: "replyTimes",
+}) {}
 export class ListCannedReplies extends UiHttpApi.QueryService<ListCannedReplies>()("staff/ListCannedReplies", {
   ...queries,
   group: "desk",
@@ -97,7 +102,7 @@ export const choicesLayer = Layer.mergeAll(
 /** Whether an administrator sees the tickets of a department. Those who belong to none see all. */
 export const isSeenBy = (
   session: StaffSession | null,
-  departments: ReadonlyArray<typeof DepartmentView.Type>,
+  departments: ReadonlyArray<DepartmentView>,
   departmentId: string,
 ): boolean => {
   const own = Array.filter(departments, ({ staff }) => Array.some(staff, ({ id }) => id === session?.id));

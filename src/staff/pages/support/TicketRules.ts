@@ -93,7 +93,7 @@ export const TicketRules = Html.component({
       const { colleagues, departments, groups, placeholders, products, rules: found, statuses } = h.queries;
       const add = { label: own.add, icon: "add" as const, href: StaffRoute.NewTicketRule.href() };
       const offers = offeredTo(visit, { colleagues, departments, groups, placeholders, products, statuses });
-      const { ids = [] } = Wish.shown<typeof Order.Type>({}, wish, going);
+      const { ids } = Wish.shown<typeof Order.Type>({}, wish, going);
 
       return Page(h, {
         props: { title: texts.titles.TicketRules },
@@ -102,11 +102,8 @@ export const TicketRules = Html.component({
             Head(h, { title: page.title(h.h1), actions: [Opening(h, { props: add })] }),
             Loaded(h, words, AsyncResult.all({ rules: found, offered: offers }), ({ offered, rules }) =>
               SortedTable(h, words, {
-                // One that somebody else has added meanwhile stands after those that were moved.
-                rows: Array.dedupe([
-                  ...Array.flatMap(ids, (id) => Array.filter(rules, (rule) => rule.id === id)),
-                  ...rules,
-                ]),
+                rows: rules,
+                order: ids,
                 key: ({ id }) => id,
                 name: ({ name }) => name,
                 onOrder: (keys) => Message.Moved({ ids: Array.filter(keys, isId) }),

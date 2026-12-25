@@ -85,7 +85,7 @@ export const Ways = Html.component({
             const fields = Fields.of(h, words, sent);
             return fields.form(
               fields.translated(fields.cell("name"), { label: own.name, hint: own.nameHint(translate(label)) }),
-              fields.integer(fields.cell("position"), { label: texts.support.departments.position }),
+              fields.integer(fields.cell("position"), { label: texts.content.categories.position }),
               fields.optionalSelect(fields.cell("convertsTo"), {
                 label: own.convertsTo,
                 hint: taken === null ? undefined : own.takes(format.list(taken)),

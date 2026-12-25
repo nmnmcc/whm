@@ -10,6 +10,7 @@ import * as CalendarDate from "#domain/CalendarDate";
 import { type Hold, type HoldInput, usualWait, waitsUntil } from "#domain/Hold";
 import type { InvoiceId } from "#domain/Ids";
 import type { GatewayName } from "#domain/Modules";
+import type { FailureCause } from "#domain/Payments";
 
 import { Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -106,18 +107,24 @@ export const wait = Effect.fn("Holds.wait")(function* (id: InvoiceId, { gateway,
   return true;
 });
 
+/** Why a payment did not go through: in the words of its processor, and as whoever pays is told it. */
+export interface Why {
+  readonly reason: string;
+  readonly cause: FailureCause | null;
+}
+
 /**
  * Stops waiting for a payment that did not go through. Answers whether
  * somebody has waited. Otherwise it was tried on the page of the processor,
  * where the customer has read it already.
  */
-export const fail = Effect.fn("Holds.fail")(function* (id: InvoiceId, { gateway, reference }: Named, reason: string) {
+export const fail = Effect.fn("Holds.fail")(function* (id: InvoiceId, { gateway, reference }: Named, why: Why) {
   const invoice = yield* Ledger.invoiceOf(id);
   const { hold: held } = invoice;
   if (held?._tag !== "Payment" || held.gateway !== gateway || held.reference !== reference) return false;
   yield* set(invoice, null);
   const amount = yield* accountMoney(Ledger.balanceOf(invoice));
-  yield* auditAccount({ _tag: "ChargeFailed", ...Ledger.reference(invoice), gateway, method: "", amount, reason });
+  yield* auditAccount({ _tag: "ChargeFailed", ...Ledger.reference(invoice), gateway, method: "", amount, ...why });
   return true;
 });
 

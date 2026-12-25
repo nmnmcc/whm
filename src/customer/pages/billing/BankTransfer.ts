@@ -2,61 +2,46 @@
  * Where the money goes of whoever pays by transfer, each part to be copied, and that it is on its way. The customer sees
  * it, and whoever pays for them with a link. Only the customer takes back what was announced.
  */
-import { Array, Option, pipe, Redacted, Schema } from "effect";
+import { Array, Option, Redacted, Schema } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
 import { LinkButton } from "#components/Button";
-import { Copyable } from "#components/Copyable";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { foreign, Prose } from "#components/Prose";
-import { QrCode } from "#components/QrCode";
 import { Detail, Part } from "#components/Record";
 import { Day, Facts } from "#components/Show";
 import { HoldBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
-import { BankTransfer as TransferView, codeOf, copied, grouped, hasIban } from "#domain/BankTransfers";
-import { JointPaymentId, PayableId } from "#domain/Ids";
+import { BankTransfer as TransferView } from "#domain/BankTransfers";
+import { JointPaymentId } from "#domain/Ids";
 import { GatewayName } from "#domain/Modules";
 import { moduleName, ownWayName } from "#localization/Cells";
 
-import { commands, queries } from "../../Client.ts";
+import { commands } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { payLink } from "./PayLink.ts";
-
-class GetTransfer extends UiHttpApi.QueryService<GetTransfer>()("customer/GetTransfer", {
-  ...queries,
-  group: "billing",
-  endpoint: "transfer",
-}) {}
-class AnnounceTransfer extends UiHttpApi.CommandService<AnnounceTransfer>()("customer/AnnounceTransfer", {
-  ...commands,
-  group: "billing",
-  endpoint: "announceTransfer",
-}) {}
-class WithdrawTransfer extends UiHttpApi.CommandService<WithdrawTransfer>()("customer/WithdrawTransfer", {
-  ...commands,
-  group: "billing",
-  endpoint: "withdrawTransfer",
-}) {}
+import {
+  AnnounceTransfer,
+  GetTransfer,
+  Payee,
+  Remarks,
+  TransferCode,
+  Transferred,
+  Withdraw,
+  WithdrawTransfer,
+} from "./Transferring.ts";
 
 class AnnounceSharedTransfer extends UiHttpApi.CommandService<AnnounceSharedTransfer>()(
   "customer/AnnounceSharedTransfer",
   { ...commands, group: "paymentLinks", endpoint: "announceTransfer" },
 ) {}
 
-const Subject = Schema.Struct({ id: PayableId, gateway: GatewayName });
-
-const Announce = Action.make("AnnounceTransfer", Subject, {
+const Announce = Action.make("AnnounceTransfer", Transferred, {
   command: AnnounceTransfer,
-  args: (params) => ({ params }),
-});
-const Withdraw = Action.make("WithdrawTransfer", Subject, {
-  command: WithdrawTransfer,
   args: (params) => ({ params }),
 });
 const SharedSubject = Schema.Struct({ token: Schema.RedactedFromValue(Schema.String), gateway: GatewayName });
@@ -86,30 +71,8 @@ export const TransferDetails = Html.component({
       const { document, vocabulary } = words.messages;
       const { invoice: own, invoices: list } = texts.billing;
       const { token, transfer } = h.props;
-      const { amount, id, invoices, isAnnounced, owed, payee, reference, text, waitsUntil, way } = transfer;
+      const { id, invoices, isAnnounced, owed, waitsUntil, way } = transfer;
       const { gateway } = way;
-      const said = words.find(text);
-      const code = codeOf(transfer);
-      const parts = pipe(
-        [
-          ...(payee === null
-            ? []
-            : [
-                { key: "holder", name: own.transfer.holder, text: payee.holder, copied: payee.holder },
-                {
-                  key: "number",
-                  name: hasIban(payee) ? own.transfer.iban : own.transfer.account,
-                  text: grouped(payee.number),
-                  copied: copied(payee.number),
-                },
-                { key: "bic", name: "BIC", text: payee.bic, copied: payee.bic },
-                { key: "bank", name: own.transfer.bank, text: payee.bank, copied: payee.bank },
-              ]),
-          { key: "amount", name: document.amount, text: format.money(amount), copied: format.amount(amount) },
-          { key: "reference", name: own.transfer.reference, text: reference, copied: reference },
-        ],
-        Array.filter((part) => part.text !== ""),
-      );
       const back = () => {
         if (token !== null) return CustomerRoute.SharedPayment.href({ params: { token } });
         const alone = Array.findFirst(invoices, (invoice) => invoice.id === id);
@@ -147,8 +110,7 @@ export const TransferDetails = Html.component({
                 !isAnnounced && LinkButton(h, { label: own.transfer.otherWays, href: back() }),
               ],
               aside: [
-                Option.isSome(code) &&
-                  Part(h, { title: own.transfer.code }, QrCode(h, { label: own.transfer.code, text: code.value })),
+                TransferCode(h, texts, transfer),
                 waitsUntil !== null &&
                   Part(
                     h,
@@ -157,18 +119,8 @@ export const TransferDetails = Html.component({
                   ),
               ],
             },
-            h.div
-              .class("card")
-              .children(
-                h.dl
-                  .class("payee")
-                  .children(
-                    ...Array.map(parts, ({ key, name, ...part }) =>
-                      h.div.key(key).children(h.dt(name), h.dd.children(Copyable(h, { key, props: part }))),
-                    ),
-                  ),
-              ),
-            said !== undefined && h.div.class("card").attr("lang", foreign(words, said)).children(Prose(h, said.text)),
+            h.div.class("card").children(Payee(h, words, texts, transfer)),
+            Remarks(h, words, transfer),
             Part(
               h,
               { title: texts.titles.Invoices },

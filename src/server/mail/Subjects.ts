@@ -285,7 +285,7 @@ const aboutPayable = Effect.fnUntraced(function* ({ payableId: id }: { readonly 
   const { money: currency } = yield* asked(
     read.query.customers.findFirst({ where: { id: customerId }, with: { money: true } }),
   );
-  const { href: link } = yield* Payables.pageOf(id);
+  const { href: link } = yield* Payables.pageOf({ id });
   return {
     invoices,
     facts: ({ format }: Wording) => ({
@@ -944,7 +944,7 @@ const abouts = {
     });
     if (!Array.isReadonlyArrayNonEmpty(invoices)) return yield* new NotFound();
     const [{ customer, dueOn, hold }] = invoices;
-    const link = payableId === null ? "" : (yield* Payables.pageOf(payableId)).href;
+    const link = payableId === null ? "" : (yield* Payables.pageOf({ id: payableId })).href;
     return {
       facts: ({ format }) => ({
         invoice: format.list(Array.map(invoices, nameOf)),

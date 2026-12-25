@@ -40,6 +40,7 @@ import { Language } from "./Language.ts";
 import { FilledPart } from "./Placeholders.ts";
 import { expects, fitting } from "./Problem.ts";
 import { GroupName, InvoiceName, ServiceName } from "./Reference.ts";
+import { Kept, ReplyTargets } from "./ReplyTimes.ts";
 import { Body, Email, Line, Notes, OptionalLine, Tag, Tags } from "./Text.ts";
 import { ListConditions } from "./TicketConditions.ts";
 import { TicketStatus, TicketStatusId } from "./TicketStatus.ts";
@@ -770,8 +771,10 @@ export const DepartmentChoice = Schema.Struct({
 
 export const DepartmentInput = Schema.Struct({
   name: TranslatedLine,
-  /** Mail to this address becomes a ticket, and news of tickets go there. */
+  /** Mail to this address becomes a ticket, and answers come from it. */
   email: Schema.NullOr(Email),
+  /** Mail to these addresses becomes a ticket as well. */
+  aliases: Schema.Array(Email).check(Schema.isMaxLength(20), Schema.isUnique()),
   description: TranslatedNotes,
   /** Takes no tickets of guests. */
   customersOnly: Schema.Boolean,
@@ -784,7 +787,13 @@ export const DepartmentInput = Schema.Struct({
   closedBy: Closers,
   /** Whether whoever asked is asked for an opinion once their ticket is closed. */
   asksOpinion: Schema.Boolean,
-  position: Schema.Int,
+  /** Within which time its tickets are answered. What is left open is as it is for all departments. */
+  targets: ReplyTargets,
+  /**
+   * After how many hours a ticket is closed whose requester does not answer. Without a number, it is as the settings say
+   * for all departments.
+   */
+  closesAfter: Schema.NullOr(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 8760 }))),
 });
 export type DepartmentInput = typeof DepartmentInput.Type;
 
@@ -795,6 +804,39 @@ export const DepartmentView = Schema.Struct({
   /** Its custom fields, as staff fill them in. */
   fields: Schema.Array(DepartmentField),
 });
+export type DepartmentView = typeof DepartmentView.Type;
+
+/** How a department did in the last 30 days. */
+export const DepartmentFigures = Schema.Struct({
+  /** How many tickets were opened. */
+  opened: Schema.Int,
+  /** How many answers were due, and how many of them came in time. */
+  kept: Kept,
+  /** After how many minutes the first answer came, on average. */
+  firstReply: Schema.NullOr(Schema.Int),
+  /** What those who asked gave the staff on average, from 1 to 5. */
+  score: Schema.NullOr(Schema.Finite),
+});
+export type DepartmentFigures = typeof DepartmentFigures.Type;
+
+export const DepartmentDetail = Schema.Struct({ ...DepartmentView.fields, lately: DepartmentFigures });
+export type DepartmentDetail = typeof DepartmentDetail.Type;
+
+/** How many tickets of a department are not closed. */
+export const DepartmentCount = Schema.Struct({ id: DepartmentId, open: Schema.Int });
+export type DepartmentCount = typeof DepartmentCount.Type;
+
+/** An administrator with the departments whose tickets they see. Whoever has none sees all tickets. */
+export const DepartmentMember = Schema.Struct({
+  id: AdminId,
+  name: Schema.String,
+  /** Whether they have not joined yet. */
+  isInvited: Schema.Boolean,
+  departments: Schema.Array(DepartmentId),
+  /** How many tickets that are not closed they take care of. */
+  open: Schema.Int,
+});
+export type DepartmentMember = typeof DepartmentMember.Type;
 
 /** The custom fields that one of these departments asks. None are asked before one is chosen. */
 export const askedBy = <Field>(

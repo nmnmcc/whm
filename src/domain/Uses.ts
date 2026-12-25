@@ -22,8 +22,10 @@ export const DepartmentUses = Schema.Struct({
   ...Uses.fields,
   /** The settings of the operator that say it is responsible for something. */
   settings: Schema.Int,
+  /** How many custom fields its tickets have. */
+  fields: Schema.Int,
   /** The addresses whose mail becomes tickets of the department. */
-  mailboxes: Schema.Array(Email),
+  addresses: Schema.Array(Email),
   /** How many administrators belong to it. */
   staff: Schema.Int,
 });

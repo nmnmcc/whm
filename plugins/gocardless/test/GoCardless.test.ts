@@ -294,12 +294,12 @@ layer(database())("GoCardless", (it) => {
       assert.deepStrictEqual(told, [
         [paid],
         [
-          { _tag: "Failed", payableId: invoiceId, reference: "PM123", reason: "insufficient_funds" },
+          { _tag: "Failed", payableId: invoiceId, reference: "PM123", reason: "insufficient_funds", cause: "funds" },
           takenBack("insufficient_funds", "lost"),
         ],
         [takenBack("authorisation_disputed", "lost")],
         [paid, takenBack("payment_confirmed", "won")],
-        [{ _tag: "Failed", payableId: invoiceId, reference: "PM123", reason: "mandate_cancelled" }],
+        [{ _tag: "Failed", payableId: invoiceId, reference: "PM123", reason: "mandate_cancelled", cause: "closed" }],
         [],
         [{ _tag: "Lapsed", token: Redacted.make("MD123") }],
         [],

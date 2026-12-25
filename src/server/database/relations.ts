@@ -564,7 +564,11 @@ export const relations = defineRelations(schema, (r) => ({
   payouts: {
     affiliate: r.one.affiliates({ from: r.payouts.affiliateId, to: r.affiliates.id, optional: false }),
   },
-  departments: { admins: r.many.admins(), tickets: r.many.tickets() },
+  departments: {
+    admins: r.many.admins(),
+    tickets: r.many.tickets(),
+    addresses: r.many.departmentAddresses({ from: r.departments.id, to: r.departmentAddresses.departmentId }),
+  },
   tickets: {
     department: r.one.departments({ from: r.tickets.departmentId, to: r.departments.id, optional: false }),
     customer: r.one.customers({ from: r.tickets.customerId, to: r.customers.id }),

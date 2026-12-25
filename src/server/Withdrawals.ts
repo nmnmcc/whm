@@ -17,6 +17,7 @@ import * as tables from "./database/schema/index.ts";
 import * as Domains from "./Domains.ts";
 import * as Failures from "./Failures.ts";
 import * as FirstPayments from "./FirstPayments.ts";
+import * as Holds from "./Holds.ts";
 import * as Invoices from "./Invoices.ts";
 import { mailCustomer, provision } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
@@ -134,6 +135,8 @@ export const withdraw = Effect.fn("Withdrawals.withdraw")(function* (id: OrderId
 export const cancel = Effect.fn("Withdrawals.cancel")(function* (id: OrderId) {
   const order = yield* asked(find(id));
   if (!isUntouched(order)) return yield* Ledger.refuse("order_not_cancellable");
+  // Nobody waits any more for money that was only announced.
+  if (order.invoice !== null) yield* Holds.release(order.invoice.id);
   return yield* Effect.asVoid(withdraw(id, { endsRunning: false }));
 });
 

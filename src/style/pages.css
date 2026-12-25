@@ -607,7 +607,12 @@
     font: 400 var(--size-14) var(--face);
   }
   & dd {
+    overflow-wrap: anywhere;
     font: 700 var(--size-20) var(--face);
+  }
+  /* Without the reference nobody knows whose money it is. */
+  & > :first-child dd {
+    font: 700 var(--size-32) var(--face);
   }
   & .copyable {
     display: flex;

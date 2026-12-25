@@ -72,24 +72,16 @@ export const CustomFields = Html.component({
       const { catalog, titles } = texts;
       const { common } = words.messages;
       const { number } = words.format;
-      const { department: departmentId, edit, language = words.house, ...search } = h.props.route.search;
+      const { edit, language = words.house, of } = h.props.route.search;
       const listed = Struct.omit(h.props.route.search, ["edit", "language"]);
       const at = (next: typeof h.props.route.search) => StaffRoute.CustomFields.href({ search: next });
       const back = at(listed);
-      /** Which of them the page shows. */
-      const of = departmentId === undefined ? search.of : "Department";
       return LoadedPage(
         h,
         words,
         AsyncResult.all({ departments: h.queries.departments, all: h.queries.fields }),
         ({ all, departments }) => {
-          const fields = Array.filter(
-            all,
-            ({ owner }) =>
-              (of === undefined || owner._tag === of) &&
-              (departmentId === undefined || (owner._tag === "Department" && owner.departmentId === departmentId)),
-          );
-          const department = Array.findFirst(departments, ({ id }) => id === departmentId);
+          const fields = Array.filter(all, ({ owner }) => of === undefined || owner._tag === of);
           const ownerName = ({ owner, ownerName: name }: FieldView): string =>
             name === null
               ? titles.Customers
@@ -123,12 +115,7 @@ export const CustomFields = Html.component({
             props: { title: titles.CustomFields },
             view: (page) =>
               h.section.class("stack").children(
-                Heading(
-                  h,
-                  page.title(h.h1),
-                  { label: own.add, href: at({ ...listed, edit: "new" }) },
-                  Option.getOrUndefined(Option.map(department, ({ name }) => words.translate(name))),
-                ),
+                Heading(h, page.title(h.h1), { label: own.add, href: at({ ...listed, edit: "new" }) }),
                 Editing(h, edit, all, {
                   adding: {
                     title: own.add,
@@ -136,9 +123,7 @@ export const CustomFields = Html.component({
                       AddFieldForm(h, {
                         props: {
                           subject: null,
-                          initial: blankFor(
-                            departmentId === undefined ? { _tag: "Customers" } : { _tag: "Department", departmentId },
-                          ),
+                          initial: blankFor({ _tag: "Customers" }),
                         },
                         onEmit: { Sent: () => Message.Saved() },
                         view: newFieldInputs(h, words, texts, {

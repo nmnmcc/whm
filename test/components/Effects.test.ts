@@ -47,7 +47,7 @@ layer(router.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true })
       Effect.gen(function* () {
         const play = yield* HtmlPlay.make(EffectsPage, { count: 3 });
         yield* play.expect(HtmlLocator.role("listitem")).toHaveCount(3);
-        yield* play.expect(Locator.text("0 weitere")).toHaveCount(0);
+        yield* play.expect(Locator.text("0 weitere", { exact: false })).toHaveCount(0);
       }),
     );
   },

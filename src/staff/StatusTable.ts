@@ -156,9 +156,9 @@ export const make = <
           Option.match({ onNone: () => one, onSome: (meaning) => ({ ...one, meaning }) }),
         ),
       }));
-      const rows = Array.flatMap(ids, (id) => Array.filter(known, ({ one }) => one.id === id));
       return SortedTable(h, words, {
-        rows,
+        rows: known,
+        order: ids,
         key: ({ one }) => one.id,
         name: ({ one }) => nameOf(words, one),
         onOrder: (order) => Message.Moved({ ids: order }),

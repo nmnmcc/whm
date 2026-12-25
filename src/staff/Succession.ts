@@ -37,15 +37,16 @@ export const effectsOf = (
 
 export const departmentEffects = (
   reads: Reads,
-  { mailboxes, settings, staff, ...uses }: DepartmentUses,
+  { addresses, fields, settings, staff, ...uses }: DepartmentUses,
 ): ReadonlyArray<Effect> => {
   const { format } = reads.words;
   const { support, titles } = reads.texts;
   return [
     ...effectsOf(reads, uses),
+    ...(fields === 0 ? [] : [{ icon: "edit", name: titles.CustomFields, end: format.number(fields) } as const]),
     ...(settings === 0 ? [] : [{ icon: "settings", name: titles.Setup, end: format.number(settings) } as const]),
     ...(staff === 0 ? [] : [{ icon: "team", name: support.departments.staff, end: format.number(staff) } as const]),
-    ...Array.map(mailboxes, (name) => ({ icon: "mail", name }) as const),
+    ...Array.map(addresses, (name) => ({ icon: "mail", name }) as const),
   ];
 };
 

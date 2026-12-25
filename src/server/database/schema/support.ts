@@ -122,11 +122,35 @@ export const departments = snakeCase.table(
     asksOpinion: boolean().notNull().default(false),
     /** Within which time its tickets are answered, where that is not as for all. */
     targets: json(ReplyTargets).notNull().default(noTargets),
+    /** After how many hours of silence its tickets are closed, where that is not as for all. */
+    closesAfter: integer(),
     position: integer().notNull().default(0),
   },
   (t) => [
-    uniqueIndex("departments_email_taken").on(t.email),
-    check("departments_email_lower", sql`${t.email} = lower(${t.email})`),
+    // It answers from one of the addresses at which its mail arrives.
+    foreignKey({
+      name: "departments_answers_from",
+      columns: [t.id, t.email],
+      foreignColumns: [departmentAddresses.departmentId, departmentAddresses.address],
+    }),
+    check("departments_closes_after", sql`${t.closesAfter} > 0`),
+  ],
+);
+
+/** Mail to these addresses is for a department. */
+export const departmentAddresses = snakeCase.table(
+  "department_addresses",
+  {
+    address: text().$type<Email>().notNull(),
+    departmentId: uuid()
+      .$type<DepartmentId>()
+      .notNull()
+      .references((): AnyPgColumn => departments.id),
+  },
+  (t) => [
+    primaryKey({ name: "departments_email_taken", columns: [t.address] }),
+    unique().on(t.departmentId, t.address),
+    check("departments_email_lower", sql`${t.address} = lower(${t.address})`),
   ],
 );
 

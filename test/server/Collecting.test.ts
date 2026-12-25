@@ -279,7 +279,7 @@ layer(World.layer, { buildPerTest: true })("A mailbox", (test) => {
       const { departmentId } = yield* account;
       yield* arrive(mail("One"));
       const successor = yield* addDepartment("Sales");
-      World.isWith(yield* inquiry(Support.departmentUses(departmentId)), { mailboxes: [desk] });
+      World.isWith(yield* inquiry(Support.departmentUses(departmentId)), { addresses: [desk] });
       yield* operation(Support.removeDepartment(departmentId, { successor }));
       yield* TestClock.adjust(Duration.minutes(5));
       yield* tick;

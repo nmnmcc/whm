@@ -10,13 +10,12 @@ export const orders = {
   product: "Product",
   /** The day on which somebody ordered, beside the others in time. */
   placed: "Ordered",
-  placedBy: "Ordered by",
   cycle: "Term",
   invoice: "Invoice",
   empty: "No orders",
   title: (number: string) => `Order ${number}`,
-  checking: "Paid, under review",
-  promotion: "Promotion code",
+  review: "Review",
+  checking: "Waiting",
   notes: "Notes",
   edit: "Edit",
   saved: "Notes saved",
@@ -29,4 +28,16 @@ export const orders = {
   /** Whether a change of a service was made. */
   made: "Applied",
   unmade: "Not applied yet",
+  /** What can be done as long as the money of a transfer is waited for. */
+  otherWay: "Change payment method",
+  receipt: "Receipt",
+  /** When somebody tried to pay it the last time. */
+  triedAt: "Tried on",
+  /** The day on which it is cancelled if nobody pays it until then. */
+  keptUntil: "Kept until",
+  /** When something in it is paid again, and how much. */
+  next: "Next payment",
+  nextPayment: (day: string, amount: string) => `${day}, ${amount}`,
+  /** What leads to where a password or a passkey is added. */
+  setUp: "Set up",
 };

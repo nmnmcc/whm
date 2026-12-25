@@ -100,7 +100,6 @@ export const setup: StaffTexts["setup"] = {
     kind: "类型",
     rate: "百分比",
     amount: "金额",
-    afterOrder: { order: "订单", invoice: "账单", payment: "支付平台" },
     when: "时间",
     objectionDays: "账单搁置时长",
     lateFeeMinimum: "最低金额",

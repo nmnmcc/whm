@@ -49,7 +49,10 @@ const reply = {
   }) => ({ params, payload: pack(input, files) }),
 } as const;
 
-class AddNote extends UiHttpApi.CommandService<AddNote>()("staff/AddNote", { ...reply, endpoint: "answer" }) {}
+class AddTicketNote extends UiHttpApi.CommandService<AddTicketNote>()("staff/AddTicketNote", {
+  ...reply,
+  endpoint: "answer",
+}) {}
 class SendAnswer extends UiHttpApi.CommandService<SendAnswer>()("staff/SendAnswer", {
   ...reply,
   endpoint: "answerSoon",
@@ -59,10 +62,10 @@ class SendAnswer extends UiHttpApi.CommandService<SendAnswer>()("staff/SendAnswe
 const Give: Form.Sender<
   { readonly params: { readonly id: TicketId }; readonly input: StaffReplyInput; readonly files: ReadonlyArray<File> },
   Sending | void,
-  AddNote | SendAnswer
+  AddTicketNote | SendAnswer
 > = {
-  success: Schema.Union([SendAnswer.success, AddNote.success]),
-  make: (args) => (args.input.internal === true ? AddNote.make(args) : SendAnswer.make(args)),
+  success: Schema.Union([SendAnswer.success, AddTicketNote.success]),
+  make: (args) => (args.input.internal === true ? AddTicketNote.make(args) : SendAnswer.make(args)),
 };
 
 const Latest = Schema.NullOr(ActivityId);
@@ -549,4 +552,4 @@ export const Composer = Html.component({
       return h.div.class("as-is").children(isOpen ? writing() : next());
     },
   })
-  .pipe(Component.provide([ListStatuses.layer, ListColleagues.layer, AddNote.layer, SendAnswer.layer]));
+  .pipe(Component.provide([ListStatuses.layer, ListColleagues.layer, AddTicketNote.layer, SendAnswer.layer]));

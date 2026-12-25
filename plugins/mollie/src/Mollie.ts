@@ -133,6 +133,25 @@ const describe = ({ details, method }: typeof Mandate.Type) => {
 /** Statuses of a payment that are final without the money. */
 const unpaid = ["canceled", "expired", "failed"];
 
+/** What whoever pays is told of the reasons that Mollie gives for cards, and of the statuses that need none. */
+const causes: Readonly<Record<string, Gateway.FailureCause>> = {
+  insufficient_funds: "funds",
+  card_expired: "expired",
+  invalid_card_holder_name: "details",
+  invalid_card_number: "details",
+  invalid_cvv: "details",
+  authentication_abandoned: "unconfirmed",
+  authentication_failed: "unconfirmed",
+  authentication_required: "unconfirmed",
+  invalid_card_type: "disallowed",
+  inactive_card: "closed",
+  canceled: "abandoned",
+  expired: "abandoned",
+  card_declined: "declined",
+  possible_fraud: "declined",
+  refused_by_issuer: "declined",
+};
+
 /** Where the customer pays. */
 const checkoutOf = ({ links }: Payment) =>
   links.checkout === undefined || links.checkout === null
@@ -146,10 +165,10 @@ const outcomeOf = Effect.fnUntraced(function* (payment: Payment, kept: Gateway.K
   const own = { payableId: payableId.value, reference: payment.id };
   if (payment.status === "pending" || payment.status === "authorized")
     return [{ _tag: "Pending", ...own } satisfies Gateway.Event];
-  if (Array.contains(unpaid, payment.status))
-    return [
-      { _tag: "Failed", ...own, reason: payment.details?.failureReason ?? payment.status } satisfies Gateway.Event,
-    ];
+  if (Array.contains(unpaid, payment.status)) {
+    const reason = payment.details?.failureReason ?? payment.status;
+    return [{ _tag: "Failed", ...own, reason, cause: causes[reason] } satisfies Gateway.Event];
+  }
   if (payment.status !== "paid") return [];
   const paid: Gateway.Event = {
     _tag: "Paid",

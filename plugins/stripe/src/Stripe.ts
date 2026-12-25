@@ -113,9 +113,51 @@ const Metadata = Schema.Record(Schema.String, Schema.String);
 
 const listOf = <S extends Schema.Constraint>(item: S) => Schema.Struct({ data: Schema.Array(item) });
 
-const Problem = Schema.Struct({
-  error: Schema.Struct({ type: Schema.String, message: Schema.optionalKey(Schema.NullOr(Schema.String)) }),
+/** What Stripe says of something that went wrong: in a sentence, and by a code, which banks make more precise. */
+const Trouble = Schema.Struct({
+  message: Schema.optionalKey(Schema.NullOr(Schema.String)),
+  code: Schema.optionalKey(Schema.NullOr(Schema.String)),
+  decline_code: Schema.optionalKey(Schema.NullOr(Schema.String)),
 });
+
+const Problem = Schema.Struct({ error: Schema.Struct({ type: Schema.String, ...Trouble.fields }) });
+
+/**
+ * The codes that whoever pays can do something about. A card that was lost, stolen or used by a thief is just declined,
+ * as Stripe wants it: whoever holds it shall not learn that anybody knows.
+ */
+const causes: Readonly<Record<string, Gateway.FailureCause>> = {
+  insufficient_funds: "funds",
+  card_velocity_exceeded: "funds",
+  withdrawal_count_limit_exceeded: "funds",
+  expired_card: "expired",
+  incorrect_number: "details",
+  invalid_number: "details",
+  incorrect_cvc: "details",
+  invalid_cvc: "details",
+  invalid_expiry_month: "details",
+  invalid_expiry_year: "details",
+  incorrect_zip: "details",
+  incorrect_address: "details",
+  authentication_required: "unconfirmed",
+  payment_intent_authentication_failure: "unconfirmed",
+  card_not_supported: "disallowed",
+  currency_not_supported: "disallowed",
+  not_permitted: "disallowed",
+  service_not_allowed: "disallowed",
+  transaction_not_allowed: "disallowed",
+  account_closed: "closed",
+  bank_account_restricted: "closed",
+  debit_not_authorized: "closed",
+  invalid_account: "closed",
+  no_account: "closed",
+};
+
+const causeOf = ({ code, decline_code: declined }: typeof Trouble.Type) =>
+  Option.getOrElse(
+    Array.findFirst([declined ?? "", code ?? ""], (one) => Record.get(causes, one)),
+    () => (Predicate.isNullish(code) ? undefined : ("declined" as const)),
+  );
 
 const Customer = Schema.Struct({ id: Schema.String, metadata: Metadata });
 
@@ -173,9 +215,7 @@ const DetailedIntent = Schema.Struct({
   amount_received: Money.Amount.Amount,
   customer: Schema.NullOr(Schema.String),
   /** Why it did not succeed the last time. */
-  last_payment_error: Schema.optionalKey(
-    Schema.NullOr(Schema.Struct({ message: Schema.optionalKey(Schema.NullOr(Schema.String)) })),
-  ),
+  last_payment_error: Schema.optionalKey(Schema.NullOr(Trouble)),
   latest_charge: Schema.NullOr(
     Schema.Struct({
       balance_transaction: Schema.NullOr(Schema.Struct({ fee: Money.Amount.Amount, currency: Currency })),
@@ -292,7 +332,8 @@ const outcomeOf = (intent: typeof DetailedIntent.Type): ReadonlyArray<Gateway.Ev
   const payment = { payableId: payableId.value, reference: intent.id };
   if (intent.status === "processing") return [{ _tag: "Pending", ...payment }];
   if (intent.status === "requires_payment_method" || intent.status === "canceled") {
-    return [{ _tag: "Failed", ...payment, reason: intent.last_payment_error?.message ?? intent.status }];
+    const trouble = intent.last_payment_error ?? {};
+    return [{ _tag: "Failed", ...payment, reason: trouble.message ?? intent.status, cause: causeOf(trouble) }];
   }
   if (intent.status !== "succeeded") return [];
   // Stripe tells the fee in the currency that it pays the operator in. The
@@ -555,7 +596,10 @@ const connect = (client: HttpClient.HttpClient, secretKey: Redacted.Redacted) =>
     // The words of Stripe would repeat a part of the key.
     if (answer.status === 401) return yield* Failure.refused("Stripe does not accept the secret key.");
     const { error } = yield* Http.json(Problem)(answer);
-    return yield* Gateway.failure(answer.status, error.message ?? error.type);
+    const detail = error.message ?? error.type;
+    return yield* error.type === "card_error"
+      ? Failure.refused(detail, causeOf(error))
+      : Gateway.failure(answer.status, detail);
   });
 
   const get = <S extends Schema.Constraint>(schema: S, path: string, parameters: UrlParams.Input = {}) =>
@@ -1012,7 +1056,7 @@ export const stripe = Gateway.make({
         });
         return isUnderway(intent.status)
           ? outcomeOf(intent)
-          : yield* Failure.refused(`The payment needs the customer (${intent.status}).`);
+          : yield* Failure.refused(`The payment needs the customer (${intent.status}).`, "unconfirmed");
       }),
 
       refund: Effect.fn("Stripe.refund")(function* (payment, amount, key) {
