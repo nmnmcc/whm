@@ -927,7 +927,7 @@ layer(services, { buildPerTest: true })("The API", (test) => {
         [...refuse, { ...refusal, money: "credit", endsRunning: false }],
         ["PUT", "/api/staff/mail-templates/ResetPassword/drafts/en", words],
         ["DELETE", "/api/staff/mail-templates/ResetPassword/drafts/en", undefined],
-        ["PUT", "/api/staff/mail-templates/SignInChanged", { disabled: true }],
+        ["PUT", "/api/staff/mail-templates", { messages: ["SignInChanged"], change: "off" }],
         ["PUT", "/api/staff/settings/safeguards", { staffSecondStep: false }],
         [
           "POST",

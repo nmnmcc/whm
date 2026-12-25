@@ -156,7 +156,7 @@ export const pay = Effect.fn("PayoutRequests.pay")(function* (
         note: "",
         fromCredit: false,
       })
-    : Affiliates.settle({ _tag: "External", amount, reference });
+    : Affiliates.note({ amount, paidOn, reference });
   return yield* Effect.asVoid(
     mailCustomer(customerId, { _tag: "PayoutSent", amount: money, account: endingOf(account), reference }),
   );

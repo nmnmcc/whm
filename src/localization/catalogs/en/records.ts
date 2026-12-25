@@ -59,6 +59,7 @@ export const invoice: Messages["invoice"] = {
   replaced: "Replaced by another invoice",
   paidLate: "Payment overdue",
   neverPaid: "Not paid",
+  waived: "Rest waived",
   serviceEnds: "Service not continued",
   handedOver: "Moved to another customer",
   paused: "Not billed during a suspension",
@@ -165,6 +166,21 @@ export const activity: Messages["activity"] = (format) => ({
     `Refunded ${format.money(amount)} of payment ${reference} without an invoice`,
   MoneyStruck: ({ amount, reference }) => `Took ${format.money(amount)} of transaction ${reference} out of the books`,
   TransactionEdited: ({ reference }) => `Edited transaction ${reference}`,
+  BankStatementRead: ({ account, count }) =>
+    plural(format.count(count), {
+      one: `Read a bank statement of ${account}: ${format.number(count)} new payment`,
+      other: `Read a bank statement of ${account}: ${format.number(count)} new payments`,
+    }),
+  BankEntriesIgnored: ({ count }) =>
+    plural(format.count(count), {
+      one: `Ignored ${format.number(count)} payment at the bank`,
+      other: `Ignored ${format.number(count)} payments at the bank`,
+    }),
+  BankEntriesReopened: ({ count }) =>
+    plural(format.count(count), {
+      one: `Reopened ${format.number(count)} payment at the bank`,
+      other: `Reopened ${format.number(count)} payments at the bank`,
+    }),
   InvoicesGathered: ({ amount, invoices }) => `Combined ${invoices} into one payment of ${format.money(amount)}`,
   PaymentLinkMade: ({ amount, invoices, recipient, until }) =>
     recipient === null
@@ -309,6 +325,8 @@ export const activity: Messages["activity"] = (format) => ({
   DomainExtraOrdered: ({ domain, extra }) => `Ordered ${vocabulary.domainExtra[extra]} for ${format.host(domain)}`,
   DomainExtraEnded: ({ domain, endsOn, extra }) =>
     `${vocabulary.domainExtra[extra]} of ${format.host(domain)} ends on ${format.day(endsOn)}`,
+  DomainsDiffer: ({ domains }) =>
+    `Found differences at registrars: ${plural(format.count(domains), { one: `${format.number(domains)} domain`, other: `${format.number(domains)} domains` })}`,
   AffiliateJoined: () => "Joined the affiliate programme",
   AffiliateCodeChanged: ({ from, to }) => `Changed the affiliate code from ${from} to ${to}`,
   PayoutRequested: ({ account, amount, kind }) =>
@@ -533,6 +551,7 @@ export const activity: Messages["activity"] = (format) => ({
       : `Adopted the exchange rates of the European Central Bank of ${format.day(day)}`,
   TaxRateChanged: ({ before, country, rate }) =>
     `Tax rate of ${format.country(country)} changed from ${format.rate(before)} to ${format.rate(rate)}`,
+  JobFailed: ({ task, subject }) => `Failed job: ${vocabulary.task[task]}${subject === "" ? "" : ` (${subject})`}`,
   JobRetried: ({ task, subject }) => `Retried a failed job: ${vocabulary.task[task]} (${subject})`,
   WorkAssigned: ({ from, kind, subject, to }) => {
     const work = `${vocabulary.queueKind[kind]} (${subject})`;

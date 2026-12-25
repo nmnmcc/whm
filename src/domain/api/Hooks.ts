@@ -16,6 +16,7 @@ import {
   SigningSecret,
 } from "../Hooks.ts";
 import { HookDeliveryId, HookId } from "../Ids.ts";
+import { NotificationChanges, Notifications } from "../Notifications.ts";
 import { Page } from "../Page.ts";
 import { AreaOfStaff, Confirmed, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
@@ -29,6 +30,18 @@ const delivery = { id: HookDeliveryId };
  */
 export class HooksApi extends HttpApiGroup.make("hooks")
   .add(
+    /**
+     * How often each event happens, and what the administrators have mails about. Which events the hooks wait for says
+     * the list of them. Without the permission to see who works here, only the wishes of the caller are in it.
+     */
+    HttpApiEndpoint.get("notifications", "/notifications", { success: Notifications, error }),
+    /**
+     * Changes who is told of what, for any hooks and administrators at once. Whoever names another administrator must be
+     * allowed to change them.
+     */
+    HttpApiEndpoint.put("changeNotifications", "/notifications", { payload: NotificationChanges, error })
+      .annotate(NeedsOfStaff, "settings.change")
+      .middleware(Confirmed),
     /** The hooks, by which wsctl tells others what happens. */
     HttpApiEndpoint.get("list", "/hooks", { success: Schema.Array(HookView), error }),
     /** Answers with the secret if the hook leads to a program. It is not shown again. */

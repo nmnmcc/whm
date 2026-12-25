@@ -76,6 +76,7 @@ const shape: Readonly<Record<Shape, string>> = {
   some_language: "Text required in at least one language",
   some_product: "No product or add-on chosen",
   some_text: "Text required",
+  statement_columns: "Columns for date and amount required",
   termination_after_suspension: "Termination before suspension",
   terms_accepted: "Terms of service not accepted",
   ticket_number: "Ticket number as in the mails about it",

@@ -164,6 +164,9 @@ export const pages = {
   Transactions: Component.lazy("Transactions", () =>
     import("./pages/billing/Transactions.ts").then((file) => file.Transactions),
   ),
+  BankEntries: Component.lazy("BankEntries", () =>
+    import("./pages/billing/BankEntries.ts").then((file) => file.BankEntries),
+  ),
   Quotes: Component.lazy("Quotes", () => import("./pages/billing/Quotes.ts").then((file) => file.Quotes)),
   NewQuote: Component.lazy("NewQuote", () => import("./pages/billing/NewQuote.ts").then((file) => file.NewQuote)),
   Quote: Component.lazy("Quote", () => import("./pages/billing/Quote.ts").then((file) => file.Quote)),
@@ -336,16 +339,13 @@ export const pages = {
   MailTemplate: Component.lazy("MailTemplate", () =>
     import("./pages/setup/MailTemplate.ts").then((file) => file.MailTemplate),
   ),
-  OwnTemplates: Component.lazy("OwnTemplates", () =>
-    import("./pages/setup/OwnTemplates.ts").then((file) => file.OwnTemplates),
+  Notifications: Component.lazy("Notifications", () =>
+    import("./pages/setup/Notifications.ts").then((file) => file.Notifications),
   ),
   NewHook: Component.lazy("NewHook", () => import("./pages/setup/NewHook.ts").then((file) => file.NewHook)),
   Hook: Component.lazy("Hook", () => import("./pages/setup/Hook.ts").then((file) => file.Hook)),
   HookDelivery: Component.lazy("HookDelivery", () =>
     import("./pages/setup/HookDelivery.ts").then((file) => file.HookDelivery),
-  ),
-  NewOwnTemplate: Component.lazy("NewOwnTemplate", () =>
-    import("./pages/setup/NewOwnTemplate.ts").then((file) => file.NewOwnTemplate),
   ),
   OwnTemplate: Component.lazy("OwnTemplate", () =>
     import("./pages/setup/OwnTemplate.ts").then((file) => file.OwnTemplate),
@@ -474,6 +474,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     NewTransaction: (route) => pages.NewTransaction(h, of(route)),
     Transaction: (route) => pages.Transaction(h, of(route)),
     Transactions: (route) => pages.Transactions(h, of(route)),
+    BankEntries: (route) => pages.BankEntries(h, of(route)),
     Disputes: (route) => pages.Disputes(h, of(route)),
     Dispute: (route) => pages.Dispute(h, of(route)),
     PayoutRequest: (route) => pages.PayoutRequest(h, of(route)),
@@ -567,11 +568,10 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     UnionTaxRules: (route) => pages.UnionTaxRules(h, of(route)),
     MailTemplates: (route) => pages.MailTemplates(h, of(route)),
     MailTemplate: (route) => pages.MailTemplate(h, of(route)),
+    Notifications: (route) => pages.Notifications(h, of(route)),
     NewHook: (route) => pages.NewHook(h, of(route)),
     Hook: (route) => pages.Hook(h, of(route)),
     HookDelivery: (route) => pages.HookDelivery(h, of(route)),
-    OwnTemplates: (route) => pages.OwnTemplates(h, of(route)),
-    NewOwnTemplate: (route) => pages.NewOwnTemplate(h, of(route)),
     OwnTemplate: (route) => pages.OwnTemplate(h, of(route)),
     Admins: (route) => pages.Admins(h, of(route)),
     Admin: (route) => pages.Admin(h, of(route)),

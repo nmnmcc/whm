@@ -1,11 +1,12 @@
 /** The rules of the operator on the pages: they wait in a draft, are published as a version, and can be restored. */
 import { assert, layer } from "@effect/vitest";
-import { Effect, Schema } from "effect";
+import { Effect, Schema, String } from "effect";
 import type { Page } from "playwright-core";
 
 import { password } from "#demo/Browser";
 import { colleagueEmail, staffEmail } from "#demo/Sample";
 import { SettingsForm } from "#domain/Settings";
+import { SettingsDraft } from "#domain/SettingsVersions";
 
 import { Installation } from "./installation.ts";
 import { asked, browsers, giveDevice, listenTo, obstacles, opened, signIn, visitor, wide } from "./person.ts";
@@ -89,6 +90,47 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("are found by their name, and changed there", () =>
+    Effect.gen(function* () {
+      const office = yield* Office;
+      const page = yield* opened(office);
+      const problems = listenTo(page);
+      const seen = (text: string) => asked(() => page.getByText(text, { exact: true }).first().waitFor());
+      const find = (text: string) =>
+        asked(() => page.getByRole("searchbox", { name: "Search settings" }).first().fill(text));
+      const row = (name: string) => page.getByRole("row").filter({ hasText: name });
+      yield* asked(() => page.setViewportSize(wide));
+
+      // From any page of the settings.
+      yield* asked(() => page.goto(at("/admin/settings/taxes"), { waitUntil: "networkidle" }));
+      yield* find("network status");
+      yield* asked(() => page.getByRole("link", { name: "1 setting", exact: true }).click());
+      yield* asked(() =>
+        page.getByRole("combobox", { name: "Visibility of the network status" }).selectOption({ label: "Only staff" }),
+      );
+      // What was changed stays while something else is looked for.
+      yield* find("unpaid orders");
+      yield* asked(() => page.getByRole("textbox", { name: "Cancel unpaid orders" }).fill("21"));
+      yield* asked(() => row("Cancel unpaid orders").getByRole("button", { name: "Undo" }).waitFor());
+      yield* seen("2 changes");
+      yield* asked(() => page.getByRole("button", { name: "Save", exact: true }).click());
+      yield* seen("Saved");
+      const response = yield* asked(() => office.request.get(at("/api/staff/settings/draft")));
+      const { rules } = yield* Schema.decodeUnknownEffect(Schema.toCodecJson(SettingsDraft))(
+        yield* asked(() => response.json()),
+      );
+      assert.deepStrictEqual([rules.networkReaders, rules.cancelOrdersAfter], ["nobody", 21]);
+
+      yield* find("departments");
+      yield* asked(() => page.locator("main").getByRole("link", { name: "Departments", exact: true }).waitFor());
+      yield* find("service suspended");
+      yield* asked(() => page.getByRole("link", { name: "Service suspended", exact: true }).waitFor());
+      yield* find("nothing like this");
+      yield* seen("Nothing found");
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("show on a line when an unpaid invoice is pursued, and what the draft would change of it", () =>
     Effect.gen(function* () {
       const page = yield* opened(yield* Office);
@@ -117,6 +159,57 @@ layer(services, {
 
       yield* asked(() => page.goto(at("/admin/settings/flow"), { waitUntil: "networkidle" }));
       assert.strictEqual(yield* asked(() => notices.count()), before + 1);
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("keep what a mail said, and put it beside the text of today, to be taken back in parts", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize(wide));
+      const press = (name: string) => asked(() => page.getByRole("button", { name, exact: true }).click());
+      const saved = asked(() => page.getByText("Saved", { exact: true }).waitFor());
+      const text = page.getByRole("textbox", { name: "Text" });
+      const said = asked(() => text.inputValue());
+
+      // The way that leads there is the one of an invoice.
+      yield* asked(() => page.goto(at("/admin/mail-templates"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.getByRole("link", { name: "Payment reminder" }).click());
+      yield* asked(() => text.waitFor());
+      const before = yield* said;
+      yield* asked(() => text.fill(`${before}\n\nWe are closed on Sundays.`));
+      yield* press("Save");
+      yield* saved;
+
+      // One passage of two goes back to what comes with wsctl.
+      yield* asked(() => text.fill(`Good day\n${before}\n\nWe are closed on Sundays.`));
+      yield* press("Save");
+      yield* asked(() => page.getByRole("heading", { name: "Earlier texts" }).waitFor());
+      yield* asked(() => page.getByRole("link", { name: "Compare with default text" }).click());
+      const row = (passage: string) => page.getByRole("row").filter({ hasText: passage });
+      yield* asked(() => row("Sundays").getByText("Removed").waitFor());
+      // What was said about saving lies over the page for a while.
+      yield* asked(() => page.reload({ waitUntil: "networkidle" }));
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => row("Sundays").getByRole("checkbox").check());
+      yield* press("Save");
+      yield* asked(() => page.waitForURL((url) => url.searchParams.get("form") === null));
+      yield* asked(() =>
+        page.waitForFunction(() => !/Sundays/.test(document.querySelector("textarea")?.value ?? "Sundays")),
+      );
+      assert.strictEqual(String.trim(yield* said), `Good day\n${before}`);
+
+      // It is known by whom it was changed, and all of it can be taken back at once.
+      yield* asked(() => page.goto(at("/admin/mail-templates?view=all&state=changed"), { waitUntil: "networkidle" }));
+      yield* asked(() => row("Payment reminder").getByRole("checkbox").check());
+      yield* press("Restore default text");
+      const doubt = page.locator("dialog[open]");
+      yield* asked(() => doubt.getByRole("button", { name: "Restore default text" }).click());
+      yield* asked(() => row("Payment reminder").waitFor({ state: "detached" }));
+      yield* asked(() => page.goto(at("/admin/mail-templates/InvoiceReminder"), { waitUntil: "networkidle" }));
+      assert.strictEqual(yield* said, before);
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );

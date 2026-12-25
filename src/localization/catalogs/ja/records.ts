@@ -54,6 +54,7 @@ export const invoice: Messages["invoice"] = {
   replaced: "別の請求書への差し替え",
   paidLate: "お支払いの遅延",
   neverPaid: "未入金",
+  waived: "残額の免除",
   serviceEnds: "サービスの終了",
   handedOver: "別のお客様への移管",
   paused: "停止期間中は請求しないため",
@@ -228,6 +229,9 @@ export const activity: Messages["activity"] = (format) => ({
   MoneyReturned: ({ amount, reference }) => `入金 ${reference} のうち請求書のない ${format.money(amount)} を返金`,
   MoneyStruck: ({ amount, reference }) => `入出金 ${reference} の ${format.money(amount)} の記録を取消`,
   TransactionEdited: ({ reference }) => `入出金 ${reference} を編集`,
+  BankStatementRead: ({ account, count }) => `${account} の銀行明細を取り込み（新しい入金 ${format.number(count)} 件）`,
+  BankEntriesIgnored: ({ count }) => `銀行の入金 ${format.number(count)} 件を対象外に設定`,
+  BankEntriesReopened: ({ count }) => `銀行の入金 ${format.number(count)} 件を未照合に戻す`,
   InvoicesGathered: ({ amount, invoices }) => `${invoices} を ${format.money(amount)} の 1 回払いに統合`,
   PaymentLinkMade: ({ amount, invoices, recipient, until }) =>
     recipient === null
@@ -352,6 +356,7 @@ export const activity: Messages["activity"] = (format) => ({
     `ドメイン ${format.host(domain)} に「${vocabulary.domainExtra[extra]}」を注文`,
   DomainExtraEnded: ({ domain, endsOn, extra }) =>
     `ドメイン ${format.host(domain)} の「${vocabulary.domainExtra[extra]}」は ${format.day(endsOn)} に終了`,
+  DomainsDiffer: ({ domains }) => `レジストラとの差異を検出：${format.number(domains)} 件のドメイン`,
   AffiliateJoined: () => "アフィリエイトプログラムに参加",
   AffiliateCodeChanged: ({ from, to }) => `アフィリエイトコードを ${from} から ${to} に変更`,
   PayoutRequested: ({ account, amount, kind }) =>
@@ -562,6 +567,7 @@ export const activity: Messages["activity"] = (format) => ({
       : `欧州中央銀行の ${format.day(day)} の為替レートを取り込み`,
   TaxRateChanged: ({ before, country, rate }) =>
     `${format.country(country)}の税率を ${format.rate(before)} から ${format.rate(rate)} に変更`,
+  JobFailed: ({ task, subject }) => `処理の失敗：${vocabulary.task[task]}${subject === "" ? "" : `（${subject}）`}`,
   JobRetried: ({ task, subject }) => `失敗した処理を再実行：${vocabulary.task[task]}（${subject}）`,
   WorkAssigned: ({ from, kind, subject, to }) => {
     const work = `${vocabulary.queueKind[kind]}（${subject}）`;

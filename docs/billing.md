@@ -853,6 +853,44 @@ provider says that it failed, the customer gets a mail as well and everything go
 last day, everything goes on as well, and the log says so. A service that was suspended before runs again only when the money
 is there.
 
+### Transfers that your bank tells of
+
+wsctl reads the statements that your bank lets you download: open **Billing → Payments → Bank payments** and choose **Upload
+statement**. It takes the formats CAMT.052, CAMT.053 and CAMT.054 of ISO 20022, MT940 of SWIFT, and tables in CSV, up to 10
+MB. Before anything is kept you see which account and which days the file is about, how many payments are new, and how many
+were imported before. So the days of two files may overlap. What went out of the account is only counted and never kept, as
+your wages and your rent are nobody's business in billing.
+
+Choose one of the first formats if your bank has them, as they say all of themselves. A table has other columns at every bank, so
+wsctl guesses from their names and from what is in them what each one means, and shows it with an example:
+
+- A payment needs a date and an amount. The amount can have its sign, a column beside it can say whether money came or went, or
+  what came and what went have a column each. Several columns can be parts of the text.
+- The number of your account and its currency are asked for unless the file says them.
+- Whatever you change shows at once how many payments are found. Look at the period above all: days such as 05/12/2026 can be
+  read in two ways.
+- wsctl remembers it for the next file with the same columns.
+
+Keep to one format for each account. Two files of different formats tell of the same payment in different words, so that it would
+come twice.
+
+**Record as** is the way to pay under which the payments get into the books. With automatic matching, a payment is booked at once
+if all three agree: its text names unpaid invoices, whoever paid is their customer, and the amount is what is left to pay of them.
+All others wait under **Unmatched**:
+
+1. Tick the payment. The invoices that its text names are ticked beside it already.
+2. Tick what else it is for. The search finds unpaid invoices by their number, customer or amount, and with a customer also
+   their drafts and their credit. Each invoice gets what it needs as long as there is money left, and you can change how much.
+3. If there is too little, choose what becomes of the difference: **Waive** takes it back with a credit note, and **Leave unpaid**
+   leaves the invoice open. What no invoice gets becomes credit of the customer.
+4. Look at the effects, such as a service that runs again, and choose **Match**. The customer gets the receipt as for any payment.
+
+A draft that gets some of the money is issued by that. With **Remember payer**, wsctl knows from then on that money from this
+account is from this customer, whatever the name of the account is. Several payments in one currency can be ticked at once.
+
+Money that is from no customer, such as a refund from the tax office, is out of the way with **Ignore**, and comes back with
+**Reopen**. A matched payment leads to its page. If it is taken out of the books there, the money waits here again.
+
 ### What is owed at a glance
 
 **Billing → Invoices** has its parts below the title: **All**, **Unpaid**, **Overdue**, **On hold** and **Drafts**, each with how
@@ -2062,14 +2100,18 @@ before you send it. Nothing is ordered before the quote is accepted, and the ser
 
 ## Affiliates
 
-With **Affiliate program** on, customers can get a link of their own, or staff make them affiliates through the [API](api.md). When someone orders through it, they earn a
-**Commission**: a share of the price without taxes or a fixed amount, for the first payment of each service, or for renewals too
-if you allow it. What you agree with an affiliate on their page holds for all that they bring. For all others, a product can have
-a commission of its own or none, as there is less left of a certificate than of a server. The [API](api.md) sets it, and the
-page has no field for it yet. What the settings say is for the rest, and changes for all of them at once. A commission can be paid out after the **Waiting period**. Staff pay it out, as credit or by
-themselves, and note it, and affiliates turn it into credit or [have it sent to their bank
-account](#payouts-to-a-bank-account), from the **Minimum payout** on. Nobody earns by their own orders, whichever of their accounts they are for. At the beginning of a month
-each affiliate gets a mail with what the last one has brought: what was ordered, earned and paid out. Who had none of it gets no mail.
+With **Affiliate program** on, customers can get a link of their own, or staff make them affiliates with **New affiliate**
+in **Customers → Affiliates**. When someone orders through it, they earn a **Commission**: a share of the price without
+taxes or a fixed amount, for the first payment of each service, or for renewals too if you allow it. What you agree with an
+affiliate with **Edit** on their page holds for all that they bring from the next payment on, and the code of their link can
+be changed there as well. For all others, a product can have a commission of its own or none, as there is less left of a
+certificate than of a server. The [API](api.md) sets it, and the page has no field for it yet. What the settings say is for
+the rest, and changes for all of them at once. Nobody earns by their own orders, whichever of their accounts they are for.
+
+A commission can be paid out after the **Waiting period**, from the **Minimum payout** on. Affiliates turn it into credit or
+[have it sent to their bank account](#payouts-to-a-bank-account), or [staff pay it](#paying-commissions). At the beginning of
+a month each affiliate gets a mail with what the last one has brought: what was ordered, earned and paid out. Who had none
+of it gets no mail.
 
 Whoever has not joined sees on the page **Affiliate program** what each product earns, and by which conditions, and chooses
 the code of the link when joining. It can be changed later, and then the old link leads nowhere any more. The link leads to
@@ -2093,3 +2135,21 @@ Staff can also take a commission back with **Take back**, or end its waiting wit
 If an order came without the link, staff can say on its page under **Affiliate** who has brought it. The affiliate then gets
 the commission as if the link had been used, also for what is paid already. An affiliate who is taken off an order loses the
 commissions for it. If one was paid out already, their next commissions make up for it.
+
+### Paying commissions
+
+**Customers → Affiliates** says how much can be paid out now, what is still waiting, and what was paid out this year. The
+view **Minimum reached** has everyone who can be paid. **Pay out** there pays them all, and after you have chosen some of
+them it pays those. Each gets it in a way of their own:
+
+| Payment       | What happens                                                                                           |
+| ------------- | ------------------------------------------------------------------------------------------------------ |
+| Credit        | It becomes credit at once, and a mail says so                                                          |
+| Bank transfer | You send it to the account that the affiliate has named, and wsctl notes it and tells them             |
+| Already paid  | You have paid it in another way, such as at a payment provider. wsctl only notes it, and sends no mail |
+
+wsctl moves no money itself. For the transfers the form has a file with exactly the amounts that it shows, before you book
+them: a **SEPA file** (pain.001) for the online banking, if all of them are in euros and all accounts, yours in the settings
+included, have an IBAN, and otherwise a **Table of transfers**. The reference and the day that you enter stand in the file,
+on the page of the affiliate, and in the mail. Whoever cannot be paid any more, such as because they have turned it into
+credit meanwhile, stays in the list with the reason, and the others are paid.

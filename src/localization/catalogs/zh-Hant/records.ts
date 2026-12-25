@@ -54,6 +54,7 @@ export const invoice: Messages["invoice"] = {
   replaced: "已由另一張帳單替換",
   paidLate: "付款逾期",
   neverPaid: "未付款",
+  waived: "餘額免付",
   serviceEnds: "服務不再繼續",
   handedOver: "已轉移給其他客戶",
   paused: "服務暫停期間不計費",
@@ -225,6 +226,9 @@ export const activity: Messages["activity"] = (format) => ({
   MoneyReturned: ({ amount, reference }) => `退還付款 ${reference} 中不對應帳單的 ${format.money(amount)}`,
   MoneyStruck: ({ amount, reference }) => `從帳目中撤銷交易 ${reference} 的 ${format.money(amount)}`,
   TransactionEdited: ({ reference }) => `編輯交易 ${reference}`,
+  BankStatementRead: ({ account, count }) => `匯入 ${account} 的銀行對帳單：${format.number(count)} 筆新入帳`,
+  BankEntriesIgnored: ({ count }) => `忽略 ${format.number(count)} 筆銀行入帳`,
+  BankEntriesReopened: ({ count }) => `重新開啟 ${format.number(count)} 筆銀行入帳`,
   InvoicesGathered: ({ amount, invoices }) => `將 ${invoices} 合併為一筆 ${format.money(amount)} 的付款`,
   PaymentLinkMade: ({ amount, invoices, recipient, until }) =>
     recipient === null
@@ -346,6 +350,7 @@ export const activity: Messages["activity"] = (format) => ({
   DomainExtraOrdered: ({ domain, extra }) => `為網域 ${format.host(domain)} 訂購「${vocabulary.domainExtra[extra]}」`,
   DomainExtraEnded: ({ domain, endsOn, extra }) =>
     `網域 ${format.host(domain)} 的「${vocabulary.domainExtra[extra]}」將於 ${format.day(endsOn)} 結束`,
+  DomainsDiffer: ({ domains }) => `發現與註冊商的差異：${format.number(domains)} 個網域`,
   AffiliateJoined: () => "加入推廣計畫",
   AffiliateCodeChanged: ({ from, to }) => `將推廣代碼從 ${from} 改為 ${to}`,
   PayoutRequested: ({ account, amount, kind }) =>
@@ -553,6 +558,7 @@ export const activity: Messages["activity"] = (format) => ({
       : `採用歐洲中央銀行 ${format.day(day)} 的匯率`,
   TaxRateChanged: ({ before, country, rate }) =>
     `${format.country(country)}的稅率由 ${format.rate(before)} 變為 ${format.rate(rate)}`,
+  JobFailed: ({ task, subject }) => `工作失敗：${vocabulary.task[task]}${subject === "" ? "" : `（${subject}）`}`,
   JobRetried: ({ task, subject }) => `重試失敗的工作：${vocabulary.task[task]}（${subject}）`,
   WorkAssigned: ({ from, kind, subject, to }) => {
     const work = `${vocabulary.queueKind[kind]}（${subject}）`;

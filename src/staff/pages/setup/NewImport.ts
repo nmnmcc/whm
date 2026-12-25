@@ -25,22 +25,14 @@ import { told } from "#components/Toasts";
 import { type Wording, Words } from "#components/Words";
 import { importMegabytes, ImportOrder } from "#domain/api/Imports";
 import { besideFiles } from "#domain/Files";
-import {
-  choiceIn,
-  columnsOf,
-  type DayOrder,
-  type DecimalMark,
-  ImportFile,
-  type ImportNames,
-  ImportPlan,
-  ImportReport,
-} from "#domain/Imports";
+import { choiceIn, columnsOf, ImportFile, type ImportNames, ImportPlan, ImportReport } from "#domain/Imports";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { countries } from "#localization/Names";
 
 import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
+import { dayChoices, decimalChoices } from "../../Writing.ts";
 import { addedIn, ImportCounts, ImportFindings, ImportStateMark, isRefusing, telling } from "./ImportFindings.ts";
 import { freeFor, PlanInput, type PlanValues, withUnknown } from "./ImportPlanning.ts";
 
@@ -145,12 +137,6 @@ const kindOf = (name: string, taken: ReadonlyArray<ImportFile | null>): ImportFi
   );
 
 const dropping: Html.DropTargetOptions = { accepts: ["Files"], dropEffect: "copy", preventDefault: "always" };
-
-const dayOrders: Readonly<Record<DayOrder, string>> = { ymd: "2026-12-31", dmy: "31.12.2026", mdy: "12/31/2026" };
-const decimalMarks: Readonly<Record<DecimalMark, string>> = { ".": "1234.50", ",": "1234,50" };
-
-const offers = <A extends string>(labels: Readonly<Record<A, string>>, values: ReadonlyArray<A>) =>
-  Array.map(values, (value) => ({ value, label: labels[value] }));
 
 const { Imports: address } = Router.navigable(StaffRoute);
 
@@ -288,9 +274,9 @@ export const NewImport = Html.component({
                               label: `${own.contents}: ${file.name}`,
                               isRequired: true,
                               name: `kind-${index}`,
-                              options: offers(
-                                own.file,
+                              options: Array.map(
                                 Array.filter(ImportFile.literals, (one) => one === kind || !Array.contains(kinds, one)),
+                                (value) => ({ value, label: own.file[value] }),
                               ),
                               value: kind,
                               onPick: (picked) => Message.Named({ index, kind: picked }),
@@ -350,11 +336,11 @@ export const NewImport = Html.component({
                         fields.text(cell("source"), { label: own.source, hint: own.sourceHint }),
                         fields.select(cell("days"), {
                           label: own.days,
-                          options: offers(dayOrders, ["ymd", "dmy", "mdy"]),
+                          options: dayChoices,
                         }),
                         fields.select(cell("decimal"), {
                           label: own.decimal,
-                          options: offers(decimalMarks, [".", ","]),
+                          options: decimalChoices,
                         }),
                         ZoneField(h, words, fields, cell("timeZone"), {
                           label: texts.profile.own.timeZone,

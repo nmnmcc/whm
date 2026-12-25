@@ -330,6 +330,12 @@ export type TldPriceId = typeof TldPriceId.Type;
 export const TldFeeId = id().pipe(Schema.brand("TldFeeId"));
 export type TldFeeId = typeof TldFeeId.Type;
 
+export const BankAccountId = id().pipe(Schema.brand("BankAccountId"));
+export type BankAccountId = typeof BankAccountId.Type;
+
+export const BankEntryId = id().pipe(Schema.brand("BankEntryId"));
+export type BankEntryId = typeof BankEntryId.Type;
+
 export const TransactionId = id().pipe(Schema.brand("TransactionId"));
 export type TransactionId = typeof TransactionId.Type;
 
@@ -350,6 +356,9 @@ export type TemplateFileId = typeof TemplateFileId.Type;
 
 export const TemplateId = id().pipe(Schema.brand("TemplateId"));
 export type TemplateId = typeof TemplateId.Type;
+
+export const TemplateVersionId = id().pipe(Schema.brand("TemplateVersionId"));
+export type TemplateVersionId = typeof TemplateVersionId.Type;
 
 export const TraitId = id().pipe(Schema.brand("TraitId"));
 export type TraitId = typeof TraitId.Type;

@@ -223,7 +223,14 @@ export const relations = defineRelations(schema, (r) => ({
       to: r.products.id.through(r.downloadProducts.productId),
     }),
   },
-  mailTemplates: { files: r.many.templateFiles() },
+  mailTemplates: {
+    files: r.many.templateFiles(),
+    welcomes: r.many.products({ from: r.mailTemplates.id, to: r.products.welcomeTemplateId, alias: "welcome" }),
+    farewells: r.many.products({ from: r.mailTemplates.id, to: r.products.farewellTemplateId, alias: "farewell" }),
+  },
+  templateVersions: {
+    admin: r.one.admins({ from: r.templateVersions.adminId, to: r.admins.id, optional: true }),
+  },
   templateFiles: {
     template: r.one.mailTemplates({ from: r.templateFiles.templateId, to: r.mailTemplates.id, optional: false }),
   },
@@ -352,6 +359,13 @@ export const relations = defineRelations(schema, (r) => ({
     restores: r.many.transactions({ from: r.transactions.id, to: r.transactions.restoreOf }),
     restored: r.one.transactions({ from: r.transactions.restoreOf, to: r.transactions.id }),
     takenIn: r.one.currencies({ from: r.transactions.takenCurrency, to: r.currencies.code }),
+  },
+  bankEntries: {
+    account: r.one.bankAccounts({ from: r.bankEntries.accountId, to: r.bankAccounts.id, optional: false }),
+    payment: r.one.transactions({ from: r.bankEntries.transactionId, to: r.transactions.id }),
+  },
+  bankAccounts: {
+    money: r.one.currencies({ from: r.bankAccounts.currency, to: r.currencies.code, optional: false }),
   },
   disputes: {
     customer: r.one.customers({ from: r.disputes.customerId, to: r.customers.id, optional: false }),

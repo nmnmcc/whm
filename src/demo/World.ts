@@ -203,11 +203,27 @@ const world = Effect.gen(function* () {
 
 /** The files that people send lie here until their request is answered. */
 const uploads = Layer.sync(FileSystem.FileSystem, () => {
-  const all = MutableHashMap.empty<string, ReadonlyArray<Uint8Array>>();
+  const all = MutableHashMap.empty<string, ReadonlyArray<Uint8Array<ArrayBuffer>>>();
+  const partsOf = (path: string) =>
+    Option.getOrElse(MutableHashMap.get(all, path), Array.empty<Uint8Array<ArrayBuffer>>);
   return FileSystem.makeNoop({
     makeTempDirectoryScoped: () => Effect.succeed("/uploads"),
-    sink: (path) => Sink.map(Sink.collect<Uint8Array>(), (parts) => void MutableHashMap.set(all, path, parts)),
-    stream: (path) => Stream.fromIterable(Option.getOrElse(MutableHashMap.get(all, path), Array.empty)),
+    sink: (path) =>
+      Sink.map(
+        Sink.collect<Uint8Array>(),
+        (parts) =>
+          void MutableHashMap.set(
+            all,
+            path,
+            Array.map(parts, (part) => new Uint8Array(part)),
+          ),
+      ),
+    stream: (path) => Stream.fromIterable(partsOf(path)),
+    readFile: (path) =>
+      Effect.map(
+        Effect.promise(() => new Blob([...partsOf(path)]).arrayBuffer()),
+        (content) => new Uint8Array(content),
+      ),
   });
 });
 

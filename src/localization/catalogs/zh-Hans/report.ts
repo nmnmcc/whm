@@ -272,6 +272,9 @@ export const report: Messages["report"] = {
     writtenOn: "创建日期",
     subject: "主题",
     maturesOn: "可支付日期",
+    holder: "户名",
+    bankAccount: "IBAN 或账号",
+    bic: "BIC",
     reversed: "已收回",
   },
   age: {

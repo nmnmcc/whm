@@ -309,7 +309,7 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
     names,
     needs,
   }: Options<A, Whole, Subject, Args, Sent, R>,
-  args: (input: A, subject: Subject) => Args,
+  args: (input: A, subject: Subject, known: Whole) => Args,
   isNew: boolean,
 ) => {
   const Values = unfinished(Schema.toEncoded(input));
@@ -468,7 +468,7 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
                   $.set({ ...$.model, tried: false, submission: pending })
                     .send(Purpose, pursued($.reads.unsaved?.title ?? null, names?.(decoded)))
                     .run(
-                      command.make(args(decoded, $.props.subject)).pipe(
+                      command.make(args(decoded, $.props.subject, $.model.known)).pipe(
                         Command.match({
                           onSuccess: (result) => Message.Sent({ result, values }),
                           onFailure: (failure) => Message.Failed({ failure }),
@@ -619,9 +619,14 @@ export const make = <A, Whole extends object, Args, Sent, R>(
   options: Options<A, Whole, null, Args, Sent, R> & { readonly args: (input: A) => Args },
 ) => build(name, Schema.Null, options, options.args, true);
 
-/** Makes a form about something that is there already, such as the service whose ID goes along with what is sent. */
+/**
+ * Makes a form about something that is there already, such as the service whose ID goes along with what is sent. One that
+ * sends only what was changed compares that with what it held at first.
+ */
 export const about = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
   name: string,
   subject: Schema.Codec<Subject, SubjectCode>,
-  options: Options<A, Whole, Subject, Args, Sent, R> & { readonly args: (input: A, subject: Subject) => Args },
+  options: Options<A, Whole, Subject, Args, Sent, R> & {
+    readonly args: (input: A, subject: Subject, known: Whole) => Args;
+  },
 ) => build(name, subject, options, options.args, false);

@@ -1019,3 +1019,27 @@
     }
   }
 }
+
+/*
+ * Money that came, and beside it what it is for. The list of that belongs to the search above it, and what comes of
+ * both stands below them.
+ */
+.matching {
+  grid-template-rows: auto 1fr;
+
+  & > :first-child {
+    grid-row: span 2;
+  }
+  & .joined {
+    padding-block-start: 0;
+    margin-block-start: calc(-1 * var(--sections));
+  }
+  & .figures {
+    grid-column: 1 / -1;
+  }
+  /* An amount is short, and the names beside it are not. */
+  & .cell-field {
+    max-inline-size: 9rem;
+    margin-inline-start: auto;
+  }
+}

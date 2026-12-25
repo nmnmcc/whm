@@ -5,25 +5,27 @@ import { Component, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { IconButton, LinkButton } from "#components/Button";
-import { SearchInput } from "#components/Control";
+import { finding } from "#components/Directory";
+import { Filter, FilterText } from "#components/Filter";
 import { Lines } from "#components/Lines";
 import { Page } from "#components/Page";
-import { Figures, Head } from "#components/Record";
+import { Figures, Head, Part } from "#components/Record";
 import { Moment } from "#components/Show";
 import { Words } from "#components/Words";
+import { TemplateName } from "#domain/Templates";
 
 import * as Navigation from "../../Navigation.ts";
 import { StaffRoute } from "../../routes.ts";
-import { placesFound } from "../../SetupPlaces.ts";
+import { placesBesideRules, rulesNamed } from "../../SetupPlaces.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { GetFirstSteps } from "../overview/Counts.ts";
 import { OpenSteps } from "../overview/FirstSteps.ts";
 import { type CurrentValues, currentValues } from "./CurrentValues.ts";
 import { GetSettings, GetSetupState } from "./Parts.ts";
+import { RulesFound } from "./RulesFound.ts";
 
 const Message = UiSchema.TaggedEnum({
-  Typed: { text: Schema.String },
   /** In a small window the places of one group are shown at a time. */
   Unfolded: { group: Schema.String },
 });
@@ -31,7 +33,7 @@ const Message = UiSchema.TaggedEnum({
 export const Setup = Html.component({
   name: "Setup",
   props: Schema.Struct({ route: StaffRoute.subset(["Setup"]) }),
-  model: Schema.Struct({ text: Schema.String, unfolded: Schema.NullOr(Schema.String) }),
+  model: Schema.Struct({ unfolded: Schema.NullOr(Schema.String) }),
   message: Message,
   reads: { texts: Texts, visit: Visit, words: Words },
   queries: {
@@ -41,22 +43,27 @@ export const Setup = Html.component({
   },
 })
   .make({
-    init: () => ({ text: "", unfolded: null }),
+    init: () => ({ unfolded: null }),
     update: {
-      Typed: ($, { text }) => ({ ...$.model, text }),
-      Unfolded: ($, { group }) => ({ ...$.model, unfolded: $.model.unfolded === group ? null : group }),
+      Unfolded: ($, { group }) => ({ unfolded: $.model.unfolded === group ? null : group }),
     },
-    view: (h, { text, unfolded }) => {
+    view: (h, { unfolded }) => {
       const { texts, visit, words } = h.reads;
       const { hub, versions } = texts.setup;
       const { common } = words.messages;
       const groups = visit.session === null ? [] : Navigation.setupFor(visit.session, visit.site);
-      const found = placesFound(texts, groups, text);
-      const isSought = String.isNonEmpty(String.trim(text));
+      const text = String.trim(h.props.route.search.find ?? "");
+      const isSought = String.isNonEmpty(text);
+      const rules = isSought && visit.sees("Settings") ? rulesNamed(texts, text) : [];
+      const templates =
+        isSought && visit.sees("MailTemplate")
+          ? Array.filter(TemplateName.literals, (message) => finding(text)(texts.templates.title[message]))
+          : [];
+      const found = placesBesideRules(texts, groups, text);
       const state = Option.getOrNull(AsyncResult.value(h.queries.state));
       const now: CurrentValues = Option.match(AsyncResult.value(h.queries.settings), {
         onNone: () => ({}),
-        onSome: (rules) => (state === null ? {} : currentValues(words, texts, rules, state)),
+        onSome: (settings) => (state === null ? {} : currentValues(words, texts, settings, state)),
       });
       return Page(h, {
         props: { title: texts.frame.areas.setup },
@@ -81,7 +88,8 @@ export const Setup = Html.component({
                       }),
                     ],
             }),
-            state !== null &&
+            !isSought &&
+              state !== null &&
               Figures(h, [
                 [
                   versions.current,
@@ -99,17 +107,17 @@ export const Setup = Html.component({
                 ],
               ]),
             // Until they are done, the first steps come first.
-            Option.match(AsyncResult.value(h.queries.steps), {
-              onNone: () => null,
-              onSome: (steps) => OpenSteps(h, h.reads, steps),
-            }),
-            h.search
-              .class("card")
-              .children(
-                SearchInput(h, { label: hub.find, value: text, onUpdate: (next) => Message.Typed({ text: next }) }),
-              ),
+            !isSought &&
+              Option.match(AsyncResult.value(h.queries.steps), {
+                onNone: () => null,
+                onSome: (steps) => OpenSteps(h, h.reads, steps),
+              }),
+            Filter(h, FilterText({ label: hub.find, name: "find", value: h.props.route.search.find })),
+            Array.isReadonlyArrayNonEmpty(rules) && RulesFound(h, { props: { rules } }),
             Array.isReadonlyArrayEmpty(found)
-              ? h.p.class("empty").attr("role", "status").children(common.notFound)
+              ? Array.isReadonlyArrayEmpty(rules) &&
+                  Array.isReadonlyArrayEmpty(templates) &&
+                  h.p.class("empty").attr("role", "status").children(common.notFound)
               : h.div.class("directory").children(
                   ...Array.map(found, ({ group, places, title }) => {
                     const isUnfolded = isSought || unfolded === group;
@@ -143,6 +151,20 @@ export const Setup = Html.component({
                       );
                   }),
                 ),
+            Array.isReadonlyArrayNonEmpty(templates) &&
+              Part(
+                h,
+                { title: texts.titles.MailTemplates },
+                Lines(
+                  h,
+                  texts.titles.MailTemplates,
+                  Array.map(templates, (message) => ({
+                    key: message,
+                    name: texts.templates.title[message],
+                    href: StaffRoute.MailTemplate.href({ params: { message } }),
+                  })),
+                ),
+              ),
           ),
       });
     },

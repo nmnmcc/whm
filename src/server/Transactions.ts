@@ -46,7 +46,13 @@ export const receive = Effect.fn("Transactions.receive")(function* ({ asCredit, 
     if (status !== "unpaid" || Predicate.isNull(number)) return yield* Ledger.refuse("invoice_not_unpaid");
   }
   yield* Ledger.checkReference(payment);
-  return yield* isNew(yield* Ledger.distribute(invoices, payment, asCredit));
+  return yield* isNew(
+    yield* Ledger.distribute(
+      Array.map(invoices, (id) => ({ id })),
+      payment,
+      asCredit,
+    ),
+  );
 });
 
 /** Books money that was paid to the customer for no invoice. */

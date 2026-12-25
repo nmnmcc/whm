@@ -6,7 +6,7 @@
  * A number that decides the form of a word is passed as a `Count`.
  */
 import type { Activity, HandAction } from "#domain/Activity";
-import type { CommissionColumn, CommissionState } from "#domain/Affiliates";
+import type { CommissionColumn, CommissionState, TransferColumn } from "#domain/Affiliates";
 import type { Scope } from "#domain/Applications";
 import type { JournalColumn } from "#domain/Books";
 import type { CampaignStatus } from "#domain/Campaigns";
@@ -173,6 +173,8 @@ export interface InvoiceWords {
   readonly replaced: string;
   readonly paidLate: string;
   readonly neverPaid: string;
+  /** Why a small rest need not be paid. */
+  readonly waived: string;
   readonly serviceEnds: string;
   readonly handedOver: string;
   /** What was billed for the time of a service that stands still now. */
@@ -493,7 +495,14 @@ export interface ReportWords {
   readonly report: Readonly<Record<ReportName, { readonly title: string; readonly about: string }>>;
   /** The titles of the columns of reports and exports. */
   readonly column: Names<
-    ColumnName | ExportColumn | JournalColumn | OrderColumn | CommissionColumn | OwnCorrectionColumn | OwnProductColumn
+    | ColumnName
+    | ExportColumn
+    | JournalColumn
+    | OrderColumn
+    | CommissionColumn
+    | TransferColumn
+    | OwnCorrectionColumn
+    | OwnProductColumn
   >;
   readonly age: Names<Age>;
   readonly source: Names<Source>;

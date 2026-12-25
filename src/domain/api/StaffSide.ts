@@ -3,6 +3,7 @@ import { HttpApi } from "effect/http-api";
 
 import { ApplicationsApi } from "./Applications.ts";
 import { BackupsApi } from "./Backups.ts";
+import { BankApi } from "./Bank.ts";
 import { CampaignsApi, FollowUpsApi } from "./Campaigns.ts";
 import { CatalogApi } from "./Catalog.ts";
 import { ComparisonApi } from "./Comparison.ts";
@@ -88,7 +89,7 @@ const staff = HttpApi.make("staff")
   .add(ProjectsApi, ProjectSetupApi)
   .add(CustomerNotesApi, CustomerFilesApi)
   .add(FieldsApi)
-  .add(ImportsApi);
+  .add(ImportsApi, BankApi);
 
 const side: Inside<"staff", GroupsOf<typeof staff>> = inside(staff);
 

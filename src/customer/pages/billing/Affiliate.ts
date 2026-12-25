@@ -321,7 +321,7 @@ export const Affiliate = Html.component({
                 key: ({ id }) => id,
                 empty: { text: own.noPayouts, add: null },
                 columns: [
-                  { name: document.day, cell: ({ createdAt }) => Moment(h, words, createdAt) },
+                  { name: document.day, cell: ({ paidOn }) => Day(h, words, paidOn) },
                   { name: document.reference, cell: ({ reference }) => reference ?? own.asCredit },
                   { name: document.amount, isNumber: true, cell: ({ amount }) => format.money(amount) },
                 ],

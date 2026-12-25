@@ -22,6 +22,7 @@ import { FetchHttpClient, HttpClient } from "effect/http";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { SqlClient } from "effect/sql";
 
+import { puzzle } from "#demo/Bank";
 import { type Browser, open, password, signIn } from "#demo/Browser";
 import { furnish, joao, lena, placeHosting, signUp, staffEmail } from "#demo/Sample";
 import type { Introduction } from "#domain/Accounts";
@@ -233,6 +234,7 @@ export class Installation extends Context.Service<
       yield* signIn(office, "staff", staffEmail);
       yield* answered(office, yield* Whm);
       yield* placeHosting(office);
+      yield* puzzle(office);
       yield* tried(office);
       const encoder = new TextEncoder();
       yield* Effect.forEach(letters, (letter) =>

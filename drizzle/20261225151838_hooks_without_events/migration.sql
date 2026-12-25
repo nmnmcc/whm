@@ -1,0 +1,1 @@
+ALTER TABLE "hooks" DROP CONSTRAINT "hooks_events";

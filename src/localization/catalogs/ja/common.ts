@@ -72,6 +72,7 @@ const shape: Readonly<Record<Shape, string>> = {
   some_language: "少なくとも 1 つの言語で入力が必要です",
   some_product: "商品も追加オプションも選択されていません",
   some_text: "本文が必要です",
+  statement_columns: "日付と金額の列が必要です",
   termination_after_suspension: "削除が停止より前です",
   terms_accepted: "利用規約に同意していません",
   ticket_number: "メールに記載されたお問い合わせ番号",

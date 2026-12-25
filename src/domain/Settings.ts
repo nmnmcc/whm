@@ -51,14 +51,26 @@ export const setting = <S extends Schema.Constraint>(schema: S, value: S["Encode
 
 export const AccountNames = Schema.Literals(["domain", "random"]);
 
-const Days = Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 3650 }));
+/** What a rule counts that is a number, unless its name says that already. */
+export const RuleUnit = Schema.Literals(["days", "hours", "months", "megabytes", "money", "named"]);
+export type RuleUnit = typeof RuleUnit.Type;
+
+/** Marks a number with what it counts, so that it can be changed wherever the rule stands, and not only among its like. */
+export const counts = "wsctl/counts";
+
+const counting = (unit: RuleUnit, minimum: number, maximum: number) =>
+  Schema.Int.check(Schema.isBetween({ minimum, maximum })).annotate({ [counts]: unit });
+
+const Money = Amount.Price.annotate({ [counts]: "money" satisfies RuleUnit });
+
+const Days = counting("days", 0, 3650);
 /** For how long something is kept. A slip must not empty a log in the next night. */
-const Age = Schema.Int.check(Schema.isBetween({ minimum: 30, maximum: 36_500 }));
-const Months = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 1200 }));
+const Age = counting("days", 30, 36_500);
+const Months = counting("months", 1, 1200);
 const NoticeDays = Schema.UniqueArray(Days).check(Schema.isMaxLength(10));
-const Hours = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 8760 }));
+const Hours = counting("hours", 1, 8760);
 /** A day that every month has. */
-const DayOfMonth = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 28 }));
+const DayOfMonth = counting("named", 1, 28);
 
 /** What is renewed, as far as it is invoiced earlier or later: what is paid several times a year, once in one or more, and domains. */
 export const Renewed = Schema.Literals(["months", "years", "domains"]);
@@ -208,8 +220,8 @@ const safeguards = {
   customerSecondStep: setting(Schema.Boolean, false),
 
   /** How long a password has to be that someone chooses, and how many of their former ones they cannot choose again. */
-  passwordLength: setting(Schema.Int.check(Schema.isBetween({ minimum: minimumLength, maximum: 64 })), minimumLength),
-  passwordHistory: setting(Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 10 })), 4),
+  passwordLength: setting(counting("named", minimumLength, 64), minimumLength),
+  passwordHistory: setting(counting("named", 0, 10), 4),
   /** Whether a service that knows leaked passwords is asked as well. It is not told the password. */
   askForLeaks: setting(Schema.Boolean, false),
   entryLinks: setting(Schema.Boolean, false),
@@ -218,18 +230,18 @@ const safeguards = {
   staffReset: setting(Schema.Boolean, true),
 
   /** After how many failed tries nobody signs in as staff from a network, and for how many minutes. */
-  blockStaffAfter: setting(Schema.NullOr(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 100 }))), 3),
-  blockStaffFor: setting(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 10_080 })), 15),
+  blockStaffAfter: setting(Schema.NullOr(counting("named", 1, 100)), 3),
+  blockStaffFor: setting(counting("named", 1, 10_080), 15),
   /** Nobody there is ever kept out. */
   trustedNetworks: setting(Schema.Array(Network).check(Schema.isMaxLength(50)), []),
   /** Where staff and their programs have to be to get in. If no network is named, they get in from anywhere. */
   staffNetworks: setting(Schema.Array(Network).check(Schema.isMaxLength(50)), []),
 
   /** How long somebody stays signed in who does nothing meanwhile, and how long in any case. */
-  staffIdleMinutes: setting(Schema.Int.check(Schema.isBetween({ minimum: 15, maximum: 10_080 })), 720),
-  staffSessionHours: setting(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 720 })), 168),
-  customerIdleHours: setting(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 2160 })), 336),
-  customerSessionDays: setting(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 365 })), 90),
+  staffIdleMinutes: setting(counting("named", 15, 10_080), 720),
+  staffSessionHours: setting(counting("named", 1, 720), 168),
+  customerIdleHours: setting(counting("named", 1, 2160), 336),
+  customerSessionDays: setting(counting("named", 1, 365), 90),
 
   /** Whether search engines may list the pages that everyone can read. */
   indexed: setting(Schema.Boolean, true),
@@ -305,7 +317,7 @@ const usual = {
 
   documentPaper: setting(PaperChoice, "reader"),
   /** In millimetres. */
-  documentLogoWidth: setting(Schema.Int.check(Schema.isBetween({ minimum: 10, maximum: 120 })), 45),
+  documentLogoWidth: setting(counting("named", 10, 120), 45),
   /** Stand at the top of the first page and at the foot of each. */
   documentHeader: setting(TranslatedNotes, {}),
   documentFooter: setting(TranslatedNotes, {}),
@@ -335,9 +347,9 @@ const usual = {
   overdueNoticeDays: setting(Schema.Array(Days).check(Schema.isMaxLength(20)), [1, 3, 7]),
   applyCredit: setting(Schema.Boolean, true),
   /** How much credit customers can buy at once, and up to which balance, in the currency of the operator. */
-  creditMinimum: setting(Schema.NullOr(Amount.Price), null),
-  creditMaximum: setting(Schema.NullOr(Amount.Price), null),
-  creditLimit: setting(Schema.NullOr(Amount.Price), null),
+  creditMinimum: setting(Schema.NullOr(Money), null),
+  creditMaximum: setting(Schema.NullOr(Money), null),
+  creditLimit: setting(Schema.NullOr(Money), null),
   /** The amounts that are proposed to customers who buy credit. */
   creditSteps: setting(Schema.Array(Amount.Positive).check(Schema.isMaxLength(6), Schema.isUnique()), []),
   creditNeedsOrder: setting(Schema.Boolean, false),
@@ -397,7 +409,7 @@ const usual = {
   /** Whether the names of new accounts at panels come from their domain or are random. */
   accountNames: setting(AccountNames, "domain"),
   /** Of new passwords of accounts at panels. */
-  panelPasswordLength: setting(Schema.Int.check(Schema.isBetween({ minimum: 12, maximum: 64 })), 20),
+  panelPasswordLength: setting(counting("named", 12, 64), 20),
   panelPasswordSigns: setting(Schema.Boolean, true),
   acceptPaidOrders: setting(Schema.Boolean, true),
   /** Whether orders of customers without a running service wait until staff have looked at them. */
@@ -436,7 +448,7 @@ const usual = {
   affiliates: setting(Schema.Boolean, false),
   commission: setting(Charge, { _tag: "Share", rate: Rate.Rate.make(10_000) }),
   commissionMaturesAfter: setting(Days, 30),
-  minimumPayout: setting(Amount.Price, Amount.Amount.make(2500)),
+  minimumPayout: setting(Money, Amount.Amount.make(2500)),
   /** Whether affiliates can have their commission sent to a bank account, and not only have it as credit. */
   commissionToBank: setting(Schema.Boolean, false),
 
@@ -461,7 +473,7 @@ const usual = {
     ".log",
     ".zip",
   ]),
-  attachmentMegabytes: setting(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 100 })), 8),
+  attachmentMegabytes: setting(counting("megabytes", 1, 100), 8),
 
   /** Who sees the state of the network. Customers learn in their account what their own services suffer from in any case. */
   networkReaders: setting(Readers, "everyone"),
@@ -471,12 +483,12 @@ const usual = {
   /** Whether staff keep projects here at all. */
   projects: setting(Schema.Boolean, false),
   /** What an hour of work costs when nothing else was agreed, in the currency of the operator. */
-  projectRate: setting(Schema.NullOr(Amount.Price), null),
+  projectRate: setting(Schema.NullOr(Money), null),
   /** What customers see of their projects: nothing at all, or how they stand and the parts that are chosen. */
   projectsShown: setting(Schema.NullOr(Schema.UniqueArray(ProjectPart)), null),
 
   /** How large a file can be that customers can download. */
-  downloadMegabytes: setting(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 2000 })), 100),
+  downloadMegabytes: setting(counting("megabytes", 1, 2000), 100),
 
   /** Gets a copy of every mail, which its readers do not see. */
   copyOfAll: setting(Schema.NullOr(Email), null),
@@ -500,7 +512,7 @@ const usual = {
   /** Whether names in other letters than a to z are sold, where the registrar registers them. */
   internationalNames: setting(Schema.Boolean, true),
   /** How many days before its expiry the renewal of a domain is due. */
-  domainsDueBefore: setting(Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 60 })), 0),
+  domainsDueBefore: setting(counting("days", 0, 60), 0),
   /** Where a new domain leads if its customer does not say. Without any the registrar decides. */
   nameservers: setting(Nameservers, []),
   /** Who looks after all domains for their registrants. Without anyone the registrants do so themselves. */
@@ -515,7 +527,7 @@ const usual = {
   /** The extensions that come first for whatever name someone looks for. */
   spotlight: setting(extensionsUpTo(8), []),
   /** How many other names someone is shown who looks for one. */
-  suggestions: setting(Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 50 })), 8),
+  suggestions: setting(counting("named", 0, 50), 8),
   /** The extensions that they have. Without any they are the first ones on sale. */
   suggestedExtensions: setting(extensionsUpTo(20), []),
 

@@ -281,7 +281,9 @@ layer(World.layer, { buildPerTest: true })("An account that is erased", (test) =
       yield* World.pay({ customerId: buyer, id: invoice.id }, "brought");
       yield* operation(
         Writer.use((writer) =>
-          writer.insert(tables.payouts).values({ affiliateId, amount: Amount.Amount.make(50), reference: "Bank" }),
+          writer
+            .insert(tables.payouts)
+            .values({ affiliateId, amount: Amount.Amount.make(50), reference: "Bank", paidOn: World.begin }),
         ),
       );
       yield* World.onAccount(id, Erasure.erase(true));
