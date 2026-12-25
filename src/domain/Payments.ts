@@ -4,10 +4,10 @@ import { Schema, String, Struct } from "effect";
 import { Address } from "./Address.ts";
 import { Amount, Positive, Price } from "./Amount.ts";
 import { CalendarDate } from "./CalendarDate.ts";
-import { ActivityId, CorrectionId, CustomerId, InvoiceId, PayMethodId, TransactionId } from "./Ids.ts";
+import { ActivityId, CorrectionId, CustomerGroupId, CustomerId, InvoiceId, PayMethodId, TransactionId } from "./Ids.ts";
 import { GatewayName, Words } from "./Modules.ts";
 import { Currency, Money } from "./Money.ts";
-import { expects } from "./Problem.ts";
+import { expects, fitting } from "./Problem.ts";
 import { CustomerName, InvoiceName } from "./Reference.ts";
 import { CurrencyCode, Line, OptionalLine } from "./Text.ts";
 import { TranslatedNotes } from "./Translated.ts";
@@ -142,20 +142,64 @@ export const OfferedWay = Schema.Struct({
 });
 export type OfferedWay = typeof OfferedWay.Type;
 
-/** What the operator decides about a way to pay, apart from the processor. */
-export const WaySettings = Schema.Struct({
+const ofWay = {
+  /** What customers read instead of the usual name, in each language that has one. */
   name: TranslatedNotes,
-  /** Ways are offered in the order of their positions. */
-  position: Schema.Int,
-  /** Whether someone who orders can choose it. Invoices can be paid with it all the same. */
+  /** Whether someone who orders can choose it. */
   atOrder: Schema.Boolean,
+  /** Whether customers can pay any invoice with it. If not, only those for which it was chosen. */
+  atInvoice: Schema.Boolean,
+  /** Whether what customers keep with it is charged by itself when something is due. */
+  atRenewal: Schema.Boolean,
+  /** The currencies of the invoices that it takes. If there are none, any that its provider takes. */
+  currencies: Schema.UniqueArray(CurrencyCode).check(Schema.isMaxLength(200)),
   /** The currency in which it takes what is owed in any other, at the rate of the moment. */
   convertsTo: Schema.NullOr(CurrencyCode),
-});
+  /** The groups whose customers can pay with it. If there are none, everybody can. */
+  groups: Schema.UniqueArray(CustomerGroupId).check(Schema.isMaxLength(200)),
+  /** The least that it takes, in the default currency. */
+  minimum: Schema.NullOr(Positive),
+  /** The most that it takes, in the default currency. */
+  maximum: Schema.NullOr(Positive),
+};
+
+/** What the operator decides about a way to pay, apart from the processor. */
+export const WaySettings = Schema.Struct(ofWay).check(
+  fitting(
+    "maximum",
+    "maximum_after_minimum",
+    ({ maximum, minimum }) => maximum === null || minimum === null || maximum >= minimum,
+  ),
+);
 export type WaySettings = typeof WaySettings.Type;
 
-export const WayView = Schema.Struct({ gateway: GatewayName, ...WaySettings.fields });
+/** A way about which the operator has decided nothing. */
+export const usualWay: WaySettings = {
+  name: {},
+  atOrder: true,
+  atInvoice: true,
+  atRenewal: true,
+  currencies: [],
+  convertsTo: null,
+  groups: [],
+  minimum: null,
+  maximum: null,
+};
+
+export const WayView = Schema.Struct({ gateway: GatewayName, ...ofWay });
 export type WayView = typeof WayView.Type;
+
+/** What keeps a way from taking the money of a customer: their currency, or the group that they are in. */
+export const WayHindrance = Schema.Literals(["currency", "group"]);
+export type WayHindrance = typeof WayHindrance.Type;
+
+/** Which of the ways in use a customer has, in their order. */
+export const WaysTried = Schema.Struct({
+  customer: Schema.Struct(Struct.pick(CustomerName.fields, ["id", "name"])),
+  currency: CurrencyCode,
+  ways: Schema.Array(Schema.Struct({ gateway: GatewayName, hindrance: Schema.NullOr(WayHindrance) })),
+});
+export type WaysTried = typeof WaysTried.Type;
 
 /** What a processor took or gave back in another currency, and what one unit of the customer's was worth in it. */
 export const Taken = Schema.Struct({ amount: Money, rate: Schema.Finite });

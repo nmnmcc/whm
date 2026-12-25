@@ -45,6 +45,7 @@ import { TaxRuleInput, TaxRuleView, UnionProposal, UnionRules } from "../TaxRule
 import { CurrencyCode, HostName } from "../Text.ts";
 import { DocumentKind } from "../Vocabulary.ts";
 import { AreaOfStaff, Confirmed, NeedsOfStaff, StaffAccess, StaffIdentity, StaffInPerson } from "./Access.ts";
+import { orderOf } from "./Catalog.ts";
 
 const error = [Refused, NotFound];
 const server = { id: ServerId };
@@ -277,11 +278,16 @@ export class SetupApi extends HttpApiGroup.make("setup")
      * All payment providers that the plugins bring, whether or not they are in use. Their secrets are only named.
      */
     HttpApiEndpoint.get("gateways", "/gateways", { success: Schema.Array(GatewayView), error }),
-    /** How customers see each way to pay, and in which currency it takes their money. */
+    /** The ways to pay in the order in which customers see them: what each is called, and from whom it takes what. */
     HttpApiEndpoint.get("ways", "/ways", { success: Schema.Array(WayView), error }),
+    /** Puts the ways to pay into another order. Those that are not named follow as they stood. */
+    HttpApiEndpoint.put("arrangeWays", "/ways", { payload: orderOf(GatewayName), error }).annotate(
+      NeedsOfStaff,
+      "settings.change",
+    ),
     /**
-     * Says what a way to pay is called, where it stands, whether an order offers it, and into which currency it
-     * converts.
+     * Says what a way to pay is called, whether orders, invoices and renewals are paid with it, by whom, in which
+     * currencies, and how much it takes.
      */
     HttpApiEndpoint.put("saveWay", "/ways/:gateway", {
       params: { gateway: GatewayName },

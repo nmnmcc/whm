@@ -36,6 +36,7 @@ import * as Rewriting from "../Rewriting.ts";
 import * as Several from "../Several.ts";
 import * as Simulation from "../Simulation.ts";
 import * as Transactions from "../Transactions.ts";
+import * as Ways from "../Ways.ts";
 import { admitted } from "./Access.ts";
 import { changeOwn, readOwn } from "./Account.ts";
 import { change, read } from "./Customers.ts";
@@ -133,16 +134,12 @@ export const BillingLive = HttpApiBuilder.group(Api, "billing", (handlers) =>
       Effect.flatMap(CurrentCustomer, ({ session }) => summarized(Payments.edit(session.id, params.id, payload))),
     removePayMethod: ({ params }) =>
       Effect.flatMap(CurrentCustomer, ({ session }) => Payments.forgetOwn(session.id, params.id)),
-    payMethodKeepers: () => Payments.keepersFor("customer"),
+    payMethodKeepers: () => readOwn(Payments.keepersFor("customer")),
     keepPayMethod: ({ payload }) =>
       Effect.flatMap(CurrentCustomer, ({ session }) =>
         summarized(Payments.beginKeeping(session.id, payload.gateway, "customer", payload.wishes)),
       ).pipe(Effect.flatMap(({ begun, note }) => Effect.as(holdNote(note), begun))),
   }),
-);
-
-export const GatewaysLive = HttpApiBuilder.group(Api, "gateways", (handlers) =>
-  handlers.handleAll({ list: () => inquiry(Effect.flatMap(Payments.orderable, Payments.seen)) }),
 );
 
 export const StaffBillingLive = HttpApiBuilder.group(Api, "staffBilling", (handlers) =>
@@ -235,7 +232,8 @@ export const StaffBillingLive = HttpApiBuilder.group(Api, "staffBilling", (handl
     adjustCredit: (request) => change(Credits.adjust(request.payload))(request),
     foreseeCredit: ({ params, payload }) => Credits.foresee(params.id, payload),
     payMethods: read(Payments.methods),
-    payMethodKeepers: () => Payments.keepersFor("staff"),
+    waysToPay: read(Ways.tried),
+    payMethodKeepers: read(Payments.keepersFor("staff")),
     keepPayMethod: ({ params, payload }) =>
       explained(Payments.beginKeeping(params.id, payload.gateway, "staff")).pipe(
         Effect.flatMap(({ begun, note }) => Effect.as(holdNote(note), begun)),

@@ -134,13 +134,14 @@ export const TicketStatuses = Html.component({
             statuses: found.statuses,
             table: TicketStatusTable(h, {
               props: {
-                statuses: found.statuses,
-                counts: Array.map(found.statuses, ({ id }) =>
-                  Option.match(
-                    Array.findFirst(found.counts, (count) => count.id === id),
+                rows: Array.map(found.statuses, (status) => ({
+                  id: status.id,
+                  status,
+                  count: Option.match(
+                    Array.findFirst(found.counts, ({ id }) => id === status.id),
                     { onNone: () => 0, onSome: ({ tickets }) => tickets },
                   ),
-                ),
+                })),
               },
             }),
             edit: ticket,

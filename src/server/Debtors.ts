@@ -2,6 +2,7 @@
 import { and, eq, inArray, lte, sql } from "drizzle-orm";
 import { Array, DateTime, Effect, HashMap, Option, Record, Struct } from "effect";
 
+import * as Amount from "#domain/Amount";
 import { ofInstant } from "#domain/CalendarDate";
 import {
   type Debtor,
@@ -31,6 +32,7 @@ import * as Payables from "./Payables.ts";
 import * as Payments from "./Payments.ts";
 import { itemName, ofProduct } from "./Reference.ts";
 import * as Several from "./Several.ts";
+import * as Ways from "./Ways.ts";
 
 const { currencies, customers, emailLogs, invoices } = tables;
 
@@ -164,11 +166,13 @@ export const list = Effect.fn("Debtors.list")(function* (filter: DebtorFilter) {
     where: { id: { in: ids } },
     with: { group: { columns: { name: true, hue: true } }, money: true, payMethods: Payments.inTurn },
   });
-  const usable = yield* Payments.available;
+  const inUse = yield* Ways.inUse;
   const overdue = yield* overdueOf(ids, filter);
   return {
     entries: Array.flatMap(found, ({ count, id, owed }): ReadonlyArray<Debtor> =>
       Array.flatMap(owners, ({ group, money: { code, decimals }, payMethods, ...stored }) => {
+        // They owe it for several invoices, each of which is charged by itself.
+        const due = { payer: stored, gateway: null, amount: Amount.zero };
         const owner = stored.id === id ? customerOf(stored) : undefined;
         return owner === undefined
           ? []
@@ -176,7 +180,7 @@ export const list = Effect.fn("Debtors.list")(function* (filter: DebtorFilter) {
               {
                 customer: { id, name: owner.name, group },
                 email: owner.email,
-                way: Ahead.wayOf(Payments.methodsAmong(payMethods, null, usable, today)[0], null, today),
+                way: Ahead.wayOf(Payments.methodsAmong(payMethods, due, inUse, today)[0], null, today),
                 count,
                 owed: { amount: owed, currency: { code, decimals } },
                 invoices: Option.getOrElse(Record.get(overdue, id), () => []),

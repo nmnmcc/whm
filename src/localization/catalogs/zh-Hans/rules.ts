@@ -227,7 +227,7 @@ export const rule: Messages["rule"] = {
   passkey_refused: "通行密钥已移除或操作超时",
   password_wrong: "密码错误",
   pay_method_removal_closed: "已保存的付款方式只能由员工删除",
-  gateway_not_chosen: "账单的付款方式已指定",
+  way_not_offered: "付款方式不适用于该账单",
   profile_incomplete: "缺少必填信息",
   profile_locked: "部分信息只能由员工更改",
   password_short: "密码太短",

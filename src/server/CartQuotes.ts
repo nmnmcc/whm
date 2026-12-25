@@ -14,6 +14,7 @@ import { counted } from "#localization/Counted";
 
 import * as CustomFields from "./CustomFields.ts";
 import { Office } from "./Operation.ts";
+import * as Payments from "./Payments.ts";
 import * as Pricing from "./Pricing.ts";
 import * as RegistryFields from "./RegistryFields.ts";
 import type * as Renewals from "./Renewals.ts";
@@ -393,5 +394,6 @@ export const quoteOf = Effect.fn("CartQuotes.quoteOf")(function* (
     total: totals.total,
     later: laterOf(entries, buyer.taxes),
     year: yearOf(entries, cart, buyer, today),
+    ways: yield* Effect.flatMap(Payments.forOrder(buyer, totals.total), Payments.seen),
   } satisfies CartQuote;
 });

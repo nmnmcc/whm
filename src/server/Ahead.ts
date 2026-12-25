@@ -10,7 +10,6 @@ import * as CalendarDate from "#domain/CalendarDate";
 import { waitsUntil } from "#domain/Hold";
 import type { CustomerId, InvoiceId, ServiceId } from "#domain/Ids";
 import type { InvoiceWay } from "#domain/Invoices";
-import type { GatewayName } from "#domain/Modules";
 import { hasEnded } from "#domain/Payments";
 import { chargeDays, following, givenUpOn, lateBy, noticeDays, type Pursuit, reachedBy } from "#domain/Pursuit";
 import type { Settings } from "#domain/Settings";
@@ -24,6 +23,7 @@ import { Account, asked, Office } from "./Operation.ts";
 import * as Payments from "./Payments.ts";
 import { movedBy, ofPostponements } from "./Postponements.ts";
 import * as Services from "./Services.ts";
+import * as Ways from "./Ways.ts";
 
 const ofLate = {
   with: {
@@ -35,7 +35,15 @@ const ofLate = {
 
 /** What of a customer decides on what is done about an invoice that they do not pay. */
 const ofDebtor = {
-  columns: { chargeExempt: true, chargeLimit: true, lateFeeExempt: true, noticeExempt: true, overdueExempt: true },
+  columns: {
+    currency: true,
+    groupId: true,
+    chargeExempt: true,
+    chargeLimit: true,
+    lateFeeExempt: true,
+    noticeExempt: true,
+    overdueExempt: true,
+  },
   with: {
     group: { columns: { overdueExempt: true } },
     payMethods: { ...Payments.inTurn, columns: { gateway: true, label: true, expires: true } },
@@ -306,20 +314,23 @@ export const plan = (
   );
 };
 
-/** With what an invoice is paid that its customer has left for that, if there is anything. */
+/** With what so much is paid that a customer has left for that, if there is anything. */
 const methodFor = (
-  { customer, gateway }: Pick<Found, "customer" | "gateway">,
-  usable: ReadonlyArray<GatewayName>,
+  { amount, customer, gateway }: Pick<Found, "customer" | "gateway"> & { readonly amount: Amount.Amount },
+  inUse: ReadonlyArray<Ways.WayInUse>,
   today: CalendarDate.CalendarDate,
-) => Payments.methodsAmong(customer.payMethods, gateway, usable, today)[0];
+) => Payments.methodsAmong(customer.payMethods, { payer: customer, gateway, amount }, inUse, today)[0];
+
+const methodOf = (invoice: Found, inUse: ReadonlyArray<Ways.WayInUse>, today: CalendarDate.CalendarDate) =>
+  methodFor({ ...invoice, amount: Ledger.balanceOf(invoice) }, inUse, today);
 
 /** Whether an invoice is charged by itself. */
 export const isCharged = (
   invoice: Found,
-  usable: ReadonlyArray<GatewayName>,
+  inUse: ReadonlyArray<Ways.WayInUse>,
   today: CalendarDate.CalendarDate,
 ): boolean =>
-  Payments.isCharged(invoice.customer, Ledger.balanceOf(invoice)) && methodFor(invoice, usable, today) !== undefined;
+  Payments.isCharged(invoice.customer, Ledger.balanceOf(invoice)) && methodOf(invoice, inUse, today) !== undefined;
 
 /** How an unpaid invoice is to be paid, and what comes next if it is not. */
 export interface Ahead {
@@ -340,15 +351,15 @@ export const wayOf = (
 /** What is ahead of those that are unpaid. The others are not in it. */
 export const of = Effect.fn("Ahead.of")(function* (ids: ReadonlyArray<InvoiceId>) {
   const office = yield* Office;
-  const usable = yield* Payments.available;
+  const inUse = yield* Ways.inUse;
   const found = yield* find({ id: { in: [...ids] } });
   return HashMap.fromIterable(
     Array.map(found, (invoice): readonly [InvoiceId, Ahead] => {
       return [
         invoice.id,
         {
-          way: wayOf(methodFor(invoice, usable, office.today), invoice.gateway, office.today),
-          next: nextOf(invoice, isCharged(invoice, usable, office.today), office),
+          way: wayOf(methodOf(invoice, inUse, office.today), invoice.gateway, office.today),
+          next: nextOf(invoice, isCharged(invoice, inUse, office.today), office),
         },
       ];
     }),
@@ -369,7 +380,7 @@ export const ofService = Effect.fn("Ahead.ofService")(function* (id: ServiceId, 
   const { read } = yield* Database;
   const { customer: whose } = yield* Account;
   const { settings, today } = yield* Office;
-  const usable = yield* Payments.available;
+  const inUse = yield* Ways.inUse;
   const { customer, ...service } = yield* asked(
     read.query.services.findFirst({
       where: { id, customerId: whose.id },
@@ -403,9 +414,9 @@ export const ofService = Effect.fn("Ahead.ofService")(function* (id: ServiceId, 
   });
   const invoice = Option.orElse(unpaid, () => Option.map(Option.fromNullOr(coming), next));
   const { gateway } = Option.getOrElse(unpaid, () => service);
-  const method = methodFor({ customer, gateway }, usable, today);
   // How much an invoice that is not issued yet comes to is not known.
   const owed = Option.match(unpaid, { onNone: () => Amount.zero, onSome: Ledger.balanceOf });
+  const method = methodFor({ customer, gateway, amount: owed }, inUse, today);
   const isAutomatic = method !== undefined && Payments.isCharged(customer, owed);
   const unpaidFrom = Array.flatMap(invoices, ({ items }) =>
     Array.flatMap(items, ({ kind, periodStart, serviceId }) =>
@@ -432,11 +443,11 @@ export const ofService = Effect.fn("Ahead.ofService")(function* (id: ServiceId, 
 /** What an invoice that stays unpaid costs and ends after today, for its customer, who needs no list of the mails to come. */
 export const stepsOf = Effect.fn("Ahead.stepsOf")(function* (id: InvoiceId) {
   const { settings, today } = yield* Office;
-  const usable = yield* Payments.available;
+  const inUse = yield* Ways.inUse;
   const [invoice] = yield* find({ id: { in: [id] } });
   if (invoice === undefined) return [];
   return Array.flatMap(
-    plan(invoice, isCharged(invoice, usable, today), settings, today),
+    plan(invoice, isCharged(invoice, inUse, today), settings, today),
     ({ on, step }): ReadonlyArray<Pursuit> =>
       step !== "invoice" && step !== "reminder" && step !== "notice" && on > today ? [{ step, on }] : [],
   );
@@ -452,13 +463,13 @@ const harms: ReadonlyArray<Planned["step"]> = ["late_fee", "suspension", "termin
 export const chargeSpan = Effect.fn("Ahead.chargeSpan")(function* (id: InvoiceId) {
   const { settings, today } = yield* Office;
   const { postponeDays } = settings;
-  const usable = yield* Payments.available;
+  const inUse = yield* Ways.inUse;
   const [invoice] = yield* find({ id: { in: [id] } });
   if (invoice === undefined || postponeDays === null || !invoice.owed) return null;
   const { chargesTried, dueOn, hold } = invoice;
   const isMoved = hold?._tag === "Postponed";
   const day = following(chargeDays(dueOn, settings), chargesTried);
-  if (day === null || !isCharged(invoice, usable, today)) return null;
+  if (day === null || !isCharged(invoice, inUse, today)) return null;
   if (hold !== null && !isMoved) return null;
   // The daily work may be over for today, so that what was put off is not charged before tomorrow.
   const from = CalendarDate.max(day, isMoved ? CalendarDate.addDays(today, 1) : today);

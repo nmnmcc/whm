@@ -121,7 +121,10 @@ const find = Effect.fnUntraced(function* (id: InvoiceId, customerId?: CustomerId
     read.query.invoices.findFirst({
       where: { id, customerId: given(customerId), ...(customerId === undefined ? {} : issued) },
       with: {
-        customer: { ...ofCustomer, columns: { ...ofCustomer.columns, credit: true, gateway: true } },
+        customer: {
+          ...ofCustomer,
+          columns: { ...ofCustomer.columns, credit: true, currency: true, gateway: true, groupId: true },
+        },
         orders: { ...ofOrder, orderBy: { id: "asc" } },
         replacedBy: ofInvoice,
         replaces: { ...ofInvoice, orderBy: { id: "asc" } },
@@ -140,18 +143,15 @@ type Found = Effect.Success<ReturnType<typeof find>>;
 /** Which of some ways take what is owed for some invoices, and how much, beginning with the one that was chosen for them. */
 export const offered = Effect.fnUntraced(function* (
   names: ReadonlyArray<GatewayName>,
-  customer: Pick<Found["customer"], "gateway">,
+  customer: Pick<Found["customer"], "currency" | "gateway" | "groupId">,
   /** What was told of it before holds for a while. Nothing was if it is not there yet. */
   id: PayableId | null,
   invoices: ReadonlyArray<Pick<Ledger.Invoice, "gateway">>,
   owed: Money,
 ) {
-  const fixed = yield* Payments.fixedWayOf(invoices);
-  const taking = yield* Payments.takingIn(
-    Array.filter(names, (name) => fixed === null || name === fixed),
-    owed.currency.code,
-  );
-  const ways = yield* Effect.forEach(yield* Payments.seen(taking), (way) =>
+  const taking = yield* Payments.offeredFor(customer, invoices, owed.amount);
+  const some = Array.filter(taking, (name) => Array.contains(names, name));
+  const ways = yield* Effect.forEach(yield* Payments.seen(some), (way) =>
     Effect.map(Payments.conversionOf(id, way.gateway, owed), (converted): OfferedWay => ({
       ...way,
       converts: Option.getOrNull(Option.map(converted, ({ rate, taken }) => ({ currency: taken.currency, rate }))),
@@ -167,13 +167,13 @@ export const offered = Effect.fnUntraced(function* (
 
 /** The ways to pay some invoices now, with what each takes of what is owed for all of them. */
 export const waysFor = Effect.fnUntraced(function* (
-  customer: Pick<Found["customer"], "credit" | "gateway" | "id">,
+  customer: Pick<Found["customer"], "credit" | "currency" | "gateway" | "groupId" | "id">,
   id: PayableId | null,
   invoices: ReadonlyArray<Parameters<typeof Ledger.creditFor>[0]>,
   owed: Money,
 ) {
   const gateways = yield* offered(yield* Payments.available, customer, id, invoices, owed);
-  const methods = yield* Payments.methodsOf(customer.id);
+  const methods = yield* Payments.methodsOf(customer);
   const paying = yield* Payments.payingWays;
   return {
     gateways,

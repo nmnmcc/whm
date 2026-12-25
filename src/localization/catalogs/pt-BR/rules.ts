@@ -228,7 +228,7 @@ export const rule: Messages["rule"] = {
   passkey_refused: "Chave de acesso removida ou tempo esgotado",
   password_wrong: "Senha incorreta",
   pay_method_removal_closed: "Forma de pagamento salva só pode ser removida pela equipe",
-  gateway_not_chosen: "Forma de pagamento desta fatura definida",
+  way_not_offered: "Forma de pagamento não oferecida para esta fatura",
   profile_incomplete: "Falta uma informação obrigatória",
   profile_locked: "Parte destes dados só pode ser alterada pela equipe",
   password_short: "Senha curta demais",

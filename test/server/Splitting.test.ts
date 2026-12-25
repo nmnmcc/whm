@@ -365,7 +365,8 @@ layer(World.layer, { buildPerTest: true })("Two accounts that are split again", 
 const keepCard = (customerId: CustomerId, name: string) =>
   World.tell({ _tag: "Kept", customerId, kept: { token: Redacted.make(name), label: name, expires: "2030-01" } });
 
-const cardsOf = (id: CustomerId) => Effect.map(Payments.methodsOf(id), Array.map(Struct.get("label")));
+const cardsOf = (id: CustomerId) =>
+  Effect.map(inquiry(ofAccount(id)(Payments.methods)), Array.map(Struct.get("label")));
 
 /** With what each of some invoices was paid. */
 const paidWith = (invoices: ReadonlyArray<InvoiceId>) =>
@@ -428,7 +429,7 @@ layer(World.layer, { buildPerTest: true })("The payment methods of two accounts 
       const { id, otherId } = yield* both;
       yield* Effect.forEach([id, otherId], (each) => keepCard(each, "The same card"), { discard: true });
       yield* merge(id, otherId);
-      const [method] = yield* Payments.methodsOf(id);
+      const [method] = yield* inquiry(ofAccount(id)(Payments.methods));
       yield* Payments.forget(id, (yield* known(Effect.succeed(method))).id);
       yield* split(id);
       assert.deepStrictEqual([yield* cardsOf(id), yield* cardsOf(otherId)], [[], []]);

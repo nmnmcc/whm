@@ -25,6 +25,7 @@ import { MatchInputs } from "./MatchInputs.ts";
 import { GetCatalogChoices, GetProductMatches, ListCurrencies, ListOptionGroups, ListProducts } from "./Parts.ts";
 import { PaymentInputs } from "./PaymentInputs.ts";
 import { ProductCharges } from "./ProductCharges.ts";
+import { ProductCommissions } from "./ProductCommissions.ts";
 import { UsagePricing } from "./UsagePricing.ts";
 
 const all = { args: () => ({}) };
@@ -53,7 +54,7 @@ export const ProductTab = Html.component({
     init: () => null,
     update: ($) => $.model,
     view: (h) => {
-      const { texts, words } = h.reads;
+      const { texts, visit, words } = h.reads;
       const { choices, currencies, optionGroups, products } = h.queries;
       const { route } = h.props;
       const { _tag: tab } = route;
@@ -108,6 +109,7 @@ export const ProductTab = Html.component({
                 },
               }),
               tab === "ProductPrices" && UsagePricing(h, { props: { id } }),
+              tab === "ProductPrices" && visit.site.affiliates && ProductCommissions(h, { props: { id } }),
             ),
         );
       });

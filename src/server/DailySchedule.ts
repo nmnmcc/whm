@@ -40,11 +40,11 @@ import * as Metering from "./Metering.ts";
 import { Account, accountMoney, asked, auditAccount, ofAccount, Office, operation, withAccount } from "./Operation.ts";
 import * as Orders from "./Orders.ts";
 import * as Outlook from "./Outlook.ts";
-import * as Payments from "./Payments.ts";
 import * as Postponements from "./Postponements.ts";
 import { ofInvoice } from "./Reference.ts";
 import * as Services from "./Services.ts";
 import * as Several from "./Several.ts";
+import * as Ways from "./Ways.ts";
 
 const owed = {
   where: unpaid,
@@ -179,14 +179,14 @@ const unlessPaid = Effect.fnUntraced(function* (
   foreseen: ReadonlyArray<Daily.Foreseen>,
   invoiceOf: Effect.Success<ReturnType<typeof invoicesOf>>,
 ) {
-  const usable = yield* Payments.available;
+  const inUse = yield* Ways.inUse;
   const charges = Array.flatMap(foreseen, ({ day, subject, task }) =>
     task === "charge" && "invoiceId" in subject ? [[subject.invoiceId, day] as const] : [],
   );
   const dayOf = HashMap.fromIterable(charges);
   const found = yield* Ahead.find({ id: { in: Array.map(charges, ([id]) => id) } });
   const charged = Array.filter(found, (invoice) =>
-    Option.exists(HashMap.get(dayOf, invoice.id), (day) => Ahead.isCharged(invoice, usable, day)),
+    Option.exists(HashMap.get(dayOf, invoice.id), (day) => Ahead.isCharged(invoice, inUse, day)),
   );
   const all = HashSet.fromIterable(Array.map(charged, Struct.get("id")));
   const first = HashSet.fromIterable(

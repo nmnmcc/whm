@@ -1,0 +1,526 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "df1d64b6-087e-47c2-9b4b-b8c1c080aac1",
+  "prevIds": [
+    "25bbaa06-66a2-48de-838a-108237783c94",
+    "60c613ce-e17d-45ea-a2c3-72043fc5b94c",
+    "fee1b5e9-3325-4d63-9322-1bb0067a5444"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "way_currencies"
+      ],
+      "writes": [
+        "s|tbl|public.way_currencies",
+        "n|tbl|public.way_currencies",
+        "e|tbl|public.way_currencies",
+        "n|rel|public.way_currencies",
+        "n|type|public.way_currencies",
+        "n|rel|public.way_currencies_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "way_groups"
+      ],
+      "writes": [
+        "s|tbl|public.way_groups",
+        "n|tbl|public.way_groups",
+        "e|tbl|public.way_groups",
+        "n|rel|public.way_groups",
+        "n|type|public.way_groups",
+        "n|rel|public.way_groups_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "ways",
+        "at_invoice"
+      ],
+      "writes": [
+        "s|col|public.ways.at_invoice",
+        "n|col|public.ways.at_invoice",
+        "e|col|public.ways.at_invoice"
+      ],
+      "reads": [
+        "n|tbl|public.ways",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "ways",
+        "at_renewal"
+      ],
+      "writes": [
+        "s|col|public.ways.at_renewal",
+        "n|col|public.ways.at_renewal",
+        "e|col|public.ways.at_renewal"
+      ],
+      "reads": [
+        "n|tbl|public.ways",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "ways",
+        "minimum"
+      ],
+      "writes": [
+        "s|col|public.ways.minimum",
+        "n|col|public.ways.minimum",
+        "e|col|public.ways.minimum"
+      ],
+      "reads": [
+        "n|tbl|public.ways",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "ways",
+        "maximum"
+      ],
+      "writes": [
+        "s|col|public.ways.maximum",
+        "n|col|public.ways.maximum",
+        "e|col|public.ways.maximum"
+      ],
+      "reads": [
+        "n|tbl|public.ways",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "ways",
+        "position"
+      ],
+      "writes": [
+        "s|colprop|public.ways.position.default"
+      ],
+      "reads": [
+        "n|tbl|public.ways",
+        "n|sch|public",
+        "n|col|public.ways.position"
+      ],
+      "sqlHash": "fd624f078e7017cc"
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "way_currencies"
+      ],
+      "writes": [
+        "s|fk|public.way_currencies.way_currencies_gateway_ways_gateway_fkey",
+        "n|fk|public.way_currencies.way_currencies_gateway_ways_gateway_fkey",
+        "e|fk|public.way_currencies.way_currencies_gateway_ways_gateway_fkey",
+        "n|con|public.way_currencies.way_currencies_gateway_ways_gateway_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.way_currencies",
+        "n|sch|public",
+        "n|tbl|public.ways",
+        "n|sch|public",
+        "n|col|public.way_currencies.gateway",
+        "n|col|public.ways.gateway",
+        "e|uniqueness|public.ways.gateway"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "way_currencies"
+      ],
+      "writes": [
+        "s|fk|public.way_currencies.way_currencies_currency_currencies_code_fkey",
+        "n|fk|public.way_currencies.way_currencies_currency_currencies_code_fkey",
+        "e|fk|public.way_currencies.way_currencies_currency_currencies_code_fkey",
+        "n|con|public.way_currencies.way_currencies_currency_currencies_code_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.way_currencies",
+        "n|sch|public",
+        "n|tbl|public.currencies",
+        "n|sch|public",
+        "n|col|public.way_currencies.currency",
+        "n|col|public.currencies.code",
+        "e|uniqueness|public.currencies.code"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "way_groups"
+      ],
+      "writes": [
+        "s|fk|public.way_groups.way_groups_gateway_ways_gateway_fkey",
+        "n|fk|public.way_groups.way_groups_gateway_ways_gateway_fkey",
+        "e|fk|public.way_groups.way_groups_gateway_ways_gateway_fkey",
+        "n|con|public.way_groups.way_groups_gateway_ways_gateway_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.way_groups",
+        "n|sch|public",
+        "n|tbl|public.ways",
+        "n|sch|public",
+        "n|col|public.way_groups.gateway",
+        "n|col|public.ways.gateway",
+        "e|uniqueness|public.ways.gateway"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "way_groups"
+      ],
+      "writes": [
+        "s|fk|public.way_groups.way_groups_group_id_customer_groups_id_fkey",
+        "n|fk|public.way_groups.way_groups_group_id_customer_groups_id_fkey",
+        "e|fk|public.way_groups.way_groups_group_id_customer_groups_id_fkey",
+        "n|con|public.way_groups.way_groups_group_id_customer_groups_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.way_groups",
+        "n|sch|public",
+        "n|tbl|public.customer_groups",
+        "n|sch|public",
+        "n|col|public.way_groups.group_id",
+        "n|col|public.customer_groups.id",
+        "e|uniqueness|public.customer_groups.id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "ways"
+      ],
+      "writes": [
+        "s|ck|public.ways.ways_range",
+        "n|ck|public.ways.ways_range",
+        "e|ck|public.ways.ways_range",
+        "n|con|public.ways.ways_range"
+      ],
+      "reads": [
+        "n|tbl|public.ways",
+        "n|sch|public",
+        "n|col|public.ways.minimum",
+        "n|col|public.ways.maximum"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "way_currencies",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "way_groups",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "way_currencies",
+        "name": "gateway",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "way_currencies",
+        "name": "currency",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "way_groups",
+        "name": "gateway",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "way_groups",
+        "name": "group_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ways",
+        "name": "at_invoice",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "true",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ways",
+        "name": "at_renewal",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "true",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ways",
+        "name": "minimum",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ways",
+        "name": "maximum",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "way_currencies",
+        "name": "way_currencies_gateway_ways_gateway_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "gateway"
+        ],
+        "schemaTo": "public",
+        "tableTo": "ways",
+        "columnsTo": [
+          "gateway"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "way_currencies",
+        "name": "way_currencies_currency_currencies_code_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "currency"
+        ],
+        "schemaTo": "public",
+        "tableTo": "currencies",
+        "columnsTo": [
+          "code"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "way_groups",
+        "name": "way_groups_gateway_ways_gateway_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "gateway"
+        ],
+        "schemaTo": "public",
+        "tableTo": "ways",
+        "columnsTo": [
+          "gateway"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "way_groups",
+        "name": "way_groups_group_id_customer_groups_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "group_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "customer_groups",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "way_currencies",
+        "name": "way_currencies_pkey",
+        "columns": [
+          "gateway",
+          "currency"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "way_groups",
+        "name": "way_groups_pkey",
+        "columns": [
+          "gateway",
+          "group_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ways",
+        "name": "ways_range",
+        "value": "\"minimum\" > 0 and \"maximum\" >= coalesce(\"minimum\", 1)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"ways\",\"position\"]",
+      "set": {
+        "default": null
+      }
+    }
+  ]
+}

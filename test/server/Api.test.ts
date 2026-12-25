@@ -207,7 +207,6 @@ describe("The contract", () => {
       "content.networkServers",
       "content.networkFeed",
       "content.maintenanceCalendar",
-      "gateways.list",
       "paymentLinks.view",
       "paymentLinks.checkOut",
       "paymentLinks.scanned",

@@ -1,10 +1,12 @@
 /** What wsctl is connected with, whether that works, and what else could be connected. */
 import { assert, layer } from "@effect/vitest";
-import { Effect, String } from "effect";
+import { Array, Effect, Schema, String, Struct } from "effect";
 import type { Page } from "playwright-core";
 
-import { asked, listenTo, opened, wide } from "./person.ts";
-import { at, Office, services } from "./walk.ts";
+import { WayView } from "#domain/Payments";
+
+import { asked, listenTo, opened, settled, wide } from "./person.ts";
+import { at, looks, Office, services } from "./walk.ts";
 
 const go = (page: Page, address: string) => asked(() => page.goto(at(address), { waitUntil: "networkidle" }));
 const seen = (page: Page, text: string) => asked(() => page.getByText(text, { exact: true }).first().waitFor());
@@ -107,17 +109,60 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The connec
     }).pipe(Effect.scoped),
   );
 
-  it.effect("say to customers what the operator calls a way to pay", () =>
+  it.effect("are ways to pay that the operator names, puts in order, and offers to some", () =>
     Effect.gen(function* () {
-      const page = yield* opened(yield* Office);
+      const office = yield* Office;
+      const page = yield* opened(office);
       const problems = listenTo(page);
+      const stored = Effect.gen(function* () {
+        const response = yield* asked(() => office.request.get(at("/api/staff/ways")));
+        return yield* Schema.decodeUnknownEffect(Schema.Array(WayView))(yield* asked(() => response.json()));
+      });
+      const order = Effect.map(stored, (all) =>
+        Array.filter(Array.map(all, Struct.get("gateway")), (name) => name === "stripe" || name === "banktransfer"),
+      );
       yield* asked(() => page.setViewportSize(wide));
       yield* go(page, "/admin/payment-methods");
       yield* asked(() => page.locator("main").getByRole("link", { name: "Bank transfer" }).first().click());
       yield* asked(() => page.getByLabel("Name for customers").first().fill("By bank"));
+      yield* asked(() => page.getByRole("checkbox", { name: "Agencies", exact: true }).check());
       yield* asked(() => page.getByRole("button", { name: "Save", exact: true }).click());
       yield* asked(() => page.locator("main").getByRole("link", { name: "By bank", exact: true }).waitFor());
-      assert.deepStrictEqual(problems, []);
+      yield* settled(page);
+
+      // A box holds at once, and can be taken back.
+      const isAtOrder = Effect.map(stored, (all) =>
+        Array.some(all, ({ atOrder, gateway }) => gateway === "banktransfer" && atOrder),
+      );
+      yield* asked(() => page.getByTitle("By bank: Orders", { exact: true }).click());
+      yield* asked(() => page.getByRole("button", { name: "Undo" }).waitFor());
+      assert.isFalse(yield* isAtOrder);
+      yield* asked(() => page.getByRole("button", { name: "Undo" }).click());
+      yield* seen(page, "Undone");
+      yield* settled(page);
+      assert.isTrue(yield* isAtOrder);
+
+      // With the keyboard: lift it, up by one, put it down.
+      assert.deepStrictEqual(yield* order, ["banktransfer", "stripe"]);
+      const handle = page.getByRole("row").filter({ hasText: "Stripe" }).getByRole("button");
+      yield* asked(() => handle.focus());
+      yield* asked(() => page.keyboard.press("Space"));
+      yield* asked(() => page.keyboard.press("ArrowUp"));
+      yield* asked(() => page.keyboard.press("Space"));
+      yield* settled(page);
+      assert.deepStrictEqual(yield* order, ["stripe", "banktransfer"]);
+
+      // What a customer is offered depends on their group. A way that is off is offered to nobody.
+      const pick = Effect.fnUntraced(function* (name: string) {
+        yield* asked(() => page.getByRole("combobox", { name: "Customer", exact: true }).fill(name));
+        yield* asked(() => page.getByRole("option").filter({ hasText: name }).first().click());
+        yield* asked(() => page.getByRole("link", { name, exact: true }).waitFor());
+        return yield* asked(() => page.getByRole("row").filter({ hasText: "By bank" }).last().innerText());
+      });
+      assert.include(yield* pick("Lena Schmidt"), "Available");
+      assert.include(yield* pick("João Souza"), "Other customer groups");
+      yield* asked(() => page.locator(".toast").first().waitFor({ state: "detached" }));
+      yield* looks(page, problems);
     }).pipe(Effect.scoped),
   );
 });

@@ -191,7 +191,7 @@ export const summary = Effect.gen(function* () {
         steps,
         (step) => step >= (offer.minimum ?? Amount.zero) && (offer.maximum === null || step <= offer.maximum),
       ),
-      ways: yield* Billing.waysFor(customer, null, [], yield* accountMoney(offer.minimum ?? Amount.Amount.make(1))),
+      ways: yield* Billing.waysFor(customer, null, [], yield* accountMoney(offer.minimum ?? Amount.zero)),
     } satisfies CreditOffer,
     payouts: yield* PayoutRequests.own("credit"),
   } satisfies CreditSummary;

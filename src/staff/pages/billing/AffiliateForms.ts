@@ -1,5 +1,5 @@
 /** What you agree with an affiliate: the code of their link, and what they earn. */
-import { Schema } from "effect";
+import { Predicate, Schema } from "effect";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -8,9 +8,9 @@ import * as Form from "#components/Form";
 import { Words } from "#components/Words";
 import { AffiliateChange, NewAffiliate, StaffAffiliateView } from "#domain/Affiliates";
 import { AffiliateId } from "#domain/Ids";
-import { noNumber } from "#domain/Problem";
 
 import { commands } from "../../Client.ts";
+import { CommissionFields, type Earned } from "../../CommissionFields.ts";
 import { CustomerField, customerQueries } from "../../CustomerField.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -41,8 +41,6 @@ const EnrolForm = Form.make("EnrolForm", {
 const Finished = UiSchema.TaggedEnum({ Finished: {} });
 const Enrolled = UiSchema.TaggedEnum({ Enrolled: { id: AffiliateId } });
 
-type Whole = typeof AffiliateChange.Encoded;
-
 export const AffiliateTermsForm = Html.component({
   name: "AffiliateTermsForm",
   props: Schema.Struct({ affiliate: StaffAffiliateView }),
@@ -57,9 +55,8 @@ export const AffiliateTermsForm = Html.component({
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { common } = words.messages;
-      const { affiliate: own, affiliates: labels } = texts.billing;
+      const { affiliates: labels } = texts.billing;
       const { code, commission, id, isAgreed, recurring } = h.props.affiliate;
-      /** Fixed commissions are in the operator's own currency, which stands first. */
       const [ownCurrency] = visit.site.currencies;
 
       return EditForm(h, {
@@ -67,47 +64,15 @@ export const AffiliateTermsForm = Html.component({
         onEmit: { Sent: () => Finished.Finished() },
         view: (form) => {
           const fields = Fields.of(h, words, form);
-          const terms = fields.cell("terms");
-          const { path, set, value } = terms;
-          const agreed = value === null ? null : { path, set, value };
-          const kindOf = value === null ? "usual" : value.commission._tag;
-          const kind: Form.Cell<typeof kindOf, Whole> = {
-            path: "kind",
-            value: kindOf,
-            set: (tag) =>
-              set(
-                tag === "usual"
-                  ? null
-                  : {
-                      commission:
-                        tag === "Share" ? { _tag: "Share", rate: noNumber } : { _tag: "Fixed", amount: noNumber },
-                      recurring: value?.recurring ?? false,
-                    },
-              ),
-          };
-          const commissionOf = (cell: NonNullable<typeof agreed>) => {
-            const earned = Form.at(cell, "commission");
-            const { value: charge } = earned;
-            return charge._tag === "Share"
-              ? fields.rate(Form.at({ ...earned, value: charge }, "rate"), { label: own.commission })
-              : ownCurrency !== undefined &&
-                  fields.amount(Form.at({ ...earned, value: charge }, "amount"), ownCurrency, {
-                    label: own.commission,
-                  });
+          const { path, set, value } = fields.cell("terms");
+          const earned = {
+            path,
+            value: value ?? ("usual" as const),
+            set: (next: Earned) => set(Predicate.isString(next) ? null : next),
           };
           return fields.form(
             fields.text(fields.cell("code"), { label: labels.code }),
-            fields.select(kind, {
-              label: own.kind,
-              hint: own.editHint,
-              options: [
-                { value: "usual", label: own.usual },
-                { value: "Share", label: own.share },
-                { value: "Fixed", label: own.fixed },
-              ],
-            }),
-            agreed !== null && commissionOf(agreed),
-            agreed !== null && fields.checkbox(Form.at(agreed, "recurring"), { label: own.recurring }),
+            ...CommissionFields(fields, texts, ownCurrency, earned, { canBeNothing: false }),
             fields.finish(common.save, StaffRoute.Affiliate.href({ params: { id } })),
           );
         },

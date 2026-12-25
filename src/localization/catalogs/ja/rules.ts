@@ -227,7 +227,7 @@ export const rule: Messages["rule"] = {
   passkey_refused: "パスキーが削除されているか、時間切れです",
   password_wrong: "パスワードが正しくありません",
   pay_method_removal_closed: "保存されたお支払い方法はスタッフだけが削除できます",
-  gateway_not_chosen: "この請求書のお支払い方法は指定されています",
+  way_not_offered: "このお支払い方法はこの請求書では利用できません",
   profile_incomplete: "必須の項目が入力されていません",
   profile_locked: "一部の項目はスタッフだけが変更できます",
   password_short: "パスワードが短すぎます",

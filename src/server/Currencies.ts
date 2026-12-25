@@ -27,6 +27,7 @@ import {
   tldPrices,
   tlds,
   usagePrices,
+  ways,
 } from "./database/schema/index.ts";
 import * as Modules from "./Modules.ts";
 import { bank, ExchangeRates } from "./modules/ExchangeRates.ts";
@@ -182,6 +183,23 @@ export const makeStandard = Effect.fn("Currencies.makeStandard")(function* (code
           beyond: markupIn(settings.premiumDomains.beyond),
         },
   }));
+  // A limit that comes to less than the smallest coin would be none.
+  const limitIn = (limit: Amount.Amount | null) =>
+    Predicate.isNull(limit) ? null : Amount.max(converted(limit), Amount.Amount.make(1));
+  const limited = yield* writer
+    .select({ gateway: ways.gateway, minimum: ways.minimum, maximum: ways.maximum })
+    .from(ways)
+    .where(or(isNotNull(ways.minimum), isNotNull(ways.maximum)))
+    .for("update");
+  yield* Effect.forEach(
+    limited,
+    ({ gateway, maximum, minimum }) =>
+      writer
+        .update(ways)
+        .set({ minimum: limitIn(minimum), maximum: limitIn(maximum) })
+        .where(eq(ways.gateway, gateway)),
+    { discard: true },
+  );
   const agreed = yield* writer
     .select({ id: affiliates.id, commission: affiliates.commission })
     .from(affiliates)

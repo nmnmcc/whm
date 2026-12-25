@@ -537,7 +537,7 @@ const charges = part({
   find: Effect.gen(function* () {
     const { read } = yield* Database;
     const { settings, today } = yield* Office;
-    const keepers = yield* Payments.keepers;
+    const keepers = yield* Payments.renewers;
     const kept = { customer: { payMethods: true, chargeExempt: false } };
     const invoices = yield* read.query.invoices.findMany({
       columns: {
