@@ -51,7 +51,7 @@ export const Pictures = Html.component({
   queries: {
     pictures: {
       query: ListPictures,
-      args: ({ props }) => ({ query: Struct.omit(props.route.search, ["edit", "replace"]) }),
+      args: ({ props }) => ({ query: Struct.omit(props.route.search, ["edit", "part"]) }),
     },
     figures: { query: GetFigures, args: () => ({}) },
   },
@@ -65,7 +65,7 @@ export const Pictures = Html.component({
       const { common } = messages;
       const { titles } = texts;
       const own = texts.content.pictures;
-      const { before, edit: _edit, replace: _replace, ...search } = h.props.route.search;
+      const { before, edit: _edit, part: _part, ...search } = h.props.route.search;
       const at = (next: typeof h.props.route.search) => StaffRoute.Pictures.href({ search: next });
       const figures = Option.getOrUndefined(AsyncResult.value(h.queries.figures));
       const isUnused = search.use === "none";

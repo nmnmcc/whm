@@ -682,7 +682,8 @@ export const StaffRoute = Route.union({
     search: {
       ...PictureFilter.fields,
       edit: Schema.optionalKey(Schema.Union([Schema.Literal("new"), PictureId])),
-      replace: Schema.optionalKey(PictureId),
+      /** Of the picture, its file and not its name. */
+      part: Schema.optionalKey(Schema.Literal("file")),
     },
   }),
   NetworkIssues: Route.make("/admin/network-issues", { search: NetworkIssueFilter.fields }),
