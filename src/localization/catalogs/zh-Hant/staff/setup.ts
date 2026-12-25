@@ -71,6 +71,11 @@ export const setup: StaffTexts["setup"] = {
     hue: "顏色",
     usualHue: "依含義",
     meaning: "含義",
+    set: "設定方式",
+    byItself: "自動",
+    byHand: "手動",
+    isTimed: "計時",
+    count: "數量",
   },
   settings: {
     others: {

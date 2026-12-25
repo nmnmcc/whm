@@ -142,7 +142,7 @@ layer(World.layer, { buildPerTest: true })("Hooks", (test) => {
       assert.isEmpty(others);
       World.isWith(event?.ticket, { status: maker, statusName: "With the maker", meaning: "held" });
 
-      assert.strictEqual(yield* Desk.answerOf(operation(TicketStatuses.remove(maker, {}))), "in_use");
+      World.isWith(yield* inquiry(TicketStatuses.uses(maker)), { hooks: 1, rules: 0 });
       yield* operation(TicketStatuses.remove(maker, { successor: asked }));
       yield* operation(Support.removeDepartment(desk, { successor: sales }));
       World.isWith((yield* inquiry(Hooks.view(id))).conditions, { departments: [sales], ticketStatuses: [asked] });

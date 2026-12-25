@@ -339,8 +339,7 @@ export const vocabulary: Messages["vocabulary"] = {
     ended: "已結束",
   },
   ticketStatus: {
-    open: "新建立",
-    customer_reply: "客戶已回覆",
+    open: "未回覆",
     answered: "已回覆",
     closed: "已關閉",
   },
@@ -351,7 +350,7 @@ export const vocabulary: Messages["vocabulary"] = {
     done: "已關閉",
   },
   projectStatus: { open: "進行中", done: "已完成" },
-  projectMeaning: { open: "進行中", done: "已完成" },
+  projectMeaning: { open: "進行中", resting: "等待客戶", done: "已完成" },
   projectPart: { tasks: "任務", time: "工時", files: "檔案", messages: "給客戶的訊息" },
   /** How a task of a project stands. */
   taskState: { open: "未開始", begun: "進行中", waiting: "待確認", done: "完成" },

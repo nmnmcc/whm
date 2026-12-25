@@ -17,7 +17,7 @@ import {
   FieldPlaceholder,
   type StaffTicketView,
 } from "#domain/Support";
-import { TicketStatusView } from "#domain/TicketStatus";
+import { TicketStatus } from "#domain/TicketStatus";
 import { resolve } from "#domain/Translated";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { statusName } from "#localization/Statuses";
@@ -74,7 +74,7 @@ export const latestOf = ({ events }: StaffTicketView) => events[0]?.id ?? null;
 /** What a ticket can have and who can take care of it, which forms offer, and what can stand in what they write. */
 export const Choices = Schema.Struct({
   departments: Schema.Array(DepartmentView),
-  statuses: Schema.Array(TicketStatusView),
+  statuses: Schema.Array(TicketStatus),
   colleagues: Schema.Array(ColleagueView),
   placeholders: Schema.Array(FieldPlaceholder),
 });
@@ -128,7 +128,7 @@ export const colleaguesIn = (
     Array.map(({ id, name }) => ({ value: id, label: name })),
   );
 
-export const statusesIn = (words: Wording, statuses: ReadonlyArray<TicketStatusView>) =>
+export const statusesIn = (words: Wording, statuses: ReadonlyArray<TicketStatus>) =>
   Array.map(statuses, (status) => ({ value: status.id, label: statusName(words, status) }));
 
 export const departmentsIn = ({ translate }: Wording, departments: Choices["departments"]) =>

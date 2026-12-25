@@ -84,12 +84,12 @@ layer(World.layer, { buildPerTest: true })("Support", (test) => {
       assert.isEmpty(yield* waiting);
 
       assert.deepStrictEqual(yield* telling(reply(id, ticket.number)), ["StaffTicket to Staff"]);
-      assert.strictEqual(yield* status(ticket.id), "customer_reply");
+      assert.strictEqual(yield* status(ticket.id), "open");
 
       yield* answer(admin, ticket.id, { status: "closed" });
       assert.strictEqual(yield* status(ticket.id), "closed");
       yield* reply(id, ticket.number);
-      assert.strictEqual(yield* status(ticket.id), "customer_reply");
+      assert.strictEqual(yield* status(ticket.id), "open");
 
       const { replies } = yield* view(id, ticket.number);
       assert.deepStrictEqual(Array.map(replies, Struct.get("name")), [
@@ -307,7 +307,7 @@ layer(World.layer, { buildPerTest: true })("Support", (test) => {
       const admin = yield* addAdmin("Grace");
       assert.deepStrictEqual(yield* telling(answer(admin, ticket.id)), ["TicketReplied to grace@example.org"]);
       yield* operation(Support.asGuest(key)(Support.reply(ticket.number, { message: "Thank you" }, [])));
-      assert.strictEqual(yield* status(ticket.id), "customer_reply");
+      assert.strictEqual(yield* status(ticket.id), "open");
     }),
   );
 
@@ -739,17 +739,29 @@ layer(World.layer, { buildPerTest: true })("Support", (test) => {
     }),
   );
 
-  test.effect("keeps a department as long as it has tickets", () =>
+  test.effect("goes to the department that takes the place of another, with its staff", () =>
     Effect.gen(function* () {
       const desk = yield* addDepartment("Desk");
-      const empty = yield* addDepartment("Empty");
-      yield* openAsGuest(desk);
-      assert.strictEqual(yield* answerOf(operation(Support.removeDepartment(desk, {}))), "in_use");
-      yield* operation(Support.removeDepartment(empty, {}));
-      const admin = yield* addAdmin("Grace", [desk]);
+      const sales = yield* addDepartment("Sales");
+      const billing = yield* addDepartment("Billing");
+      yield* openAsGuest(sales);
+      yield* openAsGuest(billing);
+      const admin = yield* addAdmin("Grace", [sales]);
+      World.isWith(yield* inquiry(Support.departmentUses(sales)), { open: 1, staff: 1, tickets: 1 });
+      const remove = (successor: typeof desk) => operation(Support.removeDepartment(sales, { successor }));
+      assert.strictEqual(yield* answerOf(remove(sales)), "in_use");
+      yield* remove(desk);
       const list = yield* inquiry(Support.departmentList);
-      assert.lengthOf(list, 1);
-      assert.deepStrictEqual(list[0]?.staff, [{ id: admin, name: "Grace" }]);
+      assert.deepStrictEqual(
+        Array.map(list, ({ id, staff }) => [id, staff]),
+        [
+          [desk, [{ id: admin, name: "Grace" }]],
+          [billing, []],
+        ],
+      );
+      // Whoever has lost their only department would see the tickets of all of them.
+      const { entries } = yield* inquiry(Support.staffList({})).pipe(asAdmin(admin));
+      assert.lengthOf(entries, 1);
       assert.deepStrictEqual(yield* stored, []);
     }),
   );

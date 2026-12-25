@@ -239,6 +239,8 @@ export const support: StaffTexts["support"] = {
   succession: {
     successor: "替代项",
     remove: (name) => `删除“${name}”`,
+    tickets: (open) => `工单，其中 ${open.text} 个未关闭`,
+    views: "已保存的视图",
   },
   actions: {
     unchanged: "保持不变",

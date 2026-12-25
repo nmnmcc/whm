@@ -14,7 +14,7 @@ import { noNumber } from "#domain/Problem";
 import {
   InvoiceLink,
   ProjectCosts,
-  ProjectStatusView,
+  ProjectStatus,
   ProjectView,
   TaskListChoice,
   TaskListOfProject,
@@ -97,7 +97,7 @@ export const ProjectForms = Html.component({
   props: Schema.Struct({
     project: ProjectView,
     form: ProjectForm,
-    statuses: Schema.Array(ProjectStatusView),
+    statuses: Schema.Array(ProjectStatus),
     workers: Schema.Array(Colleague),
     lists: Schema.Array(TaskListView),
   }),

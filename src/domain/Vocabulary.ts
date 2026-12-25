@@ -285,7 +285,7 @@ export const ExtraStatus = Schema.Literals(["pending", "active", "ended"]);
 export type ExtraStatus = typeof ExtraStatus.Type;
 
 /** The statuses that wsctl gives to tickets by itself. An operator can have more. */
-export const UsualTicketStatus = Schema.Literals(["open", "customer_reply", "answered", "closed"]);
+export const UsualTicketStatus = Schema.Literals(["open", "answered", "closed"]);
 export type UsualTicketStatus = typeof UsualTicketStatus.Type;
 
 /**
@@ -301,7 +301,7 @@ export const UsualProjectStatus = Schema.Literals(["open", "done"]);
 export type UsualProjectStatus = typeof UsualProjectStatus.Type;
 
 /** What the status of a project says: work goes on, or it is over, as it was finished or given up. */
-export const ProjectMeaning = Schema.Literals(["open", "done"]);
+export const ProjectMeaning = Schema.Literals(["open", "resting", "done"]);
 export type ProjectMeaning = typeof ProjectMeaning.Type;
 
 /** What customers can see of their projects besides how they stand. */

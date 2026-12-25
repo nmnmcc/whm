@@ -1,0 +1,93 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "60c613ce-e17d-45ea-a2c3-72043fc5b94c",
+  "prevIds": [
+    "a940fe0c-b84c-4eca-a7b1-ad57dfdfa33a",
+    "00415be2-9305-42dd-a02a-44c14c80904a"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "project_meaning"
+      ],
+      "writes": [
+        "s|enum|public.project_meaning"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "ticket_statuses"
+      ],
+      "writes": [
+        "s|ck|public.ticket_statuses.ticket_statuses_name"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_statuses",
+        "n|sch|public",
+        "n|col|public.ticket_statuses.id",
+        "n|col|public.ticket_statuses.name",
+        "e|col|public.ticket_statuses.id",
+        "e|col|public.ticket_statuses.name"
+      ],
+      "sqlHash": "1e9342b1c484e58e"
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "ticket_statuses"
+      ],
+      "writes": [
+        "s|ck|public.ticket_statuses.ticket_statuses_meaning"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_statuses",
+        "n|sch|public",
+        "n|col|public.ticket_statuses.id",
+        "n|col|public.ticket_statuses.meaning",
+        "e|col|public.ticket_statuses.id",
+        "e|col|public.ticket_statuses.meaning"
+      ],
+      "sqlHash": "f0838c4e97965e7d"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"project_meaning\"]",
+      "set": {
+        "values": [
+          "open",
+          "resting",
+          "done"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"ticket_statuses\",\"ticket_statuses_name\"]",
+      "set": {
+        "value": "\"id\" in ('open', 'answered', 'closed') or \"name\" <> '{}'"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"ticket_statuses\",\"ticket_statuses_meaning\"]",
+      "set": {
+        "value": "case \"id\"\n        when 'open' then \"meaning\" = 'waiting'\n        when 'answered' then \"meaning\" in ('resting', 'held')\n        when 'closed' then \"meaning\" = 'done'\n        else true end"
+      }
+    }
+  ]
+}

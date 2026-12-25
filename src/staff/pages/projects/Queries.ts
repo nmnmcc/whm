@@ -4,7 +4,7 @@ import { UiHttpApi } from "effect/ui";
 
 import type { Wording } from "#components/Words";
 import type { StaffSession } from "#domain/Access";
-import type { ProjectStatusView } from "#domain/Projects";
+import type { ProjectStatus } from "#domain/Projects";
 import type { Colleague } from "#domain/Support";
 import { projectStatusName } from "#localization/Statuses";
 
@@ -62,7 +62,7 @@ export class StopTimer extends UiHttpApi.CommandService<StopTimer>()("staff/Stop
   endpoint: "stop",
 }) {}
 
-export const statusesIn = (words: Wording, statuses: ReadonlyArray<ProjectStatusView>) =>
+export const statusesIn = (words: Wording, statuses: ReadonlyArray<ProjectStatus>) =>
   Array.map(statuses, (status) => ({ value: status.id, label: projectStatusName(words, status) }));
 
 /** The reader comes first, as they mostly give work to themselves. */

@@ -54,9 +54,9 @@ to what is not billed yet. **History** has every change, as the log does.
 
 ## Status and tasks
 
-wsctl gives the statuses **Open** and **Done** by itself. Under **Settings → Statuses of projects** you give them other names and
-colours, and add your own, each of which means that a project is open or done. A status that is removed hands its projects
-to another one.
+wsctl gives the statuses **Open** and **Done** by itself. Under **Settings → Statuses** you give them other names and colours, put
+them in order, and add your own. Each means that a project is open, waits for the customer, or is done. One that waits for the
+customer is still among the open ones, but is not late. A status that is removed hands its projects to another one.
 
 Tasks stand in an order that you can change, each with someone who does it and a due day. The progress of a project is how
 many of its tasks are done.
@@ -102,7 +102,7 @@ get it by mail.
 - **Fixed price**: one amount for all of it, however long it takes. It becomes a [billable
   item](billing.md#work-by-the-hour-and-whatever-else-you-are-paid-for) with the title of the project, once. That is
   invoiced as soon as you set the project to a status that means done, or at once, with the next invoice, or when you decide. If
-  you change or remove a status under **Settings → Statuses of projects**, nothing is billed by that.
+  you change or remove a status under **Settings → Statuses**, nothing is billed by that.
 - **By the hour**: the time that is worked, at a rate per hour. Without one, it is the rate under **Settings → Projects**,
   converted for customers who pay in another currency.
 - **Free of charge**: nothing is billed.

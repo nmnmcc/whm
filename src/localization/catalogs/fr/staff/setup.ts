@@ -102,6 +102,11 @@ export const setup: StaffTexts["setup"] = {
     hue: "Couleur",
     usualHue: "Selon la signification",
     meaning: "Sens",
+    set: "Attribution",
+    byItself: "Automatique",
+    byHand: "Manuelle",
+    isTimed: "Délai en cours",
+    count: "Nombre",
   },
   settings: {
     others: {

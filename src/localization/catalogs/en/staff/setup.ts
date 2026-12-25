@@ -84,6 +84,11 @@ export const setup = {
     hue: "Colour",
     usualHue: "By meaning",
     meaning: "Meaning",
+    set: "Set",
+    byItself: "Automatically",
+    byHand: "By hand",
+    isTimed: "Due time runs",
+    count: "Count",
   },
   settings: {
     others: {
