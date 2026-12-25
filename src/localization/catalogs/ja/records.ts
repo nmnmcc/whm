@@ -135,7 +135,6 @@ const records: Readonly<Record<RecordKind, string>> = {
   networkIssue: "ネットワーク障害情報",
   optionGroup: "オプショングループ",
   order: "注文",
-  orderLabel: "注文ラベル",
   plugin: "プラグイン",
   picture: "画像",
   product: "商品",
@@ -256,7 +255,9 @@ export const activity: Messages["activity"] = (format) => ({
   OrderReopened: ({ order }) => `注文 ${order} を処理待ちに戻す`,
   OrderNoted: ({ order }) => `注文 ${order} の備考を変更`,
   OrderLabelled: ({ order, label }) =>
-    label === null ? `注文 ${order} のステータスを解除` : `注文 ${order} のステータスを「${label}」に設定`,
+    label === null ? `注文 ${order} のラベルを解除` : `注文 ${order} にラベル「${label}」を設定`,
+  OrderLabelsSaved: ({ labels }) =>
+    Array.isReadonlyArrayEmpty(labels) ? "注文ラベルをすべて削除" : `注文ラベルを変更：${format.list(labels)}`,
   OrderReferred: ({ order, affiliate }) => `注文 ${order} の紹介者を「${affiliate}」に設定`,
   OrderNotReferred: ({ order }) => `注文 ${order} の紹介者を解除`,
   OrderCredited: ({ invoice: number, order, amount }) =>

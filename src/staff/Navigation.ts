@@ -161,7 +161,6 @@ const setup: ReadonlyArray<SetupGroup> = [
     group: "delivery",
     places: [
       rules("services", "play"),
-      place("OrderLabels", StaffRoute.OrderLabels, "flag"),
       rules("domains", "domain"),
       rules("automation", "schedule"),
       rules("projects", "note"),

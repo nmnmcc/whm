@@ -209,7 +209,7 @@ export const rule: Messages["rule"] = {
   order_label_unfit: "该标签用于其他状态的订单",
   order_not_refunded: "订单已取消，款项已转为账户余额；支付平台退款失败",
   order_not_withdrawn: "订单未取消，也未标记为欺诈",
-  order_labels_name_taken: "名称已被其他订单状态使用",
+  order_labels_name_taken: "名称已被其他标签使用",
   record_needed: "尚未终止，或有有效账单引用",
   passkey_alone: "通行密钥不验证本人；只能在密码之后作为第二步",
   passkey_missing: "未使用通行密钥",

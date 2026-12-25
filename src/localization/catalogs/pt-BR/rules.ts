@@ -210,7 +210,7 @@ export const rule: Messages["rule"] = {
   order_label_unfit: "A etiqueta é para pedidos com outro status",
   order_not_refunded: "Pedido cancelado, valor agora no crédito da conta; reembolso pelo provedor de pagamento falhou",
   order_not_withdrawn: "Pedido nem cancelado nem marcado como fraude",
-  order_labels_name_taken: "Nome já usado por outro status de pedido",
+  order_labels_name_taken: "Nome já usado por outra etiqueta",
   record_needed: "Ainda não encerrado ou citado em uma fatura válida",
   passkey_alone: "Chave de acesso sem verificação da pessoa; só como segunda etapa após a senha",
   passkey_missing: "Nenhuma chave de acesso usada",

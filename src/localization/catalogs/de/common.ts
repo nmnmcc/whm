@@ -127,6 +127,10 @@ export const common: Common = {
     up: (name: string) => `${name} nach oben`,
     down: (name: string) => `${name} nach unten`,
     place: (name: string, place: Count, all: Count) => `${name}: Platz ${place.text} von ${all.text}`,
+    grip: (name: string) => `${name} verschieben`,
+    lifted: (name: string) =>
+      `${name} wird verschoben. Pfeiltasten wählen den Platz, Eingabe legt ab, Escape bricht ab`,
+    back: (name: string, place: Count, all: Count) => `${name} nicht verschoben, Platz ${place.text} von ${all.text}`,
   },
   total: "Gesamt",
   /** Work on several things at once. */

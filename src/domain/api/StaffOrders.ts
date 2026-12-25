@@ -4,7 +4,7 @@ import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 
 import { Consequences } from "../Consequences.ts";
 import { Forbidden, NotFound, Refused } from "../Errors.ts";
-import { OrderId, OrderLabelId } from "../Ids.ts";
+import { OrderId } from "../Ids.ts";
 import {
   Acceptance,
   Attribution,
@@ -12,8 +12,8 @@ import {
   NameInOrder,
   OrderCounts,
   OrderCountsFilter,
-  OrderLabel,
-  OrderLabelInput,
+  OrderLabelsInput,
+  OrderLabelView,
   OrderSequence,
   OrdersInFile,
   Refusal,
@@ -26,7 +26,6 @@ import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.
 
 const error = [Refused, NotFound];
 const params = { id: OrderId };
-const label = { id: OrderLabelId };
 const orders = some(OrderId);
 const csv = HttpApiSchema.StreamUint8Array({ contentType: "text/csv" });
 /** What is done to each of several orders. Those that were refused are left as they were. */
@@ -112,23 +111,15 @@ export class StaffOrdersApi extends HttpApiGroup.make("staffOrders")
       ...several,
     }).annotate(NeedsOfStaff, "orders.change"),
 
-    /** The labels that orders can have. */
-    HttpApiEndpoint.get("labels", "/order-labels", { success: Schema.Array(OrderLabel), error }),
-    /** Adds a label that orders can have. */
-    HttpApiEndpoint.post("addLabel", "/order-labels", { payload: OrderLabelInput, error }).annotate(
+    /** The labels that orders can have, in their order. */
+    HttpApiEndpoint.get("labels", "/order-labels", { success: Schema.Array(OrderLabelView), error }),
+    /**
+     * Adds, changes, arranges and deletes the labels that orders can have. Whoever deletes any needs to be allowed to
+     * delete what belongs to the settings. An order loses a label that is for another status from now on.
+     */
+    HttpApiEndpoint.put("saveLabels", "/order-labels", { payload: OrderLabelsInput, error }).annotate(
       NeedsOfStaff,
       "settings.change",
-    ),
-    /** Changes a label that orders can have. */
-    HttpApiEndpoint.put("editLabel", "/order-labels/:id", {
-      params: label,
-      payload: OrderLabelInput,
-      error,
-    }).annotate(NeedsOfStaff, "settings.change"),
-    /** Orders that have it keep the status that it counts as. */
-    HttpApiEndpoint.delete("removeLabel", "/order-labels/:id", { params: label, error }).annotate(
-      NeedsOfStaff,
-      "settings.delete",
     ),
   )
   .annotate(AreaOfStaff, "orders")

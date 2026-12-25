@@ -744,11 +744,11 @@ layer(services, {
         /\/[\da-f-]{36}$/u,
       );
 
-      yield* asked(() => page.goto(at("/admin/order-labels?edit=new"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.goto(at("/admin/customer-groups?edit=new"), { waitUntil: "networkidle" }));
       const inFront = page.locator("dialog[open]");
       yield* asked(() => inFront.getByRole("textbox").first().fill("Waits for a call"));
       yield* asked(() => inFront.locator("button[type=submit]").click());
-      yield* asked(() => page.waitForURL("**/admin/order-labels"));
+      yield* asked(() => page.waitForURL("**/admin/customer-groups"));
       yield* asked(() => inFront.waitFor({ state: "detached" }));
 
       // This page comes again as a whole, as the name of whoever reads it stands on all of them.
@@ -1246,13 +1246,6 @@ layer(services, {
   it.effect("give some orders a label at once, and find them by it", () =>
     Effect.gen(function* () {
       const office = yield* Office;
-      const added = yield* asked(() =>
-        office.request.post(at("/api/staff/order-labels"), {
-          headers: { "sec-fetch-site": "same-origin" },
-          data: { name: "Called", hue: "teal", status: "pending", position: 1 },
-        }),
-      );
-      assert.isTrue(added.ok());
       const page = yield* opened(office);
       const problems = listenTo(page);
       const rows = page.locator(".records tbody tr");
@@ -1260,6 +1253,32 @@ layer(services, {
       const inFront = page.locator("dialog[open]");
       yield* asked(() => page.setViewportSize(wide));
       yield* asked(() => page.goto(at("/admin/orders"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.getByRole("link", { name: "Labels", exact: true }).click());
+      const grips = asked(() =>
+        inFront
+          .getByRole("button", { name: /^Move /u })
+          // oxlint-disable-next-line effecttsgo/prefer-effect-array -- This runs in the page, which does not have it.
+          .evaluateAll((all) => all.map((each) => each.getAttribute("aria-label"))),
+      );
+      // Whoever adds a label types its name at once.
+      for (const name of ["Ask on Monday", "Called"]) {
+        yield* asked(() => inFront.getByRole("button", { name: "New label" }).click());
+        yield* asked(() => page.keyboard.type(name));
+      }
+      const grip = inFront.getByRole("button", { name: "Move Called" });
+      yield* asked(() => grip.press("Enter"));
+      yield* asked(() => grip.press("ArrowUp"));
+      yield* asked(() => grip.press("Enter"));
+      yield* asked(() => inFront.getByText("Called: place 1 of 2").waitFor({ state: "attached" }));
+      assert.deepStrictEqual(yield* grips, ["Move Called", "Move Ask on Monday"]);
+      yield* asked(() => grip.dragTo(inFront.getByRole("button", { name: "Move Ask on Monday" })));
+      assert.deepStrictEqual(yield* grips, ["Move Ask on Monday", "Move Called"]);
+      yield* asked(() => inFront.getByRole("button", { name: "Delete: Ask on Monday" }).click());
+      assert.deepStrictEqual(yield* grips, ["Move Called"]);
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => inFront.getByRole("button", { name: "Save", exact: true }).click());
+      yield* asked(() => inFront.waitFor({ state: "detached" }));
       yield* asked(() => rows.filter({ hasText: "Pending" }).first().getByRole("checkbox").click());
       yield* asked(() => rows.filter({ hasText: "Accepted" }).first().getByRole("checkbox").click());
       yield* asked(() => bar.getByRole("link", { name: "Add label" }).click());

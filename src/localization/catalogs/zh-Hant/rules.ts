@@ -209,7 +209,7 @@ export const rule: Messages["rule"] = {
   order_label_unfit: "此標籤用於其他狀態的訂單",
   order_not_refunded: "訂單已取消，款項已轉為帳戶餘額；付款平台退款失敗",
   order_not_withdrawn: "訂單未取消，也未標記為詐騙",
-  order_labels_name_taken: "名稱已被其他訂單狀態使用",
+  order_labels_name_taken: "名稱已被其他標籤使用",
   record_needed: "尚未終止，或有有效帳單引用",
   passkey_alone: "通行金鑰不驗證本人；只能在密碼之後作為第二步",
   passkey_missing: "未使用通行金鑰",

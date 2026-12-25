@@ -209,7 +209,7 @@ export const rule: Messages["rule"] = {
   order_label_unfit: "ラベルは別のステータスの注文用です",
   order_not_refunded: "注文は取り消され、代金はアカウントの残高になりました。決済サービスでの返金は失敗しました",
   order_not_withdrawn: "注文が取り消し済みでも不正注文でもありません",
-  order_labels_name_taken: "この名前は別の注文ステータスで使われています",
+  order_labels_name_taken: "この名前は別のラベルで使われています",
   record_needed: "まだ終了していないか、有効な請求書に記載されています",
   passkey_alone: "本人確認のないパスキーです。パスワードの後の 2 段階目としてのみ使えます",
   passkey_missing: "パスキーが使用されませんでした",

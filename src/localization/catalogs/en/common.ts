@@ -134,6 +134,10 @@ export const common = {
     up: (name: string) => `Move ${name} up`,
     down: (name: string) => `Move ${name} down`,
     place: (name: string, place: Count, all: Count) => `${name}: place ${place.text} of ${all.text}`,
+    /** Of the grip that a row is dragged by. Whoever uses the keyboard presses it instead. */
+    grip: (name: string) => `Move ${name}`,
+    lifted: (name: string) => `Moving ${name}. Arrow keys choose the place, Enter drops it, Escape cancels`,
+    back: (name: string, place: Count, all: Count) => `${name} not moved, place ${place.text} of ${all.text}`,
   },
   /** What all of a list comes to, be it time, a number or an amount. */
   total: "Total",

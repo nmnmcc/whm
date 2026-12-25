@@ -125,6 +125,9 @@ export const common: Common = {
     up: (name: string) => `${name}を上へ移動`,
     down: (name: string) => `${name}を下へ移動`,
     place: (name: string, place: Count, all: Count) => `${name}：${all.text} 件中 ${place.text} 番目`,
+    grip: (name: string) => `${name}を移動`,
+    lifted: (name: string) => `${name}を移動中。矢印キーで位置を選択、Enter で確定、Esc で取り消し`,
+    back: (name: string, place: Count, all: Count) => `${name}は移動していません。${all.text} 件中 ${place.text} 番目`,
   },
   total: "合計",
   /** Work on several things at once. */

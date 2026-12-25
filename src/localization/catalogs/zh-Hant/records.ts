@@ -135,7 +135,6 @@ const records: Readonly<Record<RecordKind, string>> = {
   networkIssue: "網路事件",
   optionGroup: "選項群組",
   order: "訂單",
-  orderLabel: "訂單標籤",
   plugin: "擴充功能",
   picture: "圖片",
   product: "產品",
@@ -251,7 +250,9 @@ export const activity: Messages["activity"] = (format) => ({
   OrderReopened: ({ order }) => `將訂單 ${order} 恢復為待處理`,
   OrderNoted: ({ order }) => `修改訂單 ${order} 的備註`,
   OrderLabelled: ({ order, label }) =>
-    label === null ? `移除訂單 ${order} 的狀態` : `將訂單 ${order} 的狀態設為「${label}」`,
+    label === null ? `移除訂單 ${order} 的標籤` : `為訂單 ${order} 加上標籤「${label}」`,
+  OrderLabelsSaved: ({ labels }) =>
+    Array.isReadonlyArrayEmpty(labels) ? "刪除所有訂單標籤" : `修改訂單標籤：${format.list(labels)}`,
   OrderReferred: ({ order, affiliate }) => `將訂單 ${order} 歸於推廣夥伴 ${affiliate}`,
   OrderNotReferred: ({ order }) => `移除訂單 ${order} 的推廣夥伴`,
   OrderCredited: ({ invoice: number, order, amount }) =>

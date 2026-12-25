@@ -192,7 +192,11 @@ export const activity: Messages["activity"] = (format) => ({
   OrderReopened: ({ order }) => `Set order ${order} back to pending`,
   OrderNoted: ({ order }) => `Changed the notes of order ${order}`,
   OrderLabelled: ({ order, label }) =>
-    label === null ? `Cleared the status of order ${order}` : `Set the status of order ${order} to “${label}”`,
+    label === null ? `Took the label from order ${order}` : `Gave order ${order} the label “${label}”`,
+  OrderLabelsSaved: ({ labels }) =>
+    Array.isReadonlyArrayEmpty(labels)
+      ? "Deleted all labels for orders"
+      : `Changed the labels for orders: ${format.list(labels)}`,
   OrderReferred: ({ order, affiliate }) => `Assigned order ${order} to the affiliate ${affiliate}`,
   OrderNotReferred: ({ order }) => `Removed the affiliate from order ${order}`,
   OrderCredited: ({ invoice: number, order, amount }) =>
@@ -599,7 +603,6 @@ const records: Readonly<Record<RecordKind, string>> = {
   networkIssue: "network issue",
   optionGroup: "option group",
   order: "order",
-  orderLabel: "order label",
   plugin: "plugin",
   picture: "picture",
   product: "product",

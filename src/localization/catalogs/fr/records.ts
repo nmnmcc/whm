@@ -139,7 +139,6 @@ const records: Readonly<Record<RecordKind, string>> = {
   networkIssue: "incident réseau",
   optionGroup: "groupe d’options",
   order: "commande",
-  orderLabel: "étiquette de commande",
   plugin: "extension",
   picture: "image",
   product: "produit",
@@ -262,7 +261,13 @@ export const activity: Messages["activity"] = (format) => ({
   OrderReopened: ({ order }) => `Commande ${order} remise en attente`,
   OrderNoted: ({ order }) => `Remarques de la commande ${order} modifiées`,
   OrderLabelled: ({ order, label }) =>
-    label === null ? `Statut de la commande ${order} retiré` : `Statut « ${label} » attribué à la commande ${order}`,
+    label === null
+      ? `Étiquette de la commande ${order} retirée`
+      : `Étiquette « ${label} » attribuée à la commande ${order}`,
+  OrderLabelsSaved: ({ labels }) =>
+    Array.isReadonlyArrayEmpty(labels)
+      ? "Suppression de toutes les étiquettes de commande"
+      : `Modification des étiquettes de commande : ${format.list(labels)}`,
   OrderReferred: ({ order, affiliate }) => `Commande ${order} attribuée à l’affilié ${affiliate}`,
   OrderNotReferred: ({ order }) => `Affilié retiré de la commande ${order}`,
   OrderCredited: ({ invoice: number, order, amount }) =>

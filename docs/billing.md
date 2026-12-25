@@ -187,8 +187,11 @@ cancelled. An accepted order can be set back too, which changes nothing but the 
 **Delete order** is for orders that are cancelled or fraud. The services and domains in it that never ran disappear with it.
 Invoices stay, and so does everything that a paid one names.
 
-Under **Settings → Order labels** you can make labels, such as “Waits for documents”, with a colour and a place in the list.
-Each is for orders of one status. Only staff see them, and an order loses its label when its status changes.
+**Labels** above the list of orders is where you make labels of your own, such as “Waits for documents”. Each is for orders
+of one status. You add them, name them anew and drag them by their grip into the order in which they are offered; with the
+keyboard, press the grip, choose the place with the arrow keys and press it again. Beside each is how many orders have it.
+Nothing changes before you save. Only staff see labels. An order loses its label when its status changes, and keeps its
+status when its label is deleted.
 
 The list has a tab for the orders that wait for somebody to accept them, for those whose **set-up failed**, for those that
 **wait for payment** and for those that were cancelled, each with how many there are. A set-up failed if the order was

@@ -139,7 +139,6 @@ const records: Readonly<Record<RecordKind, string>> = {
   networkIssue: "incidente de rede",
   optionGroup: "grupo de opções",
   order: "pedido",
-  orderLabel: "etiqueta de pedido",
   plugin: "plugin",
   picture: "imagem",
   product: "produto",
@@ -260,7 +259,11 @@ export const activity: Messages["activity"] = (format) => ({
   OrderReopened: ({ order }) => `Pedido ${order} devolvido para pendente`,
   OrderNoted: ({ order }) => `Observações do pedido ${order} alteradas`,
   OrderLabelled: ({ order, label }) =>
-    label === null ? `Status do pedido ${order} retirado` : `Status “${label}” atribuído ao pedido ${order}`,
+    label === null ? `Etiqueta retirada do pedido ${order}` : `Etiqueta “${label}” atribuída ao pedido ${order}`,
+  OrderLabelsSaved: ({ labels }) =>
+    Array.isReadonlyArrayEmpty(labels)
+      ? "Todas as etiquetas de pedido excluídas"
+      : `Etiquetas de pedido alteradas: ${format.list(labels)}`,
   OrderReferred: ({ order, affiliate }) => `Pedido ${order} atribuído ao afiliado ${affiliate}`,
   OrderNotReferred: ({ order }) => `Afiliado retirado do pedido ${order}`,
   OrderCredited: ({ invoice: number, order, amount }) =>

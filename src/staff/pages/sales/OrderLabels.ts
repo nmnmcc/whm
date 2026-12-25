@@ -1,167 +1,148 @@
-/** The labels that staff give to orders, each for those of one status. */
-import { Array, Number, Schema } from "effect";
-import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
+/** The labels that staff give to orders, each for those of one status. They are changed together, in front of the list. */
+import { Array, Effect, Number, Option, Schema, Struct } from "effect";
+import { Command, Component, Mount, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import * as Action from "#components/Action";
-import { Editing, Heading } from "#components/Editing";
+import { IconButton } from "#components/Button";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
-import { Loaded } from "#components/Loaded";
-import { Page } from "#components/Page";
-import { OrderBadge } from "#components/Status";
-import { Table } from "#components/Table";
+import { Close } from "#components/Front";
+import { Sorting } from "#components/Sorting";
 import { Words } from "#components/Words";
 import { OrderLabelId } from "#domain/Ids";
-import { type OrderLabel, OrderLabelInput } from "#domain/Orders";
-import { Hue, OrderStatus } from "#domain/Vocabulary";
+import { OrderLabelDraft, OrderLabelView } from "#domain/Orders";
+import { OrderStatus } from "#domain/Vocabulary";
 
 import { commands } from "../../Client.ts";
-import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
-import { LabelTag, ListLabels } from "./Labels.ts";
+import { Visit } from "../../Visit.ts";
 
-class AddLabel extends UiHttpApi.CommandService<AddLabel>()("staff/AddOrderLabel", {
+class SaveLabels extends UiHttpApi.CommandService<SaveLabels>()("staff/SaveOrderLabels", {
   ...commands,
   group: "staffOrders",
-  endpoint: "addLabel",
-}) {}
-class EditLabel extends UiHttpApi.CommandService<EditLabel>()("staff/EditOrderLabel", {
-  ...commands,
-  group: "staffOrders",
-  endpoint: "editLabel",
-}) {}
-class RemoveLabel extends UiHttpApi.CommandService<RemoveLabel>()("staff/RemoveOrderLabel", {
-  ...commands,
-  group: "staffOrders",
-  endpoint: "removeLabel",
+  endpoint: "saveLabels",
 }) {}
 
-const AddForm = Form.make("AddForm", {
-  input: OrderLabelInput,
-  command: AddLabel,
-  args: (payload) => ({ payload }),
+const Drafts = Schema.Struct({
+  /** Those that there were when the form was opened. Of them alone it can say that they are gone. */
+  known: Schema.Array(OrderLabelId),
+  /** Each has a number that it keeps, wherever it goes. */
+  rows: Schema.Array(Schema.Struct({ ...OrderLabelDraft.fields, row: Schema.Int })),
 });
-const EditForm = Form.about("EditForm", OrderLabelId, {
-  input: OrderLabelInput,
-  command: EditLabel,
-  args: (payload, id) => ({ params: { id }, payload }),
-});
-const filled = Form.filled(OrderLabelInput);
 
-const RemoveButton = Action.make("RemoveButton", OrderLabelId, {
-  command: RemoveLabel,
-  args: (id) => ({ params: { id } }),
+const LabelsForm = Form.make("OrderLabelsForm", {
+  input: Drafts,
+  command: SaveLabels,
+  args: ({ known, rows }) => ({
+    payload: {
+      labels: Array.map(rows, Struct.omit(["row"])),
+      removed: Array.filter(known, (id) => !Array.some(rows, (row) => row.id === id)),
+    },
+  }),
 });
+
+/** Whoever adds a row goes on with its name. */
+const Begin = Mount.make("Begin", {}, (row: HTMLDivElement) =>
+  Effect.as(
+    Effect.sync(() => row.querySelector("input")?.focus()),
+    Component.noop,
+  ),
+);
 
 const Message = UiSchema.TaggedEnum({ Saved: {} });
 
-const { OrderLabels: address } = Router.navigable(StaffRoute);
-
-/** A new one comes last. */
-const blankAfter = (labels: ReadonlyArray<OrderLabel>): typeof OrderLabelInput.Encoded => ({
-  name: "",
-  hue: null,
-  status: "pending",
-  position: Array.reduce(labels, 0, (last, { position }) => Number.max(last, position)) + 1,
-});
-
 export const OrderLabels = Html.component({
   name: "OrderLabels",
-  props: Schema.Struct({ route: StaffRoute.subset(["OrderLabels"]) }),
+  props: Schema.Struct({
+    labels: Schema.Array(OrderLabelView),
+    /** Where the way back leads. */
+    back: Schema.String,
+  }),
   model: Schema.Null,
   message: Message,
-  reads: { words: Words, texts: Texts },
-  queries: { labels: { query: ListLabels, args: () => ({}) } },
+  reads: { words: Words, texts: Texts, visit: Visit },
 })
   .make({
     init: () => null,
-    update: { Saved: ($) => $.run(address.push().pipe(Command.asNoop)) },
+    update: { Saved: ($) => $.run(Close.make({ name: "form" }).pipe(Command.asNoop)) },
     view: (h) => {
-      const { texts, words } = h.reads;
+      const { texts, visit, words } = h.reads;
       const { common, vocabulary } = words.messages;
       const { labels: own } = texts.sales;
-      const { hue, hues } = texts.customers.groups;
-      const add = { label: own.add, href: StaffRoute.OrderLabels.href({ search: { edit: "new" } }) };
+      const { back, labels } = h.props;
+      const options = Array.map(OrderStatus.literals, (value) => ({ value, label: vocabulary.orderStatus[value] }));
 
-      const inputs = (fields: Fields.Fields<typeof Message.Type, typeof OrderLabelInput.Encoded>) =>
-        fields.form(
-          fields.text(fields.cell("name"), { label: own.name }),
-          fields.select(fields.cell("status"), {
-            label: own.status,
-            options: Array.map(OrderStatus.literals, (value) => ({ value, label: vocabulary.orderStatus[value] })),
-          }),
-          fields.optionalSelect(fields.cell("hue"), {
-            label: hue,
-            options: Array.map(Hue.literals, (value) => ({ value, label: hues[value] })),
-          }),
-          fields.integer(fields.cell("position"), { label: own.position }),
-          fields.finish(common.save, StaffRoute.OrderLabels.href()),
-        );
-
-      return Page(h, {
-        props: { title: texts.titles.OrderLabels },
-        view: (page) =>
-          h.section.class("stack").children(
-            Heading(h, page.title(h.h1), add),
-            Loaded(h, words, h.queries.labels, (labels) =>
-              h.div.class("stack").children(
-                Editing(h, h.props.route.search.edit, labels, {
-                  adding: {
-                    title: own.add,
-                    form: () =>
-                      AddForm(h, {
-                        props: { subject: null, initial: blankAfter(labels) },
-                        onEmit: { Sent: () => Message.Saved() },
-                        view: (form) => inputs(Fields.of(h, words, form)),
-                      }),
-                  },
-                  changing: {
-                    title: own.edit,
-                    form: (label) =>
-                      EditForm(h, {
-                        props: { subject: label.id, initial: filled(label) },
-                        onEmit: { Sent: () => Message.Saved() },
-                        view: (form) => inputs(Fields.of(h, words, form)),
-                      }),
-                  },
-                }),
-                Table(h, words, {
-                  rows: labels,
-                  key: ({ id }) => id,
-                  empty: { text: own.none, add },
-                  columns: [
-                    {
-                      name: own.name,
-                      cell: (label) =>
-                        h.a
-                          .attr("href", StaffRoute.OrderLabels.href({ search: { edit: label.id } }))
-                          .children(LabelTag(h, label)),
-                    },
-                    { name: own.status, cell: ({ status }) => OrderBadge(h, words, status) },
-                    { name: own.position, isNumber: true, cell: ({ position }) => words.format.number(position) },
-                    {
-                      name: null,
-                      cell: ({ id, name }) =>
-                        h.div.class("row").children(
-                          h.a.attr("href", StaffRoute.Orders.href({ search: { labelId: id } })).children(own.orders),
-                          RemoveButton(h, {
-                            key: id,
-                            props: {
-                              subject: id,
-                              label: common.remove,
-                              look: "text",
-                              doubt: { question: own.question(name), consequence: own.consequence },
-                            },
+      return LabelsForm(h, {
+        props: {
+          subject: null,
+          initial: {
+            known: Array.map(labels, Struct.get("id")),
+            rows: Array.map(labels, ({ id, name, status }, row) => ({ id, name, status, row })),
+          },
+        },
+        onEmit: { Sent: () => Message.Saved() },
+        view: (form) => {
+          const fields = Fields.of(h, words, form);
+          const rows = fields.cell("rows");
+          const last = Array.reduce(rows.value, 0, (most, { row }) => Number.max(most, row));
+          return fields.form(
+            h.div.class("order-labels unlabelled").children(
+              Array.isReadonlyArrayNonEmpty(rows.value) &&
+                h.div
+                  .class("order-label task-heads")
+                  .attr("aria-hidden", "true")
+                  .children(
+                    h.span(own.name),
+                    h.span(own.status),
+                    h.span.class("order-label-count").children(texts.titles.Orders),
+                  ),
+              form.control(h, rows.path, (within, tell) => {
+                const inner = Fields.of(within, words, form);
+                const entries = Form.entriesOf(rows);
+                return Sorting(within, words, {
+                  rows: Array.map(rows.value, ({ name, row }) => ({
+                    id: `${row}`,
+                    name: name === "" ? own.add : name,
+                  })),
+                  moved: (from, to) => tell(Form.arranged(rows, from, to)),
+                  row: (index) => {
+                    const entry = entries[index];
+                    if (entry === undefined) return null;
+                    const { id } = entry.value;
+                    const orders = Option.match(
+                      Array.findFirst(labels, (label) => label.id === id),
+                      { onNone: () => 0, onSome: Struct.get("orders") },
+                    );
+                    const place = within.div.class("order-label");
+                    return (id === null ? place.onMount(Begin()) : place).children(
+                      inner.text(Form.at(entry, "name"), { label: own.name, none: own.name }),
+                      inner.select(Form.at(entry, "status"), { label: own.status, options }),
+                      within.span.class("order-label-count").children(words.format.number(orders)),
+                      (id === null || visit.may("settings.delete")) &&
+                        form.changes(
+                          IconButton(within, {
+                            icon: "delete",
+                            label: common.about(common.remove, entry.value.name || own.add),
+                            isBare: true,
                           }),
+                          Form.removed(rows, index),
                         ),
-                    },
-                  ],
-                }),
+                    );
+                  },
+                });
+              }),
+            ),
+            h.div(
+              fields.changes(
+                own.add,
+                Form.added(rows, { id: null, name: "", status: "pending", row: last + 1 }),
+                "add",
               ),
             ),
-          ),
+            fields.finish(common.save, back),
+          );
+        },
       });
     },
   })
-  .pipe(Component.provide([ListLabels.layer, AddLabel.layer, EditLabel.layer, RemoveLabel.layer]));
+  .pipe(Component.provide([SaveLabels.layer, Close.layer]));

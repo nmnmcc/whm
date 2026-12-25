@@ -118,15 +118,9 @@ export const sales: StaffTexts["sales"] = {
   /** Statuses of the operator. */
   labels: {
     title: "ラベル",
-    none: "ラベルなし",
     add: "ラベルを追加する",
-    edit: "ラベルの編集",
     name: "名前",
     status: "ステータス",
-    position: "表示順",
-    orders: "注文を表示",
-    question: (name: string) => `ラベル「${name}」を削除する`,
-    consequence: "注文のステータスは変わりません",
   },
   order: {
     source: "申し込み元",

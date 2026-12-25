@@ -119,15 +119,9 @@ export const sales: StaffTexts["sales"] = {
   /** Statuses of the operator. */
   labels: {
     title: "Labels",
-    none: "Keine Labels",
     add: "Neues Label",
-    edit: "Label bearbeiten",
     name: "Name",
     status: "Status",
-    position: "Position",
-    orders: "Bestellungen anzeigen",
-    question: (name: string) => `Label „${name}“ löschen`,
-    consequence: "Die Bestellungen behalten ihren Status",
   },
   order: {
     source: "Herkunft",

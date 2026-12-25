@@ -135,7 +135,6 @@ const records: Readonly<Record<RecordKind, string>> = {
   networkIssue: "网络事件",
   optionGroup: "选项组",
   order: "订单",
-  orderLabel: "订单标签",
   plugin: "插件",
   picture: "图片",
   product: "产品",
@@ -251,7 +250,9 @@ export const activity: Messages["activity"] = (format) => ({
   OrderReopened: ({ order }) => `将订单 ${order} 恢复为待处理`,
   OrderNoted: ({ order }) => `修改订单 ${order} 的备注`,
   OrderLabelled: ({ order, label }) =>
-    label === null ? `移除订单 ${order} 的状态` : `将订单 ${order} 的状态设为“${label}”`,
+    label === null ? `移除订单 ${order} 的标签` : `给订单 ${order} 加上标签“${label}”`,
+  OrderLabelsSaved: ({ labels }) =>
+    Array.isReadonlyArrayEmpty(labels) ? "删除所有订单标签" : `修改订单标签：${format.list(labels)}`,
   OrderReferred: ({ order, affiliate }) => `将订单 ${order} 归于推广伙伴 ${affiliate}`,
   OrderNotReferred: ({ order }) => `移除订单 ${order} 的推广伙伴`,
   OrderCredited: ({ invoice: number, order, amount }) =>
