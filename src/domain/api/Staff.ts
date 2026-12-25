@@ -89,7 +89,7 @@ export class AdminsApi extends HttpApiGroup.make("admins")
     HttpApiEndpoint.post("sendReset", "/admins/:id/password", { params: admin, error })
       .annotate(NeedsOfStaff, "admins.change")
       .middleware(Confirmed),
-    /** Takes the authenticator and the passkeys of an administrator away who has lost them. */
+    /** Takes the authenticator and the passkeys of an administrator away who has lost them, and signs them out everywhere. */
     HttpApiEndpoint.post("removeSecondSteps", "/admins/:id/second-steps/removal", { params: admin, error })
       .annotate(NeedsOfStaff, "admins.change")
       .middleware(Confirmed),

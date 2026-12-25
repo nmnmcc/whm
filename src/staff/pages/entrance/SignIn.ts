@@ -47,7 +47,7 @@ export const SignIn = Html.component({
             Loaded(h, words, begun, (now) =>
               now._tag === "SecondStep"
                 ? SecondStep(h, {
-                    props: { ...props, asked: now, lost: null },
+                    props: { ...props, asked: now, lost: StaffRoute.Recover.href({ search: h.props.route.search }) },
                     onEmit: { Entered: () => Message.Entered() },
                   })
                 : h.div.class("stack").children(
@@ -60,7 +60,9 @@ export const SignIn = Html.component({
                       .class("row-apart")
                       .children(
                         visit.site.staffReset &&
-                          h.a.attr("href", StaffRoute.ForgotPassword.href()).children(forgotten.title),
+                          h.a
+                            .attr("href", StaffRoute.Recover.href({ search: h.props.route.search }))
+                            .children(forgotten.title),
                         h.a.attrs({ href: CustomerRoute.SignIn.href(), rel: "external" }).children(signIn.customers),
                       ),
                   ),
