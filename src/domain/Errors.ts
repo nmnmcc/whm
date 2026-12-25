@@ -228,6 +228,7 @@ export const ProgramRule = Schema.Literals([
   "permission_not_yours",
   "copies_not_yours",
   "copies_beyond_website",
+  "permission_beyond_website",
   "limits_not_yours",
   "rights_of_oneself",
   "website_unknown",

@@ -246,6 +246,7 @@ export const rule: Messages["rule"] = {
   permission_not_yours: "ご自身の役割にない権限です",
   copies_not_yours: "これらのメールの内容を閲覧する権限がありません",
   copies_beyond_website: "範囲が 1 つのウェブサイトの場合、アカウント全体に関するメールは選択できません",
+  permission_beyond_website: "範囲が 1 つのウェブサイトの場合、アカウント全体に関する権限は申請できません",
   limits_not_yours: "ご自身のアクセスより緩い制限です",
   rights_of_oneself: "ご自身の権限は変更できません",
   website_unknown: "このドメインのウェブサイトはアカウントにありません",

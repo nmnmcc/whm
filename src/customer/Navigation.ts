@@ -5,10 +5,11 @@ import type { IconName } from "#components/Icon";
 import { above as nearestAbove, type WaysOn, wordsIn } from "#components/Missing";
 import type { Step } from "#components/Place";
 import type { Wording } from "#components/Words";
-import { type CustomerNeed, type CustomerSession, mayAccess } from "#domain/Access";
+import { type CustomerSession, mayAccess } from "#domain/Access";
+import { missingFor } from "#domain/ContactRights";
 import type { MenuPage } from "#domain/Front";
 import type { CustomerVisit, SiteView } from "#domain/Site";
-import { mayRead } from "#domain/Vocabulary";
+import { type ContactPermission, mayRead } from "#domain/Vocabulary";
 import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
 import type { SharedMessages } from "#localization/Messages";
 
@@ -22,7 +23,7 @@ interface Entry {
   readonly tag: keyof CustomerTexts["titles"];
   readonly icon: IconName;
   readonly href: () => string;
-  readonly needs: CustomerNeed;
+  readonly needs: ContactPermission | "self";
 }
 
 const pages: Readonly<Record<Area, ReadonlyArray<Entry>>> = {
@@ -158,8 +159,33 @@ const isThere = (
 ): boolean =>
   tag === "Affiliate" ? affiliates : tag === "Projects" ? hasProjects : tag === "PayMethods" ? keepsPayMethods : true;
 
+/** What somebody may not see has its place in the menu all the same if they can ask for it. */
 const reach = (session: CustomerSession, site: SiteView, area: Area): ReadonlyArray<Entry> =>
-  Array.filter(pages[area], ({ needs, tag }) => mayAccess(session, needs) && isThere(session, site, tag));
+  Array.filter(
+    pages[area],
+    ({ needs, tag }) =>
+      (mayAccess(session, needs) || Array.contains<string>(missingFor(session), needs)) && isThere(session, site, tag),
+  );
+
+/** A page of the menu that somebody in an account may not see, and what they lack for it. */
+export interface Lacking {
+  readonly tag: Entry["tag"];
+  readonly needed: ContactPermission;
+}
+
+/** What keeps a member from a page, if anything does. Whoever has the link to a ticket reads that without being let in. */
+export const lacking = (session: CustomerSession | null, route: CustomerRoute): Lacking | null => {
+  const isByKey = route._tag === "Ticket" && route.search.key !== undefined;
+  if (session === null || isByKey) return null;
+  return pipe(
+    Array.flatten(Record.values(pages)),
+    Array.findFirst(({ tag }) => tag === home[route._tag]?.of),
+    Option.flatMap(({ needs, tag }) =>
+      needs === "self" || mayAccess(session, needs) ? Option.none() : Option.some({ tag, needed: needs }),
+    ),
+    Option.getOrNull,
+  );
+};
 
 export interface Place {
   readonly area: Area;
@@ -182,17 +208,23 @@ export const placesFor = (session: CustomerSession, site: SiteView, { _tag }: Cu
           )
         : []),
     ];
-    return Option.match(Array.head(all), {
-      onNone: () => [],
-      onSome: ({ href }) => [
-        {
-          area,
-          href: href(),
-          isCurrent: here?.area === area,
-          pages: Array.map(all, (one) => ({ ...one, isCurrent: here?.of === one.tag })),
-        },
-      ],
-    });
+    // The area leads to the first page that they may see.
+    const isSeen = ({ tag }: Pick<Entry, "tag">) =>
+      Array.every(pages[area], (entry) => entry.tag !== tag || mayAccess(session, entry.needs));
+    return Option.match(
+      Option.orElse(Array.findFirst(all, isSeen), () => Array.head(all)),
+      {
+        onNone: () => [],
+        onSome: ({ href }) => [
+          {
+            area,
+            href: href(),
+            isCurrent: here?.area === area,
+            pages: Array.map(all, (one) => ({ ...one, isCurrent: here?.of === one.tag })),
+          },
+        ],
+      },
+    );
   });
 };
 

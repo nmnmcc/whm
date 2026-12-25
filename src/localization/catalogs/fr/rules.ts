@@ -252,6 +252,7 @@ export const rule: Messages["rule"] = {
   permission_not_yours: "Droit absent de son propre rôle",
   copies_not_yours: "Droit de voir le contenu de ces e-mails manquant",
   copies_beyond_website: "E-mails sur l’ensemble du compte impossibles pour un accès limité à un site",
+  permission_beyond_website: "Droits sur l’ensemble du compte impossibles pour un accès limité à un site",
   limits_not_yours: "Limites plus larges que celles de son propre accès",
   rights_of_oneself: "Droits personnels modifiables uniquement par une autre personne",
   website_unknown: "Aucun site avec ce domaine dans le compte",

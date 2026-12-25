@@ -15,7 +15,7 @@ import {
   ProfileChange,
   Recipients,
 } from "../Accounts.ts";
-import { Rights } from "../ContactRights.ts";
+import { OwnRights, PermissionRequest, Rights } from "../ContactRights.ts";
 import { EmailChange } from "../Credentials.ts";
 import { Receiving } from "../Electronic.ts";
 import { NotFound, Refused, TooMany } from "../Errors.ts";
@@ -164,6 +164,34 @@ export class AccountApi extends HttpApiGroup.make("account")
     HttpApiEndpoint.put("editMember", "/account/members/:id", { params, payload: Rights, error: limited })
       .middleware(Confirmed)
       .annotate(NeedsOfCustomer, "contacts"),
+    /**
+     * Lets a member do what they have asked for, for as long as they have asked. Nobody lets them do more than they may do
+     * themselves.
+     */
+    HttpApiEndpoint.post("grantRequest", "/account/members/:id/request", { params, error })
+      .middleware(Confirmed)
+      .annotate(NeedsOfCustomer, "contacts"),
+    /** Declines what a member has asked for. They are told, and may ask again. */
+    HttpApiEndpoint.delete("declineRequest", "/account/members/:id/request", { params, error }).annotate(
+      NeedsOfCustomer,
+      "contacts",
+    ),
+    /** Ends at once what a member may do for a while. What they may do anyway stays. */
+    HttpApiEndpoint.delete("endGrants", "/account/members/:id/grants", { params, error }).annotate(
+      NeedsOfCustomer,
+      "contacts",
+    ),
+    /** Who owns the account, and what of it that whoever asks may do there ends by itself or was asked for. */
+    HttpApiEndpoint.get("rights", "/account/rights", { success: OwnRights, error })
+      .annotate(WithinWebsite, "itself")
+      .annotate(NeedsOfCustomer, "any"),
+    /**
+     * Asks the owner to let whoever asks do more in the account, in place of what they asked for before. The request counts
+     * no more after 7 days.
+     */
+    HttpApiEndpoint.put("requestPermissions", "/account/rights/request", { payload: PermissionRequest, error: limited })
+      .annotate(WithinWebsite, "itself")
+      .annotate(NeedsOfCustomer, "any"),
     /** What somebody who was let in has done in the account, the latest first, as far as whoever asks may see it. */
     HttpApiEndpoint.get("memberDeeds", "/account/members/:id/deeds", {
       params,

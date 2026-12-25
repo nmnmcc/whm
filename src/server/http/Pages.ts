@@ -31,6 +31,7 @@ import { SessionStanding } from "#components/SessionOver";
 import { SharedClient } from "#components/SharedClient";
 import { App } from "#customer/App";
 import { CustomerClient } from "#customer/Client";
+import { lacking } from "#customer/Navigation";
 import { pages as customerPages } from "#customer/Pages";
 import * as Customer from "#customer/routes";
 import * as CustomerTexts from "#customer/Texts";
@@ -112,6 +113,8 @@ interface Side<A extends { readonly _tag: string }, Viewer, Clients, R, Admittin
   readonly isClosed: (viewer: Viewer, settings: Settings) => boolean;
   /** What of other makers may run on a page. Staff are never at the mercy of any of them. */
   readonly admitted: (viewer: Viewer, route: A, settings: Settings) => Effect.Effect<Admitted, never, Admitting>;
+  /** The name of the page that they see there, of which more is loaded than of the others. */
+  readonly page: (viewer: Viewer, route: A) => string;
   /** The folder with the script that takes over in the browser. */
   readonly folder: Wanted["side"];
   /** What the head of a page says of the look. */
@@ -270,7 +273,7 @@ const answerOf = <A extends { readonly _tag: string }, Viewer, Clients, R, Admit
     const captcha = yield* Captcha.admitted;
     const head = [
       zoneOf(reading),
-      tags({ side: side.folder, page: route._tag, language: reading.language }),
+      tags({ side: side.folder, page: side.page(viewer, route), language: reading.language }),
       isOpen && isKnown ? addressesOf(new URL(here, url)) : "",
       side.head(url, settings),
     ];
@@ -385,6 +388,7 @@ const customers = Effect.flatMap(Effect.tap(inMemory(CustomerTexts.load), preloa
       Effect.map(Payments.formHosts, (hosts) =>
         alongside(isShared(viewer, route) ? admittedBy(settings) : nobody, { hosts, isStyled: false }),
       ),
+    page: ({ session }, route) => (lacking(session, route) === null ? route._tag : "Denied"),
     folder: "customer",
     head: (url, settings) => `${Look.tags(url, settings)}${Look.ownSheet(url, settings)}`,
     render: (seen: CustomerViewer & Visit, settings, route) =>
@@ -441,6 +445,7 @@ const staff = Effect.flatMap(Effect.tap(inMemory(StaffTexts.load), preloaded(sta
     names: ({ session }) => (session === null ? Modules.namedOpenly : Modules.named),
     isClosed: () => false,
     admitted: () => Effect.succeed(nobody),
+    page: (_, { _tag }) => _tag,
     folder: "staff",
     head: Look.staffTags,
     render: (seen: { readonly session: StaffSession | null } & Visit, settings) => {

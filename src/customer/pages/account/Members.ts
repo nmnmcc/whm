@@ -11,7 +11,7 @@ import { Front } from "#components/Front";
 import { Loaded } from "#components/Loaded";
 import * as More from "#components/More";
 import { Page } from "#components/Page";
-import { Cut, Moment } from "#components/Show";
+import { Cut, Moment, Status } from "#components/Show";
 import { ContactBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import { type Wording, Words } from "#components/Words";
@@ -63,6 +63,8 @@ interface Row {
   readonly lastLoginAt: Found["owner"]["lastLoginAt"];
   readonly until: CalendarDate | null;
   readonly state: ContactState;
+  /** Whether they wait to be let do more. */
+  readonly isAsking: boolean;
   /** What can be done about them, if that is for whoever looks. */
   readonly changeable: Found["others"][number] | null;
   readonly href: string | null;
@@ -81,6 +83,7 @@ const rowsOf = (
     website: null,
     until: null,
     state: "member",
+    isAsking: false,
     changeable: null,
     href: null,
   },
@@ -96,6 +99,7 @@ const rowsOf = (
       lastLoginAt,
       until: member.rights.until,
       state,
+      isAsking: member.request !== null,
       changeable: isChangeable ? member : null,
       href: CustomerRoute.Member.href({ params: { id } }),
     };
@@ -190,7 +194,11 @@ export const Members = Html.component({
                       isShort: true,
                       cell: ({ until }) => (until === null ? "–" : words.format.day(until)),
                     },
-                    { name: own.state, cell: ({ state }) => ContactBadge(h, words, state) },
+                    {
+                      name: own.state,
+                      cell: ({ isAsking, state }) =>
+                        isAsking ? Status(h, "warn", texts.account.access.asks) : ContactBadge(h, words, state),
+                    },
                     {
                       name: null,
                       cell: ({ changeable, name }) =>

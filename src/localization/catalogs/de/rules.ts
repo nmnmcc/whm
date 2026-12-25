@@ -248,6 +248,7 @@ export const rule: Messages["rule"] = {
   permission_not_yours: "Recht in der eigenen Rolle nicht enthalten",
   copies_not_yours: "Kein Recht, den Inhalt dieser E-Mails zu sehen",
   copies_beyond_website: "E-Mails zum ganzen Konto nicht möglich bei Begrenzung auf eine Website",
+  permission_beyond_website: "Rechte für das ganze Konto nicht möglich bei Begrenzung auf eine Website",
   limits_not_yours: "Grenzen weiter als die des eigenen Zugangs",
   rights_of_oneself: "Eigene Rechte ändert nur jemand anderes",
   website_unknown: "Keine Website mit dieser Domain im Konto",
