@@ -38,7 +38,7 @@ const money = { amount: 123_450, currency: { code: "EUR", decimals: 2 } };
 
 /** What each field may hold. Fields with the same name mean the same. */
 const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
-  account: [{ holder: "Ada Lovelace", ending: "3000" }],
+  account: [{ holder: "Ada Lovelace", ending: "3000" }, "DE02120300000000202051"],
   action: [...ServiceAction.literals, ...DomainAction.literals],
   about: [{ _tag: "Order", id }],
   added: [1, 1200, [{ _tag: "A", host: "www", ttl: 3600, address: "203.0.113.2" }]],

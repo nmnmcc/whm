@@ -256,7 +256,11 @@ const bookPayment = Effect.fnUntraced(function* (gateway: GatewayName, event: Ex
   const only = Array.findFirst(ids, (id) => id === payableId);
   yield* Option.isSome(only)
     ? Ledger.receive(yield* Ledger.invoiceOf(only.value), payment)
-    : Ledger.distribute(ids, payment, true);
+    : Ledger.distribute(
+        Array.map(ids, (id) => ({ id })),
+        payment,
+        true,
+      );
   if (Predicate.isNotNull(event.kept)) yield* keep(gateway, event.kept);
 });
 

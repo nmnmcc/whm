@@ -18,6 +18,8 @@ const {
   activities,
   allocations,
   attachments,
+  bankEntries,
+  bankPayers,
   billables,
   cancelRequests,
   contacts,
@@ -131,6 +133,13 @@ const sourcesOf = (id: CustomerId): Readonly<Record<DataPart, Readonly<Record<st
       creditEntries: own(creditEntries, creditEntries.customerId),
       payoutRequests: own(payoutRequests, payoutRequests.customerId),
       disputes: own(disputes, disputes.customerId),
+      // What their bank has told with the money, and by what their payments are known.
+      bankEntries: of(
+        bankEntries,
+        bankEntries.transactionId,
+        sql`select ${transactions.id} from ${transactions} where ${transactions.customerId} = ${id}`,
+      ),
+      bankPayers: own(bankPayers, bankPayers.customerId),
     },
     support: {
       tickets: own(tickets, tickets.customerId),

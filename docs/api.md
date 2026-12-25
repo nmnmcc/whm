@@ -116,6 +116,15 @@ curl "$WSCTL/api/staff/invoices/$INVOICE/payments" --header "Authorization: Bear
 }'
 ```
 
+Or read what your bank tells, as CAMT.052, CAMT.053, CAMT.054 or MT940. A payment that is in several files is entered
+once, and what your bank paid out is not kept. With `isAutomatic`, a payment whose text names unpaid invoices, whose payer
+is their customer and whose amount is what is left of them pays them at once. All others wait at `/api/staff/bank-entries`:
+
+```bash
+curl "$WSCTL/api/staff/bank-statements" --header "Authorization: Bearer $KEY" \
+  --form 'input={ "gateway": "banktransfer", "isAutomatic": true }' --form "file=@statement.xml"
+```
+
 Take a report as a table:
 
 ```bash

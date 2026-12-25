@@ -37,6 +37,8 @@ export const searchable = {
   activity: ({ activity }: Columns<"activity">) =>
     folded(sql`jsonb_path_query_array(${activity}, 'strict $.** ? (@.type() == "string")')::text`),
   affiliate: ({ code }: Columns<"code">) => joined(code),
+  bankEntry: ({ party, partyAccount, text }: Columns<"party" | "partyAccount" | "text">) =>
+    joined(party, partyAccount, text),
   billable: ({ description }: Columns<"description">) => joined(description),
   contact: ({ email, name, phone }: Columns<"email" | "name" | "phone">) => joined(name, email, phone),
   customer: ({ company, email, name, phone, taxId }: Columns<"company" | "email" | "name" | "phone" | "taxId">) =>

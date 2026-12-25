@@ -348,6 +348,13 @@ export const relations = defineRelations(schema, (r) => ({
     restored: r.one.transactions({ from: r.transactions.restoreOf, to: r.transactions.id }),
     takenIn: r.one.currencies({ from: r.transactions.takenCurrency, to: r.currencies.code }),
   },
+  bankEntries: {
+    account: r.one.bankAccounts({ from: r.bankEntries.accountId, to: r.bankAccounts.id, optional: false }),
+    payment: r.one.transactions({ from: r.bankEntries.transactionId, to: r.transactions.id }),
+  },
+  bankAccounts: {
+    money: r.one.currencies({ from: r.bankAccounts.currency, to: r.currencies.code, optional: false }),
+  },
   disputes: {
     customer: r.one.customers({ from: r.disputes.customerId, to: r.customers.id, optional: false }),
     payment: r.one.transactions({ from: r.disputes.transactionId, to: r.transactions.id, optional: false }),
