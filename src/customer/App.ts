@@ -1,6 +1,6 @@
 /** The pages for customers and visitors, with what stands around each of them. */
 import { Array, Option, pipe, Schema } from "effect";
-import { Command, Component, Head, Router, UiSchema } from "effect/ui";
+import { Command, Component, Router, UiSchema } from "effect/ui";
 import { Html, HtmlHead } from "effect/ui/html";
 import { ToasterRelay } from "effect/ui/kit";
 
@@ -14,7 +14,7 @@ import { Icon } from "#components/Icon";
 import { Languages } from "#components/Languages";
 import { Leave } from "#components/Leave";
 import { Ways } from "#components/Missing";
-import { Page } from "#components/Page";
+import { Page, titledBy } from "#components/Page";
 import { Around, Path } from "#components/Place";
 import { foreign, Prose } from "#components/Prose";
 import { Rights } from "#components/Rights";
@@ -402,7 +402,7 @@ const Frame = Html.component({
     return Telling(h, words, shop, (id) => Message.TookBack({ id }));
   },
   head: ({ model: { mode }, props: { visit } }) => [
-    Head.titleTemplate((title) => `${title} · ${visit.site.companyName}`),
+    titledBy(visit.site.companyName),
     HtmlHead.lang(visit.reading.language),
     HtmlHead.htmlData("data-mode", mode),
     HtmlHead.htmlData("data-corners", visit.site.corners),

@@ -88,6 +88,14 @@ layer(services)("What visitors find", (test) => {
     }),
   );
 
+  test.effect("names the operator once in the window, also where that is all that a page is called", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ companyName: "One Hosting" });
+      assert.include(yield* asked("/"), "<title data-eui>One Hosting</title>");
+      assert.include(yield* asked("/store"), "<title data-eui>Store · One Hosting</title>");
+    }),
+  );
+
   test.effect("has the menu, the foot and the texts of the operator around it", () =>
     Effect.gen(function* () {
       yield* World.setRules({
