@@ -2,6 +2,10 @@ import type { StaffTexts } from "../../en/staff/index.ts";
 
 export const frame: StaffTexts["frame"] = {
   consequences: {
+    tickets: "工单",
+    messages: "工单消息",
+    copies: "邮件副本",
+    files: "附件",
     mails: "邮件",
     suspension: (service: string) => `暂停 ${service}`,
     never: "不暂停",

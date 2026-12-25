@@ -3,6 +3,7 @@ import { Array, Effect, Redacted, Struct } from "effect";
 import { TestClock } from "effect/testing";
 
 import type { ActivityId, AdminId, TicketId } from "#domain/Ids";
+import { block } from "#domain/Redaction";
 import { noTargets } from "#domain/ReplyTimes";
 import type {
   StaffTicketView,
@@ -159,25 +160,36 @@ layer(Post.layer, { buildPerTest: true })("Filing", (test) => {
     }),
   );
 
-  test.effect("takes back what a message said, also where a mail repeated it", () =>
+  test.effect("blacks out words wherever they stand in it, also where a mail repeated or quoted them", () =>
     Effect.gen(function* () {
       const { admin, desk, id } = yield* office;
       const ticket = yield* open(id, desk);
-      yield* answer(admin, ticket.id, { message: "Your password is sesame." });
+      const picture = "![](pictures/0190a2b4-0000-7000-8000-000000000001)";
+      yield* answer(admin, ticket.id, { message: `Your password is sesame.\n\n\n${picture}` });
       const [asked, answered] = (yield* staffView(admin, ticket.id)).replies;
       const replyId = (yield* known(Effect.succeed(answered))).id;
       yield* Post.deliver({ _tag: "Customer", id }, { _tag: "TicketReplied", replyId });
       const bodies = Database.use(({ read }) =>
         Effect.map(read.query.emailLogs.findMany({ where: { replyId } }), Array.map(Struct.get("body"))),
       );
-      yield* operation(Filing.editReply(ticket.id, replyId, "Ask me by phone.")).pipe(asAdmin(admin));
+      const redaction = { words: ["sesame"] };
+      const redact = (of: TicketId) => operation(Filing.redact(of, redaction)).pipe(asAdmin(admin));
+      const foreseen = inquiry(Filing.foreseeRedaction(ticket.id, redaction)).pipe(asAdmin(admin));
+      assert.deepStrictEqual(yield* foreseen, [
+        { _tag: "Messages", count: 1 },
+        { _tag: "Copies", count: 1 },
+      ]);
+      yield* redact(ticket.id);
       const [body] = yield* bodies;
-      assert.include(body, "Ask me by phone.");
+      assert.include(body, `Your password is ${block}.`);
       assert.notInclude(body, "sesame");
       const edited = yield* view(id, ticket.number);
-      World.isWith(edited.replies[1], { message: "Ask me by phone." });
+      World.isWith(edited.replies[1], { message: `Your password is ${block}.\n\n\n${picture}` });
       assert.isNotNull(edited.replies[1]?.editedAt);
       assert.isNull(edited.replies[0]?.editedAt);
+      // Now that they are nowhere, there is nothing to be done, or to be said of it.
+      assert.deepStrictEqual(yield* foreseen, []);
+      assert.strictEqual(yield* answerOf(redact(ticket.id)), "NotFound");
 
       const removeReply = (of: TicketId, message: typeof replyId) =>
         operation(Filing.removeReply(of, message)).pipe(asAdmin(admin));

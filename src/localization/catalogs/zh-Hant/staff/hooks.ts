@@ -251,7 +251,7 @@ export const hooks: StaffTexts["hooks"] = {
     TicketDeleted: "已刪除工單",
     TicketsMerged: "已合併工單",
     TicketSplit: "已拆分工單",
-    TicketMessageEdited: "已修改工單中的訊息",
+    TicketRedacted: "已抹去工單中的內容",
     TicketMessageDeleted: "已刪除工單中的訊息",
     TicketRuled: "規則已套用於工單",
     TicketPlanned: "已為工單安排操作",

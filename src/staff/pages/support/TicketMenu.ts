@@ -1,5 +1,5 @@
 /** What else can be done with a ticket: to change whose it is, to make two of it, to follow it, and to do away with it. */
-import { Array, Schema } from "effect";
+import { Array, Option, pipe, Schema } from "effect";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -110,6 +110,16 @@ export const TicketMenu = Html.component({
                 icon: "copy",
                 href: StaffRoute.SplitTicket.href({ params: { id } }),
               },
+            ...pipe(
+              Array.last(replies),
+              Option.filter(() => mayChange),
+              Option.map(({ id: reply }) => ({
+                label: own.redact,
+                icon: "shield" as const,
+                href: StaffRoute.Ticket.href({ params: { id }, search: { reply } }),
+              })),
+              Option.toArray,
+            ),
             customerId !== null &&
               visit.sees("NewOrder") && {
                 label: texts.titles.NewOrder,

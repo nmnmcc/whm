@@ -54,6 +54,13 @@ export const Notes = Schema.String.check(wellFormed, Schema.isMaxLength(100_000)
 /** Text of several lines that is not empty. */
 export const Body = Notes.check(Schema.isPattern(/\S/, expects("some_text")));
 
+/** Some words exactly as they stand in one line of a text. */
+export const Excerpt = Schema.String.check(
+  wellFormed,
+  Schema.isMaxLength(100_000),
+  Schema.isPattern(/^\S(.*\S)?$/u, expects("some_text")),
+);
+
 /** An e-mail address in lower case. */
 export const Email = Schema.String.pipe(Schema.decode(folded))
   .check(Schema.isMaxLength(254), Schema.isPattern(/^[^\s@<>",;:\\()[\]]+@[^\s@.]+(\.[^\s@.]+)+$/, expects("email")))

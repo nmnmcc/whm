@@ -2,6 +2,10 @@ import type { StaffTexts } from "../../en/staff/index.ts";
 
 export const frame: StaffTexts["frame"] = {
   consequences: {
+    tickets: "Anfragen",
+    messages: "Nachrichten",
+    copies: "Kopien von E-Mails",
+    files: "Anhänge",
     mails: "E-Mails",
     suspension: (service: string) => `Sperrung von ${service}`,
     never: "Keine Sperrung",

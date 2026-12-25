@@ -23,6 +23,7 @@ import {
 } from "../Ids.ts";
 import { Page } from "../Page.ts";
 import { ShownPassword } from "../Password.ts";
+import { Redaction } from "../Redaction.ts";
 import { ReplyTimesInput, ReplyTimesView } from "../ReplyTimes.ts";
 import {
   Admission,
@@ -37,8 +38,8 @@ import {
   MailFilterView,
   ReadyFilter,
   ReadyTexts,
-  ReplyInput,
   StaffFieldsInput,
+  SomeTickets,
   StaffReplyInput,
   StaffTicketEntry,
   StaffTicketView,
@@ -173,6 +174,12 @@ export class StaffTicketsApi extends HttpApiGroup.make("staffTickets")
       NeedsOfStaff,
       "support.delete",
     ),
+    /** Changes nothing. It says what would be deleted with those tickets. */
+    HttpApiEndpoint.post("foreseeRemoval", "/ticket-removals/consequences", {
+      payload: SomeTickets,
+      success: Consequences,
+      error,
+    }).annotate(NeedsOfStaff, "support.delete"),
     /** Makes a ticket of some messages of another one. */
     HttpApiEndpoint.post("split", "/tickets/:id/splits", {
       params,
@@ -246,10 +253,19 @@ export class StaffTicketsApi extends HttpApiGroup.make("staffTickets")
     HttpApiEndpoint.delete("leave", "/tickets/:id/presence", { params, error }).annotate(NeedsOfStaff, "support"),
     /** The tickets that colleagues have open, for a list of tickets. */
     HttpApiEndpoint.get("present", "/ticket-presence", { success: Schema.Array(PresentInTicket), error }),
-    /** Changes what a message in a ticket says, whoever wrote it. */
-    HttpApiEndpoint.put("editReply", "/tickets/:id/replies/:replyId", {
-      params: reply,
-      payload: ReplyInput,
+    /**
+     * Blacks out words wherever they stand in the ticket: in its subject and its messages, in the mails that repeated
+     * them, and in those that came in. It cannot be undone. Mails that others have already stay as they are.
+     */
+    HttpApiEndpoint.post("redact", "/tickets/:id/redactions", { params, payload: Redaction, error }).annotate(
+      NeedsOfStaff,
+      "support.change",
+    ),
+    /** Changes nothing. It says in how many messages and mails those words stand. */
+    HttpApiEndpoint.post("foreseeRedaction", "/tickets/:id/redactions/consequences", {
+      params,
+      payload: Redaction,
+      success: Consequences,
       error,
     }).annotate(NeedsOfStaff, "support.change"),
     /** Deletes a message of a ticket with its files. The last one that both sides see has to stay. */

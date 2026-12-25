@@ -2,15 +2,17 @@
  * What staff do with a ticket besides answering it: who takes care of it, whom
  * it belongs to, what its messages say, and which tickets are one.
  */
-import { and, desc, eq, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { Array, DateTime, Effect, Option, Order, pipe, Predicate, Schema, String, Struct } from "effect";
 
 import type { TicketChange } from "#domain/Activity";
 import { NotFound } from "#domain/Errors";
 import type { CustomerId, ServiceId, TicketId, TicketReplyId } from "#domain/Ids";
+import { type Redaction, redacted } from "#domain/Redaction";
 import type {
   CopiesInput,
+  SomeTickets,
   TicketEditInput,
   TicketHandover,
   TicketMerger,
@@ -26,7 +28,7 @@ import { TicketField } from "#domain/Vocabulary";
 import { statusName } from "#localization/Statuses";
 
 import * as Colleagues from "./Colleagues.ts";
-import { foreseen } from "./Consequences.ts";
+import { counting, foreseen } from "./Consequences.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Incoming from "./Incoming.ts";
@@ -62,6 +64,7 @@ import {
 import * as TicketFields from "./TicketFields.ts";
 
 const {
+  attachments,
   billables,
   emailLogs,
   incomingMails,
@@ -345,6 +348,16 @@ export const foreseeMove = Effect.fn("Filing.foreseeMove")(function* (id: Ticket
   return yield* foreseen(both, move(id, owner));
 });
 
+/** Those of some tickets that whoever asks sees. */
+const ticketsSeen = Effect.fnUntraced(function* (ids: ReadonlyArray<TicketId>) {
+  const { read } = yield* Database;
+  const found = yield* read.query.tickets.findMany({
+    where: { id: { in: [...ids] }, ...seenBy(yield* colleague) },
+    columns: { id: true },
+  });
+  return Array.map(found, Struct.get("id"));
+});
+
 /** Deletes a ticket with all that was said in it. */
 export const remove = Effect.fn("Filing.remove")(function* (id: TicketId) {
   const writer = yield* Writer;
@@ -361,32 +374,82 @@ export const remove = Effect.fn("Filing.remove")(function* (id: TicketId) {
 const isReply = (ticketId: TicketId, id: TicketReplyId) =>
   and(eq(ticketReplies.ticketId, ticketId), eq(ticketReplies.id, id), eq(ticketReplies.held, false));
 
-/** Changes what a message says, here and in the logs of the mails that repeat it, or that it came with. */
-export const editReply = Effect.fn("Filing.editReply")(function* (
-  ticketId: TicketId,
-  id: TicketReplyId,
-  message: string,
-) {
+/** The mails that a ticket has left in wsctl: those that repeated what was said there, and those that came in for it. */
+const mailsOf = (of: ReadonlyArray<TicketId>) =>
+  Effect.map(Database, ({ read }) => ({
+    sent: inArray(
+      emailLogs.replyId,
+      read.select({ id: ticketReplies.id }).from(ticketReplies).where(inArray(ticketReplies.ticketId, of)),
+    ),
+    received: inArray(incomingMails.ticketId, of),
+  }));
+
+/** What holds some words in a ticket. A mail that came in quotes what others wrote before it. */
+const holding = Effect.fnUntraced(function* (id: TicketId, { words }: Redaction) {
+  const { read } = yield* Database;
+  const { received, sent } = yield* mailsOf([id]);
+  const holds = (...columns: ReadonlyArray<AnyPgColumn>) =>
+    or(...Array.flatMap(columns, (column) => Array.map(words, (word) => sql`strpos(${column}, ${word}) > 0`)));
+  return yield* Effect.all({
+    replies: read
+      .select({ id: ticketReplies.id, message: ticketReplies.message })
+      .from(ticketReplies)
+      .where(and(eq(ticketReplies.ticketId, id), holds(ticketReplies.message))),
+    sent: read
+      .select({ id: emailLogs.id, subject: emailLogs.subject, body: emailLogs.body })
+      .from(emailLogs)
+      .where(and(sent, holds(emailLogs.subject, emailLogs.body))),
+    received: read
+      .select({ id: incomingMails.id, subject: incomingMails.subject, message: incomingMails.message })
+      .from(incomingMails)
+      .where(and(received, holds(incomingMails.subject, incomingMails.message))),
+  });
+});
+
+/** Blacks out some words wherever they stand in a ticket and in its mails. The log says that it was done, and not to what. */
+export const redact = Effect.fn("Filing.redact")(function* (id: TicketId, redaction: Redaction) {
   const writer = yield* Writer;
   const { now } = yield* Office;
-  return yield* asStaff(
-    ticketId,
+  const without = (text: string) => redacted(text, redaction.words);
+  yield* asStaff(
+    id,
     Effect.fnUntraced(function* (ticket) {
-      const before = yield* asked(
-        first(writer.select({ message: ticketReplies.message }).from(ticketReplies).where(isReply(ticketId, id))),
+      const { received, replies, sent } = yield* holding(id, redaction);
+      // Somebody else has done it by now, and the log is not to say it twice.
+      yield* asked(Effect.succeed(Option.getOrUndefined(Array.head([...replies, ...sent, ...received]))));
+      yield* writer
+        .update(tickets)
+        .set({ subject: without(ticket.subject) })
+        .where(eq(tickets.id, id));
+      yield* Effect.forEach(replies, (reply) =>
+        writer
+          .update(ticketReplies)
+          .set({ message: without(reply.message), editedAt: now })
+          .where(eq(ticketReplies.id, reply.id)),
       );
-      yield* writer.update(ticketReplies).set({ message, editedAt: now }).where(isReply(ticketId, id));
-      yield* writer
-        .update(emailLogs)
-        .set({ body: sql`replace(${emailLogs.body}, ${before.message}, ${message})` })
-        .where(eq(emailLogs.replyId, id));
-      yield* writer
-        .update(incomingMails)
-        .set({ message: sql`replace(${incomingMails.message}, ${before.message}, ${message})` })
-        .where(eq(incomingMails.replyId, id));
-      yield* record(ticket, { _tag: "TicketMessageEdited", ...referenceOf(ticket) });
+      yield* Effect.forEach(sent, (mail) =>
+        writer
+          .update(emailLogs)
+          .set({ subject: without(mail.subject), body: without(mail.body) })
+          .where(eq(emailLogs.id, mail.id)),
+      );
+      yield* Effect.forEach(received, (mail) =>
+        writer
+          .update(incomingMails)
+          .set({ subject: without(mail.subject), message: without(mail.message) })
+          .where(eq(incomingMails.id, mail.id)),
+      );
+      yield* record(ticket, { _tag: "TicketRedacted", ...referenceOf(ticket) });
     }),
   );
+});
+
+/** In how much some words stand that are to be blacked out. */
+export const foreseeRedaction = Effect.fn("Filing.foreseeRedaction")(function* (id: TicketId, redaction: Redaction) {
+  const { read } = yield* Database;
+  yield* asked(read.query.tickets.findFirst({ where: { id, ...seenBy(yield* colleague) }, columns: { id: true } }));
+  const { received, replies, sent } = yield* holding(id, redaction);
+  return [...counting("Messages", replies.length), ...counting("Copies", sent.length + received.length)];
 });
 
 /** Deletes a message with its files, and the mail that it came with. */
@@ -599,6 +662,29 @@ const block = (id: TicketId) =>
     asStaff(id, () => Effect.flatMap(senderOf(id), Incoming.block)),
     remove(id),
   );
+
+/** What goes with some tickets. */
+export const foreseeRemoval = Effect.fn("Filing.foreseeRemoval")(function* ({ tickets: ids }: SomeTickets) {
+  const { read } = yield* Database;
+  const seen = yield* ticketsSeen(ids);
+  const { received, sent } = yield* mailsOf(seen);
+  const theirs = inArray(ticketReplies.ticketId, seen);
+  const counts = yield* Effect.all({
+    messages: read.$count(ticketReplies, theirs),
+    files: read.$count(
+      attachments,
+      inArray(attachments.replyId, read.select({ id: ticketReplies.id }).from(ticketReplies).where(theirs)),
+    ),
+    sent: read.$count(emailLogs, sent),
+    received: read.$count(incomingMails, received),
+  });
+  return [
+    ...counting("Tickets", seen.length),
+    ...counting("Messages", counts.messages),
+    ...counting("Files", counts.files),
+    ...counting("Copies", counts.sent + counts.received),
+  ];
+});
 
 export const removeSome = Effect.fn("Filing.removeSome")(({ block: blocks, tickets: ids }: TicketRemoval) =>
   withEach(ids, blocks ? block : remove),

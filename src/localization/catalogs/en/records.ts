@@ -359,7 +359,7 @@ export const activity: Messages["activity"] = (format) => ({
   TicketDeleted: ({ ticket }) => `Deleted ticket ${ticket}`,
   TicketsMerged: ({ ticket, merged }) => `Merged ${format.list(merged)} into ticket ${ticket}`,
   TicketSplit: ({ ticket, into }) => `Moved messages of ticket ${ticket} to the new ticket ${into}`,
-  TicketMessageEdited: ({ ticket }) => `Edited a message in ticket ${ticket}`,
+  TicketRedacted: ({ ticket }) => `Blacked out words in ticket ${ticket}`,
   TicketMessageDeleted: ({ ticket }) => `Deleted a message in ticket ${ticket}`,
   TicketRuled: ({ rule, ticket }) => `Applied the rule “${rule}” to ticket ${ticket}`,
   TicketPlanned: ({ ticket }) => `Planned an action for ticket ${ticket}`,

@@ -28,7 +28,6 @@ export const support: StaffTexts["support"] = {
       unpin: "Désépingler",
       merge: "Fusionner",
       remove: "Supprimer",
-      block: "Bloquer les expéditeurs et supprimer",
     },
     deedTitles: {
       merge: (tickets) =>
@@ -43,18 +42,14 @@ export const support: StaffTexts["support"] = {
           many: `Supprimer ${tickets.text} demandes`,
           other: `Supprimer ${tickets.text} demandes`,
         }),
-      block: (tickets) =>
-        plural(tickets, {
-          one: `Bloquer l’expéditeur et supprimer ${tickets.text} demande`,
-          many: `Bloquer les expéditeurs et supprimer ${tickets.text} demandes`,
-          other: `Bloquer les expéditeurs et supprimer ${tickets.text} demandes`,
-        }),
     },
-    deedHints: {
-      merge: "La plus ancienne reste, avec son numéro",
-      remove: "Avec tous les messages et fichiers ; action définitive",
-      block: "Les e-mails de ces expéditeurs sont ensuite ignorés ; suppression définitive",
-    },
+    mergeHint: "La plus ancienne reste, avec son numéro",
+    block: (senders) =>
+      plural(senders, {
+        one: `Bloquer ${senders.text} expéditeur`,
+        many: `Bloquer ${senders.text} expéditeurs`,
+        other: `Bloquer ${senders.text} expéditeurs`,
+      }),
     everyone: "Toutes les demandes",
     empty: "Aucune demande",
   },
@@ -132,7 +127,7 @@ export const support: StaffTexts["support"] = {
       }),
     moveHint: "Le demandeur précédent perd l’accès",
     noContact: "Le compte lui-même",
-    rewrite: "Modifier le message",
+    redact: "Caviarder du texte",
     removeReply: "Supprimer le message",
     removeReplyConsequence: "Avec ses fichiers et sa copie dans le journal des e-mails ; action définitive",
     remove: "Supprimer la demande",
@@ -154,6 +149,23 @@ export const support: StaffTexts["support"] = {
       blocked: "Bloqué",
     },
   },
+  redaction: {
+    text: "Texte",
+    hint: "Sélectionnez ici ; le texte disparaît partout dans la demande et ses e-mails",
+    add: "Ajouter la sélection",
+    selected: "Sélection",
+    length: "Caractères",
+    piece: (number) => `Extrait ${number}`,
+    remove: (number) => `Retirer l’extrait ${number}`,
+    send: (places) =>
+      plural(places, {
+        one: `Caviarder ${places.text} passage`,
+        many: `Caviarder ${places.text} passages`,
+        other: `Caviarder ${places.text} passages`,
+      }),
+  },
+  removal: "Supprimer des demandes",
+  final: "Action définitive",
   people: {
     title: "Participants",
     count: (count, most) => `${count} sur ${most}`,

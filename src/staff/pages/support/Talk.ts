@@ -59,8 +59,8 @@ import { MessageMenu } from "./MessageMenu.ts";
 import { Online } from "./Online.ts";
 import { People } from "./People.ts";
 import { Planning, Plans } from "./Plans.ts";
+import { Redacting } from "./Redacting.ts";
 import { Related } from "./Related.ts";
-import { Rewriting } from "./Rewriting.ts";
 import { TicketCustomer } from "./TicketCustomer.ts";
 import { Filling, hasFields, TicketFields } from "./TicketFields.ts";
 import { TicketMenu } from "./TicketMenu.ts";
@@ -382,7 +382,7 @@ export const Talk = Html.component({
         const { form, title } = front(offered);
         return Front(h, { key: "form", props: { name: "form", title }, slots: { form } });
       };
-      const rewritten = Option.getOrUndefined(Array.findFirst(ticket.replies, (reply) => reply.id === search.reply));
+      const redactedIn = Option.getOrUndefined(Array.findFirst(ticket.replies, (reply) => reply.id === search.reply));
 
       const asksToGive = Doubting(h, words, {
         doubt: { question: own.give.question, consequence: own.give.consequence },
@@ -610,14 +610,14 @@ export const Talk = Html.component({
             Option.match(AsyncResult.value(offers), { onNone: () => null, onSome: fronts }),
             Front(h, {
               key: "reply",
-              props: { name: "reply", title: rewritten === undefined ? null : own.rewrite },
+              props: { name: "reply", title: redactedIn === undefined ? null : own.redact },
               slots: {
                 form:
-                  rewritten === undefined
+                  redactedIn === undefined
                     ? null
-                    : Rewriting(h, {
-                        props: { ticketId: id, reply: rewritten },
-                        onEmit: { Rewritten: finished },
+                    : Redacting(h, {
+                        props: { ticketId: id, replies: ticket.replies, first: redactedIn },
+                        onEmit: { Redacted: finished },
                       }),
               },
             }),

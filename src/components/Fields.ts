@@ -104,6 +104,15 @@ export interface Offered<A> extends Labelled {
   readonly options: ReadonlyArray<{ readonly value: A; readonly label: string }>;
 }
 
+/** A choice that says more than its name. */
+interface Told<A> {
+  readonly value: A;
+  readonly label: string;
+  readonly about?: string;
+  /** What stands at the end of its line, such as what it costs. */
+  readonly end?: string;
+}
+
 export interface Counted extends Labelled {
   /** What the number counts, which stands behind it. */
   readonly unit?: string | undefined;
@@ -870,6 +879,7 @@ export const of = <M, Whole extends object>(
     }: {
       readonly label: string;
       readonly about?: string | undefined;
+      readonly end?: string | undefined;
       readonly isBare?: boolean;
       /** Whether it is something that goes on or off, and no part of a choice. */
       readonly isSwitch?: boolean;
@@ -983,13 +993,7 @@ export const of = <M, Whole extends object>(
     }: Labelled & {
       /** What it is that stands at the ends of the lines. */
       readonly ends?: string | undefined;
-      readonly options: ReadonlyArray<
-        Offered<A & {}>["options"][number] & {
-          readonly about?: string;
-          /** What stands at the end of its line, such as what it costs. */
-          readonly end?: string;
-        }
-      >;
+      readonly options: ReadonlyArray<Told<A & {}>>;
     },
   ) =>
     form.control(h, cell.path, (within, tell) =>
@@ -1197,12 +1201,15 @@ export const of = <M, Whole extends object>(
     looking,
     lookup,
     /** Any number of choices. */
-    checks: <A extends string>(cell: Form.Cell<ReadonlyArray<A>, Whole>, options: Offered<A>) =>
+    checks: <A extends string>(
+      cell: Form.Cell<ReadonlyArray<A>, Whole>,
+      options: Labelled & { readonly options: ReadonlyArray<Told<A>> },
+    ) =>
       grouped(
         cell.path,
         options,
         form.isRequired(cell, []),
-        ...Array.map(options.options, ({ label, value }) => member(cell, value, { label })),
+        ...Array.map(options.options, ({ value, ...line }) => member(cell, value, line)),
       ),
   };
 };
