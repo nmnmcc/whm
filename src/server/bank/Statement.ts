@@ -57,7 +57,7 @@ export const dayOf = Schema.decodeUnknownOption(CalendarDate);
 
 /** Banks may write more decimals than the currency has, as long as they are zeros. */
 export const amountOf = (text: string, currency: CurrencyCode): Option.Option<Amount.Amount> =>
-  Amount.parse(pipe(String.trim(text), String.replace(/(\.\d*?)0+$/, "$1")), usualDecimals(currency));
+  Amount.parse(pipe(String.trim(text), String.replace(/(\.(?:\d*[1-9])?)0+$/, "$1")), usualDecimals(currency));
 
 /** One statement for each account, as some banks write one for each day. */
 export const joined = (statements: ReadonlyArray<Statement>): ReadonlyArray<Statement> =>
