@@ -439,7 +439,7 @@ layer(services, {
             return (yield* asked(() => page.locator(".notices").getByRole("link", { name: title }).count())) > 0;
           }),
         );
-      const pages = [at("/cart"), at("/invoices"), at("/tickets")];
+      const pages = [at("/checkout"), at("/invoices"), at("/tickets")];
 
       const concerned = yield* visit(lena);
       yield* asked(() => concerned.goto(at("/invoices")));

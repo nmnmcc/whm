@@ -334,6 +334,11 @@ export const TransactionView = Schema.Struct({
   refundable: Amount,
   /** The administrator who noted it. Without one, a processor told of it. */
   admin: Schema.NullOr(Schema.String),
+  /**
+   * Whether its day, way, reference and fee can still be put right. Staff have noted it then, and no accountant has it.
+   * The note can always change.
+   */
+  isEditable: Schema.Boolean,
   createdAt: Schema.DateTimeUtc,
   /** What was paid back of it, what took it out of the books or put it back, or what it is about itself. */
   related: Schema.Array(PaymentView),

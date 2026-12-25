@@ -100,7 +100,13 @@ somebody has already can be transferred in the same step, or stay where they are
 
 Beside the form stands the order as it is configured: what is due now, and what comes when after that. **12-month total** opens what
 all of it costs in the first year, item by item, beside the same in another cycle, and on which days it is paid. Renewals are told
-with the taxes of today. **Checkout** goes on at once, and **Add to cart** is for whoever wants more than that.
+with the taxes of today. **Checkout** goes on at once, and **Add to cart** is for whoever wants more than that. The cart opens in
+front of every page, with one line for each thing that is paid for. What is taken out can be put back for some seconds.
+
+The checkout is one page: who the order is from, for whom domains are registered, the promotion code and how it is paid, with
+the order and its sum beside. Whoever has an account signs in on the same page. What cannot be ordered any more says so there.
+For a domain that somebody else has taken in the meantime, other names are offered in its place, and nothing is charged before
+all of it can be ordered. A promotion code that is not valid keeps nobody from ordering without it.
 
 ## Menu and foot
 

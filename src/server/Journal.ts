@@ -18,7 +18,15 @@ import { sql } from "drizzle-orm";
 import { Array, DateTime, Effect, Number, Option, pipe, Schema, Stream, String, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
-import { Batch, type BooksView, journalColumns, mostOmissions, Omission } from "#domain/Books";
+import {
+  Batch,
+  type BooksFilter,
+  type BooksPart,
+  type BooksView,
+  journalColumns,
+  mostOmissions,
+  Omission,
+} from "#domain/Books";
 import { CalendarDate } from "#domain/CalendarDate";
 import { CreditReason } from "#domain/Credit";
 import { Refused } from "#domain/Errors";
@@ -28,7 +36,7 @@ import { Taken } from "#domain/Payments";
 import * as Rate from "#domain/Rate";
 import type { Cell } from "#domain/Reports";
 import { type BookAccounts, companyCountry, type Datev } from "#domain/Settings";
-import { type Span, type SpanFilter, spanOf } from "#domain/Spans";
+import { type Span, spanOf } from "#domain/Spans";
 import * as TaxId from "#domain/TaxId";
 import { CountryCode, CurrencyCode } from "#domain/Text";
 
@@ -37,10 +45,10 @@ import { encode } from "./Csv.ts";
 import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Modules from "./Modules.ts";
-import { Office } from "./Operation.ts";
+import { asked, Office } from "./Operation.ts";
 import { type Reads, wordingFor } from "./Wording.ts";
 
-const { creditEntries, currencies, customers, invoices } = tables;
+const { booksHanded, creditEntries, currencies, customers, invoices } = tables;
 
 const Invoice = { invoiceId: InvoiceId, invoice: Schema.String };
 
@@ -88,23 +96,35 @@ const What = Schema.TaggedUnion({
   Moved: { invoice: Schema.String, reason: CreditReason, amount: Amount.Amount },
 });
 
-const Booked = Schema.Struct({
+export const Booked = Schema.Struct({
   day: CalendarDate,
   what: What,
   currency: Schema.Struct({ code: CurrencyCode, decimals: Schema.Int }),
   /** Why DATEV cannot be told of it, or nothing. */
   omission: Schema.NullOr(Omission.fields.reason),
 });
-type Booked = typeof Booked.Type;
+export type Booked = typeof Booked.Type;
 
 const decodeBooked = Schema.decodeUnknownEffect(Schema.Struct({ entry: Booked }));
 
-/** Everything that was booked on the days of a span. */
-const bookings = Effect.fnUntraced(function* ({ from, until }: Span) {
+/** The days that are asked about, and which entries of them. */
+interface Asked extends Span {
+  readonly part?: BooksPart | undefined;
+}
+
+const isAsked = (part: BooksPart | undefined) =>
+  part === undefined
+    ? sql`true`
+    : part === "open"
+      ? sql`${booksHanded.handoverId} is null`
+      : sql`${booksHanded.handoverId} = ${part}`;
+
+/** Everything that was booked on the days of a span, with the handover that it went with if there was one. */
+export const bookings = Effect.fnUntraced(function* ({ from, part, until }: Asked) {
   const { settings } = yield* Office;
   const zone = DateTime.zoneToString(settings.timeZone);
   return sql`${documents(null)}, ${movements(null)}, bookings as (
-      select booked.day, booked.id, booked.what,
+      select booked.day, booked.id, booked.customer_id, booked.what, ${booksHanded.handoverId} as handover_id,
         jsonb_build_object('code', ${currencies.code}, 'decimals', ${currencies.decimals}) as currency,
         case when ${currencies.code} <> 'EUR' then 'currency'
           when (booked.what ->> 'twoTaxes')::boolean then 'two_taxes' end as omission
@@ -119,6 +139,8 @@ const bookings = Effect.fnUntraced(function* ({ from, until }: Span) {
           'country', ${invoices.buyer} ->> 'country', 'taxId', ${invoices.buyer} ->> 'taxId'
         )) as what
         from documents join ${invoices} on ${invoices.id} = documents.invoice_id
+        -- What only sells credit charges nothing.
+        where documents.total <> documents.funds or documents.untaxed <> 0
         union all
         select day, id, customer_id, jsonb_strip_nulls(jsonb_build_object(
           '_tag', kind, 'invoices', invoices, 'reference', reference, 'gateway', gateway, 'amount', amount,
@@ -139,12 +161,13 @@ const bookings = Effect.fnUntraced(function* ({ from, until }: Span) {
       ) as booked
       join ${customers} on ${customers.id} = booked.customer_id
       join ${currencies} on ${currencies.code} = ${customers.currency}
-      where booked.day between ${from}::date and ${until}::date
+      left join ${booksHanded} on ${booksHanded.entryId} = booked.id
+      where booked.day between ${from}::date and ${until}::date and ${isAsked(part)}
     )`;
 });
 
 /** What was booked on the days of a span, in the order in which it was written. */
-const bookedIn = Effect.fnUntraced(function* (span: Span) {
+const bookedIn = Effect.fnUntraced(function* (span: Asked) {
   const { stream } = yield* Database;
   const rows = yield* Stream.runCollect(
     stream(sql`with ${yield* bookings(span)}
@@ -194,6 +217,15 @@ interface Revenue {
   readonly abroad: Abroad | null;
 }
 
+/** The account for revenue that is taxed at a rate and sold to a country. One for that country comes before one for any. */
+export const revenueAt = ({ revenue }: BookAccounts, rate: Rate.Rate, country: CountryCode | null) => {
+  const ofRate = Array.filter(revenue, (each) => each.rate === rate);
+  return Option.orElse(
+    Array.findFirst(ofRate, (each) => each.country !== undefined && each.country === country),
+    () => Array.findFirst(ofRate, (each) => each.country === undefined),
+  );
+};
+
 const revenueAccount = Effect.fnUntraced(function* (
   accounts: BookAccounts,
   document: Document,
@@ -208,9 +240,7 @@ const revenueAccount = Effect.fnUntraced(function* (
     return { account: accounts.reverseCharge, abroad: Option.getOrNull(abroad) } satisfies Revenue;
   }
   if (document.rate === Rate.zero) return { account: accounts.untaxed, abroad: null } satisfies Revenue;
-  const ofRate = Array.filter(accounts.revenue, ({ rate }) => rate === document.rate);
-  const there = Array.findFirst(ofRate, ({ country }) => country !== undefined && country === document.country);
-  const found = Option.orElse(there, () => Array.findFirst(ofRate, ({ country }) => country === undefined));
+  const found = revenueAt(accounts, document.rate, document.country ?? null);
   const { account, country, rate } = yield* Effect.fromOption(found).pipe(
     Effect.mapError(
       () =>
@@ -255,7 +285,7 @@ const partsOf = Effect.fnUntraced(function* (
 const moneyAccount = (accounts: BookAccounts, gateway: string) => accounts.money[gateway] ?? accounts.elsewhere;
 
 /** The postings of what was booked. Those of nothing are left out. */
-const postingsOf = (accounts: BookAccounts, isGross: boolean, { format, messages }: Words) => {
+export const postingsOf = (accounts: BookAccounts, isGross: boolean, { format, messages }: Words) => {
   const change = messages.statement.change(format);
   return ({ currency, day, what }: Booked): Effect.Effect<ReadonlyArray<Posting>, Refused, Office> => {
     const about = (document: string, text: string, abroad: Abroad | null = null) => ({
@@ -316,13 +346,21 @@ const postingsOf = (accounts: BookAccounts, isGross: boolean, { format, messages
 };
 
 /** The accounts of the operator, without which there are no books. */
-const accountsOf = Effect.flatMap(Office, ({ settings }) =>
+export const accountsOf = Effect.flatMap(Office, ({ settings }) =>
   Effect.fromNullishOr(settings.bookAccounts).pipe(Effect.mapError(() => new Refused({ rule: "books_not_set_up" }))),
 );
 
+/** The accounts that hold for what is asked about. What was handed over keeps those that it had. */
+const accountsFor = Effect.fnUntraced(function* ({ part }: Asked) {
+  if (part === undefined || part === "open") return yield* accountsOf;
+  const { read } = yield* Database;
+  const { accounts } = yield* asked(read.query.booksHandovers.findFirst({ where: { id: part } }));
+  return accounts;
+});
+
 /** The postings of some days: those that DATEV takes, whose accounts take the tax out by themselves, or all. */
-const postingsIn = Effect.fnUntraced(function* (span: Span, isForDatev: boolean, words: Words) {
-  const accounts = yield* accountsOf;
+export const postingsIn = Effect.fnUntraced(function* (span: Asked, isForDatev: boolean, words: Words) {
+  const accounts = yield* accountsFor(span);
   const booked = yield* bookedIn(span);
   const told = isForDatev ? Array.filter(booked, ({ omission }) => omission === null) : booked;
   return Array.flatten(yield* Effect.forEach(told, postingsOf(accounts, isForDatev, words)));
@@ -330,13 +368,13 @@ const postingsIn = Effect.fnUntraced(function* (span: Span, isForDatev: boolean,
 
 /** The journal of some days as a table, one posting in each row, in the language of whoever asks. */
 export const journal = Effect.fn("Journal.journal")(function* (
-  filter: SpanFilter,
+  { part, ...filter }: BooksFilter,
   { language, timeZone }: Omit<Reads, "region">,
 ) {
   const { settings, today } = yield* Office;
   const span = spanOf(filter, today);
   const wording = wordingFor({ language, timeZone, region: companyCountry(settings) }, settings);
-  const postings = yield* postingsIn(span, false, wording);
+  const postings = yield* postingsIn({ ...span, part }, false, wording);
   const rows = Array.map(postings, ({ amount, credit, currency, day, debit, document, text }): ReadonlyArray<Cell> => [
     { _tag: "Day", value: day },
     { _tag: "Text", value: document },
@@ -376,7 +414,7 @@ const datevFor = (datev: Datev | null, { from, until }: Span): BooksView["datev"
 const decodeBatch = Schema.decodeUnknownEffect(Schema.Struct({ batch: Batch }));
 
 /** What the file for DATEV has of some days, and what it lacks. */
-const batchOf = Effect.fnUntraced(function* (span: Span) {
+const batchOf = Effect.fnUntraced(function* (span: Asked) {
   const { stream } = yield* Database;
   const rows = yield* Stream.runCollect(
     stream(sql`with ${yield* bookings(span)},
@@ -405,7 +443,7 @@ const batchOf = Effect.fnUntraced(function* (span: Span) {
 });
 
 /** Whether the files can be made for some days, and what that for DATEV would lack. */
-export const view = Effect.fn("Journal.view")(function* (filter: SpanFilter) {
+export const view = Effect.fn("Journal.view")(function* ({ part, ...filter }: BooksFilter) {
   const { settings, today } = yield* Office;
   const span = spanOf(filter, today);
   const datev = datevFor(settings.datev, span);
@@ -413,7 +451,7 @@ export const view = Effect.fn("Journal.view")(function* (filter: SpanFilter) {
     span,
     isSetUp: settings.bookAccounts !== null,
     datev,
-    batch: datev === "ready" ? yield* batchOf(span) : null,
+    batch: datev === "ready" ? yield* batchOf({ ...span, part }) : null,
   } satisfies BooksView;
 });
 
@@ -509,16 +547,16 @@ const digits = (day: CalendarDate) => String.replaceAll("-", "")(day);
 const documentOf = (number: string) => String.slice(0, 36)(String.replace(/[^\w$&%*+\-/]/g, "")(number));
 
 /** The postings of some days as a batch for DATEV. The words of its postings are German, as DATEV is. */
-export const datev = Effect.fn("Journal.datev")(function* (filter: SpanFilter) {
+export const datev = Effect.fn("Journal.datev")(function* ({ part, ...filter }: BooksFilter) {
   const { now, settings, today } = yield* Office;
   const span = spanOf(filter, today);
   const numbers = yield* Effect.fromNullishOr(settings.datev).pipe(
     Effect.mapError(() => new Refused({ rule: "datev_not_set_up" })),
   );
   if (datevFor(numbers, span) === "two_years") return yield* new Refused({ rule: "datev_span_in_two_years" });
-  const accounts = yield* accountsOf;
+  const accounts = yield* accountsFor({ ...span, part });
   const wording = wordingFor({ language: "de", timeZone: null, region: CountryCode.make("DE") }, settings);
-  const postings = yield* postingsIn(span, true, wording);
+  const postings = yield* postingsIn({ ...span, part }, true, wording);
   const created = DateTime.toParts(DateTime.setZone(now, settings.timeZone));
   const header = [
     quoted("EXTF"),

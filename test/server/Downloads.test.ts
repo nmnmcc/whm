@@ -5,6 +5,7 @@ import { Array, Effect, Predicate, Stream, Struct } from "effect";
 import type { DownloadAccess, DownloadInput } from "#domain/Downloads";
 import type { CustomerId, DownloadId, ServiceId } from "#domain/Ids";
 import * as Attachments from "#server/Attachments";
+import * as Categories from "#server/Categories";
 import * as Content from "#server/Content";
 import { Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
@@ -18,10 +19,8 @@ import * as Stores from "#server/stores/Stores";
 import { answerOf, as, stored, upload } from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
-const addCategory = (values: Partial<Parameters<typeof Content.addCategory>[0]> = {}) =>
-  operation(
-    Content.addCategory({ parentId: null, name: { en: "Files" }, readers: "everyone", position: 0, ...values }),
-  );
+const addCategory = (values: Partial<Parameters<typeof Categories.add>[0]> = {}) =>
+  operation(Categories.add({ parentId: null, name: { en: "Files" }, readers: "everyone", position: 0, ...values }));
 
 const everyone: DownloadAccess = { _tag: "Everyone" };
 const elsewhere = new URL("https://files.example/tool.zip");

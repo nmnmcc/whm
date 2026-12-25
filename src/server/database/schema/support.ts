@@ -19,7 +19,9 @@ import {
 import { Schema } from "effect";
 
 import { ActorKind } from "#domain/Actor";
+import { ArticleSource, ArticleText } from "#domain/ArticleTexts";
 import { FieldSetting } from "#domain/Automation";
+import type { NewsReaders } from "#domain/Content";
 import type { DownloadAccess } from "#domain/Downloads";
 import { Unsent } from "#domain/Drafts";
 import { FeeState, FeeTerms } from "#domain/Fees";
@@ -41,6 +43,7 @@ import type {
   IssueUpdateId,
   NetworkIssueId,
   PictureId,
+  PriceChangeId,
   ProductId,
   ReplyReminderId,
   ServerId,
@@ -67,6 +70,7 @@ import {
   type Hue,
   IssueKind,
   IssueStatus,
+  NewsPlace,
   type Notation,
   PlanLimit,
   PlanState,
@@ -83,6 +87,7 @@ import { address, bytes, day, id, instant, json } from "../columns.ts";
 import { searchable } from "../Search.ts";
 import { products, servers } from "./catalog.ts";
 import { contacts, customers } from "./customers.ts";
+import { priceChanges } from "./repricing.ts";
 import { billables, invoices, services } from "./sales.ts";
 import { admins, storeOf } from "./system.ts";
 
@@ -196,8 +201,13 @@ export const tickets = snakeCase.table(
     id: id<TicketId>(),
     /** The number people see. */
     number: text().$type<TicketNumber>().notNull(),
-    /** Lets a guest read the ticket, sealed for `ticket`. Customers sign in instead. */
+    /** Lets a guest read the ticket, sealed for `ticket`, and reaches them by mail alone. Customers sign in instead. */
     accessKey: bytes(),
+    /**
+     * The key that the form gave whoever opened it without an account, sealed like the other. It proves no more than
+     * that, as the address that they typed may be somebody else's: it ends once anything else becomes part of the ticket.
+     */
+    openerKey: bytes(),
     /** Until when it does. It ends only if whoever has the ticket has asked for a new one. */
     accessEndsAt: instant(),
     departmentId: uuid()
@@ -260,7 +270,7 @@ export const tickets = snakeCase.table(
       "tickets_requester",
       sql`case when ${t.customerId} is null
         then num_nulls(${t.guestName}, ${t.guestEmail}, ${t.accessKey}) = 0 and num_nonnulls(${t.contactId}, ${t.serviceId}) = 0
-        else num_nonnulls(${t.guestName}, ${t.guestEmail}, ${t.accessKey}, ${t.accessEndsAt}) = 0 end`,
+        else num_nonnulls(${t.guestName}, ${t.guestEmail}, ${t.accessKey}, ${t.openerKey}, ${t.accessEndsAt}) = 0 end`,
     ),
   ],
 );
@@ -762,23 +772,47 @@ export const cannedReplyUses = snakeCase.table(
   (t) => [primaryKey({ columns: [t.cannedReplyId, t.replyId] }), index().on(t.replyId)],
 );
 
-export const announcements = snakeCase.table("announcements", {
-  id: id<AnnouncementId>(),
-  title: json(TranslatedLine).notNull(),
-  body: json(TranslatedBody).notNull(),
-  /** Who has written it. */
-  adminId: uuid()
-    .$type<AdminId>()
-    .references(() => admins.id, { onDelete: "set null" }),
-  published: boolean().notNull().default(false),
-  publishedAt: instant()
-    .notNull()
-    .default(sql`now()`),
-  /** Feed readers learn by it what has become another text. */
-  updatedAt: instant()
-    .notNull()
-    .default(sql`now()`),
-});
+export const announcements = snakeCase.table(
+  "announcements",
+  {
+    id: id<AnnouncementId>(),
+    title: json(TranslatedLine).notNull(),
+    body: json(TranslatedBody).notNull(),
+    /** Who has written it. */
+    adminId: uuid()
+      .$type<AdminId>()
+      .references(() => admins.id, { onDelete: "set null" }),
+    /** The title and the body in every language, in the form in which texts are compared when someone searches. */
+    searchable: text().notNull(),
+    /** Readers see it from then on. Without a time it is a draft. */
+    publishedAt: instant(),
+    readers: readers().$type<NewsReaders>().notNull().default("everyone"),
+    places: json(Schema.Array(NewsPlace)).notNull().default(NewsPlace.literals),
+    /** What it tells of, which is one of these at most. */
+    productId: uuid()
+      .$type<ProductId>()
+      .references(() => products.id, { onDelete: "set null" }),
+    priceChangeId: uuid()
+      .$type<PriceChangeId>()
+      .references(() => priceChanges.id, { onDelete: "set null" }),
+    networkIssueId: uuid()
+      .$type<NetworkIssueId>()
+      .references((): AnyPgColumn => networkIssues.id, { onDelete: "set null" }),
+    /** Whether it is published together with that. */
+    isAwaiting: boolean().notNull().default(false),
+    views: bigint({ mode: "number" }).notNull().default(0),
+    /** Feed readers learn by it what has become another text. */
+    updatedAt: instant()
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [
+    index().on(t.productId),
+    index().on(t.priceChangeId),
+    index().on(t.networkIssueId),
+    check("announcements_subject", sql`num_nonnulls(${t.productId}, ${t.priceChangeId}, ${t.networkIssueId}) <= 1`),
+  ],
+);
 
 /** A section of the knowledge base. */
 export const categories = snakeCase.table(
@@ -787,7 +821,7 @@ export const categories = snakeCase.table(
     id: id<CategoryId>(),
     parentId: uuid()
       .$type<CategoryId>()
-      .references((): AnyPgColumn => categories.id, { onDelete: "cascade" }),
+      .references((): AnyPgColumn => categories.id),
     name: json(TranslatedLine).notNull(),
     readers: readers().notNull().default("everyone"),
     position: integer().notNull().default(0),
@@ -802,8 +836,9 @@ export const articles = snakeCase.table(
     categoryId: uuid()
       .$type<CategoryId>()
       .notNull()
-      .references(() => categories.id, { onDelete: "cascade" }),
+      .references(() => categories.id),
     title: json(TranslatedLine).notNull(),
+    /** One empty line stands between two paragraphs, so that a translation can be compared with the original. */
     body: json(TranslatedBody).notNull(),
     /** The title and the body in every language, in the form in which texts are compared when someone searches. */
     searchable: text().notNull(),
@@ -815,11 +850,56 @@ export const articles = snakeCase.table(
     readers: readers().notNull().default("everyone"),
     position: integer().notNull().default(0),
     tags: json(Schema.Array(Tag)).notNull().default([]),
+    /** Readers see it from then on. Without a time it is a draft. */
+    publishedAt: instant(),
     updatedAt: instant()
       .notNull()
       .default(sql`now()`),
   },
   (t) => [index().on(t.categoryId)],
+);
+
+/** Who has written an article in a language, and what of the original it was translated from. */
+export const articleTexts = snakeCase.table(
+  "article_texts",
+  {
+    articleId: uuid()
+      .$type<ArticleId>()
+      .notNull()
+      .references(() => articles.id, { onDelete: "cascade" }),
+    language: text().$type<Language>().notNull(),
+    /** The original has none. */
+    source: json(ArticleSource),
+    adminId: uuid()
+      .$type<AdminId>()
+      .references(() => admins.id, { onDelete: "set null" }),
+    changedAt: instant().notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.articleId, t.language] }),
+    uniqueIndex()
+      .on(t.articleId)
+      .where(sql`${t.source} is null`),
+    index().on(t.adminId),
+  ],
+);
+
+/** What was written of an article since readers see it, and is not published. */
+export const articleDrafts = snakeCase.table(
+  "article_drafts",
+  {
+    articleId: uuid()
+      .$type<ArticleId>()
+      .notNull()
+      .references(() => articles.id, { onDelete: "cascade" }),
+    language: text().$type<Language>().notNull(),
+    text: json(ArticleText).notNull(),
+    adminId: uuid()
+      .$type<AdminId>()
+      .references(() => admins.id, { onDelete: "set null" }),
+    changedAt: instant().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.articleId, t.language] }), index().on(t.adminId)],
 );
 
 /** What readers looked for in the help each day and did not find. */
@@ -843,7 +923,7 @@ export const downloads = snakeCase.table(
     categoryId: uuid()
       .$type<CategoryId>()
       .notNull()
-      .references(() => categories.id, { onDelete: "cascade" }),
+      .references(() => categories.id),
     title: json(TranslatedLine).notNull(),
     body: json(TranslatedNotes).notNull(),
     /** The same as for an article. */

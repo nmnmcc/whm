@@ -1,7 +1,7 @@
 /** The add-ons of a service, and those that can be put into the cart for it. */
 import { Array, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
+import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Offered } from "#components/Changes";
@@ -23,6 +23,7 @@ import type { AddonOffer } from "#domain/Upgrades";
 import { counted } from "#localization/Counted";
 
 import { Basket, Change, changing } from "../../Basket.ts";
+import { OpenCart } from "../../CartSheet.ts";
 import { queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -53,8 +54,6 @@ const AddForm = Form.about("AddForm", Subject, {
 
 const Message = UiSchema.TaggedEnum({ Chosen: { wanted: Wanted } });
 
-const { Cart } = Router.navigable(CustomerRoute);
-
 export const Addons = Html.component({
   name: "Addons",
   props: Schema.Struct({
@@ -76,7 +75,8 @@ export const Addons = Html.component({
   .make({
     init: () => null,
     update: {
-      Chosen: ($, { wanted }) => $.send(Basket, changing(Change.Added(wanted))).run(Cart.push().pipe(Command.asNoop)),
+      Chosen: ($, { wanted }) =>
+        $.send(Basket, changing(Change.Added(wanted))).run(OpenCart.make().pipe(Command.asNoop)),
     },
     view: (h) => {
       const { texts, visit, words } = h.reads;
@@ -182,4 +182,4 @@ export const Addons = Html.component({
       );
     },
   })
-  .pipe(Component.provide([ListAddonOffers.layer, Trial.layer]));
+  .pipe(Component.provide([ListAddonOffers.layer, Trial.layer, OpenCart.layer]));

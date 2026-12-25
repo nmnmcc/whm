@@ -9,7 +9,7 @@ import { Effect, Predicate } from "effect";
 import type { HandAction } from "#domain/Activity";
 import { companyCountry } from "#domain/Settings";
 
-import { Actor } from "./Actor.ts";
+import { Actor, asCustomer } from "./Actor.ts";
 import { Account, Office, officeWording } from "./Operation.ts";
 import * as Services from "./Services.ts";
 import * as Support from "./Support.ts";
@@ -19,7 +19,8 @@ import { wordingFor } from "./Wording.ts";
 export const ask = Effect.fn("HandWork.ask")(function* (service: Services.Service, action: HandAction) {
   const { settings } = yield* Office;
   const actor = yield* Actor;
-  if (Predicate.isNull(settings.handWork) || actor._tag === "Admin") return;
+  // What staff do on their own pages they see to themselves.
+  if (Predicate.isNull(settings.handWork) || (actor._tag === "Admin" && !asCustomer(actor))) return;
   const { customer } = yield* Account;
   const { service: name } = yield* Services.reference(service);
   const customerWords = wordingFor(

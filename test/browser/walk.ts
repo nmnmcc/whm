@@ -1,3 +1,4 @@
+import { NodeCrypto, NodeHttpClient } from "@effect/platform-node";
 /**
  * Opens every page that a link leads to, as someone with a browser does, and
  * looks for what is wrong with any page: something missing or broken, what
@@ -5,7 +6,7 @@
  * small screen, and what does not keep to the design. Whoever adds a page has
  * it tested here once something links to it.
  */
-import { NodeCrypto, NodeHttpClient } from "@effect/platform-node";
+import { assert } from "@effect/vitest";
 import {
   Array,
   Context,
@@ -39,6 +40,7 @@ import {
   browsers,
   cutOff,
   listenTo,
+  narrow,
   obstacles,
   opened,
   signIn,
@@ -385,7 +387,13 @@ export const fillCart = Effect.fn("fillCart")(function* (page: Page) {
   yield* asked(() => page.locator('main form [name="domain.name"]').fill("flow.example"));
   // The other button leads to the checkout at once.
   yield* asked(() => page.locator("main .order-ways button[type=button]").click());
-  yield* asked(() => page.waitForURL("**/cart"));
+  yield* asked(() => page.locator(`dialog[open] a[href="${at("/checkout")}"]`).waitFor());
+});
+
+/** Goes on from the cart that is open in front of a page. */
+export const checkOut = Effect.fn("checkOut")(function* (page: Page) {
+  yield* asked(() => page.locator(`dialog[open] a[href="${at("/checkout")}"]`).click());
+  yield* asked(() => page.waitForURL(`**${at("/checkout")}`));
 });
 
 /** An installation with the sample in it, and staff who are signed in. */
@@ -393,3 +401,11 @@ export const services = Office.layer.pipe(
   Layer.provideMerge(Installation.layer),
   Layer.provideMerge(Layer.merge(NodeHttpClient.layerNodeHttp, NodeCrypto.layer)),
 );
+
+/** Nothing stands in anybody's way and nothing is cut off, on a phone and on a large screen. */
+export const looks = Effect.fnUntraced(function* (page: Page, problems: ReadonlyArray<string>) {
+  for (const viewport of [narrow, wide]) {
+    yield* asked(() => page.setViewportSize(viewport));
+    assert.deepStrictEqual([...problems, ...(yield* obstacles(page)), ...(yield* cutOff(page))], [], page.url());
+  }
+});

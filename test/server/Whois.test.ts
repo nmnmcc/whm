@@ -1,5 +1,5 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Option, Predicate, Ref, Schema, String, Struct } from "effect";
+import { Array, Effect, Option, Ref, Schema, String, Struct } from "effect";
 import { Headers } from "effect/http";
 
 import { CalendarDate } from "#domain/CalendarDate";
@@ -21,24 +21,22 @@ const statesOf = (wanted: string) =>
   Effect.map(Store.findDomains({ wanted: World.wish(wanted) }, guest), ({ domains }) =>
     Array.map(domains, ({ name, state }) => `${name} ${state}`),
   );
-/** The rule that refuses something, if one does. */
-const ruleOf = <A, R>(effect: Effect.Effect<A, { readonly _tag: string }, R>) =>
-  Effect.match(effect, {
-    onFailure: (error) => (Predicate.hasProperty(error, "rule") ? error.rule : error._tag),
-    onSuccess: () => "none",
-  });
-const quote = (kind: "register" | "transfer", name: string) =>
-  inquiry(
-    Store.quote(
-      {
-        products: [],
-        domains: [World.cartDomain(name, { kind, authCode: "secret" })],
-        renewals: [],
-        renewedServices: [],
-        promotion: null,
-      },
-      guest,
+/** The rule that keeps a domain from being ordered, if one does. */
+const refusalOf = (kind: "register" | "transfer", name: string) =>
+  Effect.map(
+    inquiry(
+      Store.quote(
+        {
+          products: [],
+          domains: [World.cartDomain(name, { kind, authCode: "secret" })],
+          renewals: [],
+          renewedServices: [],
+          promotion: null,
+        },
+        guest,
+      ),
     ),
+    ({ domains: [quoted] }) => quoted?.refusal?.rule ?? null,
   );
 
 const json = (body: unknown) => Effect.orDie(Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown))(body));
@@ -164,9 +162,9 @@ layer(World.layer, { buildPerTest: true })("Names of an extension", (test) => {
         shortest: 3,
         longest: 10,
       });
-      assert.strictEqual(yield* ruleOf(quote("register", "ab.org")), "domain_misfit");
+      assert.strictEqual(yield* refusalOf("register", "ab.org"), "domain_misfit");
       // The registry has the name already.
-      assert.strictEqual(yield* ruleOf(quote("transfer", "ab.org")), "none");
+      assert.isNull(yield* refusalOf("transfer", "ab.org"));
     }),
   );
 });

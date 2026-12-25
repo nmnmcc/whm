@@ -1,6 +1,7 @@
 /** Who reads what the operator publishes, and how much of the help they see. */
-import { Array, Effect, HashMap, Option, Order, Predicate, Result } from "effect";
+import { Array, DateTime, Effect, HashMap, Option, Order, Predicate, Result } from "effect";
 
+import type { Publication } from "#domain/Content";
 import { NotFound, Unauthorized } from "#domain/Errors";
 import type { CategoryId, CustomerId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
@@ -16,6 +17,14 @@ export interface Reader {
   /** The account that they are signed in to, and whether they may know its services. */
   readonly customer: { readonly id: CustomerId; readonly seesServices: boolean } | null;
 }
+
+/** Whether readers see something already, as far as it depends on the time. */
+export const publicationOf = Effect.map(
+  Office,
+  ({ now }) =>
+    ({ publishedAt }: { readonly publishedAt: DateTime.Utc | null }): Publication =>
+      publishedAt === null ? "draft" : DateTime.isGreaterThan(publishedAt, now) ? "planned" : "published",
+);
 
 /** Chooses for each text the language to show it in. */
 export const reading = (language: Language) =>
@@ -46,10 +55,9 @@ export interface PlacedSection extends Category {
   readonly path: Array.NonEmptyReadonlyArray<Category>;
 }
 
-/** All sections of the help, for staff. */
-export const categoryRecords = Database.use(({ read }) =>
+const categoryRecords = Database.use(({ read }) =>
   read.query.categories.findMany({ orderBy: { position: "asc", id: "asc" } }),
-).pipe(Effect.withSpan("Readers.categoryRecords"));
+);
 
 /** All sections, each with those that lead to it. Nobody sees more of one than of those that it is in. */
 export const sections = Effect.map(categoryRecords, (all): ReadonlyArray<PlacedSection> => {

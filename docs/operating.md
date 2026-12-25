@@ -546,16 +546,27 @@ their name. **Operations → Records → Sent mails** has each of them without i
 
 ## Books for your accountant
 
-**Reports → Books** writes the postings of the days that you choose as files that accountants import. **Settings →
+**Reports → Books** has every month with its entries, each with its postings, and writes them as files that accountants import. **Settings →
 Books** says first which account of your chart of accounts each kind of money goes to: what customers owe and what they
 have paid in advance, credit that you give away, revenue for each tax rate, and, if you like, for a rate in one country, revenue without tax and under reverse
 charge, the tax, where the money of each payment provider arrives, money that staff entered under another name or only
-noted, and the fees that providers keep. All accounts have the same number of digits. An invoice whose tax rate has no
-account cannot be booked, and the file says so instead of guessing.
+noted, and the fees that providers keep. All accounts have the same number of digits.
+
+An invoice whose tax rate has no account cannot be booked, and wsctl does not guess. Its month says **Account missing**, with the rate, the
+country of the buyer, and **Set account**, which takes the number there and then. Until then the month has no files and cannot be handed over.
 
 A rate can have an account for each country, such as one for 21 % in Belgium and one for 21 % in the Netherlands, as the
 one-stop shop of the European Union wants them apart. It gets what is charged to buyers of that country at that rate, and the account
-without a country gets the rest. The [API](api.md) sets the country, as `country` in `bookAccounts.revenue`.
+for **Everywhere** gets the rest.
+
+Once a month is over, press **Mark … entries as handed over**, and give your accountant the files of this handover, which have
+exactly these entries. wsctl knows from then on what the accountant has. What comes into that month later, such as a transfer that arrived on the 31st
+and was entered on the 2nd, shows as **Later entries**: the month then has a file of these entries alone, so that nothing is booked
+twice. Mark them as handed over in the same way. The files of each handover can be had again at any time, with the same entries and
+the same accounts, even if you have changed the accounts since. **Undo handover** in its menu takes back one that was a mistake. Marking and
+undoing need **Change** of billing.
+
+**Custom period** writes the files of any other days, such as a quarter.
 
 The postings come from the same entries as the statements of account, so the two agree:
 
@@ -567,7 +578,7 @@ The postings come from the same entries as the statements of account, so the two
 - Credit that pays an invoice, or that an invoice gives back, moves between what customers owe and their credit. Credit
   that you give or take moves between that and the account for credit given.
 
-Two files can be had:
+Each month has two files:
 
 - **Journal**, a CSV file as the exports are written: day, document, description, debit account, credit account, amount and
   currency, one posting in each row and in every currency. Programs for accounting import it with a mapping of the columns.
@@ -577,7 +588,7 @@ Two files can be had:
   the European Union has that country and its rate in the fields that DATEV has for them, and revenue under reverse charge the VAT number
   of the buyer. It has the days of one fiscal year,
   only what is booked in euros, as DATEV would need the rate of each day for other currencies, and no document with two
-  taxes, which one account cannot take out. The [API](api.md) names all that it lacks, with the reason, and says what the
+  taxes, which one account cannot take out. The month lists all that it lacks, with the reason. The [API](api.md) says so too, with what the
   documents in it come to together. Book the rest by hand. Its texts are German, and its signs those of Windows-1252, which DATEV reads
   by default. All customers share the account of what they owe, as wsctl does not number them as debtors.
 

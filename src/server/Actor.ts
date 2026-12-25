@@ -13,6 +13,13 @@ export const system: ActorKind = { _tag: "System" };
 export const inPerson = (id: AdminId, ip = "") =>
   ({ _tag: "Admin", id, ip, program: null, looksAsId: null, errand: null }) satisfies ActorKind;
 
+/**
+ * Whether the rules for customers hold for whoever acts: a customer, or staff who are in the account of one in their
+ * place, and do there no more than that one may do.
+ */
+export const asCustomer = (actor: ActorKind): boolean =>
+  actor._tag === "User" || (actor._tag === "Admin" && actor.errand !== null);
+
 /** The administrator who acts, if one does. */
 export const adminId = (actor: ActorKind): Option.Option<AdminId> =>
   actor._tag === "Admin" ? Option.some(actor.id) : Option.none();

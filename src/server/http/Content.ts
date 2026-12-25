@@ -7,7 +7,10 @@ import { CurrentVisitor } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
 import type { Language } from "#domain/Language";
 
+import * as Announcements from "../Announcements.ts";
+import * as Articles from "../Articles.ts";
 import { withFiles } from "../Attachments.ts";
+import * as Categories from "../Categories.ts";
 import * as Content from "../Content.ts";
 import * as Downloads from "../Downloads.ts";
 import * as Feeds from "../Feeds.ts";
@@ -16,7 +19,7 @@ import * as Front from "../Front.ts";
 import * as Network from "../Network.ts";
 import { inquiry, office, operation } from "../Operation.ts";
 import * as Pictures from "../Pictures.ts";
-import { categoryRecords, type Reader } from "../Readers.ts";
+import type { Reader } from "../Readers.ts";
 import { download, keeping, picture, uploadsOf } from "./Files.ts";
 
 /** Does something for whoever reads, in the language that they want. */
@@ -41,10 +44,12 @@ const forAnyone = <A, E, R>(run: (reader: Reader) => Effect.Effect<A, E, R>) =>
 export const ContentLive = HttpApiBuilder.group(Api, "content", (handlers) =>
   handlers.handleAll({
     start: ({ query }) => inquiry(Front.start(query.language)),
-    announcements: ({ query }) => inquiry(Content.announcementList(query.language, query)),
-    announcementMonths: () => inquiry(Content.announcementMonths),
+    announcements: ({ query }) => forReader(query.language, (reader) => inquiry(Announcements.shown(reader, query))),
+    announcementMonths: () => forAnyone((reader) => inquiry(Announcements.months(reader))),
     newsFeed: ({ query }) => inquiry(Feeds.news(query.language)),
-    announcement: ({ params, query }) => inquiry(Content.announcement(params.id, query.language)),
+    announcement: ({ params, query }) =>
+      forReader(query.language, (reader) => inquiry(Announcements.page(params.id, reader))),
+    countAnnouncementView: ({ params }) => forAnyone((reader) => Announcements.countView(params.id, reader)),
     sections: ({ query }) => forReader(query.language, (reader) => inquiry(Content.knowledgeBase(reader))),
     section: ({ params, query }) => forReader(query.language, (reader) => inquiry(Content.section(params.id, reader))),
     search: ({ query: { language, search } }) =>
@@ -79,20 +84,32 @@ export const ContentLive = HttpApiBuilder.group(Api, "content", (handlers) =>
 
 export const StaffContentLive = HttpApiBuilder.group(Api, "staffContent", (handlers) =>
   handlers.handleAll({
-    announcements: ({ query }) => inquiry(Content.announcementRecords(query.before)),
-    addAnnouncement: ({ payload }) => operation(Content.addAnnouncement(payload)),
-    editAnnouncement: ({ params, payload }) => operation(Content.editAnnouncement(params.id, payload)),
-    removeAnnouncement: ({ params }) => operation(Content.removeAnnouncement(params.id)),
-    categories: () => inquiry(categoryRecords),
-    addCategory: ({ payload }) => operation(Content.addCategory(payload)),
-    editCategory: ({ params, payload }) => operation(Content.editCategory(params.id, payload)),
-    removeCategory: ({ params }) => operation(Content.removeCategory(params.id)),
-    articles: ({ query }) => inquiry(Content.articleRecords(query)),
-    addArticle: ({ payload }) => operation(Content.addArticle(payload)),
-    article: ({ params }) => inquiry(Content.articleRecord(params.id)),
-    editArticle: ({ params, payload }) => operation(Content.editArticle(params.id, payload)),
-    removeArticle: ({ params }) => operation(Content.removeArticle(params.id)),
-    setArticleCounts: ({ params, payload }) => operation(Content.setCounts(params.id, payload)),
+    announcements: ({ query }) => inquiry(Announcements.list(query)),
+    announcementFigures: () => inquiry(Announcements.figures),
+    announcementSubjects: () => inquiry(Announcements.subjects),
+    addAnnouncement: ({ payload }) => operation(Announcements.add(payload)),
+    announcement: ({ params }) => inquiry(Announcements.view(params.id)),
+    editAnnouncement: ({ params, payload }) => operation(Announcements.edit(params.id, payload)),
+    publishAnnouncement: ({ params }) => operation(Announcements.publish(params.id)),
+    withdrawAnnouncement: ({ params }) => operation(Announcements.withdraw(params.id)),
+    removeAnnouncement: ({ params }) => operation(Announcements.remove(params.id)),
+    categories: () => inquiry(Categories.list),
+    addCategory: ({ payload }) => operation(Categories.add(payload)),
+    editCategory: ({ params, payload }) => operation(Categories.edit(params.id, payload)),
+    arrangeCategories: ({ payload }) => operation(Categories.arrange(payload)),
+    removeCategory: ({ params, query }) => operation(Categories.remove(params.id, query.into)),
+    articles: ({ query }) => inquiry(Articles.list(query)),
+    articleFigures: () => inquiry(Articles.figures),
+    addArticle: ({ payload }) => operation(Articles.add(payload)),
+    article: ({ params }) => inquiry(Articles.view(params.id)),
+    editArticle: ({ params, payload }) => operation(Articles.edit(params.id, payload)),
+    editArticleSettings: ({ params, payload }) => operation(Articles.settle(params.id, payload)),
+    writeArticle: ({ params, payload }) => operation(Articles.write(params.id, params.language, payload)),
+    removeArticleText: ({ params }) => operation(Articles.removeText(params.id, params.language)),
+    undoArticleText: ({ params }) => operation(Articles.undo(params.id, params.language)),
+    publishArticle: ({ params }) => operation(Articles.publish(params.id)),
+    removeArticle: ({ params }) => operation(Articles.remove(params.id)),
+    setArticleCounts: ({ params, payload }) => operation(Articles.setCounts(params.id, payload)),
     missedSearches: () => inquiry(Content.missedSearchList),
     downloads: ({ query }) => inquiry(Downloads.records(query)),
     addDownload: ({ payload }) =>

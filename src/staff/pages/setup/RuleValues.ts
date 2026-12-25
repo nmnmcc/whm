@@ -210,6 +210,7 @@ const tellingIn = (words: Wording, texts: StaffTexts, { currencies, departments 
 
     networkReaders: named(vocabulary.readers),
     shareOn: each(nameOfNetwork),
+    outdatedArticles: named(vocabulary.outdatedText),
 
     projects: onOff,
     projectRate: amount,

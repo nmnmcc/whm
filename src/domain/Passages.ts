@@ -32,7 +32,8 @@ const longestRun = (ours: ReadonlyArray<string>, theirs: ReadonlyArray<string>):
   }).best;
 };
 
-const compared = (ours: ReadonlyArray<string>, theirs: ReadonlyArray<string>): ReadonlyArray<Passage> => {
+/** The same for texts that are taken apart already, such as into paragraphs. */
+export const compared = (ours: ReadonlyArray<string>, theirs: ReadonlyArray<string>): ReadonlyArray<Passage> => {
   const run = longestRun(ours, theirs);
   if (run.length === 0) return ours.length + theirs.length === 0 ? [] : [{ isSame: false, ours, theirs }];
   const same = Array.take(Array.drop(ours, run.ours), run.length);

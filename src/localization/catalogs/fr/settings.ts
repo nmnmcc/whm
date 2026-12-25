@@ -178,6 +178,7 @@ export const settings: Messages["settings"] = {
 
     networkReaders: { label: "Visibilité de l’état du réseau" },
     shareOn: { label: "Partager les actualités sur" },
+    outdatedArticles: { label: "Affichage quand une traduction est obsolète" },
     downloadMegabytes: { label: "Taille maximale des fichiers à télécharger" },
     copyOfAll: { label: "Copie de tous les e-mails" },
     staffSender: { label: "Expéditeur des e-mails à l’équipe" },

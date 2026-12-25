@@ -13,7 +13,8 @@ and what happened to it.
 Every ticket is in one department. Whoever belongs to departments sees the tickets of those, and the ones that they were
 given. Whoever belongs to none sees all of them. The mails about a ticket in **Operations → Records** and at its customer are
 for the same people. Mails that came in and are in no ticket are for those of the department that they were written to. Customers see their
-own tickets, and a visitor sees the one whose link was in their mail.
+own tickets, and a visitor sees the one whose link was in their mail. Right after writing without an account, they also see it
+in the page that the form leads to, until it is merged with another one.
 
 If visitors no longer have that link, the address of the ticket without its key, such as `/tickets/3UEDQ5LK`, asks for their
 e-mail address and sends another one there. Without a number they get a mail for each of their tickets that is not closed. The page

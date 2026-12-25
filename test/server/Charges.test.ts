@@ -27,7 +27,7 @@ import * as OwnInvoices from "#server/OwnInvoices";
 import * as Payments from "#server/Payments";
 import * as PaymentTokens from "#server/security/PaymentTokens";
 
-import { addMember } from "../support/desk.ts";
+import { addAdmin, addMember, asAdmin } from "../support/desk.ts";
 import { charles } from "../support/joining.ts";
 import * as World from "../support/world.ts";
 
@@ -531,21 +531,28 @@ layer(World.layer, { buildPerTest: true })("Who starts a charge", (test) => {
       const { id: customerId } = yield* World.addCustomer();
       yield* World.addPayMethod(customerId);
       const { id: method } = yield* firstMethodOf(customerId);
-      const [byHand, byStaff, byItself] = yield* Effect.all([
+      const [byHand, forThem, byStaff, byItself] = yield* Effect.all([
+        written(customerId),
         written(customerId),
         written(customerId),
         written(customerId),
       ]);
       yield* Payments.pay({ customerId, id: byHand }, method);
+      // Somebody of the staff who is in their account and presses "Pay" is not the holder of the card.
+      yield* Payments.pay({ customerId, id: forThem }, method).pipe(asAdmin(yield* addAdmin("Grace")));
       yield* Payments.collect(byStaff, method);
       yield* World.handle({ _tag: "Charge", invoiceId: byItself, declined: [] }, 1);
-      const numbers = yield* Effect.forEach([byHand, byStaff, byItself], (id) =>
+      const numbers = yield* Effect.forEach([byHand, forThem, byStaff, byItself], (id) =>
         Effect.map(World.invoiceNow(id), Struct.get("number")),
       );
       // Renewals, which wsctl charges on their days, say so as well.
       assert.deepStrictEqual(
         yield* charges,
-        Array.zipWith(numbers, ["customer", "unscheduled", "unscheduled"], (number, by) => `charge ${number} as ${by}`),
+        Array.zipWith(
+          numbers,
+          ["customer", "unscheduled", "unscheduled", "unscheduled"],
+          (number, by) => `charge ${number} as ${by}`,
+        ),
       );
     }),
   );

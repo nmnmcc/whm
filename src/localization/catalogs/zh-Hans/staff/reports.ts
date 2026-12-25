@@ -1,3 +1,4 @@
+import type { Count } from "../../../Plural.ts";
 import type { StaffTexts } from "../../en/staff/index.ts";
 
 export const reports: StaffTexts["reports"] = {
@@ -37,6 +38,36 @@ export const reports: StaffTexts["reports"] = {
     datevNotSetUp: "DATEV：缺少顾问编号和客户编号",
     datevTwoYears: "DATEV：仅限同一会计年度内的日期",
     left: "DATEV：仅限欧元，不含有两种税的账单",
+    accounts: "科目",
+    byDays: "自定义期间",
+    years: "年份",
+    months: "月份",
+    states: {
+      unplaced: "缺少科目",
+      running: "进行中",
+      changed: "有补记",
+      open: "未交出",
+      handed: "已交出",
+    },
+    entries: "分录",
+    count: (count: Count): string => `${count.text} 条分录`,
+    empty: "没有分录",
+    handOver: (count: Count): string => `将 ${count.text} 条分录标为已交出`,
+    unplaced: {
+      at: (rate: string): string => `税率 ${rate} 没有收入科目`,
+      from: (country: string, rate: string): string => `${country} ${rate} 没有收入科目`,
+    },
+    setAccount: "设置科目",
+    files: "文件",
+    all: "全部分录",
+    takeBack: "撤销交出",
+    takeBackQuestion: (day: string): string => `撤销 ${day} 的交出`,
+    takeBackConsequence: (count: Count): string => `${count.text} 条分录将算作未交出`,
+    omitted: (count: Count): string => `${count.text} 条分录不在 DATEV 文件中`,
+    reasons: { currency: "其他货币", two_taxes: "两种税" },
+    revenue: "收入科目",
+    digits: (count: Count): string => `${count.text} 位`,
+    onlyFrom: (country: string): string => `仅用于${country}的买家`,
   },
   exports: {
     empty: "没有导出",

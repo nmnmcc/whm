@@ -26,6 +26,7 @@ import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Errands from "#server/Errands";
 import * as Filing from "#server/Filing";
+import * as GuestKeys from "#server/GuestKeys";
 import { first, inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Sessions from "#server/Sessions";
 import * as Staff from "#server/Staff";
@@ -293,6 +294,14 @@ export const staffView = (admin: AdminId, ticket: TicketId) => inquiry(Support.s
 
 export const look = (ticket: TicketNumber, key: Redacted.Redacted) =>
   answerOf(inquiry(Support.asGuest(key)(Support.view(ticket))));
+
+/** The key that the mails about a ticket of a guest carry now. */
+export const mailedKey = (number: TicketNumber) =>
+  Effect.gen(function* () {
+    const { read } = yield* Database;
+    const { accessKey } = yield* known(read.query.tickets.findFirst({ where: { number } }));
+    return yield* GuestKeys.open(yield* Effect.fromNullishOr(accessKey));
+  });
 
 export const status = (id: TicketId) =>
   Effect.map(

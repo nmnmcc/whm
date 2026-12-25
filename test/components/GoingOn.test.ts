@@ -1,6 +1,6 @@
 /** What takes away the thing that its page is about, played with a server that remembers what it was asked for. */
 import { assert, layer } from "@effect/vitest";
-import { Array, Context, Effect, Layer, Option, Order, Ref, Schema } from "effect";
+import { Array, Context, Effect, Latch, Layer, Option, Order, Ref, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { TestClock } from "effect/testing";
 import { Command, Component, Query, Router, UiSchema } from "effect/ui";
@@ -27,7 +27,7 @@ import { Line } from "#domain/Text";
 import { shared } from "#localization/catalogs/de/shared";
 import { StaffRoute } from "#staff/routes";
 
-import { reader, router } from "../support/reader.ts";
+import { frames, reader, router } from "../support/reader.ts";
 
 const one = RecordId.make("01a2a930-d446-784c-814f-d8efe3ea89df");
 const other = RecordId.make("01a2a930-d44d-7269-ab1d-8522632a329f");
@@ -39,6 +39,8 @@ class Server extends Context.Service<
     readonly questions: Ref.Ref<ReadonlyArray<string>>;
     readonly isWilling: Ref.Ref<boolean>;
     readonly queue: Ref.Ref<ReadonlyArray<RecordId>>;
+    /** Closed while its answers take their time. */
+    readonly answering: Latch.Latch;
   }
 >()("test/Server") {
   static readonly layer = Layer.effect(
@@ -47,6 +49,7 @@ class Server extends Context.Service<
       questions: Ref.make<ReadonlyArray<string>>([]),
       isWilling: Ref.make(true),
       queue: Ref.make<ReadonlyArray<RecordId>>([one, other]),
+      answering: Latch.make(true),
     }),
   );
 }
@@ -70,9 +73,9 @@ class Move extends Command.Service<Move>()("test/Move", {
 const answer = (question: string) =>
   Effect.map(
     Server,
-    ({ questions }) =>
+    ({ answering, questions }) =>
       () =>
-        Effect.as(Ref.update(questions, Array.append(question)), question),
+        Ref.update(questions, Array.append(question)).pipe(Effect.andThen(answering.await), Effect.as(question)),
   );
 
 const { Tickets: address } = Router.navigable(StaffRoute);
@@ -224,6 +227,7 @@ const Desk = Component.provide(
 );
 
 const services = Layer.mergeAll(
+  frames,
   GetThing.toLayer(answer("thing")),
   ListThings.toLayer(answer("list")),
   Remove.toLayer(
@@ -345,6 +349,23 @@ for (const flush of ["first", "queued", "last"] as const) {
             "list",
             "thing",
           ]);
+        }),
+      );
+
+      effect("goes on asking for all of it while somebody is asked whether to stay", () =>
+        Effect.gen(function* () {
+          const { answering, questions } = yield* Server;
+          const play = yield* begin;
+          yield* play.type(HtmlLocator.role("textbox", { name: "Grund" }), "Neu");
+          yield* answering.close;
+          yield* play.click(button("Umbau"));
+          // A step is tried while the answers are on their way, and given up.
+          yield* Router.Router.use((routing) => routing.navigate(list()));
+          yield* TestHost.settle;
+          yield* play.click(button(shared.common.cancel));
+          yield* answering.open;
+          yield* TestHost.settle;
+          assert.deepStrictEqual(Array.sort(yield* Ref.get(questions), Order.String), ["list", "thing"]);
         }),
       );
 

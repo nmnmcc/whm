@@ -178,6 +178,7 @@ export const settings: Messages["settings"] = {
 
     networkReaders: { label: "Visibility of the network status" },
     shareOn: { label: "Share news on" },
+    outdatedArticles: { label: "Shown while a translation is outdated" },
     downloadMegabytes: { label: "Maximum size of files to download" },
     copyOfAll: { label: "Copy of every mail" },
     staffSender: { label: "Sender of mails to staff" },

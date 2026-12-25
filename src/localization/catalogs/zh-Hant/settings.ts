@@ -175,6 +175,7 @@ export const settings: Messages["settings"] = {
 
     networkReaders: { label: "網路狀態的可見範圍" },
     shareOn: { label: "最新消息分享到" },
+    outdatedArticles: { label: "譯文過期期間顯示" },
     downloadMegabytes: { label: "下載檔案的大小上限" },
     copyOfAll: { label: "所有郵件的副本" },
     staffSender: { label: "寄給員工的郵件的寄件人名稱" },

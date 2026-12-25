@@ -634,6 +634,12 @@ export const activity: Messages["activity"] = (format) => ({
   CertificateTrusted: ({ fingerprint, name }) => `Certificat ${fingerprint} du serveur « ${name} » approuvé`,
   RecordDeleted: ({ record, name }) => `Suppression : ${records[record]} « ${name} »`,
   TextReworded: ({ language, text }) => `Texte de page modifié (${endonyms[language]}) : ${text}`,
+  ArticleSaved: ({ name }) => `Article d’aide « ${name} » enregistré`,
+  ArticleWritten: ({ language, name }) => `Article d’aide « ${name} » rédigé (${endonyms[language]})`,
+  ArticlePublished: ({ languages, name }) =>
+    `Article d’aide « ${name} » publié (${format.list(Array.map(languages, (language) => endonyms[language]))})`,
+  TranslationRemoved: ({ language, name }) =>
+    `Traduction de l’article d’aide « ${name} » supprimée (${endonyms[language]})`,
   RecordsArranged: ({ record }) => `Modification de l’ordre : ${records[record]}`,
   PromotionCodesMade: ({ prefix, count }) =>
     `Création de ${plural(format.count(count), { one: `${format.number(count)} code promotionnel`, many: `${format.number(count)} de codes promotionnels`, other: `${format.number(count)} codes promotionnels` })} au préfixe ${prefix}`,
@@ -676,6 +682,9 @@ export const activity: Messages["activity"] = (format) => ({
       : `Lancement manuel d’une partie des tâches quotidiennes : ${dailyTasks(format, tasks)}`,
   HookTested: ({ hook }) => `Envoi d’un test par la notification ${hook}`,
   ReportsSent: ({ reports }) => `Rapports envoyés : ${reports}`,
+  BooksHandedOver: ({ entries, month }) =>
+    `Comptabilité remise (${format.month(month)}) : ${plural(format.count(entries), { one: `${format.number(entries)} écriture`, many: `${format.number(entries)} d’écritures`, other: `${format.number(entries)} écritures` })}`,
+  BooksTakenBack: ({ month }) => `Remise de la comptabilité annulée (${format.month(month)})`,
   DailyWorkDone: ({ failures, tasks }) => {
     const failed = plural(format.count(failures), {
       one: `${format.number(failures)} échec`,

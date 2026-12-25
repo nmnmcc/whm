@@ -19,6 +19,7 @@ import { AnnouncementId, ArticleId, CategoryId, DownloadId, NetworkIssueId, Pict
 import { Language } from "../Language.ts";
 import { IssueNotice, NetworkIssuePage, NetworkIssueView, NetworkServer } from "../NetworkIssues.ts";
 import { Page } from "../Page.ts";
+import { NewsPlace } from "../Vocabulary.ts";
 import { VisitorAccess, WhileLooking } from "./Access.ts";
 import { Download } from "./Files.ts";
 
@@ -34,9 +35,9 @@ export class ContentApi extends HttpApiGroup.make("content")
   .add(
     /** What is written on the first page. */
     HttpApiEndpoint.get("start", "/start", { query, success: StartView, error }),
-    /** The announcements, the newest first. */
+    /** The announcements that the reader may see, the newest first: all of them, or those for the first page or for feeds. */
     HttpApiEndpoint.get("announcements", "/announcements", {
-      query: { ...query, ...AnnouncementFilter.fields },
+      query: { ...query, ...AnnouncementFilter.fields, place: Schema.optionalKey(NewsPlace) },
       success: Page(AnnouncementView),
       error,
     }),
@@ -52,8 +53,13 @@ export class ContentApi extends HttpApiGroup.make("content")
       params: { id: AnnouncementId },
       query,
       success: AnnouncementPage,
-      error,
+      error: guarded,
     }),
+    /** Notes that an announcement was read, once a day for each visitor. */
+    HttpApiEndpoint.post("countAnnouncementView", "/announcements/:id/views", {
+      params: { id: AnnouncementId },
+      error: guarded,
+    }).annotate(WhileLooking, true),
     /** The categories of the knowledge base that the reader may see, with the articles and files in each. */
     HttpApiEndpoint.get("sections", "/knowledge-base", { query, success: Schema.Array(Section), error }),
     /** A category of the knowledge base with its articles. */

@@ -2,11 +2,21 @@
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 
-import { BooksView } from "../Books.ts";
+import {
+  BooksEntry,
+  BooksEntryFilter,
+  BooksFilter,
+  BooksMonthView,
+  BooksView,
+  BooksYear,
+  BooksYearFilter,
+} from "../Books.ts";
+import { Month } from "../CalendarDate.ts";
 import { DispatchInput, DispatchRecipient, DispatchView } from "../Dispatches.ts";
 import { Forbidden, NotFound, Refused } from "../Errors.ts";
 import { ExportContents, ExportFigure, ExportInput, ExportPreview, ExportView } from "../Exports.ts";
-import { DispatchId, ExportId } from "../Ids.ts";
+import { BooksHandoverId, DispatchId, ExportId } from "../Ids.ts";
+import { Page } from "../Page.ts";
 import { ReportFigure, ReportName, ReportView } from "../Reports.ts";
 import { SpanFilter } from "../Spans.ts";
 import { AreaOfStaff, Confirmed, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
@@ -16,6 +26,7 @@ const error = [Refused, NotFound, Forbidden];
 const params = { name: ReportName };
 const anExport = { id: ExportId };
 const dispatch = { id: DispatchId };
+const month = { month: Month };
 const csv = HttpApiSchema.StreamUint8Array({ contentType: "text/csv" });
 
 export class ReportsApi extends HttpApiGroup.make("reports")
@@ -107,17 +118,49 @@ export class ReportsApi extends HttpApiGroup.make("reports")
       "settings.delete",
     ),
     /** The books are what billing has posted, and belong to it. */
-    HttpApiEndpoint.get("books", "/books", { query: SpanFilter, success: BooksView, error }).annotate(
+    HttpApiEndpoint.get("books", "/books", { query: BooksFilter, success: BooksView, error }).annotate(
       NeedsOfStaff,
       "billing",
     ),
+    /** The months of a year with what was booked in them, and how much of it your accountant does not have yet. */
+    HttpApiEndpoint.get("booksYear", "/books/months", { query: BooksYearFilter, success: BooksYear, error }).annotate(
+      NeedsOfStaff,
+      "billing",
+    ),
+    /** A month: what came in and went out, and what was handed over of it. */
+    HttpApiEndpoint.get("booksMonth", "/books/months/:month", {
+      params: month,
+      success: BooksMonthView,
+      error,
+    }).annotate(NeedsOfStaff, "billing"),
+    /** What was booked in a month with its postings, the newest first, in the language of whoever asks. */
+    HttpApiEndpoint.get("booksEntries", "/books/months/:month/entries", {
+      params: month,
+      query: BooksEntryFilter,
+      success: Page(BooksEntry),
+      error,
+    }).annotate(NeedsOfStaff, "billing"),
+    /**
+     * Notes that your accountant has everything of a month now. What is booked for these days later is then apart from
+     * it, with a file of its own, so that nothing is imported twice. The month has to be over.
+     */
+    HttpApiEndpoint.post("handOverBooks", "/books/months/:month/handovers", {
+      params: month,
+      success: BooksHandoverId,
+      error,
+    }).annotate(NeedsOfStaff, "billing.change"),
+    /** Takes such a note back. What it was about counts as not handed over again. */
+    HttpApiEndpoint.delete("takeBooksBack", "/books/handovers/:id", {
+      params: { id: BooksHandoverId },
+      error,
+    }).annotate(NeedsOfStaff, "billing.change"),
     /** The postings of some days, in the language of whoever asks. */
-    HttpApiEndpoint.get("journal", "/books/journal", { query: SpanFilter, success: csv, error }).annotate(
+    HttpApiEndpoint.get("journal", "/books/journal", { query: BooksFilter, success: csv, error }).annotate(
       NeedsOfStaff,
       "billing",
     ),
     /** The postings of some days as a batch for DATEV, in German. */
-    HttpApiEndpoint.get("datev", "/books/datev", { query: SpanFilter, success: csv, error }).annotate(
+    HttpApiEndpoint.get("datev", "/books/datev", { query: BooksFilter, success: csv, error }).annotate(
       NeedsOfStaff,
       "billing",
     ),

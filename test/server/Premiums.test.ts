@@ -99,10 +99,8 @@ layer(World.layer, { buildPerTest: true })("Names for which the registry wants m
       World.isWith(quoted.domains[0], { premium: true });
       World.isWith(quoted.later[0], { months: 12, amount: 20_000 });
       const forLong = { ...cart, domains: [World.cartDomain("premium.com", { years: 2 })] };
-      assert.deepStrictEqual(yield* refusalOf(inquiry(Store.quote(forLong, guest))), [
-        "domain_not_offered",
-        "domains.0",
-      ]);
+      const [refused] = (yield* inquiry(Store.quote(forLong, guest))).domains;
+      assert.deepStrictEqual(refused?.refusal, { rule: "domain_not_offered" });
 
       yield* Store.confirm(cart);
       const { customer, domain } = yield* World.holding({ name: "premium.com" });
@@ -129,7 +127,9 @@ layer(World.layer, { buildPerTest: true })("Names for which the registry wants m
       yield* search("premium.com");
       const domains = [World.cartDomain("example.com", { years: 2 }), World.cartDomain("premium.com", { years: 2 })];
       const cart = { products: [], renewals: [], renewedServices: [], promotion: null, domains };
-      assert.deepStrictEqual(yield* refusalOf(inquiry(Store.quote(cart, guest))), ["premium_yearly", "domains.1"]);
+      const quoted = yield* inquiry(Store.quote(cart, guest));
+      assert.deepStrictEqual(Array.map(quoted.domains, Struct.get("refusal")), [null, { rule: "premium_yearly" }]);
+      assert.strictEqual(quoted.total, 2400);
     }),
   );
 
@@ -201,10 +201,9 @@ layer(World.layer, { buildPerTest: true })("The last look before an order", (tes
     Effect.gen(function* () {
       yield* World.holding();
       yield* Store.confirm(wanted("free.com"));
-      assert.deepStrictEqual(yield* refusalOf(Store.confirm(wanted("free.com", "example.com"))), [
-        "domain_not_available",
-        "domains.1",
-      ]);
+      const refused = yield* Effect.flip(Store.confirm(wanted("free.com", "example.com")));
+      // It says which one it is, as whoever ordered goes on with another name.
+      World.isWith(refused, { rule: "domain_not_available", part: "domains.1", detail: "example.com" });
     }),
   );
 

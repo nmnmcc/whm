@@ -27,10 +27,11 @@ import { Availability } from "./Availability.ts";
 import { inCycle, pricedOf, type Written } from "./Configuration.ts";
 import { canOrder, Extensions, extraFields, Finds, TermFields } from "./Domains.ts";
 import { FirstYear } from "./FirstYear.ts";
+import { linesOf } from "./Lines.ts";
 import { OrderPart } from "./OrderPart.ts";
 import { OrderSum } from "./OrderSum.ts";
 import { Price } from "./Price.ts";
-import { refusalOf } from "./Quoted.ts";
+import { refusalOf, wholePrice } from "./Quoted.ts";
 import { priceOf, type StoreTexts } from "./Shelf.ts";
 
 interface Context<M> {
@@ -310,7 +311,7 @@ const Coming = <M>(
   return Price(h, {
     props: { cart: priced(written), look },
     view: (quoted) => {
-      const quote = AsyncResult.isSuccess(quoted) ? quoted.value : null;
+      const quote = wholePrice(quoted);
       const other = Option.getOrNull(otherOf(product.offers, written.cycle));
       const refusal = Option.getOrNull(refusalOf(words, quoted));
       const isPending = form.submission._tag === "Pending";
@@ -318,11 +319,15 @@ const Coming = <M>(
         h,
         words,
         texts,
-        { quote, isWaiting: quoted.waiting, referral, toYear: year.href },
+        {
+          quote,
+          lines: quote === null ? [] : linesOf(words, quote),
+          isWaiting: quoted.waiting,
+          referral,
+          toYear: year.href,
+        },
         // What came of pressing the button says the same as the price, and more.
-        form.submission._tag === "Failed"
-          ? Outcome(h, words, form.submission)
-          : refusal !== null && Wrong(h, refusal.text),
+        form.submission._tag === "Failed" ? Outcome(h, words, form.submission) : refusal !== null && Wrong(h, refusal),
         h.div
           .class("order-ways")
           .children(

@@ -47,7 +47,8 @@ export const sendLinks = Effect.fn("GuestTickets.sendLinks")(function* ({ email,
         found,
         Effect.fnUntraced(function* (ticket) {
           const { id } = ticket;
-          const access = { accessKey: yield* GuestKeys.make, accessEndsAt: DateTime.addDuration(now, lifetime) };
+          const accessEndsAt = DateTime.addDuration(now, lifetime);
+          const access = { accessKey: yield* GuestKeys.make, openerKey: null, accessEndsAt };
           yield* writer.update(tickets).set(access).where(eq(tickets.id, id));
           yield* writer.update(ticketAliases).set({ accessKey: null }).where(eq(ticketAliases.ticketId, id));
           yield* mail({ _tag: "Addresses", customerId: null, to: [email] }, { _tag: "TicketLink", ticketId: id });
@@ -88,7 +89,14 @@ export const claim = Effect.fn("GuestTickets.claim")(function* (id: UserId) {
   yield* writer.update(ticketAliases).set({ accessKey: null }).where(inArray(ticketAliases.ticketId, ids));
   yield* writer
     .update(tickets)
-    .set({ customerId: account.id, guestName: null, guestEmail: null, accessKey: null, accessEndsAt: null })
+    .set({
+      customerId: account.id,
+      guestName: null,
+      guestEmail: null,
+      accessKey: null,
+      openerKey: null,
+      accessEndsAt: null,
+    })
     .where(inArray(tickets.id, ids));
   yield* audit({ _tag: "TicketsClaimed", tickets: Array.map(theirs, Struct.get("number")) }, account.id);
 });

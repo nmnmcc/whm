@@ -1,5 +1,5 @@
 import { assert, layer } from "@effect/vitest";
-import { Effect, Fiber, Layer, Schema, Stream, SubscriptionRef } from "effect";
+import { Array, Effect, Fiber, Layer, Schema, Stream, SubscriptionRef } from "effect";
 import { Command, Component, Router, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { HtmlLocator, HtmlPlay } from "effect/ui/html/testing";
@@ -13,12 +13,13 @@ import { Front } from "#components/Front";
 import * as GoingOn from "#components/GoingOn";
 import { Rights } from "#components/Rights";
 import { SessionOver, SessionStanding } from "#components/SessionOver";
+import { Unsaved } from "#components/Unsaved";
 import { Words } from "#components/Words";
 import { Line } from "#domain/Text";
 import { shared } from "#localization/catalogs/de/shared";
 import { StaffRoute } from "#staff/routes";
 
-import { reader, router } from "../support/reader.ts";
+import { frames, reader, router } from "../support/reader.ts";
 
 const Named = Schema.Struct({ name: Line });
 
@@ -32,6 +33,23 @@ const DraftForm = Form.make("DraftForm", { ...options, loses: () => "window" });
 const { CannedReplies: replies, Tickets: tickets } = Router.navigable(StaffRoute);
 
 const Message = UiSchema.TaggedEnum({ Moved: { route: StaffRoute }, Went: {}, Opened: {}, Sent: {} });
+
+/** Every question that was ever asked for, however shortly. */
+const asked = Array.empty<string>();
+const Watching = Html.component({
+  name: "Watching",
+  model: Schema.Null,
+  message: Schema.Never,
+  reads: { unsaved: Unsaved },
+}).make({
+  init: () => null,
+  update: ($) => $.model,
+  view: (h) => {
+    const { asksFor } = h.reads.unsaved;
+    if (asksFor !== "nothing") asked.push(asksFor);
+    return h.span;
+  },
+});
 
 /** A page with a form and a filter. Its address says whether another form is in front of it. */
 const Page = Component.provide(
@@ -59,6 +77,7 @@ const Page = Component.provide(
         h.main(
           h.button.on("click", Message.Went()).children("Weiter"),
           h.button.on("click", Message.Opened()).children("Neu"),
+          Watching(h, {}),
           SessionOver(h, { props: { door: StaffRoute.SignIn.href() } }),
           route._tag === "CannedReplies" &&
             h.div(
@@ -104,6 +123,7 @@ const begin = Effect.gen(function* () {
 });
 
 const services = Layer.mergeAll(
+  frames,
   Rename.toLayer(() => Effect.void),
   router,
   SessionStanding.layer,
@@ -187,9 +207,12 @@ layer(services.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true 
         const play = yield* begin;
         yield* play.click(button("Neu"));
         yield* play.type(textbox("Etikett"), "Wichtig");
+        asked.length = 0;
         yield* play.click(button("Etikett speichern"));
         assert.strictEqual(yield* here, "/admin/canned-replies");
         yield* play.expect(question).toBeAbsent();
+        // Not for a moment either.
+        assert.deepStrictEqual(asked, []);
       }),
     );
 

@@ -10,8 +10,14 @@ your company.
 
 ## Categories
 
-**Help categories** are made first, as everything else stands in one of them. A category can be within another one. In each place
-the small **positions** come first, and what has the same one is sorted by name.
+A category is made first, as everything else stands in one. All of them stand beside the articles under **Support → Help
+articles**, each with the number of its articles, and choosing one shows only those. A category can be within another one. Drag
+them by their handles into the order that readers find them in, or move them with the arrow keys once a handle has the focus and
+the space bar was pressed.
+
+The pencil beside a category leads to its name, its place and its readers. If a change shows articles or files to others than now,
+the form says how many. A category that has something in it can only be deleted if you choose where that goes: its articles, its
+files and the categories within it.
 
 Readers see the outermost categories, each with its five articles that are read most. The page of such a category has everything in
 it, with a part for each category within.
@@ -24,12 +30,21 @@ Each category, article and file says who can see it:
 | ------------------- | ------------------------------------------------------------------------------------------------ |
 | Everyone            | Also visitors and search engines                                                                 |
 | Signed-in customers | Customers and their contacts. A visitor who follows a link to it signs in first and gets it then |
-| Only staff          | Nobody finds it, and whoever has the address is told that nothing is there. Good for a draft     |
+| Only staff          | Nobody finds it, and whoever has the address is told that nothing is there                       |
 
 Nobody sees more of what is in a category than of the category itself: an article for everyone is for customers only as long as it
 stands in a category that is.
 
 ## Articles
+
+A new article is written in one language, and is a **draft** that nobody but staff sees. **Publish** shows it to its readers, and a
+time under **Published from** does that by itself. Until then it is **planned**. Take the time out, and the article is a draft again.
+
+What you save of an article that readers see already is **unpublished**. It has a mark at its language, readers go on seeing the
+text before it, and **Publish** has them see everything that was written since, in all languages at once. **Undo** drops what was
+written in one language.
+
+The list has a view for each state, and says of each article in which languages there is a text.
 
 Texts are written in [Markdown](https://commonmark.org/help/). The buttons above the field set its marks and show how it will
 look. Products, news and the state of the network have the same.
@@ -45,6 +60,19 @@ and each reader once a day. These numbers can be changed under **Views and votes
 elsewhere.
 
 Once somebody can read at least ten articles, their help has a list of the five that are read most.
+
+### Translations
+
+An article has one original, in the language that it was begun in. Every other text is a translation of it and is written beside it,
+paragraph by paragraph. An empty line parts two paragraphs. If the original changes, wsctl shows at the paragraphs concerned what
+they said and what they say now, and calls the translation **outdated** until you have changed these paragraphs, or have chosen **Mark
+as up to date** where nothing has to change. An article with such a translation stands in the view **Outdated translation**. You
+can also save a part of a translation. What is missing in it is shown to whoever goes on with it.
+
+Readers get the outdated translation until you publish a newer one. If they should rather read the original meanwhile, choose
+that for **Shown while a translation is outdated** under **Settings → Help, news and network**.
+
+A translation can be deleted, and the original only together with its article.
 
 ### Settings for mail programs
 
@@ -88,14 +116,39 @@ another one. Its address stays the same.
 
 ## News
 
-News appears at the time that you enter, and not before. A draft is only for staff. Once there is news from more than one month,
-readers can look at each of them, as the clocks of your company show it.
+Under **Support → News** you write what your customers shall know. News begins as a **draft**, which only staff see. **Publish** shows
+it at once, and a time under **Published from** does that by itself. Until then it is **planned**. **Make a draft** takes it back from its
+readers. The list has a view for each state, and drafts and what is planned stand first.
+
+Each language has a tab of its own, and the boxes in the list say in which languages there is a text. Whoever reads another
+language gets one that there is.
+
+News can be for **everyone** or for **signed-in customers**. **Shown in** says where they come across it: on the **news page**, on the
+**home page**, and in the **feed**, which has only what is for everyone. Whoever has its address reads it even if it is shown nowhere.
+
+### What news tells of
+
+**Linked to** leads from a piece of news to the product, the price change or the network issue of which it tells. It is
+chosen already if you begin with **New announcement** on the page of one of them. News that is a draft or planned can wait for that:
+
+- News of a product is published when the product goes on sale.
+- News of a price change is published when customers are told of it, or on the day on which the store has the new prices.
+- News of a network issue is published with the first update that you write about the issue.
+
+If the news has a time of its own that comes first, it is published then. Only staff who may see the product, the price change or
+the network issue read its name.
+
+### What readers find
+
+Once there is news from more than one month, readers can look at each of them, as the clocks of your company show it.
 
 The page of each piece names whoever of your staff has written it, and some of what came shortly before and after it. From there
 readers copy its address or send it by mail. Customers who are signed in switch [news and offers by mail](mail.md#news-and-offers) on and off
 beside the news. The log keeps when they did so.
 
-Programs can follow the news too. Each language has a **feed** in the Atom format, which every feed reader knows. Browsers and
+The list says under **Views** how often each piece was read. Each reader counts once a day.
+
+Programs can follow the news, too. Each language has a **feed** in the Atom format, which every feed reader knows. Browsers and
 readers find it by themselves on the page with the news, where there is also a link to it.
 
 Under **Settings → Help, news and network** you choose the networks on which readers can **share** news. Below each

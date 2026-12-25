@@ -4,6 +4,7 @@ import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
+import { LinkButton } from "#components/Button";
 import { Loaded, LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Figures, Head, Part } from "#components/Record";
@@ -119,6 +120,12 @@ export const PriceChange = Html.component({
                 state: PriceChangeBadge(h, texts, state),
                 about: now === null ? next : `${now} → ${next}`,
                 actions: [
+                  !isOff &&
+                    visit.sees("NewAnnouncement") &&
+                    LinkButton(h, {
+                      label: titles.NewAnnouncement,
+                      href: StaffRoute.NewAnnouncement.href({ search: { priceChange: id } }),
+                    }),
                   state === "planned" &&
                     WithdrawButton(h, {
                       props: {

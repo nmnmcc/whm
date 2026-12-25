@@ -9,7 +9,7 @@ import { Html } from "effect/ui/html";
 import { ToastProvider } from "effect/ui/kit";
 
 import * as Action from "#components/Action";
-import { PlaceForm } from "#components/Address";
+import { OptionalCountryField } from "#components/Address";
 import { IconButton } from "#components/Button";
 import { BareSelect } from "#components/Control";
 import * as Fields from "#components/Fields";
@@ -27,7 +27,6 @@ import { importMegabytes, ImportOrder } from "#domain/api/Imports";
 import { besideFiles } from "#domain/Files";
 import { choiceIn, columnsOf, ImportFile, type ImportNames, ImportPlan, ImportReport } from "#domain/Imports";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
-import { countries } from "#localization/Names";
 
 import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
@@ -159,11 +158,7 @@ const Meaning = <M>(
     onSome: Match.valueTags({
       Words: ({ words: some }) => all(some),
       Named: ({ what }) => all(names[what]),
-      Country: () =>
-        PlaceForm(h, {
-          props: { country: Option.none(), language: words.language },
-          view: ({ codes }) => choosing(countries(words.format, codes)),
-        }),
+      Country: () => OptionalCountryField(h, words, fields, here, { label: there, none: own.unassigned }),
     }),
   });
 };

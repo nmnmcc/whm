@@ -17,15 +17,35 @@ interface Field {
   readonly lines: Array.NonEmptyReadonlyArray<string>;
 }
 
-const fieldsOf = (text: string): ReadonlyArray<Field> =>
-  Array.reduce(String.split(text, /\r\n|\r|\n/), Array.empty<Field>(), (fields, line) => {
-    const [, tag, rest] = /^:(\d{2}[A-Z]?):(.*)$/.exec(line) ?? [];
-    if (tag !== undefined && rest !== undefined) return [...fields, { tag, lines: [rest] }];
-    // What stands around a message says nothing about it.
-    if (/^(-|\{|-?\})/.test(line) || !Array.isReadonlyArrayNonEmpty(fields)) return fields;
-    const last = Array.lastNonEmpty(fields);
-    return [...Array.initNonEmpty(fields), { ...last, lines: Array.append(last.lines, line) }];
+/**
+ * Cuts before each item that begins something new. What stands before the first of those is a part of its own. A part
+ * grows in place, as a statement of a busy year has many thousands of lines.
+ */
+const cut = <A>(items: ReadonlyArray<A>, begins: (item: A) => boolean): ReadonlyArray<Array.NonEmptyReadonlyArray<A>> =>
+  Array.reduce(items, Array.empty<Array.NonEmptyArray<A>>(), (parts, item) => {
+    const last = parts.at(-1);
+    if (last === undefined || begins(item)) parts.push([item]);
+    else last.push(item);
+    return parts;
   });
+
+const tagged = /^:(\d{2}[A-Z]?):(.*)$/;
+
+const fieldsOf = (text: string): ReadonlyArray<Field> => {
+  // What stands around a message says nothing about it.
+  const lines = Array.filter(String.split(text, /\r\n|\r|\n/), (line) => !/^(-|\{|-?\})/.test(line));
+  return Array.getSomes(
+    Array.map(
+      cut(lines, (line) => tagged.test(line)),
+      ([first, ...rest]) => {
+        const [, tag, start] = tagged.exec(first) ?? [];
+        return tag === undefined || start === undefined
+          ? Option.none()
+          : Option.some<Field>({ tag, lines: Array.prepend(rest, start) });
+      },
+    ),
+  );
+};
 
 /** Two digits for the year. A statement is about days that were not long ago. */
 const dayFrom = (written: string) => {
@@ -160,10 +180,6 @@ const statementOf = (fields: ReadonlyArray<Field>): Option.Option<Statement> =>
 
 /** What the messages in a file say, or nothing if there is none. */
 export const read = (text: string): Option.Option<ReadonlyArray<Statement>> => {
-  const messages = Array.reduce(fieldsOf(text), Array.empty<ReadonlyArray<Field>>(), (found, field) =>
-    field.tag === "20" || !Array.isReadonlyArrayNonEmpty(found)
-      ? [...found, [field]]
-      : [...Array.initNonEmpty(found), [...Array.lastNonEmpty(found), field]],
-  );
+  const messages = cut(fieldsOf(text), ({ tag }) => tag === "20");
   return Option.liftPredicate(Array.isReadonlyArrayNonEmpty)(Array.getSomes(Array.map(messages, statementOf)));
 };

@@ -120,14 +120,14 @@ export const CustomerRoute = Route.union({
   }),
   /** What the registry says of a name, such as who has it. */
   Whois: Route.make("/domain-search/:name", { params: { name: HostName } }),
-  Cart: Route.make("/cart"),
-  /** Where the links of affiliates lead. */
   /** The link of an affiliate, which leads on to a product or to the whole store. */
   Referral: Route.make("/a/:code", { params: { code: Line }, search: { to: Schema.optionalKey(ProductPath) } }),
   Checkout: Route.make("/checkout", {
     search: {
       /** What stands in front of the order. */
-      form: Schema.optionalKey(Schema.Literal("signIn")),
+      form: Schema.optionalKey(Schema.Literals(["signIn", "registrant"])),
+      /** The domain of which there is more to choose, also in front of it. */
+      domain: Schema.optionalKey(HostName),
       /** Whoever comes back from another service makes their account with it. */
       with: Schema.optionalKey(Schema.Literal("elsewhere")),
     },
@@ -351,7 +351,6 @@ const open: ReadonlyArray<Name> = [
   "Product",
   "DomainSearch",
   "Whois",
-  "Cart",
   "Referral",
   "Checkout",
   "SignIn",

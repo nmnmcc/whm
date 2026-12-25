@@ -106,7 +106,7 @@ export const Transaction = Html.component({
             view: (form) => {
               const fields = Fields.of(h, words, form);
               return fields.form(
-                admin === null
+                !transaction.isEditable
                   ? fields.text(fields.cell("note"), { label: billing.internalNote })
                   : MoneyFields(
                       h,

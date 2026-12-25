@@ -197,7 +197,7 @@ layer(services)("What visitors find", (test) => {
       const map = yield* answered("/sitemap.xml");
       assert.strictEqual(map.headers.get("content-type"), "application/xml; charset=utf-8");
       assert.include(map.text, "<loc>https://my.example/store/hosting/plan-1</loc>");
-      assert.notInclude(map.text, "/cart");
+      assert.notInclude(map.text, "/checkout");
       const robots = yield* asked("/robots.txt");
       assert.include(robots, "Disallow: /admin");
       assert.include(robots, "Sitemap: https://my.example/sitemap.xml");

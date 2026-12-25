@@ -4,7 +4,7 @@ import { AsyncResult } from "effect/reactivity";
 import { Component, type View } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { blankAddress } from "#components/Address";
+import { blankAddress, OptionalCountryField } from "#components/Address";
 import { formatOptions, PeppolIdFields } from "#components/Electronic";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
@@ -24,7 +24,15 @@ import { PanelPage } from "#domain/PanelLinks";
 import { noNumber } from "#domain/Problem";
 import { AccountNames, isGuarded, Section, type Settings as Rules, usualSeries } from "#domain/Settings";
 import { ShareNetwork } from "#domain/Sharing";
-import { AfterOrder, LockableField, ProfileField, ProjectPart, RegistrationMode, Restart } from "#domain/Vocabulary";
+import {
+  AfterOrder,
+  LockableField,
+  OutdatedText,
+  ProfileField,
+  ProjectPart,
+  RegistrationMode,
+  Restart,
+} from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { gatewayChoices } from "#localization/Cells";
 
@@ -67,6 +75,12 @@ const moneyOf = (accounts: Form.Cell<Accounts, Values>, gateway: string): Form.C
     value: money.value[gateway] ?? "",
     set: (next) => money.set(next === "" ? Record.remove(money.value, gateway) : { ...money.value, [gateway]: next }),
   };
+};
+
+/** The buyers for whose revenue an account is. One for all others has no country. */
+const countryOf = (revenue: Form.Cell<Accounts["revenue"][number], Values>): Form.Cell<string | null, Values> => {
+  const { path, set, value = null } = Form.at(revenue, "country");
+  return { path, value, set: (next) => set(next ?? undefined) };
 };
 
 /** Accounts that nobody has entered yet. */
@@ -628,6 +642,13 @@ export const Settings = Html.component({
                 ...said("shareOn"),
                 options: Array.map(ShareNetwork.literals, (value) => ({ value, label: nameOfNetwork(value) })),
               }),
+              fields.select(cell("outdatedArticles"), {
+                ...said("outdatedArticles"),
+                options: Array.map(OutdatedText.literals, (value) => ({
+                  value,
+                  label: words.messages.vocabulary.outdatedText[value],
+                })),
+              }),
             ),
             group(
               "downloads",
@@ -724,12 +745,14 @@ export const Settings = Html.component({
                       add: ownBooks.addRate,
                       blank: { rate: noNumber, account: "" },
                       entry: (revenue) =>
-                        h.div
-                          .class("columns")
-                          .children(
-                            fields.rate(Form.at(revenue, "rate"), { label: ownBooks.rate }),
-                            fields.text(Form.at(revenue, "account"), { label: ownBooks.account }),
-                          ),
+                        h.div.class("columns columns-s").children(
+                          fields.rate(Form.at(revenue, "rate"), { label: ownBooks.rate }),
+                          OptionalCountryField(h, words, fields, countryOf(revenue), {
+                            label: words.messages.common.country,
+                            none: setup.taxRules.everywhere,
+                          }),
+                          fields.text(Form.at(revenue, "account"), { label: ownBooks.account }),
+                        ),
                     }),
                     account(accounts, "untaxed"),
                     account(accounts, "reverseCharge"),

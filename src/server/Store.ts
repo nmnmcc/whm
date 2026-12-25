@@ -735,15 +735,15 @@ export const confirm = Effect.fn("Store.confirm")(function* ({ domains }: Pick<C
         Array.findFirstIndex(domains, (one) => one.name === name),
         () => 0,
       );
-      const part = `domains.${index}`;
+      const which = { part: `domains.${index}`, detail: name };
       if (domains[index]?.kind === "transfer") {
-        return isPremium ? yield* new Refused({ rule: "domain_not_offered", part }) : undefined;
+        return isPremium ? yield* new Refused({ rule: "domain_not_offered", ...which }) : undefined;
       }
-      if (status === "taken") return yield* new Refused({ rule: "domain_not_available", part });
+      if (status === "taken") return yield* new Refused({ rule: "domain_not_available", ...which });
       if (status === "premium" && (Predicate.isNull(costs) || !sellsPremium)) {
-        return yield* new Refused({ rule: "domain_not_offered", part });
+        return yield* new Refused({ rule: "domain_not_offered", ...which });
       }
-      return isNews ? yield* new Refused({ rule: "price_changed", part }) : undefined;
+      return isNews ? yield* new Refused({ rule: "price_changed", ...which }) : undefined;
     }),
     { discard: true },
   );
@@ -751,11 +751,22 @@ export const confirm = Effect.fn("Store.confirm")(function* ({ domains }: Pick<C
 
 const codes: Limits.Limit = { limit: 60, window: "1 minute" };
 
-/** What a cart costs, without ordering it. */
-export const quote = Effect.fn("Store.quote")(function* (cart: Cart, visitor: Visitor) {
-  // Nobody shall find the codes of promotions by trying.
+/** Nobody shall find the codes of promotions by trying. */
+const limitCodes = Effect.fnUntraced(function* ({ promotion }: Cart) {
   const { ip } = columns(yield* Actor);
-  if (Predicate.isNotNull(cart.promotion)) yield* Limits.allow(["promotion", Limits.visitorOf(ip)], codes);
+  if (Predicate.isNotNull(promotion)) yield* Limits.allow(["promotion", Limits.visitorOf(ip)], codes);
+});
+
+/** Refuses a cart that a visitor cannot order as it is. */
+export const expectOrderable = Effect.fn("Store.expectOrderable")(function* (cart: Cart, visitor: Visitor) {
+  yield* limitCodes(cart);
+  const { buyer } = yield* shopperOf(visitor);
+  yield* Renewals.cart(cart, buyer);
+});
+
+/** What a cart costs without ordering it, and what of it cannot be ordered. */
+export const quote = Effect.fn("Store.quote")(function* (cart: Cart, visitor: Visitor) {
+  yield* limitCodes(cart);
   const { buyer, currency, taxed } = yield* shopperOf(visitor);
-  return yield* CartQuotes.quoteOf(yield* Renewals.cart(cart, buyer), buyer, currency, taxed);
+  return yield* CartQuotes.quoteOf(cart, yield* Renewals.quoted(cart, buyer), buyer, currency, taxed);
 });

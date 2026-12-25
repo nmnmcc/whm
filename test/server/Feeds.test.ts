@@ -2,11 +2,22 @@ import { assert, layer } from "@effect/vitest";
 import { Array, DateTime, Effect, pipe, Stream } from "effect";
 import { Xml } from "effect/encoding";
 
-import * as Content from "#server/Content";
+import type { AnnouncementInput } from "#domain/Content";
+import { NewsPlace } from "#domain/Vocabulary";
+import * as Announcements from "#server/Announcements";
 import * as Feeds from "#server/Feeds";
 import { inquiry, operation } from "#server/Operation";
 
 import * as World from "../support/world.ts";
+
+const news: AnnouncementInput = {
+  title: { en: "Not in the feed" },
+  body: { en: "Text" },
+  publishedAt: null,
+  readers: "everyone",
+  places: NewsPlace.literals,
+  subject: null,
+};
 
 /** What a feed reader finds at a place of the feed. */
 const read = (feed: string, ...path: ReadonlyArray<string>) =>
@@ -29,16 +40,21 @@ layer(World.layer, { buildPerTest: true })("Feeds", (test) => {
       const now = yield* DateTime.now;
       yield* World.setRules({ companyName: "Aoi & Söhne" });
       const id = yield* operation(
-        Content.addAnnouncement({
+        Announcements.add({
+          ...news,
           title: { en: "<b>Osaka</b> & more", de: "Osaka" },
           body: { en: "**New**\u{1} <script>alert(1)</script>" },
-          published: true,
           publishedAt: now,
         }),
       );
-      yield* operation(
-        Content.addAnnouncement({ title: { en: "Draft" }, body: { en: "Text" }, published: false, publishedAt: now }),
-      );
+      const others: ReadonlyArray<Partial<AnnouncementInput>> = [
+        { publishedAt: null },
+        { publishedAt: now, readers: "customers" },
+        { publishedAt: now, places: ["page", "home"] },
+      ];
+      yield* Effect.forEach(others, (values) => operation(Announcements.add({ ...news, ...values })), {
+        discard: true,
+      });
       const feed = yield* inquiry(Feeds.news("fr"));
       const entries = yield* read(feed, "entry");
       assert.lengthOf(entries, 1);

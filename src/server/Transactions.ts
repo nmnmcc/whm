@@ -4,7 +4,7 @@ import { Array, Effect, Option, Order, pipe, Predicate, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import type { CalendarDate } from "#domain/CalendarDate";
-import type { TransactionId } from "#domain/Ids";
+import { BookedId, type TransactionId } from "#domain/Ids";
 import { pageOf, size } from "#domain/Page";
 import {
   kindOf,
@@ -83,7 +83,13 @@ const paidOnAnother = Effect.fnUntraced(function* ({ allocations, paidOn: wrong 
     .where(and(inArray(invoices.id, ids), eq(invoices.paidOn, wrong)));
 });
 
-/** Puts right what was written about money that moved. Of what a processor told, only the note is the staff's own. */
+/** What notes that an accountant has some money in the books of a month. */
+const asHanded = (id: TransactionId) => eq(tables.booksHanded.entryId, BookedId.make(id));
+
+/**
+ * Puts right what was written about money that moved. Of what a processor told or an accountant has, only the note is
+ * the staff's own.
+ */
 export const edit = Effect.fn("Transactions.edit")(function* (id: TransactionId, input: TransactionEdit) {
   const writer = yield* Writer;
   const { today } = yield* Office;
@@ -95,6 +101,9 @@ export const edit = Effect.fn("Transactions.edit")(function* (id: TransactionId,
   const isSame =
     fee === found.fee && gateway === found.gateway && paidOn === found.paidOn && reference === found.reference;
   if (!isSame && Predicate.isNull(found.adminId)) return yield* Ledger.refuse("payment_by_processor");
+  if (!isSame && (yield* writer.$count(tables.booksHanded, asHanded(id))) > 0) {
+    return yield* Ledger.refuse("payment_handed_over");
+  }
   if (paidOn > today) return yield* Ledger.refuse("payment_in_future");
   yield* writer
     .update(tables.transactions)
@@ -245,6 +254,7 @@ export const view = Effect.fn("Transactions.view")(function* (id: TransactionId)
     fee: { amount: fee, currency },
     customer,
     admin: admin?.name ?? null,
+    isEditable: found.adminId !== null && (yield* read.$count(tables.booksHanded, asHanded(id))) === 0,
     credit: credited,
     refundable: kind === "payment" ? (credited === 0 ? left.rest : Amount.min(left.rest, balance)) : Amount.zero,
     invoices: Array.map(allocations, ({ amount: part, invoice }) => ({

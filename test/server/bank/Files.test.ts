@@ -197,6 +197,21 @@ FOR 2042
   );
 });
 
+it.effect(
+  "A statement of a whole busy year is read while somebody waits",
+  () =>
+    Effect.gen(function* () {
+      const movement = ":61:2601020102C12,50NTRFNONREF\n:86:166?00SEPA?20SVWZ+RE 2036?32KANZLEI AYDIN\n";
+      const year = `:20:1\n:25:DE02120300000000202051\n:60F:C260101EUR0,00\n${String.repeat(60_000)(movement)}`;
+      // Nor does an amount that no bank writes hold anything up.
+      const endless = `:61:2601020102C1,${String.repeat(200_000)("0")}1NTRFNONREF\n`;
+      const { movements, unreadable } = yield* only(`${year}${endless}`);
+      assert.deepStrictEqual([movements.length, unreadable], [60_000, 1]);
+    }),
+  // What takes longer with every line would take minutes, and the program answers nobody meanwhile.
+  { timeout: 20_000 },
+);
+
 it.effect("What no bank has written is refused", () =>
   Effect.gen(function* () {
     for (const text of ["", "Date;Amount", "<html><body/></html>", "<Document><A><B/></A>", ":20:X\n:25:1\n:86:x"]) {

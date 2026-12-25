@@ -422,6 +422,15 @@ export const vocabulary: Messages["vocabulary"] = {
     customers: "Clientes conectados",
     nobody: "Só a equipe",
   },
+  newsPlace: {
+    page: "Página de novidades",
+    home: "Página inicial",
+    feed: "Feed",
+  },
+  outdatedText: {
+    translation: "Tradução desatualizada",
+    original: "Original",
+  },
   serverPart: {
     web: "Web",
     mail: "E-mail",

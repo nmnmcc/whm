@@ -8,7 +8,7 @@ import { ProductId } from "#domain/Ids";
 import { DomainSource, Look, type StoreProduct } from "#domain/Store";
 import type { HostName } from "#domain/Text";
 
-import { Item } from "../../Basket.ts";
+import { NewItem } from "../../Basket.ts";
 import type { Wanted } from "./Trial.ts";
 
 const { authCode, extras, language, name, years } = KeptDomain.fields;
@@ -43,8 +43,8 @@ export type Written = typeof Configuration.Encoded;
 /** What the configuration is about. */
 export const Subject = Schema.Struct({
   productId: CartProduct.fields.productId,
-  shelf: Item.fields.shelf,
-  name: Item.fields.name,
+  shelf: NewItem.fields.shelf,
+  name: NewItem.fields.name,
   look: Look,
 });
 export type Subject = typeof Subject.Type;

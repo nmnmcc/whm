@@ -1,11 +1,12 @@
 /** What is there to be put into an answer: canned replies as they read in the ticket, and links to the help. */
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Struct } from "effect";
+import { Array, DateTime, Effect, Struct } from "effect";
 
 import type { AdminId, TicketId } from "#domain/Ids";
 import type { ReadyFilter } from "#domain/Support";
 import type { Readers } from "#domain/Vocabulary";
-import * as Content from "#server/Content";
+import * as Articles from "#server/Articles";
+import * as Categories from "#server/Categories";
 import { inquiry, operation } from "#server/Operation";
 import * as ReadyTexts from "#server/ReadyTexts";
 import * as Support from "#server/Support";
@@ -24,18 +25,19 @@ const addReply = (name: string, message: string, category = "") =>
   operation(Support.addCannedReply({ category, name, message: { en: message } }));
 
 const addSection = (name: string) =>
-  operation(Content.addCategory({ name: { en: name }, parentId: null, readers: "everyone", position: 0 }));
+  operation(Categories.add({ name: { en: name }, parentId: null, readers: "everyone", position: 0 }));
 
 const addArticle = (title: string, readers: Readers) =>
   Effect.flatMap(addSection(title), (categoryId) =>
     operation(
-      Content.addArticle({
+      Articles.add({
         title: { en: title },
         body: { en: `**${title}** and names with ümlauts.` },
         categoryId,
         readers,
         position: 0,
         tags: [],
+        publishedAt: DateTime.makeUnsafe(0),
       }),
     ),
   );

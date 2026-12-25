@@ -2,26 +2,21 @@ import { assert, layer } from "@effect/vitest";
 import { Array, DateTime, Effect, Predicate, Schema, Struct } from "effect";
 import { TestClock } from "effect/testing";
 
-import {
-  type AnnouncementInput,
-  type ArticleEntry,
-  type ArticleInput,
-  ArticleView,
-  type CategoryInput,
-  Section,
-} from "#domain/Content";
+import { type ArticleEntry, type ArticleInput, ArticleView, type CategoryInput, Section } from "#domain/Content";
 import { type DownloadInput, pathOf } from "#domain/Downloads";
 import type { ArticleId, CategoryId, CustomerId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import { Tag } from "#domain/Text";
-import type { Found, Translated } from "#domain/Translated";
+import type { Translated } from "#domain/Translated";
+import * as Articles from "#server/Articles";
+import * as Categories from "#server/Categories";
 import * as Content from "#server/Content";
 import { Database } from "#server/database/Database";
 import * as Downloads from "#server/Downloads";
 import { inquiry, known, operation } from "#server/Operation";
 import type { Reader } from "#server/Readers";
 
-import { addAdmin, answerOf, as, asAdmin } from "../support/desk.ts";
+import { answerOf, as } from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
 const category = (name: string, values: Partial<CategoryInput> = {}): CategoryInput => ({
@@ -33,25 +28,24 @@ const category = (name: string, values: Partial<CategoryInput> = {}): CategoryIn
 });
 
 const addCategory = (name: string, values?: Partial<CategoryInput>) =>
-  operation(Content.addCategory(category(name, values)));
+  operation(Categories.add(category(name, values)));
 
 const move = (id: CategoryId, parentId: CategoryId) =>
-  answerOf(operation(Content.editCategory(id, category("Moved", { parentId }))));
+  answerOf(operation(Categories.edit(id, category("Moved", { parentId }))));
 
 const addArticle = (categoryId: CategoryId, title: Translated, values: Partial<ArticleInput> = {}) =>
   operation(
-    Content.addArticle({
+    Articles.add({
       categoryId,
       title,
       body: { en: "Text" },
       readers: "everyone",
       position: 0,
       tags: [],
+      publishedAt: DateTime.makeUnsafe(0),
       ...values,
     }),
   );
-
-const textOf = ({ text }: Found) => text;
 
 const from = (ip: string) => as({ _tag: "Guest", ip });
 
@@ -100,87 +94,7 @@ const counted = (id: ArticleId) =>
     Struct.pick(["useful", "useless", "views"]),
   );
 
-const publish = (title: string, at: string, published = true) =>
-  operation(
-    Content.addAnnouncement({
-      title: { en: title },
-      body: { en: "Text" },
-      published,
-      publishedAt: DateTime.makeUnsafe(at),
-    }),
-  );
-
 layer(World.layer, { buildPerTest: true })("Content", (test) => {
-  test.effect("shows announcements when their time has come", () =>
-    Effect.gen(function* () {
-      const now = yield* DateTime.now;
-      const announce = (title: string, values: Partial<AnnouncementInput> = {}) =>
-        operation(
-          Content.addAnnouncement({
-            title: { de: title },
-            body: { de: "Text" },
-            published: true,
-            publishedAt: now,
-            ...values,
-          }),
-        );
-      const id = yield* announce("Heute");
-      yield* announce("Gestern", { publishedAt: DateTime.subtract(now, { days: 1 }) });
-      const draft = yield* announce("Entwurf", { published: false });
-      const planned = yield* announce("Morgen", { publishedAt: DateTime.add(now, { days: 1 }) });
-      const titles = Effect.map(inquiry(Content.announcementList("ja")), ({ entries }) =>
-        Array.map(entries, ({ title }) => textOf(title)),
-      );
-      assert.deepStrictEqual(yield* titles, ["Heute", "Gestern"]);
-      assert.strictEqual(yield* answerOf(inquiry(Content.announcement(draft, "de"))), "NotFound");
-      assert.strictEqual(yield* answerOf(inquiry(Content.announcement(planned, "de"))), "NotFound");
-      const { entries } = yield* inquiry(Content.announcementList("ja", { before: id }));
-      assert.lengthOf(entries, 1);
-      yield* World.setDay("2025-01-17");
-      assert.deepStrictEqual(yield* titles, ["Morgen", "Heute", "Gestern"]);
-      assert.lengthOf((yield* inquiry(Content.announcementRecords())).entries, 4);
-    }),
-  );
-
-  test.effect("keeps the news by months, as the clocks of the operator show them", () =>
-    Effect.gen(function* () {
-      yield* World.setRules({ timeZone: "Asia/Tokyo" });
-      yield* publish("Old", "2024-12-31T14:59:00Z");
-      yield* publish("New year", "2024-12-31T15:00:00Z");
-      yield* publish("Second", "2025-01-03T00:00:00Z");
-      yield* publish("Draft", "2024-11-03T00:00:00Z", false);
-      yield* publish("Later", "2025-03-03T00:00:00Z");
-      assert.deepStrictEqual(yield* inquiry(Content.announcementMonths), [
-        { month: "2025-01", announcements: 2 },
-        { month: "2024-12", announcements: 1 },
-      ]);
-      const { entries } = yield* inquiry(Content.announcementList("en", { month: "2025-01" }));
-      assert.deepStrictEqual(
-        Array.map(entries, ({ title }) => title.text),
-        ["Second", "New year"],
-      );
-    }),
-  );
-
-  test.effect("names who has written a piece of news, and what came shortly before and after it", () =>
-    Effect.gen(function* () {
-      const ada = yield* addAdmin("Ada");
-      const days = ["01", "02", "03", "04", "05", "06", "07"];
-      const ids = yield* Effect.forEach(days, (day) => publish(day, `2025-01-${day}T00:00:00Z`).pipe(asAdmin(ada)));
-      yield* publish("Draft", "2025-01-04T00:00:00Z", false);
-      yield* World.setDay("2025-01-08");
-      const around = (index: number) =>
-        Effect.map(
-          inquiry(Content.announcement(ids[index] ?? assert.fail("There are not so many."), "en")),
-          ({ author, others }) => [author, ...Array.map(others, ({ title }) => title.text)],
-        );
-      assert.deepStrictEqual(yield* around(3), ["Ada", "06", "05", "03", "02"]);
-      // The latest has only older ones beside it, and the first only newer ones.
-      assert.deepStrictEqual(yield* around(6), ["Ada", "06", "05", "04", "03"]);
-      assert.deepStrictEqual(yield* around(0), ["Ada", "03", "02"]);
-    }),
-  );
-
   test.effect("says in which language a text is if there is none in that of the reader", () =>
     Effect.gen(function* () {
       yield* World.setRules({ language: "de" });
@@ -277,8 +191,8 @@ layer(World.layer, { buildPerTest: true })("Content", (test) => {
       const seldom = yield* addArticle(id, { en: "One, read seldom" }, { tags: [mail, dns] });
       const often = yield* addArticle(id, { en: "One, read often" }, { tags: [mail] });
       yield* addArticle(id, { en: "Both" }, { tags: [spam, mail, dns] });
-      yield* operation(Content.setCounts(often, { views: 40, useful: 3, useless: 1 }));
-      yield* operation(Content.setCounts(seldom, { views: 4, useful: 0, useless: 0 }));
+      yield* operation(Articles.setCounts(often, { views: 40, useful: 3, useless: 1 }));
+      yield* operation(Articles.setCounts(seldom, { views: 4, useful: 0, useless: 0 }));
       const { related } = yield* inquiry(Content.article(own, stranger()));
       assert.deepStrictEqual(titlesOf(related), ["Both", "One, read often", "One, read seldom"]);
       assert.deepStrictEqual((yield* inquiry(Content.article(often, stranger()))).votes, { useful: 3, useless: 1 });

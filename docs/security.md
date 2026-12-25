@@ -62,7 +62,9 @@ seeing services and domains, and nothing that costs or changes something.
   add-ons, the domain of this name, and the tickets and projects about the service. Whoever is limited like that finds
   nothing else, neither in lists and sums nor in the search or by an address that they know, and gets no copies of mails about
   anything else. Only permissions about services, domains, tickets and projects go together with it, as invoices, mails and
-  members are about the whole account. A ticket about nothing in particular is seen by the member who opened it.
+  members are about the whole account. A ticket about nothing in particular is seen by the member who opened it. Some panels,
+  such as Enhance and Pterodactyl, know a customer as one user, who gets into all that the customer has there. Whoever is
+  limited is not signed in to such a panel and does not choose its password.
 - **Access until** is the last day. On the day after, wsctl lets the member in no more, also where they are signed in, sends them no
   more copies, and takes their mails as those of a stranger. They stay in the list as **Access ended**, and get in again once the
   owner chooses a later day.
@@ -157,7 +159,10 @@ them in there. The page does not say which of both it will be: only the mail doe
 
 Somebody new says who they are at the checkout, on the same page as everything else about the order, and the account is
 made with it. If the order is refused, for example because a price has changed in the meantime, there is no account
-either. Only where you **require a confirmed e-mail address** does the account come before the order.
+either. Nobody chooses a password there. The browser with which they ordered is signed in, and from then on they come back with
+a [code from a mail](#signing-in), and can choose a password in **Sign-in and security**, once the address is confirmed.
+Only where you **require a confirmed e-mail address** does the account come before the order. If the address has an account
+already, the page asks them to sign in, and the order goes on with what they had filled in.
 
 In **Settings → Blocked mail domains** you turn away addresses of providers that only give out throwaway mailboxes,
 with everything below those domains. It counts how often somebody has tried. It holds for new accounts, for somebody new who
@@ -481,12 +486,18 @@ account at a time like that. Working for the customer counts as being there as s
 Whoever only looks changes nothing. The buttons are off, and the server refuses each call that would change something, whatever
 sends it.
 
+Whoever can change something does so by the rules for customers. What the operator does not let customers do, such as to
+cancel a service or to reinstall a server, staff cannot do there either; they do it on their own pages.
+
 Some things are for the customer alone, and staff cannot do them there even if they can change something:
 
 - let somebody in, change what a member may do or who gets copies, answer a request for permission, or take the account over,
 - see or change how somebody signs in, or read the mails about that,
 - whatever a customer is [asked for again](#before-what-weighs-much), such as seeing a transfer code or changing where money
-  goes.
+  goes,
+- add a way to pay that only its holder can give, such as a bank account into which they sign in.
+
+A charge of a kept way to pay that staff start there is told to the provider as one that the customer did not start.
 
 Staff do the first two on their own pages, with permissions of their own, where they are asked themselves.
 
@@ -758,8 +769,12 @@ issuer of a service to sign in with, or the address that a plugin speaks to has 
 that system.
 
 Each ticket of a guest has a key of its own, which is in the links of its mails and is sealed in the database. It stops
-working when the ticket gets a customer, and when the guest [asks for another link](support.md#who-sees-a-ticket). Where tickets are merged, the key of the other one goes on only if both are of the
-same guest.
+working when the ticket gets a customer, and when the guest [asks for another link](support.md#who-sees-a-ticket). Where
+tickets are merged, the key of the other one goes on only if both are of the same guest.
+
+Whoever writes without an account can type any address. So the form gives them another key than the one in the mails, which
+reads that ticket as they wrote it. It ends once another ticket is merged with it, either way round: what others wrote is
+only for who reads the mail at the address.
 
 If wsctl itself fails, staff read only that it did. The cause is in [the log](operating.md#watching-it), where
 passwords, keys and one-time links are left out, as are the values in queries to the database. Some systems repeat what they

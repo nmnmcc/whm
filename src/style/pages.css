@@ -820,11 +820,86 @@
   display: grid;
   gap: 1rem 1.5rem;
 
+  @media (width >= 840px) {
+    grid-template-columns: 13rem minmax(0, 1fr);
+  }
+}
+.order-part-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+
   & > h2 {
     font: 700 var(--size-20) var(--face);
   }
   @media (width >= 840px) {
-    grid-template-columns: 13rem minmax(0, 1fr);
+    display: grid;
+    align-content: start;
+    justify-items: start;
+  }
+}
+/* The fields of a part, two side by side where there is room, whatever they were put together from. */
+.order-fields {
+  display: grid;
+  gap: var(--gap-m) 1.5rem;
+
+  @media (width >= 600px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  & :is(.stack, .columns) {
+    display: contents;
+  }
+}
+/* What cannot be ordered as it is, until something else takes its place. */
+.order-wrong {
+  padding: 1rem;
+  outline: 2px solid var(--red);
+}
+/* What a line comes to, and below it what takes it away. */
+.line-end {
+  display: grid;
+  justify-items: end;
+
+  & > .button-text {
+    min-block-size: 1.5rem;
+    color: var(--dim);
+    font: 400 var(--size-14) var(--face);
+    text-decoration: underline;
+  }
+}
+/* Where a line of the cart is a block, what takes it out stands below what it costs. */
+@container list (width < 40em) {
+  .cart-lines tbody td {
+    &:nth-child(2) {
+      grid-column: 1;
+      grid-row: 2;
+    }
+    &:last-child {
+      grid-column: -2;
+      grid-row: 2;
+      justify-self: end;
+    }
+  }
+}
+/* A code with the button for it, which stand beside each other on every screen, whatever is said below the code. */
+.row-code {
+  flex-wrap: nowrap;
+  align-items: start;
+
+  & > .field {
+    flex: 1;
+    min-inline-size: 0;
+  }
+  & > button {
+    flex: none;
+    min-block-size: 3rem;
+    /* As high as the name of the field is, where one is seen. */
+    margin-block-start: 1.625rem;
+  }
+  .unlabelled & > button {
+    margin: 0;
   }
 }
 .order-ticks > * {

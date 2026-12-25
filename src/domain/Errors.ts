@@ -105,6 +105,7 @@ export const ProgramRule = Schema.Literals([
   "amount_exceeds_balance",
   "amount_exceeds_credit",
   "amount_not_positive",
+  "article_original",
   "attachment_refused",
   "attachments_too_many",
   "backup_key_missing",
@@ -114,7 +115,9 @@ export const ProgramRule = Schema.Literals([
   "text_places_wrong",
   "auth_code_required",
   "block_own_address",
+  "books_month_running",
   "books_not_set_up",
+  "books_nothing_open",
   "books_rate_without_account",
   "campaign_not_in_state",
   "cancellation_not_offered",
@@ -191,6 +194,7 @@ export const ProgramRule = Schema.Literals([
   "module_settings_incomplete",
   "module_unavailable",
   "module_unreachable",
+  "news_subject_out",
   "nothing_to_invoice",
   "number_given",
   "numbers_alike",
@@ -212,6 +216,7 @@ export const ProgramRule = Schema.Literals([
   "pay_method_removal_closed",
   "gateway_not_chosen",
   "payment_by_processor",
+  "payment_handed_over",
   "payment_currency_wrong",
   "payment_declined",
   "payment_in_future",
@@ -373,13 +378,19 @@ const spoken = {
   message: Schema.String.pipe(Schema.withConstructorDefault(Effect.succeed(""))),
 };
 
+/** Why something is not possible. */
+export const Reason = Schema.Struct({
+  rule: Rule,
+  /** What an outside system said, if it was the one that refused, or the name that is wrong. */
+  detail: Schema.optionalKey(Schema.String),
+});
+export type Reason = typeof Reason.Type;
+
 /** The operation breaks a rule; nothing was changed. */
 export class Refused extends Schema.TaggedError<Refused, { readonly brand: unique symbol }>()(
   "Refused",
   {
-    rule: Rule,
-    /** What an outside system said, if it was the one that refused, or the name that is wrong. */
-    detail: Schema.optionalKey(Schema.String),
+    ...Reason.fields,
     /** The path to the part of what was sent that it is about, such as `products.1`, if there are several. */
     part: Schema.optionalKey(Schema.String),
     /** How often it can be tried again, if that is counted. */
