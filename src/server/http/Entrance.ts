@@ -140,7 +140,7 @@ export const EntranceLive = HttpApiBuilder.group(Api, "entrance", (handlers) =>
       Effect.flatMap(asStranger(Entrance.signInWithPasskey(realm, payload)), (token) => enter(realm, token)),
     confirm: ({ params: { realm }, payload }) =>
       Effect.flatMap(HttpApiBuilder.securityDecode(cookies[realm]), (token) =>
-        asStranger(Entrance.confirm(realm, token, payload)),
+        asStranger(Entrance.confirm(token, payload)),
       ),
     signOut: ({ params: { realm } }) => Effect.andThen(leave(realm), forget(realm)),
     requestReset: ({ payload: { email } }) => asStranger(Entrance.requestReset(email)),
@@ -152,6 +152,9 @@ export const EntranceLive = HttpApiBuilder.group(Api, "entrance", (handlers) =>
       }),
     keepLink: ({ query: { token } }) => Effect.andThen(beyond, inquiry(Credentials.keepLink(token))),
     keepSecondStep: ({ payload: { token } }) => asStranger(operation(Credentials.keepByLink(token))),
+    returnLink: ({ query: { token } }) => Effect.andThen(beyond, inquiry(Credentials.returnLink(token))),
+    restoreEmail: ({ payload: { token } }) => Effect.flatMap(asStranger(Entrance.restoreEmail(token)), keepUnderWay),
+    entryLinkEnd: ({ query: { token } }) => Effect.andThen(beyond, inquiry(EntryLinks.endOf(token))),
     enter: ({ payload }) =>
       Effect.flatMap(asStranger(operation(EntryLinks.follow(payload.token))), (token) => enter("customer", token)),
     isInstallable: ({ query }) => Installations.isOpenTo(query.token),

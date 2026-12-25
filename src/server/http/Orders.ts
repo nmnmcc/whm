@@ -1,15 +1,17 @@
 import { Effect } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
-import { CurrentCustomer } from "#domain/api/Access";
+import { CurrentCustomer, CurrentStaff } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
 import type { OrderId } from "#domain/Ids";
 import type { Withdrawal } from "#domain/Orders";
 
 import * as Acceptance from "../Acceptance.ts";
+import * as Exports from "../Exports.ts";
 import * as Judging from "../Judging.ts";
 import { inquiry, operation } from "../Operation.ts";
 import * as OrderLabels from "../OrderLabels.ts";
+import * as OrderList from "../OrderList.ts";
 import * as Orders from "../Orders.ts";
 import * as Several from "../Several.ts";
 import * as Store from "../Store.ts";
@@ -54,7 +56,10 @@ const on = <A, E, R>(id: OrderId, effect: Effect.Effect<A, E, R>) => operation(O
 
 export const StaffOrdersLive = HttpApiBuilder.group(Api, "staffOrders", (handlers) =>
   handlers.handleAll({
-    list: ({ query }) => inquiry(Orders.staffList(query)),
+    list: ({ query }) => inquiry(OrderList.list(query)),
+    counts: ({ query }) => inquiry(OrderList.counts(query)),
+    file: ({ query }) =>
+      Effect.flatMap(CurrentStaff, ({ session }) => Effect.map(inquiry(Exports.ofOrders(query, session)), send)),
     get: ({ params }) => inquiry(Orders.staffView(params.id)),
     names: ({ params }) => Judging.namesIn(params.id),
     accept: ({ params: { id }, payload }) => on(id, Acceptance.accept(id, payload)),
@@ -73,6 +78,8 @@ export const StaffOrdersLive = HttpApiBuilder.group(Api, "staffOrders", (handler
         Several.each(orders, (id) => on(id, Withdrawals.withdraw(id, withdrawal))),
       ),
     removeSeveral: ({ payload }) => Several.each(payload.orders, (id) => on(id, Withdrawals.remove(id))),
+    labelSeveral: ({ payload: { labelId, orders } }) =>
+      Several.each(orders, (id) => on(id, OrderLabels.give(id, labelId))),
     labels: () => inquiry(OrderLabels.list),
     addLabel: ({ payload }) => operation(OrderLabels.add(payload)),
     editLabel: ({ params, payload }) => operation(OrderLabels.edit(params.id, payload)),

@@ -1,6 +1,6 @@
 /** From a cart to services, domains and the invoice that pays for them. */
-import { and, desc, eq, exists, inArray, isNull, or, type SQL, sql } from "drizzle-orm";
-import { Array, Effect, Equal, Option, pipe, Predicate, Redacted, Result, String, Struct } from "effect";
+import { and, eq, exists, inArray, sql } from "drizzle-orm";
+import { Array, Effect, Equal, HashMap, Option, pipe, Predicate, Redacted, Result, String, Struct } from "effect";
 
 import type { CustomerSession } from "#domain/Access";
 import * as Amount from "#domain/Amount";
@@ -22,14 +22,11 @@ import {
   type OrderNotes,
   type OrderPart,
   type OrderSelection,
-  OrderSequence,
   type OrderSummary,
   type OrderView,
-  type PaymentState,
   type Placement,
   type Placer,
   type RenewalOrder,
-  type StaffOrderFilter,
   type StaffOrderView,
   statusesIn,
 } from "#domain/Orders";
@@ -57,9 +54,8 @@ import * as Corrections from "./Corrections.ts";
 import { isVerified } from "./Credentials.ts";
 import * as CustomFields from "./CustomFields.ts";
 import { Database, Writer } from "./database/Database.ts";
-import { ordered as inSequence } from "./database/Ordered.ts";
 import * as tables from "./database/schema/index.ts";
-import { after, given, inAnyLanguage, isFrom, matching, searchable } from "./database/Search.ts";
+import { after, given, inAnyLanguage, matching, searchable } from "./database/Search.ts";
 import * as Domains from "./Domains.ts";
 import * as Failures from "./Failures.ts";
 import * as Invoices from "./Invoices.ts";
@@ -513,6 +509,71 @@ const isOf =
 /** How many of the different things in an order a list names. */
 const mentioned = 3;
 
+/** What a list reads of an order to name what is in it. */
+const ofContents = {
+  invoice: {
+    ...ofInvoice,
+    with: { items: { ...ofPurchase, columns: { ...ofPurchase.columns, kind: true } } },
+  },
+  services: { ...ofService, columns: { ...ofService.columns, quantity: true }, orderBy: { id: "asc" } },
+  domains: { columns: { id: true, name: true, kind: true, years: true }, orderBy: { id: "asc" } },
+  upgrade: ofChange,
+} as const;
+
+const withContents = Effect.fnUntraced(function* (ids: ReadonlyArray<OrderId>) {
+  const { read } = yield* Database;
+  return yield* read.query.orders.findMany({
+    where: { id: { in: [...ids] } },
+    columns: { id: true, customerId: true },
+    with: ofContents,
+  });
+});
+type WithContents = Effect.Success<ReturnType<typeof withContents>>[number];
+
+/** What is in an order, and what it is for. */
+const contentsOf = (
+  customerId: CustomerId,
+  { domains, invoice, services, upgrade: change }: Pick<WithContents, keyof typeof ofContents>,
+): Pick<OrderEntry, "about" | "contents"> => {
+  const isOwn = isOf(customerId);
+  const upgrade = change !== null && isOwn(change.service) ? change : null;
+  const own = new Set<DomainId | ServiceId>(Array.map([...services, ...domains], Struct.get("id")));
+  const lines = invoice?.items ?? [];
+  const contents = Array.dedupeWith(
+    [
+      ...Array.map(services, (service): OrderContent => ({
+        _tag: "Service",
+        product: itemName(service),
+        quantity: service.quantity,
+      })),
+      ...Array.map(domains, ({ kind, years }): OrderContent => ({ _tag: "Domain", kind, years })),
+      ...(upgrade === null ? [] : [OrderContent.cases.Change.make(changeFrom(upgrade))]),
+      // What an order renews is only on its invoice.
+      ...Array.flatMap(lines, ({ domain, kind, service }): ReadonlyArray<OrderContent> => {
+        if (kind === "domain_renew" && isOwn(domain)) return [{ _tag: "DomainRenewal" }];
+        return kind === "service" && isOwn(service) && !own.has(service.id)
+          ? [{ _tag: "ServiceRenewal", product: itemName(service) }]
+          : [];
+      }),
+    ],
+    Equal.equals,
+  );
+  return {
+    contents: { first: Array.take(contents, mentioned), count: contents.length },
+    about: purchasesIn(customerId, lines, [
+      ...Array.map(services, aboutService),
+      ...Array.map(domains, aboutDomain),
+      ...(upgrade === null ? [] : [aboutService(upgrade.service)]),
+    ]),
+  };
+};
+
+/** The same of some orders of any customers, by the order. */
+export const contentsIn = (ids: ReadonlyArray<OrderId>) =>
+  Effect.map(withContents(ids), (found) =>
+    HashMap.fromIterable(Array.map(found, (order) => [order.id, contentsOf(order.customerId, order)] as const)),
+  );
+
 /** The orders of the account that are asked for, the newest first: so many of them at most, or all. */
 const select = Effect.fnUntraced(function* (
   { about, from, part, search = "", until }: OrderSelection,
@@ -521,7 +582,6 @@ const select = Effect.fnUntraced(function* (
 ) {
   const { read } = yield* Database;
   const { currency, customer } = yield* Account;
-  const isOwn = isOf(customer.id);
   const isNamed = { RAW: ({ name }: typeof tables.products) => given(matching(search, inAnyLanguage(name))) };
   const found = yield* read.query.orders.findMany({
     where: {
@@ -555,55 +615,18 @@ const select = Effect.fnUntraced(function* (
       ),
     },
     columns: { id: true, number: true, status: true, total: true, placedOn: true },
-    with: {
-      invoice: {
-        ...ofInvoice,
-        with: { items: { ...ofPurchase, columns: { ...ofPurchase.columns, kind: true } } },
-      },
-      services: { ...ofService, columns: { ...ofService.columns, quantity: true }, orderBy: { id: "asc" } },
-      domains: { columns: { id: true, name: true, kind: true, years: true }, orderBy: { id: "asc" } },
-      upgrade: ofChange,
-    },
+    with: ofContents,
     orderBy: { id: "desc" },
     ...(limit === undefined ? {} : { limit }),
   });
   const money = Struct.pick(currency, ["code", "decimals"]);
-  return Array.map(found, ({ domains, invoice, services, total: amount, upgrade: change, ...order }): OrderEntry => {
-    const upgrade = change !== null && isOwn(change.service) ? change : null;
-    const own = new Set<DomainId | ServiceId>(Array.map([...services, ...domains], Struct.get("id")));
-    const lines = invoice?.items ?? [];
-    const contents = Array.dedupeWith(
-      [
-        ...Array.map(services, (service): OrderContent => ({
-          _tag: "Service",
-          product: itemName(service),
-          quantity: service.quantity,
-        })),
-        ...Array.map(domains, ({ kind, years }): OrderContent => ({ _tag: "Domain", kind, years })),
-        ...(upgrade === null ? [] : [OrderContent.cases.Change.make(changeFrom(upgrade))]),
-        // What an order renews is only on its invoice.
-        ...Array.flatMap(lines, ({ domain, kind, service }): ReadonlyArray<OrderContent> => {
-          if (kind === "domain_renew" && isOwn(domain)) return [{ _tag: "DomainRenewal" }];
-          return kind === "service" && isOwn(service) && !own.has(service.id)
-            ? [{ _tag: "ServiceRenewal", product: itemName(service) }]
-            : [];
-        }),
-      ],
-      Equal.equals,
-    );
-    return {
-      ...order,
-      status: toldStatus(order),
-      invoice: invoice === null ? null : Struct.omit(invoice, ["items"]),
-      total: { amount, currency: money },
-      contents: { first: Array.take(contents, mentioned), count: contents.length },
-      about: purchasesIn(customer.id, lines, [
-        ...Array.map(services, aboutService),
-        ...Array.map(domains, aboutDomain),
-        ...(upgrade === null ? [] : [aboutService(upgrade.service)]),
-      ]),
-    };
-  });
+  return Array.map(found, ({ domains, invoice, services, total: amount, upgrade, ...order }): OrderEntry => ({
+    ...order,
+    status: toldStatus(order),
+    invoice: invoice === null ? null : Struct.omit(invoice, ["items"]),
+    total: { amount, currency: money },
+    ...contentsOf(customer.id, { domains, invoice, services, upgrade }),
+  }));
 });
 
 /** The orders of the account, the newest first. */
@@ -655,7 +678,7 @@ export const file = Effect.fn("Orders.file")(function* (session: CustomerSession
 });
 
 /** Who placed an order, as far as they are still known. */
-const placerOf = (
+export const placerOf = (
   admin: { readonly name: string } | null,
   user: { readonly id: UserId; readonly name: string } | null,
   ownerId: UserId | null,
@@ -663,122 +686,6 @@ const placerOf = (
   if (admin !== null) return { as: "staff", name: admin.name };
   return user === null ? null : { as: user.id === ownerId ? "owner" : "contact", name: user.name };
 };
-
-/** What the invoice of an order has to be, for each answer to whether it is paid. */
-const paying: Readonly<Record<PaymentState, SQL | undefined>> = {
-  paid: eq(tables.invoices.status, "paid"),
-  unpaid: inArray(tables.invoices.status, ["draft", "unpaid"]),
-  none: or(isNull(tables.invoices.id), inArray(tables.invoices.status, ["cancelled", "refunded"])),
-};
-
-/** Finds orders by their number, their customer, or a domain in them. */
-const mentioning = Effect.fnUntraced(function* (search: string) {
-  const { read } = yield* Database;
-  const { customers, domains, orders, services } = tables;
-  return or(
-    matching(search, searchable.order(orders)),
-    inArray(
-      orders.customerId,
-      read
-        .select({ id: customers.id })
-        .from(customers)
-        .where(matching(search, searchable.customer(customers))),
-    ),
-    inArray(
-      orders.id,
-      read
-        .select({ id: services.orderId })
-        .from(services)
-        .where(matching(search, searchable.service(services))),
-    ),
-    inArray(
-      orders.id,
-      read
-        .select({ id: domains.orderId })
-        .from(domains)
-        .where(matching(search, searchable.domain(domains))),
-    ),
-  );
-});
-
-type StaffOrderSelection = Omit<StaffOrderFilter, "before" | "order">;
-
-/** What a filter asks of orders and their invoices. */
-const meant = Effect.fnUntraced(function* (filter: StaffOrderSelection) {
-  const { customerId, labelId, network, payment, promotionId, search, status } = filter;
-  const { orders } = tables;
-  return and(
-    status === undefined ? undefined : eq(orders.status, status),
-    customerId === undefined ? undefined : eq(orders.customerId, customerId),
-    labelId === undefined ? undefined : eq(orders.labelId, labelId),
-    promotionId === undefined ? undefined : eq(orders.promotionId, promotionId),
-    payment === undefined ? undefined : paying[payment],
-    network === undefined ? undefined : isFrom(orders.ip, network),
-    search === undefined ? undefined : yield* mentioning(search),
-  );
-});
-
-/** The IDs of the orders that match, those of the latest first. */
-export const idsOf = Effect.fn("Orders.idsOf")(function* (filter: StaffOrderSelection, most: number) {
-  const { read } = yield* Database;
-  const { invoices, orders } = tables;
-  return yield* read
-    .select({ id: orders.id })
-    .from(orders)
-    .leftJoin(invoices, eq(invoices.id, orders.invoiceId))
-    .where(yield* meant(filter))
-    .orderBy(desc(orders.id))
-    .limit(most);
-});
-
-/** The orders that match, in the order that staff ask for. */
-export const staffList = Effect.fn("Orders.staffList")(function* (filter: StaffOrderFilter) {
-  const { read } = yield* Database;
-  const { admins, currencies, customerGroups, customers, invoices, orderLabels, orders, users } = tables;
-  const sequence = inSequence(OrderSequence, filter, orders.id, {
-    customer: customers.name,
-    // Amounts of several currencies are compared by what they are worth in the one of the operator.
-    total: sql`${orders.total} / 10 ^ ${currencies.decimals} / ${currencies.rate}`,
-    placed: null,
-  });
-  const found = yield* read
-    .select({
-      id: orders.id,
-      number: orders.number,
-      status: orders.status,
-      placedOn: orders.placedOn,
-      total: orders.total,
-      currency: { code: currencies.code, decimals: currencies.decimals },
-      customer: { id: customers.id, name: customers.name },
-      ownerId: customers.ownerId,
-      group: { name: customerGroups.name, hue: customerGroups.hue },
-      invoice: { id: invoices.id, number: invoices.number, status: invoices.status },
-      gateway: invoices.gateway,
-      label: orderLabels,
-      admin: { name: admins.name },
-      user: { id: users.id, name: users.name },
-      place: sequence.place,
-    })
-    .from(orders)
-    .innerJoin(customers, eq(customers.id, orders.customerId))
-    .innerJoin(currencies, eq(currencies.code, customers.currency))
-    .leftJoin(customerGroups, eq(customerGroups.id, customers.groupId))
-    .leftJoin(invoices, eq(invoices.id, orders.invoiceId))
-    .leftJoin(orderLabels, eq(orderLabels.id, orders.labelId))
-    .leftJoin(admins, eq(admins.id, orders.adminId))
-    .leftJoin(users, eq(users.id, orders.userId))
-    .where(and(sequence.where, yield* meant(filter)))
-    .orderBy(...sequence.orderBy)
-    .limit(size + 1);
-  return sequence.partOf(
-    Array.map(found, ({ admin, currency, customer, group, ownerId, total: amount, user, ...order }) => ({
-      ...order,
-      customer: { ...customer, group },
-      total: { amount, currency },
-      placedBy: placerOf(admin, user, ownerId),
-    })),
-  );
-});
 
 /** The invoice of an order with all that it says of the taxes and the lines. */
 const ofBill = {
@@ -1017,6 +924,7 @@ export const staffView = Effect.fn("Orders.staffView")(function* (id: OrderId) {
   return {
     ...told(order),
     status: order.status,
+    placedAt: order.createdAt,
     promotion,
     label,
     customer: Struct.pick(customer, ["id", "name", "group"]),

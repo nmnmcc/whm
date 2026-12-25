@@ -28,7 +28,6 @@ export const support: StaffTexts["support"] = {
       unpin: "Desafixar",
       merge: "Unir",
       remove: "Excluir",
-      block: "Bloquear remetentes e excluir",
     },
     deedTitles: {
       merge: (tickets) =>
@@ -43,18 +42,14 @@ export const support: StaffTexts["support"] = {
           many: `Excluir ${tickets.text} chamados`,
           other: `Excluir ${tickets.text} chamados`,
         }),
-      block: (tickets) =>
-        plural(tickets, {
-          one: `Bloquear o remetente e excluir ${tickets.text} chamado`,
-          many: `Bloquear os remetentes e excluir ${tickets.text} chamados`,
-          other: `Bloquear os remetentes e excluir ${tickets.text} chamados`,
-        }),
     },
-    deedHints: {
-      merge: "O mais antigo permanece, com seu número",
-      remove: "Com todas as mensagens e arquivos; não pode ser desfeito",
-      block: "E-mails desses remetentes passam a ser ignorados; a exclusão é definitiva",
-    },
+    mergeHint: "O mais antigo permanece, com seu número",
+    block: (senders) =>
+      plural(senders, {
+        one: `Bloquear ${senders.text} remetente`,
+        many: `Bloquear ${senders.text} remetentes`,
+        other: `Bloquear ${senders.text} remetentes`,
+      }),
     everyone: "Todos os chamados",
     empty: "Nenhum chamado",
   },
@@ -99,6 +94,19 @@ export const support: StaffTexts["support"] = {
     watchers: "Acompanhado por",
     asDepartment: "Conforme o departamento",
     opinion: "Opinião do solicitante",
+    reopen: "Reabrir",
+    firstAnswer: "Primeira resposta",
+    took: "Tempo até o encerramento",
+    rating: "Avaliação",
+    ratedAt: "Avaliado em",
+    closer: "Encerrado por",
+    steps: {
+      opened: "Aberto",
+      answered: "Primeira resposta",
+      closed: "Encerrado",
+      rated: "Avaliado",
+      removed: "Exclusão",
+    },
     useful: "Útil para o solicitante",
     useless: "Não foi útil para o solicitante",
     close: "Encerrar chamado",
@@ -119,7 +127,7 @@ export const support: StaffTexts["support"] = {
       }),
     moveHint: "O solicitante anterior perde o acesso",
     noContact: "A própria conta",
-    rewrite: "Editar mensagem",
+    redact: "Tarjar texto",
     removeReply: "Excluir mensagem",
     removeReplyConsequence: "Com os arquivos e a cópia no registro de e-mails; não pode ser desfeito",
     remove: "Excluir chamado",
@@ -141,6 +149,23 @@ export const support: StaffTexts["support"] = {
       blocked: "Bloqueado",
     },
   },
+  redaction: {
+    text: "Texto",
+    hint: "Selecione aqui; o texto some em todo o chamado e em seus e-mails",
+    add: "Adicionar seleção",
+    selected: "Seleção",
+    length: "Caracteres",
+    piece: (number) => `Trecho ${number}`,
+    remove: (number) => `Remover trecho ${number}`,
+    send: (places) =>
+      plural(places, {
+        one: `Tarjar ${places.text} ocorrência`,
+        many: `Tarjar ${places.text} ocorrências`,
+        other: `Tarjar ${places.text} ocorrências`,
+      }),
+  },
+  removal: "Excluir chamados",
+  final: "Não pode ser desfeito",
   people: {
     title: "Participantes",
     count: (count, most) => `${count} de ${most}`,

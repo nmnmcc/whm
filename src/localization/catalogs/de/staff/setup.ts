@@ -987,6 +987,11 @@ export const setup: StaffTexts["setup"] = {
       mail: "E-Mail",
       done: "Zugelassen; der zweite Schritt muss neu eingerichtet werden",
       nobody: "Niemand wartet auf Zulassung",
+      remove: "Anmeldung in zwei Schritten ausschalten",
+      question: (name: string) => `Anmeldung in zwei Schritten für ${name} ausschalten`,
+      consequence:
+        "Alle Geräte werden abgemeldet, und Passkeys, Authenticator-App und Wiederherstellungscodes werden gelöscht; bis ein neuer zweiter Schritt eingerichtet ist, genügt das Passwort",
+      removed: "Anmeldung in zwei Schritten ausgeschaltet",
     },
   },
   versions: {

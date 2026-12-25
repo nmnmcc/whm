@@ -18,6 +18,15 @@ export type Table = typeof Table.Type;
 
 const Titled = Schema.Struct({ title: Schema.String, text: Schema.String });
 
+/** Something that was said, such as an answer in a ticket. */
+const Said = Schema.Struct({
+  name: Schema.String,
+  when: Schema.String,
+  text: Schema.String,
+  /** What came with it. */
+  files: Schema.String,
+});
+
 const Fact = Schema.Struct({ label: Schema.String, value: Schema.String });
 export type Fact = typeof Fact.Type;
 
@@ -41,13 +50,16 @@ export const Sheet = Schema.Struct({
   subject: Schema.String,
   /** What is said before the lines. */
   introduction: Schema.String,
-  items: Table,
+  /** There are none where all of it is what was said. */
+  items: Schema.NullOr(Table),
   sums: Schema.Array(Schema.Struct({ ...Fact.fields, isTotal: Schema.Boolean })),
   /** Where the money goes, as long as some is missing. */
   payTo: Schema.NullOr(Titled),
   /** Another table below the sums, such as the payments, or the steps of the work. */
   further: Schema.NullOr(Schema.Struct({ title: Schema.String, table: Table })),
   notes: Schema.NullOr(Titled),
+  /** What was said to each other, the first before the rest. */
+  talk: Schema.Array(Said),
 });
 export type Sheet = typeof Sheet.Type;
 

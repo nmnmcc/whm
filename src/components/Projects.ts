@@ -1,5 +1,6 @@
 /** What both sides show of a project: how far it has come, how long was worked on it, and what was written about it. */
 import { Array } from "effect";
+import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
 import type { OwnProjectMessageView, Progress, TaskAnswer } from "#domain/Projects";
@@ -17,6 +18,19 @@ export const ProgressOf = <M>(h: Html.H<M>, { format, messages }: Wording, { don
     ? h.span.class("faint").children(project.noTasks)
     : Meter(h, { label: text, value: done, most: tasks });
 };
+
+/** The same in a line of a list. */
+export const ProgressLine = <M>(h: Html.H<M>, { format, messages }: Wording, { done, tasks }: Progress) =>
+  tasks === 0
+    ? null
+    : h.div.class("progress-line").children(
+        h.progress.attrs({
+          value: `${done}`,
+          max: `${tasks}`,
+          "aria-label": messages.common.project.progress(format.number(done), format.count(tasks)),
+        }),
+        h.span(`${format.number(done)} / ${format.number(tasks)}`),
+      );
 
 /** Hours and minutes, which read more easily than minutes alone. */
 export const worked = ({ format, messages }: Wording, minutes: number): string =>
@@ -47,15 +61,18 @@ const Answered = <M>(h: Html.H<M>, words: Wording, { checklist, isConfirmed, tas
 };
 
 /** One of the messages of a project, with what stands beside the name of whoever has written it. */
-export const ProjectMessage = <M>(
+export const ProjectMessage = <M, C extends View.Children<M>[number] = null>(
   h: Html.H<M>,
   words: Wording,
   { answer, createdAt, id, isStaff, message, name }: OwnProjectMessageView,
   {
+    attached,
     isNote = false,
     mark = null,
     operator,
   }: {
+    /** What came with it, below its text. */
+    readonly attached?: C;
     /** Whether it stays among staff. */
     readonly isNote?: boolean;
     readonly mark?: string | null;
@@ -77,4 +94,5 @@ export const ProjectMessage = <M>(
         ),
       answer !== null && Answered(h, words, answer),
       message !== "" && (isStaff ? Prose(h, message) : Unlinked(h, message)),
+      attached ?? null,
     );

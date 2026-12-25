@@ -64,5 +64,9 @@ export const document: Messages["document"] = {
   notes: "備註",
   payTo: "收款資訊",
   page: (page, pages) => `第 ${page} 頁，共 ${pages} 頁`,
+  ticket: "工單",
+  openedAt: "建立時間",
+  closedAt: "關閉時間",
+  files: (names) => `附件：${names}`,
   numbered: (kind, number) => `${kind} ${number}`,
 };

@@ -520,6 +520,15 @@
   gap: var(--gap-m);
   border-block-start: 1px solid var(--line);
 }
+/* A note in a project takes less room than an answer, and one button is all there is below it. */
+.composer-brief {
+  & textarea {
+    min-block-size: 6rem;
+  }
+  & .composer-end {
+    justify-items: end;
+  }
+}
 /* What becomes of the ticket is chosen already, and can be changed. */
 .composer-filed {
   display: grid;

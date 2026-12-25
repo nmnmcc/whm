@@ -4,8 +4,9 @@ import { Command, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { ToastProvider } from "effect/ui/kit";
 
-import { BareCheck, BareSwitch, Switch } from "./Control.ts";
+import { BareCheck, BareSwitch, Check, Switch } from "./Control.ts";
 import { explain, Failure } from "./Failure.ts";
+import { Rights } from "./Rights.ts";
 import { told } from "./Toasts.ts";
 import { undoable, undone } from "./Undo.ts";
 import { Words } from "./Words.ts";
@@ -32,8 +33,11 @@ export const make = <Subject, SubjectCode, R>(
       /** Tells it from all others whose change can be taken back. */
       id: Schema.String,
       isOn: Schema.Boolean,
-      /** Whoever may not change it sees how it stands all the same. */
-      isOff: Schema.Boolean,
+      /**
+       * Whoever may not change it sees how it stands all the same. That is so for all who may not do what is usual on
+       * the page, unless something else decides about it.
+       */
+      isOff: Schema.optionalKey(Schema.Boolean),
       label: Schema.String,
       about: Schema.optionalKey(Schema.String),
       /** In a row that says what it is, its name is only heard. */
@@ -49,7 +53,7 @@ export const make = <Subject, SubjectCode, R>(
       underway: Schema.Int,
     }),
     message: Message,
-    reads: { words: Words },
+    reads: { words: Words, rights: Rights },
   }).make({
     init: () => ({ wished: null, underway: 0 }),
     onPropsChange: ({ isOn }, before) => (isOn === before.isOn ? undefined : Message.Loaded()),
@@ -82,8 +86,8 @@ export const make = <Subject, SubjectCode, R>(
     },
     subscriptions: ({ props }) => [undone(props.id, () => Message.TookBack())],
     view: (h, { wished }) => {
-      const { about, isBare = false, isBox = false, isOff, isOn, label } = h.props;
-      return (isBox ? BareCheck : isBare ? BareSwitch : Switch)(h, {
+      const { about, isBare = false, isBox = false, isOff = !h.reads.rights.may(), isOn, label } = h.props;
+      return (isBox ? (isBare ? BareCheck : Check) : isBare ? BareSwitch : Switch)(h, {
         label,
         about,
         isChecked: wished ?? isOn,

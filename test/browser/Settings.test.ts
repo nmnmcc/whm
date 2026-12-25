@@ -1,6 +1,7 @@
 /** The rules of the operator on the pages: they wait in a draft, are published as a version, and can be restored. */
 import { assert, layer } from "@effect/vitest";
 import { Effect, Schema } from "effect";
+import type { Page } from "playwright-core";
 
 import { password } from "#demo/Browser";
 import { colleagueEmail } from "#demo/Sample";
@@ -9,6 +10,27 @@ import { SettingsForm } from "#domain/Settings";
 import { Installation } from "./installation.ts";
 import { asked, browsers, listenTo, obstacles, opened, signIn, visitor, wide } from "./person.ts";
 import { at, Office, services } from "./walk.ts";
+
+/** Gives somebody who is signed in a passkey on the computer whose page that is. */
+const keep = Effect.fnUntraced(function* (own: Page, name: string) {
+  const devices = yield* asked(() => own.context().newCDPSession(own));
+  yield* asked(() => devices.send("WebAuthn.enable"));
+  yield* asked(() =>
+    devices.send("WebAuthn.addVirtualAuthenticator", {
+      options: {
+        protocol: "ctap2",
+        transport: "internal",
+        hasResidentKey: true,
+        hasUserVerification: true,
+        isUserVerified: true,
+      },
+    }),
+  );
+  yield* asked(() => own.goto(at("/admin/profile/security?edit=passkeys"), { waitUntil: "networkidle" }));
+  yield* asked(() => own.locator("dialog[open] [name=name]").fill(name));
+  yield* asked(() => own.locator("dialog[open] button[type=submit]").click());
+  yield* asked(() => own.locator("dialog[open] li code").first().waitFor());
+});
 
 layer(services, {
   timeout: "2 minutes",
@@ -124,23 +146,7 @@ layer(services, {
       const laptop = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
       yield* signIn(laptop, url, "staff", colleagueEmail);
       const own = yield* opened(laptop);
-      const devices = yield* asked(() => laptop.newCDPSession(own));
-      yield* asked(() => devices.send("WebAuthn.enable"));
-      yield* asked(() =>
-        devices.send("WebAuthn.addVirtualAuthenticator", {
-          options: {
-            protocol: "ctap2",
-            transport: "internal",
-            hasResidentKey: true,
-            hasUserVerification: true,
-            isUserVerified: true,
-          },
-        }),
-      );
-      yield* asked(() => own.goto(at("/admin/profile/security?edit=passkeys"), { waitUntil: "networkidle" }));
-      yield* asked(() => own.locator("dialog[open] [name=name]").fill("Laptop"));
-      yield* asked(() => own.locator("dialog[open] button[type=submit]").click());
-      yield* asked(() => own.locator("dialog[open] li code").first().waitFor());
+      yield* keep(own, "Laptop");
 
       // Another one has none of it.
       const other = yield* opened(yield* visitor(yield* browsers, { baseURL: url, locale: "en" }));
@@ -173,7 +179,25 @@ layer(services, {
       yield* asked(() => main.getByText("Nobody waits").waitFor({ state: "detached" }));
       yield* come("/admin/admins");
       const row = page.getByRole("row", { name: /Grace Hopper/u });
-      yield* asked(() => row.getByRole("cell", { name: "No", exact: true }).waitFor());
+      const without = row.getByRole("cell", { name: "No", exact: true });
+      yield* asked(() => without.waitFor());
+
+      // The next one can be taken away while nobody waits.
+      yield* keep(other, "Phone");
+      yield* come("/admin/admins");
+      yield* asked(() => row.getByRole("cell", { name: "Yes", exact: true }).waitFor());
+      yield* asked(() => row.getByRole("link", { name: "Grace Hopper" }).click());
+      yield* asked(() => page.locator("dialog[open]").getByRole("link", { name: "Let in", exact: true }).click());
+      yield* asked(() => main.getByText("Nobody waits").waitFor());
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => page.setViewportSize(wide));
+      const lesser = main.getByRole("button", { name: "Switch off two-step sign-in" });
+      yield* asked(() => lesser.click());
+      yield* asked(() => page.locator("dialog[open]").getByText("the password alone is enough").waitFor());
+      yield* asked(() => page.locator("dialog[open] button", { hasText: "Switch off two-step sign-in" }).click());
+      yield* asked(() => lesser.waitFor({ state: "detached" }));
+      yield* come("/admin/admins");
+      yield* asked(() => without.waitFor());
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );

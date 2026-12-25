@@ -128,6 +128,7 @@ export const common: Common = {
     down: (name: string) => `${name} nach unten`,
     place: (name: string, place: Count, all: Count) => `${name}: Platz ${place.text} von ${all.text}`,
   },
+  total: "Gesamt",
   /** Work on several things at once. */
   several: {
     all: "Alle auswählen",

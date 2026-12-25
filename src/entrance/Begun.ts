@@ -4,20 +4,19 @@
  * be chosen. Each command changes that, and the page shows what comes next.
  */
 import { AsyncResult } from "effect/reactivity";
-import { Query, UiHttpApi } from "effect/ui";
+import { UiHttpApi } from "effect/ui";
 
+import { changing, known } from "#components/Everything";
 import { shared } from "#components/SharedClient";
 
 const group = "entrance";
-const UnderWay = Query.Tag("underWay");
-const step = { ...shared, group, invalidates: () => [UnderWay] } as const;
+const step = { ...shared, ...changing, group } as const;
 
 export class GetBegun extends UiHttpApi.QueryService<GetBegun>()("entrance/GetBegun", {
   ...shared,
+  ...known,
   group,
   endpoint: "begun",
-  tags: [UnderWay],
-  staleTime: "10 seconds",
 }) {}
 
 export class EnterPassword extends UiHttpApi.CommandService<EnterPassword>()("entrance/EnterPassword", {
@@ -43,9 +42,9 @@ export class ShowSecondStep extends UiHttpApi.CommandService<ShowSecondStep>()("
 /** Looks again and again, while the browser waits for somebody to let it in. */
 export class GetRecovery extends UiHttpApi.QueryService<GetRecovery>()("entrance/GetRecovery", {
   ...shared,
+  ...known,
   group,
   endpoint: "recovery",
-  tags: [UnderWay],
   staleTime: "0 seconds",
   refetchInterval: (result) =>
     AsyncResult.isSuccess(result) && result.value?.waiting?.isLetIn === false ? "3 seconds" : undefined,
@@ -56,11 +55,9 @@ export class AskToBeLetIn extends UiHttpApi.CommandService<AskToBeLetIn>()("entr
   endpoint: "askToBeLetIn",
 }) {}
 
-/** What there was to go on with is used up then, and the page is left. */
 export class EnterLetIn extends UiHttpApi.CommandService<EnterLetIn>()("entrance/EnterLetIn", {
   ...step,
   endpoint: "enterLetIn",
-  invalidates: () => [],
 }) {}
 
 export class ChoosePassword extends UiHttpApi.CommandService<ChoosePassword>()("entrance/ChoosePassword", {

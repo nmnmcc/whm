@@ -1011,6 +1011,12 @@ export const setup = {
       mail: "E-mail",
       done: "Let in; two-step sign-in has to be set up again",
       nobody: "Nobody waits to be let in",
+      /** The lesser way, for whom nobody can wait. */
+      remove: "Switch off two-step sign-in",
+      question: (name: string) => `Switch off two-step sign-in for ${name}`,
+      consequence:
+        "All devices are signed out, and passkeys, authenticator and recovery codes are deleted; the password alone is enough until a new second step is set up",
+      removed: "Two-step sign-in switched off",
     },
   },
   /** What the settings were, are, and will be once somebody publishes them. */

@@ -104,6 +104,15 @@ export interface Offered<A> extends Labelled {
   readonly options: ReadonlyArray<{ readonly value: A; readonly label: string }>;
 }
 
+/** A choice that says more than its name. */
+interface Told<A> {
+  readonly value: A;
+  readonly label: string;
+  readonly about?: string;
+  /** What stands at the end of its line, such as what it costs. */
+  readonly end?: string;
+}
+
 export interface Counted extends Labelled {
   /** What the number counts, which stands behind it. */
   readonly unit?: string | undefined;
@@ -786,6 +795,7 @@ export const of = <M, Whole extends object>(
   const integers = numbers(format.decimal, (line) => format.parseAmount(line, 0));
   const rates = numbers((rate) => format.percentage(Rate.Rate.make(rate)), format.parseRate);
   const decimals = numbers(format.decimal, format.parseDecimal);
+  const durations = numbers(format.worked, format.parseWorked);
   const amounts = (currency: Currency) => amountsOf(words, currency);
 
   const unitPrices = (currency: Currency) =>
@@ -869,6 +879,7 @@ export const of = <M, Whole extends object>(
     }: {
       readonly label: string;
       readonly about?: string | undefined;
+      readonly end?: string | undefined;
       readonly isBare?: boolean;
       /** Whether it is something that goes on or off, and no part of a choice. */
       readonly isSwitch?: boolean;
@@ -982,13 +993,7 @@ export const of = <M, Whole extends object>(
     }: Labelled & {
       /** What it is that stands at the ends of the lines. */
       readonly ends?: string | undefined;
-      readonly options: ReadonlyArray<
-        Offered<A & {}>["options"][number] & {
-          readonly about?: string;
-          /** What stands at the end of its line, such as what it costs. */
-          readonly end?: string;
-        }
-      >;
+      readonly options: ReadonlyArray<Told<A & {}>>;
     },
   ) =>
     form.control(h, cell.path, (within, tell) =>
@@ -1146,6 +1151,9 @@ export const of = <M, Whole extends object>(
     optionalInteger: written(optionally(integers), null),
     /** A number with any decimals, such as an exchange rate. */
     decimal: written(decimals, noNumber),
+    /** Some time in minutes, as hours and minutes. The keys for numbers of a telephone have no colon. */
+    duration: (cell: Form.Cell<number, Whole>, { none, unit, ...options }: Counted) =>
+      inNotation(cell, durations, options, form.isRequired(cell, noNumber), { placeholder: none, unit }),
     optionalDecimal: written(optionally(decimals), null),
     rate: (cell: Form.Cell<number, Whole>, options: Labelled) =>
       written(rates, noNumber)(cell, { ...options, unit: "%" }),
@@ -1193,12 +1201,15 @@ export const of = <M, Whole extends object>(
     looking,
     lookup,
     /** Any number of choices. */
-    checks: <A extends string>(cell: Form.Cell<ReadonlyArray<A>, Whole>, options: Offered<A>) =>
+    checks: <A extends string>(
+      cell: Form.Cell<ReadonlyArray<A>, Whole>,
+      options: Labelled & { readonly options: ReadonlyArray<Told<A>> },
+    ) =>
       grouped(
         cell.path,
         options,
         form.isRequired(cell, []),
-        ...Array.map(options.options, ({ label, value }) => member(cell, value, { label })),
+        ...Array.map(options.options, ({ value, ...line }) => member(cell, value, line)),
       ),
   };
 };

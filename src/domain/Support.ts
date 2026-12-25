@@ -1,9 +1,21 @@
 /** Conversations with customers and guests, and the departments that hold them. */
-import { Array, Function, Option, pipe, Record, Schema, SchemaTransformation, String, Struct } from "effect";
+import {
+  Array,
+  DateTime,
+  Duration,
+  Function,
+  Option,
+  pipe,
+  Record,
+  Schema,
+  SchemaTransformation,
+  String,
+  Struct,
+} from "effect";
 
 import { Activity } from "./Activity.ts";
 import { TicketPlanView } from "./Automation.ts";
-import { Year } from "./CalendarDate.ts";
+import { CalendarDate, Year } from "./CalendarDate.ts";
 import { Answers, AskedField, FieldKey, FilledField } from "./CustomFields.ts";
 import { FeeEntry } from "./Fees.ts";
 import { Doer } from "./History.ts";
@@ -323,7 +335,7 @@ export const TicketMerger = Schema.Struct({
 });
 export type TicketMerger = typeof TicketMerger.Type;
 
-export const SomeTickets = Schema.Struct({ tickets: some });
+export const SomeTickets = Schema.Struct({ tickets: some.check(Schema.isNonEmpty()) });
 export type SomeTickets = typeof SomeTickets.Type;
 
 /** Some tickets to delete. */
@@ -487,7 +499,7 @@ export const ReplyView = Schema.Struct({
 export type ReplyView = typeof ReplyView.Type;
 
 /** Whether messages stand with the latest one first, as an operator can have it. */
-export const isLatestFirst = (replies: ReadonlyArray<Pick<ReplyView, "id">>): boolean =>
+export const isLatestFirst = (replies: ReadonlyArray<{ readonly id: string }>): boolean =>
   Option.exists(Option.all([Array.head(replies), Array.last(replies)]), ([first, last]) => first.id > last.id);
 
 /** A custom field of a department for staff, who name it by its ID in rules and plans. */
@@ -638,6 +650,12 @@ export const StaffTicketView = Schema.Struct({
   /** The language to answer in. */
   language: Language,
   createdAt: Schema.DateTimeUtc,
+  /** Since when it is done, if it is. */
+  closedAt: Schema.NullOr(Schema.DateTimeUtc),
+  /** When whoever asked said how good the help was. */
+  ratedAt: Schema.NullOr(Schema.DateTimeUtc),
+  /** The day on which it is deleted unless somebody writes before, if the operator does not keep old ones for good. */
+  removedOn: Schema.NullOr(CalendarDate),
   /** Who asks for the customer, if they sign in. */
   userId: Schema.NullOr(UserId),
   service: Schema.NullOr(ServiceName),
@@ -657,6 +675,25 @@ export const StaffTicketView = Schema.Struct({
   plans: Schema.Array(TicketPlanView),
 });
 export type StaffTicketView = typeof StaffTicketView.Type;
+
+/** What staff have told whoever asked first, if they have answered. */
+export const firstAnswer = <A extends Pick<StaffReplyView, "author" | "createdAt" | "internal">>(
+  replies: ReadonlyArray<A>,
+): Option.Option<A> =>
+  Array.head(
+    Array.sortWith(
+      Array.filter(replies, ({ author, internal }) => author === "staff" && !internal),
+      ({ createdAt }) => createdAt,
+      DateTime.Order,
+    ),
+  );
+
+/** From when on a ticket is deleted, as nobody has written in it for so many days. Only those that are closed are. */
+export const removalOf = (
+  { lastReplyAt, status }: Pick<TicketEntry, "lastReplyAt" | "status">,
+  after: number | null,
+): DateTime.Utc | null =>
+  after === null || status.id !== "closed" ? null : DateTime.addDuration(lastReplyAt, Duration.days(after));
 
 export const TicketFilter = Schema.Struct({
   /** Part of a subject, a name or an address, or a number. */

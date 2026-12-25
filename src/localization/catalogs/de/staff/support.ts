@@ -28,7 +28,6 @@ export const support: StaffTexts["support"] = {
       unpin: "Loslösen",
       merge: "Zusammenführen",
       remove: "Löschen",
-      block: "Absender blockieren und löschen",
     },
     deedTitles: {
       merge: (tickets) =>
@@ -38,17 +37,9 @@ export const support: StaffTexts["support"] = {
         }),
       remove: (tickets) =>
         plural(tickets, { one: `${tickets.text} Anfrage löschen`, other: `${tickets.text} Anfragen löschen` }),
-      block: (tickets) =>
-        plural(tickets, {
-          one: `Absender blockieren und ${tickets.text} Anfrage löschen`,
-          other: `Absender blockieren und ${tickets.text} Anfragen löschen`,
-        }),
     },
-    deedHints: {
-      merge: "Die älteste bleibt, mit ihrer Nummer",
-      remove: "Mit allen Nachrichten und Dateien; nicht rückgängig zu machen",
-      block: "E-Mails dieser Absender werden ab dann ignoriert; Löschen ist endgültig",
-    },
+    mergeHint: "Die älteste bleibt, mit ihrer Nummer",
+    block: (senders) => `${senders.text} Absender blockieren`,
     everyone: "Alle Anfragen",
     empty: "Keine Anfragen",
   },
@@ -93,6 +84,19 @@ export const support: StaffTexts["support"] = {
     watchers: "Wird beobachtet von",
     asDepartment: "Wie für die Abteilung festgelegt",
     opinion: "Meinung der anfragenden Person",
+    reopen: "Wieder öffnen",
+    firstAnswer: "Erste Antwort",
+    took: "Bearbeitungsdauer",
+    rating: "Bewertung",
+    ratedAt: "Bewertet",
+    closer: "Geschlossen von",
+    steps: {
+      opened: "Eröffnet",
+      answered: "Erste Antwort",
+      closed: "Geschlossen",
+      rated: "Bewertet",
+      removed: "Löschung",
+    },
     useful: "Hilfreich für die anfragende Person",
     useless: "Nicht hilfreich für die anfragende Person",
     close: "Anfrage schließen",
@@ -109,7 +113,7 @@ export const support: StaffTexts["support"] = {
       plural(tickets, { one: `${tickets.text} weitere offen`, other: `${tickets.text} weitere offen` }),
     moveHint: "Die bisherige anfragende Person verliert den Zugriff",
     noContact: "Das Konto selbst",
-    rewrite: "Nachricht bearbeiten",
+    redact: "Text schwärzen",
     removeReply: "Nachricht löschen",
     removeReplyConsequence: "Mit Dateien und Kopie im E-Mail-Protokoll; nicht rückgängig zu machen",
     remove: "Anfrage löschen",
@@ -131,6 +135,19 @@ export const support: StaffTexts["support"] = {
       blocked: "Blockiert",
     },
   },
+  redaction: {
+    text: "Text",
+    hint: "Hier markieren; verschwindet überall in der Anfrage und ihren E-Mails",
+    add: "Auswahl übernehmen",
+    selected: "Ausgewählt",
+    length: "Zeichen",
+    piece: (number) => `Teil ${number}`,
+    remove: (number) => `Teil ${number} entfernen`,
+    send: (places) =>
+      plural(places, { one: `${places.text} Stelle schwärzen`, other: `${places.text} Stellen schwärzen` }),
+  },
+  removal: "Anfragen löschen",
+  final: "Nicht rückgängig zu machen",
   people: {
     title: "Beteiligte",
     count: (count, most) => `${count} von ${most}`,

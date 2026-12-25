@@ -21,7 +21,7 @@ import * as More from "#components/More";
 import { Page } from "#components/Page";
 import { Detail, Figures, Part } from "#components/Record";
 import { Rights } from "#components/Rights";
-import { Day, Empty, Facts } from "#components/Show";
+import { Empty, Facts, Moment } from "#components/Show";
 import { OrderBadge } from "#components/Status";
 import { told } from "#components/Toasts";
 import { undoable, undone } from "#components/Undo";
@@ -32,7 +32,7 @@ import { networkOfVisitor } from "#domain/Network";
 import { type Acceptance, StaffOrderFilter, type StaffOrderView, WithdrawnStatus } from "#domain/Orders";
 import { moduleName } from "#localization/Cells";
 
-import { commands, outside, queries, removals } from "../../Client.ts";
+import { commands, outside, queries } from "../../Client.ts";
 import { CustomerBeside } from "../../CustomerBar.ts";
 import { CustomerLink, InvoiceLink } from "../../Links.ts";
 import { OrderForm, StaffRoute } from "../../routes.ts";
@@ -68,7 +68,7 @@ class ReopenOrder extends UiHttpApi.CommandService<ReopenOrder>()("staff/ReopenO
   endpoint: "reopen",
 }) {}
 class RemoveOrder extends UiHttpApi.CommandService<RemoveOrder>()("staff/RemoveOrder", {
-  ...removals,
+  ...commands,
   group,
   endpoint: "remove",
 }) {}
@@ -516,7 +516,7 @@ export const OrderWork = Html.component({
         ],
         figures: Figures(h, [
           [titles.Customer, CustomerLink(h, words, visit, order.customer)],
-          [sales.orderedOn, Day(h, words, order.placedOn)],
+          [sales.orderedOn, Moment(h, words, order.placedAt)],
           [titles.Invoice, order.invoice === null ? null : InvoiceLink(h, words, visit, order.invoice)],
           [orders.provider, order.gateway === null ? null : moduleName(order.gateway, words.naming)],
           [words.messages.document.total, words.format.money(order.total)],

@@ -16,7 +16,7 @@ import { CustomerRoute } from "#customer/routes";
 import { ArticleCounts, ArticleInput } from "#domain/Content";
 import { ArticleId } from "#domain/Ids";
 
-import { commands, queries, removals } from "../../Client.ts";
+import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -35,7 +35,7 @@ class EditArticle extends UiHttpApi.CommandService<EditArticle>()("staff/EditArt
   endpoint: "editArticle",
 }) {}
 class RemoveArticle extends UiHttpApi.CommandService<RemoveArticle>()("staff/RemoveArticle", {
-  ...removals,
+  ...commands,
   group: "staffContent",
   endpoint: "removeArticle",
 }) {}

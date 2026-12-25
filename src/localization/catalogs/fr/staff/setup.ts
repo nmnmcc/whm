@@ -1015,6 +1015,11 @@ export const setup: StaffTexts["setup"] = {
       mail: "E-mail",
       done: "Autorisé ; deuxième étape à configurer de nouveau",
       nobody: "Aucune demande en attente",
+      remove: "Désactiver la connexion en deux étapes",
+      question: (name: string) => `Désactiver la connexion en deux étapes pour ${name}`,
+      consequence:
+        "Tous les appareils sont déconnectés ; clés d’accès, application d’authentification et codes de récupération sont supprimés ; le mot de passe suffit jusqu’à la configuration d’une nouvelle deuxième étape",
+      removed: "Connexion en deux étapes désactivée",
     },
   },
   versions: {

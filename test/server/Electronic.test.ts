@@ -651,6 +651,7 @@ layer(printer, { timeout: "120 seconds" })("A Factur-X", (it) => {
             payTo: null,
             further: null,
             notes: null,
+            talk: [],
           },
         ],
         facturX,

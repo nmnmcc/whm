@@ -47,6 +47,7 @@ import * as Users from "#server/Users";
 
 import { cookieOf, jsonOf, send, type Sent } from "../support/calls.ts";
 import * as Desk from "../support/desk.ts";
+import { overtaken } from "../support/overtaken.ts";
 import { proofFor, proven } from "../support/proof.ts";
 import * as World from "../support/world.ts";
 
@@ -130,6 +131,9 @@ describe("The contract", () => {
       "entrance.resetPassword",
       "entrance.keepLink",
       "entrance.keepSecondStep",
+      "entrance.returnLink",
+      "entrance.restoreEmail",
+      "entrance.entryLinkEnd",
       "entrance.enter",
       "entrance.isInstallable",
       "entrance.install",
@@ -995,6 +999,55 @@ layer(services, { buildPerTest: true })("The API", (test) => {
       ]);
       yield* send("/api/sessions/staff", { method: "DELETE", headers: { cookie } });
       assert.strictEqual(yield* now, 401);
+    }),
+  );
+
+  test.effect("signs customers in with a code, in the browser that has asked for it and from no other page", () =>
+    Effect.gen(function* () {
+      const email = Email.make("ada@example.com");
+      const { token: before } = yield* World.signUp({ email, password });
+      const asked = yield* proven((headers) =>
+        send("/api/sessions/customer/code", { method: "POST", headers, body: { email, isForPassword: false } }),
+      );
+      const [begun, ...attributes] = String.split("; ")(asked.headers.get("set-cookie") ?? "");
+      assert.match(begun, /^__Host-wsctl-sign-in=[\w-]{43}$/);
+      assert.sameMembers(attributes, ["Max-Age=900", "Path=/", "HttpOnly", "Secure", "SameSite=Lax"]);
+
+      const code = Redacted.value(yield* World.lastCode);
+      const enter = (headers: Readonly<Record<string, string>>, isProgram = false) =>
+        send("/api/sessions/customer/code", { method: "PUT", headers, body: { code }, isProgram });
+      assert.strictEqual((yield* enter({})).status, 409);
+      assert.strictEqual((yield* enter({ cookie: begun, "sec-fetch-site": "cross-site" }, true)).status, 403);
+
+      // Somebody may have put a session of their own into the browser. It is not the one that goes on.
+      const entered = yield* enter({ cookie: `${begun}; ${cookieOf("customer", before)}` });
+      assert.strictEqual(entered.status, 200);
+      const cookies = entered.headers.getSetCookie();
+      assert.isTrue(Array.some(cookies, (cookie) => /^__Host-wsctl-customer=[\w-]{43};/.test(cookie)));
+      assert.isTrue(Array.some(cookies, (cookie) => /^__Host-wsctl-sign-in=;.*Max-Age=0/.test(cookie)));
+      assert.isFalse(Array.some(cookies, String.includes(Redacted.value(before))));
+      assert.isTrue(Option.isNone(yield* Sessions.customerOf(before, "")));
+    }),
+  );
+
+  test.effect("does nothing for whoever is signed out while their request waits", () =>
+    Effect.gen(function* () {
+      const { person: user } = yield* World.signUp({ email: Email.make("ada@example.com"), password });
+      const admin: Person = { _tag: "Admin", id: yield* makeAdmin("grace", ["all"]) };
+      const pairs = [
+        [user, "customer", "/api/sign-in/password"],
+        [admin, "staff", "/api/staff/self/sign-in/password"],
+      ] as const;
+      yield* Effect.forEach(pairs, ([person, realm, path]) =>
+        Effect.gen(function* () {
+          const cookie = cookieOf(realm, yield* sessionOf(person));
+          const body = { password: "staple battery horse" };
+          const changing = send(path, { method: "PUT", headers: { cookie }, body });
+          const answer = yield* overtaken(person, Sessions.endAll(person), changing);
+          assert.strictEqual(answer.status, 409);
+          World.isWith(yield* jsonOf(answer), { rule: "sign_in_expired" });
+        }),
+      );
     }),
   );
 });

@@ -313,6 +313,7 @@ export const vocabulary: Messages["vocabulary"] = {
     rate: "单价",
     invoicing: "开具账单",
     hours: "约定工时",
+    shown: "客户可见",
   },
   projectTerms: { Fixed: "固定价", Hours: "按工时", Free: "不收费", Ordered: "随订单付款" },
   invoicing: {

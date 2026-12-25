@@ -18,10 +18,19 @@ import { ordering } from "./Page.ts";
 import { Purchase, Purchases } from "./Purchases.ts";
 import { CustomerName, InvoiceName, OrderName, ServiceName } from "./Reference.ts";
 import { Registrant } from "./Registrant.ts";
+import { some } from "./Several.ts";
 import { DomainState } from "./Store.ts";
 import { CountryCode, HostName, Line, Notes, OptionalLine } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
-import { DomainKind, DomainStatus, Hue, OrderStatus, OwnOrderStatus, ServiceStatus } from "./Vocabulary.ts";
+import {
+  DomainKind,
+  DomainStatus,
+  Hue,
+  type InvoiceStatus,
+  OrderStatus,
+  OwnOrderStatus,
+  ServiceStatus,
+} from "./Vocabulary.ts";
 
 export const Placement = Schema.Struct({
   cart: Cart,
@@ -101,7 +110,7 @@ export const Reimbursement = Schema.Struct({
 });
 export type Reimbursement = typeof Reimbursement.Type;
 
-/** A status of the operator's own, which counts as one of those that wsctl knows. Only staff see it. */
+/** What the operator calls some of the orders that have a status. Only staff see it. */
 export const OrderLabelInput = Schema.Struct({
   name: Line,
   hue: Schema.NullOr(Hue),
@@ -113,6 +122,10 @@ export type OrderLabelInput = typeof OrderLabelInput.Type;
 
 export const OrderLabel = Schema.Struct({ id: OrderLabelId, ...OrderLabelInput.fields });
 export type OrderLabel = typeof OrderLabel.Type;
+
+/** The label that an order gets, or none. */
+export const Labelling = Schema.Struct({ labelId: Schema.NullOr(OrderLabelId) });
+export type Labelling = typeof Labelling.Type;
 
 /** The customer who has brought an order as an affiliate. */
 export const Attribution = Schema.Struct({ customerId: Schema.NullOr(CustomerId) });
@@ -144,14 +157,18 @@ export const OrderContent = Schema.TaggedUnion({
 });
 export type OrderContent = typeof OrderContent.Type;
 
-/** A line in the list of a customer's orders. */
-export const OrderEntry = Schema.Struct({
-  ...order,
-  status: OwnOrderStatus,
+const contained = {
   /** The first of what is different in it, and how much that is. */
   contents: Schema.Struct({ first: Schema.Array(OrderContent), count: Schema.Int }),
   /** The services and domains that it is for. */
   about: Purchases,
+};
+
+/** A line in the list of a customer's orders. */
+export const OrderEntry = Schema.Struct({
+  ...order,
+  status: OwnOrderStatus,
+  ...contained,
 });
 export type OrderEntry = typeof OrderEntry.Type;
 
@@ -272,16 +289,43 @@ export type Placer = typeof Placer.Type;
 export const PaymentState = Schema.Literals(["paid", "unpaid", "none"]);
 export type PaymentState = typeof PaymentState.Type;
 
-/** A line in the list of orders that staff see. */
-export const StaffOrderEntry = Schema.Struct({
+/** What the status of its invoice says of an order. */
+export const paymentIn = {
+  draft: "unpaid",
+  unpaid: "unpaid",
+  paid: "paid",
+  cancelled: "none",
+  refunded: "none",
+} as const satisfies Record<InvoiceStatus, PaymentState>;
+
+export const paymentOf = ({ invoice }: { readonly invoice: { readonly status: InvoiceStatus } | null }): PaymentState =>
+  invoice === null ? "none" : paymentIn[invoice.status];
+
+/** Where an order is, as staff look for it: its status, or what is missing although it was accepted. */
+export const OrderState = Schema.Literals([
+  "pending",
+  /** It was accepted, and a panel or a registrar could not do what it was asked for. */
+  "failed",
+  /** It was accepted, and its invoice is not paid. */
+  "unpaid",
+  ...OrderStatus.pick(["active", "cancelled", "fraud"]).literals,
+]);
+export type OrderState = typeof OrderState.Type;
+
+const forStaff = {
   ...order,
+  /** The moment, which may be on another day for whoever reads it than for the company. */
+  placedAt: Schema.DateTimeUtc,
   label: Schema.NullOr(OrderLabel),
   customer: CustomerName,
   /** The payment provider that its invoice is paid with, if one is chosen. */
   gateway: Schema.NullOr(GatewayName),
   /** Nobody, if whoever it was is not known any more. */
   placedBy: Schema.NullOr(Placer),
-});
+};
+
+/** A line in the list of orders that staff see. */
+export const StaffOrderEntry = Schema.Struct({ ...forStaff, state: OrderState, ...contained });
 export type StaffOrderEntry = typeof StaffOrderEntry.Type;
 
 /** What staff may want to look at before they accept an order. None of it says that something is wrong. */
@@ -314,8 +358,8 @@ const ServerInOrder = Schema.Struct({ id: ServerId, name: Schema.String });
 
 /** An order as staff see it. */
 export const StaffOrderView = Schema.Struct({
-  ...Struct.omit(OrderView.fields, ["isCancellable", "givenUpOn", "placedAt", "status"]),
-  ...StaffOrderEntry.fields,
+  ...Struct.omit(OrderView.fields, ["isCancellable", "givenUpOn", "status"]),
+  ...forStaff,
   /** The code that was used, with what it takes off. */
   promotion: Schema.NullOr(Schema.Struct({ code: Schema.String, discount: Discount })),
   /** Where mails about it go. */
@@ -379,8 +423,8 @@ export const OrderSequence = ordering({
   usual: { by: "placed", isDescending: true },
 });
 
-export const StaffOrderFilter = Schema.Struct({
-  status: Schema.optionalKey(OrderStatus),
+/** Which orders are counted. */
+export const OrderCountsFilter = Schema.Struct({
   /** Part of a number, of a customer's name or address, or of a domain in it. */
   search: Schema.optionalKey(OptionalLine),
   customerId: Schema.optionalKey(CustomerId),
@@ -390,9 +434,37 @@ export const StaffOrderFilter = Schema.Struct({
   payment: Schema.optionalKey(PaymentState),
   /** Only what customers have placed from there. */
   network: Schema.optionalKey(Network),
+  /** The first and the last day on which it was placed. */
+  placedFrom: Schema.optionalKey(CalendarDate),
+  placedUntil: Schema.optionalKey(CalendarDate),
+});
+export type OrderCountsFilter = typeof OrderCountsFilter.Type;
+
+export const StaffOrderFilter = Schema.Struct({
+  status: Schema.optionalKey(OrderState),
+  ...OrderCountsFilter.fields,
   ...OrderSequence.fields,
 });
 export type StaffOrderFilter = typeof StaffOrderFilter.Type;
+
+/** How many orders match in each part of the list, whichever of them is shown. */
+export const OrderCounts = Schema.Struct({
+  all: Schema.Int,
+  pending: Schema.Int,
+  failed: Schema.Int,
+  unpaid: Schema.Int,
+  active: Schema.Int,
+  cancelled: Schema.Int,
+  fraud: Schema.Int,
+});
+export type OrderCounts = typeof OrderCounts.Type;
+
+/** Which orders a file is about: those that staff have chosen, or all that match. */
+export const OrdersInFile = Schema.Struct({
+  ...Struct.omit(StaffOrderFilter.fields, ["before", "order"]),
+  orders: Schema.optionalKey(some(OrderId)),
+});
+export type OrdersInFile = typeof OrdersInFile.Type;
 
 /** What the internet says now of a name in an order. */
 export const NameInOrder = Schema.Struct({

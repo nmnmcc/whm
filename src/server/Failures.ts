@@ -193,6 +193,10 @@ export const view = Effect.fn("Failures.view")(function* (id: FailureId) {
 export const isSetup = ({ matter, task }: Pick<typeof failures, "matter" | "task">, id: SQLWrapper | ServiceId) =>
   sql`(${matter} ->> 'id' = ${id}::text and ${task} in ('"create"'::jsonb, '"createSilently"'::jsonb))`;
 
+/** The same of a domain that was to be registered or to come from another registrar. */
+export const isRegistration = ({ matter, task }: Pick<typeof failures, "matter" | "task">, id: SQLWrapper) =>
+  sql`(${matter} ->> 'id' = ${id}::text and ${task} in ('"register"'::jsonb, '"transfer"'::jsonb))`;
+
 /** So many attempts are shown with a service. The log of calls has all of them. */
 const shownAttempts = 5;
 

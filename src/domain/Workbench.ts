@@ -2,6 +2,7 @@
 import { Schema } from "effect";
 
 import { CalendarDate } from "./CalendarDate.ts";
+import { DueBy } from "./DueBy.ts";
 import { AdminId, CustomerGroupId } from "./Ids.ts";
 import { Task } from "./Job.ts";
 import { RecordId } from "./Matter.ts";
@@ -100,13 +101,6 @@ export const needsOfHanding: typeof needsOfWaiting = {
   Todo: "any",
   Failure: "settings.change",
 };
-
-/** By when. What is late already belongs to each of them, and to `late` nothing else does. */
-export const DueBy = Schema.Literals(["late", "today", "week"]);
-export type DueBy = typeof DueBy.Type;
-
-/** Up to how many days after today something is due that is asked for. */
-export const reach: Readonly<Record<DueBy, number>> = { late: -1, today: 0, week: 6 };
 
 /** What is given to the one who asks or to nobody, only what is given to nobody, or what this administrator has. */
 export const WhoseWork = Schema.Union([Schema.Literals(["mine", "nobody"]), AdminId]);

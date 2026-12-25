@@ -938,6 +938,11 @@ div.empty {
   & .short {
     white-space: nowrap;
   }
+  /* Words of ours, which end a line only between two of them. */
+  & .words {
+    overflow-wrap: break-word;
+    hyphens: manual;
+  }
   & .number {
     overflow-wrap: normal;
     text-align: end;
@@ -951,6 +956,11 @@ div.empty {
     font-weight: 700;
     overflow-wrap: break-word;
     vertical-align: bottom;
+  }
+  /* Numbers stay whole, but what they are called may take a line for each word. */
+  & thead .number {
+    white-space: normal;
+    hyphens: manual;
   }
   & tbody tr {
     position: relative;
@@ -1075,8 +1085,14 @@ div.empty {
     }
   }
 }
-.list-fixed :is(th, td) {
-  overflow-wrap: break-word;
+.list-fixed {
+  & :is(th, td) {
+    overflow-wrap: break-word;
+  }
+  /* A width gives way where there is little room, and this does not. */
+  & .tick {
+    padding-inline-end: 0.75rem;
+  }
 }
 /* What comes of something that is about to be done: what it is, and beside it how much, when or for whom. */
 .effects {
@@ -1412,6 +1428,12 @@ div.empty {
   & > .button {
     justify-self: start;
     block-size: 3rem;
+  }
+}
+/* A search and four choices stand in one line beside the menu of a laptop too. */
+@container filter (58rem <= width < 70rem) {
+  .filter-fields {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 }
 /* A field on its own says itself what it is for. */
@@ -2281,6 +2303,10 @@ summary {
       background: none;
     }
   }
+}
+/* One is told at a time. The one before waits, and nobody could press it meanwhile. */
+.toast[data-limited] {
+  display: none;
 }
 .toast-action,
 .toast a {

@@ -340,6 +340,7 @@ export const vocabulary: Messages["vocabulary"] = {
     rate: "Stundensatz",
     invoicing: "Rechnung",
     hours: "Vereinbarte Stunden",
+    shown: "Für die Kundschaft sichtbar",
   },
   projectTerms: { Fixed: "Festpreis", Hours: "Nach Stunden", Free: "Kostenlos", Ordered: "Mit der Bestellung" },
   invoicing: {

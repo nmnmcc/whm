@@ -979,6 +979,11 @@ export const setup: StaffTexts["setup"] = {
       mail: "メール",
       done: "許可しました。2 段階認証は設定し直しが必要です",
       nobody: "許可待ちの依頼はありません",
+      remove: "2 段階認証を無効にする",
+      question: (name: string) => `${name} の 2 段階認証を無効にする`,
+      consequence:
+        "すべての端末からログアウトし、パスキー、認証アプリ、リカバリーコードを削除します。新しい 2 段階目を設定するまで、パスワードだけでログインできます",
+      removed: "2 段階認証を無効にしました",
     },
   },
   versions: {

@@ -12,7 +12,7 @@ import { Words } from "#components/Words";
 import { TemplateId } from "#domain/Ids";
 import { OwnTemplateInput, usualDelivery } from "#domain/Templates";
 
-import { commands, queries, removals } from "../../Client.ts";
+import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -33,7 +33,7 @@ class EditTemplate extends UiHttpApi.CommandService<EditTemplate>()("staff/EditT
   endpoint: "edit",
 }) {}
 class RemoveTemplate extends UiHttpApi.CommandService<RemoveTemplate>()("staff/RemoveTemplate", {
-  ...removals,
+  ...commands,
   group,
   endpoint: "remove",
 }) {}

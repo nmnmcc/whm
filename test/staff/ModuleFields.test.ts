@@ -10,7 +10,7 @@ import { Failure } from "#components/Failure";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Telling } from "#components/Frame";
-import { GoingOn, GoOn } from "#components/GoingOn";
+import * as GoingOn from "#components/GoingOn";
 import { Rights } from "#components/Rights";
 import { Words } from "#components/Words";
 import { Refused } from "#domain/Errors";
@@ -90,7 +90,7 @@ const SettingsPage = Component.provide(
       );
     },
   }),
-  [{ provider: Words, props: () => reader }, Rights, GoingOn, GoOn.layer],
+  [{ provider: Words, props: () => reader }, Rights, GoingOn.layer],
 );
 
 /** The server demands what the schema of the plugin does, which the page does not have. */

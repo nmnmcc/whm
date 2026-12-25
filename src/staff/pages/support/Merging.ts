@@ -14,7 +14,7 @@ import { CustomerId, TicketId } from "#domain/Ids";
 import type { StaffTicketEntry } from "#domain/Support";
 import { StaffTicketView } from "#domain/Support";
 
-import { queries, removals } from "../../Client.ts";
+import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { openOf } from "./TicketCustomer.ts";
@@ -30,7 +30,7 @@ class GetOther extends UiHttpApi.QueryService<GetOther>()("staff/GetTicketToMerg
   endpoint: "get",
 }) {}
 class MergeTickets extends UiHttpApi.CommandService<MergeTickets>()("staff/MergeTickets", {
-  ...removals,
+  ...commands,
   group: "staffTickets",
   endpoint: "merge",
 }) {}

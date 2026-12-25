@@ -979,6 +979,10 @@ export const setup: StaffTexts["setup"] = {
       mail: "邮件",
       done: "已放行；须重新设置两步验证",
       nobody: "没有等待放行的请求",
+      remove: "关闭两步验证",
+      question: (name: string) => `关闭 ${name} 的两步验证`,
+      consequence: "所有设备都会退出登录，通行密钥、身份验证器和恢复码会删除；重新设置两步验证前，仅凭密码即可登录",
+      removed: "两步验证已关闭",
     },
   },
   versions: {

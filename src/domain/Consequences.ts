@@ -9,6 +9,14 @@ import { Email } from "./Text.ts";
 export const Consequence = Schema.TaggedUnion({
   /** So much paid work that was proposed in tickets is deleted, as nobody else is to accept it. */
   Proposals: { count: Schema.Int },
+  /** So many tickets are deleted. */
+  Tickets: { count: Schema.Int },
+  /** So many messages of tickets are changed, or deleted with their ticket. */
+  Messages: { count: Schema.Int },
+  /** So many mails that wsctl has kept, sent or received, are changed or deleted. */
+  Copies: { count: Schema.Int },
+  /** So many files are deleted. */
+  Files: { count: Schema.Int },
   /** So many mails go out. */
   Mails: { count: Schema.Int },
   /** Nobody has to pay an invoice any more, or only so much less of it. */

@@ -309,6 +309,7 @@ export const ProjectField = Schema.Literals([
   "rate",
   "invoicing",
   "hours",
+  "shown",
 ]);
 export type ProjectField = typeof ProjectField.Type;
 
@@ -519,5 +520,14 @@ export type ActorKind = typeof ActorKind.Type;
 export const SignInStage = Schema.Literals(["code", "second_step", "new_password"]);
 export type SignInStage = typeof SignInStage.Type;
 
-export const TokenPurpose = Schema.Literals(["reset", "verify", "invite", "enter", "totp", "passkey", "keep"]);
+export const TokenPurpose = Schema.Literals([
+  "reset",
+  "verify",
+  "invite",
+  "enter",
+  "totp",
+  "passkey",
+  "keep",
+  "restore",
+]);
 export type TokenPurpose = typeof TokenPurpose.Type;

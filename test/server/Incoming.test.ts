@@ -1,17 +1,21 @@
 /** What becomes of a mail that is no plain question or answer: it waits, is not wanted, or is sent back. */
 import { assert, layer } from "@effect/vitest";
 import { eq, sql } from "drizzle-orm";
-import { Array, DateTime, Effect, Option, Record, Stream, Struct } from "effect";
+import { Array, DateTime, Effect, Option, Record, Stream, String, Struct } from "effect";
 
 import type { IncomingFilter } from "#domain/Incoming";
+import { block as blackened } from "#domain/Redaction";
 import { ticketTag } from "#domain/Support";
 import { Email } from "#domain/Text";
 import type { MailFilterKind } from "#domain/Vocabulary";
+import { messages as en } from "#localization/catalogs/en/index";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
+import * as Filing from "#server/Filing";
 import * as GuestKeys from "#server/GuestKeys";
 import * as Inbound from "#server/Inbound";
 import * as Incoming from "#server/Incoming";
+import { borderOf } from "#server/mail/Quoted";
 import { inquiry, known, operation } from "#server/Operation";
 import * as Support from "#server/Support";
 
@@ -97,6 +101,36 @@ layer(World.layer, { buildPerTest: true })("Incoming mail", (test) => {
       assert.strictEqual(yield* answerOf(admin(operation(Support.admit(id, held.id, { copies: false })))), "NotFound");
       yield* send({ From: eve, Subject }, "Thank you.");
       assert.strictEqual((yield* lastEntry).outcome, "answered");
+    }),
+  );
+
+  test.effect("loses what is blacked out in its ticket, also where it only quotes that", () =>
+    Effect.gen(function* () {
+      yield* addDepartment("Desk", { email: desk });
+      const admin = asAdmin(yield* addAdmin("Ada"));
+      const { id, replies, Subject } = yield* asked;
+      const quoted = `> ${borderOf(en.mail.border)}\n> Nothing arrives.`;
+      yield* send({ Subject }, `It works now.\n\n${quoted}`);
+      const before = yield* Incoming.view((yield* lastEntry).id);
+      assert.include(before.message, "> Nothing arrives.");
+
+      const words = ["Nothing arrives", "No mail"];
+      const counts = yield* admin(inquiry(Filing.foreseeRedaction(id, { words })));
+      assert.deepStrictEqual(counts, [
+        { _tag: "Messages", count: 1 },
+        { _tag: "Copies", count: 2 },
+      ]);
+      yield* admin(operation(Filing.redact(id, { words })));
+      const after = yield* Incoming.view(before.id);
+      assert.strictEqual(after.message, `It works now.\n\n${String.replace("Nothing arrives", blackened)(quoted)}`);
+      assert.include(after.subject, blackened);
+      const ticket = yield* lastTicket;
+      assert.strictEqual(ticket.subject, blackened);
+      assert.deepStrictEqual(
+        Array.map(ticket.replies, ({ message }) => message),
+        [`${blackened}.`, "It works now."],
+      );
+      assert.strictEqual(replies[0]?.message, "Nothing arrives.");
     }),
   );
 

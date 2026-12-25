@@ -979,6 +979,10 @@ export const setup: StaffTexts["setup"] = {
       mail: "郵件",
       done: "已放行；須重新設定兩步驟驗證",
       nobody: "沒有等待放行的請求",
+      remove: "關閉兩步驟驗證",
+      question: (name: string) => `關閉 ${name} 的兩步驟驗證`,
+      consequence: "所有裝置都會登出，通行金鑰、驗證器和復原碼會刪除；重新設定兩步驟驗證前，僅憑密碼即可登入",
+      removed: "兩步驟驗證已關閉",
     },
   },
   versions: {

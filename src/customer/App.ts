@@ -9,7 +9,7 @@ import * as Address from "#components/Address";
 import { IconButton, LinkButton, LinkIconButton } from "#components/Button";
 import { CustomerEntrance } from "#components/Entrance";
 import { Brand, Telling } from "#components/Frame";
-import { GoingOn, GoOn } from "#components/GoingOn";
+import * as GoingOn from "#components/GoingOn";
 import { Icon } from "#components/Icon";
 import { Languages } from "#components/Languages";
 import { Leave } from "#components/Leave";
@@ -186,7 +186,7 @@ const Frame = Html.component({
       );
     }
 
-    if (session === null && Navigation.isDoor(route)) {
+    if (Navigation.isDoor(route, session)) {
       return Telling(h, words, () =>
         h.div
           .class("entrance")
@@ -406,7 +406,6 @@ export const App = Component.provide(Frame, [
   { provider: Visit, props: ({ visit }) => visit },
   Rights,
   Around,
-  GoingOn,
   Basket.Basket,
   Basket.layer,
   {
@@ -417,5 +416,5 @@ export const App = Component.provide(Frame, [
   Address.layer,
   TellPaid.layer,
   Undo.layer,
-  GoOn.layer,
+  GoingOn.layer,
 ]);

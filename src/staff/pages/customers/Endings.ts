@@ -10,19 +10,19 @@ import { Words } from "#components/Words";
 import { AccountErasure, AccountMerger, CustomerView } from "#domain/Accounts";
 import { CustomerId } from "#domain/Ids";
 
-import { removals } from "../../Client.ts";
+import { commands } from "../../Client.ts";
 import { ChosenCustomer, CustomerField, customerQueries } from "../../CustomerField.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Holding } from "./Totals.ts";
 
 class MergeCustomers extends UiHttpApi.CommandService<MergeCustomers>()("staff/MergeCustomers", {
-  ...removals,
+  ...commands,
   group: "customers",
   endpoint: "merge",
 }) {}
 class EraseCustomer extends UiHttpApi.CommandService<EraseCustomer>()("staff/EraseCustomer", {
-  ...removals,
+  ...commands,
   group: "customers",
   endpoint: "erase",
 }) {}

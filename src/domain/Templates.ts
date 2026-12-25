@@ -3,7 +3,7 @@ import { Array, type Option, Record, Schema, Struct } from "effect";
 
 import { TemplateFileId, TemplateId } from "./Ids.ts";
 import { Language } from "./Language.ts";
-import { Draft, kinds, Message, type MessageName, type Purpose, Topic, TranslatedDraft } from "./Message.ts";
+import { Draft, kinds, letsIn, type MessageName, type Purpose, Topic, TranslatedDraft } from "./Message.ts";
 import type { Permission } from "./Permission.ts";
 import { maxAttachments } from "./Support.ts";
 import { Email, Line } from "./Text.ts";
@@ -195,10 +195,12 @@ const ofMessages = {
   ResetPassword: ["link"],
   SignInCode: ["code", "device", "origin"],
   PasswordLocked: ["until", "device", "origin"],
+  SecondStepLocked: ["until", "device", "origin", "link"],
   SecondStepsEnding: ["until", "link"],
   Invitation: ["email", "link"],
   AccountInvitation: ["customer", "link"],
   EmailChanged: ["email"],
+  EmailReplaced: ["email", "until", "link"],
   SignInChanged: ["change"],
   NewSignIn: ["at", "device", "origin", "link"],
   AddressChanged: ["email"],
@@ -315,18 +317,14 @@ const isMessage = Schema.is(TemplateName);
 /** The messages that tell people if somebody else gets in as them. */
 const warnings: ReadonlyArray<TemplateName> = [
   "EmailChanged",
+  "EmailReplaced",
   "NewSignIn",
   "OwnerChanged",
   "PasswordLocked",
+  "SecondStepLocked",
   "SecondStepsEnding",
   "SignInChanged",
 ];
-
-/** Those that let their reader in. */
-const letsIn = (template: TemplateName) => {
-  const { fields } = Message.cases[template];
-  return "link" in fields || "code" in fields;
-};
 
 /**
  * What administrators need to change how a message is sent. Whoever writes the words around a link or a code that lets
@@ -358,7 +356,9 @@ const actions = {
   ResetPassword: "choose_password",
   Invitation: "choose_password",
   SecondStepsEnding: "keep_second_step",
+  EmailReplaced: "take_back",
   NewSignIn: "see_sign_ins",
+  SecondStepLocked: "choose_password",
   AccountInvitation: "accept_invitation",
   OrderConfirmation: "see_invoice",
   InvoiceCreated: "see_invoice",

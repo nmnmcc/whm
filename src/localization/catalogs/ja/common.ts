@@ -126,6 +126,7 @@ export const common: Common = {
     down: (name: string) => `${name}を下へ移動`,
     place: (name: string, place: Count, all: Count) => `${name}：${all.text} 件中 ${place.text} 番目`,
   },
+  total: "合計",
   /** Work on several things at once. */
   several: {
     all: "すべて選択",

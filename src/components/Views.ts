@@ -53,6 +53,10 @@ const drawn = <M>(h: Html.H<M>, look: string, label: string, views: ReadonlyArra
 export const Views = <M>(h: Html.H<M>, label: string, views: ReadonlyArray<ViewLink<M>>) =>
   drawn(h, "views", label, views);
 
+/** Pages of which each has the same in another way, such as a list of something else. */
+export const Choices = <M>(h: Html.H<M>, label: string, views: ReadonlyArray<ViewLink<M>>) =>
+  drawn(h, "segments", label, views);
+
 /** The pages of one view, below the views. */
 export const Within = <M>(h: Html.H<M>, label: string, views: ReadonlyArray<ViewLink<M>>) =>
   drawn(h, "within", label, views);

@@ -12,7 +12,7 @@ import type { PanelAbilities, PanelWork, StaffServiceView } from "#domain/Servic
 import { isLiveService, isOpenService } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
-import { commands, queries, removals } from "../../Client.ts";
+import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import type { Visit } from "../../Visit.ts";
 import { watching, WatchRecord } from "../../Watch.ts";
@@ -33,7 +33,7 @@ class SignInToPanel extends UiHttpApi.CommandService<SignInToPanel>()("staff/Sig
   endpoint: "signIn",
 }) {}
 class RemoveService extends UiHttpApi.CommandService<RemoveService>()("staff/RemoveService", {
-  ...removals,
+  ...commands,
   group: "staffServices",
   endpoint: "remove",
 }) {}

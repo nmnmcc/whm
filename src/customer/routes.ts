@@ -38,6 +38,7 @@ import { OwnProductFilter } from "#domain/OwnProducts";
 import { KeptOutcome, OwnChargeFilter, Unpaid } from "#domain/Payments";
 import { OwnProjectFilter } from "#domain/Projects";
 import { OwnQuoteFilter } from "#domain/Quotes";
+import { letsIn } from "#domain/SecretAddress";
 import { ServicePart } from "#domain/Services";
 import { SpanFilter } from "#domain/Spans";
 import { Narrowing } from "#domain/Store";
@@ -144,6 +145,7 @@ export const CustomerRoute = Route.union({
   }),
   /** Where somebody keeps the second step that staff were asked to take away. */
   KeepSecondStep: Route.make("/login/keep/:token", { params: { token: Schema.String } }),
+  RestoreEmail: Route.make("/login/restore/:token", { params: { token: Schema.String } }),
   /** Whoever comes back from another service with which they sign in may make an account with it. */
   Register: Route.make("/register", {
     search: {
@@ -334,6 +336,7 @@ const open: ReadonlyArray<Name> = [
   "SignInCode",
   "Recover",
   "KeepSecondStep",
+  "RestoreEmail",
   "ChoosePassword",
   "ServicePassword",
   "Invitation",
@@ -367,21 +370,12 @@ export const pageAt = (address: string, place: URL): Option.Option<CustomerRoute
 /** Whether somebody comes to a ticket with its key from a mail. Without it, a visitor is asked where to send another one. */
 const hasKey = (route: CustomerRoute): boolean => route._tag === "Ticket" && route.search.key !== undefined;
 
-/** The pages whose address has something in it that lets somebody in, or shows who they are. */
-export const secret = [
-  "ChoosePassword",
-  "ConfirmFollowing",
-  "Enter",
-  "Invitation",
-  "KeepSecondStep",
-  "ServicePassword",
-  "SharedPayment",
-  "SharedTransfer",
-  "SignInWith",
-  "Unsubscribe",
-] as const satisfies ReadonlyArray<Name>;
-/** Whether whoever has the address of a page gets in with it. Nobody else learns of it, such as a script that counts visits. */
-export const isSecret = (route: CustomerRoute): boolean => hasKey(route) || Array.contains(secret, route._tag);
+/**
+ * Whether whoever has the address of a page gets in with it, as with what another service says of who comes back. Nobody
+ * else learns of it, such as a script that counts visits.
+ */
+export const isSecret = (route: CustomerRoute): boolean =>
+  letsIn(route.params) || hasKey(route) || route._tag === "SignInWith";
 
 /** The pages for who is signed in, whether or not they have chosen an account. */
 const personal: ReadonlyArray<Name> = ["Accounts", "NewAccount", "Security", "Consent", "VerifyEmail"];

@@ -8,10 +8,11 @@ import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Unfold } from "#components/Unfold";
 import { Words } from "#components/Words";
-import { OrderId, OrderLabelId } from "#domain/Ids";
+import { OrderId } from "#domain/Ids";
 import {
   Acceptance,
   Attribution,
+  Labelling,
   Reimbursement,
   StaffOrderView,
   Withdrawal,
@@ -88,7 +89,7 @@ const WithdrawForm = Form.about("WithdrawForm", OrderId, {
 });
 
 const LabelForm = Form.about("LabelForm", OrderId, {
-  input: Schema.Struct({ labelId: Schema.NullOr(OrderLabelId) }),
+  input: Labelling,
   command: LabelOrder,
   args: (payload, id) => ({ params: { id }, payload }),
 });

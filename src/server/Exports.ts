@@ -17,6 +17,7 @@ import {
   kinds,
 } from "#domain/Exports";
 import type { ExportId } from "#domain/Ids";
+import type { OrdersInFile } from "#domain/Orders";
 import * as Rate from "#domain/Rate";
 import type { ServicesInFile } from "#domain/Services";
 import { companyCountry } from "#domain/Settings";
@@ -28,6 +29,7 @@ import * as tables from "./database/schema/index.ts";
 import { containing } from "./database/Search.ts";
 import * as Modules from "./Modules.ts";
 import { asked, audit, first, known, Office } from "./Operation.ts";
+import * as OrderList from "./OrderList.ts";
 import { dayOf, money } from "./ReportQueries.ts";
 import { tableOf } from "./Reports.ts";
 import * as ServiceList from "./ServiceList.ts";
@@ -420,6 +422,19 @@ export const ofCustomers = Effect.fn("Exports.ofCustomers")(function* (
     reader,
     inArray(customers.id, yield* Accounts.whoMatch(filter)),
     ...(chosen === undefined ? [] : [inArray(customers.id, chosen)]),
+  );
+});
+
+/** The same of the orders that staff have chosen, or of all that match. */
+export const ofOrders = Effect.fn("Exports.ofOrders")(function* (
+  { orders: chosen, ...filter }: OrdersInFile,
+  reader: Omit<Reads, "region">,
+) {
+  return yield* written(
+    { name: "orders", kind: "orders", columns: Struct.keys(kinds.orders), filters: [] },
+    reader,
+    inArray(orders.id, yield* OrderList.thoseThatMatch(filter)),
+    ...(chosen === undefined ? [] : [inArray(orders.id, chosen)]),
   );
 });
 

@@ -44,7 +44,7 @@ import { PayoutWish } from "#domain/Payouts";
 import { PriceChangeTerms } from "#domain/PriceChanges";
 import { ProductGroupInput } from "#domain/ProductGroups";
 import { ProductChange, ProductInput, ProductStart } from "#domain/Products";
-import { ProjectInput, ProjectMessageInput, TaskListInput } from "#domain/Projects";
+import { ProjectInput, ProjectMessageInput, TaskListInput, TimeInput } from "#domain/Projects";
 import { PromotionInput } from "#domain/Promotions";
 import { QuoteInput } from "#domain/Quotes";
 import { noTargets, ReplyTimesInput } from "#domain/ReplyTimes";
@@ -1921,16 +1921,21 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
     tasks: [copied],
   } = yield* projects.get({ params: { id: moving } });
   if (ada !== undefined && copied !== undefined) {
-    const endedAt = yield* DateTime.now;
     yield* projects.enterTime({
       params: { id: moving },
-      payload: { adminId: ada.id, taskId: copied.id, startedAt: DateTime.subtract(endedAt, { minutes: 105 }), endedAt },
+      payload: yield* given(TimeInput, {
+        adminId: ada.id,
+        taskId: copied.id,
+        span: { _tag: "Day", day: today, minutes: 105 },
+        note: "Dateien, Datenbanken und die Umleitung alter Adressen",
+        isCharged: true,
+      }),
     });
     yield* projects.tick({ params: { id: moving, taskId: copied.id }, payload: { isDone: true } });
   }
   yield* projects.post({
     params: { id: moving },
-    payload: yield* given(ProjectMessageInput, {
+    payload: yield* written(ProjectMessageInput, {
       message: "Die Kopie Ihrer Websites ist eingerichtet. Die Zugangsdaten zum Prüfen kommen gleich per E-Mail.",
       toCustomer: true,
     }),

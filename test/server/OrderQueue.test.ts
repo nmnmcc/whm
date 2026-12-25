@@ -1,21 +1,31 @@
 import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, DateTime, Effect, HashMap, Option, Predicate, Ref, Schema, String, Struct } from "effect";
+import { Array, DateTime, Effect, HashMap, Option, Predicate, Ref, Schema, Stream, String, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
+import { CalendarDate } from "#domain/CalendarDate";
 import type { Cart } from "#domain/Cart";
 import type { AdminId, CustomerId, OrderId, UserId } from "#domain/Ids";
-import { OrderSequence, Signal, StaffOrderEntry, StaffOrderFilter, StaffOrderView } from "#domain/Orders";
+import {
+  type OrdersInFile,
+  OrderSequence,
+  Signal,
+  StaffOrderEntry,
+  StaffOrderFilter,
+  StaffOrderView,
+} from "#domain/Orders";
 import { PromotionCode } from "#domain/Promotions";
 import * as Rate from "#domain/Rate";
 import { CountryCode, Email, HostName } from "#domain/Text";
 import * as Acceptance from "#server/Acceptance";
 import * as Accounts from "#server/Accounts";
-import { Writer } from "#server/database/Database";
+import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
+import * as Exports from "#server/Exports";
 import * as Failures from "#server/Failures";
 import * as Judging from "#server/Judging";
 import { inquiry, known, operation } from "#server/Operation";
+import * as OrderList from "#server/OrderList";
 import * as Orders from "#server/Orders";
 import * as Selling from "#server/Selling";
 import * as Withdrawals from "#server/Withdrawals";
@@ -30,7 +40,7 @@ type Asked = typeof StaffOrderFilter.Encoded;
 
 const list = (asked: Asked) =>
   Effect.gen(function* () {
-    const part = yield* inquiry(Orders.staffList(yield* Schema.decodeEffect(StaffOrderFilter)(asked)));
+    const part = yield* inquiry(OrderList.list(yield* Schema.decodeEffect(StaffOrderFilter)(asked)));
     return yield* Schema.encodeEffect(OrderSequence.Part(StaffOrderEntry), exact)(part);
   });
 const found = (asked: Asked) => Effect.map(list(asked), ({ entries }) => Array.map(entries, Struct.get("id")));
@@ -122,6 +132,92 @@ layer(World.layer, { buildPerTest: true })("The orders that staff work off", (te
       assert.deepStrictEqual(yield* found({ payment: "paid" }), [paid.order.id]);
       assert.deepStrictEqual(yield* found({ payment: "unpaid" }), [unpaid.order.id]);
       assert.deepStrictEqual(yield* found({ payment: "none" }), [withdrawn.order.id]);
+    }),
+  );
+
+  test.effect("are each in one part of the list, by what is missing of those that were accepted", () =>
+    Effect.gen(function* () {
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 }, setup: "accept" });
+      const { id } = yield* regular("ada");
+      const accepted = (cart: Partial<Cart>, isPaid = true) =>
+        Effect.gen(function* () {
+          const { invoice, order } = yield* World.order(id, cart);
+          if (isPaid) yield* World.pay(invoice, order.number);
+          yield* World.onAccount(id, Effect.ignore(Acceptance.accept(order.id)));
+          return order.id;
+        });
+      const pending = (yield* World.order(id, hosted(plan, "a.example"))).order.id;
+      const unpaid = yield* accepted(hosted(plan, "b.example"), false);
+      const done = yield* accepted(hosted(plan, "c.example"));
+      const unmade = yield* accepted(hosted(plan, "d.example"), false);
+      const unregistered = yield* accepted({ domains: [World.cartDomain("ada.com")] });
+      const withdrawn = (yield* World.order(id, hosted(plan, "e.example"))).order.id;
+      yield* World.onAccount(id, Withdrawals.withdraw(withdrawn, { as: "fraud", endsRunning: false }));
+
+      const { read } = yield* Database;
+      const service = yield* known(read.query.services.findFirst({ where: { orderId: unmade } }));
+      const domain = yield* known(read.query.domains.findFirst({ where: { orderId: unregistered } }));
+      const trouble = { _tag: "Elsewhere", detail: "No answer." } as const;
+      yield* operation(
+        Effect.all([
+          Failures.record({ _tag: "Provision", serviceId: service.id, work: "create" }, "d.example", trouble),
+          Failures.record({ _tag: "Registrar", domainId: domain.id, work: "register" }, "ada.com", trouble),
+        ]),
+      );
+
+      const parts = { pending: [pending], failed: [unregistered, unmade], unpaid: [unpaid], active: [done] } as const;
+      for (const state of Struct.keys(parts)) {
+        assert.deepStrictEqual(yield* found({ status: state }), [...parts[state]], state);
+      }
+      const { entries } = yield* list({});
+      assert.deepStrictEqual(Array.map(entries, Struct.get("state")), [
+        "fraud",
+        "failed",
+        "failed",
+        "active",
+        "unpaid",
+        "pending",
+      ]);
+      const counts = { all: 6, pending: 1, failed: 2, unpaid: 1, active: 1, cancelled: 0, fraud: 1 };
+      assert.deepStrictEqual(yield* inquiry(OrderList.counts({})), counts);
+      const paid = yield* inquiry(OrderList.counts({ payment: "paid" }));
+      assert.deepStrictEqual(paid, { ...counts, all: 2, pending: 0, failed: 1, unpaid: 0, fraud: 0 });
+      // It is done, whatever came of an attempt before.
+      yield* operation(
+        Writer.use((writer) =>
+          writer.update(tables.services).set({ status: "active" }).where(eq(tables.services.id, service.id)),
+        ),
+      );
+      assert.deepStrictEqual(yield* found({ status: "failed" }), [unregistered]);
+    }),
+  );
+
+  test.effect("say what is in them, are found by their days, and go into a file like that", () =>
+    Effect.gen(function* () {
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 }, values: { name: { en: "Box" } } });
+      const { id } = yield* regular("ada");
+      const early = (yield* World.order(id, hosted(plan, "a.example"))).order;
+      yield* World.liveThrough("2025-02-01");
+      const late = (yield* World.order(id, { domains: [World.cartDomain("ada.com")] })).order;
+      const { entries } = yield* list({});
+      const [second, first] = entries;
+      World.isWith(first ?? {}, {
+        contents: { first: [{ _tag: "Service", product: { en: "Box" }, quantity: 1 }], count: 1 },
+      });
+      World.isWith(second ?? {}, { contents: { first: [{ _tag: "Domain", kind: "register", years: 1 }], count: 1 } });
+      assert.deepStrictEqual(Array.map(first?.about.first ?? [], Struct.get("_tag")), ["Service"]);
+      assert.deepStrictEqual(yield* found({ placedUntil: "2025-01-31" }), [early.id]);
+      assert.deepStrictEqual(yield* found({ placedFrom: "2025-01-16" }), [late.id]);
+
+      const numbersIn = (which: OrdersInFile) =>
+        Effect.gen(function* () {
+          const { content } = yield* inquiry(Exports.ofOrders(which, { language: "en", timeZone: null }));
+          const text = yield* content.pipe(Stream.decodeText, Stream.mkString);
+          return Array.map([early, late], ({ number }) => String.includes(number)(text));
+        });
+      assert.deepStrictEqual(yield* numbersIn({}), [true, true]);
+      assert.deepStrictEqual(yield* numbersIn({ orders: [late.id] }), [false, true]);
+      assert.deepStrictEqual(yield* numbersIn({ placedUntil: CalendarDate.make("2025-01-31") }), [true, false]);
     }),
   );
 
@@ -276,6 +372,9 @@ layer(World.layer, { buildPerTest: true })("What is unusual about an order", (te
       );
       const signal = yield* signalOf(one.order.id, "SameAddress");
       assert.deepStrictEqual(Array.map(signal.orders, Struct.get("id")), [other.order.id]);
+      // The list finds them by an address, or by where several addresses are.
+      assert.deepStrictEqual(yield* found({ search: "2001:db8:1:2:ffff::1" }), [other.order.id]);
+      assert.lengthOf(yield* found({ search: "2001:db8:1:2::/64" }), 4);
       assert.deepStrictEqual(Array.map(signal.customers, Struct.get("id")), [eve]);
       World.isWith(signal.orders[0], { customer: { id: bob.id, name: "bob", group: null } });
     }),

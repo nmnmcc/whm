@@ -31,9 +31,9 @@ export const account = {
     isConfirmed: "Confirmed",
     isUnconfirmed: "Not confirmed",
     next: "New e-mail address",
-    hint: "For signing in; confirmed by a link",
+    hint: "For signing in; counts once the link there was followed",
     save: "Save",
-    done: "Changed; confirmation link sent",
+    done: "Confirmation link sent; the old address stays until then",
   },
   address: {
     title: "Address for mails",

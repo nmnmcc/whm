@@ -1,8 +1,20 @@
 /**
- * Invoices, what corrects them, quotes and statements as files: what is written on them, in the language and with the
- * customs of their reader.
+ * Invoices, what corrects them, quotes, statements and tickets as files: what is written on them, in the language and with
+ * the customs of their reader.
  */
-import { Array, Effect, HashSet, Layer, Match, Predicate, type Redacted, Stream, String, Struct } from "effect";
+import {
+  Array,
+  DateTime,
+  Effect,
+  HashSet,
+  Layer,
+  Match,
+  Predicate,
+  type Redacted,
+  Stream,
+  String,
+  Struct,
+} from "effect";
 import { Base64 } from "effect/encoding";
 
 import * as Amount from "#domain/Amount";
@@ -11,9 +23,10 @@ import type { Printed } from "#domain/CustomFields";
 import { type InvoicesInFile, mostInFile, type OwnInvoicesInFile } from "#domain/Documents";
 import type { Description, Syntax } from "#domain/Electronic";
 import { NotFound } from "#domain/Errors";
-import type { CorrectionId, CustomerId, InvoiceId, JointPaymentId, QuoteId } from "#domain/Ids";
+import type { CorrectionId, CustomerId, InvoiceId, JointPaymentId, QuoteId, TicketId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import { paperLogoOf } from "#domain/Look";
+import { plainOf } from "#domain/Markdown";
 import type { Party } from "#domain/Party";
 import { companyCountry, type Settings } from "#domain/Settings";
 import type { SpanFilter } from "#domain/Spans";
@@ -22,6 +35,7 @@ import * as Tax from "#domain/Tax";
 import type { DocumentKind, InvoiceStatus, QuoteStage } from "#domain/Vocabulary";
 import { wayOf } from "#localization/Cells";
 import { printedLines } from "#localization/Shown";
+import { statusName } from "#localization/Statuses";
 import { depositOf, linesOf, settlementOf, shown, sumsOf } from "#localization/Sums";
 import { taxIdOf } from "#localization/TaxId";
 import { schemeOf } from "#style/Colors";
@@ -45,6 +59,7 @@ import * as Quotes from "../Quotes.ts";
 import type { Vault } from "../security/Vault.ts";
 import type { Storage } from "../stores/Storage.ts";
 import * as Stores from "../stores/Stores.ts";
+import * as Support from "../Support.ts";
 import { movementFrom } from "../Transactions.ts";
 import { type Wording, wordingFor } from "../Wording.ts";
 import { cii } from "./Cii.ts";
@@ -331,6 +346,7 @@ const invoiceSheet = Effect.fn("Documents.invoiceSheet")(function* (id: InvoiceI
         },
     payTo: status === "unpaid" ? titled(document.payTo, wording.translate(settings.payTo)) : null,
     notes: titled(document.notes, notes),
+    talk: [],
   } satisfies Sheet;
   return { sheet, electronic } satisfies Issued;
 });
@@ -440,6 +456,7 @@ export const samplePdf = Effect.fn("Documents.samplePdf")(function* (language: L
     payTo: titled(document.payTo, wording.translate(settings.payTo)),
     further: null,
     notes: null,
+    talk: [],
   });
 });
 
@@ -506,6 +523,7 @@ const correctionSheet = Effect.fn("Documents.correctionSheet")(function* (id: Co
     further: null,
     payTo: null,
     notes: null,
+    talk: [],
   } satisfies Sheet;
   return { sheet, electronic: correction.electronic } satisfies Issued;
 });
@@ -600,6 +618,7 @@ export const quotePdf = Effect.fn("Documents.quotePdf")(function* (id: QuoteId, 
         },
     payTo: null,
     notes: titled(document.notes, own.notes),
+    talk: [],
   });
 });
 
@@ -653,7 +672,69 @@ export const statementPdf = Effect.fn("Documents.statementPdf")(function* (filte
     further: null,
     payTo: closing.amount > 0 ? titled(messages.document.payTo, wording.translate(settings.payTo)) : null,
     notes: closing.amount < 0 ? { title: messages.document.notes, text: own.inFavour } : null,
+    talk: [],
   });
+});
+
+/** What was said in a ticket, in the language of whoever asked. Notes and what was held back stay with the staff. */
+export const ticketPdf = Effect.fn("Documents.ticketPdf")(function* (id: TicketId) {
+  const { settings } = yield* Office;
+  const ticket = yield* Support.staffView(id);
+  const { closedAt, language, lastReplyAt, number, requester, status, subject } = ticket;
+  const wording = wordingFor({ language, region: null, timeZone: null }, settings);
+  const { format, messages, translate } = wording;
+  const { document, vocabulary } = messages;
+  const asks = requester._tag === "Customer" ? (requester.contact ?? requester) : requester;
+  const seller = Issuing.sellerOf(settings);
+  const shared = Array.filter(ticket.replies, ({ held, internal }) => !held && !internal);
+  // The operator can have the latest first on the pages, but paper is read from the top.
+  const said = Array.sortWith(shared, ({ id: reply }) => reply, String.Order);
+  return yield* printed(
+    Array.join([document.ticket, number], " "),
+    [
+      {
+        ...letterhead({
+          buyer: {
+            name: asks.name,
+            company: requester._tag === "Customer" && requester.name !== asks.name ? requester.name : "",
+            address: [asks.email],
+            country: null,
+            taxId: "",
+          },
+          seller,
+          language,
+          settings,
+          wording,
+        }),
+        day: CalendarDate.ofInstant(DateTime.setZone(lastReplyAt, settings.timeZone)),
+        title: document.ticket,
+        number,
+        status: { text: statusName(wording, status), tone: "calm" },
+        addressee: vocabulary.ticketField.requester,
+        facts: [
+          { label: vocabulary.ticketField.department, value: translate(ticket.department) },
+          { label: document.openedAt, value: format.instant(ticket.createdAt) },
+          ...(closedAt === null ? [] : [{ label: document.closedAt, value: format.instant(closedAt) }]),
+        ],
+        subject,
+        introduction: "",
+        items: null,
+        sums: [],
+        further: null,
+        payTo: null,
+        notes: null,
+        talk: Array.map(said, ({ attachments, author, createdAt: at, message, name, notation }) => ({
+          name: name ?? (author === "staff" ? seller.name : asks.name),
+          when: format.instant(at),
+          text: notation === "markdown" ? plainOf(message) : message,
+          files: Array.isReadonlyArrayEmpty(attachments)
+            ? ""
+            : document.files(format.list(Array.map(attachments, Struct.get("name")))),
+        })),
+      },
+    ],
+    null,
+  );
 });
 
 /** The document of an invoice of the account. */

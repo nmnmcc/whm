@@ -225,6 +225,7 @@ const ofState: Readonly<Record<BillableState, (plan: typeof tables.billables.pla
 export const list = Effect.fn("Billables.list")(function* ({
   before,
   customerId,
+  projectId,
   search,
   state,
   ticketId,
@@ -235,6 +236,7 @@ export const list = Effect.fn("Billables.list")(function* ({
       id: after(before),
       customerId: given(customerId),
       ...(ticketId === undefined ? {} : { ticket: { id: ticketId } }),
+      ...(projectId === undefined ? {} : { OR: [{ project: { id: projectId } }, { time: { projectId } }] }),
       RAW: (billable) =>
         given(
           and(

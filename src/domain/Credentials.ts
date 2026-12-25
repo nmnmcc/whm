@@ -125,6 +125,28 @@ export const PasswordChange = Schema.Struct({ password: NewPassword });
 
 export const EmailChange = Schema.Struct({ email: Email });
 
+/** What the link does that was sent to an address, for whoever is signed in and has asked for it. */
+export const AddressProof = Schema.Struct({
+  /** With what they sign in now. It is the same if they only show that it is theirs. */
+  from: Email,
+  to: Email,
+  /** Where the mails about their accounts go, which changes nothing of. */
+  accounts: Schema.Array(Email),
+  /** Until when whoever reads the mails at the address of now could take it back. Nobody can if it was never shown to be theirs. */
+  returnableUntil: Schema.NullOr(Schema.DateTimeUtc),
+});
+export type AddressProof = typeof AddressProof.Type;
+
+/** A change of an address that can still be taken back. */
+export const AddressReturn = Schema.Struct({
+  /** With what they signed in before, and do again. */
+  email: Email,
+  /** With what they sign in until then. */
+  current: Email,
+  until: Schema.DateTimeUtc,
+});
+export type AddressReturn = typeof AddressReturn.Type;
+
 /** The secret that an authenticator keeps, in Base32. */
 export const TotpSecret = Schema.Redacted(Schema.String).check(
   secretly((text) => /^[A-Z2-7]{32}$/.test(text), expects("totp_secret")),

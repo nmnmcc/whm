@@ -23,7 +23,7 @@ import type { ProductEntry } from "#domain/Products";
 import type { InEach } from "#domain/Translated";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
-import { commands, removals } from "../../Client.ts";
+import { commands } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { searchFields } from "../../SearchFields.ts";
 import { Texts } from "../../Texts.ts";
@@ -38,7 +38,7 @@ class EditGroup extends UiHttpApi.CommandService<EditGroup>()("staff/EditProduct
   endpoint: "editGroup",
 }) {}
 class RemoveGroup extends UiHttpApi.CommandService<RemoveGroup>()("staff/RemoveProductGroup", {
-  ...removals,
+  ...commands,
   group: "catalog",
   endpoint: "removeGroup",
 }) {}

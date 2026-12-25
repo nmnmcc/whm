@@ -1,43 +1,59 @@
 /** What customers have ordered. Those that wait are a queue, with the order that comes next beside it. */
-import { Array, Number, Option, Schema, Stream, Struct } from "effect";
+import { Array, DateTime, Number, Option, Schema, Stream, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component, Subscription, UiHttpApi, UiSchema } from "effect/ui";
 import { Html, HtmlSubscription } from "effect/ui/html";
 
 import { LinkButton } from "#components/Button";
-import { Heading } from "#components/Editing";
-import { Filter, FilterChoice, FilterOrder, FilterText } from "#components/Filter";
-import { List } from "#components/List";
+import { Filter, FilterChoice, FilterOrder, FilterSpan, FilterText } from "#components/Filter";
+import { type Column, List } from "#components/List";
 import { Loaded } from "#components/Loaded";
+import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { early, opening, Panes } from "#components/Panes";
+import { Head } from "#components/Record";
 import { PatchAddress } from "#components/Searching";
 import { Several } from "#components/Several";
-import { Day, Pager } from "#components/Show";
+import { Breaking, Day, Pager, Status } from "#components/Show";
 import { OrderBadge } from "#components/Status";
-import { Words } from "#components/Words";
+import { Words, type Wording } from "#components/Words";
 import { OrderId } from "#domain/Ids";
-import { OrderSequence, PaymentState, type StaffOrderEntry, type StaffOrderFilter } from "#domain/Orders";
-import { OrderStatus } from "#domain/Vocabulary";
+import {
+  OrderSequence,
+  OrderState,
+  paymentOf,
+  PaymentState,
+  type StaffOrderEntry,
+  type StaffOrderFilter,
+} from "#domain/Orders";
+import type { Purchase, Purchases } from "#domain/Purchases";
+import { addressIn } from "#domain/Site";
+import { contentsName } from "#localization/Ordered";
+import { placesName } from "#localization/Purchases";
 
-import { queries } from "../../Client.ts";
+import { addresses, queries } from "../../Client.ts";
 import { ForWhom } from "../../ForWhom.ts";
-import { CustomerLink, InvoiceLink } from "../../Links.ts";
+import { CustomerLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { SavedViews } from "../../SavedViews.ts";
 import { Selection } from "../../Selection.ts";
 import { stateViews } from "../../States.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { GetCounts } from "../../Waiting.ts";
 import { LabelTag, ListLabels } from "./Labels.ts";
-import { AcceptOrders, CancelOrders, RejectOrders, RemoveOrders } from "./ManyOrders.ts";
+import { OrdersActions } from "./ManyOrders.ts";
 import { OrderWork, refetchInterval } from "./OrderWork.ts";
 
 class ListOrders extends UiHttpApi.QueryService<ListOrders>()("staff/ListOrders", {
   ...queries,
   group: "staffOrders",
   endpoint: "list",
+  refetchInterval,
+}) {}
+class CountOrders extends UiHttpApi.QueryService<CountOrders>()("staff/CountOrders", {
+  ...queries,
+  group: "staffOrders",
+  endpoint: "counts",
   refetchInterval,
 }) {}
 
@@ -47,6 +63,17 @@ const filterOf = (search: Extract<StaffRoute, { readonly _tag: "Orders" }>["sear
   return filter.status === "pending" && filter.order === undefined
     ? { ...filter, order: { by: "placed", isDescending: false } }
     : filter;
+};
+
+const isNamed = (purchase: Purchase) =>
+  purchase._tag === "Domain" || (purchase._tag === "Service" && purchase.domain !== null);
+
+/** The domains that an order is for. What has none is told by what it is. */
+const hostsIn = (words: Wording, { count, first }: Purchases) => {
+  const named = Array.filter(first, isNamed);
+  return Array.isReadonlyArrayEmpty(named)
+    ? null
+    : placesName(words, { first: named, count: count - (first.length - named.length) });
 };
 
 const Message = UiSchema.TaggedEnum({
@@ -65,7 +92,12 @@ export const Orders = Html.component({
   queries: {
     orders: { query: ListOrders, args: ({ props: { route } }) => ({ query: filterOf(route.search) }) },
     labels: { query: ListLabels, args: () => ({}) },
-    counts: { query: GetCounts, args: () => ({}) },
+    counts: {
+      query: CountOrders,
+      args: ({ props: { route } }) => ({
+        query: Struct.omit(filterOf(route.search), ["before", "order", "status"]),
+      }),
+    },
   },
 })
   .make({
@@ -98,13 +130,20 @@ export const Orders = Html.component({
 
       const sorting = OrderSequence.sorting(filter);
       const labels = Option.getOrElse(AsyncResult.value(h.queries.labels), Array.empty);
+      const states: Readonly<Record<OrderState, string>> = {
+        ...vocabulary.orderStatus,
+        failed: own.services.states.failed,
+        unpaid: own.orders.unpaid,
+      };
+      const counts = AsyncResult.value(h.queries.counts);
+      const hasLabels = Array.isReadonlyArrayNonEmpty(labels);
       const parts = [
         FilterText({ label: own.orders.search, name: "search", value: search.search }),
         FilterChoice({
           label: own.state,
           name: "status",
           value: search.status,
-          options: Array.map(OrderStatus.literals, (value) => ({ value, label: vocabulary.orderStatus[value] })),
+          options: Array.map(OrderState.literals, (value) => ({ value, label: states[value] })),
         }),
         FilterChoice({
           label: own.orders.payment,
@@ -112,7 +151,7 @@ export const Orders = Html.component({
           value: search.payment,
           options: Array.map(PaymentState.literals, (value) => ({ value, label: own.orders.payments[value] })),
         }),
-        ...(Array.isReadonlyArrayNonEmpty(labels)
+        ...(hasLabels
           ? [
               FilterChoice({
                 label: own.order.label,
@@ -122,6 +161,11 @@ export const Orders = Html.component({
               }),
             ]
           : []),
+        FilterSpan({
+          label: own.orderedOn,
+          from: { name: "placedFrom", value: search.placedFrom },
+          until: { name: "placedUntil", value: search.placedUntil },
+        }),
       ];
       const filters = Loaded(h, words, h.queries.labels, () =>
         Filter(
@@ -131,43 +175,38 @@ export const Orders = Html.component({
         ),
       );
 
-      const actions = (chosen: ReadonlyArray<StaffOrderEntry>) => {
-        const subject = Array.map(chosen, Struct.get("id"));
-        const { deeds, questions, removeHint, withdrawHint } = own.orders;
-        const isWithdrawn = Array.every(chosen, ({ status }) => status === "cancelled" || status === "fraud");
-        return [
-          !isWithdrawn && AcceptOrders(h, { props: { subject, label: deeds.accept, look: "main" } }),
-          visit.sees("Mailings") &&
-            LinkButton(h, {
-              label: own.writeToCustomers,
-              href: StaffRoute.Mailings.href({ search: { orders: subject } }),
-            }),
-          !isWithdrawn &&
-            CancelOrders(h, {
-              props: {
-                subject,
-                label: deeds.cancelled,
-                doubt: { question: questions.cancelled, consequence: withdrawHint },
-              },
-            }),
-          !isWithdrawn &&
-            RejectOrders(h, {
-              props: {
-                subject,
-                label: deeds.fraud,
-                look: "bad",
-                doubt: { question: questions.fraud, consequence: withdrawHint },
-              },
-            }),
-          isWithdrawn &&
-            RemoveOrders(h, {
-              props: {
-                subject,
-                label: deeds.remove,
-                doubt: { question: questions.remove, consequence: removeHint },
-              },
-            }),
-        ];
+      /** The parts of an order that the list and the queue tell alike. */
+      const contents: Column<StaffOrderEntry, never> = {
+        name: own.orders.contents,
+        cell: (row, entry) => {
+          const hosts = hostsIn(words, entry.about);
+          return row.div.children(
+            contentsName(words, entry.contents),
+            hosts !== null && row.div.class("faint small").children(Breaking(row, hosts)),
+          );
+        },
+      };
+      const placed: Column<StaffOrderEntry, "placed"> = {
+        name: own.orderedOn,
+        by: "placed",
+        // Where there is little room, the time stands below the day.
+        cell: (row, { placedAt }) =>
+          row.div.children(
+            Day(row, words, words.format.dayOf(placedAt)),
+            " ",
+            row.time.attr("datetime", DateTime.formatIso(placedAt)).children(words.format.time(placedAt)),
+          ),
+      };
+      const payment: Column<StaffOrderEntry, never> = {
+        name: own.orders.payment,
+        cell: (row, order) => {
+          const state = paymentOf(order);
+          return state === "none" ? null : row.span.class("short").children(own.orders.payments[state]);
+        },
+      };
+      const label: Column<StaffOrderEntry, never> = {
+        name: own.order.label,
+        cell: (row, order) => LabelTag(row, order.label),
       };
 
       const shared = {
@@ -182,26 +221,58 @@ export const Orders = Html.component({
         props: { title: titles.Orders },
         view: (page) =>
           h.section.class("stack").children(
-            Heading(h, page.title(h.h1), {
-              label: titles.NewOrder,
-              isSide: isQueue,
-              href:
-                search.customerId === undefined
-                  ? StaffRoute.Orders.href({ search: { ...Struct.omit(search, ["form", "saving"]), edit: "new" } })
-                  : StaffRoute.NewOrder.href({ params: { id: search.customerId } }),
+            Head(h, {
+              title: page.title(h.h1),
+              actions: [
+                Opening(h, {
+                  props: {
+                    label: titles.NewOrder,
+                    icon: "add",
+                    look: "side",
+                    href:
+                      search.customerId === undefined
+                        ? StaffRoute.Orders.href({
+                            search: { ...Struct.omit(search, ["form", "saving"]), edit: "new" },
+                          })
+                        : StaffRoute.NewOrder.href({ params: { id: search.customerId } }),
+                  },
+                }),
+                !isQueue &&
+                  LinkButton(h, {
+                    label: texts.reports.exports.export,
+                    icon: "download",
+                    look: "side",
+                    href: addressIn(
+                      visit.site,
+                      addresses.staffOrders.file({ query: Struct.omit(filter, ["before", "order"]) }),
+                    ),
+                  }).attrs({ rel: "external", download: "" }),
+                !isQueue &&
+                  visit.sees("OrderLabels") &&
+                  LinkButton(h, { label: own.labels.title, look: "side", href: StaffRoute.OrderLabels.href() }),
+              ],
             }),
             ForWhom(h, { props: { of: "NewOrder", isOpen: search.edit === "new" } }),
             SavedViews(h, {
               props: {
                 label: own.state,
                 tabs: stateViews(words, {
-                  names: { pending: vocabulary.orderStatus.pending },
-                  counts: Option.match(AsyncResult.value(h.queries.counts), {
-                    onNone: () => ({}),
-                    onSome: ({ pendingOrders }) => ({ pending: pendingOrders }),
-                  }),
+                  names: {
+                    pending: states.pending,
+                    failed: states.failed,
+                    unpaid: states.unpaid,
+                    cancelled: states.cancelled,
+                  },
+                  counts: Option.getOrElse(counts, () => ({})),
+                  all: Option.getOrUndefined(Option.map(counts, Struct.get("all"))),
                   now: search.status,
-                  href: (status) => StaffRoute.Orders.href({ search: status === undefined ? {} : { status } }),
+                  href: (status) =>
+                    StaffRoute.Orders.href({
+                      search: {
+                        ...Struct.omit(search, ["before", "edit", "form", "open", "saving", "status"]),
+                        ...(status && { status }),
+                      },
+                    }),
                 }),
                 list: "Orders",
                 asked: { _tag: "Orders", filter: Struct.omit(filter, ["before"]) },
@@ -213,8 +284,10 @@ export const Orders = Html.component({
               const several = {
                 rows: entries,
                 name: ({ number }: StaffOrderEntry) => number,
-                actions:
-                  (visit.may("orders.change") || visit.may("orders.delete") || visit.sees("Mailings")) && actions,
+                actions: (chosen: ReadonlyArray<StaffOrderEntry>) => [
+                  Array.isReadonlyArrayNonEmpty(chosen) &&
+                    OrdersActions(h, { props: { route: h.props.route, chosen, labels } }),
+                ],
               };
               const pager = Pager(h, words, search.before, next ?? undefined, (more) =>
                 StaffRoute.Orders.href({ search: { ...Struct.omit(filter, ["before"]), ...more } }),
@@ -250,21 +323,17 @@ export const Orders = Html.component({
                                 row.div.class("faint small").children(own.orders.placers[placedBy.as](placedBy.name)),
                             ),
                         },
-                        {
-                          name: own.orderedOn,
-                          by: "placed",
-                          cell: (row, { placedOn }) => Day(row, words, placedOn),
-                        },
-                        {
-                          name: titles.Invoice,
-                          cell: (row, { invoice }) =>
-                            invoice === null ? null : InvoiceLink(row, words, visit, invoice),
-                        },
+                        contents,
+                        placed,
                         {
                           name: own.state,
-                          cell: (row, { label, status }) =>
-                            row.div.class("row").children(OrderBadge(row, words, status), LabelTag(row, label)),
+                          cell: (row, { state }) =>
+                            state === "failed" || state === "unpaid"
+                              ? Status(row, state === "failed" ? "bad" : "warn", states[state])
+                              : OrderBadge(row, words, state),
                         },
+                        ...(hasLabels ? [label] : []),
+                        payment,
                         {
                           name: document.total,
                           by: "total",
@@ -304,12 +373,10 @@ export const Orders = Html.component({
                             by: "customer",
                             cell: (_, { customer }) => customer.name,
                           },
-                          {
-                            name: own.orderedOn,
-                            by: "placed",
-                            cell: (row, { placedOn }) => Day(row, words, placedOn),
-                          },
-                          { name: own.order.label, cell: (row, { label }) => LabelTag(row, label) },
+                          contents,
+                          placed,
+                          payment,
+                          label,
                           {
                             name: document.total,
                             by: "total",
@@ -323,7 +390,7 @@ export const Orders = Html.component({
                 entry: OrderWork(h, {
                   props: {
                     id: open,
-                    ...(search.form === undefined ? {} : { form: search.form }),
+                    ...(search.form === undefined || search.form === "labels" ? {} : { form: search.form }),
                     queue: {
                       search: filter,
                       // One that is gone from the queue is followed by the first of those that still wait.
@@ -342,4 +409,4 @@ export const Orders = Html.component({
       });
     },
   })
-  .pipe(Component.provide([ListOrders.layer, ListLabels.layer, GetCounts.layer, PatchAddress.layer]));
+  .pipe(Component.provide([ListOrders.layer, ListLabels.layer, CountOrders.layer, PatchAddress.layer]));

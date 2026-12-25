@@ -1,6 +1,7 @@
 /**
  * Lets a colleague in who has lost the second step. They say the number on the
- * phone that their browser shows, and a wrong one refuses it.
+ * phone that their browser shows, and a wrong one refuses it. Without a browser
+ * that waits, their second step can still be taken away.
  */
 import { Array, Number, Option, pipe, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
@@ -58,6 +59,17 @@ const RefuseButton = Action.make("RefuseLetIn", Subject, {
   args: (params) => ({ params, payload: { number: null } }),
 });
 
+class RemoveSteps extends UiHttpApi.CommandService<RemoveSteps>()("staff/RemoveStepsOfAdmin", {
+  ...commands,
+  group,
+  endpoint: "removeSecondSteps",
+}) {}
+
+const RemoveStepsButton = Action.make("RemoveStepsButton", AdminId, {
+  command: RemoveSteps,
+  args: (admin) => ({ params: { id: admin } }),
+});
+
 const Message = UiSchema.TaggedEnum({ Answered: { isLetIn: Schema.Boolean } });
 
 export const LettingIn = Html.component({
@@ -84,6 +96,24 @@ export const LettingIn = Html.component({
       const { letIn: own, ...admins } = texts.setup.admins;
       const { id } = h.props.route.params;
       const profile = StaffRoute.Admins.href({ search: { edit: id } });
+
+      /** What helps without a number as well, and so without any proof but the voice of the colleague. */
+      const removing = ({ isTwoStep, name }: typeof AdminView.Type) =>
+        isTwoStep &&
+        h.div
+          .key("removing")
+          .class("row")
+          .children(
+            RemoveStepsButton(h, {
+              props: {
+                subject: id,
+                label: own.remove,
+                look: "text",
+                doubt: { question: own.question(name), consequence: own.consequence },
+                success: own.removed,
+              },
+            }),
+          );
 
       const asking = (admin: typeof AdminView.Type, one: ColleagueLetIn) => {
         const { before } = one;
@@ -156,6 +186,7 @@ export const LettingIn = Html.component({
                   );
                 },
               }),
+              removing(admin),
             ),
             Part(
               h,
@@ -203,6 +234,7 @@ export const LettingIn = Html.component({
                         .children(
                           isLetIn !== true && Empty(h, { text: own.nobody }),
                           LinkButton(h, { label: admins.edit, href: profile }),
+                          Option.match(found, { onNone: () => false, onSome: removing }),
                         ),
                   }),
                 ),
@@ -212,4 +244,4 @@ export const LettingIn = Html.component({
       );
     },
   })
-  .pipe(Component.provide([ListAdmins.layer, ListLetIns.layer, AnswerLetIn.layer]));
+  .pipe(Component.provide([ListAdmins.layer, ListLetIns.layer, AnswerLetIn.layer, RemoveSteps.layer]));

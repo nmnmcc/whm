@@ -10,7 +10,7 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Telling } from "#components/Frame";
 import { Front } from "#components/Front";
-import { GoingOn, GoOn } from "#components/GoingOn";
+import * as GoingOn from "#components/GoingOn";
 import { Rights } from "#components/Rights";
 import { Words } from "#components/Words";
 import { Line } from "#domain/Text";
@@ -87,7 +87,7 @@ const Page = Component.provide(
       );
     },
   }),
-  [{ provider: Words, props: () => reader }, Rights, GoingOn, GoOn.layer],
+  [{ provider: Words, props: () => reader }, Rights, GoingOn.layer],
 );
 
 const textbox = (name: string) => HtmlLocator.role("textbox", { name });
@@ -116,7 +116,7 @@ layer(services.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true 
         yield* play.click(button("Weiter"));
         yield* play.expect(question).toExist();
         yield* play.click(button(shared.common.cancel));
-        assert.strictEqual(yield* here, "/admin/order-statuses");
+        assert.strictEqual(yield* here, "/admin/order-labels");
         yield* play.expect(textbox("Name")).toHaveValue("Ada");
         yield* play.click(button("Weiter"));
         yield* play.click(button(shared.common.discarding.label));
@@ -165,7 +165,7 @@ layer(services.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true 
         yield* play.click(button("Neu"));
         yield* play.type(textbox("Etikett"), "Wichtig");
         yield* play.click(button("Etikett speichern"));
-        assert.strictEqual(yield* here, "/admin/order-statuses");
+        assert.strictEqual(yield* here, "/admin/order-labels");
         yield* play.expect(question).toBeAbsent();
       }),
     );
@@ -177,7 +177,7 @@ layer(services.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true 
         yield* play.type(textbox("Bestellung"), "Ada");
         yield* play.click(button("Bestellung speichern"));
         yield* play.expect(question).toExist();
-        assert.strictEqual(yield* here, "/admin/order-statuses");
+        assert.strictEqual(yield* here, "/admin/order-labels");
       }),
     );
 
@@ -186,11 +186,11 @@ layer(services.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true 
         const play = yield* begin;
         yield* play.type(textbox("Name"), "Ada");
         yield* play.click(button("Neu"));
-        assert.strictEqual(yield* here, "/admin/order-statuses?edit=new");
+        assert.strictEqual(yield* here, "/admin/order-labels?edit=new");
         // To send what is in front leads back to the page, on which nothing was lost.
         yield* play.type(textbox("Etikett"), "Wichtig");
         yield* play.click(button("Etikett speichern"));
-        assert.strictEqual(yield* here, "/admin/order-statuses");
+        assert.strictEqual(yield* here, "/admin/order-labels");
         yield* play.expect(textbox("Name")).toHaveValue("Ada");
       }),
     );
@@ -202,7 +202,7 @@ layer(services.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true 
         yield* play.type(textbox("Name"), "Ada");
         yield* play.click(button("Neu"));
         const next = yield* routing.changes.pipe(
-          Stream.filter(({ url }) => url === "/admin/order-statuses"),
+          Stream.filter(({ url }) => url === "/admin/order-labels"),
           Stream.runHead,
           Effect.andThen(Effect.yieldNow),
           Effect.andThen(routing.navigate(StaffRoute.Tickets.href())),
@@ -216,19 +216,36 @@ layer(services.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true 
       }),
     );
 
+    effect("is still asked about after another step that keeps it", () =>
+      Effect.gen(function* () {
+        const play = yield* begin;
+        const routing = yield* Router.Router;
+        yield* play.type(textbox("Name"), "Ada");
+        yield* play.click(button("Weiter"));
+        yield* play.expect(question).toExist();
+        // Such as a page that writes into its address what it shows.
+        yield* routing.navigate(StaffRoute.OrderLabels.href({ search: { edit: "new" } }), { replace: true });
+        yield* TestHost.settle;
+        assert.strictEqual(yield* here, "/admin/order-labels?edit=new");
+        yield* play.expect(question).toExist();
+        yield* play.click(button(shared.common.discarding.label));
+        assert.strictEqual(yield* here, "/admin/tickets");
+      }),
+    );
+
     effect("is asked about when what is in front of the page is closed", () =>
       Effect.gen(function* () {
         const play = yield* begin;
         yield* play.click(button("Neu"));
         yield* play.click(button(shared.common.close));
-        assert.strictEqual(yield* here, "/admin/order-statuses");
+        assert.strictEqual(yield* here, "/admin/order-labels");
         yield* play.click(button("Neu"));
         yield* play.type(textbox("Etikett"), "Wichtig");
         yield* play.click(button(shared.common.close));
         yield* play.expect(question).toExist();
-        assert.strictEqual(yield* here, "/admin/order-statuses?edit=new");
+        assert.strictEqual(yield* here, "/admin/order-labels?edit=new");
         yield* play.click(button(shared.common.discarding.label));
-        assert.strictEqual(yield* here, "/admin/order-statuses");
+        assert.strictEqual(yield* here, "/admin/order-labels");
       }),
     );
   },

@@ -17,6 +17,7 @@ import * as Domains from "#server/Domains";
 import * as Ledger from "#server/Ledger";
 import { inquiry, known, operation } from "#server/Operation";
 import * as OrderLabels from "#server/OrderLabels";
+import * as OrderList from "#server/OrderList";
 import * as Orders from "#server/Orders";
 import * as Registration from "#server/Registration";
 import * as Services from "#server/Services";
@@ -552,10 +553,10 @@ layer(World.layer, { buildPerTest: true })("Orders in the hands of staff", (test
       const finished = yield* firstOf(Array.drop(labels, 1));
       const label = Effect.map(orderNow(orderId), (order) => order.label?.name ?? null);
 
-      assert.strictEqual(yield* ruleOf(on(orderId, OrderLabels.give(orderId, finished.id))), "NotFound");
+      assert.strictEqual(yield* ruleOf(on(orderId, OrderLabels.give(orderId, finished.id))), "order_label_unfit");
       yield* on(orderId, OrderLabels.give(orderId, papers.id));
       assert.strictEqual(yield* label, "Waits for papers");
-      assert.lengthOf((yield* inquiry(Orders.staffList({ labelId: papers.id }))).entries, 1);
+      assert.lengthOf((yield* inquiry(OrderList.list({ labelId: papers.id }))).entries, 1);
       assert.strictEqual(
         yield* ruleOf(operation(OrderLabels.edit(papers.id, { ...blank, name: "Finished", status: "pending" }))),
         "order_labels_name_taken",

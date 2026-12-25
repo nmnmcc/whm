@@ -12,6 +12,7 @@ import * as Billables from "#server/Billables";
 import { Database } from "#server/database/Database";
 import * as Filing from "#server/Filing";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
+import * as ProjectList from "#server/ProjectList";
 import * as Projects from "#server/Projects";
 import * as ProjectTime from "#server/ProjectTime";
 import * as Support from "#server/Support";
@@ -159,7 +160,11 @@ layer(World.layer, { buildPerTest: true })("Paid work in a ticket", (test) => {
           const endedAt = yield* DateTime.now;
           const startedAt = DateTime.subtract(endedAt, { minutes });
           const entry = yield* operation(
-            ProjectTime.enter(project, { adminId: ada, taskId: null, startedAt, endedAt }, who),
+            ProjectTime.enter(
+              project,
+              { adminId: ada, taskId: null, span: { _tag: "Clock", startedAt, endedAt }, note: "", isCharged: true },
+              who,
+            ),
           ).pipe(Desk.asAdmin(ada));
           return yield* operation(
             ProjectTime.bill(
@@ -183,7 +188,7 @@ layer(World.layer, { buildPerTest: true })("Paid work in a ticket", (test) => {
       yield* propose(ada, ticket.id, byHours(1, 6000));
       yield* respond(id, ticket.number, TicketBills.accept);
       assert.strictEqual((yield* viewed(project)).costs.hours, 3.1);
-      const { entries } = yield* inquiry(Projects.list({ ticketId: ticket.id }, who)).pipe(Desk.asAdmin(ada));
+      const { entries } = yield* inquiry(ProjectList.list({ ticketId: ticket.id })).pipe(Desk.asAdmin(ada));
       assert.lengthOf(entries, 2);
     }),
   );

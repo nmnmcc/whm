@@ -1011,6 +1011,11 @@ export const setup: StaffTexts["setup"] = {
       mail: "E-mail",
       done: "Autorizado; a segunda etapa precisa ser configurada de novo",
       nobody: "Nenhum pedido aguardando",
+      remove: "Desativar o acesso em duas etapas",
+      question: (name: string) => `Desativar o acesso em duas etapas de ${name}`,
+      consequence:
+        "Todos os dispositivos são desconectados, e as chaves de acesso, o aplicativo autenticador e os códigos de recuperação são excluídos; a senha basta até que uma nova segunda etapa seja configurada",
+      removed: "Acesso em duas etapas desativado",
     },
   },
   versions: {

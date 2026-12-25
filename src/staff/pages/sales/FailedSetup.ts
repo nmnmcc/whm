@@ -21,7 +21,7 @@ import { RetryInput } from "#domain/Logs";
 import { ByHandInput, type FailedSetup, SetupInput, StaffServiceView } from "#domain/Services";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
-import { commands, queries, removals } from "../../Client.ts";
+import { commands, queries } from "../../Client.ts";
 import { CustomerLink, OrderLink, type Reader } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -34,12 +34,12 @@ import { GetCourse } from "./GetService.ts";
 import { ListPlaces } from "./ServiceFields.ts";
 
 class CreateAgain extends UiHttpApi.CommandService<CreateAgain>()("staff/CreateServiceAgain", {
-  ...removals,
+  ...commands,
   group: "staffServices",
   endpoint: "createAgain",
 }) {}
 class CreatedByHand extends UiHttpApi.CommandService<CreatedByHand>()("staff/ServiceCreatedByHand", {
-  ...removals,
+  ...commands,
   group: "staffServices",
   endpoint: "createdByHand",
 }) {}

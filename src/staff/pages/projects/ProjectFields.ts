@@ -8,7 +8,7 @@ import { serviceChoice, serviceChoices } from "#components/ServiceChoices";
 import type { Wording } from "#components/Words";
 import type { StaffSession } from "#domain/Access";
 import { CustomerId } from "#domain/Ids";
-import { dueAfterStart, ProjectEdit, type ProjectStatusView, type ProjectView } from "#domain/Projects";
+import { dueAfterStart, ProjectBrief, type ProjectStatusView, type ProjectView } from "#domain/Projects";
 import type { ServiceEntry } from "#domain/Services";
 import type { Colleague } from "#domain/Support";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
@@ -20,7 +20,7 @@ import { statusesIn, workersIn } from "./Queries.ts";
 export const Customer = Schema.Union([Schema.Literal(""), CustomerId]);
 export const customerOf = (customer: typeof Customer.Type): CustomerId | null => (customer === "" ? null : customer);
 
-export const ProjectAbout = Schema.Struct({ ...ProjectEdit.fields, customerId: Customer }).check(dueAfterStart);
+export const ProjectAbout = Schema.Struct({ ...ProjectBrief.fields, customerId: Customer }).check(dueAfterStart);
 export type ProjectAbout = typeof ProjectAbout.Encoded;
 
 export interface Offered {

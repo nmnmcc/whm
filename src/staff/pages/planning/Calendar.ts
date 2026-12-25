@@ -26,7 +26,7 @@ import { addDays, addMonths, type CalendarDate, dayOfMonth, daysUntil, startOfWe
 import { CalendarEventId } from "#domain/Ids";
 import type { Reading } from "#domain/Site";
 
-import { commands, queries, removals } from "../../Client.ts";
+import { commands, queries } from "../../Client.ts";
 import { CustomerLink, DomainLink, ServiceLink } from "../../Links.ts";
 import { CalendarView, StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -51,7 +51,7 @@ class EditEvent extends UiHttpApi.CommandService<EditEvent>()("staff/EditEvent",
   endpoint: "editEvent",
 }) {}
 class RemoveEvent extends UiHttpApi.CommandService<RemoveEvent>()("staff/RemoveEvent", {
-  ...removals,
+  ...commands,
   group,
   endpoint: "removeEvent",
 }) {}

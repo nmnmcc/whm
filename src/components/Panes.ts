@@ -43,7 +43,7 @@ const Room = Html.component({
   subscriptions: ({ props: { query } }) => [
     HtmlSubscription.onMediaQuery(query, (isWide) => Message.Measured({ isWide })),
   ],
-  parts: (p, { isWide }) => ({ isWide, isOld: p.reads.going.isUnderway }),
+  parts: (p, { isWide }) => ({ isWide, isOld: p.reads.going.leaving !== "nothing" }),
 });
 
 // oxlint-disable-next-line typescript/no-unnecessary-type-parameters -- The page sees through it what both panes need.

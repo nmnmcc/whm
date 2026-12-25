@@ -33,9 +33,9 @@ export const account: CustomerTexts["account"] = {
     isConfirmed: "Confirmado",
     isUnconfirmed: "Não confirmado",
     next: "Novo e-mail",
-    hint: "Para o acesso; confirmação por link",
+    hint: "Para o acesso; vale após a confirmação por link",
     save: "Salvar",
-    done: "Alterado; link de confirmação enviado",
+    done: "Link de confirmação enviado; o endereço antigo vale até lá",
   },
   address: {
     title: "Endereço para e-mails",

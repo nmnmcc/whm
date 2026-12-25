@@ -259,6 +259,12 @@ export interface DocumentWords {
   /** Stands above the account to which the money goes. */
   readonly payTo: string;
   readonly page: (page: number, pages: number) => string;
+  /** A ticket on paper, and the moments at which it was opened and closed. */
+  readonly ticket: string;
+  readonly openedAt: string;
+  readonly closedAt: string;
+  /** The names of the files that came with a message. */
+  readonly files: (names: string) => string;
   /** A document by its kind and number. */
   readonly numbered: (kind: string, number: string) => string;
 }
