@@ -6,14 +6,13 @@ import type { Money } from "#domain/Money";
 
 import type { Wording } from "./Words.ts";
 
-/** Amounts of several currencies stand beside each other, as nothing adds them up. */
-export const Totals = <M>(
+/** Several of them stand beside each other, such as amounts of several currencies, which nothing adds up. */
+export const TotalRow = <M>(
   h: Html.H<M>,
-  { format, messages: { document } }: Pick<Wording, "format" | "messages">,
   /** How many columns the list has. */
   columns: number,
-  amounts: Array.NonEmptyReadonlyArray<Money>,
-  name: string = document.total,
+  name: string,
+  totals: Array.NonEmptyReadonlyArray<string>,
 ) =>
   h.tfoot(
     h.tr.class("totals").children(
@@ -24,9 +23,16 @@ export const Totals = <M>(
         .children(
           h.span
             .class("totals-amounts")
-            .children(
-              ...Array.map(amounts, (amount) => h.span.key(amount.currency.code).children(format.money(amount))),
-            ),
+            .children(...Array.map(totals, (total, index) => h.span.key(`${index}`).children(total))),
         ),
     ),
   );
+
+/** The same for amounts. */
+export const Totals = <M>(
+  h: Html.H<M>,
+  { format, messages: { document } }: Pick<Wording, "format" | "messages">,
+  columns: number,
+  amounts: Array.NonEmptyReadonlyArray<Money>,
+  name: string = document.total,
+) => TotalRow(h, columns, name, Array.map(amounts, format.money));

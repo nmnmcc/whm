@@ -1,7 +1,8 @@
 /** Where a saved view is found: the address of its list, narrowed down as the view has it. */
-import { Array, Struct } from "effect";
+import { Array, Predicate, Struct } from "effect";
 
 import type { SavedViewId } from "#domain/Ids";
+import type { ProjectFilter } from "#domain/Projects";
 import { ViewConditions } from "#domain/SavedViews";
 import type { TicketFilter } from "#domain/Support";
 import type { TransitionFilter } from "#domain/Transitions";
@@ -23,6 +24,8 @@ export const addressOf = (conditions: ViewConditions, form: { readonly saving?: 
     Services: ({ filter }) => StaffRoute.Services.href({ search: { ...filter, ...form } }),
     Changes: ({ filter }) => StaffRoute.Changes.href({ search: { ...filter, ...form } }),
     Invoices: ({ filter }) => StaffRoute.Invoices.href({ search: { ...filter, ...form } }),
+    Projects: ({ filter }) => StaffRoute.Projects.href({ search: { state: "any", ...filter, ...form } }),
+    Tasks: ({ filter }) => StaffRoute.Tasks.href({ search: { ...filter, ...form } }),
     Tickets: ({ filter }) => StaffRoute.Tickets.href({ search: { status: "any", ...filter, ...form } }),
   });
 
@@ -35,6 +38,20 @@ export const ticketsAsked = ({ status, ...shown }: Shown<"Tickets">): TicketFilt
   if (status !== undefined) return { ...search, status };
   const isSought = search.search !== undefined || search.customerId !== undefined || search.conditions !== undefined;
   return isSought ? search : { ...search, status: "pending" };
+};
+
+/** What is due first matters most as long as the work goes on. */
+const soonest = { order: { by: "dueOn", isDescending: false } } as const;
+
+/** What the list of projects is asked. Whoever looks for something, or for the projects of a customer, also wants those that are over. */
+export const projectsAsked = ({ state, ...shown }: Shown<"Projects">): ProjectFilter => {
+  const search = Struct.omit(shown, ["saving"]);
+  if (state === "any") return search;
+  if (state === "finished") return { ...search, state };
+  if (state !== undefined) return { ...soonest, ...search, state };
+  const { billing, customerId, invoiceId, search: text, ticketId } = search;
+  const isSought = Array.some([billing, customerId, invoiceId, text, ticketId], Predicate.isNotUndefined);
+  return isSought ? search : { ...soonest, ...search, state: "unfinished" };
 };
 
 /** What the list of changes and cancellations is asked. Without anything it has what is still to come. */

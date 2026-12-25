@@ -1,0 +1,441 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "068c26dc-0939-4908-bee1-ae08648d55b7",
+  "prevIds": [
+    "17674c6f-ae70-4b96-8777-40a74896a770",
+    "9fd8706e-bd40-4aee-8f8e-2ee9c1d3587b"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "time_entries"
+      ],
+      "writes": [
+        "s|ck|public.time_entries.time_entries_order",
+        "n|ck|public.time_entries.time_entries_order",
+        "e|ck|public.time_entries.time_entries_order",
+        "n|con|public.time_entries.time_entries_order"
+      ],
+      "reads": [
+        "n|tbl|public.time_entries",
+        "n|sch|public",
+        "e|col|public.time_entries.ended_at",
+        "e|col|public.time_entries.started_at"
+      ]
+    },
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "time_entries"
+      ],
+      "writes": [
+        "s|ck|public.time_entries.time_entries_billed_ended",
+        "n|ck|public.time_entries.time_entries_billed_ended",
+        "e|ck|public.time_entries.time_entries_billed_ended",
+        "n|con|public.time_entries.time_entries_billed_ended"
+      ],
+      "reads": [
+        "n|tbl|public.time_entries",
+        "n|sch|public",
+        "e|col|public.time_entries.billable_id",
+        "e|col|public.time_entries.ended_at"
+      ]
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "time_entries",
+        "time_entries_project_id_started_at_index"
+      ],
+      "writes": [
+        "s|idx|public.time_entries_project_id_started_at_index",
+        "n|idx|public.time_entries_project_id_started_at_index",
+        "e|idx|public.time_entries_project_id_started_at_index",
+        "n|rel|public.time_entries_project_id_started_at_index"
+      ],
+      "reads": [
+        "e|tbl|public.time_entries",
+        "n|sch|public",
+        "e|col|public.time_entries.project_id",
+        "e|col|public.time_entries.started_at"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "time_entries",
+        "worked_on"
+      ],
+      "writes": [
+        "s|col|public.time_entries.worked_on",
+        "n|col|public.time_entries.worked_on",
+        "e|col|public.time_entries.worked_on"
+      ],
+      "reads": [
+        "n|tbl|public.time_entries",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "time_entries",
+        "minutes"
+      ],
+      "writes": [
+        "s|col|public.time_entries.minutes",
+        "n|col|public.time_entries.minutes",
+        "e|col|public.time_entries.minutes"
+      ],
+      "reads": [
+        "n|tbl|public.time_entries",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "time_entries",
+        "note"
+      ],
+      "writes": [
+        "s|col|public.time_entries.note",
+        "n|col|public.time_entries.note",
+        "e|col|public.time_entries.note"
+      ],
+      "reads": [
+        "n|tbl|public.time_entries",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "time_entries",
+        "is_charged"
+      ],
+      "writes": [
+        "s|col|public.time_entries.is_charged",
+        "n|col|public.time_entries.is_charged",
+        "e|col|public.time_entries.is_charged"
+      ],
+      "reads": [
+        "n|tbl|public.time_entries",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "time_entries",
+        "ended_at"
+      ],
+      "writes": [
+        "s|col|public.time_entries.ended_at",
+        "n|col|public.time_entries.ended_at",
+        "e|col|public.time_entries.ended_at"
+      ],
+      "reads": [
+        "n|tbl|public.time_entries",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "time_entries",
+        "started_at"
+      ],
+      "writes": [
+        "s|colprop|public.time_entries.started_at.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.time_entries",
+        "n|sch|public",
+        "n|col|public.time_entries.started_at"
+      ],
+      "sqlHash": "2f16734ce02f2b8c"
+    },
+    {
+      "statementType": "recreate_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "time_entries",
+        "time_entries_one_running"
+      ],
+      "writes": [
+        "s|idx|public.time_entries_one_running",
+        "n|idx|public.time_entries_one_running",
+        "e|idx|public.time_entries_one_running",
+        "n|rel|public.time_entries_one_running"
+      ],
+      "reads": [
+        "n|tbl|public.time_entries",
+        "n|sch|public",
+        "n|col|public.time_entries.admin_id"
+      ],
+      "sharedWrites": [],
+      "sqlHash": "f8234b483e8dd15e"
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "time_entries",
+        "time_entries_project_id_worked_on_index"
+      ],
+      "writes": [
+        "s|idx|public.time_entries_project_id_worked_on_index",
+        "n|idx|public.time_entries_project_id_worked_on_index",
+        "e|idx|public.time_entries_project_id_worked_on_index",
+        "n|rel|public.time_entries_project_id_worked_on_index"
+      ],
+      "reads": [
+        "n|tbl|public.time_entries",
+        "n|sch|public",
+        "n|col|public.time_entries.project_id",
+        "n|col|public.time_entries.worked_on"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "time_entries"
+      ],
+      "writes": [
+        "s|ck|public.time_entries.time_entries_some",
+        "n|ck|public.time_entries.time_entries_some",
+        "e|ck|public.time_entries.time_entries_some",
+        "n|con|public.time_entries.time_entries_some"
+      ],
+      "reads": [
+        "n|tbl|public.time_entries",
+        "n|sch|public",
+        "n|col|public.time_entries.minutes"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "time_entries"
+      ],
+      "writes": [
+        "s|ck|public.time_entries.time_entries_known",
+        "n|ck|public.time_entries.time_entries_known",
+        "e|ck|public.time_entries.time_entries_known",
+        "n|con|public.time_entries.time_entries_known"
+      ],
+      "reads": [
+        "n|tbl|public.time_entries",
+        "n|sch|public",
+        "n|col|public.time_entries.minutes",
+        "n|col|public.time_entries.started_at"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "time_entries"
+      ],
+      "writes": [
+        "s|ck|public.time_entries.time_entries_billable",
+        "n|ck|public.time_entries.time_entries_billable",
+        "e|ck|public.time_entries.time_entries_billable",
+        "n|con|public.time_entries.time_entries_billable"
+      ],
+      "reads": [
+        "n|tbl|public.time_entries",
+        "n|sch|public",
+        "n|col|public.time_entries.billable_id",
+        "n|col|public.time_entries.minutes",
+        "n|col|public.time_entries.is_charged"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "time_entries",
+        "name": "worked_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "time_entries",
+        "name": "minutes",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "time_entries",
+        "name": "note",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "''",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "time_entries",
+        "name": "is_charged",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "true",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "time_entries",
+        "name": "time_entries_project_id_worked_on_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "project_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "worked_on",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "time_entries",
+        "name": "time_entries_some",
+        "value": "\"minutes\" > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "time_entries",
+        "name": "time_entries_known",
+        "value": "\"minutes\" is not null or \"started_at\" is not null",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "time_entries",
+        "name": "time_entries_billable",
+        "value": "\"billable_id\" is null or (\"minutes\" is not null and \"is_charged\")",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"time_entries\",\"ended_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"time_entries_project_id_started_at_index\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"time_entries\",\"time_entries_order\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"time_entries\",\"time_entries_billed_ended\"]"
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"time_entries\",\"started_at\"]",
+      "set": {
+        "notNull": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "indexes\u0000[\"public\",\"time_entries_one_running\"]",
+      "set": {
+        "where": "\"minutes\" is null"
+      }
+    }
+  ]
+}

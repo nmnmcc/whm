@@ -128,6 +128,7 @@ export const common: Common = {
     down: (name: string) => `Descendre ${name}`,
     place: (name: string, place: Count, all: Count) => `${name} : place ${place.text} sur ${all.text}`,
   },
+  total: "Total",
   /** Work on several things at once. */
   several: {
     all: "Tout sélectionner",

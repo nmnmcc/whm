@@ -1,4 +1,4 @@
-/** What the pages of projects ask the server, and the choices that their forms offer. */
+/** What the pages of projects ask the server and tell it, and the choices that their forms offer. */
 import { Array } from "effect";
 import { UiHttpApi } from "effect/ui";
 
@@ -8,12 +8,23 @@ import type { ProjectStatusView } from "#domain/Projects";
 import type { Colleague } from "#domain/Support";
 import { projectStatusName } from "#localization/Statuses";
 
-import { queries } from "../../Client.ts";
+import { commands, queries } from "../../Client.ts";
 
 export class ListProjects extends UiHttpApi.QueryService<ListProjects>()("staff/ListProjects", {
   ...queries,
   group: "projects",
   endpoint: "list",
+}) {}
+/** What is still to be done on all projects. */
+export class ListTasks extends UiHttpApi.QueryService<ListTasks>()("staff/ListTasks", {
+  ...queries,
+  group: "projects",
+  endpoint: "tasks",
+}) {}
+export class CountProjects extends UiHttpApi.QueryService<CountProjects>()("staff/CountProjects", {
+  ...queries,
+  group: "projects",
+  endpoint: "counts",
 }) {}
 export class ListProjectStatuses extends UiHttpApi.QueryService<ListProjectStatuses>()("staff/ListProjectStatuses", {
   ...queries,
@@ -30,6 +41,25 @@ export class ListWorkers extends UiHttpApi.QueryService<ListWorkers>()("staff/Li
   ...queries,
   group: "projects",
   endpoint: "colleagues",
+}) {}
+
+const changes = { ...commands, group: "projects" } as const;
+
+export class EditProject extends UiHttpApi.CommandService<EditProject>()("staff/EditProject", {
+  ...changes,
+  endpoint: "edit",
+}) {}
+export class SetCosts extends UiHttpApi.CommandService<SetCosts>()("staff/SetCosts", {
+  ...changes,
+  endpoint: "setCosts",
+}) {}
+export class StartTimer extends UiHttpApi.CommandService<StartTimer>()("staff/StartTimer", {
+  ...changes,
+  endpoint: "start",
+}) {}
+export class StopTimer extends UiHttpApi.CommandService<StopTimer>()("staff/StopTimer", {
+  ...changes,
+  endpoint: "stop",
 }) {}
 
 export const statusesIn = (words: Wording, statuses: ReadonlyArray<ProjectStatusView>) =>

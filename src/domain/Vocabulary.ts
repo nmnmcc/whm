@@ -309,6 +309,7 @@ export const ProjectField = Schema.Literals([
   "rate",
   "invoicing",
   "hours",
+  "shown",
 ]);
 export type ProjectField = typeof ProjectField.Type;
 

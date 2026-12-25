@@ -135,6 +135,8 @@ export const common = {
     down: (name: string) => `Move ${name} down`,
     place: (name: string, place: Count, all: Count) => `${name}: place ${place.text} of ${all.text}`,
   },
+  /** What all of a list comes to, be it time, a number or an amount. */
+  total: "Total",
   /** Work on several things at once. */
   several: {
     all: "Select all",

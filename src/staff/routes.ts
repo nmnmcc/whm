@@ -115,7 +115,7 @@ import { StaffOrderFilter } from "#domain/Orders";
 import { PayMethodsSearch, TransactionFilter } from "#domain/Payments";
 import { type Need, neededTo, Permission, PermissionArea } from "#domain/Permission";
 import { PriceChangeState, RepricedState } from "#domain/PriceChanges";
-import { ProjectFilter, ProjectStatusId } from "#domain/Projects";
+import { ProjectFilter, ProjectStanding, ProjectStatusId, ProjectTaskFilter, TimeState } from "#domain/Projects";
 import { PromotionFilter } from "#domain/Promotions";
 import { StaffQuoteFilter } from "#domain/Quotes";
 import { ReportName } from "#domain/Reports";
@@ -127,7 +127,7 @@ import { SpanFilter } from "#domain/Spans";
 import { TicketFilter } from "#domain/Support";
 import { TaxIdCheckFilter } from "#domain/TaxId";
 import { needOfTemplate, TemplateName } from "#domain/Templates";
-import { CurrencyCode, Extension } from "#domain/Text";
+import { CurrencyCode, Extension, OptionalLine } from "#domain/Text";
 import { TicketStatusId } from "#domain/TicketStatus";
 import { TodoFilter } from "#domain/Todos";
 import { TransitionFilter } from "#domain/Transitions";
@@ -171,6 +171,10 @@ export type ProfilePart = typeof ProfilePart.Type;
 /** The forms that can be in front of a ticket. */
 export const TicketForm = Schema.Literals(["description", "fields", "hand", "people", "plan", "bill", "merge"]);
 export type TicketForm = typeof TicketForm.Type;
+
+/** The forms that can be in front of a project. */
+export const ProjectForm = Schema.Literals(["edit", "costs", "price", "bill", "keep", "list", "link", "files"]);
+export type ProjectForm = typeof ProjectForm.Type;
 
 /** The forms that can be in front of an order. */
 export const OrderForm = Schema.Literals(["accept", "cancel", "fraud", "label", "affiliate"]);
@@ -478,21 +482,43 @@ export const StaffRoute = Route.union({
     // The message from which somebody came, which is chosen already.
     search: { reply: Schema.optionalKey(TicketReplyId) },
   }),
-  Projects: Route.make("/admin/projects", { search: ProjectFilter.fields }),
+  Projects: Route.make("/admin/projects", {
+    search: {
+      ...ProjectFilter.fields,
+      /** Without one it has those that go on. */
+      state: Schema.optionalKey(Schema.Union([Schema.Literal("any"), ProjectStanding, ProjectStatusId])),
+      saving,
+    },
+  }),
+  Tasks: Route.make("/admin/projects/tasks", { search: { ...ProjectTaskFilter.fields, saving } }),
   NewProject: Route.make("/admin/projects/new", {
     search: { customer: Schema.optionalKey(CustomerId), ticket: Schema.optionalKey(TicketId) },
   }),
   Project: Route.make("/admin/projects/:id", {
     params: { id: ProjectId },
     search: {
-      /** What is filled in in front of the page. */
-      form: Schema.optionalKey(Schema.Literals(["edit", "costs", "bill", "keep", "link", "list"])),
+      form: Schema.optionalKey(ProjectForm),
       /** The task that is added or changed. */
       edit: editing(ProjectTaskId),
+    },
+  }),
+  ProjectTime: Route.make("/admin/projects/:id/time", {
+    params: { id: ProjectId },
+    search: {
+      /** Part of a task or of what was done. */
+      search: Schema.optionalKey(OptionalLine),
+      person: Schema.optionalKey(AdminId),
+      task: Schema.optionalKey(Schema.Union([Schema.Literal("none"), ProjectTaskId])),
+      state: Schema.optionalKey(TimeState),
       /** The time that is entered or changed. */
-      time: editing(TimeEntryId),
+      edit: editing(TimeEntryId),
+    },
+  }),
+  ProjectLog: Route.make("/admin/projects/:id/log", {
+    params: { id: ProjectId },
+    search: {
       /** Where the log goes on. */
-      log: Schema.optionalKey(ActivityId),
+      before: Schema.optionalKey(ActivityId),
     },
   }),
   CannedReplies: Route.make("/admin/canned-replies", { search: { edit: editing(CannedReplyId) } }),
@@ -913,8 +939,11 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Ticket: "support",
   SplitTicket: "support",
   Projects: "projects",
+  Tasks: "projects",
   NewProject: "projects.create",
   Project: "projects",
+  ProjectTime: "projects",
+  ProjectLog: "projects",
   ProjectStatuses: "settings",
   TaskLists: "projects.edit",
   CannedReplies: "support",

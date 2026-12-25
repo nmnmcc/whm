@@ -165,7 +165,7 @@ export const Servers = Html.component({
                           h,
                           { title: titles.Services },
                           Table(h, words, {
-                            rows: tally(messages.document.total, servers),
+                            rows: tally(messages.common.total, servers),
                             key: ({ id }) => id,
                             empty: { add: null },
                             columns: [
@@ -177,7 +177,7 @@ export const Servers = Html.component({
                                 cell: counted(({ suspended }) => suspended),
                               },
                               { name: serviceStatus.pending, isNumber: true, cell: counted(({ pending }) => pending) },
-                              { name: messages.document.total, isNumber: true, cell: counted(({ all }) => all) },
+                              { name: messages.common.total, isNumber: true, cell: counted(({ all }) => all) },
                             ],
                           }),
                         ),

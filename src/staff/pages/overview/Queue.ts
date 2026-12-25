@@ -235,7 +235,10 @@ export const Queue = Html.component({
                   return [about === "" ? null : row.div.class("small faint").children(about)];
                 },
                 columns: [
-                  !hasBeside && { name: own.kind, cell: (_row, entry) => kindOf(entry) },
+                  !hasBeside && {
+                    name: own.kind,
+                    cell: (row, entry) => row.span.class("words").children(kindOf(entry)),
+                  },
                   !hasBeside && { name: titles.Customer, cell: (_row, entry) => customerOf(reads, entry) },
                   !hasBeside && { name: texts.sales.state, cell: (row, entry) => stateOf(row, reads, entry) },
                   !hasBeside && { name: todos.assignee, cell: (_row, { assignee }) => assignee?.name ?? null },

@@ -78,26 +78,23 @@ export const SwitchButton = <M>(
 interface Named {
   readonly icon: IconName;
   readonly label: string;
+  /** It has no ground, within something that has one, or in a row of a list. */
+  readonly isBare?: boolean;
 }
+
+const groundOf = (isBare: boolean) => (isBare ? "icon-button icon-button-bare" : "icon-button");
 
 const named = (label: string) => ({ "aria-label": label, title: label });
 
 /** A button with nothing but an icon. */
-export const IconButton = <M>(
-  h: Html.H<M>,
-  {
-    icon,
-    isBare = false,
-    label,
-    ...press
-  }: Named & Pressed<M> & { /** It has no border, within something that has one. */ readonly isBare?: boolean },
-) =>
-  pressed(h, isBare ? "icon-button icon-button-bare" : "icon-button", press)
-    .attrs(named(label))
-    .children(Icon(h, icon));
+export const IconButton = <M>(h: Html.H<M>, { icon, isBare = false, label, ...press }: Named & Pressed<M>) =>
+  pressed(h, groundOf(isBare), press).attrs(named(label)).children(Icon(h, icon));
 
-export const LinkIconButton = <M>(h: Html.H<M>, { href, icon, label }: Named & { readonly href: string }) =>
+export const LinkIconButton = <M>(
+  h: Html.H<M>,
+  { href, icon, isBare = false, label }: Named & { readonly href: string },
+) =>
   h.a
-    .class("icon-button")
+    .class(groundOf(isBare))
     .attrs({ href, ...named(label) })
     .children(Icon(h, icon));

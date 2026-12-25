@@ -126,6 +126,7 @@ export const common: Common = {
     down: (name: string) => `下移${name}`,
     place: (name: string, place: Count, all: Count) => `${name}：第 ${place.text} 位，共 ${all.text} 位`,
   },
+  total: "合计",
   /** Work on several things at once. */
   several: {
     all: "全选",

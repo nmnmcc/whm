@@ -487,7 +487,7 @@ export const ReplyView = Schema.Struct({
 export type ReplyView = typeof ReplyView.Type;
 
 /** Whether messages stand with the latest one first, as an operator can have it. */
-export const isLatestFirst = (replies: ReadonlyArray<Pick<ReplyView, "id">>): boolean =>
+export const isLatestFirst = (replies: ReadonlyArray<{ readonly id: string }>): boolean =>
   Option.exists(Option.all([Array.head(replies), Array.last(replies)]), ([first, last]) => first.id > last.id);
 
 /** A custom field of a department for staff, who name it by its ID in rules and plans. */

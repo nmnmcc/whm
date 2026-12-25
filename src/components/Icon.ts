@@ -68,6 +68,7 @@ const drawings = {
   more: { shape: "M11 4H14V7H11ZM11 10.5H14V13.5H11ZM11 17H14V20H11Z" },
   note: { line: "M4 4H20V15L15 20H4ZM20 15H15V20M8 9H16M8 13H12" },
   order: { line: "M4 7H20V20H4ZM8 7V4H16V7M8 13L11 16L16 11" },
+  pause: { line: "M12 3A9 9 0 0 1 12 21A9 9 0 0 1 12 3ZM10 9V15M14 9V15" },
   payment: { line: "M3 5H21V19H3ZM3 10H21", shape: "M6 14H10V16H6Z" },
   percent: {
     line: "M19 5L5 19M4.5 7A2.5 2.5 0 1 1 9.5 7A2.5 2.5 0 1 1 4.5 7ZM14.5 17A2.5 2.5 0 1 1 19.5 17A2.5 2.5 0 1 1 14.5 17Z",

@@ -2,11 +2,12 @@
  * Work for a customer, or for nobody yet: what is to be done in it, the time
  * that was worked, what was said and kept there, and what it was billed.
  */
-import { Array, DateTime, Duration, Schema, Struct } from "effect";
+import { Array, DateTime, Duration, Number, Record, Schema, Struct } from "effect";
 
 import * as Amount from "./Amount.ts";
 import { costOf, Hours } from "./Billables.ts";
 import { CalendarDate } from "./CalendarDate.ts";
+import { DueBy } from "./DueBy.ts";
 import {
   AdminId,
   BillableId,
@@ -24,13 +25,23 @@ import {
   TimeEntryId,
 } from "./Ids.ts";
 import { Currency, Money } from "./Money.ts";
-import { fitting } from "./Problem.ts";
+import { ordering } from "./Page.ts";
+import { expects, fitting } from "./Problem.ts";
 import { CustomerName, InvoiceName, ServiceName } from "./Reference.ts";
 import { Colleague, TicketNumber } from "./Support.ts";
+import * as Tax from "./Tax.ts";
 import { Body, Line, Notes, OptionalLine, WebAddress } from "./Text.ts";
 import { TicketStatus } from "./TicketStatus.ts";
 import { TranslatedLine, TranslatedNotes } from "./Translated.ts";
-import { Hue, Invoicing, PriceInvoicing, ProjectMeaning, TaskState, UsualProjectStatus } from "./Vocabulary.ts";
+import {
+  Hue,
+  Invoicing,
+  PriceInvoicing,
+  ProjectMeaning,
+  ProjectPart,
+  TaskState,
+  UsualProjectStatus,
+} from "./Vocabulary.ts";
 import { RestDays, workday, type WorkTime, WorkWeek } from "./WorkTime.ts";
 
 export const ProjectStatusId = Schema.Union([UsualProjectStatus, OwnProjectStatusId]);
@@ -135,22 +146,47 @@ const about = {
   draft: Schema.NullOr(WebAddress),
 };
 
+interface Span {
+  readonly startsOn: CalendarDate;
+  readonly dueOn: CalendarDate | null;
+}
+
 /** Nothing is due before it begins. */
-export const dueAfterStart = fitting<Pick<ProjectEdit, "dueOn" | "startsOn">>(
+export const dueAfterStart = fitting<Span>(
   "dueOn",
   "end_after_start",
   ({ dueOn, startsOn }) => dueOn === null || dueOn >= startsOn,
 );
 
-export const ProjectEdit = Schema.Struct(about).check(dueAfterStart);
+/** All that is said of what a project is about. */
+export const ProjectBrief = Schema.Struct(about);
+export type ProjectBrief = typeof ProjectBrief.Type;
+
+/** What staff change of that. What is left out stays as it is. */
+export const ProjectEdit = ProjectBrief.mapFields(Struct.map(Schema.optionalKey));
 export type ProjectEdit = typeof ProjectEdit.Type;
+
+/** What the customer of a project sees of it. */
+export const ProjectParts = Schema.Array(ProjectPart);
+export type ProjectParts = typeof ProjectParts.Type;
 
 /** How many of the tasks are done. */
 export const Progress = Schema.Struct({ tasks: Schema.Int, done: Schema.Int });
 export type Progress = typeof Progress.Type;
 
-/** A line in the list of projects. */
-export const ProjectEntry = Schema.Struct({
+/** A timer that runs, and whose it is. */
+export const RunningTimer = Schema.Struct({ admin: Schema.NullOr(Colleague), startedAt: Schema.DateTimeUtc });
+export type RunningTimer = typeof RunningTimer.Type;
+
+const worked = {
+  /** How many minutes were worked, without timers that run. */
+  minutes: Schema.Int,
+  /** Everyone has one at most. */
+  timers: Schema.Array(RunningTimer),
+};
+
+/** What its line in the list and its own page both say of a project. */
+const everywhere = {
   id: ProjectId,
   title: Schema.String,
   customer: Schema.NullOr(CustomerName),
@@ -159,25 +195,101 @@ export const ProjectEntry = Schema.Struct({
   dueOn: Schema.NullOr(CalendarDate),
   progress: Progress,
   createdAt: Schema.DateTimeUtc,
+};
+
+/** A line in the list of projects. */
+export const ProjectEntry = Schema.Struct({
+  ...everywhere,
+  /** Whether it goes on, and one of its tasks is up to the customer. */
+  isWaiting: Schema.Boolean,
+  ...worked,
+  /**
+   * What is not billed yet: the price of it, or the time that was worked. There is none without a customer, and none as
+   * long as nobody has said what an hour costs.
+   */
+  unbilled: Schema.NullOr(Money),
 });
 export type ProjectEntry = typeof ProjectEntry.Type;
 
+/** How a project stands: it goes on, it goes on and waits for its customer, or it is over. */
+export const ProjectStanding = Schema.Literals(["unfinished", "waiting", "finished"]);
+export type ProjectStanding = typeof ProjectStanding.Type;
+
+/** The projects in the order that staff ask for. Those that are due on no day come after the rest. */
+export const ProjectOrder = ordering({
+  traits: { title: "text", customer: "text", dueOn: "number", begun: "age" },
+  usual: { by: "begun", isDescending: true },
+});
+
 export const ProjectFilter = Schema.Struct({
-  /** Part of the title, or the number of a linked ticket. */
+  /** Part of the title, of what the customer is found by, or of a linked ticket. */
   search: Schema.optionalKey(OptionalLine),
-  state: Schema.optionalKey(ProjectMeaning),
+  /** How it stands, or a status of the operator. */
+  state: Schema.optionalKey(Schema.Union([ProjectStanding, ProjectStatusId])),
   /** Only those that the reader is given, has a task of, or watches. */
   only: Schema.optionalKey(Schema.Literal("mine")),
+  /** Who is responsible. */
+  assigneeId: Schema.optionalKey(AdminId),
+  /** Only those that go on, and are due by then. */
+  due: Schema.optionalKey(DueBy),
+  /** Only those whose price, or time that was worked, is not billed yet. */
+  billing: Schema.optionalKey(Schema.Literal("unbilled")),
   customerId: Schema.optionalKey(CustomerId),
   ticketId: Schema.optionalKey(TicketId),
   invoiceId: Schema.optionalKey(InvoiceId),
-  before: Schema.optionalKey(ProjectId),
+  ...ProjectOrder.fields,
 });
 export type ProjectFilter = typeof ProjectFilter.Type;
 
 /** Who does a task: somebody who works on projects, or the customer. */
 export const TaskHolder = Schema.Union([Schema.Literal("customer"), AdminId]);
 export type TaskHolder = typeof TaskHolder.Type;
+
+/** A task that is still to be done, on a project that goes on. */
+export const ProjectTaskEntry = Schema.Struct({
+  id: ProjectTaskId,
+  title: Schema.String,
+  project: Schema.Struct({ id: ProjectId, title: Schema.String }),
+  assignee: Schema.NullOr(Colleague),
+  /** Whether the customer does it. */
+  isForCustomer: Schema.Boolean,
+  dueOn: Schema.NullOr(CalendarDate),
+  ...worked,
+});
+export type ProjectTaskEntry = typeof ProjectTaskEntry.Type;
+
+/** What is due first comes first, and what is due on no day after the rest. */
+export const ProjectTaskOrder = ordering({
+  traits: { dueOn: "number" },
+  usual: { by: "dueOn", isDescending: false },
+});
+
+export const ProjectTaskFilter = Schema.Struct({
+  /** Words of what is to be done, or of the title of the project. */
+  search: Schema.optionalKey(OptionalLine),
+  /** Only those of the reader. */
+  only: Schema.optionalKey(Schema.Literal("mine")),
+  /** Who does them. */
+  holder: Schema.optionalKey(TaskHolder),
+  projectId: Schema.optionalKey(ProjectId),
+  due: Schema.optionalKey(DueBy),
+  ...ProjectTaskOrder.fields,
+});
+export type ProjectTaskFilter = typeof ProjectTaskFilter.Type;
+
+/** How many projects, and how many tasks still to be done, whoever asks finds in some usual views of them. */
+export const ProjectCounts = Schema.Struct({
+  projects: Schema.Struct({
+    unfinished: Schema.Int,
+    mine: Schema.Int,
+    waiting: Schema.Int,
+    late: Schema.Int,
+    unbilled: Schema.Int,
+    finished: Schema.Int,
+  }),
+  tasks: Schema.Struct({ all: Schema.Int, mine: Schema.Int, late: Schema.Int, week: Schema.Int }),
+});
+export type ProjectCounts = typeof ProjectCounts.Type;
 
 export const TaskInput = Schema.Struct({
   title: Line,
@@ -267,43 +379,88 @@ export type ProjectInput = typeof ProjectInput.Type;
 export const TaskOrder = Schema.Struct({ tasks: Schema.Array(ProjectTaskId).check(Schema.isUnique()) });
 export type TaskOrder = typeof TaskOrder.Type;
 
-/** How long one entry of time can be, so that a day that was typed wrong is seen. */
-export const longestEntry = Duration.hours(24);
+/** Whole minutes from one moment to another, as time is shown and billed. */
+export const minutesBetween = (start: DateTime.Utc, end: DateTime.Utc): number =>
+  Math.round(Duration.toMinutes(DateTime.distance(start, end)));
+
+/** How many minutes somebody can enter at once, so that a day that was typed wrong is seen. */
+const mostAtOnce = 24 * 60;
+
+const Clock = Schema.TaggedStruct("Clock", { startedAt: Schema.DateTimeUtc, endedAt: Schema.DateTimeUtc });
+
+/** When somebody has worked: from one moment to another, or some minutes of a day if nobody has written down when. */
+export const TimeSpan = Schema.Union([
+  Clock.check(
+    fitting("endedAt", "end_after_start", ({ endedAt, startedAt }) => minutesBetween(startedAt, endedAt) > 0),
+    fitting("endedAt", "one_day", ({ endedAt, startedAt }) => minutesBetween(startedAt, endedAt) <= mostAtOnce),
+  ),
+  Schema.TaggedStruct("Day", {
+    day: CalendarDate,
+    minutes: Schema.Int.check(
+      Schema.isGreaterThan(0),
+      Schema.makeFilter((minutes) => minutes <= mostAtOnce, expects("one_day")),
+    ),
+  }),
+]);
+export type TimeSpan = typeof TimeSpan.Type;
 
 /** Time that was worked, entered afterwards. */
 export const TimeInput = Schema.Struct({
   adminId: AdminId,
   taskId: Schema.NullOr(ProjectTaskId),
-  startedAt: Schema.DateTimeUtc,
-  endedAt: Schema.DateTimeUtc,
-}).check(
-  fitting("endedAt", "end_after_start", ({ endedAt, startedAt }) => DateTime.isGreaterThan(endedAt, startedAt)),
-  fitting("endedAt", "one_day", ({ endedAt, startedAt }) =>
-    Duration.isLessThanOrEqualTo(DateTime.distance(startedAt, endedAt), longestEntry),
-  ),
-);
+  span: TimeSpan,
+  /** What was done, which only staff read. */
+  note: Notes,
+  /** Whether it is billed where the time of a project is. Otherwise it counts, and costs nothing. */
+  isCharged: Schema.Boolean,
+});
 export type TimeInput = typeof TimeInput.Type;
 
 /** A timer that begins now. */
 export const TimerInput = Schema.Struct({ taskId: Schema.NullOr(ProjectTaskId) });
 export type TimerInput = typeof TimerInput.Type;
 
+/** When somebody has worked, or since when they do. */
+export const EntrySpan = Schema.TaggedUnion({
+  Clock: { startedAt: Schema.DateTimeUtc, endedAt: Schema.DateTimeUtc },
+  Day: { day: CalendarDate, minutes: Schema.Int },
+  /** The timer still runs. */
+  Running: { startedAt: Schema.DateTimeUtc },
+});
+export type EntrySpan = typeof EntrySpan.Type;
+
+/** How long that is. What still runs counts until now. */
+export const minutesIn = (span: EntrySpan, now: DateTime.Utc): number =>
+  EntrySpan.match(span, {
+    Clock: ({ endedAt, startedAt }) => minutesBetween(startedAt, endedAt),
+    Day: ({ minutes }) => minutes,
+    // Whoever looks may have a clock that is behind.
+    Running: ({ startedAt }) => Math.max(0, minutesBetween(startedAt, now)),
+  });
+
 export const TimeEntryView = Schema.Struct({
   id: TimeEntryId,
   /** Is not known if the account of whoever worked does not exist any more. */
   admin: Schema.NullOr(Colleague),
   taskId: Schema.NullOr(ProjectTaskId),
-  startedAt: Schema.DateTimeUtc,
-  /** None while the timer runs. */
-  endedAt: Schema.NullOr(Schema.DateTimeUtc),
-  /** What it was billed as. Time that was billed does not change any more. */
-  billableId: Schema.NullOr(BillableId),
+  span: EntrySpan,
+  note: Schema.String,
+  isCharged: Schema.Boolean,
+  /** What it was billed as, and what of that falls on it. Time that was billed does not change any more. */
+  billed: Schema.NullOr(Schema.Struct({ billableId: BillableId, amount: Amount.Amount })),
 });
 export type TimeEntryView = typeof TimeEntryView.Type;
 
-/** Whole minutes from one moment to another, as time is shown and billed. */
-export const minutesBetween = (start: DateTime.Utc, end: DateTime.Utc): number =>
-  Math.round(Duration.toMinutes(DateTime.distance(start, end)));
+/** How an entry of time stands where time is billed. */
+export const TimeState = Schema.Literals(["running", "unbilled", "billed", "free"]);
+export type TimeState = typeof TimeState.Type;
+
+export const stateOfTime = ({
+  billed,
+  isCharged,
+  span,
+}: Pick<TimeEntryView, "billed" | "isCharged" | "span">): TimeState =>
+  billed !== null ? "billed" : !isCharged ? "free" : span._tag === "Running" ? "running" : "unbilled";
 
 /** Time that becomes billable items, one for each task. */
 export const TimeBilling = Schema.Struct({
@@ -331,6 +488,57 @@ export type TimeBilling = typeof TimeBilling.Type;
  * ```
  */
 export const hoursOf = (minutes: number): number => Math.ceil((minutes * 100) / 60) / 100;
+
+/** For how long timers have run in whole minutes, as time is shown and billed. */
+export const runningFor = (timers: ReadonlyArray<RunningTimer>, now: DateTime.Utc): number =>
+  Number.sumAll(Array.map(timers, ({ startedAt }) => minutesBetween(startedAt, now)));
+
+/** What the minutes of some tasks come to. Those of each are billed together. */
+export const costOfTasks = (minutes: ReadonlyArray<number>, rate: Amount.Amount): Amount.Amount =>
+  Amount.sumAll(Array.map(minutes, (each) => costOf({ _tag: "Hours", hours: hoursOf(each), rate })));
+
+/** Some time, and what it comes to. */
+export interface Worked {
+  readonly minutes: number;
+  readonly amount: Amount.Amount;
+}
+
+/**
+ * How much time was worked, and what it costs. A timer that runs counts until now. Each task is one item, as time is
+ * billed.
+ *
+ * **Example** (Twice ten minutes of a task are twenty)
+ *
+ * ```ts
+ * import { deepStrictEqual } from "node:assert/strict";
+ *
+ * import { DateTime } from "effect";
+ *
+ * import { Amount } from "#domain/Amount";
+ * import { EntrySpan, workedIn } from "#domain/Projects";
+ *
+ * const at = (time: string) => DateTime.makeUnsafe(`2026-05-04T${time}Z`);
+ * const { Clock, Running } = EntrySpan.cases;
+ * const time = [
+ *   { taskId: null, span: Clock.make({ startedAt: at("09:00"), endedAt: at("09:10") }) },
+ *   { taskId: null, span: Running.make({ startedAt: at("10:00") }) },
+ * ];
+ * deepStrictEqual(workedIn(time, Amount.make(6000), at("10:10")), { minutes: 20, amount: 2040 });
+ * ```
+ */
+export const workedIn = (
+  time: ReadonlyArray<Pick<TimeEntryView, "span" | "taskId">>,
+  rate: Amount.Amount,
+  now: DateTime.Utc,
+): Worked => {
+  const tasks = Array.map(Record.values(Array.groupBy(time, ({ taskId }): string => taskId ?? "")), (entries) =>
+    Number.sumAll(Array.map(entries, ({ span }) => minutesIn(span, now))),
+  );
+  return {
+    minutes: Number.sumAll(tasks),
+    amount: costOfTasks(tasks, rate),
+  };
+};
 
 export const ProjectMessageInput = Schema.Struct({
   message: Body,
@@ -365,8 +573,10 @@ export type OwnProjectMessageView = typeof OwnProjectMessageView.Type;
 
 export const ProjectMessageView = Schema.Struct({
   ...written,
-  /** Whether customer and staff both read it. Otherwise it stays among staff. */
+  /** Whether customer and staff both read it. Otherwise it stays among staff, with its files. */
   toCustomer: Schema.Boolean,
+  /** What came with it. */
+  files: Schema.Array(Schema.Struct({ id: ProjectFileId, name: Schema.String, size: Schema.Int })),
 });
 export type ProjectMessageView = typeof ProjectMessageView.Type;
 
@@ -404,12 +614,12 @@ export const InvoiceLink = Schema.Struct({ invoiceId: InvoiceId });
 export type InvoiceLink = typeof InvoiceLink.Type;
 
 export const ProjectView = Schema.Struct({
-  ...ProjectEntry.fields,
+  ...everywhere,
   startsOn: CalendarDate,
   service: Schema.NullOr(ServiceName),
   draft: Schema.NullOr(Schema.String),
-  /** Whether a task can be given to the customer: there is one, and the operator shows them the tasks. */
-  asksCustomer: Schema.Boolean,
+  /** What its customer sees of it. None if there is no customer, or if the operator shows them no projects. */
+  shown: Schema.NullOr(ProjectParts),
   watchers: Schema.Array(Colleague),
   tasks: Schema.Array(TaskView),
   time: Schema.Array(TimeEntryView),
@@ -420,6 +630,8 @@ export const ProjectView = Schema.Struct({
       ...ProjectFileView.fields,
       /** The member of staff who has added it. They may remove it again. */
       adminId: Schema.NullOr(AdminId),
+      /** Whether it came with a note, which the customer does not see. */
+      isNote: Schema.Boolean,
     }),
   ),
   /** None for those who may not see tickets. */
@@ -432,8 +644,14 @@ export const ProjectView = Schema.Struct({
     Schema.Struct({
       ...usually,
       billed: Amount.Amount,
+      /** How many billable items that makes. */
+      items: Schema.Int,
+      /** When they get their next invoice, if anything is invoiced to them by itself. */
+      nextInvoiceOn: Schema.NullOr(CalendarDate),
       /** Whether the price of all of it was billed, which cannot change any more then. */
       isPriceBilled: Schema.Boolean,
+      /** What they pay on it. */
+      taxes: Tax.Policy,
     }),
   ),
 });
@@ -502,8 +720,8 @@ export const OwnProjectView = Schema.Struct({
         id: TimeEntryId,
         name: Schema.NullOr(Schema.String),
         task: Schema.NullOr(Schema.String),
-        startedAt: Schema.DateTimeUtc,
-        endedAt: Schema.DateTimeUtc,
+        day: CalendarDate,
+        minutes: Schema.Int,
       }),
     ),
   ),

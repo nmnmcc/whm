@@ -1,18 +1,18 @@
 /** What is filled in in front of a project: what it is about, the billing of its time, its tasks as a list, and links. */
-import { Array, Option, Schema } from "effect";
+import { Array, Schema } from "effect";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Fields from "#components/Fields";
+import { enclosing, Enclosures, Files } from "#components/Files";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
-import { worked } from "#components/Projects";
 import { Words } from "#components/Words";
 import { ProjectId } from "#domain/Ids";
 import type { Need } from "#domain/Permission";
+import { noNumber } from "#domain/Problem";
 import {
   InvoiceLink,
-  minutesBetween,
   ProjectCosts,
   ProjectStatusView,
   ProjectView,
@@ -23,23 +23,22 @@ import {
   TimeBilling,
 } from "#domain/Projects";
 import { Colleague } from "#domain/Support";
-import { Invoicing } from "#domain/Vocabulary";
 
 import { commands } from "../../Client.ts";
 import { customerQueries } from "../../CustomerField.ts";
-import { StaffRoute } from "../../routes.ts";
+import { ProjectForm, StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { ListCustomerInvoices, ListCustomerServices, ListCustomerTickets } from "../customers/Records.ts";
 import { ServicesOf } from "../support/ServicesOf.ts";
-import { CostsFields } from "./CostsFields.ts";
+import { BillFields } from "./BillFields.ts";
+import { CostsFields, listed } from "./CostsFields.ts";
 import { customerOf, ProjectAbout, projectFields } from "./ProjectFields.ts";
-import { isEnded } from "./ProjectTime.ts";
+import { EditProject, SetCosts } from "./Queries.ts";
+import { billableIn } from "./Sums.ts";
 
 const of = { ...commands, group: "projects" } as const;
 
-class EditProject extends UiHttpApi.CommandService<EditProject>()("staff/EditProject", { ...of, endpoint: "edit" }) {}
-class SetCosts extends UiHttpApi.CommandService<SetCosts>()("staff/SetCosts", { ...of, endpoint: "setCosts" }) {}
 class BillTime extends UiHttpApi.CommandService<BillTime>()("staff/BillTime", { ...of, endpoint: "bill" }) {}
 class KeepList extends UiHttpApi.CommandService<KeepList>()("staff/KeepList", { ...of, endpoint: "keepList" }) {}
 class TakeList extends UiHttpApi.CommandService<TakeList>()("staff/TakeList", { ...of, endpoint: "takeList" }) {}
@@ -50,6 +49,12 @@ class LinkTicket extends UiHttpApi.CommandService<LinkTicket>()("staff/LinkTicke
 class LinkInvoice extends UiHttpApi.CommandService<LinkInvoice>()("staff/LinkInvoice", {
   ...of,
   endpoint: "linkInvoice",
+}) {}
+class AddFiles extends UiHttpApi.CommandService<AddFiles>()("staff/AddProjectFiles", {
+  ...of,
+  endpoint: "addFiles",
+  args: { params: Schema.Struct({ id: ProjectId }), files: Files },
+  request: ({ files, params }) => ({ params, payload: enclosing(files) }),
 }) {}
 
 const about = <A, Whole extends object, Args, Sent, R>(
@@ -75,11 +80,14 @@ const TakeForm = about("TakeListForm", TaskListChoice, TakeList, toProject);
 const TicketForm = about("LinkTicketForm", TicketLink, LinkTicket, toProject, "projects.edit");
 const InvoiceForm = about("LinkInvoiceForm", InvoiceLink, LinkInvoice, toProject, "projects.edit");
 
+const FilesForm = Form.about("ProjectFilesForm", ProjectId, {
+  input: Schema.Struct({ enclosures: Enclosures }),
+  command: AddFiles,
+  args: ({ enclosures: { files } }, id) => ({ params: { id }, files }),
+});
+
 const filled = Form.filled(ProjectAbout);
 const priced = Form.filled(ProjectCosts);
-
-export const ProjectForm = Schema.Literals(["edit", "costs", "bill", "keep", "link", "list"]);
-export type ProjectForm = typeof ProjectForm.Type;
 
 const Message = UiSchema.TaggedEnum({ Finished: {} });
 const Events = UiSchema.TaggedEnum({ Finished: {} });
@@ -122,10 +130,8 @@ export const ProjectForms = Html.component({
       const { format, messages } = words;
       const { common } = messages;
       const { forms: own } = texts.projects;
-      const { invoicing, projectField } = messages.vocabulary;
       const { form, lists, project, statuses, workers } = h.props;
-      const { assignee, billing, costs, customer, draft, dueOn, id, service, startsOn, status, tasks, time, title } =
-        project;
+      const { assignee, billing, costs, customer, draft, dueOn, id, service, startsOn, status, title } = project;
       const back = StaffRoute.Project.href({ params: { id } });
       const finished = { Sent: () => Message.Finished() };
 
@@ -171,9 +177,9 @@ export const ProjectForms = Html.component({
           },
         });
 
-      const costing = () =>
+      const costing = (initial: typeof ProjectCosts.Encoded) => () =>
         CostsForm(h, {
-          props: { subject: id, initial: priced(costs) },
+          props: { subject: id, initial },
           onEmit: finished,
           view: (sent) =>
             Fields.of(h, words, sent).form(
@@ -185,55 +191,23 @@ export const ProjectForms = Html.component({
             ),
         });
 
-      const billingForm = () => {
-        if (billing === null) return h.div();
-        const unbilled = Array.filter(Array.filter(time, isEnded), (entry) => entry.billableId === null);
-        const labelOf = (entry: (typeof unbilled)[number]) =>
-          Array.join(
-            [
-              entry.admin?.name ?? own.former,
-              ...Option.toArray(
-                Option.map(
-                  Array.findFirst(tasks, (task) => task.id === entry.taskId),
-                  (task) => task.title,
-                ),
-              ),
-              format.instant(entry.startedAt),
-              worked(words, minutesBetween(entry.startedAt, entry.endedAt)),
-            ],
-            " · ",
-          );
-        return BillForm(h, {
-          props: {
-            subject: id,
-            success: own.billed,
-            initial: {
-              entries: Array.map(unbilled, (entry) => entry.id),
-              rate: billing.rate ?? 0,
-              taxable: true,
-              invoicing: "next",
-            },
-          },
-          onEmit: finished,
-          view: (sent) => {
-            const fields = Fields.of(h, words, sent);
-            return fields.form(
-              h.p(own.billHint),
-              fields.checks(fields.cell("entries"), {
-                label: own.entries,
-                options: Array.map(unbilled, (entry) => ({ value: entry.id, label: labelOf(entry) })),
-              }),
-              fields.amount(fields.cell("rate"), billing.currency, { label: own.rate }),
-              fields.checkbox(fields.cell("taxable"), { label: texts.billing.lines.taxable }),
-              fields.radios(fields.cell("invoicing"), {
-                label: projectField.invoicing,
-                options: Array.map(Invoicing.literals, (value) => ({ value, label: invoicing[value] })),
-              }),
-              fields.finish(own.bill, back),
-            );
-          },
-        });
-      };
+      const billingForm = () =>
+        billing === null
+          ? h.div()
+          : BillForm(h, {
+              props: {
+                subject: id,
+                success: own.billed,
+                initial: {
+                  entries: Array.map(Array.flatten(billableIn(project)), (entry) => entry.id),
+                  rate: billing.rate ?? noNumber,
+                  taxable: true,
+                  invoicing: "next",
+                },
+              },
+              onEmit: finished,
+              view: (sent) => BillFields(h, { texts, words }, sent, project, billing),
+            });
 
       const keeping = () =>
         KeepForm(h, {
@@ -308,9 +282,29 @@ export const ProjectForms = Html.component({
             ),
         );
 
+      const adding = () =>
+        FilesForm(h, {
+          props: {
+            subject: id,
+            success: texts.projects.files.kept,
+            initial: { enclosures: { files: [], limits: visit.site.files.messages } },
+          },
+          onEmit: finished,
+          view: (sent) => {
+            const fields = Fields.of(h, words, sent);
+            return fields.form(
+              fields.files(fields.cell("enclosures")),
+              fields.finish(texts.projects.files.upload, back),
+            );
+          },
+        });
+
       const shown = {
         edit: editing,
-        costs: costing,
+        costs: costing(priced(costs)),
+        // Whoever has chosen a price finds the field for it.
+        price: costing({ ...listed("Fixed", null, true), hours: costs.hours }),
+        files: adding,
         bill: billingForm,
         keep: keeping,
         list: taking,
@@ -328,6 +322,7 @@ export const ProjectForms = Html.component({
       TakeList.layer,
       LinkTicket.layer,
       LinkInvoice.layer,
+      AddFiles.layer,
       ListCustomerTickets.layer,
       ListCustomerInvoices.layer,
       customerQueries,

@@ -6,6 +6,7 @@ import { RoleId, SavedViewId } from "./Ids.ts";
 import { StaffInvoiceFilter } from "./Invoices.ts";
 import { StaffOrderFilter } from "./Orders.ts";
 import type { Permission } from "./Permission.ts";
+import { ProjectFilter, ProjectTaskFilter } from "./Projects.ts";
 import { StaffServiceFilter } from "./Services.ts";
 import { TicketFilter } from "./Support.ts";
 import { Line } from "./Text.ts";
@@ -30,6 +31,9 @@ export const ViewConditions = Schema.TaggedUnion({
   Services: { filter: Schema.Struct(asking(StaffServiceFilter.fields)) },
   Changes: { filter: Schema.Struct(asking(TransitionFilter.fields)) },
   Invoices: { filter: Schema.Struct(asking(StaffInvoiceFilter.fields)) },
+  Projects: { filter: Schema.Struct(asking(ProjectFilter.fields)) },
+  /** What is still to be done on projects. */
+  Tasks: { filter: Schema.Struct(asking(ProjectTaskFilter.fields)) },
   Tickets: {
     filter: Schema.Struct({
       ...Struct.omit(asking(TicketFilter.fields), ["conditions"]),
@@ -51,6 +55,8 @@ export const needsOfView: Readonly<Record<ViewedList, Permission | "any">> = {
   Changes: "services",
   Invoices: "billing",
   Tickets: "support",
+  Projects: "projects",
+  Tasks: "projects",
 };
 
 /** Who has a view. */
