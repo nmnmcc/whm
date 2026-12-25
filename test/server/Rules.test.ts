@@ -94,6 +94,8 @@ layer(NodeServices.layer)("Secrets", (it) => {
         "settings.key",
         "signing_keys.public_key",
         "stores.access_key",
+        // It says which record it is.
+        "merger_records.key",
         // It is worth something only to the session or the key that chose it.
         "kept_calls.key",
       ]);

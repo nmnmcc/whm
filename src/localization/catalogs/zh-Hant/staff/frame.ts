@@ -12,6 +12,8 @@ export const frame: StaffTexts["frame"] = {
     withdrawn: (number: string) => `帳單 ${number} 作廢`,
     reduced: (number: string) => `帳單 ${number} 減少`,
     settled: (number: string) => `帳單 ${number}，未付`,
+    settledOn: (number: string, day: string) => `帳單 ${number}，${day}用餘額支付`,
+    splittable: "可拆分至",
     bill: (customer: string) => `新帳單，${customer}`,
     creditNote: (number: string) => `貸項通知單 ${number}`,
     proposals: "已提出的收費工作將刪除",

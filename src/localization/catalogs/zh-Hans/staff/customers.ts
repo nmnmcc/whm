@@ -291,11 +291,20 @@ export const customers: StaffTexts["customers"] = {
     comparison: "对照",
     currencies: (codes: string) => `货币不同：${codes}`,
     consequence: {
-      this: "另一个账户并入此账户，其所有者获得完全访问权限；无法撤销",
-      other: "此账户并入另一个账户，其所有者获得完全访问权限；无法撤销",
+      this: "另一个账户并入此账户，其所有者获得完全访问权限",
+      other: "此账户并入另一个账户，其所有者获得完全访问权限",
     },
     submit: "合并账户",
     done: "账户已合并",
+  },
+  split: {
+    open: (name: string, email: string, day: string) => `已与 ${name}（${email}）合并，可拆分至 ${day}`,
+    stuck: (name: string, email: string) => `已与 ${name}（${email}）合并，无法再拆分`,
+    shared: "同时属于两个账户",
+    submit: "拆分账户",
+    question: (name: string) => `拆分出 ${name} 的账户`,
+    consequence: "所有内容回到原账户，新内容归入所属账户",
+    done: "账户已拆分",
   },
   /** Forgetting a customer for good. */
   erase: {

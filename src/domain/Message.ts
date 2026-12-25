@@ -153,7 +153,9 @@ export const Message = Schema.TaggedUnion({
   /** Goes to both the former owner of an account and the new one. */
   OwnerChanged: { customerId: CustomerId },
   /** Goes to the owners of two accounts that have become one, which had this name and this address. */
-  AccountsMerged: { customerId: CustomerId, former: Schema.String, email: Schema.String },
+  AccountsMerged: { customerId: CustomerId, other: Schema.String, email: Schema.String },
+  /** Goes to the owner of an account that was one with another one for some days, which has this name and this address. */
+  AccountsSplit: { customerId: CustomerId, other: Schema.String, email: Schema.String },
   /** Goes to a member who is to own the account from then on. */
   AccountOffered: { customerId: CustomerId, until: CalendarDate },
   /** A member does not want to own the account. */
@@ -436,6 +438,7 @@ const mails = {
   AddressChanged: ["general", "customers"],
   OwnerChanged: ["general", "customers"],
   AccountsMerged: ["general", "customers"],
+  AccountsSplit: ["general", "customers"],
   AccountClosed: ["general", "customers"],
   AccountOffered: ["general", "customers"],
   OfferDeclined: ["general", "customers"],

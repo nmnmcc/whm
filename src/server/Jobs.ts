@@ -128,11 +128,12 @@ const dropping = Effect.map(
 
 const Element = Schema.fromJsonString(JobStore.Stored);
 
-/** Has the jobs that name one record name another, which has taken its place. */
+/** Has the jobs that name one record name another, which has taken its place. With `beside`, only those that name one of these too. */
 const redirecting = Effect.map(SqlClient.SqlClient, (sql) =>
-  Effect.fnUntraced(function* (from: string, to: string) {
+  Effect.fnUntraced(function* (from: string, to: string, beside?: string) {
     const found = yield* sql<{ sequence: string; element: string }>`
         select sequence, element from jobs where mentions(element::jsonb, jsonb_build_object(${from}::text, true))
+          and (${beside ?? null}::jsonb is null or mentions(element::jsonb, ${beside ?? null}::jsonb))
       `;
     yield* Effect.forEach(found, ({ element, sequence }) =>
       Schema.decodeEffect(Element)(element).pipe(
@@ -169,8 +170,11 @@ export class Jobs extends Context.Service<
     readonly backlog: Effect.Effect<Backlog>;
     /** Forgets every job that names one of some keys, such as IDs of records or addresses. */
     readonly drop: (keys: ReadonlyArray<string>) => Effect.Effect<void>;
-    /** Has every job that names one record name another, which has taken its place. */
-    readonly redirect: (from: string, to: string) => Effect.Effect<void>;
+    /**
+     * Has every job that names one record name another, which has taken its place. If there are some `beside` it, as an
+     * object of their IDs, it is only those that name one of them too.
+     */
+    readonly redirect: (from: string, to: string, beside?: string) => Effect.Effect<void>;
     /** Waits for a job of a lane and runs it. */
     readonly take: (
       lane: Lane,
@@ -205,7 +209,7 @@ export class Jobs extends Context.Service<
         }),
         backlog: yield* backlog,
         drop: yield* dropping,
-        redirect: (from, to) => Effect.provideService(redirect(from, to), Vault, vault),
+        redirect: (from, to, beside) => Effect.provideService(redirect(from, to, beside), Vault, vault),
         take: (lane) => (does) =>
           queues[lane].take(({ job, occasion }, { attempts: attempt, id }) =>
             Effect.flatMap(JobStore.open(job).pipe(Effect.provideService(Vault, vault)), (opened) =>

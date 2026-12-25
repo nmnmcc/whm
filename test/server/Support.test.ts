@@ -347,9 +347,7 @@ layer(World.layer, { buildPerTest: true })("Support", (test) => {
 
       assert.sameMembers(yield* pending(admin), [ticket, forSales.id]);
       assert.deepStrictEqual(yield* pending(seller), [forSales.id]);
-      assert.deepStrictEqual(yield* inquiry(Support.counts).pipe(asAdmin(seller)), [
-        { status: "open", meaning: "waiting", count: 1 },
-      ]);
+      World.isWith(yield* inquiry(Support.counts).pipe(asAdmin(seller)), { waiting: 1, all: 1 });
 
       const held = yield* addStatus("With the maker", "held");
       yield* operation(Filing.edit(ticket, { ...edit, status: held })).pipe(asAdmin(admin));

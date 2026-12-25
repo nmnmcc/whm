@@ -529,6 +529,7 @@ export const vocabulary: Messages["vocabulary"] = {
     announce_work: "Planned work announced",
     follow_up: "Follow-ups sent",
     affiliate_month: "Monthly affiliate reports sent",
+    merge: "Account mergers made final",
     delete: "Old records deleted",
     erase: "Inactive accounts erased",
     sweep: "Unused files deleted",

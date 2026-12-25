@@ -33,6 +33,7 @@ const {
   invoiceItems,
   invoices,
   jointPayments,
+  mergers,
   orders,
   paymentLinks,
   payMethods,
@@ -95,6 +96,8 @@ const sourcesOf = (id: CustomerId): Readonly<Record<DataPart, Readonly<Record<st
       files: own(customerFiles, customerFiles.customerId),
       // What is filled into custom fields. Passwords are sealed, and stay out.
       fields: own(fieldValues, fieldValues.customerId),
+      // What another account said that has become part of this one, as long as it can be had back.
+      mergers: own(mergers, mergers.customerId),
     },
     orders: { orders: own(orders, orders.customerId) },
     services: {

@@ -111,12 +111,13 @@ is concerned is told.
 The account is offered to a member who has accepted their invitation, for a week unless the owner chooses another day within the
 next 30. Nothing changes until that member accepts, in **Accounts** or behind the mail about it, and until then the owner takes
 the offer back at any time. An offer is void as well once it is made to somebody else, once the member does not get in any more,
-and once the account is merged with another one. Before they send it, owners see what follows from it:
+and once the account is merged with another one or split from it. Before they send it, owners see what follows from it:
 
 - The mails about the account go to the new owner, if they went to the address of the owner until then.
 - Payment methods are deleted, here and at the processor. Nobody pays with the card of somebody else.
 - Unpaid invoices stay written to whom they are.
 - The owner until then stays as a member, with the role that they have chosen.
+- What either has written stays theirs, in tickets as in quotes and projects.
 
 Staff with the permission **Sign-in and contacts** give an account to a member at once, in the menu of the contact. The owner until
 then stays with all permissions, and the rest is the same.

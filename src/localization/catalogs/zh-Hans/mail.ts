@@ -149,7 +149,14 @@ export const mail: Messages["mail"] = {
     AccountsMerged: {
       subject: "您在 {{company}} 的两个账户已合并",
       body: letter(
-        "{{former}} 在 {{company}} 的账户（{{email}}）现已并入 {{customer}} 的账户。其服务、域名、账单和工单都在该账户中，原先可访问其中任一账户的人现在可访问全部内容。",
+        "{{other}} 在 {{company}} 的账户（{{email}}）现已并入 {{customer}} 的账户。其服务、域名、账单和工单都在该账户中，原先可访问其中任一账户的人现在可访问全部内容。",
+        "如果您对此并不知情，请立即与我们联系。",
+      ),
+    },
+    AccountsSplit: {
+      subject: "您在 {{company}} 的账户已重新独立",
+      body: letter(
+        "{{customer}} 在 {{company}} 的账户与 {{other}} 的账户（{{email}}）已重新拆分。服务、域名、账单和工单已各归原账户，合并前只能访问其中一个账户的人，现在又只能访问该账户。",
         "如果您对此并不知情，请立即与我们联系。",
       ),
     },

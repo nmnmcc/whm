@@ -52,18 +52,75 @@ const office = Effect.gen(function* () {
 });
 
 layer(Post.layer, { buildPerTest: true })("The queue", (test) => {
-  test.effect("begins with what is pinned, then one's own, and then whoever has waited longest", () =>
+  test.effect("begins with what is pinned, and then whoever has waited longest", () =>
     Effect.gen(function* () {
       const { admin, desk, first, id, second, third } = yield* office;
       const fourth = yield* open(id, desk);
       yield* file(admin, third.id, { assigneeId: admin });
       yield* file(admin, fourth.id, { pinned: true });
-      const order = [fourth.id, third.id, first.id, second.id];
+      const order = [fourth.id, first.id, second.id, third.id];
       assert.deepStrictEqual(yield* list(admin, { status: "waiting" }), order);
-      // A colleague has others of their own.
       const alan = yield* addAdmin("Alan");
-      assert.deepStrictEqual(yield* list(alan, { status: "waiting" }), [fourth.id, first.id, second.id, third.id]);
+      assert.deepStrictEqual(yield* list(alan, { status: "waiting" }), order);
       assert.strictEqual(yield* inquiry(Support.nextWaiting).pipe(asAdmin(alan)), fourth.id);
+    }),
+  );
+
+  test.effect("has those that wait for staff before the others, whoever has written there last", () =>
+    Effect.gen(function* () {
+      const { admin, first, second, third } = yield* office;
+      yield* answer(admin, first.id);
+      yield* wait;
+      assert.deepStrictEqual(yield* list(admin, { status: "pending" }), [second.id, third.id, first.id]);
+      assert.deepStrictEqual(yield* list(admin, { status: "resting" }), [first.id]);
+      assert.deepStrictEqual(yield* list(admin, { status: "pending", order: "lastReply" }), [
+        first.id,
+        third.id,
+        second.id,
+      ]);
+    }),
+  );
+
+  test.effect("can begin with what is most important", () =>
+    Effect.gen(function* () {
+      const { admin, first, second, third } = yield* office;
+      yield* file(admin, first.id, { priority: "low" });
+      yield* file(admin, third.id, { priority: "high" });
+      assert.deepStrictEqual(yield* list(admin, { status: "waiting", order: "priority" }), [
+        third.id,
+        second.id,
+        first.id,
+      ]);
+      assert.deepStrictEqual(yield* list(admin, { order: "priority", before: third.id }), [second.id, first.id]);
+    }),
+  );
+
+  test.effect("is counted by whom a ticket waits for and who takes care of it", () =>
+    Effect.gen(function* () {
+      const { admin, desk, first, second, third } = yield* office;
+      const alan = yield* addAdmin("Alan");
+      yield* answer(admin, first.id);
+      yield* file(admin, second.id, { assigneeId: alan });
+      const counted = inquiry(Support.counts);
+      assert.deepStrictEqual(yield* counted.pipe(asAdmin(admin)), {
+        waiting: 2,
+        mine: 1,
+        unassigned: 1,
+        resting: 1,
+        all: 3,
+      });
+      assert.deepStrictEqual(yield* list(admin, { status: "pending", assigneeId: "nobody" }), [third.id]);
+      yield* Filing.editSome({ status: "closed", tickets: [first.id, third.id] }).pipe(asAdmin(admin));
+      assert.deepStrictEqual(yield* counted.pipe(asAdmin(alan)), {
+        waiting: 1,
+        mine: 1,
+        unassigned: 0,
+        resting: 0,
+        all: 1,
+      });
+      const ida = yield* addAdmin("Ida", [yield* addDepartment("Sales")]);
+      assert.strictEqual((yield* counted.pipe(asAdmin(ida))).all, 0);
+      assert.isEmpty(yield* list(ida, { status: "pending", departmentId: desk }));
     }),
   );
 
@@ -81,8 +138,6 @@ layer(Post.layer, { buildPerTest: true })("The queue", (test) => {
       yield* wait;
       yield* reply(id, first.number);
       assert.deepStrictEqual(yield* list(admin, { status: "waiting" }), [second.id, third.id, first.id]);
-      // Whoever answered takes care of it, so that it is the first of their own.
-      assert.deepStrictEqual(yield* list(colleague, { status: "waiting" }), [first.id, second.id, third.id]);
     }),
   );
 
@@ -217,8 +272,8 @@ layer(Post.layer, { buildPerTest: true })("Some tickets", (test) => {
       const { admin, first, second, third } = yield* office;
       const ids = [first.id, second.id, third.id];
       yield* operation(Filing.remove(second.id)).pipe(asAdmin(admin));
-      yield* Filing.handle({ does: "pin", tickets: ids }).pipe(asAdmin(admin));
-      yield* Filing.handle({ does: "close", tickets: ids }).pipe(asAdmin(admin));
+      yield* Filing.editSome({ pinned: true, tickets: ids }).pipe(asAdmin(admin));
+      yield* Filing.editSome({ status: "closed", tickets: ids }).pipe(asAdmin(admin));
       const closed = yield* inquiry(Support.staffList({ status: "closed" })).pipe(asAdmin(admin));
       assert.deepStrictEqual(
         Array.map(closed.entries, ({ id, pinned }) => ({ id, pinned })),
@@ -230,12 +285,41 @@ layer(Post.layer, { buildPerTest: true })("Some tickets", (test) => {
     }),
   );
 
-  test.effect("become one, and one alone stays as it is", () =>
+  test.effect("get words and lose others, and each keeps its own", () =>
     Effect.gen(function* () {
-      const { admin, first, second, third } = yield* office;
-      yield* Filing.handle({ does: "merge", tickets: [third.id] }).pipe(asAdmin(admin));
-      yield* Filing.handle({ does: "merge", tickets: [third.id, first.id, second.id] }).pipe(asAdmin(admin));
-      assert.deepStrictEqual(yield* list(admin, {}), [first.id]);
+      const { admin, first, second } = yield* office;
+      const [dns, mail, move, vip] = [Tag.make("dns"), Tag.make("mail"), Tag.make("move"), Tag.make("vip")];
+      yield* file(admin, first.id, { tags: [dns, move] });
+      yield* file(admin, second.id, { tags: [mail] });
+      const some = { tickets: [first.id, second.id] };
+      yield* Filing.editSome({ ...some, tagged: [vip], untagged: [move] }).pipe(asAdmin(admin));
+      const tagsOf = (id: TicketId) => Effect.map(staffView(admin, id), Struct.get("tags"));
+      assert.deepStrictEqual(yield* tagsOf(first.id), [dns, vip]);
+      assert.deepStrictEqual(yield* tagsOf(second.id), [mail, vip]);
+      yield* Filing.editSome({ ...some, status: "open" }).pipe(asAdmin(admin));
+      assert.deepStrictEqual(yield* tagsOf(first.id), [dns, vip]);
+    }),
+  );
+
+  test.effect("are handed over with the same note, and whoever watches one goes on doing so", () =>
+    Effect.gen(function* () {
+      const { admin, first, second } = yield* office;
+      const sales = yield* addDepartment("Sales");
+      const alan = yield* addAdmin("Alan");
+      yield* watch(admin, first.id);
+      const handed = { assigneeId: alan, departmentId: sales, note: "About the move." };
+      yield* Filing.handOverSome({ tickets: [first.id, second.id], ...handed }).pipe(asAdmin(admin));
+      yield* Effect.forEach([first, second], ({ id }) =>
+        Effect.gen(function* () {
+          const { assignee, replies } = yield* staffView(admin, id);
+          assert.strictEqual(assignee?.id, alan);
+          World.isWith(yield* Effect.fromOption(Array.last(replies)), { internal: true, message: "About the move." });
+        }),
+      );
+      const watchersOf = (id: TicketId) =>
+        Effect.map(staffView(admin, id), ({ watchers }) => Array.map(watchers, Struct.get("id")));
+      assert.deepStrictEqual(yield* watchersOf(first.id), [admin]);
+      assert.deepStrictEqual(yield* watchersOf(second.id), []);
     }),
   );
 
@@ -244,7 +328,7 @@ layer(Post.layer, { buildPerTest: true })("Some tickets", (test) => {
       const { admin, first } = yield* office;
       const ida = yield* addAdmin("Ida", [yield* addDepartment("Sales")]);
       const some = { tickets: [first.id, TicketId.make("0190a2b4-0000-7000-8000-000000000000")] };
-      yield* Filing.handle({ does: "close", ...some }).pipe(asAdmin(ida));
+      yield* Filing.editSome({ status: "closed", ...some }).pipe(asAdmin(ida));
       yield* Filing.removeSome({ ...some, block: true }).pipe(asAdmin(ida));
       assert.strictEqual((yield* staffView(admin, first.id)).status.id, "open");
       assert.deepStrictEqual(yield* inquiry(Incoming.filters), []);

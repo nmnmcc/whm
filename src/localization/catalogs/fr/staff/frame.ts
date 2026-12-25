@@ -12,6 +12,8 @@ export const frame: StaffTexts["frame"] = {
     withdrawn: (number: string) => `Facture ${number} annulée`,
     reduced: (number: string) => `Facture ${number} réduite`,
     settled: (number: string) => `Facture ${number}, impayée`,
+    settledOn: (number: string, day: string) => `Facture ${number}, réglée par le crédit le ${day}`,
+    splittable: "Séparables jusqu’au",
     bill: (customer: string) => `Nouvelle facture pour ${customer}`,
     creditNote: (number: string) => `Avoir ${number}`,
     proposals: "Prestations payantes proposées supprimées",

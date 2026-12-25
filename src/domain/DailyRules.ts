@@ -4,6 +4,7 @@ import { Array, Schema, Struct } from "effect";
 import { DailyCount, DailyTask } from "./DailyWork.ts";
 import { daysAhead } from "./Following.ts";
 import { DailyRunId } from "./Ids.ts";
+import { splittableFor } from "./Mergers.ts";
 import { chargedOn } from "./Pursuit.ts";
 import type { sectionOf, Settings, SettingsChange } from "./Settings.ts";
 
@@ -18,6 +19,7 @@ export const topicOf: Readonly<Record<DailyTask, TaskTopic>> = {
   reprice: "prices",
   price_change: "prices",
   change_plan: "services",
+  merge: "customers",
   meter: "billing",
   invoice: "billing",
   lapse: "billing",
@@ -57,7 +59,7 @@ export const topicOf: Readonly<Record<DailyTask, TaskTopic>> = {
 };
 
 /** From which day on something counts. */
-export const TaskMark = Schema.Literals(["renewal", "due", "expiry", "end", "sign_in", "entry", "begin"]);
+export const TaskMark = Schema.Literals(["renewal", "due", "expiry", "end", "sign_in", "entry", "begin", "merger"]);
 export type TaskMark = typeof TaskMark.Type;
 
 /** When a task does something for a record. */
@@ -96,6 +98,7 @@ export const conditionOf: Readonly<Record<DailyTask, (rules: Settings) => TaskCo
   reprice: () => daily,
   price_change: () => ownDay,
   change_plan: () => ownDay,
+  merge: () => after("merger", splittableFor + 1),
   meter: () => monthly,
   invoice: ({ invoiceDaysBefore: { domains, months, years } }) => around("renewal", [-months, -years, -domains]),
   lapse: () => ownDay,

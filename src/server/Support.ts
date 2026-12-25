@@ -9,7 +9,6 @@
 import {
   and,
   type AnyColumn,
-  asc,
   count,
   desc,
   eq,
@@ -17,8 +16,8 @@ import {
   gt,
   gte,
   inArray,
-  isNotNull,
   isNull,
+  isNotNull,
   ne,
   or,
   type SQL,
@@ -568,6 +567,9 @@ const workers = Effect.gen(function* () {
   );
 });
 
+/** How many of what is counted are like this. */
+const those = (which: SQL) => sql`count(*) filter (where ${which})`.mapWith(globalThis.Number);
+
 /**
  * Who of a department gets the next ticket: of those who belong to it, or of all who see it if nobody does, whoever has
  * waited longest for one, or takes care of the fewest that are not done.
@@ -583,7 +585,7 @@ export const nextTaker = Effect.fnUntraced(function* (departmentId: DepartmentId
   const loads = yield* read
     .select({
       adminId: tickets.assigneeId,
-      open: sql`count(*) filter (where ${ne(ticketStatuses.meaning, "done")})`.mapWith(globalThis.Number),
+      open: those(ne(ticketStatuses.meaning, "done")),
       latest: sql<TicketId | null>`(array_agg(${tickets.id} order by ${tickets.id} desc) filter (where ${eq(tickets.departmentId, departmentId)}))[1]`,
     })
     .from(tickets)
@@ -838,29 +840,6 @@ export const asGuest = (key: Redacted.Redacted) =>
       });
     }),
   );
-
-/**
- * Keeps with whom the tickets of an account are when it gets another owner:
- * what nobody else has asked or said is the owner's, and was the former one's.
- */
-export const handOver = Effect.fn("Support.handOver")(function* (customerId: CustomerId, former: ContactId) {
-  const writer = yield* Writer;
-  const own = eq(tickets.customerId, customerId);
-  yield* writer
-    .update(ticketReplies)
-    .set({ contactId: former })
-    .where(
-      and(
-        eq(ticketReplies.author, "customer"),
-        isNull(ticketReplies.contactId),
-        inArray(ticketReplies.ticketId, writer.select({ id: tickets.id }).from(tickets).where(own)),
-      ),
-    );
-  yield* writer
-    .update(tickets)
-    .set({ contactId: former })
-    .where(and(own, isNull(tickets.contactId)));
-});
 
 /** Adds a message to one's own ticket. */
 export const reply = Effect.fn("Support.reply")(function* (number: TicketNumber, input: ReplyInput, files: Files) {
@@ -1871,49 +1850,53 @@ const having = (status: NonNullable<TicketFilter["status"]>) =>
     ? ({ state: { meaning: { ne: "done" } } } as const)
     : status === "waiting"
       ? ({ state: { meaning: "waiting" } } as const)
-      : { status };
+      : status === "resting"
+        ? ({ state: { meaning: "resting" } } as const)
+        : { status };
 
 /**
- * In which order the tickets stand that an administrator works on: those that
- * are pinned, then their own, then all others. Of those that wait for staff,
- * the one that is to be answered first comes first, and if nothing is due the
- * one that has waited longest; of others the one in which somebody has written
- * last.
+ * In which order open tickets stand. Those that are pinned come first, and then the ones that are to be answered first.
+ * Where nothing is due, those that wait for staff come before all others, and of either the one that has waited
+ * longest.
  */
-const placesFor = Effect.fnUntraced(function* (adminId: AdminId, isQueue: boolean) {
+const placesOf = Effect.fnUntraced(function* (isByPriority = false) {
   const { settings } = yield* Office;
   return ({
-    assigneeId,
     id,
     lastReplyAt,
     pinned,
+    priority,
     queuedAt,
     status,
-  }: Pick<typeof tickets, "assigneeId" | "id" | "lastReplyAt" | "pinned" | "queuedAt" | "status">) => [
-    sql`not ${pinned}`,
-    sql`${assigneeId} is distinct from ${adminId}::uuid`,
-    ...(isQueue
-      ? [
-          sql`coalesce(${ReplyTimes.dueOf({ id, status })}, 'infinity')`,
-          sql`${settings.keepPlaceInQueue ? queuedAt : lastReplyAt}`,
-        ]
-      : [sql`- extract(epoch from ${lastReplyAt})`]),
-    sql`${id}`,
-  ];
+  }: Pick<typeof tickets, "id" | "lastReplyAt" | "pinned" | "priority" | "queuedAt" | "status">) => {
+    const waits = sql`${status} in (select ${ticketStatuses.id} from ${ticketStatuses}
+      where ${eq(ticketStatuses.meaning, "waiting")})`;
+    return [
+      sql`not ${pinned}`,
+      ...(isByPriority ? [sql`array_position(array['high', 'medium', 'low']::priority[], ${priority})`] : []),
+      sql`coalesce(${ReplyTimes.dueOf({ id, status })}, 'infinity')`,
+      sql`not (${waits})`,
+      settings.keepPlaceInQueue
+        ? sql`case when ${waits} then ${queuedAt} else ${lastReplyAt} end`
+        : sql`${lastReplyAt}`,
+      sql`${id}`,
+    ];
+  };
 });
 
-type TicketSelection = Omit<TicketFilter, "before">;
+const nobodyHas = { assigneeId: { isNull: true } } as const;
+
+type TicketSelection = Omit<TicketFilter, "before" | "order">;
 
 /** What a filter asks of the tickets that somebody sees. */
-const meant = Effect.fnUntraced(function* (
-  who: Colleague,
-  { conditions, search, status, tag, ...filter }: TicketSelection,
-) {
+const meant = Effect.fnUntraced(function* (who: Colleague, filter: TicketSelection) {
+  const { assigneeId, conditions, search, status, tag } = filter;
   const isListed =
     conditions === undefined ? undefined : yield* ofOpenTickets(TicketConditions.asReadBy(who.adminId)(conditions));
   return [
     seenBy(who),
-    filter,
+    Struct.pick(filter, ["customerId", "departmentId"]),
+    assigneeId === undefined ? {} : assigneeId === "nobody" ? nobodyHas : { assigneeId },
     status === undefined ? {} : having(status),
     search === undefined || search === "" ? {} : searched(search),
     tag === undefined ? {} : { RAW: ({ tags }: Pick<typeof tickets, "tags">) => sql`${tags} ? ${tag}` },
@@ -1932,25 +1915,23 @@ export const idsOf = Effect.fn("Support.idsOf")(function* (filter: TicketSelecti
   });
 });
 
-/** The tickets that an administrator works on. Those that are not done yet stand in the order of the work. */
-export const staffList = Effect.fn("Support.staffList")(function* ({ before, ...filter }: TicketFilter) {
+/** The tickets that an administrator sees. Those that are not done yet stand in the order of the work. */
+export const staffList = Effect.fn("Support.staffList")(function* ({ before, order, ...filter }: TicketFilter) {
   const { read } = yield* Database;
   const { settings } = yield* Office;
   const { conditions, status } = filter;
   const who = yield* colleague;
-  const places = yield* placesFor(
-    who.adminId,
-    status === "waiting" || (conditions !== undefined && TicketConditions.isQueue(conditions)),
-  );
-  const isWork = status === "waiting" || status === "pending" || conditions !== undefined;
+  const places = yield* placesOf(order === "priority");
+  const isWork = status === "waiting" || status === "resting" || status === "pending" || conditions !== undefined;
+  const isPlaced = order === "priority" || (isWork && order === undefined);
   const person = { columns: { id: true, name: true, email: true } } as const;
   const found = yield* read.query.tickets.findMany({
     ...latest,
-    ...(isWork ? { orderBy: places } : {}),
+    ...(isPlaced ? { orderBy: places } : {}),
     where: {
       AND: [
         ...(yield* meant(who, filter)),
-        before !== undefined && isWork ? behind(places, before) : following(before),
+        before !== undefined && isPlaced ? behind(places, before) : following(before),
       ],
     },
     with: { ...listed, customer: { ...person, with: ofName.with }, contact: person },
@@ -1964,7 +1945,7 @@ export const staffList = Effect.fn("Support.staffList")(function* ({ before, ...
       ...entryOf(settings)(ticket),
       requester,
       assignee: ticket.assignee,
-      ...Struct.pick(ticket, ["pinned", "tags"]),
+      ...Struct.pick(ticket, ["departmentId", "pinned", "tags"]),
       isNew: ticket.isNew && ticket.state.meaning !== "done",
     })),
   );
@@ -1979,7 +1960,7 @@ export const nextWaiting = Effect.gen(function* () {
     where: {
       AND: [seenBy(who), having("waiting"), { OR: [{ assigneeId: { isNull: true } }, { assigneeId: who.adminId }] }],
     },
-    orderBy: yield* placesFor(who.adminId, true),
+    orderBy: yield* placesOf(),
     columns: { id: true },
   });
   return found?.id ?? null;
@@ -2000,16 +1981,24 @@ export const tagList = Effect.gen(function* () {
   return Array.map(found, Struct.get("tag"));
 }).pipe(Effect.withSpan("Support.tagList"));
 
-/** How many tickets that are not done an administrator sees in each status. */
+/** How many tickets that are not done an administrator sees, and how many of them wait for whom. */
 export const counts = Effect.gen(function* () {
   const { read } = yield* Database;
-  return yield* read
-    .select({ status: ticketStatuses.id, meaning: ticketStatuses.meaning, count: count() })
+  const { adminId } = yield* colleague;
+  const { assigneeId } = tickets;
+  const { meaning } = ticketStatuses;
+  const [found] = yield* read
+    .select({
+      waiting: those(eq(meaning, "waiting")),
+      mine: those(eq(assigneeId, adminId)),
+      unassigned: those(isNull(assigneeId)),
+      resting: those(eq(meaning, "resting")),
+      all: count(),
+    })
     .from(tickets)
     .innerJoin(ticketStatuses, eq(ticketStatuses.id, tickets.status))
-    .where(and(ne(ticketStatuses.meaning, "done"), yield* isSeen))
-    .groupBy(ticketStatuses.id)
-    .orderBy(asc(ticketStatuses.position), asc(ticketStatuses.id));
+    .where(and(ne(meaning, "done"), yield* isSeen));
+  return yield* known(Effect.succeed(found));
 }).pipe(Effect.withSpan("Support.counts"));
 
 type ActionColumns = Omit<TicketAction, "assignment" | "field"> & {

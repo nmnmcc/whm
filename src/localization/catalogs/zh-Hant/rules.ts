@@ -70,6 +70,7 @@ export const rule: Messages["rule"] = {
   action_not_offered: "此機器不提供該操作",
   account_has_credit: "帳戶仍有客戶餘額",
   account_has_payouts: "仍有待匯至銀行帳戶的提取",
+  accounts_grown_together: "兩個帳戶已有共同的紀錄",
   account_disputed: "帳戶有一筆付款的爭議尚未解決",
   invoices_stay: "帳單已開立；只能取消或用貸項通知單沖回",
   accounts_same: "兩次選擇了同一帳戶",

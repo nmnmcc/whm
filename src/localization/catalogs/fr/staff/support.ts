@@ -5,8 +5,9 @@ const plural = pluralOf("fr");
 
 export const support: StaffTexts["support"] = {
   tickets: {
+    ticket: "Demande",
     subject: "Objet",
-    requester: "De",
+    search: "Objet, numéro ou client",
     department: "Service",
     state: "Statut",
     assignee: "Attribué à",
@@ -15,14 +16,25 @@ export const support: StaffTexts["support"] = {
     me: (name) => `${name} (moi)`,
     states: "Demandes par état",
     waiting: "À traiter",
+    mine: "Les miennes",
+    unassigned: "Non attribuées",
+    resting: "En attente du client",
     pending: "Toutes en cours",
+    closed: "Fermées",
     all: "Toutes",
     pinned: "Épinglée",
     high: "Priorité élevée",
     of: (name) => `Demandes de ${name}`,
     ofOne: "Demandes d’un seul client",
     tag: "Étiquette",
+    tagged: "Ajouter",
+    untagged: "Retirer",
+    dueAt: "Échéance",
+    closesAt: "Fermeture automatique",
+    look: { label: "Affichage", split: "Volets", table: "Tableau" },
     deeds: {
+      state: "Statut",
+      tags: "Étiquettes",
       close: "Fermer",
       pin: "Épingler",
       unpin: "Désépingler",
@@ -30,6 +42,24 @@ export const support: StaffTexts["support"] = {
       remove: "Supprimer",
     },
     deedTitles: {
+      hand: (tickets) =>
+        plural(tickets, {
+          one: `Transférer ${tickets.text} demande`,
+          many: `Transférer ${tickets.text} demandes`,
+          other: `Transférer ${tickets.text} demandes`,
+        }),
+      state: (tickets) =>
+        plural(tickets, {
+          one: `Statut de ${tickets.text} demande`,
+          many: `Statut de ${tickets.text} demandes`,
+          other: `Statut de ${tickets.text} demandes`,
+        }),
+      tags: (tickets) =>
+        plural(tickets, {
+          one: `Étiquettes de ${tickets.text} demande`,
+          many: `Étiquettes de ${tickets.text} demandes`,
+          other: `Étiquettes de ${tickets.text} demandes`,
+        }),
       merge: (tickets) =>
         plural(tickets, {
           one: `Fusionner ${tickets.text} demande`,

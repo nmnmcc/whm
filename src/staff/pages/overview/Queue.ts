@@ -12,7 +12,7 @@ import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
-import { early, opening, Panes } from "#components/Panes";
+import { early, nextAfter, opening, Panes, turnedBy, turning } from "#components/Panes";
 import { Head } from "#components/Record";
 import { PatchAddress } from "#components/Searching";
 import { Several } from "#components/Several";
@@ -101,9 +101,10 @@ export const Queue = Html.component({
           onNone: () => [],
           onSome: (found) => found.entries,
         });
-        const now = Array.findFirstIndex(entries, ({ id }) => id === $.props.route.search.open);
-        const next = Array.get(entries, Option.match(now, { onNone: () => 0, onSome: (index) => index + by }));
-        return Option.match(next, { onNone: () => $.model, onSome: ({ id }) => $.run(opening(id)) });
+        return Option.match(turnedBy(entries, $.props.route.search.open, by), {
+          onNone: () => $.model,
+          onSome: ({ id }) => $.run(opening(id)),
+        });
       },
       Looked: ($, { look }) => {
         const next = $.evolve({ look: () => look }).run(
@@ -121,12 +122,7 @@ export const Queue = Html.component({
     },
     subscriptions: ({ model: { isWide }, props: { route } }) => [
       HtmlSubscription.onMediaQuery(early, (matches) => Message.Measured({ isWide: matches })),
-      isWide &&
-        route.search.open !== undefined &&
-        HtmlSubscription.shortcuts([
-          { key: "j", message: Message.Turned({ by: 1 }), repeat: true },
-          { key: "k", message: Message.Turned({ by: -1 }), repeat: true },
-        ]),
+      isWide && route.search.open !== undefined && turning((by) => Message.Turned({ by })),
     ],
     view: (h, { isWide, look: wished }) => {
       const { reads } = h;
@@ -198,10 +194,7 @@ export const Queue = Html.component({
       const waiting = Option.match(AsyncResult.value(result), { onNone: () => [], onSome: ({ entries }) => entries });
       // Somebody may just be done with the first one, as long as the list is asked for anew.
       const open = opened ?? (AsyncResult.isWaiting(result) ? undefined : waiting[0]?.id);
-      const at = Array.findFirstIndex(waiting, ({ id }) => id === open);
-      const after = Option.flatMap(at, (index) =>
-        Option.orElse(Array.get(waiting, index + 1), () => Array.get(waiting, index - 1)),
-      );
+      const after = nextAfter(waiting, open);
       const kindOf = ({ what }: QueueEntry) =>
         vocabulary.queueKind[Waiting.guards.Invoices(what) ? "Invoice" : what._tag];
 
@@ -337,7 +330,7 @@ export const Queue = Html.component({
                                 }),
                               }),
                               isOffered: opened === undefined,
-                              entry: Option.getOrNull(Option.flatMap(at, (index) => Array.get(waiting, index))),
+                              entry: Option.getOrNull(Array.findFirst(waiting, ({ id }) => id === open)),
                             },
                           }),
                   }),
