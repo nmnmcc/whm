@@ -635,6 +635,34 @@
   inline-size: 12rem;
   background: #fff;
 }
+/* Recovery codes, which are read down one column and then down the other. On paper they stand alone, below whose they are. */
+.codes {
+  columns: 2 12rem;
+  column-gap: var(--gap-l);
+  margin: 0;
+  padding: var(--gap-m) var(--gap-l);
+  background: var(--next);
+  list-style: none;
+
+  & > li {
+    padding-block: 0.25rem;
+    break-inside: avoid;
+  }
+}
+.only-paper {
+  display: none;
+}
+@media print {
+  body:has(.fresh-codes) {
+    & *:not(:has(.fresh-codes), .fresh-codes, .fresh-codes *),
+    & .fresh-codes > :not(.only-paper, .facts, .codes) {
+      display: none;
+    }
+    & .only-paper {
+      display: block;
+    }
+  }
+}
 /* What an authenticator scans, with the same to type beside it. */
 .scanned {
   display: grid;

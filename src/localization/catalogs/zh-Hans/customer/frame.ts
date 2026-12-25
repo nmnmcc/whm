@@ -11,6 +11,8 @@ export const frame: CustomerTexts["frame"] = {
   terms: "服务条款",
   switchAccount: "切换账户",
   privacy: "隐私政策",
+  accept: <A>(terms: A, privacy: A | null): ReadonlyArray<A | string> =>
+    privacy === null ? ["接受", terms] : ["接受", terms, "和", privacy],
   others: {
     title: "第三方服务",
     text: (names: string) => `${names}：Cookie 与访问的页面`,

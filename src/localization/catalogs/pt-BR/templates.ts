@@ -7,6 +7,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     VerifyEmail: "Confirmação do endereço de e-mail",
     ResetPassword: "Redefinição de senha",
     SignInCode: "Código de acesso",
+    AccountCode: "Código para uma nova conta",
     PasswordLocked: "Senhas incorretas demais",
     SecondStepLocked: "Códigos incorretos demais na segunda etapa",
     SecondStepsEnding: "Fim da segunda etapa do acesso",

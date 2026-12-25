@@ -1,11 +1,12 @@
 /** The accounts of customers: what they say about themselves, what staff note, and who else may use them. */
 import { Array, Schema, SchemaIssue, Struct } from "effect";
 
-import { Address } from "./Address.ts";
+import { Address, addressIn, Whereabouts } from "./Address.ts";
 import { Amount } from "./Amount.ts";
 import { CalendarDate } from "./CalendarDate.ts";
 import { Cart } from "./Cart.ts";
 import { PermissionChoice, Permissions } from "./ContactRights.ts";
+import { FirstKey } from "./Credentials.ts";
 import { Answers, FilledField } from "./CustomFields.ts";
 import { Receiving } from "./Electronic.ts";
 import { ContactId, CustomerGroupId, CustomerId, ProductId, UserId } from "./Ids.ts";
@@ -36,7 +37,7 @@ const profile = {
   /** The whole name, written as its bearer writes it. */
   name: Line,
   company: OptionalLine,
-  address: Schema.NullOr(Address),
+  address: Schema.NullOr(Whereabouts),
   phone: Schema.NullOr(Phone),
   taxId: OptionalCode,
   language: Language,
@@ -53,7 +54,8 @@ export type Profile = typeof Profile.Type;
 type Told = Pick<Profile, LockableField>;
 
 /** Whether something is known of a customer. */
-export const isTold = (told: Told, field: LockableField): boolean => told[field] !== null && told[field] !== "";
+export const isTold = (told: Told, field: LockableField): boolean =>
+  field === "address" ? addressIn(told.address) !== null : told[field] !== null && told[field] !== "";
 
 /** Whether nothing is missing that has to be filled in. */
 export const isComplete = (told: Told, required: ReadonlyArray<ProfileField>): boolean =>
@@ -66,22 +68,31 @@ const answers = { answers: Schema.optionalKey(Answers) };
 export const ProfileChange = reachable(Schema.Struct({ ...profile, ...answers }));
 export type ProfileChange = typeof ProfileChange.Type;
 
-/** What someone fills in to become a customer. */
-export const Registration = reachable(
-  Schema.Struct({
-    ...profile,
-    ...answers,
-    email: Email,
-    password: NewPassword,
-    currency: CurrencyCode,
-    /** What they are about to order, which has to be something where an account comes with an order. */
-    cart: Schema.optionalKey(Cart),
-  }),
-);
+const opening = {
+  ...profile,
+  /** At least the country, which decides about the taxes. */
+  address: Whereabouts,
+  ...answers,
+  currency: CurrencyCode,
+};
+
+/** What someone says who is signed in already and opens another account, which begins with their address. */
+export const AccountOpening = reachable(Schema.Struct(opening));
+export type AccountOpening = typeof AccountOpening.Type;
+
+/** What they are about to order, which has to be something where an account comes with an order. */
+const intent = { cart: Schema.optionalKey(Cart) };
+
+/** What someone says to become a customer, once they have shown with a code that an address is theirs. */
+export const Registration = reachable(Schema.Struct({ ...opening, ...intent, key: FirstKey }));
 export type Registration = typeof Registration.Type;
 
+/** The same with an address that they have not shown to be theirs here. */
+export const Introduction = reachable(Schema.Struct({ ...opening, ...intent, email: Email }));
+export type Introduction = typeof Introduction.Type;
+
 /** What of it goes along with a first order, whose cart is in the order. */
-export const FirstAccount = reachable(Schema.Struct(Struct.omit(Registration.to.fields, ["cart"])));
+export const FirstAccount = reachable(Schema.Struct({ ...opening, email: Email, password: NewPassword }));
 export type FirstAccount = typeof FirstAccount.Type;
 
 /**

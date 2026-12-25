@@ -354,13 +354,6 @@ export const consentOf = Effect.fn("consentOf")(function* (
   return `${pathname}${search}`;
 });
 
-/** An address in the country that a browser from Great Britain proposes. */
-export const residence = {
-  "address.lines": "1 High Street",
-  "address.locality": "Leeds",
-  "address.postcode": "LS1 4AP",
-};
-
 /** Fills in the form of a page and sends it, which leads to another page. */
 export const send = Effect.fn("send")(function* (
   page: Page,

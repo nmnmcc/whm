@@ -11,6 +11,8 @@ export const frame: CustomerTexts["frame"] = {
   terms: "Geschäftsbedingungen",
   switchAccount: "Konto wechseln",
   privacy: "Datenschutzerklärung",
+  accept: <A>(terms: A, privacy: A | null): ReadonlyArray<A | string> =>
+    privacy === null ? [terms, " akzeptieren"] : [terms, " und ", privacy, " akzeptieren"],
   others: {
     title: "Dienste anderer",
     text: (names: string) => `${names}: Cookies und besuchte Seiten`,

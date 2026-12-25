@@ -24,7 +24,7 @@ import {
   visitor,
   wide,
 } from "./person.ts";
-import { at, Office, firstOf, residence, send, boxOf, services } from "./walk.ts";
+import { at, Office, firstOf, send, boxOf, services } from "./walk.ts";
 
 const Departments = Schema.NonEmptyArray(Schema.Struct({ id: DepartmentId }));
 
@@ -731,7 +731,18 @@ layer(services, {
       const page = yield* opened(office);
       const problems = listenTo(page);
       yield* asked(() => page.goto(at("/admin/customers/new"), { waitUntil: "networkidle" }));
-      yield* send(page, { ...residence, name: "Noor Haddad", email: "noor@example.com" }, /\/[\da-f-]{36}$/u);
+      yield* send(
+        page,
+        {
+          name: "Noor Haddad",
+          email: "noor@example.com",
+          // The browser proposes its own country.
+          "address.lines": "1 High Street",
+          "address.locality": "Leeds",
+          "address.postcode": "LS1 4AP",
+        },
+        /\/[\da-f-]{36}$/u,
+      );
 
       yield* asked(() => page.goto(at("/admin/order-labels?edit=new"), { waitUntil: "networkidle" }));
       const inFront = page.locator("dialog[open]");
@@ -1747,7 +1758,7 @@ layer(services, {
       const problems = listenTo(page);
       yield* asked(() => page.setViewportSize(wide));
       yield* asked(() => page.goto(at("/admin/customers/new"), { waitUntil: "networkidle" }));
-      yield* asked(() => page.locator('main form [name="address.isKnown"]').uncheck());
+      yield* asked(() => page.locator('main form [name="address.isWhole"]').uncheck());
       yield* send(page, { name: "Nora Blau", email: "nora@example.com" }, /\/[\da-f-]{36}$/u);
 
       const list = at("/admin/services?search=toechter.example&status=active");

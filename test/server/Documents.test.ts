@@ -241,6 +241,16 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
     }),
   );
 
+  test.effect("an invoice names the country of a buyer of whom no more is known", () =>
+    Effect.gen(function* () {
+      yield* office;
+      const { id } = yield* World.addCustomer("Ada", { address: { country: CountryCode.make("FR"), area: "" } });
+      const invoice = yield* World.onAccount(id, Invoices.raise({ lines: [line("Work", 100)], due: World.begin }));
+      const { buyer } = yield* sheetOf(invoicePdf(invoice.id));
+      assert.deepStrictEqual(buyer, { name: "Ada", lines: ["France"] });
+    }),
+  );
+
   test.effect("an invoice in whose prices the taxes are contained begins with the total", () =>
     Effect.gen(function* () {
       yield* office;

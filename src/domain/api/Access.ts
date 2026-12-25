@@ -61,6 +61,12 @@ export const elsewhereCookie = HttpApiSecurity.apiKey({ in: "cookie", key: "__Ho
 /** What a browser keeps while a payment method is given at a payment provider. */
 export const keepingCookie = HttpApiSecurity.apiKey({ in: "cookie", key: "__Host-wsctl-keeping" });
 
+/**
+ * With this the pages say how many seconds ago somebody last did something in their window, as they also ask while nobody
+ * is there. A call without it is one that somebody has just made.
+ */
+export const idleHeader = "wsctl-idle";
+
 interface Call {
   /** The address that the call comes from. */
   readonly ip: string;

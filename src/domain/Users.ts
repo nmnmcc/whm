@@ -3,14 +3,12 @@
  * of them, and its owner can let others in. So someone can get into several
  * accounts, or for the time being into none, with one address and password.
  */
-import { Schema, Struct } from "effect";
+import { Schema } from "effect";
 
-import { NewCustomer } from "./Accounts.ts";
 import { LinkToken } from "./Credentials.ts";
 import { CustomerId, UserId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { NewPassword } from "./Password.ts";
-import { reachable } from "./Phone.ts";
 import { Device } from "./Sessions.ts";
 import { Email, Line, OptionalLine } from "./Text.ts";
 
@@ -30,10 +28,6 @@ export const Membership = Schema.Struct({
   isOwner: Schema.Boolean,
 });
 export type Membership = typeof Membership.Type;
-
-/** What someone who is signed in already fills in for a further account. It begins with the address of theirs. */
-export const AccountOpening = reachable(Schema.Struct(Struct.omit(NewCustomer.to.fields, ["email"])));
-export type AccountOpening = typeof AccountOpening.Type;
 
 /** What whoever has the link of an invitation learns of it. */
 export const InvitationView = Schema.Struct({

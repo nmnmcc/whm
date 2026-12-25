@@ -38,17 +38,15 @@ import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { CheckOut } from "../billing/CheckOut.ts";
+import { beginningOf, type OpeningWritten } from "../entrance/Opening.ts";
 import { Begun, begunOf, goingOn, PassOn, TakeOver } from "./Begun.ts";
 import { Empty } from "./Empty.ts";
 import {
   AccountSection,
   asking,
-  type AccountWritten,
-  beginningAccount,
   FirstOrderForm,
   inquiryOf,
   NewcomerOrderForm,
-  nobody,
   PlaceFirstOrder,
   PlaceNewcomerOrder,
   Said,
@@ -229,7 +227,7 @@ export const Checkout = Html.component({
           isByCode || now._tag === "SecondStep"
             ? h.div.class("stack").children(
                 Steps(h, now, {
-                  isForPassword: false,
+                  purpose: "sign_in",
                   back: here,
                   lost: CustomerRoute.Recover.href({ search: { next: here } }),
                   entered: Message.SignedIn(),
@@ -348,7 +346,7 @@ export const Checkout = Html.component({
       };
 
       /** Draws the form of somebody new, which says who they are besides what everybody is asked. */
-      const drawn = <Whole extends { readonly account: AccountWritten; readonly order: OrderWritten }>(
+      const drawn = <Whole extends { readonly account: OpeningWritten; readonly order: OrderWritten }>(
         {
           cart,
           quote,
@@ -356,17 +354,19 @@ export const Checkout = Html.component({
         }: { readonly cart: Cart; readonly quote: CartQuote; readonly ways: ReadonlyArray<WayToPay> },
         form: Fields.Parts<Whole>,
         cells: {
-          readonly account: Form.Cell<AccountWritten, Whole>;
+          readonly account: Form.Cell<OpeningWritten, Whole>;
+          readonly email: Form.Cell<string, Whole>;
           readonly order: Form.Cell<OrderWritten, Whole>;
           readonly password: Form.Cell<Redacted.Redacted, Whole> | null;
         },
         provider: string | null,
       ) => {
         const fields = Fields.of(h, words, form);
-        const { account, order, password } = cells;
+        const { account, email, order, password } = cells;
         return fields.beside(
           h.div.class("stack stack-l").children(
             AccountSection(h, words, texts, asking(visit, cart, order.value.registrant), fields, account, {
+              email,
               password,
               provider,
             }),
@@ -375,7 +375,10 @@ export const Checkout = Html.component({
               quote,
               ways,
               usual: h.p(own.registrant.above),
-              otherwise: registrantOf(account.value, reading.region),
+              otherwise: registrantOf(
+                { ...account.value, company: account.value.company ?? "", email: email.value },
+                reading.region,
+              ),
             }),
           ),
           Saying(h, {
@@ -405,8 +408,8 @@ export const Checkout = Html.component({
           const subject = subjectOf(cart, price);
           const order = beginningOrder(quote, ways, { registrant: null, site });
           const parts = { cart, quote: price, ways };
-          const beginning = (known: { readonly name: string; readonly email: string }) => ({
-            ...beginningAccount(asking(visit, cart), known),
+          const beginning = (name: string) => ({
+            ...beginningOf(asking(visit, cart), name),
             // The prices that they have seen are those that they pay.
             currency: quote.currency.code,
           });
@@ -416,7 +419,7 @@ export const Checkout = Html.component({
                 props: {
                   success: null,
                   subject,
-                  initial: { account: beginning(nobody), password: Redacted.make(""), order },
+                  initial: { account: beginning(""), email: "", password: Redacted.make(""), order },
                 },
                 onEmit: {
                   Sent: ({ result, values }) => Message.Ordered({ placed: result, gateway: values.order.gateway }),
@@ -427,6 +430,7 @@ export const Checkout = Html.component({
                     form,
                     {
                       account: Form.at(form.whole, "account"),
+                      email: Form.at(form.whole, "email"),
                       order: Form.at(form.whole, "order"),
                       password: Form.at(form.whole, "password"),
                     },
@@ -438,7 +442,7 @@ export const Checkout = Html.component({
                 props: {
                   success: null,
                   subject,
-                  initial: { account: beginning({ name: newcomer.name, email: newcomer.email ?? "" }), order },
+                  initial: { account: beginning(newcomer.name), email: newcomer.email ?? "", order },
                 },
                 onEmit: {
                   Sent: ({ result, values }) => Message.Ordered({ placed: result, gateway: values.order.gateway }),
@@ -449,6 +453,7 @@ export const Checkout = Html.component({
                     form,
                     {
                       account: Form.at(form.whole, "account"),
+                      email: Form.at(form.whole, "email"),
                       order: Form.at(form.whole, "order"),
                       password: null,
                     },

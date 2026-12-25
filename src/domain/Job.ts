@@ -21,6 +21,7 @@ import {
   ServiceId,
   TrialId,
 } from "./Ids.ts";
+import { Language } from "./Language.ts";
 import type { Matter } from "./Matter.ts";
 import { Message } from "./Message.ts";
 import { AuthorityName, GatewayName, ModuleName } from "./Modules.ts";
@@ -88,6 +89,8 @@ export const Recipient = Schema.TaggedUnion({
   Person: { person: Person },
   /** Someone at an address with which they do not sign in any more, or not yet. */
   PersonAt: { person: Person, address: Email },
+  /** Someone who wants an account and is nobody here yet. */
+  Newcomer: { email: Email, language: Language },
   /** Someone who is invited into an account. */
   Contact: { id: ContactId },
   Addresses: { customerId: Schema.NullOr(CustomerId), to: Schema.Array(Email) },

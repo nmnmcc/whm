@@ -1,11 +1,11 @@
 /** The fields for what is written down about a customer, part by part, whether the account is new or changes. */
 import type { Html } from "effect/ui/html";
 
-import { OptionalAddressFields } from "#components/Address";
+import { WhereFields } from "#components/Address";
 import type * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { dialled } from "#components/Phone";
-import { blankAddress, currencies, languages, ZoneField } from "#components/Profile";
+import { currencies, languages, ZoneField } from "#components/Profile";
 import { NewCustomer } from "#domain/Accounts";
 import { reachable } from "#domain/Phone";
 import { withQuestions } from "#domain/Questions";
@@ -46,12 +46,12 @@ export const ContactInputs = <M, Whole extends object>(
 
 export const AddressInputs = <M, Whole extends object>(
   h: Html.H<M>,
-  { texts, visit, words }: Reads,
+  { texts, words }: Reads,
   fields: Fields.Fields<M, Whole>,
   part: Part<Whole, "address">,
 ) =>
-  OptionalAddressFields(h, words, fields, Form.at(part, "address"), {
-    blank: blankAddress(visit.reading.region),
+  WhereFields(h, words, fields, Form.at(part, "address"), {
+    isDemanded: false,
     label: texts.customers.fields.hasAddress,
   });
 

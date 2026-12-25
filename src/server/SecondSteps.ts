@@ -33,6 +33,7 @@ import * as Tokens from "./security/Tokens.ts";
 import * as Totp from "./security/Totp.ts";
 import { Vault } from "./security/Vault.ts";
 import * as WebAuthn from "./security/WebAuthn.ts";
+import * as SignIns from "./SignIns.ts";
 import { Site } from "./Site.ts";
 
 const { passkeys, recoveryCodes, tokens, users } = tables;
@@ -216,11 +217,11 @@ const burnChallenge = Effect.fnUntraced(function* (person: Person, challenge: Ui
   return isFirst ? undefined : yield* refuse("passkey_refused");
 });
 
-/** What the browser needs to have a device make a passkey. */
-export const proposePasskey = Effect.fn("SecondSteps.proposePasskey")(function* (person: Person) {
-  const login = yield* Logins.byPerson(person);
-  yield* Logins.requireProven(login);
-  const { email, name, passkeys: existing } = login;
+/** What the browser needs to have a device make a passkey for somebody. */
+const offerTo = Effect.fnUntraced(function* (
+  person: Person,
+  { email, name, passkeys: existing }: Pick<Logins.Login, "email" | "name" | "passkeys">,
+) {
   const { url } = yield* Site;
   const { settings } = yield* Office;
   const offer: PasskeyOffer = {
@@ -235,8 +236,20 @@ export const proposePasskey = Effect.fn("SecondSteps.proposePasskey")(function* 
   return offer;
 });
 
+export const proposePasskey = Effect.fn("SecondSteps.proposePasskey")(function* (person: Person) {
+  const login = yield* Logins.byPerson(person);
+  yield* Logins.requireProven(login);
+  return yield* offerTo(person, login);
+});
+
+/** The same for somebody who makes an account, and is known by the ID that they get with it. */
+export const proposeFirstPasskey = Effect.fn("SecondSteps.proposeFirstPasskey")(function* (token: Redacted.Redacted) {
+  const { email, id } = yield* SignIns.newcomer(token);
+  return yield* offerTo({ _tag: "User", id }, { email, name: email, passkeys: [] });
+});
+
 /** Keeps a passkey that someone's device has made. Answers recovery codes, if there were none. */
-export const addPasskey = Effect.fn("SecondSteps.addPasskey")(function* (
+export const keepPasskey = Effect.fn("SecondSteps.keepPasskey")(function* (
   person: Person,
   { created, name }: NewPasskey,
 ) {
@@ -254,9 +267,13 @@ export const addPasskey = Effect.fn("SecondSteps.addPasskey")(function* (
     .insert(passkeys)
     .values({ ...Logins.subjectOf(person), name, algorithm, credential, publicKey, counter });
   yield* auditPerson(person, { _tag: "PasskeyAdded", name });
-  yield* tell(person, "passkey_added");
   return yield* firstCodes(login);
 });
+
+/** The same for somebody who signs in already, whom a mail tells of it. */
+export const addPasskey = Effect.fn("SecondSteps.addPasskey")((person: Person, passkey: NewPasskey) =>
+  Effect.tap(keepPasskey(person, passkey), () => tell(person, "passkey_added")),
+);
 
 export const removePasskey = Effect.fn("SecondSteps.removePasskey")(function* (person: Person, id: PasskeyId) {
   const writer = yield* Writer;

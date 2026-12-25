@@ -27,6 +27,7 @@ import { Confirmer } from "#components/Confirming";
 import type { Marks, Told } from "#components/Early";
 import { within } from "#components/Leave";
 import { RegistrarClient } from "#components/RegistrarClient";
+import { SessionStanding } from "#components/SessionOver";
 import { SharedClient } from "#components/SharedClient";
 import { App } from "#customer/App";
 import { CustomerClient } from "#customer/Client";
@@ -339,7 +340,13 @@ const customers = Effect.flatMap(Effect.tap(inMemory(CustomerTexts.load), preloa
   answer({
     look: sightOf(CustomerRoute, Customer.isOpen),
     routes: CustomerRoute,
-    clients: Layer.mergeAll(CustomerClient.layer, RegistrarClient.forCustomers, SharedClient.layer, Confirmer.layer),
+    clients: Layer.mergeAll(
+      CustomerClient.layer,
+      RegistrarClient.forCustomers,
+      SharedClient.layer,
+      Confirmer.layer,
+      SessionStanding.layer,
+    ),
     viewer: Effect.gen(function* () {
       const token = yield* HttpApiBuilder.securityDecode(customerCookie);
       const ip = yield* address;
@@ -407,7 +414,13 @@ const staff = Effect.flatMap(Effect.tap(inMemory(StaffTexts.load), preloaded(sta
   answer({
     look: sightOf(StaffRoute, Staff.isOpen),
     routes: StaffRoute,
-    clients: Layer.mergeAll(StaffClient.layer, RegistrarClient.forStaff, SharedClient.layer, Confirmer.layer),
+    clients: Layer.mergeAll(
+      StaffClient.layer,
+      RegistrarClient.forStaff,
+      SharedClient.layer,
+      Confirmer.layer,
+      SessionStanding.layer,
+    ),
     viewer: Effect.gen(function* () {
       const token = yield* HttpApiBuilder.securityDecode(staffCookie);
       return { session: Option.getOrNull(yield* Sessions.staffOf(token, yield* address)) };

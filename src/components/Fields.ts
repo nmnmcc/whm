@@ -915,7 +915,18 @@ export const of = <M, Whole extends object>(
 
   const checkbox = (
     cell: Form.Cell<boolean, Whole>,
-    { isOff = false, ...options }: Labelled & { readonly isOff?: boolean },
+    {
+      isOff = false,
+      isSwitch = sheetLook === "rows",
+      content,
+      ...options
+    }: Labelled & {
+      readonly isOff?: boolean;
+      /** Whether it is a switch at the end of its line, and no box before it. */
+      readonly isSwitch?: boolean;
+      /** Its label with links in it. */
+      readonly content?: <N>(h: Html.H<N>) => ReadonlyArray<View.Content<N> | string>;
+    },
   ) => {
     const { hint, id, isRequired, label, problem } = about(
       cell.path,
@@ -923,22 +934,22 @@ export const of = <M, Whole extends object>(
       form.isRequired(cell, false),
       !cell.value,
     );
-    const isRow = sheetLook === "rows";
     return h.div.class("field").children(
       form.control(h, cell.path, (within, tell) =>
-        (isRow ? Switch : Check)(within, {
+        (isSwitch ? Switch : Check)(within, {
           label,
-          about: isRow ? undefined : hint,
+          content: content?.(within),
+          about: isSwitch ? undefined : hint,
           name: cell.path,
           isChecked: cell.value,
           isOff,
           isRequired,
           hasProblem: problem !== undefined,
-          noteId: problem === undefined && !(isRow && hint !== undefined) ? undefined : noteOf(id),
+          noteId: problem === undefined && !(isSwitch && hint !== undefined) ? undefined : noteOf(id),
           onToggle: (isChecked) => tell(cell.set(isChecked)),
         }),
       ),
-      Note(h, { id, problem, hint: isRow ? hint : undefined }),
+      Note(h, { id, problem, hint: isSwitch ? hint : undefined }),
     );
   };
 
@@ -961,7 +972,7 @@ export const of = <M, Whole extends object>(
   /** Something that can be done without. Whoever switches it on sees what it needs. */
   const switched = <A, C extends View.Content<M, any>>(
     { path, set, value }: Form.Cell<A | null, Whole>,
-    { start, ...options }: Labelled & { readonly start: A },
+    { start, ...options }: Labelled & { readonly start: A; readonly isSwitch?: boolean },
     needs: (cell: Form.Cell<A, Whole>) => C,
   ) =>
     h.div.children(

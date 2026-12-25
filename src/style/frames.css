@@ -1386,9 +1386,16 @@
   & .content h1 {
     font: 700 var(--size-48) var(--face);
   }
-  /* What goes on from here is as wide as what is filled in. */
-  & .content :is(.action, .button:not(.button-text)) {
+  /* What goes on from here is as wide as what is filled in, unless several things stand beside each other. */
+  & .content :is(.action, .button:not(.button-text)):not(.row > *) {
     inline-size: 100%;
+  }
+  & .content .segments {
+    inline-size: 100%;
+
+    & > * {
+      flex: 1;
+    }
   }
   & > .foot {
     padding-inline: 6rem;

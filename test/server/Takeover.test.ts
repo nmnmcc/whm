@@ -4,6 +4,7 @@ import { Array, Effect, Option, Redacted, Ref, Schema, String } from "effect";
 import { TestClock } from "effect/testing";
 
 import type { ContactInput } from "#domain/Accounts";
+import type { CodeRequest } from "#domain/Credentials";
 import { Refused } from "#domain/Errors";
 import type { CustomerId, UserId } from "#domain/Ids";
 import type { Person } from "#domain/Person";
@@ -50,13 +51,14 @@ const outcome = <A, E extends { readonly _tag: string }, R>(effect: Effect.Effec
   });
 
 /** Somebody signs up with an address that is not theirs, or not shown to be. */
-const signUp = (email: Email) => World.signUp({ email, password }, { isProven: false }).pipe(at(afar));
+const signUp = (email: Email) => World.comeUnproven({ email, password }).pipe(at(afar));
 
 /** Whose account a session is in, if it still is one. */
 const accountOf = (token: Redacted.Redacted) =>
   Effect.map(Sessions.customerOf(token, ""), Option.match({ onNone: () => null, onSome: ({ id }) => id }));
 
-const requestCode = (email: Email, isForPassword = false) => Entrance.requestCode(email, isForPassword);
+const requestCode = (email: Email, purpose: CodeRequest["purpose"] = "sign_in") =>
+  Entrance.requestCode({ email, purpose });
 const enterWithCode = (email: Email) =>
   Effect.gen(function* () {
     const token = yield* requestCode(email);
@@ -178,7 +180,7 @@ layer(World.layer, { buildPerTest: true })("A code or a link from a mail", (test
       yield* Desk.openAsGuest(departmentId, { email: ada, message: "A question" }).pipe(at(home));
       const { person, token: session } = yield* signUp(mallory);
       const customerId = yield* Effect.fromNullishOr(yield* accountOf(session));
-      const begun = yield* requestCode(mallory, true).pipe(at(afar));
+      const begun = yield* requestCode(mallory, "password").pipe(at(afar));
       const code = yield* World.lastCode;
 
       const entering = outcome(Entrance.enterCode(begun, code).pipe(at(afar)));
@@ -235,7 +237,7 @@ layer(Post.layer, { buildPerTest: true })("What lets somebody in", (test) => {
       );
 
       // Somebody else has the address by then, and does not let them in.
-      yield* World.signUp({ email: ada, password }).pipe(at(home));
+      yield* World.comeUnproven({ email: ada, password }).pipe(at(home));
       assert.strictEqual(yield* outcome(Entrance.enterCode(begun, code).pipe(at(afar))), "sign_in_expired");
     }),
   );

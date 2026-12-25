@@ -194,6 +194,7 @@ const ofMessages = {
   VerifyEmail: ["link"],
   ResetPassword: ["link"],
   SignInCode: ["code", "device", "origin"],
+  AccountCode: ["code", "device", "origin"],
   PasswordLocked: ["until", "device", "origin"],
   SecondStepLocked: ["until", "device", "origin", "link"],
   SecondStepsEnding: ["until", "link"],

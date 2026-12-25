@@ -7,7 +7,7 @@ import * as Cycle from "#domain/Cycle";
 import { agree } from "#domain/Discount";
 import { DomainId, ServiceId } from "#domain/Ids";
 import type { ImportFault, ImportRemark } from "#domain/Imports";
-import { Registrant, registrantAt } from "#domain/Registrant";
+import { ownRegistrant } from "#domain/Registrant";
 import type { Suspension } from "#domain/Suspension";
 import { extensionOf, likelyLanguage } from "#domain/Text";
 import { isBilledService, isLiveDomain, isOpenService, OpenDomainStatus } from "#domain/Vocabulary";
@@ -283,10 +283,5 @@ export const domains = Effect.fn("Holdings.domains")(function* (ground: Ground, 
 export type Domains = Effect.Success<ReturnType<typeof domains>>;
 
 /** The customer as whoever their domains are for, if they say all that a registry has to be told. */
-const registrantOf = ({ address, ...owner }: Owner): Option.Option<PlacedRegistrant> =>
-  address === null
-    ? Option.none()
-    : Option.map(Schema.decodeOption(Registrant)(registrantAt(owner, address)), (registrant) => ({
-        ...registrant,
-        address: located(registrant.address),
-      }));
+const registrantOf = (owner: Owner): Option.Option<PlacedRegistrant> =>
+  Option.map(ownRegistrant(owner), (registrant) => ({ ...registrant, address: located(registrant.address) }));

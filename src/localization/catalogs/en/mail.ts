@@ -35,6 +35,15 @@ export const mail: Messages["mail"] = {
         "If you did not request a code, you can ignore this message. Nobody gets in without it.",
       ),
     },
+    AccountCode: {
+      subject: "Your code for {{company}}",
+      body: letter(
+        "With this code you confirm your e-mail address for a new account at {{company}}:\n{{code}}",
+        "It is good for 10 minutes, and only in the browser in which it was requested. Please do not give it to anybody. Nobody at {{company}} will ask you for it.",
+        "Device: {{device}}\nNetwork address: {{origin}}",
+        "If you do not want an account, you can ignore this message. None is made without the code.",
+      ),
+    },
     PasswordLocked: {
       subject: "Too many wrong passwords at {{company}}",
       body: letter(

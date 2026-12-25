@@ -101,6 +101,8 @@ export const Message = Schema.TaggedUnion({
   ResetPassword: { link: Link },
   /** They signed in, or wanted to choose a new password. The browser that asked for the code needs it as well. */
   SignInCode: { code: Schema.RedactedFromValue(Schema.String), device: Device, ip: Schema.String },
+  /** They want an account, with which they show that the address is theirs. */
+  AccountCode: { code: Schema.RedactedFromValue(Schema.String), device: Device, ip: Schema.String },
   /** Somebody has tried too many wrong passwords for their address. */
   PasswordLocked: { until: Schema.DateTimeUtc, device: Device, ip: Schema.String },
   /** Somebody got past the first step of signing in as them, and has tried too many wrong codes for the second. */
@@ -369,6 +371,7 @@ export const kinds: Record<Purpose, MailKind> = {
   VerifyEmail: "general",
   ResetPassword: "general",
   SignInCode: "general",
+  AccountCode: "general",
   PasswordLocked: "general",
   SecondStepLocked: "general",
   SecondStepsEnding: "general",

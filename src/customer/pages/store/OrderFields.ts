@@ -25,10 +25,10 @@ import type { FoundText } from "#domain/Translated";
 import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
 import { moduleName, ownWayName } from "#localization/Cells";
 
+import { Agreed, Agreement } from "../../Agreement.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { renewalsOf } from "./Price.ts";
 import { Additions, type Asked, laterOf, Ordered, refusalOf, Total } from "./Quoted.ts";
-import { Agreed, Terms } from "./Terms.ts";
 
 export const OrderInput = Schema.Struct({
   ...Struct.pick(Placement.fields, ["registrant", "gateway", "notes"]),
@@ -196,7 +196,7 @@ export const OrderFields = <M, Whole extends object, C extends View.Children<M>[
 export const Bill = <M, Whole extends object, C extends View.Children<M>[number]>(
   h: Html.H<M>,
   words: Wording,
-  { frame, store }: CustomerTexts,
+  texts: CustomerTexts,
   fields: Fields<M, Whole>,
   order: Form.Cell<OrderWritten, Whole>,
   {
@@ -217,31 +217,29 @@ export const Bill = <M, Whole extends object, C extends View.Children<M>[number]
     readonly submission: Submission;
   },
 ) => {
+  const { store } = texts;
   const { checkout: own } = store;
   const later = renewalsOf(words, store, quote, cart);
   return h.section
     .class("card sum")
     .attr("aria-label", store.cart.sum)
     .children(
-      h.div.class("stack sum-lines").children(
-        h.div
-          .class("row-apart")
-          .children(
-            h.h2(store.cart.sum),
-            LinkButton(h, { label: own.toCart, look: "text", href: CustomerRoute.Cart.href() }),
-          ),
-        Ordered(h, words, quote),
-        Additions(h, words, quote),
-        Array.isReadonlyArrayNonEmpty(later) &&
-          h.p.class("faint small").children(laterOf(store, quote, words.format.list(later))),
-        note,
-        site.termsUrl !== null &&
-          Terms(h, {
-            url: site.termsUrl,
-            label: frame.terms,
-            box: fields.checkbox(Form.at(order, "isAgreed"), { label: own.agree }),
-          }),
-      ),
+      h.div
+        .class("stack sum-lines")
+        .children(
+          h.div
+            .class("row-apart")
+            .children(
+              h.h2(store.cart.sum),
+              LinkButton(h, { label: own.toCart, look: "text", href: CustomerRoute.Cart.href() }),
+            ),
+          Ordered(h, words, quote),
+          Additions(h, words, quote),
+          Array.isReadonlyArrayNonEmpty(later) &&
+            h.p.class("faint small").children(laterOf(store, quote, words.format.list(later))),
+          note,
+          Agreement(texts, fields, Form.at(order, "isAgreed"), site),
+        ),
       h.div.class("sum-bar").children(
         // What came of pressing the button says the same as the price, and more.
         submission._tag === "Failed"

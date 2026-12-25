@@ -423,7 +423,7 @@ const usual = {
   /** Who can make an account: everyone, whoever orders something, or nobody but staff for them. */
   registration: setting(RegistrationMode, "open"),
   verifyEmail: setting(Schema.Boolean, false),
-  requiredFields: setting(Schema.Array(ProfileField), ["address"]),
+  requiredFields: setting(Schema.Array(ProfileField), []),
   lockedFields: setting(Schema.Array(LockableField), []),
   askForConsent: setting(Schema.Boolean, true),
   /** What stands beside the box, if the words of wsctl are not enough. */

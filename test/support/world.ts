@@ -38,7 +38,8 @@ import * as Internet from "#demo/Internet";
 import type { Websites } from "#demo/Internet";
 import { play, type RegisteredDomain, registrarsOf, registriesOf } from "#demo/Registry";
 import type { CustomerSession, Realm } from "#domain/Access";
-import type { Address } from "#domain/Address";
+import type { Registration as SigningUp } from "#domain/Accounts";
+import type { Whereabouts } from "#domain/Address";
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import type { Cart, CartDomain, CartProduct } from "#domain/Cart";
@@ -84,7 +85,6 @@ import * as Accounts from "#server/Accounts";
 import { Actor, system } from "#server/Actor";
 import { Arrival } from "#server/Arrivals";
 import * as Balances from "#server/Balances";
-import * as Credentials from "#server/Credentials";
 import * as CustomFields from "#server/CustomFields";
 import * as Daily from "#server/Daily";
 import * as DailyHistory from "#server/DailyHistory";
@@ -133,6 +133,7 @@ import { Passwords } from "#server/security/Passwords";
 import * as PaymentTokens from "#server/security/PaymentTokens";
 import { Reach } from "#server/security/Reach";
 import { Vault } from "#server/security/Vault";
+import * as Sessions from "#server/Sessions";
 import { keep as keepVersion } from "#server/Settings";
 import { Site } from "#server/Site";
 import * as Ssh from "#server/stores/Ssh";
@@ -1101,7 +1102,7 @@ export const addCustomer = (
     isProven = true,
     ...values
   }: Partial<Omit<typeof tables.customers.$inferInsert, "address">> & {
-    readonly address?: Address | null;
+    readonly address?: Whereabouts | null;
     /** Whether the owner has shown that the address is theirs, and not only signed up with it and a password. */
     readonly isProven?: boolean;
   } = {},
@@ -1444,12 +1445,12 @@ export const lastLink = Effect.gen(function* () {
   return Redacted.make(String.replace(/^.*\//, "")(yield* known(Effect.succeed(links.at(-1)))));
 });
 
-/** The code of the last mail that somebody has asked for to sign in. */
+/** The code of the last mail that somebody has asked for, to sign in or for an account. */
 export const lastCode = Effect.gen(function* () {
   yield* work;
   const { mails } = yield* Outside;
   const codes = Array.flatMap(yield* Ref.get(mails), (message) =>
-    message._tag === "SignInCode" ? [message.code] : [],
+    message._tag === "SignInCode" || message._tag === "AccountCode" ? [message.code] : [],
   );
   return yield* known(Effect.succeed(codes.at(-1)));
 });
@@ -1649,32 +1650,51 @@ export const installed = (admin: Parameters<typeof Installations.install>[0]["ad
     return { _tag: "Admin", id: Option.getOrThrow(id) } satisfies Person;
   });
 
-/**
- * Has somebody sign up by themselves, and show that the address is theirs unless the test says otherwise. Answers who
- * they are, and the token of the session that they have with it.
- */
+/** What somebody new says of themselves, unless a test says something else. */
+export const newcomer = {
+  name: "Ada Lovelace",
+  company: "",
+  address: registrant.address,
+  phone: null,
+  taxId: "",
+  language: "en",
+  timeZone: "Europe/London",
+  marketing: false,
+  currency: usd,
+} as const satisfies Omit<SigningUp, "key">;
+
+/** Has somebody who wants an account show with a code that an address is theirs. Answers the token with which they go on. */
+export const introduced = (email: Email) =>
+  Effect.gen(function* () {
+    const token = yield* Entrance.requestAccountCode({ email, language: "en" });
+    const step = yield* Entrance.enterCode(token, yield* lastCode);
+    return step.token;
+  });
+
+/** Has somebody sign up by themselves. Answers who they are, and the token of the session that they have with it. */
 export const signUp = Effect.fnUntraced(function* (
   { email, password: chosen }: SignIn,
-  { isProven = true }: { readonly isProven?: boolean } = {},
+  values: Partial<SigningUp> = {},
 ) {
-  const token = yield* Accounts.register({
-    name: "Ada Lovelace",
-    company: "",
-    address: registrant.address,
-    phone: null,
-    taxId: "",
-    language: "en",
-    timeZone: "Europe/London",
-    marketing: false,
-    currency: usd,
-    email,
-    password: chosen,
+  const { token } = yield* Accounts.register(yield* introduced(email), {
+    ...newcomer,
+    key: { password: chosen },
+    ...values,
   });
   const { read } = yield* Database;
   const { id } = yield* known(read.query.users.findFirst({ where: { email } }));
-  const person = { _tag: "User", id } satisfies Person;
-  if (isProven) yield* operation(Credentials.prove(person, email, token));
-  return { person, token };
+  return { person: { _tag: "User", id } satisfies Person, token };
+});
+
+/** Has somebody come in with an address that they have not shown to be theirs, as with a first order. Answers the same. */
+export const comeUnproven = Effect.fnUntraced(function* ({ email, password: chosen }: SignIn) {
+  const passwordHash = yield* (yield* Passwords).hash(chosen);
+  return yield* operation(
+    Effect.gen(function* () {
+      const { person } = yield* Accounts.welcome({ ...newcomer, email }, { passwordHash, verifiedAt: null });
+      return { person, token: yield* Sessions.begin(person) };
+    }),
+  );
 });
 
 /** Signs someone in who has nothing to show but the password. Answers the token of the session. */

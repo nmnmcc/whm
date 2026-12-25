@@ -1,4 +1,4 @@
-/** A code that is sent to an address, for whoever signs in without the password or has forgotten it. */
+/** A code that is sent to an address, for whoever signs in without the password, has forgotten it, or wants an account. */
 import { DateTime, Redacted, Schema } from "effect";
 import { Command, Component, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -11,29 +11,27 @@ import * as Form from "#components/Form";
 import { failed, idle, Outcome, pending, Submission } from "#components/Submission";
 import { Words } from "#components/Words";
 import { BegunSignIn, CodeEntry, CodeRequest, SignInAnswer } from "#domain/Credentials";
+import { Language } from "#domain/Language";
+import { CodePurpose } from "#domain/Vocabulary";
 
-import { EnterCode, RequestCode } from "./Begun.ts";
+import { EnterCode, SendCode } from "./Begun.ts";
 import { Step } from "./Step.ts";
 import { Whose } from "./Whose.ts";
 
 const params = { realm: "customer" } as const;
 
-const AddressForm = Form.about(
-  "AddressForm",
-  CodeRequest.mapFields(({ isForPassword }) => ({ isForPassword })),
-  {
-    input: CodeRequest.mapFields(({ email }) => ({ email })),
-    command: RequestCode,
-    args: ({ email }, { isForPassword }) => ({ params, payload: { email, isForPassword } }),
-    isFleeting: true,
-  },
-);
+const AddressForm = Form.about("AddressForm", Schema.Struct({ purpose: CodePurpose, language: Language }), {
+  input: CodeRequest.mapFields(({ email }) => ({ email })),
+  command: SendCode,
+  args: ({ email }, about) => ({ email, ...about }),
+  isFleeting: true,
+});
 
 /** Asks where to send it. */
 export const AddressStep = Html.component({
   name: "AddressStep",
   props: Schema.Struct({
-    isForPassword: Schema.Boolean,
+    purpose: CodePurpose,
     /** Where the way back leads if it stands in front of a page. */
     back: Schema.NullOr(Schema.String),
   }),
@@ -46,10 +44,10 @@ export const AddressStep = Html.component({
     update: ($) => $.model,
     view: (h) => {
       const { words } = h.reads;
-      const { back, isForPassword } = h.props;
+      const { back, purpose } = h.props;
       const { code, signIn } = words.messages.entrance;
       return AddressForm(h, {
-        props: { success: null, subject: { isForPassword }, initial: { email: "" } },
+        props: { success: null, subject: { purpose, language: words.language }, initial: { email: "" } },
         view: (form) => {
           const fields = Fields.of(h, words, form);
           return fields.form(
@@ -60,7 +58,7 @@ export const AddressStep = Html.component({
       });
     },
   })
-  .pipe(Component.provide(RequestCode.layer));
+  .pipe(Component.provide(SendCode.layer));
 
 const CodeForm = Form.make("CodeForm", {
   input: CodeEntry,
@@ -102,9 +100,9 @@ export const CodeStep = Html.component({
       Message.match(message, {
         Answered: ({ answer }) => (answer._tag === "Entered" ? $.emit(Events.Entered()) : $.model),
         SendAgain: () => {
-          const { email, isForPassword } = $.props.sent;
+          const { email, purpose } = $.props.sent;
           return $.set(pending).run(
-            RequestCode.make({ params, payload: { email, isForPassword } }).pipe(
+            SendCode.make({ email, purpose, language: $.reads.words.language }).pipe(
               Command.match({
                 onSuccess: () => Message.Sent(),
                 onFailure: (failure) => Message.Failed({ failure }),
@@ -118,7 +116,7 @@ export const CodeStep = Html.component({
     view: (h, another) => {
       const { words } = h.reads;
       const { back, sent } = h.props;
-      const { email, expiresAt, isForPassword, sender, sentAt } = sent;
+      const { email, expiresAt, purpose, sender, sentAt } = sent;
       const { format, messages } = words;
       const { code: own, signIn } = messages.entrance;
       return Step(h, {
@@ -132,7 +130,7 @@ export const CodeStep = Html.component({
               onEmit: { Sent: ({ result }) => Message.Answered({ answer: result }) },
               view: (form) => {
                 const fields = Fields.of(h, words, form);
-                const label = isForPassword ? own.goOn : messages.common.signIn;
+                const label = purpose === "sign_in" ? messages.common.signIn : own.goOn;
                 return fields.form(
                   fields.digits(fields.cell("code"), { label: signIn.mailCode, isNamed: true }),
                   back === null ? fields.submit(label) : fields.finish(label, back),
@@ -173,4 +171,4 @@ export const CodeStep = Html.component({
       });
     },
   })
-  .pipe(Component.provide([EnterCode.layer, RequestCode.layer]));
+  .pipe(Component.provide([EnterCode.layer, SendCode.layer]));

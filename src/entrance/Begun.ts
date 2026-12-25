@@ -3,11 +3,17 @@
  * that was sent, a second step that is missing, or a new password that is to
  * be chosen. Each command changes that, and the page shows what comes next.
  */
+import { Effect, Schema } from "effect";
+import { HttpApiClientError } from "effect/http-api";
 import { AsyncResult } from "effect/reactivity";
-import { UiHttpApi } from "effect/ui";
+import { Command, UiHttpApi } from "effect/ui";
 
 import { changing, known } from "#components/Everything";
-import { shared } from "#components/SharedClient";
+import { Failure } from "#components/Failure";
+import { shared, SharedClient } from "#components/SharedClient";
+import { Language } from "#domain/Language";
+import { Email } from "#domain/Text";
+import { CodePurpose } from "#domain/Vocabulary";
 
 const group = "entrance";
 const step = { ...shared, ...changing, group } as const;
@@ -24,10 +30,24 @@ export class EnterPassword extends UiHttpApi.CommandService<EnterPassword>()("en
   endpoint: "signIn",
 }) {}
 
-export class RequestCode extends UiHttpApi.CommandService<RequestCode>()("entrance/RequestCode", {
-  ...step,
-  endpoint: "requestCode",
-}) {}
+/** Sends a code to an address. Whoever wants an account may have none yet, and is written to in the language of the page. */
+export class SendCode extends Command.Service<SendCode>()("entrance/SendCode", {
+  ...changing,
+  args: { email: Schema.toType(Email), purpose: CodePurpose, language: Language },
+  success: Schema.Void,
+  error: Failure,
+}) {
+  static readonly layer = this.toLayer(
+    Effect.gen(function* () {
+      const { entrance } = yield* SharedClient;
+      return ({ email, language, purpose }) =>
+        (purpose === "account"
+          ? entrance.requestAccountCode({ payload: { email, language } })
+          : entrance.requestCode({ params: { realm: "customer" }, payload: { email, purpose } })
+        ).pipe(HttpApiClientError.wrap);
+    }),
+  );
+}
 
 export class EnterCode extends UiHttpApi.CommandService<EnterCode>()("entrance/EnterCode", {
   ...step,

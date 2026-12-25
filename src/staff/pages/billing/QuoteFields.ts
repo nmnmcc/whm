@@ -3,10 +3,10 @@ import { Array, Option, pipe, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import type { Html } from "effect/ui/html";
 
-import { AddressFields } from "#components/Address";
+import { AddressFields, blankAddress } from "#components/Address";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
-import { blankAddress, currencies, languages } from "#components/Profile";
+import { currencies, languages } from "#components/Profile";
 import type { Wording } from "#components/Words";
 import * as Amount from "#domain/Amount";
 import type { Language } from "#domain/Language";

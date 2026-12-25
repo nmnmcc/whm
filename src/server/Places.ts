@@ -2,14 +2,15 @@
  * The places of countries, by the data that Google's libaddressinput maintains. Only the data of the package is used:
  * its own formatter refuses addresses that it thinks are wrong, and people know their address better.
  */
-import { Array, Brand, Effect, Function, Option, pipe, Result, Schema, String } from "effect";
+import countryToCurrency from "country-to-currency";
+import { Array, Brand, Effect, Function, Option, pipe, Record, Result, Schema, String } from "effect";
 
-import type { Address } from "#domain/Address";
+import { type Address, addressIn, type Whereabouts } from "#domain/Address";
 import { Refused } from "#domain/Errors";
 import { addressLines, PartName, type Place, type Recipient } from "#domain/Places";
 import type { Registrant } from "#domain/Registrant";
 import type { Settings } from "#domain/Settings";
-import { CountryCode, OptionalLine } from "#domain/Text";
+import { CountryCode, CurrencyCode, OptionalLine } from "#domain/Text";
 
 import { library } from "./Countries.ts";
 
@@ -19,6 +20,11 @@ export const countries: ReadonlyArray<CountryCode> = pipe(
   Array.map(({ value }) => value),
   Array.filter((code) => code !== "ZZ"),
   Array.filterMap((code) => Result.fromOption(Schema.decodeOption(CountryCode)(code), Function.constVoid)),
+);
+
+/** What is paid with in a country, by the codes of both. */
+export const currencies: Readonly<Record<string, CurrencyCode>> = Record.filterMap(countryToCurrency, (code) =>
+  Result.fromOption(Schema.decodeOption(CurrencyCode)(code), Function.constVoid),
 );
 
 const dataOf = (country: CountryCode) =>
@@ -55,6 +61,12 @@ export const placeOf = (country: CountryCode): Place => {
 /** The lines of an address in the order of its country, without the country. */
 export const linesOf = (address: Address, recipient?: Recipient): ReadonlyArray<string> =>
   addressLines(address, placeOf(address.country), recipient);
+
+/** The same of a customer, of whom no more than the country may be known. */
+export const postalOf = (where: Whereabouts | null): ReadonlyArray<string> => {
+  const address = addressIn(where);
+  return address === null ? [] : linesOf(address);
+};
 
 /** The address of the company as lines, in the order of its country. */
 export const companyLines = ({ companyAddress }: Pick<Settings, "companyAddress">) =>

@@ -249,6 +249,9 @@ catalogs:
     bcryptjs:
       specifier: ^3.0.3
       version: 3.0.3
+    country-to-currency:
+      specifier: ^3.0.2
+      version: 3.0.2
     drizzle-kit:
       specifier: 1.0.0-rc.6
       version: 1.0.0-rc.6
@@ -440,6 +443,9 @@ importers:
       bcryptjs:
         specifier: 'catalog:'
         version: 3.0.3
+      country-to-currency:
+        specifier: 'catalog:'
+        version: 3.0.2
       drizzle-orm:
         specifier: 'catalog:'
         version: 1.0.0-rc.6(@effect/sql-pg@4.2.1(effect@4.2.1))(@effect/sql-pglite@4.2.1(effect@4.2.1))(@electric-sql/pglite@0.5.17)(effect@4.2.1)
@@ -2115,6 +2121,9 @@ packages:
 
   core-util-is@1.0.3:
     resolution: {integrity: sha512-ZQBvi1DcpJ4GDqanjucZ2Hj3wEO5pZDS89BWbkcrvdxksJorwUDDZamX9ldFkp9aw2lmBDLgkObEA4DWNJ9FYQ==}
+
+  country-to-currency@3.0.2:
+    resolution: {integrity: sha512-3P4ot+eEw4gykY9a9247mjEtmpirCqOgllL/nFPsrNbVLY0wwlwh5wcT6VZLiwpwer4ADW54ZRhlkhew7t+qeg==}
 
   cpu-features@0.0.10:
     resolution: {integrity: sha512-9IkYqtX3YHPCzoVg1Py+o9057a3i0fp7S530UWokCSaFVTc7CwXPRiOjRjBQQ18ZCNafx78YfnG+HALxtVmOGA==}
@@ -3818,6 +3827,8 @@ snapshots:
   content-type@2.1.0: {}
 
   core-util-is@1.0.3: {}
+
+  country-to-currency@3.0.2: {}
 
   cpu-features@0.0.10:
     dependencies:

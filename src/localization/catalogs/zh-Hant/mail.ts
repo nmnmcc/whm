@@ -35,6 +35,15 @@ export const mail: Messages["mail"] = {
         "如果您沒有申請驗證碼，可以忽略此郵件。沒有驗證碼，任何人都無法登入。",
       ),
     },
+    AccountCode: {
+      subject: "您的 {{company}} 驗證碼",
+      body: letter(
+        "您可以用此驗證碼確認電子郵件地址，以便在 {{company}} 新增帳戶：\n{{code}}",
+        "驗證碼 10 分鐘內有效，且僅限申請時使用的瀏覽器。請勿告訴任何人，{{company}} 的員工不會向您索取。",
+        "裝置：{{device}}\n網路位址：{{origin}}",
+        "如果您不需要帳戶，可以忽略此郵件。沒有驗證碼，不會新增帳戶。",
+      ),
+    },
     PasswordLocked: {
       subject: "{{company}}：錯誤密碼次數過多",
       body: letter(

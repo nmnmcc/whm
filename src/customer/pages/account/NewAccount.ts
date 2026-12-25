@@ -3,20 +3,19 @@ import { Schema } from "effect";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { ListPlaces } from "#components/Address";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Leave } from "#components/Leave";
+import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Words } from "#components/Words";
-import { reachable } from "#domain/Phone";
-import { withAnswers, withQuestions } from "#domain/Questions";
-import { AccountOpening } from "#domain/Users";
 
 import { commands } from "../../Client.ts";
-import { AccountFields, beginningOf } from "../../Opening.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { AccountFields, beginningOf, ConsentField, OpeningInput, openingOf } from "../entrance/Opening.ts";
 
 class OpenAccount extends UiHttpApi.CommandService<OpenAccount>()("customer/OpenAccount", {
   ...commands,
@@ -25,9 +24,9 @@ class OpenAccount extends UiHttpApi.CommandService<OpenAccount>()("customer/Open
 }) {}
 
 const OpeningForm = Form.make("OpeningForm", {
-  input: reachable(withQuestions(AccountOpening.to.fields)),
+  input: Schema.Struct({ account: OpeningInput }),
   command: OpenAccount,
-  args: (values) => ({ payload: withAnswers(values) }),
+  args: ({ account }) => ({ payload: openingOf(account) }),
 });
 
 const Message = UiSchema.TaggedEnum({ Opened: {} });
@@ -38,13 +37,14 @@ export const NewAccount = Html.component({
   model: Schema.Null,
   message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
+  queries: { places: { query: ListPlaces, args: () => ({}) } },
 })
   .make({
     init: () => null,
     update: { Opened: ($) => $.run(Leave.make({ to: CustomerRoute.Home.href() }).pipe(Command.asNoop)) },
     view: (h) => {
       const { texts, visit, words } = h.reads;
-      const { accounts, profile } = texts.account;
+      const { accounts } = texts.account;
       const { person, site } = visit;
       return Page(h, {
         props: { title: texts.titles.NewAccount, isPrivate: true },
@@ -53,35 +53,24 @@ export const NewAccount = Html.component({
             page.title(h.h1),
             site.registration === "closed" && h.p(texts.entrance.register.closed),
             site.registration !== "closed" &&
-              OpeningForm(h, {
-                props: {
-                  subject: null,
-                  initial: {
-                    name: person?.name ?? "",
-                    ...beginningOf(visit, []),
+              Loaded(h, words, h.queries.places, ({ currencies: local }) =>
+                OpeningForm(h, {
+                  props: {
+                    subject: null,
+                    initial: { account: beginningOf(visit, person?.name ?? "", { local }) },
                   },
-                },
-                onEmit: { Sent: () => Message.Opened() },
-                view: (form) => {
-                  const fields = Fields.of(h, words, form);
-                  return fields.form(
-                    fields.text(fields.cell("name"), {
-                      label: profile.name,
-                      autocomplete: "name",
-                    }),
-                    AccountFields(h, words, texts, visit, fields, {
-                      address: fields.cell("address"),
-                      company: fields.cell("company"),
-                      phone: fields.cell("phone"),
-                      taxId: fields.cell("taxId"),
-                      currency: fields.cell("currency"),
-                      marketing: fields.cell("marketing"),
-                      questions: fields.cell("questions"),
-                    }),
-                    fields.submit(accounts.open),
-                  );
-                },
-              }),
+                  onEmit: { Sent: () => Message.Opened() },
+                  view: (form) => {
+                    const fields = Fields.of(h, words, form);
+                    const account = fields.cell("account");
+                    return fields.form(
+                      AccountFields(h, words, texts, visit, fields, account),
+                      ConsentField(texts, words, visit, fields, account),
+                      fields.submit(accounts.open),
+                    );
+                  },
+                }),
+              ),
           ),
       });
     },

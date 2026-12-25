@@ -8,6 +8,10 @@ export const entrance = {
     create: "Create account",
     elsewhere: (provider: string) => `Sign-in with ${provider}`,
     emailHint: "Another address needs a confirmation",
+    confirmed: "Confirmed",
+    details: "Details",
+    company: "Company",
+    companyName: "Company name",
   },
   elsewhere: {
     working: "Signing in …",

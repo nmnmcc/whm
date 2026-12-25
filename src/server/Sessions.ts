@@ -2,7 +2,7 @@
  * Who is signed in. A session is known by a random token, which the browser
  * keeps in a cookie and of which only the digest is stored. It ends by itself
  * when it has not been used for a while, and after some time in any case. The
- * operator says how long that is.
+ * operator says how long that is. What a page asks for by itself is no use.
  *
  * A session of a person says which account they have chosen, and nothing about
  * what they may do there. That is looked up each time, so that whoever is let
@@ -11,9 +11,24 @@
  * An administrator who acts for a customer has a session of that customer
  * besides their own. It names the administrator, and so does the log.
  */
-import { and, asc, desc, eq, getTableColumns, gt, isNotNull, isNull, lte, ne, or, type SQL, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  getTableColumns,
+  gt,
+  isNotNull,
+  isNull,
+  lt,
+  lte,
+  ne,
+  or,
+  type SQL,
+  sql,
+} from "drizzle-orm";
 import type { PgColumn } from "drizzle-orm/pg-core";
-import { Array, DateTime, Duration, Effect, Option, Predicate, Redacted, Struct } from "effect";
+import { Array, Context, DateTime, Duration, Effect, Option, Predicate, Redacted, Struct } from "effect";
 import { Base64 } from "effect/encoding";
 
 import { type CustomerSession, Realm, type StaffSession, type UserSession } from "#domain/Access";
@@ -46,7 +61,10 @@ type Seat = Pick<typeof sessions.$inferInsert, "adminId" | "customerId" | "keyId
 /** For how long it is not written down that a session is still used. */
 const untold = Duration.minutes(5);
 
-/** Whoever asked for something since then is taken to be still there. */
+/** How long ago whoever asks was there. Unless their browser tells it, they are there now. */
+export const Idle = Context.Reference<Duration.Duration>("wsctl/server/Idle", { defaultValue: () => Duration.zero });
+
+/** Whoever did something since then is taken to be still there. */
 export const lately = Effect.map(DateTime.now, DateTime.subtractDuration(Duration.minutes(15)));
 
 type Lifetimes = Pick<Settings, "customerIdleHours" | "customerSessionDays" | "staffIdleMinutes" | "staffSessionHours">;
@@ -357,18 +375,32 @@ export const shorten = Effect.fn("Sessions.shorten")(function* (settings: Lifeti
   });
 });
 
-/** Notes that a session is used, every few minutes and not with every request, and gives it more time. */
-const prolong = Effect.fnUntraced(function* (session: Session, now: DateTime.Utc) {
-  if (DateTime.isGreaterThan(DateTime.addDuration(session.seenAt, untold), now)) return;
+/**
+ * Notes when a session was last used, every few minutes and not with every request, and gives it more time from then on.
+ * Whatever a browser tells, that moment never goes back, and a session that is over by now stays so.
+ */
+const prolong = Effect.fnUntraced(function* (session: Session) {
+  const now = yield* DateTime.now;
+  const seenAt = DateTime.subtractDuration(now, yield* Idle);
+  if (DateTime.isGreaterThan(DateTime.addDuration(session.seenAt, untold), seenAt)) return;
   const { settings } = yield* office;
-  const expiresAt = endOf(realmOf(session), settings, session.createdAt, now);
+  const expiresAt = endOf(realmOf(session), settings, session.createdAt, seenAt);
   const { transaction } = yield* Database;
   yield* transaction(
     Writer.use((writer) =>
-      writer.update(sessions).set({ seenAt: now, expiresAt }).where(eq(sessions.digest, session.digest)),
+      writer
+        .update(sessions)
+        .set({ seenAt, expiresAt })
+        .where(and(eq(sessions.digest, session.digest), lt(sessions.seenAt, seenAt), lasts(now))),
     ),
   ).pipe(Effect.orDie);
 });
+
+/** Who has a session, and the session itself. */
+interface Found<A> {
+  readonly session: Session;
+  readonly who: A;
+}
 
 /** Whether someone shows more than the password to sign in. */
 const isTwoStep = {
@@ -406,14 +438,13 @@ const findStaff = Effect.fn("Sessions.staffOf")(function* (digest: Uint8Array) {
       .innerJoin(roles, eq(roles.id, admins.roleId))
       .where(and(eq(sessions.digest, digest), isNull(sessions.customerId), lasts(now))),
   ).pipe(Effect.orDie);
-  if (found === undefined) return Option.none<StaffSession>();
-  yield* prolong(found.session, now);
+  if (found === undefined) return Option.none<Found<StaffSession>>();
+  const { isTwoStep: hasTwoSteps, permissions, session, staff } = found;
   const { settings } = yield* office;
-  return Option.some<StaffSession>({
-    ...found.staff,
-    permissions: found.permissions,
-    needsSecondStep: settings.staffSecondStep && !found.isTwoStep,
-    system: found.session.device.system,
+  const needsSecondStep = settings.staffSecondStep && !hasTwoSteps;
+  return Option.some<Found<StaffSession>>({
+    session,
+    who: { ...staff, permissions, needsSecondStep, system: session.device.system },
   });
 });
 
@@ -440,12 +471,12 @@ const findUser = Effect.fn("Sessions.userOf")(function* (digest: Uint8Array) {
       // Who came in by a link is in the account that it was for, and no more than that.
       .where(and(eq(sessions.digest, digest), lasts(now), eq(sessions.isByLink, false))),
   ).pipe(Effect.orDie);
-  if (found === undefined) return Option.none<UserSession>();
-  yield* prolong(found.session, now);
+  if (found === undefined) return Option.none<Found<UserSession>>();
+  const { isTwoStep: hasTwoSteps, session, user } = found;
   const { settings } = yield* office;
-  return Option.some<UserSession>({
-    ...found.user,
-    needsSecondStep: settings.customerSecondStep && !found.isTwoStep,
+  return Option.some<Found<UserSession>>({
+    session,
+    who: { ...user, needsSecondStep: settings.customerSecondStep && !hasTwoSteps },
   });
 });
 
@@ -483,9 +514,8 @@ const findCustomer = Effect.fn("Sessions.customerOf")(function* (digest: Uint8Ar
       .where(and(eq(sessions.digest, digest), lasts(now))),
   ).pipe(Effect.orDie);
   // An erased account has no address any more, and nobody gets into it.
-  if (found === undefined || found.email === null) return Option.none<CustomerSession>();
+  if (found === undefined || found.email === null) return Option.none<Found<CustomerSession>>();
   const { address, contact, customer, email, isTwoStepStaff, ownerId, session, staff, staffPermissions, user } = found;
-  yield* prolong(session, now);
   const { settings } = yield* office;
   const account = {
     ...customer,
@@ -498,45 +528,55 @@ const findCustomer = Effect.fn("Sessions.customerOf")(function* (digest: Uint8Ar
   if (Predicate.isNotNull(staff)) {
     const { id, language, name } = staff;
     return grants(staffPermissions ?? [], "customers.act") && !(settings.staffSecondStep && !isTwoStepStaff)
-      ? Option.some<CustomerSession>({ ...account, language, as: { _tag: "Staff", id, name } })
-      : Option.none<CustomerSession>();
+      ? Option.some<Found<CustomerSession>>({
+          session,
+          who: { ...account, language, as: { _tag: "Staff", id, name } },
+        })
+      : Option.none<Found<CustomerSession>>();
   }
   if (Predicate.isNull(user) || (settings.customerSecondStep && !found.isTwoStep))
-    return Option.none<CustomerSession>();
+    return Option.none<Found<CustomerSession>>();
   const { id: userId, language, name } = user;
   if (userId === ownerId) {
-    return Option.some<CustomerSession>({ ...account, language, as: { _tag: "Owner", id: userId, name } });
+    return Option.some<Found<CustomerSession>>({
+      session,
+      who: { ...account, language, as: { _tag: "Owner", id: userId, name } },
+    });
   }
   // Only a contact with permissions has a person who comes in.
-  return contact === null || contact.permissions === null
-    ? Option.none()
-    : Option.some<CustomerSession>({
-        ...account,
-        language,
-        permissions: contact.permissions,
-        as: { _tag: "Contact", id: contact.id, userId, name },
-      });
+  if (contact === null || contact.permissions === null) return Option.none<Found<CustomerSession>>();
+  const { id: contactId, permissions } = contact;
+  return Option.some<Found<CustomerSession>>({
+    session,
+    who: { ...account, language, permissions, as: { _tag: "Contact", id: contactId, userId, name } },
+  });
 });
 
-const rememberedStaff = remembering<Option.Option<StaffSession>>();
-const rememberedUsers = remembering<Option.Option<UserSession>>();
-const rememberedCustomers = remembering<Option.Option<CustomerSession>>();
+/** Finds who has a token. That is remembered for a while, but each time that they use the session counts. */
+const finding = <A, R>(find: (digest: Uint8Array) => Effect.Effect<Option.Option<Found<A>>, never, R>) => {
+  const remembered = remembering<Option.Option<Found<A>>>();
+  return Effect.fnUntraced(function* (token: Redacted.Redacted) {
+    const digest = yield* Tokens.digestOf(token);
+    const found = yield* remembered(Base64.encode(digest), find(digest));
+    if (Option.isSome(found)) yield* prolong(found.value.session);
+    return Option.map(found, ({ who }) => who);
+  });
+};
+
+const staffWith = finding(findStaff);
+const customerWith = finding(findCustomer);
 
 /** The administrator whose session has the token, if they are where staff may be. */
 export const staffOf = Effect.fnUntraced(function* (token: Redacted.Redacted, ip: string) {
-  if (!(yield* Blocks.isStaffPlace(ip))) return Option.none<StaffSession>();
-  const digest = yield* Tokens.digestOf(token);
-  return yield* rememberedStaff(Base64.encode(digest), findStaff(digest));
+  return (yield* Blocks.isStaffPlace(ip)) ? yield* staffWith(token) : Option.none<StaffSession>();
 });
 
 /** The person whose session has the token, whether or not they have chosen an account. */
-export const userOf = (token: Redacted.Redacted) =>
-  Effect.flatMap(Tokens.digestOf(token), (digest) => rememberedUsers(Base64.encode(digest), findUser(digest)));
+export const userOf = finding(findUser);
 
 /** The account in which whoever has the token works, and who that is. An administrator is where staff may be. */
 export const customerOf = Effect.fnUntraced(function* (token: Redacted.Redacted, ip: string) {
-  const digest = yield* Tokens.digestOf(token);
-  const found = yield* rememberedCustomers(Base64.encode(digest), findCustomer(digest));
+  const found = yield* customerWith(token);
   const isAway = Option.exists(found, ({ as }) => as._tag === "Staff") && !(yield* Blocks.isStaffPlace(ip));
   return isAway ? Option.none<CustomerSession>() : found;
 });

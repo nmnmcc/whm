@@ -528,8 +528,12 @@ export const ActorKind = Schema.Literals(["system", "admin", "customer", "gatewa
 export type ActorKind = typeof ActorKind.Type;
 
 /** What comes next in a sign-in that is under way. */
-export const SignInStage = Schema.Literals(["code", "second_step", "new_password"]);
+export const SignInStage = Schema.Literals(["code", "second_step", "new_password", "new_account"]);
 export type SignInStage = typeof SignInStage.Type;
+
+/** What somebody wants with a code from a mail: to get in, to choose a new password, or to make an account. */
+export const CodePurpose = Schema.Literals(["sign_in", "password", "account"]);
+export type CodePurpose = typeof CodePurpose.Type;
 
 export const TokenPurpose = Schema.Literals([
   "reset",

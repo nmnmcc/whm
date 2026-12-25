@@ -5,6 +5,7 @@
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
+import { AccountOpening } from "../Accounts.ts";
 import { AddressProof, EmailChange, LinkToken } from "../Credentials.ts";
 import { NotFound, Refused, TooMany } from "../Errors.ts";
 import { CustomerId, LetInId, SessionId, UserId } from "../Ids.ts";
@@ -12,7 +13,6 @@ import { LetIn, LetInAnswer, LetInVerdict, SecondStepsRemoval } from "../Letting
 import { Page } from "../Page.ts";
 import { SessionView } from "../Sessions.ts";
 import {
-  AccountOpening,
   HeardPin,
   InvitationAnswer,
   InvitationView,

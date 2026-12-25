@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { Array, Effect, Option, Redacted, Schema, String, Struct } from "effect";
 import { TestClock } from "effect/testing";
 
-import type { SecondStep } from "#domain/Credentials";
+import type { CodeRequest, SecondStep } from "#domain/Credentials";
 import { Refused } from "#domain/Errors";
 import type { Person } from "#domain/Person";
 import { Email } from "#domain/Text";
@@ -31,8 +31,7 @@ const other = Redacted.make("staple battery horse");
 const here = "198.51.100.7";
 const at = (ip: string) => Effect.provideService(Actor, { _tag: "Guest", ip } as const);
 
-const register = (options?: { readonly isProven: boolean }) =>
-  World.signUp({ email: ada, password }, options).pipe(at(here));
+const register = () => World.signUp({ email: ada, password }).pipe(at(here));
 
 /** Why something was refused, with how many tries are left, or else that it was not. */
 const outcome = <A, E extends { readonly _tag: string }, R>(effect: Effect.Effect<A, E, R>) =>
@@ -45,7 +44,7 @@ const outcome = <A, E extends { readonly _tag: string }, R>(effect: Effect.Effec
   });
 
 const signIn = (typed = password, email = ada) => Entrance.signIn("customer", { email, password: typed });
-const request = (email = ada, isForPassword = false) => Entrance.requestCode(email, isForPassword);
+const request = (email = ada, purpose: CodeRequest["purpose"] = "sign_in") => Entrance.requestCode({ email, purpose });
 
 /** Six digits that are not those of the mail. */
 const another = (code: Redacted.Redacted) => Redacted.make(Redacted.value(code) === "000000" ? "000001" : "000000");
@@ -55,9 +54,9 @@ const isIn = (token: Redacted.Redacted) => Effect.map(Sessions.customerOf(token,
 const begun = (token: Redacted.Redacted) => inquiry(Entrance.begun("customer", token));
 
 /** Asks for a code and enters it. */
-const withCode = (isForPassword = false) =>
+const withCode = (purpose?: CodeRequest["purpose"]) =>
   Effect.gen(function* () {
-    const token = yield* request(ada, isForPassword);
+    const token = yield* request(ada, purpose);
     return yield* Entrance.enterCode(token, yield* World.lastCode);
   });
 
@@ -92,7 +91,7 @@ layer(World.layer, { buildPerTest: true })("A code from a mail", (test) => {
     Effect.gen(function* () {
       yield* register();
       const token = yield* request();
-      World.isWith(yield* begun(token), { _tag: "Code", email: ada, isForPassword: false });
+      World.isWith(yield* begun(token), { _tag: "Code", email: ada, purpose: "sign_in" });
       const code = yield* World.lastCode;
       const { answer, token: session } = yield* Entrance.enterCode(token, code);
       assert.strictEqual(answer._tag, "Entered");
@@ -153,6 +152,8 @@ layer(World.layer, { buildPerTest: true })("A code from a mail", (test) => {
   test.effect("is asked for with an address that is nobody’s just as well, and tells nothing", () =>
     Effect.gen(function* () {
       yield* register();
+      // Their own mails are counted as well, and those of today are no part of what a stranger sees.
+      yield* TestClock.adjust("1 day");
       const forNobody = yield* course(nobody);
       yield* World.work;
       assert.strictEqual(yield* World.mailsOf("SignInCode"), 0);
@@ -207,7 +208,7 @@ layer(World.layer, { buildPerTest: true })("A code from a mail", (test) => {
   test.effect("leads to a new password where the address was never shown to be theirs, which shuts out others", () =>
     Effect.gen(function* () {
       // Anybody can sign up with the address of somebody else.
-      const stranger = yield* register({ isProven: false });
+      const stranger = yield* World.comeUnproven({ email: ada, password });
       const { answer, token } = yield* withCode();
       assert.strictEqual(answer._tag, "NewPassword");
       assert.isFalse(yield* isIn(token));
@@ -241,7 +242,7 @@ layer(World.layer, { buildPerTest: true })("Whoever has forgotten the password",
   test.effect("chooses another with a code, and ends the other sessions or not", () =>
     Effect.gen(function* () {
       const { token: elsewhere } = yield* register();
-      const first = yield* withCode(true);
+      const first = yield* withCode("password");
       World.isWith(yield* begun(first.token), { _tag: "NewPassword", email: ada, devices: 1 });
       const kept = yield* choose(first.token, false);
       World.isWith(kept, { realm: "customer", answer: { _tag: "Entered" } });
@@ -249,7 +250,7 @@ layer(World.layer, { buildPerTest: true })("Whoever has forgotten the password",
       // The step was made, and nobody makes it again.
       assert.strictEqual(yield* outcome(choose(first.token)), "sign_in_expired");
 
-      yield* choose((yield* withCode(true)).token, true, Redacted.make("horse correct staple"));
+      yield* choose((yield* withCode("password")).token, true, Redacted.make("horse correct staple"));
       assert.isFalse(yield* isIn(elsewhere));
       assert.isFalse(yield* isIn(kept.token));
       yield* World.work;
@@ -261,7 +262,7 @@ layer(World.layer, { buildPerTest: true })("Whoever has forgotten the password",
     Effect.gen(function* () {
       const { person } = yield* register();
       const { shown } = yield* withAuthenticator(person);
-      const { answer, token } = yield* choose((yield* withCode(true)).token);
+      const { answer, token } = yield* choose((yield* withCode("password")).token);
       assert.strictEqual(answer._tag, "SecondStep");
       assert.isFalse(yield* isIn(token));
       assert.isTrue(yield* isIn(yield* Entrance.showSecondStep("customer", token, yield* shown)));

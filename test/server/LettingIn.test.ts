@@ -112,7 +112,7 @@ layer(World.layer, { buildPerTest: true })("A browser that has lost the second s
       const nobody = Redacted.make("made up");
       assert.isNull(yield* recovery(nobody));
       assert.strictEqual(yield* outcome(Entrance.askToBeLetIn("customer", nobody).pipe(at(away))), "sign_in_expired");
-      const code = yield* Entrance.requestCode(ada, false).pipe(at(away));
+      const code = yield* Entrance.requestCode({ email: ada, purpose: "sign_in" }).pipe(at(away));
       assert.isNull(yield* recovery(code));
       assert.strictEqual(yield* outcome(Entrance.askToBeLetIn("customer", code).pipe(at(away))), "sign_in_expired");
       const token = yield* firstStep.pipe(at(away));

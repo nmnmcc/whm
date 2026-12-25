@@ -35,6 +35,7 @@ test still arrives.
 | Sign-in changed                                                           | A password or a second step was changed, a recovery code used, or a browser let in without the second step                   |
 | Second step of sign-in ends                                               | Staff [take it away](security.md#a-second-step-that-is-lost) in a day                                                        |
 | Code for signing in                                                       | Somebody wants to [sign in without the password](security.md#signing-in), or has forgotten it                                |
+| Code for a new account                                                    | Somebody wants to [make an account](security.md#who-can-make-an-account) with an address that nobody has here                |
 | Too many wrong passwords                                                  | [As the name says](security.md#wrong-passwords), once in a day at most                                                       |
 | Too many wrong codes for the second step                                  | [The same](security.md#wrong-passwords). Somebody knows the password then, or reads the mails                                |
 | Sign-in with a new browser                                                | Somebody signed in with a browser that they had not used before                                                              |

@@ -2,11 +2,10 @@
 import { eq } from "drizzle-orm";
 import { Array, Effect, Equal, Predicate, Struct } from "effect";
 
-import { contactName } from "#domain/Accounts";
+import { contactName, type Profile } from "#domain/Accounts";
 import * as CalendarDate from "#domain/CalendarDate";
 import type { ContactId } from "#domain/Ids";
 import type { Party } from "#domain/Party";
-import type { Prospect } from "#domain/Quotes";
 import { companyCountry, type Settings } from "#domain/Settings";
 import type * as Tax from "#domain/Tax";
 
@@ -17,7 +16,7 @@ import * as Electronic from "./Electronic.ts";
 import type { Invoice } from "./Ledger.ts";
 import * as Numbers from "./Numbers.ts";
 import { Account, known, Office } from "./Operation.ts";
-import { companyLines, linesOf } from "./Places.ts";
+import { companyLines, postalOf } from "./Places.ts";
 
 /** The operator as a document names them now. */
 export const sellerOf = (settings: Settings): Party => ({
@@ -28,7 +27,7 @@ export const sellerOf = (settings: Settings): Party => ({
   address: companyLines(settings),
 });
 
-export type Payer = Pick<Prospect, "address" | "company" | "name" | "taxId">;
+export type Payer = Pick<Profile, "address" | "company" | "name" | "taxId">;
 
 /** Whoever buys, as a document names them now. */
 export const buyerOf = ({ address, company, name, taxId }: Payer): Party => ({
@@ -36,7 +35,7 @@ export const buyerOf = ({ address, company, name, taxId }: Payer): Party => ({
   company,
   taxId,
   country: address?.country ?? null,
-  address: Predicate.isNull(address) ? [] : linesOf(address),
+  address: postalOf(address),
 });
 
 /**

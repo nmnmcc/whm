@@ -35,6 +35,15 @@ export const mail: Messages["mail"] = {
         "如果您没有申请验证码，可以忽略此邮件。没有验证码，任何人都无法登录。",
       ),
     },
+    AccountCode: {
+      subject: "您的 {{company}} 验证码",
+      body: letter(
+        "您可以用此验证码确认邮箱，以便在 {{company}} 新建账户：\n{{code}}",
+        "验证码 10 分钟内有效，且仅限申请时使用的浏览器。请勿告诉任何人，{{company}} 的员工不会向您索要。",
+        "设备：{{device}}\n网络地址：{{origin}}",
+        "如果您不需要账户，可以忽略此邮件。没有验证码，不会新建账户。",
+      ),
+    },
     PasswordLocked: {
       subject: "{{company}}：错误密码次数过多",
       body: letter(

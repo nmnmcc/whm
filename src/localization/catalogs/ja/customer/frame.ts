@@ -11,6 +11,8 @@ export const frame: CustomerTexts["frame"] = {
   terms: "利用規約",
   switchAccount: "アカウントの切り替え",
   privacy: "プライバシーポリシー",
+  accept: <A>(terms: A, privacy: A | null): ReadonlyArray<A | string> =>
+    privacy === null ? [terms, "に同意します"] : [terms, "と", privacy, "に同意します"],
   others: {
     title: "外部サービス",
     text: (names: string) => `${names}：Cookie と閲覧ページ`,

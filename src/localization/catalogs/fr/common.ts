@@ -150,6 +150,7 @@ export const common: Common = {
     question: "Abandonner les modifications",
     label: "Abandonner",
   },
+  signedOut: "Les saisies restent sur cette page ; la connexion s’ouvre dans une autre fenêtre",
   cancel: "Annuler",
   close: "Fermer",
   /** Above the puzzle of a service that is not sure that a person sends a form. */

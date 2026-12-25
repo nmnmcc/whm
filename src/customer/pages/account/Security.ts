@@ -447,6 +447,7 @@ export const Security = Html.component({
                 Protection(h, {
                   props: {
                     signIn,
+                    company: visit.site.companyName,
                     open: isOwn(edit) ? edit : null,
                     links: Entrance.linksBy(linkTo),
                     back,
