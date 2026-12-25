@@ -122,7 +122,7 @@ export class SelfApi extends HttpApiGroup.make("self")
     HttpApiEndpoint.post("accept", "/accounts/memberships", {
       payload: InvitationLink,
       success: CustomerId,
-      error,
+      error: limited,
     }),
     /** The invitations to accounts that whoever asks can still accept, and the accounts whose owner they are to be. */
     HttpApiEndpoint.get("invitations", "/accounts/invitations", { success: Schema.Array(OwnInvitation), error }),
@@ -145,7 +145,7 @@ export class InvitationsApi extends HttpApiGroup.make("invitations")
     HttpApiEndpoint.get("get", "/invitations", {
       query: InvitationLink.fields,
       success: Schema.NullOr(InvitationView),
-      error,
+      error: limited,
     }),
     /**
      * Notes in the browser that the address to which an invitation went is that of whoever has the link, as a code from a

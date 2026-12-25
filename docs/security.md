@@ -34,7 +34,7 @@ An invitation of a member stands only as long as that member could send it: they
 members, and may themselves do what it gives. Once they leave, are removed or lose that, it is over like one whose seven days
 have passed, so that nobody comes back through an address that they invited before. The link of such an invitation shows no more
 than that it is over, and asks for a new one, which is told once, to whoever sent it or to the owner if they manage the members no
-more. In **Members** such a member is shown as one who has not come.
+more. In **Members** it is shown as **Invitation expired**.
 
 The owner chooses **All permissions**, **Billing and payments**, **Technical**, **View only**, or one by one:
 
@@ -152,8 +152,8 @@ made with it. If the order is refused, for example because a price has changed i
 either. Only where you **require a confirmed e-mail address** does the account come before the order.
 
 In **Settings → Blocked mail domains** you turn away addresses of providers that only give out throwaway mailboxes,
-with everything below those domains. It counts how often somebody has tried. It holds for new accounts and for another
-address to sign in with. Staff are not bound by it.
+with everything below those domains. It counts how often somebody has tried. It holds for new accounts, for somebody new who
+follows an invitation, and for another address to sign in with. Staff are not bound by it.
 
 ### Whose an address is
 

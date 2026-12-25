@@ -5,7 +5,7 @@ import { TestClock } from "effect/testing";
 
 import { Refused } from "#domain/Errors";
 import type { ContactId, CustomerId, UserId } from "#domain/Ids";
-import { Email } from "#domain/Text";
+import { Email, HostName } from "#domain/Text";
 import { Actor, type ActorKind } from "#server/Actor";
 import * as Contacts from "#server/Contacts";
 import * as Credentials from "#server/Credentials";
@@ -14,6 +14,7 @@ import * as Entrance from "#server/Entrance";
 import * as Erasure from "#server/Erasure";
 import * as Invitations from "#server/Invitations";
 import * as Joining from "#server/Joining";
+import * as MailDomains from "#server/MailDomains";
 import * as Merging from "#server/Merging";
 import { inquiry, known, ofAccount, Office, operation } from "#server/Operation";
 import * as SecondSteps from "#server/SecondSteps";
@@ -200,6 +201,35 @@ layer(World.layer, { buildPerTest: true })("An invitation", (test) => {
         { name: "Charles B.", language: "fr" },
         { name: "Grace Hopper", language: "en" },
       ]);
+    }),
+  );
+
+  test.effect("is looked at and followed only so often by one visitor, signed in or not", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      const { link } = yield* invite(customerId);
+      const grace = yield* World.addCustomer("Grace Hopper");
+      const session = yield* enter(grace.ownerId);
+      const made = Redacted.make("made-up");
+      const tries = [
+        outcome(view(link).pipe(asGuest)),
+        outcome(view(made).pipe(asGuest)),
+        accept(grace.ownerId, session, made),
+      ];
+      const ends = yield* Effect.forEach(Array.range(1, 8), () => Effect.all(tries));
+      assert.include(Array.flatten(ends), "TooMany");
+      assert.strictEqual(yield* outcome(view(link).pipe(asGuest)), "TooMany");
+      assert.strictEqual(yield* accept(grace.ownerId, session, link), "TooMany");
+    }),
+  );
+
+  test.effect("makes nobody new at a mail domain that the operator turns away", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      const { link } = yield* invite(customerId);
+      yield* operation(MailDomains.add({ domain: HostName.make("example.org") }));
+      assert.strictEqual(yield* outcome(follow(link).pipe(asGuest)), "email_domain_refused");
+      assert.strictEqual((yield* contactsOf(customerId))[0]?.state, "invited");
     }),
   );
 

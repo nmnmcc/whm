@@ -19,6 +19,7 @@ import * as FirstKeys from "./FirstKeys.ts";
 import * as Handovers from "./Handovers.ts";
 import * as Invitations from "./Invitations.ts";
 import * as Logins from "./Logins.ts";
+import * as MailDomains from "./MailDomains.ts";
 import { asked, auditAccount, auditPerson, inquiry, Office, operation, withAccount } from "./Operation.ts";
 import * as Sessions from "./Sessions.ts";
 import * as SignIns from "./SignIns.ts";
@@ -66,6 +67,7 @@ export const accept = Effect.fn("Joining.accept")(function* (
   session: Redacted.Redacted,
   token: Redacted.Redacted,
 ) {
+  yield* Invitations.admit;
   const invitation = yield* Invitations.open(token);
   const person = { _tag: "User", id } as const;
   yield* Credentials.prove(person, invitation.contact.email, session);
@@ -149,6 +151,8 @@ export const answer = Effect.fn("Joining.answer")(function* (
   // Strangers do not make wsctl hash passwords without a link.
   yield* inquiry(Invitations.open(token));
   const newcomer = yield* inquiry(SignIns.newcomer(begun));
+  // An invitation makes nobody whom the operator would not let make an account.
+  yield* MailDomains.admit(newcomer.email);
   const passwordHash = yield* FirstKeys.hashOf(key);
   return yield* operation(
     Effect.gen(function* () {

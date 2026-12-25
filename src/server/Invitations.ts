@@ -141,6 +141,7 @@ export const take = Effect.fnUntraced(function* ({ digest }: Pick<Found, "digest
 
 /** To what somebody is invited, for whoever has the link. */
 export const view = Effect.fn("Invitations.view")(function* (token: Redacted.Redacted) {
+  yield* admit;
   const { read } = yield* Database;
   const found = yield* withToken(token);
   if (found === undefined) return null;
