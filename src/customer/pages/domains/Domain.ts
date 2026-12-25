@@ -11,14 +11,14 @@ import { isComingDomain } from "#domain/Vocabulary";
 
 import { Visit } from "../../Visit.ts";
 import { DomainRoute } from "./Address.ts";
-import { Contacts } from "./Contacts.ts";
 import { Dns } from "./Dns.ts";
 import { Forwarding } from "./Forwarding.ts";
 import { Hosts } from "./Hosts.ts";
 import { Incoming } from "./Incoming.ts";
+import { Protection } from "./Protection.ts";
 import { GetDomain } from "./Queries.ts";
+import { Registrants } from "./Registrants.ts";
 import { partsOf, rightsOf } from "./Rights.ts";
-import { Security } from "./Security.ts";
 import { Servers } from "./Servers.ts";
 import { Summary } from "./Summary.ts";
 import { Transfer } from "./Transfer.ts";
@@ -49,8 +49,8 @@ const Asked = Html.component({
     return {
       dns: () => Dns(h, { props: { domain, search } }),
       forwarding: () => Forwarding(h, { props: { domain, search } }),
-      contacts: () => Contacts(h, { props }),
-      security: () => Security(h, { props }),
+      contacts: () => Registrants(h, { props }),
+      security: () => Protection(h, { props }),
       transfer: () => Transfer(h, { props }),
     }[params.part]();
   },

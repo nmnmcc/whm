@@ -44,11 +44,6 @@ class WithdrawTransfer extends UiHttpApi.CommandService<WithdrawTransfer>()("cus
   endpoint: "withdrawTransfer",
 }) {}
 
-class GetSharedTransfer extends UiHttpApi.QueryService<GetSharedTransfer>()("customer/GetSharedTransfer", {
-  ...queries,
-  group: "paymentLinks",
-  endpoint: "transfer",
-}) {}
 class AnnounceSharedTransfer extends UiHttpApi.CommandService<AnnounceSharedTransfer>()(
   "customer/AnnounceSharedTransfer",
   { ...commands, group: "paymentLinks", endpoint: "announceTransfer" },
@@ -71,7 +66,7 @@ const AnnounceShared = Action.make("AnnounceSharedTransfer", SharedSubject, {
 });
 
 /** What both pages show, and what can be done on each. */
-const Details = Html.component({
+export const TransferDetails = Html.component({
   name: "BankTransferDetails",
   props: Schema.Struct({
     transfer: TransferView,
@@ -213,33 +208,8 @@ export const BankTransfer = Html.component({
     init: () => null,
     update: ($) => $.model,
     view: (h) =>
-      LoadedPage(h, h.reads.words, h.queries.transfer, (transfer) => Details(h, { props: { transfer, token: null } })),
-  })
-  .pipe(Component.provide(GetTransfer.layer));
-
-export const SharedTransfer = Html.component({
-  name: "SharedTransfer",
-  props: Schema.Struct({ route: CustomerRoute.subset(["SharedTransfer"]) }),
-  model: Schema.Null,
-  message: Schema.Never,
-  reads: { words: Words },
-  queries: {
-    transfer: {
-      query: GetSharedTransfer,
-      args: ({
-        props: {
-          route: { params },
-        },
-      }) => ({ params: { ...params, token: Redacted.make(params.token) } }),
-    },
-  },
-})
-  .make({
-    init: () => null,
-    update: ($) => $.model,
-    view: (h) =>
       LoadedPage(h, h.reads.words, h.queries.transfer, (transfer) =>
-        Details(h, { props: { transfer, token: h.props.route.params.token } }),
+        TransferDetails(h, { props: { transfer, token: null } }),
       ),
   })
-  .pipe(Component.provide(GetSharedTransfer.layer));
+  .pipe(Component.provide(GetTransfer.layer));

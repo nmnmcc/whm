@@ -87,7 +87,7 @@ export const pages = {
     import("./pages/billing/SharedPayment.ts").then((file) => file.SharedPayment),
   ),
   SharedTransfer: Component.lazy("SharedTransfer", () =>
-    import("./pages/billing/BankTransfer.ts").then((file) => file.SharedTransfer),
+    import("./pages/billing/SharedTransfer.ts").then((file) => file.SharedTransfer),
   ),
   JointPayment: Component.lazy("JointPayment", () =>
     import("./pages/billing/JointPayment.ts").then((file) => file.JointPayment),
