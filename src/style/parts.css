@@ -1052,8 +1052,8 @@ div.empty {
       margin-inline-start: 0.5rem;
     }
   }
-  /* What a row opens in front of the page is no part of it any more. */
-  & tbody :is(a, button, label:not(.field-label), summary, .action, .menu):not(:where(dialog, [popover]) *) {
+  /* What a row opens in front of the page is no part of it any more. A list that is in front of the page has rows itself. */
+  & tbody :is(a, button, label:not(.field-label), summary, .action, .menu):not(:where(tbody :is(dialog, [popover])) *) {
     position: relative;
     z-index: 1;
   }
