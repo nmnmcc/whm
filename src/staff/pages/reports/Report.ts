@@ -1,54 +1,48 @@
-/** One report: what its figures add up to, a picture where it says more, all of them as a table, and as a file. */
-import { Array, Option, Record, Schema, String, Struct } from "effect";
+/** One report: what its figures add up to, a picture where it says more, all of them as a table and as a file, and what belongs to it. */
+import { Array, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Component, UiHttpApi } from "effect/ui";
+import { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { LinkButton } from "#components/Button";
-import { Bars, Columns } from "#components/Chart";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Head } from "#components/Record";
 import { SpanViews } from "#components/SpanViews";
-import { type Column, Table } from "#components/Table";
 import { Words } from "#components/Words";
-import { type Cell, type ColumnName, mostRows, reports } from "#domain/Reports";
+import type { CalendarDate } from "#domain/CalendarDate";
+import { type ColumnName, reports } from "#domain/Reports";
 import { addressIn } from "#domain/Site";
-import { before, spanOf } from "#domain/Spans";
-import { cellText } from "#localization/Cells";
+import { before, type Span, spanOf } from "#domain/Spans";
 
 import { Change } from "../../Change.ts";
-import { addresses, queries } from "../../Client.ts";
+import { addresses } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import {
   asCell,
+  courseOf,
   type Figure,
-  isUpright,
-  mostBars,
-  type Picture,
+  isSaidBefore,
+  isTelling,
+  monthFrom,
   picturesOf,
   type Row,
   shapes,
   sumsOf,
 } from "./Figures.ts";
+import { GetReport, ReportPart } from "./ReportPart.ts";
+import { Drawing, ReportTable, writtenIn } from "./ReportTable.ts";
 
-class GetReport extends UiHttpApi.QueryService<GetReport>()("staff/GetReport", {
-  ...queries,
-  group: "reports",
-  endpoint: "get",
-}) {}
-
-interface Numbered {
-  readonly cells: Row;
-  readonly index: number;
-}
-
-const numbered = (cells: Row, index: number): Numbered => ({ cells, index });
-
-/** Kinds of cells that are numbers. */
-const numeric: ReadonlyArray<string> = ["Count", "Decimal", "Money", "Rate"];
+/** The days that the page is about. A report about the present has none. */
+const daysOf = (
+  { params: { name }, search }: Extract<StaffRoute, { readonly _tag: "Report" }>,
+  today: CalendarDate,
+): Span | null => {
+  const { span } = reports[name];
+  return span === null ? null : spanOf(search, today, span);
+};
 
 export const Report = Html.component({
   name: "Report",
@@ -64,10 +58,21 @@ export const Report = Html.component({
     /** The same about the time before, to compare its sums with. */
     earlier: {
       query: GetReport,
-      args: ({ props: { route }, reads: { words } }) =>
-        reports[route.params.name].isDated && Array.isReadonlyArrayNonEmpty(shapes[route.params.name].totals)
-          ? { params: route.params, query: before(spanOf(route.search, words.today)) }
-          : undefined,
+      args: ({ props: { route }, reads: { words } }) => {
+        const span = daysOf(route, words.today);
+        return span !== null && Array.isReadonlyArrayNonEmpty(shapes[route.params.name].totals)
+          ? { params: route.params, query: before(span) }
+          : undefined;
+      },
+    },
+    /** The months around, if the page is about too few of them to draw. */
+    course: {
+      query: GetReport,
+      args: ({ props: { route }, reads: { words } }) => {
+        const span = daysOf(route, words.today);
+        const query = span === null ? undefined : courseOf(route.params.name, span, words.today);
+        return query === undefined ? undefined : { params: route.params, query };
+      },
     },
   },
 })
@@ -76,14 +81,14 @@ export const Report = Html.component({
     update: ($) => $.model,
     view: (h) => {
       const { texts, visit, words } = h.reads;
-      const { format } = words;
+      const { format, today } = words;
       const { report, reports: own } = texts;
-      const { params, search } = h.props.route;
+      const { route } = h.props;
+      const { params, search } = route;
       const { name } = params;
-      const { columns, isDated } = reports[name];
-      const names: ReadonlyArray<ColumnName> = Struct.keys(columns);
-      const reading = { ...words, messages: { ...words.messages, report } };
-      const written = (cell: Cell) => cellText(cell, reading, words.naming.modules);
+      const { more = [], totals } = shapes[name];
+      const span = daysOf(route, today);
+      const written = writtenIn(h.reads);
 
       /** A part of the figures would make wrong sums, and a wrong picture. */
       const earlier = Option.filter(AsyncResult.value(h.queries.earlier), ({ isComplete }) => isComplete);
@@ -100,9 +105,9 @@ export const Report = Html.component({
           },
         });
 
-      const totals = (rows: ReadonlyArray<Row>) =>
+      const sums = (rows: ReadonlyArray<Row>) =>
         h.ul.class("tiles").children(
-          ...Array.map(shapes[name].totals, (column) =>
+          ...Array.map(totals, (column) =>
             h.li
               .key(column)
               .class("tile")
@@ -117,51 +122,29 @@ export const Report = Html.component({
           ),
         );
 
-      /** The month that is not over yet, which grows from day to day. */
-      const isNow = (category: Cell) =>
-        category._tag === "Month" && String.startsWith(String.slice(0, 7)(words.today))(category.value);
-      const drawn = (picture: Picture) => {
-        const { categories, currency, isCut, series } = picture;
-        const inUnits = (value: number) =>
-          written(asCell({ currency, value: Math.round(value * 10 ** (currency?.decimals ?? 0)) }));
-        // Each column has a picture of its own, so that no legend has to say which bar is which.
-        return h.section.children(
-          ...Array.map(series, ({ column, values }) => {
-            const title =
-              currency === null ? report.column[column] : own.chart.inCurrency(report.column[column], currency.code);
-            return (isUpright(picture) ? Columns : Bars)(
-              h,
-              title,
-              Array.map(Array.zip(categories, values), ([category, value]) => ({
-                label: category._tag === "Month" ? format.monthAndYear(category.value) : written(category),
-                value,
-                written: inUnits(value),
-                isHot: isNow(category),
-              })),
-            ).key(column);
-          }),
-          isCut && h.p.class("faint small").children(own.chart.largest(format.number(mostBars))),
+      const drawn = (rows: ReadonlyArray<Row>) => {
+        const pictures = Array.filter(picturesOf(name, rows), isTelling);
+        if (pictures.length === 0) return null;
+        return h.div.class(pictures.length > 1 ? "columns columns-l" : "stack").children(
+          ...Array.map(pictures, (picture) =>
+            Drawing(h, h.reads, picture, {
+              hot: span?.until ?? today,
+              leadsTo: (month) => StaffRoute.Report.href({ params, search: monthFrom(month, today) }),
+            }).key(picture.currency?.code ?? ""),
+          ),
         );
       };
 
-      const shown = Array.map(
-        Array.zip(names, Record.values<string, string>(columns)),
-        ([column, kind], index): Column<Numbered, string> => ({
-          name: report.column[column],
-          isNumber: Array.contains(numeric, kind),
-          cell: ({ cells }) => Option.match(Array.get(cells, index), { onNone: () => "", onSome: written }),
-        }),
-      );
+      const isDrawnAround = span !== null && courseOf(name, span, today) !== undefined;
+      const around = Option.filter(AsyncResult.value(h.queries.course), ({ isComplete }) => isComplete);
 
-      const { title, about } = report.report[name];
-      const span = spanOf(search, words.today);
       return Page(h, {
-        props: { title },
+        props: { title: report.report[name].title },
         view: (page) =>
           h.section.class("stack stack-l").children(
             Head(h, {
               title: page.title(h.h1),
-              about,
+              about: report.report[name].about,
               actions: [
                 LinkButton(h, {
                   label: own.download,
@@ -170,42 +153,51 @@ export const Report = Html.component({
                 }).attrs({ rel: "external", download: "" }),
               ],
             }),
-            h.div
-              .class("stack stack-s")
-              .children(
-                isDated &&
-                  SpanViews(h, { props: { span, from: search.from, until: search.until, today: words.today } }),
-                h.p
-                  .class("faint")
-                  .children(
-                    isDated ? format.span(span) : own.present(format.day(words.today)),
-                    Option.isSome(earlier) && [" ", own.change.against(format.span(before(span)))],
-                  ),
-              ),
-            Loaded(h, words, h.queries.report, ({ isComplete, rows }) => {
-              const lines: ReadonlyArray<Numbered> = Array.map(rows, numbered);
-              const pictures = isComplete ? picturesOf(name, rows) : [];
-              return h.div.class("stack stack-l").children(
-                isComplete && Array.isReadonlyArrayNonEmpty(shapes[name].totals) && rows.length > 0 && totals(rows),
-                Array.isReadonlyArrayNonEmpty(pictures) &&
-                  h.div
-                    .class(pictures.length > 1 ? "columns columns-l" : "stack")
-                    .children(...Array.map(pictures, drawn)),
-                h.div.class("stack").children(
-                  Table(h, words, {
-                    rows: lines,
-                    key: ({ index }) => `${index}`,
-                    empty: { text: own.empty, add: null },
-                    isFixed: true,
-                    columns: shown,
-                  }),
-                  !isComplete && h.p.class("notice").children(own.incomplete(format.number(mostRows))),
-                  Array.contains(names, "currency") &&
-                    rows.length > 0 &&
-                    h.p.class("faint small").children(report.perCurrency),
+            h.div.class("stack stack-s").children(
+              span !== null &&
+                SpanViews(h, {
+                  props: {
+                    span,
+                    today,
+                    from: search.from,
+                    until: search.until,
+                    preset: reports[name].span ?? undefined,
+                  },
+                }),
+              h.p
+                .class("faint")
+                .children(
+                  span === null ? own.present(format.day(today)) : format.span(span),
+                  span !== null && Option.isSome(earlier) && [" ", own.change.against(format.span(before(span)))],
                 ),
-              );
-            }),
+            ),
+            Loaded(h, words, h.queries.report, ({ isComplete, rows }) =>
+              h.div.class("stack stack-l").children(
+                isComplete && Array.isReadonlyArrayNonEmpty(totals) && rows.length > 0 && sums(rows),
+                isDrawnAround
+                  ? Option.match(around, {
+                      onNone: () => null,
+                      onSome: (course) => drawn(course.rows),
+                    })
+                  : isComplete && drawn(rows),
+                !(isComplete && isSaidBefore(name, rows)) && ReportTable(h, h.reads, name, { isComplete, rows }),
+              ),
+            ),
+            ...Array.map(
+              Array.filter(
+                Array.map(more, (beside) => Array.filter(beside, (part) => visit.may(`reports.${part.name}`))),
+                Array.isReadonlyArrayNonEmpty,
+              ),
+              (beside, index) =>
+                h.div
+                  .key(`${index}`)
+                  .class(beside.length > 1 ? "columns columns-l" : "stack")
+                  .children(
+                    ...Array.map(beside, (part) =>
+                      ReportPart(h, { key: part.name, props: { ...part, of: name, span } }),
+                    ),
+                  ),
+            ),
           ),
       });
     },

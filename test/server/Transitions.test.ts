@@ -187,7 +187,7 @@ layer(World.layer, { buildPerTest: true })("Changes and cancellations", (test) =
       World.isWith(yield* inquiry(Transitions.view(entry.id)), { endings: [], isRevocable: false });
       World.isWith(yield* inquiry(Services.staffView(service.id)), { cancellation: null });
       // Whoever counts the cancellations does not count what has not happened.
-      assert.deepStrictEqual((yield* inquiry(Reports.view("cancellations", {}))).rows, []);
+      assert.deepStrictEqual((yield* inquiry(Reports.view("leaving", {}))).rows, []);
 
       // Another one can be asked for, and both are in the list.
       yield* cancel(service);

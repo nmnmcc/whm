@@ -1,6 +1,6 @@
 import { assert, describe, it, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, DateTime, Effect, Predicate, Ref } from "effect";
+import { Array, DateTime, Effect, flow, Predicate, Ref } from "effect";
 
 import type { Websites } from "#demo/Internet";
 import { type Certificate, type CertificateState, type Leading, stateOf } from "#domain/Hosted";
@@ -35,14 +35,20 @@ const looked = Effect.gen(function* () {
 });
 
 /** The first cells of a row of the report of hosted domains. */
-const row = (domain: string, leading: Leading, addresses: string, state: CertificateState): ReadonlyArray<Cell> => [
-  { _tag: "Domain", value: HostName.make(domain) },
-  { _tag: "Text", value: "Ada Lovelace" },
-  { _tag: "Text", value: "One" },
-  { _tag: "Leading", value: leading },
-  { _tag: "Text", value: addresses },
-  { _tag: "Certificate", value: state },
+const row = (domain: string, leading: Leading, addresses: string, state: CertificateState) => [
+  domain,
+  "Ada Lovelace",
+  "One",
+  leading,
+  addresses,
+  state,
 ];
+
+/** What a cell holds, and of a record its name. */
+const held = (cell: Cell) => {
+  if (cell._tag === "Nothing") return null;
+  return cell._tag === "Record" ? cell.value.name : cell.value;
+};
 
 /** The rule that refuses something, if one does. */
 const ruleOf = <A, R>(effect: Effect.Effect<A, { readonly _tag: string }, R>) =>
@@ -83,7 +89,7 @@ layer(World.layer, { buildPerTest: true })("Hosted domains", (test) => {
       const missing = yield* inquiry(Hosted.staffOfService(gone.id));
       assert.deepStrictEqual(missing?.certificate, { _tag: "Missing", reason: "no_address", detail: null });
       const { rows } = yield* inquiry(Reports.view("hosted_domains", {}));
-      assert.deepStrictEqual(Array.map(rows, Array.take(6)), [
+      assert.deepStrictEqual(Array.map(rows, flow(Array.take(6), Array.map(held))), [
         row("gone.example", "nowhere", "", "missing"),
         row("moved.example", "elsewhere", "198.51.100.7 2001:db8::7", "valid"),
         row("stays.example", "here", here, "valid"),

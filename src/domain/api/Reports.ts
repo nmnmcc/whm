@@ -6,7 +6,7 @@ import { BooksView } from "../Books.ts";
 import { Forbidden, NotFound, Refused } from "../Errors.ts";
 import { ExportInput, ExportView } from "../Exports.ts";
 import { ExportId } from "../Ids.ts";
-import { ReportName, ReportView } from "../Reports.ts";
+import { ReportFigure, ReportName, ReportView } from "../Reports.ts";
 import { SpanFilter } from "../Spans.ts";
 import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
@@ -18,9 +18,20 @@ const csv = HttpApiSchema.StreamUint8Array({ contentType: "text/csv" });
 
 export class ReportsApi extends HttpApiGroup.make("reports")
   .add(
-    /** A report for the days, the currency and whatever else the address asks for. */
+    /**
+     * What each report comes to that the administrator may see: one number for all of its rows, for the time that the
+     * report is about unless somebody asks for another.
+     */
+    HttpApiEndpoint.get("figures", "/report-figures", { success: Schema.Array(ReportFigure), error }).annotate(
+      NeedsOfStaff,
+      "any",
+    ),
+    /**
+     * A report for the days that are asked for. Without them it is about this month, or about this quarter if it is
+     * about taxes or tickets, and about this year if it compares months.
+     */
     HttpApiEndpoint.get("get", "/reports/:name", { params, query: SpanFilter, success: ReportView, error }),
-    /** The whole report for a spreadsheet, in the language of whoever asks. */
+    /** The whole report for a spreadsheet, for the same days, in the language of whoever asks. */
     HttpApiEndpoint.get("file", "/reports/:name/file", {
       params,
       query: SpanFilter,

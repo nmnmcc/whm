@@ -56,7 +56,7 @@ export const Books = Html.component({
         props: { title: texts.titles.Books },
         view: (page) =>
           h.section.class("stack stack-l").children(
-            Head(h, { title: page.title(h.h1), about: own.about }),
+            Head(h, { title: page.title(h.h1) }),
             h.div
               .class("stack stack-s")
               .children(

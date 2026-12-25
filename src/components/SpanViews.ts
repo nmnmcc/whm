@@ -16,12 +16,17 @@ const days = "days";
 
 const Message = UiSchema.TaggedEnum({ Picked: { value: Schema.String } });
 
+/** The last twelve months, unless the page has something else in mind. */
+const presetOf = ({ preset = "twelve_months" }: { readonly preset?: SpanName | undefined }): SpanName => preset;
+
 export const SpanViews = Html.component({
   name: "SpanViews",
   props: Schema.Struct({
     /** The one that the page is about. */
     span: Span,
-    /** What was asked for. Without it, the page is about the last twelve months. */
+    /** The one that it is about unless somebody asks for another. */
+    preset: Schema.optional(SpanName),
+    /** What was asked for. */
     from: Schema.UndefinedOr(CalendarDate),
     until: Schema.UndefinedOr(CalendarDate),
     today: CalendarDate,
@@ -39,7 +44,7 @@ export const SpanViews = Html.component({
           onNone: () => ({ isByDays: true }),
           onSome: (chosen) => {
             const { from, until } = usualSpans($.props.today)[chosen];
-            const patch = chosen === "twelve_months" ? { from: undefined, until: undefined } : { from, until };
+            const patch = chosen === presetOf($.props) ? { from: undefined, until: undefined } : { from, until };
             return $.set({ isByDays: false }).run(PatchAddress.make({ patch, isStep: true }).pipe(Command.asNoop));
           },
         });
@@ -52,9 +57,8 @@ export const SpanViews = Html.component({
       // In January, this month is this year as well. The first one that fits is the one that is meant.
       const chosen = isByDays
         ? Option.none()
-        : Array.findFirst(
-            from === undefined && until === undefined ? (["twelve_months"] as const) : SpanName.literals,
-            (name) => Equal.equals(usual[name], span),
+        : Array.findFirst(from === undefined && until === undefined ? [presetOf(h.props)] : SpanName.literals, (name) =>
+            Equal.equals(usual[name], span),
           );
       const isOther = Option.isNone(chosen);
       return h.div.class("stack stack-s").children(

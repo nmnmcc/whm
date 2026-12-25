@@ -7,7 +7,7 @@ import { addDays, addMonths, CalendarDate, dayOfMonth, daysUntil, max, min } fro
 export const Span = Schema.Struct({ from: CalendarDate, until: CalendarDate });
 export type Span = typeof Span.Type;
 
-/** The days that someone asks about. Without them, it is the last twelve months. */
+/** The days that someone asks about. Without the first of them, it is the last twelve months, unless a call says otherwise. */
 export const SpanFilter = Schema.Struct({
   from: Schema.optionalKey(CalendarDate),
   until: Schema.optionalKey(CalendarDate),
@@ -34,10 +34,10 @@ export const usualSpans = (today: CalendarDate): Readonly<Record<SpanName, Span>
   };
 };
 
-/** The span that was asked for. Two days enclose it, whichever is named first. */
-export const spanOf = (filter: SpanFilter, today: CalendarDate): Span => {
+/** The span that was asked for, or else the usual one. Two days enclose it, whichever is named first. */
+export const spanOf = (filter: SpanFilter, today: CalendarDate, usual: SpanName = "twelve_months"): Span => {
   const until = filter.until ?? today;
-  const from = filter.from ?? usualSpans(until).twelve_months.from;
+  const from = filter.from ?? usualSpans(until)[usual].from;
   return { from: min(from, until), until: max(from, until) };
 };
 

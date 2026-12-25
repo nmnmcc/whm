@@ -17,11 +17,10 @@ import type { ConnectionKind } from "#domain/Connections";
 import { FailureId, ServiceId } from "#domain/Ids";
 import type { Task } from "#domain/Job";
 import type { FailureView } from "#domain/Logs";
-import { Matter } from "#domain/Matter";
 import type { StaffServiceView } from "#domain/Services";
 
 import { commands, queries } from "../../Client.ts";
-import { connectionsOf, CustomerLink, OrderLink } from "../../Links.ts";
+import { connectionsOf, CustomerLink, OrderLink, pageOf } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -117,21 +116,6 @@ const places: Readonly<Record<Task, Place | null>> = {
   daily: null,
   publish: null,
 };
-
-/** The page of what the work was about. */
-const pageOf = Matter.match({
-  Order: ({ id }) => ({ tag: "Order", href: StaffRoute.Order.href({ params: { id } }) }) as const,
-  Quote: ({ id }) => ({ tag: "Quote", href: StaffRoute.Quote.href({ params: { id } }) }) as const,
-  Ticket: ({ id }) => ({ tag: "Ticket", href: StaffRoute.Ticket.href({ params: { id } }) }) as const,
-  Project: ({ id }) => ({ tag: "Project", href: StaffRoute.Project.href({ params: { id } }) }) as const,
-  Payment: ({ id }) => ({ tag: "Transactions", href: StaffRoute.Transaction.href({ params: { id } }) }) as const,
-  Server: ({ id }) => ({ tag: "Server", href: StaffRoute.Server.href({ params: { id } }) }) as const,
-  Service: ({ id }) => ({ tag: "Service", href: StaffRoute.Service.href({ params: { id } }) }) as const,
-  Domain: ({ id }) => ({ tag: "Domain", href: StaffRoute.Domain.href({ params: { id } }) }) as const,
-  Invoice: ({ id }) => ({ tag: "Invoice", href: StaffRoute.Invoice.href({ params: { id } }) }) as const,
-  Customer: ({ id }) => ({ tag: "Customer", href: StaffRoute.Customer.href({ params: { id } }) }) as const,
-  MailAccount: ({ id }) => ({ tag: "MailAccount", href: StaffRoute.MailAccount.href({ params: { id } }) }) as const,
-});
 
 /** The service that was to be set up, if it was about that. Only of this can staff correct what is tried. */
 const setupOf = ({ matter, task }: FailureView): ServiceId | null =>

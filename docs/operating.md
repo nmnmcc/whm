@@ -261,10 +261,10 @@ used, to about five minutes, and nothing about what they looked at.
 
 ### How the business goes
 
-**Reports** begins with what came in today, this month and this year, less what was paid back. Each says how much more or less it
-is than the day, the month and the year before up to the same time, so that a morning is not compared with a whole day. Below,
-**Orders and income** draws both by days, months or years. Income in several currencies is added up at the exchange rates of now.
-Whoever sees the report about income sees this.
+**Reports** has everything that can be counted, about money, about customers and sales, and about operations and support, and says
+beside each report what it comes to in its usual period. Amounts in several currencies are added up there at the exchange rates of now, in your
+default currency. Everyone finds only the reports that their role may see. [What each of them counts](billing.md#reports) is with
+billing.
 
 ## Finding things
 
