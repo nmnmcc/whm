@@ -1,8 +1,8 @@
 /** The demo, as a host for files serves it: the server with its database runs in the browser. */
 import { NodeServices } from "@effect/platform-node";
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, FileSystem, Layer, String } from "effect";
-import type { Locator, Page } from "playwright-core";
+import { Array, Effect, FileSystem, Layer, Option, String } from "effect";
+import type { FrameLocator, Locator, Page } from "playwright-core";
 
 import * as Demo from "#demo/Demo";
 
@@ -31,6 +31,49 @@ const asCustomer = Effect.fnUntraced(function* (page: Page) {
       return side?.readyState === "complete" && side.querySelector("h1") !== null;
     }),
   );
+});
+
+/** Asks the shop without a pause for what its pages ask now and then, until it is over, and keeps what was refused. */
+const pester = Effect.fnUntraced(function* (page: Page, shop: FrameLocator) {
+  const address = yield* asked(() => shop.locator("html").evaluate(({ baseURI }) => baseURI));
+  const [base = ""] = String.match(/^.*\/at\/[^/]+/u)(address).pipe(Option.getOrElse(Array.empty));
+  const heard = yield* asked(() =>
+    page.evaluateHandle((path) => {
+      const all = { isOver: false, answers: 0, refused: new globalThis.Array<number>() };
+      const ask = (): Promise<void> =>
+        // oxlint-disable-next-line effecttsgo/global-fetch -- This runs in the page, which has nothing of Effect.
+        fetch(path).then(({ ok, status }) => {
+          all.answers += 1;
+          if (!ok) all.refused.push(status);
+          return all.isOver ? undefined : ask();
+        });
+      void ask();
+      return all;
+    }, `${base}/api/sign-in/requests`),
+  );
+  return {
+    stop: asked(() =>
+      heard.evaluate((all) => {
+        all.isOver = true;
+        return { answers: all.answers, refused: all.refused };
+      }),
+    ),
+  };
+});
+
+/** Lets a month pass, and opens the bill that a customer from Japan gets a mail about meanwhile. */
+const passMonth = Effect.fnUntraced(function* (page: Page, shop: FrameLocator) {
+  yield* asked(() => page.getByRole("button", { name: "30 days later" }).click());
+  yield* asked(() => page.getByText(/^Meanwhile – invoices: [1-9]/u).waitFor());
+  yield* asked(() =>
+    page
+      .locator(".mails-list li", { hasText: "aoi@example.com" })
+      .getByRole("button", { name: /請求書/u })
+      .first()
+      .click(),
+  );
+  yield* asked(() => page.frameLocator("article iframe").getByRole("link").first().click());
+  yield* asked(() => shop.getByRole("heading", { level: 1, name: /請求書/u }).waitFor());
 });
 
 layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it) => {
@@ -72,22 +115,27 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it
       yield* asked(() => page.getByRole("heading", { name: "Payment received" }).waitFor());
       assert.match(yield* kept(page.getByRole("button", { name: /\.pdf$/u }).first()), /^%PDF-/u);
 
-      yield* asked(() => page.getByRole("button", { name: "30 days later" }).click());
-      yield* asked(() => page.getByText(/^Meanwhile – invoices: [1-9]/u).waitFor());
-      // Somebody who reads Japanese opens the bill that a mail is about.
-      yield* asked(() =>
-        page
-          .locator(".mails-list li", { hasText: "aoi@example.com" })
-          .getByRole("button", { name: /請求書/u })
-          .first()
-          .click(),
-      );
-      yield* asked(() => page.frameLocator("article iframe").getByRole("link").first().click());
-      yield* asked(() => shop.getByRole("heading", { level: 1, name: /請求書/u }).waitFor());
+      yield* passMonth(page, shop);
 
       yield* asked(() => places.filter({ hasText: "Staff" }).click());
       yield* asked(() => office.getByRole("heading", { level: 1, name: "To do" }).waitFor());
       assert.deepStrictEqual([...problems, ...(yield* obstacles(page))], []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("knows who is signed in also while days pass, and when somebody else opens a mail", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Host;
+      const page = yield* opened(yield* visitor(yield* browsers, { locale: "en", viewport: wide }));
+      const shop = page.frameLocator("iframe[title=Customer]");
+      yield* asked(() => page.goto(`${url}/`));
+      yield* asCustomer(page);
+      const { stop } = yield* pester(page, shop);
+      yield* asked(() => page.locator(".stage-places .views button").filter({ hasText: "Mails" }).click());
+      yield* passMonth(page, shop);
+      const { answers, refused } = yield* stop;
+      assert.isAbove(answers, 30);
+      assert.deepStrictEqual(refused, []);
     }).pipe(Effect.scoped),
   );
 
