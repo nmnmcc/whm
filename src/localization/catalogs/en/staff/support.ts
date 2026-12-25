@@ -6,8 +6,9 @@ const plural = pluralOf("en");
 
 export const support = {
   tickets: {
+    ticket: "Ticket",
     subject: "Subject",
-    requester: "From",
+    search: "Subject, number or customer",
     department: "Department",
     state: "Status",
     assignee: "Assigned to",
@@ -16,14 +17,25 @@ export const support = {
     me: (name: string): string => `${name} (me)`,
     states: "Tickets by status",
     waiting: "Needs reply",
+    mine: "Mine",
+    unassigned: "Unassigned",
+    resting: "Waiting for customer",
     pending: "All open",
+    closed: "Closed",
     all: "All",
     pinned: "Pinned",
     high: "High priority",
     of: (name: string): string => `Tickets of ${name}`,
     ofOne: "Tickets of one customer",
     tag: "Tag",
+    tagged: "Add",
+    untagged: "Remove",
+    dueAt: "Due",
+    closesAt: "Auto-close",
+    look: { label: "View", split: "Split", table: "Table" },
     deeds: {
+      state: "Status",
+      tags: "Tags",
       close: "Close",
       pin: "Pin",
       unpin: "Unpin",
@@ -31,6 +43,12 @@ export const support = {
       remove: "Delete",
     },
     deedTitles: {
+      hand: (tickets: Count): string =>
+        plural(tickets, { one: `Hand over ${tickets.text} ticket`, other: `Hand over ${tickets.text} tickets` }),
+      state: (tickets: Count): string =>
+        plural(tickets, { one: `Status of ${tickets.text} ticket`, other: `Status of ${tickets.text} tickets` }),
+      tags: (tickets: Count): string =>
+        plural(tickets, { one: `Tags of ${tickets.text} ticket`, other: `Tags of ${tickets.text} tickets` }),
       merge: (tickets: Count): string =>
         plural(tickets, { one: `Merge ${tickets.text} ticket`, other: `Merge ${tickets.text} tickets` }),
       remove: (tickets: Count): string =>

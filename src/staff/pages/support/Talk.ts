@@ -4,7 +4,7 @@
  */
 import { Array, DateTime, Option, pipe, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
+import { Command, Component, Router, UiHttpApi, UiSchema, type View } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { ToastProvider } from "effect/ui/kit";
 
@@ -20,7 +20,7 @@ import { Log } from "#components/Log";
 import { Page } from "#components/Page";
 import { Around } from "#components/Place";
 import { Prose, Unlinked } from "#components/Prose";
-import { Detail, Figures, Part } from "#components/Record";
+import { Beside, Detail, Figures, Part } from "#components/Record";
 import { Rights } from "#components/Rights";
 import { Facts, Moment, Status } from "#components/Show";
 import { TicketBadge } from "#components/Status";
@@ -51,7 +51,7 @@ import { Billing } from "./Billing.ts";
 import { ClosedCourse, ClosedFigures, closerOf } from "./Closed.ts";
 import { Composer, Composition, spoken } from "./Composer.ts";
 import { Describing } from "./Describing.ts";
-import { type Choices, choices, choicesLayer, isSeenBy, latestOf } from "./Desk.ts";
+import { type Choices, choices, choicesLayer, DueBy, isSeenBy, latestOf } from "./Desk.ts";
 import { EditTicket, Filing, filingOf } from "./Filing.ts";
 import { HandingOver } from "./HandingOver.ts";
 import { HeldMail } from "./HeldMail.ts";
@@ -240,7 +240,8 @@ export const Talk = Html.component({
     },
     subscriptions: ({ props }) => [undone(props.ticket.id, () => Message.TookBack())],
     view: (h, { asked, isGone, unsent, wish }) => {
-      const { answering, going, rights, texts, visit, words } = h.reads;
+      const { answering, around, going, rights, texts, visit, words } = h.reads;
+      const { beside } = around;
       const { composer, plans, ticket: own, tickets } = texts.support;
       const { common, vocabulary } = words.messages;
       const { drafts, isStale, search, ticket } = h.props;
@@ -400,16 +401,16 @@ export const Talk = Html.component({
           Unlinked(h, ticket.opinion.comment),
         );
       const aside = [
-        // What the help was worth is what there is to know once it is over.
-        isClosed && opinion,
         Online(h, { props: { ticketId: id, others: drafts.others } }),
         Loaded(h, words, offers, (offered) =>
           h.div.class("stack stack-l").children(
             Filing(h, {
-              props: { filing, assignee: ticket.assignee, customerId, choices: offered },
+              props: { filing, assignee: ticket.assignee, customerId, choices: offered, isBrief: beside !== null },
               onEmit: { Changed: ({ filing: next }) => Message.Changed({ filing: next }) },
             }),
-            hasFields(ticket) && TicketFields(h, { props: Struct.pick(ticket, ["id", "fields", "keptFields"]) }),
+            beside === null &&
+              hasFields(ticket) &&
+              TicketFields(h, { props: Struct.pick(ticket, ["id", "fields", "keptFields"]) }),
           ),
         ),
         requester._tag === "Customer" &&
@@ -420,8 +421,11 @@ export const Talk = Html.component({
               email: asking.email,
               userId: ticket.userId,
               ticketId: id,
+              isBrief: beside !== null,
             },
           }),
+      ] as const;
+      const further = [
         Loaded(h, words, offers, (offered) =>
           Plans(h, { props: { ticketId: id, plans: ticket.plans, choices: offered } }),
         ),
@@ -523,76 +527,100 @@ export const Talk = Html.component({
               : h.div.children(h.strong(composer.unsent), h.div(words.messages.rule[unsent.rule])),
           );
 
+      /** All that there is to it. */
+      const whole = <T extends View.Children<typeof Message.Type>[number]>(title: T) =>
+        Detail(
+          h,
+          {
+            title,
+            state: h.div
+              .class("row")
+              .children(
+                TicketBadge(h, words, status),
+                filing.priority === "high" && Status(h, "bad", tickets.high),
+                filing.pinned && Status(h, "warn", tickets.pinned),
+                ...Array.map(answering.present, ({ id: colleague, name, writes }) =>
+                  writes === null
+                    ? null
+                    : h.span.key(colleague).children(Status(h, "info", texts.support.online.isWriting(name))),
+                ),
+                h.span.class("faint number").children(ticket.number),
+              ),
+            actions: [
+              status.id !== "closed" &&
+                rights.may() &&
+                LinkButton(h, {
+                  label: own.give.label,
+                  href: StaffRoute.Ticket.href({ params: { id }, search: { form: "hand" } }),
+                }),
+              status.meaning === "done"
+                ? change(own.reopen, { status: "open" })
+                : change(own.close, { status: "closed" }),
+              status.id === "closed" &&
+                DownloadButton(h, visit.site, {
+                  label: texts.billing.pdf,
+                  path: addresses.staffTickets.document({ params: { id } }),
+                }),
+              TicketMenu(h, { props: { ticket }, onEmit: { Removed: () => Message.Removed() } }),
+            ],
+            timeline: status.id === "closed" && ClosedCourse(h, { texts, words }, ticket),
+            figures:
+              status.id === "closed"
+                ? ClosedFigures(h, { texts, words }, visit, ticket)
+                : Figures(h, [
+                    requester._tag === "Customer"
+                      ? [texts.titles.Customer, CustomerLink(h, words, visit, requester)]
+                      : [own.guest, requester.name],
+                    [
+                      texts.support.newTicket.email,
+                      requester._tag === "Guest"
+                        ? h.a.attr("href", `mailto:${requester.email}`).children(requester.email)
+                        : null,
+                    ],
+                    [own.answerBy, ticket.dueAt === null ? null : DueBy(h, words, ticket.dueAt)],
+                    [own.opened, Moment(h, words, ticket.createdAt)],
+                    [own.source, own.sources[ticket.source]],
+                    [own.service, ticket.service === null ? null : ServiceLink(h, words, visit, ticket.service)],
+                  ]),
+            notices: [notice],
+            // What the help was worth is what there is to know once it is over.
+            aside: unsent === null ? [isClosed && opinion, ...aside, ...further] : [],
+          },
+          ...talk,
+          unsent === null && log,
+        );
+      /** Beside a list, what somebody needs who answers one after the other. The way to all else is there too. */
+      const brief = <T extends View.Children<typeof Message.Type>[number]>(
+        title: T,
+        open: { readonly label: string; readonly href: string },
+      ) =>
+        h.article
+          .class("stack stack-l")
+          .children(
+            h.header
+              .class("card stack stack-s")
+              .children(
+                h.div
+                  .class("row-apart")
+                  .children(
+                    h.span.class("faint small").children(ticket.number),
+                    h.a.attr("href", open.href).children(open.label),
+                  ),
+                title,
+                ticket.dueAt !== null &&
+                  h.p
+                    .class("row")
+                    .children(h.span.class("faint small").children(tickets.dueAt), DueBy(h, words, ticket.dueAt)),
+              ),
+            notice,
+            Beside(h, unsent === null ? aside : [], ...talk),
+          );
+
       return Page(h, {
         props: { title: ticket.subject },
         view: (page) =>
           h.div.class("as-is", unsent !== null && "overtaken").children(
-            Detail(
-              h,
-              {
-                title: page.title(h.h1),
-                state: h.div
-                  .class("row")
-                  .children(
-                    TicketBadge(h, words, status),
-                    filing.priority === "high" && Status(h, "bad", tickets.high),
-                    filing.pinned && Status(h, "warn", tickets.pinned),
-                    ...Array.map(answering.present, ({ id: colleague, name, writes }) =>
-                      writes === null
-                        ? null
-                        : h.span.key(colleague).children(Status(h, "info", texts.support.online.isWriting(name))),
-                    ),
-                    h.span.class("faint number").children(ticket.number),
-                  ),
-                actions: [
-                  status.id !== "closed" &&
-                    rights.may() &&
-                    LinkButton(h, {
-                      label: own.give.label,
-                      href: StaffRoute.Ticket.href({ params: { id }, search: { form: "hand" } }),
-                    }),
-                  status.meaning === "done"
-                    ? change(own.reopen, { status: "open" })
-                    : change(own.close, { status: "closed" }),
-                  status.id === "closed" &&
-                    DownloadButton(h, visit.site, {
-                      label: texts.billing.pdf,
-                      path: addresses.staffTickets.document({ params: { id } }),
-                    }),
-                  TicketMenu(h, { props: { ticket }, onEmit: { Removed: () => Message.Removed() } }),
-                ],
-                timeline: status.id === "closed" && ClosedCourse(h, { texts, words }, ticket),
-                figures:
-                  status.id === "closed"
-                    ? ClosedFigures(h, { texts, words }, visit, ticket)
-                    : Figures(h, [
-                        requester._tag === "Customer"
-                          ? [texts.titles.Customer, CustomerLink(h, words, visit, requester)]
-                          : [own.guest, requester.name],
-                        [
-                          texts.support.newTicket.email,
-                          requester._tag === "Guest"
-                            ? h.a.attr("href", `mailto:${requester.email}`).children(requester.email)
-                            : null,
-                        ],
-                        [
-                          own.answerBy,
-                          ticket.dueAt === null
-                            ? null
-                            : h.span
-                                .class(DateTime.isLessThan(ticket.dueAt, words.openedAt) && "late")
-                                .children(Moment(h, words, ticket.dueAt)),
-                        ],
-                        [own.opened, Moment(h, words, ticket.createdAt)],
-                        [own.source, own.sources[ticket.source]],
-                        [own.service, ticket.service === null ? null : ServiceLink(h, words, visit, ticket.service)],
-                      ]),
-                notices: [notice],
-                aside: unsent === null ? aside : [],
-              },
-              ...talk,
-              unsent === null && log,
-            ),
+            beside === null ? whole(page.title(h.h1)) : brief(page.title(h.h1), beside.open),
             asksToGive,
             Option.match(AsyncResult.value(offers), { onNone: () => null, onSome: fronts }),
             Front(h, {

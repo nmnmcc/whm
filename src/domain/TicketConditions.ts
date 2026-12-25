@@ -97,15 +97,6 @@ export const asReadBy =
     }),
   });
 
-/** Whether there can only be tickets among these in which the next word is with the staff. */
-export const isQueue = ({ needs: which, of }: ListConditions): boolean =>
-  which === "all" &&
-  Array.some(
-    of,
-    (condition) =>
-      condition._tag === "Meaning" && !condition.isNot && Array.every(condition.meanings, (each) => each === "waiting"),
-  );
-
 export const everyTicket: TicketConditions = { needs: "all", of: [] };
 
 /**

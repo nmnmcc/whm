@@ -169,6 +169,9 @@ export type MailId = typeof MailId.Type;
 export const MentionId = id().pipe(Schema.brand("MentionId"));
 export type MentionId = typeof MentionId.Type;
 
+export const MergerId = id().pipe(Schema.brand("MergerId"));
+export type MergerId = typeof MergerId.Type;
+
 export const ConnectionTestId = id().pipe(Schema.brand("ConnectionTestId"));
 export type ConnectionTestId = typeof ConnectionTestId.Type;
 

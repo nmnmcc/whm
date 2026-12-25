@@ -292,11 +292,20 @@ export const customers: StaffTexts["customers"] = {
     comparison: "Vergleich",
     currencies: (codes: string) => `Verschiedene Währungen: ${codes}`,
     consequence: {
-      this: "Das andere Konto geht in diesem auf, mit vollem Zugriff für die Person dahinter; nicht rückgängig zu machen",
-      other: "Dieses Konto geht im anderen auf, mit vollem Zugriff für die Person dahinter; nicht rückgängig zu machen",
+      this: "Das andere Konto geht in diesem auf, mit vollem Zugriff für die Person dahinter",
+      other: "Dieses Konto geht im anderen auf, mit vollem Zugriff für die Person dahinter",
     },
     submit: "Konten zusammenführen",
     done: "Konten zusammengeführt",
+  },
+  split: {
+    open: (name: string, email: string, day: string) => `Zusammengeführt mit ${name} (${email}), trennbar bis ${day}`,
+    stuck: (name: string, email: string) => `Zusammengeführt mit ${name} (${email}), nicht mehr trennbar`,
+    shared: "Gehört zu beiden Konten",
+    submit: "Konten trennen",
+    question: (name: string) => `Konto von ${name} wieder abtrennen`,
+    consequence: "Alles kehrt in das Konto zurück, aus dem es kam, und Neues geht in das, zu dem es gehört",
+    done: "Konten getrennt",
   },
   /** Forgetting a customer for good. */
   erase: {

@@ -206,6 +206,8 @@ export const SavedViews = Html.component({
     asked: Schema.NullOr(ViewConditions),
     /** What it can be asked. */
     parts: Schema.Array(Part),
+    /** How the tickets are shown, which the views keep. */
+    as: Schema.optionalKey(Schema.Literal("table")),
     /** The view whose form is open, if one is. */
     saving: Schema.UndefinedOr(Schema.Union([Schema.Literal("new"), SavedViewId])),
   }),
@@ -226,7 +228,7 @@ export const SavedViews = Html.component({
     update: {
       Saved: ($, { conditions }) =>
         Option.match(
-          Option.flatMap(decode(conditions), (asked) => going(addressOf(asked))),
+          Option.flatMap(decode(conditions), (asked) => going(addressOf(asked, Struct.pick($.props, ["as"])))),
           {
             onNone: () => $.model,
             onSome: (go) => $.run(go),
@@ -244,7 +246,7 @@ export const SavedViews = Html.component({
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { views: own } = texts;
-      const { asked, label, parts, saving, tabs } = h.props;
+      const { as, asked, label, parts, saving, tabs } = h.props;
       const views = Option.getOrElse(AsyncResult.value(h.queries.views), Array.empty);
       const roles = Option.getOrElse(AsyncResult.value(h.queries.roles), Array.empty);
       const isShown = ({ conditions }: SavedViewEntry) => Equal.equals(conditions, asked);
@@ -350,7 +352,7 @@ export const SavedViews = Html.component({
             label: view.name,
             count: countText(words, texts, view.count),
             isCurrent: isShown(view),
-            href: addressOf(view.conditions),
+            href: addressOf(view.conditions, { as }),
           })),
           ...(asked === null
             ? []
@@ -361,13 +363,13 @@ export const SavedViews = Html.component({
                     onNone: () => ({
                       icon: "add" as const,
                       label: own.save,
-                      href: addressOf(asked, { saving: "new" }),
+                      href: addressOf(asked, { as, saving: "new" }),
                       isCurrent: false,
                     }),
                     onSome: ({ id }) => ({
                       icon: "edit" as const,
                       label: own.edit,
-                      href: addressOf(asked, { saving: id }),
+                      href: addressOf(asked, { as, saving: id }),
                       isCurrent: false,
                     }),
                   }),
@@ -397,14 +399,14 @@ export const SavedViews = Html.component({
                             },
                           },
                           onEmit: { Sent: ({ values: { conditions } }) => Message.Saved({ conditions }) },
-                          view: (form) => inputs(form, addressOf(asked)),
+                          view: (form) => inputs(form, addressOf(asked, { as })),
                         })
                       : null,
                     opened !== null &&
                       EditForm(h, {
                         props: { subject: opened.id, initial: filled(opened) },
                         onEmit: { Sent: ({ values: { conditions } }) => Message.Saved({ conditions }) },
-                        view: (form) => inputs(form, addressOf(opened.conditions)),
+                        view: (form) => inputs(form, addressOf(opened.conditions, { as })),
                       }),
                     opened !== null &&
                       RemoveButton(h, {

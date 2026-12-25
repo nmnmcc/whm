@@ -23,6 +23,7 @@ import { GetCustomer } from "../customers/Frame.ts";
 import { mayCheckCallers, PinCheck } from "../customers/PinCheck.ts";
 import * as Records from "../customers/Records.ts";
 import { ListStickyNotes } from "../customers/StickyNotes.ts";
+import { ListProjects } from "../projects/Queries.ts";
 
 /** Few enough that the whole card is seen beside the conversation. */
 const few = 5;
@@ -40,6 +41,8 @@ export const TicketCustomer = Html.component({
     /** The same person, if they sign in. */
     userId: Schema.NullOr(UserId),
     ticketId: TicketId,
+    /** Whether only what an answer needs is there, for want of room: what they have and owe, and what is noted. */
+    isBrief: Schema.Boolean,
   }),
   model: Schema.Null,
   message: Schema.Never,
@@ -62,12 +65,17 @@ export const TicketCustomer = Html.component({
     },
     domains: {
       query: Records.ListCustomerDomains,
-      args: ({ props: { customer }, reads: { visit } }) =>
-        visit.sees("Domains") ? { query: { customerId: customer.id } } : undefined,
+      args: ({ props: { customer, isBrief }, reads: { visit } }) =>
+        !isBrief && visit.sees("Domains") ? { query: { customerId: customer.id } } : undefined,
     },
     tickets: {
       query: Records.ListCustomerTickets,
-      args: ({ props: { customer } }) => ({ query: openOf(customer.id) }),
+      args: ({ props: { customer, isBrief } }) => (isBrief ? undefined : { query: openOf(customer.id) }),
+    },
+    projects: {
+      query: ListProjects,
+      args: ({ props: { isBrief, ticketId }, reads: { visit } }) =>
+        isBrief && visit.sees("Projects") ? { query: { ticketId } } : undefined,
     },
     notes: { query: ListStickyNotes, args: ({ props: { customer } }) => ({ params: { id: customer.id } }) },
   },
@@ -77,8 +85,8 @@ export const TicketCustomer = Html.component({
     update: ($) => $.model,
     view: (h) => {
       const { texts, visit, words } = h.reads;
-      const { contact, customer, email, ticketId, userId } = h.props;
-      const { domains, found, invoices, notes, services, tickets } = h.queries;
+      const { contact, customer, email, isBrief, ticketId, userId } = h.props;
+      const { domains, found, invoices, notes, projects, services, tickets } = h.queries;
       const { format, messages } = words;
       const { fields: labels } = texts.customers;
       const { ticket: own } = texts.support;
@@ -125,8 +133,8 @@ export const TicketCustomer = Html.component({
               texts.customers.list.status,
               known === null || known.status === "active" ? null : CustomerBadge(h, words, known.status),
             ],
-            [own.contact, contact],
-            [texts.support.newTicket.email, h.a.attr("href", `mailto:${email}`).children(email)],
+            [own.contact, isBrief ? null : contact],
+            [texts.support.newTicket.email, isBrief ? null : h.a.attr("href", `mailto:${email}`).children(email)],
             [
               titles.Services,
               some(services, StaffRoute.Services.href({ search }), (service) => [
@@ -156,7 +164,16 @@ export const TicketCustomer = Html.component({
                     ]),
                   ),
             ],
-            [labels.credit, balances === null || balances.credit.amount === 0 ? null : format.money(balances.credit)],
+            [
+              titles.Projects,
+              some(projects, StaffRoute.Projects.href({ search: { ticketId } }), ({ id, title }) => [
+                h.a.attr("href", StaffRoute.Project.href({ params: { id } })).children(title),
+              ]),
+            ],
+            [
+              labels.credit,
+              isBrief || balances === null || balances.credit.amount === 0 ? null : format.money(balances.credit),
+            ],
             [
               titles.Tickets,
               Array.isReadonlyArrayEmpty(others)
@@ -175,7 +192,8 @@ export const TicketCustomer = Html.component({
             ],
           ]),
         ),
-        Predicate.isNotNull(userId) &&
+        !isBrief &&
+          Predicate.isNotNull(userId) &&
           mayCheckCallers(visit) &&
           Part(h, { title: texts.customers.people.pin.title }, PinCheck(h, { key: userId, props: { userId } })),
       );
@@ -189,5 +207,6 @@ export const TicketCustomer = Html.component({
       Records.ListCustomerDomains.layer,
       Records.ListCustomerTickets.layer,
       ListStickyNotes.layer,
+      ListProjects.layer,
     ]),
   );

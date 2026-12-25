@@ -1870,9 +1870,21 @@ Everything of the other account moves: services, domains, orders, invoices, paym
 files, projects, contacts and payment methods. Invoices keep the name and address that they were issued with. The owner of
 the account that goes becomes a contact of the one that remains, with every permission, unless they are in it already. If
 they have never shown that their address is theirs, they get an invitation there instead, and otherwise both owners get a
-mail about it. Then the other account is no more. This cannot be undone.
+mail about it. Then the other account is no more.
 
-The credit of both then pays what is open, the invoice that is due first before all others, unless new invoices of the
+For seven days the two can be split again: the page of the customer says until when, and has the button **Split
+accounts**. Each account then gets back what it had, as it is by then: an invoice that was paid meanwhile stays paid. What
+is new goes with what it belongs to, such as a payment with its invoice or a ticket with its service, and what belongs to
+nothing of the other account stays. Whoever came in with the other account gets into that one alone, and both owners get a
+mail.
+
+Until then everything can be done with the account that could be done before, and wsctl itself keeps the two apart: each
+has renewal invoices of its own, which take only its own credit. But if you put invoices of both together, or somebody pays
+two of them at once or pays for the one with the credit of the other, nobody can say any more what belongs to whom. Then
+they stay one, and the page names the record because of which.
+
+After seven days, or as soon as the account is merged into another one, takes in another one or is erased, they are one for
+good. The credit of both then pays what is open, the invoice that is due first before all others, unless new invoices of the
 customer [do not take it by themselves](#credit) either.
 
 What an account can have only once, and was not chosen, is that of the one that remains: its details, its terms and its
@@ -1880,8 +1892,8 @@ settings, and its code as an affiliate, which gets what the other one has earned
 those that come to it. A custom field that was filled in only for the other comes along.
 
 Both accounts must have the same currency, as wsctl converts no amounts. Services stay as they are at their panels, where
-they may still have the name of the account that is gone. It needs the permission to **Delete** customers and, as people get into
-an account by it, the one to **Sign-in and contacts**.
+they may still have the name of the account that is gone. Merging needs the permission to **Delete** customers and, as people
+get into an account by it, the one to **Sign-in and contacts**. Splitting needs only the first.
 
 ## Customer groups
 

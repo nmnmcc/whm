@@ -64,8 +64,12 @@ export { CustomerId } from "#domain/Ids";
  * with another. It runs in the transaction of that, while everything is still
  * there, also if the plugin is switched off. If it fails, nothing has
  * happened, and staff read what it says with `Failure.refused`. What other
- * systems keep is not for now: hear of `CustomerErased` and `CustomersMerged`,
- * which are told after it is done.
+ * systems keep is not for now: hear of `CustomerErased`, which is told after it
+ * is done.
+ *
+ * Two accounts that became one can be split again for some days, so `merge`
+ * comes only after these. `CustomersMerged` is told as they begin, and
+ * `CustomersSplit` if the two are split.
  *
  * @since 0.1.0
  */

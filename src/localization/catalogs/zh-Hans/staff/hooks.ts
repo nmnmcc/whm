@@ -169,6 +169,7 @@ export const hooks: StaffTexts["hooks"] = {
     AccountClosed: "已关闭账户",
     CustomerErased: "已清除客户资料",
     CustomersMerged: "已合并账户",
+    CustomersSplit: "账户已重新拆分",
     ProfileChanged: "已修改账户资料",
     TermChanged: "已更改约定条款",
     GroupChanged: "已更改客户组",

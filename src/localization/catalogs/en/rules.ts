@@ -71,6 +71,7 @@ export const rule: Messages["rule"] = {
   action_not_offered: "Action not available for this machine",
   account_has_credit: "Account still holds credit of the customer",
   account_has_payouts: "Payout to a bank account still to be sent",
+  accounts_grown_together: "Accounts share records by now",
   account_disputed: "Dispute about a payment of the account still open",
   invoices_stay: "Issued invoice; cancellation or credit note instead",
   accounts_same: "Same account chosen twice",

@@ -36,12 +36,16 @@ export const Consequences = <M>(
         end: format.money({ ...by, amount: Amount.negate(by.amount) }),
       };
     },
-    Settled: ({ from, invoice, to }): Effect => ({
-      icon: "invoice",
-      name: own.settled(invoice.number ?? texts.billing.invoices.draft),
-      before: format.money(from),
-      end: format.money(to),
-    }),
+    Settled: ({ from, invoice, on, to }): Effect => {
+      const number = invoice.number ?? texts.billing.invoices.draft;
+      return {
+        icon: "invoice",
+        name: on === undefined ? own.settled(number) : own.settledOn(number, format.day(on)),
+        before: format.money(from),
+        end: format.money(to),
+      };
+    },
+    Splittable: ({ until }): Effect => ({ icon: "undo", name: own.splittable, end: format.day(until) }),
     Bill: ({ customer, of }): Effect => ({ icon: "invoice", name: own.bill(customer.name), end: format.money(of) }),
     CreditNote: ({ number, of }): Effect => ({
       icon: "undo",

@@ -15,6 +15,7 @@ const marks: Readonly<Record<TaskMark, string>> = {
   sign_in: "the last sign-in",
   entry: "creation",
   begin: "the beginning",
+  merger: "the merger",
 };
 
 export const logs = {
@@ -176,6 +177,7 @@ export const logs = {
       announce_work: "Announce planned work",
       follow_up: "Send follow-ups",
       affiliate_month: "Tell affiliates what they earned in the month",
+      merge: "Make account mergers final",
       delete: "Delete old records",
       erase: "Erase inactive accounts",
       sweep: "Remove unused files",

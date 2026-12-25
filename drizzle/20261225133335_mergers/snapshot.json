@@ -1,0 +1,587 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "bbba136d-81c7-47a4-a614-53ef07389a3a",
+  "prevIds": [
+    "a68566e7-1fe0-4e85-8975-63d937c55273",
+    "c9b68daa-dd2a-4579-9b96-0ad1b0dbf7c1",
+    "332ab442-b4a7-49e1-9717-ba7fdf2c5d71"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "merged_record_kind"
+      ],
+      "writes": [
+        "s|enum|public.merged_record_kind",
+        "n|enum|public.merged_record_kind",
+        "e|enum|public.merged_record_kind",
+        "n|type|public.merged_record_kind"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "daily_task"
+      ],
+      "writes": [
+        "s|enum|public.daily_task"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "merger_records"
+      ],
+      "writes": [
+        "s|tbl|public.merger_records",
+        "n|tbl|public.merger_records",
+        "e|tbl|public.merger_records",
+        "n|rel|public.merger_records",
+        "n|type|public.merger_records",
+        "n|rel|public.merger_records_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.merged_record_kind"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "mergers"
+      ],
+      "writes": [
+        "s|tbl|public.mergers",
+        "n|tbl|public.mergers",
+        "e|tbl|public.mergers",
+        "n|rel|public.mergers",
+        "n|type|public.mergers",
+        "n|rel|public.mergers_pkey",
+        "n|rel|public.mergers_customer_once",
+        "n|rel|public.mergers_former_once"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "mergers",
+        "mergers_owner_id_index"
+      ],
+      "writes": [
+        "s|idx|public.mergers_owner_id_index",
+        "n|idx|public.mergers_owner_id_index",
+        "e|idx|public.mergers_owner_id_index",
+        "n|rel|public.mergers_owner_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.mergers",
+        "n|sch|public",
+        "n|col|public.mergers.owner_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "merger_records"
+      ],
+      "writes": [
+        "s|fk|public.merger_records.merger_records_merger_id_mergers_id_fkey",
+        "n|fk|public.merger_records.merger_records_merger_id_mergers_id_fkey",
+        "e|fk|public.merger_records.merger_records_merger_id_mergers_id_fkey",
+        "n|con|public.merger_records.merger_records_merger_id_mergers_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.merger_records",
+        "n|sch|public",
+        "n|tbl|public.mergers",
+        "n|sch|public",
+        "n|col|public.merger_records.merger_id",
+        "n|col|public.mergers.id",
+        "e|uniqueness|public.mergers.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "mergers"
+      ],
+      "writes": [
+        "s|fk|public.mergers.mergers_customer_id_customers_id_fkey",
+        "n|fk|public.mergers.mergers_customer_id_customers_id_fkey",
+        "e|fk|public.mergers.mergers_customer_id_customers_id_fkey",
+        "n|con|public.mergers.mergers_customer_id_customers_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.mergers",
+        "n|sch|public",
+        "n|tbl|public.customers",
+        "n|sch|public",
+        "n|col|public.mergers.customer_id",
+        "n|col|public.customers.id",
+        "e|uniqueness|public.customers.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "mergers"
+      ],
+      "writes": [
+        "s|fk|public.mergers.mergers_owner_id_users_id_fkey",
+        "n|fk|public.mergers.mergers_owner_id_users_id_fkey",
+        "e|fk|public.mergers.mergers_owner_id_users_id_fkey",
+        "n|con|public.mergers.mergers_owner_id_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.mergers",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.mergers.owner_id",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "merger_records",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "mergers",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "merged_record_kind",
+        "values": [
+          "own",
+          "moved",
+          "made",
+          "aside",
+          "changed",
+          "between"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "merger_records",
+        "name": "merger_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "merger_records",
+        "name": "holder",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "merger_records",
+        "name": "key",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "merger_records",
+        "name": "kind",
+        "type": "merged_record_kind",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "merger_records",
+        "name": "row",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mergers",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mergers",
+        "name": "customer_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mergers",
+        "name": "former_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mergers",
+        "name": "owner_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mergers",
+        "name": "former",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mergers",
+        "name": "until",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mergers",
+        "name": "mergers_owner_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "owner_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "merger_records",
+        "name": "merger_records_merger_id_mergers_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "merger_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "mergers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mergers",
+        "name": "mergers_customer_id_customers_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "customer_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "customers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mergers",
+        "name": "mergers_owner_id_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "owner_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "merger_records",
+        "name": "merger_records_pkey",
+        "columns": [
+          "merger_id",
+          "kind",
+          "holder",
+          "key"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mergers",
+        "name": "mergers_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mergers",
+        "name": "mergers_customer_once",
+        "nameExplicit": true,
+        "columns": [
+          "customer_id"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mergers",
+        "name": "mergers_former_once",
+        "nameExplicit": true,
+        "columns": [
+          "former_id"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "merger_records",
+        "name": "merger_records_row",
+        "value": "(\"kind\" in ('aside', 'changed')) = (\"row\" is not null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"daily_task\"]",
+      "set": {
+        "values": [
+          "tax_rates",
+          "exchange_rates",
+          "costs",
+          "reprice",
+          "price_change",
+          "change_plan",
+          "merge",
+          "meter",
+          "invoice",
+          "lapse",
+          "charge",
+          "tell_charge",
+          "warn_card",
+          "forget_card",
+          "remind",
+          "remind_quote",
+          "late_fee",
+          "give_up",
+          "end",
+          "last_day",
+          "resume",
+          "suspend",
+          "terminate",
+          "withdraw",
+          "expire",
+          "extra_end",
+          "notice",
+          "renew",
+          "findings",
+          "look",
+          "rest",
+          "tax_ids",
+          "usage",
+          "compare",
+          "test",
+          "announce_work",
+          "follow_up",
+          "affiliate_month",
+          "delete",
+          "erase",
+          "sweep",
+          "move",
+          "backup"
+        ]
+      }
+    }
+  ]
+}

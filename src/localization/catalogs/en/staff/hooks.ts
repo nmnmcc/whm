@@ -168,6 +168,7 @@ export const hooks = {
     AccountClosed: "Account closed",
     CustomerErased: "Customer erased",
     CustomersMerged: "Accounts merged",
+    CustomersSplit: "Accounts split again",
     ProfileChanged: "Account details changed",
     TermChanged: "Terms of the customer changed",
     GroupChanged: "Group of the customer changed",
