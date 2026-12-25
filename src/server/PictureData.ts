@@ -154,6 +154,75 @@ export const plain: Readonly<Record<PictureType, (bytes: Uint8Array) => Uint8Arr
   "image/webp": plainWebp,
 };
 
+/** How large a picture is, in pixels. */
+export interface Measures {
+  readonly width: number;
+  readonly height: number;
+}
+
+/** The parts of a JPEG between its beginning and its compressed data, each with its marker. */
+const headOf = (bytes: Uint8Array): ReadonlyArray<readonly [marker: number, part: Uint8Array]> =>
+  Array.unfold(2, (at) => {
+    const [mark, marker = 0xda, high = 0, low = 0] = bytes.subarray(at, at + 4);
+    if (mark !== 0xff || marker === 0xda) return Option.none();
+    const end = at + 2 + high * 256 + low;
+    return Option.some([[marker, bytes.subarray(at, end)], end]);
+  });
+
+/** Whether a part of a JPEG says how large it is. Three of the numbers between are of something else. */
+const isFrame = (marker: number): boolean => isOf(marker, 0xc0, 0xcf) && !Array.contains([0xc4, 0xc8, 0xcc], marker);
+
+const ofJpegHead = (bytes: Uint8Array): Option.Option<Measures> => {
+  const parts = headOf(bytes);
+  // Whoever took a photo upright has it lying in the file, with a note to turn it.
+  const isTurned = Array.some(
+    parts,
+    ([marker, part]) => marker === 0xe1 && Option.exists(orientationOf(part.subarray(4)), (way) => way >= 5),
+  );
+  return Array.findFirst(parts, ([marker, part]) => isFrame(marker) && part.length >= 9).pipe(
+    Option.map(([, part]) => {
+      const [height, width] = [viewOf(part).getUint16(5), viewOf(part).getUint16(7)];
+      return isTurned ? { width: height, height: width } : { width, height };
+    }),
+  );
+};
+
+/** Each of the three kinds of WebP says it in its own way: one with several parts, one without loss, and the first one. */
+const ofWebpHead = (bytes: Uint8Array): Option.Option<Measures> => {
+  if (bytes.length < 30) return Option.none();
+  const view = viewOf(bytes);
+  const name = latin.decode(bytes.subarray(12, 16));
+  if (name === "VP8X") {
+    // Each is a number of 24 bits, and one less than what it means.
+    const at = (place: number) => view.getUint16(place, true) + (bytes[place + 2] ?? 0) * 0x1_0000 + 1;
+    return Option.some({ width: at(24), height: at(27) });
+  }
+  if (name === "VP8L") {
+    const both = view.getUint32(21, true);
+    return Option.some({ width: (both & 0x3fff) + 1, height: ((both >>> 14) & 0x3fff) + 1 });
+  }
+  return name === "VP8 "
+    ? Option.some({ width: view.getUint16(26, true) & 0x3fff, height: view.getUint16(28, true) & 0x3fff })
+    : Option.none();
+};
+
+const heads: Readonly<Record<PictureType, (bytes: Uint8Array) => Option.Option<Measures>>> = {
+  "image/gif": (bytes) =>
+    bytes.length < 10
+      ? Option.none()
+      : Option.some({ width: viewOf(bytes).getUint16(6, true), height: viewOf(bytes).getUint16(8, true) }),
+  "image/jpeg": ofJpegHead,
+  "image/png": (bytes) =>
+    bytes.length < 24
+      ? Option.none()
+      : Option.some({ width: viewOf(bytes).getUint32(16), height: viewOf(bytes).getUint32(20) }),
+  "image/webp": ofWebpHead,
+};
+
+/** How large a picture is as it is looked at. Of a file that breaks off before it says so nothing is known. */
+export const measuresOf = (type: PictureType, bytes: Uint8Array): Option.Option<Measures> =>
+  Option.filter(heads[type](bytes), ({ height, width }) => width > 0 && height > 0);
+
 /** What is known of a file after its first pieces. What is held was not passed on yet. */
 type Reading =
   | { readonly is: "unknown" | "picture"; readonly held: ReadonlyArray<Uint8Array> }

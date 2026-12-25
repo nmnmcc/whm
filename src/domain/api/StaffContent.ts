@@ -21,9 +21,9 @@ import {
   StaffAnnouncementFilter,
   StaffArticleEntry,
 } from "../Content.ts";
-import { DownloadFilter, DownloadInput, DownloadRecord } from "../Downloads.ts";
+import { DownloadDetails, DownloadFigures, DownloadFilter, DownloadInput, DownloadRecord } from "../Downloads.ts";
 import { NotFound, Refused } from "../Errors.ts";
-import { AnnouncementId, ArticleId, CategoryId, DownloadId, NetworkIssueId, PictureId } from "../Ids.ts";
+import { AnnouncementId, ArticleId, CategoryId, DownloadId, FormerFileId, NetworkIssueId, PictureId } from "../Ids.ts";
 import {
   DisturbedServer,
   AudienceQuery,
@@ -36,10 +36,11 @@ import {
 import { Language } from "../Language.ts";
 import { IssueSummaryInput, IssueUpdateInput, NetworkIssueEdit, NetworkIssueInput } from "../NetworkIssues.ts";
 import { Page } from "../Page.ts";
-import { PictureView } from "../Pictures.ts";
+import { PictureFigures, PictureFilter, PictureInput, PictureOrder, PictureView } from "../Pictures.ts";
+import { Refusals, some } from "../Several.ts";
 import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 import { orderOf } from "./Catalog.ts";
-import { FilesFor, OnlyFiles, UploadLimit, withFiles } from "./Files.ts";
+import { Download, FilesFor, OnlyFiles, UploadLimit, withFiles } from "./Files.ts";
 
 const error = [Refused, NotFound];
 const announcement = { id: AnnouncementId };
@@ -181,8 +182,10 @@ export class StaffContentApi extends HttpApiGroup.make("staffContent")
     }).annotate(NeedsOfStaff, "content.change"),
     /** What readers looked for in the help in the last thirty days and did not find, the most frequent first. */
     HttpApiEndpoint.get("missedSearches", "/missed-searches", { success: Schema.Array(MissedSearch), error }),
-    /** The files for customers and visitors. */
+    /** The files for customers and visitors, the newest first. */
     HttpApiEndpoint.get("downloads", "/downloads", { query: DownloadFilter, success: Page(DownloadRecord), error }),
+    /** How many files for customers and visitors there are, and how many for whom. */
+    HttpApiEndpoint.get("downloadFigures", "/download-figures", { success: DownloadFigures, error }),
     /** Takes one file, unless `url` says where it is. */
     HttpApiEndpoint.post("addDownload", "/downloads", {
       payload: withFiles(DownloadInput),
@@ -192,9 +195,16 @@ export class StaffContentApi extends HttpApiGroup.make("staffContent")
       .annotate(NeedsOfStaff, "content.change")
       .annotate(FilesFor, "downloads")
       .middleware(UploadLimit),
-    /** A file for customers and visitors, and who may have it. */
-    HttpApiEndpoint.get("download", "/downloads/:id", { params: download, success: DownloadRecord, error }),
-    /** Without a file and an address it keeps the file that it has. */
+    /** A file for customers and visitors, who may have it, and the files that it has taken the place of. */
+    HttpApiEndpoint.get("download", "/downloads/:id", { params: download, success: DownloadDetails, error }),
+    /** The file itself, or with `former` one that it has taken the place of. One that is elsewhere is loaded from there. */
+    HttpApiEndpoint.get("downloadFile", "/downloads/:id/file", {
+      params: download,
+      query: { former: Schema.optionalKey(FormerFileId) },
+      success: Download,
+      error,
+    }),
+    /** Without a file and an address it keeps the file that it has. One that another takes the place of is kept for 30 days. */
     HttpApiEndpoint.put("editDownload", "/downloads/:id", {
       params: download,
       payload: withFiles(DownloadInput),
@@ -208,18 +218,36 @@ export class StaffContentApi extends HttpApiGroup.make("staffContent")
       NeedsOfStaff,
       "content.delete",
     ),
-    /** The pictures for announcements and articles, the newest first. */
+    /** The pictures that texts can show, with how many texts of each kind do. */
     HttpApiEndpoint.get("pictures", "/pictures", {
-      query: { before: Schema.optionalKey(PictureId) },
-      success: Page(PictureView),
+      query: PictureFilter,
+      success: PictureOrder.Part(PictureView),
       error,
     }),
-    /** Adds pictures for announcements and articles. */
+    /** How many pictures there are, and how many of them no text shows. */
+    HttpApiEndpoint.get("pictureFigures", "/picture-figures", { success: PictureFigures, error }),
+    /** Adds pictures that texts can show. */
     HttpApiEndpoint.post("addPictures", "/pictures", { payload: OnlyFiles, success: Schema.Array(PictureId), error })
       .annotate(NeedsOfStaff, "content.change")
       .annotate(FilesFor, "pictures")
       .middleware(UploadLimit),
-    /** Deletes a picture. */
+    /** Gives a picture another name. In texts that show it already, the name stays as it was. */
+    HttpApiEndpoint.put("editPicture", "/pictures/:id", { params: picture, payload: PictureInput, error }).annotate(
+      NeedsOfStaff,
+      "content.change",
+    ),
+    /** Puts another file in the place of a picture. Its address stays, so every text shows the new one at once. */
+    HttpApiEndpoint.put("replacePicture", "/pictures/:id/file", { params: picture, payload: OnlyFiles, error })
+      .annotate(NeedsOfStaff, "content.change")
+      .annotate(FilesFor, "pictures")
+      .middleware(UploadLimit),
+    /** Deletes several pictures. One that a text shows by now is left. */
+    HttpApiEndpoint.post("removePictures", "/picture-removals", {
+      payload: Schema.Struct({ pictures: some(PictureId) }),
+      success: Refusals(PictureId),
+      error,
+    }).annotate(NeedsOfStaff, "content.delete"),
+    /** Deletes a picture. Texts that show it have only its name from then on. */
     HttpApiEndpoint.delete("removePicture", "/pictures/:id", { params: picture, error }).annotate(
       NeedsOfStaff,
       "content.delete",

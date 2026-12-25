@@ -1,4 +1,4 @@
-/** Where pictures are added that texts can show. */
+/** Pictures for a text, and where more of them are added beside it. */
 import { Array, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi } from "effect/ui";
@@ -22,7 +22,7 @@ export class ListPictures extends UiHttpApi.QueryService<ListPictures>()("staff/
   group: "staffContent",
   endpoint: "pictures",
 }) {}
-class AddPictures extends UiHttpApi.CommandService<AddPictures>()("staff/AddPictures", {
+export class AddPictures extends UiHttpApi.CommandService<AddPictures>()("staff/AddPictures", {
   ...commands,
   group: "staffContent",
   endpoint: "addPictures",
@@ -31,7 +31,7 @@ class AddPictures extends UiHttpApi.CommandService<AddPictures>()("staff/AddPict
 }) {}
 
 /** What was added last. A text can do without it until it is there. */
-export const newestOf = <A, E>(found: AsyncResult.AsyncResult<Page<A>, E>): ReadonlyArray<A> =>
+export const newestOf = <A, E>(found: AsyncResult.AsyncResult<Pick<Page<A>, "entries">, E>): ReadonlyArray<A> =>
   Option.match(AsyncResult.value(found), { onNone: Array.empty, onSome: ({ entries }) => entries });
 
 /** Pictures such that they can be put into a text. */
@@ -60,10 +60,7 @@ const AddForm = Form.make("AddForm", {
 
 export const PictureForm = Html.component({
   name: "PictureForm",
-  props: Schema.Struct({
-    /** Whether the page is there for it, and not for something that has pictures. */
-    isMain: Schema.Boolean,
-  }),
+  props: Schema.Struct({}),
   model: Schema.Null,
   message: Schema.Never,
   reads: { words: Words, texts: Texts, visit: Visit },
@@ -80,7 +77,7 @@ export const PictureForm = Html.component({
           const fields = Fields.of(h, words, form);
           return fields.form(
             fields.files(fields.cell("enclosures"), { label: texts.titles.Pictures }),
-            fields.submit(own.add, h.props.isMain ? "main" : "side"),
+            fields.submit(own.add, "side"),
           );
         },
       });

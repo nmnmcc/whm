@@ -124,7 +124,7 @@ export const NewArticle = Html.component({
                         );
                       },
                     }),
-                    h.aside.class("card").children(PictureForm(h, { props: { isMain: false } })),
+                    h.aside.class("card").children(PictureForm(h, { props: {} })),
                   ),
             ),
           ),

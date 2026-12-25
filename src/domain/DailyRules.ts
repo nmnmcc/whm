@@ -48,6 +48,7 @@ export const topicOf: Readonly<Record<DailyTask, TaskTopic>> = {
   usage: "services",
   compare: "services",
   test: "system",
+  check_files: "system",
   announce_work: "customers",
   follow_up: "customers",
   affiliate_month: "customers",
@@ -129,6 +130,7 @@ export const conditionOf: Readonly<Record<DailyTask, (rules: Settings) => TaskCo
   usage: ({ watchServers }) => (watchServers ? daily : null),
   compare: () => daily,
   test: () => daily,
+  check_files: () => daily,
   announce_work: () =>
     around(
       "begin",

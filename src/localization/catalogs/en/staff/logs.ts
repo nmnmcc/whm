@@ -174,6 +174,7 @@ export const logs = {
       usage: "Ask servers for the usage of their services",
       compare: "Compare accounts with services",
       test: "Test connections",
+      check_files: "Check files to download",
       announce_work: "Announce planned work",
       follow_up: "Send follow-ups",
       affiliate_month: "Tell affiliates what they earned in the month",

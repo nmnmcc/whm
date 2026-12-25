@@ -541,6 +541,7 @@ export const vocabulary: Messages["vocabulary"] = {
     usage: "サービスの使用状況の取得",
     compare: "サーバーのアカウントの照合",
     test: "接続のテスト",
+    check_files: "ダウンロードファイルの確認",
     announce_work: "メンテナンスの予告の送信",
     follow_up: "フォローアップメールの送信",
     affiliate_month: "アフィリエイト月次報告の送信",

@@ -41,15 +41,16 @@ Once a day, from the **Hour of the daily tasks** on, wsctl does this, in this or
     **Settings → Automation** is on,
 29. compares the [accounts of each server](first-steps.md#customers-you-already-have) with the services here, if its panel can list them,
 30. [tests the connections](integrations.md#whether-a-connection-works) that are on,
-31. tells of [planned work](content.md#mails-about-the-network) that begins in seven days or tomorrow,
-32. sends the [follow-ups](mail.md#follow-ups) that are due,
-33. tells [affiliates](billing.md#affiliates) once a month what the last one has brought,
-34. deletes old entries of the log of calls, old deliveries of notifications, old sessions, the mails that came in long
+31. looks whether the [files to download](content.md#files-to-download) are where they should be,
+32. tells of [planned work](content.md#mails-about-the-network) that begins in seven days or tomorrow,
+33. sends the [follow-ups](mail.md#follow-ups) that are due,
+34. tells [affiliates](billing.md#affiliates) once a month what the last one has brought,
+35. deletes old entries of the log of calls, old deliveries of notifications, old sessions, the mails that came in long
     ago, and what you have set an age for,
-35. [erases](security.md#erasing-a-customer) inactive and closed accounts in which nobody has paid for long, if you have set that,
-36. removes files that belong to nothing, in every [bucket](#where-files-are-kept) as well,
-37. takes up moves of files that stopped,
-38. makes a [backup](#backups-by-wsctl), if you have set where they go.
+36. [erases](security.md#erasing-a-customer) inactive and closed accounts in which nobody has paid for long, if you have set that,
+37. removes files that belong to nothing, in every [bucket](#where-files-are-kept) as well,
+38. takes up moves of files that stopped,
+39. makes a [backup](#backups-by-wsctl), if you have set where they go.
 
 There is no cron job to set up. Every process looks once a minute whether the hour has come, and the work is still done
 only once. In the same way it orders the questions to registrars about domains whose turn it is, at any hour. If wsctl

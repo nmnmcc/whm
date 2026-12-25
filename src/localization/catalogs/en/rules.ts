@@ -123,6 +123,7 @@ export const rule: Messages["rule"] = {
   picture_too_large: "File larger than 1 MB",
   picture_unreadable: "File damaged or of the wrong type",
   picture_unsafe: "SVG with a script or external content",
+  picture_used: "Picture in use",
   auth_code_required: "Transfer code missing",
   campaign_not_in_state: "Not possible in the state of the campaign",
   block_own_address: "Own address in this network",

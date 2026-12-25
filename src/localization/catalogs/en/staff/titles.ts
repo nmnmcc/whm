@@ -111,8 +111,6 @@ export const titles = {
   NewArticle: "New help article",
   Article: "Help article",
   Downloads: "Files to download",
-  Download: "File to download",
-  NewDownload: "New file to download",
   Pictures: "Pictures",
   NetworkIssues: "Network issues",
   NewNetworkIssue: "New network issue",

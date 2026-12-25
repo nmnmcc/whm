@@ -1,8 +1,9 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Stream, String } from "effect";
+import { Array, Effect, Option, Stream, String } from "effect";
 
+import { PictureType } from "#domain/Pictures";
 import * as Attachments from "#server/Attachments";
-import { plain } from "#server/PictureData";
+import { measuresOf, plain } from "#server/PictureData";
 import { joined } from "#server/stores/Bytes";
 import * as Stores from "#server/stores/Stores";
 
@@ -80,6 +81,8 @@ const webp = (...parts: ReadonlyArray<Uint8Array>) => {
   return joined([text("RIFF"), little(inside.length + 4), text("WEBP"), inside]);
 };
 
+const sizes = (type: PictureType, whole: Uint8Array) => Option.getOrNull(measuresOf(type, whole));
+
 layer(World.layer, { buildPerTest: true })("What pictures tell", (test) => {
   test("a photo keeps what shows it and how it is held, and not where it was taken or by whom", () => {
     const kept = plain["image/jpeg"](photo(6));
@@ -107,6 +110,40 @@ layer(World.layer, { buildPerTest: true })("What pictures tell", (test) => {
     const noise = joined([start, bytes(0xff, 0xe1, 0xff, 0xff), text("52.5200 N")]);
     assert.isFalse(holds(plain["image/jpeg"](noise), "52.5"));
     assert.deepStrictEqual(plain["image/png"](beginning), beginning);
+  });
+
+  test("each kind says how large it is as it is looked at", () => {
+    // 640 pixels wide and 480 high, as each of them writes it.
+    const frame = part(0xc2, bytes(8), number(480, 2), number(640, 2), bytes(3));
+    // A table begins with a marker from the same range, and says nothing of that.
+    const lying = (way: number) =>
+      joined([start, jfif, exif(way), part(0xc4, number(7, 4), number(7, 4)), frame, scan, end]);
+    const wide = { width: 640, height: 480 };
+    const tall = { width: 480, height: 640 };
+    assert.deepStrictEqual(sizes("image/jpeg", lying(1)), wide);
+    assert.deepStrictEqual(sizes("image/jpeg", lying(3)), wide);
+    assert.deepStrictEqual(sizes("image/jpeg", lying(6)), tall);
+    assert.deepStrictEqual(sizes("image/jpeg", plain["image/jpeg"](lying(6))), tall);
+
+    const two = (value: number) => number(value, 2).toReversed();
+    assert.deepStrictEqual(sizes("image/gif", joined([text("GIF89a"), two(640), two(480)])), wide);
+    const head = chunk("IHDR", joined([number(640, 4), number(480, 4), bytes(8, 6, 0, 0, 0)]));
+    assert.deepStrictEqual(sizes("image/png", joined([beginning, head])), wide);
+
+    const three = (value: number) => number(value, 3).toReversed();
+    const canvas = webpPart("VP8X", joined([new Uint8Array(4), three(639), three(479)]));
+    assert.deepStrictEqual(sizes("image/webp", webp(canvas)), wide);
+    const lossless = webpPart("VP8L", joined([bytes(0x2f), little(639 | (479 << 14)), new Uint8Array(8)]));
+    assert.deepStrictEqual(sizes("image/webp", webp(lossless)), wide);
+    const usual = webpPart("VP8 ", joined([new Uint8Array(6), two(640), two(480), new Uint8Array(4)]));
+    assert.deepStrictEqual(sizes("image/webp", webp(usual)), wide);
+
+    // One that breaks off says nothing, and neither does any noise.
+    Array.forEach(PictureType.literals, (type) => {
+      Array.forEach([bytes(), bytes(0xff, 0xd8, 0xff), new Uint8Array(40)], (broken) => {
+        assert.isNull(sizes(type, broken));
+      });
+    });
   });
 
   test("a PNG and a WebP keep what shows them alone", () => {

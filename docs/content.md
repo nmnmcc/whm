@@ -95,9 +95,15 @@ If the hours of the support are [shown to customers](support.md#when-an-answer-i
 
 ## Pictures
 
-A text can show pictures that you have added under **Pictures**, or beside the article that you write. Put the cursor where the
-picture shall stand, and choose it above the text. Its name is what people hear who cannot see it, so give it one that says what
-it shows. GIF, JPEG, PNG and WebP are taken, with up to 10 MB each.
+A text can show pictures that you have added under **Support → Files → Pictures**, or beside the article that you write. Put the
+cursor where the picture shall stand, and choose it above the text. Its name is what people hear who cannot see it, so give it
+one that says what it shows, under **Edit**. Texts that show it already keep the name that it had. GIF, JPEG, PNG and WebP are
+taken, with up to 10 MB each.
+
+The page says of each picture how large it is and where it is **used**: in how many articles, news, tickets and other texts that
+staff write, drafts included. Mails that were sent and earlier versions of a text do not count. **Replace** puts another file in
+the place of a picture, and every text shows that one from then on. The view **Unused** has those that no text shows, and several
+of them can be deleted together. If a text shows one of them by then, it stays.
 
 A picture can be seen by everybody who has its address, also if only customers can read the text around it. In mails there is a
 link in its place. Pictures at other sites become links too, as those sites would learn who reads your texts.
@@ -108,11 +114,19 @@ A file lies at your installation, or you enter the **address** where it is. Besi
 one of certain products** or add-ons. They have it for as long as such a service is active, and find it both in the help and on the
 page of the service. Others do not learn that it exists. Contacts need access to the services of their customer.
 
-wsctl counts how often each file was downloaded, once a day for each visitor.
+**Support → Files** lists them all, with a view for each kind of readers. For a file of certain products it says how many
+running services give it to their customers, to staff who may see services. wsctl counts how often each file was downloaded, once
+a day for each visitor. Choose the title of a file to change it.
 
 Files can have up to 100 MB, unless you change that under **Settings → Help, news and network**. The web server in front
 of wsctl must [let uploads of that size through](installation.md#put-a-web-server-in-front). To replace a file, choose
-another one. Its address stays the same.
+another one. Its address stays the same. The old file is kept for 30 days, and staff can download it until then under
+**Versions**.
+
+With the [daily work](operating.md#the-daily-work) wsctl looks whether each file can still be downloaded. It asks the servers of
+files that lie elsewhere for their state and does not load the file. The column **Link** has what it found: **OK**, the status with
+which the server refused, such as 404, **No answer**, or **File missing** for one that should lie at your installation. The
+overview tells how many cannot be downloaded.
 
 ## News
 

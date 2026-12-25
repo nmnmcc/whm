@@ -296,6 +296,7 @@ export const ProgramRule = Schema.Literals([
   "picture_too_large",
   "picture_unreadable",
   "picture_unsafe",
+  "picture_used",
   "registration_closed",
   "registration_with_order",
   "reset_closed",
