@@ -10,7 +10,7 @@ import { Segments } from "#components/Control";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Front } from "#components/Front";
-import { Loaded } from "#components/Loaded";
+import { Arriving, Loaded } from "#components/Loaded";
 import { OfferedUse } from "#components/Metering";
 import { foreign } from "#components/Prose";
 import { RadioBoxes } from "#components/RadioBoxes";
@@ -33,6 +33,7 @@ import { OrderSum } from "./OrderSum.ts";
 import { Price } from "./Price.ts";
 import { refusalOf, wholePrice } from "./Quoted.ts";
 import { priceOf, type StoreTexts } from "./Shelf.ts";
+import { isStuck, RegistryRecord, TransferChecks } from "./TransferChecks.ts";
 
 interface Context<M> {
   readonly words: Wording;
@@ -221,6 +222,15 @@ const DomainPart = <M>(
         })
       : fields.text(Form.at(cell, "name"), { label: domain.name, hint: domain.nameHint }),
     source === "register" && isWanted(cell.value.wanted) && Found(h, context, form, cell),
+    source === "transfer" &&
+      RegistryRecord(h, {
+        key: "checks",
+        props: { name: cell.value.name },
+        view: (found) =>
+          h.div
+            .attr("aria-live", "polite")
+            .children(found.waiting ? Arriving(h, words) : TransferChecks(h, words, texts, found, cell.value.years)),
+      }),
     source !== "own" &&
       TermFields(h, words, texts, fields, look, {
         kind: source,
@@ -307,6 +317,7 @@ const Coming = <M>(
   form: Fields.Parts<Written>,
 ) => {
   const { value: written } = form.whole;
+  const { domain } = written;
   const priced = (one: Written) => Option.getOrNull(pricedOf(one, product.id));
   return Price(h, {
     props: { cart: priced(written), look },
@@ -328,12 +339,19 @@ const Coming = <M>(
         },
         // What came of pressing the button says the same as the price, and more.
         form.submission._tag === "Failed" ? Outcome(h, words, form.submission) : refusal !== null && Wrong(h, refusal),
-        h.div
-          .class("order-ways")
-          .children(
-            Button(h, { label: texts.cart.checkOut, look: "main", type: "submit", isBusy: isPending }),
-            form.sends(Button(h, { label: texts.put, isBusy: isPending }), { ...written, leadsTo: "cart" }),
-          ),
+        RegistryRecord(h, {
+          key: "ways",
+          props: { name: domain?.source === "transfer" ? domain.name : null },
+          view: (found) => {
+            const isOff = isStuck(found, words.today);
+            return h.div
+              .class("order-ways")
+              .children(
+                Button(h, { label: texts.cart.checkOut, look: "main", type: "submit", isBusy: isPending, isOff }),
+                form.sends(Button(h, { label: texts.put, isBusy: isPending, isOff }), { ...written, leadsTo: "cart" }),
+              );
+          },
+        }),
         Front(h, {
           props: { title: year.isOpen && quote !== null ? texts.year.title : null, name: "price" },
           slots: {

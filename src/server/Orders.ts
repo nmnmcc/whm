@@ -839,8 +839,12 @@ const details = Effect.fnUntraced(function* (id: OrderId, customerId?: CustomerI
             recurringAmount: true,
             nextDue: true,
             autoRenew: true,
+            authCode: true,
           },
-          with: { extras: { where: { endsOn: { isNull: true } }, columns: { recurringAmount: true } } },
+          with: {
+            extras: { where: { endsOn: { isNull: true } }, columns: { recurringAmount: true } },
+            tld: { columns: { authCodeRequired: true } },
+          },
           orderBy: { id: "asc" },
         },
         upgrade: ofChange,
@@ -943,7 +947,12 @@ const told = (order: Details) => {
     services: Array.map(services, (service) =>
       billed({ ...serviceName(service), ...Struct.pick(service, ["parentId", "status", "quantity", "cycle"]) }),
     ),
-    domains: Array.map(domains, (domain) => billed(Struct.pick(domain, ["id", "name", "kind", "years", "status"]))),
+    domains: Array.map(domains, (domain) =>
+      billed({
+        ...Struct.pick(domain, ["id", "name", "kind", "years", "status"]),
+        lacksCode: Domains.lacksCode(domain),
+      }),
+    ),
     change:
       upgrade === null || !isOwn(upgrade.service)
         ? null

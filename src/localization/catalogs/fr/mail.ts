@@ -513,6 +513,13 @@ export const mail: Messages["mail"] = {
         "Vous pouvez le gérer ici :\n{{link}}",
       ),
     },
+    TransferCodeMissing: {
+      subject: "Il manque le code de transfert de {{domain}}",
+      body: letter(
+        "Le transfert du domaine {{domain}} chez nous pourra commencer dès que nous aurons son code de transfert. Vous l’obtenez auprès du bureau d’enregistrement actuel, qui l’appelle peut-être code d’autorisation ou code EPP. Le domaine ne doit pas y être verrouillé.",
+        "Vous pouvez saisir le code ici :\n{{link}}",
+      ),
+    },
     DomainTransferBegun: {
       subject: "Le transfert de {{domain}} a commencé",
       body: letter(
@@ -531,8 +538,8 @@ export const mail: Messages["mail"] = {
       subject: "Le transfert de {{domain}} a échoué",
       body: letter(
         "Le domaine {{domain}} n’a pas pu être transféré chez nous.{{#reason}} Le bureau d’enregistrement donne ce motif :\n{{reason}}{{/reason}}",
-        "Souvent, le domaine est encore verrouillé chez le bureau d’enregistrement actuel ou le code de transfert n’est plus valable. Prévenez-nous lorsque ce point est réglé et nous relancerons le transfert.",
-        "Vous trouverez le domaine ici :\n{{link}}",
+        "Souvent, le domaine est encore verrouillé chez le bureau d’enregistrement actuel ou le code de transfert n’est plus valable. Une fois ce point réglé, vous pouvez relancer le transfert avec un nouveau code.",
+        "Vous pouvez le faire ici :\n{{link}}",
       ),
     },
     DomainRenewed: {

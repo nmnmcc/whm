@@ -327,6 +327,7 @@ export const activity: Messages["activity"] = (format) => ({
   PriceChangeWithdrawn: ({ of, count, day }) =>
     `${format.day(day)} からの${of === "Services" ? "サービス" : "ドメイン"} ${format.number(count)} 件の新しい料金を取り消し`,
   DomainEdited: ({ domain }) => `ドメイン ${format.host(domain)} を編集`,
+  TransferPrepared: ({ domain }) => `${format.host(domain)} の認証コードを追加`,
   DomainEntered: ({ domain }) => `ドメイン ${format.host(domain)} を手動で登録`,
   DomainHandedOver: ({ domain, from, to }) => `ドメイン ${format.host(domain)} を ${from} から ${to} へ移管`,
   DomainActed: ({ domain, action }) =>

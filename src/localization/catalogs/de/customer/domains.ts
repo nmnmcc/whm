@@ -92,6 +92,9 @@ export const domains: CustomerTexts["domains"] = {
       register: (domain) => `Registrierung von ${domain}`,
       transfer: (domain) => `Transfer von ${domain}`,
     },
+    begin: "Transfer starten",
+    failed: "Transfer fehlgeschlagen",
+    codeSaved: "Transfercode gespeichert",
   },
   dns: {
     kind: "Typ",

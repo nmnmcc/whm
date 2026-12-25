@@ -494,6 +494,13 @@ export const mail: Messages["mail"] = {
         "您可以在此管理域名：\n{{link}}",
       ),
     },
+    TransferCodeMissing: {
+      subject: "转入域名 {{domain}} 需要转移码",
+      body: letter(
+        "收到转移码后，域名 {{domain}} 即可开始转入。转移码由原注册商提供，也称授权码、Auth Code 或 EPP Code。域名在原注册商处不能处于锁定状态。",
+        "您可以在此填写转移码：\n{{link}}",
+      ),
+    },
     DomainTransferBegun: {
       subject: "域名 {{domain}} 已开始转入",
       body: letter(
@@ -512,8 +519,8 @@ export const mail: Messages["mail"] = {
       subject: "域名 {{domain}} 转入失败",
       body: letter(
         "域名 {{domain}} 未能转入。{{#reason}}注册商给出的原因：\n{{reason}}{{/reason}}",
-        "常见的原因是域名在原注册商处仍处于锁定状态，或转移码已失效。问题解决后请告诉我们，我们会重新开始转入。",
-        "您可以在此查看域名：\n{{link}}",
+        "常见的原因是域名在原注册商处仍处于锁定状态，或转移码已失效。问题解决后，您可以用新的转移码重新开始转入。",
+        "您可以在此操作：\n{{link}}",
       ),
     },
     DomainRenewed: {

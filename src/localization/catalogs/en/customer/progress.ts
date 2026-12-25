@@ -7,6 +7,8 @@ export const progress = {
   payment: (amount: string) => `Payment of ${amount}`,
   review: (order: string) => `Review of order ${order}`,
   waiting: "Not begun",
+  /** What the customer still has to say. */
+  missing: "Missing",
   underWay: "Under way",
   done: "Done",
 };

@@ -223,6 +223,8 @@ export const Message = Schema.TaggedUnion({
   HoldingsGiven: Holdings,
   HoldingsTaken: Holdings,
   DomainRegistered: { domainId: DomainId },
+  /** Its order is accepted, and only the code of the transfer is missing. */
+  TransferCodeMissing: { domainId: DomainId },
   DomainTransferBegun: { domainId: DomainId },
   DomainTransferred: { domainId: DomainId },
   /** It did not come, for a reason in the words of the registrar. */
@@ -491,6 +493,7 @@ const mails = {
   HoldingsGiven: ["product", "services"],
   HoldingsTaken: ["product", "services"],
   DomainRegistered: ["domain", "services"],
+  TransferCodeMissing: ["domain", "services"],
   DomainTransferBegun: ["domain", "services"],
   DomainTransferred: ["domain", "services"],
   DomainTransferFailed: ["domain", "services"],

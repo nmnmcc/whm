@@ -163,6 +163,7 @@ export const hooks: StaffTexts["hooks"] = {
     DomainActed: "Domínio alterado no registrador",
     ZoneChanged: "Registros DNS de um domínio alterados",
     DomainEdited: "Domínio editado pela equipe",
+    TransferPrepared: "Código de transferência de domínio informado",
     DomainEntered: "Domínio cadastrado manualmente",
     DomainHandedOver: "Domínio transferido para outro cliente",
     AutoRenewChanged: "Renovação automática ligada ou desligada",

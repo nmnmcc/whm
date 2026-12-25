@@ -2,7 +2,15 @@
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
-import { DomainEntry, DomainFilter, ExtraOffer, needOfDomainAction, Renewable, RenewableFilter } from "../Domains.ts";
+import {
+  DomainEntry,
+  DomainFilter,
+  ExtraOffer,
+  needOfDomainAction,
+  Renewable,
+  RenewableFilter,
+  TransferCode,
+} from "../Domains.ts";
 import { NotFound, Refused, TooMany } from "../Errors.ts";
 import { DomainId } from "../Ids.ts";
 import { OwnDomainView } from "../OwnDomains.ts";
@@ -56,6 +64,15 @@ export class DomainsApi extends HttpApiGroup.make("domains")
     setContacts.annotate(NeedsOfCustomer, needOfDomainAction("contacts")),
     release.annotate(NeedsOfCustomer, needOfDomainAction("release")),
     remove.annotate(NeedsOfCustomer, needOfDomainAction("removal")),
+    /**
+     * Has the transfer of a domain begin that was ordered without its code, or begin again after it came to nothing. The
+     * code comes from the present registrar. If the order is not paid or accepted yet, the transfer begins with that.
+     */
+    HttpApiEndpoint.post("beginTransfer", "/domains/:id/transfer", {
+      params,
+      payload: TransferCode,
+      error: limited,
+    }).annotate(NeedsOfCustomer, needOfDomainAction("transfer")),
     showAuthCode.annotate(NeedsOfCustomer, needOfDomainAction("authCode")).middleware(Confirmed),
     /** What a domain can still get beside its name, with what each costs until the domain is renewed. */
     HttpApiEndpoint.get("extras", "/domains/:id/extras", {

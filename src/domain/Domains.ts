@@ -16,7 +16,7 @@ import { CustomerName, DomainName, OrderName } from "./Reference.ts";
 import { ContactsInput, Registrant } from "./Registrant.ts";
 import { FilledRegistryField } from "./RegistryFields.ts";
 import { Refusal } from "./Several.ts";
-import { CurrencyCode, HostName, NameLanguage, Notes, OptionalLine } from "./Text.ts";
+import { CurrencyCode, HostName, Line, NameLanguage, Notes, OptionalLine } from "./Text.ts";
 import { type ContactPermission, DomainExtra, DomainKind, DomainStatus, ExtraStatus } from "./Vocabulary.ts";
 
 /** The name servers that a domain is led to. Registries want at least two. */
@@ -230,6 +230,22 @@ export const DomainEntry = Schema.Struct({
 });
 export type DomainEntry = typeof DomainEntry.Type;
 
+/** A domain that comes from another registrar, as long as its transfer has not begun. */
+export const PlannedTransfer = Schema.Struct({
+  /** Whether its registry wants a code that its present registrar gives. */
+  needsCode: Schema.Boolean,
+  /** Whether the transfer waits for somebody to say it. */
+  lacksCode: Schema.Boolean,
+  /** Whether it begins as soon as that is said. Before, its order still has to be paid or accepted. */
+  isDue: Schema.Boolean,
+  /** Why it came to nothing before, in the words of the registrar, which may have none. */
+  failure: Schema.NullOr(Schema.String),
+});
+export type PlannedTransfer = typeof PlannedTransfer.Type;
+
+/** What the present registrar of a domain gives, so that it can leave. It is also called auth code or EPP code. */
+export const TransferCode = Schema.Struct({ authCode: Schema.NullOr(Schema.Redacted(Line)) });
+
 /** A domain as its customer sees it. */
 export const DomainView = Schema.Struct({
   ...Struct.omit(DomainEntry.fields, ["together"]),
@@ -251,6 +267,8 @@ export const DomainView = Schema.Struct({
   isPremium: Schema.Boolean,
   /** What the reader can have done at its registrar as it is now. */
   actions: Schema.Array(DomainAction),
+  /** Nothing once it is on its way or here, or if it is new. */
+  transfer: Schema.NullOr(PlannedTransfer),
 });
 export type DomainView = typeof DomainView.Type;
 
