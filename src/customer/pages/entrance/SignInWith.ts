@@ -295,7 +295,9 @@ export const SignInWith = Html.component({
         if (search.code !== undefined || search.error !== undefined) {
           return h.div.class("stack").children(
             // What the service says went wrong stands in the address, where anybody can write anything.
-            progress._tag === "Failed" ? Outcome(h, words, progress) : Wrong(h, words.messages.rule.elsewhere_failed),
+            progress._tag === "Failed"
+              ? Outcome(h, words, progress)
+              : h.p.class("notice notice-bad").children(words.messages.rule.elsewhere_failed),
             again,
           );
         }
