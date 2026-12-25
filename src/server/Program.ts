@@ -5,7 +5,6 @@
 import { Layer } from "effect";
 import { PersistedQueue, RateLimiter } from "effect/persistence";
 
-import { Told } from "./Balances.ts";
 import * as Queue from "./database/Queue.ts";
 import * as Documents from "./documents/Documents.ts";
 import * as Fulfilment from "./Fulfilment.ts";
@@ -18,7 +17,7 @@ import { Vouched } from "./TaxIds.ts";
 import * as Worker from "./Worker.ts";
 
 /** What everything works with that touches the installation. Whoever starts it says where tries are counted. */
-export const core = Layer.mergeAll(Herald.layer, Told.layer, Fulfilment.layer, Vouched.layer, RateLimiter.layer).pipe(
+export const core = Layer.mergeAll(Herald.layer, Fulfilment.layer, Vouched.layer, RateLimiter.layer).pipe(
   Layer.provideMerge(Layer.merge(Jobs.layer, Site.layer)),
   Layer.provideMerge(Vault.layer),
   Layer.provideMerge(Queue.layer),

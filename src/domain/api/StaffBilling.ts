@@ -2,7 +2,7 @@
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
-import { ProviderBalances } from "../Balances.ts";
+import { ProvidersHoldings } from "../Balances.ts";
 import {
   BillableEdit,
   BillableEntry,
@@ -463,12 +463,15 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
       payload: PayoutRefusal,
       error,
     }).annotate(NeedsOfStaff, "billing.change"),
-    /** What the payment providers hold, as they told it within the last quarter of an hour. */
-    HttpApiEndpoint.get("balances", "/balances", { success: Schema.Array(ProviderBalances), error }).annotate(
+    /**
+     * What the payment providers hold, as they told it within the last quarter of an hour, and which payments and
+     * disputes keep it there. A provider that does not answer has what it told before, with the reason.
+     */
+    HttpApiEndpoint.get("balances", "/balances", { success: ProvidersHoldings, error }).annotate(
       NeedsOfStaff,
       "billing.balances",
     ),
-    /** Has the payment providers asked again for their balances. */
+    /** Asks the payment providers for their balances now. */
     HttpApiEndpoint.post("refreshBalances", "/balances/refresh", { error }).annotate(NeedsOfStaff, "billing.balances"),
     /** The customers who have credit, with what gave it to them and what takes it next. */
     HttpApiEndpoint.get("creditHoldings", "/credit", { query: CreditHoldingFilter, success: CreditHoldings, error }),

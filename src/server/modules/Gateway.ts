@@ -11,7 +11,7 @@ import type { DateTime, Effect, Redacted } from "effect";
 import type { Headers } from "effect/http";
 
 import type { Address } from "#domain/Address";
-import type { Balance } from "#domain/Balances";
+import type { Holdings } from "#domain/Balances";
 import type { Payee } from "#domain/BankTransfers";
 import type { Evidence } from "#domain/Disputes";
 import type { CustomerId, PayableId } from "#domain/Ids";
@@ -278,8 +278,8 @@ export interface Abilities {
   readonly accept?: (dispute: string) => Effect.Effect<ReadonlyArray<Event>, ModuleError>;
   /** Where staff answer disputes at the processor, if they do so there. */
   readonly disputesPage?: URL;
-  /** What it holds for the operator now, in each currency. */
-  readonly balance?: Effect.Effect<ReadonlyArray<Balance>, ModuleError>;
+  /** What it holds for the operator now, in each currency, and what of it is not ready to be paid out. */
+  readonly balance?: Effect.Effect<Holdings, ModuleError>;
 }
 
 /** A processor, opened with the account of the operator. */

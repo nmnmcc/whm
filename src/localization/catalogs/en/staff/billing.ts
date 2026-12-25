@@ -385,14 +385,28 @@ export const billing = {
   },
   balances: {
     refresh: "Refresh",
-    asOf: "As of",
     currency: "Currency",
     available: "Available",
+    /** What customers have paid and what can be paid out only later. */
+    inTransit: "In transit",
+    /** What the provider keeps back, for a dispute for the most part. */
+    held: "Held",
     total: "Total",
-    notTold: "Unknown",
+    /** When the provider sends money to the bank account of the operator. */
+    payout: "Next payout",
+    /** The operator takes the money out at the provider. */
+    manual: "Manual",
     nothing: "No balance",
     none: "No payment provider with a balance",
-    untold: (problem: string) => `No answer: ${problem}`,
+    untold: (name: string, problem: string) => `${name}, no answer: ${problem}`,
+    moves: "In transit and held",
+    provider: "Provider",
+    kind: "Type",
+    source: "Source",
+    payment: (name: string) => `Payment, ${name}`,
+    dispute: (name: string) => `Dispute, ${name}`,
+    gross: "Gross",
+    net: "Net",
   },
   payouts: {
     title: (amount: string) => `Payout of ${amount}`,

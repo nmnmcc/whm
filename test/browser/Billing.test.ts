@@ -91,7 +91,7 @@ layer(services, {
       yield* asked(() => page.waitForURL("**/transfers/**"));
       const id = InvoiceId.make(String.replace(/^.*\/transfers\/|\/.*$/gu, "")(new URL(page.url()).pathname));
       const standing = Effect.map(staffBilling.invoice({ params: { id } }), Struct.pick(["status", "credit", "hold"]));
-      assert.deepStrictEqual(yield* standing, { status: "unpaid", credit: Amount.make(1500), hold: null });
+      assert.deepStrictEqual(yield* standing, { status: "unpaid", credit: Amount.make(500), hold: null });
       yield* asked(() => page.locator("main").getByRole("img").waitFor());
       yield* asked(() => page.locator("main .button-main").click());
       yield* asked(() => page.locator("main .head .status").waitFor());

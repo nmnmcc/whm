@@ -222,7 +222,7 @@ export const StaffBillingLive = HttpApiBuilder.group(Api, "staffBilling", (handl
     declineRequest: ({ params, payload }) =>
       operation(PayoutRequests.withOwnerOf(params.id)(PayoutRequests.decline(params.id, payload))),
     balances: () => Balances.list,
-    refreshBalances: () => Balances.forget,
+    refreshBalances: () => Balances.refresh,
     creditHoldings: ({ query }) => inquiry(Credits.list(query)),
     creditSums: () => inquiry(Credits.sums),
     creditMoves: ({ query }) => inquiry(Credits.changes(query)),

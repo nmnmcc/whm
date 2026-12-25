@@ -1836,7 +1836,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
     }),
   });
   // Lena says herself what her credit is used for. She was given something for the trouble, and wants to have most of it on
-  // her bank account.
+  // her bank account. What is left is less than any of her invoices, so that there is always a rest to pay.
   const charging = Struct.omit(yield* visitor.customer.billing.charging(), ["currency"]);
   yield* visitor.customer.billing.chooseCharging({ payload: { ...charging, usesCredit: false } });
   yield* office.staff.staffBilling.adjustCredit({
@@ -1844,7 +1844,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
     payload: yield* given(CreditChange, {
       _tag: "Given",
       cause: "compensation",
-      amount: 3500,
+      amount: 2500,
       note: "Für den Ausfall am Wochenende",
       notify: true,
     }),

@@ -1130,12 +1130,27 @@ is for several invoices, record it in **Billing → Payments**.
 
 ### What the providers hold
 
-**Billing → Credit and corrections → Payment providers** shows what Stripe and PayPal hold for you in each currency: in all, and
-what can be paid out now. It needs the permission **See the balances at payment providers**. Each provider is asked at
-most once a quarter of an hour, so what is shown can be that old; **Refresh** asks at once. Stripe counts what is still
-on its way to you in the total. PayPal says that a balance can take up to three hours to appear, tells it only to an app
-that may use its Transaction Search API, and does not always tell what is available. What a provider answers instead is
-shown in its words.
+**Billing → Credit and corrections → Payment providers** shows what Stripe and PayPal hold for you in each currency, and when it
+goes to your bank account. It needs the permission **See the balances at payment providers**. Each provider is asked at
+most once a quarter of an hour, and the time beside its name says when it last answered; **Refresh** asks at once. If a
+provider does not answer, what it told the last time stays, and what it says instead is shown above it in its words.
+
+| Column          | What it is                                                                                              |
+| --------------- | ------------------------------------------------------------------------------------------------------- |
+| **Available**   | What can be paid out now                                                                                |
+| **In transit**  | What customers have paid and what can be paid out only later                                            |
+| **Held**        | At Stripe what open disputes have taken out of the balance, below zero. At PayPal what it withholds     |
+| **Total**       | All of it                                                                                               |
+| **Next payout** | The day on which Stripe next pays out by its schedule, or **Manual** if you take the money out yourself |
+
+A dash stands where the provider does not tell. Under **In transit and held** is each payment at Stripe that cannot be paid
+out yet and each dispute that holds money, with the fee and a link to it in wsctl. Whoever may not see disputes sees
+of those only the reference.
+
+A restricted key of Stripe has to be able to read the balance, its transactions, its settings and disputes. Without the
+first there is no balance at all, and without one of the others only what comes from it is missing.
+PayPal says that a balance can take up to three hours to appear, and tells it only to an app that may use its Transaction
+Search API.
 
 ### If notifications do not arrive
 

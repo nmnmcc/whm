@@ -22,6 +22,7 @@ import { Schema } from "effect";
 
 import type { Address } from "#domain/Address";
 import * as Amount from "#domain/Amount";
+import { Holdings } from "#domain/Balances";
 import { Plan, Worth } from "#domain/Billables";
 import { Charge } from "#domain/Charge";
 import { Choices } from "#domain/Choice";
@@ -1286,6 +1287,23 @@ export const disputes = snakeCase.table(
     index().on(t.transactionId),
     index("disputes_searchable").using("gin", sql`${searchable.dispute(t)} gin_trgm_ops`),
     check("disputes_amount", sql`${t.amount} > 0`),
+  ],
+);
+
+/** What each payment provider told of what it holds when it was last asked, which stays when it does not answer. */
+export const providerBalances = snakeCase.table(
+  "provider_balances",
+  {
+    gateway: text().$type<GatewayName>().primaryKey(),
+    askedAt: instant().notNull(),
+    holdings: json(Holdings),
+    toldAt: instant(),
+    /** Why it did not answer the last time, in its own words. */
+    problem: text(),
+  },
+  (t) => [
+    check("provider_balances_told", sql`(${t.holdings} is null) = (${t.toldAt} is null)`),
+    check("provider_balances_answer", sql`${t.holdings} is not null or ${t.problem} is not null`),
   ],
 );
 
