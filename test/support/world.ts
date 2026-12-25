@@ -1659,15 +1659,17 @@ export const leaveLease = (subject: string, minutesAgo: number) =>
   );
 
 /** Makes the installation ready with its first administrator, who may do everything. */
-export const installed = (admin: Parameters<typeof Installations.install>[0]["admin"]) =>
+export const installed = (
+  administrator: Omit<Parameters<typeof Installations.install>[0]["administrator"], "language">,
+) =>
   Effect.gen(function* () {
     const id = yield* Installations.install({
       companyName: "Analytical Hosting",
-      companyAddress: null,
+      companyTaxId: "",
       language: "en",
       timeZone: "Europe/London",
       currency: usd,
-      admin,
+      administrator: { ...administrator, language: "en" },
     });
     return { _tag: "Admin", id: Option.getOrThrow(id) } satisfies Person;
   });

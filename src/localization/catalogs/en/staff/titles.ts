@@ -5,6 +5,7 @@ export const titles = {
   Done: "Done",
   SignIn: "Sign in",
   Recover: "Recover sign-in",
+  ChoosePassword: "Staff account",
   Installation: "Set up wsctl",
   Search: "Search",
   Profile: "Profile",

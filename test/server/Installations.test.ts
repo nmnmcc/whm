@@ -1,18 +1,25 @@
 /** How a new installation is set up in a browser, by whoever reads what the server writes. */
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Fiber, Layer, Option, Predicate, Redacted, type Schema, String } from "effect";
+import { Array, Effect, Fiber, Layer, Option, Predicate, Redacted, Schema, String } from "effect";
 import { HttpRouter, HttpServer, HttpServerRequest, HttpServerResponse } from "effect/http";
 import { TestClock, TestConsole } from "effect/testing";
 
 import { staffCookie } from "#domain/api/Access";
+import { Company } from "#domain/Installation";
+import type { PasskeyCreated } from "#domain/Passkeys";
+import { Email } from "#domain/Text";
+import { Actor } from "#server/Actor";
 import { Database } from "#server/database/Database";
+import * as Entrance from "#server/Entrance";
 import { Assets } from "#server/http/Assets";
 import { Backend } from "#server/http/Backend";
 import * as Pages from "#server/http/Pages";
 import * as Installations from "#server/Installations";
 import { inquiry, Office } from "#server/Operation";
+import * as Sessions from "#server/Sessions";
 
 import { jsonOf, origin, send } from "../support/calls.ts";
+import * as Device from "../support/device.ts";
 import { only } from "../support/program.ts";
 import * as World from "../support/world.ts";
 
@@ -31,16 +38,23 @@ const home = {
   sortingCode: "",
   lines: ["千代田1-1"],
 };
-const given = {
+const company = {
   companyName: "葵ホスティング",
   companyAddress: home,
+  companyTaxId: "T1234567890123",
   language: "ja",
   timeZone: "Asia/Tokyo",
   currency: "JPY",
-  admin: { name: "Ada", email: "ada@example.com", password: "correct horse battery staple" },
+  vatRate: 10_000,
 };
-const follow = (token: string, company: Readonly<Record<string, Schema.Json>> = given) =>
-  send("/api/installation", { method: "POST", body: { ...company, token } });
+const decodeCompany = Schema.decodeUnknownEffect(Company);
+const ada = { name: "Ada", email: "ada@example.com", language: "en" };
+const password = "correct horse battery staple";
+const given = { company, administrator: { ...ada, key: { password } } };
+const post = (path: string, body: Readonly<Record<string, Schema.Json>>) =>
+  send(`/api/installation${path}`, { method: "POST", body });
+const follow = (token: string, installation: Readonly<Record<string, Schema.Json>> = given) =>
+  post("", { ...installation, token });
 
 /** What ends the links that the server has given out so far. */
 const tokens = Effect.map(
@@ -56,8 +70,7 @@ const inviting = Effect.gen(function* () {
   while (Array.isReadonlyArrayEmpty(yield* tokens)) yield* TestClock.withLive(Effect.sleep("5 millis"));
   return running;
 });
-const isOpen = (token: string) =>
-  Effect.flatMap(send(`/api/installation?token=${token}`), (answer) => Effect.promise(() => answer.json()));
+const linkOf = (token: string) => Effect.flatMap(send(`/api/installation?token=${token}`), jsonOf);
 
 /** A page as a browser gets it. */
 const page = Effect.fnUntraced(function* (path: string, cookie = "") {
@@ -77,26 +90,35 @@ layer(services, { buildPerTest: true })("A new installation", (test) => {
       const before = yield* page("/");
       assert.strictEqual(before.status, 503);
       assert.include(yield* textOf(before), "wsctl is not set up yet");
-      assert.isTrue(yield* isOpen(token));
+      World.isWith(yield* linkOf(token), { _tag: "Open" });
 
-      const wrong = yield* follow(token, { ...given, companyAddress: { ...home, area: "Berlin" } });
+      const wrong = yield* follow(token, {
+        ...given,
+        company: { ...company, companyAddress: { ...home, area: "Berlin" } },
+      });
       World.isWith(yield* jsonOf(wrong), { _tag: "Refused", rule: "address_area_unknown" });
       const answers = yield* Effect.all([follow(token), follow(token)], { concurrency: 2 });
       assert.sameMembers(
         Array.map(answers, ({ status }) => status),
-        [204, 409],
+        [200, 409],
       );
       const cookies = Array.flatMap(answers, ({ headers }) => headers.getSetCookie());
       const cookie = only(Array.filter(cookies, String.startsWith(`${staffCookie.key}=`)));
       const [session] = String.split(";")(cookie);
       assert.strictEqual((yield* page("/admin/first-steps", session)).status, 200);
       const { settings } = yield* inquiry(Office);
-      World.isWith(settings, { companyName: "葵ホスティング", language: "ja" });
+      World.isWith(settings, {
+        companyName: "葵ホスティング",
+        companyTaxId: "T1234567890123",
+        language: "ja",
+        taxes: true,
+      });
       assert.strictEqual(settings.companyAddress?.country, "JP");
       const { read } = yield* Database;
-      assert.strictEqual(only(yield* read.query.admins.findMany()).email, "ada@example.com");
+      World.isWith(only(yield* read.query.admins.findMany()), { email: "ada@example.com", language: "en" });
+      World.isWith(only(yield* read.query.taxRules.findMany()), { country: "JP", area: null, level: 1, rate: 10_000 });
 
-      assert.isFalse(yield* isOpen(token));
+      assert.deepStrictEqual(yield* linkOf(token), { _tag: "Done" });
       World.isWith(yield* jsonOf(yield* follow(token)), { _tag: "Refused", rule: "link_expired" });
       assert.strictEqual((yield* page("/")).status, 200);
       yield* TestClock.adjust("1 hour");
@@ -110,13 +132,13 @@ layer(services, { buildPerTest: true })("A new installation", (test) => {
       yield* inviting;
       const [first = ""] = yield* tokens;
       yield* TestClock.adjust("59 minutes");
-      assert.isTrue(yield* isOpen(first));
+      World.isWith(yield* linkOf(first), { _tag: "Open", until: "2025-01-15T13:00:00.000Z" });
       yield* TestClock.adjust("1 minute");
       while ((yield* tokens).length < 2) yield* TestClock.withLive(Effect.sleep("5 millis"));
-      assert.isFalse(yield* isOpen(first));
+      assert.deepStrictEqual(yield* linkOf(first), { _tag: "Over", since: "2025-01-15T13:00:00.000Z" });
       World.isWith(yield* jsonOf(yield* follow(first)), { _tag: "Refused", rule: "link_expired" });
       const [, second = ""] = yield* tokens;
-      assert.isTrue(yield* isOpen(second));
+      World.isWith(yield* linkOf(second), { _tag: "Open" });
     }),
   );
 
@@ -126,12 +148,64 @@ layer(services, { buildPerTest: true })("A new installation", (test) => {
       const [until, mark = ""] = String.split(".")(only(yield* tokens));
       const later = `${Number(until) + 1}.${mark}`;
       for (const token of [later, `${until}.`, `${until}.${String.slice(1)(mark)}`, until, ".", "x", "%2E"]) {
-        assert.isFalse(yield* Installations.isOpenTo(Redacted.make(token)), token);
+        assert.deepStrictEqual(yield* Installations.linkOf(Redacted.make(token)), { _tag: "Over", since: null }, token);
       }
-      assert.isTrue(yield* Installations.isOpenTo(Redacted.make(`${until}.${mark}`)));
-      assert.strictEqual((yield* follow(later)).status, 409);
+      World.isWith(yield* Installations.linkOf(Redacted.make(`${until}.${mark}`)), { _tag: "Open" });
+      const said = yield* Effect.all([
+        follow(later),
+        post("/administrator", { token: later, administrator: { ...ada, password } }),
+        post("/passkey", { token: later, name: ada.name, email: ada.email }),
+      ]);
+      assert.deepStrictEqual(
+        Array.map(said, ({ status }) => status),
+        [409, 409, 409],
+      );
       const { read } = yield* Database;
       assert.isTrue(Option.isNone(Option.fromUndefinedOr(yield* read.query.admins.findFirst())));
     }),
+  );
+
+  test.effect("says of a bad password before it asks for the company", () =>
+    Effect.gen(function* () {
+      yield* inviting;
+      const token = only(yield* tokens);
+      const examined = (chosen: string | null) =>
+        post("/administrator", { token, administrator: { ...ada, password: chosen } });
+      World.isWith(yield* jsonOf(yield* examined("QwertyUiop1234567890")), { rule: "password_leaked" });
+      assert.strictEqual((yield* examined(password)).status, 204);
+      assert.strictEqual((yield* examined(null)).status, 204);
+      const { read } = yield* Database;
+      assert.isTrue(Option.isNone(Option.fromUndefinedOr(yield* read.query.admins.findFirst())));
+    }),
+  );
+
+  test.effect("gives its first administrator recovery codes for the passkey that they choose", () =>
+    Effect.gen(function* () {
+      yield* inviting;
+      const token = Redacted.make(only(yield* tokens));
+      const whose = { token, name: ada.name, email: Email.make(ada.email) };
+      const device = Device.make("laptop");
+      const other = Device.make("tablet");
+      const installed = Effect.fnUntraced(function* (passkey: PasskeyCreated) {
+        const input = yield* decodeCompany(company);
+        const administrator = { ...ada, email: whose.email, language: "en", key: { passkey } } as const;
+        return yield* Installations.follow({ token, company: input, administrator }).pipe(Effect.result);
+      });
+      const refused = yield* installed(
+        other.create({ ...(yield* Installations.proposePasskey(whose)), challenge: "bWFkZSB1cA" }),
+      );
+      World.isWith(yield* Effect.flip(Effect.fromResult(refused)), { rule: "passkey_refused" });
+      const { codes, token: session } = yield* Effect.fromResult(
+        yield* installed(device.create(yield* Installations.proposePasskey(whose))),
+      );
+      assert.lengthOf(codes, 10);
+      World.isWith(Option.getOrUndefined(yield* Sessions.staffOf(session, "")), { name: "Ada", permissions: ["all"] });
+      const { read } = yield* Database;
+      const boss = only(yield* read.query.admins.findMany({ with: { passkeys: true } }));
+      assert.isNull(boss.passwordHash);
+      assert.lengthOf(boss.passkeys, 1);
+      const shown = device.show(yield* Entrance.requestPasskey("staff"));
+      yield* Entrance.signInWithPasskey("staff", shown);
+    }).pipe(Effect.provideService(Actor, { _tag: "Guest", ip: "198.51.100.7" })),
   );
 });

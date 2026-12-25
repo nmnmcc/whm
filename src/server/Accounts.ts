@@ -65,7 +65,6 @@ import {
 } from "#domain/Vocabulary";
 
 import { Actor, asThemselves, columns } from "./Actor.ts";
-import { Arrival } from "./Arrivals.ts";
 import { dayIn } from "./Books.ts";
 import * as Credentials from "./Credentials.ts";
 import * as CustomFields from "./CustomFields.ts";
@@ -101,7 +100,6 @@ import * as SignIns from "./SignIns.ts";
 import * as Store from "./Store.ts";
 import * as TaxIds from "./TaxIds.ts";
 import * as Users from "./Users.ts";
-import { wordingFor } from "./Wording.ts";
 
 const { currencies, customerGroups, customers, domains, invoices, services, sessions } = tables;
 
@@ -200,17 +198,12 @@ export const register = Effect.fn("Accounts.register")(function* (
   const passwordHash = "password" in key ? yield* NewPasswords.hash(key.password, Option.none()) : null;
   return yield* operation(
     Effect.gen(function* () {
-      const { now: verifiedAt, settings } = yield* Office;
-      const { device } = yield* Arrival;
+      const { now: verifiedAt } = yield* Office;
       yield* SignIns.take(token, "new_account");
       const { person } = yield* welcome({ ...values, email }, { id, passwordHash, verifiedAt });
-      const { messages } = wordingFor({ language: values.language, region: null, timeZone: null }, settings);
-      // Nobody is asked what to call their first passkey, so it is known by the device that made it.
       const codes =
         "passkey" in key
-          ? yield* SecondSteps.keepPasskey(person, { name: messages.device(device), created: key.passkey }).pipe(
-              asThemselves(person, ip),
-            )
+          ? yield* SecondSteps.keepFirstPasskey(person, values.language, key.passkey).pipe(asThemselves(person, ip))
           : [];
       return { codes, token: yield* Sessions.begin(person, ["mail"]) };
     }),

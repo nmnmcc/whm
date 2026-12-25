@@ -6,6 +6,7 @@ import * as schema from "./schema/index.ts";
 export const relations = defineRelations(schema, (r) => ({
   admins: {
     role: r.one.roles({ from: r.admins.roleId, to: r.roles.id, optional: false }),
+    maker: r.one.admins({ from: r.admins.madeById, to: r.admins.id }),
     portrait: r.one.portraits({ from: r.admins.id, to: r.portraits.adminId }),
     departments: r.many.departments({
       from: r.admins.id.through(r.adminDepartments.adminId),

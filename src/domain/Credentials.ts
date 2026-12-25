@@ -1,12 +1,11 @@
 /** What people type to sign in and to change how they do. */
 import { Array, Schema } from "effect";
 
-import { Realm } from "./Access.ts";
 import { Language } from "./Language.ts";
 import { PasskeyCreated, PasskeyProof, PasskeyRequest, PasskeyView } from "./Passkeys.ts";
 import { NewPassword, Password, RecoveryCodes, SecondCode, TotpCode } from "./Password.ts";
 import { expects, secretly } from "./Problem.ts";
-import { Email } from "./Text.ts";
+import { Email, Line } from "./Text.ts";
 import { CodePurpose, SignInNotice, SignInWay } from "./Vocabulary.ts";
 
 export const SignIn = Schema.Struct({ email: Email, password: Password });
@@ -153,9 +152,27 @@ export const PasswordReset = Schema.Struct({
 });
 export type PasswordReset = typeof PasswordReset.Type;
 
-/** Where somebody signs in who has chosen a password, and how far they are with that. */
-export const ResetAnswer = Schema.Struct({ realm: Realm, answer: SignInAnswer });
-export type ResetAnswer = typeof ResetAnswer.Type;
+/** What the link from a mail does for one of the staff. */
+export const StaffLink = Schema.TaggedUnion({
+  /** It lets somebody new accept the account that was made for them. */
+  Invitation: {
+    email: Email,
+    name: Schema.String,
+    role: Schema.String,
+    /** Who has made the account, if they are still there. */
+    madeBy: Schema.NullOr(Schema.String),
+    /** Whether they have to set up a second step besides a password. */
+    needsSecondStep: Schema.Boolean,
+    expiresAt: Schema.DateTimeUtc,
+  },
+  /** It lets somebody choose a new password. */
+  NewPassword: PasswordChoice.fields,
+});
+export type StaffLink = typeof StaffLink.Type;
+
+/** How somebody new among the staff accepts their account. */
+export const Joining = Schema.Struct({ token: LinkToken, name: Line, key: FirstKey });
+export type Joining = typeof Joining.Type;
 
 export const PasswordChange = Schema.Struct({ password: NewPassword });
 

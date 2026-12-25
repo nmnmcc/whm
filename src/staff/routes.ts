@@ -211,6 +211,8 @@ export const StaffRoute = Route.union({
   Recover: Route.make("/admin/password", {
     search: { next: text, way: Schema.optionalKey(Schema.Literals(["link", "code"])) },
   }),
+  /** Where the link from a mail leads with which one of the staff accepts their account, or chooses a new password. */
+  ChoosePassword: Route.make("/admin/password/:token", { params: { token: Schema.String } }),
   Installation: Route.make("/admin/installation/:token", { params: { token: Schema.String } }),
 
   Profile: Route.make("/admin/profile"),
@@ -890,6 +892,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Done: "any",
   SignIn: "any",
   Recover: "any",
+  ChoosePassword: "any",
   Installation: "any",
   Search: "any",
   Profile: "any",
@@ -1138,6 +1141,6 @@ const isOfCustomer = Schema.is(
 );
 export const customerOn = (route: StaffRoute): CustomerId | null => (isOfCustomer(route) ? route.params.id : null);
 
-const entrances: ReadonlyArray<Tag> = ["SignIn", "Recover", "Installation"];
+const entrances: ReadonlyArray<Tag> = ["SignIn", "Recover", "ChoosePassword", "Installation"];
 export const isEntrance = ({ _tag }: StaffRoute): boolean => Array.contains(entrances, _tag);
 export const isOpen = isEntrance;

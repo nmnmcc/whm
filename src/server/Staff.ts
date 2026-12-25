@@ -137,11 +137,37 @@ const assign = Effect.fnUntraced(function* (adminId: AdminId, departments: Reado
 export const add = Effect.fn("Staff.add")(function* ({ departments, ...values }: AdminInput) {
   const writer = yield* Writer;
   yield* roleOf(values.roleId);
-  const { id } = yield* known(first(writer.insert(admins).values(values).returning({ id: admins.id })));
+  const actor = yield* Actor;
+  const madeById = actor._tag === "Admin" ? actor.id : null;
+  const { id } = yield* known(
+    first(
+      writer
+        .insert(admins)
+        .values({ ...values, madeById })
+        .returning({ id: admins.id }),
+    ),
+  );
   yield* assign(id, departments);
   yield* adminSaved(values.name);
   if (!values.disabled) yield* Credentials.invite(personOf(id));
   return id;
+});
+
+/** What somebody reads of the account that was made for them. */
+export const invited = Effect.fnUntraced(function* (id: AdminId) {
+  const { read } = yield* Database;
+  const { maker, name, role } = yield* known(
+    read.query.admins.findFirst({ where: { id }, with: { role: true, maker: { columns: { name: true } } } }),
+  );
+  return { name, role: role.name, madeBy: maker?.name ?? null };
+});
+
+/** Has somebody say themselves what they are called. Answers in which language they read. */
+export const rename = Effect.fnUntraced(function* (id: AdminId, name: string) {
+  const writer = yield* Writer;
+  const renamed = writer.update(admins).set({ name }).where(eq(admins.id, id));
+  const { language } = yield* known(first(renamed.returning({ language: admins.language })));
+  return language;
 });
 
 export const edit = Effect.fn("Staff.edit")(function* (id: AdminId, { departments, ...values }: AdminInput) {

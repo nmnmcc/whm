@@ -8,7 +8,7 @@ import { isRefusal } from "#components/Failure";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Words } from "#components/Words";
-import { LinkToken, PasswordChoice, PasswordReset, ResetAnswer } from "#domain/Credentials";
+import { LinkToken, PasswordChoice, PasswordReset, SignInAnswer } from "#domain/Credentials";
 
 import { ChoosePassword } from "./Begun.ts";
 import { Step } from "./Step.ts";
@@ -21,7 +21,7 @@ const PasswordForm = Form.make("NewPasswordForm", {
     isRefusal(failure, "password_short", "password_leaked", "password_used") ? Form.at(whole, "password") : null,
 });
 
-const Events = UiSchema.TaggedEnum({ Chosen: { result: Schema.toType(ResetAnswer) } });
+const Events = UiSchema.TaggedEnum({ Chosen: { answer: Schema.toType(SignInAnswer) } });
 
 export const NewPassword = Html.component({
   name: "NewPassword",
@@ -71,7 +71,7 @@ export const NewPassword = Html.component({
                 subject: null,
                 initial: { token, password: Redacted.make(""), endsOthers: true },
               },
-              onEmit: { Sent: ({ result }) => Events.Chosen({ result }) },
+              onEmit: { Sent: ({ result }) => Events.Chosen({ answer: result }) },
               view: (form) => {
                 const fields = Fields.of(h, words, form, "rows");
                 return fields.form(

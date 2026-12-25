@@ -13,6 +13,9 @@ export const pages = {
   Done: Component.lazy("Done", () => import("./pages/overview/Done.ts").then((file) => file.Done)),
   SignIn: Component.lazy("SignIn", () => import("./pages/entrance/SignIn.ts").then((file) => file.SignIn)),
   Recover: Component.lazy("Recover", () => import("./pages/entrance/Recover.ts").then((file) => file.Recover)),
+  ChoosePassword: Component.lazy("ChoosePassword", () =>
+    import("./pages/entrance/ChoosePassword.ts").then((file) => file.ChoosePassword),
+  ),
   Installation: Component.lazy("Installation", () =>
     import("./pages/entrance/Installation.ts").then((file) => file.Installation),
   ),
@@ -411,6 +414,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     Done: (route) => pages.Done(h, of(route)),
     SignIn: (route) => pages.SignIn(h, of(route)),
     Recover: (route) => pages.Recover(h, of(route)),
+    ChoosePassword: (route) => pages.ChoosePassword(h, of(route)),
     Installation: (route) => pages.Installation(h, of(route)),
     Profile: (route) => pages.Profile(h, of(route)),
     Security: (route) => pages.Security(h, of(route)),

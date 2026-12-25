@@ -158,7 +158,10 @@ const linkWith = Effect.fnUntraced(function* (
   const { now } = yield* Office;
   const { digest, token } = yield* Tokens.make;
   yield* writer.insert(tokens).values({ ...subject, digest, purpose, expiresAt: DateTime.addDuration(now, validFor) });
-  return Redacted.make((yield* Site.tokenPage(purpose, token)).href);
+  // Staff have nothing but their passwords by mail.
+  const isOfStaff = Predicate.isNotNullish(subject.adminId);
+  const { href } = yield* isOfStaff ? Site.staffPasswordPage(token) : Site.tokenPage(purpose, token);
+  return Redacted.make(href);
 });
 
 /**

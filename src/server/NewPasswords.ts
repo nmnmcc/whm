@@ -26,6 +26,15 @@ const hashesOf = Effect.fnUntraced(function* (login: Logins.Login) {
   );
 });
 
+/** Refuses a password that is easily guessed. */
+export const judge = Effect.fn("NewPasswords.judge")(function* (password: Redacted.Redacted) {
+  const leaks = yield* Leaks;
+  const { settings } = yield* office;
+  if (Redacted.value(password).length < settings.passwordLength) return yield* refuse("password_short");
+  const isLeaked = (yield* leaks.isKnown(password)) || (settings.askForLeaks && (yield* leaks.isReported(password)));
+  return isLeaked ? yield* refuse("password_leaked") : undefined;
+});
+
 /**
  * Hashes a password that someone wants to have from now on, unless it is one that
  * is easily guessed or that they had.
@@ -35,11 +44,7 @@ export const hash = Effect.fn("NewPasswords.hash")(function* (
   before: Option.Option<Logins.Login>,
 ) {
   const passwords = yield* Passwords;
-  const leaks = yield* Leaks;
-  const { settings } = yield* office;
-  if (Redacted.value(password).length < settings.passwordLength) return yield* refuse("password_short");
-  const isLeaked = (yield* leaks.isKnown(password)) || (settings.askForLeaks && (yield* leaks.isReported(password)));
-  if (isLeaked) return yield* refuse("password_leaked");
+  yield* judge(password);
   const hashes = yield* Option.match(before, {
     onNone: () => Effect.succeed([]),
     onSome: (login) => inquiry(hashesOf(login)),

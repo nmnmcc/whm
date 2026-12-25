@@ -1,4 +1,4 @@
-/** Where the link from a mail leads with which someone chooses a password. Staff choose theirs here as well. */
+/** Where the link from a mail leads with which a customer chooses a password. */
 import { Redacted, Schema } from "effect";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -9,9 +9,8 @@ import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { shared } from "#components/SharedClient";
 import { Words } from "#components/Words";
-import { ResetAnswer } from "#domain/Credentials";
+import { SignInAnswer } from "#domain/Credentials";
 import { NewPassword } from "#entrance/NewPassword";
-import { StaffRoute } from "#staff/routes";
 
 import { CustomerRoute } from "../../routes.ts";
 
@@ -22,11 +21,7 @@ class GetChoice extends UiHttpApi.QueryService<GetChoice>()("customer/GetChoice"
   staleTime: "Infinity",
 }) {}
 
-const Message = UiSchema.TaggedEnum({ Chosen: { result: Schema.toType(ResetAnswer) } });
-
-/** Where each side goes on: with its first page, or with the second step. */
-const home = { customer: CustomerRoute.Home.href(), staff: StaffRoute.Queue.href() };
-const door = { customer: CustomerRoute.SignIn.href(), staff: StaffRoute.SignIn.href() };
+const Message = UiSchema.TaggedEnum({ Chosen: { answer: Schema.toType(SignInAnswer) } });
 
 export const ChoosePassword = Html.component({
   name: "ChoosePasswordPage",
@@ -44,8 +39,11 @@ export const ChoosePassword = Html.component({
   .make({
     init: () => null,
     update: {
-      Chosen: ($, { result: { answer, realm } }) =>
-        $.run(Leave.make({ to: (answer._tag === "Entered" ? home : door)[realm] }).pipe(Command.asNoop)),
+      // They are in, or go on with the second step.
+      Chosen: ($, { answer }) => {
+        const next = answer._tag === "Entered" ? CustomerRoute.Home : CustomerRoute.SignIn;
+        return $.run(Leave.make({ to: next.href() }).pipe(Command.asNoop));
+      },
     },
     view: (h) => {
       const { words } = h.reads;

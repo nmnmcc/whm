@@ -379,7 +379,7 @@ address has to be in the list when you save it. If your networks change and nobo
 [command line](operating.md#locked-out) helps.
 
 **Links** in mails work once: for an hour to choose a password, for a day to confirm an address, for seven days to accept an
-invitation or to take the change of an address back. A link from a portal works for five minutes. Whoever opens it once more sees
+invitation or an account that somebody has made, or to take the change of an address back. A link from a portal works for five minutes. Whoever opens it once more sees
 when and with what it was used, until the next night.
 
 Neither the log of wsctl nor its traces have what lets somebody in with such an address, or what stands behind its question
