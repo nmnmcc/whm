@@ -16,7 +16,8 @@ Two tabs can show two accounts. Each page has its account in its address, as `?a
 it reads or changes, so choosing another account in one tab changes nothing in the next one. Links in mails have it too and open the
 account that the mail is about. It lets nobody in: whoever follows such a link signs in as who they are, and an account that is
 not theirs is not found. A page never goes on in another account than its own, not even when they are taken out of that.
-An address without an account opens the one that was opened last.
+An address without an account opens the one that was opened last. A page to which another website has sent the browser does
+not count for that, so no other site chooses in which account somebody goes on.
 
 **Members** are the other people who get into an account, and **contacts** those who only get copies of its mails. In
 **Members**, **Add member** asks for an e-mail address, for what the member may do, and how far. wsctl sends an invitation

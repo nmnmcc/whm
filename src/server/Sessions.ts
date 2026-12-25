@@ -71,6 +71,12 @@ export const Idle = Context.Reference<Duration.Duration>("wsctl/server/Idle", { 
 /** The account that whoever asks means. If they do not say, it is the one that they chose last. */
 export const Named = Context.Reference<CustomerId | "none" | null>("wsctl/server/Named", { defaultValue: () => null });
 
+/**
+ * Whether whoever asks does so themselves. Another site can send a browser to any address, and the account that such an
+ * address names is shown, but it is none that they have chosen.
+ */
+export const Chosen = Context.Reference<boolean>("wsctl/server/Chosen", { defaultValue: () => false });
+
 /** Whoever did something since then is taken to be still there. */
 export const lately = Effect.map(DateTime.now, DateTime.subtractDuration(Duration.minutes(15)));
 
@@ -296,7 +302,7 @@ export const choose = Effect.fn("Sessions.choose")(function* (
 
 /** Notes which account somebody has opened, for the next page that they open without naming one. */
 export const opened = Effect.fn("Sessions.opened")(function* (token: Redacted.Redacted, { id }: CustomerSession) {
-  if ((yield* Named) !== id) return;
+  if ((yield* Named) !== id || !(yield* Chosen)) return;
   const digest = yield* Tokens.digestOf(token);
   const { transaction } = yield* Database;
   yield* transaction(

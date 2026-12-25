@@ -34,14 +34,17 @@ interface Asked {
   readonly named?: string;
   /** The page on which the link stands. */
   readonly from?: string;
+  /** From where the browser says that it comes, which is the site itself unless something else is said. */
+  readonly comes?: "cross-site" | "none" | "same-origin" | "same-site";
 }
 
 /** What the holder of a session is told who asks for the account: its name, or how they are refused. */
 const asking = Effect.fnUntraced(function* (token: Redacted.Redacted) {
   const answer = yield* HttpRouter.toHttpEffect(Answers.layer);
-  return ({ from, named, path = "/api/account" }: Asked = {}) => {
+  return ({ comes = "same-origin", from, named, path = "/api/account" }: Asked = {}) => {
     const headers = {
       cookie: `${customerCookie.key}=${Redacted.value(token)}`,
+      "sec-fetch-site": comes,
       ...(named === undefined ? {} : { [accountHeader]: named }),
       ...(from === undefined ? {} : { referer: from }),
     };
@@ -97,6 +100,23 @@ layer(services, { buildPerTest: true })("A page about one of several accounts", 
       yield* ask({ path: `/invoices?account=${first}` });
       assert.strictEqual(yield* ask(), "First");
       yield* ask({ path: "/invoices?account=nonsense" });
+      assert.strictEqual(yield* ask(), "First");
+    }).pipe(Effect.scoped),
+  );
+
+  test.effect("is not the one that the next page goes on in because another site has sent the browser there", () =>
+    Effect.gen(function* () {
+      const { ask, choose, first, second } = yield* owner;
+      yield* choose(first);
+      yield* choose(second);
+      const page = `/invoices?account=${first}`;
+      // The page is of that account, as a link in a mail on the web leads there as well. But what somebody chose is theirs.
+      yield* ask({ path: page, comes: "cross-site" });
+      assert.strictEqual(yield* ask(), "Second");
+      yield* ask({ path: page, comes: "same-site" });
+      assert.strictEqual(yield* ask(), "Second");
+      // Whoever opens it themselves, from a bookmark or from a mail outside of the browser, has chosen it.
+      yield* ask({ path: page, comes: "none" });
       assert.strictEqual(yield* ask(), "First");
     }).pipe(Effect.scoped),
   );
