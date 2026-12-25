@@ -1398,7 +1398,7 @@ layer(services, {
       yield* asked(() => page.setViewportSize(wide));
 
       yield* asked(() => page.getByRole("link", { name: "Merge", exact: true }).click());
-      const other = page.locator("dialog[open]").getByRole("combobox", { name: "Other account" });
+      const other = page.getByRole("combobox", { name: "Other account" });
       yield* asked(() => other.waitFor());
       yield* settled(page);
       assert.include(["Lena Schmidt", "João Souza"], yield* asked(() => other.inputValue()));

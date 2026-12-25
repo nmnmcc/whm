@@ -47,7 +47,7 @@ export const Erasing = Html.component({
         view: (form) => {
           const fields = Fields.of(h, words, form);
           return fields.form(
-            h.p.class("notice notice-bad").attr("role", "alert").children(own.goes),
+            h.p.class("notice notice-bad").children(own.goes),
             h.p(own.stays),
             fields.checkbox(fields.cell("withUsers"), { label: own.withUsers }),
             fields.finish(own.submit, StaffRoute.Customer.href({ params: { id } })),

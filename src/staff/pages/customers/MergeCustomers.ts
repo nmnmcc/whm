@@ -346,7 +346,8 @@ export const MergeCustomers = Html.component({
                                   counts(compared),
                                 ),
                         ),
-                      found === null || isApart
+                      // Nobody merges two accounts before both are seen. Without a second one the form says what is missing.
+                      isApart || (found === null && asked !== null)
                         ? Finish(h, words, back, Button(h, { label: own.submit, look: "main", isOff: true }))
                         : fields.finish(own.submit, back),
                     );
