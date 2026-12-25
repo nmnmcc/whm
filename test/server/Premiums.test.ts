@@ -96,7 +96,8 @@ layer(World.layer, { buildPerTest: true })("Names for which the registry wants m
       };
       const quoted = yield* inquiry(Store.quote(cart, guest));
       World.isWith(quoted, { total: 26_400 });
-      World.isWith(quoted.domains[0], { premium: true, renewal: 20_000 });
+      World.isWith(quoted.domains[0], { premium: true });
+      World.isWith(quoted.later[0], { months: 12, amount: 20_000 });
       const forLong = { ...cart, domains: [World.cartDomain("premium.com", { years: 2 })] };
       assert.deepStrictEqual(yield* refusalOf(inquiry(Store.quote(forLong, guest))), [
         "domain_not_offered",
