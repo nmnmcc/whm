@@ -121,7 +121,22 @@ export const mail: Messages["mail"] = {
       subject: "Le compte de {{customer}} a changé de titulaire",
       body: letter(
         "Le compte de {{customer}} chez {{company}} appartient désormais à {{owner}}.",
+        "Les moyens de paiement de l’ancien titulaire sont supprimés. Tant qu’aucun nouveau n’est ajouté, rien n’est prélevé automatiquement et les nouvelles factures sont à régler manuellement.",
         "Si vous ne vous y attendiez pas, veuillez nous contacter immédiatement.",
+      ),
+    },
+    AccountOffered: {
+      subject: "{{owner}} souhaite vous transférer le compte de {{customer}}",
+      body: letter(
+        "{{owner}} souhaite vous transférer le compte de {{customer}} chez {{company}}.",
+        "Il vous appartiendra dès que vous aurez accepté. Vous pouvez accepter ou refuser ici jusqu’au {{until}} :\n{{link}}",
+      ),
+    },
+    OfferDeclined: {
+      subject: "{{invited}} ne reprend pas le compte",
+      body: letter(
+        "{{invited}} ne souhaite pas reprendre le compte de {{customer}} chez {{company}}.",
+        "Le compte vous appartient toujours. Vous pouvez le proposer à un autre membre.",
       ),
     },
     EmailChanged: {
@@ -916,6 +931,7 @@ export const mail: Messages["mail"] = {
   action: {
     accept_invitation: "Accepter l’invitation",
     see_members: "Ouvrir les membres",
+    see_accounts: "Ouvrir les comptes",
     answer: "Répondre",
     check_details: "Vérifier les informations",
     choose_password: "Choisir un mot de passe",

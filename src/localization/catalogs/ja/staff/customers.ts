@@ -317,7 +317,8 @@ export const customers: StaffTexts["customers"] = {
     endPayer: "宛名をアカウント名に戻す",
     handOver: "所有者にする",
     handOverQuestion: (name: string) => `${name} 様を所有者にする`,
-    handOverConsequence: "現在の所有者は全権限を持つ担当者として残り、双方にメールを送信",
+    handOverConsequence:
+      "現在の所有者は全権限を持つ担当者として残り、そのお支払い方法は削除。新しいお支払い方法が追加されるまで自動引き落としは停止。双方にメールを送信",
   },
   taxIds: {
     none: "この番号の照会先なし",

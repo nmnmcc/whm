@@ -42,6 +42,7 @@ test still arrives.
 | Too many wrong passwords                                                  | [As the name says](security.md#wrong-passwords), once in a day at most                                                            |
 | Too many wrong codes for the second step                                  | [The same](security.md#wrong-passwords). Somebody knows the password then, or reads the mails                                     |
 | Sign-in with a new browser                                                | Somebody signed in with a browser that they had not used before                                                                   |
+| Account offered to a member, Offer of an account declined                 | [An owner wants to hand the account over](security.md#who-owns-an-account). The first goes to the member, the second to the owner |
 | Address of the account changed, New owner of the account                  | As the names say                                                                                                                  |
 | Order confirmation                                                        | An order was placed                                                                                                               |
 | New invoice                                                               | An invoice was issued on which something is left to pay                                                                           |

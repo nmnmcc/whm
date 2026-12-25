@@ -6,7 +6,8 @@ import {
   AccountView,
   ContactDetails,
   ContactView,
-  Handover,
+  HandoverOffer,
+  HandoverView,
   Invitation,
   MailChoice,
   Members,
@@ -184,8 +185,15 @@ export class OwnershipApi extends HttpApiGroup.make("ownership")
   .add(
     /** Changes where everything about the account is sent. */
     HttpApiEndpoint.put("changeEmail", "/account/email", { payload: EmailChange, error }).middleware(Confirmed),
-    /** Gives the account to a contact. The one who had it becomes a contact. */
-    HttpApiEndpoint.put("handOver", "/account/owner", { payload: Handover, error }).middleware(Confirmed),
+    /** To whom the account can be handed over, what follows from that, and to whom it is offered now. */
+    HttpApiEndpoint.get("handover", "/account/handover", { success: HandoverView, error }),
+    /**
+     * Offers the account to a member, in place of an offer from before. They are its owner once they accept. The one until
+     * then stays as a member, and their payment methods are deleted.
+     */
+    HttpApiEndpoint.put("offer", "/account/handover", { payload: HandoverOffer, error }).middleware(Confirmed),
+    /** Takes the offer back. The account stays with its owner. */
+    HttpApiEndpoint.delete("withdraw", "/account/handover", { error }),
     /**
      * Says whether the mails of a kind go to the address of the account, if the operator leaves that to customers. What
      * nobody else gets goes there all the same.

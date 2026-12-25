@@ -124,15 +124,15 @@ export class SelfApi extends HttpApiGroup.make("self")
       success: CustomerId,
       error,
     }),
-    /** The invitations to accounts that went to the address of whoever asks, and that can still be accepted. */
+    /** The invitations to accounts that whoever asks can still accept, and the accounts whose owner they are to be. */
     HttpApiEndpoint.get("invitations", "/accounts/invitations", { success: Schema.Array(OwnInvitation), error }),
-    /** Accepts one of these without the link from the mail, and says which account it is. */
+    /** Accepts one of these, and says which account it is. */
     HttpApiEndpoint.post("acceptOwn", "/accounts/invitations/:id/acceptance", {
       params: invitation,
       success: CustomerId,
       error,
     }),
-    /** Declines one of these. Whoever sent it is told. */
+    /** Declines one of these. Whoever has made the offer is told. */
     HttpApiEndpoint.delete("declineOwn", "/accounts/invitations/:id", { params: invitation, error }),
   )
   .annotate(NeedsOfCustomer, "self")

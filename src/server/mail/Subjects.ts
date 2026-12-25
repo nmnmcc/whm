@@ -779,6 +779,17 @@ const abouts = {
     const { name: ownerName } = yield* asked(Effect.succeed(owner ?? undefined));
     return { facts: () => ({ customer: name, owner: ownerName }) };
   }),
+  AccountOffered: Effect.fnUntraced(function* ({ customerId: id, until }) {
+    const { read } = yield* Database;
+    const { name, owner } = yield* asked(read.query.customers.findFirst({ where: { id }, with: { owner: true } }));
+    const { name: ownerName } = yield* asked(Effect.succeed(owner ?? undefined));
+    const { href: link } = yield* Site.accountsPage;
+    return { facts: ({ format }) => ({ customer: name, owner: ownerName, until: format.day(until), link }) };
+  }),
+  OfferDeclined: Effect.fnUntraced(function* ({ customerId, name: invited }) {
+    const customer = yield* nameOfAccount(customerId);
+    return { facts: () => ({ customer, invited }) };
+  }),
   OrderConfirmation: Effect.fnUntraced(function* ({ orderId }) {
     const { invoice, factsOf } = yield* findOrder(orderId);
     const link = Predicate.isNull(invoice) ? "" : (yield* Site.invoicePage(invoice.id)).href;

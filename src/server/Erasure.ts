@@ -618,7 +618,9 @@ const bringAffiliate = Effect.fnUntraced(function* (mergedId: CustomerId, remain
  */
 const makeRoom = Effect.fnUntraced(function* (mergedId: CustomerId, remainingId: CustomerId) {
   const writer = yield* Writer;
-  const { ignoredDuplicates } = tables;
+  const { handovers, ignoredDuplicates } = tables;
+  // Neither was offered to anybody together with the other.
+  yield* writer.delete(handovers).where(inArray(handovers.customerId, [mergedId, remainingId]));
   // Whom they were not the same as is to be asked anew of the one that they are now.
   yield* writer
     .delete(ignoredDuplicates)

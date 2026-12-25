@@ -23,6 +23,8 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     InvitationWanted: "Novo convite para uma conta pedido",
     AddressChanged: "Endereço da conta alterado",
     OwnerChanged: "Novo titular da conta",
+    AccountOffered: "Conta oferecida a um membro",
+    OfferDeclined: "Oferta de uma conta recusada",
     OrderConfirmation: "Confirmação do pedido",
     OrderCancelled: "Pedido cancelado",
     InvoiceCreated: "Nova fatura",

@@ -133,6 +133,10 @@ export const Message = Schema.TaggedUnion({
   AddressChanged: { email: Schema.String },
   /** Goes to both the former owner of an account and the new one. */
   OwnerChanged: { customerId: CustomerId },
+  /** Goes to a member who is to own the account from then on. */
+  AccountOffered: { customerId: CustomerId, until: CalendarDate },
+  /** A member does not want to own the account. */
+  OfferDeclined: { customerId: CustomerId, name: Schema.String },
   OrderConfirmation: { orderId: OrderId },
   /** With what staff have written about it, if anything. */
   OrderCancelled: { orderId: OrderId, message: Schema.String },
@@ -395,6 +399,8 @@ export const kinds: Record<Purpose, MailKind> = {
   NewSignIn: "general",
   AddressChanged: "general",
   OwnerChanged: "general",
+  AccountOffered: "general",
+  OfferDeclined: "general",
   OrderConfirmation: "product",
   OrderCancelled: "product",
   InvoiceCreated: "invoice",

@@ -17,6 +17,7 @@ import * as Currencies from "#server/Currencies";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Erasure from "#server/Erasure";
+import * as Handovers from "#server/Handovers";
 import * as Invoices from "#server/Invoices";
 import type { Gateway } from "#server/modules/Gateway";
 import { ModuleError } from "#server/modules/ModuleError";
@@ -26,6 +27,8 @@ import * as OwnInvoices from "#server/OwnInvoices";
 import * as Payments from "#server/Payments";
 import * as PaymentTokens from "#server/security/PaymentTokens";
 
+import { addMember } from "../support/desk.ts";
+import { charles } from "../support/joining.ts";
 import * as World from "../support/world.ts";
 
 const declined = new ModuleError({ reason: "Refused", detail: "Do not honour." });
@@ -132,6 +135,31 @@ layer(World.layer, { buildPerTest: true })("Automatic charges", (test) => {
         [1, 1, 1],
       );
       assert.isFalse(Array.some(yield* Ref.get(calls), String.startsWith("charge")));
+    }),
+  );
+
+  test.effect("take nothing more from an owner whose account staff gave to somebody else", () =>
+    Effect.gen(function* () {
+      const { calls } = yield* World.Outside;
+      yield* World.setRules({ suspendAfter: null });
+      const [kept, given] = yield* Effect.forEach(["stays", "goes"], (token) =>
+        Effect.tap(renewing(), ({ id }) => World.addPayMethod(id, token)),
+      );
+      assert(kept !== undefined && given !== undefined);
+      yield* World.liveThrough("2025-02-01");
+      const ordered = yield* World.unpaid(given.id);
+      const member = yield* addMember(given.id, { email: charles });
+      yield* World.onAccount(given.id, Handovers.giveNow(member.id));
+      yield* World.work;
+      assert.deepStrictEqual(Array.filter(yield* Ref.get(calls), String.startsWith("forget")), ["forget goes"]);
+
+      // Neither the invoice that was to be charged already nor the one after it is, and both are still to be paid.
+      yield* Effect.forEach(["2025-02-15", "2025-03-01", "2025-03-15"], World.liveThrough);
+      const due = Array.map(yield* World.unpaid(given.id), Struct.get("id"));
+      assert.deepStrictEqual([Array.length(due), due[0]], [2, ordered[0]?.id]);
+      assert.deepStrictEqual(yield* World.unpaid(kept.id), []);
+      const charges = Array.filter(yield* Ref.get(calls), String.startsWith("charge"));
+      assert.strictEqual(Array.length(charges), 2);
     }),
   );
 

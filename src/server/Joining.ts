@@ -3,11 +3,12 @@
  * is enough for either. Whoever signs in with the address to which it went finds the invitation without it.
  */
 import { eq } from "drizzle-orm";
-import { Array, Effect, Predicate, type Redacted } from "effect";
+import { Array, DateTime, Effect, Predicate, type Redacted } from "effect";
 
 import { contactName } from "#domain/Accounts";
+import * as CalendarDate from "#domain/CalendarDate";
 import { NotFound } from "#domain/Errors";
-import type { ContactId, UserId } from "#domain/Ids";
+import type { ContactId, CustomerId, UserId } from "#domain/Ids";
 import type { InvitationAnswer, OwnInvitation } from "#domain/Users";
 
 import { Actor, asThemselves, columns } from "./Actor.ts";
@@ -15,6 +16,7 @@ import * as Credentials from "./Credentials.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as FirstKeys from "./FirstKeys.ts";
+import * as Handovers from "./Handovers.ts";
 import * as Invitations from "./Invitations.ts";
 import * as Logins from "./Logins.ts";
 import { asked, auditAccount, auditPerson, inquiry, Office, operation, withAccount } from "./Operation.ts";
@@ -43,13 +45,16 @@ const join = Effect.fnUntraced(function* (id: UserId, invitation: Invitations.Fo
   return customerId;
 });
 
-/** Lets somebody in who is signed in, and goes on in that account. */
-const comeIn = Effect.fnUntraced(function* (id: UserId, session: Redacted.Redacted, invitation: Invitations.Found) {
-  const customerId = yield* join(id, invitation);
+/** Goes on in an account. One that demands a second step waits until they have set one up. */
+const goOn = Effect.fnUntraced(function* (id: UserId, session: Redacted.Redacted, customerId: CustomerId) {
   const { needsSecondStep } = yield* Sessions.membershipOf(id, customerId);
-  // An account that demands a second step waits until they have set one up.
   if (!needsSecondStep) yield* Sessions.choose(id, session, customerId);
   return customerId;
+});
+
+/** Lets somebody in who is signed in, and goes on in that account. */
+const comeIn = Effect.fnUntraced(function* (id: UserId, session: Redacted.Redacted, invitation: Invitations.Found) {
+  return yield* goOn(id, session, yield* join(id, invitation));
 });
 
 /**
@@ -87,29 +92,38 @@ const ofPerson = Effect.fnUntraced(function* (id: UserId) {
   return yield* Effect.filter(found, Invitations.isOpen);
 });
 
+const isMember = Effect.fnUntraced(function* (userId: UserId, id: ContactId) {
+  const { read } = yield* Database;
+  return Predicate.isNotUndefined(yield* read.query.contacts.findFirst({ where: { id, userId } }));
+});
+
 const oneOf = Effect.fnUntraced(function* (id: UserId, contactId: ContactId) {
   const found = Array.findFirst(yield* ofPerson(id), (one) => one.contactId === contactId);
   return yield* Effect.mapError(Effect.fromOption(found), () => new NotFound());
 });
 
-/** The invitations that somebody finds without the link of a mail. */
+/** What somebody finds without the link of a mail: the accounts that they are offered, and into which they are invited. */
 export const listOwn = Effect.fn("Joining.listOwn")(function* (id: UserId) {
-  return Array.flatMap(yield* ofPerson(id), ({ contact, expiresAt }): ReadonlyArray<OwnInvitation> => {
+  const { settings } = yield* Office;
+  const invited = Array.flatMap(yield* ofPerson(id), ({ contact, expiresAt }): ReadonlyArray<OwnInvitation> => {
     const { customer, id: contactId, rights } = contact;
+    const until = CalendarDate.ofInstant(DateTime.setZone(expiresAt, settings.timeZone));
     return rights === null
       ? []
-      : [{ id: contactId, account: customer.name, owner: customer.owner?.name ?? null, rights, expiresAt }];
+      : [{ id: contactId, account: customer.name, owner: customer.owner?.name ?? null, rights, until }];
   });
+  return [...(yield* Handovers.listOwn(id)), ...invited];
 });
 
-/** Accepts one of these. */
+/** Accepts one of these. Whoever is in the account already is to own it. */
 export const acceptOwn = Effect.fn("Joining.acceptOwn")(function* (
   id: UserId,
   session: Redacted.Redacted,
   contactId: ContactId,
 ) {
   yield* Logins.holdProven({ _tag: "User", id });
-  return yield* comeIn(id, session, yield* oneOf(id, contactId));
+  if (!(yield* isMember(id, contactId))) return yield* comeIn(id, session, yield* oneOf(id, contactId));
+  return yield* goOn(id, session, yield* Handovers.accept(id, contactId));
 });
 
 /**
@@ -177,7 +191,7 @@ export const decline = Effect.fn("Joining.decline")(function* (token: Redacted.R
   yield* turnDown(yield* Invitations.open(token));
 });
 
-/** Declines one that somebody found without the link. */
+/** Declines what somebody found without the link. */
 export const declineOwn = Effect.fn("Joining.declineOwn")(function* (id: UserId, contactId: ContactId) {
-  yield* turnDown(yield* oneOf(id, contactId));
+  yield* (yield* isMember(id, contactId)) ? Handovers.decline(id, contactId) : turnDown(yield* oneOf(id, contactId));
 });

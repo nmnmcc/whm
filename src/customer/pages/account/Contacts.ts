@@ -227,9 +227,9 @@ export const Contacts = Html.component({
                 entries: [
                   MenuLink(h, { label: texts.titles.Account, icon: "customer", href: CustomerRoute.Account.href() }),
                   MenuLink(h, {
-                    label: handing.save,
+                    label: handing.title,
                     icon: "key",
-                    href: CustomerRoute.Account.href({ search: { edit: "handover" } }),
+                    href: CustomerRoute.Account.href({ search: { edit: "owner" } }),
                   }),
                 ],
               },

@@ -5,6 +5,7 @@
  */
 import { Schema } from "effect";
 
+import { CalendarDate } from "./CalendarDate.ts";
 import { Rights } from "./ContactRights.ts";
 import { FirstKey, LinkToken } from "./Credentials.ts";
 import { ContactId, CustomerId, PasskeyId, UserId } from "./Ids.ts";
@@ -59,20 +60,20 @@ export const Leaving = Schema.Struct({
 });
 export type Leaving = typeof Leaving.Type;
 
-/** To what somebody is invited, by whom, and until when they can accept. */
+/** Into which account somebody is invited. */
 const invited = {
   /** The name of the account. */
   account: Schema.String,
   owner: Schema.NullOr(Schema.String),
-  /** What they may do there, how far and until when, as whoever invites them has chosen. */
-  rights: Rights,
-  expiresAt: Schema.DateTimeUtc,
 };
 
 /** What whoever has the link of an invitation learns of it. */
 export const InvitationView = Schema.TaggedUnion({
   Open: {
     ...invited,
+    /** What they may do there, how far and until when, as whoever invites them has chosen. */
+    rights: Rights,
+    expiresAt: Schema.DateTimeUtc,
     /** Who has sent it, if that was not the owner. */
     inviter: Schema.NullOr(Schema.String),
     /** The name of whoever is invited, if it is known. */
@@ -91,8 +92,15 @@ export const InvitationView = Schema.TaggedUnion({
 });
 export type InvitationView = typeof InvitationView.Type;
 
-/** An invitation that went to the address with which somebody signs in. */
-export const OwnInvitation = Schema.Struct({ id: ContactId, ...invited });
+/** An invitation that went to the address with which somebody signs in, or the offer of an account in which they are. */
+export const OwnInvitation = Schema.Struct({
+  id: ContactId,
+  ...invited,
+  /** What they may do there. Nothing says so if they are to be its owner. */
+  rights: Schema.NullOr(Rights),
+  /** The last day on which they can accept. */
+  until: CalendarDate,
+});
 export type OwnInvitation = typeof OwnInvitation.Type;
 
 /** The link of an invitation. */

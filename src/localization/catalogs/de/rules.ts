@@ -145,6 +145,7 @@ export const rule: Messages["rule"] = {
   end_too_early: "Ende in der Vergangenheit",
   resumption_too_early: "Tag der Entsperrung heute oder in der Vergangenheit",
   due_day_out_of_reach: "Tag nicht innerhalb eines Abrechnungszeitraums nach der nächsten Fälligkeit",
+  handover_day_out_of_reach: "Tag nicht innerhalb der nächsten 30 Tage",
   domain_not_available: "Domain nicht mehr verfügbar",
   domain_not_in_state: "Im Status der Domain nicht möglich",
   domain_not_renewable: "Domain außerhalb des Verlängerungszeitraums oder in einem anderen Konto",

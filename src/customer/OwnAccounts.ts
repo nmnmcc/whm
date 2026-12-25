@@ -62,10 +62,10 @@ export const OwnAccounts = Html.component({
       const { accounts: own } = texts.account;
       const { format, messages } = words;
       const open = Option.getOrElse(AsyncResult.value(h.queries.invitations), Array.empty);
-      const invited = Array.map(open, ({ account, expiresAt, id }) =>
+      const invited = Array.map(open, ({ account, id, until }) =>
         MenuLink(h, {
           label: account,
-          about: `${messages.vocabulary.contactState.invited} · ${messages.rights.untilDay(format.day(format.dayOf(expiresAt)))}`,
+          about: `${messages.vocabulary.contactState.invited} · ${messages.rights.untilDay(format.day(until))}`,
           href: CustomerRoute.Accounts.href(),
         }).key(id),
       );

@@ -62,6 +62,7 @@ import {
   ActorKind,
   CustomerStatus,
   type MailKind,
+  NamedSet,
   ProviderKind,
   SignInNotice,
   SignInStage,
@@ -71,7 +72,7 @@ import {
 } from "#domain/Vocabulary";
 
 import type { Placed } from "../../Places.ts";
-import { bytes, id, instant, json } from "../columns.ts";
+import { bytes, day, id, instant, json } from "../columns.ts";
 import { searchable } from "../Search.ts";
 import { currencies, customerGroups } from "./catalog.ts";
 import { gateways } from "./drivers.ts";
@@ -84,6 +85,7 @@ export const signInStage = pgEnum("sign_in_stage", SignInStage.literals);
 export const codePurpose = pgEnum("code_purpose", CodePurpose.literals);
 export const signInWay = pgEnum("sign_in_way", SignInWay.literals);
 export const tokenPurpose = pgEnum("token_purpose", TokenPurpose.literals);
+export const namedSet = pgEnum("named_set", NamedSet.literals);
 export const providerKind = pgEnum("provider_kind", ProviderKind.literals);
 
 /** Someone who signs in to accounts: to their own, and to those whose owners let them in. */
@@ -403,6 +405,25 @@ export const invitations = snakeCase.table("invitations", {
   expiresAt: instant().notNull(),
   /** When somebody asked for a new one, as they came too late. */
   wantedAt: instant(),
+});
+
+/**
+ * The offer of an account to one of its members, who owns it once they accept. There is one at most, and it is gone once
+ * they have answered or the account has another owner. After its last day it stays until the next one, and counts no more.
+ */
+export const handovers = snakeCase.table("handovers", {
+  customerId: uuid()
+    .$type<CustomerId>()
+    .primaryKey()
+    .references(() => customers.id, { onDelete: "cascade" }),
+  contactId: uuid()
+    .$type<ContactId>()
+    .notNull()
+    .unique()
+    .references(() => contacts.id, { onDelete: "cascade" }),
+  /** With which permissions the owner until then stays. */
+  role: namedSet().notNull(),
+  until: day().notNull(),
 });
 
 /** A payment method kept at a gateway, of which only the gateway's token is known here. */

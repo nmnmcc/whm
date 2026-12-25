@@ -23,6 +23,8 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     InvitationWanted: "申請新的帳戶邀請",
     AddressChanged: "帳戶地址已變更",
     OwnerChanged: "帳戶更換擁有者",
+    AccountOffered: "向成員提出帳戶轉讓",
+    OfferDeclined: "帳戶轉讓被拒絕",
     OrderConfirmation: "訂單確認",
     OrderCancelled: "訂單已取消",
     InvoiceCreated: "新帳單",

@@ -118,7 +118,22 @@ export const mail: Messages["mail"] = {
       subject: "{{customer}} 的账户已更换所有者",
       body: letter(
         "{{customer}} 在 {{company}} 的账户现在归 {{owner}} 所有。",
+        "原所有者的付款方式已删除。添加新的付款方式之前不会自动扣款，新账单需要手动支付。",
         "如果您对此并不知情，请立即与我们联系。",
+      ),
+    },
+    AccountOffered: {
+      subject: "{{owner}} 希望将 {{customer}} 的账户转让给您",
+      body: letter(
+        "{{owner}} 希望将 {{customer}} 在 {{company}} 的账户转让给您。",
+        "您接受后，账户即归您所有。您可以在 {{until}} 前在此接受或拒绝：\n{{link}}",
+      ),
+    },
+    OfferDeclined: {
+      subject: "{{invited}} 不接受账户转让",
+      body: letter(
+        "{{invited}} 不接受 {{customer}} 在 {{company}} 的账户转让。",
+        "账户仍归您所有。您可以将账户转让给其他成员。",
       ),
     },
     EmailChanged: {
@@ -850,6 +865,7 @@ export const mail: Messages["mail"] = {
   action: {
     accept_invitation: "接受邀请",
     see_members: "打开成员列表",
+    see_accounts: "打开账户列表",
     answer: "回复",
     check_details: "核对资料",
     choose_password: "设置密码",

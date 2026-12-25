@@ -13,6 +13,7 @@ import * as Contacts from "../Contacts.ts";
 import * as Domains from "../Domains.ts";
 import * as Endings from "../Endings.ts";
 import * as EntryLinks from "../EntryLinks.ts";
+import * as Handovers from "../Handovers.ts";
 import * as History from "../History.ts";
 import { inquiry, ofAccount, operation, withAccount } from "../Operation.ts";
 import * as Outlook from "../Outlook.ts";
@@ -82,7 +83,9 @@ export const AccountLive = HttpApiBuilder.group(Api, "account", (handlers) =>
 export const OwnershipLive = HttpApiBuilder.group(Api, "ownership", (handlers) =>
   handlers.handleAll({
     changeEmail: ({ payload }) => changeOwn(Accounts.moveTo(payload.email)),
-    handOver: ({ payload }) => changeOwn(Contacts.handOver(payload.contactId)),
+    handover: () => readOwn(Handovers.view),
+    offer: ({ payload }) => changeOwn(Handovers.offer(payload)),
+    withdraw: () => changeOwn(Handovers.withdraw),
     chooseMails: ({ payload }) => changeOwn(Accounts.chooseMails(payload)),
     allowEntryLinks: ({ payload }) => changeOwn(EntryLinks.allow(payload.allowed)),
   }),

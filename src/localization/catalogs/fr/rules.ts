@@ -146,6 +146,7 @@ export const rule: Messages["rule"] = {
   end_too_early: "Fin déjà passée",
   resumption_too_early: "Jour de réactivation déjà passé ou aujourd’hui",
   due_day_out_of_reach: "Jour hors de la période de facturation qui suit la prochaine échéance",
+  handover_day_out_of_reach: "Jour hors des 30 prochains jours",
   domain_not_available: "Domaine plus disponible",
   domain_not_in_state: "Impossible dans l’état du domaine",
   domain_not_renewable: "Domaine hors de sa période de renouvellement ou dans un autre compte",

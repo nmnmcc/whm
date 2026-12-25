@@ -317,7 +317,8 @@ export const customers: StaffTexts["customers"] = {
     endPayer: "Rechnungen wieder auf das Konto",
     handOver: "Konto übergeben",
     handOverQuestion: (name: string) => `Konto an ${name} übergeben`,
-    handOverConsequence: "Wem das Konto gehört, bleibt als Kontakt mit allen Rechten; beide erhalten eine E-Mail",
+    handOverConsequence:
+      "Wem das Konto gehört, bleibt als Kontakt mit allen Rechten; die eigenen Zahlungsmittel werden gelöscht, und bis ein neues hinterlegt ist, wird nichts automatisch abgebucht; beide erhalten eine E-Mail",
   },
   taxIds: {
     none: "Keine zuständige Behörde für diese Nummer",

@@ -181,7 +181,7 @@ export const Accounts = Html.component({
               { name: own.name, cell: ({ account }) => h.strong.class("cut").attr("title", account).children(account) },
               { name: messages.rights.role, cell: (invitation) => roleIn(words, invitation) },
               { name: messages.rights.owner, cell: ({ owner }) => Cut(h, owner ?? "–") },
-              { name: own.expires, cell: ({ expiresAt }) => Day(h, words, format.dayOf(expiresAt)) },
+              { name: own.expires, cell: ({ until }) => Day(h, words, until) },
               {
                 name: null,
                 cell: ({ id }) =>

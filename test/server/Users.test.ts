@@ -18,6 +18,7 @@ import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as EntryLinks from "#server/EntryLinks";
 import * as Erasure from "#server/Erasure";
+import * as Handovers from "#server/Handovers";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as PhonePins from "#server/PhonePins";
 import * as Sessions from "#server/Sessions";
@@ -324,7 +325,7 @@ layer(World.layer, { buildPerTest: true })("People who sign in", (test) => {
       const ofHeir = yield* asking.pipe(asUser(heir, heirId));
 
       const { id: copyOnly } = yield* invite(customerId, { email: Email.make("joan@example.org") });
-      const handOver = (id: ContactId) => outcome(World.onAccount(customerId, Contacts.handOver(id)));
+      const handOver = (id: ContactId) => outcome(World.onAccount(customerId, Handovers.giveNow(id)));
       assert.strictEqual(yield* handOver(copyOnly), "contact_not_member");
       assert.strictEqual(yield* handOver(heirId), "done");
 
