@@ -49,8 +49,6 @@ class RegisterNewcomer extends UiHttpApi.CommandService<RegisterNewcomer>()("cus
   ...commands,
   group: "elsewhere",
   endpoint: "register",
-  // The page goes away.
-  invalidates: () => [],
 }) {}
 
 /** For whoever has come back from another service, and signs in with it from now on. */

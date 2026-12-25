@@ -37,8 +37,6 @@ export class PlaceNewcomerOrder extends UiHttpApi.CommandService<PlaceNewcomerOr
   ...commands,
   group: "elsewhere",
   endpoint: "order",
-  // The page goes away.
-  invalidates: () => [],
 }) {}
 
 /** What both say about themselves. How they sign in from now on is apart. */

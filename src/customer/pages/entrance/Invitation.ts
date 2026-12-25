@@ -28,14 +28,11 @@ class AnswerInvitation extends UiHttpApi.CommandService<AnswerInvitation>()("cus
   ...commands,
   group: "invitations",
   endpoint: "answer",
-  // The link does not work again, and the page goes away.
-  invalidates: () => [],
 }) {}
 class AcceptInvitation extends UiHttpApi.CommandService<AcceptInvitation>()("customer/AcceptInvitation", {
   ...commands,
   group: "self",
   endpoint: "accept",
-  invalidates: () => [],
 }) {}
 
 const AnswerForm = Form.make("AnswerForm", {

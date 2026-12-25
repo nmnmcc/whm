@@ -19,8 +19,6 @@ class ComeIn extends UiHttpApi.CommandService<ComeIn>()("customer/ComeIn", {
   ...shared,
   group: "entrance",
   endpoint: "enter",
-  // The page goes away.
-  invalidates: () => [],
 }) {}
 
 class GetEnd extends UiHttpApi.QueryService<GetEnd>()("customer/GetEntryLinkEnd", {

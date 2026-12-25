@@ -216,6 +216,23 @@ layer(services.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true 
       }),
     );
 
+    effect("is still asked about after another step that keeps it", () =>
+      Effect.gen(function* () {
+        const play = yield* begin;
+        const routing = yield* Router.Router;
+        yield* play.type(textbox("Name"), "Ada");
+        yield* play.click(button("Weiter"));
+        yield* play.expect(question).toExist();
+        // Such as a page that writes into its address what it shows.
+        yield* routing.navigate(StaffRoute.OrderLabels.href({ search: { edit: "new" } }), { replace: true });
+        yield* TestHost.settle;
+        assert.strictEqual(yield* here, "/admin/order-statuses?edit=new");
+        yield* play.expect(question).toExist();
+        yield* play.click(button(shared.common.discarding.label));
+        assert.strictEqual(yield* here, "/admin/tickets");
+      }),
+    );
+
     effect("is asked about when what is in front of the page is closed", () =>
       Effect.gen(function* () {
         const play = yield* begin;

@@ -112,10 +112,11 @@ export const Unsaved = Component.define({
   init: () => ({ holds: "nothing", asked: null, passes: null }),
   update: ($, message) => {
     const { asked } = $.model;
-    /** Lets a step through that was stopped. */
-    const go = ({ attempt }: Step, holds = $.model.holds) => {
+    /** Lets a step through that was stopped. Another one that waits for an answer goes on waiting. */
+    const go = (step: Step, holds = $.model.holds) => {
+      const { attempt } = step;
       const taken = Router.Retry.make({ attempt });
-      return $.set({ holds, asked: null, passes: attempt }).run(
+      return $.set({ holds, asked: step === asked ? null : asked, passes: attempt }).run(
         isTakenLater(attempt) ? Command.asNoop(taken) : Command.map(taken, () => Message.Gone()),
       );
     };
