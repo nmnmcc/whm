@@ -2,6 +2,7 @@
 import { assert, layer } from "@effect/vitest";
 import { Array, Context, Effect, Layer, Option, Order, Ref, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
+import { TestClock } from "effect/testing";
 import { Command, Component, Query, Router, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { HtmlLocator, HtmlPlay } from "effect/ui/html/testing";
@@ -14,6 +15,7 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Telling } from "#components/Frame";
 import * as GoingOn from "#components/GoingOn";
+import { Leave } from "#components/Leave";
 import * as More from "#components/More";
 import { Panes } from "#components/Panes";
 import { Around } from "#components/Place";
@@ -83,15 +85,22 @@ const RemoveForm = Form.about("RemoveForm", Schema.Null, { ...removal, input: Sc
 const MoveButton = Action.make("MoveButton", Schema.Null, { command: Move, args: () => ({}) });
 const Moved = UiSchema.TaggedEnum({ Moved: {} });
 
-/** Leads elsewhere by itself once it is done, as pages do that have nothing taken away. */
+/** Leads elsewhere by itself once it is done, as pages do that have nothing taken away, or has another page loaded. */
 const Moving = Html.component({
   name: "Moving",
-  props: Schema.Struct({ label: Schema.String, leads: Schema.Boolean }),
+  props: Schema.Struct({ label: Schema.String, way: Schema.Literals(["stays", "leads", "loads"]) }),
   model: Schema.Null,
   message: Moved,
 }).make({
   init: () => null,
-  update: { Moved: ($) => ($.props.leads ? $.run(address.push({ search: {} }).pipe(Command.asNoop)) : null) },
+  update: {
+    Moved: ($) =>
+      ({
+        stays: () => null,
+        leads: () => $.run(address.push({ search: {} }).pipe(Command.asNoop)),
+        loads: () => $.run(Leave.make({ to: list() }).pipe(Command.asNoop)),
+      })[$.props.way](),
+  },
   view: (h) => MoveButton(h, { props: { subject: null, label: h.props.label }, onEmit: { Done: () => Moved.Moved() } }),
 });
 
@@ -108,8 +117,9 @@ const Thing = Html.component({
   view: (h) =>
     h.div(
       RemoveButton(h, { props: { subject: null, label: "Knopf" } }),
-      Moving(h, { key: "leads", props: { label: "Umzug", leads: true } }),
-      Moving(h, { key: "stays", props: { label: "Umbau", leads: false } }),
+      Moving(h, { key: "leads", props: { label: "Umzug", way: "leads" } }),
+      Moving(h, { key: "loads", props: { label: "Auszug", way: "loads" } }),
+      Moving(h, { key: "stays", props: { label: "Umbau", way: "stays" } }),
       Menu(h, { props: { subject: null, shown: 1, entries: [{ name: "remove", label: "Eintrag", icon: "delete" }] } }),
       RemoveForm(h, {
         props: { subject: null, initial: { reason: "Alt" } },
@@ -301,6 +311,29 @@ for (const flush of ["first", "queued", "last"] as const) {
           yield* play.click(button("Umzug"));
           assert.strictEqual(yield* here, list());
           assert.deepStrictEqual(yield* Ref.get((yield* Server).questions), ["list"]);
+        }),
+      );
+
+      effect("asks for nothing while the browser loads another page, unless that never comes", () =>
+        Effect.gen(function* () {
+          const { questions } = yield* Server;
+          const play = yield* begin;
+          yield* play.click(button("Auszug"));
+          assert.deepStrictEqual(yield* Ref.get(questions), []);
+          // Whoever comes back to the page finds it as it was left, so it cannot wait for ever.
+          yield* TestClock.adjust("10 seconds");
+          assert.deepStrictEqual(Array.sort(yield* Ref.get(questions), Order.String), ["list", "thing"]);
+        }),
+      );
+
+      effect("asks for nothing while the browser loads another page after somebody was asked whether to stay", () =>
+        Effect.gen(function* () {
+          const { questions } = yield* Server;
+          const play = yield* begin;
+          yield* play.type(HtmlLocator.role("textbox", { name: "Grund" }), "Neu");
+          yield* play.click(button("Auszug"));
+          yield* play.click(button(shared.common.discarding.label));
+          assert.deepStrictEqual(yield* Ref.get(questions), []);
         }),
       );
 

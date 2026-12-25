@@ -30,8 +30,6 @@ class Restore extends UiHttpApi.CommandService<Restore>()("customer/RestoreEmail
   ...shared,
   group: "entrance",
   endpoint: "restoreEmail",
-  // The page goes away.
-  invalidates: () => [],
 }) {}
 
 /** Programs that look at every link in a mail must not change anything, so a button does it. */

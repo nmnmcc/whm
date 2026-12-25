@@ -1,10 +1,11 @@
 /** Leads on from a page after the thing that it was about is gone, and asks for everything again after a change. */
-import { Effect, Layer, Option, Schema, Stream } from "effect";
+import { Effect, Layer, Option, Ref, Schema, Stream } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Changes, Renew } from "./Everything.ts";
+import { Departure, noting } from "./Leave.ts";
 import { Unsaved } from "./Unsaved.ts";
 
 /** Leads to another page, and ends once that is there. */
@@ -29,19 +30,24 @@ class GoOn extends Command.Service<GoOn>()("GoOn", { args: { href: Schema.String
 /** Ends once the page is there to which somebody is on the way. */
 class Arrive extends Command.Service<Arrive>()("Arrive", {}) {
   static readonly layer = this.toLayer(
-    Effect.map(Router.Router, (router) => {
+    Effect.gen(function* () {
+      const router = yield* Router.Router;
+      const departure = yield* Departure;
       // Nobody is on the way to where they began, and the router need not tell of that either.
       const begun = router.location().seq;
-      return () =>
-        Effect.suspend(() => {
-          const { seq } = router.location();
-          return seq === begun
-            ? Effect.void
-            : router.settled.pipe(
-                Stream.filter(({ location }) => location.seq >= seq),
-                Stream.runHead,
-              );
-        });
+      return Effect.fnUntraced(function* () {
+        const { seq } = router.location();
+        if (yield* Ref.get(departure)) {
+          // A page that goes away asks for nothing any more. One that is there after a while is one to which somebody came back.
+          yield* Effect.sleep("10 seconds");
+          yield* Ref.set(departure, false);
+        } else if (seq !== begun) {
+          yield* router.settled.pipe(
+            Stream.filter(({ location }) => location.seq >= seq),
+            Stream.runHead,
+          );
+        }
+      });
     }),
   );
 }
@@ -136,4 +142,6 @@ export const Renewal = Html.component({
   },
 });
 
-export const layer = Layer.mergeAll(GoOn.layer, Arrive.layer, Changes.layer, Renew.layer);
+export const layer = Layer.mergeAll(GoOn.layer, Arrive.layer, noting, Changes.layer, Renew.layer).pipe(
+  Layer.provide(Departure.layer),
+);

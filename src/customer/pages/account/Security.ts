@@ -117,8 +117,6 @@ class RemoveSelf extends UiHttpApi.CommandService<RemoveSelf>()("customer/Remove
   ...commands,
   group,
   endpoint: "remove",
-  // Nobody is signed in any more who could ask for anything.
-  invalidates: () => [],
 }) {}
 class GetSignIn extends UiHttpApi.QueryService<GetSignIn>()("customer/GetSignIn", {
   ...queries,

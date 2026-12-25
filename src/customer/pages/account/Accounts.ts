@@ -23,14 +23,14 @@ class ListAccounts extends UiHttpApi.QueryService<ListAccounts>()("customer/List
   group: "self",
   endpoint: "accounts",
 }) {}
-/** The whole page is loaded anew after either of them, so that this one asks for nothing more in an account that it has left. */
-const moving = { ...commands, group: "self", invalidates: () => [] } as const;
 class ChooseAccount extends UiHttpApi.CommandService<ChooseAccount>()("customer/ChooseAccount", {
-  ...moving,
+  ...commands,
+  group: "self",
   endpoint: "choose",
 }) {}
 class LeaveAccount extends UiHttpApi.CommandService<LeaveAccount>()("customer/LeaveAccount", {
-  ...moving,
+  ...commands,
+  group: "self",
   endpoint: "leave",
 }) {}
 
