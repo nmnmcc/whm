@@ -145,7 +145,6 @@ export const settings: Messages["settings"] = {
     staffReset: { label: "スタッフのメールによるパスワード再設定" },
     blockStaffAfter: { label: "停止までのスタッフのログイン失敗回数" },
     blockStaffFor: { label: "停止する時間（分）" },
-    trustedNetworks: { label: "ブロックしないネットワーク", help: "1 行に 1 件（例：198.51.100.0/24）" },
     staffNetworks: { label: "スタッフがアクセスできるネットワーク", help: "1 行に 1 件。空欄の場合はどこからでも可" },
     staffIdleMinutes: { label: "操作がないスタッフのログアウト（分）" },
     staffSessionHours: { label: "スタッフの強制ログアウト（時間）" },

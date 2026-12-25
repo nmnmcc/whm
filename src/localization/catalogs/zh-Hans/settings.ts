@@ -145,7 +145,6 @@ export const settings: Messages["settings"] = {
     staffReset: { label: "员工通过邮件重设密码" },
     blockStaffAfter: { label: "员工登录失败次数上限" },
     blockStaffFor: { label: "暂停时长（分钟）" },
-    trustedNetworks: { label: "永不屏蔽的网络", help: "每行一个，例如 198.51.100.0/24" },
     staffNetworks: { label: "员工可访问的网络", help: "每行一个；留空则不限" },
     staffIdleMinutes: { label: "员工无操作后退出登录（分钟）" },
     staffSessionHours: { label: "员工最长登录时间（小时）" },

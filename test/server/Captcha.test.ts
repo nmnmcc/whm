@@ -10,7 +10,8 @@ import { Refused, type Unproven } from "#domain/Errors";
 import { UserId } from "#domain/Ids";
 import * as Captcha from "#server/Captcha";
 import { Http } from "#server/modules/Http";
-import { operation } from "#server/Operation";
+import { inquiry, operation } from "#server/Operation";
+import { Tallies } from "#server/Tallies";
 
 import { simulate } from "../support/http.ts";
 import * as World from "../support/world.ts";
@@ -118,9 +119,53 @@ layer(World.layer, { buildPerTest: true })("Showing that a person is there", (te
       assert.strictEqual(yield* asking(outcome(Captcha.check(["signIn"], stranger, "good"))), "through");
       const all = yield* received;
       assert.strictEqual(all[all.length - 1]?.url.href, "https://challenges.cloudflare.com/turnstile/v0/siteverify");
-
-      // Without an answer of the service, nobody gets through.
-      assert.notStrictEqual(yield* outcome(Captcha.check(["signIn"], stranger, "good")), "through");
     }).pipe(Effect.scoped),
+  );
+
+  test.effect("takes the puzzle of wsctl while a service cannot be asked, and only then", () =>
+    Effect.gen(function* () {
+      const early = yield* solved();
+      const { http } = yield* simulate(({ body }) =>
+        new URLSearchParams(body).get("response") === "good"
+          ? { status: 503, body: "" }
+          : { body: '{"success":false}' },
+      );
+      const services = yield* Layer.build(http);
+      const shown = (token: string) =>
+        Effect.provideService(outcome(Captcha.check(["signIn"], stranger, token)), Http, Context.get(services, Http));
+      yield* choose({ kind: "turnstile", siteKey: "site", secret: Redacted.make("secret") });
+      const widget = { _tag: "Widget", service: "turnstile", siteKey: "site" } as const;
+      // What was solved before the service was chosen does not count, nor does a token that the service does not know.
+      assert.deepStrictEqual(yield* shown(early), widget);
+      assert.deepStrictEqual(yield* shown("made up"), widget);
+      const instead = yield* shown("good");
+      if (instead === "through" || instead._tag !== "Work") return yield* Effect.die("Nothing to solve");
+      const solution = yield* work(yield* Digest.Digest)(instead);
+      assert.strictEqual(yield* shown(solution), "through");
+      return assert.deepStrictEqual(yield* shown(solution), widget);
+    }).pipe(Effect.scoped),
+  );
+
+  test.effect("is counted for each form, with how many did not", () =>
+    Effect.gen(function* () {
+      const { write } = yield* Tallies;
+      yield* outcome(Captcha.check(["signIn"], stranger, yield* solved()));
+      yield* outcome(Captcha.check(["registration"], stranger, undefined));
+      yield* write;
+      yield* outcome(Captcha.check(["registration"], stranger, undefined));
+      yield* write;
+      const { days, places } = yield* inquiry(Captcha.figures);
+      assert.sameDeepMembers(
+        [...places],
+        [
+          { place: "signIn", asked: 1, passed: 1 },
+          { place: "registration", asked: 2, passed: 0 },
+        ],
+      );
+      assert.lengthOf(days, 7);
+      World.isWith(days[6], { asked: 3, passed: 1 });
+      yield* TestClock.adjust("7 days");
+      assert.deepStrictEqual((yield* inquiry(Captcha.figures)).places, []);
+    }),
   );
 });

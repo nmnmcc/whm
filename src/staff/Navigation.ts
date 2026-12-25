@@ -172,7 +172,6 @@ const setup: ReadonlyArray<SetupGroup> = [
     places: [
       rules("security", "lock"),
       place("Blocks", StaffRoute.Blocks, "suspend"),
-      place("MailDomains", StaffRoute.MailDomains, "mail"),
       place("Captcha", StaffRoute.Captcha, "shield"),
       place("ApiKeys", StaffRoute.ApiKeys, "key"),
       place("Applications", StaffRoute.Applications, "plan"),

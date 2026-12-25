@@ -14,6 +14,7 @@ import type { Email } from "#domain/Text";
 import { SignInNotice } from "#domain/Vocabulary";
 
 import { Actor, system } from "./Actor.ts";
+import * as Blocks from "./Blocks.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as GuestTickets from "./GuestTickets.ts";
@@ -22,7 +23,6 @@ import { refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
 import type { Login } from "./Logins.ts";
 import * as Logins from "./Logins.ts";
-import * as MailDomains from "./MailDomains.ts";
 import * as NewPasswords from "./NewPasswords.ts";
 import { audit, auditPerson, first, inquiry, Office, operation } from "./Operation.ts";
 import * as PhonePins from "./PhonePins.ts";
@@ -302,7 +302,7 @@ export const changeEmail = Effect.fn("Credentials.changeEmail")(function* (id: U
   if (email === current) return yield* operation(requestVerification(person));
   yield* Limits.allow(["change email", id], changes);
   yield* Limits.allowShared("verify", email, id, Limits.mailsToAddress);
-  yield* MailDomains.admit(email);
+  yield* Blocks.admitMail(email);
   return yield* operation(
     Effect.andThen(sendVerification(person, email), auditPerson(person, { _tag: "EmailChangeRequested", email })),
   );

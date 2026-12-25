@@ -148,7 +148,6 @@ export const settings: Messages["settings"] = {
     staffReset: { label: "Réinitialisation du mot de passe par e-mail pour l’équipe" },
     blockStaffAfter: { label: "Connexions échouées de l’équipe avant une pause" },
     blockStaffFor: { label: "Durée de la pause (minutes)" },
-    trustedNetworks: { label: "Réseaux jamais bloqués", help: "Un par ligne, par exemple 198.51.100.0/24" },
     staffNetworks: { label: "Réseaux depuis lesquels l’équipe a accès", help: "Un par ligne ; vide pour partout" },
     staffIdleMinutes: { label: "Déconnexion de l’équipe après inactivité (minutes)" },
     staffSessionHours: { label: "Déconnexion de l’équipe dans tous les cas (heures)" },

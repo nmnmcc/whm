@@ -860,8 +860,15 @@ export const StaffRoute = Route.union({
   Numbers: Route.make("/admin/numbers", { search: { edit: Schema.optionalKey(DocumentKind) } }),
   UnionTaxRules: Route.make("/admin/tax-rules/european-union"),
   TaxRules: Route.make("/admin/tax-rules", { search: { edit: editing(TaxRuleId) } }),
-  Blocks: Route.make("/admin/blocked-networks", { search: { edit: editing(BlockId) } }),
-  MailDomains: Route.make("/admin/refused-mail-domains"),
+  Blocks: Route.make("/admin/block-list", {
+    search: {
+      of: Schema.optionalKey(Schema.Literals(["Network", "MailDomain"])),
+      edit: editing(BlockId),
+      /** What somebody wants to know about: an address or a network, or a mail address. */
+      address: text,
+      form: Schema.optionalKey(Schema.Literal("trust")),
+    },
+  }),
   Captcha: Route.make("/admin/captcha"),
   NewIdentityProvider: Route.make("/admin/sign-in-services/new"),
   IdentityProvider: Route.make("/admin/sign-in-services/:id", { params: { id: IdentityProviderId } }),
@@ -1194,7 +1201,6 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Numbers: "settings",
   TaxRules: "settings",
   Blocks: "settings",
-  MailDomains: "settings",
   Captcha: "settings",
   NewIdentityProvider: "settings.change",
   IdentityProvider: "settings",

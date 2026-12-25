@@ -1,0 +1,759 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "2a5aac3c-005b-4763-a59f-bde184320ccc",
+  "prevIds": [
+    "df1d64b6-087e-47c2-9b4b-b8c1c080aac1",
+    "a9cc6865-4dee-48be-96cf-b5a8807ae3ad"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "block_days"
+      ],
+      "writes": [
+        "s|tbl|public.block_days",
+        "n|tbl|public.block_days",
+        "e|tbl|public.block_days",
+        "n|rel|public.block_days",
+        "n|type|public.block_days",
+        "n|rel|public.block_days_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "captcha_days"
+      ],
+      "writes": [
+        "s|tbl|public.captcha_days",
+        "n|tbl|public.captcha_days",
+        "e|tbl|public.captcha_days",
+        "n|rel|public.captcha_days",
+        "n|type|public.captcha_days",
+        "n|rel|public.captcha_days_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "trusted_networks"
+      ],
+      "writes": [
+        "s|tbl|public.trusted_networks",
+        "n|tbl|public.trusted_networks",
+        "e|tbl|public.trusted_networks",
+        "n|rel|public.trusted_networks",
+        "n|type|public.trusted_networks",
+        "n|rel|public.trusted_networks_pkey",
+        "n|rel|public.trusted_networks_network_taken"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "mail_domains"
+      ],
+      "writes": [
+        "s|tbl|public.mail_domains",
+        "n|tbl|public.mail_domains",
+        "e|tbl|public.mail_domains",
+        "n|rel|public.mail_domains",
+        "n|type|public.mail_domains"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "blocks"
+      ],
+      "writes": [
+        "s|uq|public.blocks.blocks_network_taken",
+        "n|uq|public.blocks.blocks_network_taken",
+        "e|uq|public.blocks.blocks_network_taken",
+        "n|con|public.blocks.blocks_network_taken",
+        "n|rel|public.blocks_network_taken"
+      ],
+      "reads": [
+        "n|tbl|public.blocks",
+        "n|sch|public",
+        "e|col|public.blocks.network"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|public.blocks.network"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "blocks",
+        "areas"
+      ],
+      "writes": [
+        "s|col|public.blocks.areas",
+        "n|col|public.blocks.areas",
+        "e|col|public.blocks.areas"
+      ],
+      "reads": [
+        "n|tbl|public.blocks",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "blocks",
+        "domain"
+      ],
+      "writes": [
+        "s|col|public.blocks.domain",
+        "n|col|public.blocks.domain",
+        "e|col|public.blocks.domain"
+      ],
+      "reads": [
+        "n|tbl|public.blocks",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "blocks",
+        "admin_id"
+      ],
+      "writes": [
+        "s|col|public.blocks.admin_id",
+        "n|col|public.blocks.admin_id",
+        "e|col|public.blocks.admin_id"
+      ],
+      "reads": [
+        "n|tbl|public.blocks",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "blocks",
+        "network"
+      ],
+      "writes": [
+        "s|colprop|public.blocks.network.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.blocks",
+        "n|sch|public",
+        "n|col|public.blocks.network"
+      ],
+      "sqlHash": "6bc2348bb9678598"
+    },
+    {
+      "statementType": "add_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "blocks"
+      ],
+      "writes": [
+        "s|uq|public.blocks.blocks_domain_taken",
+        "n|uq|public.blocks.blocks_domain_taken",
+        "e|uq|public.blocks.blocks_domain_taken",
+        "n|con|public.blocks.blocks_domain_taken",
+        "n|rel|public.blocks_domain_taken"
+      ],
+      "reads": [
+        "n|tbl|public.blocks",
+        "n|sch|public",
+        "n|col|public.blocks.domain"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "blocks",
+        "blocks_network_taken"
+      ],
+      "writes": [
+        "s|idx|public.blocks_network_taken",
+        "n|idx|public.blocks_network_taken",
+        "e|idx|public.blocks_network_taken",
+        "n|rel|public.blocks_network_taken"
+      ],
+      "reads": [
+        "n|tbl|public.blocks",
+        "n|sch|public",
+        "n|col|public.blocks.network"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "blocks",
+        "blocks_network_paused"
+      ],
+      "writes": [
+        "s|idx|public.blocks_network_paused",
+        "n|idx|public.blocks_network_paused",
+        "e|idx|public.blocks_network_paused",
+        "n|rel|public.blocks_network_paused"
+      ],
+      "reads": [
+        "n|tbl|public.blocks",
+        "n|sch|public",
+        "n|col|public.blocks.network"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "block_days"
+      ],
+      "writes": [
+        "s|fk|public.block_days.block_days_block_id_blocks_id_fkey",
+        "n|fk|public.block_days.block_days_block_id_blocks_id_fkey",
+        "e|fk|public.block_days.block_days_block_id_blocks_id_fkey",
+        "n|con|public.block_days.block_days_block_id_blocks_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.block_days",
+        "n|sch|public",
+        "n|tbl|public.blocks",
+        "n|sch|public",
+        "n|col|public.block_days.block_id",
+        "n|col|public.blocks.id",
+        "e|uniqueness|public.blocks.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "blocks"
+      ],
+      "writes": [
+        "s|fk|public.blocks.blocks_admin_id_admins_id_fkey",
+        "n|fk|public.blocks.blocks_admin_id_admins_id_fkey",
+        "e|fk|public.blocks.blocks_admin_id_admins_id_fkey",
+        "n|con|public.blocks.blocks_admin_id_admins_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.blocks",
+        "n|sch|public",
+        "n|tbl|public.admins",
+        "n|sch|public",
+        "n|col|public.blocks.admin_id",
+        "n|col|public.admins.id",
+        "e|uniqueness|public.admins.id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "blocks"
+      ],
+      "writes": [
+        "s|ck|public.blocks.blocks_subject",
+        "n|ck|public.blocks.blocks_subject",
+        "e|ck|public.blocks.blocks_subject",
+        "n|con|public.blocks.blocks_subject"
+      ],
+      "reads": [
+        "n|tbl|public.blocks",
+        "n|sch|public",
+        "n|col|public.blocks.network",
+        "n|col|public.blocks.domain",
+        "n|col|public.blocks.areas"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "block_days",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "captcha_days",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "trusted_networks",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "block_days",
+        "name": "block_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "block_days",
+        "name": "day",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "block_days",
+        "name": "hits",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "block_days",
+        "name": "last_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "blocks",
+        "name": "areas",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "blocks",
+        "name": "domain",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "blocks",
+        "name": "admin_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "captcha_days",
+        "name": "day",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "captcha_days",
+        "name": "place",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "captcha_days",
+        "name": "asked",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "captcha_days",
+        "name": "passed",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "trusted_networks",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "trusted_networks",
+        "name": "network",
+        "type": "cidr",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "trusted_networks",
+        "name": "name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "blocks",
+        "name": "blocks_network_taken",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "network",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "not \"is_automatic\"",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "blocks",
+        "name": "blocks_network_paused",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "network",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"is_automatic\"",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "block_days",
+        "name": "block_days_block_id_blocks_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "block_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "blocks",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "blocks",
+        "name": "blocks_admin_id_admins_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "admin_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "admins",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "block_days",
+        "name": "block_days_pkey",
+        "columns": [
+          "block_id",
+          "day"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "captcha_days",
+        "name": "captcha_days_pkey",
+        "columns": [
+          "day",
+          "place"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "trusted_networks",
+        "name": "trusted_networks_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "blocks",
+        "name": "blocks_domain_taken",
+        "nameExplicit": true,
+        "columns": [
+          "domain"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "trusted_networks",
+        "name": "trusted_networks_network_taken",
+        "nameExplicit": true,
+        "columns": [
+          "network"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "blocks",
+        "name": "blocks_subject",
+        "value": "num_nonnulls(\"network\", \"domain\") = 1 and (\"network\" is null) = (\"areas\" is null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"mail_domains\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"mail_domains\",\"domain\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"mail_domains\",\"attempts\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"mail_domains\",\"last_attempt_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"mail_domains\",\"mail_domains_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "uniques\u0000[\"public\",\"blocks\",\"blocks_network_taken\"]"
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"blocks\",\"network\"]",
+      "set": {
+        "notNull": false
+      }
+    }
+  ]
+}

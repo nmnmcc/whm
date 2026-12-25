@@ -538,7 +538,6 @@ export const Settings = Html.component({
               "pauses",
               fields.optionalInteger(cell("blockStaffAfter"), { ...said("blockStaffAfter"), none: setup.never }),
               fields.integer(cell("blockStaffFor"), said("blockStaffFor")),
-              fields.lines(cell("trustedNetworks"), said("trustedNetworks")),
             ),
             h.p(h.a.attr("href", StaffRoute.Blocks.href()).children(titles.Blocks)),
             h.p(h.a.attr("href", StaffRoute.Captcha.href()).children(titles.Captcha)),
@@ -572,7 +571,6 @@ export const Settings = Html.component({
               }),
               fields.checkbox(cell("chooseMails"), said("chooseMails")),
             ),
-            h.p(h.a.attr("href", StaffRoute.MailDomains.href()).children(titles.MailDomains)),
             group("inactive", fields.optionalInteger(cell("restAfter"), { ...said("restAfter"), none: setup.never })),
           ],
           affiliates: () => [

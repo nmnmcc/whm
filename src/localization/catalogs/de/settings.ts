@@ -145,7 +145,6 @@ export const settings: Messages["settings"] = {
     staffReset: { label: "Passwort des Teams per E-Mail zurücksetzen" },
     blockStaffAfter: { label: "Fehlversuche des Teams bis zu einer Pause" },
     blockStaffFor: { label: "Dauer der Pause (Minuten)" },
-    trustedNetworks: { label: "Netze, die nie gesperrt werden", help: "Eines pro Zeile, zum Beispiel 198.51.100.0/24" },
     staffNetworks: { label: "Netze, aus denen das Team Zugang hat", help: "Eines pro Zeile; leer für überall" },
     staffIdleMinutes: { label: "Abmeldung des Teams bei Untätigkeit (Minuten)" },
     staffSessionHours: { label: "Abmeldung des Teams in jedem Fall (Stunden)" },

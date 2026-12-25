@@ -47,6 +47,7 @@ import type { Vault } from "../security/Vault.ts";
 import * as Sessions from "../Sessions.ts";
 import { Site } from "../Site.ts";
 import * as Staff from "../Staff.ts";
+import type { Tallies } from "../Tallies.ts";
 import { byStranger, once } from "./Once.ts";
 import { address } from "./Whence.ts";
 
@@ -324,7 +325,7 @@ const sameOrigin = Layer.effect(
 const humanCheck = Layer.effect(
   HumanCheck,
   Effect.map(
-    Effect.context<Database | Digest.Digest | Vault | Http | RateLimiter.RateLimiter>(),
+    Effect.context<Database | Digest.Digest | Vault | Http | RateLimiter.RateLimiter | Tallies>(),
     (services) => (httpEffect, called) =>
       Effect.gen(function* () {
         const places = Context.getOption(annotationsOf(called), ProvenHuman);

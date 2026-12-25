@@ -64,6 +64,7 @@ import { placesName } from "#localization/Purchases";
 
 import { Actor, asCustomer } from "./Actor.ts";
 import * as Affiliates from "./Affiliates.ts";
+import * as Blocks from "./Blocks.ts";
 import * as Corrections from "./Corrections.ts";
 import { isVerified } from "./Credentials.ts";
 import * as CustomFields from "./CustomFields.ts";
@@ -76,7 +77,6 @@ import * as Invoices from "./Invoices.ts";
 import { mailCustomer, mailStaff, provision } from "./Jobs.ts";
 import * as Judging from "./Judging.ts";
 import * as Ledger from "./Ledger.ts";
-import * as Limits from "./Limits.ts";
 import * as Newcomers from "./Newcomers.ts";
 import { Account, asked, auditAccount, first, known, Office, withAccount } from "./Operation.ts";
 import * as Ordering from "./Ordering.ts";
@@ -354,7 +354,7 @@ export const place = Effect.fn("Orders.place")(function* (placement: Placement) 
   const actor = yield* Actor;
   const { customer } = yield* Account;
   const { settings, today } = yield* Office;
-  yield* Limits.allowOrder(customer.id);
+  yield* Blocks.admitOrder(customer.id);
   if (actor._tag === "User" && settings.verifyEmail && !(yield* isVerified(actor.id))) {
     return yield* Ledger.refuse("email_not_verified");
   }

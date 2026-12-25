@@ -88,6 +88,7 @@ import type { Plugin } from "#plugin/Plugin";
 import * as Accounts from "#server/Accounts";
 import { Actor, system } from "#server/Actor";
 import { Arrival } from "#server/Arrivals";
+import * as Blocks from "#server/Blocks";
 import * as CustomFields from "#server/CustomFields";
 import * as Daily from "#server/Daily";
 import * as DailyHistory from "#server/DailyHistory";
@@ -144,6 +145,7 @@ import { Site } from "#server/Site";
 import * as Staff from "#server/Staff";
 import * as Ssh from "#server/stores/Ssh";
 import { Storage } from "#server/stores/Storage";
+import { Tallies } from "#server/Tallies";
 import * as TaxIds from "#server/TaxIds";
 import * as UsagePricing from "#server/UsagePrices";
 import * as Users from "#server/Users";
@@ -925,6 +927,10 @@ export const setRules = (rules: Partial<typeof Settings.Encoded>) =>
     ),
   );
 
+/** Has nobody make an account with an address at a domain. */
+export const refuseMailsAt = (domain: string) =>
+  operation(Blocks.add({ subject: { _tag: "MailDomain", at: HostName.make(domain) }, reason: "", until: null }));
+
 /** An extension as a form has it, with what is said of it. */
 export const anExtension = (values: Partial<ExtensionEdit> = {}): ExtensionEdit => ({
   registrar: null,
@@ -1078,6 +1084,7 @@ export const layer = Layer.effectDiscard(furnish).pipe(
     Layer.mergeAll(
       Fulfilment.layer,
       Herald.layer,
+      Tallies.layer,
       TaxIds.Vouched.layer.pipe(Layer.provide(Vault.layer)),
       Vault.layer,
       passwords,

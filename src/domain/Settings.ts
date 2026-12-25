@@ -233,8 +233,6 @@ const safeguards = {
   /** After how many failed tries nobody signs in as staff from a network, and for how many minutes. */
   blockStaffAfter: setting(Schema.NullOr(counting("named", 1, 100)), 3),
   blockStaffFor: setting(counting("named", 1, 10_080), 15),
-  /** Nobody there is ever kept out. */
-  trustedNetworks: setting(Schema.Array(Network).check(Schema.isMaxLength(50)), []),
   /** Where staff and their programs have to be to get in. If no network is named, they get in from anywhere. */
   staffNetworks: setting(Schema.Array(Network).check(Schema.isMaxLength(50)), []),
 
@@ -769,7 +767,6 @@ export const sectionOf: Readonly<
   staffReset: "security",
   blockStaffAfter: "security",
   blockStaffFor: "security",
-  trustedNetworks: "security",
   staffNetworks: "security",
   staffIdleMinutes: "security",
   staffSessionHours: "security",
