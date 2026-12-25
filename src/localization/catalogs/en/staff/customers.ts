@@ -378,11 +378,7 @@ export const customers = {
   mailing: {
     audience: "Recipients",
     to: {
-      Everyone: "All customers",
       Customer: "One customer",
-      Group: "A customer group",
-      Product: "Customers with a running product",
-      Server: "Customers on a server",
       Service: "The customer of this service",
       Domain: "The customer of this domain",
       Invoice: "The customer of this invoice",
@@ -401,7 +397,6 @@ export const customers = {
     kept: "Saved as template",
     files: "Attached files:",
     copied: "Copies to:",
-    closedHint: "Without closed accounts",
     marketing: "News or offer",
     marketingHint: "Only to those who agreed, with a link to unsubscribe",
     nobody: "No recipients",

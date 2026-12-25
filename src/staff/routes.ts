@@ -7,7 +7,7 @@ import { AffiliateFilter } from "#domain/Affiliates";
 import { BillableFilter } from "#domain/Billables";
 import { EntryKind } from "#domain/Calendar";
 import { CalendarDate } from "#domain/CalendarDate";
-import { MailState, ReceiptState } from "#domain/Campaigns";
+import { CampaignStage, MailState, ReaderKind, ReceiptState } from "#domain/Campaigns";
 import { ComparisonView } from "#domain/Comparison";
 import { ConnectionKind } from "#domain/Connections";
 import { ArticleFilter } from "#domain/Content";
@@ -178,6 +178,14 @@ export type TicketForm = typeof TicketForm.Type;
 export const ProjectForm = Schema.Literals(["edit", "costs", "price", "bill", "keep", "list", "link", "files"]);
 export type ProjectForm = typeof ProjectForm.Type;
 
+/** What the list of mailings can show alone: campaigns at some stage, or those that go out by themselves. */
+export const MailingView = Schema.Literals([...CampaignStage.literals, "followUps"]);
+export type MailingView = typeof MailingView.Type;
+
+/** What can be in front of a campaign: whom it is for, what is asked before it is sent, and how it goes on after a pause. */
+export const CampaignForm = Schema.Literals(["readers", "send", "resume"]);
+export type CampaignForm = typeof CampaignForm.Type;
+
 /** The forms that can be in front of an order. */
 export const OrderForm = Schema.Literals(["accept", "refuse", "label", "affiliate"]);
 export type OrderForm = typeof OrderForm.Type;
@@ -305,8 +313,16 @@ export const StaffRoute = Route.union({
   /** The people who sign in, apart from the accounts that they get into. */
   Users: Route.make("/admin/users", { search: UserFilter.fields }),
   User: Route.make("/admin/users/:id", { params: { id: UserId } }),
-  /** A mail to many, to one customer, or to that of a record which the mail is about. */
+  /** The mails to many: campaigns, and those that go out by themselves. */
   Mailings: Route.make("/admin/mailing", {
+    search: {
+      view: Schema.optionalKey(MailingView),
+      search: Schema.optionalKey(Schema.String),
+      before: Schema.optionalKey(CampaignId),
+    },
+  }),
+  /** A mail to one customer, to that of a record which the mail is about, or to some at once. */
+  WriteMail: Route.make("/admin/mailing/write", {
     search: {
       customer: Schema.optionalKey(CustomerId),
       service: Schema.optionalKey(ServiceId),
@@ -317,16 +333,20 @@ export const StaffRoute = Route.union({
       project: Schema.optionalKey(ProjectId),
     },
   }),
-  Campaigns: Route.make("/admin/campaigns", { search: { before: Schema.optionalKey(CampaignId) } }),
-  NewCampaign: Route.make("/admin/campaigns/new"),
-  Campaign: Route.make("/admin/campaigns/:id", {
+  NewCampaign: Route.make("/admin/mailing/new"),
+  /** Until it is sent, its page is the form, before which stand its readers and what is asked before it goes out. */
+  Campaign: Route.make("/admin/mailing/:id", {
     params: { id: CampaignId },
-    search: { state: Schema.optionalKey(ReceiptState), before: Schema.optionalKey(CustomerId) },
+    search: {
+      state: Schema.optionalKey(ReceiptState),
+      form: Schema.optionalKey(CampaignForm),
+      kind: Schema.optionalKey(ReaderKind),
+      search: Schema.optionalKey(Schema.String),
+      before: Schema.optionalKey(CustomerId),
+    },
   }),
-  EditCampaign: Route.make("/admin/campaigns/:id/edit", { params: { id: CampaignId } }),
-  FollowUps: Route.make("/admin/follow-ups"),
-  NewFollowUp: Route.make("/admin/follow-ups/new"),
-  FollowUp: Route.make("/admin/follow-ups/:id", { params: { id: FollowUpId } }),
+  NewFollowUp: Route.make("/admin/mailing/follow-ups/new"),
+  FollowUp: Route.make("/admin/mailing/follow-ups/:id", { params: { id: FollowUpId } }),
 
   /** Those that wait are worked off one after the other: the one that is open, and what is asked about it in front of it. */
   Orders: Route.make("/admin/orders", {
@@ -919,12 +939,10 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   CustomerGroups: "customers",
   Users: "customers",
   User: "customers",
-  Mailings: "customers.change",
-  Campaigns: "customers",
+  Mailings: "customers",
+  WriteMail: "customers.change",
   NewCampaign: "customers.change",
   Campaign: "customers",
-  EditCampaign: "customers.change",
-  FollowUps: "customers",
   NewFollowUp: "customers.change",
   FollowUp: "customers",
   Orders: "orders",

@@ -139,7 +139,7 @@ export const CustomerActions = Html.component({
           group: support,
         }),
         page("Mailings", {
-          href: StaffRoute.Mailings.href({ search }),
+          href: StaffRoute.WriteMail.href({ search }),
           label: own.write,
           icon: "mail",
           group: support,

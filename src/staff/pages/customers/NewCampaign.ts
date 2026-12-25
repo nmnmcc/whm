@@ -4,6 +4,7 @@ import { Html } from "effect/ui/html";
 
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Head } from "#components/Record";
 import { Words } from "#components/Words";
 import { anyCustomer } from "#domain/Conditions";
 import { CampaignId } from "#domain/Ids";
@@ -41,8 +42,8 @@ export const NewCampaign = Html.component({
       return Page(h, {
         props: { title: texts.titles.NewCampaign },
         view: (page) =>
-          h.section.class("stack").children(
-            page.title(h.h1),
+          h.section.class("stack stack-l").children(
+            Head(h, { title: page.title(h.h1) }),
             Loaded(h, words, h.queries.choices, (choices) =>
               AddForm(h, {
                 props: {
@@ -58,7 +59,7 @@ export const NewCampaign = Html.component({
                   },
                 },
                 onEmit: { Sent: ({ result }) => Message.Added({ id: result }) },
-                view: (form) => CampaignInputs(h, words, texts, form, choices, writes, words.messages.common.save),
+                view: (form) => CampaignInputs(h, words, texts, form, choices, writes, true),
               }),
             ),
           ),

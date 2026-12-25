@@ -34,6 +34,9 @@ const campaign = (values: Partial<CampaignInput> = {}): CampaignInput => ({
   ...values,
 });
 
+/** How one goes on that rests. */
+const goingOn = { portion: 2, minutes: 5, failureLimit: null, again: false };
+
 const having = (values: Partial<ServicesOwned> = {}): CustomerConditions => ({
   ...anyCustomer,
   services: [{ ...anyService, atLeast: 1, atMost: null, ...values }],
@@ -78,6 +81,15 @@ const stopped = Effect.map(Post.letters, (letters) =>
   ),
 );
 
+/** How many customers get a draft, are passed over and were left out, with the languages in which it is read. */
+const readershipOf = (id: CampaignId) =>
+  Effect.map(inquiry(Campaigns.readership(id)), ({ customers, excluded, languages, skipped }) => [
+    customers,
+    skipped,
+    excluded,
+    Array.map(languages, ({ customers: number, language }) => `${language} ${number}`),
+  ]);
+
 /** Lets minutes pass, with what they bring. */
 const pass = (minutes: number) =>
   Effect.gen(function* () {
@@ -85,6 +97,9 @@ const pass = (minutes: number) =>
     yield* Campaigns.advance;
     yield* World.work;
   });
+
+/** Starts a campaign, and lets the time pass in which that can be taken back. */
+const begin = (id: CampaignId) => Effect.andThen(operation(Campaigns.start(id, null)), pass(2));
 
 layer(Post.layer, { buildPerTest: true })("Conditions", (test) => {
   test.effect("find customers by what is known of them and by what they have", () =>
@@ -166,7 +181,7 @@ layer(Post.layer, { buildPerTest: true })("Conditions", (test) => {
       const removeAddon = operation(sql`delete from products where id = ${addon}`);
       World.isWith(yield* Effect.flip(remove), { rule: "in_use" });
       World.isWith(yield* Effect.flip(removeAddon), { rule: "in_use" });
-      yield* operation(Campaigns.start(id, null));
+      yield* begin(id);
       yield* remove;
       yield* removeAddon;
     }),
@@ -179,8 +194,7 @@ layer(Post.layer, { buildPerTest: true })("Campaigns", (test) => {
       yield* Effect.forEach(Array.range(1, 5), (number) => World.addCustomer(`Customer ${number}`));
       const id = yield* operation(Campaigns.add(campaign()));
       assert.deepStrictEqual(yield* progressOf(id), ["draft", { waiting: 0, sent: 0, failed: 0, skipped: 0 }]);
-      yield* operation(Campaigns.start(id, null));
-      yield* World.work;
+      yield* begin(id);
       assert.deepStrictEqual(yield* progressOf(id), ["sending", { waiting: 3, sent: 2, failed: 0, skipped: 0 }]);
       // Who comes later was not meant.
       yield* World.addCustomer("Late");
@@ -189,7 +203,7 @@ layer(Post.layer, { buildPerTest: true })("Campaigns", (test) => {
       yield* operation(Campaigns.step(id, "pause"));
       yield* pass(10);
       assert.deepStrictEqual(yield* progressOf(id), ["paused", { waiting: 3, sent: 2, failed: 0, skipped: 0 }]);
-      yield* operation(Campaigns.step(id, "resume"));
+      yield* operation(Campaigns.resume(id, goingOn));
       yield* pass(0);
       assert.deepStrictEqual(yield* progressOf(id), ["sending", { waiting: 1, sent: 4, failed: 0, skipped: 0 }]);
       yield* pass(5);
@@ -209,8 +223,8 @@ layer(Post.layer, { buildPerTest: true })("Campaigns", (test) => {
       yield* Effect.forEach(Array.range(1, 6), (number) => World.addCustomer(`Customer ${number}`));
       const id = yield* operation(Campaigns.add(campaign({ portion: 3 })));
       const now = yield* DateTime.now;
-      yield* operation(Campaigns.start(id, DateTime.addDuration(now, Duration.minutes(1))));
-      yield* TestClock.adjust(Duration.minutes(1));
+      yield* operation(Campaigns.start(id, DateTime.addDuration(now, Duration.minutes(3))));
+      yield* TestClock.adjust(Duration.minutes(3));
       yield* Effect.all(Array.replicate(Campaigns.advance, 4), { concurrency: "unbounded", discard: true });
       yield* World.work;
       assert.deepStrictEqual(yield* progressOf(id), ["sending", { waiting: 3, sent: 3, failed: 0, skipped: 0 }]);
@@ -219,6 +233,123 @@ layer(Post.layer, { buildPerTest: true })("Campaigns", (test) => {
       yield* World.work;
       assert.deepStrictEqual(yield* progressOf(id), ["sent", { waiting: 0, sent: 6, failed: 0, skipped: 0 }]);
       assert.lengthOf(yield* Post.letters, 6);
+    }),
+  );
+
+  test.effect("can be taken back for two minutes, also if they were to begin before", () =>
+    Effect.gen(function* () {
+      yield* World.addCustomer("Ada");
+      const id = yield* operation(Campaigns.add(campaign()));
+      const now = yield* DateTime.now;
+      for (const at of [null, now, DateTime.addDuration(now, Duration.minutes(1))]) {
+        yield* operation(Campaigns.start(id, at));
+        const { startsAt } = yield* inquiry(Campaigns.find(id));
+        assert.deepStrictEqual(startsAt, DateTime.addDuration(now, Duration.minutes(2)));
+        yield* operation(Campaigns.step(id, "withdraw"));
+      }
+      yield* pass(3);
+      assert.deepStrictEqual(yield* Post.letters, []);
+      yield* operation(Campaigns.start(id, null));
+      World.isWith(yield* Effect.flip(operation(Campaigns.edit(id, campaign()))), { rule: "campaign_not_in_state" });
+      yield* pass(2);
+      assert.lengthOf(yield* Post.letters, 1);
+    }),
+  );
+
+  test.effect(
+    "say whom they are for before they begin, whom they pass over and why, and leave out whom staff name",
+    () =>
+      Effect.gen(function* () {
+        const ada = yield* World.addCustomer("Ada", { marketing: true, language: "de" });
+        const bob = yield* World.addCustomer("Bob", { marketing: true });
+        const cleo = yield* World.addCustomer("Cleo", { marketing: true });
+        const dora = yield* World.addCustomer("Dora");
+        yield* World.addCustomer("Emil", { marketing: true, status: "closed" });
+        const admin = yield* Desk.addAdmin("Grace");
+        const id = yield* operation(Campaigns.add(campaign({ isMarketing: true }))).pipe(Desk.asAdmin(admin));
+
+        // The last mail to somebody came back, until another one arrives there.
+        const isReturned = (returned: string | null) =>
+          operation(
+            Writer.use((writer) =>
+              writer.insert(tables.emailLogs).values({
+                customerId: bob.id,
+                isOwn: true,
+                mailId: Post.mailOf(returned === null ? 2 : 1),
+                message: "Custom",
+                kind: "general",
+                names: [],
+                recipient: bob.email,
+                language: "en",
+                subject: "News",
+                body: "",
+                sentAt: DateTime.makeUnsafe("2025-01-15T12:00:00Z"),
+                returned,
+              }),
+            ),
+          );
+        yield* isReturned("No such mailbox");
+        const readersOf = (kind: "excluded" | "readers" | "skipped", search?: string) =>
+          Effect.map(
+            inquiry(Campaigns.readers(id, { kind, ...(search === undefined ? {} : { search }) })),
+            ({ entries }) => Array.map(entries, ({ name, skipped }) => [name, skipped]),
+          );
+        assert.deepStrictEqual(yield* readershipOf(id), [2, 2, 0, ["de 1", "en 1"]]);
+        assert.deepStrictEqual(yield* readersOf("skipped"), [
+          ["Dora", "news"],
+          ["Bob", "returned"],
+        ]);
+        assert.deepStrictEqual(yield* readersOf("readers", cleo.email), [["Cleo", null]]);
+        const reached = yield* inquiry(Campaigns.reach({ conditions: anyCustomer, isMarketing: true }));
+        assert.deepStrictEqual(reached, { customers: 2, skipped: 2 });
+
+        yield* isReturned(null);
+        yield* operation(Campaigns.exclude(id, ada.id, true));
+        yield* operation(Campaigns.exclude(id, ada.id, true));
+        yield* operation(Campaigns.exclude(id, dora.id, true));
+        assert.deepStrictEqual(yield* readershipOf(id), [2, 0, 2, ["en 2"]]);
+        yield* operation(Campaigns.exclude(id, dora.id, false));
+        assert.deepStrictEqual(yield* readersOf("excluded"), [["Ada", null]]);
+
+        yield* begin(id);
+        assert.deepStrictEqual(yield* Post.addressesWritten, [bob.email, cleo.email]);
+        World.isWith(yield* Effect.flip(operation(Campaigns.exclude(id, bob.id, true))), {
+          rule: "campaign_not_in_state",
+        });
+        const { entries } = yield* inquiry(Campaigns.list({ stage: "over", search: "something is new" }));
+        assert.deepStrictEqual(
+          Array.map(entries, ({ by, failed, handled, recipients }) => [by, recipients, handled, failed]),
+          [["Grace", 2, 2, 0]],
+        );
+        assert.deepStrictEqual((yield* inquiry(Campaigns.list({ stage: "ongoing" }))).entries, []);
+      }),
+  );
+
+  test.effect("say which mails went out together, and go on faster or slower than before", () =>
+    Effect.gen(function* () {
+      const customers = yield* Effect.forEach(Array.range(1, 7), (number) => World.addCustomer(`Customer ${number}`));
+      yield* Effect.forEach(Array.take(customers, 1), ({ email }) => Post.answer(email, "Refused"));
+      const id = yield* operation(Campaigns.add(campaign()));
+      yield* begin(id);
+      yield* operation(Campaigns.step(id, "pause"));
+      yield* Effect.forEach(Array.take(customers, 1), ({ email }) => Post.answer(email));
+      const portionsOf = Effect.map(inquiry(Campaigns.find(id)), ({ portions }) =>
+        Array.map(portions, ({ failed, mails, number }) => [number, mails, failed]),
+      );
+      assert.deepStrictEqual(yield* portionsOf, [[1, 2, 1]]);
+      yield* operation(Campaigns.resume(id, { portion: 4, minutes: 10, failureLimit: null, again: true }));
+      yield* pass(0);
+      assert.deepStrictEqual(yield* portionsOf, [
+        [1, 2, 0],
+        [2, 4, 0],
+      ]);
+      const { nextAt } = yield* inquiry(Campaigns.find(id));
+      assert.deepStrictEqual(nextAt, DateTime.addDuration(yield* DateTime.now, Duration.minutes(10)));
+      const { entries } = yield* inquiry(Campaigns.receipts(id, {}));
+      assert.deepStrictEqual(
+        Array.map(entries, ({ language, portion, state }) => `${language} ${portion} ${state}`),
+        ["en null waiting", ...Array.replicate("en 2 sent", 4), ...Array.replicate("en 1 sent", 2)],
+      );
     }),
   );
 
@@ -235,7 +366,7 @@ layer(Post.layer, { buildPerTest: true })("Campaigns", (test) => {
       yield* pass(2);
       assert.strictEqual((yield* progressOf(id))[0], "draft");
       yield* operation(Campaigns.start(id, later));
-      yield* World.work;
+      yield* pass(2);
       yield* operation(Campaigns.step(id, "cancel"));
       yield* pass(60);
       assert.deepStrictEqual(yield* progressOf(id), ["cancelled", { waiting: 1, sent: 2, failed: 0, skipped: 0 }]);
@@ -248,8 +379,7 @@ layer(Post.layer, { buildPerTest: true })("Campaigns", (test) => {
       const customers = yield* Effect.forEach(Array.range(1, 36), (number) => World.addCustomer(`Customer ${number}`));
       yield* Effect.forEach(Array.take(customers, 3), ({ email }) => Post.answer(email, "Refused"));
       const id = yield* operation(Campaigns.add(campaign({ portion: 12, failureLimit: 25 })));
-      yield* operation(Campaigns.start(id, null));
-      yield* World.work;
+      yield* begin(id);
       yield* pass(5);
       const { halt, progress, status } = yield* inquiry(Campaigns.find(id));
       assert.deepStrictEqual(halt, { _tag: "Failures", failed: 3, of: 12, detail: "Not now." });
@@ -257,7 +387,7 @@ layer(Post.layer, { buildPerTest: true })("Campaigns", (test) => {
       yield* World.work;
       assert.deepStrictEqual(yield* stopped, ["Campaign stopped: Spring"]);
 
-      yield* operation(Campaigns.step(id, "resume"));
+      yield* operation(Campaigns.resume(id, { ...goingOn, portion: 12, failureLimit: 25 }));
       assert.isNull((yield* inquiry(Campaigns.find(id))).halt);
       yield* pass(0);
       yield* pass(5);
@@ -272,7 +402,7 @@ layer(Post.layer, { buildPerTest: true })("Campaigns", (test) => {
       yield* Effect.forEach(Array.range(1, 4), (number) => World.addCustomer(`Customer ${number}`));
       const begun = yield* operation(Campaigns.add(campaign()));
       const planned = yield* operation(Campaigns.add(campaign({ name: "Summer" })));
-      yield* operation(Campaigns.start(begun, null));
+      yield* begin(begun);
       const soon = DateTime.addDuration(yield* DateTime.now, Duration.minutes(5));
       yield* operation(Campaigns.start(planned, soon));
       yield* sql`alter table campaign_recipients add constraint broken check (ordered_at is null) not valid`;
@@ -287,8 +417,8 @@ layer(Post.layer, { buildPerTest: true })("Campaigns", (test) => {
       ]);
 
       yield* sql`alter table campaign_recipients drop constraint broken`;
-      yield* operation(Campaigns.step(begun, "resume"));
-      yield* operation(Campaigns.start(planned, null));
+      yield* operation(Campaigns.resume(begun, goingOn));
+      yield* begin(planned);
       yield* pass(5);
       assert.strictEqual((yield* progressOf(begun))[0], "sent");
       assert.strictEqual((yield* progressOf(planned))[0], "sent");
@@ -304,8 +434,7 @@ layer(Post.layer, { buildPerTest: true })("Campaigns", (test) => {
       yield* World.addCustomer("Emil");
       const id = yield* operation(Campaigns.add(campaign({ isMarketing: true })));
       yield* Post.answer(bob.email, "Refused");
-      yield* operation(Campaigns.start(id, null));
-      yield* World.work;
+      yield* begin(id);
       yield* change(cleo.id, { marketing: false });
       yield* change(dora.id, { status: "closed" });
       yield* pass(5);

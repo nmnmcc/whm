@@ -376,11 +376,7 @@ export const customers: StaffTexts["customers"] = {
   mailing: {
     audience: "收件对象",
     to: {
-      Everyone: "所有客户",
       Customer: "单个客户",
-      Group: "某个客户组",
-      Product: "正在使用某产品的客户",
-      Server: "使用某服务器的客户",
       Service: "此服务的客户",
       Domain: "此域名的客户",
       Invoice: "此账单的客户",
@@ -399,7 +395,6 @@ export const customers: StaffTexts["customers"] = {
     kept: "已保存为模板",
     files: "附件：",
     copied: "副本发送至：",
-    closedHint: "不含已关闭的账户",
     marketing: "新闻或优惠",
     marketingHint: "仅限同意接收的客户，附退订链接",
     nobody: "没有收件人",

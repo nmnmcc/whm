@@ -877,7 +877,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
     Effect.gen(function* () {
       const ada = yield* World.addCustomer("Ada", { marketing: true });
       const bob = yield* World.addCustomer("Bob");
-      yield* World.addCustomer("Cleo", { marketing: true, status: "closed" });
+      const cleo = yield* World.addCustomer("Cleo", { marketing: true, status: "closed" });
       const productId = yield* World.addProduct({ prices: { monthly: 1000 } });
       yield* World.running(ada.id, productId);
       yield* World.running(bob.id, productId);
@@ -898,9 +898,9 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
             job._tag === "Mail" && job.recipient._tag === "Customer" ? [job.recipient.id] : [],
           );
         });
-      assert.deepStrictEqual(yield* send({ _tag: "Everyone" }, false), [ada.id, bob.id]);
-      assert.deepStrictEqual(yield* send({ _tag: "Everyone" }, true), [ada.id]);
-      assert.deepStrictEqual(yield* send({ _tag: "Product", id: productId }, false), [ada.id, bob.id]);
+      const all: Audience = { _tag: "Customers", ids: [ada.id, bob.id, cleo.id] };
+      assert.deepStrictEqual(yield* send(all, false), [ada.id, bob.id]);
+      assert.deepStrictEqual(yield* send(all, true), [ada.id]);
       const placed = yield* Database.use(({ read }) => read.query.orders.findMany({ columns: { id: true } }));
       const ids = Array.map(placed, ({ id }) => id);
       assert.lengthOf(ids, 3);
@@ -910,7 +910,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       const refused = yield* Effect.flip(
         operation(
           Mails.send({
-            audience: { _tag: "Everyone" },
+            audience: all,
             draft: { de: { subject: "News", body: "{{invoice}}" } },
             templateId: null,
             isMarketing: false,
@@ -920,7 +920,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       World.isWith(refused, { rule: "template_variable_unknown", detail: "invoice" });
       const told = yield* Database.use(({ read }) => read.query.activities.findMany({ orderBy: { id: "desc" } }));
       const sent = Array.filter(told, ({ activity }) => activity._tag === "MessageSent");
-      assert.deepStrictEqual(Array.map(sent, Struct.get("customerId")), [bob.id, null, null, null, null]);
+      assert.deepStrictEqual(Array.map(sent, Struct.get("customerId")), [bob.id, null, null, null]);
     }),
   );
 

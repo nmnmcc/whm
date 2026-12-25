@@ -173,6 +173,8 @@ layer(Post.layer, { buildPerTest: true })("Mails that come back", (test) => {
         }),
       );
       yield* operation(Campaigns.start(id, null));
+      yield* TestClock.adjust("2 minutes");
+      yield* Campaigns.advance;
       yield* World.work;
       yield* receive(report(yield* Post.letterTo(email)));
       const { entries } = yield* inquiry(Campaigns.receipts(id, { state: "returned" }));

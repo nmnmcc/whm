@@ -3,8 +3,13 @@ const plural = pluralOf("en");
 
 /** Mails to many customers: by hand, and by themselves. */
 export const campaigns = {
-  none: "No campaigns",
+  none: "No mailings",
   add: "New campaign",
+  type: "Type",
+  types: { campaign: "Campaign", followUp: "Follow-up" },
+  views: { all: "All", ongoing: "Ongoing", followUps: "Follow-ups", draft: "Drafts", over: "Sent" },
+  by: "Author",
+  handled: "Handled",
   state: "Status",
   starts: "Start",
   ends: "End",
@@ -34,13 +39,31 @@ export const campaigns = {
   fit: (count: Count) =>
     plural(count, { one: `${count.text} matching customer`, other: `${count.text} matching customers` }),
   everyone: "All customers",
+  any: "any",
   portions: "Portions",
   portion: "Customers per portion",
   minutes: "Minutes between portions",
-  start: "Send",
+  failureLimit: "Failure limit",
+  failureHint: "Pauses once so many mails do not arrive",
+  overLimit: (failed: string, of: string, limit: string) => `${failed} of ${of} e-mails failed; limit ${limit}`,
+  matching: "Matching",
+  excluded: "Left out",
+  leaveOut: "Leave out",
+  takeIn: "Take in again",
+  skips: { news: "No consent to news", returned: "Last mail came back" },
+  address: "E-mail address",
+  language: "Language",
+  text: "Text in",
+  duration: "Duration",
   at: "Start time",
-  atHint: "Empty: now",
-  begin: "Send",
+  atHint: "Empty: in 2 minutes, until then it can be taken back",
+  send: (count: Count) => plural(count, { one: `Send ${count.text} e-mail`, other: `Send ${count.text} e-mails` }),
+  inPortion: "Portion",
+  portionOf: (number: string, count: Count) =>
+    plural(count, {
+      one: `Portion ${number}: ${count.text} e-mail`,
+      other: `Portion ${number}: ${count.text} e-mails`,
+    }),
   steps: {
     withdraw: "Back to draft",
     pause: "Pause",
@@ -67,7 +90,6 @@ export const campaigns = {
   question: (name: string) => `Delete ${name}`,
   consequence: "The recipient list is deleted too; sent mails stay in the log",
   followUps: {
-    none: "No follow-ups",
     add: "New follow-up",
     enabled: "On",
     off: "Off",
