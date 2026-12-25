@@ -29,9 +29,18 @@ The log ends with a link:
 wsctl is not set up yet. Do that within an hour at https://my.example.com/admin/installation/…
 ```
 
-It opens a page that asks for your company, its country, language, time zone and currency, and for your name, address and
-password. Then you are signed in, and see the [first steps](first-steps.md). The link works once. After an hour the log
-has another one, until somebody has followed one of them. Everyone else reads meanwhile that the site is not set up yet.
+It opens a page that asks in three steps for what wsctl needs:
+
+1. **Administrator**: your name, your address, the language in which you see the pages of the staff, and whether you sign in
+   with a passkey, which your device makes at the end, or with a password.
+2. **Company**: its name, address and tax number, the currency, the rate of your value added tax if you charge one, the time
+   zone, and the language of whoever reads none that wsctl speaks. The currency follows the country that you choose, and you
+   can change it.
+3. **Recovery codes**, if you have chosen a passkey. Keep them for the day on which your device is gone.
+
+Then you are signed in, and see the [first steps](first-steps.md). The link works once. After an hour the log has another
+one, until somebody has followed one of them, and the page of the old link says when it ended. Everyone else reads
+meanwhile that the site is not set up yet.
 
 The pages need a browser of the end of 2025 or later: Chrome or Edge 141, Firefox 145, or Safari 26.2.
 

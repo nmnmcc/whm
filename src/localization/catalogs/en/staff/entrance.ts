@@ -1,9 +1,26 @@
 /** The texts of the pages on which nobody is signed in yet. */
 export const entrance = {
   installation: {
+    administrator: "Administrator",
     company: "Company",
-    administrator: "First administrator",
+    pagesIn: "Admin language",
+    vat: "VAT",
+    noVat: "None",
     setUp: "Set up",
-    over: "Link expired or already used; a new one is in the output of the server every hour",
+    left: (time: string) => `Link expires in ${time}`,
+    expired: "Link expired",
+    unknown: "Link not valid",
+    isDone: "wsctl is set up",
+    since: "Expired",
+    next: "New link",
+    hourly: "Server log, every hour",
+    log: "Log with Docker",
+  },
+  joining: {
+    madeBy: "Created by",
+    role: "Role",
+    until: "Valid until",
+    withAuthenticator: "Password and authenticator",
+    accept: "Accept",
   },
 };

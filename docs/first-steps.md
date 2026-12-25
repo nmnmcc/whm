@@ -42,7 +42,8 @@ services** is off at first.
 
 ## 2. Taxes
 
-If you charge taxes:
+If you entered a rate when you set wsctl up, it is charged already, by a rule for your country. For everything else that you
+charge:
 
 1. Switch on **Charge taxes** in **Settings → Taxes**. Decide about **Prices include taxes** there as well, before you
    enter prices, since it changes what a price means.
@@ -157,8 +158,9 @@ An extension can do without a registrar. Then staff register each domain by hand
 
 **Settings → Roles** has **Full access** and **Support** from the start. Add roles as you need them: each permission
 lets its owner see a part of wsctl, change it, or [do something in it that more depends on](security.md#roles). Then add
-people in **Settings → Administrators**. Each gets a mail with a link to choose a password. Nobody can give away
-permissions that they do not have themselves.
+people in **Settings → Administrators**. Each gets a mail with a link that works for seven days. Its page says who has made
+the account and which role it has. There they check their name and choose a [passkey or a password](security.md#two-steps),
+and are signed in. Nobody can give away permissions that they do not have themselves.
 
 In **Settings → Departments**, give each department its address. For each person, choose whose tickets they see and
 [what they get mails about](mail.md#what-is-sent-and-to-whom), which they can change in their profile.

@@ -253,6 +253,23 @@ export const cutOff = Effect.fn("cutOff")(function* (page: Page) {
   return [...narrowly, ...(yield* cuts(page))];
 });
 
+/** Has the browser of a page keep passkeys, as a laptop does whose owner has just shown a finger. */
+export const giveDevice = Effect.fnUntraced(function* (page: Page) {
+  const devices = yield* asked(() => page.context().newCDPSession(page));
+  yield* asked(() => devices.send("WebAuthn.enable"));
+  yield* asked(() =>
+    devices.send("WebAuthn.addVirtualAuthenticator", {
+      options: {
+        protocol: "ctap2",
+        transport: "internal",
+        hasResidentKey: true,
+        hasUserVerification: true,
+        isUserVerified: true,
+      },
+    }),
+  );
+});
+
 /** What can be typed into. Nothing that is ticked is ever blank. */
 const typed =
   ":is(input, textarea):not([type=hidden], [type=file], [type=checkbox], [type=radio], [aria-hidden=true], :disabled)";

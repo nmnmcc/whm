@@ -32,8 +32,8 @@ const pagesOf = (part: keyof typeof parts): ReadonlyArray<string> =>
     }),
   );
 
-/** Only the server tells where it is set up, and `Updating.test.ts` goes there. */
-const unlinked = ["Installation", "LettingIn", "NotFound"];
+/** Only mails and what the server writes lead to the first two. `Updating.test.ts` goes on from there. */
+const unlinked = ["ChoosePassword", "Installation", "LettingIn", "NotFound"];
 
 const Products = Schema.Array(
   Schema.Struct({ id: Schema.String, place: Schema.NullOr(Schema.Struct({ slug: Schema.String })) }),
@@ -55,7 +55,7 @@ export const everything = Effect.fn("everything")(function* (part: keyof typeof 
   const strangers = yield* walk(
     yield* visitor(browser, { baseURL: url, locale: "en" }),
     StaffRoute,
-    [at("/admin/login")],
+    [at("/admin/login"), at("/admin/password/token"), at("/admin/installation/token")],
     isWanted,
   );
   const context = yield* visitor(browser, { baseURL: url, locale: "en" });

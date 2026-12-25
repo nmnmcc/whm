@@ -11,9 +11,11 @@ import { Base64Url } from "effect/encoding";
 import type { Realm } from "#domain/Access";
 import type { CodesRenewal, SecondStep, TotpActivation } from "#domain/Credentials";
 import type { PasskeyId } from "#domain/Ids";
+import type { Language } from "#domain/Language";
 import {
   type NewPasskey,
   PasskeyAlgorithm,
+  type PasskeyCreated,
   type PasskeyOffer,
   type PasskeyProof,
   type PasskeyRequest,
@@ -23,6 +25,7 @@ import type { Person } from "#domain/Person";
 import type { Settings } from "#domain/Settings";
 import type { SignInChange, SignInWay } from "#domain/Vocabulary";
 
+import { Arrival } from "./Arrivals.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Guesses from "./Guesses.ts";
@@ -36,6 +39,7 @@ import { Vault } from "./security/Vault.ts";
 import * as WebAuthn from "./security/WebAuthn.ts";
 import * as SignIns from "./SignIns.ts";
 import { Site } from "./Site.ts";
+import { wordingFor } from "./Wording.ts";
 
 const { passkeys, recoveryCodes, tokens, users } = tables;
 
@@ -252,13 +256,18 @@ const challengeFor = Effect.fnUntraced(function* (use: Use, subject: string) {
 const named = (all: Logins.Login["passkeys"]) =>
   Array.map(all, ({ credential }) => ({ type: "public-key" as const, id: Base64Url.encode(credential) }));
 
+/** What a challenge says, if it is one of wsctl's. */
+const openChallenge = Effect.fnUntraced(function* (challenge: Uint8Array) {
+  const vault = yield* Vault;
+  const opened = yield* vault.tryOpen("passkey", challenge);
+  return Option.flatMap(opened, (text) => Schema.decodeOption(Challenge)(Redacted.value(text)));
+});
+
 /** Whether a challenge is one of wsctl's, for this and not too old. */
 const isExpected = Effect.fnUntraced(function* (challenge: Uint8Array, use: Use, subject: string) {
-  const vault = yield* Vault;
   const now = yield* DateTime.now;
-  const opened = yield* vault.tryOpen("passkey", challenge);
   return Option.exists(
-    Option.flatMap(opened, (text) => Schema.decodeOption(Challenge)(Redacted.value(text))),
+    yield* openChallenge(challenge),
     (found) => found.use === use && found.subject === subject && DateTime.isGreaterThan(found.until, now),
   );
 });
@@ -269,7 +278,7 @@ const burnChallenge = Effect.fnUntraced(function* (person: Person, challenge: Ui
 });
 
 /** What the browser needs to have a device make a passkey for somebody. */
-const offerTo = Effect.fnUntraced(function* (
+export const offerTo = Effect.fnUntraced(function* (
   person: Person,
   { email, name, passkeys: existing }: Pick<Logins.Login, "email" | "name" | "passkeys">,
 ) {
@@ -299,6 +308,14 @@ export const proposeFirstPasskey = Effect.fn("SecondSteps.proposeFirstPasskey")(
   return yield* offerTo({ _tag: "User", id }, { email, name: email, passkeys: [] });
 });
 
+/** Whom a new passkey was proposed to, by the ID that they get with it. Only `keepPasskey` makes sure that all of it is right. */
+export const proposedTo = Effect.fnUntraced(function* (created: PasskeyCreated) {
+  const made = yield* WebAuthn.created(yield* Site, created);
+  if (Option.isNone(made)) return yield* refuse("passkey_refused");
+  const found = yield* openChallenge(made.value.challenge);
+  return Option.isNone(found) ? yield* refuse("passkey_refused") : found.value.subject;
+});
+
 /** Keeps a passkey that someone's device has made. Answers recovery codes, if there were none. */
 export const keepPasskey = Effect.fn("SecondSteps.keepPasskey")(function* (
   person: Person,
@@ -319,6 +336,18 @@ export const keepPasskey = Effect.fn("SecondSteps.keepPasskey")(function* (
     .values({ ...Logins.subjectOf(person), name, algorithm, credential, publicKey, isVerified, counter });
   yield* auditPerson(person, { _tag: "PasskeyAdded", name });
   return yield* firstCodes(login);
+});
+
+/** The same for the first one of somebody. Nobody is asked what to call it, so it is known by the device that made it. */
+export const keepFirstPasskey = Effect.fnUntraced(function* (
+  person: Person,
+  language: Language,
+  created: PasskeyCreated,
+) {
+  const { settings } = yield* Office;
+  const { device } = yield* Arrival;
+  const { messages } = wordingFor({ language, region: null, timeZone: null }, settings);
+  return yield* keepPasskey(person, { name: messages.device(device), created });
 });
 
 /** The same for somebody who signs in already, whom a mail tells of it. */

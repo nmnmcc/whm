@@ -2,9 +2,26 @@ import type { StaffTexts } from "../../en/staff/index.ts";
 
 export const entrance: StaffTexts["entrance"] = {
   installation: {
+    administrator: "Administração",
     company: "Empresa",
-    administrator: "Primeira conta de administrador",
+    pagesIn: "Idioma da administração",
+    vat: "IVA",
+    noVat: "Nenhum",
     setUp: "Configurar",
-    over: "Link expirado ou já usado; um novo aparece a cada hora na saída do servidor",
+    left: (time) => `O link expira em ${time}`,
+    expired: "Link expirado",
+    unknown: "Link inválido",
+    isDone: "O wsctl está configurado",
+    since: "Expirou",
+    next: "Novo link",
+    hourly: "Log do servidor, a cada hora",
+    log: "Log com Docker",
+  },
+  joining: {
+    madeBy: "Criada por",
+    role: "Função",
+    until: "Válida até",
+    withAuthenticator: "Senha e aplicativo autenticador",
+    accept: "Aceitar",
   },
 };

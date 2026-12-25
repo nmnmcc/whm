@@ -4,7 +4,7 @@ import { Array, Effect, HashMap, Option, pipe, Predicate, Record } from "effect"
 
 import { database, memberStates, untaxedAreas } from "#domain/EuropeanUnion";
 import type { TaxRuleId } from "#domain/Ids";
-import { zero } from "#domain/Rate";
+import { type Rate, zero } from "#domain/Rate";
 import type { TaxRuleInput } from "#domain/TaxRules";
 import type { CountryCode } from "#domain/Text";
 import type { Translated } from "#domain/Translated";
@@ -82,8 +82,15 @@ const missing = Database.use(({ read }) =>
   })),
 );
 
+/** What the tax is called that most countries have. */
+const valueAddedTax = Record.map(catalogs, ({ document }) => document.valueAddedTax);
+
+/** Adds the value added tax of the country in which the operator is. */
+export const addOwn = (country: CountryCode, rate: Rate) =>
+  add({ level: 1, name: valueAddedTax, country, area: null, rate, follows: false });
+
 export const unionProposal = Effect.map(missing, ({ countries }) => ({
-  name: Record.map(catalogs, ({ document }) => document.valueAddedTax),
+  name: valueAddedTax,
   countries,
 })).pipe(Effect.withSpan("TaxRules.unionProposal"));
 

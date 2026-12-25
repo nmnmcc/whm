@@ -12,17 +12,18 @@ import {
   Confirmation,
   ConfirmationAnswer,
   AddressReturn,
+  Joining,
   LinkToken,
   PasswordChoice,
   PasswordReset,
-  ResetAnswer,
   ResetRequest,
   SecondStep,
   SignIn,
   SignInAnswer,
+  StaffLink,
 } from "../Credentials.ts";
 import { NotFound, Refused, Unauthorized, TooMany } from "../Errors.ts";
-import { InstallationByLink } from "../Installation.ts";
+import { AdministratorByLink, FirstPasskeyByLink, InstallationByLink, InstallationLink } from "../Installation.ts";
 import { Recovery, SecondStepsEnd } from "../LettingIn.ts";
 import { FirstOrder, Placed } from "../Orders.ts";
 import { PasskeyOffer, PasskeyProof, PasskeyRequest } from "../Passkeys.ts";
@@ -157,7 +158,7 @@ export class EntranceApi extends HttpApiGroup.make("entrance")
     })
       .middleware(HumanCheck)
       .annotate(ProvenHuman, ["signIn"]),
-    /** Whose password the link from a mail lets somebody choose. `null` if the link was used or is too old. */
+    /** Which customer's password the link from a mail lets somebody choose. `null` if the link was used or is too old. */
     HttpApiEndpoint.get("passwordLink", "/password", {
       query: { token: LinkToken },
       success: Schema.NullOr(PasswordChoice),
@@ -166,9 +167,26 @@ export class EntranceApi extends HttpApiGroup.make("entrance")
     /** Chooses a new password with the link from a mail or right after a code, and signs in with it. */
     HttpApiEndpoint.post("resetPassword", "/password", {
       payload: PasswordReset,
-      success: ResetAnswer,
+      success: SignInAnswer,
       error: limited,
     }),
+    /** What the link from a mail does for one of the staff. `null` if the link was used or is too old. */
+    HttpApiEndpoint.get("staffLink", "/staff-account", {
+      query: { token: LinkToken },
+      success: Schema.NullOr(StaffLink),
+      error,
+    }),
+    /** Answers with what a browser needs to have a device make the first passkey of somebody new among the staff. */
+    HttpApiEndpoint.post("proposeColleaguePasskey", "/staff-account/passkey", {
+      payload: Schema.Struct({ token: LinkToken }),
+      success: PasskeyOffer,
+      error,
+    }),
+    /**
+     * Accepts the account that a colleague has made for somebody new among the staff, and signs them in. Answers with
+     * recovery codes if they chose a passkey, for the day on which they have lost it.
+     */
+    HttpApiEndpoint.post("join", "/staff-account", { payload: Joining, success: RecoveryCodes, error: limited }),
     /** Whose second step the link from a mail keeps, and when it ends if nobody does. `null` if there is nothing to keep. */
     HttpApiEndpoint.get("keepLink", "/second-step", {
       query: { token: LinkToken },
@@ -204,13 +222,27 @@ export class EntranceApi extends HttpApiGroup.make("entrance")
     }),
     /** Signs in whoever got such a link from a program of the operator. */
     HttpApiEndpoint.post("enter", "/entry", { payload: Schema.Struct({ token: LinkToken }), error }),
-    /** Whether a new installation can be set up with this link, which the server writes to its output. */
-    HttpApiEndpoint.get("isInstallable", "/installation", {
+    /** What a link still does with which a new installation is set up. The server writes one to its output every hour. */
+    HttpApiEndpoint.get("installationLink", "/installation", {
       query: { token: LinkToken },
-      success: Schema.Boolean,
+      success: InstallationLink,
       error,
     }),
-    /** Sets up a new installation, and signs in its first administrator. */
-    HttpApiEndpoint.post("install", "/installation", { payload: InstallationByLink, error }),
+    /** Looks at who is to be the first administrator, before the company is asked for. Refuses a password that is easily guessed. */
+    HttpApiEndpoint.post("examineAdministrator", "/installation/administrator", {
+      payload: AdministratorByLink,
+      error,
+    }),
+    /** Answers with what a browser needs to have a device make the passkey of the first administrator. */
+    HttpApiEndpoint.post("proposeAdministratorPasskey", "/installation/passkey", {
+      payload: FirstPasskeyByLink,
+      success: PasskeyOffer,
+      error,
+    }),
+    /**
+     * Sets up a new installation, and signs in its first administrator. Answers with recovery codes if they chose a
+     * passkey, for the day on which they have lost it.
+     */
+    HttpApiEndpoint.post("install", "/installation", { payload: InstallationByLink, success: RecoveryCodes, error }),
   )
   .middleware(VisitorAccess) {}

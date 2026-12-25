@@ -55,7 +55,7 @@ export const Steps = <M>(h: Html.H<M>, begun: BegunSignIn, { back, email, entere
         NewPassword: (choice) =>
           NewPassword(h, {
             props: { choice, token: null, back },
-            onEmit: { Chosen: ({ result }) => (result.answer._tag === "Entered" ? entered : undefined) },
+            onEmit: { Chosen: ({ answer }) => (answer._tag === "Entered" ? entered : undefined) },
           }),
       });
 };

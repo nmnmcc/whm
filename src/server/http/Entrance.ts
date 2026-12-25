@@ -155,7 +155,15 @@ export const EntranceLive = HttpApiBuilder.group(Api, "entrance", (handlers) =>
     resetPassword: ({ payload }) =>
       Effect.gen(function* () {
         const { realm, ...outcome } = yield* asStranger(Entrance.resetPassword(payload, yield* underWay));
-        return { realm, answer: yield* goOn(realm, outcome) };
+        return yield* goOn(realm, outcome);
+      }),
+    staffLink: ({ query: { token } }) => Effect.andThen(beyond, inquiry(Entrance.staffLink(token))),
+    proposeColleaguePasskey: ({ payload: { token } }) => asStranger(inquiry(Entrance.proposeColleaguePasskey(token))),
+    join: ({ payload }) =>
+      Effect.gen(function* () {
+        const { codes, token } = yield* asStranger(Entrance.join(payload));
+        yield* enter("staff", token);
+        return codes;
       }),
     keepLink: ({ query: { token } }) => Effect.andThen(beyond, inquiry(Credentials.keepLink(token))),
     keepSecondStep: ({ payload: { token } }) => asStranger(operation(Credentials.keepByLink(token))),
@@ -164,8 +172,14 @@ export const EntranceLive = HttpApiBuilder.group(Api, "entrance", (handlers) =>
     entryLinkEnd: ({ query: { token } }) => Effect.andThen(beyond, inquiry(EntryLinks.endOf(token))),
     enter: ({ payload }) =>
       Effect.flatMap(asStranger(operation(EntryLinks.follow(payload.token))), (token) => enter("customer", token)),
-    isInstallable: ({ query }) => Installations.isOpenTo(query.token),
+    installationLink: ({ query: { token } }) => Installations.linkOf(token),
+    examineAdministrator: ({ payload }) => Installations.examine(payload),
+    proposeAdministratorPasskey: ({ payload }) => Installations.proposePasskey(payload),
     install: ({ payload }) =>
-      Effect.flatMap(asStranger(Installations.follow(payload)), (token) => enter("staff", token)),
+      Effect.gen(function* () {
+        const { codes, token } = yield* asStranger(Installations.follow(payload));
+        yield* enter("staff", token);
+        return codes;
+      }),
   }),
 );
