@@ -135,7 +135,7 @@ export const Rows = <M, A, const Cells extends ReadonlyArray<Cell<M>>>(
                     column.isNumber && "number",
                     column.isShort && "short",
                     column.isBox && "cell-box",
-                    index > 0 && index === last && "cell-beside",
+                    index > 0 && index === last && !column.isBox && "cell-beside",
                   )
                   // A narrow window has no head. There the name of the column stands before the cell.
                   .attr("data-name", column.name ?? undefined)

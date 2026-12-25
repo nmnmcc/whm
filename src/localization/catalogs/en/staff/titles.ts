@@ -164,6 +164,7 @@ export const titles = {
   UnionTaxRules: "Rules of the European Union",
   MailTemplates: "Mail templates",
   MailTemplate: "Mail template",
+  Notifications: "Event notifications",
   NewHook: "New notification",
   Hook: "Notification",
   HookDelivery: "Delivery",

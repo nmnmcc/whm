@@ -13,6 +13,7 @@ import {
   type TicketId,
 } from "#domain/Ids";
 import type { Recipient } from "#domain/Job";
+import type { Permission } from "#domain/Permission";
 import type { DepartmentInput, GuestTicketInput, StaffReplyInput, TicketNumber } from "#domain/Support";
 import { Email } from "#domain/Text";
 import type { TicketMeaning } from "#domain/Vocabulary";
@@ -23,6 +24,7 @@ import * as tables from "#server/database/schema/index";
 import * as Filing from "#server/Filing";
 import { first, inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Sessions from "#server/Sessions";
+import * as Staff from "#server/Staff";
 import { Storage } from "#server/stores/Storage";
 import * as Support from "#server/Support";
 import * as TicketStatuses from "#server/TicketStatuses";
@@ -141,6 +143,12 @@ export const addMember = Effect.fnUntraced(function* (
 
 const addressed = (recipient: Recipient) =>
   recipient._tag === "Addresses" ? Array.join(recipient.to, " ") : recipient._tag;
+
+/** An administrator who may do no more than this. */
+export const addClerk = Effect.fnUntraced(function* (name: string, permissions: ReadonlyArray<Permission>) {
+  const roleId = yield* operation(Staff.addRole({ name: `${name}s`, permissions, leavesOut: [] }));
+  return yield* addAdmin(name, [], { roleId });
+});
 
 /** The messages that wait to be sent and who is to get them. */
 export const told = Effect.gen(function* () {

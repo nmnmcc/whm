@@ -309,6 +309,8 @@ export const activity: Messages["activity"] = (format) => ({
   DomainExtraOrdered: ({ domain, extra }) => `Ordered ${vocabulary.domainExtra[extra]} for ${format.host(domain)}`,
   DomainExtraEnded: ({ domain, endsOn, extra }) =>
     `${vocabulary.domainExtra[extra]} of ${format.host(domain)} ends on ${format.day(endsOn)}`,
+  DomainsDiffer: ({ domains }) =>
+    `Found differences at registrars: ${plural(format.count(domains), { one: `${format.number(domains)} domain`, other: `${format.number(domains)} domains` })}`,
   AffiliateJoined: () => "Joined the affiliate programme",
   AffiliateCodeChanged: ({ from, to }) => `Changed the affiliate code from ${from} to ${to}`,
   PayoutRequested: ({ account, amount, kind }) =>
@@ -527,6 +529,7 @@ export const activity: Messages["activity"] = (format) => ({
       : `Adopted the exchange rates of the European Central Bank of ${format.day(day)}`,
   TaxRateChanged: ({ before, country, rate }) =>
     `Tax rate of ${format.country(country)} changed from ${format.rate(before)} to ${format.rate(rate)}`,
+  JobFailed: ({ task, subject }) => `Failed job: ${vocabulary.task[task]}${subject === "" ? "" : ` (${subject})`}`,
   JobRetried: ({ task, subject }) => `Retried a failed job: ${vocabulary.task[task]} (${subject})`,
   WorkAssigned: ({ from, kind, subject, to }) => {
     const work = `${vocabulary.queueKind[kind]} (${subject})`;

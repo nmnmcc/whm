@@ -995,10 +995,18 @@ div.empty {
     text-align: center;
   }
   /* The whole cell belongs to its box, which is small. */
-  & .cell-box > .check::after {
+  & .cell-box > .check::after,
+  & .cell-box > .box-noted > .check::after {
     content: "";
     position: absolute;
     inset: 0;
+  }
+  /* What holds back some of what a box stands for. */
+  & .box-noted {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    max-inline-size: 9rem;
   }
   /* Words of ours, which end a line only between two of them. */
   & .words {

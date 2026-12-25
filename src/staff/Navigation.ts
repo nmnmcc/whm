@@ -190,6 +190,7 @@ const setup: ReadonlyArray<SetupGroup> = [
       rules("mails", "send"),
       place("MailTemplates", StaffRoute.MailTemplates, "mail"),
       place("MailFilters", StaffRoute.MailFilters, "filter"),
+      place("Notifications", StaffRoute.Notifications, "bell"),
       rules("content", "announce"),
     ],
   },

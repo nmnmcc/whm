@@ -336,6 +336,9 @@ export const pages = {
   MailTemplate: Component.lazy("MailTemplate", () =>
     import("./pages/setup/MailTemplate.ts").then((file) => file.MailTemplate),
   ),
+  Notifications: Component.lazy("Notifications", () =>
+    import("./pages/setup/Notifications.ts").then((file) => file.Notifications),
+  ),
   NewHook: Component.lazy("NewHook", () => import("./pages/setup/NewHook.ts").then((file) => file.NewHook)),
   Hook: Component.lazy("Hook", () => import("./pages/setup/Hook.ts").then((file) => file.Hook)),
   HookDelivery: Component.lazy("HookDelivery", () =>
@@ -561,6 +564,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     UnionTaxRules: (route) => pages.UnionTaxRules(h, of(route)),
     MailTemplates: (route) => pages.MailTemplates(h, of(route)),
     MailTemplate: (route) => pages.MailTemplate(h, of(route)),
+    Notifications: (route) => pages.Notifications(h, of(route)),
     NewHook: (route) => pages.NewHook(h, of(route)),
     Hook: (route) => pages.Hook(h, of(route)),
     HookDelivery: (route) => pages.HookDelivery(h, of(route)),

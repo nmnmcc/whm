@@ -346,6 +346,7 @@ export const activity: Messages["activity"] = (format) => ({
   DomainExtraOrdered: ({ domain, extra }) => `为域名 ${format.host(domain)} 订购“${vocabulary.domainExtra[extra]}”`,
   DomainExtraEnded: ({ domain, endsOn, extra }) =>
     `域名 ${format.host(domain)} 的“${vocabulary.domainExtra[extra]}”将于 ${format.day(endsOn)} 结束`,
+  DomainsDiffer: ({ domains }) => `发现与注册商的差异：${format.number(domains)} 个域名`,
   AffiliateJoined: () => "加入推广计划",
   AffiliateCodeChanged: ({ from, to }) => `将推广代码从 ${from} 改为 ${to}`,
   PayoutRequested: ({ account, amount, kind }) =>
@@ -546,6 +547,7 @@ export const activity: Messages["activity"] = (format) => ({
       : `采用欧洲中央银行 ${format.day(day)} 的汇率`,
   TaxRateChanged: ({ before, country, rate }) =>
     `${format.country(country)}的税率由 ${format.rate(before)} 变为 ${format.rate(rate)}`,
+  JobFailed: ({ task, subject }) => `任务失败：${vocabulary.task[task]}${subject === "" ? "" : `（${subject}）`}`,
   JobRetried: ({ task, subject }) => `重试失败的任务：${vocabulary.task[task]}（${subject}）`,
   WorkAssigned: ({ from, kind, subject, to }) => {
     const work = `${vocabulary.queueKind[kind]}（${subject}）`;

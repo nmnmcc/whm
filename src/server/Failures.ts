@@ -13,6 +13,7 @@ import type { FailedSetup } from "#domain/Services";
 import { isHandWork } from "#domain/Todos";
 import { Trouble } from "#domain/Trouble";
 
+import { Actor, system } from "./Actor.ts";
 import * as Attempts from "./Attempts.ts";
 import { Database, Writer } from "./database/Database.ts";
 import { holderOf } from "./database/Holders.ts";
@@ -84,15 +85,13 @@ export const record = Effect.fn("Failures.record")(function* (
   const matter = matterOf(job);
   const task = taskOf(job);
   const moved = job._tag === "Book" ? nameOfMoved(job.gateway, job.event) : null;
+  const account = matter === null ? [] : yield* accountOf(matter);
   const written = yield* first(
     writer
       .insert(failures)
       .values({
         job: sealed,
-        names: Array.union(
-          names,
-          matter === null ? [] : [...(yield* accountOf(matter)), ...(yield* orderFor(task, matter))],
-        ),
+        names: Array.union(names, [...account, ...(matter === null ? [] : yield* orderFor(task, matter))]),
         task,
         matter,
         subject,
@@ -108,6 +107,14 @@ export const record = Effect.fn("Failures.record")(function* (
   const { id } = written;
   // A mail about mail that cannot be sent would not be sent either.
   if (job._tag !== "Mail") yield* mailStaff({ _tag: "StaffFailure", failureId: id });
+  // Neither would whoever cannot be told of an event be told of that. It is wsctl that gives up, whoever began it.
+  if (job._tag !== "Tell" && job._tag !== "Hear") {
+    yield* Effect.provideService(
+      audit({ _tag: "JobFailed", failureId: id, task, subject, matter }, account[0] ?? null),
+      Actor,
+      system,
+    );
+  }
   return id;
 });
 

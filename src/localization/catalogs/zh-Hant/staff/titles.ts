@@ -165,6 +165,7 @@ export const titles: StaffTexts["titles"] = {
   UnionTaxRules: "歐盟的規則",
   MailTemplates: "郵件範本",
   MailTemplate: "郵件範本",
+  Notifications: "事件通知",
   NewHook: "新通知",
   Hook: "通知",
   HookDelivery: "傳送紀錄",

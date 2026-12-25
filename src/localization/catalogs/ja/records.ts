@@ -352,6 +352,7 @@ export const activity: Messages["activity"] = (format) => ({
     `ドメイン ${format.host(domain)} に「${vocabulary.domainExtra[extra]}」を注文`,
   DomainExtraEnded: ({ domain, endsOn, extra }) =>
     `ドメイン ${format.host(domain)} の「${vocabulary.domainExtra[extra]}」は ${format.day(endsOn)} に終了`,
+  DomainsDiffer: ({ domains }) => `レジストラとの差異を検出：${format.number(domains)} 件のドメイン`,
   AffiliateJoined: () => "アフィリエイトプログラムに参加",
   AffiliateCodeChanged: ({ from, to }) => `アフィリエイトコードを ${from} から ${to} に変更`,
   PayoutRequested: ({ account, amount, kind }) =>
@@ -556,6 +557,7 @@ export const activity: Messages["activity"] = (format) => ({
       : `欧州中央銀行の ${format.day(day)} の為替レートを取り込み`,
   TaxRateChanged: ({ before, country, rate }) =>
     `${format.country(country)}の税率を ${format.rate(before)} から ${format.rate(rate)} に変更`,
+  JobFailed: ({ task, subject }) => `処理の失敗：${vocabulary.task[task]}${subject === "" ? "" : `（${subject}）`}`,
   JobRetried: ({ task, subject }) => `失敗した処理を再実行：${vocabulary.task[task]}（${subject}）`,
   WorkAssigned: ({ from, kind, subject, to }) => {
     const work = `${vocabulary.queueKind[kind]}（${subject}）`;

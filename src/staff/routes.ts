@@ -29,7 +29,7 @@ import { DuplicateFilter } from "#domain/Duplicates";
 import { CostChangeFilter, ExtensionLook } from "#domain/ExtensionPrices";
 import { RequiredStep } from "#domain/Health";
 import { HoldingsDeed } from "#domain/Holdings";
-import { DeliveryFilter } from "#domain/Hooks";
+import { DeliveryFilter, EventArea } from "#domain/Hooks";
 import { HostedFilter } from "#domain/Hosted";
 import {
   ActivityId,
@@ -831,6 +831,16 @@ export const StaffRoute = Route.union({
     params: { message: TemplateName },
     search: ofTemplate,
   }),
+  Notifications: Route.make("/admin/notifications", {
+    search: {
+      /** Without it only what somebody should hear of nearly everywhere. */
+      view: Schema.optionalKey(Schema.Literal("all")),
+      find: Schema.optionalKey(Schema.String),
+      area: Schema.optionalKey(EventArea),
+      /** Only the column of this hook or administrator. */
+      to: Schema.optionalKey(Schema.String),
+    },
+  }),
   NewHook: Route.make("/admin/hooks/new"),
   Hook: Route.make("/admin/hooks/:id", {
     params: { id: HookId },
@@ -1118,6 +1128,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   UnionTaxRules: "settings",
   MailTemplates: "settings",
   MailTemplate: "settings",
+  Notifications: "settings",
   NewHook: "settings.change",
   Hook: "settings",
   HookDelivery: "settings",

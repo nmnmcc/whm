@@ -123,7 +123,8 @@ is lost. What staff write to somebody by hand goes there in any case. Without th
 **Staff** choose in their profile what they get mails about: messages in tickets, new orders, cancellations and changed
 details of customers, failed tasks, servers that no longer answer, mails to customers that come back, work on domains that is left to them, a summary of the daily work, differences
 at registrars, and [too many failed sign-ins](security.md#blocked-networks). Everybody reads
-them in their own language, and only hears of what their [role](first-steps.md#9-colleagues) lets them see.
+them in their own language, and only hears of what their [role](first-steps.md#9-colleagues) lets them see. **Settings → Event
+notifications** shows [who gets which](notifications.md#who-is-told-of-what), beside what programs and chats are told.
 
 For each of these they choose **At once**, **Digest** or **Off**. The digest is one mail a day, at 07:00 or 18:00 of their own time,
 with the subject and the address of everything that was gathered since the last one. A day on which nothing happened has none. What names

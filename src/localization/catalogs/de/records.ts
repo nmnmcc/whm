@@ -383,6 +383,8 @@ export const activity: Messages["activity"] = (format) => ({
     `${vocabulary.domainExtra[extra]} für die Domain ${format.host(domain)} bestellt`,
   DomainExtraEnded: ({ domain, endsOn, extra }) =>
     `${vocabulary.domainExtra[extra]} der Domain ${format.host(domain)} endet am ${format.day(endsOn)}`,
+  DomainsDiffer: ({ domains }) =>
+    `Abweichungen bei Registraren gefunden: ${plural(format.count(domains), { one: `${format.number(domains)} Domain`, other: `${format.number(domains)} Domains` })}`,
   AffiliateJoined: () => "Am Partnerprogramm teilgenommen",
   AffiliateCodeChanged: ({ from, to }) => `Partnercode von ${from} in ${to} geändert`,
   PayoutRequested: ({ account, amount, kind }) =>
@@ -610,6 +612,8 @@ export const activity: Messages["activity"] = (format) => ({
       : `Wechselkurse der Europäischen Zentralbank vom ${format.day(day)} übernommen`,
   TaxRateChanged: ({ before, country, rate }) =>
     `Steuersatz für ${format.country(country)} von ${format.rate(before)} auf ${format.rate(rate)} geändert`,
+  JobFailed: ({ task, subject }) =>
+    `Aufgabe fehlgeschlagen: ${vocabulary.task[task]}${subject === "" ? "" : ` (${subject})`}`,
   JobRetried: ({ task, subject }) => `Fehlgeschlagene Aufgabe erneut gestartet: ${vocabulary.task[task]} (${subject})`,
   WorkAssigned: ({ from, kind, subject, to }) => {
     const work = `${vocabulary.queueKind[kind]} (${subject})`;

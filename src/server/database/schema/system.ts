@@ -628,7 +628,7 @@ export const hooks = snakeCase.table(
     formerSecret: bytes(),
     failingSince: instant(),
   },
-  (t) => [unique("hooks_name_taken").on(t.name), check("hooks_events", sql`jsonb_array_length(${t.events}) > 0`)],
+  (t) => [unique("hooks_name_taken").on(t.name)],
 );
 
 /** An event on its way to where a hook leads, and what came of it. */
