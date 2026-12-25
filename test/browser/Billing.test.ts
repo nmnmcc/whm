@@ -6,7 +6,7 @@ import type { Locator } from "playwright-core";
 import { given, open } from "#demo/Browser";
 import { signIn as enter } from "#demo/Browser";
 import { joao, lena, staffEmail } from "#demo/Sample";
-import { Amount } from "#domain/Amount";
+import { Amount, Positive } from "#domain/Amount";
 import { InvoiceId } from "#domain/Ids";
 import { ReceivedPayment } from "#domain/Payments";
 
@@ -70,12 +70,7 @@ layer(services, {
       const browser = yield* browsers;
       const office = yield* open(url);
       yield* enter(office, "staff", staffEmail);
-      const { customers, staffBilling } = office.staff;
-      const [customer] = (yield* customers.list({ query: { search: lena } })).entries;
-      yield* staffBilling.adjustCredit({
-        params: { id: yield* Effect.fromNullishOr(customer?.id) },
-        payload: { amount: Amount.make(500), note: "For the trouble" },
-      });
+      const { staffBilling } = office.staff;
 
       const context = yield* visitor(browser, { baseURL: url, locale: "en" });
       yield* signIn(context, url, "customer", lena);
@@ -121,12 +116,12 @@ layer(services, {
       const problems = listenTo(page);
       yield* asked(() => page.goto(at("/credit"), { waitUntil: "networkidle" }));
       const automatic = page.locator("main").getByRole("switch");
-      assert.isTrue(yield* asked(() => automatic.isChecked()));
+      assert.isFalse(yield* asked(() => automatic.isChecked()));
       const decided = page.waitForResponse((answer) => answer.request().method() === "PUT");
       yield* asked(() => automatic.click());
       assert.strictEqual((yield* asked(() => decided)).status(), 204);
       yield* asked(() => page.reload({ waitUntil: "networkidle" }));
-      assert.isFalse(yield* asked(() => automatic.isChecked()));
+      assert.isTrue(yield* asked(() => automatic.isChecked()));
 
       yield* asked(() => page.locator("main .head .button-main").click());
       const form = page.locator("dialog[open]");
@@ -396,7 +391,22 @@ layer(services, {
       const { customers, staffBilling } = office.staff;
       const [customer] = (yield* customers.list({ query: { search: joao } })).entries;
       const params = { id: yield* Effect.fromNullishOr(customer?.id) };
-      yield* staffBilling.adjustCredit({ params, payload: { amount: Amount.make(3000), note: "For the trouble" } });
+      // What is open would take the credit at once if João did not decide about it.
+      const account = yield* open(url);
+      yield* enter(account, "customer", joao);
+      const { billing } = account.customer;
+      const charging = Struct.omit(yield* billing.charging(), ["currency"]);
+      yield* billing.chooseCharging({ payload: { ...charging, usesCredit: false } });
+      yield* staffBilling.adjustCredit({
+        params,
+        payload: {
+          _tag: "Given",
+          cause: "compensation",
+          amount: Positive.make(3000),
+          note: "For the trouble",
+          notify: false,
+        },
+      });
       const credit = Effect.map(staffBilling.credit({ params, query: {} }), ({ entries }) =>
         Array.reduce(entries, 0, (sum, { amount }) => sum + amount.amount),
       );

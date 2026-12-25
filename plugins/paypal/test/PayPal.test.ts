@@ -787,10 +787,20 @@ layer(database())("The balance at PayPal", (it) => {
             '"account_id":"ABCDEFGHIJKLM","as_of_time":"2026-12-21T08:00:00Z","last_refresh_time":"2026-12-21T07:00:00Z"}',
         ),
       });
-      assert.deepStrictEqual(yield* gateway.balance, [
-        { available: money(1000_00, "USD", 2), total: money(1250_00, "USD", 2) },
-        { available: null, total: money(3000, "JPY", 0) },
-      ]);
+      const payout = { _tag: "ByHand" as const };
+      assert.deepStrictEqual(yield* gateway.balance, {
+        balances: [
+          {
+            available: money(1000_00, "USD", 2),
+            inTransit: null,
+            held: money(250_00, "USD", 2),
+            total: money(1250_00, "USD", 2),
+            payout,
+          },
+          { available: null, inTransit: null, held: null, total: money(3000, "JPY", 0), payout },
+        ],
+        movements: [],
+      });
       assert.deepStrictEqual(yield* commandsOf(calls), ["GET /v1/reporting/balances"]);
     }),
   );

@@ -348,10 +348,17 @@ const processor = Effect.map(Effect.all([Elsewhere, Site]), ([{ bills }, { url }
         },
       ]),
     change: () => Effect.void,
-    balance: Effect.succeed([
-      { available: held(184_250, "EUR"), total: held(203_975, "EUR") },
-      { available: held(41_200, "USD"), total: held(41_200, "USD") },
-    ]),
+    balance: Effect.gen(function* () {
+      const payout = { _tag: "On" as const, day: CalendarDate.addDays(yield* today, 2) };
+      const balanceOf = (available: number, inTransit: number, currency: "EUR" | "USD") => ({
+        available: held(available, currency),
+        inTransit: held(inTransit, currency),
+        held: held(0, currency),
+        total: held(available + inTransit, currency),
+        payout,
+      });
+      return { balances: [balanceOf(184_250, 19_725, "EUR"), balanceOf(41_200, 0, "USD")], movements: [] };
+    }),
   };
   return gateway;
 });

@@ -14,7 +14,6 @@ import { Job } from "#domain/Job";
 import { CurrencyCode } from "#domain/Text";
 import * as Accounts from "#server/Accounts";
 import * as Affiliates from "#server/Affiliates";
-import * as Billing from "#server/Billing";
 import * as Campaigns from "#server/Campaigns";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
@@ -358,9 +357,9 @@ layer(World.layer, { buildPerTest: true })("Two accounts that become one", (test
       const { contact, id, owed, service, ticket } = yield* lived;
       const former = yield* World.ownerOf(id);
       yield* World.onAccount(id, Affiliates.join());
-      yield* World.onAccount(id, Billing.adjustCredit({ amount: Amount.Amount.make(250), note: "Sorry" }));
+      yield* World.onAccount(id, Ledger.grant(Amount.Amount.make(250), { _tag: "Adjusted", note: "Sorry" }));
       const { id: remaining } = yield* World.addCustomer("Grace Hopper");
-      yield* World.onAccount(remaining, Billing.adjustCredit({ amount: Amount.Amount.make(100), note: "Welcome" }));
+      yield* World.onAccount(remaining, Ledger.grant(Amount.Amount.make(100), { _tag: "Adjusted", note: "Welcome" }));
       yield* World.addPayMethod(remaining, "card-of-zenobia");
       const { read } = yield* Database;
       const rowsOf = (customerId: CustomerId) =>

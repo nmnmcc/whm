@@ -1,5 +1,5 @@
 /** The credit of an account as its customer sees it: how it came about, what of it is used by itself, and how to add to it. */
-import { desc, eq, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { Array, DateTime, Effect, pipe, Predicate, Struct } from "effect";
 
 import type { CustomerSession } from "#domain/Access";
@@ -24,6 +24,7 @@ import type { Cell } from "#domain/Reports";
 import { creditContents } from "#localization/Cells";
 
 import * as Billing from "./Billing.ts";
+import * as Credits from "./Credits.ts";
 import * as Currencies from "./Currencies.ts";
 import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -51,19 +52,14 @@ const find = Effect.fnUntraced(function* ({ before, kind, search = "", year }: O
       id: after(before),
       customerId: customer.id,
       RAW: ({ createdAt, reason }) =>
-        sql`${kind === undefined ? sql`true` : sql`${reason} ->> '_tag' = any(${sql.param([...reasonsOf(kind)])}::text[])`}
-          and ${year === undefined ? sql`true` : sql`${inYear(createdAt)} = ${year}`}`,
+        given(and(Credits.ofKind(reason, kind), year === undefined ? undefined : sql`${inYear(createdAt)} = ${year}`)),
       ...(search === ""
         ? {}
         : {
             OR: [
               { invoice: { number: { ilike: like } } },
               { invoice: { items: { RAW: ({ description }) => given(matching(search, folded(description))) } } },
-              // What the reason names, such as a payment, or says in the words of staff.
-              {
-                RAW: ({ reason }) =>
-                  sql`exists (select from jsonb_each_text(${reason}) as said where said.key <> '_tag' and said.value ilike ${like})`,
-              },
+              { RAW: ({ reason }) => Credits.saying(reason, search) },
             ],
           }),
     },
@@ -72,13 +68,7 @@ const find = Effect.fnUntraced(function* ({ before, kind, search = "", year }: O
         columns: { id: true, number: true },
         with: {
           items: { ...ofPurchase, where: {} },
-          allocations: {
-            columns: {},
-            where: { amount: { gt: Amount.zero }, transaction: { isStruck: false } },
-            with: { transaction: { columns: { gateway: true, method: true } } },
-            orderBy: { transactionId: "asc" },
-            limit: 1,
-          },
+          ...Credits.ofPayment,
         },
       },
     },

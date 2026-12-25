@@ -19,12 +19,15 @@ import {
   Effect,
   Match,
   Option,
+  Order,
   pipe,
   Predicate,
   Record,
   Redacted,
+  Result,
   Schema,
   SchemaTransformation,
+  Stream,
   String,
   Struct,
 } from "effect";
@@ -310,6 +313,17 @@ const outcomeOf = (intent: typeof DetailedIntent.Type): ReadonlyArray<Gateway.Ev
   ];
 };
 
+/** What came into the balance at Stripe or went out of it, in the currency in which Stripe pays the operator. */
+const Moved = Schema.Struct({
+  amount: Money.Amount.Amount,
+  fee: Money.Amount.Amount,
+  net: Money.Amount.Amount,
+  currency: Currency,
+  created: Schema.Int,
+  /** `pending` until it can be paid out. */
+  status: Schema.String,
+});
+
 const Dispute = Schema.Struct({
   id: DisputeId,
   amount: Schema.Int,
@@ -318,7 +332,7 @@ const Dispute = Schema.Struct({
   reason: Schema.String,
   status: Schema.String,
   evidence_details: Schema.Struct({ due_by: Schema.NullOr(Schema.Int) }),
-  balance_transactions: Schema.Array(Schema.Struct({ fee: Schema.Int, currency: Currency })),
+  balance_transactions: Schema.Array(Moved),
 });
 
 const Mandate = Schema.Struct({ payment_method: MethodId, status: Schema.String });
@@ -328,21 +342,140 @@ const Funds = Schema.Array(Schema.Struct({ amount: Money.Amount.Amount, currency
 /** What Stripe holds: what it can pay out, and what is still on its way, in each currency. */
 const Holding = Schema.Struct({ available: Funds, pending: Funds });
 
-const balancesOf = ({ available, pending }: typeof Holding.Type): ReadonlyArray<Gateway.Balance> =>
-  pipe(
-    [...available, ...pending],
-    Array.map(Struct.get("currency")),
-    Array.dedupe,
-    Array.map((code) => {
-      const sum = (funds: typeof Funds.Type) =>
-        Array.reduce(funds, 0, (all, fund) => (fund.currency === code ? all + fund.amount : all));
-      const ready = sum(available);
-      return {
-        available: fromStripe(Money.Amount.Amount.make(ready), code),
-        total: fromStripe(Money.Amount.Amount.make(ready + sum(pending)), code),
-      };
-    }),
+/** What came or went, with what it was for: a payment, or anything else that has a name at Stripe. */
+const Arriving = Schema.Struct({
+  ...Moved.fields,
+  id: Schema.String,
+  available_on: Schema.Int,
+  source: Schema.NullOr(
+    Schema.Struct({ id: Schema.String, payment_intent: Schema.optionalKey(Schema.NullOr(Schema.String)) }),
+  ),
+});
+
+const weekdays = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"] as const;
+
+/** When Stripe pays out by itself. */
+const PayoutSchedule = Schema.Struct({
+  payments: Schema.Struct({
+    payouts: Schema.NullOr(
+      Schema.Struct({
+        schedule: Schema.Struct({
+          interval: Schema.String,
+          weekly_payout_days: Schema.optionalKey(Schema.NullOr(Schema.Array(Schema.Literals(weekdays)))),
+          monthly_payout_days: Schema.optionalKey(Schema.NullOr(Schema.Array(Schema.Int))),
+        }),
+      }),
+    ),
+  }),
+});
+
+const dayOf = (seconds: number) => Domain.Days.fromMidnight(DateTime.makeUnsafe(seconds * 1000));
+
+/** The first day from one on that the operator has chosen for payouts. A day that a month lacks is its last one. */
+const payoutFrom = (
+  ready: Domain.CalendarDate,
+  settings: typeof PayoutSchedule.Type | null,
+): Gateway.NextPayout | null => {
+  const schedule = settings?.payments.payouts?.schedule;
+  if (schedule === undefined) return null;
+  const { interval, monthly_payout_days: inMonth, weekly_payout_days: inWeek } = schedule;
+  if (interval === "manual") return { _tag: "ByHand" };
+  const fits = (day: Domain.CalendarDate) => {
+    if (interval === "weekly") {
+      return Array.some(inWeek ?? [], (name) => weekdays[Domain.Days.weekday(day)] === name);
+    }
+    if (interval !== "monthly") return true;
+    const isLast = Domain.Days.dayOfMonth(Domain.Days.addDays(day, 1)) === 1;
+    const number = Domain.Days.dayOfMonth(day);
+    return Array.some(inMonth ?? [], (chosen) => chosen === number || (isLast && chosen > number));
+  };
+  const days = Array.makeBy(31, (count) => Domain.Days.addDays(ready, count));
+  return pipe(
+    Array.findFirst(days, fits),
+    Option.map((day): Gateway.NextPayout => ({ _tag: "On", day })),
+    Option.getOrNull,
   );
+};
+
+const { subtract, sum, sumAll } = Money.Amount;
+
+const netOf = (moves: ReadonlyArray<typeof Moved.Type>) => sumAll(Array.map(moves, Struct.get("net")));
+
+/** Some money that moved, all of it in one currency, as one movement. */
+const movementOf = (
+  kind: Gateway.Movement["kind"],
+  reference: string,
+  moves: Array.NonEmptyReadonlyArray<typeof Moved.Type>,
+): Gateway.Movement => {
+  const [{ created, currency }] = moves;
+  const all = (part: "amount" | "fee" | "net") => fromStripe(sumAll(Array.map(moves, Struct.get(part))), currency);
+  return { kind, reference, day: dayOf(created), gross: all("amount"), fee: all("fee"), net: all("net") };
+};
+
+/**
+ * What Stripe holds, in its parts. It takes the money of a dispute out of the balance at once and gives it back if the
+ * dispute is won, so what is missing for open ones stands apart from what could be paid out without them.
+ */
+const holdingsOf = (
+  { available, pending }: typeof Holding.Type,
+  arriving: ReadonlyArray<typeof Arriving.Type>,
+  disputes: ReadonlyArray<typeof Dispute.Type> | null,
+  settings: typeof PayoutSchedule.Type | null,
+  today: Domain.CalendarDate,
+): Gateway.Holdings => {
+  const taken = pipe(
+    disputes ?? [],
+    Array.filter((dispute) => Array.contains(["answer", "waits"], stateOf(dispute))),
+    Array.flatMap(({ balance_transactions: moves, id }) =>
+      Array.isReadonlyArrayNonEmpty(moves) ? [{ id, moves }] : [],
+    ),
+  );
+  const codes = Array.dedupe(Array.map([...available, ...pending], Struct.get("currency")));
+  const balances = Array.map(codes, (code): Gateway.Balance => {
+    const within = <A extends { readonly currency: Domain.CurrencyCode }>(all: ReadonlyArray<A>) =>
+      Array.filter(all, ({ currency }) => currency === code);
+    const amountOf = (funds: typeof Funds.Type) => sumAll(Array.map(within(funds), Struct.get("amount")));
+    const [waiting, gone] = Array.partition(
+      within(Array.flatMap(taken, ({ moves }) => moves)),
+      Result.liftPredicate(
+        ({ status }) => status === "pending",
+        (move) => move,
+      ),
+    );
+    const [ready, later] = [amountOf(available), amountOf(pending)];
+    const total = sum(ready, later);
+    const nextOne = Array.map(
+      Array.filter(within(arriving), ({ net }) => net > 0),
+      ({ available_on: at }) => dayOf(at),
+    );
+    const from = ready > 0 ? Option.some(today) : Array.head(Array.sort(nextOne, Order.String));
+    const money = (units: Money.Amount.Amount) => fromStripe(units, code);
+    return {
+      available: money(subtract(ready, netOf(gone))),
+      inTransit: money(subtract(later, netOf(waiting))),
+      held: disputes === null ? null : money(sum(netOf(gone), netOf(waiting))),
+      total: money(total),
+      payout:
+        total > 0
+          ? Option.getOrNull(Option.map(from, (day) => payoutFrom(Domain.Days.max(day, today), settings)))
+          : null,
+    };
+  });
+  const ownOf = ({ source }: typeof Arriving.Type) => source?.payment_intent ?? source?.id;
+  const disputed = Array.map(taken, ({ id }) => id);
+  return {
+    balances,
+    movements: [
+      ...pipe(
+        arriving,
+        Array.filter((move) => !Array.contains(disputed, move.source?.id)),
+        Array.take(100),
+        Array.map((move) => movementOf("inTransit", ownOf(move) ?? move.id, [move])),
+      ),
+      ...Array.map(taken, ({ id, moves }) => movementOf("held", id, moves)),
+    ],
+  };
+};
 
 /** Where a dispute stands. One that the bank lets nobody answer waits for its end. */
 const stateOf = ({ evidence_details: { due_by: due }, status }: typeof Dispute.Type): Gateway.DisputeState => {
@@ -354,9 +487,7 @@ const stateOf = ({ evidence_details: { due_by: due }, status }: typeof Dispute.T
 /** What Stripe kept of the operator for a dispute, in the currency of the payment. */
 const disputeFee = ({ balance_transactions: moves, currency }: typeof Dispute.Type) => {
   const fees = Array.filter(moves, (move) => move.currency === currency && move.fee > 0);
-  return Array.isReadonlyArrayNonEmpty(fees)
-    ? fromStripe(Money.Amount.Amount.make(Array.reduce(fees, 0, (sum, { fee }) => sum + fee)), currency)
-    : null;
+  return Array.isReadonlyArrayNonEmpty(fees) ? fromStripe(sumAll(Array.map(fees, Struct.get("fee"))), currency) : null;
 };
 
 const disputedBy = (payment: string, dispute: typeof Dispute.Type): Gateway.Event => {
@@ -569,6 +700,30 @@ export const stripe = Gateway.make({
       return payment !== null && (yield* isOurs(payment)) ? [disputedBy(payment, dispute)] : [];
     });
 
+    /**
+     * What is not ready to be paid out yet, the newest first. Stripe lists it among all that has moved, so it is looked
+     * for until a page has none of it, and not beyond the tenth.
+     */
+    const arrivals = Stream.paginate({ after: {}, page: 1 }, ({ after, page }) =>
+      Effect.map(
+        get(Schema.Struct({ ...listOf(Arriving).fields, has_more: Schema.Boolean }), "/balance_transactions", {
+          limit: 100,
+          "expand[]": ["data.source"],
+          ...after,
+        }),
+        ({ data, has_more: hasMore }) => {
+          const waiting = Array.filter(data, ({ status }) => status === "pending");
+          const last = Array.last(waiting);
+          return [
+            waiting,
+            hasMore && page < 10
+              ? Option.map(last, () => ({ after: { starting_after: data.at(-1)?.id }, page: page + 1 }))
+              : Option.none(),
+          ];
+        },
+      ),
+    ).pipe(Stream.runCollect);
+
     /** A bank account whose mandate ended, if it is kept for a customer of ours. */
     const lapsed = Effect.fn("Stripe.lapsed")(function* (id: string) {
       const mandate = yield* get(Mandate, `/mandates/${id}`);
@@ -612,7 +767,26 @@ export const stripe = Gateway.make({
       // Keys of the test mode say so, secret ones and restricted ones alike.
       isTest: /^[rs]k_test_/.test(Redacted.value(secretKey)),
       trial: Effect.asVoid(get(listOf(Schema.Struct({})), "/checkout/sessions", { limit: 1 })),
-      balance: Effect.map(get(Holding, "/balance"), balancesOf),
+      balance: Effect.gen(function* () {
+        const today = yield* DateTime.withCurrentZoneOffset(Domain.Days.today, 0);
+        // A restricted key may be allowed to see the balance and nothing else of it.
+        const [holding, arriving, disputes, schedule] = yield* Effect.all(
+          [
+            get(Holding, "/balance"),
+            Effect.option(arrivals),
+            Effect.option(get(listOf(Dispute), "/disputes", { limit: 100 })),
+            Effect.option(get(PayoutSchedule, "/balance_settings")),
+          ],
+          { concurrency: "unbounded" },
+        );
+        return holdingsOf(
+          holding,
+          Option.getOrElse(arriving, () => []),
+          Option.getOrNull(Option.map(disputes, Struct.get("data"))),
+          Option.getOrNull(schedule),
+          today,
+        );
+      }).pipe(Effect.withSpan("Stripe.balance")),
       checkout: Effect.fn("Stripe.checkout")(function* (payable) {
         const { amount, cancelUrl, description, holder, payableId, payer, returnUrl } = payable;
         const units = yield* toStripe(amount);

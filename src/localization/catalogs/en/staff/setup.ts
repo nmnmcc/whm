@@ -873,6 +873,7 @@ export const setup = {
       closing: "Closing balance",
       company: "Company",
       count: "Number",
+      credit: "Credit",
       customer: "Customer",
       day: "Day",
       daysLate: "Overdue by",

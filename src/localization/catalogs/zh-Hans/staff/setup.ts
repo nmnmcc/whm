@@ -841,6 +841,7 @@ export const setup: StaffTexts["setup"] = {
       closing: "期末应付",
       company: "公司名称",
       count: "数量",
+      credit: "余额",
       customer: "客户",
       day: "日期",
       daysLate: "逾期天数",

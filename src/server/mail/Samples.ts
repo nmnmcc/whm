@@ -45,6 +45,7 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
     change: messages.mail.signInChange.password,
     changes: messages.mail.changed(messages.vocabulary.profileField.company, "–", sample.customer),
     count: format.number(3),
+    credit: money(40),
     customer: sample.customer,
     cycle: messages.vocabulary.cycle.monthly,
     day: format.day(today),

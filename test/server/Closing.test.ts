@@ -5,10 +5,10 @@ import { Array, Effect, Schema, Struct } from "effect";
 import { Amount } from "#domain/Amount";
 import { ClosingView, obstacleOf } from "#domain/Closing";
 import type { CustomerId } from "#domain/Ids";
-import * as Billing from "#server/Billing";
 import * as Closing from "#server/Closing";
 import { Database } from "#server/database/Database";
 import * as Endings from "#server/Endings";
+import * as Ledger from "#server/Ledger";
 import { inquiry, known, ofAccount } from "#server/Operation";
 
 import { addMember, answerOf } from "../support/desk.ts";
@@ -82,7 +82,7 @@ layer(World.layer, { buildPerTest: true })("An account that its owner closes", (
   test.effect("is not closed over what is owed to its customer", () =>
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer();
-      yield* World.onAccount(id, Billing.adjustCredit({ amount: Amount.make(500), note: "Sorry" }));
+      yield* World.onAccount(id, Ledger.grant(Amount.make(500), { _tag: "Adjusted", note: "Sorry" }));
       assert.deepStrictEqual((yield* viewOf(id)).credit, World.dollars(500));
       assert.strictEqual(yield* close(id), "account_has_credit");
       assert.strictEqual(yield* statusOf(id), "active");

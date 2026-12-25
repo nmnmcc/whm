@@ -1,0 +1,111 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "ef03460e-d9d9-444b-a713-ea7e5f2b4136",
+  "prevIds": [
+    "d6a23571-64ee-42a5-af6d-85c396f4c8db",
+    "74ed613f-21c4-41da-b9d0-15c95af77d5e",
+    "0eae0dc6-747f-4349-bae6-9c0c2046da77"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "credit_cause"
+      ],
+      "writes": [
+        "s|enum|public.credit_cause",
+        "n|enum|public.credit_cause",
+        "e|enum|public.credit_cause",
+        "n|type|public.credit_cause"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "credit_entries",
+        "cause"
+      ],
+      "writes": [
+        "s|col|public.credit_entries.cause",
+        "n|col|public.credit_entries.cause",
+        "e|col|public.credit_entries.cause"
+      ],
+      "reads": [
+        "n|tbl|public.credit_entries",
+        "n|sch|public",
+        "n|enum|public.credit_cause"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "credit_entries"
+      ],
+      "writes": [
+        "s|ck|public.credit_entries.credit_entries_cause",
+        "n|ck|public.credit_entries.credit_entries_cause",
+        "e|ck|public.credit_entries.credit_entries_cause",
+        "n|con|public.credit_entries.credit_entries_cause"
+      ],
+      "reads": [
+        "n|tbl|public.credit_entries",
+        "n|sch|public",
+        "n|col|public.credit_entries.cause",
+        "n|col|public.credit_entries.reason"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "credit_cause",
+        "values": [
+          "compensation",
+          "goodwill",
+          "promotion",
+          "correction"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "credit_entries",
+        "name": "cause",
+        "type": "credit_cause",
+        "typeSchema": "public",
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "credit_entries",
+        "name": "credit_entries_cause",
+        "value": "\"cause\" is null or \"reason\" ->> '_tag' = 'Adjusted'",
+        "entityType": "checks"
+      }
+    }
+  ]
+}
