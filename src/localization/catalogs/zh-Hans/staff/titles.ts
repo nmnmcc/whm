@@ -128,6 +128,7 @@ export const titles: StaffTexts["titles"] = {
   OptionGroup: "可配置选项",
   Promotions: "优惠活动",
   NewPromotion: "新建优惠活动",
+  EditPromotion: "编辑优惠活动",
   Promotion: "优惠活动",
   Extensions: "域名后缀",
   NewExtension: "新建域名后缀",

@@ -654,8 +654,16 @@ export const StaffRoute = Route.union({
     },
   }),
   Promotions: Route.make("/admin/promotions", { search: PromotionFilter.fields }),
-  NewPromotion: Route.make("/admin/promotions/new"),
+  NewPromotion: Route.make("/admin/promotions/new", {
+    search: {
+      /** The one that it begins as a copy of. */
+      from: Schema.optionalKey(PromotionId),
+      /** Whether several codes are made at once. */
+      codes: Schema.optionalKey(Schema.Literal("several")),
+    },
+  }),
   Promotion: Route.make("/admin/promotions/:id", { params: { id: PromotionId } }),
+  EditPromotion: Route.make("/admin/promotions/:id/edit", { params: { id: PromotionId } }),
   Extensions: Route.make("/admin/extensions", {
     search: {
       show: Schema.optionalKey(ExtensionsShown),
@@ -1006,6 +1014,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Promotions: "catalog",
   NewPromotion: "catalog.change",
   Promotion: "catalog",
+  EditPromotion: "catalog.change",
   Extensions: "catalog",
   NewExtension: "catalog.change",
   ExtensionCosts: "catalog",

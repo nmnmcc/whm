@@ -114,7 +114,7 @@ const reducing = Effect.fnUntraced(function* (reduction: Reduction | null, buyer
   if (reduction._tag === "Code") return reduction.code;
   if (!isIn(reduction.discount, buyer.currency)) return yield* refuse("promotion_not_valid");
   return {
-    ...Struct.pick(reduction, ["discount", "recurring"]),
+    ...Struct.pick(reduction, ["discount", "recurring", "renewals"]),
     id: null,
     code: PromotionCode.make("-"),
     cycles: [],

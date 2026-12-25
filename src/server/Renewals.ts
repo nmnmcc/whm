@@ -218,7 +218,13 @@ const agreedPrice = Effect.fnUntraced(function* (
     Effect.catchTag("Refused", () => Effect.succeedNone),
   );
   if (Option.isNone(listed)) return agreed;
-  const { price: regular, lowered } = yield* Pricing.renewalOf(service.promotionId, product, listed.value, renewal);
+  const { price: regular, lowered } = yield* Pricing.renewalOf(
+    service.promotionId,
+    product,
+    listed.value,
+    renewal,
+    buyer,
+  );
   return lowered ? agreed : { price: agree(regular), isNew: true };
 });
 

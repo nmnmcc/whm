@@ -125,7 +125,9 @@ describe("Tax, rounded for each line", () => {
 describe("Discount", () => {
   it.effect.prop("never exceeds the price", [Discount.Discount, Price, Price], ([discount, price, setup]) =>
     Effect.sync(() => {
-      const off = Discount.off(discount, { price, setup });
+      // One of its own currencies, if it has any.
+      const currency = CurrencyCode.make("amounts" in discount ? (Record.keys(discount.amounts)[0] ?? "EUR") : "EUR");
+      const off = Discount.off(discount, { price, setup }, currency);
       assert.isTrue(off.price >= 0 && off.price <= price);
       assert.isTrue(off.setup >= 0 && off.setup <= setup);
     }),

@@ -49,9 +49,16 @@ import {
 import {
   PromotionBatch,
   PromotionCode,
+  PromotionCounts,
+  PromotionCountsFilter,
   PromotionEntry,
   PromotionFilter,
+  PromotionIncome,
   PromotionInput,
+  PromotionStop,
+  PromotionTrial,
+  PromotionTrialResult,
+  PromotionUse,
   PromotionView,
 } from "../Promotions.ts";
 import { Look, ProductPreview } from "../Store.ts";
@@ -302,6 +309,27 @@ export class CatalogApi extends HttpApiGroup.make("catalog")
 
     /** The promotions, the newest first. */
     HttpApiEndpoint.get("promotions", "/promotions", { query: PromotionFilter, success: Page(PromotionEntry), error }),
+    /** How many promotions match in each part of the list. */
+    HttpApiEndpoint.get("promotionCounts", "/promotion-counts", {
+      query: PromotionCountsFilter,
+      success: PromotionCounts,
+      error,
+    }),
+    /** What the promotions of the same part of the list have brought in, and what they took off. Those without an order are left out. */
+    HttpApiEndpoint.get("promotionIncomes", "/promotion-incomes", {
+      query: PromotionFilter,
+      success: Schema.Array(PromotionIncome),
+      error,
+    }).annotate(NeedsOfStaff, "reports"),
+    /**
+     * Tells what a promotion would do to the price of one product or domain, before it is there. Whether somebody may use
+     * it, by its days or as a customer, is not looked at.
+     */
+    HttpApiEndpoint.post("tryPromotion", "/promotion-trials", {
+      payload: PromotionTrial,
+      success: PromotionTrialResult,
+      error,
+    }).annotate(NeedsOfStaff, "catalog"),
     /** Adds a promotion. Customers enter its code when they order. */
     HttpApiEndpoint.post("addPromotion", "/promotions", {
       payload: PromotionInput,
@@ -323,6 +351,18 @@ export class CatalogApi extends HttpApiGroup.make("catalog")
     HttpApiEndpoint.put("editPromotion", "/promotions/:id", {
       params: promotion,
       payload: PromotionInput,
+      error,
+    }).annotate(NeedsOfStaff, "catalog.change"),
+    /** What came of a promotion: when it was used, for what, and what that brought in. */
+    HttpApiEndpoint.get("promotionUse", "/promotions/:id/use", {
+      params: promotion,
+      success: PromotionUse,
+      error,
+    }).annotate(NeedsOfStaff, "reports"),
+    /** Ends a promotion before its last day, or lets it go on. What was ordered with it is renewed as was agreed. */
+    HttpApiEndpoint.put("stopPromotion", "/promotions/:id/stopped", {
+      params: promotion,
+      payload: PromotionStop,
       error,
     }).annotate(NeedsOfStaff, "catalog.change"),
     /** Deletes a promotion that nobody has used. */

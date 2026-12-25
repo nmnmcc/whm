@@ -389,7 +389,7 @@ That makes a trial:
 
 - For a trial of a product that costs nothing, make a free product that ends after 14 days. With **Possible changes**
   your customers can go on with one that costs something. Then the last day is gone.
-- For a first period without charge, give a [promotion](#discounts) of 100 %. The order asks for a payment method then,
+- For a first period without charge, give a [promotion](#promotions) of 100 %. The order asks for a payment method then,
   because the next period has its price.
 
 Staff can give every service a last day, under **Ends automatically on**, and take it away. What is already invoiced for
@@ -1593,7 +1593,7 @@ Traffic: Web hosting – example.com (1–31 Mar 2026)
 ```
 
 - Each step is rounded to the smallest unit of the currency, and the rounded amounts are added up.
-- The discount of a [customer group](#customer-groups) is in the price of a gigabyte already. [Promotions](#discounts) and
+- The discount of a [customer group](#customer-groups) is in the price of a gigabyte already. [Promotions](#promotions) and
   commissions of affiliates are for what the product costs, not for its use.
 - What came to nothing is not on the invoice. An invoice for use alone is due after 14 days, and one that is not paid
   [suspends](#suspension-and-deletion) the service from its due day on.
@@ -1759,23 +1759,47 @@ that is paid for.
 - **Customer groups** give a percentage off everything that their customers order and renew: products with their options,
   setup fees, add-ons and domains. It is taken off when something is invoiced. Whoever joins a group pays less from the next
   invoice on, and whoever leaves it pays the full price again.
-- **Promotions** are codes for an order. They lower the price of products by a percentage or an amount, replace it by a
-  lower one, or waive the setup fee. Add-ons get cheaper only if they are named. They can be limited to
-  some days, to a number of orders, to one for each customer, to first orders, to products and to cycles, and with the
-  [API](api.md) to customers who have an active service (`presentCustomersOnly`) and to groups of customers (`groups`). All accounts that
-  one person owns count as one customer. Whoever cannot use a code reads why: it has not begun, is over, was used by them
-  already, is for a first order or for other customers, or for other products or another cycle. A code that is used up is as unknown as one that
-  never was.
-- With the API, a promotion can be for domains instead of products (`domains`): for some extensions or all, for registrations, for
-  transfers or both, and for some numbers of years. It lowers what the order costs. Renewals cost what they always do, and so do
-  names for which the registry asks more.
-- With the API, up to 1000 codes can be made at once, each for one order, such as for a mailing or for a partner. All begin with the
-  word that you choose, and nobody can guess the rest. The list of promotions finds them by it, and tells which are planned,
-  running and over. The list of orders finds those with one code (`promotionId`).
-- With **Also for renewals**, the lower price stays for as many renewals as you say, or for all. After that, the regular
-  price of that day is agreed.
+- [Promotions](#promotions) are codes for an order. They lower prices by a percentage or an amount, replace them by a lower one, or
+  waive the setup fee.
 
 Staff see and change the price that was agreed, before the discount of the group. The customer sees what is left of it.
+
+## Promotions
+
+**Products → Promotions** lists every code with what it takes off, for what and how long, how often it was used, what
+the orders with it have brought in and what was taken off. Only staff who may see reports see the last two. Both are in
+the default currency and without the taxes that are added to prices. An order counts as income once it is paid.
+
+A code is running, planned, or ended: its days are over, it was used as often as allowed, or staff have stopped it. A
+code that is used up is as unknown to customers as one that never was. All others who cannot use a code read why.
+
+### Adding a promotion
+
+**New promotion** has the terms on one side, and on the other what they would do to one product or domain: what the
+first payment costs, what the renewals cost, and what the promotion can take off at most if its number of orders is
+limited. Pick another product, cycle or currency there to try it. The trial does not look at days and customers.
+
+- **Amounts** are written for each currency. Where there is none, the code is of no use to customers who pay in that
+  currency.
+- With **Also for renewals**, the lower price stays for as many renewals as you say, or for all. After that, the regular
+  price of that day is agreed.
+- It applies to products or to domains. Among products, add-ons get cheaper only if they are named. For domains, it can
+  be limited to some extensions, to registrations or transfers, and to some numbers of years. It lowers what the order
+  costs. Renewals of domains cost what they always do, and so do names for which the registry asks more.
+- It can be limited to some days, to a number of orders, to one for each customer, to first orders, to customers with an
+  active service, and to groups of customers. All accounts that one person owns count as one customer.
+
+**Several codes** makes up to 1000 at once, each for one order, such as for a mailing or for a partner. All begin with
+what you write, and nobody can guess the rest. Copy them when they are made. The list finds them by how they begin.
+
+### Changing and ending a promotion
+
+The page of a promotion shows when it was used, for what, and the latest orders. Another discount holds for further
+orders. Renewals keep the price that was agreed, for as many of them as the promotion says by then. The duplicate of a
+promotion begins with the same terms and needs another code.
+
+**End** stops a code at once, and **Resume** lets it go on. What was ordered with it is renewed as was agreed. Only a
+promotion that nobody has used can be deleted.
 
 ## Who pays
 

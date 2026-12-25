@@ -333,7 +333,7 @@ export const ReductionFields = <M, Whole extends object>(
   const put = (next: Off) => set({ ...value, discount: next });
   const offs: Readonly<Record<"Fixed" | "FreeSetup" | "Percent", Off>> = {
     Percent: { _tag: "Percent", rate: noNumber },
-    Fixed: { _tag: "Fixed", amount: noNumber, currency: currency.code },
+    Fixed: { _tag: "Fixed", amounts: { [currency.code]: noNumber } },
     FreeSetup: { _tag: "FreeSetup" },
   };
   return [
@@ -356,7 +356,11 @@ export const ReductionFields = <M, Whole extends object>(
       ),
     discount._tag === "Fixed" &&
       fields.amount(
-        { path: `${path}.discount.amount`, value: discount.amount, set: (amount) => put({ ...discount, amount }) },
+        {
+          path: `${path}.discount.amounts.${currency.code}`,
+          value: discount.amounts[currency.code] ?? noNumber,
+          set: (amount) => put({ ...discount, amounts: { [currency.code]: amount } }),
+        },
         currency,
         { label: promotions.amount },
       ),

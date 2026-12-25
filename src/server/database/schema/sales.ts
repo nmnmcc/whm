@@ -397,6 +397,8 @@ export const services = snakeCase.table(
     ip: text().notNull().default(""),
     cycle: cycle().notNull(),
     firstAmount: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
+    /** What a promotion took off that. */
+    firstDiscount: bigint({ mode: "number" }).$type<Amount.Amount>().notNull().default(Amount.zero),
     recurringAmount: bigint({ mode: "number" }).$type<Agreed>().notNull(),
     anchorDay: integer().notNull(),
     registeredOn: day().notNull(),
@@ -693,6 +695,8 @@ export const domains = snakeCase.table(
     status: domainStatus().notNull().default("pending"),
     years: integer().notNull(),
     firstAmount: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
+    /** What a promotion took off that. */
+    firstDiscount: bigint({ mode: "number" }).$type<Amount.Amount>().notNull().default(Amount.zero),
     recurringAmount: bigint({ mode: "number" }).$type<Agreed>().notNull(),
     registeredOn: day().notNull(),
     expiresOn: day(),

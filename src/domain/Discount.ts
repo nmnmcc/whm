@@ -1,36 +1,46 @@
 /** What a promotion takes off a price and its setup fee, and what the terms of a buyer take off everything. */
-import { Predicate, Schema } from "effect";
+import { Option, Predicate, Record, Schema } from "effect";
 
 import * as Amount from "./Amount.ts";
 import * as Rate from "./Rate.ts";
 import * as Tax from "./Tax.ts";
 import { CurrencyCode } from "./Text.ts";
 
+/** One amount for each currency. Whoever pays in another one cannot use the discount. */
+const amounts = Schema.Record(CurrencyCode, Amount.Price).check(
+  Schema.isMinProperties(1, { problem: { _tag: "Missing" } }),
+);
+
 export const Discount = Schema.TaggedUnion({
   Percent: { rate: Rate.Share.check(Schema.isGreaterThan(0)) },
-  Fixed: { amount: Amount.Price, currency: CurrencyCode },
+  Fixed: { amounts },
   /** Another price, if it is lower. */
-  Override: { amount: Amount.Price, currency: CurrencyCode },
+  Override: { amounts },
   FreeSetup: {},
 });
 export type Discount = typeof Discount.Type;
+
+export const DiscountKind = Schema.Literals(["Percent", "Fixed", "Override", "FreeSetup"]);
+export type DiscountKind = typeof DiscountKind.Type;
 
 export interface Fees {
   readonly price: Amount.Amount;
   readonly setup: Amount.Amount;
 }
 
-/** The amounts off, each at most what it is taken off. */
-export const off = (discount: Discount, { price, setup }: Fees): Fees =>
-  Discount.match(discount, {
+/** The amounts off in the currency of the fees, each at most what it is taken off. */
+export const off = (discount: Discount, { price, setup }: Fees, currency: CurrencyCode): Fees => {
+  const each = (all: typeof amounts.Type, less: (amount: Amount.Amount) => Amount.Amount): Fees => ({
+    price: Option.match(Record.get(all, currency), { onNone: () => Amount.zero, onSome: less }),
+    setup: Amount.zero,
+  });
+  return Discount.match(discount, {
     Percent: ({ rate }) => ({ price: Rate.of(price, rate), setup: Rate.of(setup, rate) }),
-    Fixed: ({ amount }) => ({ price: Amount.min(price, amount), setup: Amount.zero }),
-    Override: ({ amount }) => ({
-      price: Amount.max(Amount.zero, Amount.subtract(price, amount)),
-      setup: Amount.zero,
-    }),
+    Fixed: (fixed) => each(fixed.amounts, (amount) => Amount.min(price, amount)),
+    Override: (other) => each(other.amounts, (amount) => Amount.max(Amount.zero, Amount.subtract(price, amount))),
     FreeSetup: () => ({ price: Amount.zero, setup }),
   });
+};
 
 /** Why a buyer is charged less than the price in the list. */
 export interface Terms {
@@ -68,4 +78,4 @@ export const due = (agreed: Agreed, terms: Terms, what: Taxable): Amount.Amount 
 
 /** Whether the discount can be used by someone who pays in `currency`. */
 export const isIn = (discount: Discount, currency: CurrencyCode): boolean =>
-  "currency" in discount ? discount.currency === currency : true;
+  "amounts" in discount ? Record.has(discount.amounts, currency) : true;
