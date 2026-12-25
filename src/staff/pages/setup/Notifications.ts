@@ -210,6 +210,7 @@ const BoxTable = (
   return Rows(h, words, {
     rows,
     key: ({ event }) => event,
+    moved: own.events,
     columns: [
       {
         name: own.event,
@@ -263,7 +264,8 @@ export const Notifications = Html.component({
       const { format } = words;
       const { area: onlyArea, find = "", to, view } = h.props.route.search;
       const mayChange = visit.may("settings.change");
-      const add = { label: own.add, href: StaffRoute.NewHook.href() };
+      // What is changed in the table matters most, and its button stands below it.
+      const add = { label: own.add, href: StaffRoute.NewHook.href(), isSide: true };
 
       const all: ReadonlyArray<Row> = Array.flatMap(EventArea.literals, (area) =>
         Array.map(
