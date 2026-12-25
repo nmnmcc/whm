@@ -1,5 +1,5 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, DateTime, Effect, Struct } from "effect";
+import { Array, DateTime, Effect, Option, Struct } from "effect";
 import { SqlClient } from "effect/sql";
 import { TestClock } from "effect/testing";
 
@@ -114,7 +114,7 @@ layer(Post.layer, { buildPerTest: true })("Automation", (test) => {
       yield* TestClock.adjust("1 minute");
       const boss = yield* addAdmin("Edsger");
       yield* addRule({
-        conditions: alone({ _tag: "Status", isNot, ticketStatuses: ["open", "customer_reply"] }),
+        conditions: alone({ _tag: "Status", isNot, ticketStatuses: ["open"] }),
         does: {
           priority: "high",
           assignment: { _tag: "Person", adminId: admin },
@@ -356,9 +356,18 @@ layer(Post.layer, { buildPerTest: true })("Automation", (test) => {
       const { id: ticket } = yield* open(id, desk);
       yield* answer(admin, ticket, { status: gone });
       yield* plan(admin, ticket, { does: { ...noAction, status: gone } });
-      assert.strictEqual(yield* answerOf(operation(TicketStatuses.remove(gone, {}))), "in_use");
       assert.strictEqual(yield* answerOf(operation(TicketStatuses.remove(gone, { successor: gone }))), "in_use");
+      assert.deepStrictEqual(yield* inquiry(TicketStatuses.uses(gone)), {
+        tickets: 1,
+        open: 1,
+        rules: 1,
+        plans: 1,
+        hooks: 0,
+        views: 0,
+      });
+      assert.deepStrictEqual(yield* inquiry(TicketStatuses.counts), [{ id: gone, tickets: 1 }]);
       yield* operation(TicketStatuses.remove(gone, { successor: kept }));
+      assert.deepStrictEqual(yield* inquiry(TicketStatuses.counts), [{ id: kept, tickets: 1 }]);
       assert.strictEqual(yield* status(ticket), kept);
       const [rule] = yield* inquiry(Automation.ruleList);
       assert.deepStrictEqual(rule?.conditions, alone({ _tag: "Status", isNot, ticketStatuses: [kept, kept] }));
@@ -367,9 +376,21 @@ layer(Post.layer, { buildPerTest: true })("Automation", (test) => {
     }),
   );
 
+  test.effect("are put in the order in which people choose among them", () =>
+    Effect.gen(function* () {
+      yield* addAdmin("Grace");
+      const added = yield* addStatus("With the maker", "held");
+      const order = Effect.map(inquiry(TicketStatuses.list), Array.map(Struct.get("id")));
+      const before = yield* order;
+      assert.strictEqual(Option.getOrNull(Array.last(before)), added);
+      yield* operation(TicketStatuses.arrange(Array.reverse(before)));
+      assert.deepStrictEqual(yield* order, Array.reverse(before));
+    }),
+  );
+
   test.effect("keeps what the usual statuses mean", () =>
     Effect.gen(function* () {
-      const looks = { name: { en: "New" }, hue: "red", position: 0 } as const;
+      const looks = { name: { en: "New" }, hue: "red" } as const;
       const edit = (id: "answered" | "closed" | "open", meaning: "done" | "held" | "waiting") =>
         answerOf(operation(TicketStatuses.edit(id, { ...looks, meaning })));
       assert.strictEqual(yield* edit("open", "waiting"), "done");

@@ -155,9 +155,9 @@ export const DomainBadge = badge<DomainStatus>((names) => names.domainStatus, {
 
 const moodOf: Readonly<Record<TicketMeaning, Mood>> = {
   waiting: "warn",
-  held: "quiet",
-  resting: "good",
-  done: "quiet",
+  held: "info",
+  resting: "quiet",
+  done: "good",
 };
 
 /** The status of a ticket, in the colour that the operator chose, or else the one of its meaning. */
@@ -181,8 +181,7 @@ export const TaskBadge = badge<TaskState>((names) => names.taskState, {
   done: "good",
 });
 
-/** A project that is done needs nobody any more. */
-const projectMoods: Readonly<Record<ProjectMeaning, Mood>> = { open: "info", done: "quiet" };
+const projectMoods: Readonly<Record<ProjectMeaning, Mood>> = { open: "info", resting: "quiet", done: "good" };
 
 /** The status of a project, in the colour that the operator chose, or else the one of its meaning. */
 export const ProjectBadge = <M>(h: Html.H<M>, words: Wording, status: ProjectStatus) =>

@@ -274,14 +274,18 @@ layer(World.layer, { buildPerTest: true })("A mailbox", (test) => {
     }),
   );
 
-  test.effect("is not read without a department", () =>
+  test.effect("is read for the department that takes the place of its own", () =>
     Effect.gen(function* () {
       const { departmentId } = yield* account;
       yield* arrive(mail("One"));
-      yield* operation(Support.removeDepartment(departmentId, {}));
+      const successor = yield* addDepartment("Sales");
+      World.isWith(yield* inquiry(Support.departmentUses(departmentId)), { mailboxes: [desk] });
+      yield* operation(Support.removeDepartment(departmentId, { successor }));
       yield* TestClock.adjust(Duration.minutes(5));
       yield* tick;
-      assert.deepStrictEqual(yield* left, [1]);
+      assert.deepStrictEqual(yield* left, []);
+      const { read } = yield* Database;
+      assert.strictEqual((yield* known(read.query.tickets.findFirst())).departmentId, successor);
     }),
   );
 });

@@ -237,6 +237,7 @@ layer(World.layer, { buildPerTest: true })("Saved views", (test) => {
       yield* keep(ann, { name: "A", conditions: tickets({ _tag: "Status", isNot, ticketStatuses: [gone] }) });
       yield* keep(ann, { name: "B", conditions: { _tag: "Tickets", filter: { status: gone } } });
       yield* operation(Filing.edit(ticket.id, { status: gone })).pipe(asAdmin(ann));
+      World.isWith(yield* inquiry(TicketStatuses.uses(gone)), { open: 1, tickets: 1, views: 2 });
       yield* operation(TicketStatuses.remove(gone, { successor: kept }));
       assert.strictEqual((yield* staffView(ann, ticket.id)).status.id, kept);
       assert.deepStrictEqual(yield* countsFor(ann, "Tickets"), [
@@ -244,7 +245,7 @@ layer(World.layer, { buildPerTest: true })("Saved views", (test) => {
         ["B", 1],
       ]);
       yield* operation(Filing.edit(ticket.id, { status: "open" })).pipe(asAdmin(ann));
-      yield* operation(TicketStatuses.remove(kept, {}));
+      yield* operation(TicketStatuses.remove(kept, { successor: "closed" }));
       assert.deepStrictEqual(yield* countsFor(ann, "Tickets"), [
         ["A", 0],
         ["B", 0],

@@ -346,8 +346,7 @@ export const vocabulary: Messages["vocabulary"] = {
     ended: "Beendet",
   },
   ticketStatus: {
-    open: "Offen",
-    customer_reply: "Kundenantwort",
+    open: "Unbeantwortet",
     answered: "Beantwortet",
     closed: "Geschlossen",
   },
@@ -358,7 +357,7 @@ export const vocabulary: Messages["vocabulary"] = {
     done: "Geschlossen",
   },
   projectStatus: { open: "Offen", done: "Erledigt" },
-  projectMeaning: { open: "In Arbeit", done: "Erledigt" },
+  projectMeaning: { open: "In Arbeit", resting: "Wartet auf Kundschaft", done: "Erledigt" },
   projectPart: {
     tasks: "Aufgaben",
     time: "Arbeitszeit",

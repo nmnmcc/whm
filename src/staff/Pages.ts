@@ -210,13 +210,8 @@ export const pages = {
   ProjectLog: Component.lazy("ProjectLog", () =>
     import("./pages/projects/ProjectLog.ts").then((file) => file.ProjectLog),
   ),
-  ProjectStatuses: Component.lazy("ProjectStatuses", () =>
-    import("./pages/projects/ProjectStatuses.ts").then((file) => file.ProjectStatuses),
-  ),
   TaskLists: Component.lazy("TaskLists", () => import("./pages/projects/TaskLists.ts").then((file) => file.TaskLists)),
-  TicketStatuses: Component.lazy("TicketStatuses", () =>
-    import("./pages/support/TicketStatuses.ts").then((file) => file.TicketStatuses),
-  ),
+  Statuses: Component.lazy("Statuses", () => import("./pages/support/Statuses.ts").then((file) => file.Statuses)),
   ReplyTimes: Component.lazy("ReplyTimes", () =>
     import("./pages/support/ReplyTimes.ts").then((file) => file.ReplyTimes),
   ),
@@ -505,14 +500,13 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     Departments: (route) => pages.Departments(h, of(route)),
     CustomFields: (route) => pages.CustomFields(h, of(route)),
     ProductFields: (route) => pages.ProductFields(h, of(route)),
-    TicketStatuses: (route) => pages.TicketStatuses(h, of(route)),
+    Statuses: (route) => pages.Statuses(h, of(route)),
     Projects: (route) => pages.Projects(h, of(route)),
     Tasks: (route) => pages.Tasks(h, of(route)),
     NewProject: (route) => pages.NewProject(h, of(route)),
     Project: (route) => pages.Project(h, of(route)),
     ProjectTime: (route) => pages.ProjectTime(h, of(route)),
     ProjectLog: (route) => pages.ProjectLog(h, of(route)),
-    ProjectStatuses: (route) => pages.ProjectStatuses(h, of(route)),
     TaskLists: (route) => pages.TaskLists(h, of(route)),
     ReplyTimes: (route) => pages.ReplyTimes(h, of(route)),
     TicketRules: (route) => pages.TicketRules(h, of(route)),

@@ -116,7 +116,7 @@ layer(World.layer, { buildPerTest: true })("Paid work in a ticket", (test) => {
 
       const heard = yield* Desk.telling(respond(id, ticket.number, TicketBills.accept));
       assert.deepStrictEqual(heard, ["StaffTicketNews to Person"]);
-      assert.strictEqual(yield* Desk.status(ticket.id), "customer_reply");
+      assert.strictEqual(yield* Desk.status(ticket.id), "open");
       assert.deepStrictEqual(yield* billed, [["New design", "NextInvoice"]]);
       assert.deepStrictEqual(yield* standings(id, ticket.number), ["accepted"]);
       assert.strictEqual(yield* Desk.answerOf(respond(id, ticket.number, TicketBills.accept)), "fee_closed");

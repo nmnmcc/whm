@@ -280,7 +280,7 @@ export const answer = (admin: AdminId, ticket: TicketId, values: Partial<StaffRe
   operation(Support.answer(ticket, { message: "It works now.", ...values }, [])).pipe(asAdmin(admin));
 
 export const addStatus = (name: string, meaning: TicketMeaning) =>
-  Effect.map(operation(TicketStatuses.add({ name: { en: name }, hue: null, meaning, position: 9 })), (id) =>
+  Effect.map(operation(TicketStatuses.add({ name: { en: name }, hue: null, meaning })), (id) =>
     OwnTicketStatusId.make(id),
   );
 

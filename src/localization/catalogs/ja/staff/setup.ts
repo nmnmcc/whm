@@ -71,6 +71,11 @@ export const setup: StaffTexts["setup"] = {
     hue: "色",
     usualHue: "意味に応じた色",
     meaning: "意味",
+    set: "設定方法",
+    byItself: "自動",
+    byHand: "手動",
+    isTimed: "期限の計測",
+    count: "件数",
   },
   settings: {
     others: {

@@ -159,15 +159,11 @@ export const ticketStatuses = snakeCase.table(
     position: integer().notNull().default(0),
   },
   (t) => [
-    check(
-      "ticket_statuses_name",
-      sql`${t.id} in ('open', 'customer_reply', 'answered', 'closed') or ${t.name} <> '{}'`,
-    ),
+    check("ticket_statuses_name", sql`${t.id} in ('open', 'answered', 'closed') or ${t.name} <> '{}'`),
     check(
       "ticket_statuses_meaning",
       sql`case ${t.id}
         when 'open' then ${t.meaning} = 'waiting'
-        when 'customer_reply' then ${t.meaning} = 'waiting'
         when 'answered' then ${t.meaning} in ('resting', 'held')
         when 'closed' then ${t.meaning} = 'done'
         else true end`,

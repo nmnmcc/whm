@@ -634,16 +634,19 @@ export const StaffRoute = Route.union({
   Departments: Route.make("/admin/departments", {
     search: { edit: editing(DepartmentId), remove: Schema.optionalKey(DepartmentId) },
   }),
-  TicketStatuses: Route.make("/admin/ticket-statuses", {
-    search: { edit: editing(TicketStatusId), remove: Schema.optionalKey(OwnTicketStatusId) },
+  /** Each kind of status has its own list there, with a form in front of the page. */
+  Statuses: Route.make("/admin/statuses", {
+    search: {
+      ticket: editing(TicketStatusId),
+      project: editing(ProjectStatusId),
+      removeTicket: Schema.optionalKey(OwnTicketStatusId),
+      removeProject: Schema.optionalKey(OwnProjectStatusId),
+    },
   }),
   ReplyTimes: Route.make("/admin/reply-times"),
   TicketRules: Route.make("/admin/ticket-rules"),
   NewTicketRule: Route.make("/admin/ticket-rules/new"),
   TicketRule: Route.make("/admin/ticket-rules/:id", { params: { id: TicketRuleId } }),
-  ProjectStatuses: Route.make("/admin/project-statuses", {
-    search: { edit: editing(ProjectStatusId), remove: Schema.optionalKey(OwnProjectStatusId) },
-  }),
   TaskLists: Route.make("/admin/task-lists", { search: { edit: editing(TaskListId) } }),
 
   Announcements: Route.make("/admin/announcements", { search: StaffAnnouncementFilter.fields }),
@@ -1121,7 +1124,6 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Project: "projects",
   ProjectTime: "projects",
   ProjectLog: "projects",
-  ProjectStatuses: "settings",
   TaskLists: "projects.edit",
   CannedReplies: "support",
   OwnWords: "settings",
@@ -1129,7 +1131,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   MailFilters: "support",
   Departments: "settings",
   CustomFields: "settings",
-  TicketStatuses: "settings",
+  Statuses: "settings",
   ReplyTimes: "settings",
   TicketRules: "settings",
   NewTicketRule: "settings.change",

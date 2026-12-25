@@ -195,7 +195,7 @@ layer(World.layer, { buildPerTest: true })("Inbound", (test) => {
 
       const [own, ...others] = yield* all;
       assert.deepStrictEqual(others, []);
-      World.isWith(own, { status: "customer_reply", customerId: customer.id });
+      World.isWith(own, { status: "open", customerId: customer.id });
       assert.deepStrictEqual(
         Array.map(own?.replies ?? [], ({ author, held, message, sender }) => [author, sender, held, message]),
         [

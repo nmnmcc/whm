@@ -9,6 +9,7 @@
 import {
   and,
   type AnyColumn,
+  asc,
   count,
   desc,
   eq,
@@ -120,6 +121,7 @@ import type { Email, Tag } from "#domain/Text";
 import * as TicketConditions from "#domain/TicketConditions";
 import type { TicketStatus } from "#domain/TicketStatus";
 import type { Translated } from "#domain/Translated";
+import type { DepartmentUses } from "#domain/Uses";
 import type { Closers, Notation, Priority, TicketMeaning } from "#domain/Vocabulary";
 import { after } from "#domain/WorkTime";
 
@@ -711,7 +713,7 @@ export const receive = Effect.fn("Support.receive")(function* (
   copies: ReadonlyArray<Email> = [],
 ) {
   const replyId = yield* add(ticket.id, author, { message }, files);
-  yield* update(ticket.id, { status: "customer_reply", copies: withCopies(ticket.copies, copiesFrom("mail", copies)) });
+  yield* update(ticket.id, { status: "open", copies: withCopies(ticket.copies, copiesFrom("mail", copies)) });
   yield* settle(ticket.id);
   yield* rulesBeginAnew(ticket.id);
   yield* tellWorkers(ticket.id, { _tag: "StaffTicket", replyId });
@@ -877,7 +879,7 @@ export const close = Effect.fn("Support.close")(function* (number: TicketNumber)
 
 /** Whoever asked has said something without writing a message, so that the next word is with the staff. */
 export const heard = Effect.fnUntraced(function* ({ id }: Ticket) {
-  yield* update(id, { status: "customer_reply" });
+  yield* update(id, { status: "open" });
   yield* rulesBeginAnew(id);
 });
 
@@ -1791,7 +1793,7 @@ export const admit = Effect.fn("Support.admit")(function* (
       yield* writer.update(ticketReplies).set({ held: false }).where(eq(ticketReplies.id, replyId));
       yield* writer.update(incomingMails).set({ outcome: "answered" }).where(eq(incomingMails.replyId, replyId));
       yield* update(id, {
-        status: "customer_reply",
+        status: "open",
         copies: withCopies(ticket.copies, copiesFrom("staff", copies ? [sender] : [])),
       });
       yield* settle(id);
@@ -2193,28 +2195,58 @@ const instead =
     objections: objections?.departmentId === id ? { ...objections, departmentId: successor } : objections,
   });
 
+/** What names a department. */
+export const departmentUses = Effect.fn("Support.departmentUses")(function* (id: DepartmentId) {
+  const { read } = yield* Database;
+  const { settings } = yield* Office;
+  const { adminDepartments, mailAccounts, ticketRules } = tables;
+  const mailboxes = yield* read
+    .select({ address: mailAccounts.address })
+    .from(mailAccounts)
+    .where(eq(mailAccounts.departmentId, id))
+    .orderBy(asc(mailAccounts.address));
+  return {
+    ...(yield* Named.uses(id, {
+      held: tickets.departmentId,
+      planned: ticketPlans.departmentId,
+      ruled: ticketRules.departmentId,
+    })),
+    settings: Array.countBy(departmentsIn(settings), (named) => named === id),
+    mailboxes: Array.map(mailboxes, ({ address }) => address),
+    staff: yield* read.$count(adminDepartments, eq(adminDepartments.departmentId, id)),
+  } satisfies DepartmentUses;
+});
+
 /**
- * Removes a department. Another one takes its place wherever it is named: at
- * its tickets, in the rules, in what is planned, and in the conditions of
- * hooks and rules. Without one, nothing may name it any more.
+ * Removes a department. Another one takes its place wherever it is named: at its tickets, in the rules, in what is
+ * planned, and in the conditions of hooks, views and rules. The staff and the mailboxes of the one belong to the other
+ * then: whoever belonged to no department any more would see all tickets.
  */
 export const removeDepartment = Effect.fn("Support.removeDepartment")(function* (
   id: DepartmentId,
-  { successor }: { readonly successor?: DepartmentId | undefined },
+  { successor }: { readonly successor: DepartmentId },
 ) {
+  if (successor === id) return yield* refuse("in_use");
   const writer = yield* Writer;
   const { translate } = yield* officeWording;
-  const { settings } = yield* Office;
-  if (successor === undefined && Array.contains(departmentsIn(settings), id)) return yield* refuse("in_use");
-  if (successor !== undefined && successor !== id) {
-    const there = { departmentId: successor };
-    const { ticketRules } = tables;
-    yield* writer.update(tickets).set(there).where(eq(tickets.departmentId, id));
-    yield* writer.update(ticketPlans).set(there).where(eq(ticketPlans.departmentId, id));
-    yield* writer.update(ticketRules).set(there).where(eq(ticketRules.departmentId, id));
-    yield* Named.replace(id, successor);
-    yield* Settings.change(instead(id, successor));
+  const there = { departmentId: successor };
+  const { adminDepartments, mailAccounts, ticketRules } = tables;
+  yield* writer.update(tickets).set(there).where(eq(tickets.departmentId, id));
+  yield* writer.update(ticketPlans).set(there).where(eq(ticketPlans.departmentId, id));
+  yield* writer.update(ticketRules).set(there).where(eq(ticketRules.departmentId, id));
+  yield* writer.update(mailAccounts).set(there).where(eq(mailAccounts.departmentId, id));
+  const staff = yield* writer.query.adminDepartments.findMany({
+    where: { departmentId: id },
+    columns: { adminId: true },
+  });
+  if (Array.isReadonlyArrayNonEmpty(staff)) {
+    yield* writer
+      .insert(adminDepartments)
+      .values(Array.map(staff, ({ adminId }) => ({ adminId, ...there })))
+      .onConflictDoNothing();
   }
+  yield* Named.replace(id, successor);
+  yield* Settings.change(instead(id, successor));
   const { name } = yield* asked(
     first(writer.delete(departments).where(eq(departments.id, id)).returning({ name: departments.name })),
   );

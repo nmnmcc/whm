@@ -164,7 +164,6 @@ const setup: ReadonlyArray<SetupGroup> = [
       rules("domains", "domain"),
       rules("automation", "schedule"),
       rules("projects", "note"),
-      place("ProjectStatuses", StaffRoute.ProjectStatuses, "flag"),
       place("TaskLists", StaffRoute.TaskLists, "check"),
     ],
   },
@@ -186,7 +185,7 @@ const setup: ReadonlyArray<SetupGroup> = [
       rules("support", "ticket"),
       place("Departments", StaffRoute.Departments, "team"),
       place("ReplyTimes", StaffRoute.ReplyTimes, "schedule"),
-      place("TicketStatuses", StaffRoute.TicketStatuses, "flag"),
+      place("Statuses", StaffRoute.Statuses, "flag"),
       place("TicketRules", StaffRoute.TicketRules, "play"),
       rules("mails", "send"),
       place("MailTemplates", StaffRoute.MailTemplates, "mail"),
@@ -350,7 +349,6 @@ const ofProjects: ReadonlyArray<StaffRoute["_tag"]> = [
   "Project",
   "ProjectTime",
   "ProjectLog",
-  "ProjectStatuses",
   "TaskLists",
 ];
 

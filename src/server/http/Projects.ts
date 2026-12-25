@@ -82,7 +82,9 @@ export const ProjectsLive = HttpApiBuilder.group(Api, "projects", (handlers) =>
 export const ProjectSetupLive = HttpApiBuilder.group(Api, "projectSetup", (handlers) =>
   handlers.handleAll({
     statuses: () => inquiry(ProjectStatuses.list),
+    statusCounts: () => inquiry(ProjectStatuses.counts),
     addStatus: ({ payload }) => operation(ProjectStatuses.add(payload)),
+    arrangeStatuses: ({ payload }) => operation(ProjectStatuses.arrange(payload)),
     editStatus: ({ params, payload }) => operation(ProjectStatuses.edit(params.id, payload)),
     removeStatus: ({ params, query }) => operation(ProjectStatuses.remove(params.id, query)),
     workdays: () => inquiry(Effect.map(ReplyTimes.rules, Struct.pick(["week", "restDays"]))),

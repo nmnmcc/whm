@@ -335,8 +335,7 @@ export const vocabulary: Messages["vocabulary"] = {
     ended: "終了",
   },
   ticketStatus: {
-    open: "受付",
-    customer_reply: "顧客返信あり",
+    open: "未返信",
     answered: "回答済み",
     closed: "終了",
   },
@@ -347,7 +346,7 @@ export const vocabulary: Messages["vocabulary"] = {
     done: "終了",
   },
   projectStatus: { open: "進行中", done: "完了" },
-  projectMeaning: { open: "進行中", done: "完了" },
+  projectMeaning: { open: "進行中", resting: "顧客の対応待ち", done: "完了" },
   projectPart: { tasks: "タスク", time: "作業時間", files: "ファイル", messages: "顧客へのメッセージ" },
   /** How a task of a project stands. */
   taskState: { open: "未着手", begun: "作業中", waiting: "確認待ち", done: "完了" },

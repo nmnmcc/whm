@@ -2268,6 +2268,9 @@ tr[data-drop-position="after"] > * {
   & details > .stack {
     padding-block-start: var(--gap-s);
   }
+  & .unfold > summary {
+    flex-wrap: nowrap;
+  }
 }
 summary {
   cursor: pointer;

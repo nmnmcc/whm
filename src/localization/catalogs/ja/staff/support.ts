@@ -239,6 +239,8 @@ export const support: StaffTexts["support"] = {
   succession: {
     successor: "置き換え先",
     remove: (name) => `「${name}」を削除`,
+    tickets: (open) => `お問い合わせ（未完了 ${open.text} 件）`,
+    views: "保存済みビュー",
   },
   actions: {
     unchanged: "変更なし",

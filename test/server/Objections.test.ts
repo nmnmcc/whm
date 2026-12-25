@@ -64,7 +64,7 @@ const renewed = Effect.gen(function* () {
 /** The departments that the rules name. */
 const named = Effect.map(inquiry(Settings.view), Struct.pick(["handWork", "objections"]));
 
-const remove = (id: DepartmentId, values: Parameters<typeof Support.removeDepartment>[1] = {}) =>
+const remove = (id: DepartmentId, values: Parameters<typeof Support.removeDepartment>[1]) =>
   operation(Support.removeDepartment(id, values));
 
 layer(World.layer, { buildPerTest: true })("An objection to an invoice", (test) => {
@@ -179,8 +179,7 @@ layer(World.layer, { buildPerTest: true })("A department that the rules name", (
       const second = yield* addDepartment("Finance");
       const third = yield* addDepartment("Sales");
       yield* World.setRules({ handWork: first, objections: { departmentId: second, days: 7 } });
-      assert.strictEqual(yield* answerOf(remove(first)), "in_use");
-      assert.strictEqual(yield* answerOf(remove(second)), "in_use");
+      World.isWith(yield* inquiry(Support.departmentUses(first)), { settings: 1, tickets: 0 });
       yield* remove(first, { successor: third });
       yield* remove(second, { successor: third });
       assert.deepStrictEqual(yield* named, { handWork: third, objections: { departmentId: third, days: 7 } });

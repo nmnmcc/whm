@@ -107,7 +107,6 @@ export const currentValues = (
     domains: Array.isReadonlyArrayEmpty(noticeDays) ? "" : now.notices(list(noticeDays)),
     automation: format.hour(rules.dailyHour),
     projects: onOff(rules.projects),
-    ProjectStatuses: number(state.projectStatuses),
     TaskLists: number(state.taskLists),
 
     security: rules.staffSecondStep ? now.required : now.optional,
@@ -119,7 +118,7 @@ export const currentValues = (
 
     support: rules.closeTicketsAfter === null ? now.stays : now.closes(format.count(rules.closeTicketsAfter)),
     Departments: number(state.departments),
-    TicketStatuses: number(state.ticketStatuses),
+    Statuses: number(state.ticketStatuses + (rules.projects ? state.projectStatuses : 0)),
     TicketRules: number(state.ticketRules),
     mails: state.sendsMails ? now.sending : now.notSending,
     MailTemplates: together(
