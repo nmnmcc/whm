@@ -14,6 +14,7 @@ import * as Entrance from "#server/Entrance";
 import * as Erasure from "#server/Erasure";
 import * as Invitations from "#server/Invitations";
 import * as Joining from "#server/Joining";
+import * as Merging from "#server/Merging";
 import { inquiry, known, ofAccount, Office, operation } from "#server/Operation";
 import * as SecondSteps from "#server/SecondSteps";
 import * as Sessions from "#server/Sessions";
@@ -269,7 +270,7 @@ layer(World.layer, { buildPerTest: true })("An invitation", (test) => {
       const { id: customerId } = yield* World.addCustomer();
       const grace = yield* World.addCustomer("Grace Hopper", { email: charles });
       const { link } = yield* invite(customerId);
-      yield* operation(Erasure.merge(grace.id, customerId));
+      yield* operation(Merging.merge(grace.id, customerId));
       assert.strictEqual((yield* contactsOf(customerId))[0]?.state, "member");
       assert.isNull(yield* view(link));
     }),

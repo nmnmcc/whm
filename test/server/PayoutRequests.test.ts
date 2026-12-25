@@ -11,6 +11,7 @@ import { Database } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Erasure from "#server/Erasure";
 import * as Ledger from "#server/Ledger";
+import * as Merging from "#server/Merging";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as OwnAffiliate from "#server/OwnAffiliate";
 import * as PayoutRequests from "#server/PayoutRequests";
@@ -202,7 +203,7 @@ layer(World.layer, { buildPerTest: true })("A payout to a bank account", (test) 
       const id = yield* withCredit(500);
       yield* waits(id, "credit", 500);
       const remaining = yield* World.addCustomer("Ada King");
-      yield* operation(Erasure.merge(id, remaining.id));
+      yield* operation(Merging.merge(id, remaining.id));
       const [asked] = yield* waitingOf(remaining.id, "credit");
       const { id: moved } = yield* known(Effect.succeed(asked));
       const erase = World.onAccount(remaining.id, Erasure.erase(true));

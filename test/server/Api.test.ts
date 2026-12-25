@@ -757,7 +757,11 @@ layer(services, { buildPerTest: true })("The API", (test) => {
         ["DELETE", "/api/staff/mail-templates/ResetPassword/drafts/en", undefined],
         ["PUT", "/api/staff/mail-templates/SignInChanged", { disabled: true }],
         ["PUT", "/api/staff/settings/safeguards", { staffSecondStep: false }],
-        ["POST", `/api/staff/customers/${customer}/merger`, { otherId: customer, remains: "this" }],
+        [
+          "POST",
+          `/api/staff/customers/${customer}/merger`,
+          { otherId: customer, remains: "this", facts: {}, answers: {} },
+        ],
       ] as const;
       const clerk = yield* staffSession(
         yield* makeAdmin("clerk", [

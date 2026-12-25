@@ -164,6 +164,7 @@ export const CustomerField = <M, Whole extends object>(
   const fields = Fields.of(h, words, form);
   const search = String.trim(fields.looking(cell));
   return CustomerCards(h, {
+    key: cell.path,
     props: { chosen: cell.value, search },
     view: (cards) =>
       fields.lookup(cell, {

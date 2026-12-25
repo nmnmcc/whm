@@ -8,9 +8,13 @@ import * as Rate from "#domain/Rate";
 import * as Affiliates from "#server/Affiliates";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
+import * as Handovers from "#server/Handovers";
+import * as Merging from "#server/Merging";
 import { known, operation } from "#server/Operation";
 import * as Quotes from "#server/Quotes";
 
+import { addMember } from "../support/desk.ts";
+import { charles } from "../support/joining.ts";
 import * as Post from "../support/mail.ts";
 import * as World from "../support/world.ts";
 
@@ -168,6 +172,24 @@ layer(Post.layer, { buildPerTest: true })("A customer gets a mail", (test) => {
       yield* World.liveThrough("2025-02-01");
       yield* World.liveThrough("2025-02-16");
       assert.notInclude(yield* lastNotice, "suspended");
+    }),
+  );
+
+  test.effect("about an account that they are offered, unless the offer has ended before it goes out", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const { id: contactId } = yield* addMember(id, { email: charles });
+      const until = CalendarDate.make("2025-01-22");
+      const offer = World.onAccount(id, Handovers.offer({ contactId, role: "everything", until }));
+      yield* offer;
+      yield* World.work;
+      yield* onlyAbout("offers you");
+
+      yield* offer;
+      const { id: other } = yield* World.addCustomer("Grace Hopper");
+      yield* operation(Merging.merge(id, other));
+      yield* World.work;
+      yield* onlyAbout("offers you");
     }),
   );
 

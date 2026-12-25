@@ -292,13 +292,21 @@ export const customers: StaffTexts["customers"] = {
   /** Making two accounts one. */
   merge: {
     open: "Fusionner avec un autre compte",
-    title: (name: string) => `Fusionner le compte de ${name}`,
     hint: "Même client, même devise",
     other: "Autre compte",
     remains: "Compte conservé",
-    consequence: (from: string, to: string) =>
-      `Tout ce qui est à ${from} passe à ${to}, avec un accès complet pour son titulaire ; action définitive`,
-    moves: (from: string) => `De ${from}`,
+    this: "Ce compte",
+    facts: "Champs",
+    fact: "Champ",
+    counts: "Contenu",
+    kind: "Type",
+    after: "Après la fusion",
+    comparison: "Comparaison",
+    currencies: (codes: string) => `Devises différentes : ${codes}`,
+    consequence: {
+      this: "L’autre compte est intégré à celui-ci, avec un accès complet pour son titulaire ; action définitive",
+      other: "Ce compte est intégré à l’autre, avec un accès complet pour son titulaire ; action définitive",
+    },
     submit: "Fusionner les comptes",
     done: "Comptes fusionnés",
   },
