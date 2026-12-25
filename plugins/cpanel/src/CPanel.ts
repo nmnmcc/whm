@@ -23,6 +23,13 @@ import { HttpClientRequest, type UrlParams } from "effect/http";
 
 const Whole = Setting.Number.check(Schema.isBetween({ minimum: 1, maximum: 1_000_000_000 }));
 
+/**
+ * The locales that cPanel brings along of the languages here. It has one for Portuguese too, but does not say what that is
+ * called. A server can have more, which only the server knows.
+ */
+const locales: Readonly<Partial<Record<Domain.Language, string>>> = { en: "en", de: "de", ja: "ja" };
+const spoken = Struct.keys(locales);
+
 /** WHM limits the disk and the traffic of a reseller only together. */
 const resourcesTogether = Schema.makeFilter(
   ({
@@ -333,6 +340,7 @@ export const cpanel = Panel.make({
   usernameLength: 8,
   reservedPrefixes: ["test"],
   plan: "package",
+  languages: spoken,
   options: [
     "package",
     "disk",
@@ -436,6 +444,8 @@ export const cpanel = Panel.make({
             password,
             plan: packageOf(account),
             contactemail: owner.email,
+            // Left out, the server decides.
+            language: locales[owner.language],
             // Left out, the package decides.
             ip: settings.dedicatedIp ? "y" : undefined,
             reseller: settings.reseller ? 1 : undefined,

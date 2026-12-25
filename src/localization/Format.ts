@@ -299,7 +299,7 @@ const build = (reader: Reader) => {
     list: (items: Iterable<string>): string => lists.format(items),
     country: (code: CountryCode): string => regions.of(code) ?? code,
     currency: (code: CurrencyCode): string => currencies.of(code) ?? code,
-    /** The name of a language by its code of ISO 639. Only domains need it, so that nobody else waits for its making. */
+    /** The name of a language by its code of ISO 639. Few pages need it, so that nobody else waits for its making. */
     language: (code: string): string => new Intl.DisplayNames(locale, { type: "language" }).of(code) ?? code,
     phone: Phone.format,
     /** A domain name in the script it was registered in. */
