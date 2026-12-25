@@ -4,8 +4,8 @@ import { Array, Effect, String } from "effect";
 import { HttpClient } from "effect/http";
 
 import { Installation } from "./installation.ts";
-import { asked, browsers, listenTo, obstacles, opened, settled, signIn, visitor, wide } from "./person.ts";
-import { at, Office, services } from "./walk.ts";
+import { asked, browsers, listenTo, narrow, obstacles, opened, settled, signIn, visitor, wide } from "./person.ts";
+import { at, boxOf, Office, services } from "./walk.ts";
 
 layer(services, {
   timeout: "2 minutes",
@@ -278,6 +278,34 @@ layer(services, {
       yield* asked(() => about.waitFor());
       yield* settled(page);
       assert.strictEqual(yield* asked(() => about.inputValue()), "Lena Schmidt");
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("keep all of a menu within the window, however much is in it", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      yield* asked(() => page.goto(at("/admin/customers"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.locator("main").getByRole("link", { name: "Lena Schmidt" }).first().click());
+      const button = page.locator("main .head").getByRole("button", { name: "More" });
+      const menu = page.locator("main .head .menu-body");
+      yield* asked(() => button.waitFor());
+      yield* settled(page);
+      yield* Effect.forEach([wide, { ...wide, height: 600 }, narrow], (size) =>
+        Effect.gen(function* () {
+          yield* asked(() => page.setViewportSize(size));
+          yield* asked(() => button.click());
+          const { height, y } = yield* boxOf(menu);
+          assert.isAtLeast(y, 0);
+          assert.isAtMost(y + height, size.height);
+          // The page behind it stays where it is while somebody goes through it.
+          const before = yield* asked(() => page.evaluate(() => scrollY));
+          yield* asked(() => menu.locator(".menu-entry").last().scrollIntoViewIfNeeded());
+          assert.strictEqual(yield* asked(() => page.evaluate(() => scrollY)), before);
+          yield* asked(() => page.keyboard.press("Escape"));
+          yield* asked(() => menu.waitFor({ state: "hidden" }));
+        }),
+      );
+      yield* asked(() => page.setViewportSize(wide));
     }).pipe(Effect.scoped),
   );
 

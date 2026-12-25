@@ -924,6 +924,14 @@ dialog::backdrop {
   color: var(--dim);
   font: 400 var(--size-14) var(--face);
 }
+/* A menu that finds room for all of it on no side is as high as what is free below its button, and scrolls in itself. */
+@position-try --within {
+  max-block-size: calc(100% - 1.25rem);
+}
+/* It lies over the bars of the page, so nothing has to stay clear of them, and the page does not move with it. */
+:root:has(.menu-body:popover-open) {
+  scroll-padding-block: 0;
+}
 @media (width < 600px) {
   /* What can be done with the thing of the page opens where the button is, as wide as the page. */
   @supports (position-area: block-end) {
@@ -934,7 +942,7 @@ dialog::backdrop {
       padding: 0;
       border: 1px solid var(--edge);
       position-area: block-end span-all;
-      position-try-fallbacks: flip-block;
+      position-try-fallbacks: flip-block, --within;
 
       &::backdrop {
         background: none;
@@ -963,7 +971,9 @@ dialog::backdrop {
       position-try-fallbacks:
         flip-inline,
         flip-block,
-        flip-block flip-inline;
+        flip-block flip-inline,
+        --within,
+        --within flip-inline;
 
       &::backdrop {
         background: none;
