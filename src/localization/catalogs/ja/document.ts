@@ -62,5 +62,9 @@ export const document: Messages["document"] = {
   notes: "備考",
   payTo: "お支払い先",
   page: (page, pages) => `${page} / ${pages} ページ`,
+  ticket: "お問い合わせ",
+  openedAt: "受付日時",
+  closedAt: "終了日時",
+  files: (names) => `添付ファイル：${names}`,
   numbered: (kind, number) => `${kind} ${number}`,
 };

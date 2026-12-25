@@ -6,6 +6,7 @@ import { Api } from "#domain/api/Api";
 
 import * as Automation from "../Automation.ts";
 import * as Desk from "../Desk.ts";
+import { ticketPdf } from "../documents/Documents.ts";
 import * as Drafts from "../Drafts.ts";
 import * as Filing from "../Filing.ts";
 import * as GuestTickets from "../GuestTickets.ts";
@@ -21,6 +22,7 @@ import * as TicketFields from "../TicketFields.ts";
 import * as TicketStatuses from "../TicketStatuses.ts";
 import { permitted } from "./Access.ts";
 import { changeOwn, readOwn } from "./Account.ts";
+import { send } from "./Documents.ts";
 import { download, keeping, uploadsOf } from "./Files.ts";
 
 export const TicketsLive = HttpApiBuilder.group(Api, "tickets", (handlers) =>
@@ -96,6 +98,7 @@ export const StaffTicketsLive = HttpApiBuilder.group(Api, "staffTickets", (handl
     openForGuest: ({ payload }) =>
       keeping(payload, (input, files) => operation(Support.openForGuest(input, files)), "attachments"),
     get: ({ params }) => inquiry(Support.staffView(params.id)),
+    document: ({ params }) => Effect.flatMap(inquiry(ticketPdf(params.id)), send),
     edit: ({ params, payload }) => operation(Filing.edit(params.id, payload)),
     handOver: ({ params, payload }) => operation(Filing.handOver(params.id, payload)),
     involve: ({ params, payload }) => operation(Filing.involve(params.id, payload)),

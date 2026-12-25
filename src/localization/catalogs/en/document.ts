@@ -65,5 +65,9 @@ export const document: Messages["document"] = {
   notes: "Notes",
   payTo: "Pay to",
   page: (page, pages) => `Page ${page} of ${pages}`,
+  ticket: "Ticket",
+  openedAt: "Opened",
+  closedAt: "Closed",
+  files: (names) => `Attachments: ${names}`,
   numbered: (kind, number) => `${kind} ${number}`,
 };

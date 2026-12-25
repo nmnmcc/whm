@@ -5,10 +5,11 @@ import { Html } from "effect/ui/html";
 
 import * as More from "#components/More";
 import { TicketId } from "#domain/Ids";
+import { addressIn } from "#domain/Site";
 import { StaffTicketView } from "#domain/Support";
 import { Email } from "#domain/Text";
 
-import { commands } from "../../Client.ts";
+import { addresses, commands } from "../../Client.ts";
 import { ticketKeys } from "../../Navigation.ts";
 import { StaffRoute, type TicketForm } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -72,7 +73,7 @@ export const TicketMenu = Html.component({
     view: (h) => {
       const { texts, visit } = h.reads;
       const { ticket: own } = texts.support;
-      const { id, pinned, replies, requester, watchers } = h.props.ticket;
+      const { id, pinned, replies, requester, status, watchers } = h.props.ticket;
       const customerId = requester._tag === "Customer" ? requester.id : null;
       const mayChange = visit.may("support.change");
       const at = (form: TicketForm) => StaffRoute.Ticket.href({ params: { id }, search: { form } });
@@ -131,6 +132,13 @@ export const TicketMenu = Html.component({
               label: texts.titles.NewTodo,
               icon: "check",
               href: StaffRoute.Todos.href({ search: { edit: "new", of: "Ticket", about: id } }),
+            },
+            // It is the next thing to do with a ticket that is closed, and then stands beside this menu.
+            status.id !== "closed" && {
+              label: texts.billing.pdf,
+              icon: "download",
+              isFile: true,
+              href: addressIn(visit.site, addresses.staffTickets.document({ params: { id } })),
             },
             {
               name: "block",

@@ -315,7 +315,10 @@ const drawSheet = (doc: PDFKit.PDFDocument, sheet: Sheet, { accent, logo }: Stat
       : beside([{ x: margin, width, entries: write(sheet.subject, heading, width, element("H2")) }]);
   const above = [space(22), ...subject];
   const introduction = sheet.introduction === "" ? [] : told(sheet.introduction, [...above, space(4)]);
-  const items = table(sheet.items, Array.isReadonlyArrayEmpty(introduction) ? above : [space(14)]);
+  const items =
+    sheet.items === null
+      ? [{ blocks: [joined(above)] }]
+      : table(sheet.items, Array.isReadonlyArrayEmpty(introduction) ? above : [space(14)]);
 
   const sumsTable = element("Table");
   const sums = Array.flatMap(sheet.sums, (sum) =>
@@ -329,6 +332,19 @@ const drawSheet = (doc: PDFKit.PDFDocument, sheet: Sheet, { accent, logo }: Stat
   );
 
   const further = sheet.further === null ? [] : table(sheet.further.table, titled(sheet.further.title));
+
+  const talk = Array.flatMap(sheet.talk, ({ files, name: who, text, when }) => [
+    ...told(text, [
+      space(12),
+      rule(hairline, margin, 0, 8),
+      ...beside([
+        { x: margin, width: half, entries: write(who, heading, half - gutter, element("H2")) },
+        { x: middle, width: half, isFlushRight: true, entries: write(when, quiet, half, element("P")) },
+      ]),
+      space(3),
+    ]),
+    ...(files === "" ? [] : beside([{ x: margin, width, entries: write(files, quiet, width, element("P")) }])),
+  ]);
 
   const closing = (into: Element | undefined): ReadonlyArray<Block> =>
     sheet.footer === ""
@@ -350,6 +366,7 @@ const drawSheet = (doc: PDFKit.PDFDocument, sheet: Sheet, { accent, logo }: Stat
       ...(sheet.notes === null
         ? []
         : Array.map(told(sheet.notes.text, titled(sheet.notes.title)), (block) => ({ blocks: [block] }))),
+      ...Array.map(talk, (block) => ({ blocks: [block] })),
     ],
     paper.height - 2 * margin - footer - below,
   );
