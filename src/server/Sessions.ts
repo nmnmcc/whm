@@ -52,7 +52,7 @@ import * as tables from "./database/schema/index.ts";
 import { mail } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import * as Logins from "./Logins.ts";
-import { Account, asked, auditAccount, auditPerson, first, Office, office } from "./Operation.ts";
+import { Account, asked, auditAccount, auditPerson, first, known, Office, office } from "./Operation.ts";
 import * as Tokens from "./security/Tokens.ts";
 import * as SignIns from "./SignIns.ts";
 
@@ -206,9 +206,12 @@ const come = Effect.fnUntraced(function* (userId: UserId, customerId: CustomerId
  * Tells somebody that they, or somebody in their place, signed in with a
  * browser that they have not used before. The first time is no news.
  */
-const tellIfNew = Effect.fnUntraced(function* (person: Person, lastLoginAt: DateTime.Utc | null | undefined) {
+const tellIfNew = Effect.fnUntraced(function* (
+  person: Person,
+  { knownSince, lastLoginAt }: { readonly knownSince: DateTime.Utc | null; readonly lastLoginAt: DateTime.Utc | null },
+) {
   const arriving = yield* Arrival;
-  if (Predicate.isNullish(lastLoginAt) || hasSeen(arriving, person)) return;
+  if (Predicate.isNull(lastLoginAt) || hasSeen(arriving, { person, knownSince })) return;
   if (!(yield* Logins.wants(person, "new_browser"))) return;
   const { now: at } = yield* Office;
   const { ip } = columns(yield* Actor);
@@ -246,10 +249,15 @@ export const begin = Effect.fn("Sessions.begin")(function* (
 ) {
   const writer = yield* Writer;
   if (person._tag === "User") {
-    const before = yield* first(
-      writer.select({ lastLoginAt: users.lastLoginAt }).from(users).where(eq(users.id, person.id)),
+    const before = yield* known(
+      first(
+        writer
+          .select({ lastLoginAt: users.lastLoginAt, knownSince: users.knownSince })
+          .from(users)
+          .where(eq(users.id, person.id)),
+      ),
     );
-    yield* tellIfNew(person, before?.lastLoginAt);
+    yield* tellIfNew(person, before);
     const [only, ...others] = yield* memberships(person.id);
     // An account that lets them in only with a second step waits until they have one.
     const isOpen = only !== undefined && Array.isReadonlyArrayEmpty(others) && !only.needsSecondStep;
@@ -258,10 +266,15 @@ export const begin = Effect.fn("Sessions.begin")(function* (
   const { now: lastLoginAt } = yield* Office;
   const { ip } = columns(yield* Actor);
   const { device } = yield* Arrival;
-  const before = yield* first(
-    writer.select({ lastLoginAt: admins.lastLoginAt }).from(admins).where(eq(admins.id, person.id)),
+  const before = yield* known(
+    first(
+      writer
+        .select({ lastLoginAt: admins.lastLoginAt, knownSince: admins.knownSince })
+        .from(admins)
+        .where(eq(admins.id, person.id)),
+    ),
   );
-  yield* tellIfNew(person, before?.lastLoginAt);
+  yield* tellIfNew(person, before);
   yield* writer.update(admins).set({ lastLoginAt }).where(eq(admins.id, person.id));
   yield* auditPerson(person, { _tag: "SignedIn", device, ways }).pipe(asThemselves(person, ip));
   return yield* start({ adminId: person.id }, ways);
@@ -413,7 +426,11 @@ export const confirm = Effect.fn("Sessions.confirm")(function* (token: Redacted.
 /** Signs someone out everywhere, except where they are now, also where they are only half in. Answers in how many places. */
 export const endAll = Effect.fn("Sessions.endAll")(function* (person: Person, here?: Redacted.Redacted) {
   const writer = yield* Writer;
+  const { now: knownSince } = yield* Office;
   yield* SignIns.endAll(person);
+  // Somebody else may have been in one of the browsers, which would count as theirs otherwise.
+  if (person._tag === "Admin") yield* writer.update(admins).set({ knownSince }).where(eq(admins.id, person.id));
+  else yield* writer.update(users).set({ knownSince }).where(eq(users.id, person.id));
   const kept = here === undefined ? undefined : ne(sessions.digest, yield* Tokens.digestOf(here));
   const ended = yield* writer
     .delete(sessions)

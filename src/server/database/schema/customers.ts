@@ -114,6 +114,11 @@ export const users = snakeCase.table(
     verifiedAt: instant(),
     /** What they say on the phone to show who they are. It is sealed, as they see it in their account. */
     phonePin: bytes(),
+    /**
+     * Since when a browser has to have been used to count as theirs. Whoever was signed out everywhere is a stranger
+     * to every browser from then on, as somebody else may have been in one of them.
+     */
+    knownSince: instant(),
     lastLoginAt: instant(),
     lastLoginIp: text().notNull().default(""),
     createdAt: instant()

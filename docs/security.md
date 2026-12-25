@@ -287,7 +287,8 @@ What is wrong is counted for each address, from three sides:
 - **One stranger** has ten tries. All addresses of a network count as one stranger, /24 with IPv4 and /48 with IPv6.
 - **All strangers together** have more than one of them, so that nobody alone can close a way in for the person whose address it is.
 - **The browsers with which the person signs in** are counted by themselves. There everything still works, whatever
-  strangers do. A browser that somebody used before the address was confirmed is not one of them.
+  strangers do. A browser that somebody used before the address was confirmed is not one of them, and neither is one
+  that they used before they were signed out everywhere.
 
 | Wrong ones, for an address                | A stranger | All strangers | Within, and closed for |
 | ----------------------------------------- | ---------- | ------------- | ---------------------- |
@@ -439,6 +440,9 @@ browser, the system, the network address, when it began and when it was last use
 Whoever signs in with a browser that they have **not used before** gets a mail that names the time, the browser and the
 network address. The first time is no news, and neither is a link from a portal. A browser keeps in a cookie of its own
 who has signed in with it, for 400 days. The cookie is sealed, and lets nobody in. Whoever deletes it gets one more mail.
+Once somebody is signed out everywhere, by themselves, by you or with a new password, no browser counts as used before:
+somebody else may have been in one of them. So the next time is told from each, also from the one where they stayed
+signed in.
 
 **Networks from which staff get in** are for whoever wants the side of staff to answer only in the office or in a
 VPN. From anywhere else nobody signs in as staff, no session of

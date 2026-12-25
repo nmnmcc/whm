@@ -44,6 +44,8 @@ export interface Login {
   /** What they have mails about. */
   readonly signInNotices: ReadonlyArray<SignInNotice>;
   readonly verifiedAt: DateTime.Utc | null;
+  /** Since when a browser has to have been used to count as theirs. */
+  readonly knownSince: DateTime.Utc | null;
   /** When their second steps are taken away, if staff have seen to that. */
   readonly secondStepsEndAt: DateTime.Utc | null;
   /** Whether they may sign in at all. */
@@ -97,6 +99,7 @@ const columns = {
   totpSecret: true,
   totpSince: true,
   signInNotices: true,
+  knownSince: true,
 } as const;
 const devices = { passkeys: { columns: { credential: true, isVerified: true } } } as const;
 
