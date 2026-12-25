@@ -52,6 +52,7 @@ import { isReached, proof } from "./Logins.ts";
 import * as Modules from "./Modules.ts";
 import type { Listed } from "./modules/Panel.ts";
 import { Account, asked, auditAccount, first, inquiry, known, Office, operation, withAccount } from "./Operation.ts";
+import * as PanelChoices from "./PanelChoices.ts";
 import * as PanelPackages from "./PanelPackages.ts";
 import { panelOf } from "./plugins/Registry.ts";
 import * as Pricing from "./Pricing.ts";
@@ -81,6 +82,7 @@ const recordsOf = Effect.fnUntraced(function* (id: ServerId) {
       status: true,
       registeredOn: true,
       choices: true,
+      packageName: true,
       moduleData: true,
     },
     with: {
@@ -101,16 +103,15 @@ const recordsOf = Effect.fnUntraced(function* (id: ServerId) {
     with: { prices: { columns: { cycle: true } } },
     orderBy: { position: "asc", id: "asc" },
   });
-  const planOf = ({ choices, product }: (typeof services)[number]): string =>
+  const planOf = ({ choices, packageName, product }: (typeof services)[number]): string =>
     pipe(
       chosen,
       Array.findFirst(
         ({ id: value, option }) => option.moduleKey === key && Array.some(choices, (choice) => choice.value === value),
       ),
-      Option.match({
-        onNone: () => (product === null ? "" : PanelPackages.packageOf(key, product.moduleSettings)),
-        onSome: Struct.get("moduleValue"),
-      }),
+      Option.map(Struct.get("moduleValue")),
+      Option.getOrUndefined,
+      (named) => PanelChoices.packageFor(key, { packageName }, named, product),
     );
   return {
     server,

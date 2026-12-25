@@ -9,7 +9,7 @@
  * nothing more.
  */
 import { type Domain, Failure, Http, Panel, Setting } from "@nmnmcc/wsctl/plugin";
-import { Array, Effect, Option, Predicate, Record, Redacted, Schema, String } from "effect";
+import { Array, Effect, Option, Predicate, Record, Redacted, Schema, String, Struct } from "effect";
 import { HttpClientRequest } from "effect/http";
 
 const Settings = Schema.Struct({ package: Setting.Line, ip: Setting.OptionalLine });
@@ -68,6 +68,7 @@ const languages: Readonly<Record<Domain.Language, string>> = {
   "zh-Hans": "zh-cn",
   "zh-Hant": "zh-tw",
 };
+const spoken = Struct.keys(languages);
 
 /** HestiaCP refuses quotes and angle brackets in a name, and writes it into its JSON as it is. */
 const nameIn = String.replace(/['"<>\\\p{Cc}]/gu, "");
@@ -180,6 +181,7 @@ export const hestiacp = Panel.make({
   // Its databases and their users are named after it, with more behind.
   usernameLength: 16,
   plan: "package",
+  languages: spoken,
   options: ["package"],
   driver: Effect.map(Http.Http, (http) => ({
     test: (server) => Effect.asVoid(connect(http, server).run("v-list-sys-config", "json")),

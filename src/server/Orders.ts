@@ -82,6 +82,7 @@ import { Account, asked, auditAccount, first, known, Office, withAccount } from 
 import * as Ordering from "./Ordering.ts";
 import { stateOf } from "./OrderStates.ts";
 import * as OwnFiles from "./OwnFiles.ts";
+import * as PanelChoices from "./PanelChoices.ts";
 import * as Payments from "./Payments.ts";
 import { type PlacedRegistrant, verifyRegistrant } from "./Places.ts";
 import * as Pricing from "./Pricing.ts";
@@ -120,20 +121,25 @@ const isSettled = ({ invoice }: { readonly invoice: { readonly status: InvoiceSt
 
 type Invoiced = Parameters<typeof isSettled>[0];
 
+/** What says when a service is set up: staff have, or else its product does. */
+interface SetUpBy {
+  readonly setup: Setup | null;
+  readonly product: { readonly setup: Setup } | null;
+}
+
 /** What a service waits for that is not set up yet. What is not in the catalogue is left to staff. */
-const awaitedBy = (order: Invoiced, product: { readonly setup: Setup } | null): Awaited => {
-  if (product === null || product.setup === "never") return "staff";
-  return product.setup === "payment" && !isSettled(order) ? "payment" : "acceptance";
+const awaitedBy = (order: Invoiced, { product, setup }: SetUpBy): Awaited => {
+  const time = setup ?? product?.setup ?? "never";
+  if (time === "never") return "staff";
+  return time === "payment" && !isSettled(order) ? "payment" : "acceptance";
 };
 
 /** The same for a domain, which never waits for more than its payment. */
 const domainAwaits = (order: Invoiced): Awaited => (isSettled(order) ? "acceptance" : "payment");
 
 /** Whether a service is set up once its order is accepted, if nobody says otherwise. What waits for its payment goes on waiting. */
-export const isDue = (
-  order: Invoiced,
-  { product, status }: { readonly product: { readonly setup: Setup } | null; readonly status: ServiceStatus },
-): boolean => status === "pending" && awaitedBy(order, product) === "acceptance";
+export const isDue = (order: Invoiced, { status, ...service }: SetUpBy & { readonly status: ServiceStatus }): boolean =>
+  status === "pending" && awaitedBy(order, service) === "acceptance";
 
 /** The same for a domain. */
 export const isDomainDue = (order: Invoiced, { status }: { readonly status: DomainStatus }): boolean =>
@@ -459,7 +465,7 @@ export const find = (id: OrderId) =>
         invoice: { columns: { id: true, status: true, hold: true } },
         upgrade: { columns: { appliedOn: true } },
         services: {
-          columns: { id: true, parentId: true, status: true, terminatedOn: true },
+          columns: { id: true, parentId: true, status: true, terminatedOn: true, setup: true, isWelcomed: true },
           with: {
             product: { columns: { module: true, setup: true } },
             parent: { columns: { id: true, status: true } },
@@ -767,7 +773,10 @@ const details = Effect.fnUntraced(function* (id: OrderId, customerId?: CustomerI
         createdAt: true,
       },
       with: {
-        customer: { ...ofPayer, columns: { ...ofPayer.columns, createdAt: true, email: true, ownerId: true } },
+        customer: {
+          ...ofPayer,
+          columns: { ...ofPayer.columns, createdAt: true, email: true, language: true, ownerId: true },
+        },
         admin: { columns: { name: true } },
         user: { columns: { id: true, name: true } },
         invoice: ofBill,
@@ -781,13 +790,27 @@ const details = Effect.fnUntraced(function* (id: OrderId, customerId?: CustomerI
             quantity: true,
             cycle: true,
             username: true,
+            choices: true,
+            setup: true,
+            isWelcomed: true,
+            packageName: true,
+            language: true,
             recurringAmount: true,
             nextDue: true,
             completesOn: true,
             endsOn: true,
           },
           with: {
-            product: { columns: { name: true, module: true, serverGroup: true, setup: true, taxable: true } },
+            product: {
+              columns: {
+                name: true,
+                module: true,
+                moduleSettings: true,
+                serverGroup: true,
+                setup: true,
+                taxable: true,
+              },
+            },
             server: ofServer,
             parent: { columns: { serverId: true }, with: { server: ofServer } },
             referral: { columns: {}, with: { affiliate: { columns: {}, with: { customer: ofCustomer } } } },
@@ -1008,6 +1031,7 @@ export const staffView = Effect.fn("Orders.staffView")(function* (id: OrderId) {
     label,
     customer: Struct.pick(customer, ["id", "name", "group"]),
     email: customer.email,
+    language: customer.language,
     gateway: invoice?.gateway ?? null,
     placedBy: placerOf(admin, user, customer.ownerId),
     ip,
@@ -1028,18 +1052,21 @@ export const staffView = Effect.fn("Orders.staffView")(function* (id: OrderId) {
       services: yield* Effect.forEach(Array.filter(services, isPending), (service) => {
         const { parent, product, server } = service;
         const panel = product?.module ?? null;
-        return Effect.map(
+        return Effect.all([
           Predicate.isNull(product) || Predicate.isNull(panel)
             ? Effect.succeedNone
             : Provisioning.nextServer(panel, product.serverGroup, parent?.serverId ?? null),
-          (next) => ({
+          PanelChoices.view(service, product),
+        ]).pipe(
+          Effect.map(([next, account]) => ({
             ...serviceName(service),
+            ...Struct.pick(service, ["isWelcomed", "username"]),
             server,
-            username: service.username,
-            waitsFor: awaitedBy({ invoice }, product),
+            waitsFor: awaitedBy({ invoice }, service),
             panel,
             next: Option.getOrNull(Option.map(next, Struct.pick(["id", "name"]))),
-          }),
+            account,
+          })),
         );
       }),
       domains: Array.map(Array.filter(domains, isPending), (domain) => ({

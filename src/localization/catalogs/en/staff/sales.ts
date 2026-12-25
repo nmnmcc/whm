@@ -130,8 +130,15 @@ export const sales = {
     notes: "Message with the order",
     accept: "Accept order",
     welcome: "Send welcome mail",
-    anyServer: "As set for the product",
-    madeUp: "Generated if empty",
+    /** The entry of the menu that opens the form with all choices. */
+    choose: "Accept with options",
+    /** Where nobody types a name or a password. */
+    made: "Generated automatically",
+    /** The server that is taken if nobody chooses one. */
+    automatic: (server: string) => `${server} (automatic)`,
+    full: "No server with room",
+    /** The language of an account whose panel does not have that of the customer. */
+    byServer: "As set at the server",
     endsRunning: "Delete running services too",
     endsRunningHint: "With all their data; registered domains stay",
     reopen: "Set back to pending",
@@ -159,11 +166,6 @@ export const sales = {
     },
     /** Above a form in front of the order. */
     about: ({ deed, order }: { readonly deed: string; readonly order: string }) => `${deed} – ${order}`,
-    ways: {
-      title: "Other ways to accept",
-      everything: "Accept and set up everything",
-      choose: "Choose what to set up",
-    },
     told: {
       accepted: (number: string) => `Order ${number} accepted`,
       cancelled: (number: string) => `Order ${number} cancelled`,
@@ -175,7 +177,6 @@ export const sales = {
     cycle: "Billing cycle",
     /** When something in it is set up. */
     awaited: { acceptance: "On acceptance", payment: "After payment", staff: "By staff" },
-    account: "Server and access",
     items: "Items",
     item: "Item",
     tax: "Tax",
@@ -199,19 +200,6 @@ export const sales = {
     attempts: (count: Count) => plural(count, { one: `${count.text} attempt`, other: `${count.text} attempts` }),
     /** What has become of the order, in a word each. */
     steps: { placed: "Ordered", paid: "Paid", accepted: "Accepted" },
-    /** What happens to each thing once the order is accepted. */
-    fate: {
-      creates: ({ email, server }: { readonly email: string | null; readonly server: string }) =>
-        email === null ? `Account at ${server}, no welcome mail` : `Account at ${server}, welcome mail to ${email}`,
-      activates: (email: string | null) =>
-        email === null ? "Active, no welcome mail; set up by hand" : `Active, welcome mail to ${email}; set up by hand`,
-      full: "No server with room",
-      registers: (registrar: string) => `Registration through ${registrar}`,
-      transfers: (registrar: string) => `Transfer through ${registrar}`,
-      byHand: "No registrar; ordered by hand",
-      awaitsPayment: "Waits for payment",
-      awaitsStaff: "Waits for setup",
-    },
     /** What there is to know before the order is accepted, one thing in each row. */
     checks: {
       title: "Checks",

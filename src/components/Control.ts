@@ -190,7 +190,7 @@ export const SecretField = <M>(
     readonly onShown: M;
   },
 ) => {
-  const { autocomplete = "off", inputMode, name, onUpdate, value, ...about } = typed;
+  const { autocomplete = "off", inputMode, name, onUpdate, placeholder, value, ...about } = typed;
   return Field(
     h,
     words,
@@ -203,6 +203,7 @@ export const SecretField = <M>(
           type: isShown ? "text" : "password",
           name,
           autocomplete,
+          placeholder,
           inputmode: inputMode,
           spellcheck: "false",
         })
@@ -219,6 +220,8 @@ export const SecretField = <M>(
 export interface Offer<A extends string = string> {
   readonly value: A;
   readonly label: string;
+  /** It is there, and cannot be chosen now. */
+  readonly isOff?: boolean | undefined;
 }
 
 interface Chosen<M, A extends string> extends About {
@@ -258,6 +261,8 @@ const Listed = <M, A extends string>(
             .key(option.value)
             .attr("value", option.value)
             .selected(option.value === value)
+            // What was chosen before stays, even if nobody could choose it now.
+            .disabled(option.isOff === true && option.value !== value)
             .children(option.label),
         ),
       ),

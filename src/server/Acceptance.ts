@@ -3,8 +3,8 @@ import { eq } from "drizzle-orm";
 import { Array, Effect, Option, Struct } from "effect";
 
 import type { OrderId } from "#domain/Ids";
-import type { Acceptance } from "#domain/Orders";
-import { isOpenService } from "#domain/Vocabulary";
+import type { Acceptance, Awaited } from "#domain/Orders";
+import { isOpenService, type Setup } from "#domain/Vocabulary";
 
 import { Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -20,10 +20,13 @@ import * as Services from "./Services.ts";
 
 const asUsual: Acceptance = { services: [], domains: [] };
 
+/** What a product would have to say for a service to be set up at that time. */
+const setups = { acceptance: "accept", payment: "payment", staff: "never" } as const satisfies Record<Awaited, Setup>;
+
 /** Writes down what staff have chosen for a service that is not set up yet. */
 const prepareService = Effect.fnUntraced(function* (
   order: Found,
-  { id, password, serverId, username }: Acceptance["services"][number],
+  { id, password, waitsFor, ...chosen }: Acceptance["services"][number],
 ) {
   const vault = yield* Vault;
   const service = yield* asked(
@@ -31,8 +34,8 @@ const prepareService = Effect.fnUntraced(function* (
   );
   if (service.status !== "pending") return yield* refuse("service_not_in_state");
   return yield* Services.update(id, {
-    serverId,
-    username,
+    ...chosen,
+    setup: setups[waitsFor],
     ...(password === undefined ? {} : { password: yield* vault.seal("service", password) }),
   });
 });
@@ -48,20 +51,16 @@ const prepareDomain = Effect.fnUntraced(function* (
   return yield* Domains.update(id, { registrar: chosen });
 });
 
-const activate = Effect.fnUntraced(function* (order: Found, { domains, services }: Acceptance = asUsual) {
+const activate = Effect.fnUntraced(function* (order: Found, domains: Acceptance["domains"] = []) {
   const writer = yield* Writer;
   const { now: acceptedAt } = yield* Office;
   yield* writer
     .update(tables.orders)
     .set({ status: "active", acceptedAt, labelId: null })
     .where(eq(tables.orders.id, order.id));
-  yield* Effect.forEach(order.services, (service) => {
-    const { isSetUp, isWelcomed } = Option.getOrElse(
-      Array.findFirst(services, ({ id }) => id === service.id),
-      () => ({ isSetUp: isDue(order, service), isWelcomed: true }),
-    );
-    return isSetUp ? provision(service.id, isWelcomed ? "create" : "createSilently") : Effect.void;
-  });
+  yield* Effect.forEach(order.services, (service) =>
+    isDue(order, service) ? provision(service.id, service.isWelcomed ? "create" : "createSilently") : Effect.void,
+  );
   yield* Effect.forEach(order.domains, (domain) => {
     const isOrdered = Option.match(
       Array.findFirst(domains, ({ id }) => id === domain.id),
@@ -83,7 +82,7 @@ export const accept = Effect.fn("Acceptance.accept")(function* (id: OrderId, cho
   if (order.status !== "pending") return yield* refuse("order_not_pending");
   yield* Effect.forEach(choices.services, (chosen) => prepareService(order, chosen), { discard: true });
   yield* Effect.forEach(choices.domains, (chosen) => prepareDomain(order, chosen), { discard: true });
-  return yield* activate(order, choices);
+  return yield* activate(yield* known(find(id)), choices.domains);
 });
 
 /** Accepts an order that staff have placed themselves, unless that has happened already because it is paid. */

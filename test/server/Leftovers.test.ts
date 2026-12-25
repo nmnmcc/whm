@@ -84,7 +84,7 @@ layer(World.layer, { buildPerTest: true })("What an attempt to set up a service 
       yield* World.onAccount(
         order.customerId,
         Acceptance.accept(order.id, {
-          services: [{ id: service.id, serverId: service.serverId, username, isSetUp: true, isWelcomed: true }],
+          services: [{ ...World.asUsual, id: service.id, serverId: service.serverId, username }],
           domains: [],
         }),
       );

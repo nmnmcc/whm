@@ -7,7 +7,7 @@ import * as CalendarDate from "#domain/CalendarDate";
 import { DepartmentId } from "#domain/Ids";
 import { block } from "#domain/Redaction";
 
-import { failedSetup } from "./failing.ts";
+import { failedSetup, placedOrder, refused } from "./failing.ts";
 import { Installation } from "./installation.ts";
 import {
   asked,
@@ -1939,15 +1939,48 @@ layer(services, {
           Effect.repeat({ until: (isThere) => isThere, schedule: Schedule.spaced("500 millis"), times: 20 }),
         ),
       );
-      const refusal = { reason: "duplicate", money: "keep", message: "", isMailed: false, endsRunning: false };
-      const headers = { "sec-fetch-site": "same-origin" };
-      const refused = yield* asked(() =>
-        office.request.post(at(`/api/staff/orders/${orderId}/refusal`), { headers, data: refusal }),
-      );
-      assert.isTrue(refused.ok());
+      yield* refused(office, orderId);
       yield* asked(() => page.reload({ waitUntil: "networkidle" }));
       yield* asked(() => page.locator(".head").getByText("Cancelled").waitFor());
       assert.strictEqual(yield* asked(() => page.getByText("Set-up failed").count()), 0);
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("ask when and how each thing in an order is set up, and say what comes of it", () =>
+    Effect.gen(function* () {
+      const office = yield* Office;
+      const { orderId, serviceId } = yield* placedOrder(office, { customer: lena, domain: "chosen.example" });
+      const page = yield* opened(office);
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => page.goto(at(`/admin/orders/${orderId}`), { waitUntil: "networkidle" }));
+      yield* asked(() => page.locator("main .head").getByRole("button", { name: "More" }).click());
+      yield* asked(() => page.getByRole("link", { name: "Accept with options" }).click());
+      const form = page.getByRole("dialog", { name: /^Accept order/u });
+      const fields = form.getByRole("group", { name: /chosen\.example$/u });
+      const time = fields.getByLabel("Set-up");
+      const effects = form.locator(".effects");
+      yield* asked(() => effects.getByText("lena@example.com").waitFor());
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => page.setViewportSize(wide));
+
+      yield* asked(() => time.selectOption("On acceptance"));
+      yield* asked(() => effects.getByText("Set-up").waitFor());
+      yield* asked(() => fields.getByLabel("Send welcome mail").uncheck());
+      yield* asked(() => effects.getByText("lena@example.com").waitFor({ state: "detached" }));
+      yield* asked(() => time.selectOption("By staff"));
+      yield* asked(() => effects.waitFor({ state: "detached" }));
+      yield* asked(() => fields.getByLabel("User name").fill("chosen"));
+      yield* asked(() => fields.getByLabel("Language").selectOption("Japanese"));
+      yield* asked(() => form.getByRole("button", { name: "Accept" }).click());
+      yield* asked(() => page.locator(".log").getByText("Accepted order").waitFor());
+
+      // Nothing was set up, and what was chosen is kept for whoever does it.
+      yield* asked(() => page.goto(at(`/admin/services/${serviceId}`), { waitUntil: "networkidle" }));
+      yield* asked(() => page.locator("main .head").getByText("Pending").waitFor());
+      yield* asked(() => page.locator("main").getByText("chosen", { exact: true }).waitFor());
+      yield* refused(office, orderId);
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );

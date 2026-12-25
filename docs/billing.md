@@ -154,10 +154,13 @@ with its payments and with what could not be set up.
 Once the order is accepted, **Items** says of each thing how it stands, on which server or with which registrar it is, and what
 each further period costs, with the taxes and discounts of the customer.
 
-The arrow beside **Accept** has the rest. **Accept and set up everything** does not wait for payments either. With
-**Choose what to set up** you choose it for each service, with or without the welcome mail, on which server, and with
-which user name and password, and for each domain from which registrar. The sentences change with what you tick. What
-you leave out waits for its payment, or until you set it up on its own page.
+**Accept with options** in the menu of the order decides more. For each service you say whether it is set up on acceptance,
+after payment or manually, on which server, with which package of that server, which user name, which password and which
+language, and whether the welcome mail is sent. A server that is full or closed is in the list, but cannot be chosen, and
+languages are there for panels that wsctl can tell one. For each domain you say when it is ordered, and from which registrar.
+Below stands where something is set up at once and who gets a mail. What you leave as it is follows the product, the
+customer and [the rules for choosing a server](integrations.md#panels). What waits for its payment is set up
+later as you said it here.
 
 With a keyboard, `A` accepts, `R` refuses, and `J` and `K` go to the next and the previous order. What you accepted can be
 undone for some seconds, as long as nothing was set up. If a colleague accepts an order that you have open, you see that it is
@@ -315,7 +318,7 @@ the last invoice to what comes next if nobody pays and you change nothing: the c
 suspension and the renewal.
 
 - **Contents** has the service, its options and its add-ons, with what they cost in each period and the taxes in that.
-- **Account** has the server, the user name and the password, [where the domain leads](integrations.md#where-domains-lead),
+- **Account** has the server, the package, the user name and the password, [where the domain leads](integrations.md#where-domains-lead),
   and how much disk space and traffic is used of what is included.
 - **Unpaid invoices** is there while something is late. It has all overdue invoices of the customer, as a payment is
   often for more than one of them. **Overdue** beside it says [what comes of that](#suspension-and-deletion) for this service.

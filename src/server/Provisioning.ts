@@ -79,6 +79,7 @@ import {
   operation,
   withAccount,
 } from "./Operation.ts";
+import * as PanelChoices from "./PanelChoices.ts";
 import * as PanelLinks from "./PanelLinks.ts";
 import * as PasswordLinks from "./PasswordLinks.ts";
 import * as Registry from "./plugins/Registry.ts";
@@ -103,27 +104,6 @@ const serverOf = Effect.fnUntraced(function* ({ secret, ...server }: Server) {
     ...Struct.pick(server, ["hostname", "ip", "port", "verified", "fingerprint", "username", "nameservers"]),
     secret: yield* vault.open("server", secret),
   } satisfies Panel.Server;
-});
-
-/** What was chosen, by the names under which the operator gives it to the module. */
-const chosenOf = Effect.fnUntraced(function* ({ choices }: Services.Service) {
-  const { read } = yield* Database;
-  const chosen = yield* read.query.optionValues.findMany({
-    where: { id: { in: Array.map(choices, Struct.get("value")) } },
-    with: { option: true },
-  });
-  return Record.fromEntries(
-    Array.flatMap(choices, ({ value, quantity }) =>
-      pipe(
-        chosen,
-        Array.filter(({ id, option }) => id === value && String.isNonEmpty(option.moduleKey)),
-        Array.map(
-          ({ moduleValue, option }) =>
-            [option.moduleKey, option.kind === "quantity" ? `${quantity}` : moduleValue] as const,
-        ),
-      ),
-    ),
-  );
 });
 
 /** An add-on that is about to be switched on or off at the account of its service. */
@@ -208,6 +188,7 @@ const accountOf = Effect.fnUntraced(function* (service: Services.Service, switch
   const { customer } = yield* Account;
   const vault = yield* Vault;
   const owner = yield* read.query.users.findFirst({ ...proof, where: { id: customer.ownerId } });
+  const product = (yield* Services.productOf(service)) ?? null;
   const others = Predicate.isNull(service.serverId)
     ? []
     : yield* read.query.services.findMany({
@@ -218,7 +199,8 @@ const accountOf = Effect.fnUntraced(function* (service: Services.Service, switch
   return {
     ...heldOf(service),
     owner: {
-      ...Struct.pick(customer, ["name", "company", "email", "language"]),
+      ...Struct.pick(customer, ["name", "company", "email"]),
+      language: service.language ?? customer.language,
       isProven: isReached(customer.email, owner ?? null),
       country: customer.address?.country ?? null,
     },
@@ -226,7 +208,7 @@ const accountOf = Effect.fnUntraced(function* (service: Services.Service, switch
     quantity: service.quantity,
     options: {
       ...(yield* unchosenOf(service)),
-      ...(yield* chosenOf(service)),
+      ...(yield* PanelChoices.options(service, product)),
       ...(yield* featuresOf(service, switched)),
     },
     others: Array.map(others, Struct.get("moduleData")),
