@@ -78,6 +78,12 @@ export const vocabulary: Messages["vocabulary"] = {
     support: "Support and projects",
     account: "Account",
   },
+  permissionTime: {
+    day: "24 hours",
+    week: "7 days",
+    month: "30 days",
+    always: "No end",
+  },
   permissionSet: {
     everything: "All permissions",
     billing: "Billing and payments",

@@ -33,6 +33,7 @@ import { Base64 } from "effect/encoding";
 
 import { type CustomerSession, Realm, type StaffSession, type UserSession } from "#domain/Access";
 import type { CalendarDate } from "#domain/CalendarDate";
+import { permissionsAt } from "#domain/ContactRights";
 import { NotFound } from "#domain/Errors";
 import type { CustomerId, PortraitId, RoleId, SessionId, UserId } from "#domain/Ids";
 import { common, grants } from "#domain/Permission";
@@ -613,7 +614,7 @@ const findCustomer = Effect.fn("Sessions.customerOf")(function* (digest: Uint8Ar
         },
         user: { id: users.id, name: users.name, language: users.language },
         isTwoStep: isTwoStep.user,
-        contact: { id: contacts.id, rights: contacts.rights },
+        contact: { id: contacts.id, rights: contacts.rights, grants: contacts.grants },
         staff: staffColumns,
         staffPermissions: roles.permissions,
         isTwoStepStaff: isTwoStep.admin,
@@ -665,7 +666,8 @@ const findCustomer = Effect.fn("Sessions.customerOf")(function* (digest: Uint8Ar
   if (contact === null || contact.rights === null) return Option.none<Found<CustomerSession>>();
   const { id: contactId, rights } = contact;
   if (rights.needsSecondStep && !found.isTwoStep) return Option.none<Found<CustomerSession>>();
-  const { permissions, website } = rights;
+  const { website } = rights;
+  const permissions = permissionsAt(contact, now);
   return Option.some<Found<CustomerSession>>({
     session,
     who: { ...account, language, permissions, website, as: { _tag: "Contact", id: contactId, userId, name } },

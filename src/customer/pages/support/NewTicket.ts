@@ -172,148 +172,145 @@ export const NewTicket = Html.component({
                     )
                     .children(common.signIn),
                 ),
-            // Not everyone whom a customer lets in may speak for them.
-            session !== null && !mayAccess(session, "support")
-              ? h.p.class("notice").children(words.messages.denial.forbidden.permission)
-              : isAsking
-                ? Arriving(h, words)
-                : Loaded(h, words, h.queries.departments, (departments) =>
-                    Option.match(Array.head(departments), {
-                      onNone: () => h.p.class("notice").children(own.nobody),
-                      onSome: (first) => {
-                        const isOnly = departments.length === 1;
-                        const only = isOnly ? first.id : "";
-                        const questionsIn = (id: string) =>
-                          Array.map(askedBy(departments, id), (field) => questionOf(field));
-                        return QuestionForm(h, {
-                          props: {
-                            success: null,
-                            subject: null,
-                            kept,
-                            initial: {
-                              departmentId: only,
-                              questions: questionsIn(only),
-                              subject: search.subject ?? "",
-                              message: "",
-                              priority: "medium",
-                              copies: [],
-                              serviceId: Option.getOrNull(Option.map(about, ({ value }) => value)),
-                              enclosures: { files: [], limits: site.files.messages },
-                              guest: session === null ? { name: "", email: "", language: words.language } : null,
-                            },
+            isAsking
+              ? Arriving(h, words)
+              : Loaded(h, words, h.queries.departments, (departments) =>
+                  Option.match(Array.head(departments), {
+                    onNone: () => h.p.class("notice").children(own.nobody),
+                    onSome: (first) => {
+                      const isOnly = departments.length === 1;
+                      const only = isOnly ? first.id : "";
+                      const questionsIn = (id: string) =>
+                        Array.map(askedBy(departments, id), (field) => questionOf(field));
+                      return QuestionForm(h, {
+                        props: {
+                          success: null,
+                          subject: null,
+                          kept,
+                          initial: {
+                            departmentId: only,
+                            questions: questionsIn(only),
+                            subject: search.subject ?? "",
+                            message: "",
+                            priority: "medium",
+                            copies: [],
+                            serviceId: Option.getOrNull(Option.map(about, ({ value }) => value)),
+                            enclosures: { files: [], limits: site.files.messages },
+                            guest: session === null ? { name: "", email: "", language: words.language } : null,
                           },
-                          onEmit: { Sent: ({ result }) => Message.Opened({ ticket: result }) },
-                          view: (form) => {
-                            const fields = Fields.of(h, words, form);
-                            const department = fields.cell("departmentId");
-                            const guest = fields.cell("guest");
-                            const sender = guest.value === null ? null : { ...guest, value: guest.value };
-                            const chosen = Array.findFirst(departments, ({ id }) => id === department.value);
-                            const answersBy = Option.getOrNull(Option.map(chosen, Struct.get("answersBy")));
-                            const description = Option.match(chosen, {
-                              onNone: () => "",
-                              onSome: (found) => words.translate(found.description),
-                            });
-                            const finish = fields.finish(own.send, CustomerRoute.Tickets.href());
-                            return fields.beside(
-                              h.div.class("form").children(
-                                sender !== null &&
-                                  h.div.class("form-pairs").children(
-                                    h.div.class("stack").children(
-                                      fields.text(Form.at(sender, "name"), {
-                                        label: texts.account.profile.name,
-                                        autocomplete: "name",
-                                      }),
-                                      fields.text(Form.at(sender, "email"), {
-                                        label: messages.entrance.signIn.email,
-                                        type: "email",
-                                        autocomplete: "email",
-                                      }),
-                                    ),
-                                  ),
-                                isOnly && description !== "" && h.p.children(description),
+                        },
+                        onEmit: { Sent: ({ result }) => Message.Opened({ ticket: result }) },
+                        view: (form) => {
+                          const fields = Fields.of(h, words, form);
+                          const department = fields.cell("departmentId");
+                          const guest = fields.cell("guest");
+                          const sender = guest.value === null ? null : { ...guest, value: guest.value };
+                          const chosen = Array.findFirst(departments, ({ id }) => id === department.value);
+                          const answersBy = Option.getOrNull(Option.map(chosen, Struct.get("answersBy")));
+                          const description = Option.match(chosen, {
+                            onNone: () => "",
+                            onSome: (found) => words.translate(found.description),
+                          });
+                          const finish = fields.finish(own.send, CustomerRoute.Tickets.href());
+                          return fields.beside(
+                            h.div.class("form").children(
+                              sender !== null &&
                                 h.div.class("form-pairs").children(
                                   h.div.class("stack").children(
-                                    !isOnly &&
-                                      fields.select(
-                                        {
-                                          ...department,
-                                          // Another department asks other questions.
-                                          set: (id) => ({
-                                            ...form.whole.value,
-                                            departmentId: id,
-                                            questions: questionsIn(id),
-                                          }),
-                                        },
-                                        {
-                                          label: own.department,
-                                          isDemanded: true,
-                                          hint: description === "" ? undefined : description,
-                                          options: Array.map(departments, ({ id, name: called }) => ({
-                                            value: id,
-                                            label: words.translate(called),
-                                          })),
-                                        },
-                                      ),
-                                    Array.isReadonlyArrayNonEmpty(services) &&
-                                      fields.optionalSelect(fields.cell("serviceId"), {
-                                        label: own.service,
-                                        none: own.noService,
-                                        options: services,
-                                      }),
-                                  ),
-                                ),
-                                fields.text(fields.cell("subject"), { label: own.subject }),
-                                fields.writing(fields.cell("message"), {
-                                  label: own.message,
-                                  rows: 8,
-                                  isOwn: false,
-                                  hint: kept === null ? undefined : common.writing.kept,
-                                  enclosures: fields.cell("enclosures"),
-                                }),
-                                ...QuestionFields(
-                                  h,
-                                  words,
-                                  fields,
-                                  fields.cell("questions"),
-                                  askedBy(departments, department.value),
-                                ),
-                                session === null && finish,
-                              ),
-                              // How urgent it is and who else hears of it, only a customer says.
-                              session !== null &&
-                                h.div.class("stack").children(
-                                  h.section.children(
-                                    fields.radios(fields.cell("priority"), {
-                                      label: own.priority,
-                                      ends:
-                                        answersBy !== null && Record.some(answersBy, Predicate.isNotNull)
-                                          ? own.answerBy
-                                          : undefined,
-                                      options: Array.map(Array.reverse(Priority.literals), (value) => {
-                                        const by = answersBy?.[value] ?? null;
-                                        return {
-                                          value,
-                                          label: vocabulary.priority[value],
-                                          ...(by === null ? {} : { end: words.format.instant(by) }),
-                                        };
-                                      }),
+                                    fields.text(Form.at(sender, "name"), {
+                                      label: texts.account.profile.name,
+                                      autocomplete: "name",
+                                    }),
+                                    fields.text(Form.at(sender, "email"), {
+                                      label: messages.entrance.signIn.email,
+                                      type: "email",
+                                      autocomplete: "email",
                                     }),
                                   ),
-                                  h.section
-                                    .class("stack")
-                                    .children(
-                                      h.h2(texts.support.ticket.copies.title),
-                                      CopyFields(h, words, texts, fields, fields.cell("copies"), contacts, []),
-                                    ),
                                 ),
-                              session !== null && finish,
-                            );
-                          },
-                        });
-                      },
-                    }),
-                  ),
+                              isOnly && description !== "" && h.p.children(description),
+                              h.div.class("form-pairs").children(
+                                h.div.class("stack").children(
+                                  !isOnly &&
+                                    fields.select(
+                                      {
+                                        ...department,
+                                        // Another department asks other questions.
+                                        set: (id) => ({
+                                          ...form.whole.value,
+                                          departmentId: id,
+                                          questions: questionsIn(id),
+                                        }),
+                                      },
+                                      {
+                                        label: own.department,
+                                        isDemanded: true,
+                                        hint: description === "" ? undefined : description,
+                                        options: Array.map(departments, ({ id, name: called }) => ({
+                                          value: id,
+                                          label: words.translate(called),
+                                        })),
+                                      },
+                                    ),
+                                  Array.isReadonlyArrayNonEmpty(services) &&
+                                    fields.optionalSelect(fields.cell("serviceId"), {
+                                      label: own.service,
+                                      none: own.noService,
+                                      options: services,
+                                    }),
+                                ),
+                              ),
+                              fields.text(fields.cell("subject"), { label: own.subject }),
+                              fields.writing(fields.cell("message"), {
+                                label: own.message,
+                                rows: 8,
+                                isOwn: false,
+                                hint: kept === null ? undefined : common.writing.kept,
+                                enclosures: fields.cell("enclosures"),
+                              }),
+                              ...QuestionFields(
+                                h,
+                                words,
+                                fields,
+                                fields.cell("questions"),
+                                askedBy(departments, department.value),
+                              ),
+                              session === null && finish,
+                            ),
+                            // How urgent it is and who else hears of it, only a customer says.
+                            session !== null &&
+                              h.div.class("stack").children(
+                                h.section.children(
+                                  fields.radios(fields.cell("priority"), {
+                                    label: own.priority,
+                                    ends:
+                                      answersBy !== null && Record.some(answersBy, Predicate.isNotNull)
+                                        ? own.answerBy
+                                        : undefined,
+                                    options: Array.map(Array.reverse(Priority.literals), (value) => {
+                                      const by = answersBy?.[value] ?? null;
+                                      return {
+                                        value,
+                                        label: vocabulary.priority[value],
+                                        ...(by === null ? {} : { end: words.format.instant(by) }),
+                                      };
+                                    }),
+                                  }),
+                                ),
+                                h.section
+                                  .class("stack")
+                                  .children(
+                                    h.h2(texts.support.ticket.copies.title),
+                                    CopyFields(h, words, texts, fields, fields.cell("copies"), contacts, []),
+                                  ),
+                              ),
+                            session !== null && finish,
+                          );
+                        },
+                      });
+                    },
+                  }),
+                ),
           ),
       });
     },
