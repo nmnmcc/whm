@@ -11,6 +11,7 @@ import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Panes } from "#components/Panes";
 import { Part } from "#components/Record";
+import { Empty } from "#components/Show";
 import { type Wording, Words } from "#components/Words";
 import { type AskedField, FieldKey, questionOf } from "#domain/CustomFields";
 import { FieldId } from "#domain/Ids";
@@ -213,47 +214,49 @@ export const ProductFields = Html.component({
                 ),
               },
             }),
-            Panes(h, {
-              isEarly: true,
-              isOffered: search.field === undefined,
-              back: { label: own.title, href: back },
-              none: own.empty,
-              list: () =>
-                Lines(h, own.title, [
-                  ...Array.map(usual, ({ key, name, required, shape }) => ({
-                    key,
-                    name: words.translate(name),
-                    about: own.builtIn(own.kinds[shape._tag]),
-                    end: required === "always" ? own.required : own.optional,
-                  })),
-                  ...Array.map(all, (field) => ({
-                    key: field.id,
-                    name: words.translate(field.name),
-                    about: own.values(own.kinds[field.shape._tag], number(field.filled)),
-                    href: at({ field: field.id }),
-                    isCurrent: isOf(field.id),
-                    end: endOf(field),
-                  })),
-                ]),
-              entry: Option.getOrNull(
-                Option.map(shown, (field) =>
-                  Entry(
-                    h,
-                    words,
-                    texts,
-                    {
-                      field,
-                      whose,
-                      back,
-                      language: search.language ?? words.house,
-                      open: (language) => at({ field: field.id, language }),
-                    },
-                    askedWith,
-                    Array.map(all, Struct.get("id")),
+            Array.isReadonlyArrayEmpty(usual) && Array.isReadonlyArrayEmpty(all)
+              ? Empty(h, { text: own.empty })
+              : Panes(h, {
+                  isEarly: true,
+                  isOffered: search.field === undefined,
+                  back: { label: own.title, href: back },
+                  none: own.empty,
+                  list: () =>
+                    Lines(h, own.title, [
+                      ...Array.map(usual, ({ key, name, required, shape }) => ({
+                        key,
+                        name: words.translate(name),
+                        about: own.builtIn(own.kinds[shape._tag]),
+                        end: required === "always" ? own.required : own.optional,
+                      })),
+                      ...Array.map(all, (field) => ({
+                        key: field.id,
+                        name: words.translate(field.name),
+                        about: own.values(own.kinds[field.shape._tag], number(field.filled)),
+                        href: at({ field: field.id }),
+                        isCurrent: isOf(field.id),
+                        end: endOf(field),
+                      })),
+                    ]),
+                  entry: Option.getOrNull(
+                    Option.map(shown, (field) =>
+                      Entry(
+                        h,
+                        words,
+                        texts,
+                        {
+                          field,
+                          whose,
+                          back,
+                          language: search.language ?? words.house,
+                          open: (language) => at({ field: field.id, language }),
+                        },
+                        askedWith,
+                        Array.map(all, Struct.get("id")),
+                      ),
+                    ),
                   ),
-                ),
-              ),
-            }),
+                }),
           );
         });
       });
