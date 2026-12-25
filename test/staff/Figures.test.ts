@@ -7,7 +7,17 @@ import type { Currency } from "#domain/Money";
 import type { Cell } from "#domain/Reports";
 import { CurrencyCode } from "#domain/Text";
 import { changeOf } from "#staff/Change";
-import { isUpright, mostBars, picturesOf, type Row, sumsOf } from "#staff/pages/reports/Figures";
+import {
+  courseOf,
+  isSaidBefore,
+  isTelling,
+  isUpright,
+  monthFrom,
+  mostBars,
+  picturesOf,
+  type Row,
+  sumsOf,
+} from "#staff/pages/reports/Figures";
 
 const euro: Currency = { code: CurrencyCode.make("EUR"), decimals: 2 };
 const yen: Currency = { code: CurrencyCode.make("JPY"), decimals: 0 };
@@ -38,6 +48,10 @@ const rows = [
   income("2026-02-01", yen, 0),
 ];
 
+const isWorthIt = (some: ReadonlyArray<Row>) => Array.map(picturesOf("income", some), isTelling);
+
+const span = (from: string, until: string) => ({ from: CalendarDate.make(from), until: CalendarDate.make(until) });
+
 describe("The figures of a report", () => {
   it("are added up for each currency", () => {
     assert.deepStrictEqual(sumsOf("income", rows, "net"), [
@@ -56,7 +70,10 @@ describe("The figures of a report", () => {
   });
 
   it("are not drawn when one bar would stand alone", () => {
-    assert.deepStrictEqual(picturesOf("income", Array.take(rows, 2)), []);
+    assert.deepStrictEqual(isWorthIt(rows), [true, true]);
+    assert.deepStrictEqual(isWorthIt(Array.take(rows, 2)), [false, false]);
+    // Months in which nothing happened say no more.
+    assert.deepStrictEqual(isWorthIt([income("2026-01-01", euro, 0), income("2026-02-01", euro, 0)]), [false]);
   });
 
   it("are drawn from the largest to the smallest, and not all of them", () => {
@@ -69,6 +86,31 @@ describe("The figures of a report", () => {
     const [picture] = picturesOf("promotions", codes);
     assert.strictEqual(picture?.categories.length, mostBars);
     assert.isTrue(picture?.isCut);
+  });
+
+  it("are not said once more as a table when they are about one month", () => {
+    assert.isTrue(isSaidBefore("income", Array.take(rows, 2)));
+    assert.isFalse(isSaidBefore("income", rows));
+    assert.isFalse(isSaidBefore("income", []));
+    assert.isFalse(isSaidBefore("payments", rows));
+  });
+
+  it("have the months around them, unless they are about months already", () => {
+    const today = CalendarDate.make("2026-12-25");
+    // So long as it is this year, the last of them is the present one.
+    assert.deepStrictEqual(
+      courseOf("income", span("2026-10-01", "2026-10-31"), today),
+      span("2026-01-01", "2026-12-25"),
+    );
+    assert.deepStrictEqual(
+      courseOf("income", span("2024-03-01", "2024-03-31"), today),
+      span("2023-04-01", "2024-03-31"),
+    );
+    assert.isUndefined(courseOf("income", span("2026-01-01", "2026-12-25"), today));
+    // What is not counted by months has no course.
+    assert.isUndefined(courseOf("payments", span("2026-10-01", "2026-10-31"), today));
+    assert.deepStrictEqual(monthFrom(CalendarDate.make("2026-11-01"), today), span("2026-11-01", "2026-11-30"));
+    assert.deepStrictEqual(monthFrom(CalendarDate.make("2026-12-01"), today), span("2026-12-01", "2026-12-25"));
   });
 
   it("are compared with what was before, if there was something", () => {

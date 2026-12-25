@@ -167,10 +167,10 @@ const tableOf = (name: ReportName, filter = {}) =>
     }),
   );
 
-const fileOf = (name: ReportName, reads: Parameters<typeof Reports.file>[2]) =>
+const fileOf = (name: ReportName, reads: Parameters<typeof Reports.file>[2], filter = {}) =>
   inquiry(
     Effect.gen(function* () {
-      const { content } = yield* Reports.file(name, {}, reads);
+      const { content } = yield* Reports.file(name, filter, reads);
       // The mark at the beginning is a part of it.
       return new TextDecoder("utf-8", { ignoreBOM: true }).decode(yield* Stream.mkUint8Array(content));
     }),
@@ -605,28 +605,13 @@ layer(World.layer, { buildPerTest: true })("Reports", (test) => {
 
   test.effect("show the beginning of a long table, and have all of it in the file", () =>
     Effect.gen(function* () {
-      const { id } = yield* World.addCustomer();
-      const product = yield* World.addProduct({ prices: { monthly: 1000 } });
-      const service = yield* World.running(id, product);
-      yield* operation(
-        Writer.use((writer) =>
-          writer.insert(tables.cancelRequests).values(
-            Array.makeBy(1200, (index) => ({
-              serviceId: service.id,
-              askedBy: "customer" as const,
-              endsOn: CalendarDate.make("2025-01-10"),
-              reason: `No. ${index}`,
-              done: true,
-              createdAt: DateTime.makeUnsafe("2025-01-10T00:00:00Z"),
-            })),
-          ),
-        ),
-      );
-      const { isComplete, rows } = yield* inquiry(Reports.view("cancellations", {}));
+      // There is a row for each day.
+      const days = { from: CalendarDate.make("2021-10-04"), until: World.begin };
+      const { isComplete, rows } = yield* inquiry(Reports.view("daily", days));
       assert.deepStrictEqual({ isComplete, shown: rows.length }, { isComplete: false, shown: 500 });
-      const file = yield* fileOf("cancellations", reader);
+      const file = yield* fileOf("daily", reader, days);
       assert.strictEqual(String.split(file, "\r\n").length, 1 + 1200 + 1);
-      assert.isTrue(String.includes("No. 1199\r\n")(file));
+      assert.isTrue(String.includes("\r\n2025-01-15,")(file));
     }),
   );
 });

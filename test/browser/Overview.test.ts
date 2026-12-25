@@ -576,14 +576,20 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
-  it.effect("show how the business goes above the reports", () =>
+  it.effect("find a report by its name, with what it comes to, and look at what a month consists of", () =>
     Effect.gen(function* () {
       const page = yield* opened(yield* Office);
       const problems = listenTo(page);
       const main = page.locator("main");
       yield* asked(() => page.goto(at("/admin/reports"), { waitUntil: "networkidle" }));
-      yield* asked(() => main.getByRole("heading", { name: "Orders and income", exact: true }).waitFor());
-      assert.strictEqual(yield* asked(() => main.locator(".chart").count()), 2);
+      yield* asked(() => main.getByRole("searchbox", { name: "Find report" }).fill("income"));
+      const income = main.getByRole("row").filter({ has: page.getByRole("link", { name: "Income", exact: true }) });
+      // What it comes to follows once it is counted, which the list does not wait for.
+      yield* asked(() => income.getByText(/^\D?[\d,.]+$/u).waitFor());
+      assert.strictEqual(yield* asked(() => main.getByRole("link", { name: "Credit balances" }).count()), 0);
+      yield* asked(() => income.getByRole("link").click());
+      yield* asked(() => page.waitForURL("**/admin/reports/income"));
+      yield* asked(() => main.getByRole("heading", { name: "Payments and refunds" }).waitFor());
       // Somebody who hears the page learns the same as somebody who sees the arrow.
       yield* asked(() =>
         main
@@ -591,9 +597,16 @@ layer(services, {
           .first()
           .waitFor(),
       );
-      yield* asked(() => main.getByRole("link", { name: "Months", exact: true }).click());
-      yield* asked(() => page.waitForURL("**/admin/reports?step=month"));
-      yield* asked(() => page.getByText("Orders per month").waitFor());
+      // The page is about one month, and draws those before it as well.
+      const months = main.locator(".chart").first().getByRole("link");
+      assert.strictEqual(yield* asked(() => months.count()), 12);
+      yield* asked(() => months.nth(10).click());
+      yield* asked(() => page.waitForURL(/\/admin\/reports\/income\?from=\d{4}-\d{2}-01&until=/u));
+      // Nothing was paid then, as the installation is of today.
+      yield* asked(() => main.getByText("No data in this period").first().waitFor());
+      yield* asked(() => page.goBack());
+      yield* asked(() => main.getByRole("link", { name: /^INV-/u }).first().click());
+      yield* asked(() => page.waitForURL("**/admin/invoices/*"));
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );

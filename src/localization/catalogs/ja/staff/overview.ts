@@ -45,28 +45,6 @@ export const overview: StaffTexts["overview"] = {
     nobody: "過去 15 分間の顧客なし",
     seen: "最終利用",
   },
-  income: "収入",
-  today: "今日",
-  month: "今月",
-  year: "今年",
-  compared: "昨日・先月・昨年の同時点との比較",
-  trend: "注文と収入",
-  steps: {
-    day: "日",
-    month: "月",
-    year: "年",
-  },
-  ordersPer: {
-    day: "日ごとの注文数",
-    month: "月ごとの注文数",
-    year: "年ごとの注文数",
-  },
-  incomePer: {
-    day: (c) => `日ごとの収入（${c}）`,
-    month: (c) => `月ごとの収入（${c}）`,
-    year: (c) => `年ごとの収入（${c}）`,
-  },
-  undrawn: "データなし",
   newRelease: {
     title: (version: string) => `wsctl ${version} を公開`,
     about: (running: string, day: string) => `${day} 公開、使用中：${running}`,

@@ -1,15 +1,95 @@
+import { pluralOf } from "../../../Plural.ts";
 import type { StaffTexts } from "../../en/staff/index.ts";
+
+const plural = pluralOf("fr");
 
 export const reports: StaffTexts["reports"] = {
   areas: {
     money: "Argent",
     customers: "Clients et ventes",
-    operations: "Exploitation",
-    files: "Fichiers",
+    operations: "Exploitation et assistance",
   },
   find: "Rechercher un rapport",
+  table: { name: "Rapport", value: "Valeur" },
+  figures: {
+    ways: (count) =>
+      plural(count, {
+        one: `${count.text} moyen de paiement`,
+        many: `${count.text} de moyens de paiement`,
+        other: `${count.text} moyens de paiement`,
+      }),
+    countries: (count) =>
+      plural(count, { one: `${count.text} pays`, many: `${count.text} de pays`, other: `${count.text} pays` }),
+    customers: (count) =>
+      plural(count, { one: `${count.text} client`, many: `${count.text} de clients`, other: `${count.text} clients` }),
+    services: (count) =>
+      plural(count, {
+        one: `${count.text} service`,
+        many: `${count.text} de services`,
+        other: `${count.text} services`,
+      }),
+    departures: (count) =>
+      plural(count, { one: `${count.text} départ`, many: `${count.text} de départs`, other: `${count.text} départs` }),
+    causes: (count) =>
+      plural(count, { one: `${count.text} cause`, many: `${count.text} de causes`, other: `${count.text} causes` }),
+    orders: (count) =>
+      plural(count, {
+        one: `${count.text} commande`,
+        many: `${count.text} de commandes`,
+        other: `${count.text} commandes`,
+      }),
+    affiliates: (count) =>
+      plural(count, {
+        one: `${count.text} affilié`,
+        many: `${count.text} d’affiliés`,
+        other: `${count.text} affiliés`,
+      }),
+    domains: (count) =>
+      plural(count, {
+        one: `${count.text} domaine`,
+        many: `${count.text} de domaines`,
+        other: `${count.text} domaines`,
+      }),
+    entries: (count) =>
+      plural(count, {
+        one: `${count.text} élément`,
+        many: `${count.text} d’éléments`,
+        other: `${count.text} éléments`,
+      }),
+    mails: (count) =>
+      plural(count, { one: `${count.text} e-mail`, many: `${count.text} d’e-mails`, other: `${count.text} e-mails` }),
+    tickets: (count) =>
+      plural(count, {
+        one: `${count.text} demande`,
+        many: `${count.text} de demandes`,
+        other: `${count.text} demandes`,
+      }),
+    tags: (count) =>
+      plural(count, {
+        one: `${count.text} étiquette`,
+        many: `${count.text} d’étiquettes`,
+        other: `${count.text} étiquettes`,
+      }),
+    answers: (count) =>
+      plural(count, {
+        one: `${count.text} réponse`,
+        many: `${count.text} de réponses`,
+        other: `${count.text} réponses`,
+      }),
+    opinions: (count) =>
+      plural(count, { one: `${count.text} avis`, many: `${count.text} d’avis`, other: `${count.text} avis` }),
+    origins: (count) =>
+      plural(count, {
+        one: `${count.text} provenance`,
+        many: `${count.text} de provenances`,
+        other: `${count.text} provenances`,
+      }),
+    projects: (count) =>
+      plural(count, { one: `${count.text} projet`, many: `${count.text} de projets`, other: `${count.text} projets` }),
+    rating: (count) => `${count.text} sur 5`,
+  },
+  all: (count) => `Tout voir (${count})`,
   books: {
-    about: "Écritures en journal et en lot DATEV",
     notSetUp: "Comptes non définis",
     setUp: "Définir les comptes",
     journal: "Journal (CSV)",
@@ -19,7 +99,6 @@ export const reports: StaffTexts["reports"] = {
     left: "DATEV : euros seulement, sans les factures à deux taxes",
   },
   exports: {
-    about: "Clients, services, factures et autres données en tableau",
     empty: "Aucun export",
     kind: "Contenu",
     kinds: {
@@ -55,7 +134,7 @@ export const reports: StaffTexts["reports"] = {
     export: "Exporter",
   },
   present: (value: string) => `Au ${value}`,
-  download: "Télécharger le tableau (CSV)",
+  download: "CSV",
   incomplete: (value: string) => `${value} premières lignes ; toutes dans le fichier`,
   chart: {
     inCurrency: (what: string, currency: string) => `${what} (${currency})`,

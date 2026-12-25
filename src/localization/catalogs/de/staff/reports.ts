@@ -1,15 +1,38 @@
+import { pluralOf } from "../../../Plural.ts";
 import type { StaffTexts } from "../../en/staff/index.ts";
+
+const plural = pluralOf("de");
 
 export const reports: StaffTexts["reports"] = {
   areas: {
     money: "Geld",
     customers: "Kundschaft und Verkauf",
-    operations: "Betrieb",
-    files: "Dateien",
+    operations: "Betrieb und Support",
   },
   find: "Bericht suchen",
+  table: { name: "Bericht", value: "Wert" },
+  figures: {
+    ways: (count) => plural(count, { one: `${count.text} Zahlungsart`, other: `${count.text} Zahlungsarten` }),
+    countries: (count) => plural(count, { one: `${count.text} Land`, other: `${count.text} Länder` }),
+    customers: (count) => plural(count, { one: `${count.text} Kundenkonto`, other: `${count.text} Kundenkonten` }),
+    services: (count) => plural(count, { one: `${count.text} Dienst`, other: `${count.text} Dienste` }),
+    departures: (count) => plural(count, { one: `${count.text} Abgang`, other: `${count.text} Abgänge` }),
+    causes: (count) => plural(count, { one: `${count.text} Anlass`, other: `${count.text} Anlässe` }),
+    orders: (count) => plural(count, { one: `${count.text} Bestellung`, other: `${count.text} Bestellungen` }),
+    affiliates: (count) => plural(count, { one: `${count.text} Partner`, other: `${count.text} Partner` }),
+    domains: (count) => plural(count, { one: `${count.text} Domain`, other: `${count.text} Domains` }),
+    entries: (count) => plural(count, { one: `${count.text} Eintrag`, other: `${count.text} Einträge` }),
+    mails: (count) => plural(count, { one: `${count.text} E-Mail`, other: `${count.text} E-Mails` }),
+    tickets: (count) => plural(count, { one: `${count.text} Anfrage`, other: `${count.text} Anfragen` }),
+    tags: (count) => plural(count, { one: `${count.text} Schlagwort`, other: `${count.text} Schlagwörter` }),
+    answers: (count) => plural(count, { one: `${count.text} Antwort`, other: `${count.text} Antworten` }),
+    opinions: (count) => plural(count, { one: `${count.text} Meinung`, other: `${count.text} Meinungen` }),
+    origins: (count) => plural(count, { one: `${count.text} Quelle`, other: `${count.text} Quellen` }),
+    projects: (count) => plural(count, { one: `${count.text} Projekt`, other: `${count.text} Projekte` }),
+    rating: (count) => `${count.text} von 5`,
+  },
+  all: (count) => `Alle ${count}`,
   books: {
-    about: "Buchungen als Journal und DATEV-Buchungsstapel",
     notSetUp: "Konten nicht festgelegt",
     setUp: "Konten festlegen",
     journal: "Journal (CSV)",
@@ -19,7 +42,6 @@ export const reports: StaffTexts["reports"] = {
     left: "DATEV: nur Euro, ohne Rechnungen mit zwei Steuern",
   },
   exports: {
-    about: "Kundenkonten, Dienste, Rechnungen und weitere Einträge als Tabelle",
     empty: "Keine Exporte",
     kind: "Inhalt",
     kinds: {
@@ -55,7 +77,7 @@ export const reports: StaffTexts["reports"] = {
     export: "Exportieren",
   },
   present: (value: string) => `Stand: ${value}`,
-  download: "Tabelle herunterladen (CSV)",
+  download: "CSV",
   incomplete: (value: string) => `Erste ${value} Zeilen; alle in der Datei`,
   chart: {
     inCurrency: (what: string, currency: string) => `${what} (${currency})`,

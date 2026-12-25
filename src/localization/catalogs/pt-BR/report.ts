@@ -30,7 +30,7 @@ export const report: Messages["report"] = {
       about: "Pedidos, faturas, chamados e pedidos de cancelamento por dia",
     },
     income: {
-      title: "Receita por mês",
+      title: "Receita",
       about: "Pagamentos recebidos, reembolsos e tarifas dos provedores de pagamento",
     },
     gateways: {
@@ -57,7 +57,7 @@ export const report: Messages["report"] = {
       title: "Autoliquidação do IVA",
       about: "Valores pagos por empresas de outros países por número de IVA, para a declaração recapitulativa",
     },
-    aging: { title: "Faturas em aberto", about: "Valores em aberto por tempo de atraso" },
+    aging: { title: "Valores em aberto por atraso", about: "Valores em aberto por tempo de atraso" },
     customers: {
       title: "Novos clientes e pedidos",
       about: "Cadastros, os que têm serviço ativo hoje, e pedidos",
@@ -69,7 +69,27 @@ export const report: Messages["report"] = {
     credit: { title: "Saldos de crédito", about: "Crédito de clientes ainda não gasto" },
     promotions: { title: "Promoções", about: "Pedidos com código promocional" },
     affiliates: { title: "Afiliados", about: "Clientes indicados e comissões por afiliado" },
-    cancellations: { title: "Cancelamentos", about: "Serviços com pedido de cancelamento, e os motivos" },
+    payments: { title: "Pagamentos e reembolsos", about: "Cada pagamento e reembolso, com a tarifa e a fatura" },
+    tax_documents: {
+      title: "Documentos com imposto",
+      about: "Faturas e correções que deram origem aos impostos do período",
+    },
+    debtors: { title: "Valores em aberto por cliente", about: "Quanto cada cliente deve, por tempo de atraso" },
+    unpaid_invoices: { title: "Faturas em aberto", about: "Cada fatura em aberto, a mais atrasada primeiro" },
+    leaving: { title: "Saídas", about: "Serviços e domínios encerrados no período ou com encerramento previsto" },
+    expiring: {
+      title: "Expirações sem renovação",
+      about: "Domínios que expiram em 30 dias sem renovação paga, e cartões que vencem até o fim do próximo mês",
+    },
+    causes: { title: "Causas das saídas", about: "Serviços e domínios encerrados ou a encerrar, por causa" },
+    churn: {
+      title: "Saídas por mês",
+      about: "Serviços e domínios no início de cada mês e quantos deles terminaram nele, sem adicionais",
+    },
+    reply_days: {
+      title: "Primeira resposta por dia da semana",
+      about: "Tempo mediano até a primeira resposta, pelo dia em que o chamado foi aberto",
+    },
     domains: { title: "Domínios a expirar", about: "Domínios que expiram em 60 dias" },
     domain_notices: {
       title: "Avisos de expiração",
@@ -131,6 +151,20 @@ export const report: Messages["report"] = {
     },
   },
   column: {
+    daysLate: "Dias de atraso",
+    notices: "Avisos de atraso",
+    item: "Item",
+    startedOn: "Iniciado em",
+    isEnded: "Encerrado",
+    toldOn: "Avisado em",
+    items: "Serviços e domínios",
+    weekday: "Dia da semana",
+    atStart: "No início",
+    notDue: "A vencer",
+    upTo30: "1 a 30 dias",
+    upTo60: "31 a 60 dias",
+    upTo90: "61 a 90 dias",
+    over90: "Mais de 90 dias",
     renewals: "Renovações",
     expected: "Previsto",
     netYearBefore: "Líquido um ano antes",
@@ -303,10 +337,10 @@ export const report: Messages["report"] = {
     over_90: "Mais de 90 dias",
   },
   source: { product: "Produto", addon: "Adicional", domain: "Domínio" },
+  expiring: { domain: "Domínio", card: "Cartão" },
   answer: { yes: "Sim", no: "Não" },
   unanswered: "Sem resposta",
   everyYears: (years) =>
     plural(years, { one: "Anual", many: `A cada ${years.text} anos`, other: `A cada ${years.text} anos` }),
   perCurrency: "Valores por moeda, não somados",
-  converted: "Total convertido pelas taxas de câmbio definidas",
 };

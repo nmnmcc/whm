@@ -7,7 +7,7 @@ import { Api } from "#domain/api/Api";
 import { changingOf, neededFor } from "#domain/Exports";
 import type { ExportId } from "#domain/Ids";
 import { grants } from "#domain/Permission";
-import type { ReportName } from "#domain/Reports";
+import { type ReportName, TalliedReport } from "#domain/Reports";
 
 import { dispositionOf } from "../Attachments.ts";
 import * as Exports from "../Exports.ts";
@@ -43,6 +43,14 @@ const kept = (id: ExportId) => Effect.tap(inquiry(Exports.get(id)), ({ kind }) =
 
 export const ReportsLive = HttpApiBuilder.group(Api, "reports", (handlers) =>
   handlers.handleAll({
+    figures: () =>
+      Effect.flatMap(CurrentStaff, ({ session }) =>
+        inquiry(
+          Reports.figures(
+            Array.filter(TalliedReport.literals, (name) => grants(session.permissions, `reports.${name}`)),
+          ),
+        ),
+      ),
     get: ({ params: { name }, query }) => Effect.andThen(reader(name), inquiry(Reports.view(name, query))),
     file: ({ params: { name }, query }) =>
       Effect.flatMap(reader(name), (session) => Effect.map(inquiry(Reports.file(name, query, session)), send)),

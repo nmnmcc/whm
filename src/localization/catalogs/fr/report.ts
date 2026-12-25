@@ -30,7 +30,7 @@ export const report: Messages["report"] = {
       about: "Commandes, factures, demandes d’assistance et de résiliation par jour",
     },
     income: {
-      title: "Revenus par mois",
+      title: "Revenus",
       about: "Paiements reçus, remboursements et frais des prestataires de paiement",
     },
     gateways: {
@@ -57,7 +57,7 @@ export const report: Messages["report"] = {
       title: "Autoliquidation",
       about: "Montants payés par des entreprises d’autres pays par numéro de TVA, pour l’état récapitulatif",
     },
-    aging: { title: "Factures impayées", about: "Montants impayés par ancienneté du retard" },
+    aging: { title: "Impayés par ancienneté", about: "Montants impayés par ancienneté du retard" },
     customers: {
       title: "Nouveaux clients et commandes",
       about: "Inscriptions, dont celles avec un service actif aujourd’hui, et commandes",
@@ -72,7 +72,28 @@ export const report: Messages["report"] = {
     },
     promotions: { title: "Promotions", about: "Commandes avec un code promotionnel" },
     affiliates: { title: "Affiliation", about: "Clients apportés et commissions par affilié" },
-    cancellations: { title: "Résiliations", about: "Services dont la résiliation est demandée, et motifs" },
+    payments: {
+      title: "Paiements et remboursements",
+      about: "Chaque paiement et remboursement, avec ses frais et sa facture",
+    },
+    tax_documents: { title: "Pièces taxées", about: "Factures et corrections à l’origine des taxes de la période" },
+    debtors: { title: "Impayés par client", about: "Montants dus par chaque client, par ancienneté du retard" },
+    unpaid_invoices: { title: "Factures impayées", about: "Chaque facture impayée, la plus en retard d’abord" },
+    leaving: { title: "Départs", about: "Services et domaines terminés pendant la période ou devant se terminer" },
+    expiring: {
+      title: "Expirations sans renouvellement",
+      about:
+        "Domaines expirant sous 30 jours sans renouvellement payé, et cartes expirant d’ici la fin du mois prochain",
+    },
+    causes: { title: "Causes des départs", about: "Services et domaines terminés ou devant se terminer, par cause" },
+    churn: {
+      title: "Départs par mois",
+      about: "Services et domaines en début de mois, dont ceux terminés dans le mois, sans les options supplémentaires",
+    },
+    reply_days: {
+      title: "Première réponse par jour de la semaine",
+      about: "Délai médian de première réponse, selon le jour d’ouverture de la demande",
+    },
     domains: { title: "Domaines arrivant à expiration", about: "Domaines qui expirent dans les 60 jours" },
     domain_notices: {
       title: "Avis d’expiration",
@@ -138,6 +159,20 @@ export const report: Messages["report"] = {
     },
   },
   column: {
+    daysLate: "Jours de retard",
+    notices: "Relances",
+    item: "Élément",
+    startedOn: "Commencé le",
+    isEnded: "Terminé",
+    toldOn: "Avisé le",
+    items: "Services et domaines",
+    weekday: "Jour",
+    atStart: "Au début",
+    notDue: "Non échu",
+    upTo30: "1 à 30 jours",
+    upTo60: "31 à 60 jours",
+    upTo90: "61 à 90 jours",
+    over90: "Plus de 90 jours",
     renewals: "Renouvellements",
     expected: "Attendu",
     netYearBefore: "Net un an plus tôt",
@@ -310,10 +345,10 @@ export const report: Messages["report"] = {
     over_90: "Plus de 90 jours",
   },
   source: { product: "Produit", addon: "Option supplémentaire", domain: "Domaine" },
+  expiring: { domain: "Domaine", card: "Carte" },
   answer: { yes: "Oui", no: "Non" },
   unanswered: "Sans réponse",
   everyYears: (years) =>
     plural(years, { one: "Annuel", many: `Tous les ${years.text} ans`, other: `Tous les ${years.text} ans` }),
   perCurrency: "Montants par devise, non additionnés",
-  converted: "Total converti aux taux de change définis",
 };
