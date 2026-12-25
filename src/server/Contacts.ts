@@ -51,24 +51,30 @@ const acting = Effect.gen(function* () {
 
 type Given = Pick<ContactInput, "copies" | "rights">;
 
-const mayDo = (own: Contact | null, given: Rights | null): boolean =>
-  own === null || includesAll(own.rights?.permissions ?? [], given?.permissions ?? []);
-
-/** What keeps somebody from having a say about a contact: what that one may do, or what they get copies of. */
+/**
+ * What keeps somebody from having a say about a contact: what that one may do, what they get copies of, or that they
+ * are limited less. So nobody gives more than they have, and nobody sends the invitation of somebody who was given more
+ * to an address of their own.
+ */
 const beyond = (
   own: Contact | null,
   { copies, rights }: Given,
-): Option.Option<"copies_not_yours" | "permission_not_yours"> => {
+): Option.Option<"copies_not_yours" | "limits_not_yours" | "permission_not_yours"> => {
   if (own === null) return Option.none();
   const permissions = own.rights?.permissions ?? [];
-  return !mayDo(own, rights)
+  return !includesAll(permissions, rights?.permissions ?? [])
     ? Option.some("permission_not_yours")
-    : Array.every(copies, (kind) => mayRead(permissions, kind))
-      ? Option.none()
-      : Option.some("copies_not_yours");
+    : !Array.every(copies, (kind) => mayRead(permissions, kind))
+      ? Option.some("copies_not_yours")
+      : own.rights === null || rights === null || isWithin(own.rights, rights)
+        ? Option.none()
+        : Option.some("limits_not_yours");
 };
 
-/** Goes on only if whoever acts may do in the account what a contact may, and read what the contact gets copies of. */
+/**
+ * Goes on only if whoever acts may do in the account what a contact may, reads what the contact gets copies of, and is
+ * limited no more.
+ */
 const requireOwn = Effect.fnUntraced(function* (given: Given) {
   return yield* Option.match(beyond(yield* acting, given), { onNone: () => Effect.void, onSome: refuse });
 });
@@ -89,7 +95,7 @@ const requireUnlocked = Effect.gen(function* () {
   return isLocked ? yield* refuse("profile_locked") : undefined;
 });
 
-/** A contact who may do and read no more than whoever acts. */
+/** A contact who may do and read no more than whoever acts, and for no longer. */
 const managed = Effect.fnUntraced(function* (id: ContactId) {
   const contact = yield* contactOf(id);
   yield* requireOwn(contact);
@@ -127,8 +133,6 @@ const websites = Effect.gen(function* () {
 /** Goes on only if whoever acts can give somebody these rights: limited no less than their own, and to a website that is there. */
 const requireGrantable = Effect.fnUntraced(function* (rights: Rights) {
   yield* requireOwn({ copies: [], rights });
-  const own = (yield* acting)?.rights;
-  if (Predicate.isNotNullish(own) && !isWithin(own, rights)) return yield* refuse("limits_not_yours");
   return rights.website === null || Array.contains(yield* websites, rights.website)
     ? undefined
     : yield* refuse("website_unknown");
@@ -370,7 +374,15 @@ export const members = Effect.gen(function* () {
   return {
     owner: { ...Struct.pick(owner, ["name", "email", "lastLoginAt"]), isTwoStep: isTwoStep(owner) },
     others: Array.flatMap(yield* list, ({ rights, ...contact }: ContactView) =>
-      rights === null ? [] : [{ ...contact, rights, isChangeable: mayDo(own, rights) && own?.id !== contact.id }],
+      rights === null
+        ? []
+        : [
+            {
+              ...contact,
+              rights,
+              isChangeable: Option.isNone(beyond(own, { copies: [], rights })) && own?.id !== contact.id,
+            },
+          ],
     ),
     websites: yield* websites,
   } satisfies Members;
