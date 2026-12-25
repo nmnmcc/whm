@@ -740,6 +740,14 @@ export const mail: Messages["mail"] = {
         "{{link}}",
       ),
     },
+    StaffKeyEnding: {
+      subject: "API key “{{description}}” ends on {{until}}",
+      body: paragraphs(
+        "Your API key “{{description}}”, which ends in {{ending}}, works until {{until}}. Programs that use it are refused after that.",
+        given("at", "Last used: {{at}}"),
+        "A key that takes its place has the same rights. The one before works on for some days, so that you can enter the new one in peace:\n{{link}}",
+      ),
+    },
     StaffTicketRule: {
       subject: "Ticket left waiting: {{subject}} ({{rule}})",
       body: paragraphs(
@@ -845,6 +853,10 @@ export const mail: Messages["mail"] = {
       subject: "{{actor}} names you: {{customer}}",
       body: paragraphs("{{actor}} has named you in a note about {{customer}}:", "{{message}}", "{{link}}"),
     },
+    StaffDigest: {
+      subject: "Daily digest, {{day}}",
+      body: "What came in since the last digest:\n\n{{#entries}}{{at}} – {{subject}}\n{{link}}\n\n{{/entries}}",
+    },
     StaffFailure: {
       subject: "Failed: {{task}}{{#subject}} – {{subject}}{{/subject}}",
       body: paragraphs(
@@ -942,6 +954,7 @@ export const mail: Messages["mail"] = {
     see_commissions: "View commissions",
     see_customer: "Open customer",
     see_day: "View daily work",
+    replace_key: "Replace key",
     see_differences: "View differences",
     see_dispute: "Open dispute",
     see_domain: "View domain",

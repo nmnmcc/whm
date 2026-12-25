@@ -28,6 +28,7 @@ import * as CustomerNotes from "#server/CustomerNotes";
 import * as CustomFields from "#server/CustomFields";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
+import * as Digests from "#server/Digests";
 import * as Entrance from "#server/Entrance";
 import * as Erasure from "#server/Erasure";
 import * as Failures from "#server/Failures";
@@ -44,6 +45,7 @@ import * as Stores from "#server/stores/Stores";
 import * as Support from "#server/Support";
 
 import * as Desk from "../support/desk.ts";
+import { someMail } from "../support/mail.ts";
 import { blank } from "../support/projects.ts";
 import * as World from "../support/world.ts";
 
@@ -301,6 +303,10 @@ layer(World.layer, { buildPerTest: true })("An account that is erased", (test) =
   test.effect("is known by nothing any more but by what the books keep, in no table and in no job", () =>
     Effect.gen(function* () {
       const { id } = yield* lived;
+      const adminId = yield* Desk.addAdmin("Daily", [], { notices: { customers: "digest" } });
+      yield* operation(
+        Digests.keep({ adminId, mailId: someMail, subject: "Changed: Zenobia Quill", link: null, names: [id] }),
+      );
       const before = yield* tablesWith(personal);
       for (const name of [
         "attachments",
@@ -308,6 +314,7 @@ layer(World.layer, { buildPerTest: true })("An account that is erased", (test) =
         "customer_files",
         "customer_notes",
         "customers",
+        "digest_entries",
         "domains",
         "email_logs",
         "failures",

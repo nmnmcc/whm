@@ -135,7 +135,7 @@ import * as tables from "./database/schema/index.ts";
 import { containing, folded, given, matching, naming, searchable } from "./database/Search.ts";
 import * as Fees from "./Fees.ts";
 import * as GuestKeys from "./GuestKeys.ts";
-import { mail, mailAdmin, mailCustomer, mailStaff } from "./Jobs.ts";
+import { mail, mailAdmin, mailColleague, mailCustomer, mailStaff } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
 import { nameOf, whoActed } from "./Logs.ts";
@@ -1568,17 +1568,11 @@ export const say = Effect.fnUntraced(function* (
 });
 
 /** Tells who takes care of a ticket something about it, or that it was given to them, if they want such mails. */
-export const tellAssignee = Effect.fnUntraced(function* (
+export const tellAssignee = (
   ticketId: TicketId,
   assigneeId: AdminId,
   message: OpenMessage = { _tag: "StaffAssignment", ticketId },
-) {
-  const { read } = yield* Database;
-  const { notices } = yield* asked(
-    read.query.admins.findFirst({ where: { id: assigneeId }, columns: { notices: true } }),
-  );
-  if (Array.contains(notices, "tickets")) yield* mailAdmin(assigneeId, message);
-});
+) => mailColleague(assigneeId, "tickets", message);
 
 /** Opens a ticket for somebody, with what staff say of it besides. */
 const openForThem = Effect.fnUntraced(function* (

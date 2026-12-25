@@ -14,6 +14,7 @@ import {
   ApiKeyInput,
   ApiKeySecret,
   ApiKeyView,
+  KeyReplacement,
   OwnProfile,
   RoleInput,
   RoleView,
@@ -58,6 +59,18 @@ export class StaffSignInApi extends HttpApiGroup.make("staffSignIn")
     HttpApiEndpoint.get("keys", "/keys", { success: Schema.Array(ApiKeyView), error }).annotate(NeedsOfStaff, "any"),
     /** Makes a key for a program. This answer is the only one that has it. */
     HttpApiEndpoint.post("addKey", "/keys", { payload: ApiKeyInput, success: ApiKeySecret, error })
+      .annotate(NeedsOfStaff, "any")
+      .middleware(Confirmed),
+    /**
+     * Makes a key that takes the place of another. It has the same rights and lasts as long. The one before works on for
+     * some days. This answer is the only one that has the new key.
+     */
+    HttpApiEndpoint.post("replaceKey", "/keys/:id/replacement", {
+      params: { id: ApiKeyId },
+      payload: KeyReplacement,
+      success: ApiKeySecret,
+      error,
+    })
       .annotate(NeedsOfStaff, "any")
       .middleware(Confirmed),
     /** Removes a key. The program that has it gets no further. */

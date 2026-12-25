@@ -488,6 +488,7 @@ export const activity: Messages["activity"] = (format) => ({
   ApplicationAllowed: ({ name }) => `アプリケーション ${name} を許可`,
   ApplicationWithdrawn: ({ name }) => `${name} への許可を取り消し`,
   ApplicationSecretRenewed: ({ name }) => `${name} のシークレットを再発行`,
+  ApiKeyReplaced: ({ name, until }) => `API キー ${name} を交換、これまでのキーは ${format.day(until)}まで有効`,
   SecretReplaced: ({ name, secret }) => `${name} の「${secret}」を変更`,
   SigningKeyReplaced: () => "アプリケーション向けの署名鍵を交換",
   PhonePinCompared: ({ isRight }) => (isRight ? "電話用 PIN が一致" : "電話用 PIN が不一致"),

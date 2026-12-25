@@ -3,7 +3,8 @@ import type { StaffTexts } from "../../en/staff/index.ts";
 export const permissions: StaffTexts["permissions"] = {
   everything: "すべて（今後追加されるものを含む）",
   nothing: "なし",
-  presets: "まとめて選択",
+  template: "テンプレート",
+  ownChoice: "個別に選択",
   onlyLook: "閲覧のみ",
   name: "権限",
   area: "分野",

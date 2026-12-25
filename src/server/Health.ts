@@ -41,7 +41,8 @@ const endingKeys = Effect.gen(function* () {
   const { read } = yield* Database;
   const { now } = yield* Office;
   const found = yield* read.query.apiKeys.findMany({
-    where: { expiresAt: { isNotNull: true }, admin: { disabled: false } },
+    // One that was replaced is to end.
+    where: { expiresAt: { isNotNull: true }, successorId: { isNull: true }, admin: { disabled: false } },
     columns: { description: true, expiresAt: true },
     with: { admin: { columns: { name: true } } },
     orderBy: { expiresAt: "asc" },

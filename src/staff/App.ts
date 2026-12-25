@@ -369,7 +369,7 @@ const Frame = Html.component({
             props: { granted: session.permissions, usual: usualOn(route) },
             view: () =>
               Around(h, {
-                props: { shared: isOpenToThem ? Navigation.sharedBy(texts, here, route) : null },
+                props: { shared: isOpenToThem ? Navigation.sharedBy(texts, here, route, session) : null },
                 view: () =>
                   Ways(h, {
                     props: waysOn,

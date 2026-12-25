@@ -346,6 +346,7 @@ export const hooks: StaffTexts["hooks"] = {
     PromotionCodesMade: "已批次建立優惠碼",
     ExtensionsChanged: "已同時修改多個網域後綴",
     ApplicationSecretRenewed: "已為應用程式產生新密鑰",
+    ApiKeyReplaced: "API 金鑰已更換",
     SecretReplaced: "已更換連接的密鑰",
     SigningKeyReplaced: "已更換為應用程式簽章的密鑰",
     EntryLinksAllowed: "已允許或禁止進入帳戶的連結",

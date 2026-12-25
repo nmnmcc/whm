@@ -854,6 +854,7 @@ export const setup = {
     insert: "Insert",
     insertHint: "Placeholders: type {",
     short: {
+      entries: "Notifications",
       cycle: "Billing cycle",
       endsOn: "End date",
       price: "Price",

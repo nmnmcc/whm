@@ -351,6 +351,7 @@ export const hooks: StaffTexts["hooks"] = {
     PromotionCodesMade: "Viele Aktionscodes auf einmal angelegt",
     ExtensionsChanged: "Mehrere Domainendungen zugleich geändert",
     ApplicationSecretRenewed: "Neues Geheimnis einer Anwendung erzeugt",
+    ApiKeyReplaced: "API-Schlüssel ersetzt",
     SecretReplaced: "Geheimnis einer Verbindung ersetzt",
     SigningKeyReplaced: "Schlüssel ersetzt, der für Anwendungen unterschreibt",
     EntryLinksAllowed: "Links in Konten erlaubt oder verboten",

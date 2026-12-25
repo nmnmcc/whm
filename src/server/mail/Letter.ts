@@ -17,7 +17,7 @@ import { borderOf } from "./Quoted.ts";
 import { fillBoth, type Texts } from "./Template.ts";
 
 /** What an address looks like. A copy of a mail has none where only its reader may go. */
-const isAddress = String.startsWith("http");
+export const isAddress = String.startsWith("http");
 
 /** The addresses to which the facts lead. */
 const linksIn = ({ link, ...texts }: Texts): ReadonlyArray<string> => [

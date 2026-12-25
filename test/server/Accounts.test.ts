@@ -417,7 +417,7 @@ const hire = (name: string, permissions: ReadonlyArray<Permission>) =>
       timeZone: null,
       roleId: yield* operation(Staff.addRole({ name, permissions, leavesOut: [] })),
       departments: [],
-      notices: [],
+      notices: {},
       disabled: false,
     };
     const id = yield* operation(Staff.add(input));

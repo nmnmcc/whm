@@ -50,7 +50,7 @@ const makeAdmin = Effect.fnUntraced(function* (name: string, permissions: Readon
           passwordHash: "",
           passwordSince: DateTime.makeUnsafe(0),
           language: "de",
-          notices: [],
+          notices: {},
         })
         .returning(),
     ),

@@ -13,6 +13,7 @@ import {
   Effect,
   Function,
   Option,
+  Record,
   Redacted,
   Result,
   Schedule,
@@ -35,7 +36,7 @@ import type {
 import { usualDecimals } from "#domain/Money";
 import type { Person } from "#domain/Person";
 import type { Settings } from "#domain/Settings";
-import { StaffNotice } from "#domain/Vocabulary";
+import { NoticeWays } from "#domain/Vocabulary";
 import { catalogs, inEachLanguage } from "#localization/Catalogs";
 
 import { Actor, asThemselves, columns } from "./Actor.ts";
@@ -107,7 +108,7 @@ const furnish = Effect.fn("Installations.furnish")(function* <A, E, R>(
         ...administrator,
         roleId,
         passwordSince: administrator.passwordHash === null ? null : passwordSince,
-        notices: StaffNotice.literals,
+        notices: Record.map(NoticeWays.fields, () => "now" as const),
       });
       yield* writer.insert(tables.departments).values([
         { name: inEachLanguage(({ installation }) => installation.support), customersOnly: false },

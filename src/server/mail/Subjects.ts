@@ -1561,6 +1561,24 @@ const abouts = {
       },
     };
   }),
+  StaffDigest: Effect.fnUntraced(function* ({ adminId, toldAt }) {
+    const { read } = yield* Database;
+    const found = yield* read.query.digestEntries.findMany({
+      where: { adminId, toldAt: { eq: toldAt } },
+      orderBy: { createdAt: "asc", id: "asc" },
+    });
+    if (!Array.isReadonlyArrayNonEmpty(found)) return yield* new NotFound();
+    return {
+      facts: ({ format }) => ({
+        day: format.day(format.dayOf(toldAt)),
+        entries: Array.map(found, ({ createdAt, link, subject }) => ({
+          at: format.instant(createdAt),
+          subject,
+          link: link ?? "",
+        })),
+      }),
+    };
+  }),
   StaffFailure: Effect.fnUntraced(function* ({ failureId: id }) {
     const { read } = yield* Database;
     const { task, subject, trouble } = yield* asked(
@@ -1610,6 +1628,32 @@ const abouts = {
     const { name } = yield* asked(read.query.campaigns.findFirst({ columns: { name: true }, where: { id } }));
     const { href: link } = yield* Site.staffCampaignPage(id);
     return { facts: (wording) => ({ event: name, reason: haltText(halt, wording), link }) };
+  }),
+  StaffKeyEnding: Effect.fnUntraced(function* ({ keyId }) {
+    const { read } = yield* Database;
+    const found = yield* asked(
+      read.query.apiKeys.findFirst({
+        where: { id: keyId },
+        columns: { description: true, ending: true, expiresAt: true, successorId: true },
+        with: { days: { columns: { lastAt: true }, orderBy: { day: "desc" }, limit: 1 } },
+      }),
+    );
+    const { days, description, ending, expiresAt, successorId } = found;
+    // Whoever has replaced it meanwhile knows.
+    if (expiresAt === null || successorId !== null) return yield* new NotFound();
+    const { href: link } = yield* Site.ownKeyPage(keyId);
+    return {
+      facts: ({ format }) => ({
+        description,
+        ending,
+        until: format.instantWithZone(expiresAt),
+        at: Option.match(Array.head(days), {
+          onNone: () => "",
+          onSome: ({ lastAt }) => format.instantWithZone(lastAt),
+        }),
+        link,
+      }),
+    };
   }),
   StaffServer: Effect.fnUntraced(function* ({ checks, isAnswering, name, serverId }) {
     const { href: link } = yield* Site.staffServersPage;

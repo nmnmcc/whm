@@ -10,7 +10,9 @@ import { DisputeOutcome } from "./Disputes.ts";
 import { Rule } from "./Errors.ts";
 import {
   ActivityId,
+  AdminId,
   AffiliateId,
+  ApiKeyId,
   CancelRequestId,
   ContactId,
   CampaignId,
@@ -290,6 +292,8 @@ export const Message = Schema.TaggedUnion({
   StaffProjectMention: { messageId: ProjectMessageId },
   /** A colleague has named the reader in a note about a customer. */
   StaffNoteMention: { noteId: CustomerNoteId },
+  /** What the reader wants to be told of once a day. */
+  StaffDigest: { adminId: AdminId, toldAt: Schema.DateTimeUtcFromString },
   /** Something that wsctl was to do by itself has failed for good. */
   StaffFailure: { failureId: FailureId },
   /** Somebody has to do something. */
@@ -322,6 +326,8 @@ export const Message = Schema.TaggedUnion({
   StaffVisitorBlocked: { network: Schema.String, email: Schema.String, until: Schema.DateTimeUtc },
   /** Where registrars knew something else of domains than what was recorded here, as it was summed up on a day. */
   StaffDomains: { day: CalendarDate },
+  /** A key of the API that an administrator has made ends soon. */
+  StaffKeyEnding: { keyId: ApiKeyId },
 });
 export type Message = typeof Message.Type;
 
@@ -372,6 +378,9 @@ export const noticeOf = {
   StaffDomains: "domains",
 } as const satisfies Partial<Record<MessageName, StaffNotice>>;
 export type StaffMessage = Extract<Message, { readonly _tag: keyof typeof noticeOf }>;
+
+/** Whether a message is as good the next day, so that it can be gathered. A reminder of what is due soon is not. */
+export const canWait = (name: MessageName): boolean => name !== "StaffReplyDue";
 
 /** What words are for: a message of wsctl, or whatever staff write about a topic. */
 export type Purpose = Exclude<MessageName, "Custom"> | Topic;
@@ -488,6 +497,7 @@ export const kinds: Record<Purpose, MailKind> = {
   StaffProjectNews: "staff",
   StaffProjectMention: "staff",
   StaffNoteMention: "staff",
+  StaffDigest: "staff",
   StaffFailure: "staff",
   StaffTodo: "staff",
   StaffView: "staff",
@@ -502,6 +512,7 @@ export const kinds: Record<Purpose, MailKind> = {
   StaffServer: "staff",
   StaffVisitorBlocked: "staff",
   StaffDomains: "staff",
+  StaffKeyEnding: "staff",
 };
 
 /**

@@ -245,7 +245,7 @@ layer(Post.layer, { buildPerTest: true })("Filing", (test) => {
         }),
       );
       const grace = yield* addAdmin("Hopper", [desk]);
-      const seller = yield* addAdmin("Sally", [sales], { notices: ["tickets"] });
+      const seller = yield* addAdmin("Sally", [sales], { notices: { tickets: "now" } });
       const ticket = yield* open(id, desk);
       const { dueAt } = yield* staffView(grace, ticket.id);
       assert.isNotNull(dueAt);
@@ -268,7 +268,7 @@ layer(Post.layer, { buildPerTest: true })("Filing", (test) => {
 
       const seen = last?.id ?? null;
       assert.deepStrictEqual(yield* telling(handOver(grace, { note: "They want a quote.", watches: true, seen })), [
-        "StaffAssignment to Person",
+        "StaffAssignment to Colleague",
       ]);
       const handed = yield* staffView(seller, ticket.id);
       World.isWith(handed, { departmentId: sales, assignee: { id: seller, name: "Sally" }, dueAt });

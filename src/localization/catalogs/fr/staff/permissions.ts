@@ -3,7 +3,8 @@ import type { StaffTexts } from "../../en/staff/index.ts";
 export const permissions: StaffTexts["permissions"] = {
   everything: "Tout, aujourd’hui comme à l’avenir",
   nothing: "Aucun",
-  presets: "Choix rapide",
+  template: "Modèle",
+  ownChoice: "Sélection personnelle",
   onlyLook: "Lecture seule",
   name: "Autorisation",
   area: "Domaine",

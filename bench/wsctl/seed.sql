@@ -67,8 +67,8 @@ select sha256(convert_to('bench-' || n, 'UTF8')), pg_temp.id(n) from generate_se
 insert into sessions (digest, admin_id, ip, device, created_at, seen_at, expires_at)
 select sha256('bench-staff'), id, '127.0.0.1', '{"browser":null,"system":null}', now(), now(), now() + interval '1 day'
 from admins where email = 'ada@example.com';
-insert into api_keys (admin_id, digest, description, permissions, networks)
-select admins.id, sha256('wsctl_benchmarkbenchmarkbenchmarkbenchmarkbenchma0dTpbc'), 'Benchmark', roles.permissions, '[]'
+insert into api_keys (admin_id, digest, description, permissions, networks, ending)
+select admins.id, sha256('wsctl_benchmarkbenchmarkbenchmarkbenchmarkbenchma0dTpbc'), 'Benchmark', roles.permissions, '[]', 'Tpbc'
 from admins join roles on roles.id = admins.role_id where admins.email = 'ada@example.com';
 commit;
 

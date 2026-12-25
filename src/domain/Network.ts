@@ -10,10 +10,14 @@ const networkOf = (text: string) =>
     Result.flatMap(({ address, prefixLength }) => IpNetwork.fromAddress(address, prefixLength)),
   );
 
+/** A network as people write it. One that is a single address needs no length. */
+export const writtenAs = (network: IpNetwork.IpNetwork): string =>
+  IpNetwork.addressCount(network) === 1n ? NetAddress.formatIp(network.address) : IpNetwork.format(network);
+
 /** From what has been checked to be a network, and back. */
 const written = SchemaTransformation.transform({
   decode: (text: string) => Result.getOrThrow(networkOf(text)),
-  encode: IpNetwork.format,
+  encode: writtenAs,
 });
 
 /** A network that is known already. Pages keep it in JSON as people write it. */

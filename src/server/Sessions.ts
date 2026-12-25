@@ -478,6 +478,7 @@ export const staffColumns = {
   language: admins.language,
   timeZone: admins.timeZone,
   notices: admins.notices,
+  digestHour: admins.digestHour,
   signature: admins.signature,
   afterAnswer: admins.afterAnswer,
   queueLook: admins.queueLook,
