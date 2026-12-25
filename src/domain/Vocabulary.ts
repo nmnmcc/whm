@@ -237,9 +237,6 @@ export type ExchangeBy = typeof ExchangeBy.Type;
 export const DomainKind = Schema.Literals(["register", "transfer"]);
 export type DomainKind = typeof DomainKind.Type;
 
-/** What customers see first when they have ordered: the order, its invoice, or the page where they pay. */
-export const AfterOrder = Schema.Literals(["order", "invoice", "payment"]);
-
 /**
  * In its `grace` period an expired domain can still be renewed like any other.
  * In `redemption` the registry is about to delete it, and wants more to give

@@ -29,9 +29,12 @@ layer(services, {
       yield* send(
         page,
         { "account.name": "Sam Reed", email: "sam@example.com", "order.notes": "The old site goes on 1 March." },
-        "**/invoices/*",
+        "**/orders/*",
       );
-      const invoice = String.slice(path.length)(new URL(page.url()).pathname);
+      const bill = page.locator("main .figures a[href*='/invoices/']");
+      const invoice = String.slice(path.length)(
+        yield* asked(() => bill.evaluate((link: HTMLAnchorElement) => new URL(link.href).pathname)),
+      );
 
       const office = yield* visitor(browser, { baseURL: url, locale: "en" });
       yield* signIn(office, url, "staff", staffEmail);
@@ -44,7 +47,15 @@ layer(services, {
       yield* asked(() => desk.getByText("BACS 1").waitFor());
 
       yield* asked(() => page.reload());
-      yield* asked(() => page.locator("main .status").getByText("Paid", { exact: true }).waitFor());
+      yield* asked(() => page.getByRole("link", { name: "Receipt" }).waitFor());
+      // Nothing but a mail lets them in as yet.
+      const keys = page.locator("main section", { has: page.getByRole("heading", { name: "Ways to sign in" }) });
+      yield* asked(() =>
+        keys
+          .getByRole("row", { name: /^Passkeys/u })
+          .getByRole("link", { name: "Set up" })
+          .waitFor(),
+      );
       yield* asked(() => page.goto(at("/products")));
       yield* asked(() => page.getByText("flow.example").waitFor());
       assert.deepStrictEqual(problems, []);
@@ -111,8 +122,13 @@ layer(services, {
       assert.strictEqual(yield* kept, cart);
       const notes = page.locator('main form [name="order.notes"]');
       assert.strictEqual(yield* asked(() => notes.inputValue()), "As before, please.");
-      yield* send(page, {}, "**/invoices/*");
+      yield* send(page, {}, "**/orders/*");
       yield* asked(() => page.getByText("flow.example").first().waitFor());
+      // To pay by transfer was chosen, so the order says where the money goes, until something else is chosen.
+      yield* asked(() => page.locator("main .payee").waitFor());
+      yield* asked(() => page.getByRole("button", { name: "Zahlungsart ändern" }).click());
+      yield* asked(() => page.getByRole("button", { name: /bezahlen$/u }).waitFor());
+      yield* asked(() => page.locator("main .payee").waitFor({ state: "detached" }));
     }).pipe(Effect.scoped),
   );
 
@@ -158,7 +174,7 @@ layer(services, {
       yield* asked(() => page.locator("main .order-sum").getByText("camille-cuisine.org").waitFor());
       assert.strictEqual(yield* asked(() => field("account.name").inputValue()), "Camille Moreau");
       yield* asked(() => place.click());
-      yield* asked(() => page.waitForURL("**/invoices/*"));
+      yield* asked(() => page.waitForURL("**/orders/*"));
     }).pipe(Effect.scoped),
   );
 

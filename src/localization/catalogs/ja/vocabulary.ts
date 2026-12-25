@@ -251,6 +251,16 @@ export const vocabulary: Messages["vocabulary"] = {
     signed: "署名済み",
   },
   newsChoice: { all: "すべて", quarterly: "四半期に1通", none: "受け取らない" },
+  failureCause: {
+    funds: "残高または利用可能額の不足",
+    expired: "カードの有効期限切れ",
+    details: "カードまたは口座の情報の誤り",
+    unconfirmed: "銀行での本人確認の未完了",
+    disallowed: "この種の支払いは銀行で利用不可",
+    closed: "口座の解約または口座振替の取り消し",
+    abandoned: "手続きの中断",
+    declined: "銀行による拒否",
+  },
   ownOrderStatus: {
     pending: "処理中",
     active: "完了",

@@ -38,13 +38,11 @@ import { refusalText } from "#localization/Refusals";
 import { Agreement } from "../../Agreement.ts";
 import { Basket, Change, changing, type Contents, countOf } from "../../Basket.ts";
 import { cartHref } from "../../CartSheet.ts";
-import { commands, CustomerClient, queries } from "../../Client.ts";
+import { commands, queries } from "../../Client.ts";
 import { Elsewhere, GetNewcomer } from "../../Elsewhere.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { CheckOut } from "../billing/CheckOut.ts";
-import { Payment, payNow } from "../billing/PayNow.ts";
 import { ListPayMethods, usableIn } from "../billing/Way.ts";
 import { Begun, begunOf, goingOn, PassOn, TakeOver } from "./Begun.ts";
 import { DomainPart, type ForWhom } from "./DomainPart.ts";
@@ -52,6 +50,7 @@ import { DomainForm, ExtraFields, TermFields } from "./Domains.ts";
 import { Empty } from "./Empty.ts";
 import { AccountParts, FirstOrderForm, PlaceFirstOrder, Said, Saying } from "./FirstOrder.ts";
 import { type Line, linesIn, Removal } from "./Lines.ts";
+import { Onward, PayOrder } from "./Onward.ts";
 import { OrderFields, PurchaseOrder } from "./OrderFields.ts";
 import { beginningOrder, Ordering, OrderInput, OrderWay, orderWays, placementOf, wayIn } from "./Ordering.ts";
 import { OrderPart, OrderStages } from "./OrderPart.ts";
@@ -77,21 +76,6 @@ class PlaceOrder extends UiHttpApi.CommandService<PlaceOrder>()("customer/PlaceO
   group: "orders",
   endpoint: "place",
 }) {}
-
-/** Charges the payment method that was chosen for the order. */
-class PayOrder extends Command.Service<PayOrder>()("customer/PayOrder", {
-  args: { placed: Placed, way: OrderWay },
-  success: Payment,
-}) {
-  static readonly layer = this.toLayer(
-    Effect.map(
-      CustomerClient,
-      (client) =>
-        ({ placed, way }) =>
-          payNow(client, placed.invoice, way.payMethodId),
-    ),
-  );
-}
 
 /** Whoever the domains are for is told to the server with the order, and not before. */
 class NameRegistrant extends Command.Service<NameRegistrant>()("customer/NameRegistrant", {
@@ -147,8 +131,7 @@ const Message = UiSchema.TaggedEnum({
   Picked: { who: Schema.Literals(["usual", "other", "another"]) },
   Named: { registrant: RegistrantWritten },
   Ordered: { placed: Placed, way: Schema.NullOr(OrderWay) },
-  /** The way to a processor, unless there is none, or what came of the payment. */
-  Led: { placed: Placed, to: Schema.NullOr(Schema.String), payment: Payment },
+  Led: { placed: Placed, onward: Onward },
   Turned: { isByCode: Schema.Boolean },
   SignedIn: {},
   PassedOn: {},
@@ -166,23 +149,21 @@ const back = Here.Checkout.push({}).pipe(Command.asNoop);
 const removal = "removal";
 
 /**
- * Shows what came of the order in the place of the order, so that whoever comes back from a processor without having paid
- * finds the invoice there. Somebody new is a customer from now on, which only a page learns that is loaded anew.
+ * Shows what came of the order in the place of the checkout, so that whoever comes back from a processor without having
+ * paid finds it there. Somebody new is a customer from now on, which only a page learns that is loaded anew.
  */
-const arriving = ({ session, site }: CustomerVisit, { id, invoice }: Placed, to: string | null, payment: Payment) => {
-  const seesInvoice = site.afterOrder !== "order" && (session === null || mayAccess(session, "billing"));
-  const search = payment === "pending" || payment === "failed" ? { payment } : {};
-  const [shown, address] = seesInvoice
-    ? [
-        Here.Invoice.replace({ params: { id: invoice.id }, search }),
-        CustomerRoute.Invoice.href({ params: { id: invoice.id }, search }),
-      ]
-    : [Here.Order.replace({ params: { id } }), CustomerRoute.Order.href({ params: { id } })];
-  const onward = to ?? (session === null ? address : null);
-  return [
-    Command.asNoop(shown),
-    ...(onward === null ? [] : [Leave.make({ to: onward }).pipe(Command.asNoop)]),
-  ] as const;
+const arriving = ({ session }: CustomerVisit, { id, invoice }: Placed, onward: Onward) => {
+  const payment = onward._tag === "Order" ? (onward.payment ?? undefined) : undefined;
+  const order = { params: { id }, search: { payment } };
+  const [shown, address] =
+    onward._tag === "Transfer"
+      ? ([
+          Here.BankTransfer.replace({ params: { id: invoice.id, gateway: onward.gateway } }),
+          CustomerRoute.BankTransfer.href({ params: { id: invoice.id, gateway: onward.gateway } }),
+        ] as const)
+      : ([Here.Order.replace(order), CustomerRoute.Order.href(order)] as const);
+  const away = onward._tag === "Processor" ? onward.url : session === null ? address : null;
+  return [Command.asNoop(shown), ...(away === null ? [] : [Leave.make({ to: away }).pipe(Command.asNoop)])] as const;
 };
 
 /** The same page for whoever they are from now on. The way back does not lead to the sign-in in front of it. */
@@ -316,32 +297,15 @@ export const Checkout = Html.component({
       Named: ($, { registrant }) => $.set({ ...$.model, registrant }).run(back),
       Ordered: ($, { placed, way }) => {
         const { visit } = $.reads;
-        const { session, site } = visit;
-        const { id, status } = placed.invoice;
+        const { session } = visit;
         const next = $.set({ ...$.model, isLeft: true }).send(Basket, changing(Change.Ordered()));
-        const isOpen = way !== null && status === "unpaid" && (session === null || mayAccess(session, "billing"));
-        if (isOpen && way.payMethodId !== null) {
-          return next.run(
-            PayOrder.make({ placed, way }).pipe(Command.map((payment) => Message.Led({ placed, to: null, payment }))),
-          );
-        }
-        return isOpen && site.afterOrder === "payment"
-          ? next.run(
-              CheckOut.make({ params: { id }, payload: { gateway: way.gateway } }).pipe(
-                Command.match({
-                  onSuccess: (checkout) =>
-                    Message.Led({
-                      placed,
-                      to: checkout._tag === "Redirect" ? checkout.url.href : null,
-                      payment: "none",
-                    }),
-                  onFailure: () => Message.Led({ placed, to: null, payment: "none" }),
-                }),
-              ),
-            )
-          : next.run(...arriving(visit, placed, null, "none"));
+        const isOpen =
+          way !== null && placed.invoice.status === "unpaid" && (session === null || mayAccess(session, "billing"));
+        return isOpen
+          ? next.run(PayOrder.make({ placed, way }).pipe(Command.map((onward) => Message.Led({ placed, onward }))))
+          : next.run(...arriving(visit, placed, Onward.cases.Order.make({ payment: null })));
       },
-      Led: ($, { payment, placed, to }) => $.run(...arriving($.reads.visit, placed, to, payment)),
+      Led: ($, { onward, placed }) => $.run(...arriving($.reads.visit, placed, onward)),
       Turned: ($, { isByCode }) => ({ ...$.model, isByCode }),
       // Who they are is known now, and the page goes on with whatever else was filled in.
       SignedIn: ($) => {
@@ -874,7 +838,6 @@ export const Checkout = Html.component({
       PlaceFirstOrder.layer,
       NameRegistrant.layer,
       PayOrder.layer,
-      CheckOut.layer,
       PassOn.layer,
       TakeOver.layer,
     ]),

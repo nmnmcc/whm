@@ -267,6 +267,16 @@ export const vocabulary: Messages["vocabulary"] = {
     signed: "Signé",
   },
   newsChoice: { all: "Tous", quarterly: "Un par trimestre", none: "Aucun" },
+  failureCause: {
+    funds: "Solde ou plafond insuffisant",
+    expired: "Carte expirée",
+    details: "Données de carte ou de compte erronées",
+    unconfirmed: "Non confirmé auprès de la banque",
+    disallowed: "Paiements de ce type non autorisés par la banque",
+    closed: "Compte clôturé ou mandat révoqué",
+    abandoned: "Non terminé",
+    declined: "Refusé par la banque",
+  },
   ownOrderStatus: {
     pending: "En cours",
     active: "Terminée",

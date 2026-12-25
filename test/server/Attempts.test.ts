@@ -61,26 +61,33 @@ layer(World.layer, { buildPerTest: true })("Attempts to pay an invoice", (test) 
         assert.deepStrictEqual(yield* failures(customerId, id), []);
 
         const { id: visa } = yield* card(customerId);
-        yield* Ref.set(trouble, new ModuleError({ reason: "Refused", detail: "Insufficient funds." }));
+        yield* Ref.set(trouble, new ModuleError({ reason: "Refused", detail: "Insufficient funds.", cause: "funds" }));
         yield* Effect.flip(Payments.pay({ customerId, id }, visa));
         yield* Ref.set(trouble, undefined);
-        const charged = { gateway: "stripe", method: "Visa 4242", amount, isEnded: false };
+        const charged = { gateway: "stripe", method: "Visa 4242", amount, cause: "funds" } as const;
         assert.deepStrictEqual(yield* failures(customerId, id), [charged]);
 
         yield* Payments.checkout({ customerId, id }, "stripe", computer);
         const failed = { _tag: "Failed", payableId: id, reference: "card-1", reason: "Declined" } as const;
         // The provider says so when the customer comes back, and once more by itself.
         yield* World.tell(failed, failed);
-        const begun = { gateway: "stripe", method: "", amount: null, isEnded: false };
+        const begun = { gateway: "stripe", method: "", amount: null, cause: null };
         assert.deepStrictEqual(yield* failures(customerId, id), [begun, charged]);
         yield* Payments.checkout({ customerId, id }, "stripe", computer);
         yield* World.tell(failed);
         assert.deepStrictEqual(yield* attempts(id), [
-          { _tag: "ChargeFailed", ...about, method: "Visa 4242", amount, reason: "Insufficient funds." },
+          {
+            _tag: "ChargeFailed",
+            ...about,
+            method: "Visa 4242",
+            amount,
+            reason: "Insufficient funds.",
+            cause: "funds",
+          },
           { _tag: "PaymentBegun", ...about, amount },
-          { _tag: "PaymentFailed", ...about, reason: "Declined" },
+          { _tag: "PaymentFailed", ...about, reason: "Declined", cause: null },
           { _tag: "PaymentBegun", ...about, amount },
-          { _tag: "PaymentFailed", ...about, reason: "Declined" },
+          { _tag: "PaymentFailed", ...about, reason: "Declined", cause: null },
         ]);
 
         yield* World.pay(invoice, "pi_1", 1000);

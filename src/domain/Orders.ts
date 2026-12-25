@@ -297,6 +297,8 @@ export const OrderView = Schema.Struct({
   isCancellable: Schema.Boolean,
   /** The day on which it is cancelled by itself if it is not paid until then. */
   givenUpOn: Schema.NullOr(CalendarDate),
+  /** When something in it is paid again, and how much with the taxes of today. Nothing before it is accepted. */
+  next: Schema.NullOr(Schema.Struct({ on: CalendarDate, total: Money })),
   services: Schema.Array(OrderedService),
   domains: Schema.Array(OrderedDomain),
   /** The domains that it renews, with the day up to which they are paid then. */
@@ -403,7 +405,7 @@ const renewing = { recurring: Schema.NullOr(Money) };
 
 /** An order as staff see it. */
 export const StaffOrderView = Schema.Struct({
-  ...Struct.omit(OrderView.fields, ["isCancellable", "givenUpOn", "status", "services", "domains"]),
+  ...Struct.omit(OrderView.fields, ["isCancellable", "givenUpOn", "next", "status", "services", "domains"]),
   ...forStaff,
   /** Its status, or what is missing although it was accepted. */
   state: OrderState,

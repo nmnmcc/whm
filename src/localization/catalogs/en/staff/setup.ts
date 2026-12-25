@@ -108,7 +108,6 @@ export const setup = {
     kind: "Type",
     rate: "Percentage",
     amount: "Amount",
-    afterOrder: { order: "The order", invoice: "The invoice", payment: "The payment provider" },
     when: "When",
     objectionDays: "Invoice on hold for",
     lateFeeMinimum: "Minimum",

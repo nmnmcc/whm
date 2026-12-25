@@ -262,6 +262,16 @@ export const vocabulary: Messages["vocabulary"] = {
     signed: "Unterschrieben",
   },
   newsChoice: { all: "Alle", quarterly: "Eine pro Quartal", none: "Keine" },
+  failureCause: {
+    funds: "Nicht genug Geld oder Kreditrahmen",
+    expired: "Karte abgelaufen",
+    details: "Falsche Karten- oder Kontodaten",
+    unconfirmed: "Bei der Bank nicht bestätigt",
+    disallowed: "Zahlungen dieser Art von der Bank nicht erlaubt",
+    closed: "Konto geschlossen oder Mandat widerrufen",
+    abandoned: "Nicht abgeschlossen",
+    declined: "Von der Bank abgelehnt",
+  },
   ownOrderStatus: {
     pending: "In Bearbeitung",
     active: "Abgeschlossen",

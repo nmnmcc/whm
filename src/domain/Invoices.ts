@@ -25,7 +25,7 @@ import { Objecting } from "./Objections.ts";
 import { ordering } from "./Page.ts";
 import { Party } from "./Party.ts";
 import { OpenLink } from "./PaymentLinks.ts";
-import { KeptMethod, PaidBy, PaymentView, StaffPaymentView, WaysToPay } from "./Payments.ts";
+import { FailureCause, KeptMethod, PaidBy, PaymentView, StaffPaymentView, WaysToPay } from "./Payments.ts";
 import { Purchases } from "./Purchases.ts";
 import { Pursuit } from "./Pursuit.ts";
 import { CustomerName, InvoiceName, OrderName } from "./Reference.ts";
@@ -93,8 +93,8 @@ const FailedPayment = Schema.Struct({
   method: Schema.String,
   /** What was charged, as far as it is known. */
   amount: Schema.NullOr(Money),
-  /** Whether the last month of the payment method had passed by then. */
-  isEnded: Schema.Boolean,
+  /** Why, if anybody tells. */
+  cause: Schema.NullOr(FailureCause),
 });
 
 /** An invoice as its customer sees it, and what corrects it. All amounts are in the currency of the total. */
