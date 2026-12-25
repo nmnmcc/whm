@@ -37,6 +37,7 @@ import { Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Filing from "#server/Filing";
 import { Backend } from "#server/http/Backend";
+import * as Mails from "#server/Mails";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as ProjectList from "#server/ProjectList";
 import * as Projects from "#server/Projects";
@@ -1050,6 +1051,28 @@ const lettersTo = (name: string) =>
   );
 
 layer(Post.layer, { buildPerTest: true })("Mails about projects", (test) => {
+  test.effect("are read in the log only by whoever sees the project", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ projects: true, projectsShown: ["messages"] });
+      const { id: customerId } = yield* World.addCustomer();
+      const ada = yield* addMember("Ada");
+      const projectId = yield* begin(ada, { customerId });
+      yield* World.work;
+      yield* Post.clear;
+      yield* by(ada, (who) => Projects.post(projectId, { message: "The price is secret.", toCustomer: true }, [], who));
+      yield* World.work;
+      const logged = (member: Projects.Member) =>
+        Effect.map(
+          seen(member, () => Mails.log({}, customerId)),
+          ({ entries }) => entries.length,
+        );
+      assert.strictEqual(yield* logged(ada), 1);
+      assert.strictEqual(yield* logged(yield* addMember("Bo", ["customers", "logs", "projects.all"])), 1);
+      assert.strictEqual(yield* logged(yield* addMember("Cy", ["customers", "logs", "projects"])), 0);
+      assert.strictEqual(yield* logged(yield* addMember("Di", ["customers", "logs"])), 0);
+    }),
+  );
+
   test.effect("tell what happened and quote who named the reader, each in the language of the reader", () =>
     Effect.gen(function* () {
       yield* switchOn;
