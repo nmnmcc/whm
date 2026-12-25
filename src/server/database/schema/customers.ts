@@ -42,6 +42,7 @@ import type {
   MailId,
   PasskeyId,
   PayMethodId,
+  ProjectId,
   SessionId,
   TaxIdCheckId,
   TicketId,
@@ -908,9 +909,10 @@ export const emailLogs = snakeCase.table(
     isOwn: boolean().notNull(),
     mailId: uuid().$type<MailId>().notNull(),
     /**
-     * The ticket that it is about, and the message of it that it repeats. A migration refers it to them, as the tickets
-     * refer to the customers: if one of them is deleted, so is this.
+     * The project or the ticket that it is about, and the message of the ticket that it repeats. A migration refers it to
+     * them, as they refer to the customers: if one of them is deleted, so is this.
      */
+    projectId: uuid().$type<ProjectId>(),
     ticketId: uuid().$type<TicketId>(),
     replyId: uuid().$type<TicketReplyId>(),
     message: text().$type<MessageName>().notNull(),
@@ -935,6 +937,7 @@ export const emailLogs = snakeCase.table(
     unique("email_logs_once").on(t.mailId, t.recipient),
     index().on(t.customerId, t.id),
     index("email_logs_names").using("gin", t.names),
+    index().on(t.projectId),
     index().on(t.ticketId),
     index().on(t.replyId),
     check("email_logs_outcome", sql`${t.sentAt} is null or ${t.error} is null`),

@@ -153,7 +153,7 @@ const sendTo = Effect.fn("Postman.sendTo")(function* (work: Work, reader: Reader
   const mailer = yield* Mailer;
   const { copies, enclosures, mail, subject, template, way: taken } = work;
   const { id, message, recipient } = mail;
-  const { ticket } = subject;
+  const { project, ticket } = subject;
   const { delivery } = template;
   const isCopy = address !== reader.address;
   const { language, text: draft } = yield* draftFor(work, reader);
@@ -224,6 +224,7 @@ const sendTo = Effect.fn("Postman.sendTo")(function* (work: Work, reader: Reader
           customerId,
           isOwn: !isCopy && customerId !== null && reader.customerId === customerId,
           mailId: id,
+          projectId: project?.id ?? null,
           ticketId: ticket?.id ?? null,
           replyId: ticket?.replyId ?? null,
           message: message._tag,

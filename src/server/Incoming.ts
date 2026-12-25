@@ -14,7 +14,7 @@ import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { after, containing, given } from "./database/Search.ts";
 import { asked, audit, first, known, Office } from "./Operation.ts";
-import { sight } from "./TicketSight.ts";
+import * as Sight from "./Sight.ts";
 
 const { incomingMails, mailFilters } = tables;
 
@@ -113,7 +113,7 @@ const ofTicket = { ticket: { columns: { id: true, number: true } } } as const;
  * tickets.
  */
 const isReadable = Effect.map(
-  sight,
+  Sight.ofTickets,
   (some) => (ticketId: AnyColumn) =>
     Option.match(some, { onNone: () => sql`false`, onSome: (isSeen) => or(isNull(ticketId), isSeen(ticketId)) }),
 );
