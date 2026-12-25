@@ -37,7 +37,7 @@ export const Outcome = <M>(h: Html.H<M>, words: Wording, submission: Submission)
 
 const Sending = Html.component({
   name: "Sending",
-  props: Schema.Struct({ label: Schema.String, submission: Submission, look: Look }),
+  props: Schema.Struct({ label: Schema.String, submission: Submission, look: Look, isOff: Schema.Boolean }),
   model: Schema.Null,
   message: Schema.Never,
   reads: { rights: Rights },
@@ -45,20 +45,20 @@ const Sending = Html.component({
   init: () => null,
   update: ($) => $.model,
   view: (h) => {
-    const { label, look, submission } = h.props;
+    const { isOff, label, look, submission } = h.props;
     return Button(h, {
       label,
       look,
       type: "submit",
       isBusy: submission._tag === "Pending",
-      isOff: h.reads.rights.looksOnly || restsUntil(submission) !== null,
+      isOff: isOff || h.reads.rights.looksOnly || restsUntil(submission) !== null,
     });
   },
 });
 
-/** The button that sends a form. It stands out less where the way on is another one. */
-export const Submit = <M>(h: Html.H<M>, label: string, submission: Submission, look: Look = "main") =>
-  Sending(h, { props: { label, submission, look } });
+/** The button that sends a form. It stands out less where the way on is another one, and is off as long as there is none. */
+export const Submit = <M>(h: Html.H<M>, label: string, submission: Submission, look: Look = "main", isOff = false) =>
+  Sending(h, { props: { label, submission, look, isOff } });
 
 /** The end of what stands in front of a page: the way on if there is one, with what that says, the way back, and other ways. */
 export const Finish = <M, C extends View.Content<M, any> | null, More extends View.Children<M> = []>(

@@ -41,7 +41,8 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The pages"
         yield* fillCart(shop);
         const strangers = yield* walk(abroad, CustomerRoute, [
           at("/"),
-          at("/cart"),
+          at("/store#cart"),
+          at("/checkout"),
           at("/login/code"),
           at("/login/recover"),
           at("/login/keep/token"),
@@ -66,7 +67,8 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The pages"
         // Other applications send customers here, to ask them whether they may learn who they are.
         const consent = yield* consentOf(context, url, { name: "Forum", address: "https://forum.example" });
         const customers = yield* walk(context, CustomerRoute, [
-          at("/cart"),
+          at("/store#cart"),
+          at("/checkout"),
           at("/"),
           at("/verify/token"),
           consent,

@@ -159,7 +159,10 @@ them in there. The page does not say which of both it will be: only the mail doe
 
 Somebody new says who they are at the checkout, on the same page as everything else about the order, and the account is
 made with it. If the order is refused, for example because a price has changed in the meantime, there is no account
-either. Only where you **require a confirmed e-mail address** does the account come before the order.
+either. Nobody chooses a password there. The browser with which they ordered is signed in, and from then on they come back with
+a [code from a mail](#signing-in), and can choose a password in **Sign-in and security**, once the address is confirmed.
+Only where you **require a confirmed e-mail address** does the account come before the order. If the address has an account
+already, the page asks them to sign in, and the order goes on with what they had filled in.
 
 In **Settings → Blocked mail domains** you turn away addresses of providers that only give out throwaway mailboxes,
 with everything below those domains. It counts how often somebody has tried. It holds for new accounts, for somebody new who

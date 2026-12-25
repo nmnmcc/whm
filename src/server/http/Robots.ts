@@ -37,7 +37,7 @@ const sitemap = Effect.gen(function* () {
 });
 
 /** What is for one person only, or asks for something every time. */
-const closed = ["/admin", "/api/", "/cart", "/checkout"];
+const closed = ["/admin", "/api/", "/checkout"];
 
 const robots = Effect.gen(function* () {
   const { settings } = yield* office;

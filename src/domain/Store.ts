@@ -10,6 +10,7 @@ import { CalendarDate } from "./CalendarDate.ts";
 import { Cart, isOrderable } from "./Cart.ts";
 import { AskedField } from "./CustomFields.ts";
 import { Cycle, Period } from "./Cycle.ts";
+import { Reason } from "./Errors.ts";
 import { DomainPrices, LateTerm, NameLength } from "./Extensions.ts";
 import {
   DomainId,
@@ -286,6 +287,25 @@ const QuotedLine = Schema.Struct({
   amount: Amount,
 });
 
+/** Why it cannot be ordered, if it cannot. It has no lines then, and the sums are those of the rest. */
+const refusal = { refusal: Schema.NullOr(Reason) } as const;
+
+/** A line of a product that is ordered. */
+const QuotedProductLine = Schema.Struct({
+  ...QuotedLine.fields,
+  /** The add-on that it is for, or nothing if it is for the product itself. */
+  addonId: Schema.NullOr(ProductId),
+  /** How often it is paid, which a set-up fee is only once. */
+  cycle: Cycle,
+});
+
+/** A line of a domain that is ordered. */
+const QuotedDomainLine = Schema.Struct({
+  ...QuotedLine.fields,
+  /** The extra that it is for, or nothing if it is for the domain itself. */
+  extra: Schema.NullOr(DomainExtra),
+});
+
 /** What is paid again and again after an order, each time for everything that is renewed together. */
 const Returning = Schema.Struct({
   /** How many months there are from one time to the next. */
@@ -316,7 +336,8 @@ export const CartQuote = Schema.Struct({
     Schema.Struct({
       productId: ProductId,
       cycle: Cycle,
-      lines: Schema.Array(QuotedLine),
+      ...refusal,
+      lines: Schema.Array(QuotedProductLine),
       /** The first period; nothing if it does not recur. */
       period: Schema.NullOr(Period),
       /** The custom fields of the product, which the order asks. */
@@ -329,7 +350,8 @@ export const CartQuote = Schema.Struct({
     Schema.Struct({
       name: HostName,
       kind: DomainKind,
-      lines: Schema.Array(QuotedLine),
+      ...refusal,
+      lines: Schema.Array(QuotedDomainLine),
       /** Whether the registry wants more for this name than for others. It is ordered and renewed year by year. */
       premium: Schema.Boolean,
       /** What the registry asks, in the language of the reader, and has to know when the name is ordered. */
@@ -338,8 +360,8 @@ export const CartQuote = Schema.Struct({
   ),
   renewals: Schema.Array(Schema.Struct({ domainId: DomainId, lines: Schema.Array(QuotedLine) })),
   renewedServices: Schema.Array(Schema.Struct({ serviceId: ServiceId, lines: Schema.Array(QuotedLine) })),
-  /** The promotion, with what it takes off the lines. */
-  promotion: Schema.NullOr(Schema.Struct({ code: PromotionCode, off: Amount })),
+  /** The promotion, with what it takes off the lines, or why it does not count for this cart. */
+  promotion: Schema.NullOr(Schema.Struct({ code: PromotionCode, off: Amount, refusal: Schema.NullOr(Reason) })),
   /** Less the taxes, if the prices contain them. */
   subtotal: Amount,
   taxes: Schema.Array(Charged),

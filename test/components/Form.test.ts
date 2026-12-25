@@ -1,5 +1,6 @@
 import { assert, it, layer } from "@effect/vitest";
-import { Array, Context, Deferred, Effect, Layer, Redacted, Ref, Schema } from "effect";
+import { assertNone } from "@effect/vitest/utils";
+import { Array, Context, Deferred, Effect, Layer, Option, Redacted, Ref, Schema } from "effect";
 import { Command, Component, UiSchema } from "effect/ui";
 import { Html, HtmlServer } from "effect/ui/html";
 import { HtmlLocator, HtmlPlay } from "effect/ui/html/testing";
@@ -51,7 +52,7 @@ const FeePage = Component.provide(
   Html.component({
     name: "FeePage",
     props: Schema.Struct({ initial: Schema.toEncoded(Fee) }),
-    /** What the fee is called by now, if someone else has changed that. */
+    /** What the fee is called by now, also besides, if someone else has changed that. */
     model: Schema.Struct({ name: Schema.NullOr(Schema.String) }),
     message: UiSchema.TaggedEnum({ Renamed: { name: Schema.String } }),
     reads: { words: Words },
@@ -67,7 +68,10 @@ const FeePage = Component.provide(
             .on("click", { _tag: "Renamed", name: called === null ? "Elsewhere" : "Elsewhere again" })
             .children("Rename"),
           FeeForm(h, {
-            props: { subject: null, initial: { ...initial, name: called ?? initial.name } },
+            props: {
+              subject: null,
+              initial: called === null ? initial : { ...initial, name: called, aliases: [called] },
+            },
             view: (form) => {
               const fields = Fields.of(h, words, form);
               return fields.form(
@@ -345,6 +349,17 @@ it("A field of a record that is given nothing is left out, as one that may be mi
   assert.deepStrictEqual(secret.set(undefined), { name: "Ada" });
 });
 
+it("An entry is found by its name, which can have dots itself, and there is none for a name that nothing has", () => {
+  const whole = { "one.example": 1, "two.example": 2 };
+  const cell = { path: "domains", value: whole, set: (value: Readonly<Record<string, number>>) => value };
+  const found = Form.entryOf(cell, "two.example");
+  assert.deepStrictEqual(
+    Option.map(found, ({ path, set }) => [path, set(3)]),
+    Option.some(["domains.two.example", { "one.example": 1, "two.example": 3 }]),
+  );
+  assertNone(Form.entryOf(cell, "example"));
+});
+
 layer(clients.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true })("A form", ({ effect }) => {
   effect("says what is wrong once it is sent, and gives nothing away", () =>
     Effect.gen(function* () {
@@ -499,6 +514,33 @@ layer(clients.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true }
       yield* play.type(name, "Here");
       yield* play.click(rename);
       yield* play.expect(name).toHaveValue("Here");
+    }),
+  );
+
+  effect("follows it further in all that nobody has typed", () =>
+    Effect.gen(function* () {
+      const play = yield* HtmlPlay.make(FeePage, { initial: setup });
+      yield* play.type(price, "5,00");
+      yield* play.click(rename);
+      yield* play.expect(name).toHaveValue("Elsewhere");
+      yield* play.expect(price).toHaveValue("5,00");
+      yield* play.click(save);
+      const { sent } = yield* Fees;
+      assert.deepStrictEqual(yield* Ref.get(sent), [
+        Fee.make({ name: "Elsewhere", price: Amount.Positive.make(500), aliases: ["Elsewhere"] }),
+      ]);
+    }),
+  );
+
+  effect("shows what it holds, and not what was typed before that was changed elsewhere", () =>
+    Effect.gen(function* () {
+      const play = yield* HtmlPlay.make(FeePage, { initial: { ...setup, aliases: ["one"] } });
+      yield* play.type(price, "5,00");
+      // It says the same as before in other letters.
+      yield* play.type(aliases, "one\n");
+      yield* play.expect(aliases).toHaveValue("one\n");
+      yield* play.click(rename);
+      yield* play.expect(aliases).toHaveValue("Elsewhere");
     }),
   );
 });

@@ -24,11 +24,13 @@ const ruleOf = <A, R>(effect: Effect.Effect<A, { readonly _tag: string }, R>) =>
     onSuccess: () => "none",
   });
 
+/** The rule that keeps a domain from being ordered, if one does. */
 const quote = (domain: CartDomain) =>
-  ruleOf(
+  Effect.map(
     inquiry(
       Store.quote({ products: [], domains: [domain], renewals: [], renewedServices: [], promotion: null }, guest),
     ),
+    ({ domains: [quoted] }) => quoted?.refusal?.rule ?? "none",
   );
 
 const isCartDomain = (domain: CartDomain) => Option.isSome(Schema.decodeOption(CartDomain)(domain));

@@ -53,7 +53,7 @@ export class StoreApi extends HttpApiGroup.make("store")
     HttpApiEndpoint.get("whois", "/whois/:name", { params: { name: HostName }, success: DomainRecord, error: limited })
       .middleware(HumanCheck)
       .annotate(ProvenHuman, ["domainSearch"]),
-    /** What a cart costs. Nothing is ordered. */
+    /** What a cart costs, as far as it can be ordered. Whatever cannot says why. Nothing is ordered. */
     HttpApiEndpoint.post("quote", "/quotes", {
       query: Look,
       payload: QuoteRequest,

@@ -1,69 +1,67 @@
 /**
- * The order itself: who places it, what is asked about what is in it, how it is paid, and the button that places it. It is
- * one page for everybody. Somebody new says who they are in place of signing in.
+ * The order itself on one page for everybody: who it is from, what is asked about what is in it, how it is paid, and beside
+ * that what it comes to with the button that places it. Somebody new says who they are in place of signing in.
  */
-import { Array, Match, Option, Redacted, Result, Schema, String } from "effect";
+import { Array, Effect, Match, Option, Result, Schema, String, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema, type View } from "effect/ui";
 import { Html } from "effect/ui/html";
+import { ToastProvider } from "effect/ui/kit";
 
-import { WrittenAddress } from "#components/Address";
 import { Button, LinkButton } from "#components/Button";
-import { explain } from "#components/Failure";
+import { explain, Failure } from "#components/Failure";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Front } from "#components/Front";
 import { Leave } from "#components/Leave";
-import { Loaded } from "#components/Loaded";
+import { Arriving, Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { registrantOf } from "#components/Registrant";
-import { Wrong } from "#components/Submission";
+import { RegistrantFields, registrantOf } from "#components/Registrant";
+import { Facts } from "#components/Show";
+import { Outcome, type Submission, Submit, Wrong } from "#components/Submission";
+import { undoable, undone } from "#components/Undo";
 import { Words } from "#components/Words";
 import { type CustomerSession, mayAccess } from "#domain/Access";
-import type { Cart } from "#domain/Cart";
+import { Amount } from "#domain/Amount";
+import { KeptDomain, languageFor } from "#domain/Cart";
+import { Reason } from "#domain/Errors";
 import type { Newcomer } from "#domain/Identities";
-import { Placed, Placement } from "#domain/Orders";
-import type { WayToPay } from "#domain/Payments";
-import { type Known, nameOf, ownRegistrant } from "#domain/Registrant";
+import { Placed } from "#domain/Orders";
+import { type Known, nameOf, ownRegistrant, Registrant } from "#domain/Registrant";
 import type { CustomerVisit } from "#domain/Site";
-import type { CartQuote } from "#domain/Store";
+import { HostName } from "#domain/Text";
 import { GetBegun } from "#entrance/Begun";
 import { PasswordStep } from "#entrance/PasswordStep";
 import { Steps } from "#entrance/Steps";
+import { refusalText } from "#localization/Refusals";
 
-import { Basket, Change, changing, countOf } from "../../Basket.ts";
-import { commands, queries } from "../../Client.ts";
+import { Agreement } from "../../Agreement.ts";
+import { Basket, Change, changing, type Contents, countOf } from "../../Basket.ts";
+import { cartHref } from "../../CartSheet.ts";
+import { commands, CustomerClient, queries } from "../../Client.ts";
 import { Elsewhere, GetNewcomer } from "../../Elsewhere.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { CheckOut } from "../billing/CheckOut.ts";
-import { beginningOf, type OpeningWritten } from "../entrance/Opening.ts";
+import { Payment, payNow } from "../billing/PayNow.ts";
+import { ListPayMethods, usableIn } from "../billing/Way.ts";
+import { beginningOf } from "../entrance/Opening.ts";
 import { Begun, begunOf, goingOn, PassOn, TakeOver } from "./Begun.ts";
+import { DomainPart, type ForWhom } from "./DomainPart.ts";
+import { DomainForm, ExtraFields, TermFields } from "./Domains.ts";
 import { Empty } from "./Empty.ts";
-import {
-  AccountSection,
-  asking,
-  FirstOrderForm,
-  inquiryOf,
-  NewcomerOrderForm,
-  PlaceFirstOrder,
-  PlaceNewcomerOrder,
-  Said,
-  Saying,
-  strangerOf,
-} from "./FirstOrder.ts";
-import {
-  beginningOrder,
-  Bill,
-  OrderFields,
-  OrderInput,
-  Ordering,
-  type OrderWritten,
-  placementOf,
-} from "./OrderFields.ts";
-import { QuoteCart } from "./Queries.ts";
+import { AccountParts, FirstOrderForm, PlaceFirstOrder, Said, Saying } from "./FirstOrder.ts";
+import { type Line, linesIn, Removal } from "./Lines.ts";
+import { OrderFields } from "./OrderFields.ts";
+import { beginningOrder, Ordering, OrderInput, OrderWay, orderWays, placementOf, wayIn } from "./Ordering.ts";
+import { OrderPart, OrderStages } from "./OrderPart.ts";
+import { OrderSum } from "./OrderSum.ts";
+import { asking, domainIn, inquiryOf, PriceBasket, type Priced, strangerOf } from "./Priced.ts";
+import { ListExtensions, lookOf } from "./Queries.ts";
 import { cartOf } from "./Quoted.ts";
+import { Replacement } from "./Replacement.ts";
+import { Trial } from "./Trial.ts";
 
 class GetBuyer extends UiHttpApi.QueryService<GetBuyer>()("customer/GetBuyer", {
   ...queries,
@@ -81,17 +79,77 @@ class PlaceOrder extends UiHttpApi.CommandService<PlaceOrder>()("customer/PlaceO
   endpoint: "place",
 }) {}
 
+/** Charges the payment method that was chosen for the order. */
+class PayOrder extends Command.Service<PayOrder>()("customer/PayOrder", {
+  args: { placed: Placed, way: OrderWay },
+  success: Payment,
+}) {
+  static readonly layer = this.toLayer(
+    Effect.map(
+      CustomerClient,
+      (client) =>
+        ({ placed, way }) =>
+          payNow(client, placed.invoice, way.payMethodId),
+    ),
+  );
+}
+
+/** Whoever the domains are for is told to the server with the order, and not before. */
+class NameRegistrant extends Command.Service<NameRegistrant>()("customer/NameRegistrant", {
+  args: { registrant: Registrant },
+  error: Failure,
+}) {
+  static readonly layer = this.toLayer(() => Effect.void);
+}
+
 const OrderForm = Form.about("OrderForm", Ordering, {
   input: Schema.Struct({ order: OrderInput }),
   command: PlaceOrder,
   args: ({ order }, ordering) => ({ payload: placementOf(order, ordering) }),
 });
 
+const RegistrantForm = Form.make("RegistrantForm", {
+  input: Registrant,
+  command: NameRegistrant,
+  args: (registrant) => ({ registrant }),
+  isFleeting: true,
+});
+
+const RegistrantWritten = Schema.toEncoded(Registrant);
+const readRegistrant = Schema.decodeOption(Registrant);
+const filled = Form.filled(KeptDomain);
+
+/** A domain that the registrar would not register when it was ordered, although nothing had been said of that. */
+const Declined = Schema.Struct({ name: HostName, reason: Reason });
+
+/** What an order needs that was refused, where the page has a place for that. It says there why. */
+type Remedy =
+  | { readonly _tag: "SignIn" | "Registrant" | "Price" }
+  | { readonly _tag: "Domain"; readonly declined: typeof Declined.Type };
+
+const readHost = Schema.decodeUnknownOption(HostName);
+const remedyOf = (failure: Failure | null): Remedy | null => {
+  if (failure === null || failure._tag !== "Refused") return null;
+  const { detail, part = "", rule } = failure;
+  if (rule === "users_email_taken") return { _tag: "SignIn" };
+  if (rule === "registrant_required") return { _tag: "Registrant" };
+  if (rule === "price_changed") return { _tag: "Price" };
+  const name = String.startsWith("domains.")(part) ? Option.getOrNull(readHost(detail)) : null;
+  return name === null ? null : { _tag: "Domain", declined: { name, reason: { rule } } };
+};
+
 const Message = UiSchema.TaggedEnum({
   Said: { said: Said },
-  Ordered: { placed: Placed, gateway: Placement.fields.gateway },
-  /** The way to a processor, unless there is none. */
-  Led: { placed: Placed, to: Schema.NullOr(Schema.String) },
+  Removed: { removal: Removal },
+  TookBack: {},
+  Unreferred: {},
+  Changed: { domains: Schema.Array(KeptDomain) },
+  Replaced: { domain: KeptDomain, by: HostName },
+  Picked: { who: Schema.Literals(["usual", "other", "another"]) },
+  Named: { registrant: RegistrantWritten },
+  Ordered: { placed: Placed, way: Schema.NullOr(OrderWay) },
+  /** The way to a processor, unless there is none, or what came of the payment. */
+  Led: { placed: Placed, to: Schema.NullOr(Schema.String), payment: Payment },
   Turned: { isByCode: Schema.Boolean },
   SignedIn: {},
   PassedOn: {},
@@ -102,15 +160,24 @@ const Here = Router.navigable(CustomerRoute);
 
 /** The page without anything in front of it. */
 const here = CustomerRoute.Checkout.href();
+const signingIn = CustomerRoute.Checkout.href({ search: { form: "signIn" } });
+const back = Here.Checkout.push({}).pipe(Command.asNoop);
+
+/** What was taken out of the order, and can be put back from where that is told. */
+const removal = "removal";
 
 /**
  * Shows what came of the order in the place of the order, so that whoever comes back from a processor without having paid
  * finds the invoice there. Somebody new is a customer from now on, which only a page learns that is loaded anew.
  */
-const arriving = ({ session, site }: CustomerVisit, { id, invoice }: Placed, to: string | null) => {
+const arriving = ({ session, site }: CustomerVisit, { id, invoice }: Placed, to: string | null, payment: Payment) => {
   const seesInvoice = site.afterOrder !== "order" && (session === null || mayAccess(session, "billing"));
+  const search = payment === "pending" || payment === "failed" ? { payment } : {};
   const [shown, address] = seesInvoice
-    ? [Here.Invoice.replace({ params: { id: invoice.id } }), CustomerRoute.Invoice.href({ params: { id: invoice.id } })]
+    ? [
+        Here.Invoice.replace({ params: { id: invoice.id }, search }),
+        CustomerRoute.Invoice.href({ params: { id: invoice.id }, search }),
+      ]
     : [Here.Order.replace({ params: { id } }), CustomerRoute.Order.href({ params: { id } })];
   const onward = to ?? (session === null ? address : null);
   return [
@@ -122,12 +189,24 @@ const arriving = ({ session, site }: CustomerVisit, { id, invoice }: Placed, to:
 /** The same page for whoever they are from now on. The way back does not lead to the sign-in in front of it. */
 const again = [Here.Checkout.replace({}).pipe(Command.asNoop), Leave.make({ to: here }).pipe(Command.asNoop)] as const;
 
+/** What is priced: all but the domain that was declined, unless there is nothing else. */
+const orderable = (contents: Contents, declined: typeof Declined.Type | null): Contents => {
+  const rest = { ...contents, domains: Array.filter(contents.domains, ({ name }) => name !== declined?.name) };
+  return countOf(rest) === 0 ? contents : rest;
+};
+
 export const Checkout = Html.component({
   name: "Checkout",
   props: Schema.Struct({ route: CustomerRoute.subset(["Checkout"]) }),
   model: Schema.Struct({
-    /** What somebody new has said of themselves, once they have changed something of it. */
+    /** What was said in the form, once something of it was changed. */
     said: Schema.NullOr(Said),
+    declined: Schema.NullOr(Declined),
+    /** What they had seen that it costs, when that was not true any more. */
+    before: Schema.NullOr(Amount),
+    /** For whom the domains are, if that is somebody else. */
+    registrant: Schema.NullOr(RegistrantWritten),
+    removed: Schema.NullOr(Removal),
     /** What was filled in before they signed in here. */
     begun: Schema.NullOr(Begun),
     /** Whether they sign in with a code from a mail. */
@@ -141,15 +220,25 @@ export const Checkout = Html.component({
   restore: false,
   queries: {
     /** What the form is made of. It depends on nothing that is typed there, so that no answer takes the form away. */
-    quote: { query: QuoteCart, args: ({ reads: { basket, visit } }) => inquiryOf(visit, basket.contents) },
-    /** What it costs after somebody new has said something of themselves. */
+    priced: {
+      query: PriceBasket,
+      args: ({ model: { declined }, reads: { basket, visit } }) =>
+        inquiryOf(visit, orderable(basket.contents, declined)),
+    },
+    /** What it costs for somebody new where they say that they are. */
     price: {
-      query: QuoteCart,
-      args: ({ model: { said }, reads: { basket, visit } }) =>
-        said === null ? undefined : inquiryOf(visit, basket.contents, said),
+      query: PriceBasket,
+      args: ({ model: { declined, said }, reads: { basket, visit } }) =>
+        said === null || visit.session !== null
+          ? undefined
+          : inquiryOf(visit, orderable(basket.contents, declined), said.stranger),
       debounce: "300 millis",
     },
     gateways: { query: ListGateways, args: () => ({}) },
+    methods: {
+      query: ListPayMethods,
+      args: ({ reads: { visit } }) => (visit.session !== null && mayAccess(visit.session, "billing") ? {} : undefined),
+    },
     /** Domains are registered for someone, who is most likely the customer. */
     buyer: {
       query: GetBuyer,
@@ -162,40 +251,98 @@ export const Checkout = Html.component({
     },
     begun: {
       query: GetBegun,
-      args: ({ props }) =>
-        props.route.search.form === "signIn" ? { params: { realm: "customer" } as const } : undefined,
+      args: ({ props, reads: { visit } }) =>
+        visit.session === null && (props.route.search.form === "signIn" || visit.site.registration === "closed")
+          ? { params: { realm: "customer" } as const }
+          : undefined,
     },
     newcomer: { query: GetNewcomer, args: ({ props }) => (props.route.search.with === "elsewhere" ? {} : undefined) },
   },
 })
   .make({
     init: ($) =>
-      $.set({ said: null, begun: null, isByCode: false, isLeft: false }).run(
-        TakeOver.make({}).pipe(Command.map((begun) => Message.TakenOver({ begun }))),
-      ),
+      $.set({
+        said: null,
+        declined: null,
+        before: null,
+        registrant: null,
+        removed: null,
+        begun: null,
+        isByCode: false,
+        isLeft: false,
+      }).run(TakeOver.make({}).pipe(Command.map((begun) => Message.TakenOver({ begun })))),
+    subscriptions: ({ model: { removed } }) => [removed !== null && undone(removal, () => Message.TookBack())],
     update: {
-      Said: ($, { said }) => ({ ...$.model, said }),
-      Ordered: ($, { gateway, placed }) => {
+      Said: ($, { said }) => {
+        const next = { ...$.model, said };
+        const to = (form: "signIn" | "registrant") =>
+          $.set(next).run(Here.Checkout.push({ search: { form } }).pipe(Command.asNoop));
+        const remedy = remedyOf(said.failure);
+        return remedy === null
+          ? next
+          : Match.valueTags(remedy, {
+              SignIn: () => to("signIn"),
+              Registrant: () => to("registrant"),
+              Price: () => ({ ...next, before: said.total }),
+              Domain: ({ declined }) => ({ ...next, declined }),
+            });
+      },
+      Removed: ($, { removal: taken }) =>
+        $.set({ ...$.model, removed: taken })
+          .send(Basket, changing(taken.out))
+          .send(ToastProvider, undoable($.reads.words, removal, $.reads.texts.store.cart.removed(taken.name))),
+      TookBack: ($) => {
+        const { removed } = $.model;
+        const next = $.set({ ...$.model, removed: null });
+        return removed === null ? next : next.send(Basket, changing(removed.back));
+      },
+      Unreferred: ($) => $.send(Basket, changing(Change.Referred({ referral: null }))),
+      Changed: ($, { domains }) => $.send(Basket, changing(Change.Put({ items: [], domains }))).run(back),
+      Replaced: ($, { by, domain }) =>
+        $.send(
+          Basket,
+          changing(
+            Change.Replaced({
+              name: domain.name,
+              by: { ...domain, name: by, language: languageFor(domain.kind, by, domain.language) },
+            }),
+          ),
+        ),
+      Picked: ($, { who }) =>
+        who === "another"
+          ? $.run(Here.Checkout.push({ search: { form: "registrant" } }).pipe(Command.asNoop))
+          : who === "usual"
+            ? { ...$.model, registrant: null }
+            : $.model,
+      Named: ($, { registrant }) => $.set({ ...$.model, registrant }).run(back),
+      Ordered: ($, { placed, way }) => {
         const { visit } = $.reads;
         const { session, site } = visit;
         const { id, status } = placed.invoice;
         const next = $.set({ ...$.model, isLeft: true }).send(Basket, changing(Change.Ordered()));
-        return site.afterOrder === "payment" &&
-          gateway !== null &&
-          status === "unpaid" &&
-          (session === null || mayAccess(session, "billing"))
+        const isOpen = way !== null && status === "unpaid" && (session === null || mayAccess(session, "billing"));
+        if (isOpen && way.payMethodId !== null) {
+          return next.run(
+            PayOrder.make({ placed, way }).pipe(Command.map((payment) => Message.Led({ placed, to: null, payment }))),
+          );
+        }
+        return isOpen && site.afterOrder === "payment"
           ? next.run(
-              CheckOut.make({ params: { id }, payload: { gateway } }).pipe(
+              CheckOut.make({ params: { id }, payload: { gateway: way.gateway } }).pipe(
                 Command.match({
                   onSuccess: (checkout) =>
-                    Message.Led({ placed, to: checkout._tag === "Redirect" ? checkout.url.href : null }),
-                  onFailure: () => Message.Led({ placed, to: null }),
+                    Message.Led({
+                      placed,
+                      to: checkout._tag === "Redirect" ? checkout.url.href : null,
+                      payment: "none",
+                    }),
+                  onFailure: () => Message.Led({ placed, to: null, payment: "none" }),
                 }),
               ),
             )
-          : next.run(...arriving(visit, placed, null));
+          : next.run(...arriving(visit, placed, null, "none"));
       },
-      Led: ($, { placed, to }) => $.run(...arriving($.reads.visit, placed, to)),
+      Led: ($, { payment, placed, to }) => $.run(...arriving($.reads.visit, placed, to, payment)),
       Turned: ($, { isByCode }) => ({ ...$.model, isByCode }),
       // Who they are is known now, and the page goes on with whatever else was filled in.
       SignedIn: ($) => {
@@ -206,132 +353,221 @@ export const Checkout = Html.component({
           : next.run(PassOn.make({ begun: said.begun }).pipe(Command.map(() => Message.PassedOn())));
       },
       PassedOn: ($) => $.run(...again),
-      TakenOver: ($, { begun }) => ({ ...$.model, begun }),
+      TakenOver: ($, { begun }) => ({ ...$.model, begun, registrant: begun?.registrant ?? $.model.registrant }),
     },
-    view: (h, { begun, isByCode, isLeft, said }) => {
+    view: (h, { before, begun, declined, isByCode, isLeft, registrant, said }) => {
       const { basket, texts, visit, words } = h.reads;
       const { store, titles } = texts;
-      const { checkout: own } = store;
-      const { common } = words.messages;
+      const { cart, checkout: own, domain: domainTexts } = store;
+      const { format, messages } = words;
+      const { common, entrance } = messages;
       const { person, reading, session, site } = visit;
       const { contents, isRead } = basket;
-      const { search } = h.props.route;
+      const { domain: chosenDomain, form: front, with: by } = h.props.route.search;
+      const look = lookOf(reading);
+      const isStrange = said !== null && session === null;
+      // The first price stands until there is an answer for whoever fills in the form, also one that none can be told.
+      const quoted = isStrange && !AsyncResult.isInitial(h.queries.price) ? h.queries.price : h.queries.priced;
+      const isWaiting = h.queries.priced.waiting || (isStrange && h.queries.price.waiting);
+      const known = AsyncResult.value(quoted);
+      const quote = Option.getOrNull(Option.map(known, Struct.get("quote")));
+      const money = (amount: Amount) => (quote === null ? "" : format.money({ amount, currency: quote.currency }));
 
-      const signIn = () =>
-        Loaded(h, words, h.queries.begun, (now) =>
-          isByCode || now._tag === "SecondStep"
-            ? h.div.class("stack").children(
-                Steps(h, now, {
-                  purpose: "sign_in",
-                  email: "",
-                  back: here,
-                  lost: CustomerRoute.Recover.href({ search: { next: here } }),
-                  company: visit.site.companyName,
-                  entered: Message.SignedIn(),
-                }),
-                isByCode &&
-                  h.div(
-                    Button(h, {
-                      label: words.messages.entrance.signIn.withPassword,
-                      look: "text",
-                      onPress: Message.Turned({ isByCode: false }),
-                    }),
-                  ),
-              )
-            : h.div.class("stack").children(
-                PasswordStep(h, {
-                  props: { realm: "customer", back: here },
-                  onEmit: {
-                    Entered: () => Message.SignedIn(),
-                    CodeWanted: () => Message.Turned({ isByCode: true }),
-                  },
-                }),
-                Array.isReadonlyArrayNonEmpty(site.signInWith) && Elsewhere(h, { props: { next: here } }),
-                h.p(
-                  h.a
-                    .attr("href", CustomerRoute.SignInCode.href({ search: { next: here, for: "password" } }))
-                    .children(words.messages.entrance.signIn.reset),
-                ),
-              ),
+      const lines: ReadonlyArray<Line> = Array.map(linesIn(words, store, contents, Option.getOrNull(known)), (line) =>
+        declined !== null && line.key === declined.name
+          ? { ...line, amount: null, refusal: refusalText(declined.reason, messages) }
+          : line,
+      );
+      const refused = Array.filter(lines, ({ refusal }) => refusal !== null);
+
+      const stopped = said?.failure ?? null;
+      const remedy = remedyOf(stopped);
+      /** Why somebody was led to the place where an order gets what it needs. */
+      const asksFor = (what: Remedy["_tag"]) =>
+        stopped !== null && remedy?._tag === what && Wrong(h, explain(stopped, words));
+      const isRefused = Array.isReadonlyArrayNonEmpty(refused);
+
+      const who = registrant === null ? Option.none() : readRegistrant(registrant);
+
+      /** What it comes to, beside everything that is asked. */
+      const card = <C extends View.Children<typeof Message.Type>>(submission: Submission, label: string, ...above: C) =>
+        OrderSum(
+          h,
+          words,
+          store,
+          {
+            lines,
+            onRemove: (taken) => Message.Removed({ removal: taken }),
+            quote,
+            isWaiting,
+            referral:
+              contents.referral === null ? null : { code: contents.referral.code, removed: Message.Unreferred() },
+            toEdit: cartHref,
+          },
+          Option.match(AsyncResult.error(quoted), {
+            onNone: () => null,
+            onSome: (failure) => Wrong(h, explain(failure, words)),
+          }),
+          ...above,
+          remedy === null && Outcome(h, words, submission),
+          Submit(h, label, submission, "main", isRefused || isWaiting || quote === null),
         );
+      const payLabel = quote === null || quote.total === 0 ? own.orderFree : own.pay(money(quote.total));
+
+      /** What keeps the order from being placed, with what can take its place. */
+      const changes =
+        isRefused &&
+        h.div
+          .key("changes")
+          .class("stack")
+          .children(
+            ...Array.map(refused, ({ key, name, refusal, removal: taken }) =>
+              OrderPart(
+                h,
+                { title: Array.some(contents.domains, (one) => one.name === key) ? domainTexts.title : name },
+                Option.match(
+                  Array.findFirst(contents.domains, (one) => one.name === key),
+                  {
+                    onNone: () =>
+                      h.div
+                        .class("order-wrong stack")
+                        .children(
+                          h.p(refusal),
+                          taken !== null &&
+                            h.div(
+                              Button(h, { label: common.takeOut, onPress: Message.Removed({ removal: taken }) }).attr(
+                                "aria-label",
+                                cart.remove(taken.name),
+                              ),
+                            ),
+                        ),
+                    onSome: (domain) =>
+                      Replacement(h, {
+                        key: domain.name,
+                        props: { name: domain.name, reason: refusal ?? "" },
+                        onEmit: {
+                          Chosen: ({ name: chosen }) => Message.Replaced({ domain, by: chosen }),
+                          Removed: () =>
+                            Message.Removed({
+                              removal: taken ?? {
+                                name: domain.name,
+                                out: Change.DomainRemoved({ name: domain.name }),
+                                back: Change.Put({ items: [], domains: [domain] }),
+                              },
+                            }),
+                        },
+                      }),
+                  },
+                ),
+              ).key(key),
+            ),
+          );
+      const notice = isRefused
+        ? Wrong(h, own.stopped(format.count(refused.length)))
+        : before !== null && quote !== null && before !== quote.total
+          ? Wrong(h, own.repriced(money(before), money(quote.total)))
+          : null;
+
+      /** What the parts of every form need that depend on who fills it in. */
+      const domainPart = (forWhom: Pick<ForWhom, "usual">) =>
+        Array.isReadonlyArrayNonEmpty(contents.domains) &&
+        DomainPart(h, words, store, look, {
+          domains: contents.domains,
+          forWhom: { ...forWhom, other: Option.getOrNull(Option.map(who, nameOf)) },
+          hrefOf: (name) => CustomerRoute.Checkout.href({ search: { domain: name } }),
+          isPremium: (name) =>
+            Option.exists(
+              Option.flatMap(known, (all) => domainIn(all, name)),
+              ({ premium }) => premium,
+            ),
+          onPick: (picked) => Message.Picked({ who: picked }),
+          onYears: (domain, years) => Message.Changed({ domains: [{ ...domain, years }] }),
+        });
+
+      const subjectOf = (
+        { cart: priced, ids, quote: { promotion, total } }: Priced,
+        ways: ReadonlyArray<OrderWay>,
+      ) => ({
+        ids,
+        // A code that does not count for this order is no reason not to place it.
+        cart: promotion === null || promotion.refusal === null ? priced : { ...priced, promotion: null },
+        total,
+        referrer: contents.referral?.code ?? null,
+        registrant: Option.getOrNull(who),
+        ways,
+      });
+      const taxNote = (link: View.Content<typeof Message.Type>) =>
+        quote !== null && quote.awaitsTaxId && h.p.class("notice").children(own.awaitsTaxId, " ", link);
 
       /** What the form of an order is made of, once it is there. */
       const ordering = <C extends View.Content<typeof Message.Type, any>>(
-        view: (parts: { readonly quote: CartQuote; readonly ways: ReadonlyArray<WayToPay> }) => C,
+        view: (parts: { readonly priced: Priced; readonly ways: ReadonlyArray<OrderWay> }) => C,
       ) =>
-        Loaded(h, words, h.queries.quote, (quote) =>
-          Loaded(h, words, h.queries.gateways, (ways) => view({ quote, ways })),
+        Loaded(h, words, h.queries.priced, (first) =>
+          Loaded(h, words, h.queries.gateways, (gateways) =>
+            view({
+              priced: Option.getOrElse(known, () => first),
+              ways: orderWays(words, usableIn(h.queries.methods), gateways),
+            }),
+          ),
         );
-      const subjectOf = (cart: Cart, { total }: CartQuote) => ({
-        cart,
-        total,
-        referrer: contents.referral?.code ?? null,
-      });
-      const names = Array.map(contents.items, ({ name }) => name);
 
-      const ofCustomer = (reader: CustomerSession, cart: Cart, buyer: Known) => {
+      const ofCustomer = (reader: CustomerSession, buyer: Known) => {
         const mayKnow = mayAccess(reader, "profile");
-        const registrant = ownRegistrant(buyer);
-        const otherwise = registrantOf(buyer, reading.region);
-        return ordering(({ quote, ways }) =>
+        const usual = mayKnow ? Option.getOrNull(Option.map(ownRegistrant(buyer), nameOf)) : own.registrant.kept;
+        return ordering(({ priced, ways }) =>
           OrderForm(h, {
             props: {
               success: null,
-              subject: subjectOf(cart, quote),
-              initial: {
-                order: goingOn(
-                  beginningOrder(quote, ways, {
-                    gateway: reader.gateway,
-                    // Whoever does not see the account cannot say what it lacks either.
-                    registrant: cart.domains.length > 0 && mayKnow && Option.isNone(registrant) ? otherwise : null,
-                    site,
-                  }),
-                  begun,
-                ),
-              },
+              subject: subjectOf(priced, ways),
+              initial: { order: goingOn(beginningOrder(priced, ways, { gateway: reader.gateway, site }), begun) },
             },
             onEmit: {
-              Sent: ({ result, values }) => Message.Ordered({ placed: result, gateway: values.order.gateway }),
+              Sent: ({ result, values }) => Message.Ordered({ placed: result, way: wayIn(ways, values.order.way) }),
             },
             view: (form) => {
               const fields = Fields.of(h, words, form);
               const order = fields.cell("order");
+              const { submission } = form;
               return fields.beside(
-                OrderFields(h, words, texts, fields, order, {
-                  names,
-                  quote,
-                  ways,
-                  otherwise,
-                  usual: mayKnow
-                    ? Option.getOrNull(
-                        Option.map(registrant, (who) =>
-                          h.div.children(
-                            h.p(own.registrant.gets),
-                            WrittenAddress(h, {
-                              props: {
-                                address: who.address,
-                                names: Array.filter([nameOf(who), who.organization], String.isNonEmpty),
-                              },
-                            }),
-                          ),
-                        ),
-                      )
-                    : h.p(own.registrant.kept),
-                }),
-                Bill(h, words, texts, fields, order, {
-                  quote,
-                  quoted: h.queries.quote,
-                  site,
-                  submission: form.submission,
-                  note:
-                    quote.awaitsTaxId &&
-                    h.p
-                      .class("notice")
-                      .children(
-                        own.awaitsTaxId,
-                        " ",
-                        h.a.attr("href", CustomerRoute.Account.href()).children(own.toProfile),
-                      ),
+                h.div.class("stack").children(
+                  changes,
+                  OrderPart(
+                    h,
+                    {
+                      title: own.details,
+                      link: mayKnow ? { label: common.edit, href: CustomerRoute.Account.href() } : null,
+                    },
+                    Facts(h, [
+                      [titles.Account, reader.name],
+                      [entrance.signIn.email, reader.email],
+                    ]),
+                  ),
+                  ...OrderFields(h, words, texts, fields, order, {
+                    contents,
+                    priced,
+                    domains: domainPart({ usual }),
+                    ways,
+                  }),
+                ),
+                Saying(h, {
+                  props: {
+                    said: {
+                      stranger: null,
+                      email: "",
+                      begun: begunOf(order.value, form.known.order, registrant),
+                      failure: submission._tag === "Failed" ? submission.failure : null,
+                      total: priced.quote.total,
+                    },
+                  },
+                  onEmit: { Said: Message.Said },
+                  view: () =>
+                    card(
+                      submission,
+                      payLabel,
+                      taxNote(h.a.attr("href", CustomerRoute.Account.href()).children(own.toProfile)),
+                      Agreement(texts, fields, Form.at(order, "isAgreed"), site),
+                    ),
                 }),
               );
             },
@@ -339,208 +575,282 @@ export const Checkout = Html.component({
         );
       };
 
-      /** Draws the form of somebody new, which says who they are besides what everybody is asked. */
-      const drawn = <Whole extends { readonly account: OpeningWritten; readonly order: OrderWritten }>(
-        {
-          cart,
-          quote,
-          ways,
-        }: { readonly cart: Cart; readonly quote: CartQuote; readonly ways: ReadonlyArray<WayToPay> },
-        form: Fields.Parts<Whole>,
-        cells: {
-          readonly account: Form.Cell<OpeningWritten, Whole>;
-          readonly email: Form.Cell<string, Whole>;
-          readonly order: Form.Cell<OrderWritten, Whole>;
-          readonly password: Form.Cell<Redacted.Redacted, Whole> | null;
-        },
-        newcomer: Newcomer | null,
-      ) => {
-        const fields = Fields.of(h, words, form);
-        const { account, email, order, password } = cells;
-        return fields.beside(
-          h.div.class("stack stack-l").children(
-            AccountSection(h, words, texts, asking(visit, cart, order.value.registrant), fields, account, {
-              email,
-              password,
-              newcomer,
-            }),
-            OrderFields(h, words, texts, fields, order, {
-              names,
-              quote,
-              ways,
-              usual: h.p(own.registrant.above),
-              otherwise: registrantOf(
-                { ...account.value, company: account.value.company ?? "", email: email.value },
-                reading.region,
-              ),
-            }),
-          ),
-          Saying(h, {
+      const ofStranger = (newcomer: Newcomer | null) =>
+        ordering(({ priced, ways }) => {
+          const asked = asking(visit, contents, registrant);
+          const name = newcomer?.name ?? "";
+          return FirstOrderForm(h, {
             props: {
-              said: {
-                stranger: strangerOf(account.value),
-                begun: begunOf(order.value, form.known.order),
+              success: null,
+              subject: { ...subjectOf(priced, ways), isFromElsewhere: newcomer !== null },
+              initial: {
+                // The prices that they have seen are those that they pay.
+                account: { ...beginningOf(asked, name), currency: priced.quote.currency.code },
+                email: newcomer?.email ?? "",
+                order: beginningOrder(priced, ways, { site }),
               },
             },
-            onEmit: { Said: Message.Said },
-            view: () =>
-              Bill(h, words, texts, fields, order, {
-                quote,
-                quoted: said === null ? h.queries.quote : h.queries.price,
-                site,
-                submission: form.submission,
-                note: quote.awaitsTaxId && h.p.class("notice").children(own.awaitsTaxId),
-              }),
-          }),
-        );
-      };
-
-      const ofStranger = (cart: Cart, newcomer: Newcomer | null) =>
-        ordering(({ quote, ways }) => {
-          const price = Option.getOrElse(AsyncResult.value(h.queries.price), () => quote);
-          const subject = subjectOf(cart, price);
-          const order = beginningOrder(quote, ways, { registrant: null, site });
-          const parts = { cart, quote: price, ways };
-          const beginning = (name: string) => ({
-            ...beginningOf(asking(visit, cart), name),
-            // The prices that they have seen are those that they pay.
-            currency: quote.currency.code,
+            onEmit: {
+              Sent: ({ result, values }) => Message.Ordered({ placed: result, way: wayIn(ways, values.order.way) }),
+            },
+            view: (form) => {
+              const fields = Fields.of(h, words, form);
+              const { submission } = form;
+              const account = fields.cell("account");
+              const email = fields.cell("email");
+              const order = fields.cell("order");
+              return fields.beside(
+                h.div.class("stack").children(
+                  changes,
+                  ...AccountParts(h, words, texts, asked, fields, account, { email, newcomer }),
+                  ...OrderFields(h, words, texts, fields, order, {
+                    contents,
+                    priced,
+                    domains: domainPart({ usual: String.trim(account.value.name) || own.registrant.above }),
+                    ways,
+                  }),
+                ),
+                Saying(h, {
+                  props: {
+                    said: {
+                      stranger: strangerOf(account.value),
+                      email: email.value,
+                      begun: begunOf(order.value, form.known.order, registrant),
+                      failure: submission._tag === "Failed" ? submission.failure : null,
+                      total: priced.quote.total,
+                    },
+                  },
+                  onEmit: { Said: Message.Said },
+                  view: () =>
+                    card(
+                      submission,
+                      payLabel,
+                      quote !== null && quote.awaitsTaxId && h.p.class("notice").children(own.awaitsTaxId),
+                      Agreement(texts, fields, Form.at(order, "isAgreed"), site),
+                    ),
+                }),
+              );
+            },
           });
-          return newcomer === null
-            ? FirstOrderForm(h, {
-                key: "first",
-                props: {
-                  success: null,
-                  subject,
-                  initial: { account: beginning(""), email: "", password: Redacted.make(""), order },
-                },
-                onEmit: {
-                  Sent: ({ result, values }) => Message.Ordered({ placed: result, gateway: values.order.gateway }),
-                },
-                view: (form) =>
-                  drawn(
-                    parts,
-                    form,
-                    {
-                      account: Form.at(form.whole, "account"),
-                      email: Form.at(form.whole, "email"),
-                      order: Form.at(form.whole, "order"),
-                      password: Form.at(form.whole, "password"),
-                    },
-                    null,
-                  ),
-              })
-            : NewcomerOrderForm(h, {
-                key: "newcomer",
-                props: {
-                  success: null,
-                  subject,
-                  initial: { account: beginning(newcomer.name), email: newcomer.email ?? "", order },
-                },
-                onEmit: {
-                  Sent: ({ result, values }) => Message.Ordered({ placed: result, gateway: values.order.gateway }),
-                },
-                view: (form) =>
-                  drawn(
-                    parts,
-                    form,
-                    {
-                      account: Form.at(form.whole, "account"),
-                      email: Form.at(form.whole, "email"),
-                      order: Form.at(form.whole, "order"),
-                      password: null,
-                    },
-                    newcomer,
-                  ),
-              });
         });
 
-      const strangers = (cart: Cart) => {
-        if (site.registration === "closed") {
-          return h.div.class("stack").children(
-            h.p(own.strangersOnly),
-            h.div(
-              LinkButton(h, {
-                label: titles.SignIn,
-                look: "main",
-                href: CustomerRoute.Checkout.href({ search: { form: "signIn" } }),
-              }),
+      /** What stands there as long as nobody can order: what is to be done first, and beside it what is waiting. */
+      const waiting = <C extends View.Children<typeof Message.Type>>(...parts: C) =>
+        h.div.class("form-beside").children(
+          h.div
+            .class("stack")
+            .children(
+              ...parts,
+              OrderPart(
+                h,
+                { title: common.payMethods.method },
+                h.p.class("faint").children(session === null ? own.notSignedIn : own.notAllowed),
+              ),
             ),
-          );
-        }
-        if (search.with === "elsewhere") {
+          OrderSum(
+            h,
+            words,
+            store,
+            {
+              lines,
+              onRemove: (taken) => Message.Removed({ removal: taken }),
+              quote,
+              isWaiting,
+              toEdit: cartHref,
+            },
+            Button(h, { label: payLabel, isOff: true }),
+          ),
+        );
+
+      const signIn = (isOnlyWay: boolean) =>
+        waiting(
+          OrderPart(
+            h,
+            { title: titles.SignIn, link: isOnlyWay ? null : { label: own.withoutAccount, href: here } },
+            Loaded(h, words, h.queries.begun, (now) =>
+              isByCode || now._tag === "SecondStep"
+                ? h.div.class("stack").children(
+                    Steps(h, now, {
+                      purpose: "sign_in",
+                      email: said?.email ?? "",
+                      back: here,
+                      lost: CustomerRoute.Recover.href({ search: { next: here } }),
+                      company: site.companyName,
+                      entered: Message.SignedIn(),
+                    }),
+                    isByCode &&
+                      h.div(
+                        Button(h, {
+                          label: entrance.signIn.withPassword,
+                          look: "text",
+                          onPress: Message.Turned({ isByCode: false }),
+                        }),
+                      ),
+                  )
+                : h.div.class("stack").children(
+                    asksFor("SignIn"),
+                    PasswordStep(h, {
+                      props: { realm: "customer", back: null, email: said?.email ?? "" },
+                      onEmit: {
+                        Entered: () => Message.SignedIn(),
+                        CodeWanted: () => Message.Turned({ isByCode: true }),
+                      },
+                    }),
+                    Array.isReadonlyArrayNonEmpty(site.signInWith) && Elsewhere(h, { props: { next: here } }),
+                    h.p(
+                      h.a
+                        .attr("href", CustomerRoute.SignInCode.href({ search: { next: here, for: "password" } }))
+                        .children(entrance.signIn.reset),
+                    ),
+                  ),
+            ),
+          ),
+        );
+
+      const strangers = () => {
+        if (site.registration === "closed") return signIn(true);
+        if (by === "elsewhere") {
           return Option.match(AsyncResult.error(h.queries.newcomer), {
-            onNone: () => Loaded(h, words, h.queries.newcomer, (newcomer) => ofStranger(cart, newcomer)),
+            onNone: () => Loaded(h, words, h.queries.newcomer, (newcomer) => ofStranger(newcomer)),
             // It took them too long. They can go there again, or do without.
-            onSome: (failure) =>
-              h.div.class("stack").children(Wrong(h, explain(failure, words)), ofStranger(cart, null)),
+            onSome: (failure) => h.div.class("stack").children(Wrong(h, explain(failure, words)), ofStranger(null)),
           });
         }
         // Where an address has to be confirmed first, the account comes before the order.
         return site.verifyEmail
-          ? h.div.class("stack").children(
-              h.p(own.confirmedOnly),
-              h.div.class("row").children(
-                LinkButton(h, {
-                  label: titles.Register,
-                  look: "main",
-                  href: CustomerRoute.Register.href({ search: { next: here } }),
-                }),
-                LinkButton(h, {
-                  label: own.account.known,
-                  href: CustomerRoute.Checkout.href({ search: { form: "signIn" } }),
-                }),
-              ),
-            )
-          : ofStranger(cart, null);
-      };
-
-      const order = (cart: Cart) => {
-        if (session === null) {
-          return person === null
-            ? strangers(cart)
-            : h.div.class("stack").children(
-                h.p(own.noAccount),
+          ? waiting(
+              OrderPart(
+                h,
+                { title: own.details, link: { label: common.signIn, href: signingIn } },
+                h.p(own.confirmedOnly),
                 h.div(
                   LinkButton(h, {
-                    label: titles.Accounts,
+                    label: titles.Register,
                     look: "main",
-                    href: CustomerRoute.Accounts.href({ search: { next: here } }),
+                    href: CustomerRoute.Register.href({ search: { next: here } }),
                   }),
+                ),
+              ),
+            )
+          : ofStranger(null);
+      };
+
+      const isSigningIn = front === "signIn" && session === null && site.registration !== "closed";
+      const order = () => {
+        if (session === null) {
+          return person === null
+            ? h.div.children(
+                // What was filled in stays there, and is seen again by whoever goes back.
+                h.div
+                  .key("form")
+                  .attr("hidden", isSigningIn ? "" : undefined)
+                  .children(strangers()),
+                isSigningIn && h.div.key("signIn").children(signIn(false)),
+              )
+            : waiting(
+                OrderPart(
+                  h,
+                  { title: own.details },
+                  h.p(own.noAccount),
+                  h.div(
+                    LinkButton(h, {
+                      label: titles.Accounts,
+                      look: "main",
+                      href: CustomerRoute.Accounts.href({ search: { next: here } }),
+                    }),
+                  ),
                 ),
               );
         }
-        if (!mayAccess(session, "orders")) return h.p.class("notice").children(own.notAllowed);
-        return Array.isReadonlyArrayNonEmpty(cart.domains) && mayAccess(session, "profile")
-          ? Loaded(h, words, h.queries.buyer, (buyer) => ofCustomer(session, cart, buyer))
-          : ofCustomer(session, cart, session);
+        if (!mayAccess(session, "orders")) return waiting();
+        return Array.isReadonlyArrayNonEmpty(contents.domains) && mayAccess(session, "profile")
+          ? Loaded(h, words, h.queries.buyer, (buyer) => ofCustomer(session, buyer))
+          : ofCustomer(session, session);
       };
 
+      const isEmpty = isRead && !isLeft && countOf(contents) === 0;
       const content = () => {
-        if (isLeft || !isRead) return h.p.class("loading").attr("role", "status").children(common.loading);
-        if (countOf(contents) === 0) return Empty(h, store);
+        if (isLeft || !isRead) return Arriving(h, words);
+        if (isEmpty) return Empty(h, store);
         return Result.match(cartOf(contents), {
           onFailure: (problem) =>
             h.div
               .class("stack")
               .children(
-                Wrong(h, Match.valueTags(problem, common.problem(words.format))),
-                h.div(LinkButton(h, { label: own.toCart, href: CustomerRoute.Cart.href() })),
+                Wrong(h, Match.valueTags(problem, common.problem(format))),
+                h.div(LinkButton(h, { label: own.toCart, href: cartHref })),
               ),
           onSuccess: order,
         });
       };
 
-      const isSigningIn = search.form === "signIn" && session === null;
+      const registrantForm = () => {
+        const buyer = Option.getOrNull(AsyncResult.value(h.queries.buyer));
+        const proposed = registrantOf(
+          buyer ?? { name: session?.name ?? "", email: session?.email ?? said?.email ?? "" },
+          reading.region,
+        );
+        return RegistrantForm(h, {
+          props: { success: null, subject: null, initial: registrant ?? proposed },
+          onEmit: { Sent: ({ values }) => Message.Named({ registrant: values }) },
+          view: (form) => {
+            const fields = Fields.of(h, words, form);
+            return fields.form(
+              asksFor("Registrant"),
+              h.div.class("order-fields").children(RegistrantFields(h, words, fields, form.whole)),
+              fields.finish(common.save, here),
+            );
+          },
+        });
+      };
+
+      const domainForm = (domain: KeptDomain) =>
+        DomainForm(h, {
+          key: domain.name,
+          props: { subject: look, initial: filled(domain) },
+          onEmit: {
+            // The time is chosen beside it, perhaps while the form was open.
+            Sent: ({ result }) =>
+              Message.Changed({ domains: Array.map(result.domains, (one) => ({ ...one, years: domain.years })) }),
+          },
+          view: (form) => {
+            const fields = Fields.of(h, words, form);
+            return fields.form(
+              TermFields(h, words, store, fields, look, {
+                kind: domain.kind,
+                name: domain.name,
+                years: null,
+                authCode: fields.cell("authCode"),
+                language: fields.cell("language"),
+              }),
+              ExtraFields(h, words, store, fields, look, { name: domain.name, extras: fields.cell("extras") }),
+              fields.lines(fields.cell("nameservers"), {
+                label: domainTexts.nameservers,
+                hint: domainTexts.nameserversHint,
+              }),
+              fields.finish(common.save, here),
+            );
+          },
+        });
+
+      const opened = Array.findFirst(contents.domains, ({ name }) => name === chosenDomain);
       return Page(h, {
         props: { title: titles.Checkout, isPrivate: true },
         view: (page) =>
           h.section.class("stack stack-l").children(
-            page.title(h.h1),
+            h.div.class("stack").children(page.title(h.h1), !isEmpty && OrderStages(h, store, "checkout")),
+            !isEmpty && !isLeft && notice,
             content(),
             Front(h, {
-              props: { title: isSigningIn ? titles.SignIn : null, name: "form" },
-              slots: { form: isSigningIn ? signIn() : null },
+              props: { title: front === "registrant" ? own.registrant.title : null, name: "form" },
+              slots: { form: front === "registrant" ? registrantForm() : null },
+            }),
+            Front(h, {
+              props: {
+                title: Option.getOrNull(Option.map(opened, ({ name }) => format.host(name))),
+                name: "domain",
+              },
+              slots: { form: Option.getOrNull(Option.map(opened, domainForm)) },
             }),
           ),
       });
@@ -548,14 +858,18 @@ export const Checkout = Html.component({
   })
   .pipe(
     Component.provide([
-      QuoteCart.layer,
+      PriceBasket.layer,
+      ListExtensions.layer,
+      Trial.layer,
       GetBuyer.layer,
       ListGateways.layer,
+      ListPayMethods.layer,
       GetNewcomer.layer,
       GetBegun.layer,
       PlaceOrder.layer,
       PlaceFirstOrder.layer,
-      PlaceNewcomerOrder.layer,
+      NameRegistrant.layer,
+      PayOrder.layer,
       CheckOut.layer,
       PassOn.layer,
       TakeOver.layer,

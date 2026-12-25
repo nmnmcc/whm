@@ -346,7 +346,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
       const parts = yield* asked(() => page.locator("main .empty").count());
       assert.strictEqual(parts, 4, "every part of the first page keeps its place");
       assert.strictEqual(yield* asked(() => page.locator(outstanding).count()), 1);
-      const leads = Effect.forEach(["/services", "/domains", "/tickets", "/cart", "/checkout"], (address) =>
+      const leads = Effect.forEach(["/services", "/domains", "/tickets"], (address) =>
         Effect.gen(function* () {
           yield* go(page, address);
           yield* asked(() => page.locator("body:not(:has(.loading)) main .empty").waitFor());
@@ -358,8 +358,6 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
         ["/services", "/store"],
         ["/domains", "/domain-search"],
         ["/tickets", "/tickets/new"],
-        ["/cart", "/domain-search", "/store"],
-        ["/checkout", "/domain-search", "/store"],
       ]);
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
