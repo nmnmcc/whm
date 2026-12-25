@@ -473,14 +473,19 @@ const keepRest = Effect.fnUntraced(function* (entered: Transaction, rest: Amount
   if (asCredit) yield* grant(rest, { _tag: "Received", payment: name }, entered.id);
 });
 
+/** What an invoice gets of some money: so much, or else what is left to pay of it, as far as the money goes. */
+export interface Share {
+  readonly id: InvoiceId;
+  readonly amount?: Amount.Amount;
+}
+
 /**
- * Books a payment for several invoices, or for none. Each gets what there is
- * left to pay for it, one after the other, until the money is used up. The
- * rest becomes credit, or is only noted. Answers with nothing if the payment
- * was known already.
+ * Books a payment for several invoices, or for none, one after the other. What
+ * none of them gets becomes credit, or is only noted. Answers with nothing if
+ * the payment was known already.
  */
 export const distribute = Effect.fn("Ledger.distribute")(function* (
-  invoices: ReadonlyArray<InvoiceId>,
+  shares: ReadonlyArray<Share>,
   payment: Payment,
   asCredit: boolean,
 ) {
@@ -488,9 +493,11 @@ export const distribute = Effect.fn("Ledger.distribute")(function* (
   if (yield* isKnown(payment.gateway, payment.reference)) return Option.none();
   const entered = yield* enter(payment);
   let rest = payment.amount;
-  for (const id of invoices) {
+  for (const { amount, id } of shares) {
     const invoice = yield* invoiceOf(id);
-    const part = invoice.status === "unpaid" ? Amount.min(rest, balanceOf(invoice)) : Amount.zero;
+    const most = invoice.status === "unpaid" ? Amount.min(rest, balanceOf(invoice)) : Amount.zero;
+    const part = amount ?? most;
+    if (part > most) return yield* refuse("amount_exceeds_balance");
     if (part === 0) continue;
     yield* give(entered, invoice, part);
     rest = Amount.subtract(rest, part);

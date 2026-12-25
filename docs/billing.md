@@ -853,6 +853,44 @@ provider says that it failed, the customer gets a mail as well and everything go
 last day, everything goes on as well, and the log says so. A service that was suspended before runs again only when the money
 is there.
 
+### Transfers that your bank tells of
+
+wsctl reads the statements that your bank lets you download: open **Billing → Payments → Bank payments** and choose **Upload
+statement**. It takes the formats CAMT.052, CAMT.053 and CAMT.054 of ISO 20022, MT940 of SWIFT, and tables in CSV, up to 10
+MB. Before anything is kept you see which account and which days the file is about, how many payments are new, and how many
+were imported before. So the days of two files may overlap. What went out of the account is only counted and never kept, as
+your wages and your rent are nobody's business in billing.
+
+Choose one of the first formats if your bank has them, as they say all of themselves. A table has other columns at every bank, so
+wsctl guesses from their names and from what is in them what each one means, and shows it with an example:
+
+- A payment needs a date and an amount. The amount can have its sign, a column beside it can say whether money came or went, or
+  what came and what went have a column each. Several columns can be parts of the text.
+- The number of your account and its currency are asked for unless the file says them.
+- Whatever you change shows at once how many payments are found. Look at the period above all: days such as 05/12/2026 can be
+  read in two ways.
+- wsctl remembers it for the next file with the same columns.
+
+Keep to one format for each account. Two files of different formats tell of the same payment in different words, so that it would
+come twice.
+
+**Record as** is the way to pay under which the payments get into the books. With automatic matching, a payment is booked at once
+if all three agree: its text names unpaid invoices, whoever paid is their customer, and the amount is what is left to pay of them.
+All others wait under **Unmatched**:
+
+1. Tick the payment. The invoices that its text names are ticked beside it already.
+2. Tick what else it is for. The search finds unpaid invoices by their number, customer or amount, and with a customer also
+   their drafts and their credit. Each invoice gets what it needs as long as there is money left, and you can change how much.
+3. If there is too little, choose what becomes of the difference: **Waive** takes it back with a credit note, and **Leave unpaid**
+   leaves the invoice open. What no invoice gets becomes credit of the customer.
+4. Look at the effects, such as a service that runs again, and choose **Match**. The customer gets the receipt as for any payment.
+
+A draft that gets some of the money is issued by that. With **Remember payer**, wsctl knows from then on that money from this
+account is from this customer, whatever the name of the account is. Several payments in one currency can be ticked at once.
+
+Money that is from no customer, such as a refund from the tax office, is out of the way with **Ignore**, and comes back with
+**Reopen**. A matched payment leads to its page. If it is taken out of the books there, the money waits here again.
+
 ### What is owed at a glance
 
 **Billing → Invoices** has its parts below the title: **All**, **Unpaid**, **Overdue**, **On hold** and **Drafts**, each with how

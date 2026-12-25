@@ -76,6 +76,7 @@ const shape: Readonly<Record<Shape, string>> = {
   some_recipient: "Aucun destinataire choisi",
   some_report: "Aucun rapport ni export choisi",
   some_text: "Texte obligatoire",
+  statement_columns: "Colonnes de date et de montant obligatoires",
   termination_after_suspension: "Suppression avant la suspension",
   terms_accepted: "Conditions générales non acceptées",
   ticket_number: "Numéro de la demande, tel qu’il figure dans les e-mails",

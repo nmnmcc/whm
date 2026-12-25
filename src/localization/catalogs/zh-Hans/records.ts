@@ -54,6 +54,7 @@ export const invoice: Messages["invoice"] = {
   replaced: "已由另一张账单替换",
   paidLate: "付款逾期",
   neverPaid: "未付款",
+  waived: "余额免付",
   serviceEnds: "服务不再继续",
   handedOver: "已转移给其他客户",
   paused: "服务暂停期间不计费",
@@ -226,6 +227,9 @@ export const activity: Messages["activity"] = (format) => ({
   MoneyReturned: ({ amount, reference }) => `退还付款 ${reference} 中不对应账单的 ${format.money(amount)}`,
   MoneyStruck: ({ amount, reference }) => `从账目中撤销交易 ${reference} 的 ${format.money(amount)}`,
   TransactionEdited: ({ reference }) => `编辑交易 ${reference}`,
+  BankStatementRead: ({ account, count }) => `导入 ${account} 的银行对账单：${format.number(count)} 笔新到账`,
+  BankEntriesIgnored: ({ count }) => `忽略 ${format.number(count)} 笔银行到账`,
+  BankEntriesReopened: ({ count }) => `重新打开 ${format.number(count)} 笔银行到账`,
   InvoicesGathered: ({ amount, invoices }) => `将 ${invoices} 合并为一笔 ${format.money(amount)} 的付款`,
   PaymentLinkMade: ({ amount, invoices, recipient, until }) =>
     recipient === null

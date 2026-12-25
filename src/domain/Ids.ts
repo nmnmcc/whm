@@ -336,6 +336,12 @@ export type TldPriceId = typeof TldPriceId.Type;
 export const TldFeeId = id().pipe(Schema.brand("TldFeeId"));
 export type TldFeeId = typeof TldFeeId.Type;
 
+export const BankAccountId = id().pipe(Schema.brand("BankAccountId"));
+export type BankAccountId = typeof BankAccountId.Type;
+
+export const BankEntryId = id().pipe(Schema.brand("BankEntryId"));
+export type BankEntryId = typeof BankEntryId.Type;
+
 export const TransactionId = id().pipe(Schema.brand("TransactionId"));
 export type TransactionId = typeof TransactionId.Type;
 

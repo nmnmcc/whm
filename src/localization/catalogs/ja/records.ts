@@ -54,6 +54,7 @@ export const invoice: Messages["invoice"] = {
   replaced: "別の請求書への差し替え",
   paidLate: "お支払いの遅延",
   neverPaid: "未入金",
+  waived: "残額の免除",
   serviceEnds: "サービスの終了",
   handedOver: "別のお客様への移管",
   paused: "停止期間中は請求しないため",
@@ -229,6 +230,9 @@ export const activity: Messages["activity"] = (format) => ({
   MoneyReturned: ({ amount, reference }) => `入金 ${reference} のうち請求書のない ${format.money(amount)} を返金`,
   MoneyStruck: ({ amount, reference }) => `入出金 ${reference} の ${format.money(amount)} の記録を取消`,
   TransactionEdited: ({ reference }) => `入出金 ${reference} を編集`,
+  BankStatementRead: ({ account, count }) => `${account} の銀行明細を取り込み（新しい入金 ${format.number(count)} 件）`,
+  BankEntriesIgnored: ({ count }) => `銀行の入金 ${format.number(count)} 件を対象外に設定`,
+  BankEntriesReopened: ({ count }) => `銀行の入金 ${format.number(count)} 件を未照合に戻す`,
   InvoicesGathered: ({ amount, invoices }) => `${invoices} を ${format.money(amount)} の 1 回払いに統合`,
   PaymentLinkMade: ({ amount, invoices, recipient, until }) =>
     recipient === null

@@ -268,7 +268,7 @@ const all: ReadonlyArray<Section> = [
     icon: "invoice",
     pages: [
       page("Invoices", StaffRoute.Invoices),
-      { ...page("Transactions", StaffRoute.Transactions), group: "payments" },
+      pages("payments", entry("Transactions", StaffRoute.Transactions), entry("BankEntries", StaffRoute.BankEntries)),
       pages("balances", entry("Balances", StaffRoute.Balances), entry("Corrections", StaffRoute.Corrections)),
       page("Billables", StaffRoute.Billables),
       page("Disputes", StaffRoute.Disputes),
