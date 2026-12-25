@@ -14,6 +14,7 @@ import type { PictureUse, PictureView } from "#domain/Pictures";
 
 import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
+import { isLatest } from "./Notes.ts";
 
 interface Source {
   readonly of: PictureUse;
@@ -43,6 +44,7 @@ const {
   quotes,
   settingDrafts,
   settings,
+  staffNoteVersions,
   ticketDrafts,
   ticketFees,
   ticketPlans,
@@ -98,6 +100,13 @@ export const sources: ReadonlyArray<Source> = [
     where: eq(projectMessages.isStaff, true),
   },
   { of: "customer", table: customerNotes, record: customerNotes.customerId, text: customerNotes.text },
+  {
+    of: "note",
+    table: staffNoteVersions,
+    record: staffNoteVersions.noteId,
+    text: staffNoteVersions.text,
+    where: isLatest,
+  },
   { of: "settings", table: settings, record: settings.key, text: settings.value },
   { of: "settings", table: settingDrafts, record: settingDrafts.rule, text: settingDrafts.value },
 ];

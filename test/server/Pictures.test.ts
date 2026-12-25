@@ -12,11 +12,12 @@ import * as Attachments from "#server/Attachments";
 import * as Categories from "#server/Categories";
 import * as tables from "#server/database/schema/index";
 import * as Files from "#server/http/Files";
+import * as Notes from "#server/Notes";
 import { inquiry, operation } from "#server/Operation";
 import * as Pictures from "#server/Pictures";
 import { sources } from "#server/PictureUses";
 
-import { answerOf, upload } from "../support/desk.ts";
+import { addAdmin, answerOf, asAdmin, upload } from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
 /** The beginning of a PNG, which says how large the picture is. */
@@ -158,6 +159,26 @@ layer(World.layer, { buildPerTest: true })("The pictures of the operator", (test
     }),
   );
 
+  test.effect("are used by a note as long as its latest version shows them", () =>
+    Effect.gen(function* () {
+      const shown = yield* add(png(640, 480));
+      const note = {
+        title: "Rack",
+        text: markOf({ id: shown, name: "server.png" }),
+        reader: { _tag: "Everyone" },
+        readersChange: false,
+        pinned: false,
+        about: null,
+      } as const;
+      const author = yield* addAdmin("Ada");
+      const id = yield* operation(Notes.add(note)).pipe(asAdmin(author));
+      assert.deepStrictEqual((yield* only).uses, [{ of: "note", count: 1 }]);
+      assert.strictEqual(yield* answerOf(operation(Pictures.removeUnused(shown))), "picture_used");
+      yield* operation(Notes.edit(id, { ...note, text: "Gone." })).pipe(asAdmin(author));
+      assert.deepStrictEqual((yield* only).uses, []);
+    }),
+  );
+
   test.effect("are found by their names and in every order", () =>
     Effect.gen(function* () {
       yield* Effect.forEach([png(1, 1, "Office.png"), gif, png(2, 2, "Data centre.png")], add);
@@ -176,10 +197,10 @@ layer(World.layer, { buildPerTest: true })("The pictures of the operator", (test
   test("count in every text that is drawn with pictures", () => {
     /** Texts called so that are shown as they are, or drawn with nothing but links, or no longer change. */
     const plain = String.split(
-      `api_keys.description bank_entries.text billables.description board_notes.text calendar_events.text
+      `api_keys.description bank_entries.text billables.description calendar_events.text
       departments.description domain_notices.message downloads.body email_logs.body email_logs.message field_values.value
       fields.description incoming_mails.message invoice_items.description kept_calls.answer mail_filters.value
-      mail_templates.message notebooks.text option_groups.description payment_links.note payout_requests.note
+      mail_templates.message option_groups.description payment_links.note payout_requests.note
       product_traits.value product_versions.value project_messages.answer projects.draft quote_items.description
       quote_items.details setting_versions.note setting_versions.value template_versions.draft
       ticket_fees.description time_entries.note todos.text transactions.note`,

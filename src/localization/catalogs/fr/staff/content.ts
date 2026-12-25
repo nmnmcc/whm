@@ -187,6 +187,12 @@ export const content: StaffTexts["content"] = {
           many: `notes sur ${count.text} de clients`,
           other: `notes sur ${count.text} clients`,
         }),
+      note: (count) =>
+        plural(count, {
+          one: `${count.text} note`,
+          many: `${count.text} de notes`,
+          other: `${count.text} notes`,
+        }),
       settings: (count) =>
         plural(count, {
           one: `${count.text} paramètre`,
