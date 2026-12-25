@@ -4,6 +4,7 @@ import { Route } from "effect/ui";
 
 import { CustomerFilter } from "#domain/Accounts";
 import { AffiliateFilter } from "#domain/Affiliates";
+import { BankEntryFilter } from "#domain/BankEntries";
 import { BillableFilter } from "#domain/Billables";
 import { BooksEntryFilter, BooksYearFilter } from "#domain/Books";
 import { EntryKind } from "#domain/Calendar";
@@ -276,7 +277,10 @@ export const StaffRoute = Route.union({
   Customer: Route.make("/admin/customers/:id", {
     params: { id: CustomerId },
     search: {
-      form: Schema.optionalKey(Schema.Literals(["due", "call", "erase"])),
+      /** With `look` and `act` there is how staff get into the account, to see it or to change something. */
+      form: Schema.optionalKey(Schema.Literals(["due", "call", "erase", "look", "act"])),
+      /** The member as whom they do. */
+      as: Schema.optionalKey(ContactId),
     },
   }),
   MergeCustomers: Route.make("/admin/customers/:id/merge", {
@@ -483,6 +487,14 @@ export const StaffRoute = Route.union({
   }),
   Corrections: Route.make("/admin/corrections", { search: StaffCorrectionFilter.fields }),
   Transactions: Route.make("/admin/transactions", { search: { ...TransactionFilter.fields, edit: asked } }),
+  BankEntries: Route.make("/admin/transactions/bank", {
+    search: {
+      ...BankEntryFilter.fields,
+      /** What somebody looks for among that for which the money can be. */
+      find: Schema.optionalKey(OptionalLine),
+      do: Schema.optionalKey(Schema.Literal("upload")),
+    },
+  }),
   NewTransaction: Route.make("/admin/customers/:id/new-transaction", {
     params: { id: CustomerId },
     search: {
@@ -1059,6 +1071,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Invoice: "billing",
   Corrections: "billing",
   Transactions: "billing",
+  BankEntries: "billing",
   NewTransaction: "billing",
   Transaction: "billing",
   Disputes: "billing.disputes",

@@ -19,7 +19,7 @@ import { AnnouncementId, ArticleId, CategoryId, DownloadId, NetworkIssueId, Pict
 import { Language } from "../Language.ts";
 import { IssueNotice, NetworkIssuePage, NetworkIssueView, NetworkServer } from "../NetworkIssues.ts";
 import { Page } from "../Page.ts";
-import { VisitorAccess } from "./Access.ts";
+import { VisitorAccess, WhileLooking } from "./Access.ts";
 import { Download } from "./Files.ts";
 
 const error = [Refused, NotFound];
@@ -69,11 +69,14 @@ export class ContentApi extends HttpApiGroup.make("content")
     HttpApiEndpoint.post("missed", "/missed-searches", {
       payload: Schema.Struct({ ...query, search: Wanted }),
       error,
-    }),
+    }).annotate(WhileLooking, true),
     /** An article of the knowledge base. */
     HttpApiEndpoint.get("article", "/articles/:id", { params: article, query, success: ArticleView, error: guarded }),
     /** Counts that somebody has read an article. */
-    HttpApiEndpoint.post("countView", "/articles/:id/views", { params: article, error: guarded }),
+    HttpApiEndpoint.post("countView", "/articles/:id/views", { params: article, error: guarded }).annotate(
+      WhileLooking,
+      true,
+    ),
     /** Says whether an article helped. */
     HttpApiEndpoint.post("vote", "/articles/:id/votes", {
       params: article,

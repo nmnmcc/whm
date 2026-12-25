@@ -54,6 +54,7 @@ export const invoice: Messages["invoice"] = {
   replaced: "已由另一張帳單替換",
   paidLate: "付款逾期",
   neverPaid: "未付款",
+  waived: "餘額免付",
   serviceEnds: "服務不再繼續",
   handedOver: "已轉移給其他客戶",
   paused: "服務暫停期間不計費",
@@ -226,6 +227,9 @@ export const activity: Messages["activity"] = (format) => ({
   MoneyReturned: ({ amount, reference }) => `退還付款 ${reference} 中不對應帳單的 ${format.money(amount)}`,
   MoneyStruck: ({ amount, reference }) => `從帳目中撤銷交易 ${reference} 的 ${format.money(amount)}`,
   TransactionEdited: ({ reference }) => `編輯交易 ${reference}`,
+  BankStatementRead: ({ account, count }) => `匯入 ${account} 的銀行對帳單：${format.number(count)} 筆新入帳`,
+  BankEntriesIgnored: ({ count }) => `忽略 ${format.number(count)} 筆銀行入帳`,
+  BankEntriesReopened: ({ count }) => `重新開啟 ${format.number(count)} 筆銀行入帳`,
   InvoicesGathered: ({ amount, invoices }) => `將 ${invoices} 合併為一筆 ${format.money(amount)} 的付款`,
   PaymentLinkMade: ({ amount, invoices, recipient, until }) =>
     recipient === null
@@ -511,9 +515,12 @@ export const activity: Messages["activity"] = (format) => ({
   PhoneCodeHeard: () => "通話驗證碼正確",
   EntryLinksAllowed: ({ on }) => (on ? "允許登入連結" : "不再允許登入連結"),
   MailsSwitched: ({ on }) => (on ? "恢復郵件寄送" : "停止郵件寄送"),
-  MailReturned: ({ reason, recipient, subject }) => `寄往 ${recipient} 的郵件「${subject}」被退回：${reason}`,
+  MailReturned: ({ reason, recipient }) => `寄往 ${recipient} 的郵件被退回：${reason}`,
   VisitorBlocked: ({ network }) => `暫時禁止從 ${network} 登入員工後台：失敗次數過多`,
-  ActingBegun: () => "開始代客戶操作",
+  ErrandBegun: ({ as, mayChange, minutes, reason }) => {
+    const errand = `以 ${as} 的身分開啟帳戶（${format.minutes(minutes)}，${mayChange ? "可編輯" : "唯讀"}）`;
+    return reason === "" ? errand : `${errand}：${reason}`;
+  },
   TodoAdded: ({ todo }) => `新增待辦事項「${todo}」`,
   TodoEdited: ({ todo }) => `修改待辦事項「${todo}」`,
   TodoHanded: ({ from, to, todo }) => {

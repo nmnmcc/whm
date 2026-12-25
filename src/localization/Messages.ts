@@ -174,6 +174,8 @@ export interface InvoiceWords {
   readonly replaced: string;
   readonly paidLate: string;
   readonly neverPaid: string;
+  /** Why a small rest need not be paid. */
+  readonly waived: string;
   readonly serviceEnds: string;
   readonly handedOver: string;
   /** What was billed for the time of a service that stands still now. */

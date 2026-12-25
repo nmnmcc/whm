@@ -2,7 +2,9 @@
 import { eq } from "drizzle-orm";
 import { Array, DateTime, Effect, Predicate, type Redacted, Ref, Schema, Stream, String, Struct } from "effect";
 
+import type { CustomerSession } from "#domain/Access";
 import { contactName } from "#domain/Accounts";
+import type { ErrandRequest } from "#domain/Errands";
 import { Refused } from "#domain/Errors";
 import {
   type AdminId,
@@ -21,6 +23,7 @@ import { Actor, type ActorKind, inPerson } from "#server/Actor";
 import type { Upload } from "#server/Attachments";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
+import * as Errands from "#server/Errands";
 import * as Filing from "#server/Filing";
 import { first, inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Sessions from "#server/Sessions";
@@ -37,11 +40,39 @@ export const ip = "192.0.2.1";
 export const as = (actor: ActorKind) => Effect.provideService(Actor, actor);
 export const asAdmin = (id: AdminId) => as(inPerson(id, ip));
 
-/** Signs an administrator in, who acts for a customer from there. Answers what their browser has for the account. */
-export const actFor = Effect.fnUntraced(function* (customerId: CustomerId, id: AdminId) {
+const looking: ErrandRequest = { as: null, mayChange: false, minutes: 30, reason: "" };
+
+/**
+ * An administrator goes on an errand in the account of a customer from where they are signed in, to look as its owner
+ * does unless something else is said. Answers what their browser has for the account.
+ */
+export const goInto = (
+  customerId: CustomerId,
+  id: AdminId,
+  here: Redacted.Redacted,
+  how: Partial<ErrandRequest> = {},
+) => World.onAccount(customerId, Errands.begin({ ...looking, ...how }, id, here));
+
+/** The same for one who signs in for that. */
+export const actFor = Effect.fnUntraced(function* (
+  customerId: CustomerId,
+  id: AdminId,
+  how: Partial<ErrandRequest> = {},
+) {
   const here = yield* operation(Sessions.begin({ _tag: "Admin", id }, ["password"]));
-  return yield* World.onAccount(customerId, Sessions.act({ id }, here)).pipe(asAdmin(id));
+  return yield* goInto(customerId, id, here, how).pipe(asAdmin(id));
 });
+
+/** Does something in the account that an administrator is in, for its customer. */
+export const doingIn = <A, E, R>({ errand, id }: CustomerSession, effect: Effect.Effect<A, E, R>) =>
+  errand === null
+    ? Effect.die("Nobody is in the account for its customer")
+    : World.onAccount(id, effect).pipe(
+        as({
+          ...inPerson(errand.staff.id, ip),
+          errand: { id: errand.id, contactId: null, mayChange: errand.mayChange },
+        }),
+      );
 
 export const addDepartment = (name: string, values: Partial<DepartmentInput> = {}) =>
   operation(
@@ -101,6 +132,27 @@ export const addAdmin = (
       return id;
     }),
   );
+
+/** Somebody of the staff who may do only this. */
+export const addColleague = (
+  name: string,
+  permissions: ReadonlyArray<Permission>,
+  departments: ReadonlyArray<DepartmentId> = [],
+  values: Partial<typeof tables.admins.$inferInsert> = {},
+) =>
+  Effect.gen(function* () {
+    const id = yield* addAdmin(name, departments, values);
+    const { roleId } = yield* Database.use(({ read }) => known(read.query.admins.findFirst({ where: { id } })));
+    yield* operation(
+      Writer.use((writer) =>
+        writer
+          .update(tables.roles)
+          .set({ permissions: [...permissions] })
+          .where(eq(tables.roles.id, roleId)),
+      ),
+    );
+    return id;
+  });
 
 export const addContact = (customerId: CustomerId, values: Partial<typeof tables.contacts.$inferInsert>) =>
   operation(

@@ -146,7 +146,7 @@ export const customers: StaffTexts["customers"] = {
     consequence: "客户也不再可见；无法撤销",
   },
   customer: {
-    act: "代客户操作",
+    act: "以客户身份查看",
     write: "写邮件",
     about: "客户信息",
     due: (name: string) => `到期日：${name}`,
@@ -169,6 +169,18 @@ export const customers: StaffTexts["customers"] = {
       mails: "所有邮件",
       activities: "所有活动",
     },
+  },
+  /** Into the account of a customer for a while. */
+  errand: {
+    who: "身份",
+    access: "权限",
+    readOnly: "只读",
+    mayChange: "可编辑",
+    time: "时长",
+    minutes: "分钟",
+    reason: "原因",
+    reasonHint: "工单编号或简短说明，客户可见",
+    open: "打开",
   },
   terms: {
     title: "约定条款",
@@ -301,7 +313,7 @@ export const customers: StaffTexts["customers"] = {
     shared: "同时属于两个账户",
     submit: "拆分账户",
     question: (name: string) => `拆分出 ${name} 的账户`,
-    consequence: "所有内容回到原账户，新内容归入所属账户",
+    consequence: "所有内容回到原账户，新内容归入所属账户；此后添加的付款方式归入添加者的账户，无法确定添加者时将被删除",
     done: "账户已拆分",
   },
   /** Forgetting a customer for good. */
@@ -428,6 +440,7 @@ export const customers: StaffTexts["customers"] = {
     templateHint: "替换下方内容",
     wsctl: (name: string) => `${name}（wsctl）`,
     people: "账户中的收件人",
+    outsider: "此人在账户中看不到这封邮件所涉及的内容",
     owner: "账户所有者",
     along: "随附的账户文件",
     keep: "保存为模板",

@@ -18,6 +18,7 @@ import * as Sessions from "#server/Sessions";
 import * as Settings from "#server/Settings";
 import * as Staff from "#server/Staff";
 
+import { goInto } from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
 const office = "198.51.100.7";
@@ -32,13 +33,15 @@ const asAdmin = ({ id }: { readonly id: AdminId }, ip = office) => as(inPerson(i
 const asUser = ({ id }: { readonly id: UserId }) => as({ _tag: "User", id, contactId: null, ip: elsewhere });
 
 /** Signs somebody in with a browser that has kept who used it before. */
-const begin = (person: Person, by: ReadonlyArray<string> = [person.id], ip = office) =>
+const begin = (
+  person: Person,
+  by: ReadonlyArray<string> = [person.id],
+  ip = office,
+  at: DateTime.Utc = DateTime.makeUnsafe(0),
+) =>
   operation(Sessions.begin(person, ["password"])).pipe(
     as({ _tag: "Guest", ip }),
-    Effect.provideService(Arrivals.Arrival, {
-      device: firefox,
-      before: Array.map(by, (id) => ({ id, at: DateTime.makeUnsafe(0) })),
-    }),
+    Effect.provideService(Arrivals.Arrival, { device: firefox, before: Array.map(by, (id) => ({ id, at })) }),
   );
 
 /** Who has used a browser before, by its note. */
@@ -122,7 +125,7 @@ layer(World.layer, { buildPerTest: true })("Being signed in", (test) => {
       const boss = yield* install;
       const customer = yield* World.addCustomer();
       const token = yield* begin(boss);
-      const acting = yield* World.onAccount(customer.id, Sessions.act(boss, token)).pipe(asAdmin(boss));
+      const acting = yield* goInto(customer.id, boss.id, token, { minutes: 480 }).pipe(asAdmin(boss));
       assert.isTrue(Option.isSome(yield* Sessions.customerOf(acting, office)));
 
       const [, own] = yield* inquiry(Staff.sessions(boss.id, token)).pipe(asAdmin(boss));
@@ -140,7 +143,7 @@ layer(World.layer, { buildPerTest: true })("Being signed in", (test) => {
       yield* operation(Settings.save({ staffSessionHours: 1 })).pipe(asAdmin(boss));
       const token = yield* begin(boss);
       yield* TestClock.adjust("50 minutes");
-      const acting = yield* World.onAccount(customer.id, Sessions.act(boss, token)).pipe(asAdmin(boss));
+      const acting = yield* goInto(customer.id, boss.id, token, { minutes: 480 }).pipe(asAdmin(boss));
       assert.isTrue(Option.isSome(yield* Sessions.customerOf(acting, office)));
       yield* TestClock.adjust("20 minutes");
       assert.isFalse(yield* isStaff(token));
@@ -157,7 +160,7 @@ layer(World.layer, { buildPerTest: true })("Being signed in", (test) => {
       // To begin with it is a use of the session as well, which is not noted every time otherwise.
       yield* TestClock.adjust("4 minutes");
       assert.isTrue(yield* isStaff(token));
-      const acting = yield* World.onAccount(customer.id, Sessions.act(boss, token)).pipe(asAdmin(boss));
+      const acting = yield* goInto(customer.id, boss.id, token, { minutes: 480 }).pipe(asAdmin(boss));
       yield* TestClock.adjust("28 minutes");
       assert.isTrue(Option.isSome(yield* Sessions.customerOf(acting, office)), "28 minutes after it began");
       yield* Effect.forEach(Array.range(1, 6), () =>
@@ -189,6 +192,21 @@ layer(World.layer, { buildPerTest: true })("Being signed in", (test) => {
         { device: firefox, ip: elsewhere, realm: "customer" },
         { device: firefox, ip: office, realm: "staff" },
       ]);
+    }),
+  );
+
+  test.effect("is told again of every browser once somebody was signed out everywhere", () =>
+    Effect.gen(function* () {
+      const person = yield* World.ownerOf((yield* World.addCustomer()).id);
+      const here = yield* begin(person, []);
+      yield* begin(person);
+      assert.deepStrictEqual(yield* told, []);
+      // Somebody else may have been in one of them. Its note would keep the next time from being told.
+      yield* operation(Sessions.endOthers(person, here)).pipe(asUser(person));
+      yield* begin(person);
+      assert.lengthOf(yield* told, 1);
+      yield* begin(person, [person.id], office, yield* DateTime.now);
+      assert.lengthOf(yield* told, 1);
     }),
   );
 
@@ -232,7 +250,7 @@ layer(World.layer, { buildPerTest: true })("Being signed in", (test) => {
       const boss = yield* install;
       const customer = yield* World.addCustomer();
       const token = yield* begin(boss);
-      const acting = yield* World.onAccount(customer.id, Sessions.act(boss, token)).pipe(asAdmin(boss));
+      const acting = yield* goInto(customer.id, boss.id, token, { minutes: 480 }).pipe(asAdmin(boss));
       const { key } = yield* operation(
         Staff.addKey(boss.id, { description: "Portal", permissions: ["all"], networks: [], days: null }),
       ).pipe(asAdmin(boss));

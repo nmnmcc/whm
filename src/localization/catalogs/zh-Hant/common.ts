@@ -74,6 +74,7 @@ const shape: Readonly<Record<Shape, string>> = {
   some_recipient: "未選擇收件者",
   some_report: "未選擇報表或匯出",
   some_text: "需要填寫文字",
+  statement_columns: "需要日期欄和金額欄",
   termination_after_suspension: "刪除早於暫停",
   terms_accepted: "未接受服務條款",
   ticket_number: "郵件中的工單編號",

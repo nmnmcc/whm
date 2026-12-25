@@ -1,7 +1,7 @@
 /** Who does something. The log names them. */
 import { Context, Schema } from "effect";
 
-import { AdminId, ApiKeyId, ContactId, RoleId, UserId } from "./Ids.ts";
+import { AdminId, ApiKeyId, ContactId, ErrandId, RoleId, UserId } from "./Ids.ts";
 import { Permission } from "./Permission.ts";
 
 const Address = Schema.String;
@@ -18,6 +18,10 @@ export const ActorKind = Schema.TaggedUnion({
     ),
     /** The role as which they look, if it is another than their own. */
     looksAsId: Schema.NullOr(RoleId),
+    /** What they are in the account of a customer for, the member as whom they see it, and whether they only look. */
+    errand: Schema.NullOr(
+      Schema.Struct({ id: ErrandId, contactId: Schema.NullOr(ContactId), mayChange: Schema.Boolean }),
+    ),
   },
   /** Someone who signs in, and the contact as whom they are in an account that is not their own. */
   User: { id: UserId, contactId: Schema.NullOr(ContactId), ip: Address },

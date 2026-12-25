@@ -1,7 +1,7 @@
 /** What a message is about, if that is one of the things that an account has, and not the account itself. */
 import { Effect, Predicate } from "effect";
 
-import { InvoiceId } from "#domain/Ids";
+import { type CustomerId, InvoiceId } from "#domain/Ids";
 import { AccountMatter } from "#domain/Matter";
 import type { Message } from "#domain/Message";
 
@@ -59,4 +59,22 @@ export const matterOf = Effect.fn("Matters.matterOf")(function* (message: Messag
     return ticket((yield* read.query.ticketFees.findFirst({ where: { id: message.feeId } }))?.ticketId);
   }
   return null;
+});
+
+/** Whether an account has the thing that a message is about, which can have gone to another account since. */
+export const isAboutOwn = Effect.fn("Matters.isAboutOwn")(function* (message: Message, customerId: CustomerId) {
+  const matter = yield* matterOf(message);
+  if (matter === null) return true;
+  const { query } = (yield* Database).read;
+  const own = <Name>({ id }: { readonly id: Name }) => ({ where: { id, customerId }, columns: { id: true } }) as const;
+  const found = yield* AccountMatter.match(matter, {
+    Service: (named) => query.services.findFirst(own(named)),
+    Domain: (named) => query.domains.findFirst(own(named)),
+    Invoice: (named) => query.invoices.findFirst(own(named)),
+    Order: (named) => query.orders.findFirst(own(named)),
+    Quote: (named) => query.quotes.findFirst(own(named)),
+    Ticket: (named) => query.tickets.findFirst(own(named)),
+    Project: (named) => query.projects.findFirst(own(named)),
+  });
+  return found !== undefined;
 });

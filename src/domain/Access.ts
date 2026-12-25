@@ -1,7 +1,7 @@
 /** Who is signed in, and what they may do. */
 import { Array, Schema } from "effect";
 
-import { AdminId, ContactId, CustomerId, PortraitId, RoleId, UserId } from "./Ids.ts";
+import { AdminId, ContactId, CustomerId, ErrandId, PortraitId, RoleId, UserId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { GatewayName } from "./Modules.ts";
 import { includes, Permission } from "./Permission.ts";
@@ -55,19 +55,31 @@ export const UserSession = Schema.Struct({
 });
 export type UserSession = typeof UserSession.Type;
 
+/** What staff are in the account of a customer for, as long as it lasts. */
+export const Errand = Schema.Struct({
+  id: ErrandId,
+  /** Who is there. */
+  staff: Schema.Struct({ id: AdminId, name: Schema.String }),
+  /** Whether they may change something. Otherwise they only look. */
+  mayChange: Schema.Boolean,
+  /** When they are out again, whatever they do. */
+  endsAt: Schema.DateTimeUtc,
+});
+export type Errand = typeof Errand.Type;
+
 /** The account of a customer that someone works in. */
 export const CustomerSession = Schema.Struct({
   id: CustomerId,
   /** The name and the address of the account. */
   name: Schema.String,
   email: Email,
-  /** Who it is that works in it. */
+  /** As whom it is worked in, which decides what there is to see and to do. */
   as: Schema.TaggedUnion({
     Owner: { id: UserId, name: Schema.String },
     Contact: { id: ContactId, userId: UserId, name: Schema.String },
-    /** An administrator acts for the customer. */
-    Staff: { id: AdminId, name: Schema.String },
   }),
+  /** What staff are there for, if it is not that person themselves. */
+  errand: Schema.NullOr(Errand),
   permissions: Schema.Array(ContactPermission),
   /** The only website that they get to, if they do not get to all of the account. */
   website: Schema.NullOr(HostName),
@@ -82,8 +94,11 @@ export const CustomerSession = Schema.Struct({
 });
 export type CustomerSession = typeof CustomerSession.Type;
 
-/** Who works in the account, whichever account it is: the person, or the administrator who acts for its customer. */
-export const actorIn = ({ as }: CustomerSession): UserId | AdminId => (as._tag === "Contact" ? as.userId : as.id);
+/** The person as whom somebody works in the account. */
+export const personIn = ({ as }: Pick<CustomerSession, "as">): UserId => (as._tag === "Contact" ? as.userId : as.id);
+
+/** Who works in the account, whichever account it is: that person, or the administrator who is there for them. */
+export const actorIn = (session: CustomerSession): UserId | AdminId => session.errand?.staff.id ?? personIn(session);
 
 /** The permission without which an administrator has no mails about something, as they could not look at it either. */
 export const noticeNeeds: Record<StaffNotice, Permission> = {
@@ -112,11 +127,15 @@ export const includesAll = <P extends string>(permissions: ReadonlyArray<P>, nee
  */
 export type CustomerNeed = ContactPermission | "any" | "owner" | "self";
 
-/**
- * Whether someone in an account may do what needs `needed`. Staff who act for it
- * count as its owner, but not as a person.
- */
-export const mayAccess = ({ as, permissions }: CustomerSession, needed: CustomerNeed): boolean =>
+/** Whether staff are in an account in the place of its customer. */
+export const isOnErrand = (session: CustomerSession | null): boolean => session !== null && session.errand !== null;
+
+/** Whether it is the owner of an account themselves, and no staff in their place. */
+export const isOwner = (session: CustomerSession | null): boolean =>
+  session !== null && session.as._tag === "Owner" && session.errand === null;
+
+/** Whether someone in an account may do what needs `needed`. Staff see it as somebody else does, but are not that person. */
+export const mayAccess = ({ as, errand, permissions }: CustomerSession, needed: CustomerNeed): boolean =>
   needed === "self"
-    ? as._tag !== "Staff"
-    : needed === "any" || as._tag !== "Contact" || (needed !== "owner" && includes(permissions, needed));
+    ? errand === null
+    : needed === "any" || as._tag === "Owner" || (needed !== "owner" && includes(permissions, needed));

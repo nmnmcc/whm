@@ -82,7 +82,7 @@ export const Domains = Html.component({
                 names: { active: vocabulary.domainStatus.active },
                 counts: Option.match(AsyncResult.value(h.queries.counts), {
                   onNone: () => ({}),
-                  onSome: ({ activeDomains }) => ({ active: activeDomains }),
+                  onSome: ({ activeDomains }) => (activeDomains === undefined ? {} : { active: activeDomains }),
                 }),
                 now: search.status,
                 href: (status) =>

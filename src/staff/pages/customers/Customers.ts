@@ -6,7 +6,7 @@ import { Html } from "effect/ui/html";
 
 import { LinkButton } from "#components/Button";
 import { Filter, FilterChoice, FilterOrder, FilterText, isSaid } from "#components/Filter";
-import { List } from "#components/List";
+import { type Column, List } from "#components/List";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
@@ -18,6 +18,7 @@ import { Words } from "#components/Words";
 import {
   type CustomerCounts,
   type CustomerCountsFilter,
+  type CustomerEntry,
   CustomerFilter,
   CustomerOrder,
   newFor,
@@ -60,6 +61,7 @@ class ListChoices extends UiHttpApi.QueryService<ListChoices>()("staff/ListCusto
   endpoint: "choices",
 }) {}
 
+type Entry = typeof CustomerEntry.Type;
 type Search = Extract<StaffRoute, { readonly _tag: "Customers" }>["search"];
 
 /** What stays from one part of the list to the next. */
@@ -155,28 +157,36 @@ export const Customers = Html.component({
       }));
       // Few ask for these, so that they are only there once somebody has.
       const rare = [
-        FilterChoice({
-          label: fields.unpaid,
-          name: "owing",
-          value: filter.owing,
-          options: [
-            { value: "any", label: list.owing },
-            { value: "overdue", label: totals.standing.overdue },
-          ],
-        }),
+        ...(visit.may("billing")
+          ? [
+              FilterChoice({
+                label: fields.unpaid,
+                name: "owing",
+                value: filter.owing,
+                options: [
+                  { value: "any", label: list.owing },
+                  { value: "overdue", label: totals.standing.overdue },
+                ],
+              }),
+            ]
+          : []),
         FilterChoice({
           label: fields.since,
           name: "joinedWithin",
           value: inDays(filter.joinedWithin),
           options: Array.map(spans, (days) => ({ value: `${days}`, label: list.joinedIn(words.format.count(days)) })),
         }),
-        FilterChoice({ label: list.due, name: "dueWithin", value: inDays(filter.dueWithin), options: within }),
-        FilterChoice({
-          label: texts.sales.domain.autoRenew,
-          name: "renewal",
-          value: filter.renewal,
-          options: [{ value: "off", label: texts.sales.domain.isOff }],
-        }),
+        ...(visit.may("services")
+          ? [
+              FilterChoice({ label: list.due, name: "dueWithin", value: inDays(filter.dueWithin), options: within }),
+              FilterChoice({
+                label: texts.sales.domain.autoRenew,
+                name: "renewal",
+                value: filter.renewal,
+                options: [{ value: "off", label: texts.sales.domain.isOff }],
+              }),
+            ]
+          : []),
       ];
 
       const counts = AsyncResult.value(h.queries.counts);
@@ -184,13 +194,15 @@ export const Customers = Html.component({
       const now: Part = Struct.pick(filter, ["joinedWithin", "owing", "status"]);
       const tab = (name: keyof Omit<CustomerCounts, "duplicates">, label: string, part: Part) => ({
         label,
-        count: Option.getOrUndefined(Option.map(counts, (all) => words.format.number(all[name]))),
+        count: Option.getOrUndefined(
+          Option.flatMap(counts, (all) => Option.map(Option.fromUndefinedOr(all[name]), words.format.number)),
+        ),
         isCurrent: shownNow === undefined && Equal.equals(now, part),
         href: StaffRoute.Customers.href({ search: { ...described, ...part } }),
       });
       const tabs = [
         tab("all", common.all, {}),
-        tab("overdue", totals.standing.overdue, { owing: "overdue" }),
+        ...(visit.may("billing") ? [tab("overdue", totals.standing.overdue, { owing: "overdue" })] : []),
         tab("recent", list.fresh, { joinedWithin: newFor }),
         {
           label: own.title,
@@ -230,6 +242,36 @@ export const Customers = Html.component({
         icon: "download",
         href: addressIn(visit.site, addresses.customers.file({ query: Struct.omit(filter, ["order"]) })),
       }).attr("rel", "external");
+      const holdings: ReadonlyArray<Column<Entry, "nextDue">> = visit.may("services")
+        ? [
+            {
+              name: texts.customers.views.holdings,
+              cell: (_, { holdings: theirs }) =>
+                theirs === undefined || Array.isReadonlyArrayEmpty(theirs.products)
+                  ? null
+                  : words.format.list(productsIn(words, theirs.products)),
+            },
+            {
+              name: list.due,
+              by: "nextDue",
+              cell: (row, { holdings: theirs }) =>
+                theirs === undefined || theirs.nextDue === null ? null : Day(row, words, theirs.nextDue),
+            },
+          ]
+        : [];
+      const debts: ReadonlyArray<Column<Entry, "owed">> = visit.may("billing")
+        ? [
+            {
+              name: fields.unpaid,
+              by: "owed",
+              isNumber: true,
+              cell: (row, { debt }) =>
+                debt === undefined || debt.owed.amount === 0
+                  ? null
+                  : row.span.class(debt.overdueSince !== null && "late").children(words.format.money(debt.owed)),
+            },
+          ]
+        : [];
       return Page(h, {
         props: { title: texts.titles.Customers },
         view: (page) =>
@@ -286,9 +328,9 @@ export const Customers = Html.component({
                       ...(isTab ? [] : Array.filter(rare, isSaid)),
                       FilterOrder(sorting, {
                         name: fields.name,
-                        nextDue: list.due,
+                        ...(visit.may("services") ? { nextDue: list.due } : {}),
                         lastSignIn: fields.lastLogin,
-                        owed: fields.unpaid,
+                        ...(visit.may("billing") ? { owed: fields.unpaid } : {}),
                       }),
                     ),
                   ),
@@ -327,18 +369,7 @@ export const Customers = Html.component({
                               name: common.country,
                               cell: (_, { country }) => (country === null ? null : words.format.country(country)),
                             },
-                            {
-                              name: texts.customers.views.holdings,
-                              cell: (_, { products: theirs }) =>
-                                Array.isReadonlyArrayEmpty(theirs)
-                                  ? null
-                                  : words.format.list(productsIn(words, theirs)),
-                            },
-                            {
-                              name: list.due,
-                              by: "nextDue",
-                              cell: (row, { nextDue }) => (nextDue === null ? null : Day(row, words, nextDue)),
-                            },
+                            ...holdings,
                             {
                               name: fields.lastLogin,
                               by: "lastSignIn",
@@ -347,24 +378,16 @@ export const Customers = Html.component({
                             },
                             {
                               name: list.status,
-                              cell: (row, { overdueSince, status }) =>
-                                overdueSince === null
+                              cell: (row, { debt, status }) =>
+                                debt === undefined || debt.overdueSince === null
                                   ? CustomerBadge(row, words, status)
                                   : Status(
                                       row,
                                       "bad",
-                                      list.late(words.format.count(daysUntil(overdueSince, words.today))),
+                                      list.late(words.format.count(daysUntil(debt.overdueSince, words.today))),
                                     ),
                             },
-                            {
-                              name: fields.unpaid,
-                              by: "owed",
-                              isNumber: true,
-                              cell: (row, { overdueSince, owed }) =>
-                                owed.amount === 0
-                                  ? null
-                                  : row.span.class(overdueSince !== null && "late").children(words.format.money(owed)),
-                            },
+                            ...debts,
                           ],
                         }),
                       ),

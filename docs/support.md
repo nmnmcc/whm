@@ -12,7 +12,7 @@ and what happened to it.
 
 Every ticket is in one department. Whoever belongs to departments sees the tickets of those, and the ones that they were
 given. Whoever belongs to none sees all of them. The mails about a ticket in **Operations → Records** and at its customer are
-for the same people. Mails that came in and are in no ticket are for everybody who may look at tickets. Customers see their
+for the same people. Mails that came in and are in no ticket are for those of the department that they were written to. Customers see their
 own tickets, and a visitor sees the one whose link was in their mail.
 
 If visitors no longer have that link, the address of the ticket without its key, such as `/tickets/3UEDQ5LK`, asks for their
@@ -253,8 +253,8 @@ still names it. The form with which you give the ticket away says so before.
 The page of a customer answers what one needs to know while they are on the telephone. Its head has their state, their
 address and their number, which write a mail and call them where a program does that. Below are what they owe, their
 credit and when they last signed in, then what they have and what is open: services, domains, invoices, tickets and
-orders. What there is nothing of has only its name and the way to the first of it. **New order** and **Act for this
-customer** are at the top, and the menu beside them has everything else that can be done.
+orders. What there is nothing of has only its name and the way to the first of it. **New order** and [**View as
+customer**](security.md#staff-in-the-account-of-a-customer) are at the top, and the menu beside them has everything else that can be done.
 
 The **Customer details** are in parts, such as **Contact** and **Billing**, and each is changed by itself. If two of you
 change different parts at the same time, both changes stay.

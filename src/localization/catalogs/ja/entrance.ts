@@ -87,7 +87,8 @@ export const entrance: Entrance = {
   },
   confirm: {
     title: "本人確認",
-    intro: "10 分間有効",
+    operation: "操作",
+    object: "対象",
     confirm: "確認する",
     nothing: "パスワードもパスキーもありません。再ログインで確認します",
     again: "もう一度ログインする",

@@ -67,7 +67,7 @@ export const Summary = Html.component({
     const first =
       outlook === null || !may("orders")
         ? null
-        : invoice !== null && may("billing")
+        : invoice !== null
           ? LinkButton(h, {
               label: texts.billing.invoice.payAmount(format.money(outlook.price)),
               href: payLink(invoice.id),
@@ -101,10 +101,7 @@ export const Summary = Html.component({
       years === 1
         ? texts.store.price.annually(format.money(price))
         : texts.products.perYears(format.money(price), format.number(years));
-    const method =
-      outlook === null || outlook.method === null || !may("billing")
-        ? null
-        : Charged(h, words, outlook.method, outlook.day);
+    const method = outlook === null || outlook.method === null ? null : Charged(h, words, outlook.method, outlook.day);
     const figures =
       phase === null || expired === null
         ? Figures(h, [

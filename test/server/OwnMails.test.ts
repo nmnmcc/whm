@@ -3,10 +3,11 @@ import { Array, DateTime, Effect, flow, Ref, String, Struct } from "effect";
 import { TestClock } from "effect/testing";
 
 import type { CustomerSession } from "#domain/Access";
-import type { AdminId, ContactId, CustomerId, EmailLogId, UserId } from "#domain/Ids";
+import { type AdminId, type ContactId, type CustomerId, type EmailLogId, ErrandId, type UserId } from "#domain/Ids";
 import type { MailFilter } from "#domain/Mail";
 import { Email } from "#domain/Text";
 import { ContactPermission } from "#domain/Vocabulary";
+import * as Mails from "#server/Mails";
 import { inquiry, ofAccount } from "#server/Operation";
 import * as OwnMails from "#server/OwnMails";
 
@@ -31,9 +32,15 @@ const memberOf = (
   ...World.contactOf(id, permissions),
   as: { _tag: "Contact", id: member.id, userId: member.userId, name: "Kim" },
 });
-const staffIn = (id: CustomerId, admin: AdminId): CustomerSession => ({
-  ...World.contactOf(id, all),
-  as: { _tag: "Staff", id: admin, name: "Grace" },
+/** The same account and person, when staff are there in their place. */
+const visited = (session: CustomerSession, admin: AdminId): CustomerSession => ({
+  ...session,
+  errand: {
+    id: ErrandId.make("0199a0b2-0000-7000-8000-000000000003"),
+    staff: { id: admin, name: "Grace" },
+    mayChange: true,
+    endsAt: DateTime.makeUnsafe(0),
+  },
 });
 
 const list = (session: CustomerSession, filter: MailFilter = {}) =>
@@ -138,7 +145,7 @@ layer(Post.layer, { buildPerTest: true })("The mails of an account", (test) => {
       const { id: secret } = yield* newest(theirs, { kind: "signIn" });
       World.isWith(yield* read(theirs, secret), { recipients: [kim], isRepeatable: false });
       assert.strictEqual(yield* Desk.answerOf(repeat(id, secret)), "NotFound");
-      for (const session of [owner, staffIn(id, admin.id)]) {
+      for (const session of [owner, visited(owner, admin.id), visited(theirs, admin.id)]) {
         assert.deepStrictEqual(yield* kindsOf(session), ["invoice", "general"]);
         const { kinds, recipients } = yield* summary(session);
         assert.sameMembers(Array.map(kinds, Struct.get("kind")), ["invoice", "general"]);
@@ -186,6 +193,34 @@ layer(Post.layer, { buildPerTest: true })("The mails of an account", (test) => {
       assert.strictEqual(yield* Desk.answerOf(repeat(other.id, last)), "NotFound");
       for (const _ of Array.range(1, 20)) yield* repeat(id, last);
       World.isWith(yield* Effect.flip(repeat(id, last)), { _tag: "TooMany" });
+    }),
+  );
+
+  test.effect("are not sent again once what they are about belongs to somebody else", () =>
+    Effect.gen(function* () {
+      const customer = yield* World.addCustomer("Ada");
+      const { id } = customer;
+      const productId = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const { id: serviceId } = yield* World.running(id, productId);
+      const { email: address, id: otherId } = yield* World.addCustomer("Bob");
+      const welcome = { _tag: "ServiceWelcome", serviceId } as const;
+      yield* Post.deliver({ _tag: "Customer", id }, welcome);
+      const { id: mail } = yield* newest(ownerOf(customer), { kind: "product" });
+      World.isWith(yield* read(ownerOf(customer), mail), { isRepeatable: true });
+
+      yield* World.handOver(otherId, { services: [serviceId], isRekeyed: true });
+      yield* World.work;
+      yield* World.Outside.use((outside) => Ref.set(outside.letters, []));
+      World.isWith(yield* read(ownerOf(customer), mail), { isRepeatable: false });
+      World.isWith(yield* Effect.flip(repeat(id, mail)), { rule: "mail_not_repeatable" });
+      const byStaff = inquiry(Mails.previewAgain(id, mail, { to: { _tag: "Owner" }, language: "en" }));
+      World.isWith(yield* Effect.flip(byStaff), { rule: "mail_without_reader" });
+      // Neither does it go out if it was ordered before.
+      yield* Post.deliver({ _tag: "Customer", id }, welcome, Post.mailOf(5));
+      yield* Post.send;
+      assert.isEmpty(yield* Post.letters);
+      yield* Post.deliver({ _tag: "Customer", id: otherId }, welcome, Post.mailOf(6));
+      assert.strictEqual((yield* Post.onlyLetter).recipient, address);
     }),
   );
 });

@@ -218,7 +218,7 @@ export const mail: Messages["mail"] = {
     NewSignIn: {
       subject: "Neue Anmeldung bei {{company}}",
       body: letter(
-        "jemand hat sich in Ihrem Namen bei {{company}} angemeldet, mit einem Browser, den Sie dort noch nicht verwendet haben.",
+        "jemand hat sich in Ihrem Namen bei {{company}} angemeldet, mit einem Browser, den Sie dort noch nicht verwendet haben, oder nicht mehr, seit Sie überall abgemeldet wurden.",
         "Zeit: {{at}}\nGerät: {{device}}\nNetzadresse: {{origin}}",
         "Wenn Sie das waren, ist nichts zu tun. Falls nicht, legen Sie bitte umgehend ein neues Passwort fest und melden Sie sich überall sonst ab:\n{{link}}",
       ),
@@ -975,7 +975,7 @@ export const mail: Messages["mail"] = {
     StaffMailReturned: {
       subject: "E-Mail an {{email}} zurückgekommen",
       body: paragraphs(
-        "Die E-Mail „{{subject}}“ konnte nicht an {{email}} zugestellt werden.",
+        "Eine E-Mail konnte nicht an {{email}} zugestellt werden.",
         given("customer", "Kundenkonto: {{customer}}"),
         "Antwort des Mailservers: {{reason}}",
         "Vermutlich liest niemand, was an diese Adresse geht. Weitere E-Mails, die von dort zurückkommen, werden Ihnen einen Monat lang nicht gemeldet. Hier finden Sie die E-Mail:\n{{link}}",

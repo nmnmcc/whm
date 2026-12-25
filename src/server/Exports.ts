@@ -17,6 +17,7 @@ import {
   type ExportKind,
   type Filter,
   kinds,
+  needsOfExport,
   previewedRows,
 } from "#domain/Exports";
 import type { ExportId } from "#domain/Ids";
@@ -37,6 +38,7 @@ import * as OrderList from "./OrderList.ts";
 import { dayOf, money } from "./ReportQueries.ts";
 import { tableOf } from "./Reports.ts";
 import * as ServiceList from "./ServiceList.ts";
+import { permitted } from "./Staff.ts";
 import { type Reads, wordingFor } from "./Wording.ts";
 
 const {
@@ -380,7 +382,13 @@ const countOf = Effect.fnUntraced(function* (wanted: Pick<ExportContents, "filte
   });
 });
 
-export const list = Database.use(({ read }) => read.query.exports.findMany({ orderBy: { name: "asc", id: "asc" } }));
+/** The exports of which whoever asks may see all that they tell. */
+export const list = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const may = yield* permitted;
+  const found = yield* read.query.exports.findMany({ orderBy: { name: "asc", id: "asc" } });
+  return Array.filter(found, (kept) => Array.every(needsOfExport(kept), may));
+}).pipe(Effect.withSpan("Exports.list"));
 
 export const get = (id: ExportId) => asked(Database.use(({ read }) => read.query.exports.findFirst({ where: { id } })));
 
@@ -412,13 +420,11 @@ export const count = Effect.fn("Exports.count")(function* (id: ExportId) {
   return yield* countOf(yield* get(id));
 });
 
-/** The same of all exports of some kinds. */
-export const figures = Effect.fn("Exports.figures")(function* (some: ReadonlyArray<ExportKind>) {
-  const kept = Array.filter(yield* list, ({ kind }) => Array.contains(some, kind));
-  return yield* Effect.forEach(kept, ({ id, ...wanted }) =>
-    Effect.map(countOf(wanted), (rows): ExportFigure => ({ id, count: rows })),
-  );
-});
+/** The same of all exports that whoever asks may see. */
+export const figures = Effect.flatMap(
+  list,
+  Effect.forEach(({ id, ...wanted }) => Effect.map(countOf(wanted), (rows): ExportFigure => ({ id, count: rows }))),
+).pipe(Effect.withSpan("Exports.figures"));
 
 /** What an export would have that nobody has saved yet. */
 export const preview = Effect.fn("Exports.preview")(function* (wanted: ExportContents) {
@@ -455,8 +461,10 @@ export const ofCustomers = Effect.fn("Exports.ofCustomers")(function* (
   { customers: chosen, ...filter }: CustomersInFile,
   reader: Omit<Reads, "region">,
 ) {
+  const may = yield* permitted;
+  const columns = Array.filter(Struct.keys(kinds.customers), (column) => column !== "credit" || may("billing"));
   return yield* written(
-    { name: "customers", kind: "customers", columns: Struct.keys(kinds.customers), filters: [] },
+    { name: "customers", kind: "customers", columns, filters: [] },
     reader,
     inArray(customers.id, yield* Accounts.whoMatch(filter)),
     ...(chosen === undefined ? [] : [inArray(customers.id, chosen)]),

@@ -32,6 +32,13 @@ export const frame: CustomerTexts["frame"] = {
   unverified: "メールアドレスは未確認です",
   sendAgain: "リンクを再送信",
   sent: "リンクを送信しました",
-  stopActing: "顧客に戻る",
-  acting: (staff: string, customer: string) => `${customer} の代理：${staff}`,
+  /** What stands above every page while staff see the account as its customer does. */
+  errand: {
+    title: "スタッフのアクセス",
+    readOnly: "閲覧のみ",
+    mayChange: "変更可",
+    left: (time: string) => `残り ${time}`,
+    allow: "変更を許可",
+    end: "終了",
+  },
 };

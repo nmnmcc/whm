@@ -32,6 +32,7 @@ import { AboutCustomer } from "./About.ts";
 import { Calling } from "./Calling.ts";
 import { CustomerActions } from "./CustomerActions.ts";
 import { Erasing } from "./Erasing.ts";
+import { ErrandForm } from "./ErrandForm.ts";
 import { type Customer as Found, CustomerPage, GetCustomer } from "./Frame.ts";
 import { mayCheckCallers } from "./PinCheck.ts";
 import * as Records from "./Records.ts";
@@ -427,22 +428,22 @@ export const Customer = Html.component({
             }),
         ] as const;
 
-      const figures = ({ credit, createdAt, gateway, lastLoginAt, overdue, unpaid }: Found) => {
-        const owed = h.span.class(overdue.amount > 0 && "late").children(format.money(unpaid));
+      const figures = ({ createdAt, gateway, lastLoginAt, money }: Found) => {
+        const owed = money && h.span.class(money.overdue.amount > 0 && "late").children(format.money(money.unpaid));
         return Figures(h, [
           [
             labels.unpaid,
-            visit.sees("Invoices")
+            owed !== undefined && visit.sees("Invoices")
               ? h.a
                   .attr("href", StaffRoute.Invoices.href({ search: { ...ofCustomer, status: "unpaid" } }))
                   .children(owed)
-              : owed,
+              : (owed ?? null),
           ],
           [
             labels.credit,
-            visit.sees("CustomerCredit")
-              ? h.a.attr("href", StaffRoute.CustomerCredit.href({ params })).children(format.money(credit))
-              : format.money(credit),
+            money === undefined
+              ? null
+              : h.a.attr("href", StaffRoute.CustomerCredit.href({ params })).children(format.money(money.credit)),
           ],
           [labels.gateway, gateway === null ? null : moduleName(gateway, words.naming)],
           [labels.lastLogin, lastLoginAt === null ? labels.never : Moment(h, words, lastLoginAt)],
@@ -455,6 +456,7 @@ export const Customer = Html.component({
         if (search.form === undefined) return null;
         if (search.form === "due") return visit.may("billing.change") ? billing.ahead.due : null;
         if (search.form === "call") return mayCheckCallers(visit) ? call.open : null;
+        if (search.form !== "erase") return visit.may("customers.act") ? own.act : null;
         return visit.may("customers.delete") ? erase.title(name) : null;
       };
 
@@ -479,7 +481,15 @@ export const Customer = Html.component({
                       ? DueInvoices(h, { props: { id: params.id } })
                       : search.form === "call"
                         ? Calling(h, { props: { customer: found } })
-                        : Erasing(h, { props: { id: params.id } }),
+                        : search.form === "erase"
+                          ? Erasing(h, { props: { id: params.id } })
+                          : ErrandForm(h, {
+                              props: {
+                                customer: found,
+                                as: search.as ?? null,
+                                mayChange: search.form === "act",
+                              },
+                            }),
               },
             }),
           ),

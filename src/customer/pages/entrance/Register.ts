@@ -179,6 +179,7 @@ export const Register = Html.component({
           email: "",
           back: null,
           lost: CustomerRoute.Recover.href({ search }),
+          company: site.companyName,
           entered: Message.Entered(),
         });
 

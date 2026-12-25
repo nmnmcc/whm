@@ -350,6 +350,7 @@ const trim = Effect.fnUntraced(function* (customerId: CustomerId) {
   const {
     affiliates,
     allocations,
+    bankEntries,
     billables,
     creditEntries,
     invoiceItems,
@@ -358,6 +359,7 @@ const trim = Effect.fnUntraced(function* (customerId: CustomerId) {
     payouts,
     referrals,
     taxIdChecks,
+    transactions,
   } = tables;
   const drafts = yield* deleteOwned(
     invoices,
@@ -382,6 +384,15 @@ const trim = Effect.fnUntraced(function* (customerId: CustomerId) {
     .update(affiliates)
     .set({ code: sql`${affiliates.id}::text` })
     .where(eq(affiliates.customerId, customerId));
+  yield* writer
+    .update(bankEntries)
+    .set({ party: "", partyAccount: "", text: "" })
+    .where(
+      inArray(
+        bankEntries.transactionId,
+        writer.select({ id: transactions.id }).from(transactions).where(eq(transactions.customerId, customerId)),
+      ),
+    );
   // What a record said there can be guessed from it.
   yield* writer.update(origins).set({ digest: "" }).where(eq(origins.customerId, customerId));
   yield* deleteOwned(

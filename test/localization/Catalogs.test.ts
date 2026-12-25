@@ -39,7 +39,7 @@ const money = { amount: 123_450, currency: { code: "EUR", decimals: 2 } };
 
 /** What each field may hold. Fields with the same name mean the same. */
 const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
-  account: [{ holder: "Ada Lovelace", ending: "3000" }],
+  account: [{ holder: "Ada Lovelace", ending: "3000" }, "DE02120300000000202051"],
   action: [...ServiceAction.literals, ...DomainAction.literals],
   about: [{ _tag: "Order", id }],
   added: [1, 1200, [{ _tag: "A", host: "www", ttl: 3600, address: "203.0.113.2" }]],
@@ -56,6 +56,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   backup: ["wsctl-20261221T030000Z"],
   before: [24_000],
   at: ["2026-03-31T16:00:00.000Z"],
+  as: ["Grace Hopper"],
   by: ["INV-2049"],
   changes: [[{ field: "department", from: "Desk", to: "Sales" }], [{ field: "dueOn", from: null, to: "1 Mar 2026" }]],
   country: ["FI"],
@@ -89,6 +90,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   gateway: ["Stripe"],
   matter: [{ _tag: "Service", id }],
   methods: [["Visa 4242", "DE89 3000"]],
+  mayChange: [true, false],
   matters: [[{ _tag: "Invoice", id }]],
   method: ["Visa •••• 4242", ""],
   group: ["Agencies", null],
@@ -245,7 +247,7 @@ const factsOf = (entry: object, format: Format.Format): ReadonlyArray<string> =>
           : field === "country" && Schema.is(CountryCode)(value)
             ? [format.country(value)]
             : Schema.is(CalendarDate)(value)
-              ? [format.day(value)]
+              ? [field === "month" ? format.month(value) : format.day(value)]
               : Predicate.isString(value)
                 ? [value]
                 : Schema.is(Schema.Array(Schema.String))(value)

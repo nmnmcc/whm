@@ -27,11 +27,11 @@ export class CountQueue extends UiHttpApi.QueryService<CountQueue>()("staff/Coun
 
 type Waiting = Readonly<Record<"Orders" | "Services" | "DomainFindings" | "Tickets" | "Health", number>>;
 
-/** An overdue invoice waits for its customer, so it is not among them. */
+/** What waits on pages that they may not see did not come. An overdue invoice waits for its customer, so it is not among them. */
 export const waitingOf = (counts: Overview, tickets: Pick<TicketCounts, "waiting">): Waiting => ({
-  Orders: counts.pendingOrders,
-  Services: counts.pendingServices,
-  DomainFindings: counts.domainFindings,
+  Orders: counts.pendingOrders ?? 0,
+  Services: counts.pendingServices ?? 0,
+  DomainFindings: counts.domainFindings ?? 0,
   Tickets: tickets.waiting,
-  Health: counts.failures,
+  Health: counts.failures ?? 0,
 });

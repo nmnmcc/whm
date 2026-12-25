@@ -1,13 +1,13 @@
 /** How people come into the account of somebody else with a browser. */
 import { assert, layer } from "@effect/vitest";
-import { Effect } from "effect";
+import { Array, Effect, pipe, String } from "effect";
 import type { Page } from "playwright-core";
 
 import { password } from "#demo/Browser";
-import { hanako, joao, lena } from "#demo/Sample";
+import { hanako, joao, lena, staffEmail } from "#demo/Sample";
 
 import { Installation } from "./installation.ts";
-import { asked, browsers, listenTo, obstacles, opened, signIn, visitor } from "./person.ts";
+import { asked, browsers, giveDevice, listenTo, obstacles, opened, signIn, visitor } from "./person.ts";
 import { at, send, services } from "./walk.ts";
 
 const account = "Lena Schmidt";
@@ -124,6 +124,18 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Whoever is
       yield* asked(() => owner.getByText("Quero ver o uso do site").waitFor());
       yield* asked(() => owner.waitForLoadState("networkidle"));
       assert.deepStrictEqual(yield* obstacles(owner), []);
+      // What the member asks for while the owner reads is not what the owner allows: the page says so, and shows it.
+      const more = { permissions: ["services", "domains"], time: "week", note: "E os domínios" };
+      const again = yield* asked(() =>
+        theirs.request.put(at("/api/account/rights/request"), {
+          headers: { "sec-fetch-site": "same-origin" },
+          data: more,
+        }),
+      );
+      assert.isTrue(again.ok());
+      yield* asked(() => owner.getByRole("button", { name: "Erlauben" }).click());
+      yield* asked(() => owner.getByText("Nicht mehr vorhanden").waitFor());
+      yield* asked(() => owner.getByText("E os domínios").waitFor());
       yield* asked(() => owner.getByRole("button", { name: "Erlauben" }).click());
       yield* asked(() => owner.getByRole("heading", { name: "Befristete Rechte" }).waitFor());
       assert.deepStrictEqual(yield* obstacles(owner), []);
@@ -190,6 +202,25 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Whoever is
       const members = page.locator("main tbody tr");
       assert.include(yield* asked(() => members.filter({ hasText: hanako }).innerText()), "所有者");
       yield* asked(() => members.filter({ hasText: lena }).waitFor());
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("has a passkey take the place of a password that is forgotten", () =>
+    Effect.gen(function* () {
+      const { recover, url } = yield* Installation;
+      const token = pipe(yield* recover(staffEmail), String.trim, String.split("/"), Array.lastNonEmpty);
+      const page = yield* opened(yield* visitor(yield* browsers, { baseURL: url, locale: "en" }));
+      const problems = listenTo(page);
+      yield* giveDevice(page);
+      yield* asked(() => page.goto(at(`/admin/password/${token}`), { waitUntil: "networkidle" }));
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => page.getByRole("button", { name: "Passkey" }).click());
+      yield* asked(() => page.locator(".fresh-codes .codes").waitFor());
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => page.getByRole("checkbox").check());
+      yield* asked(() => page.locator("main").getByRole("button", { name: "Done" }).click());
+      yield* asked(() => page.waitForURL(`${url}/admin`));
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );

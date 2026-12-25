@@ -1,4 +1,4 @@
-/** Lists of things that have the same columns. The first column names the thing of each row. */
+/** Lists of things that have the same columns. The first column names the thing of each row, unless another one does. */
 import { Array, Equal, Option } from "effect";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
@@ -22,6 +22,8 @@ export interface Column<A, C> {
   readonly isBeside?: boolean;
   /** A box to tick stands below its name, and in a narrow window before it. */
   readonly isBox?: boolean;
+  /** Whether it names the thing of its row although others stand before it. In a narrow window it comes first. */
+  readonly isName?: boolean;
 }
 
 type Cell<M> = View.Children<M>[number];
@@ -32,26 +34,36 @@ export interface Choosing<M, A> {
   readonly onChosen: (rows: ReadonlyArray<A>) => M;
   /** Those that nobody can choose, such as one that is wrong, have a box all the same. */
   readonly isOff?: (row: A) => boolean;
+  /** Whether two can be chosen at once, where that is not so for all, such as money in two currencies. */
+  readonly areAlike?: (one: A, other: A) => boolean;
   readonly name: (row: A) => string;
 }
+
+/** Whether nobody can choose it now. */
+const isShut = <M, A>({ areAlike, chosen, isOff }: Choosing<M, A>, row: A): boolean =>
+  isOff?.(row) === true ||
+  (areAlike !== undefined && Option.exists(Array.head(chosen), (first) => !areAlike(first, row)));
 
 const AllChosen = <M, A>(
   h: Html.H<M>,
   { several }: Wording["messages"]["common"],
   rows: ReadonlyArray<A>,
-  { chosen, isOff = () => false, onChosen }: Choosing<M, A>,
+  choosing: Choosing<M, A>,
 ) => {
+  const { areAlike, chosen, onChosen } = choosing;
   // Some that are chosen may be in another part of the list, and stay so.
   const elsewhere = Array.difference(chosen, rows);
   const here = Array.intersection(chosen, rows);
-  const open = Array.filter(rows, (row) => !isOff(row));
+  const open = Array.filter(rows, (row) => !isShut(choosing, row));
+  const isMixed =
+    areAlike !== undefined && Array.some(open, (row) => !Array.every(open, (other) => areAlike(row, other)));
   // One that nobody can choose may be chosen already, and stays so.
   const isAll = here.length > 0 && Array.isReadonlyArrayEmpty(Array.difference(open, here));
   return BareCheck(h, {
     label: isAll ? several.none : several.all,
     isChecked: isAll,
     isPartly: !isAll && here.length > 0,
-    isOff: open.length === 0,
+    isOff: open.length === 0 || isMixed,
     onToggle: (isChecked) => onChosen(isChecked ? [...elsewhere, ...open] : elsewhere),
   });
 };
@@ -96,7 +108,12 @@ export const Rows = <M, A, const Cells extends ReadonlyArray<Cell<M>>>(
   }: Shown<M, A, Cells> & { readonly rows: Array.NonEmptyReadonlyArray<A> },
 ) => {
   const all: ReadonlyArray<Column<A, Cells[number]>> = columns;
-  // What can be done with a row, or else what it comes to, is in the last one.
+  // On a narrow screen the name of a row has at its side what can be done with it, or else what it comes to. Those are the
+  // first and the last column, unless one says otherwise.
+  const naming = Option.getOrElse(
+    Array.findFirstIndex(all, ({ isName = false }) => isName),
+    () => 0,
+  );
   const beside = Option.getOrElse(
     Array.findFirstIndex(all, ({ isBeside = false }) => isBeside),
     () => all.length - 1,
@@ -131,7 +148,7 @@ export const Rows = <M, A, const Cells extends ReadonlyArray<Cell<M>>>(
                   BareCheck(h, {
                     label: common.several.choose(choosing.name(row)),
                     isChecked: isChosen(row),
-                    isOff: choosing.isOff?.(row) ?? false,
+                    isOff: isShut(choosing, row),
                     onToggle: (isChecked) =>
                       choosing.onChosen(
                         isChecked
@@ -141,13 +158,13 @@ export const Rows = <M, A, const Cells extends ReadonlyArray<Cell<M>>>(
                   }),
                 ),
               ...Array.map(all, (column, index) =>
-                (index === 0 ? h.th.attr("scope", "row") : h.td)
+                (index === naming ? h.th.attr("scope", "row") : h.td)
                   .key(`${index}`)
                   .class(
                     column.isNumber && "number",
                     column.isShort && "short",
                     column.isBox && "cell-box",
-                    index > 0 && index === beside && !column.isBox && "cell-beside",
+                    index !== naming && index === beside && !column.isBox && "cell-beside",
                   )
                   // A narrow window has no head. There the name of the column stands before the cell.
                   .attr("data-name", column.name ?? undefined)

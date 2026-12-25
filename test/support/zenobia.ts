@@ -29,6 +29,7 @@ import * as PayoutRequests from "#server/PayoutRequests";
 import * as Projects from "#server/Projects";
 import * as Support from "#server/Support";
 
+import { payByBank } from "./bank.ts";
 import * as Desk from "./desk.ts";
 import { blank } from "./projects.ts";
 import * as World from "./world.ts";
@@ -114,7 +115,10 @@ export const lived = Effect.gen(function* () {
   const { invoice: named } = yield* World.order(id, {
     domains: [World.cartDomain("quillworks.com", { authCode: "code" })],
   });
-  yield* World.pay({ customerId: id, id: named.id }, "domain");
+  yield* payByBank(
+    { customerId: id, id: named.id },
+    { name: "Zenobia Quill", account: "GB33BUKB20201555555555", text: "Domain of Zenobia" },
+  );
   yield* World.work;
   const { invoice: owed } = yield* World.order(id, { products: [World.cartProduct(plan)] });
   yield* World.addPayMethod(id, "card-of-zenobia");
@@ -177,6 +181,8 @@ export const lived = Effect.gen(function* () {
     (files) => World.onAccount(id, CustomerFiles.send({ answersId: null, serviceId: service.id }, files)),
     "accounts",
   );
+  yield* Desk.actFor(id, admin, { mayChange: true, reason: "Zenobia asked for it" });
+  yield* Desk.actFor(id, admin, { as: contact.id });
   yield* World.onAccount(id, CustomerNotes.add({ text: "Zenobia calls often.", sticky: true })).pipe(
     Desk.asAdmin(admin),
   );

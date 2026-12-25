@@ -59,6 +59,7 @@ export const invoice: Messages["invoice"] = {
   replaced: "Replaced by another invoice",
   paidLate: "Payment overdue",
   neverPaid: "Not paid",
+  waived: "Rest waived",
   serviceEnds: "Service not continued",
   handedOver: "Moved to another customer",
   paused: "Not billed during a suspension",
@@ -165,6 +166,21 @@ export const activity: Messages["activity"] = (format) => ({
     `Refunded ${format.money(amount)} of payment ${reference} without an invoice`,
   MoneyStruck: ({ amount, reference }) => `Took ${format.money(amount)} of transaction ${reference} out of the books`,
   TransactionEdited: ({ reference }) => `Edited transaction ${reference}`,
+  BankStatementRead: ({ account, count }) =>
+    plural(format.count(count), {
+      one: `Read a bank statement of ${account}: ${format.number(count)} new payment`,
+      other: `Read a bank statement of ${account}: ${format.number(count)} new payments`,
+    }),
+  BankEntriesIgnored: ({ count }) =>
+    plural(format.count(count), {
+      one: `Ignored ${format.number(count)} payment at the bank`,
+      other: `Ignored ${format.number(count)} payments at the bank`,
+    }),
+  BankEntriesReopened: ({ count }) =>
+    plural(format.count(count), {
+      one: `Reopened ${format.number(count)} payment at the bank`,
+      other: `Reopened ${format.number(count)} payments at the bank`,
+    }),
   InvoicesGathered: ({ amount, invoices }) => `Combined ${invoices} into one payment of ${format.money(amount)}`,
   PaymentLinkMade: ({ amount, invoices, recipient, until }) =>
     recipient === null
@@ -486,9 +502,12 @@ export const activity: Messages["activity"] = (format) => ({
   PhoneCodeHeard: () => "Code for a call correct",
   EntryLinksAllowed: ({ on }) => (on ? "Allowed sign-in links" : "Disallowed sign-in links"),
   MailsSwitched: ({ on }) => (on ? "Resumed all mails" : "Stopped all mails"),
-  MailReturned: ({ reason, recipient, subject }) => `Mail “${subject}” to ${recipient} returned: ${reason}`,
+  MailReturned: ({ reason, recipient }) => `Mail to ${recipient} returned: ${reason}`,
   VisitorBlocked: ({ network }) => `Staff sign-in from ${network} blocked for a while: too many failed attempts`,
-  ActingBegun: () => "Started acting for the customer",
+  ErrandBegun: ({ as, mayChange, minutes, reason }) => {
+    const errand = `Opened the account as ${as} for ${format.minutes(minutes)}, ${mayChange ? "with changes" : "read-only"}`;
+    return reason === "" ? errand : `${errand}: ${reason}`;
+  },
   TodoAdded: ({ todo }) => `Added the to-do “${todo}”`,
   TodoEdited: ({ todo }) => `Edited the to-do “${todo}”`,
   TodoHanded: ({ from, to, todo }) => {

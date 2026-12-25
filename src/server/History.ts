@@ -3,6 +3,7 @@ import { sql } from "drizzle-orm";
 import { Array, Effect, Schema } from "effect";
 
 import { type CustomerSession, mayAccess } from "#domain/Access";
+import type { Activity } from "#domain/Activity";
 import {
   HistoryEntry,
   HistoryKind,
@@ -21,6 +22,12 @@ import { Account } from "./Operation.ts";
 import * as Reach from "./Reach.ts";
 
 const isTold = Schema.is(HistoryEntry.fields.activity);
+
+/** Whether somebody in an account is told of something that happened there. */
+export const isToldTo =
+  (session: CustomerSession) =>
+  (activity: Activity): activity is HistoryEntry["activity"] =>
+    isTold(activity) && mayAccess(session, needsOfHistory[activity._tag]);
 
 /** Whether something happens to the account itself, and to none of its records. */
 const isOfAccount = (kind: HistoryKind) => needsOfHistory[kind] === "profile";

@@ -109,6 +109,7 @@ export const ProgramRule = Schema.Literals([
   "attachment_refused",
   "attachments_too_many",
   "backup_key_missing",
+  "bank_entry_settled",
   "documents_too_many",
   "servers_username",
   "text_places_wrong",
@@ -299,6 +300,7 @@ export const ProgramRule = Schema.Literals([
   "reset_closed",
   "second_step_demanded",
   "second_step_missing",
+  "second_step_first",
   "recovery_codes_expired",
   "last_way_in",
   "service_not_active",
@@ -308,6 +310,9 @@ export const ProgramRule = Schema.Literals([
   "sign_in_expired",
   "not_let_in",
   "staff_networks_without_own",
+  "shares_exceed_money",
+  "statement_currency_unknown",
+  "statement_unreadable",
   "template_unreadable",
   "template_variable_unknown",
   "field_answer",
@@ -325,6 +330,7 @@ export const ProgramRule = Schema.Literals([
   "ticket_without_message",
   "ticket_closed_by_staff",
   "template_list_alone",
+  "template_list_in_list",
   "mail_for_one_person",
   "mail_without_reader",
   "mail_incomplete",
@@ -455,6 +461,8 @@ export const Obstacle = Schema.Literals([
   "network",
   /** The key may only look, and this changes something. */
   "read_only",
+  /** Staff are in the account of a customer only to look, and this changes something. */
+  "looks_only",
   /** They look at everything as another role would, and this changes something. */
   "looks_as_role",
   /** Nobody in the network that the call comes from gets an answer. */

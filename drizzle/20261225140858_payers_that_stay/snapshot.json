@@ -1,0 +1,44 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "817067dd-e0c8-46c4-b1b0-98a14f62b8f4",
+  "prevIds": [
+    "e82d472b-d353-4798-b181-bccab71658bd"
+  ],
+  "footprints": [
+    {
+      "statementType": "recreate_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "customers"
+      ],
+      "writes": [
+        "s|fk|public.customers.customers_payer_id_contacts_id_fkey",
+        "n|fk|public.customers.customers_payer_id_contacts_id_fkey",
+        "e|fk|public.customers.customers_payer_id_contacts_id_fkey",
+        "n|con|public.customers.customers_payer_id_contacts_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.customers",
+        "n|sch|public",
+        "n|tbl|public.contacts",
+        "n|sch|public",
+        "n|col|public.customers.payer_id",
+        "n|col|public.contacts.id",
+        "e|uniqueness|public.contacts.id"
+      ],
+      "sqlHash": "b1898aeef5d436c9"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "fks\u0000[\"public\",\"customers\",\"customers_payer_id_contacts_id_fkey\"]",
+      "set": {
+        "onDelete": "NO ACTION"
+      }
+    }
+  ]
+}

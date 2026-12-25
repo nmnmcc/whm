@@ -53,4 +53,6 @@ export const KeyFields = <M, Whole extends object>(
 
 /** The password, if it was refused. */
 export const blamed = <Whole>(failure: Failure, { path, set, value }: Cell<Whole>) =>
-  value !== null && isRefusal(failure, "password_short", "password_leaked") ? { path, set, value } : null;
+  value !== null && isRefusal(failure, "password_short", "password_leaked", "password_used")
+    ? { path, set, value }
+    : null;

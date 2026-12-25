@@ -13,6 +13,7 @@ import { GetBegun } from "#entrance/Begun";
 import { Steps, titleOf } from "#entrance/Steps";
 
 import { CustomerRoute } from "../../routes.ts";
+import { Visit } from "../../Visit.ts";
 
 const Message = UiSchema.TaggedEnum({ Entered: {} });
 
@@ -23,7 +24,7 @@ export const SignInCode = Html.component({
   props: Schema.Struct({ route: CustomerRoute.subset(["SignInCode"]) }),
   model: Schema.Null,
   message: Message,
-  reads: { words: Words },
+  reads: { words: Words, visit: Visit },
   queries: { begun: { query: GetBegun, args: () => ({ params: { realm: "customer" } as const }) } },
 })
   .make({
@@ -33,7 +34,7 @@ export const SignInCode = Html.component({
         $.run(Leave.make({ to: within($.props.route.search.next, CustomerRoute.Home.href()) }).pipe(Command.asNoop)),
     },
     view: (h) => {
-      const { words } = h.reads;
+      const { visit, words } = h.reads;
       const { for: purpose = "sign_in", ...search } = h.props.route.search;
       const { begun } = h.queries;
       return Page(h, {
@@ -53,6 +54,7 @@ export const SignInCode = Html.component({
                 email: "",
                 back: null,
                 lost: CustomerRoute.Recover.href({ search }),
+                company: visit.site.companyName,
                 entered: Message.Entered(),
               }),
             ),

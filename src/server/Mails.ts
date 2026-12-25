@@ -1,5 +1,5 @@
 /** What staff write to customers, and the log of everything that was sent. */
-import { and, type AnyColumn, eq, inArray, isNull, or } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { Array, Effect, HashSet, Option, Schema, Struct } from "effect";
 
 import { NotFound } from "#domain/Errors";
@@ -35,8 +35,10 @@ import * as Following from "./Following.ts";
 import * as Jobs from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import { inLog } from "./Logs.ts";
+import { mayKnow } from "./mail/Readers.ts";
 import { subscriberOf } from "./mail/Subscribers.ts";
 import { checkAll } from "./mail/Template.ts";
+import * as Mergers from "./Mergers.ts";
 import { admit, mayGet } from "./News.ts";
 import { following } from "./Occasion.ts";
 import { Account, asked, audit, Office, operation, present, withAccount } from "./Operation.ts";
@@ -163,17 +165,6 @@ const staffEntry = {
 } as const;
 const ofCustomer = { customer: ofName } as const;
 
-/** Whether whoever reads the log may read a mail of it. One about a ticket or a project is for those who see that. */
-const isReadable = Effect.map(
-  Effect.all([Sight.ofTickets, Sight.ofProjects]),
-  ([ofTicket, ofProject]) =>
-    (kept: Readonly<Record<"projectId" | "ticketId", AnyColumn>>) => {
-      const isShown = (id: AnyColumn, sight: typeof ofTicket) =>
-        or(isNull(id), ...Array.map(Option.toArray(sight), (isSeen) => isSeen(id)));
-      return and(isShown(kept.ticketId, ofTicket), isShown(kept.projectId, ofProject));
-    },
-);
-
 /** All mails, or those about one customer, also if they could not be sent. */
 export const log = Effect.fn("Mails.log")(function* (
   filter: LogFilter & Pick<TimelineFilter, "before" | "only">,
@@ -182,7 +173,7 @@ export const log = Effect.fn("Mails.log")(function* (
   const { read } = yield* Database;
   const { before, only } = filter;
   const isMeant = yield* inLog(filter);
-  const isTheirs = yield* isReadable;
+  const isTheirs = yield* Sight.ofMails;
   const found: ReadonlyArray<StaffMailEntry> = yield* read.query.emailLogs.findMany({
     columns: staffEntry,
     with: ofCustomer,
@@ -201,7 +192,7 @@ export const log = Effect.fn("Mails.log")(function* (
 /** One mail as the log keeps it, for those who may read it: any, or one about a customer. */
 const entryOf = Effect.fnUntraced(function* (id: EmailLogId, customerId?: CustomerId) {
   const { read } = yield* Database;
-  const isTheirs = yield* isReadable;
+  const isTheirs = yield* Sight.ofMails;
   return yield* asked(
     read.query.emailLogs.findFirst({
       columns: { ...staffEntry, ...words, occasion: true },
@@ -232,15 +223,20 @@ export const belongings = Effect.fn("Mails.belongings")(function* (about: About)
   );
   const customer = yield* present(stored);
   const kind = kinds[about._tag];
+  const message = { _tag: "Custom", about, draft: {}, templateId: null, isMarketing: false } as const;
+  const others = yield* Effect.forEach(contacts, (contact) =>
+    Effect.map(mayKnow(contact, message), (isKnown): Addressed => ({
+      addressee: { _tag: "Contact", id: contact.id },
+      name: contact.name,
+      email: contact.email,
+      isUsual: Array.contains(contact.copies, kind),
+      mayKnow: isKnown,
+    })),
+  );
   return {
     people: [
-      { addressee: { _tag: "Owner" }, name: customer.name, email: customer.email, isUsual: true },
-      ...Array.map(contacts, (contact): Addressed => ({
-        addressee: { _tag: "Contact", id: contact.id },
-        name: contact.name,
-        email: contact.email,
-        isUsual: Array.contains(contact.copies, kind),
-      })),
+      { addressee: { _tag: "Owner" }, name: customer.name, email: customer.email, isUsual: true, mayKnow: true },
+      ...others,
     ],
     files: yield* CustomerFiles.list(customer.id),
   } satisfies Belongings;
@@ -250,7 +246,7 @@ export const belongings = Effect.fn("Mails.belongings")(function* (about: About)
 const repeated = Effect.fnUntraced(function* (customerId: CustomerId, id: EmailLogId, { language, to }: MailAgain) {
   const { content, occasion } = yield* entryOf(id, customerId);
   if (content === null || !isOpen(content)) return yield* refuse("mail_for_one_person");
-  const next = { recipient: { _tag: "Chosen", customerId, to: [to], language }, message: content } as const;
+  const next = { recipient: { _tag: "Again", customerId, to, language }, message: content } as const;
   const preview = yield* Postman.preview(next);
   if (Option.isNone(preview)) return yield* refuse("mail_without_reader");
   return { ...next, occasion, preview: preview.value };
@@ -262,7 +258,10 @@ export const previewAgain = Effect.fn("Mails.previewAgain")(
     Effect.map(repeated(customerId, id, again), Struct.get("preview")),
 );
 
-/** Sends a mail of the log once more, to anybody of the account. What led to the first one has led to this one too. */
+/**
+ * Sends a mail of the log once more, to anybody of the account who may read what it tells. What led to the first one has
+ * led to this one too.
+ */
 export const again = Effect.fn("Mails.again")(function* (customerId: CustomerId, id: EmailLogId, input: MailAgain) {
   const { message, occasion, preview, recipient } = yield* repeated(customerId, id, input);
   yield* withAccount(customerId)(
@@ -273,26 +272,30 @@ export const again = Effect.fn("Mails.again")(function* (customerId: CustomerId,
   ).pipe(following(occasion));
 });
 
-/** Whom the link of a mail was made for. */
+/** Whom the link of a mail was made for. It follows an account that has become part of another one since. */
+const holderOf = Effect.fnUntraced(function* (token: string) {
+  const subscriber = Option.getOrNull(yield* subscriberOf(token));
+  return subscriber?._tag === "Customer"
+    ? { ...subscriber, id: yield* Mergers.remainingOf(subscriber.id) }
+    : subscriber;
+});
 const readerOf = Effect.fnUntraced(function* (token: string) {
-  const subscriber = yield* subscriberOf(token);
-  return Option.isNone(subscriber) ? yield* refuse("link_expired") : subscriber.value;
+  return (yield* holderOf(token)) ?? (yield* refuse("link_expired"));
 });
 
 /** Ends the mails to which the link belongs that somebody has from one of them. */
 export const unsubscribe = Effect.fn("Mails.unsubscribe")(function* (token: string) {
-  const subscriber = yield* readerOf(token);
   return yield* operation(
-    subscriber._tag === "Follower"
-      ? Following.leave(subscriber.email)
-      : withAccount(subscriber.id)(Accounts.chooseNews("none")),
+    Effect.flatMap(readerOf(token), (reader) =>
+      reader._tag === "Follower" ? Following.leave(reader.email) : withAccount(reader.id)(Accounts.chooseNews("none")),
+    ),
   );
 });
 
 /** What somebody gets at the address to which the mail with their link went, if there is still such a reader. */
 export const subscription = Effect.fn("Mails.subscription")(function* (token: string) {
   const { read } = yield* Database;
-  const subscriber = Option.getOrNull(yield* subscriberOf(token));
+  const subscriber = yield* holderOf(token);
   if (subscriber === null) return null;
   const { email } = subscriber;
   if (subscriber._tag === "Follower") {
@@ -307,15 +310,17 @@ export const subscription = Effect.fn("Mails.subscription")(function* (token: st
  * account has no more can end them, and nothing else.
  */
 export const chooseNews = Effect.fn("Mails.chooseNews")(function* (token: string, choice: NewsChoice) {
-  const subscriber = yield* readerOf(token);
-  if (subscriber._tag === "Follower") return yield* new NotFound();
   return yield* operation(
-    withAccount(subscriber.id)(
-      Effect.gen(function* () {
-        const { customer } = yield* Account;
-        if (choice !== "none" && customer.email !== subscriber.email) return yield* refuse("link_expired");
-        return yield* Accounts.chooseNews(choice);
-      }),
-    ),
+    Effect.gen(function* () {
+      const reader = yield* readerOf(token);
+      if (reader._tag === "Follower") return yield* new NotFound();
+      return yield* withAccount(reader.id)(
+        Effect.gen(function* () {
+          const { customer } = yield* Account;
+          if (choice !== "none" && customer.email !== reader.email) return yield* refuse("link_expired");
+          return yield* Accounts.chooseNews(choice);
+        }),
+      );
+    }),
   );
 });

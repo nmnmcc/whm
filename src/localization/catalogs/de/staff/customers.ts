@@ -146,7 +146,7 @@ export const customers: StaffTexts["customers"] = {
     consequence: "Auch für die Kundschaft weg; nicht rückgängig zu machen",
   },
   customer: {
-    act: "Im Namen dieses Kontos handeln",
+    act: "Aus Kundensicht ansehen",
     write: "E-Mail schreiben",
     about: "Zum Kundenkonto",
     due: (name: string) => `Fällig am ${name}`,
@@ -169,6 +169,18 @@ export const customers: StaffTexts["customers"] = {
       mails: "Alle E-Mails",
       activities: "Alle Aktivitäten",
     },
+  },
+  /** Into the account of a customer for a while. */
+  errand: {
+    who: "Ansicht als",
+    access: "Zugriff",
+    readOnly: "Nur Lesen",
+    mayChange: "Mit Änderungen",
+    time: "Dauer",
+    minutes: "Minuten",
+    reason: "Grund",
+    reasonHint: "Nummer der Anfrage oder ein paar Worte; im Kundenkonto sichtbar",
+    open: "Öffnen",
   },
   terms: {
     title: "Vereinbarungen",
@@ -302,7 +314,8 @@ export const customers: StaffTexts["customers"] = {
     shared: "Gehört zu beiden Konten",
     submit: "Konten trennen",
     question: (name: string) => `Konto von ${name} wieder abtrennen`,
-    consequence: "Alles kehrt in das Konto zurück, aus dem es kam, und Neues geht in das, zu dem es gehört",
+    consequence:
+      "Alles kehrt in das Konto zurück, aus dem es kam, und Neues geht in das, zu dem es gehört; seither hinterlegte Zahlungsmittel gehen in das Konto der Person, die sie hinterlegt hat, oder werden gelöscht, wenn diese nicht bekannt ist",
     done: "Konten getrennt",
   },
   /** Forgetting a customer for good. */
@@ -429,6 +442,7 @@ export const customers: StaffTexts["customers"] = {
     templateHint: "Ersetzt den Text unten",
     wsctl: (name: string) => `${name} (wsctl)`,
     people: "Empfang im Konto",
+    outsider: "Sieht im Konto nicht, worum es in dieser E-Mail geht",
     owner: "Person, der das Konto gehört",
     along: "Angehängte Dateien des Kontos",
     keep: "Als Vorlage speichern",

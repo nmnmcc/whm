@@ -44,6 +44,8 @@ export const make = <Id, IdCode, Args, Sent, R>(
       nothing: Schema.optionalKey(Schema.String),
       /** What is asked before, where asking makes a new secret and the old one is lost. */
       doubt: Schema.optionalKey(Doubt),
+      /** What it opens, for whoever has to show again who they are. */
+      object: Schema.optionalKey(Schema.String),
     }),
     model: Schema.Struct({ answer: Schema.optionalKey(Schema.NullOr(Schema.Redacted(Schema.String))) }),
     message: Message,
@@ -60,7 +62,7 @@ export const make = <Id, IdCode, Args, Sent, R>(
                   subject: h.props.id,
                   label: h.props.label,
                   look: "text",
-                  ...Struct.pick(h.props, ["doubt", "look"]),
+                  ...Struct.pick(h.props, ["doubt", "look", "object"]),
                 },
                 onEmit: { Done: ({ result }) => Message.Answered({ secret: secretOf(result) }) },
               }),

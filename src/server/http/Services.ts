@@ -1,7 +1,7 @@
 import { Array, Effect } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
-import { mayAccess } from "#domain/Access";
+import { type CustomerSession, mayAccess } from "#domain/Access";
 import { CurrentCustomer, CurrentStaff } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
 import { NotFound } from "#domain/Errors";
@@ -37,11 +37,12 @@ import { asStranger } from "./Entrance.ts";
 import { send } from "./Reports.ts";
 
 /** A service of the account. Its domain is told of only to those who may see domains. */
-const ownService = <E, R>(found: Effect.Effect<OwnServiceView, E, R>) =>
-  Effect.zipWith(readOwn(found), CurrentCustomer, (service, { session }) => ({
-    ...service,
-    registration: mayAccess(session, "domains") ? service.registration : null,
-  }));
+const ownService = <E, R>(found: (session: CustomerSession) => Effect.Effect<OwnServiceView, E, R>) =>
+  Effect.gen(function* () {
+    const { session } = yield* CurrentCustomer;
+    const service = yield* readOwn(found(session));
+    return { ...service, registration: mayAccess(session, "domains") ? service.registration : null };
+  });
 
 /** The issues that concern a service of the website to which whoever asks gets, if they do not get to all. */
 const reached = Effect.fnUntraced(function* (issues: ReadonlyArray<NetworkIssueView>) {
@@ -58,8 +59,8 @@ const reached = Effect.fnUntraced(function* (issues: ReadonlyArray<NetworkIssueV
 export const ServicesLive = HttpApiBuilder.group(Api, "services", (handlers) =>
   handlers.handleAll({
     list: ({ query }) => readOwn(OwnServices.list(query)),
-    get: ({ params }) => ownService(OwnServices.view(params.id)),
-    site: ({ params }) => ownService(OwnServices.site(params.domain)),
+    get: ({ params }) => ownService((session) => OwnServices.view(session, params.id)),
+    site: ({ params }) => ownService((session) => OwnServices.site(session, params.domain)),
     look: ({ params }) => wished((customerId) => Hosted.lookFor(customerId, params.id)),
     renewals: ({ query }) => readOwn(Renewals.offers(query)),
     issues: ({ query }) => readOwn(Effect.flatMap(Network.issuesOfServices(query.language), reached)),

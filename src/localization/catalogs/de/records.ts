@@ -59,6 +59,7 @@ export const invoice: Messages["invoice"] = {
   replaced: "Durch eine andere Rechnung ersetzt",
   paidLate: "Zahlung überfällig",
   neverPaid: "Nicht bezahlt",
+  waived: "Restbetrag erlassen",
   serviceEnds: "Dienst wird nicht fortgesetzt",
   handedOver: "An ein anderes Kundenkonto übertragen",
   paused: "Während einer Sperre nicht berechnet",
@@ -234,6 +235,21 @@ export const activity: Messages["activity"] = (format) => ({
   MoneyReturned: ({ amount, reference }) => `${format.money(amount)} der Zahlung ${reference} ohne Rechnung erstattet`,
   MoneyStruck: ({ amount, reference }) => `${format.money(amount)} des Zahlungsvorgangs ${reference} ausgebucht`,
   TransactionEdited: ({ reference }) => `Zahlungsvorgang ${reference} bearbeitet`,
+  BankStatementRead: ({ account, count }) =>
+    plural(format.count(count), {
+      one: `Kontoauszug der Bank für ${account} eingelesen: ${format.number(count)} neuer Zahlungseingang`,
+      other: `Kontoauszug der Bank für ${account} eingelesen: ${format.number(count)} neue Zahlungseingänge`,
+    }),
+  BankEntriesIgnored: ({ count }) =>
+    plural(format.count(count), {
+      one: `${format.number(count)} Zahlungseingang der Bank ignoriert`,
+      other: `${format.number(count)} Zahlungseingänge der Bank ignoriert`,
+    }),
+  BankEntriesReopened: ({ count }) =>
+    plural(format.count(count), {
+      one: `${format.number(count)} Zahlungseingang der Bank wieder geöffnet`,
+      other: `${format.number(count)} Zahlungseingänge der Bank wieder geöffnet`,
+    }),
   InvoicesGathered: ({ amount, invoices }) =>
     `${invoices} für eine Zahlung über ${format.money(amount)} zusammengestellt`,
   PaymentLinkMade: ({ amount, invoices, recipient, until }) =>
@@ -570,10 +586,13 @@ export const activity: Messages["activity"] = (format) => ({
   PhoneCodeHeard: () => "Code für ein Telefonat richtig",
   EntryLinksAllowed: ({ on }) => (on ? "Anmeldelinks erlaubt" : "Anmeldelinks nicht mehr erlaubt"),
   MailsSwitched: ({ on }) => (on ? "E-Mail-Versand wieder aufgenommen" : "E-Mail-Versand angehalten"),
-  MailReturned: ({ reason, recipient, subject }) => `E-Mail „${subject}“ an ${recipient} zurückgekommen: ${reason}`,
+  MailReturned: ({ reason, recipient }) => `E-Mail an ${recipient} zurückgekommen: ${reason}`,
   VisitorBlocked: ({ network }) =>
     `Anmeldung am Teambereich aus ${network} vorübergehend gesperrt: zu viele Fehlversuche`,
-  ActingBegun: () => "Handeln für das Kundenkonto begonnen",
+  ErrandBegun: ({ as, mayChange, minutes, reason }) => {
+    const errand = `Konto als ${as} für ${format.minutes(minutes)} geöffnet, ${mayChange ? "mit Änderungen" : "nur zum Lesen"}`;
+    return reason === "" ? errand : `${errand}: ${reason}`;
+  },
   TodoAdded: ({ todo }) => `Aufgabe „${todo}“ hinzugefügt`,
   TodoEdited: ({ todo }) => `Aufgabe „${todo}“ bearbeitet`,
   TodoHanded: ({ from, to, todo }) => {

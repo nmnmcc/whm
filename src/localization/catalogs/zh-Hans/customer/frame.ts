@@ -32,6 +32,13 @@ export const frame: CustomerTexts["frame"] = {
   unverified: "电子邮箱未验证",
   sendAgain: "重新发送链接",
   sent: "链接已发送",
-  stopActing: "返回客户页面",
-  acting: (staff: string, customer: string) => `${staff} 代 ${customer} 操作`,
+  /** What stands above every page while staff see the account as its customer does. */
+  errand: {
+    title: "员工访问",
+    readOnly: "只读",
+    mayChange: "可编辑",
+    left: (time: string) => `剩余 ${time}`,
+    allow: "允许编辑",
+    end: "结束",
+  },
 };

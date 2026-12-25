@@ -7,6 +7,7 @@ import { ToastProvider } from "effect/ui/kit";
 import { BareCheck, BareSwitch, Check, Switch } from "./Control.ts";
 import { explain, Failure } from "./Failure.ts";
 import { GoingOn } from "./GoingOn.ts";
+import { pursued, Purpose } from "./Purpose.ts";
 import { Rights } from "./Rights.ts";
 import { told } from "./Toasts.ts";
 import { undoable, undone } from "./Undo.ts";
@@ -61,14 +62,16 @@ export const make = <Subject, SubjectCode, R>(
       const switched = (isOn: boolean, isBack: boolean) => {
         const change = { isOn };
         const wish = Wish.wished(now, model, going, change);
-        return $.set(wish).run(
-          turn($.props.subject, isOn).pipe(
-            Command.match({
-              onSuccess: () => Message.Done({ isOn, isBack }),
-              onFailure: (failure) => Message.Failed({ change, before: wish.before, failure }),
-            }),
-          ),
-        );
+        return $.set(wish)
+          .send(Purpose, pursued($.props.label, $.props.about))
+          .run(
+            turn($.props.subject, isOn).pipe(
+              Command.match({
+                onSuccess: () => Message.Done({ isOn, isBack }),
+                onFailure: (failure) => Message.Failed({ change, before: wish.before, failure }),
+              }),
+            ),
+          );
       };
       return Message.match(message, {
         Switched: ({ isOn }) => switched(isOn, false),
@@ -87,7 +90,7 @@ export const make = <Subject, SubjectCode, R>(
     subscriptions: ({ props }) => [undone(props.id, () => Message.TookBack())],
     view: (h, wish) => {
       const { going, rights } = h.reads;
-      const { about, isBare = false, isBox = false, isOff = !rights.may(), isOn, label } = h.props;
+      const { about, isBare = false, isBox = false, isOff = !rights.may() || rights.looksOnly, isOn, label } = h.props;
       return (isBox ? (isBare ? BareCheck : Check) : isBare ? BareSwitch : Switch)(h, {
         label,
         about,

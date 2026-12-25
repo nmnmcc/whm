@@ -1,26 +1,29 @@
-/** Chooses a password, with the link from a mail or right after a code, and signs in with it. */
-import { Redacted, Schema } from "effect";
+/** Chooses a password, with the link from a mail or right after a code, or a passkey instead, and signs in with it. */
+import { Array, Redacted, Schema } from "effect";
 import { Component, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { Button } from "#components/Button";
 import { Countdown } from "#components/Countdown";
-import { isRefusal } from "#components/Failure";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Words } from "#components/Words";
-import { LinkToken, PasswordChoice, PasswordReset, SignInAnswer } from "#domain/Credentials";
+import { LinkToken, PasswordChoice, PasswordChosen, SignInAnswer } from "#domain/Credentials";
+import { RecoveryCodes } from "#domain/Password";
 
 import { ChoosePassword } from "./Begun.ts";
+import { blamed, KeyInput } from "./FirstKey.ts";
+import { FreshCodes } from "./FreshCodes.ts";
 import { Step } from "./Step.ts";
 
-const PasswordForm = Form.make("NewPasswordForm", {
-  input: PasswordReset,
+const PasswordForm = Form.about("NewPasswordForm", Schema.NullOr(LinkToken), {
+  input: Schema.Struct({ password: KeyInput, endsOthers: Schema.Boolean }),
   command: ChoosePassword,
-  args: (payload) => ({ payload }),
-  blames: (failure, whole) =>
-    isRefusal(failure, "password_short", "password_leaked", "password_used") ? Form.at(whole, "password") : null,
+  args: (input, token) => ({ ...input, token }),
+  blames: (failure, whole) => blamed(failure, Form.at(whole, "password")),
 });
 
+const Message = UiSchema.TaggedEnum({ Sent: { chosen: Schema.toType(PasswordChosen) }, Kept: {} });
 const Events = UiSchema.TaggedEnum({ Chosen: { answer: Schema.toType(SignInAnswer) } });
 
 export const NewPassword = Html.component({
@@ -31,25 +34,48 @@ export const NewPassword = Html.component({
     token: Schema.toType(Schema.NullOr(LinkToken)),
     /** Where the way back leads if it stands in front of a page. */
     back: Schema.NullOr(Schema.String),
+    /** Where they sign in, as recovery codes that are kept have to say that. */
+    company: Schema.String,
   }),
-  model: Schema.Null,
-  message: Events,
+  /** The recovery codes for the passkey that they have chosen, until they are kept. */
+  model: Schema.Struct({ codes: RecoveryCodes }),
+  message: Message,
   events: Events,
   reads: { words: Words },
 })
   .make({
-    init: () => null,
-    update: { Chosen: ($, chosen) => $.emit(chosen) },
-    view: (h) => {
+    init: () => ({ codes: [] }),
+    update: {
+      Sent: ($, { chosen: { answer, codes } }) =>
+        Array.isReadonlyArrayEmpty(codes) ? $.emit(Events.Chosen({ answer })) : { codes },
+      Kept: ($) => $.emit(Events.Chosen({ answer: { _tag: "Entered" } })),
+    },
+    view: (h, { codes }) => {
       const { words } = h.reads;
       const { format, messages } = words;
-      const { choose, code } = messages.entrance;
+      const { choose, code, security, signIn } = messages.entrance;
       const {
         back,
-        choice: { devices, email, expiresAt },
+        choice: { devices, email, expiresAt, hasSecondStep },
+        company,
         token,
       } = h.props;
+      if (Array.isReadonlyArrayNonEmpty(codes)) {
+        return Step(h, {
+          key: "codes",
+          slots: {
+            step: h.div.class("stack").children(
+              h.h2(security.codes.title),
+              FreshCodes(h, {
+                props: { codes, company, email, instead: null, isBusy: false },
+                onEmit: { Kept: () => Message.Kept() },
+              }),
+            ),
+          },
+        });
+      }
       return Step(h, {
+        key: "key",
         slots: {
           step: h.div.class("stack").children(
             h.div.class("whose").children(
@@ -68,17 +94,20 @@ export const NewPassword = Html.component({
             PasswordForm(h, {
               props: {
                 success: null,
-                subject: null,
-                initial: { token, password: Redacted.make(""), endsOthers: true },
+                subject: token,
+                initial: { password: Redacted.make(""), endsOthers: true },
               },
-              onEmit: { Sent: ({ result }) => Events.Chosen({ answer: result }) },
+              onEmit: { Sent: ({ result }) => Message.Sent({ chosen: result }) },
               view: (form) => {
                 const fields = Fields.of(h, words, form, "rows");
+                const password = fields.cell("password");
                 return fields.form(
-                  fields.newPassword(fields.cell("password"), choose.password),
+                  password.value !== null &&
+                    fields.newPassword({ ...password, value: password.value }, choose.password),
                   devices > 0 &&
                     fields.checkbox(fields.cell("endsOthers"), { label: choose.others(format.number(devices)) }),
                   back === null ? fields.submit(choose.save) : fields.finish(choose.save, back),
+                  !hasSecondStep && form.sends(Button(h, { label: signIn.passkey, icon: "key" }), password.set(null)),
                 );
               },
             }),

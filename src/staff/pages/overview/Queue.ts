@@ -143,7 +143,7 @@ export const Queue = Html.component({
         Option.map((steps) => stepsLeft(steps).length),
         Option.getOrElse(() => 0),
       );
-      const isLate = Option.exists(AsyncResult.value(h.queries.counts), ({ daily }) => daily.isLate);
+      const isLate = Option.exists(AsyncResult.value(h.queries.counts), ({ daily }) => daily?.isLate === true);
       const colleagues = Option.getOrElse(AsyncResult.value(h.queries.colleagues), () => []);
       const groups = Option.getOrElse(AsyncResult.value(h.queries.groups), () => []);
 

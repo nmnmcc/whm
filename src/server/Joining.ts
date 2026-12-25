@@ -19,6 +19,7 @@ import * as FirstKeys from "./FirstKeys.ts";
 import * as Handovers from "./Handovers.ts";
 import * as Invitations from "./Invitations.ts";
 import * as Logins from "./Logins.ts";
+import * as MailDomains from "./MailDomains.ts";
 import { asked, auditAccount, auditPerson, inquiry, Office, operation, withAccount } from "./Operation.ts";
 import * as Sessions from "./Sessions.ts";
 import * as SignIns from "./SignIns.ts";
@@ -66,6 +67,7 @@ export const accept = Effect.fn("Joining.accept")(function* (
   session: Redacted.Redacted,
   token: Redacted.Redacted,
 ) {
+  yield* Invitations.admit;
   const invitation = yield* Invitations.open(token);
   const person = { _tag: "User", id } as const;
   yield* Credentials.prove(person, invitation.contact.email, session);
@@ -115,14 +117,23 @@ export const listOwn = Effect.fn("Joining.listOwn")(function* (id: UserId) {
   return [...(yield* Handovers.listOwn(id)), ...invited];
 });
 
-/** Accepts one of these. Whoever is in the account already is to own it. */
+/** Accepts one of the invitations among these. */
 export const acceptOwn = Effect.fn("Joining.acceptOwn")(function* (
   id: UserId,
   session: Redacted.Redacted,
   contactId: ContactId,
 ) {
   yield* Logins.holdProven({ _tag: "User", id });
-  if (!(yield* isMember(id, contactId))) return yield* comeIn(id, session, yield* oneOf(id, contactId));
+  return yield* comeIn(id, session, yield* oneOf(id, contactId));
+});
+
+/** Takes an account that somebody is offered, and goes on in it as its owner. */
+export const takeOver = Effect.fn("Joining.takeOver")(function* (
+  id: UserId,
+  session: Redacted.Redacted,
+  contactId: ContactId,
+) {
+  yield* Logins.holdProven({ _tag: "User", id });
   return yield* goOn(id, session, yield* Handovers.accept(id, contactId));
 });
 
@@ -149,6 +160,8 @@ export const answer = Effect.fn("Joining.answer")(function* (
   // Strangers do not make wsctl hash passwords without a link.
   yield* inquiry(Invitations.open(token));
   const newcomer = yield* inquiry(SignIns.newcomer(begun));
+  // An invitation makes nobody whom the operator would not let make an account.
+  yield* MailDomains.admit(newcomer.email);
   const passwordHash = yield* FirstKeys.hashOf(key);
   return yield* operation(
     Effect.gen(function* () {
@@ -156,7 +169,7 @@ export const answer = Effect.fn("Joining.answer")(function* (
       const invitation = yield* Invitations.open(token);
       yield* SignIns.take(begun, "new_account");
       const person = yield* Users.add({ ...profile, ...newcomer, passwordHash, verifiedAt });
-      const codes = yield* FirstKeys.keep(person, key, profile.language);
+      const codes = yield* FirstKeys.keep(person, key);
       yield* join(person.id, invitation).pipe(asThemselves(person, ip));
       return { codes, token: yield* Sessions.begin(person, ["mail"]) };
     }),

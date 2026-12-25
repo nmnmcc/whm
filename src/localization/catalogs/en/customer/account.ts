@@ -174,6 +174,17 @@ export const account = {
     limits: "Limits",
     question: (name: string) => `Remove member ${name}`,
     consequence: "No more access to the account",
+    /** What staff did in the account. */
+    staff: {
+      title: "Staff access",
+      at: "Time",
+      who: "Staff",
+      time: "Duration",
+      reason: "Reason",
+      changes: "Changes",
+      others: (count: Count) => `${count.text} more`,
+      readOnly: "Read-only",
+    },
   },
   contacts: {
     add: "New contact",

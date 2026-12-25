@@ -61,7 +61,7 @@ export const reports: StaffTexts["reports"] = {
     files: "ファイル",
     all: "すべての仕訳",
     takeBack: "提出を取り消す",
-    takeBackQuestion: (day: string): string => `${day} の提出を取り消しますか？`,
+    takeBackQuestion: (day: string): string => `${day} の提出の取り消し`,
     takeBackConsequence: (count: Count): string => `仕訳 ${count.text} 件が未提出に戻ります`,
     omitted: (count: Count): string => `DATEV ファイルに含まれない仕訳 ${count.text} 件`,
     reasons: { currency: "別の通貨", two_taxes: "税が 2 つ" },

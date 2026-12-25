@@ -82,6 +82,7 @@ export const make = <Change, Propose, Enable, Add, Draw, Renew>(
     input: PasskeyDraft,
     command: calls.addPasskey,
     args: (input) => ({ input }),
+    names: ({ name }) => name,
     isOnceOnly: true,
   });
   const EnableForm = Form.make("EnableForm", {

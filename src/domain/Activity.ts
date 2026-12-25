@@ -239,6 +239,12 @@ export const Activity = Schema.TaggedUnion({
   MoneyReturned: { amount: Money, reference: Text },
   MoneyStruck: { amount: Money, reference: Text },
   TransactionEdited: { reference: Text },
+  /** A file of a bank was read in, and so many payments in it were not known yet. */
+  BankStatementRead: { account: Text, count: Schema.Int },
+  /** Payments at a bank are from no customer. */
+  BankEntriesIgnored: { count: Schema.Int },
+  /** They are to be matched after all. */
+  BankEntriesReopened: { count: Schema.Int },
   /** Several invoices can be paid at once. */
   InvoicesGathered: { invoices: Text, amount: Money },
   /** Somebody else can pay some invoices with a link, which was sent to nobody if there is no recipient. */
@@ -584,11 +590,11 @@ export const Activity = Schema.TaggedUnion({
   /** All mails were stopped, or go out again. */
   MailsSwitched: { on: Schema.Boolean },
   /** A mail that had been sent could not be delivered, as a mail server says. */
-  MailReturned: { recipient: Text, subject: Text, reason: Text },
+  MailReturned: { recipient: Text, reason: Text },
   /** Nobody signs in as staff from there for a while, as too many have failed. */
   VisitorBlocked: { network: Text },
-  /** An administrator began to act for the customer. */
-  ActingBegun: {},
+  /** An administrator went into the account, as whom, for how long and why. */
+  ErrandBegun: { as: Text, mayChange: Schema.Boolean, minutes: Schema.Int, reason: Text },
 
   /** Staff let the numbers of a kind of document go on from a higher one. */
   NumberAdvanced: { document: DocumentKind, number: Text },

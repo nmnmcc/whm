@@ -60,6 +60,8 @@ export const PasswordChoice = Schema.Struct({
   expiresAt: Schema.DateTimeUtc,
   /** On how many devices. */
   devices: Schema.Int,
+  /** Whether they are asked for a second step afterwards. If not, a passkey can take the place of the password. */
+  hasSecondStep: Schema.Boolean,
 });
 export type PasswordChoice = typeof PasswordChoice.Type;
 
@@ -146,11 +148,20 @@ export const ResetRequest = Schema.Struct({ email: Email });
 export const PasswordReset = Schema.Struct({
   /** That of the link from a mail. Without one, the browser has just shown a code. */
   token: Schema.NullOr(LinkToken),
-  password: NewPassword,
+  /** The new password, or a passkey that takes its place. */
+  key: FirstKey,
   /** Whether they are signed out wherever else they are signed in. */
   endsOthers: Schema.Boolean,
 });
 export type PasswordReset = typeof PasswordReset.Type;
+
+/** How far somebody has come who has chosen a new password or a passkey instead. */
+export const PasswordChosen = Schema.Struct({
+  answer: SignInAnswer,
+  /** With a passkey, for the day on which they have lost it. */
+  codes: RecoveryCodes,
+});
+export type PasswordChosen = typeof PasswordChosen.Type;
 
 /** What the link from a mail does for one of the staff. */
 export const StaffLink = Schema.TaggedUnion({

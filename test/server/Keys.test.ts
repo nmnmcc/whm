@@ -130,7 +130,8 @@ layer(services, { buildPerTest: true })("The key of a program", (test) => {
       const { id } = yield* World.addCustomer();
       const key = Redacted.value((yield* make({ permissions: ["customers.act"], days: 30 })).key);
       yield* TestClock.adjust("719 hours");
-      const begun = yield* show(key, `/api/staff/customers/${id}/session`, { method: "POST" });
+      const body = { as: null, mayChange: false, minutes: 480, reason: "" };
+      const begun = yield* show(key, `/api/staff/customers/${id}/session`, { method: "POST", body });
       const cookie = pipe(
         begun.headers.getSetCookie(),
         Array.filter(String.startsWith(customerCookie.key)),

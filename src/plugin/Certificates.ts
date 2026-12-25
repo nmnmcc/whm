@@ -55,6 +55,9 @@ const hexOf = (bytes: ArrayBuffer): string =>
 const derOf = (name: Asn1["tbsCertificate"]["subject"]): string =>
   Hex.encode(new Uint8Array(AsnConvert.serialize(name)));
 
+/** No certificate comes near this length. Strangers send some too, and to read a very long one takes seconds. */
+const longest = 16 * 1024;
+
 /**
  * Reads a certificate in PEM, or the Base64 of its DER without the lines
  * around it, as some providers send it.
@@ -63,6 +66,7 @@ const derOf = (name: Asn1["tbsCertificate"]["subject"]): string =>
  */
 export const read = (text: string): Effect.Effect<Certificate, ModuleError> =>
   Effect.gen(function* () {
+    if (text.length > longest) return yield* refused("The certificate is too long.");
     const base64 = String.replace(/-----[^-]+-----|\s/g, "")(text);
     const der = yield* Result.match(Base64.decode(base64), {
       onFailure: () => refused("The certificate is not in PEM."),

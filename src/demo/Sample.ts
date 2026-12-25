@@ -7,6 +7,7 @@ import { Array, Cause, DateTime, Effect, Option, Record, Redacted, Schema } from
 import { SqlClient } from "effect/sql";
 
 import { ContactDetails, GroupInput, type Introduction, Invitation, Registration } from "#domain/Accounts";
+import * as Amount from "#domain/Amount";
 import { ArticleTextInput } from "#domain/ArticleTexts";
 import { noAction, TicketPlanInput } from "#domain/Automation";
 import { BillableInput } from "#domain/Billables";
@@ -42,7 +43,6 @@ import { NetworkIssueInput } from "#domain/NetworkIssues";
 import { BoardNoteInput } from "#domain/Notes";
 import { OptionGroupInput } from "#domain/Options";
 import { Placement } from "#domain/Orders";
-import { ReceivedPayment } from "#domain/Payments";
 import { PayoutWish } from "#domain/Payouts";
 import { PriceChangeTerms } from "#domain/PriceChanges";
 import { ProductGroupInput } from "#domain/ProductGroups";
@@ -77,6 +77,7 @@ import { TodoInput } from "#domain/Todos";
 import type { InEach } from "#domain/Translated";
 import type { ExtensionLabel } from "#domain/Vocabulary";
 
+import * as Bank from "./Bank.ts";
 import { type Browser, given, open, password, signIn } from "./Browser.ts";
 
 export const staffEmail = "ada@example.com";
@@ -1626,17 +1627,19 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
     }),
   });
   const invoice = yield* office.staff.staffBilling.invoice({ params: { id: placed.invoice.id } });
-  yield* office.staff.staffBilling.addPayment({
-    params: { id: placed.invoice.id },
-    payload: yield* given(ReceivedPayment, {
-      paidOn: invoice.issuedOn,
-      gateway: "banktransfer",
-      reference: "SEPA 4711",
-      amount: invoice.total.amount,
-      fee: 0,
-      note: "",
-    }),
-  });
+  yield* Bank.readIn(
+    office,
+    [
+      {
+        on: invoice.issuedOn ?? today,
+        name: people[0].company,
+        text: `Rechnung ${invoice.number ?? ""}`,
+        reference: "SEPA 4711",
+        amount: Amount.format(invoice.total.amount, invoice.total.currency.decimals),
+      },
+    ],
+    invoice.total.currency.code,
+  );
   // One of the domains is registered by hand, the other is still to be.
   const { staffDomains } = office.staff;
   const domains = yield* staffDomains.list({ query: {} });

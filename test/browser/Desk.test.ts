@@ -1,6 +1,7 @@
 /** What staff do with lists and records, all day long. */
 import { assert, layer } from "@effect/vitest";
-import { Array, DateTime, Effect, Order, Schedule, Schema, String } from "effect";
+import { Array, DateTime, Effect, Order, Schedule, Schema, String, Struct } from "effect";
+import type { Locator } from "playwright-core";
 import type { BrowserContext } from "playwright-core";
 
 import { colleagueEmail, hanako, joao, lena, staffEmail } from "#demo/Sample";
@@ -25,7 +26,7 @@ import {
   visitor,
   wide,
 } from "./person.ts";
-import { at, Office, firstOf, send, boxOf, services } from "./walk.ts";
+import { at, Office, firstOf, look, send, boxOf, services } from "./walk.ts";
 
 const HeardPin = Schema.Struct({ pin: Schema.String });
 const Departments = Schema.NonEmptyArray(Schema.Struct({ id: DepartmentId }));
@@ -60,6 +61,9 @@ const inEnglish = Order.make<string>((self, that) => {
   const result = collator.compare(self, that);
   return result < 0 ? -1 : result > 0 ? 1 : 0;
 });
+
+/** Whether a button is there, and cannot be pressed. */
+const isOff = (button: Locator) => asked(() => button.getAttribute("aria-disabled"));
 
 layer(services, {
   timeout: "2 minutes",
@@ -2250,23 +2254,59 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
-  it.effect("let staff act for a customer, and end it", () =>
+  it.effect("let staff see an account as its customer does, and change something only for a reason that is told", () =>
     Effect.gen(function* () {
       const { url } = yield* Installation;
-      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
+      const browser = yield* browsers;
+      const context = yield* visitor(browser, { baseURL: url, locale: "en" });
       yield* signIn(context, url, "staff", staffEmail);
       const page = yield* opened(context);
       const problems = listenTo(page);
+      const bar = page.getByRole("complementary", { name: "Staff access" });
+      const front = page.getByRole("dialog", { name: "View as customer" });
+      const save = page.getByRole("button", { name: "Save", exact: true });
+
       yield* asked(() => page.goto(at("/admin/customers")));
       yield* asked(() => page.getByRole("link", { name: "Lena Schmidt" }).first().click());
-      yield* asked(() => page.getByRole("button", { name: "Act for this customer" }).click());
+      yield* asked(() => page.getByRole("link", { name: "View as customer" }).click());
+      yield* asked(() => front.getByRole("button", { name: "Open" }).click());
       yield* asked(() => page.waitForURL(`${url}/`));
-      yield* asked(() => page.getByRole("heading", { name: "Renewals" }).waitFor());
-      yield* asked(() => page.getByRole("button", { name: "Back to the customer" }).click());
+      yield* asked(() => bar.getByText("Read-only").waitFor());
+      yield* asked(() => page.goto(at("/account"), { waitUntil: "networkidle" }));
+      assert.strictEqual(yield* isOff(save), "true");
+      const seen = yield* Effect.forEach(
+        ["/", "/account", "/account/members", "/account/contacts"],
+        (path) => look(context, at(path)),
+        { concurrency: 4 },
+      );
+      assert.deepStrictEqual(Array.flatMap(seen, Struct.get("problems")), []);
+
+      yield* asked(() => bar.getByRole("link", { name: "Allow editing" }).click());
+      yield* asked(() => front.getByLabel("Reason").fill("A call on Monday"));
+      yield* asked(() => front.getByRole("button", { name: "Open" }).click());
+      yield* asked(() => page.waitForURL(`${url}/`));
+      yield* asked(() => bar.getByText("Can edit").waitFor());
+      yield* asked(() => page.goto(at("/account"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.getByLabel("News and offers").selectOption("One per quarter"));
+      yield* asked(() => save.click());
+      yield* asked(() => page.getByText("Saved", { exact: true }).waitFor());
+      // Who gets into an account is for its customer alone.
+      yield* asked(() => page.goto(at("/account/members?do=invite"), { waitUntil: "networkidle" }));
+      assert.strictEqual(yield* isOff(page.getByRole("button", { name: "Send", exact: true })), "true");
+      yield* asked(() => page.keyboard.press("Escape"));
+      yield* asked(() => bar.getByRole("button", { name: "End" }).click());
       yield* asked(() => page.waitForURL("**/admin/customers/*"));
       yield* asked(() => page.goto(at("/account")));
       yield* asked(() => page.waitForURL(`**/login?next=${encodeURIComponent(at("/account"))}`));
       assert.deepStrictEqual(problems, []);
+
+      // She reads German, whatever staff read.
+      const own = yield* visitor(browser, { baseURL: url, locale: "de" });
+      yield* signIn(own, url, "customer", lena);
+      const theirs = yield* opened(own);
+      yield* asked(() => theirs.goto(at("/account/members")));
+      const told = theirs.getByRole("row").filter({ hasText: "A call on Monday" });
+      yield* asked(() => told.getByText("Neuigkeiten und Angeboten einmal pro Quartal zugestimmt").waitFor());
     }).pipe(Effect.scoped),
   );
 

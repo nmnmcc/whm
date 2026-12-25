@@ -3,18 +3,32 @@
  * more. For some days it is known what came from where, so that it can go back; after that it is one account for good.
  * Nothing is asked of a server, a panel or a registrar.
  */
-import { and, eq, getColumnTable, getTableName, inArray, isNull, max, or, type SQL, sql } from "drizzle-orm";
+import {
+  and,
+  eq,
+  getColumnTable,
+  getTableName,
+  inArray,
+  isNotNull,
+  isNull,
+  max,
+  notExists,
+  or,
+  type SQL,
+  sql,
+} from "drizzle-orm";
 import { alias, getTableConfig, type PgColumn, type PgTable } from "drizzle-orm/pg-core";
-import { Array, Effect, HashMap, Option, Struct } from "effect";
+import { Array, Effect, HashMap, Option, Result, Struct } from "effect";
 
 import * as CalendarDate from "#domain/CalendarDate";
 import type { Consequence } from "#domain/Consequences";
 import { allRights } from "#domain/ContactRights";
 import type { FieldKey } from "#domain/CustomFields";
-import type { CustomerId, MergerId, UserId } from "#domain/Ids";
+import type { ContactId, CustomerId, MergerId, UserId } from "#domain/Ids";
 import { type AccountMerger, MergerFact, type MergerSide, splittableFor } from "#domain/Mergers";
 import type { OpenMessage } from "#domain/Message";
 import type { Email } from "#domain/Text";
+import type { NewsChoice } from "#domain/Vocabulary";
 
 import * as Accounts from "./Accounts.ts";
 import * as Authors from "./Authors.ts";
@@ -44,10 +58,12 @@ import {
   present,
   withAccount,
 } from "./Operation.ts";
+import * as Payments from "./Payments.ts";
 import * as Search from "./Search.ts";
+import { permitted } from "./Staff.ts";
 import * as Totals from "./Totals.ts";
 
-const { contacts, customers, handovers, mergerRecords, mergers } = tables;
+const { contacts, customers, formerAccounts, handovers, mergerRecords, mergers } = tables;
 
 type MergedRecordKind = typeof mergerRecords.$inferSelect.kind;
 
@@ -191,6 +207,8 @@ export const merge = Effect.fn("Merging.merge")(function* (
   yield* writer.select({ moved: sql`true` }).from(sql`move_account(${mergedId}, ${remainingId})`);
   yield* redirectCopies(id, mergedId, remainingId);
   yield* writer.delete(customers).where(eq(customers.id, mergedId));
+  yield* writer.insert(formerAccounts).values({ id: mergedId, customerId: remainingId });
+  yield* note(id, formerAccounts, "made", sql`null::jsonb`, eq(formerAccounts.id, mergedId));
   yield* audit({ _tag: "CustomersMerged", from: merged.name, fromId: mergedId }, remainingId);
   yield* withAccount(remainingId)(noting(id, customers, eq(customers.id, remainingId), takeOver(merged, taken.facts)));
   yield* tell(owners, { _tag: "AccountsMerged", customerId: remainingId, other: merged.name, email: merged.email });
@@ -214,6 +232,116 @@ const takeOver = Effect.fnUntraced(function* (merged: Customer, facts: ReadonlyA
     .where(eq(customers.id, customer.id));
 });
 
+/** Has an account get no more mails with news than that. */
+const limitNews = Effect.fnUntraced(function* (news: NewsChoice) {
+  const { customer } = yield* Account;
+  yield* Accounts.chooseNews(Mergers.fewest(customer.marketing, news));
+});
+
+/**
+ * What was in both accounts is in the one that both have become only once, and the other is put aside. Whoever was shown
+ * out of that one since, and whatever was removed there, is so in both.
+ */
+const forgetGone = Effect.fnUntraced(function* (mergerId: MergerId, { id, ownerId }: Customer) {
+  const writer = yield* Writer;
+  const { payMethods } = tables;
+  const { holder, kind, row } = mergerRecords;
+  const isPerson = or(
+    sql`${contacts.userId}::text = ${row} ->> 'user_id'`,
+    sql`${contacts.email} = ${row} ->> 'email'`,
+    sql`${ownerId}::text = ${row} ->> 'user_id'`,
+  );
+  const person = writer
+    .select({ id: customers.id })
+    .from(customers)
+    .leftJoin(contacts, eq(contacts.customerId, customers.id))
+    .where(and(eq(customers.id, id), isPerson));
+  const method = writer
+    .select({ id: payMethods.id })
+    .from(payMethods)
+    .where(
+      and(
+        eq(payMethods.customerId, id),
+        sql`${payMethods.gateway} = ${row} ->> 'gateway'`,
+        sql`${payMethods.digest}::text = ${row} ->> 'digest'`,
+      ),
+    );
+  yield* writer
+    .delete(mergerRecords)
+    .where(
+      and(
+        eq(mergerRecords.mergerId, mergerId),
+        eq(kind, "aside"),
+        or(
+          and(eq(holder, getTableName(contacts)), notExists(person)),
+          and(eq(holder, getTableName(payMethods)), notExists(method)),
+        ),
+      ),
+    );
+});
+
+/** Tells of a person whether they belong to the account that came to this one, and not to this one, or nothing if that is open. */
+const belonging = Effect.fnUntraced(function* (mergerId: MergerId, theirOwner: UserId, { id, ownerId }: Customer) {
+  const { read } = yield* Database;
+  const noted = yield* read
+    .select({ kind: mergerRecords.kind, contactId: sql<ContactId>`${mergerRecords.key} ->> 'id'` })
+    .from(mergerRecords)
+    .where(and(eq(mergerRecords.mergerId, mergerId), eq(mergerRecords.holder, getTableName(contacts))));
+  const aside = yield* read
+    .select({ userId: sql<UserId | null>`${mergerRecords.row} ->> 'user_id'` })
+    .from(mergerRecords)
+    .where(
+      and(
+        eq(mergerRecords.mergerId, mergerId),
+        eq(mergerRecords.holder, getTableName(contacts)),
+        eq(mergerRecords.kind, "aside"),
+      ),
+    );
+  const came = new Set(
+    Array.flatMap(noted, ({ contactId, kind }) => (kind === "moved" || kind === "made" ? [contactId] : [])),
+  );
+  const people = yield* read.query.contacts.findMany({
+    where: { customerId: id },
+    columns: { id: true, userId: true },
+  });
+  const [theirs, ours] = Array.partition(people, (contact) =>
+    came.has(contact.id) ? Result.succeed(contact.userId) : Result.fail(contact.userId),
+  );
+  const members = { ours: new Set(ours), theirs: new Set([...theirs, ...Array.map(aside, Struct.get("userId"))]) };
+  return (userId: UserId): Option.Option<boolean> => {
+    // Whoever owns one of the two pays for that one, also if they are in the other one too.
+    if ((userId === theirOwner) !== (userId === ownerId)) return Option.some(userId === theirOwner);
+    const isTheirs = members.theirs.has(userId);
+    return isTheirs === members.ours.has(userId) ? Option.none() : Option.some(isTheirs);
+  };
+});
+
+/**
+ * A payment method that was left with both accounts since they are one goes to that of whoever has left it. If that is
+ * not known, or if they belong to both or to neither, nobody can say who would pay with it, so it is forgotten.
+ */
+const shareMethods = Effect.fnUntraced(function* (mergerId: MergerId, theirOwner: UserId, customer: Customer) {
+  const { read } = yield* Database;
+  const { payMethods } = tables;
+  const isShared = yield* Mergers.sharedBy(customer.id);
+  const kept = yield* read.query.payMethods.findMany({
+    where: { customerId: customer.id },
+    columns: { id: true, userId: true },
+  });
+  const isTheirs = yield* belonging(mergerId, theirOwner, customer);
+  const shared = Array.map(
+    Array.filter(kept, (method) => isShared(method.id)),
+    ({ id, userId }) => ({ id, isTheirs: Option.flatMap(Option.fromNullOr(userId), isTheirs) }),
+  );
+  const those = (which: (isTheirs: Option.Option<boolean>) => boolean) =>
+    Array.flatMap(shared, (method) => (which(method.isTheirs) ? [method.id] : []));
+  const unknown = those(Option.isNone);
+  if (Array.isReadonlyArrayNonEmpty(unknown)) yield* Payments.forgetSome(unknown);
+  const moved = those(Option.contains(true));
+  if (Array.isReadonlyArrayNonEmpty(moved))
+    yield* note(mergerId, payMethods, "moved", sql`null::jsonb`, inArray(payMethods.id, moved));
+});
+
 /**
  * Makes two accounts again of one that has taken in another. Each gets back what it had, and what is new goes with what
  * it names, or stays. What names something of both cannot be told apart, so then they stay one. Answers which account is
@@ -222,10 +350,15 @@ const takeOver = Effect.fnUntraced(function* (merged: Customer, facts: ReadonlyA
 export const split = Effect.fn("Merging.split")(function* () {
   const writer = yield* Writer;
   const { customer } = yield* Account;
-  const { former, formerId, id, ownerId } = yield* asked(Mergers.openOf(customer.id));
+  const { former, formerId, id, news, ownerId } = yield* asked(Mergers.openOf(customer.id));
   if (Option.isSome(yield* Mergers.hindranceOf(id))) return yield* Ledger.refuse("accounts_grown_together");
+  yield* forgetGone(id, customer);
+  yield* shareMethods(id, ownerId, customer);
   // Whoever it was offered to may be in the other one from now on.
   yield* writer.delete(handovers).where(eq(handovers.customerId, customer.id));
+  // Staff who see it as its customer do not see what of it goes.
+  const { sessions } = tables;
+  yield* writer.delete(sessions).where(and(eq(sessions.customerId, customer.id), isNotNull(sessions.errandId)));
   const { theirs } = yield* known(
     first(writer.select({ theirs: sql<string>`theirs::text` }).from(sql`split_account(${id}) as theirs`)),
   );
@@ -234,6 +367,7 @@ export const split = Effect.fn("Merging.split")(function* () {
     sql`(${theirs}::jsonb ? ${key}::text or mentions(${names}, ${theirs}::jsonb))`;
   yield* rename(customer.id, formerId, isTheirs);
   yield* Jobs.use((jobs) => jobs.redirect(customer.id, formerId, theirs));
+  if (news !== null) yield* withAccount(formerId)(limitNews(news));
   yield* audit({ _tag: "CustomersSplit", from: former.name, fromId: formerId }, customer.id);
   yield* audit({ _tag: "CustomersSplit", from: customer.name, fromId: customer.id }, formerId);
   yield* tell([customer.ownerId], {
@@ -301,11 +435,13 @@ const side = Effect.gen(function* () {
   const {
     customer: { id },
   } = yield* Account;
-  const products = yield* Accounts.productsOf([id]);
+  const may = yield* permitted;
   return {
     customer: yield* Accounts.staffView,
     totals: yield* Totals.ofCustomer,
-    products: Array.map(products[id] ?? [], Struct.pick(["name", "count"])),
+    ...(may("services")
+      ? { products: Array.map((yield* Accounts.productsOf([id]))[id] ?? [], Struct.pick(["name", "count"])) }
+      : {}),
     mails: yield* read.$count(tables.emailLogs, eq(tables.emailLogs.customerId, id)),
   };
 });

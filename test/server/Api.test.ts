@@ -22,12 +22,21 @@ import { HttpServer } from "effect/http";
 import { HttpApi, HttpApiError } from "effect/http-api";
 import { TestClock } from "effect/testing";
 
-import { AreaOfStaff, Confirmed, needOfCustomer, needOfStaff, NeedsOfStaff } from "#domain/api/Access";
+import {
+  AreaOfStaff,
+  Confirmed,
+  CustomerInPerson,
+  needOfCustomer,
+  needOfStaff,
+  NeedsOfStaff,
+  WhileLooking,
+} from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
 import { proofHeader } from "#domain/Captcha";
 import { sets } from "#domain/ContactRights";
 import { Forbidden } from "#domain/Errors";
 import type { AdminId, RoleId, UserId } from "#domain/Ids";
+import { consentPath } from "#domain/MailAccounts";
 import { grants, includes, Permission } from "#domain/Permission";
 import type { Person } from "#domain/Person";
 import { SessionView } from "#domain/Sessions";
@@ -39,6 +48,7 @@ import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import { Backend } from "#server/http/Backend";
 import { tokenOf } from "#server/mail/Subscribers";
+import * as MailAccounts from "#server/MailAccounts";
 import { first, inquiry, known, operation } from "#server/Operation";
 import { Passwords } from "#server/security/Passwords";
 import * as Sessions from "#server/Sessions";
@@ -60,6 +70,8 @@ interface Called {
   readonly annotations: Context.Context<never>;
   /** Whether it has whoever is signed in show again that it is them. */
   readonly isGuarded: boolean;
+  /** Whether nobody but the customer calls it, and no staff in their place. */
+  readonly isPersonal: boolean;
   /** Whether it answers with something secret. */
   readonly isRevealing: boolean;
 }
@@ -85,14 +97,15 @@ HttpApi.reflect(Api, {
     middleware,
     successes,
   }) => {
-    const isGuarded = Iterable.some(middleware, ({ key }) => key === Confirmed.key);
+    const has = (one: string) => Iterable.some(middleware, ({ key }) => key === one);
     all.push({
       name: `${group.identifier}.${identifier}`,
       group: group.identifier,
       method,
       path,
       annotations,
-      isGuarded,
+      isGuarded: has(Confirmed.key),
+      isPersonal: has(CustomerInPerson.key),
       isRevealing: Iterable.some(
         successes.values(),
         Array.some(({ ast }) => holdsSecret(ast)),
@@ -131,6 +144,7 @@ describe("The contract", () => {
       "entrance.signOut",
       "entrance.requestReset",
       "entrance.passwordLink",
+      "entrance.proposePasskeyInstead",
       "entrance.resetPassword",
       "entrance.staffLink",
       "entrance.proposeColleaguePasskey",
@@ -273,6 +287,7 @@ describe("The contract", () => {
     // These are for whoever has just made something, or shows a link that works once, and open nothing else.
     assert.deepStrictEqual(Array.map(unguarded, Struct.get("name")), [
       "entrance.register",
+      "entrance.resetPassword",
       "entrance.join",
       "entrance.install",
       "invitations.answer",
@@ -325,6 +340,21 @@ const askedAt = (calls: ReadonlyArray<Called>, headers: Readonly<Record<string, 
 
 const statusWith = (path: string, cookie: string) =>
   Effect.map(send(path, { headers: { cookie } }), ({ status }) => status);
+
+/** Why a call is refused, if that is because of who makes it. */
+const whyNot = Effect.fnUntraced(function* (called: Called, headers: Readonly<Record<string, string>>) {
+  const answer = yield* call(called, headers);
+  if (answer.status === 401) return "signed_out";
+  if (answer.status !== 403) return null;
+  return (yield* bodyOf(answer, Schema.Struct({ why: Schema.optional(Schema.String) }))).why ?? null;
+});
+
+/** Whether something in an account is for the customer alone: what they are asked for again, and who gets in or does what. */
+const isInPerson = (called: Called) => {
+  const need = Option.getOrNull(ofCustomer(called));
+  const isAboutPeople = called.method !== "GET" && need === "contacts";
+  return need === "self" || called.isGuarded || called.isPersonal || isAboutPeople;
+};
 
 /** The exports that someone is shown. */
 const listed = (headers: Readonly<Record<string, string>>) =>
@@ -606,10 +636,70 @@ layer(services, { buildPerTest: true })("The API", (test) => {
     }),
   );
 
+  test.effect("has staff who only look at the account of a customer change nothing there", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      const id = yield* makeAdmin("looking", ["customers.act"]);
+      const headers = { cookie: cookieOf("customer", yield* Desk.actFor(customerId, id)) };
+      const changing = Array.filter(
+        all,
+        (called) =>
+          called.method !== "GET" && !Array.contains(forStaff, called) && !String.startsWith("entrance.")(called.name),
+      );
+      const found = yield* Effect.forEach(changing, (called) =>
+        Effect.map(whyNot(called, headers), (why) => ({ called, why })),
+      );
+      const [open, refused] = Array.partition(found, (one) =>
+        one.why === null ? Result.succeed(one) : Result.fail(one),
+      );
+      // What is left changes nothing that they look at. Whoever adds a call that belongs here is sure of that.
+      assert.deepStrictEqual(
+        Array.map(open, ({ called }) => called.name),
+        [
+          "content.missed",
+          "content.countView",
+          "store.quote",
+          "services.look",
+          "services.readUsage",
+          "services.quoteChange",
+          "elsewhere.setOut",
+          "elsewhere.arrive",
+          "elsewhere.register",
+          "elsewhere.order",
+        ],
+      );
+      assert.isTrue(Array.every(open, ({ called }) => Context.get(called.annotations, WhileLooking)));
+      Array.forEach(refused, ({ called, why }) => {
+        const isOwn = Option.contains(ofCustomer(called), "self");
+        assert.include(isOwn ? ["in_person", "signed_out"] : ["looks_only"], why, called.name);
+      });
+    }),
+  );
+
+  test.effect("has staff in the account of a customer let nobody in, and give and take no rights", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      const id = yield* makeAdmin("helping", ["customers.act"]);
+      const token = yield* Desk.actFor(customerId, id, { mayChange: true, reason: "They asked on the phone" });
+      const headers = { cookie: cookieOf("customer", token) };
+      const found = yield* Effect.forEach(forCustomers, (called) =>
+        Effect.map(whyNot(called, headers), (why) => ({ called, why })),
+      );
+      const [refused, open] = Array.partition(found, (one) =>
+        isInPerson(one.called) ? Result.succeed(one) : Result.fail(one),
+      );
+      Array.forEach(refused, ({ called, why }) => assert.include(["in_person", "signed_out"], why, called.name));
+      Array.forEach(open, ({ called, why }) => assert.isNull(why, called.name));
+      // Of what only the owner does, staff do nothing but choose of what of the network the account hears.
+      const inPlaceOfOwner = Array.filter(open, ({ called }) => Option.contains(ofCustomer(called), "owner"));
+      assert.deepStrictEqual(Array.dedupe(Array.map(inPlaceOfOwner, ({ called }) => called.group)), ["following"]);
+    }),
+  );
+
   test.effect("shows an administrator everything as another role sees it, and lets them change nothing meanwhile", () =>
     Effect.gen(function* () {
       const headers = yield* staffSession(
-        yield* makeAdmin("chief", ["admins", "customers.change", "support", "billing"]),
+        yield* makeAdmin("chief", ["admins.change", "customers.change", "support", "billing"]),
       );
       const status = (path: string, sent: Sent = {}) =>
         Effect.map(send(path, { ...sent, headers }), (answer) => answer.status);
@@ -632,6 +722,12 @@ layer(services, { buildPerTest: true })("The API", (test) => {
       assert.strictEqual(refused.status, 403);
       World.isWith(yield* jsonOf(refused), { _tag: "Forbidden", why: "looks_as_role" });
       assert.strictEqual(yield* look(desk), 403);
+      // Nor does a role manage a colleague who may do more than it.
+      yield* status("/api/staff/self/look", { method: "DELETE" });
+      const helper = yield* makeAdmin("helper", ["billing"]);
+      assert.strictEqual(yield* status(`/api/staff/admins/${helper}/sessions`), 200);
+      assert.strictEqual(yield* look(yield* addRole("Heads", ["admins.change", "support"])), 204);
+      assert.strictEqual(yield* status(`/api/staff/admins/${helper}/sessions`), 409);
 
       assert.strictEqual(yield* status("/api/staff/self/look", { method: "DELETE" }), 204);
       assert.strictEqual(yield* status("/api/staff/invoices"), 200);
@@ -640,6 +736,31 @@ layer(services, { buildPerTest: true })("The API", (test) => {
       assert.strictEqual(yield* look(desk), 204);
       yield* operation(Staff.removeRole(desk));
       assert.strictEqual(yield* status("/api/staff/invoices"), 200);
+    }),
+  );
+
+  test.effect("keeps no consent for a mailbox while an administrator looks as another role", () =>
+    Effect.gen(function* () {
+      const adminId = yield* makeAdmin("chief", ["all"]);
+      const headers = yield* staffSession(adminId);
+      const accountId = yield* MailAccounts.add({
+        address: Email.make("desk@example.com"),
+        service: { _tag: "Google", clientId: "wsctl" },
+        secret: Redacted.make("secret"),
+        sends: true,
+        departmentId: null,
+      });
+      const url = yield* operation(MailAccounts.ask(accountId)).pipe(Desk.asAdmin(adminId));
+      const back = `${consentPath}?error=access_denied&state=${url.searchParams.get("state") ?? ""}`;
+      const trouble = Effect.andThen(
+        send(back, { headers }),
+        Database.use(({ read }) => known(read.query.mailAccounts.findFirst({ where: { id: accountId } }))),
+      ).pipe(Effect.map((account) => account.trouble));
+      const look = { headers, method: "PUT", body: { roleId: yield* addRole("Everything", ["all"]) } };
+      assert.strictEqual((yield* send("/api/staff/self/look", look)).status, 204);
+      assert.isNull(yield* trouble);
+      yield* send("/api/staff/self/look", { headers, method: "DELETE" });
+      assert.strictEqual(yield* trouble, "access_denied");
     }),
   );
 
@@ -705,8 +826,8 @@ layer(services, { buildPerTest: true })("The API", (test) => {
   test.effect("gives exports and the books to whom may see what they hold, and lets make them who may change it", () =>
     Effect.gen(function* () {
       const invoices = { name: "Open invoices", kind: "invoices", columns: ["number"], filters: [] };
-      const add = (headers: Readonly<Record<string, string>>) =>
-        Effect.map(send("/api/staff/exports", { method: "POST", body: invoices, headers }), ({ status }) => status);
+      const add = (headers: Readonly<Record<string, string>>, body: Schema.Json = invoices) =>
+        Effect.map(send("/api/staff/exports", { method: "POST", body, headers }), ({ status }) => status);
       const reader = yield* staffSession(yield* makeAdmin("reader", ["reports.income"]));
       const viewer = yield* staffSession(yield* makeAdmin("viewer", ["reports.income", "billing"]));
       const clerk = yield* staffSession(yield* makeAdmin("clerk", ["reports.income", "billing.change"]));
@@ -717,6 +838,14 @@ layer(services, { buildPerTest: true })("The API", (test) => {
       assert.deepStrictEqual(yield* listed(reader), []);
       assert.strictEqual(yield* statusWith("/api/staff/books", reader.cookie), 403);
       assert.isTrue(isLetIn(yield* statusWith("/api/staff/books", viewer.cookie)));
+
+      // What customers have paid ahead is for whoever sees billing, also if an export only leaves out others by it.
+      const seller = yield* staffSession(yield* makeAdmin("seller", ["reports.income", "customers.change"]));
+      const customers = { name: "Customers", kind: "customers", columns: ["customer"], filters: [] };
+      assert.strictEqual(yield* add(seller, customers), 200);
+      assert.strictEqual(yield* add(seller, { ...customers, columns: ["customer", "credit"] }), 403);
+      const filters = [{ column: "credit", test: "atLeast", value: 1 }];
+      assert.strictEqual(yield* add(seller, { ...customers, filters }), 403);
     }),
   );
 
@@ -1097,6 +1226,44 @@ layer(services, { buildPerTest: true })("The API", (test) => {
       ]);
       yield* send("/api/sessions/staff", { method: "DELETE", headers: { cookie } });
       assert.strictEqual(yield* now, 401);
+    }),
+  );
+
+  test.effect("forgets what was begun in a browser once somebody signs out there", () =>
+    Effect.gen(function* () {
+      const email = Email.make("ada@example.com");
+      const { token } = yield* World.signUp({ email, password });
+      const asked = yield* proven((headers) =>
+        send("/api/sessions/customer/code", { method: "POST", headers, body: { email, purpose: "sign_in" } }),
+      );
+      const [begun] = String.split("; ")(asked.headers.get("set-cookie") ?? "");
+      const code = Redacted.value(yield* World.lastCode);
+      const out = yield* send("/api/sessions/customer", {
+        method: "DELETE",
+        headers: { cookie: `${begun}; ${cookieOf("customer", token)}` },
+      });
+      const cookies = out.headers.getSetCookie();
+      assert.isTrue(Array.some(cookies, (cookie) => /^__Host-wsctl-sign-in=;.*Max-Age=0/.test(cookie)));
+      // Whoever kept it gets no further either: the next one at the browser shall not finish what somebody began.
+      const entered = yield* send("/api/sessions/customer/code", {
+        method: "PUT",
+        headers: { cookie: begun },
+        body: { code },
+      });
+      assert.strictEqual(entered.status, 409);
+    }),
+  );
+
+  test.effect("has no browser and no proxy keep what it answers, unless an answer says itself for how long", () =>
+    Effect.gen(function* () {
+      const { token } = yield* World.signUp({ email: Email.make("ada@example.com"), password });
+      const own = yield* send("/api/account", { headers: { cookie: cookieOf("customer", token) } });
+      assert.strictEqual(own.status, 200);
+      assert.strictEqual(own.headers.get("cache-control"), "no-store");
+      const refused = yield* send("/api/account");
+      assert.strictEqual(refused.status, 401);
+      assert.strictEqual(refused.headers.get("cache-control"), "no-store");
+      assert.strictEqual((yield* send("/api/nowhere")).headers.get("cache-control"), "no-store");
     }),
   );
 

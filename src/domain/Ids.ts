@@ -208,6 +208,9 @@ export type OptionId = typeof OptionId.Type;
 export const OptionValueId = id().pipe(Schema.brand("OptionValueId"));
 export type OptionValueId = typeof OptionValueId.Type;
 
+export const ErrandId = id().pipe(Schema.brand("ErrandId"));
+export type ErrandId = typeof ErrandId.Type;
+
 export const OccasionId = id().pipe(Schema.brand("OccasionId"));
 export type OccasionId = typeof OccasionId.Type;
 
@@ -335,6 +338,12 @@ export type TldPriceId = typeof TldPriceId.Type;
 
 export const TldFeeId = id().pipe(Schema.brand("TldFeeId"));
 export type TldFeeId = typeof TldFeeId.Type;
+
+export const BankAccountId = id().pipe(Schema.brand("BankAccountId"));
+export type BankAccountId = typeof BankAccountId.Type;
+
+export const BankEntryId = id().pipe(Schema.brand("BankEntryId"));
+export type BankEntryId = typeof BankEntryId.Type;
 
 export const TransactionId = id().pipe(Schema.brand("TransactionId"));
 export type TransactionId = typeof TransactionId.Type;

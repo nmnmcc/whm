@@ -16,7 +16,7 @@ import {
 } from "../Store.ts";
 import { HostName, Slug } from "../Text.ts";
 import { DomainRecord } from "../Whois.ts";
-import { HumanCheck, ProvenHuman, VisitorAccess } from "./Access.ts";
+import { HumanCheck, ProvenHuman, VisitorAccess, WhileLooking } from "./Access.ts";
 
 const error = [Refused, NotFound];
 const limited = [...error, TooMany];
@@ -58,7 +58,7 @@ export class StoreApi extends HttpApiGroup.make("store")
       payload: QuoteRequest,
       success: CartQuote,
       error: limited,
-    }),
+    }).annotate(WhileLooking, true),
   )
   .middleware(VisitorAccess)
   .prefix("/store") {}

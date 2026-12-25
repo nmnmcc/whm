@@ -58,6 +58,7 @@ export const invoice: Messages["invoice"] = {
   replaced: "Remplacée par une autre facture",
   paidLate: "Retard de paiement",
   neverPaid: "Non payée",
+  waived: "Solde abandonné",
   serviceEnds: "Service non poursuivi",
   handedOver: "Transféré à un autre client",
   paused: "Non facturé pendant une suspension",
@@ -233,6 +234,24 @@ export const activity: Messages["activity"] = (format) => ({
   MoneyReturned: ({ amount, reference }) => `${format.money(amount)} du paiement ${reference} sans facture remboursés`,
   MoneyStruck: ({ amount, reference }) => `${format.money(amount)} de la transaction ${reference} retirés des comptes`,
   TransactionEdited: ({ reference }) => `Transaction ${reference} modifiée`,
+  BankStatementRead: ({ account, count }) =>
+    plural(format.count(count), {
+      one: `Relevé bancaire de ${account} importé : ${format.number(count)} nouvel encaissement`,
+      many: `Relevé bancaire de ${account} importé : ${format.number(count)} de nouveaux encaissements`,
+      other: `Relevé bancaire de ${account} importé : ${format.number(count)} nouveaux encaissements`,
+    }),
+  BankEntriesIgnored: ({ count }) =>
+    plural(format.count(count), {
+      one: `${format.number(count)} encaissement bancaire ignoré`,
+      many: `${format.number(count)} d’encaissements bancaires ignorés`,
+      other: `${format.number(count)} encaissements bancaires ignorés`,
+    }),
+  BankEntriesReopened: ({ count }) =>
+    plural(format.count(count), {
+      one: `${format.number(count)} encaissement bancaire rouvert`,
+      many: `${format.number(count)} d’encaissements bancaires rouverts`,
+      other: `${format.number(count)} encaissements bancaires rouverts`,
+    }),
   InvoicesGathered: ({ amount, invoices }) => `${invoices} réunies pour un seul paiement de ${format.money(amount)}`,
   PaymentLinkMade: ({ amount, invoices, recipient, until }) =>
     recipient === null
@@ -580,9 +599,12 @@ export const activity: Messages["activity"] = (format) => ({
   EntryLinksAllowed: ({ on }) =>
     on ? "Autorisation des liens de connexion" : "Retrait de l’autorisation des liens de connexion",
   MailsSwitched: ({ on }) => (on ? "Reprise de l’envoi des e-mails" : "Arrêt de l’envoi des e-mails"),
-  MailReturned: ({ reason, recipient, subject }) => `E-mail « ${subject} » à ${recipient} retourné : ${reason}`,
+  MailReturned: ({ reason, recipient }) => `E-mail à ${recipient} retourné : ${reason}`,
   VisitorBlocked: ({ network }) => `Connexion de l’équipe depuis ${network} bloquée temporairement : trop d’échecs`,
-  ActingBegun: () => "Début d’une intervention au nom du client",
+  ErrandBegun: ({ as, mayChange, minutes, reason }) => {
+    const errand = `Compte ouvert en tant que ${as} pour ${format.minutes(minutes)}, ${mayChange ? "avec modifications" : "en lecture seule"}`;
+    return reason === "" ? errand : `${errand} : ${reason}`;
+  },
   TodoAdded: ({ todo }) => `Ajout de la tâche « ${todo} »`,
   TodoEdited: ({ todo }) => `Modification de la tâche « ${todo} »`,
   TodoHanded: ({ from, to, todo }) => {
