@@ -102,6 +102,7 @@ import * as SignIns from "./SignIns.ts";
 import { permitted } from "./Staff.ts";
 import * as Store from "./Store.ts";
 import * as TaxIds from "./TaxIds.ts";
+import * as TaxIdStates from "./TaxIdStates.ts";
 import * as Users from "./Users.ts";
 
 const { currencies, customerGroups, customers, domains, invoices, services, sessions } = tables;
@@ -441,7 +442,7 @@ export const view = Effect.gen(function* () {
     ]),
     postal: postalOf(customer.address),
     locked: lockedOf(customer, settings),
-    taxIdState: yield* TaxIds.state,
+    taxIdState: yield* TaxIdStates.ofAccount,
     entryLinks: settings.entryLinks ? customer.entryLinks : null,
     owner: owner.name,
     payer: Predicate.isNull(customer.payerId)
@@ -515,7 +516,7 @@ export const staffView = Effect.gen(function* () {
     unwanted: settings.chooseMails
       ? Array.difference(AccountMailKind.literals, kindsOfAccount(mailKinds, yield* otherReaders))
       : [],
-    taxIdState: yield* TaxIds.state,
+    taxIdState: yield* TaxIdStates.ofAccount,
     fields: yield* CustomFields.filledFields({ _tag: "Customer", customerId: customer.id }, "staff"),
   };
 }).pipe(Effect.withSpan("Accounts.staffView"));

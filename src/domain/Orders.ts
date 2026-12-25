@@ -23,7 +23,7 @@ import { Registrant } from "./Registrant.ts";
 import { AccountChoices } from "./Services.ts";
 import { some } from "./Several.ts";
 import { DomainState } from "./Store.ts";
-import { CountryCode, Email, HostName, Line, Notes, OptionalLine } from "./Text.ts";
+import { CountryCode, Email, HostName, Line, Notes, OptionalCode, OptionalLine } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
 import {
   DomainKind,
@@ -42,6 +42,8 @@ export const Placement = Schema.Struct({
   /** How the customer wants to pay. */
   gateway: Schema.NullOr(GatewayName),
   notes: Notes,
+  /** The number of the customer's own order, which the invoice then names. */
+  purchaseOrder: Schema.optionalKey(OptionalCode),
   /** The code of the affiliate who brought the customer. */
   referrer: Schema.NullOr(Line),
   /** What the customer was told that it costs. Nothing is ordered if that is not true any more. */

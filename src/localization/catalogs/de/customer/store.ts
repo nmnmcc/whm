@@ -179,8 +179,6 @@ export const store: CustomerTexts["store"] = {
       other: "Andere Angaben",
     },
     notes: "Anmerkungen",
-    awaitsTaxId: "USt-IdNr. nicht bestätigt, Steuern werden berechnet",
-    toProfile: "Profil",
     orderFree: "Bestellen",
     pay: (amount: string): string => `Zahlungspflichtig bestellen, ${amount}`,
   },

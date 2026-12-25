@@ -11,7 +11,7 @@ import { CartQuote, Look, Stranger } from "#domain/Store";
 
 import type { Contents } from "../../Basket.ts";
 import { CustomerClient } from "../../Client.ts";
-import { beginningOf, type OpeningWritten, reachableIn } from "../entrance/Opening.ts";
+import { beginningOf, demanding, type OpeningWritten } from "../entrance/Opening.ts";
 import { lookOf } from "./Queries.ts";
 import { cartOf } from "./Quoted.ts";
 
@@ -21,12 +21,45 @@ const readStranger = Schema.decodeOption(Stranger);
 export const strangerOf = ({ address: { area, country }, taxId }: OpeningWritten): Stranger | null =>
   Option.getOrNull(readStranger({ country, area, taxId }));
 
-/** What is asked of an account that is made with the order. */
+/**
+ * What is asked of an account that is made with the order. A registry wants to know how to reach whoever a domain is for,
+ * and the invoice of a company has its address.
+ */
 export const asking = (
   visit: CustomerVisit,
   { domains }: { readonly domains: ReadonlyArray<unknown> },
-  registrant: unknown = null,
-): CustomerVisit => (Array.isReadonlyArrayNonEmpty(domains) && registrant === null ? reachableIn(visit) : visit);
+  { isCompany, registrant }: { readonly registrant: unknown; readonly isCompany: boolean } = {
+    registrant: null,
+    isCompany: false,
+  },
+): CustomerVisit =>
+  Array.isReadonlyArrayNonEmpty(domains) && registrant === null
+    ? demanding(visit, ["address", "phone"])
+    : isCompany
+      ? demanding(visit, ["address"])
+      : visit;
+
+/**
+ * What the form of an account begins with, with what an authority tells of the number that somebody has written into it.
+ * What they have written themselves stays, as the form keeps that.
+ */
+export const beginningWith = (
+  visit: CustomerVisit,
+  name: string,
+  { country, isCompany }: { readonly country: string | null; readonly isCompany: boolean },
+  found: CartQuote["taxId"],
+): OpeningWritten => {
+  const begun = beginningOf(visit, name);
+  const { address } = begun;
+  return {
+    ...begun,
+    company: isCompany ? (found?.name ?? "") : begun.company,
+    address:
+      found !== null && found.address?.country === country && address.lines !== undefined
+        ? { ...found.address, country: address.country }
+        : address,
+  };
+};
 
 const Asked = { ids: Schema.Array(Schema.String), cart: Cart };
 

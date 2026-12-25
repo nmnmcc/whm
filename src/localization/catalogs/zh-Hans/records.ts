@@ -56,6 +56,7 @@ export const invoice: Messages["invoice"] = {
   refunded: "付款已退还",
   withdrawn: "账单已取消",
   replaced: "已由另一张账单替换",
+  taxIdConfirmed: "增值税号已确认，适用反向征收",
   paidLate: "付款逾期",
   neverPaid: "未付款",
   waived: "余额免付",

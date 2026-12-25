@@ -11,7 +11,7 @@ export const account: CustomerTexts["account"] = {
     taxId: "Numéro fiscal ou de TVA",
     taxIdHint: "Numéro de TVA avec code pays, tel que DE ou GB",
     taxIdState: {
-      awaited: "Vérification par l’administration fiscale en cours ; taxes facturées",
+      awaited: "Pas encore confirmé par l’administration fiscale ; taxes facturées, puis créditées après confirmation",
       confirmed: "Confirmé par l’administration fiscale",
       unknown: "Inconnu de l’administration fiscale ; taxes facturées",
     },

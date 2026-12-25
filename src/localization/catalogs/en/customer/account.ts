@@ -11,7 +11,7 @@ export const account = {
     taxId: "Tax ID",
     taxIdHint: "VAT number with country code, such as DE or GB",
     taxIdState: {
-      awaited: "Check by the tax authority under way; taxes are charged",
+      awaited: "Not confirmed by the tax authority yet; taxes are charged, and credited once it is",
       confirmed: "Confirmed by the tax authority",
       unknown: "Unknown to the tax authority; taxes are charged",
     },

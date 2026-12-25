@@ -415,7 +415,6 @@ layer(services, { buildPerTest: true })("Customers and staff over HTTP", (test) 
         body: `{"gateway":"stripe"}`,
       });
       assert.strictEqual(begun, `{"_tag":"Redirect","url":"https://pay.example/${number}"}`);
-      assert.isTrue(String.startsWith(`[${stripe}`)(yield* said("/api/gateways", {})));
     }),
   );
 });

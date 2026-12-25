@@ -20,7 +20,8 @@ export const taxName = (
   { taxInclusive }: Pick<CartQuote, "taxInclusive">,
   { name, rate }: CartQuote["taxes"][number],
 ): string => {
-  const tax = texts.tax(name, format.rate(rate));
+  // The name of one that nobody pays says why.
+  const tax = rate === 0 ? name : texts.tax(name, format.rate(rate));
   return taxInclusive ? texts.taxed(tax) : tax;
 };
 

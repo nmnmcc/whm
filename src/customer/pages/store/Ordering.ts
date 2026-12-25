@@ -12,6 +12,7 @@ import type { PayMethodView, WayToPay } from "#domain/Payments";
 import { Questions } from "#domain/Questions";
 import type { SiteView } from "#domain/Site";
 import type { CartQuote } from "#domain/Store";
+import { OptionalCode } from "#domain/Text";
 import { moduleName, ownWayName } from "#localization/Cells";
 
 import { Agreed } from "../../Agreement.ts";
@@ -20,6 +21,8 @@ import type { Priced } from "./Priced.ts";
 
 export const OrderInput = Schema.Struct({
   ...Struct.pick(Placement.fields, ["notes"]),
+  /** The number that the order has with whoever buys. */
+  purchaseOrder: OptionalCode,
   /** The value of the way by which it is paid. There is none for what costs nothing. */
   way: Schema.NullOr(Schema.String),
   /** What is asked of each product, by its ID in the basket. */
@@ -82,12 +85,13 @@ const saidOf = <A>(all: Readonly<Record<string, A>>, key: string | undefined): O
 
 /** The order as it is placed, with every answer at what it is about. A code that does not count is not a part of it. */
 export const placementOf = (
-  { domains, notes, products, way }: typeof OrderInput.Type,
+  { domains, notes, products, purchaseOrder, way }: typeof OrderInput.Type,
   { cart, ids, referrer, registrant, total, ways }: typeof Ordering.Type,
 ): Placement => ({
   registrant,
   gateway: wayIn(ways, way)?.gateway ?? null,
   notes,
+  purchaseOrder,
   referrer,
   total,
   cart: {
@@ -123,6 +127,7 @@ export const beginningOrder = (
       )
     : null,
   notes: "",
+  purchaseOrder: "",
   products: Record.fromEntries(
     Array.zipWith(ids, quote.products, (id, { fields }) => [
       id,
