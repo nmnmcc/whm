@@ -904,6 +904,8 @@ export const setup: StaffTexts["setup"] = {
       referred: "订购的服务",
       renewableUntil: "可续费至",
       renewal: "续费",
+      report: "报表",
+      reports: "各报表",
       rest: "余款",
       restOn: "余款期限",
       resumesOn: "恢复日期",

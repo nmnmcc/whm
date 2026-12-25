@@ -905,6 +905,10 @@ export const mail: Messages["mail"] = {
       subject: "{{view}} : du nouveau ({{count}})",
       body: paragraphs("Du nouveau dans la vue « {{view}} » : {{count}}", given("details", "{{details}}"), "{{link}}"),
     },
+    StaffReports: {
+      subject: "Rapports : {{period}}",
+      body: "Période : {{period}}\n\n{{#reports}}{{report}}\n{{details}}{{#reason}}\n{{reason}}{{/reason}}{{#link}}\n{{link}}{{/link}}\n\n{{/reports}}",
+    },
     StaffSummary: {
       subject: "Tâches quotidiennes du {{day}}{{#failures}} : {{failures}} en échec{{/failures}}",
       body: paragraphs(
@@ -1079,6 +1083,10 @@ export const mail: Messages["mail"] = {
     news: "Vous recevez ce message parce que vous avez demandé nos actualités et nos offres. Vous pouvez vous désabonner ici :",
     following: "Vous pouvez choisir ici lesquels de ces messages sont envoyés, et à qui :",
     follower: "Vous recevez ce message parce que vous suivez l’état de notre réseau. Vous pouvez vous désabonner ici :",
+  },
+  reports: {
+    entries: "Entrées",
+    tooLarge: "Pas de fichier, car il serait trop volumineux pour un e-mail",
   },
   signInChange: {
     password: "Votre mot de passe a été modifié",

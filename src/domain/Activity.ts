@@ -124,6 +124,7 @@ export const RecordKind = Schema.Literals([
   "customer",
   "customerGroup",
   "department",
+  "dispatch",
   "extensionCategory",
   "field",
   "download",
@@ -659,6 +660,8 @@ export const Activity = Schema.TaggedUnion({
   JobDismissed: { task: Task, subject: Text, matter: Schema.NullOr(Matter) },
   /** An administrator tried whether a hook gets through. */
   HookTested: { hook: Text },
+  /** Reports have gone out, by themselves or because somebody wanted them at once. */
+  ReportsSent: { reports: Text },
   /** Staff have said until when the daily work leaves something alone, or that it leaves it out once if there is no day. */
   TaskPostponed: {
     matters: Schema.Array(Related),

@@ -4,12 +4,13 @@ import { HttpApiBuilder } from "effect/http-api";
 
 import { CurrentStaff } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
-import { changingOf, neededFor } from "#domain/Exports";
+import { changingOf, ExportKind, neededFor } from "#domain/Exports";
 import type { ExportId } from "#domain/Ids";
 import { grants } from "#domain/Permission";
 import { type ReportName, TalliedReport } from "#domain/Reports";
 
 import { dispositionOf } from "../Attachments.ts";
+import * as Dispatches from "../Dispatches.ts";
 import * as Exports from "../Exports.ts";
 import * as Journal from "../Journal.ts";
 import { inquiry, operation } from "../Operation.ts";
@@ -61,6 +62,14 @@ export const ReportsLive = HttpApiBuilder.group(Api, "reports", (handlers) =>
           Array.filter(({ kind }) => grants(session.permissions, neededFor[kind])),
         ),
       ),
+    exportFigures: () =>
+      Effect.flatMap(CurrentStaff, ({ session }) =>
+        inquiry(
+          Exports.figures(Array.filter(ExportKind.literals, (kind) => grants(session.permissions, neededFor[kind]))),
+        ),
+      ),
+    previewExport: ({ payload }) =>
+      Effect.andThen(permitted(neededFor[payload.kind]), inquiry(Exports.preview(payload))),
     export: ({ params }) => kept(params.id),
     addExport: ({ payload }) => Effect.andThen(permitted(changingOf(payload.kind)), operation(Exports.add(payload))),
     editExport: ({ params, payload }) =>
@@ -79,6 +88,13 @@ export const ReportsLive = HttpApiBuilder.group(Api, "reports", (handlers) =>
         kept(params.id),
         Effect.flatMap(CurrentStaff, ({ session }) => Effect.map(inquiry(Exports.file(params.id, session)), send)),
       ),
+    dispatches: () => inquiry(Dispatches.list),
+    dispatchRecipients: () => inquiry(Dispatches.recipients),
+    addDispatch: ({ payload }) => operation(Dispatches.add(payload)),
+    editDispatch: ({ params, payload }) => operation(Dispatches.edit(params.id, payload)),
+    switchDispatch: ({ params, payload }) => operation(Dispatches.turn(params.id, payload.enabled)),
+    sendDispatch: ({ params }) => operation(Dispatches.send(params.id)),
+    removeDispatch: ({ params }) => operation(Dispatches.remove(params.id)),
     books: ({ query }) => inquiry(Journal.view(query)),
     journal: ({ query }) =>
       Effect.flatMap(CurrentStaff, ({ session }) => Effect.map(inquiry(Journal.journal(query, session)), send)),

@@ -950,6 +950,8 @@ export const setup: StaffTexts["setup"] = {
       referred: "Services commandés",
       renewableUntil: "Renouvelable jusqu’au",
       renewal: "Renouvellement",
+      report: "Rapport",
+      reports: "Rapports",
       rest: "Solde",
       restOn: "Échéance du solde",
       resumesOn: "Réactivation le",

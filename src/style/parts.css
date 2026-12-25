@@ -1899,10 +1899,20 @@ div.empty {
   & > [data-drop-position="after"]::after {
     inset-block: auto calc(var(--gap-s) / -2 - 1px);
   }
+  /* Names alone need less room than fields. */
+  & > li:has(> span) {
+    align-items: center;
+
+    & > .icon-button {
+      block-size: 1.5rem;
+    }
+  }
 }
+.sorting,
 .order-labels {
   --grip: 1.75rem;
-
+}
+.order-labels {
   container: labels / inline-size;
   display: grid;
   gap: var(--gap-s);

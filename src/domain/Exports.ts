@@ -13,7 +13,7 @@ import { Language } from "./Language.ts";
 import { type ModuleKind, ModuleName, type NamedModules } from "./Modules.ts";
 import { neededTo, Permission } from "./Permission.ts";
 import type { Problem } from "./Problem.ts";
-import type { CellKind } from "./Reports.ts";
+import { Cell, type CellKind } from "./Reports.ts";
 import { CountryCode, Line } from "./Text.ts";
 import {
   CorrectionKind,
@@ -313,12 +313,14 @@ export const columnsIn = (kind: ExportKind): ReadonlyArray<readonly [ExportColum
     isExportColumn(entry[0]),
   );
 
-/** The columns of a kind that are among some, in the order of the kind. */
+/** Some columns of a kind with what is in them, in the order in which they were chosen. */
 export const columnsOf = (
   kind: ExportKind,
-  chosen: ReadonlyArray<string>,
+  chosen: ReadonlyArray<ExportColumn>,
 ): ReadonlyArray<readonly [ExportColumn, Filterable]> =>
-  Array.filter(columnsIn(kind), ([column]) => Array.contains(chosen, column));
+  Array.getSomes(
+    Array.map(chosen, (column) => Option.map(columnOf(kind, column), (filterable) => [column, filterable] as const)),
+  );
 
 /** At most so many filters, as more are hardly ever wanted and a long form helps nobody. */
 export const mostFilters = 5;
@@ -350,13 +352,17 @@ const fits = (kind: ExportKind, { column, test, value }: Filter): boolean =>
     (filterable) => Array.contains(testsOf(filterable), test) && (test !== "is" || isChoice(filterable, value)),
   );
 
-export const ExportInput = Schema.Struct({
-  name: Line,
+const wanted = {
   kind: ExportKind,
+  /** In the order in which they stand in the file. */
   columns: Schema.Array(ExportColumn).check(Schema.isMinLength(1), Schema.isUnique()),
   filters: Schema.Array(Filter).check(Schema.isMaxLength(mostFilters)),
-}).check(
-  Schema.makeFilter(
+};
+interface Wanted extends Schema.Struct.Type<typeof wanted> {}
+
+/** Columns and filters belong to the kind. */
+const ofItsKind = [
+  Schema.makeFilter<Wanted>(
     ({ columns, kind }) =>
       Array.every(columns, (column) => Option.isSome(columnOf(kind, column))) || {
         path: ["columns"],
@@ -364,7 +370,7 @@ export const ExportInput = Schema.Struct({
       },
     { expected: "only columns of the kind", problem: unknown },
   ),
-  Schema.makeFilter(
+  Schema.makeFilter<Wanted>(
     ({ filters, kind }) =>
       Array.every(filters, (filter) => fits(kind, filter)) || {
         path: ["filters"],
@@ -372,8 +378,30 @@ export const ExportInput = Schema.Struct({
       },
     { expected: "filters that the columns of the kind can answer", problem: unknown },
   ),
-);
+] as const;
+
+/** What an export finds. */
+export const ExportContents = Schema.Struct(wanted).check(...ofItsKind);
+export type ExportContents = typeof ExportContents.Type;
+
+export const ExportInput = Schema.Struct({ name: Line, ...wanted }).check(...ofItsKind);
 export type ExportInput = typeof ExportInput.Type;
 
 export const ExportView = Schema.Struct({ ...ExportInput.fields, id: ExportId });
 export type ExportView = typeof ExportView.Type;
+
+/** So many rows are shown of what an export would have. */
+export const previewedRows = 6;
+
+export const ExportPreview = Schema.Struct({
+  columns: wanted.columns,
+  /** The first ones, each with its cells in the order of the columns. */
+  rows: Schema.Array(Schema.Array(Cell)),
+  /** How many the file would have. */
+  count: Schema.Int,
+});
+export type ExportPreview = typeof ExportPreview.Type;
+
+/** How many rows the file of an export has now. */
+export const ExportFigure = Schema.Struct({ id: ExportId, count: Schema.Int });
+export type ExportFigure = typeof ExportFigure.Type;

@@ -118,6 +118,8 @@ export type EmailLogId = typeof EmailLogId.Type;
 
 export const ExportId = id().pipe(Schema.brand("ExportId"));
 export type ExportId = typeof ExportId.Type;
+export const DispatchId = id().pipe(Schema.brand("DispatchId"));
+export type DispatchId = typeof DispatchId.Type;
 
 export const FailureId = id().pipe(Schema.brand("FailureId"));
 export type FailureId = typeof FailureId.Type;

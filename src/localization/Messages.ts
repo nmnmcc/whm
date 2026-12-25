@@ -455,6 +455,8 @@ export interface MailWords {
   /** Says why someone gets news and offers. The link that stops them follows. */
   /** What stands below a mail that somebody can choose not to get, before the address where they do it. */
   readonly ending: Names<Ending>;
+  /** What a mail with reports says of each: how many entries it has, and why its file is missing. */
+  readonly reports: Names<"entries" | "tooLarge">;
   readonly signInChange: Names<SignInChange>;
   /** What a dispute that is over means for the payment. */
   readonly disputeOutcome: Names<DisputeOutcome>;

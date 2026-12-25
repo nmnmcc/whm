@@ -4,7 +4,7 @@ import { Array, Effect, Exit, Schema, Stream, String } from "effect";
 import { Activity } from "#domain/Activity";
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
-import { columnsIn, ExportInput, ExportKind } from "#domain/Exports";
+import { columnsIn, ExportContents, ExportInput, ExportKind } from "#domain/Exports";
 import type { ExportId } from "#domain/Ids";
 import * as Rate from "#domain/Rate";
 import * as Billables from "#server/Billables";
@@ -73,17 +73,17 @@ layer(World.layer, { buildPerTest: true })("Exports", (test) => {
 
       const { name, text } = yield* fileOf(id);
       assert.strictEqual(name, `Customers with credit ${World.begin}.csv`);
-      // The columns are in the order of the kind, whatever order they were chosen in.
+      // The columns are in the order in which they were chosen.
       assert.strictEqual(
         text,
-        "\uFEFFCustomer,Company,Language,Status,Credit\r\n" +
-          "'=HYPERLINK(1),50% & more_,Deutsch,Closed,0.99\r\n" +
-          "Jürgen Weiß,Bäckerei Weiß,Deutsch,Active,12.50\r\n" +
-          "山田 太郎,株式会社山田,Deutsch,Active,0.00\r\n",
+        "\uFEFFCredit,Customer,Company,Status,Language\r\n" +
+          "0.99,'=HYPERLINK(1),50% & more_,Closed,Deutsch\r\n" +
+          "12.50,Jürgen Weiß,Bäckerei Weiß,Active,Deutsch\r\n" +
+          "0.00,山田 太郎,株式会社山田,Active,Deutsch\r\n",
       );
       const german = yield* fileOf(id, "de");
-      assert.include(german.text, "\uFEFFKundenname;Firma;Sprache;Status;Guthaben\r\n");
-      assert.include(german.text, "Jürgen Weiß;Bäckerei Weiß;Deutsch;Aktiv;12,50\r\n");
+      assert.include(german.text, "\uFEFFGuthaben;Kundenname;Firma;Status;Sprache\r\n");
+      assert.include(german.text, "12,50;Jürgen Weiß;Bäckerei Weiß;Aktiv;Deutsch\r\n");
     }),
   );
 
@@ -114,6 +114,35 @@ layer(World.layer, { buildPerTest: true })("Exports", (test) => {
         ["Jürgen Weiß"],
       );
       assert.deepStrictEqual(yield* namesOf([{ column: "registeredOn", test: "until", value: "2000-01-01" }]), []);
+    }),
+  );
+
+  test.effect("show their first rows before they are saved, and how many each of them has now", () =>
+    Effect.gen(function* () {
+      yield* Effect.forEach(Array.range(1, 8), (index) => World.addCustomer(`Customer ${index}`));
+      const wanted = yield* Schema.decodeEffect(ExportContents)({
+        kind: "customers",
+        columns: ["customer"],
+        filters: [],
+      });
+      const { count, rows } = yield* inquiry(Exports.preview(wanted));
+      assert.strictEqual(count, 8);
+      assert.deepStrictEqual(
+        rows,
+        Array.makeBy(6, (index) => [{ _tag: "Text", value: `Customer ${index + 1}` }]),
+      );
+      const [all, one] = yield* Effect.forEach(
+        [[], [{ column: "customer", test: "contains", value: "Customer 3" }]] as const,
+        (filters) => keep({ name: "Some", kind: "customers", columns: ["customer"], filters }),
+      );
+      const id = yield* keep({ name: "Domains", kind: "domains", columns: ["domain"], filters: [] });
+      assert.sameDeepMembers(yield* inquiry(Exports.figures(["customers", "domains"])), [
+        { id: all, count: 8 },
+        { id: one, count: 1 },
+        { id, count: 0 },
+      ]);
+      // Whoever may not see a kind of records does not learn how many there are.
+      assert.deepStrictEqual(yield* inquiry(Exports.figures(["domains"])), [{ id, count: 0 }]);
     }),
   );
 

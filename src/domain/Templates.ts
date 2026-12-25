@@ -88,6 +88,8 @@ export const Variable = Schema.Literals([
   "referred",
   "renewableUntil",
   "renewal",
+  "report",
+  "reports",
   "rest",
   "restOn",
   "resumesOn",
@@ -128,6 +130,7 @@ export const lists = {
   entries: ["at", "subject", "link"],
   invoices: ["invoice", "balance", "dueOn", "link"],
   lines: ["description", "amount"],
+  reports: ["report", "details", "reason", "link"],
   services: ["product", "domain", "link"],
 } as const satisfies Partial<Record<Variable, ReadonlyArray<Variable>>>;
 export type List = keyof typeof lists;
@@ -315,6 +318,7 @@ const ofMessages = {
   StaffFailure: ["task", "subject", "reason", "link"],
   StaffTodo: ["todo", "details", "dueOn", "link"],
   StaffView: ["view", "count", "details", "link"],
+  StaffReports: ["period", "reports"],
   StaffSummary: ["day", "details", "failures", "heldBack", "link"],
   StaffEvent: ["event", "details", "link"],
   StaffDispute: ["customer", "amount", "payment", "provider", "reason", "dueBy", "link"],

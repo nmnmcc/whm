@@ -19,6 +19,7 @@ import {
   tallies,
   type Tally,
   type TalliedReport,
+  totals,
 } from "#domain/Reports";
 import { companyCountry } from "#domain/Settings";
 import { type SpanFilter, spanOf } from "#domain/Spans";
@@ -148,12 +149,14 @@ const counted = (tally: Tally, valueOf: (column: ColumnName) => SQL, kindOf: (co
     }),
   );
 
-/** One number for all that a report has, computed by the database from its rows. */
-const figureOf = Effect.fnUntraced(function* (name: TalliedReport) {
-  const { columns, from, given } = queries[name](yield* questionOf(name, {}));
+/**
+ * What the rows of a report come to by a tally, computed by the database: one number, or if it is money, one for each
+ * currency, and none at all for those of which nobody knows how much they are.
+ */
+const tallied = Effect.fnUntraced(function* (name: ReportName, tally: Tally, filter: SpanFilter) {
+  const { columns, from, given } = queries[name](yield* questionOf(name, filter));
   const values: Readonly<Record<string, SQLWrapper>> = columns;
   const kinds: Readonly<Record<string, CellKind>> = reports[name].columns;
-  const tally: Tally = tallies[name];
   const {
     each = sql`1`,
     kind,
@@ -165,20 +168,22 @@ const figureOf = Effect.fnUntraced(function* (name: TalliedReport) {
     (column) => kinds[column] ?? "Count",
   );
   const rows = sql`from (select ${value} as value, ${each} as each ${from}) as counted`;
-  if (kind !== "Money") {
-    const found = yield* Stream.runCollect(yield* tableOf([["figure", kind]], { figure: number }, rows, given));
-    return Option.getOrElse(Array.head(Array.flatten(found)), (): Cell => ({ _tag: "Nothing" }));
-  }
+  const found = (figure: SQL, all: SQL) =>
+    Effect.map(Effect.flatMap(tableOf([["figure", kind]], { figure }, all, given), Stream.runCollect), Array.flatten);
+  if (kind !== "Money") return { isMoney: false, cells: yield* found(number, rows) };
   const currency = sql`value -> 'currency'`;
   const amount = sql`(value ->> 'amount')::bigint`;
   const inCurrency = sql`case when ${currency} is not null then jsonb_build_object(
     'currency', ${currency}, 'amount', ${tally.by === "most" ? sql`max(${amount})` : sql`sum(${amount})`}
   ) end`;
-  const cells = Array.flatten(
-    yield* Stream.runCollect(
-      yield* tableOf([["figure", kind]], { figure: inCurrency }, sql`${rows} group by ${currency}`, given),
-    ),
-  );
+  return { isMoney: true, cells: yield* found(inCurrency, sql`${rows} group by ${currency}`) };
+});
+
+/** One number for all that a report has. */
+const figureOf = Effect.fnUntraced(function* (name: TalliedReport) {
+  const tally: Tally = tallies[name];
+  const { cells, isMoney } = yield* tallied(name, tally, {});
+  if (!isMoney) return Option.getOrElse(Array.head(cells), (): Cell => ({ _tag: "Nothing" }));
   const amounts = Array.filter(cells, Cell.guards.Money);
   // There are rows, and none of them says how much: the costs of no server are known.
   if (amounts.length === 0 && cells.length > 0) return { _tag: "Nothing" } satisfies Cell;
@@ -204,6 +209,27 @@ export const figures = Effect.fn("Reports.figures")(function* (names: ReadonlyAr
   return yield* Effect.forEach(names, (name) => Effect.map(figureOf(name), (value) => ({ name, value })), {
     concurrency: 3,
   });
+});
+
+/**
+ * What the columns of a report add up to that say the most, in every currency that it has. A report that nothing can
+ * be added up of says how many rows it has.
+ */
+export const totalsOf = Effect.fn("Reports.totalsOf")(function* (name: ReportName, filter: SpanFilter) {
+  if (!Array.isReadonlyArrayNonEmpty(totals[name])) {
+    const { cells } = yield* tallied(name, { by: "rows" }, filter);
+    return [{ column: null, cells }];
+  }
+  const nothing = Effect.map(Currencies.standard, (own) => [
+    Cell.make({ _tag: "Money", value: { amount: Amount.zero, currency: Struct.pick(own, ["code", "decimals"]) } }),
+  ]);
+  return yield* Effect.forEach(
+    totals[name],
+    Effect.fnUntraced(function* (column) {
+      const { cells, isMoney } = yield* tallied(name, { by: "sum", of: [column] }, filter);
+      return { column, cells: isMoney && cells.length === 0 ? yield* nothing : cells };
+    }),
+  );
 });
 
 /** What waits for the staff, and how much there is. */

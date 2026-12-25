@@ -309,9 +309,9 @@ export const wouldReach = Effect.fn("Postman.wouldReach")((mail: Draft) =>
 );
 
 /** The files that go along with a message. */
-const enclosuresOf = Effect.fnUntraced(function* (message: Message, { files }: Template) {
+const enclosuresOf = Effect.fnUntraced(function* (message: Message, { enclosures = [] }: Subject, { files }: Template) {
   const made = yield* Enclosures;
-  return [...(yield* made(message)), ...(yield* Effect.forEach(files, enclosed))];
+  return [...enclosures, ...(yield* made(message)), ...(yield* Effect.forEach(files, enclosed))];
 });
 
 /** What the first who gets a message would read if it was sent now, without what is secret in it. */
@@ -322,7 +322,7 @@ export const preview = Effect.fn("Postman.preview")(function* (mail: Draft) {
   const [reader] = readers;
   if (reader === undefined) return Option.none();
   const { language, record } = yield* written(work, reader, false);
-  const files = yield* enclosuresOf(mail.message, work.template);
+  const files = yield* enclosuresOf(mail.message, work.subject, work.template);
   return Option.some<MailPreview>({
     recipient: reader.address,
     language,
@@ -350,7 +350,7 @@ const deliver = Effect.fn("Postman.deliver")(function* (mail: Mail) {
     ...common,
     copies,
     matter: yield* matterOf(message),
-    enclosures: yield* enclosuresOf(message, common.template),
+    enclosures: yield* enclosuresOf(message, common.subject, common.template),
     way: yield* way,
   };
   const all = [

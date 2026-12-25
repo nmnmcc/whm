@@ -936,6 +936,8 @@ export const setup = {
       referred: "Services ordered",
       renewableUntil: "Renewable until",
       renewal: "Renewal",
+      report: "Report",
+      reports: "Reports",
       rest: "Rest",
       restOn: "Rest due",
       resumesOn: "Resumes on",

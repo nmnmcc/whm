@@ -1,10 +1,11 @@
 import { Array, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Component, UiHttpApi } from "effect/ui";
+import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { ListPlaces } from "#components/Address";
 import { LinkButton } from "#components/Button";
+import { Front } from "#components/Front";
 import { LoadedPage } from "#components/Loaded";
 import * as More from "#components/More";
 import { Page } from "#components/Page";
@@ -19,6 +20,8 @@ import { addresses, commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { needs } from "./Dispatches.ts";
+import { DispatchForm } from "./DispatchForm.ts";
 import { EditExport, EditForm, ExportInputs, filled } from "./ExportForm.ts";
 
 class GetExport extends UiHttpApi.QueryService<GetExport>()("staff/GetExport", {
@@ -40,11 +43,16 @@ const Menu = More.make("Menu", ExportId, {
   }),
 });
 
+const Message = UiSchema.TaggedEnum({ Sent: {} });
+
+/** Where each export stands with the times at which it goes out. */
+const { Exports: list } = Router.navigable(StaffRoute);
+
 export const Export = Html.component({
   name: "Export",
   props: Schema.Struct({ route: StaffRoute.subset(["Export"]) }),
   model: Schema.Null,
-  message: Schema.Never,
+  message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     wanted: { query: GetExport, args: ({ props: { route } }) => ({ params: route.params }) },
@@ -53,10 +61,13 @@ export const Export = Html.component({
 })
   .make({
     init: () => null,
-    update: ($) => $.model,
+    update: { Sent: ($) => $.run(list.push({}).pipe(Command.asNoop)) },
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const own = texts.reports.exports;
+      const { sending } = texts.reports;
+      const maySend = visit.may(needs);
+      const isSending = maySend && h.props.route.search.do === "send";
       const codes = AsyncResult.getOrElse(
         AsyncResult.map(h.queries.places, ({ countries }) => countries),
         () => [],
@@ -79,6 +90,12 @@ export const Export = Html.component({
                         icon: "download",
                         href: addressIn(visit.site, addresses.reports.exportFile({ params: { id: wanted.id } })),
                       }).attrs({ rel: "external", download: "" }),
+                      maySend &&
+                        LinkButton(h, {
+                          label: sending.open,
+                          icon: "schedule",
+                          href: StaffRoute.Export.href({ params: { id: wanted.id }, search: { do: "send" } }),
+                        }),
                       Menu(h, {
                         props: {
                           subject: wanted.id,
@@ -109,6 +126,22 @@ export const Export = Html.component({
                           (kind) => kind === wanted.kind || visit.may(changingOf(kind)),
                         ),
                       }),
+                  }),
+                  Front(h, {
+                    props: { name: "do", title: isSending ? sending.open : null },
+                    slots: {
+                      form: isSending
+                        ? DispatchForm(h, {
+                            props: {
+                              known: null,
+                              reports: [],
+                              exports: [wanted.id],
+                              back: StaffRoute.Export.href({ params: { id: wanted.id } }),
+                            },
+                            onEmit: { Finished: () => Message.Sent() },
+                          })
+                        : null,
+                    },
                   }),
                 ),
             }),

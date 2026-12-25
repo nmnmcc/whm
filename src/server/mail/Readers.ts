@@ -4,7 +4,7 @@ import { Array, Effect, Option, Order, Predicate } from "effect";
 import { noticeNeeds } from "#domain/Access";
 import { kindsOfAccount } from "#domain/Accounts";
 import { isOver } from "#domain/ContactRights";
-import type { AdminId, ContactId, CustomerId, DomainId, JointPaymentId, QuoteId } from "#domain/Ids";
+import type { AdminId, ContactId, CustomerId, DispatchId, DomainId, JointPaymentId, QuoteId } from "#domain/Ids";
 import { Recipient } from "#domain/Job";
 import type { Language } from "#domain/Language";
 import { AccountMatter } from "#domain/Matter";
@@ -18,6 +18,7 @@ import type { MailKind, StaffNotice } from "#domain/Vocabulary";
 
 import { Database } from "../database/Database.ts";
 import type * as tables from "../database/schema/index.ts";
+import * as Dispatches from "../Dispatches.ts";
 import { asked, type Customer, customerOf, Office, present } from "../Operation.ts";
 import * as Reach from "../Reach.ts";
 import type { Reads } from "../Wording.ts";
@@ -398,6 +399,17 @@ const ofStaff = Effect.fnUntraced(function* (
   ];
 });
 
+/** Whoever gets some reports: those of the staff who may still see them, and the others who were named. */
+const ofSubscribers = Effect.fnUntraced(function* (id: DispatchId) {
+  const { settings } = yield* Office;
+  const { addresses, colleagues } = yield* Dispatches.subscribersOf(id);
+  const reads = { language: settings.language, region: companyCountry(settings), timeZone: null };
+  return [
+    ...Array.map(colleagues, (admin) => adminOf(admin, settings)),
+    ...Array.map(addresses, (address): Reader => ({ address, name: null, reads, customerId: null, getsIn: false })),
+  ];
+});
+
 /** Those among whom nobody gets a mail that is meant for somebody else. */
 const alone: ReadonlyArray<Recipient["_tag"]> = ["Contact", "Follower", "Newcomer", "Owner", "Payer", "PersonAt"];
 
@@ -429,6 +441,7 @@ export const readersOf = Effect.fn("Mail.readersOf")(function* (
     Payer: ({ linkId, to }) => ofPayer(linkId, to),
     Prospect: ({ quoteId }) => ofProspect(quoteId),
     Follower: ({ email }) => ofFollower(email, message),
+    Subscribers: ({ dispatchId }) => ofSubscribers(dispatchId),
     Colleague: ({ id, notice }) => ofColleague(id, notice),
     Staff: ({ also = [], notice }) => ofStaff(notice, subject.ticket, also),
   });

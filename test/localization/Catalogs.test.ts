@@ -94,6 +94,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   guessed: Guessed.literals,
   hold: HoldKind.literals,
   hook: ["Bookkeeping"],
+  reports: ["Income, Aged receivables"],
   into: ["TCK-9"],
   invoice: ["INV-2041"],
   invoices: ["INV-2041, INV-2042"],

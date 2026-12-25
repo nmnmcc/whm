@@ -123,6 +123,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   customer: "顧客",
   customerGroup: "顧客グループ",
   department: "部署",
+  dispatch: "定期送信",
   domain: "ドメイン",
   followUp: "フォローアップメール",
   extensionCategory: "拡張子のカテゴリ",
@@ -579,6 +580,7 @@ export const activity: Messages["activity"] = (format) => ({
   DailyWorkOrdered: ({ tasks }) =>
     tasks === null ? "日次処理を手動で開始" : `日次処理の一部を手動で開始：${dailyTasks(format, tasks)}`,
   HookTested: ({ hook }) => `通知 ${hook} でテストを送信`,
+  ReportsSent: ({ reports }) => `レポートを送信：${reports}`,
   DailyWorkDone: ({ failures, tasks }) => {
     if (tasks === null)
       return failures === 0 ? "日次処理を完了" : `日次処理を完了（${format.number(failures)} 件失敗）`;

@@ -55,6 +55,39 @@ const currenciesOf = (rows: ReadonlyArray<Row>) =>
     Array.dedupe,
   );
 
+/** Rows of cells under the names of their columns. What is empty says so. */
+export const CellTable = <M>(
+  h: Html.H<M>,
+  reads: Reads,
+  {
+    columns,
+    empty,
+    rows,
+  }: {
+    readonly columns: ReadonlyArray<keyof StaffTexts["report"]["column"]>;
+    readonly rows: ReadonlyArray<Row>;
+    readonly empty: string;
+  },
+) => {
+  const shown = shownIn(h, reads);
+  const isNumber = (index: number) =>
+    Array.some(rows, (cells) => {
+      const cell = cells[index];
+      return cell !== undefined && Array.contains(numeric, cell._tag);
+    });
+  const lines: ReadonlyArray<Numbered> = Array.map(rows, (cells, index) => ({ cells, index }));
+  return Table(h, reads.words, {
+    rows: lines,
+    key: ({ index }) => `${index}`,
+    empty: { text: empty, add: null },
+    columns: Array.map(columns, (column, index): Column<Numbered, ReturnType<typeof shown>> => ({
+      name: reads.texts.report.column[column],
+      isNumber: isNumber(index),
+      cell: ({ cells }) => Option.match(Array.get(cells, index), { onNone: () => "", onSome: shown }),
+    })),
+  });
+};
+
 /** The table of a report. Each amount has its currency, which only the file has in a column of its own. */
 export const ReportTable = <M>(
   h: Html.H<M>,

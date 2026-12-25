@@ -75,6 +75,8 @@ const shapes = {
   some_action: "at least one thing to do",
   some_language: "a text in at least one language",
   some_product: "at least one product or add-on",
+  some_recipient: "at least one recipient",
+  some_report: "at least one report or export",
   some_text: "some text",
   termination_after_suspension: "a termination that follows a suspension",
   terms_accepted: "that the terms are accepted",

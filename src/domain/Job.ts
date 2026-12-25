@@ -8,6 +8,7 @@ import {
   CustomerId,
   DailyRunId,
   DeliveryId,
+  DispatchId,
   HookDeliveryId,
   DomainId,
   InvoiceId,
@@ -103,6 +104,8 @@ export const Recipient = Schema.TaggedUnion({
   Payer: { customerId: CustomerId, linkId: JointPaymentId, to: Email },
   /** Whoever a quote is for, without being a customer. */
   Prospect: { quoteId: QuoteId },
+  /** Whoever gets some reports, as long as they may see them. */
+  Subscribers: { dispatchId: DispatchId },
   /** Somebody without an account who follows the network, or is asked whether they want to. */
   Follower: { email: Email },
   /** An administrator, as far as they want to be told of such things. */

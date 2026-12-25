@@ -4,21 +4,25 @@
  * finds is what the column shows.
  */
 import { eq, inArray, type SQL, sql, type SQLWrapper, type Table } from "drizzle-orm";
-import { Array, DateTime, Effect, Option, Record, Struct } from "effect";
+import { Array, DateTime, Effect, Option, Record, Stream, Struct } from "effect";
 
 import type { CustomersInFile } from "#domain/Accounts";
 import {
   columnOf,
   columnsOf,
   type ExportColumn,
+  type ExportContents,
+  type ExportFigure,
   type ExportInput,
   type ExportKind,
   type Filter,
   kinds,
+  previewedRows,
 } from "#domain/Exports";
 import type { ExportId } from "#domain/Ids";
 import type { OrdersInFile } from "#domain/Orders";
 import * as Rate from "#domain/Rate";
+import { Cell } from "#domain/Reports";
 import type { ServicesInFile } from "#domain/Services";
 import { companyCountry } from "#domain/Settings";
 
@@ -339,9 +343,9 @@ const conditionOf = (value: SQLWrapper, isMoney: boolean, filter: Filter): SQL =
   }
 };
 
-/** The rows of an export, each with the cells of its columns. */
-const rowsOf = Effect.fnUntraced(function* (
-  { columns, filters, kind }: Pick<ExportInput, "columns" | "filters" | "kind">,
+/** The records that an export finds, and the expressions for all that it can tell of one. */
+const foundBy = Effect.fnUntraced(function* (
+  { filters, kind }: Pick<ExportContents, "filters" | "kind">,
   ...only: ReadonlyArray<SQL>
 ) {
   const { settings } = yield* Office;
@@ -358,7 +362,22 @@ const rowsOf = Effect.fnUntraced(function* (
   const hidden = Record.filter(apart, (_, column) => !Array.some(filters, (filter) => filter.column === column));
   const all = [...conditions, ...Array.map(Record.values(hidden), (isApart) => sql`not (${isApart})`), ...only];
   const where = Array.isReadonlyArrayNonEmpty(all) ? sql`where ${sql.join(all, sql` and `)}` : sql``;
-  return yield* tableOf(columnsOf(kind, columns), values, sql`${query.from} ${where} order by ${query.order}`);
+  return { values, from: sql`${query.from} ${where}`, order: query.order };
+});
+
+/** The rows of an export, each with the cells of its columns. */
+const rowsOf = Effect.fnUntraced(function* ({ columns, ...wanted }: ExportContents, ...only: ReadonlyArray<SQL>) {
+  const { from, order, values } = yield* foundBy(wanted, ...only);
+  return yield* tableOf(columnsOf(wanted.kind, columns), values, sql`${from} order by ${order}`);
+});
+
+const countOf = Effect.fnUntraced(function* (wanted: Pick<ExportContents, "filters" | "kind">) {
+  const { from } = yield* foundBy(wanted);
+  const counted = yield* Stream.runCollect(yield* tableOf([["rows", "Count"]], { rows: sql`count(*)` }, from));
+  return Option.match(Array.findFirst(Array.flatten(counted), Cell.guards.Count), {
+    onNone: () => 0,
+    onSome: ({ value }) => value,
+  });
 });
 
 export const list = Database.use(({ read }) => read.query.exports.findMany({ orderBy: { name: "asc", id: "asc" } }));
@@ -386,6 +405,25 @@ export const remove = Effect.fn("Exports.remove")(function* (id: ExportId) {
     first(writer.delete(exports).where(eq(exports.id, id)).returning({ name: exports.name })),
   );
   yield* audit({ _tag: "RecordDeleted", record: "export", name });
+});
+
+/** How many rows the file of an export has now. */
+export const count = Effect.fn("Exports.count")(function* (id: ExportId) {
+  return yield* countOf(yield* get(id));
+});
+
+/** The same of all exports of some kinds. */
+export const figures = Effect.fn("Exports.figures")(function* (some: ReadonlyArray<ExportKind>) {
+  const kept = Array.filter(yield* list, ({ kind }) => Array.contains(some, kind));
+  return yield* Effect.forEach(kept, ({ id, ...wanted }) =>
+    Effect.map(countOf(wanted), (rows): ExportFigure => ({ id, count: rows })),
+  );
+});
+
+/** What an export would have that nobody has saved yet. */
+export const preview = Effect.fn("Exports.preview")(function* (wanted: ExportContents) {
+  const rows = yield* Stream.runCollect(Stream.take(yield* rowsOf(wanted), previewedRows));
+  return { columns: wanted.columns, rows, count: yield* countOf(wanted) };
 });
 
 /** What an export finds as a file for the spreadsheet of whoever asks, who writes numbers like the country they work in. */

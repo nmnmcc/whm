@@ -239,6 +239,7 @@ export const hooks: StaffTexts["hooks"] = {
     JobDismissed: "Fehlgeschlagene Aufgabe verworfen",
     TaskPostponed: "Automatische Aufgabe verschoben",
     DailyWorkOrdered: "Tägliche Arbeiten von Hand gestartet",
+    ReportsSent: "Berichte versendet",
     DailyWorkDone: "Tägliche Arbeiten beendet",
     InvoiceDeferred: "Rechnung später fällig",
     InvoiceResent: "Rechnung erneut gesendet",

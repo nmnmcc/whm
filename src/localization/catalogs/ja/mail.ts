@@ -911,6 +911,10 @@ export const mail: Messages["mail"] = {
       subject: "{{view}}：新着 {{count}} 件",
       body: paragraphs("ビュー「{{view}}」の新着：{{count}} 件", given("details", "{{details}}"), "{{link}}"),
     },
+    StaffReports: {
+      subject: "レポート：{{period}}",
+      body: "期間：{{period}}\n\n{{#reports}}{{report}}\n{{details}}{{#reason}}\n{{reason}}{{/reason}}{{#link}}\n{{link}}{{/link}}\n\n{{/reports}}",
+    },
     StaffSummary: {
       subject: "{{day}}の日次処理{{#failures}}（失敗：{{failures}}）{{/failures}}",
       body: paragraphs(
@@ -1085,6 +1089,10 @@ export const mail: Messages["mail"] = {
     following: "どのお知らせをどなたにお送りするかは、こちらで設定できます。",
     follower:
       "このメールは、ネットワーク状況のお知らせを購読されている方にお送りしています。購読の解除はこちらから行えます。",
+  },
+  reports: {
+    entries: "件数",
+    tooLarge: "ファイルはメールで送れる大きさを超えるため、添付していません",
   },
   signInChange: {
     password: "パスワードが変更されました",

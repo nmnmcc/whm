@@ -1,0 +1,621 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "00415be2-9305-42dd-a02a-44c14c80904a",
+  "prevIds": [
+    "55bc3acd-98eb-4fe7-903e-29245439bfa3",
+    "0eae0dc6-747f-4349-bae6-9c0c2046da77"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "dispatch_admins"
+      ],
+      "writes": [
+        "s|tbl|public.dispatch_admins",
+        "n|tbl|public.dispatch_admins",
+        "e|tbl|public.dispatch_admins",
+        "n|rel|public.dispatch_admins",
+        "n|type|public.dispatch_admins",
+        "n|rel|public.dispatch_admins_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "dispatch_exports"
+      ],
+      "writes": [
+        "s|tbl|public.dispatch_exports",
+        "n|tbl|public.dispatch_exports",
+        "e|tbl|public.dispatch_exports",
+        "n|rel|public.dispatch_exports",
+        "n|type|public.dispatch_exports",
+        "n|rel|public.dispatch_exports_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "dispatches"
+      ],
+      "writes": [
+        "s|tbl|public.dispatches",
+        "n|tbl|public.dispatches",
+        "e|tbl|public.dispatches",
+        "n|rel|public.dispatches",
+        "n|type|public.dispatches",
+        "n|rel|public.dispatches_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "dispatch_admins",
+        "dispatch_admins_admin_id_index"
+      ],
+      "writes": [
+        "s|idx|public.dispatch_admins_admin_id_index",
+        "n|idx|public.dispatch_admins_admin_id_index",
+        "e|idx|public.dispatch_admins_admin_id_index",
+        "n|rel|public.dispatch_admins_admin_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.dispatch_admins",
+        "n|sch|public",
+        "n|col|public.dispatch_admins.admin_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "dispatch_exports",
+        "dispatch_exports_export_id_index"
+      ],
+      "writes": [
+        "s|idx|public.dispatch_exports_export_id_index",
+        "n|idx|public.dispatch_exports_export_id_index",
+        "e|idx|public.dispatch_exports_export_id_index",
+        "n|rel|public.dispatch_exports_export_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.dispatch_exports",
+        "n|sch|public",
+        "n|col|public.dispatch_exports.export_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "dispatch_admins"
+      ],
+      "writes": [
+        "s|fk|public.dispatch_admins.dispatch_admins_dispatch_id_dispatches_id_fkey",
+        "n|fk|public.dispatch_admins.dispatch_admins_dispatch_id_dispatches_id_fkey",
+        "e|fk|public.dispatch_admins.dispatch_admins_dispatch_id_dispatches_id_fkey",
+        "n|con|public.dispatch_admins.dispatch_admins_dispatch_id_dispatches_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.dispatch_admins",
+        "n|sch|public",
+        "n|tbl|public.dispatches",
+        "n|sch|public",
+        "n|col|public.dispatch_admins.dispatch_id",
+        "n|col|public.dispatches.id",
+        "e|uniqueness|public.dispatches.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "dispatch_admins"
+      ],
+      "writes": [
+        "s|fk|public.dispatch_admins.dispatch_admins_admin_id_admins_id_fkey",
+        "n|fk|public.dispatch_admins.dispatch_admins_admin_id_admins_id_fkey",
+        "e|fk|public.dispatch_admins.dispatch_admins_admin_id_admins_id_fkey",
+        "n|con|public.dispatch_admins.dispatch_admins_admin_id_admins_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.dispatch_admins",
+        "n|sch|public",
+        "n|tbl|public.admins",
+        "n|sch|public",
+        "n|col|public.dispatch_admins.admin_id",
+        "n|col|public.admins.id",
+        "e|uniqueness|public.admins.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "dispatch_exports"
+      ],
+      "writes": [
+        "s|fk|public.dispatch_exports.dispatch_exports_dispatch_id_dispatches_id_fkey",
+        "n|fk|public.dispatch_exports.dispatch_exports_dispatch_id_dispatches_id_fkey",
+        "e|fk|public.dispatch_exports.dispatch_exports_dispatch_id_dispatches_id_fkey",
+        "n|con|public.dispatch_exports.dispatch_exports_dispatch_id_dispatches_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.dispatch_exports",
+        "n|sch|public",
+        "n|tbl|public.dispatches",
+        "n|sch|public",
+        "n|col|public.dispatch_exports.dispatch_id",
+        "n|col|public.dispatches.id",
+        "e|uniqueness|public.dispatches.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "dispatch_exports"
+      ],
+      "writes": [
+        "s|fk|public.dispatch_exports.dispatch_exports_export_id_exports_id_fkey",
+        "n|fk|public.dispatch_exports.dispatch_exports_export_id_exports_id_fkey",
+        "e|fk|public.dispatch_exports.dispatch_exports_export_id_exports_id_fkey",
+        "n|con|public.dispatch_exports.dispatch_exports_export_id_exports_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.dispatch_exports",
+        "n|sch|public",
+        "n|tbl|public.exports",
+        "n|sch|public",
+        "n|col|public.dispatch_exports.export_id",
+        "n|col|public.exports.id",
+        "e|uniqueness|public.exports.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "dispatch_admins",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "dispatch_exports",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "dispatches",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "dispatch_admins",
+        "name": "dispatch_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "dispatch_admins",
+        "name": "admin_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "dispatch_exports",
+        "name": "dispatch_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "dispatch_exports",
+        "name": "export_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "dispatches",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "dispatches",
+        "name": "reports",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "dispatches",
+        "name": "rhythm",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "dispatches",
+        "name": "hour",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "dispatches",
+        "name": "period",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "dispatches",
+        "name": "with_files",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "dispatches",
+        "name": "addresses",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "dispatches",
+        "name": "enabled",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "true",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "dispatches",
+        "name": "settled_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "dispatches",
+        "name": "sent_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "dispatch_admins",
+        "name": "dispatch_admins_admin_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "admin_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "dispatch_exports",
+        "name": "dispatch_exports_export_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "export_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "dispatch_admins",
+        "name": "dispatch_admins_dispatch_id_dispatches_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "dispatch_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "dispatches",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "dispatch_admins",
+        "name": "dispatch_admins_admin_id_admins_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "admin_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "admins",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "dispatch_exports",
+        "name": "dispatch_exports_dispatch_id_dispatches_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "dispatch_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "dispatches",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "dispatch_exports",
+        "name": "dispatch_exports_export_id_exports_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "export_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "exports",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "dispatch_admins",
+        "name": "dispatch_admins_pkey",
+        "columns": [
+          "dispatch_id",
+          "admin_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "dispatch_exports",
+        "name": "dispatch_exports_pkey",
+        "columns": [
+          "dispatch_id",
+          "export_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "dispatches",
+        "name": "dispatches_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}
