@@ -1,171 +1,129 @@
-/** What registrars ask of the operator for each extension, and how prices are made from that. */
-import { and, inArray, isNull } from "drizzle-orm";
-import { Array, Effect, HashMap, HashSet, Option, pipe, Predicate, Struct } from "effect";
+/**
+ * What registrars ask of the operator for extensions. They are asked once a day
+ * and whenever staff want it. What they said is kept, and what they have
+ * changed since the time before is written down.
+ */
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { Array, Effect, Equal, HashMap, HashSet, Option, pipe, Struct } from "effect";
 
-import type { Amount } from "#domain/Amount";
-import * as Costs from "#domain/Costs";
-import { NotFound } from "#domain/Errors";
-import { overYears } from "#domain/Extensions";
+import { type Asked, Kind } from "#domain/Costs";
 import type { RegistrarName } from "#domain/Modules";
-import type { Extension } from "#domain/Text";
+import type { CurrencyCode, Extension } from "#domain/Text";
 
 import * as Currencies from "./Currencies.ts";
 import { Database, Writer } from "./database/Database.ts";
-import { last } from "./database/Position.ts";
-import { tldPrices, tlds } from "./database/schema/index.ts";
-import * as Extensions from "./Extensions.ts";
-import { refuse } from "./Ledger.ts";
+import { costChanges, costReadings, registrarCosts, tlds } from "./database/schema/index.ts";
 import * as Modules from "./Modules.ts";
-import type { ExtensionCosts } from "./modules/Registrar.ts";
-import { audit, inquiry, operation } from "./Operation.ts";
+import { audit, Office } from "./Operation.ts";
+import { abilitiesOf } from "./plugins/Registry.ts";
 import { offered } from "./Registrars.ts";
 
-type Currency = Effect.Success<typeof Currencies.list>[number];
+/** How many rows are written at once, as a statement takes only so many values. */
+const atOnce = 1000;
+
+interface AskedFor {
+  readonly tld: Extension;
+  readonly costs: Asked;
+}
+
+/** The registrars in use that tell what they ask. */
+export const tellers = Effect.flatMap(
+  Modules.registrarsInUse,
+  Effect.filter((name) =>
+    Effect.map(abilitiesOf(name), (abilities) => abilities !== null && Array.contains(abilities, "prices")),
+  ),
+).pipe(Effect.withSpan("Costs.tellers"));
 
 /** Asks a registrar for its whole list of prices. */
-const listOf = Effect.fnUntraced(function* (name: RegistrarName) {
+export const listOf = Effect.fn("Costs.listOf")(function* (name: RegistrarName) {
   const registrar = yield* Modules.registrar(name);
   const prices = yield* offered(registrar.prices);
-  return yield* prices.pipe(Modules.logged(name, "prices", "", Modules.nothing));
+  const found = yield* prices.pipe(Modules.logged(name, "prices", "", Modules.nothing));
+  return Array.map(found, ({ extension: tld, register, renew, restore, transfer }): AskedFor => ({
+    tld,
+    costs: { register, transfer, renew, redemption: restore },
+  }));
 });
 
-const currenciesOf = ({ register, renew, restore, transfer }: ExtensionCosts) =>
-  pipe(
-    [register, renew, restore, transfer],
-    Array.filter(Predicate.isNotNull),
-    Array.map(({ currency }) => currency),
+/** Keeps what a registrar asks now, and answers for which extensions it asks something else than before. */
+export const note = Effect.fn("Costs.note")(function* (registrar: RegistrarName, found: ReadonlyArray<AskedFor>) {
+  const writer = yield* Writer;
+  const { now: readAt } = yield* Office;
+  // Whoever takes in the same list at the same time waits here.
+  yield* writer
+    .insert(costReadings)
+    .values({ registrar, readAt })
+    .onConflictDoUpdate({ target: costReadings.registrar, set: { readAt } });
+  const kept = yield* writer.select().from(registrarCosts).where(eq(registrarCosts.registrar, registrar));
+  const before = HashMap.fromIterable(Array.map(kept, ({ costs, tld }) => [tld, costs] as const));
+  const after = HashMap.fromIterable(Array.map(found, ({ costs, tld }) => [tld, costs] as const));
+
+  const fresh = Array.filter(found, ({ costs, tld }) => !Equal.equals(HashMap.get(before, tld), Option.some(costs)));
+  yield* Effect.forEach(
+    Array.chunksOf(fresh, atOnce),
+    (some) =>
+      writer
+        .insert(registrarCosts)
+        .values(Array.map(some, (one) => ({ ...one, registrar })))
+        .onConflictDoUpdate({
+          target: [registrarCosts.registrar, registrarCosts.tld],
+          set: { costs: sql`excluded.costs` },
+        }),
+    { discard: true },
   );
+  const gone = Array.filter(Array.map(kept, Struct.get("tld")), (tld) => !HashMap.has(after, tld));
+  yield* writer
+    .delete(registrarCosts)
+    .where(and(eq(registrarCosts.registrar, registrar), inArray(registrarCosts.tld, gone)));
 
-/** Every extension that a registrar has, with what it costs there and what it costs customers here. */
-export const ofRegistrar = Effect.fn("Costs.ofRegistrar")(function* (name: RegistrarName) {
-  const found = yield* listOf(name);
-  return yield* inquiry(
-    Effect.gen(function* () {
-      const { read } = yield* Database;
-      const currencies = yield* Currencies.list;
-      const own = yield* Currencies.standard;
-      const everyone = { currency: own.code, groupId: { isNull: true as const } };
-      const offers = yield* read.query.tlds.findMany({
-        with: { prices: { where: { ...everyone, years: 1 } }, fees: { where: everyone } },
-      });
-      const offerOf = HashMap.fromIterable(Array.map(offers, (offer) => [offer.tld, offer] as const));
-      const known = HashSet.fromIterable(Array.map(currencies, Struct.get("code")));
-      const inOwn = Currencies.exchange(currencies);
-      return {
-        currency: Struct.pick(own, ["code", "decimals"]),
-        withoutRate: pipe(
-          Array.flatMap(found, currenciesOf),
-          Array.dedupe,
-          Array.filter((code) => !HashSet.has(known, code)),
-        ),
-        extensions: Array.map(found, ({ extension, register, renew, restore, transfer }): Costs.ExtensionCost => ({
-          extension,
-          costs: {
-            register: inOwn(register, own),
-            transfer: inOwn(transfer, own),
-            renew: inOwn(renew, own),
-            redemption: inOwn(restore, own),
-          },
-          offer: Option.match(HashMap.get(offerOf, extension), {
-            onNone: () => null,
-            onSome: ({ fees: [fees], prices: [prices], registrar }) => ({
-              registrar,
-              prices: {
-                register: prices?.register ?? null,
-                transfer: prices?.transfer ?? null,
-                renew: prices?.renew ?? null,
-                redemption: fees?.redemption ?? null,
-              },
-            }),
-          }),
-        })),
-      } satisfies Costs.RegistrarCosts;
-    }),
-  );
+  const changes = Array.flatMap(kept, ({ costs, tld }) => {
+    const now = Option.getOrNull(HashMap.get(after, tld));
+    return Array.flatMap(Kind.literals, (kind) => {
+      const is = now?.[kind] ?? null;
+      return Equal.equals(costs[kind], is)
+        ? []
+        : [{ registrar, tld, kind, before: costs[kind], after: is, changedAt: readAt }];
+    });
+  });
+  if (!Array.isReadonlyArrayNonEmpty(changes)) return [];
+  yield* Effect.forEach(Array.chunksOf(changes, atOnce), (some) => writer.insert(costChanges).values(some), {
+    discard: true,
+  });
+  const extensions = Array.dedupe(Array.map(changes, Struct.get("tld")));
+  yield* audit({ _tag: "CostsChanged", registrar: yield* Modules.nameOf(registrar), extensions: extensions.length });
+  return extensions;
 });
 
-/** What customers pay for something that the registrar sells, in one of the currencies. */
-const pricer = Effect.gen(function* () {
-  const currencies = yield* Currencies.list;
-  const own = yield* Currencies.standard;
-  const exchange = Currencies.exchange(currencies);
-  return (cost: Costs.Cost | null, pricing: Costs.Pricing, to: Currency): Amount | null => {
-    const amount = exchange(cost, to);
-    return Predicate.isNull(amount) ? null : Costs.priceOf(amount, pricing, { own, to });
-  };
-});
-
-/**
- * Makes the prices of extensions from what a registrar asks at this moment,
- * in every currency. Those of customer groups stay as they are. Extensions
- * that are not on sale yet come to the end of the store.
- */
-export const adopt = Effect.fn("Costs.adopt")(function* (name: RegistrarName, input: Costs.PriceAdoption) {
-  const found = yield* listOf(name);
-  yield* operation(
-    Effect.gen(function* () {
-      const writer = yield* Writer;
-      const currencies = yield* Currencies.list;
-      const priceIn = yield* pricer;
-      const wanted = HashSet.fromIterable<Extension>(input.extensions);
-      const chosen = Array.filter(found, ({ extension }) => HashSet.has(wanted, extension));
-      if (chosen.length < input.extensions.length) return yield* new NotFound();
-      const codes = Array.map(currencies, Struct.get("code"));
-      if (!Array.every(Array.flatMap(chosen, currenciesOf), (code) => Array.contains(codes, code))) {
-        return yield* refuse("currency_without_rate");
-      }
-
-      const added = yield* Effect.forEach(Array.chunksOf(chosen, Extensions.atOnce), (some) =>
-        writer
-          .insert(tlds)
-          .values(
-            Array.map(some, ({ extension }) => ({
-              tld: extension,
-              registrar: name,
-              authCodeRequired: input.authCodeRequired,
-              position: last(tlds.position),
-            })),
-          )
-          .onConflictDoNothing()
-          .returning({ tld: tlds.tld }),
-      );
-      yield* Extensions.putInto(Array.map(Array.flatten(added), Struct.get("tld")), input.categories);
-
-      const own = [...wanted];
-      yield* writer.update(tlds).set({ registrar: name }).where(inArray(tlds.tld, own));
-      yield* writer.delete(tldPrices).where(and(inArray(tldPrices.tld, own), isNull(tldPrices.groupId)));
-      yield* Extensions.putPrices(
-        Array.flatMap(chosen, ({ extension: tld, register, renew, transfer }) =>
-          Array.flatMap(currencies, (currency) =>
-            Array.map(
-              overYears(
-                {
-                  register: priceIn(register, input, currency),
-                  transfer: priceIn(transfer, input, currency),
-                  renew: priceIn(renew, input, currency),
-                },
-                input.years,
-              ),
-              (prices) => ({ ...prices, tld, currency: currency.code }),
-            ),
-          ),
-        ),
-      );
-      if (input.redemption) {
-        yield* Extensions.putFees(
-          // Where the registrar does not tell the cost, the fee stays as it is.
-          Array.flatMap(chosen, ({ extension: tld, restore }) =>
-            restore === null
-              ? []
-              : Array.map(currencies, (currency) => ({
-                  tld,
-                  currency: currency.code,
-                  fees: { redemption: priceIn(restore, input, currency) },
-                })),
-          ),
-        );
-      }
-      return yield* audit({ _tag: "PricesAdopted", registrar: yield* Modules.nameOf(name), extensions: chosen.length });
-    }),
-  );
-});
+/** The registrars that tell what they ask, and what is known of it. */
+export const registrarsAsked = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const names = yield* tellers;
+  const known = HashSet.fromIterable(Array.map(yield* Currencies.list, Struct.get("code")));
+  const readings = yield* read.query.costReadings.findMany();
+  const unsold = yield* read
+    .select({ registrar: registrarCosts.registrar, count: sql<number>`count(*)::int` })
+    .from(registrarCosts)
+    .leftJoin(tlds, eq(tlds.tld, registrarCosts.tld))
+    .where(isNull(tlds.tld))
+    .groupBy(registrarCosts.registrar);
+  const asked = yield* read
+    .selectDistinct({
+      registrar: registrarCosts.registrar,
+      currency: sql<CurrencyCode>`jsonb_path_query(${registrarCosts.costs}, '$.*.currency') #>> '{}'`,
+    })
+    .from(registrarCosts);
+  return Array.map(names, (registrar) => ({
+    registrar,
+    readAt: pipe(
+      Array.findFirst(readings, (one) => one.registrar === registrar),
+      Option.match({ onNone: () => null, onSome: Struct.get("readAt") }),
+    ),
+    unsold: pipe(
+      Array.findFirst(unsold, (one) => one.registrar === registrar),
+      Option.match({ onNone: () => 0, onSome: Struct.get("count") }),
+    ),
+    withoutRate: Array.flatMap(asked, (one) =>
+      one.registrar === registrar && !HashSet.has(known, one.currency) ? [one.currency] : [],
+    ),
+  }));
+}).pipe(Effect.withSpan("Costs.registrarsAsked"));

@@ -3,7 +3,7 @@ import { HttpApiBuilder } from "effect/http-api";
 import { Api } from "#domain/api/Api";
 
 import * as Catalog from "../Catalog.ts";
-import * as Costs from "../Costs.ts";
+import * as ExtensionPrices from "../ExtensionPrices.ts";
 import * as Extensions from "../Extensions.ts";
 import { inquiry, operation } from "../Operation.ts";
 import * as Options from "../Options.ts";
@@ -73,7 +73,7 @@ export const CatalogLive = HttpApiBuilder.group(Api, "catalog", (handlers) =>
     editPromotion: ({ params, payload }) => operation(Promotions.edit(params.id, payload)),
     removePromotion: ({ params }) => operation(Promotions.remove(params.id)),
 
-    extensions: () => inquiry(Extensions.list),
+    extensions: ({ query }) => inquiry(ExtensionPrices.list(query)),
     addExtension: ({ payload }) => operation(Extensions.add(payload)),
     arrangeExtensions: ({ payload }) => operation(Extensions.arrange(payload)),
     extension: ({ params }) => inquiry(Extensions.view(params.extension)),
@@ -86,7 +86,11 @@ export const CatalogLive = HttpApiBuilder.group(Api, "catalog", (handlers) =>
     editExtensionCategory: ({ params, payload }) => operation(Extensions.editCategory(params.id, payload)),
     removeExtensionCategory: ({ params }) => operation(Extensions.removeCategory(params.id)),
 
-    registrarCosts: ({ params }) => explained(Costs.ofRegistrar(params.registrar)),
-    adoptPrices: ({ params, payload }) => explained(Costs.adopt(params.registrar, payload)),
+    costState: () => inquiry(ExtensionPrices.state),
+    costChanges: ({ query }) => inquiry(ExtensionPrices.changes(query)),
+    readCosts: ({ params }) => explained(ExtensionPrices.follow(params.registrar)),
+    unsoldExtensions: ({ params }) => inquiry(ExtensionPrices.unsold(params.registrar)),
+    proposePrices: ({ payload }) => inquiry(ExtensionPrices.propose(payload)),
+    priceExtensions: ({ payload }) => operation(ExtensionPrices.price(payload)),
   }),
 );

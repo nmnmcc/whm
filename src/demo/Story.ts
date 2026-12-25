@@ -282,7 +282,7 @@ const connect = Effect.fnUntraced(function* ({ staff: { catalog, connections, se
     payload: { enabled: true, settings: {} },
   });
   yield* setup.addUnionTaxRules({ payload: { name: (yield* setup.unionTaxRules()).name } });
-  yield* Effect.forEach(yield* catalog.extensions(), ({ extension }) =>
+  yield* Effect.forEach(yield* catalog.extensions({ query: {} }), ({ extension }) =>
     Effect.gen(function* () {
       const params = { extension };
       const before = yield* catalog.extension({ params });

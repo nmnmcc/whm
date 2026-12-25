@@ -21,12 +21,14 @@ import { Schema } from "effect";
 
 import { ProductCommission } from "#domain/Affiliates";
 import type { Amount } from "#domain/Amount";
+import { Asked, Cost, Kind, PriceRule } from "#domain/Costs";
 import { Cycle } from "#domain/Cycle";
 import { Discount } from "#domain/Discount";
 import { Lookup } from "#domain/Extensions";
 import type {
   AdminId,
   CustomerGroupId,
+  CostChangeId,
   ExtensionCategoryId,
   OptionGroupId,
   OptionId,
@@ -87,6 +89,7 @@ export const productStatus = pgEnum("product_status", ProductStatus.literals);
 export const quantities = pgEnum("quantities", Quantities.literals);
 export const serverCheck = pgEnum("server_check", ServerCheck.literals);
 export const setup = pgEnum("setup", Setup.literals);
+export const costKind = pgEnum("cost_kind", Kind.literals);
 export const extensionLabel = pgEnum("extension_label", ExtensionLabel.literals);
 
 /**
@@ -698,6 +701,8 @@ export const tlds = snakeCase.table(
     registrar: text()
       .$type<RegistrarName>()
       .references(() => registrars.name),
+    /** Whether customers can get domains with it. Those that they have are renewed either way. */
+    isOnSale: boolean().notNull().default(true),
     authCodeRequired: boolean().notNull().default(true),
     /** Whether a domain waits until its order is accepted, beside its payment. */
     acceptanceRequired: boolean().notNull().default(false),
@@ -712,9 +717,14 @@ export const tlds = snakeCase.table(
     /** Where wsctl asks about names itself. Without it, IANA's list of RDAP servers says where. */
     lookup: json(Lookup),
     label: extensionLabel(),
+    /** What a year costs the operator in the default currency, as long as no registrar says so. */
+    cost: bigint({ mode: "number" }).$type<Amount>(),
+    /** How its prices are made from what it costs. Without a rule they are set by hand. */
+    rule: json(PriceRule),
     position: integer().notNull().default(0),
   },
   (t) => [
+    check("tlds_cost", sql`${t.cost} >= 0`),
     check("tlds_days", sql`least(${t.graceDays}, ${t.redemptionDays}, ${t.renewDaysBefore}) >= 0`),
     check("tlds_lengths", sql`1 <= ${t.shortest} and ${t.shortest} <= ${t.longest} and ${t.longest} <= 63`),
   ],
@@ -803,6 +813,48 @@ export const tldFees = snakeCase.table(
       sql`least(${t.idProtection}, ${t.records}, ${t.forwards}, ${t.grace}, ${t.redemption}) >= 0`,
     ),
   ],
+);
+
+/** What a registrar asked for an extension the last time, whether or not it is sold here. */
+export const registrarCosts = snakeCase.table(
+  "registrar_costs",
+  {
+    registrar: text()
+      .$type<RegistrarName>()
+      .notNull()
+      .references(() => registrars.name),
+    tld: text().$type<Extension>().notNull(),
+    costs: json(Asked).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.registrar, t.tld] })],
+);
+
+/** When a registrar told its costs the last time, whether or not there was anything new. */
+export const costReadings = snakeCase.table("cost_readings", {
+  registrar: text()
+    .$type<RegistrarName>()
+    .primaryKey()
+    .references(() => registrars.name),
+  readAt: instant().notNull(),
+});
+
+/** A cost that a registrar has changed. What it tells for the first time is no change. */
+export const costChanges = snakeCase.table(
+  "cost_changes",
+  {
+    id: id<CostChangeId>(),
+    registrar: text()
+      .$type<RegistrarName>()
+      .notNull()
+      .references(() => registrars.name),
+    tld: text().$type<Extension>().notNull(),
+    kind: costKind().notNull(),
+    /** Nothing if it was not offered. */
+    before: json(Cost),
+    after: json(Cost),
+    changedAt: instant().notNull(),
+  },
+  (t) => [index().on(t.registrar, t.tld)],
 );
 
 /** A discount for a code. How often it was used is the number of orders that name it. */

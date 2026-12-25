@@ -431,6 +431,7 @@ export const vocabulary: Messages["vocabulary"] = {
   dailyTask: {
     tax_rates: "采用公布的税率",
     exchange_rates: "采用欧洲中央银行的汇率",
+    costs: "从注册商读取域名后缀的成本",
     reprice: "更新溢价域名的价格",
     price_change: "通知新价格并在商店生效",
     change_plan: "续费时变更方案",
@@ -506,6 +507,7 @@ export const vocabulary: Messages["vocabulary"] = {
     taxId: "核验税号",
     taxIds: "重新核验税号",
     taxRates: "采用公布的税率",
+    costs: "从注册商读取域名后缀的成本",
     deliver: "通过 Peppol 送达电子账单",
     mail: "发送邮件",
     mailbox: "读取邮箱",

@@ -542,8 +542,10 @@ export const activity: Messages["activity"] = (format) => ({
   PromotionCodesMade: ({ prefix, count }) =>
     `Criação de ${plural(format.count(count), { one: `${format.number(count)} código promocional`, many: `${format.number(count)} de códigos promocionais`, other: `${format.number(count)} códigos promocionais` })} com o prefixo ${prefix}`,
   ProductTried: ({ name, server }) => `Ativação de ${name} testada em ${server}`,
-  PricesAdopted: ({ registrar, extensions }) =>
-    `Preços de ${plural(format.count(extensions), { one: `${format.number(extensions)} extensão`, many: `${format.number(extensions)} de extensões`, other: `${format.number(extensions)} extensões` })} importados de ${registrar}`,
+  CostsChanged: ({ registrar, extensions }) =>
+    `Novos custos em ${registrar} para ${plural(format.count(extensions), { one: `${format.number(extensions)} extensão`, many: `${format.number(extensions)} de extensões`, other: `${format.number(extensions)} extensões` })}`,
+  PricesAdopted: ({ extensions }) =>
+    `Preços de ${plural(format.count(extensions), { one: `${format.number(extensions)} extensão`, many: `${format.number(extensions)} de extensões`, other: `${format.number(extensions)} extensões` })} calculados a partir dos custos`,
   ExtensionsChanged: ({ extensions }) =>
     `Alteração conjunta de ${plural(format.count(extensions), { one: `${format.number(extensions)} extensão`, many: `${format.number(extensions)} de extensões`, other: `${format.number(extensions)} extensões` })} de domínio`,
   UnionRulesAdded: ({ rules }) =>

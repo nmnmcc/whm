@@ -271,6 +271,9 @@ export const pages = {
   ExtensionCosts: Component.lazy("ExtensionCosts", () =>
     import("./pages/catalog/ExtensionCosts.ts").then((file) => file.ExtensionCosts),
   ),
+  ExtensionPrices: Component.lazy("ExtensionPrices", () =>
+    import("./pages/catalog/ExtensionPrices.ts").then((file) => file.ExtensionPrices),
+  ),
   ChangeExtensions: Component.lazy("ChangeExtensions", () =>
     import("./pages/catalog/ChangeExtensions.ts").then((file) => file.ChangeExtensions),
   ),
@@ -528,6 +531,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     Extensions: (route) => pages.Extensions(h, of(route)),
     NewExtension: (route) => pages.NewExtension(h, of(route)),
     ExtensionCosts: (route) => pages.ExtensionCosts(h, of(route)),
+    ExtensionPrices: (route) => pages.ExtensionPrices(h, of(route)),
     ChangeExtensions: (route) => pages.ChangeExtensions(h, of(route)),
     ExtensionCategories: (route) => pages.ExtensionCategories(h, of(route)),
     Extension: (route) => pages.Extension(h, of(route)),

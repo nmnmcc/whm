@@ -424,4 +424,49 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The produc
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );
+
+  it.effect("have extensions of domains, whose prices are made from their costs, and which are taken off sale", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize(wide));
+      const rowOf = (extension: string) =>
+        page
+          .getByRole("row")
+          .filter({ has: page.getByRole("rowheader", { name: new RegExp(`^\\${extension}`, "u") }) });
+      const choose = (extension: string) => asked(() => rowOf(extension).getByRole("checkbox").click());
+      const isIn = (extension: string, text: string) =>
+        asked(() => rowOf(extension).getByRole("cell", { name: text, exact: true }).first().waitFor());
+
+      yield* go(page, "/admin/extensions");
+      yield* isIn(".com", "€6.00");
+      yield* isIn(".com", "€4.00");
+      yield* choose(".com");
+      yield* choose(".org");
+      yield* follow(page, "Set prices");
+
+      yield* fill(page, "rule.markup.rate", "100");
+      yield* fill(page, "rule.ending", "95");
+      yield* asked(() => page.locator("form [name='rule.onlyRaises']").uncheck());
+      // €12.00 become €24.00, and that €24.95.
+      yield* isIn(".org", "€24.95");
+      yield* isIn(".com", "€12.95");
+      yield* choose(".org");
+      yield* press(page, "Save prices");
+      yield* asked(() => page.waitForURL(at("/admin/extensions")));
+      yield* isIn(".com", "€12.95");
+      yield* isIn(".org", "€19.00");
+
+      yield* choose(".com");
+      yield* press(page, "Take off sale");
+      yield* asked(() => rowOf(".com").waitFor({ state: "detached" }));
+      yield* asked(() => page.getByRole("link", { name: /^Off sale/u }).click());
+      yield* choose(".com");
+      yield* press(page, "Put on sale");
+      yield* asked(() => rowOf(".com").waitFor({ state: "detached" }));
+      yield* go(page, "/admin/extensions");
+      yield* isIn(".com", "€12.95");
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
 });

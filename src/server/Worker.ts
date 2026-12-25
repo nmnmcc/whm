@@ -24,6 +24,7 @@ import * as Daily from "./Daily.ts";
 import * as DailyHistory from "./DailyHistory.ts";
 import { Database } from "./database/Database.ts";
 import * as DomainWork from "./DomainWork.ts";
+import * as ExtensionPrices from "./ExtensionPrices.ts";
 import * as Failures from "./Failures.ts";
 import * as Courier from "./hooks/Courier.ts";
 import * as Hosted from "./Hosted.ts";
@@ -105,6 +106,7 @@ const perform = Job.match({
   TaxId: ({ customerId, number }) => TaxIds.check(customerId, number),
   TaxIds: ({ authority }) => TaxIds.checkAll(authority),
   TaxRates: () => TaxRules.follow,
+  Costs: ({ registrar: name }) => ExtensionPrices.follow(name),
   Deliver: ({ deliveryId }) => Peppol.deliver(deliveryId),
   Mailbox: ({ accountId }) => Collecting.collect(accountId),
   File: Collecting.file,
@@ -184,6 +186,7 @@ const subjectOf = Job.match({
   TaxId: ({ number }) => Effect.succeed(number),
   TaxIds: ({ authority }) => Modules.nameOf(authority),
   TaxRates: () => Effect.succeed(EuropeanUnion.database),
+  Costs: ({ registrar: name }) => Modules.nameOf(name),
   Deliver: ({ deliveryId }) => inquiry(Peppol.numberOf(deliveryId)),
   Mailbox: ({ accountId }) => Effect.map(inquiry(view(accountId)), ({ address }) => address),
   File: ({ accountId }) => Effect.map(inquiry(view(accountId)), ({ address }) => address),

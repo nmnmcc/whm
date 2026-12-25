@@ -325,6 +325,7 @@ export const needsOfEvent = {
   DailyWorkDone: "logs",
 
   ProductTried: "catalog",
+  CostsChanged: "catalog",
   PricesAdopted: "catalog",
   PromotionCodesMade: "catalog",
   ExtensionsChanged: "catalog",

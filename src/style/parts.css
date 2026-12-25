@@ -1067,10 +1067,14 @@ div.empty {
   }
   & li {
     display: grid;
-    grid-template-columns: 1.25rem minmax(0, 1fr) auto;
+    grid-template-columns: 1.25rem minmax(min-content, 1fr) minmax(0, auto);
     gap: 0.75rem;
     align-items: center;
     padding-block: 0.5rem;
+  }
+  /* Several amounts may need more than one line on a narrow screen. */
+  & .number {
+    white-space: normal;
   }
 }
 .totals-amounts {

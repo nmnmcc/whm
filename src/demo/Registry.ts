@@ -48,29 +48,40 @@ interface Play {
   readonly journey: number | null;
   /** Whether somebody elsewhere has a name. */
   readonly isTaken: (name: HostName) => boolean;
+  /** What it asks of the operator for each extension. */
+  readonly costs: Effect.Effect<ReadonlyArray<Registrar.ExtensionCosts>>;
 }
 
 /** The name servers that answer with the records that the registrar keeps. */
 export const ownNameservers = [HostName.make("ns1.registrar.example"), HostName.make("ns2.registrar.example")];
 
 const dollar = CurrencyCode.make("USD");
-const costs = (amount: string): Cost => ({ amount: BigDecimal.fromStringUnsafe(amount), currency: dollar });
+export const dollars = (amount: string): Cost => ({ amount: BigDecimal.fromStringUnsafe(amount), currency: dollar });
 
-/** What each extension costs the operator: to register, to transfer, to renew, and to get back from redemption. */
-const priceList = [
-  [".com", "10.44", "10.44", "10.44", "70.00"],
-  [".net", "12.10", "12.10", "12.10", "70.00"],
-  [".org", "8.50", "11.80", "11.80", "70.00"],
-  [".io", "34.00", "48.00", "48.00", "90.00"],
-  [".dev", "11.20", "11.20", "11.20", "80.00"],
-  [".shop", "2.90", "31.00", "31.00", "80.00"],
-] as const;
+/** What each extension costs the operator. */
+export const priceList = Array.map(
+  [
+    [".com", "10.44", "10.44", "10.44", "70.00"],
+    [".net", "12.10", "12.10", "12.10", "70.00"],
+    [".org", "8.50", "11.80", "11.80", "70.00"],
+    [".io", "34.00", "48.00", "48.00", "90.00"],
+    [".dev", "11.20", "11.20", "11.20", "80.00"],
+    [".shop", "2.90", "31.00", "31.00", "80.00"],
+  ] as const,
+  ([extension, register, transfer, renew, restore]): Registrar.ExtensionCosts => ({
+    extension: Extension.make(extension),
+    register: dollars(register),
+    transfer: dollars(transfer),
+    renew: dollars(renew),
+    restore: dollars(restore),
+  }),
+);
 
 const isServedBy = (nameservers: ReadonlyArray<HostName>) =>
   Array.every(nameservers, (server) => Array.contains(ownNameservers, server));
 
 /** Names that begin like this cost more than others. */
-const premium: Registrar.Premium = { register: costs("240.00"), renew: costs("180.00") };
+const premium: Registrar.Premium = { register: dollars("240.00"), renew: dollars("180.00") };
 const premiumOf = (name: HostName) => (String.startsWith("premium")(name) ? premium : null);
 
 /** The registry takes as long with names that begin like this as with a transfer. */
@@ -84,9 +95,9 @@ const charged = (name: HostName, kind: keyof Registrar.Premium, accepted: Cost |
     : refused("The registry asks another price for this name.");
 };
 
-const today = DateTime.withCurrentZoneOffset(CalendarDate.today, 0);
+export const today = DateTime.withCurrentZoneOffset(CalendarDate.today, 0);
 
-export const play = ({ get, heard, isTaken, journey, put }: Play) => {
+export const play = ({ costs, get, heard, isTaken, journey, put }: Play) => {
   const find = (name: HostName) =>
     Effect.flatMap(
       get(name),
@@ -201,15 +212,7 @@ export const play = ({ get, heard, isTaken, journey, put }: Play) => {
     release: (name: HostName, tag: string) => change(`release ${tag}`, name, { status: "transferred_away" }),
     removal: (name: HostName) => change("delete", name, { status: "cancelled" }),
     restore: (name: HostName) => change("restore", name, { status: "active" }),
-    prices: Effect.succeed(
-      Array.map(priceList, ([extension, register, transfer, renew, restore]): Registrar.ExtensionCosts => ({
-        extension: Extension.make(extension),
-        register: costs(register),
-        transfer: costs(transfer),
-        renew: costs(renew),
-        restore: costs(restore),
-      })),
-    ),
+    prices: costs,
     suggestions: (words: string, extensions: ReadonlyArray<Extension>, most: number) =>
       Effect.succeed(
         pipe(

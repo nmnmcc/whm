@@ -128,6 +128,7 @@ export const logs: StaffTexts["logs"] = {
     tasks: {
       tax_rates: "Veröffentlichte Steuersätze übernehmen",
       exchange_rates: "Wechselkurse von der Europäischen Zentralbank übernehmen",
+      costs: "Kosten der Domainendungen bei den Registraren abfragen",
       reprice: "Preise von Premium-Domains aktualisieren",
       price_change: "Neue Preise ankündigen und in den Shop übernehmen",
       change_plan: "Tarife mit der Verlängerung wechseln",

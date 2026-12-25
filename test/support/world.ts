@@ -36,7 +36,7 @@ import { TestClock } from "effect/testing";
 
 import * as Internet from "#demo/Internet";
 import type { Websites } from "#demo/Internet";
-import { play, type RegisteredDomain, registrarsOf, registriesOf } from "#demo/Registry";
+import { play, priceList, type RegisteredDomain, registrarsOf, registriesOf } from "#demo/Registry";
 import type { CustomerSession, Realm } from "#domain/Access";
 import type { Address } from "#domain/Address";
 import * as Amount from "#domain/Amount";
@@ -110,6 +110,7 @@ import { Http } from "#server/modules/Http";
 import { ModuleError, refused } from "#server/modules/ModuleError";
 import type * as Panel from "#server/modules/Panel";
 import { type Knocked, Probe } from "#server/modules/Probe";
+import type { ExtensionCosts } from "#server/modules/Registrar";
 import { Registries } from "#server/modules/Registries";
 import { StandardRates } from "#server/modules/StandardRates";
 import { customerOf, known, first, inquiry, operation, withAccount } from "#server/Operation";
@@ -218,6 +219,8 @@ export class Outside extends Context.Service<
     /** The packages of the server. */
     readonly packages: Ref.Ref<ReadonlyArray<PanelPackage>>;
     readonly domains: Ref.Ref<HashMap.HashMap<HostName, RegisteredDomain>>;
+    /** What the registrar asks for each extension. */
+    readonly costs: Ref.Ref<ReadonlyArray<ExtensionCosts>>;
     /** The tax numbers that the authority knows. */
     readonly taxIds: Ref.Ref<HashSet.HashSet<string>>;
     /** The tax rates that are published. */
@@ -256,6 +259,7 @@ export class Outside extends Context.Service<
       siteMails: Ref.make(HashMap.empty<string, SiteMail>()),
       packages: Ref.make<ReadonlyArray<PanelPackage>>([]),
       domains: Ref.make(HashMap.empty<HostName, RegisteredDomain>()),
+      costs: Ref.make<ReadonlyArray<ExtensionCosts>>(priceList),
       taxIds: Ref.make(HashSet.empty<string>()),
       rates: Ref.make(HashMap.empty<CountryCode, Rate.Rate>()),
       exchangeRates: Ref.make(HashMap.make([CurrencyCode.make("EUR"), 1])),
@@ -494,6 +498,7 @@ const registry = (outside: Outer) => ({
   heard: (call: string) => (call === "check" ? asked : called)(outside, call),
   journey: null,
   isTaken: () => false,
+  costs: Ref.get(outside.costs),
 });
 
 const paidAt = ({ payableId, amount }: Gateway.Payable, reference: string): Gateway.Event => ({
@@ -875,7 +880,9 @@ export const setRules = (rules: Partial<typeof Settings.Encoded>) =>
 export const anExtension = (values: Partial<ExtensionEdit> = {}): ExtensionEdit => ({
   registrar: null,
   authCodeRequired: true,
+  isOnSale: true,
   acceptanceRequired: false,
+  cost: null,
   label: null,
   categories: [],
   graceDays: null,

@@ -1,0 +1,738 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "1d044159-6564-4706-bfa5-06071df23321",
+  "prevIds": [
+    "8a897022-254e-4bb3-a4bb-c69cfd02bb62",
+    "9fd8706e-bd40-4aee-8f8e-2ee9c1d3587b",
+    "f997c968-5967-42e1-85c8-e64d2dbb6fac"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "cost_kind"
+      ],
+      "writes": [
+        "s|enum|public.cost_kind",
+        "n|enum|public.cost_kind",
+        "e|enum|public.cost_kind",
+        "n|type|public.cost_kind"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "daily_task"
+      ],
+      "writes": [
+        "s|enum|public.daily_task"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "cost_changes"
+      ],
+      "writes": [
+        "s|tbl|public.cost_changes",
+        "n|tbl|public.cost_changes",
+        "e|tbl|public.cost_changes",
+        "n|rel|public.cost_changes",
+        "n|type|public.cost_changes",
+        "n|rel|public.cost_changes_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.cost_kind"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "cost_readings"
+      ],
+      "writes": [
+        "s|tbl|public.cost_readings",
+        "n|tbl|public.cost_readings",
+        "e|tbl|public.cost_readings",
+        "n|rel|public.cost_readings",
+        "n|type|public.cost_readings",
+        "n|rel|public.cost_readings_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "registrar_costs"
+      ],
+      "writes": [
+        "s|tbl|public.registrar_costs",
+        "n|tbl|public.registrar_costs",
+        "e|tbl|public.registrar_costs",
+        "n|rel|public.registrar_costs",
+        "n|type|public.registrar_costs",
+        "n|rel|public.registrar_costs_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "tlds",
+        "is_on_sale"
+      ],
+      "writes": [
+        "s|col|public.tlds.is_on_sale",
+        "n|col|public.tlds.is_on_sale",
+        "e|col|public.tlds.is_on_sale"
+      ],
+      "reads": [
+        "n|tbl|public.tlds",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "tlds",
+        "cost"
+      ],
+      "writes": [
+        "s|col|public.tlds.cost",
+        "n|col|public.tlds.cost",
+        "e|col|public.tlds.cost"
+      ],
+      "reads": [
+        "n|tbl|public.tlds",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "tlds",
+        "rule"
+      ],
+      "writes": [
+        "s|col|public.tlds.rule",
+        "n|col|public.tlds.rule",
+        "e|col|public.tlds.rule"
+      ],
+      "reads": [
+        "n|tbl|public.tlds",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "cost_changes",
+        "cost_changes_registrar_tld_index"
+      ],
+      "writes": [
+        "s|idx|public.cost_changes_registrar_tld_index",
+        "n|idx|public.cost_changes_registrar_tld_index",
+        "e|idx|public.cost_changes_registrar_tld_index",
+        "n|rel|public.cost_changes_registrar_tld_index"
+      ],
+      "reads": [
+        "n|tbl|public.cost_changes",
+        "n|sch|public",
+        "n|col|public.cost_changes.registrar",
+        "n|col|public.cost_changes.tld"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "cost_changes"
+      ],
+      "writes": [
+        "s|fk|public.cost_changes.cost_changes_registrar_registrars_name_fkey",
+        "n|fk|public.cost_changes.cost_changes_registrar_registrars_name_fkey",
+        "e|fk|public.cost_changes.cost_changes_registrar_registrars_name_fkey",
+        "n|con|public.cost_changes.cost_changes_registrar_registrars_name_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.cost_changes",
+        "n|sch|public",
+        "n|tbl|public.registrars",
+        "n|sch|public",
+        "n|col|public.cost_changes.registrar",
+        "n|col|public.registrars.name",
+        "e|uniqueness|public.registrars.name"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "cost_readings"
+      ],
+      "writes": [
+        "s|fk|public.cost_readings.cost_readings_registrar_registrars_name_fkey",
+        "n|fk|public.cost_readings.cost_readings_registrar_registrars_name_fkey",
+        "e|fk|public.cost_readings.cost_readings_registrar_registrars_name_fkey",
+        "n|con|public.cost_readings.cost_readings_registrar_registrars_name_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.cost_readings",
+        "n|sch|public",
+        "n|tbl|public.registrars",
+        "n|sch|public",
+        "n|col|public.cost_readings.registrar",
+        "n|col|public.registrars.name",
+        "e|uniqueness|public.registrars.name"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "registrar_costs"
+      ],
+      "writes": [
+        "s|fk|public.registrar_costs.registrar_costs_registrar_registrars_name_fkey",
+        "n|fk|public.registrar_costs.registrar_costs_registrar_registrars_name_fkey",
+        "e|fk|public.registrar_costs.registrar_costs_registrar_registrars_name_fkey",
+        "n|con|public.registrar_costs.registrar_costs_registrar_registrars_name_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.registrar_costs",
+        "n|sch|public",
+        "n|tbl|public.registrars",
+        "n|sch|public",
+        "n|col|public.registrar_costs.registrar",
+        "n|col|public.registrars.name",
+        "e|uniqueness|public.registrars.name"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "tlds"
+      ],
+      "writes": [
+        "s|ck|public.tlds.tlds_cost",
+        "n|ck|public.tlds.tlds_cost",
+        "e|ck|public.tlds.tlds_cost",
+        "n|con|public.tlds.tlds_cost"
+      ],
+      "reads": [
+        "n|tbl|public.tlds",
+        "n|sch|public",
+        "n|col|public.tlds.cost"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "cost_changes",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "cost_readings",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "registrar_costs",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "cost_kind",
+        "values": [
+          "register",
+          "transfer",
+          "renew",
+          "redemption"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cost_changes",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cost_changes",
+        "name": "registrar",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cost_changes",
+        "name": "tld",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cost_changes",
+        "name": "kind",
+        "type": "cost_kind",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cost_changes",
+        "name": "before",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cost_changes",
+        "name": "after",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cost_changes",
+        "name": "changed_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cost_readings",
+        "name": "registrar",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cost_readings",
+        "name": "read_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "registrar_costs",
+        "name": "registrar",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "registrar_costs",
+        "name": "tld",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "registrar_costs",
+        "name": "costs",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tlds",
+        "name": "is_on_sale",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "true",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tlds",
+        "name": "cost",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tlds",
+        "name": "rule",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cost_changes",
+        "name": "cost_changes_registrar_tld_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "registrar",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "tld",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cost_changes",
+        "name": "cost_changes_registrar_registrars_name_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "registrar"
+        ],
+        "schemaTo": "public",
+        "tableTo": "registrars",
+        "columnsTo": [
+          "name"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cost_readings",
+        "name": "cost_readings_registrar_registrars_name_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "registrar"
+        ],
+        "schemaTo": "public",
+        "tableTo": "registrars",
+        "columnsTo": [
+          "name"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "registrar_costs",
+        "name": "registrar_costs_registrar_registrars_name_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "registrar"
+        ],
+        "schemaTo": "public",
+        "tableTo": "registrars",
+        "columnsTo": [
+          "name"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "registrar_costs",
+        "name": "registrar_costs_pkey",
+        "columns": [
+          "registrar",
+          "tld"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cost_changes",
+        "name": "cost_changes_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cost_readings",
+        "name": "cost_readings_pkey",
+        "columns": [
+          "registrar"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tlds",
+        "name": "tlds_cost",
+        "value": "\"cost\" >= 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"daily_task\"]",
+      "set": {
+        "values": [
+          "tax_rates",
+          "exchange_rates",
+          "costs",
+          "reprice",
+          "price_change",
+          "change_plan",
+          "meter",
+          "invoice",
+          "lapse",
+          "charge",
+          "tell_charge",
+          "warn_card",
+          "forget_card",
+          "remind",
+          "remind_quote",
+          "late_fee",
+          "give_up",
+          "end",
+          "last_day",
+          "resume",
+          "suspend",
+          "terminate",
+          "withdraw",
+          "expire",
+          "extra_end",
+          "notice",
+          "renew",
+          "findings",
+          "look",
+          "rest",
+          "tax_ids",
+          "usage",
+          "compare",
+          "test",
+          "announce_work",
+          "follow_up",
+          "affiliate_month",
+          "delete",
+          "erase",
+          "sweep",
+          "move",
+          "backup"
+        ]
+      }
+    }
+  ]
+}

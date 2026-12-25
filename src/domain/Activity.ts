@@ -580,7 +580,10 @@ export const Activity = Schema.TaggedUnion({
   /** Staff had the panel of a server set up an account as a product says, for nobody. */
   ProductTried: { productId: ProductId, name: Text, server: Text },
   /** Staff made the prices of extensions from what a registrar asks for them. */
-  PricesAdopted: { registrar: Text, extensions: Schema.Int },
+  /** A registrar asks something else for some extensions than before. */
+  CostsChanged: { registrar: Text, extensions: Schema.Int },
+  /** The prices of some extensions were made anew from what they cost. */
+  PricesAdopted: { extensions: Schema.Int },
   /** Staff changed the same of several extensions at once. */
   ExtensionsChanged: { extensions: Schema.Int },
   /** Rules for the member states of the European Union that had none. */

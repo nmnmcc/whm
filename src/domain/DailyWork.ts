@@ -13,6 +13,7 @@ import { DomainStatus, ServiceStatus } from "./Vocabulary.ts";
 export const DailyTask = Schema.Literals([
   "tax_rates",
   "exchange_rates",
+  "costs",
   "reprice",
   "price_change",
   "change_plan",

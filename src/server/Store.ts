@@ -436,7 +436,7 @@ export const extensionsFor = Effect.fnUntraced(function* (buyer: Pricing.Buyer) 
   const found = yield* Pricing.findExtensions(buyer);
   const taxed = { taxable: settings.taxDomains };
   const shown = (price: Amount | null) => (Predicate.isNull(price) ? null : charged(price, buyer.terms, taxed));
-  const sold = Array.filter(found, ({ prices }) => prices.length > 0);
+  const sold = Array.filter(found, ({ isOnSale, prices }) => isOnSale && prices.length > 0);
   return yield* Effect.forEach(
     sold,
     Effect.fnUntraced(function* ({ late, prices, ...extension }) {

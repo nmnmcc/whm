@@ -1,239 +1,202 @@
-/** What registrars ask for each extension, beside what it costs customers. Prices can be made from it. */
-import { Array, Order, pipe, Schema } from "effect";
+/** What registrars have changed of what they ask for extensions, beside what customers pay and what a rule would make of it. */
+import { Array, Schema, Struct } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import * as Fields from "#components/Fields";
-import { Filter, FilterChoice } from "#components/Filter";
-import * as Form from "#components/Form";
+import * as Action from "#components/Action";
+import { LinkButton } from "#components/Button";
+import { Filter, FilterChoice, FilterText } from "#components/Filter";
+import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Status } from "#components/Show";
-import { Table } from "#components/Table";
-import { Views } from "#components/Views";
+import { Figures, Head } from "#components/Record";
+import { Several } from "#components/Several";
+import { Moment, Pager } from "#components/Show";
+import { nextOf } from "#components/Table";
 import { Words } from "#components/Words";
-import type { CatalogChoices } from "#domain/Catalog";
-import { type ExtensionCost, PriceAdoption, type RegistrarCosts, type Yearly } from "#domain/Costs";
-import { abilitiesIn, RegistrarName } from "#domain/Modules";
+import type { Amount } from "#domain/Amount";
+import type { CostChange } from "#domain/ExtensionPrices";
+import { RegistrarName } from "#domain/Modules";
 import { moduleName } from "#localization/Cells";
 
-import { commands, outside } from "../../Client.ts";
-import { MarkupFields } from "../../MarkupFields.ts";
-import { CostsShown, StaffRoute } from "../../routes.ts";
+import { commands, queries } from "../../Client.ts";
+import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
-import { categoriesOf } from "./ExtensionForm.ts";
-import { GetCatalogChoices } from "./Parts.ts";
+import { Visit } from "../../Visit.ts";
+import { GetCostState } from "./Parts.ts";
 
-class ListCosts extends UiHttpApi.QueryService<ListCosts>()("staff/ListCosts", {
-  ...outside,
+class ListCostChanges extends UiHttpApi.QueryService<ListCostChanges>()("staff/ListCostChanges", {
+  ...queries,
   group: "catalog",
-  endpoint: "registrarCosts",
+  endpoint: "costChanges",
 }) {}
-class AdoptPrices extends UiHttpApi.CommandService<AdoptPrices>()("staff/AdoptPrices", {
+class ReadCosts extends UiHttpApi.CommandService<ReadCosts>()("staff/ReadCosts", {
   ...commands,
   group: "catalog",
-  endpoint: "adoptPrices",
+  endpoint: "readCosts",
 }) {}
 
-const AdoptForm = Form.about("AdoptForm", RegistrarName, {
-  input: PriceAdoption,
-  command: AdoptPrices,
-  args: (payload, registrar) => ({ params: { registrar }, payload }),
+const ReadButton = Action.make("ReadCostsButton", RegistrarName, {
+  command: ReadCosts,
+  needs: "catalog.change",
+  args: (registrar) => ({ params: { registrar } }),
 });
-
-const kinds = ["register", "transfer", "renew", "redemption"] as const satisfies ReadonlyArray<keyof Yearly>;
-
-/** Whether something costs the operator more than it brings. */
-const isLoss = ({ costs, offer }: ExtensionCost, kind: keyof Yearly): boolean => {
-  const price = offer?.prices[kind] ?? null;
-  const cost = costs[kind];
-  return price !== null && cost !== null && price < cost;
-};
-
-const shows: Readonly<Record<typeof CostsShown.Type, (entry: ExtensionCost) => boolean>> = {
-  losses: (entry) => Array.some(kinds, (kind) => isLoss(entry, kind)),
-  fresh: ({ offer }) => offer === null,
-  onSale: ({ offer }) => offer !== null,
-};
 
 export const ExtensionCosts = Html.component({
   name: "ExtensionCosts",
   props: Schema.Struct({ route: StaffRoute.subset(["ExtensionCosts"]) }),
   model: Schema.Null,
   message: Schema.Never,
-  reads: { words: Words, texts: Texts },
+  reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
-    choices: { query: GetCatalogChoices, args: () => ({}) },
-    costs: {
-      query: ListCosts,
-      args: ({ props }) => {
-        const { registrar } = props.route.search;
-        return registrar === undefined ? undefined : { params: { registrar } };
-      },
-    },
+    state: { query: GetCostState, args: () => ({}) },
+    changes: { query: ListCostChanges, args: ({ props: { route } }) => ({ query: route.search }) },
   },
 })
   .make({
     init: () => null,
     update: ($) => $.model,
     view: (h) => {
-      const { texts, words } = h.reads;
-      const { format } = words;
-      const { extensions: own } = texts.catalog;
-      const { costs: ask } = own;
-      const { registrar, show } = h.props.route.search;
+      const { texts, visit, words } = h.reads;
+      const { titles } = texts;
+      const { format, naming } = words;
+      const { costs: ask, ...own } = texts.catalog.extensions;
+      const { search } = h.props.route;
+      const [currency] = visit.site.currencies;
+      const money = (amount: Amount | null) =>
+        amount === null || currency === undefined ? "–" : format.money({ amount, currency });
+      const named = ({ extension, kind }: CostChange) =>
+        `${format.host(extension)}, ${kind === "redemption" ? ask.redemption : own[kind]}`;
 
-      const Costs = (
-        name: RegistrarName,
-        choices: CatalogChoices,
-        { currency, extensions, withoutRate }: RegistrarCosts,
-      ) => {
-        const label = moduleName(name, words.naming);
-        const rows = pipe(
-          extensions,
-          Array.filter((entry) => show === undefined || shows[show](entry)),
-          Array.sortBy(Order.mapInput(Order.String, ({ extension }: ExtensionCost) => extension)),
+      const actions = (chosen: ReadonlyArray<CostChange>) => {
+        // Those that are not sold here yet are registered where they are found, which can be one place only.
+        const [registrar, ...others] = Array.dedupe(
+          Array.flatMap(chosen, (one) => (one.isSold ? [] : [one.registrar])),
         );
-        const shown = Array.map(rows, ({ extension }) => extension);
-        const categories = categoriesOf(words, choices);
-        return h.div.class("stack").children(
-          h.p.children(ask.about(label, currency.code)),
-          withoutRate.length > 0 && h.p.class("notice notice-warn").children(ask.withoutRate(format.list(withoutRate))),
-          AdoptForm(h, {
-            props: {
-              subject: name,
-              success: ask.done,
-              initial: {
-                extensions: [],
-                markup: { _tag: "Share", rate: 20_000 },
-                ending: null,
-                years: 10,
-                redemption: true,
-                authCodeRequired: true,
-                categories: [],
-              },
-            },
-            view: (form) => {
-              const fields = Fields.of(h, words, form);
-              const chosen = fields.cell("extensions");
-              return fields.sections(
-                Table(h, words, {
-                  rows,
-                  key: ({ extension }) => extension,
-                  empty: { add: null },
-                  columns: [
-                    {
-                      name: own.extension,
-                      cell: ({ extension }) =>
-                        fields.checkbox(
-                          {
-                            path: `extensions.${extension}`,
-                            value: Array.contains(chosen.value, extension),
-                            set: (isChosen) =>
-                              chosen.set(
-                                isChosen
-                                  ? [...chosen.value, extension]
-                                  : Array.filter(chosen.value, (other) => other !== extension),
-                              ),
-                          },
-                          { label: format.host(extension) },
-                        ),
-                    },
-                    {
-                      name: own.registrar,
-                      cell: ({ offer }) =>
-                        offer === null
-                          ? null
-                          : offer.registrar === null
-                            ? own.noRegistrar
-                            : moduleName(offer.registrar, words.naming),
-                    },
-                    ...Array.map(kinds, (kind) => ({
-                      name: kind === "redemption" ? ask.redemption : own[kind],
-                      isNumber: true,
-                      cell: (entry: ExtensionCost) => {
-                        const price = entry.offer?.prices[kind] ?? null;
-                        const cost = entry.costs[kind];
-                        return h.div(
-                          price !== null && h.div(format.money({ amount: price, currency })),
-                          cost !== null &&
-                            h.div.class("faint small").children(ask.cost(format.money({ amount: cost, currency }))),
-                          isLoss(entry, kind) && Status(h, "bad", ask.loss),
-                        );
-                      },
-                    })),
-                  ],
-                }),
-                h.div.class("form").children(
-                  shown.length > 0 &&
-                    fields.checkbox(
-                      {
-                        path: "extensions.all",
-                        value: Array.every(shown, (extension) => Array.contains(chosen.value, extension)),
-                        set: (all) =>
-                          chosen.set(all ? Array.union(chosen.value, shown) : Array.difference(chosen.value, shown)),
-                      },
-                      { label: ask.all },
-                    ),
-                  ...MarkupFields(fields, texts, fields.cell("markup"), currency),
-                  fields.optionalInteger(fields.cell("ending"), { label: ask.ending, hint: ask.endingHint }),
-                  fields.integer(fields.cell("years"), { label: ask.years }),
-                  fields.checkbox(fields.cell("redemption"), {
-                    label: ask.withRedemption,
-                  }),
-                  h.h2(ask.fresher),
-                  fields.checkbox(fields.cell("authCodeRequired"), {
-                    label: own.authCodeRequired,
-                  }),
-                  categories.length > 0 &&
-                    fields.checks(fields.cell("categories"), { label: own.categories, options: categories }),
-                  h.p.class("notice").children(ask.hint(label)),
-                  fields.submit(ask.send),
-                ),
-              );
-            },
-          }),
-        );
+        return [
+          Array.isReadonlyArrayEmpty(others) &&
+            LinkButton(h, {
+              label: own.pricing.set,
+              icon: "currency",
+              href: StaffRoute.ExtensionPrices.href({
+                search: {
+                  extensions: Array.dedupe(Array.map(chosen, Struct.get("extension"))),
+                  ...(registrar === undefined ? {} : { registrar }),
+                },
+              }),
+            }),
+        ];
       };
 
       return Page(h, {
-        props: { title: texts.titles.ExtensionCosts },
+        props: { title: titles.ExtensionCosts },
         view: (page) =>
-          h.section.class("stack").children(
-            page.title(h.h1),
-            h.p(h.a.attr("href", StaffRoute.Extensions.href()).children(texts.titles.Extensions)),
-            Loaded(h, words, h.queries.choices, (choices) => {
-              const telling = Array.filter(choices.registrars, (name) =>
-                Array.contains(abilitiesIn(words.naming.modules, name) ?? [], "prices"),
+          h.section.class("stack stack-l").children(
+            Loaded(h, words, h.queries.state, ({ registrars }) => {
+              const withoutRate = Array.dedupe(Array.flatMap(registrars, Struct.get("withoutRate")));
+              return h.div.class("stack").children(
+                Head(h, {
+                  title: page.title(h.h1),
+                  actions: Array.map(registrars, ({ registrar }) =>
+                    ReadButton(h, {
+                      key: registrar,
+                      props: {
+                        subject: registrar,
+                        label: ask.again(moduleName(registrar, naming)),
+                        icon: "renew",
+                        success: ask.done,
+                      },
+                    }),
+                  ),
+                }),
+                Array.isReadonlyArrayEmpty(registrars) && h.p.class("notice").children(ask.none),
+                Figures(
+                  h,
+                  Array.map(
+                    registrars,
+                    ({ readAt, registrar }) =>
+                      [
+                        own.readFrom(moduleName(registrar, naming)),
+                        readAt === null ? own.never : Moment(h, words, readAt),
+                      ] as const,
+                  ),
+                ),
+                Array.isReadonlyArrayNonEmpty(withoutRate) &&
+                  h.p.class("notice notice-warn").children(ask.withoutRate(format.list(withoutRate))),
+                Filter(
+                  h,
+                  FilterText({ label: own.extension, name: "search", value: search.search }),
+                  FilterChoice({
+                    label: own.registrar,
+                    name: "registrar",
+                    value: search.registrar,
+                    options: Array.map(registrars, ({ registrar: value }) => ({
+                      value,
+                      label: moduleName(value, naming),
+                    })),
+                  }),
+                  FilterChoice({
+                    label: ask.scope,
+                    name: "show",
+                    value: search.show,
+                    none: ask.sold,
+                    options: [{ value: "all", label: ask.all }],
+                  }),
+                ),
               );
-              return Array.isReadonlyArrayEmpty(telling)
-                ? h.p.class("notice").children(ask.none)
-                : h.div.class("stack").children(
-                    Views(
-                      h,
-                      texts.connections.kinds.registrar,
-                      Array.map(telling, (name) => ({
-                        label: moduleName(name, words.naming),
-                        isCurrent: name === registrar,
-                        href: StaffRoute.ExtensionCosts.href({ search: { registrar: name } }),
-                      })),
-                    ),
-                    registrar !== undefined &&
-                      Filter(
-                        h,
-                        FilterChoice({
-                          label: ask.show,
-                          name: "show",
-                          value: show,
-                          options: Array.map(CostsShown.literals, (value) => ({ value, label: ask[value] })),
-                        }),
-                      ),
-                    registrar !== undefined &&
-                      Loaded(h, words, h.queries.costs, (costs) => Costs(registrar, choices, costs)),
-                  );
             }),
+            Loaded(h, words, h.queries.changes, ({ entries, isLast }) =>
+              h.div.class("stack").children(
+                Several(
+                  h,
+                  words,
+                  {
+                    rows: entries,
+                    name: named,
+                    actions: visit.may("catalog.change") && actions,
+                  },
+                  List(h, words, {
+                    label: titles.ExtensionCosts,
+                    rows: entries,
+                    name: named,
+                    title: ({ extension }) => format.host(extension),
+                    href: ({ extension, isSold, registrar }) =>
+                      isSold
+                        ? StaffRoute.Extension.href({ params: { extension } })
+                        : StaffRoute.ExtensionPrices.href({ search: { extensions: [extension], registrar } }),
+                    empty: ask.nothing,
+                    first: { name: own.extension },
+                    about: (row, { kind }) => [
+                      row.div.class("small faint").children(kind === "redemption" ? ask.redemption : own[kind]),
+                    ],
+                    columns: [
+                      { name: ask.on, cell: (row, { changedAt }) => Moment(row, words, changedAt) },
+                      { name: titles.Domains, isNumber: true, cell: (_, { domains }) => format.number(domains) },
+                      { name: ask.before, isNumber: true, cell: (_, { before }) => money(before) },
+                      { name: ask.after, isNumber: true, cell: (_, { after }) => money(after) },
+                      { name: own.price, isNumber: true, cell: (_, { price }) => money(price) },
+                      {
+                        name: own.margin,
+                        isNumber: true,
+                        cell: (row, { margin }) => row.span.class((margin ?? 0) < 0 && "late").children(money(margin)),
+                      },
+                      { name: ask.byRule, isNumber: true, cell: (_, { byRule }) => money(byRule) },
+                      {
+                        name: ask.change,
+                        isNumber: true,
+                        cell: (_, { after, before }) =>
+                          after === null || before === null ? "–" : format.shareChange(before, after),
+                      },
+                    ],
+                  }),
+                ),
+                Pager(h, words, search.before, nextOf({ entries, isLast }), (more) =>
+                  StaffRoute.ExtensionCosts.href({ search: { ...Struct.omit(search, ["before"]), ...more } }),
+                ),
+              ),
+            ),
           ),
       });
     },
   })
-  .pipe(Component.provide([GetCatalogChoices.layer, ListCosts.layer, AdoptPrices.layer]));
+  .pipe(Component.provide([GetCostState.layer, ListCostChanges.layer, ReadCosts.layer]));

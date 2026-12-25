@@ -56,7 +56,7 @@ import { Reach } from "#server/security/Reach";
 import { panelPassword } from "#server/security/Tokens";
 import { Site } from "#server/Site";
 
-import { play, RegisteredDomain, registrarsOf, registriesOf } from "./Registry.ts";
+import { dollars, play, priceList, RegisteredDomain, registrarsOf, registriesOf, today } from "./Registry.ts";
 
 /** A hosting account at the panel. Those that were there before wsctl tell who has them, and since when. */
 const PanelAccount = Schema.Struct({
@@ -260,12 +260,22 @@ const journey = 5;
 /** Names as short as this were all taken long ago. */
 const longestTaken = 4;
 
+/** Every thirty days the registrar asks more or less for one extension, so that there are changes to see. */
+const costs = Effect.map(today, (day) =>
+  Math.floor(CalendarDate.daysUntil(CalendarDate.CalendarDate.make("2026-01-01"), day) / 30) % 2 === 0
+    ? priceList
+    : Array.map(priceList, (one) =>
+        one.extension === ".org" ? { ...one, transfer: dollars("12.40"), renew: dollars("12.40") } : one,
+      ),
+);
+
 const registry = Effect.map(Elsewhere, ({ domains }) => ({
   get: (name: HostName) => Effect.orDie(domains.get(name)),
   put: (name: HostName, domain: RegisteredDomain) => Effect.orDie(domains.set(name, domain)),
   heard: () => Effect.void,
   journey,
   isTaken: (name: HostName) => String.split(".")(name)[0].length <= longestTaken,
+  costs,
 }));
 
 /** What the payment provider of the demo holds in a currency of the sample. */

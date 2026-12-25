@@ -5,7 +5,7 @@ import * as Amount from "./Amount.ts";
 import * as Rate from "./Rate.ts";
 import { type Translated, TranslatedNotes } from "./Translated.ts";
 
-const Level = Schema.Struct({
+export const Level = Schema.Struct({
   /** In no language if there is no such tax. One of nothing at all has a name, such as the reason for it. */
   name: TranslatedNotes,
   rate: Rate.Rate,
@@ -25,6 +25,9 @@ export const Policy = Schema.Struct({
   reverseCharge: Schema.Boolean,
 });
 export type Policy = typeof Policy.Type;
+
+/** What is needed of a policy to tell how much of a price is taxes. */
+export type Contained = Pick<Policy, "compound" | "tax1" | "tax2">;
 
 /** Whether nothing is charged. */
 export const isFree = ({ tax1, tax2 }: Pick<Policy, "tax1" | "tax2">): boolean => tax1.rate === 0 && tax2.rate === 0;
@@ -48,11 +51,14 @@ const amountOf: (lines: ReadonlyArray<Line>) => Amount.Amount = (lines) =>
 const taxed: (lines: ReadonlyArray<Line>) => ReadonlyArray<Line> = Array.filter(Struct.get("taxable"));
 
 /** What is left of a price when the taxes that it contains are taken off. */
-export const net = (
-  { compound, tax1, tax2 }: Pick<Policy, "compound" | "tax1" | "tax2">,
-  gross: Amount.Amount,
-): Amount.Amount =>
+export const net = ({ compound, tax1, tax2 }: Contained, gross: Amount.Amount): Amount.Amount =>
   compound ? Rate.net(Rate.net(gross, tax1.rate), tax2.rate) : Rate.net(gross, Rate.Rate.make(tax1.rate + tax2.rate));
+
+/** The price that contains the taxes on what somebody wants to have left of it. */
+export const gross = ({ compound, tax1, tax2 }: Contained, left: Amount.Amount): Amount.Amount =>
+  compound
+    ? Rate.gross(Rate.gross(left, tax2.rate), tax1.rate)
+    : Rate.gross(left, Rate.Rate.make(tax1.rate + tax2.rate));
 
 /** Both taxes on an amount. */
 const taxesOn = (policy: Policy, taxable: Amount.Amount): readonly [tax1: Amount.Amount, tax2: Amount.Amount] => {

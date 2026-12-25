@@ -108,10 +108,12 @@ const lengths = fitting<{ readonly shortest: number; readonly longest: number }>
   ({ longest, shortest }) => shortest <= longest,
 );
 
-/** What is changed of an extension that is on sale. */
+/** What is changed of an extension. */
 export const ExtensionEdit = Schema.Struct({
   /** The registrar that its domains are registered at; staff register them if there is none. */
   registrar: Schema.NullOr(RegistrarName),
+  /** Whether customers can get domains with it. Those that they have are renewed either way. */
+  isOnSale: Schema.Boolean,
   /** Whether a transfer needs a code from the registrar before. */
   authCodeRequired: Schema.Boolean,
   /** Whether a domain is ordered at its registrar only once its order is accepted, beside being paid for. */
@@ -128,6 +130,8 @@ export const ExtensionEdit = Schema.Struct({
   longest: NameLength,
   /** Where wsctl asks about names itself, instead of the RDAP server that IANA lists for the extension. */
   lookup: Schema.NullOr(Lookup),
+  /** What a year costs the operator in the default currency, as long as no registrar says so. */
+  cost: OptionalPrice,
   prices: Schema.Array(Schema.Struct({ ...payer, ...DomainPrices.fields })).check(
     Schema.isMaxLength(5000),
     oneEach(({ currency, groupId, years }) => `${currency} ${years} ${groupId}`),
@@ -142,17 +146,6 @@ export type ExtensionEdit = typeof ExtensionEdit.Type;
 export const ExtensionInput = Schema.Struct({ extension: Extension, ...ExtensionEdit.fields }).check(lengths);
 export type ExtensionInput = typeof ExtensionInput.Type;
 
-/** A line in the list of extensions. */
-export const ExtensionEntry = Schema.Struct({
-  extension: Extension,
-  registrar: Schema.NullOr(RegistrarName),
-  label: Schema.NullOr(ExtensionLabel),
-  categories: Categories,
-  /** What a year costs in the default currency. */
-  ...prices,
-});
-export type ExtensionEntry = typeof ExtensionEntry.Type;
-
 /** Extensions with which the same is done. */
 export const SomeExtensions = Schema.UniqueArray(Extension).check(Schema.isMinLength(1), Schema.isMaxLength(2000));
 
@@ -160,6 +153,7 @@ export const SomeExtensions = Schema.UniqueArray(Extension).check(Schema.isMinLe
 export const ExtensionsChange = Schema.Struct({
   extensions: SomeExtensions,
   registrar: Schema.optionalKey(ExtensionEdit.fields.registrar),
+  isOnSale: Schema.optionalKey(Schema.Boolean),
   authCodeRequired: Schema.optionalKey(Schema.Boolean),
   acceptanceRequired: Schema.optionalKey(Schema.Boolean),
   label: Schema.optionalKey(ExtensionEdit.fields.label),

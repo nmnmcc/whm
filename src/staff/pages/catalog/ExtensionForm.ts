@@ -1,5 +1,5 @@
 /** The form for a domain extension, whether it is new or there already. */
-import { Array } from "effect";
+import { Array, Option } from "effect";
 import { UiHttpApi } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
@@ -47,8 +47,10 @@ type Values = typeof ExtensionEdit.Encoded;
 export const blank = (registrar: Values["registrar"]): typeof ExtensionInput.Encoded => ({
   extension: "",
   registrar,
+  isOnSale: true,
   authCodeRequired: true,
   acceptanceRequired: false,
+  cost: null,
   label: null,
   categories: [],
   graceDays: null,
@@ -96,8 +98,10 @@ export const ExtensionInputs = <M, Whole extends Values>(
     acceptanceRequired,
     authCodeRequired,
     categories,
+    cost,
     fees,
     graceDays,
+    isOnSale,
     label,
     longest,
     lookup,
@@ -121,6 +125,7 @@ export const ExtensionInputs = <M, Whole extends Values>(
     canHave(abilitiesIn(words.naming.modules, registrar), extra),
   );
   const usual = usualPeriods(extension);
+  const standard = Option.getOrUndefined(Array.findFirst(currencies, ({ isDefault }) => isDefault));
   const { days } = texts.catalog.products;
   const choices = registrar === null ? others.registrars : Array.union(others.registrars, [registrar]);
   return [
@@ -138,6 +143,16 @@ export const ExtensionInputs = <M, Whole extends Values>(
               },
             )
           : h.p.class("notice").children(own.noRegistrars),
+        standard !== undefined &&
+          fields.optionalAmount(
+            { path: "cost", value: cost, set: (next) => ({ ...whole.value, cost: next }) },
+            standard,
+            { label: own.cost, hint: own.costHint },
+          ),
+        fields.checkbox(
+          { path: "isOnSale", value: isOnSale, set: (next) => ({ ...whole.value, isOnSale: next }) },
+          { label: own.views.onSale, hint: own.onSaleHint },
+        ),
         fields.optionalSelect(
           { path: "label", value: label, set: (next) => ({ ...whole.value, label: next }) },
           { label: own.label, none: own.noLabel, options: labelsOf(words) },

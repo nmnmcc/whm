@@ -12,6 +12,7 @@ import { ComparisonView } from "#domain/Comparison";
 import { ConnectionKind } from "#domain/Connections";
 import { ArticleFilter } from "#domain/Content";
 import { StaffCorrectionFilter } from "#domain/Corrections";
+import { Kind } from "#domain/Costs";
 import { SignInPart } from "#domain/Credentials";
 import { CreditFilter } from "#domain/Credit";
 import { DataQuery } from "#domain/CustomerData";
@@ -25,6 +26,7 @@ import { InvoicesInFile } from "#domain/Documents";
 import { DomainFindingFilter, DomainPart, StaffDomainFilter } from "#domain/Domains";
 import { DownloadFilter } from "#domain/Downloads";
 import { DuplicateFilter } from "#domain/Duplicates";
+import { CostChangeFilter, ExtensionLook } from "#domain/ExtensionPrices";
 import { RequiredStep } from "#domain/Health";
 import { HoldingsDeed } from "#domain/Holdings";
 import { DeliveryFilter } from "#domain/Hooks";
@@ -140,8 +142,8 @@ const text = Schema.optional(Schema.String);
 
 const New = Schema.Literal("new");
 
-/** Which of the extensions of a registrar are shown. */
-export const CostsShown = Schema.Literals(["losses", "fresh", "onSale"]);
+/** Which extensions are shown instead of those that are on sale. */
+export const ExtensionsShown = Schema.Literals(["changed", "byStaff", "off", "unsold"]);
 
 /** Whether it is asked for whom something new in a list is. */
 const asked = Schema.optionalKey(New);
@@ -623,14 +625,31 @@ export const StaffRoute = Route.union({
   Promotions: Route.make("/admin/promotions", { search: PromotionFilter.fields }),
   NewPromotion: Route.make("/admin/promotions/new"),
   Promotion: Route.make("/admin/promotions/:id", { params: { id: PromotionId } }),
-  Extensions: Route.make("/admin/extensions"),
+  Extensions: Route.make("/admin/extensions", {
+    search: {
+      show: Schema.optionalKey(ExtensionsShown),
+      search: Schema.optionalKey(Schema.String),
+      registrar: Schema.optionalKey(RegistrarName),
+      category: Schema.optionalKey(ExtensionCategoryId),
+      /** In which currency the amounts are, and for how many years at once. */
+      ...ExtensionLook.fields,
+    },
+  }),
   NewExtension: Route.make("/admin/extensions/new"),
-  /** What registrars ask for, to take prices over from them. */
-  ExtensionCosts: Route.make("/admin/extensions/costs", {
-    search: { registrar: Schema.optionalKey(RegistrarName), show: Schema.optionalKey(CostsShown) },
+  /** What registrars have changed of what they ask. */
+  ExtensionCosts: Route.make("/admin/extensions/costs", { search: CostChangeFilter.fields }),
+  /** The rule by which prices are made from costs, for the extensions that were chosen in a list. */
+  ExtensionPrices: Route.make("/admin/extensions/prices", {
+    search: {
+      extensions: Schema.optionalKey(Schema.Array(Extension)),
+      /** Where those are registered that are not sold here yet. */
+      registrar: Schema.optionalKey(RegistrarName),
+      /** Which prices are shown instead of those of registrations. */
+      kind: Schema.optionalKey(Kind),
+    },
   }),
   ChangeExtensions: Route.make("/admin/extensions/several", {
-    search: { registrar: Schema.optionalKey(RegistrarName), category: Schema.optionalKey(ExtensionCategoryId) },
+    search: { extensions: Schema.optionalKey(Schema.Array(Extension)) },
   }),
   ExtensionCategories: Route.make("/admin/extension-categories", { search: { edit: editing(ExtensionCategoryId) } }),
   Extension: Route.make("/admin/extensions/:extension", { params: { extension: Extension } }),
@@ -955,6 +974,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Extensions: "catalog",
   NewExtension: "catalog.change",
   ExtensionCosts: "catalog",
+  ExtensionPrices: "catalog.change",
   ChangeExtensions: "catalog.change",
   ExtensionCategories: "catalog",
   Extension: "catalog",

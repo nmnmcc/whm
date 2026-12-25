@@ -7,7 +7,7 @@ import { and, eq, inArray, ne } from "drizzle-orm";
 import { Array, DateTime, Effect, Equal, HashMap, Option, pipe, Predicate, Struct } from "effect";
 
 import type { Amount } from "#domain/Amount";
-import { type Cost, type PremiumCosts, premiumMarkup, priceOf } from "#domain/Costs";
+import { type Cost, type PremiumCosts, premiumMarkup, stepsOf } from "#domain/Costs";
 import { agree } from "#domain/Discount";
 import type { Quoted } from "#domain/Money";
 import type { HostName } from "#domain/Text";
@@ -17,6 +17,7 @@ import { Database, Writer } from "./database/Database.ts";
 import { domains, premiumNames } from "./database/schema/index.ts";
 import type * as Domains from "./Domains.ts";
 import { Account, Office, operation } from "./Operation.ts";
+import * as Taxes from "./Taxes.ts";
 
 /** What a year costs whoever orders such a name, before any discount. */
 export interface PremiumPrices {
@@ -29,12 +30,13 @@ export const pricer = Effect.gen(function* () {
   const { premiumDomains } = (yield* Office).settings;
   const own = yield* Currencies.standard;
   const exchange = Currencies.exchange(yield* Currencies.list);
+  const contained = yield* Taxes.inDomains;
   const inOne = (cost: Cost, to: Quoted): Amount | null => {
     const usual = exchange(cost, own);
     const there = exchange(cost, to);
     return Predicate.isNull(premiumDomains) || Predicate.isNull(usual) || Predicate.isNull(there)
       ? null
-      : priceOf(there, { markup: premiumMarkup(usual, premiumDomains), ending: null }, { own, to });
+      : stepsOf(there, { markup: premiumMarkup(usual, premiumDomains), ending: null }, { contained, own, to }).price;
   };
   return (costs: PremiumCosts, to: Quoted): PremiumPrices | null => {
     const register = inOne(costs.register, to);

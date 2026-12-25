@@ -175,6 +175,11 @@ export const relations = defineRelations(schema, (r) => ({
   tlds: {
     prices: r.many.tldPrices(),
     fees: r.many.tldFees(),
+    /** What its registrar asks. */
+    asked: r.one.registrarCosts({
+      from: [r.tlds.registrar, r.tlds.tld],
+      to: [r.registrarCosts.registrar, r.registrarCosts.tld],
+    }),
     categories: r.many.extensionCategories({
       from: r.tlds.tld.through(r.tldCategories.tld),
       to: r.extensionCategories.id.through(r.tldCategories.categoryId),

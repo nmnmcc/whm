@@ -17,6 +17,7 @@ import * as Currencies from "#server/Currencies";
 import * as CustomFields from "#server/CustomFields";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
+import * as ExtensionPrices from "#server/ExtensionPrices";
 import * as Extensions from "#server/Extensions";
 import { inquiry, known, Office, operation } from "#server/Operation";
 import * as Options from "#server/Options";
@@ -418,9 +419,13 @@ layer(World.layer, { buildPerTest: true })("The catalogue", (test) => {
       assert.deepStrictEqual<unknown>(yield* inquiry(Extensions.view(extension)), { extension, ...input });
 
       yield* operation(Extensions.arrange([extension, Extension.make(".com")]));
-      const listed = yield* inquiry(Extensions.list);
+      const listed = yield* inquiry(ExtensionPrices.list({}));
       assert.deepStrictEqual(Array.map(listed, Struct.get("extension")), [extension, ".com"]);
-      World.isWith(listed[0], { label: "new", categories: [category], register: 900, transfer: null, renew: 1100 });
+      World.isWith(listed[0], {
+        label: "new",
+        categories: [category],
+        prices: { register: 900, transfer: null, renew: 1100, redemption: null },
+      });
 
       const { id } = yield* World.addCustomer();
       yield* World.order(id, { domains: [World.cartDomain("ada.com")] });
