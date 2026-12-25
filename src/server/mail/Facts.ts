@@ -29,7 +29,7 @@ export const itemsOf = (
   });
 
 /** What is said for a variable. The log does not repeat what is `Redacted`. */
-export type Fact = string | Redacted.Redacted | Passage | Items;
+export type Fact = string | Redacted.Redacted<Items | string> | Passage | Items;
 /** What is said for some variables, for lists what each of their entries says, and for custom fields what each says. */
 type Told<A> = Readonly<Record<string, A | ReadonlyArray<Readonly<Record<string, A>>> | Readonly<Record<string, A>>>>;
 export type Facts = Told<Fact>;
@@ -43,9 +43,13 @@ export type FactsFor<Name extends Variable> = {
       : Fact;
 };
 
+/** What its reader learns. */
+export const knownFrom = (fact: Fact): Items | Passage | string =>
+  Redacted.isRedacted(fact) ? Redacted.value(fact) : fact;
+
 export const textOf = (fact: Fact): string => {
-  if (Redacted.isRedacted(fact)) return Redacted.value(fact);
-  return Predicate.isString(fact) ? fact : fact.text;
+  const known = knownFrom(fact);
+  return Predicate.isString(known) ? known : known.text;
 };
 
 /** What others read in place of a secret. */

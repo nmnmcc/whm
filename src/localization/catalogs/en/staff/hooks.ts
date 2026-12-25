@@ -237,6 +237,7 @@ export const hooks = {
     JobDismissed: "Failed work dismissed",
     TaskPostponed: "Automatic task postponed",
     DailyWorkOrdered: "Daily work started by hand",
+    ReportsSent: "Reports sent",
     DailyWorkDone: "Daily work finished",
     InvoiceDeferred: "Invoice due later",
     InvoiceResent: "Invoice sent again",

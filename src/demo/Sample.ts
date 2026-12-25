@@ -23,6 +23,7 @@ import { CreditChange } from "#domain/Credit";
 import { CurrencyInput } from "#domain/Currencies";
 import { NoteInput } from "#domain/CustomerNotes";
 import { NewField } from "#domain/CustomFields";
+import { DispatchInput } from "#domain/Dispatches";
 import { DownloadInput, pathOf } from "#domain/Downloads";
 import { ExportInput } from "#domain/Exports";
 import { ExtensionCategoryInput, ExtensionInput } from "#domain/Extensions";
@@ -1450,12 +1451,25 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
 
   const visitors = yield* Effect.forEach(people, (person) => signUp(baseUrl, person));
   const customers = yield* office.staff.customers.list({ query: {} });
-  yield* office.staff.reports.addExport({
+  const exportId = yield* office.staff.reports.addExport({
     payload: yield* given(ExportInput, {
       name: "Customers in Germany",
       kind: "customers",
       columns: ["customer", "company", "email", "country", "registeredOn"],
       filters: [{ column: "country", test: "is", value: "DE" }],
+    }),
+  });
+  // The accountant has the figures of each month on its first day.
+  yield* office.staff.reports.addDispatch({
+    payload: yield* given(DispatchInput, {
+      reports: ["income", "aging"],
+      exports: [exportId],
+      rhythm: { _tag: "Monthly", day: 1 },
+      hour: 8,
+      period: "last_month",
+      withFiles: true,
+      colleagues: Array.map(yield* office.staff.reports.dispatchRecipients(), ({ id }) => id),
+      addresses: ["accountant@example.net"],
     }),
   });
   const idOf = (email: string) =>

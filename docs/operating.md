@@ -503,7 +503,8 @@ A command that cannot do its work says why in a line, or in one line for each th
 
 **Reports → Exports** puts together tables for a spreadsheet: of customers, services, domains and orders, of invoices, their
 lines, credit and debit notes, payments and refunds, and of quotes, billable items and commissions of affiliates. An export has a name, the columns that you choose and up to five filters. It is kept, and its file has what is
-there on the day it is downloaded. The columns keep the order of the page. Each filter asks one column for a text that it
+there on the day it is downloaded. **Order in the file** says which column comes first: drag them, or use the arrow keys on
+the grip. **Preview** shows the first rows while you choose, and how many there are. Each filter asks one column for a text that it
 contains, a value that it is, a number or an amount that it reaches or does not exceed, or a day on or after, or on or before,
 which it falls. An amount is compared in whole units of the currency of its row. A row is in the file when it passes all filters.
 
@@ -522,6 +523,26 @@ knows it. A text that a spreadsheet would take for a formula begins with an apos
 Saving, changing and removing an export are in the **Activity log**. Downloading it is not. Who may not see the records of a
 kind, such as invoices without **See** of billing, finds no exports of it. Making, changing and removing one needs **Change** of
 that part, and the books belong to billing too.
+
+## Reports by email
+
+**Send regularly** above the reports, a report or an export has them go out by themselves: every day, on a day of the week, on
+a day of each month, or on the first day of each quarter, at an hour of your time zone. One mail can have any number of
+reports and exports. It says what each comes to, such as the net income of last month, and has a CSV file of each. A report is about the
+time that you choose, which is the time since the last mail at first: yesterday, the last 7 days, the last month or the last quarter. An export has
+what is there at that moment.
+
+The mail goes to colleagues, and to any other addresses, such as that of your accountant. Staff find links to the reports in
+it, and the others only figures and files. The files are written in the language of your settings and for the spreadsheets of
+your country. All files of one mail together have up to 10 MB. What would be more is left out, and the mail says so.
+
+Below the reports, **Sent regularly** lists all of it, with when it goes out next and when it did last. There you change it,
+send it now, or pause it. What would have gone out in a pause is not sent afterwards, and what was due several times while
+wsctl did not run goes out once.
+
+Whoever sets it up needs **Change** of the settings, and must be allowed to see every report and every record that goes out. The same
+is true of each colleague who gets it. Whose role no longer has one of them gets no more of these mails, which the list says beside
+their name. **Operations → Records → Sent mails** has each of them without its figures and files. An export that goes out regularly cannot be deleted.
 
 ## Books for your accountant
 

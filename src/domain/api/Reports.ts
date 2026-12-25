@@ -3,17 +3,19 @@ import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 
 import { BooksView } from "../Books.ts";
+import { DispatchInput, DispatchRecipient, DispatchView } from "../Dispatches.ts";
 import { Forbidden, NotFound, Refused } from "../Errors.ts";
-import { ExportInput, ExportView } from "../Exports.ts";
-import { ExportId } from "../Ids.ts";
+import { ExportContents, ExportFigure, ExportInput, ExportPreview, ExportView } from "../Exports.ts";
+import { DispatchId, ExportId } from "../Ids.ts";
 import { ReportFigure, ReportName, ReportView } from "../Reports.ts";
 import { SpanFilter } from "../Spans.ts";
-import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
+import { AreaOfStaff, Confirmed, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
 /** Each report has a permission of its own. Without it the answer is `Forbidden`. */
 const error = [Refused, NotFound, Forbidden];
 const params = { name: ReportName };
 const anExport = { id: ExportId };
+const dispatch = { id: DispatchId };
 const csv = HttpApiSchema.StreamUint8Array({ contentType: "text/csv" });
 
 export class ReportsApi extends HttpApiGroup.make("reports")
@@ -40,6 +42,14 @@ export class ReportsApi extends HttpApiGroup.make("reports")
     }),
     /** The exports that the administrator may see. */
     HttpApiEndpoint.get("exports", "/exports", { success: Schema.Array(ExportView), error }),
+    /** How many rows the file of each of these exports has now. */
+    HttpApiEndpoint.get("exportFigures", "/export-figures", { success: Schema.Array(ExportFigure), error }),
+    /** The first rows that an export would have, and how many there are. Nothing is saved. */
+    HttpApiEndpoint.post("previewExport", "/exports/preview", {
+      payload: ExportContents,
+      success: ExportPreview,
+      error,
+    }).annotate(NeedsOfStaff, "reports"),
     /** An export: which records it is about, its columns, and its filters. */
     HttpApiEndpoint.get("export", "/exports/:id", { params: anExport, success: ExportView, error }),
     /** Adds an export. It has what is there when somebody downloads it. */
@@ -59,6 +69,43 @@ export class ReportsApi extends HttpApiGroup.make("reports")
     ),
     /** All rows of an export, in the language of whoever asks. */
     HttpApiEndpoint.get("exportFile", "/exports/:id/file", { params: anExport, success: csv, error }),
+    /**
+     * What goes out by itself: reports and exports as a mail, how often and to whom. Only those are in it of which the
+     * administrator may see all that goes out.
+     */
+    HttpApiEndpoint.get("dispatches", "/dispatches", { success: Schema.Array(DispatchView), error }),
+    /** The administrators who can get reports, as they may see any. */
+    HttpApiEndpoint.get("dispatchRecipients", "/dispatch-recipients", {
+      success: Schema.Array(DispatchRecipient),
+      error,
+    }),
+    /**
+     * Has reports and exports go out again and again. Whoever adds it, and each administrator who gets it, must be allowed
+     * to see all of it. An address of an administrator stands for them.
+     */
+    HttpApiEndpoint.post("addDispatch", "/dispatches", { payload: DispatchInput, success: DispatchId, error })
+      .annotate(NeedsOfStaff, "settings.change")
+      .middleware(Confirmed),
+    /** Changes what goes out, when and to whom. What was due until then does not go out any more. */
+    HttpApiEndpoint.put("editDispatch", "/dispatches/:id", { params: dispatch, payload: DispatchInput, error })
+      .annotate(NeedsOfStaff, "settings.change")
+      .middleware(Confirmed),
+    /** Pauses it, or has it go on. What would have gone out in a pause does not. */
+    HttpApiEndpoint.put("switchDispatch", "/dispatches/:id/enabled", {
+      params: dispatch,
+      payload: Schema.Struct({ enabled: Schema.Boolean }),
+      error,
+    }).annotate(NeedsOfStaff, "settings.change"),
+    /** Sends it at once to all who get it. The next time stays as it is. */
+    HttpApiEndpoint.post("sendDispatch", "/dispatches/:id/send", { params: dispatch, error }).annotate(
+      NeedsOfStaff,
+      "settings.change",
+    ),
+    /** Ends it. */
+    HttpApiEndpoint.delete("removeDispatch", "/dispatches/:id", { params: dispatch, error }).annotate(
+      NeedsOfStaff,
+      "settings.delete",
+    ),
     /** The books are what billing has posted, and belong to it. */
     HttpApiEndpoint.get("books", "/books", { query: SpanFilter, success: BooksView, error }).annotate(
       NeedsOfStaff,

@@ -913,6 +913,8 @@ export const setup: StaffTexts["setup"] = {
       referred: "Bestellte Dienste",
       renewableUntil: "Verlängerbar bis",
       renewal: "Verlängerung",
+      report: "Bericht",
+      reports: "Berichte",
       rest: "Restbetrag",
       restOn: "Restbetrag fällig",
       resumesOn: "Entsperrung am",

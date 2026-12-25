@@ -899,6 +899,10 @@ export const mail: Messages["mail"] = {
       subject: "{{view}}: {{count}} new",
       body: paragraphs("New in the view “{{view}}”: {{count}}", given("details", "{{details}}"), "{{link}}"),
     },
+    StaffReports: {
+      subject: "Reports: {{period}}",
+      body: "Period: {{period}}\n\n{{#reports}}{{report}}\n{{details}}{{#reason}}\n{{reason}}{{/reason}}{{#link}}\n{{link}}{{/link}}\n\n{{/reports}}",
+    },
     StaffSummary: {
       subject: "Daily work of {{day}}{{#failures}}: {{failures}} failed{{/failures}}",
       body: paragraphs(
@@ -1072,6 +1076,10 @@ export const mail: Messages["mail"] = {
     news: "You get this message because you asked for news and offers. You can unsubscribe here:",
     following: "Which of these messages come, and to whom, is set here:",
     follower: "You get this message because you follow our network status. You can unsubscribe here:",
+  },
+  reports: {
+    entries: "Entries",
+    tooLarge: "No file, as it would be too large for a mail",
   },
   signInChange: {
     password: "Your password was changed",
