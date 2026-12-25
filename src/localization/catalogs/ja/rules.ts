@@ -246,6 +246,7 @@ export const rule: Messages["rule"] = {
   payout_to_bank_disabled: "銀行口座への支払いは行っていません",
   payout_without_account: "銀行口座が指定されていません",
   payout_not_waiting: "この支払いはすでに処理済みです",
+  transfers_not_sepa: "SEPA は IBAN 口座間のユーロのみ",
   note_not_yours: "ほかの人のメモです。閲覧のみ可能です",
   permission_not_yours: "ご自身の役割にない権限です",
   copies_not_yours: "これらのメールの内容を閲覧する権限がありません",

@@ -53,7 +53,9 @@ export const EventArea = Schema.Literals([
   "projects",
   "customers",
   "catalog",
+  "content",
   "settings",
+  "admins",
   "logs",
 ]);
 export type EventArea = typeof EventArea.Type;
@@ -175,6 +177,7 @@ export const needsOfEvent = {
   DomainHandedOver: "services",
   DomainExtraOrdered: "services",
   DomainExtraEnded: "services",
+  DomainsDiffer: "services",
   AutoRenewChanged: "services",
   HostedLooksOrdered: "services",
 
@@ -338,6 +341,7 @@ export const needsOfEvent = {
   ServerEntered: "logs",
   CertificateTrusted: "logs",
   RecordsArranged: "logs",
+  JobFailed: "logs",
   JobRetried: "logs",
   JobDismissed: "logs",
   TaskPostponed: "logs",
@@ -649,7 +653,8 @@ export const placeOf = (destination: Destination): typeof Place.Type => ({
 export const HookInput = Schema.Struct({
   name: Line,
   enabled: Schema.Boolean,
-  events: Schema.Array(EventName).check(Schema.isNonEmpty(), Schema.isUnique()),
+  /** Without any it tells nothing until one is chosen. */
+  events: Schema.Array(EventName).check(Schema.isUnique()),
   conditions: HookConditions,
   /** Whether programs also get the address, the language, the country and the wishes of the customer. */
   withContact: Schema.Boolean,

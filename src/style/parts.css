@@ -953,6 +953,13 @@ div.empty {
     font-size: 1rem;
   }
 }
+/* The names of the rows stay while the columns are moved. */
+.scroll-moved th:first-child {
+  position: sticky;
+  z-index: 1;
+  inset-inline-start: 0;
+  background: var(--surface);
+}
 .records {
   overflow: clip;
 }
@@ -995,10 +1002,18 @@ div.empty {
     text-align: center;
   }
   /* The whole cell belongs to its box, which is small. */
-  & .cell-box > .check::after {
+  & .cell-box > .check::after,
+  & .cell-box > .box-noted > .check::after {
     content: "";
     position: absolute;
     inset: 0;
+  }
+  /* What holds back some of what a box stands for. */
+  & .box-noted {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    max-inline-size: 9rem;
   }
   /* Words of ours, which end a line only between two of them. */
   & .words {
@@ -2665,5 +2680,29 @@ section:has(> .row-apart > h2) section > .chart > figcaption {
   @container (width >= 40rem) {
     grid-template-columns: minmax(0, 3fr) repeat(3, minmax(0, 4fr));
     align-items: start;
+  }
+}
+/* More steps than fit beside each other go on in another line, and a long time stands above what it is about. */
+.timeline-wraps > li {
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (width >= 600px) {
+  .timeline.timeline-wraps {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+    row-gap: 1.25rem;
+  }
+}
+/* What is not sent has an empty square on the way. */
+.timeline > .timeline-off::before {
+  border: 1px solid var(--ink);
+  background: var(--surface);
+}
+/* A text as it was written, with the names of what is filled in later. */
+.compared {
+  white-space: pre-line;
+
+  & > .tag {
+    vertical-align: middle;
   }
 }

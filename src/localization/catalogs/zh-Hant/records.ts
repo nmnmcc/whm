@@ -346,6 +346,7 @@ export const activity: Messages["activity"] = (format) => ({
   DomainExtraOrdered: ({ domain, extra }) => `為網域 ${format.host(domain)} 訂購「${vocabulary.domainExtra[extra]}」`,
   DomainExtraEnded: ({ domain, endsOn, extra }) =>
     `網域 ${format.host(domain)} 的「${vocabulary.domainExtra[extra]}」將於 ${format.day(endsOn)} 結束`,
+  DomainsDiffer: ({ domains }) => `發現與註冊商的差異：${format.number(domains)} 個網域`,
   AffiliateJoined: () => "加入推廣計畫",
   AffiliateCodeChanged: ({ from, to }) => `將推廣代碼從 ${from} 改為 ${to}`,
   PayoutRequested: ({ account, amount, kind }) =>
@@ -550,6 +551,7 @@ export const activity: Messages["activity"] = (format) => ({
       : `採用歐洲中央銀行 ${format.day(day)} 的匯率`,
   TaxRateChanged: ({ before, country, rate }) =>
     `${format.country(country)}的稅率由 ${format.rate(before)} 變為 ${format.rate(rate)}`,
+  JobFailed: ({ task, subject }) => `工作失敗：${vocabulary.task[task]}${subject === "" ? "" : `（${subject}）`}`,
   JobRetried: ({ task, subject }) => `重試失敗的工作：${vocabulary.task[task]}（${subject}）`,
   WorkAssigned: ({ from, kind, subject, to }) => {
     const work = `${vocabulary.queueKind[kind]}（${subject}）`;

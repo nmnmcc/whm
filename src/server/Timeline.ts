@@ -10,6 +10,7 @@ import { NotFound } from "#domain/Errors";
 import { EventName, needsOfEvent } from "#domain/Hooks";
 import { EmailLogId, FailureId } from "#domain/Ids";
 import {
+  type ActivityEntry,
   type HistoryFilter,
   TimelineEntry,
   type TimelineFilter,
@@ -56,8 +57,14 @@ const partOf = Effect.fnUntraced(function* (
     Mistake: () => Logs.mistakes(asked).pipe(marked((entry) => Mistake.make(entry))),
   };
   const parts = yield* Effect.forEach(kinds, (kind) => logs[kind](), { concurrency: 3 });
+  const all = Array.flatMap(parts, (part) => part.entries);
+  const open = Array.flatMap(all, (entry) => (entry._tag === "Failure" ? [entry.id] : []));
+  // Work that waits for somebody to look at it stands there as itself. That it has failed is said again once it is off
+  // the list.
+  const isSaid = ({ activity }: ActivityEntry) =>
+    activity._tag === "JobFailed" && Array.contains(open, activity.failureId);
   const entries = Array.sort(
-    Array.flatMap(parts, (part) => part.entries),
+    Array.filter(all, (entry) => entry._tag !== "Activity" || !isSaid(entry)),
     latestFirst,
   );
   return {

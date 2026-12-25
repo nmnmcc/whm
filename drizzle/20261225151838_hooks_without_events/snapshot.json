@@ -1,0 +1,37 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "55bc3acd-98eb-4fe7-903e-29245439bfa3",
+  "prevIds": [
+    "06df620a-80dd-475e-894c-b935cddf7153",
+    "6fe5cabe-50d6-4911-96be-455236e3fa52"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "hooks"
+      ],
+      "writes": [
+        "s|ck|public.hooks.hooks_events",
+        "n|ck|public.hooks.hooks_events",
+        "e|ck|public.hooks.hooks_events",
+        "n|con|public.hooks.hooks_events"
+      ],
+      "reads": [
+        "n|tbl|public.hooks",
+        "n|sch|public",
+        "e|col|public.hooks.events"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"hooks\",\"hooks_events\"]"
+    }
+  ]
+}

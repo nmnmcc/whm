@@ -29,7 +29,7 @@ import { DuplicateFilter } from "#domain/Duplicates";
 import { CostChangeFilter, ExtensionLook } from "#domain/ExtensionPrices";
 import { RequiredStep } from "#domain/Health";
 import { HoldingsDeed } from "#domain/Holdings";
-import { DeliveryFilter } from "#domain/Hooks";
+import { DeliveryFilter, EventArea } from "#domain/Hooks";
 import { HostedFilter } from "#domain/Hosted";
 import {
   ActivityId,
@@ -82,6 +82,7 @@ import {
   ProductId,
   PromotionId,
   QuoteId,
+  ReferralId,
   RepricedItemId,
   RoleId,
   SavedViewId,
@@ -90,6 +91,7 @@ import {
   ServiceId,
   TaxRuleId,
   TemplateId,
+  TemplateVersionId,
   ProjectId,
   ProjectTaskId,
   TaskListId,
@@ -131,7 +133,7 @@ import { TicketStatusId } from "#domain/TicketStatus";
 import { TodoFilter } from "#domain/Todos";
 import { TransitionFilter } from "#domain/Transitions";
 import { UserFilter } from "#domain/Users";
-import { DocumentKind, PayType, ProductStatus, Setup } from "#domain/Vocabulary";
+import { DocumentKind, MailKind, PayType, ProductStatus, Setup } from "#domain/Vocabulary";
 import { DoneFilter, ListedKind, QueueFilter } from "#domain/Workbench";
 
 const text = Schema.optional(Schema.String);
@@ -201,6 +203,18 @@ const whoseWork = Schema.optionalKey(Schema.Union([Schema.Literals(["all", "nobo
 /** How it stands with the account of an administrator. */
 export const AdminState = Schema.Literals(["active", "invited", "leaving", "shut"]);
 export type AdminState = typeof AdminState.Type;
+
+/** What a list of mail templates can be narrowed down to. */
+export const TemplateStanding = Schema.Literals(["on", "off", "changed", "behind"]);
+export type TemplateStanding = typeof TemplateStanding.Type;
+
+/** What the page of a template shows: a language, and what stands in front of it or takes its place. */
+const ofTemplate = {
+  language: Schema.optionalKey(Language),
+  form: Schema.optionalKey(Schema.Literals(["delivery", "compare"])),
+  /** The earlier words that it is compared with. Without them those are the ones of wsctl. */
+  version: Schema.optionalKey(TemplateVersionId),
+};
 
 export const StaffRoute = Route.union({
   Queue: Route.make("/admin", {
@@ -491,11 +505,18 @@ export const StaffRoute = Route.union({
     params: { id: QuoteId },
     search: { form: Schema.optionalKey(Schema.Literals(["accept", "edit"])) },
   }),
-  Affiliates: Route.make("/admin/affiliates", { search: AffiliateFilter.fields }),
+  Affiliates: Route.make("/admin/affiliates", {
+    search: {
+      ...AffiliateFilter.fields,
+      /** `pay` is about those that are chosen in the list, and `all` about all of them. */
+      form: Schema.optionalKey(Schema.Literals(["new", "pay", "all"])),
+    },
+  }),
   Affiliate: Route.make("/admin/affiliates/:id", {
     params: { id: AffiliateId },
     search: {
-      form: Schema.optionalKey(Schema.Literals(["edit", "settle"])),
+      form: Schema.optionalKey(Schema.Literals(["edit", "pay"])),
+      brought: Schema.optionalKey(ReferralId),
       commissions: Schema.optionalKey(CommissionId),
       payouts: Schema.optionalKey(PayoutId),
     },
@@ -731,7 +752,7 @@ export const StaffRoute = Route.union({
   ExtensionCategories: Route.make("/admin/extension-categories", { search: { edit: editing(ExtensionCategoryId) } }),
   Extension: Route.make("/admin/extensions/:extension", { params: { extension: Extension } }),
 
-  Setup: Route.make("/admin/setup"),
+  Setup: Route.make("/admin/setup", { search: { find: text } }),
   Settings: Route.make("/admin/settings/:section", { params: { section: Section } }),
   Servers: Route.make("/admin/servers"),
   NewServer: Route.make("/admin/servers/new"),
@@ -796,10 +817,29 @@ export const StaffRoute = Route.union({
       open: Schema.optionalKey(ModuleName),
     },
   }),
-  MailTemplates: Route.make("/admin/mail-templates"),
+  MailTemplates: Route.make("/admin/mail-templates", {
+    search: {
+      /** Without one they stand along what happens. */
+      view: Schema.optionalKey(Schema.Literals(["all", "own", "staff"])),
+      search: text,
+      kind: Schema.optionalKey(MailKind),
+      state: Schema.optionalKey(TemplateStanding),
+      form: Schema.optionalKey(Schema.Literal("new")),
+    },
+  }),
   MailTemplate: Route.make("/admin/mail-templates/:message", {
     params: { message: TemplateName },
-    search: { language: Schema.optionalKey(Language) },
+    search: ofTemplate,
+  }),
+  Notifications: Route.make("/admin/notifications", {
+    search: {
+      /** Without it only what somebody should hear of nearly everywhere. */
+      view: Schema.optionalKey(Schema.Literal("all")),
+      find: Schema.optionalKey(Schema.String),
+      area: Schema.optionalKey(EventArea),
+      /** Only the column of this hook or administrator. */
+      to: Schema.optionalKey(Schema.String),
+    },
   }),
   NewHook: Route.make("/admin/hooks/new"),
   Hook: Route.make("/admin/hooks/:id", {
@@ -808,11 +848,9 @@ export const StaffRoute = Route.union({
     search: { ...DeliveryFilter.fields, copied: Schema.optionalKey(Schema.Literal("yes")) },
   }),
   HookDelivery: Route.make("/admin/hook-deliveries/:id", { params: { id: HookDeliveryId } }),
-  OwnTemplates: Route.make("/admin/own-mail-templates"),
-  NewOwnTemplate: Route.make("/admin/own-mail-templates/new"),
-  OwnTemplate: Route.make("/admin/own-mail-templates/:id", {
+  OwnTemplate: Route.make("/admin/mail-templates/own/:id", {
     params: { id: TemplateId },
-    search: { language: Schema.optionalKey(Language) },
+    search: ofTemplate,
   }),
   Admins: Route.make("/admin/admins", {
     search: {
@@ -1090,11 +1128,10 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   UnionTaxRules: "settings",
   MailTemplates: "settings",
   MailTemplate: "settings",
-  OwnTemplates: "settings",
+  Notifications: "settings",
   NewHook: "settings.change",
   Hook: "settings",
   HookDelivery: "settings",
-  NewOwnTemplate: "settings",
   OwnTemplate: "settings",
   Admins: "admins",
   Admin: "admins",

@@ -7,7 +7,7 @@ order: 12
 Everything that wsctl does ends with a line in its activity log: an order is placed, an invoice is paid, a service is
 suspended, a ticket is opened. A notification says which of these events go where, and under which conditions.
 
-Set one up in **Settings → Notifications**. It leads to one of these:
+**New destination** in **Settings → Event notifications** sets one up. It leads to one of these:
 
 | Where to                       | What you enter                                                                                                    |
 | ------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
@@ -21,8 +21,26 @@ Set one up in **Settings → Notifications**. It leads to one of these:
 **Send test** sends an event that says only that this is a test. **Duplicate** makes one like it, turned off, with a
 secret of its own.
 
-The [mails that each administrator gets](mail.md#what-is-sent-and-to-whom) are not set up here. Everybody chooses theirs in
-their own profile.
+## Who is told of what
+
+**Settings → Event notifications** is a table of the events, with a column for each destination and one for each administrator.
+Tick a box to have an event told there. All boxes that you change take effect together when you press **Save**, for whatever happens
+from then on.
+
+- **Usual events** are those of which somebody should hear nearly everywhere, **All events** has the rest as well.
+- **30 days** says how often an event has happened within that time, so that you see what a channel of your chat is in for.
+- **Destinations** says how many are told of it. A red 0 stands beside a usual event of which nobody hears. A destination
+  that is off is not counted.
+- Below a box stands what its [conditions](#conditions) let through, such as a department.
+
+**Administrators** get [mails](mail.md#what-is-sent-and-to-whom), and those are about topics. A topic can cover several events, whose
+boxes then change together: whoever wants to hear of new tickets hears of replies in them too. There is no box where wsctl
+has no mail about an event, or where their role does not let them see it. **Digest** below a box means that they get it once
+a day. Everybody can change their own column here or in their profile. Whoever may change administrators can change those of
+others as well, except of somebody who may do more than they do.
+
+**Work failed** tells of [work](operating.md#work-in-the-background) that wsctl has given up, such as an account that a server
+did not create. That a notification has not arrived is not among it, as that could not be told in the same way.
 
 ## Conditions
 

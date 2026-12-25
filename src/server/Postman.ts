@@ -302,6 +302,7 @@ const sendTo = Effect.fn("Postman.sendTo")(function* (work: Work, reader: Reader
           mailId: id,
           matter,
           message: message._tag,
+          templateId: subject.template?.id ?? null,
           content: customerId === null ? null : keptOf(message, language),
           kind: kinds[purposeOf(message)],
           names,

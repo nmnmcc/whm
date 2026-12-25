@@ -47,6 +47,7 @@ import type {
   SessionId,
   TaxIdCheckId,
   TicketId,
+  TemplateId,
   TicketReplyId,
   UserId,
 } from "#domain/Ids";
@@ -81,7 +82,7 @@ import { bytes, day, id, instant, json, occasion } from "../columns.ts";
 import { searchable } from "../Search.ts";
 import { currencies, customerGroups } from "./catalog.ts";
 import { gateways } from "./drivers.ts";
-import { admins, apiKeys, roles } from "./system.ts";
+import { admins, apiKeys, mailTemplates, roles } from "./system.ts";
 
 export const actorKind = pgEnum("actor_kind", ActorKind.literals);
 /** An account that was erased keeps what the books need of it, and nothing of its customer. */
@@ -988,6 +989,10 @@ export const emailLogs = snakeCase.table(
     ticketId: uuid().$type<TicketId>(),
     replyId: uuid().$type<TicketReplyId>(),
     message: text().$type<MessageName>().notNull(),
+    /** The template of the operator that said it in place of wsctl, or with which staff began it. */
+    templateId: uuid()
+      .$type<TemplateId>()
+      .references(() => mailTemplates.id, { onDelete: "set null" }),
     /** What it is about, by which its readers chose to get it. */
     kind: text().$type<MailKind>().notNull(),
     /** The one thing of the account that it is about, unless that is the whole of it. */
@@ -1019,6 +1024,12 @@ export const emailLogs = snakeCase.table(
     index().on(t.projectId),
     index().on(t.ticketId),
     index().on(t.replyId),
+    index()
+      .on(t.message, t.sentAt)
+      .where(sql`${t.sentAt} is not null`),
+    index()
+      .on(t.templateId, t.sentAt)
+      .where(sql`${t.templateId} is not null`),
     check("email_logs_outcome", sql`${t.sentAt} is null or ${t.error} is null`),
     index()
       .on(t.recipient)

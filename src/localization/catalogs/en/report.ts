@@ -321,6 +321,9 @@ export const report: Messages["report"] = {
     writtenOn: "Created on",
     subject: "Subject",
     maturesOn: "Can be paid out from",
+    holder: "Account holder",
+    bankAccount: "IBAN or account number",
+    bic: "BIC",
     reversed: "Taken back",
   },
   age: {

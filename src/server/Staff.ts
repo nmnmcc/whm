@@ -23,6 +23,7 @@ import {
   soon,
   toldDays,
 } from "#domain/Staff";
+import type { NoticeWays } from "#domain/Vocabulary";
 
 import { actingAdmin, Actor, type ActorKind } from "./Actor.ts";
 import * as Blocks from "./Blocks.ts";
@@ -376,6 +377,23 @@ export const changeProfile = Effect.fn("Staff.changeProfile")(function* (id: Adm
   const writer = yield* Writer;
   yield* writer.update(admins).set(profile).where(eq(admins.id, id));
   yield* audit({ _tag: "ProfileChanged" });
+});
+
+/** Changes what an administrator has mails about. Everybody may do that for themselves. */
+export const chooseNotices = Effect.fn("Staff.chooseNotices")(function* (
+  id: AdminId,
+  choose: (notices: NoticeWays) => NoticeWays,
+) {
+  const writer = yield* Writer;
+  const actor = yield* Actor;
+  const isOwn = actor._tag === "Admin" && actor.id === id;
+  if (!isOwn) yield* requireOwn(["admins.change"]);
+  const { name, notices } = yield* isOwn ? asked(adminWith(id)) : managed(id);
+  yield* writer
+    .update(admins)
+    .set({ notices: choose(notices) })
+    .where(eq(admins.id, id));
+  yield* isOwn ? audit({ _tag: "ProfileChanged" }) : adminSaved(name);
 });
 
 const keepKey = Effect.fnUntraced(function* (

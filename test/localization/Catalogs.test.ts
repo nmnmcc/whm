@@ -51,6 +51,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   checks: [["web"], ["web", "mail"]],
   correction: [null, { kind: "credit_note", number: "CN-9" }],
   count: [1, 1200],
+  domains: [1, 7],
   prefix: ["SPRING"],
   backup: ["wsctl-20261221T030000Z"],
   before: [24_000],

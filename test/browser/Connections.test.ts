@@ -52,6 +52,36 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The connec
     }).pipe(Effect.scoped),
   );
 
+  it.effect("are told of the events that a table ticks for them, as colleagues are", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      const box = (name: string) => page.getByTitle(name, { exact: true }).first();
+      const isTicked = (name: string) =>
+        asked(() => page.getByRole("checkbox", { name, exact: true }).first().isChecked());
+      yield* asked(() => page.setViewportSize(wide));
+      yield* go(page, "/admin/notifications");
+      const row = page.getByRole("row").filter({ hasText: "Payment received" });
+      yield* asked(() => row.locator(".late").waitFor());
+      yield* asked(() => box("Orders and tickets: Payment received").click());
+      yield* asked(() => row.locator(".late").waitFor({ state: "detached" }));
+      // Two events of one topic have one box.
+      yield* asked(() => box("Ada: Failed tasks").click());
+      yield* seen(page, "2 changes");
+      yield* asked(() => page.getByRole("button", { name: "Save", exact: true }).click());
+      yield* seen(page, "Saved");
+
+      yield* go(page, "/admin/notifications?find=backup");
+      yield* asked(() => page.getByRole("link", { name: "All events" }).last().click());
+      yield* asked(() => page.getByRole("row").filter({ hasText: "Backup made" }).waitFor());
+      assert.include(page.url(), "view=all");
+      yield* go(page, "/admin/notifications");
+      assert.isTrue(yield* isTicked("Orders and tickets: Payment received"));
+      assert.isFalse(yield* isTicked("Ada: Failed tasks"));
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("have a page of their own, on which one secret is replaced without the others", () =>
     Effect.gen(function* () {
       const page = yield* opened(yield* Office);

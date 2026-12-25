@@ -23,7 +23,7 @@ import { balanceOf } from "../Ledger.ts";
 import { Herald, known, type News, officeWording } from "../Operation.ts";
 import { Listeners } from "../plugins/Loader.ts";
 import { itemName } from "../Reference.ts";
-import { type Site, staffPage } from "../Site.ts";
+import { type Site, staffFailurePage, staffFindingsPage, staffPage } from "../Site.ts";
 
 const ofMoney = { money: { columns: { code: true, decimals: true } } } as const;
 const money = (amount: Amount.Amount, currency: Currency): Money => ({ amount, currency });
@@ -163,6 +163,13 @@ const recordsOf = Effect.fnUntraced(function* (activity: Activity) {
   };
 });
 
+/** The page that says more. Work that has failed has one of its own, whatever record it was to be done for. */
+const pageFor = Effect.fnUntraced(function* (activity: Activity, about: Parameters<typeof staffPage>[0]) {
+  if (activity._tag === "JobFailed") return (yield* staffFailurePage(activity.failureId)).href;
+  if (activity._tag === "DomainsDiffer") return (yield* staffFindingsPage).href;
+  return yield* staffPage(about);
+});
+
 /** What happened, with everything that a hook can be told of it. */
 const eventOf = Effect.fnUntraced(function* ({ activity, actor, customerId, id }: News) {
   const writer = yield* Writer;
@@ -206,7 +213,7 @@ const eventOf = Effect.fnUntraced(function* ({ activity, actor, customerId, id }
     by: { kind: columns(actor).actor, name: (yield* nameOf(actor))?.name ?? null },
     activity,
     ...about,
-    link: yield* staffPage(about),
+    link: yield* pageFor(activity, about),
   } satisfies Event;
 });
 

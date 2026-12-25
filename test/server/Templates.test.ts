@@ -1,13 +1,16 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Option } from "effect";
+import { Array, Effect, Option, pipe, Struct } from "effect";
+import { TestClock } from "effect/testing";
 
 import { Language } from "#domain/Language";
-import { TemplateName } from "#domain/Templates";
+import type { Draft } from "#domain/Message";
+import { TemplateName, type TemplatesChange } from "#domain/Templates";
 import { Line } from "#domain/Text";
 import { Email } from "#domain/Text";
 import { catalogs } from "#localization/Catalogs";
 import { Actor, inPerson } from "#server/Actor";
-import { Database } from "#server/database/Database";
+import { Database, Writer } from "#server/database/Database";
+import * as tables from "#server/database/schema/index";
 import type { Letter } from "#server/mail/Mailer";
 import { inquiry, operation } from "#server/Operation";
 import * as Provisioning from "#server/Provisioning";
@@ -95,14 +98,103 @@ layer(Post.layer, { buildPerTest: true })("Templates", (test) => {
       const { id } = yield* World.addCustomer();
       const welcome = Post.deliver({ _tag: "Customer", id }, { _tag: "Welcome" });
       yield* operation(Templates.save("Welcome", "en", draft("Hi", "{{greeting}}")));
-      yield* operation(Templates.mark("Welcome", true));
+      yield* operation(Templates.change({ messages: ["Welcome"], change: "off" }));
       yield* welcome;
       assert.isEmpty(yield* Post.letters);
       const entry = Array.findFirst(yield* inquiry(Templates.list), ({ message }) => message === "Welcome");
       World.isWith(Option.getOrUndefined(entry), { disabled: true, kind: "general", replaced: ["en"] });
-      yield* operation(Templates.mark("Welcome", false));
+      yield* operation(Templates.change({ messages: ["Welcome"], change: "on" }));
       yield* welcome;
       assert.strictEqual((yield* Post.onlyLetter).subject, "Hi");
+    }),
+  );
+
+  test.effect("remember what they said, by whom, and what of wsctl's own words is new since", () =>
+    Effect.gen(function* () {
+      const { id: adminId } = yield* Post.addAdmin({ email: Email.make("grace@example.com") });
+      const asGrace = Effect.provideService(Actor, inPerson(adminId));
+      const first = draft("Hi", "{{greeting}}");
+      const second = draft("Hello", "{{greeting}}");
+      const save = (words: Draft) => operation(Templates.save("Welcome", "en", words)).pipe(asGrace);
+      assert.isEmpty(yield* inquiry(Templates.versions("Welcome")));
+      yield* save(first);
+      yield* save(first);
+      yield* save(second);
+      yield* operation(Templates.reset("Welcome", "en"));
+      const kept = yield* inquiry(Templates.versions("Welcome"));
+      assert.deepStrictEqual(Array.map(kept, Struct.pick(["language", "draft", "admin"])), [
+        { language: "en", draft: second, admin: "Grace Hopper" },
+        { language: "en", draft: first, admin: "Grace Hopper" },
+      ]);
+
+      yield* save(first);
+      const entry = Effect.map(view("Welcome"), Struct.pick(["behind", "originals"]));
+      const fresh = yield* entry;
+      assert.isEmpty(fresh.behind);
+      assert.deepStrictEqual(fresh.originals.en, catalogs.en.mail.draft.Welcome);
+      // An older wsctl had other words when somebody last looked at them.
+      const { templateVersions } = tables;
+      yield* operation(Writer.use((writer) => writer.update(templateVersions).set({ original: second })));
+      assert.deepStrictEqual([...(yield* entry).behind], ["en"]);
+      yield* save(first);
+      assert.isEmpty((yield* entry).behind);
+
+      const own = yield* operation(
+        Templates.add({ name: Line.make("News"), topic: "Customer", drafts: { en: first, de: second } }),
+      );
+      const edited = { name: Line.make("News"), drafts: { en: second, de: second } };
+      yield* operation(Templates.edit(own, edited));
+      assert.deepStrictEqual(
+        Array.map(yield* inquiry(Templates.versions(own)), ({ draft: { subject }, language }) => [language, subject]),
+        [
+          ["en", "Hello"],
+          ["de", "Hello"],
+          ["en", "Hi"],
+        ],
+      );
+    }),
+  );
+
+  test.effect("are found by what they say in any language", () =>
+    Effect.gen(function* () {
+      yield* operation(Templates.save("Welcome", "de", draft("Moin", "{{greeting}} Schön, dass Sie da sind")));
+      assert.deepStrictEqual(yield* inquiry(Templates.saying("schön, dass")), ["Welcome"]);
+      assert.include(yield* inquiry(Templates.saying(catalogs.ja.mail.draft.Welcome.subject)), "Welcome");
+      assert.isEmpty(yield* inquiry(Templates.saying("Nobody says that")));
+    }),
+  );
+
+  test.effect("are switched off, on and reset several at once, and count what was sent with them", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      yield* Post.deliver({ _tag: "Customer", id }, { _tag: "Welcome" });
+      yield* operation(Templates.save("Welcome", "en", draft("Hi", "{{greeting}}")));
+      yield* operation(Templates.save("Welcome", "de", draft("Moin", "{{greeting}}")));
+      const messages = ["Welcome", "InvoicePaid"] as const;
+      const change = (wanted: TemplatesChange["change"]) => operation(Templates.change({ messages, change: wanted }));
+      const states = Effect.map(inquiry(Templates.list), (entries) =>
+        Array.map(messages, (message) =>
+          pipe(
+            Array.findFirst(entries, (entry) => entry.message === message),
+            Option.map(({ disabled, lately: { sent }, replaced }) => ({ disabled, replaced: [...replaced], sent })),
+            Option.getOrUndefined,
+          ),
+        ),
+      );
+      yield* change("off");
+      const changed: ReadonlyArray<Language> = ["en", "de"];
+      assert.sameDeepMembers(yield* states, [
+        { disabled: true, replaced: Array.intersection(Language.literals, changed), sent: 1 },
+        { disabled: true, replaced: [], sent: 0 },
+      ]);
+      yield* change("on");
+      yield* change("restore");
+      assert.deepStrictEqual(yield* states, [
+        { disabled: false, replaced: [], sent: 1 },
+        { disabled: false, replaced: [], sent: 0 },
+      ]);
+      yield* TestClock.adjust("31 days");
+      World.isWith((yield* view("Welcome")).lately, { sent: 0, lastAt: null });
     }),
   );
 
@@ -173,6 +265,17 @@ layer(Post.layer, { buildPerTest: true })("Templates", (test) => {
       });
       const service = yield* World.running(id, productId);
       const written = Array.findFirst(yield* Post.letters, isOwn);
+      const { lately, products } = yield* inquiry(Templates.viewOwn(welcomeTemplateId));
+      assert.strictEqual(lately.sent, 1);
+      assert.strictEqual((yield* view("ServiceWelcome")).lately.sent, 0);
+      assert.deepStrictEqual(
+        Array.map(products, ({ id: used, use }) => [used, use]),
+        [
+          [productId, "welcome"],
+          [productId, "farewell"],
+        ],
+      );
+      assert.deepStrictEqual(yield* inquiry(Templates.saying("VOTRE serveur")), [welcomeTemplateId]);
       // There is no other language to write it in, so all of it is in this one.
       assert.include(Option.getOrThrow(written).text, "Bonjour Ada,");
       // The end of a service can have a text of its own too.

@@ -3,10 +3,13 @@ import { HttpApiBuilder } from "effect/http-api";
 import { Api } from "#domain/api/Api";
 
 import * as Hooks from "../hooks/Hooks.ts";
+import * as Notifications from "../hooks/Notifications.ts";
 import { inquiry, operation } from "../Operation.ts";
 
 export const HooksLive = HttpApiBuilder.group(Api, "hooks", (handlers) =>
   handlers.handleAll({
+    notifications: () => inquiry(Notifications.view),
+    changeNotifications: ({ payload }) => operation(Notifications.change(payload)),
     list: () => inquiry(Hooks.list),
     add: ({ payload }) => operation(Hooks.add(payload)),
     choices: () => inquiry(Hooks.choices),

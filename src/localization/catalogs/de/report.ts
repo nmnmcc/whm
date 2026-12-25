@@ -340,6 +340,9 @@ export const report: Messages["report"] = {
     writtenOn: "Angelegt am",
     subject: "Betreff",
     maturesOn: "Auszahlbar ab",
+    holder: "Kontoinhaber",
+    bankAccount: "IBAN oder Kontonummer",
+    bic: "BIC",
     reversed: "Zurückgenommen",
   },
   age: {

@@ -1,4 +1,4 @@
-/** The forms about one affiliate: what they earn, and what is paid out to them. */
+/** What you agree with an affiliate: the code of their link, and what they earn. */
 import { Schema } from "effect";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -6,11 +6,12 @@ import { Html } from "effect/ui/html";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Words } from "#components/Words";
-import { AffiliateTerms, Settlement, StaffAffiliateView } from "#domain/Affiliates";
+import { AffiliateChange, NewAffiliate, StaffAffiliateView } from "#domain/Affiliates";
 import { AffiliateId } from "#domain/Ids";
 import { noNumber } from "#domain/Problem";
 
 import { commands } from "../../Client.ts";
+import { CustomerField, customerQueries } from "../../CustomerField.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -20,128 +21,126 @@ class EditAffiliate extends UiHttpApi.CommandService<EditAffiliate>()("staff/Edi
   group: "staffAffiliates",
   endpoint: "edit",
 }) {}
-class SettleAffiliate extends UiHttpApi.CommandService<SettleAffiliate>()("staff/SettleAffiliate", {
+class EnrolAffiliate extends UiHttpApi.CommandService<EnrolAffiliate>()("staff/EnrolAffiliate", {
   ...commands,
   group: "staffAffiliates",
-  endpoint: "settle",
+  endpoint: "enrol",
 }) {}
 
 const EditForm = Form.about("TermsForm", AffiliateId, {
-  input: AffiliateTerms,
+  input: AffiliateChange,
   command: EditAffiliate,
   args: (payload, id) => ({ params: { id }, payload }),
 });
-const SettleForm = Form.about("SettleForm", AffiliateId, {
-  // A form holds a record, and so the choice is in one.
-  input: Schema.Struct({ settlement: Settlement }),
-  command: SettleAffiliate,
-  args: ({ settlement }, id) => ({ params: { id }, payload: settlement }),
+const EnrolForm = Form.make("EnrolForm", {
+  input: NewAffiliate,
+  command: EnrolAffiliate,
+  args: (payload) => ({ payload }),
 });
 
-const Message = UiSchema.TaggedEnum({ Finished: {} });
-const Events = UiSchema.TaggedEnum({ Finished: {} });
+const Finished = UiSchema.TaggedEnum({ Finished: {} });
+const Enrolled = UiSchema.TaggedEnum({ Enrolled: { id: AffiliateId } });
 
-type Terms = typeof AffiliateTerms.Encoded;
-type Settled = { readonly settlement: typeof Settlement.Encoded };
+type Whole = typeof AffiliateChange.Encoded;
 
-export const AffiliateForms = Html.component({
-  name: "AffiliateForms",
-  props: Schema.Struct({ affiliate: StaffAffiliateView, form: Schema.Literals(["edit", "settle"]) }),
+export const AffiliateTermsForm = Html.component({
+  name: "AffiliateTermsForm",
+  props: Schema.Struct({ affiliate: StaffAffiliateView }),
   model: Schema.Null,
-  message: Message,
-  events: Events,
+  message: Finished,
+  events: Finished,
   reads: { words: Words, texts: Texts, visit: Visit },
 })
   .make({
     init: () => null,
-    update: { Finished: ($) => $.emit(Events.Finished()) },
+    update: { Finished: ($) => $.emit(Finished.Finished()) },
     view: (h) => {
       const { texts, visit, words } = h.reads;
-      const { format, messages } = words;
-      const { common, document } = messages;
-      const own = texts.billing.affiliate;
-      const { affiliate, form: open } = h.props;
-      const { id, payable } = affiliate;
-      const back = StaffRoute.Affiliate.href({ params: { id } });
-      const onEmit = { Sent: () => Message.Finished() };
+      const { common } = words.messages;
+      const { affiliate: own, affiliates: labels } = texts.billing;
+      const { code, commission, id, isAgreed, recurring } = h.props.affiliate;
       /** Fixed commissions are in the operator's own currency, which stands first. */
       const [ownCurrency] = visit.site.currencies;
 
-      const editing = () =>
-        EditForm(h, {
-          props: { subject: id, initial: { commission: affiliate.commission, recurring: affiliate.recurring } },
-          onEmit,
-          view: (form) => {
-            const fields = Fields.of(h, words, form);
-            const commission = fields.cell("commission");
-            const { value } = commission;
-            const kind: Form.Cell<typeof value._tag, Terms> = {
-              path: "kind",
-              value: value._tag,
-              set: (tag) =>
-                commission.set(
-                  tag === "Share" ? { _tag: "Share", rate: noNumber } : { _tag: "Fixed", amount: noNumber },
-                ),
-            };
-            return fields.form(
-              h.p(own.editHint),
-              fields.select(kind, {
-                label: own.kind,
-                options: [
-                  { value: "Share", label: own.share },
-                  { value: "Fixed", label: own.fixed },
-                ],
-              }),
-              value._tag === "Share"
-                ? fields.rate(Form.at({ ...commission, value }, "rate"), { label: own.commission })
-                : ownCurrency !== undefined &&
-                    fields.amount(Form.at({ ...commission, value }, "amount"), ownCurrency, { label: own.commission }),
-              fields.checkbox(fields.cell("recurring"), { label: own.recurring }),
-              fields.finish(common.save, back),
-            );
-          },
-        });
-
-      const settling = () =>
-        SettleForm(h, {
-          props: { subject: id, initial: { settlement: { _tag: "Credit" } } },
-          onEmit,
-          view: (form) => {
-            const fields = Fields.of(h, words, form);
-            const settlement = fields.cell("settlement");
-            const { value } = settlement;
-            const kind: Form.Cell<typeof value._tag, Settled> = {
-              path: "way",
-              value: value._tag,
-              set: (tag) =>
-                settlement.set(
-                  tag === "Credit" ? { _tag: "Credit" } : { _tag: "External", amount: payable.amount, reference: "" },
-                ),
-            };
-            return fields.form(
-              fields.select(kind, {
-                label: own.way,
-                options: [
-                  { value: "Credit", label: own.wayCredit(format.money(payable)) },
-                  { value: "External", label: own.wayExternal },
-                ],
-              }),
-              value._tag === "External" &&
-                h.div.class("stack").children(
-                  fields.amount(Form.at({ ...settlement, value }, "amount"), payable.currency, {
-                    label: document.amount,
-                  }),
-                  fields.text(Form.at({ ...settlement, value }, "reference"), {
-                    label: document.reference,
-                    hint: texts.billing.refunding.externalHint,
-                  }),
-                ),
-              fields.finish(own.settle, back),
-            );
-          },
-        });
-
-      return open === "edit" ? editing() : settling();
+      return EditForm(h, {
+        props: { subject: id, initial: { code, terms: isAgreed ? { commission, recurring } : null } },
+        onEmit: { Sent: () => Finished.Finished() },
+        view: (form) => {
+          const fields = Fields.of(h, words, form);
+          const terms = fields.cell("terms");
+          const { path, set, value } = terms;
+          const agreed = value === null ? null : { path, set, value };
+          const kindOf = value === null ? "usual" : value.commission._tag;
+          const kind: Form.Cell<typeof kindOf, Whole> = {
+            path: "kind",
+            value: kindOf,
+            set: (tag) =>
+              set(
+                tag === "usual"
+                  ? null
+                  : {
+                      commission:
+                        tag === "Share" ? { _tag: "Share", rate: noNumber } : { _tag: "Fixed", amount: noNumber },
+                      recurring: value?.recurring ?? false,
+                    },
+              ),
+          };
+          const commissionOf = (cell: NonNullable<typeof agreed>) => {
+            const earned = Form.at(cell, "commission");
+            const { value: charge } = earned;
+            return charge._tag === "Share"
+              ? fields.rate(Form.at({ ...earned, value: charge }, "rate"), { label: own.commission })
+              : ownCurrency !== undefined &&
+                  fields.amount(Form.at({ ...earned, value: charge }, "amount"), ownCurrency, {
+                    label: own.commission,
+                  });
+          };
+          return fields.form(
+            fields.text(fields.cell("code"), { label: labels.code }),
+            fields.select(kind, {
+              label: own.kind,
+              hint: own.editHint,
+              options: [
+                { value: "usual", label: own.usual },
+                { value: "Share", label: own.share },
+                { value: "Fixed", label: own.fixed },
+              ],
+            }),
+            agreed !== null && commissionOf(agreed),
+            agreed !== null && fields.checkbox(Form.at(agreed, "recurring"), { label: own.recurring }),
+            fields.finish(common.save, StaffRoute.Affiliate.href({ params: { id } })),
+          );
+        },
+      });
     },
   })
-  .pipe(Component.provide([EditAffiliate.layer, SettleAffiliate.layer]));
+  .pipe(Component.provide(EditAffiliate.layer));
+
+/** Which customer becomes an affiliate. */
+export const NewAffiliateForm = Html.component({
+  name: "NewAffiliateForm",
+  props: Schema.Struct({ back: Schema.String }),
+  model: Schema.Null,
+  message: Enrolled,
+  events: Enrolled,
+  reads: { words: Words, texts: Texts },
+})
+  .make({
+    init: () => null,
+    update: { Enrolled: ($, enrolled) => $.emit(enrolled) },
+    view: (h) => {
+      const { texts, words } = h.reads;
+      return EnrolForm(h, {
+        props: { subject: null, initial: { customerId: "" } },
+        onEmit: { Sent: ({ result }) => Enrolled.Enrolled({ id: result }) },
+        view: (form) => {
+          const fields = Fields.of(h, words, form);
+          return fields.form(
+            CustomerField(h, { texts, words }, form, fields.cell("customerId"), { label: texts.titles.Customer }),
+            fields.finish(words.messages.common.add, h.props.back),
+          );
+        },
+      });
+    },
+  })
+  .pipe(Component.provide([customerQueries, EnrolAffiliate.layer]));

@@ -70,6 +70,7 @@ const meant: Readonly<Record<string, ReadonlyArray<Json>>> = {
   mailbox: ["info@example.com", "info"],
   "mailbox.address": ["info@example.com"],
   message: ["Every page has taken ten seconds since this morning."],
+  messages: [["InvoiceReminder", "InvoiceOverdue"]],
   name: ["Kim Lee", "stripe"],
   note: [""],
   notes: [""],

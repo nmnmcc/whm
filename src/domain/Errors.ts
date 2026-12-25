@@ -228,6 +228,7 @@ export const ProgramRule = Schema.Literals([
   "payout_to_bank_disabled",
   "payout_without_account",
   "payout_not_waiting",
+  "transfers_not_sepa",
   "note_not_yours",
   "permission_not_yours",
   "copies_not_yours",

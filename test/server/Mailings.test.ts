@@ -323,7 +323,7 @@ layer(Post.layer, { buildPerTest: true })("Mails that staff write", (test) => {
       yield* Post.clear;
       yield* Post.deliver({ _tag: "Customer", id }, { _tag: "Welcome" });
       assert.strictEqual(yield* send({ _tag: "Owner" }), "done");
-      yield* operation(Templates.mark("Welcome", true));
+      yield* operation(Templates.change({ messages: ["Welcome"], change: "off" }));
       assert.strictEqual(yield* send({ _tag: "Owner" }), "mail_without_reader");
     }),
   );

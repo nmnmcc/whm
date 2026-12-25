@@ -306,6 +306,12 @@ each rule: where it is set, what it is **Before** and **After**, who wanted it s
 - The rules of **Sign-in and security**, **Search, statistics, scripts** and **Data retention** have no tick at first. Whoever
   publishes them needs full access and [shows again who they are](security.md#before-what-weighs-much).
 
+**Search settings** finds a rule by its name, wherever it is set. The first page of **Settings** then lists what was found with the
+value, what it was **Before** if the draft has another, and the page where it is set. A switch, a choice or a number can be
+changed in that list, and **Save** puts all that you changed into the draft. What takes more, such as a text in several
+languages, is changed on its page, to which the name leads. Below the rules stand the other pages and the mail templates whose name
+has what you look for.
+
 Each time a **Version** of all rules is kept, with its day, whoever published it, and your **Note** on what it is about. The page
 **Versions** shows for each what it changed and how it differs from what holds now. **Restore** has some or all of that as it
 was, which makes a new version and leaves the old ones as they are. It changes the rules and nothing that was done by them: a mail
