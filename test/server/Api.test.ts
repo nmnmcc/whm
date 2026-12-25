@@ -642,6 +642,16 @@ layer(services, { buildPerTest: true })("The API", (test) => {
     }),
   );
 
+  test.effect("gives what products and promotions bring in only to whom their role grants the report about it", () =>
+    Effect.gen(function* () {
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const planner = yield* staffSession(yield* makeAdmin("planner", ["catalog", "reports.usage"]));
+      const paths = ["/api/staff/product-incomes", `/api/staff/products/${plan}/sales`, "/api/staff/promotion-incomes"];
+      const statuses = yield* Effect.forEach(paths, (path) => statusWith(path, planner.cookie));
+      assert.deepStrictEqual(statuses, [403, 403, 403]);
+    }),
+  );
+
   test.effect("gives exports and the books to whom may see what they hold, and lets make them who may change it", () =>
     Effect.gen(function* () {
       const invoices = { name: "Open invoices", kind: "invoices", columns: ["number"], filters: [] };

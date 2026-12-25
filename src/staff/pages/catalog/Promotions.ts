@@ -59,7 +59,8 @@ export const Promotions = Html.component({
     },
     incomes: {
       query: ListIncomes,
-      args: ({ props: { route }, reads: { visit } }) => (visit.may("reports") ? { query: route.search } : undefined),
+      args: ({ props: { route }, reads: { visit } }) =>
+        visit.may("reports.promotions") ? { query: route.search } : undefined,
     },
     products: { query: ListProducts, args: () => ({}) },
   },
@@ -169,7 +170,7 @@ export const Promotions = Html.component({
                                 ? format.number(uses)
                                 : own.usesOf(format.number(uses), format.number(maxUses)),
                           },
-                          ...(visit.may("reports")
+                          ...(visit.may("reports.promotions")
                             ? [
                                 {
                                   name: own.income,
