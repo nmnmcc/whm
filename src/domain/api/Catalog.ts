@@ -234,14 +234,14 @@ export class CatalogApi extends HttpApiGroup.make("catalog")
     /** What each product brings in within a month, and all of them together. */
     HttpApiEndpoint.get("productIncomes", "/product-incomes", { success: ProductIncomes, error }).annotate(
       NeedsOfStaff,
-      "reports",
+      "reports.recurring",
     ),
     /** How a product sells: at which prices it is had, what it brings in within a month, and how many are new. */
     HttpApiEndpoint.get("productSales", "/products/:id/sales", {
       params: product,
       success: ProductSales,
       error,
-    }).annotate(NeedsOfStaff, "reports"),
+    }).annotate(NeedsOfStaff, "reports.recurring"),
     /** How much what goes with a product is used: its add-ons now, and changes to other products since the year began. */
     HttpApiEndpoint.get("productMatches", "/products/:id/matches", {
       params: product,
@@ -324,7 +324,7 @@ export class CatalogApi extends HttpApiGroup.make("catalog")
       query: PromotionFilter,
       success: Schema.Array(PromotionIncome),
       error,
-    }).annotate(NeedsOfStaff, "reports"),
+    }).annotate(NeedsOfStaff, "reports.promotions"),
     /**
      * Tells what a promotion would do to the price of one product or domain, before it is there. Whether somebody may use
      * it, by its days or as a customer, is not looked at.
@@ -362,7 +362,7 @@ export class CatalogApi extends HttpApiGroup.make("catalog")
       params: promotion,
       success: PromotionUse,
       error,
-    }).annotate(NeedsOfStaff, "reports"),
+    }).annotate(NeedsOfStaff, "reports.promotions"),
     /** Ends a promotion before its last day, or lets it go on. What was ordered with it is renewed as was agreed. */
     HttpApiEndpoint.put("stopPromotion", "/promotions/:id/stopped", {
       params: promotion,

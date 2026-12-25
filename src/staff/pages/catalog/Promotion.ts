@@ -80,7 +80,8 @@ export const Promotion = Html.component({
     choices: { query: GetCatalogChoices, args: () => ({}) },
     use: {
       query: GetPromotionUse,
-      args: ({ props: { route }, reads: { visit } }) => (visit.may("reports") ? { params: route.params } : undefined),
+      args: ({ props: { route }, reads: { visit } }) =>
+        visit.may("reports.promotions") ? { params: route.params } : undefined,
     },
     orders: {
       query: ListPromotedOrders,
@@ -263,7 +264,7 @@ export const Promotion = Html.component({
                 ]),
                 aside: [conditions(promotion)],
               },
-              visit.may("reports") &&
+              visit.may("reports.promotions") &&
                 Loaded(h, words, use, (known) => h.div.class("stack stack-l").children(...Used(known))),
               visit.sees("Orders") &&
                 uses > 0 &&

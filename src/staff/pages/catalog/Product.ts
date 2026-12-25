@@ -55,7 +55,8 @@ export const Product = Html.component({
     versions: { query: ListProductVersions, args: ({ props: { route } }) => ({ params: route.params }) },
     sales: {
       query: GetProductSales,
-      args: ({ props: { route }, reads: { visit } }) => (visit.may("reports") ? { params: route.params } : undefined),
+      args: ({ props: { route }, reads: { visit } }) =>
+        visit.may("reports.recurring") ? { params: route.params } : undefined,
     },
   },
 })

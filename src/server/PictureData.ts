@@ -22,9 +22,20 @@ const begins = (bytes: Uint8Array, letters: string): boolean =>
 /** A part of a file and where the next one begins, if there is one. */
 type Step = readonly [kept: ReadonlyArray<Uint8Array>, next: number];
 
+/** No camera or program makes a picture of so many parts. What comes after them is left out, as it only keeps us busy. */
+const mostParts = 50_000;
+
 /** What is kept of a file whose parts stand one after the other. */
 const walk = (from: number, to: number, step: (at: number) => Step): Uint8Array =>
-  joined(Array.flatten(Array.unfold(from, (at) => (at < to ? Option.some(step(at)) : Option.none()))));
+  joined(
+    Array.flatten(
+      Array.unfold({ at: from, count: 0 }, ({ at, count }) => {
+        if (at >= to || count === mostParts) return Option.none();
+        const [kept, next] = step(at);
+        return Option.some([kept, { at: next, count: count + 1 }]);
+      }),
+    ),
+  );
 
 /** In which of eight ways a photo is held to be looked at, as Exif has it (TIFF 6.0, tag 274). */
 const orientationOf = (exif: Uint8Array): Option.Option<number> => {
@@ -34,11 +45,13 @@ const orientationOf = (exif: Uint8Array): Option.Option<number> => {
   const isLittle = begins(tiff, "II");
   const directory = view.getUint32(4, isLittle);
   if (directory + 2 > tiff.length) return Option.none();
-  const entries = Array.makeBy(view.getUint16(directory, isLittle), (index) => directory + 2 + index * 12);
-  return Array.findFirst(
-    entries,
-    (entry) => entry + 12 <= tiff.length && view.getUint16(entry, isLittle) === 0x0112,
-  ).pipe(
+  const first = directory + 2;
+  // It can say that there are more than it has.
+  const count = Number.min(view.getUint16(directory, isLittle), Math.floor((tiff.length - first) / 12));
+  const entries = Array.unfold(0, (index) =>
+    index < count ? Option.some([first + index * 12, index + 1]) : Option.none(),
+  );
+  return Array.findFirst(entries, (entry) => view.getUint16(entry, isLittle) === 0x0112).pipe(
     Option.map((entry) => view.getUint16(entry + 8, isLittle)),
     Option.filter((way) => way > 1 && way <= 8),
   );
@@ -85,7 +98,7 @@ const plainJpeg = (bytes: Uint8Array): Uint8Array =>
   walk(0, bytes.length, (at): Step => {
     const marker = bytes[at + 1];
     // A marker can have more than one `FF` before it, and what is no marker shows nothing.
-    if (bytes[at] !== 0xff || marker === undefined || marker === 0xff) return [[], at + 1];
+    if (bytes[at] !== 0xff || marker === undefined || marker === 0xff) return [[], nextMarker(bytes, at + 1)];
     if (marker === 0xd9) return [[bytes.subarray(at, at + 2)], bytes.length];
     if (marker === 0xd8 || marker === 0x01 || isOf(marker, 0xd0, 0xd7)) return [[bytes.subarray(at, at + 2)], at + 2];
     const [high = 0, low = 0] = bytes.subarray(at + 2, at + 4);

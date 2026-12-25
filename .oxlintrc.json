@@ -33,6 +33,10 @@
         "no-restricted-properties": [
           "error",
           {
+            "property": "normalize",
+            "message": "It takes the square of how many marks a letter has. `normalized` of `#domain/Unicode` has a bound."
+          },
+          {
             "object": "Cause",
             "property": "hasInterruptsOnly",
             "message": "Whoever is stopped comes to no handler. An interruption that one sees is a failure as any other."

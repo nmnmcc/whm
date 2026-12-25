@@ -14,6 +14,7 @@ import { Icon } from "#components/Icon";
 import { SentByKey } from "#components/SentByKey";
 import { Words } from "#components/Words";
 import { isEnough } from "#domain/Search";
+import { normalized } from "#domain/Unicode";
 
 import { queries } from "./Client.ts";
 import { going } from "./Going.ts";
@@ -40,7 +41,7 @@ const Message = UiSchema.TaggedEnum({
 });
 
 /** What is compared in names of pages: neither capitals nor accents count. */
-const plain = (text: string) => pipe(String.normalize("NFKD")(text), String.replace(/\p{M}/gu, ""), String.toLowerCase);
+const plain = (text: string) => pipe(normalized("NFKD")(text), String.replace(/\p{M}/gu, ""), String.toLowerCase);
 
 /** Whether a text has every word that someone has typed. */
 const has = (search: string) => {

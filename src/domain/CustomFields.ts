@@ -10,6 +10,7 @@ import { DepartmentId, FieldId, ProductId } from "./Ids.ts";
 import { expects, fitting } from "./Problem.ts";
 import { CountryCode, Line } from "./Text.ts";
 import { inEach, TranslatedLine, TranslatedNotes } from "./Translated.ts";
+import { normalized } from "./Unicode.ts";
 
 const keyed = Schema.String.check(Schema.isPattern(/^[a-z][a-z0-9_]{0,39}$/, expects("field_key")));
 
@@ -166,7 +167,7 @@ export type FieldView = typeof FieldView.Type;
 /** The key that a name makes, as far as it is written in Latin letters. */
 export const keyOf = (name: string): string =>
   pipe(
-    String.normalize("NFKD")(name),
+    normalized("NFKD")(name),
     // A letter such as ß is only in capitals one that is there without an accent.
     String.toUpperCase,
     String.toLowerCase,
