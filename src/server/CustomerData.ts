@@ -42,6 +42,7 @@ const {
   projects,
   projectTasks,
   quoteFiles,
+  quoteChanges,
   quoteItems,
   quoteMessages,
   quotes,
@@ -109,6 +110,7 @@ const sourcesOf = (id: CustomerId): Readonly<Record<DataPart, Readonly<Record<st
       corrections: of(corrections, corrections.invoiceId, invoicesOf),
       quotes: own(quotes, quotes.customerId),
       quoteItems: of(quoteItems, quoteItems.quoteId, quotesOf),
+      quoteChanges: of(quoteChanges, quoteChanges.quoteId, quotesOf),
       quoteMessages: of(quoteMessages, quoteMessages.quoteId, quotesOf),
       quoteFiles: of(
         quoteFiles,

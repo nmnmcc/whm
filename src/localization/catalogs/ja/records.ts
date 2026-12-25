@@ -30,6 +30,7 @@ export const invoice: Messages["invoice"] = {
   renewal: (domain, n) => `ドメイン更新 ${domain}（${n.text}年）`,
   change: (from, to) => `${from} から ${to} への変更`,
   changedOptions: (name) => `${name} のオプション変更`,
+  priceThen: (price, cycle) => `以後の料金：${price}、${cycle}`,
   serviceGoesOn: (name) => `${name}の更新`,
   domainGoesOn: "更新",
   usage: (metric, what) => `${metric}：${what}`,

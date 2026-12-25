@@ -475,6 +475,7 @@ export const relations = defineRelations(schema, (r) => ({
     depositInvoice: r.one.invoices({ from: r.quotes.depositInvoiceId, to: r.invoices.id, alias: "deposit" }),
     sender: r.one.admins({ from: r.quotes.senderId, to: r.admins.id }),
     items: r.many.quoteItems(),
+    change: r.one.quoteChanges({ from: r.quotes.id, to: r.quoteChanges.quoteId }),
     messages: r.many.quoteMessages(),
   },
   quoteMessages: {
@@ -486,6 +487,7 @@ export const relations = defineRelations(schema, (r) => ({
   quoteFiles: {
     message: r.one.quoteMessages({ from: r.quoteFiles.messageId, to: r.quoteMessages.id, optional: false }),
   },
+  quoteChanges: { service: r.one.services({ from: r.quoteChanges.serviceId, to: r.services.id }) },
   quoteItems: { quote: r.one.quotes({ from: r.quoteItems.quoteId, to: r.quotes.id, optional: false }) },
   affiliates: {
     customer: r.one.customers({ from: r.affiliates.customerId, to: r.customers.id, optional: false }),

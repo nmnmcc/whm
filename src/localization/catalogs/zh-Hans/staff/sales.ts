@@ -411,6 +411,7 @@ export const sales: StaffTexts["sales"] = {
     share: (price: string, days: string, of: string) => `${price} × ${days} / ${of} 天`,
     kept: "不退还",
     bill: (amount: string) => `开具账单 ${amount}`,
+    quote: "存为报价单",
     changeNow: "立即变更",
     changeLater: "续费时变更",
     credit: "转为余额",

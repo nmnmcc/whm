@@ -30,6 +30,7 @@ export const invoice: Messages["invoice"] = {
   renewal: (domain, n) => `续费域名 ${domain}，${n.text} 年`,
   change: (from, to) => `由 ${from} 变更为 ${to}`,
   changedOptions: (name) => `变更 ${name} 的选项`,
+  priceThen: (price, cycle) => `之后的价格：${price}，${cycle}`,
   serviceGoesOn: (name) => `${name} 续费`,
   domainGoesOn: "续费",
   usage: (metric, what) => `${metric}：${what}`,
