@@ -57,8 +57,10 @@ const Message = UiSchema.TaggedEnum({
   Gone: { href: Schema.String },
   /** The page has gone as well. */
   Left: {},
-  /** All that the others know is asked for anew. */
-  Renewed: {},
+  /** All that the pages know is asked for anew, up to that change. */
+  Asked: { count: Schema.Int },
+  /** All of that is there. */
+  Answered: { count: Schema.Int },
 });
 
 /** Whether the page of something that is gone is still there, or has just been left. */
@@ -68,30 +70,41 @@ const Leaving = Schema.Literals(["nothing", "underway", "left"]);
  * Stands around all pages, and leads on from one whose thing is gone. The page itself cannot, as whatever it does ends
  * with it.
  *
- * Until the others are asked again, a list still has that thing. What shows something of a list by itself waits for as
- * long.
+ * Until the others have answered again, a list still has that thing. What shows something of a list by itself waits for
+ * as long. What was changed on a page and shows at once goes on to show for as long, too (`Wish.ts`).
  */
 export const GoingOn = Component.define({
   name: "GoingOn",
-  model: Schema.Struct({ leaving: Leaving }),
+  model: Schema.Struct({
+    leaving: Leaving,
+    /** How many changes there were when all was asked for the last time, and when the last answers were asked for. */
+    asked: Schema.Int,
+    answered: Schema.Int,
+  }),
   message: Message,
-  shares: { value: ({ model }) => model, receives: ["Gone", "Renewed"] },
+  shares: { value: ({ model }) => model, receives: ["Gone", "Asked", "Answered"] },
 }).make({
-  init: () => ({ leaving: "nothing" }),
+  init: () => ({ leaving: "nothing", asked: 0, answered: 0 }),
   update: {
-    Gone: ($, { href }) => $.set({ leaving: "underway" }).run(GoOn.make({ href }).pipe(Command.as(Message.Left()))),
-    Left: () => ({ leaving: "left" }),
-    Renewed: ($) => ($.model.leaving === "left" ? { leaving: "nothing" } : $.model),
+    Gone: ($, { href }) =>
+      $.set({ ...$.model, leaving: "underway" }).run(GoOn.make({ href }).pipe(Command.as(Message.Left()))),
+    Left: ($) => ({ ...$.model, leaving: "left" }),
+    Asked: ($, { count }) => ({ ...$.model, asked: count }),
+    Answered: ({ model }, { count }) => ({
+      ...model,
+      answered: count,
+      leaving: model.leaving === "left" ? "nothing" : model.leaving,
+    }),
   },
 });
 
 /** What a page tells `GoingOn` once its thing is gone. */
 export const goneTo = (href: string) => Message.Gone({ href });
 
-const Turn = UiSchema.TaggedEnum({ Arrived: {}, Renewed: {} });
-const Renewed = UiSchema.TaggedEnum({ Renewed: {} });
+const Turn = UiSchema.TaggedEnum({ Arrived: {}, Answered: {} });
+const Renewed = UiSchema.TaggedEnum({ Asked: {}, Answered: {} });
 
-/** Makes all that the pages know old, once nobody is on the way any more. */
+/** Makes all that the pages know old, once nobody is on the way any more, and waits until it is there anew. */
 const Renewing = Html.component({
   name: "Renewing",
   model: Schema.Null,
@@ -100,13 +113,14 @@ const Renewing = Html.component({
 }).make({
   init: ($) => $.set(null).run(Arrive.make({}).pipe(Command.as(Turn.Arrived()))),
   update: {
-    Arrived: ($) => $.run(Renew.make({}).pipe(Command.as(Turn.Renewed()))),
-    Renewed: ($) => $.emit(Renewed.Renewed()),
+    Arrived: ($) =>
+      $.emit(Renewed.Asked()).run(Renew.make({}).pipe(Command.as(Turn.Answered()), Command.afterRefetch("Infinity"))),
+    Answered: ($) => $.emit(Renewed.Answered()),
   },
   view: (h) => h.span,
 });
 
-const Renewals = UiSchema.TaggedEnum({ Renewed: { count: Schema.Int } });
+const Renewals = UiSchema.TaggedEnum({ Asked: { count: Schema.Int }, Answered: { count: Schema.Int } });
 
 /**
  * Has all that the pages know asked for again after a change. Not as long as somebody is on the way to another page or is
@@ -117,26 +131,27 @@ const Renewals = UiSchema.TaggedEnum({ Renewed: { count: Schema.Int } });
  */
 export const Renewal = Html.component({
   name: "Renewal",
-  model: Schema.Struct({
-    /** How many changes there were when all was made old the last time. */
-    count: Schema.Int,
-  }),
+  model: Schema.Null,
   message: Renewals,
   reads: { going: GoingOn, unsaved: Unsaved },
   queries: { changes: { query: Changes, args: () => ({}) } },
 }).make({
-  init: () => ({ count: 0 }),
-  update: { Renewed: ($, { count }) => $.set({ count }).send(GoingOn, Message.Renewed()) },
-  view: (h, { count: before }) => {
+  init: () => null,
+  update: {
+    Asked: ($, { count }) => $.send(GoingOn, Message.Asked({ count })),
+    Answered: ($, { count }) => $.send(GoingOn, Message.Answered({ count })),
+  },
+  view: (h) => {
     const { going, unsaved } = h.reads;
     const count = Option.getOrElse(AsyncResult.value(h.queries.changes), () => 0);
-    const isDue = going.leaving === "left" || (going.leaving === "nothing" && count > before);
+    const isDue = going.leaving === "left" || (going.leaving === "nothing" && count > going.answered);
     return h.span.attr("hidden", "").children(
       isDue &&
         unsaved.asksFor === "nothing" &&
+        // What was changed meanwhile is not in the answers that are on their way, so another one begins.
         Renewing(h, {
           key: `${count}`,
-          onEmit: { Renewed: () => Renewals.Renewed({ count }) },
+          onEmit: { Asked: () => Renewals.Asked({ count }), Answered: () => Renewals.Answered({ count }) },
         }),
     );
   },

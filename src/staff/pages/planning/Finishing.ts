@@ -10,8 +10,10 @@ import { ToastProvider } from "effect/ui/kit";
 import * as Action from "#components/Action";
 import { BareCheck } from "#components/Control";
 import { explain, Failure } from "#components/Failure";
+import { GoingOn } from "#components/GoingOn";
 import { told } from "#components/Toasts";
 import { undoable, undone } from "#components/Undo";
+import * as Wish from "#components/Wish";
 import { type Wording, Words } from "#components/Words";
 import { TodoId } from "#domain/Ids";
 import { TodosDone, type TodoView } from "#domain/Todos";
@@ -87,46 +89,49 @@ const Scope = Html.component({
 export const Finishing = <M, C extends View.Children<M>[number]>(h: Html.H<M>, list: C) =>
   Scope(h, { props: {}, view: () => h.div.class("as-is").children(list) });
 
+const Tick = Schema.Struct({ isDone: Schema.optionalKey(Schema.Boolean) });
+
 const Ticking = UiSchema.TaggedEnum({
   Pressed: { isDone: Schema.Boolean },
   Done: { isDone: Schema.Boolean },
-  Failed: { failure: Failure },
-  /** How it stands has come from the server anew. */
-  Loaded: {},
+  Failed: { change: Tick, before: Tick, failure: Failure },
 });
 
 /** The box before a to-do, which is ticked once that is done. */
 export const TodoTick = Html.component({
   name: "TodoTick",
   props: Schema.Struct({ id: TodoId, title: Schema.String, isDone: Schema.Boolean }),
-  model: Schema.Struct({
-    /** What was pressed, until the server has it. */
-    wished: Schema.NullOr(Schema.Boolean),
-  }),
+  model: Wish.Wish(Tick),
   message: Ticking,
-  reads: { words: Words, texts: Texts },
+  reads: { words: Words, texts: Texts, going: GoingOn },
 }).make({
-  init: () => ({ wished: null }),
-  onPropsChange: ({ isDone }, before) => (isDone === before.isDone ? undefined : Ticking.Loaded()),
+  init: () => Wish.none,
   update: {
-    Pressed: ($, { isDone }) =>
-      $.set({ wished: isDone }).run(
+    Pressed: ($, { isDone }) => {
+      const change = { isDone };
+      const wish = Wish.wished({ isDone: $.props.isDone }, $.model, $.reads.going, change);
+      return $.set(wish).run(
         SettleTodos.make({ payload: { isDone, todos: [$.props.id] } }).pipe(
           Command.match({
             onSuccess: () => Ticking.Done({ isDone }),
-            onFailure: (failure) => Ticking.Failed({ failure }),
+            onFailure: (failure) => Ticking.Failed({ change, before: wish.before, failure }),
           }),
         ),
+      );
+    },
+    Done: ($, { isDone }) =>
+      $.set(Wish.granted($.model, $.reads.going)).send(Settling, Message.Settled({ isDone, todos: [$.props.id] })),
+    Failed: ($, { before, change, failure }) =>
+      $.set(Wish.refused($.model, $.reads.going, change, before)).send(
+        ToastProvider,
+        told(explain(failure, $.reads.words)),
       ),
-    Done: ($, { isDone }) => $.set($.model).send(Settling, Message.Settled({ isDone, todos: [$.props.id] })),
-    Failed: ($, { failure }) => $.set({ wished: null }).send(ToastProvider, told(explain(failure, $.reads.words))),
-    Loaded: () => ({ wished: null }),
   },
-  view: (h, { wished }) =>
+  view: (h, wish) =>
     BareCheck(h, {
       label: h.reads.texts.planning.todos.tick(h.props.title),
-      isChecked: wished ?? h.props.isDone,
-      isOff: wished !== null,
+      isChecked: Wish.shown({ isDone: h.props.isDone }, wish, h.reads.going).isDone,
+      isOff: wish.underway > 0,
       onToggle: (isDone) => Ticking.Pressed({ isDone }),
     }),
 });

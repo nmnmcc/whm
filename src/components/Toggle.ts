@@ -6,10 +6,14 @@ import { ToastProvider } from "effect/ui/kit";
 
 import { BareCheck, BareSwitch, Check, Switch } from "./Control.ts";
 import { explain, Failure } from "./Failure.ts";
+import { GoingOn } from "./GoingOn.ts";
 import { Rights } from "./Rights.ts";
 import { told } from "./Toasts.ts";
 import { undoable, undone } from "./Undo.ts";
+import * as Wish from "./Wish.ts";
 import { Words } from "./Words.ts";
+
+const Change = Schema.Struct({ isOn: Schema.optionalKey(Schema.Boolean) });
 
 export const make = <Subject, SubjectCode, R>(
   name: string,
@@ -20,10 +24,8 @@ export const make = <Subject, SubjectCode, R>(
   const Message = UiSchema.TaggedEnum({
     Switched: { isOn: Schema.Boolean },
     Done: { isOn: Schema.Boolean, isBack: Schema.Boolean },
-    Failed: { failure: Failure },
+    Failed: { change: Change, before: Change, failure: Failure },
     TookBack: {},
-    /** How it stands has come from the server anew. */
-    Loaded: {},
   });
 
   return Html.component({
@@ -47,51 +49,49 @@ export const make = <Subject, SubjectCode, R>(
       /** What is told once it was switched. */
       told: Schema.Struct({ on: Schema.String, off: Schema.String }),
     }),
-    model: Schema.Struct({
-      /** What was switched, until the server has it. */
-      wished: Schema.NullOr(Schema.Boolean),
-      underway: Schema.Int,
-    }),
+    model: Wish.Wish(Change),
     message: Message,
-    reads: { words: Words, rights: Rights },
+    reads: { words: Words, rights: Rights, going: GoingOn },
   }).make({
-    init: () => ({ wished: null, underway: 0 }),
-    onPropsChange: ({ isOn }, before) => (isOn === before.isOn ? undefined : Message.Loaded()),
+    init: () => Wish.none,
     update: ($, message) => {
       const { model } = $;
-      const { words } = $.reads;
-      const switched = (isOn: boolean, isBack: boolean) =>
-        $.set({ wished: isOn, underway: model.underway + 1 }).run(
+      const { going, words } = $.reads;
+      const now = { isOn: $.props.isOn };
+      const switched = (isOn: boolean, isBack: boolean) => {
+        const change = { isOn };
+        const wish = Wish.wished(now, model, going, change);
+        return $.set(wish).run(
           turn($.props.subject, isOn).pipe(
             Command.match({
               onSuccess: () => Message.Done({ isOn, isBack }),
-              onFailure: (failure) => Message.Failed({ failure }),
+              onFailure: (failure) => Message.Failed({ change, before: wish.before, failure }),
             }),
           ),
         );
-      const underway = model.underway - 1;
+      };
       return Message.match(message, {
         Switched: ({ isOn }) => switched(isOn, false),
         Done: ({ isBack, isOn }) =>
-          $.set({ ...model, underway }).send(
+          $.set(Wish.granted(model, going)).send(
             ToastProvider,
             isBack
               ? told(words.messages.common.undone)
               : undoable(words, $.props.id, isOn ? $.props.told.on : $.props.told.off),
           ),
-        Failed: ({ failure }) => $.set({ wished: null, underway }).send(ToastProvider, told(explain(failure, words))),
-        TookBack: () => switched(!(model.wished ?? $.props.isOn), true),
-        // What was asked for before a later press comes in after it, and is no longer what is wished.
-        Loaded: () => (model.underway === 0 && $.props.isOn === model.wished ? { ...model, wished: null } : model),
+        Failed: ({ before, change, failure }) =>
+          $.set(Wish.refused(model, going, change, before)).send(ToastProvider, told(explain(failure, words))),
+        TookBack: () => switched(!Wish.shown(now, model, going).isOn, true),
       });
     },
     subscriptions: ({ props }) => [undone(props.id, () => Message.TookBack())],
-    view: (h, { wished }) => {
-      const { about, isBare = false, isBox = false, isOff = !h.reads.rights.may(), isOn, label } = h.props;
+    view: (h, wish) => {
+      const { going, rights } = h.reads;
+      const { about, isBare = false, isBox = false, isOff = !rights.may(), isOn, label } = h.props;
       return (isBox ? (isBare ? BareCheck : Check) : isBare ? BareSwitch : Switch)(h, {
         label,
         about,
-        isChecked: wished ?? isOn,
+        isChecked: Wish.shown({ isOn }, wish, going).isOn,
         isOff,
         onToggle: (next) => Message.Switched({ isOn: next }),
       });

@@ -1,15 +1,17 @@
 /** What is agreed with a customer apart from all others. What is switched here holds at once, and can be taken back. */
-import { Array, Equal, Schema, Struct } from "effect";
+import { Array, Schema, Struct } from "effect";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { ToastProvider } from "effect/ui/kit";
 
 import { Switch } from "#components/Control";
 import { explain, Failure } from "#components/Failure";
+import { GoingOn } from "#components/GoingOn";
 import { Part } from "#components/Record";
 import { Rights } from "#components/Rights";
 import { told } from "#components/Toasts";
 import { undoable, undone } from "#components/Undo";
+import * as Wish from "#components/Wish";
 import { Words } from "#components/Words";
 import { CustomerView } from "#domain/Accounts";
 import { CustomerId } from "#domain/Ids";
@@ -27,10 +29,8 @@ class ChangeTerms extends UiHttpApi.CommandService<ChangeTerms>()("staff/ChangeT
 const Message = UiSchema.TaggedEnum({
   Switched: { change: TermsChange },
   Agreed: {},
-  Failed: { change: TermsChange, failure: Failure },
+  Failed: { change: TermsChange, before: TermsChange, failure: Failure },
   TookBack: {},
-  /** The customer has come from the server anew. */
-  Loaded: {},
 });
 
 /** The terms that hold for everyone in the group of the customer, whatever is switched here. */
@@ -40,59 +40,47 @@ const givenBy = (group: (typeof CustomerView.Type)["group"]): ReadonlyArray<Term
 export const CustomerTerms = Html.component({
   name: "CustomerTerms",
   props: Schema.Struct({ id: CustomerId, terms: Terms, group: CustomerView.fields.group }),
-  model: Schema.Struct({
-    /** What was switched, until the server has it. */
-    changed: TermsChange,
-    /** How many of these changes are on their way. */
-    underway: Schema.Int,
-    /** How the last one stood before, for whoever takes it back. */
-    before: Schema.NullOr(TermsChange),
-  }),
+  model: Wish.Wish(TermsChange),
   message: Message,
-  reads: { words: Words, texts: Texts, rights: Rights },
+  reads: { words: Words, texts: Texts, rights: Rights, going: GoingOn },
 })
   .make({
-    init: () => ({ changed: {}, underway: 0, before: null }),
-    onPropsChange: ({ terms }, previous) => (Equal.equals(terms, previous.terms) ? undefined : Message.Loaded()),
+    init: () => Wish.none,
     update: ($, message) => {
       const { model } = $;
       const { id, terms } = $.props;
-      const { words } = $.reads;
-      const agree = (change: TermsChange, before: TermsChange | null) =>
-        $.set({ before, changed: { ...model.changed, ...change }, underway: model.underway + 1 }).run(
+      const { going, words } = $.reads;
+      const agree = (change: TermsChange, isBack: boolean) => {
+        const wish = Wish.wished(terms, model, going, change);
+        const { before } = wish;
+        return $.set({ ...wish, before: isBack ? null : before }).run(
           ChangeTerms.make({ params: { id }, payload: change }).pipe(
             Command.match({
               onSuccess: () => Message.Agreed(),
-              onFailure: (failure) => Message.Failed({ change, failure }),
+              onFailure: (failure) => Message.Failed({ change, before, failure }),
             }),
           ),
         );
-      const landed = { ...model, underway: model.underway - 1 };
+      };
       return Message.match(message, {
-        Switched: ({ change }) =>
-          agree(change, Struct.pick({ ...terms, ...model.changed }, Struct.keys<TermsChange>(change))),
+        Switched: ({ change }) => agree(change, false),
         Agreed: () =>
-          $.set(landed).send(
+          $.set(Wish.granted(model, going)).send(
             ToastProvider,
             model.before === null ? told(words.messages.common.undone) : undoable(words, id),
           ),
-        Failed: ({ change, failure }) =>
-          $.set({
-            ...landed,
-            before: null,
-            changed: Struct.omit(model.changed, Struct.keys<TermsChange>(change)),
-          }).send(ToastProvider, told(explain(failure, words))),
-        TookBack: () => (model.before === null ? model : agree(model.before, null)),
-        Loaded: () => (model.underway === 0 ? { ...model, changed: {} } : model),
+        Failed: ({ before, change, failure }) =>
+          $.set(Wish.refused(model, going, change, before)).send(ToastProvider, told(explain(failure, words))),
+        TookBack: () => (model.before === null ? model : agree(model.before, true)),
       });
     },
     subscriptions: ({ props }) => [undone(props.id, () => Message.TookBack())],
-    view: (h, { changed }) => {
-      const { rights, texts, words } = h.reads;
+    view: (h, wish) => {
+      const { going, rights, texts, words } = h.reads;
       const { term: names } = words.messages.vocabulary;
       const { byGroup, title } = texts.customers.terms;
       const { group } = h.props;
-      const terms = { ...h.props.terms, ...changed };
+      const terms = Wish.shown(h.props.terms, wish, going);
       const given = givenBy(group);
       return Part(
         h,
