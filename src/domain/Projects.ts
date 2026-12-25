@@ -57,7 +57,7 @@ export const ProjectStatus = Schema.Struct({
 });
 export type ProjectStatus = typeof ProjectStatus.Type;
 
-const looks = { hue: Schema.NullOr(Hue), meaning: ProjectMeaning, position: Schema.Int };
+const looks = Struct.pick(ProjectStatus.fields, ["hue", "meaning"]);
 
 /** A status that the operator adds. */
 export const ProjectStatusInput = Schema.Struct({ name: TranslatedLine, ...looks });
@@ -67,8 +67,9 @@ export type ProjectStatusInput = typeof ProjectStatusInput.Type;
 export const ProjectStatusEdit = Schema.Struct({ name: TranslatedNotes, ...looks });
 export type ProjectStatusEdit = typeof ProjectStatusEdit.Type;
 
-export const ProjectStatusView = Schema.Struct({ ...ProjectStatus.fields, position: Schema.Int });
-export type ProjectStatusView = typeof ProjectStatusView.Type;
+/** How many projects have a status. */
+export const ProjectStatusCount = Schema.Struct({ id: ProjectStatusId, projects: Schema.Int });
+export type ProjectStatusCount = typeof ProjectStatusCount.Type;
 
 /** What a status can mean. Those that wsctl gives by itself mean what their names say. */
 export const meaningsOf = (id: ProjectStatusId): ReadonlyArray<ProjectMeaning> =>
@@ -690,7 +691,7 @@ export const OwnProjectEntry = Schema.Struct({
 export type OwnProjectEntry = typeof OwnProjectEntry.Type;
 
 export const OwnProjectFilter = Schema.Struct({
-  state: Schema.optionalKey(ProjectMeaning),
+  state: Schema.optionalKey(Schema.Literals(["open", "done"])),
   before: Schema.optionalKey(ProjectId),
 });
 export type OwnProjectFilter = typeof OwnProjectFilter.Type;

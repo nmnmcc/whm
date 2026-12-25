@@ -1,5 +1,6 @@
 /** Whom customers and guests can write to. */
-import { Array, Schema } from "effect";
+import { Array, Option, Schema } from "effect";
+import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -15,12 +16,17 @@ import { DepartmentId } from "#domain/Ids";
 import { DepartmentInput } from "#domain/Support";
 import { Closers } from "#domain/Vocabulary";
 
-import { commands } from "../../Client.ts";
+import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
-import { Succession } from "../../Succession.ts";
+import { departmentEffects, Succession } from "../../Succession.ts";
 import { Texts } from "../../Texts.ts";
 import { departmentsIn, ListDepartments } from "./Desk.ts";
 
+class GetDepartmentUses extends UiHttpApi.QueryService<GetDepartmentUses>()("staff/GetDepartmentUses", {
+  ...queries,
+  group: "desk",
+  endpoint: "departmentUses",
+}) {}
 class AddDepartment extends UiHttpApi.CommandService<AddDepartment>()("staff/AddDepartment", {
   ...commands,
   group: "desk",
@@ -50,10 +56,10 @@ const EditForm = Form.about("EditForm", DepartmentId, {
 const filled = Form.filled(DepartmentInput);
 
 const RemoveForm = Form.about("RemoveForm", DepartmentId, {
-  input: Schema.Struct({ successor: Schema.NullOr(DepartmentId) }),
+  input: Schema.Struct({ successor: DepartmentId }),
   command: RemoveDepartment,
   needs: "settings.delete",
-  args: ({ successor }, id) => ({ params: { id }, query: successor === null ? {} : { successor } }),
+  args: (query, id) => ({ params: { id }, query }),
 });
 
 const Message = UiSchema.TaggedEnum({ Saved: {} });
@@ -66,7 +72,16 @@ export const Departments = Html.component({
   model: Schema.Null,
   message: Message,
   reads: { words: Words, texts: Texts },
-  queries: { departments: { query: ListDepartments, args: () => ({}) } },
+  queries: {
+    departments: { query: ListDepartments, args: () => ({}) },
+    uses: {
+      query: GetDepartmentUses,
+      args: ({ props: { route } }) => {
+        const { remove: id } = route.search;
+        return id === undefined ? undefined : { params: { id } };
+      },
+    },
+  },
 })
   .make({
     init: () => null,
@@ -143,7 +158,7 @@ export const Departments = Html.component({
                   title: ({ name }) => texts.support.succession.remove(words.translate(name)),
                   form: ({ id }) =>
                     RemoveForm(h, {
-                      props: { subject: id, initial: { successor: null } },
+                      props: { subject: id, initial: { successor: "" } },
                       onEmit: { Sent: () => Message.Saved() },
                       view: (form) =>
                         Succession(h, h.reads, form, {
@@ -151,6 +166,10 @@ export const Departments = Html.component({
                             words,
                             Array.filter(departments, (other) => other.id !== id),
                           ),
+                          effects: Option.match(AsyncResult.value(h.queries.uses), {
+                            onNone: Array.empty,
+                            onSome: (uses) => departmentEffects(h.reads, uses),
+                          }),
                           back: StaffRoute.Departments.href(),
                         }),
                     }),
@@ -207,4 +226,12 @@ export const Departments = Html.component({
       });
     },
   })
-  .pipe(Component.provide([ListDepartments.layer, AddDepartment.layer, EditDepartment.layer, RemoveDepartment.layer]));
+  .pipe(
+    Component.provide([
+      ListDepartments.layer,
+      GetDepartmentUses.layer,
+      AddDepartment.layer,
+      EditDepartment.layer,
+      RemoveDepartment.layer,
+    ]),
+  );

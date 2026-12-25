@@ -329,8 +329,7 @@ export const vocabulary: Messages["vocabulary"] = {
     ended: "已结束",
   },
   ticketStatus: {
-    open: "新建",
-    customer_reply: "客户已回复",
+    open: "未回复",
     answered: "已回复",
     closed: "已关闭",
   },
@@ -341,7 +340,7 @@ export const vocabulary: Messages["vocabulary"] = {
     done: "已关闭",
   },
   projectStatus: { open: "进行中", done: "已完成" },
-  projectMeaning: { open: "进行中", done: "已完成" },
+  projectMeaning: { open: "进行中", resting: "等待客户", done: "已完成" },
   projectPart: { tasks: "任务", time: "工时", files: "文件", messages: "给客户的消息" },
   /** How a task of a project stands. */
   taskState: { open: "未开始", begun: "进行中", waiting: "待确认", done: "完成" },

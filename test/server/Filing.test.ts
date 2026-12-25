@@ -472,7 +472,7 @@ layer(Post.layer, { buildPerTest: true })("Filing", (test) => {
       assert.strictEqual(yield* merge(admin, two.id, one.id), one.id);
       const merged = yield* view(id, two.number);
       World.isWith(merged, { id: one.id, number: one.number, formerNumbers: [two.number] });
-      assert.strictEqual(merged.status.id, "customer_reply");
+      assert.strictEqual(merged.status.id, "open");
       assert.strictEqual((yield* staffView(admin, two.id)).id, one.id);
       World.isWith(yield* inquiry(Support.findNamed({ number: two.number })), { id: one.id });
       assert.deepStrictEqual(Array.map(merged.replies, Struct.get("message")), [

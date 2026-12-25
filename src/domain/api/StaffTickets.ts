@@ -62,8 +62,16 @@ import {
 import { Tag } from "../Text.ts";
 import { DeskOfColleague, TicketDesk, TicketTakers } from "../TicketDesk.ts";
 import { TicketRuleHits, TicketRuleInput, TicketRuleTrial, TicketRuleView } from "../TicketRules.ts";
-import { TicketStatusEdit, TicketStatusId, TicketStatusInput, TicketStatusView } from "../TicketStatus.ts";
+import {
+  TicketStatus,
+  TicketStatusCount,
+  TicketStatusEdit,
+  TicketStatusId,
+  TicketStatusInput,
+} from "../TicketStatus.ts";
+import { DepartmentUses, Uses } from "../Uses.ts";
 import { AreaOfStaff, Confirmed, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
+import { orderOf } from "./Catalog.ts";
 import { Download, UploadLimit, withFiles } from "./Files.ts";
 
 const error = [Refused, NotFound];
@@ -368,10 +376,19 @@ export class DeskApi extends HttpApiGroup.make("desk")
       payload: DepartmentInput,
       error,
     }).annotate(NeedsOfStaff, "settings.change"),
-    /** Without a successor, the department can only be removed if nothing names it. */
+    /** What names a department, and names another one once it is removed. */
+    HttpApiEndpoint.get("departmentUses", "/departments/:id/uses", {
+      params: department,
+      success: DepartmentUses,
+      error,
+    }).annotate(NeedsOfStaff, "settings"),
+    /**
+     * Removes a department. Another one takes its place at tickets, in rules, in plans, and in notifications and views, and
+     * gets its staff and its mailboxes.
+     */
     HttpApiEndpoint.delete("removeDepartment", "/departments/:id", {
       params: department,
-      query: { successor: Schema.optionalKey(DepartmentId) },
+      query: { successor: DepartmentId },
       error,
     }).annotate(NeedsOfStaff, "settings.delete"),
     /** Within which time tickets are answered, when somebody is there, who is reminded, and how many answers were in time. */
@@ -387,7 +404,23 @@ export class DeskApi extends HttpApiGroup.make("desk")
     /** The administrators who can work on tickets, and the departments of each. */
     HttpApiEndpoint.get("colleagues", "/colleagues", { success: Schema.Array(ColleagueView), error }),
     /** The statuses that a ticket can have. */
-    HttpApiEndpoint.get("statuses", "/ticket-statuses", { success: Schema.Array(TicketStatusView), error }),
+    HttpApiEndpoint.get("statuses", "/ticket-statuses", { success: Schema.Array(TicketStatus), error }),
+    /** How many tickets have each status. One that no ticket has is not among them. */
+    HttpApiEndpoint.get("statusCounts", "/ticket-statuses/counts", {
+      success: Schema.Array(TicketStatusCount),
+      error,
+    }).annotate(NeedsOfStaff, "settings"),
+    /** What names a status, and names another one once it is removed. */
+    HttpApiEndpoint.get("statusUses", "/ticket-statuses/:id/uses", {
+      params: { id: OwnTicketStatusId },
+      success: Uses,
+      error,
+    }).annotate(NeedsOfStaff, "settings"),
+    /** Puts the statuses of tickets in another order, in which people choose among them. */
+    HttpApiEndpoint.put("arrangeStatuses", "/ticket-statuses", {
+      payload: orderOf(TicketStatusId),
+      error,
+    }).annotate(NeedsOfStaff, "settings.change"),
     /** Adds a status that a ticket can have. */
     HttpApiEndpoint.post("addStatus", "/ticket-statuses", {
       payload: TicketStatusInput,
@@ -400,10 +433,10 @@ export class DeskApi extends HttpApiGroup.make("desk")
       payload: TicketStatusEdit,
       error,
     }).annotate(NeedsOfStaff, "settings.change"),
-    /** Without a successor, the status can only be removed if nothing names it. */
+    /** Removes a status. Another one takes its place at tickets, in rules, in plans, and in notifications and views. */
     HttpApiEndpoint.delete("removeStatus", "/ticket-statuses/:id", {
       params: { id: OwnTicketStatusId },
-      query: { successor: Schema.optionalKey(TicketStatusId) },
+      query: { successor: TicketStatusId },
       error,
     }).annotate(NeedsOfStaff, "settings.delete"),
     /** The rules by which wsctl does something with tickets by itself. */
@@ -425,7 +458,7 @@ export class DeskApi extends HttpApiGroup.make("desk")
     }).annotate(NeedsOfStaff, "settings.change"),
     /** Puts the rules in another order. Each of them looks at what the one before has left. */
     HttpApiEndpoint.put("arrangeRules", "/ticket-rules", {
-      payload: Schema.UniqueArray(TicketRuleId).check(Schema.isMaxLength(500)),
+      payload: orderOf(TicketRuleId),
       error,
     }).annotate(NeedsOfStaff, "settings.change"),
     /**

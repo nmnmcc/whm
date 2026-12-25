@@ -264,6 +264,8 @@ export const support = {
   succession: {
     successor: "Replacement",
     remove: (name: string): string => `Delete “${name}”`,
+    tickets: (open: Count): string => `Tickets, ${open.text} open`,
+    views: "Saved views",
   },
   actions: {
     unchanged: "Unchanged",

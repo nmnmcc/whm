@@ -8,6 +8,7 @@ import {
   inArray,
   isNotNull,
   isNull as isMissing,
+  ne,
   or,
   type SQL,
   sql,
@@ -59,7 +60,10 @@ const {
 
 const isStatus = Schema.is(ProjectStatusId);
 
-const goesOn = eq(projectStatuses.meaning, "open");
+const goesOn = ne(projectStatuses.meaning, "done");
+
+/** Nothing is late as long as it waits for the customer. */
+const isWorkedOn = eq(projectStatuses.meaning, "open");
 
 const standing: Readonly<Record<ProjectStanding, SQL | undefined>> = {
   unfinished: goesOn,
@@ -106,7 +110,7 @@ const meant = Effect.fnUntraced(function* (filter: Asked) {
     state === undefined ? undefined : isStatus(state) ? eq(projects.status, state) : standing[state],
     only === "mine" ? isMine(projects, me) : undefined,
     assigneeId === undefined ? undefined : eq(projects.assigneeId, assigneeId),
-    due === undefined ? undefined : and(goesOn, dueBy(projects.dueOn, due, today)),
+    due === undefined ? undefined : and(isWorkedOn, dueBy(projects.dueOn, due, today)),
     billing === "unbilled" ? isUnbilled : undefined,
     customerId === undefined ? undefined : eq(projects.customerId, customerId),
     ticketId === undefined ? undefined : ofTicket(eq(tickets.id, ticketId)),
@@ -253,7 +257,7 @@ export const list = Effect.fn("ProjectList.list")(function* (filter: ProjectFilt
           ...summed(own),
           customer: customer === null ? null : { ...customer, group },
           progress: { tasks, done },
-          isWaiting: status.meaning === "open" && waiting > 0,
+          isWaiting: status.meaning !== "done" && waiting > 0,
           unbilled: yield* unbilledOf(project, Array.map(own, Struct.get("unbilled"))),
         } satisfies ProjectEntry;
       }),
@@ -356,7 +360,7 @@ export const counts = Effect.gen(function* () {
             unfinished: having(goesOn),
             mine: having(and(goesOn, isMine(projects, me))),
             waiting: having(standing.waiting),
-            late: having(and(goesOn, dueBy(projects.dueOn, "late", today))),
+            late: having(and(isWorkedOn, dueBy(projects.dueOn, "late", today))),
             unbilled: having(isUnbilled),
             finished: having(standing.finished),
           })

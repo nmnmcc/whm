@@ -8,7 +8,7 @@ import { serviceChoice, serviceChoices } from "#components/ServiceChoices";
 import type { Wording } from "#components/Words";
 import type { StaffSession } from "#domain/Access";
 import { CustomerId } from "#domain/Ids";
-import { dueAfterStart, ProjectBrief, type ProjectStatusView, type ProjectView } from "#domain/Projects";
+import { dueAfterStart, ProjectBrief, type ProjectStatus, type ProjectView } from "#domain/Projects";
 import type { ServiceEntry } from "#domain/Services";
 import type { Colleague } from "#domain/Support";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
@@ -28,7 +28,7 @@ export interface Offered {
   readonly service: ProjectView["service"];
   /** Those of the customer who is chosen. */
   readonly services: ReadonlyArray<ServiceEntry>;
-  readonly statuses: ReadonlyArray<ProjectStatusView>;
+  readonly statuses: ReadonlyArray<ProjectStatus>;
   readonly workers: ReadonlyArray<Colleague>;
 }
 

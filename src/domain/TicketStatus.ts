@@ -1,5 +1,5 @@
 /** What can be the matter with a ticket: the statuses that wsctl sets by itself, and those that an operator adds. */
-import { Schema } from "effect";
+import { Schema, Struct } from "effect";
 
 import { OwnTicketStatusId } from "./Ids.ts";
 import { TranslatedLine, TranslatedNotes } from "./Translated.ts";
@@ -20,11 +20,7 @@ export const TicketStatus = Schema.Struct({
 });
 export type TicketStatus = typeof TicketStatus.Type;
 
-const looks = {
-  hue: Schema.NullOr(Hue),
-  meaning: TicketMeaning,
-  position: Schema.Int,
-};
+const looks = Struct.pick(TicketStatus.fields, ["hue", "meaning"]);
 
 /** A status that the operator adds. */
 export const TicketStatusInput = Schema.Struct({ name: TranslatedLine, ...looks });
@@ -34,12 +30,13 @@ export type TicketStatusInput = typeof TicketStatusInput.Type;
 export const TicketStatusEdit = Schema.Struct({ name: TranslatedNotes, ...looks });
 export type TicketStatusEdit = typeof TicketStatusEdit.Type;
 
-export const TicketStatusView = Schema.Struct({ ...TicketStatus.fields, position: Schema.Int });
-export type TicketStatusView = typeof TicketStatusView.Type;
+/** How many tickets have a status. */
+export const TicketStatusCount = Schema.Struct({ id: TicketStatusId, tickets: Schema.Int });
+export type TicketStatusCount = typeof TicketStatusCount.Type;
 
 /** What a status can mean. Only one that wsctl sets by itself is bound, as wsctl counts on it. */
 export const meaningsOf = (id: TicketStatusId): ReadonlyArray<TicketMeaning> =>
-  id === "open" || id === "customer_reply"
+  id === "open"
     ? ["waiting"]
     : id === "closed"
       ? ["done"]

@@ -262,6 +262,8 @@ export const support: StaffTexts["support"] = {
   succession: {
     successor: "Ersatz",
     remove: (name) => `„${name}“ löschen`,
+    tickets: (open) => `Anfragen, davon ${open.text} offen`,
+    views: "Gespeicherte Ansichten",
   },
   actions: {
     unchanged: "Unverändert",

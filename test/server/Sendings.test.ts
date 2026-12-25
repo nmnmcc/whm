@@ -186,7 +186,7 @@ layer(World.layer, { buildPerTest: true })("An answer", (test) => {
       World.isWith(sent, { status: "closed", assigneeId: ann });
       yield* operation(Filing.edit(id, { priority: "low" })).pipe(asAdmin(ben));
       World.isWith((yield* draftsOf(ann, id)).sending ?? undefined, { status: "closed", assigneeId: ann });
-      yield* operation(Filing.edit(id, { status: "customer_reply" })).pipe(asAdmin(ben));
+      yield* operation(Filing.edit(id, { status: "open" })).pipe(asAdmin(ben));
       yield* operation(
         Filing.handOver(id, {
           assigneeId: ben,
@@ -195,14 +195,11 @@ layer(World.layer, { buildPerTest: true })("An answer", (test) => {
           watches: false,
         }),
       ).pipe(asAdmin(ben));
-      World.isWith((yield* draftsOf(ann, id)).sending ?? undefined, { status: "customer_reply", assigneeId: ben });
+      World.isWith((yield* draftsOf(ann, id)).sending ?? undefined, { status: "open", assigneeId: ben });
       yield* TestClock.adjust("30 seconds");
       yield* Sendings.run;
       const after = yield* staffView(ben, id);
-      assert.deepStrictEqual(
-        [after.status.id, after.assignee?.name, after.replies.length],
-        ["customer_reply", "Ben", 2],
-      );
+      assert.deepStrictEqual([after.status.id, after.assignee?.name, after.replies.length], ["open", "Ben", 2]);
     }),
   );
 

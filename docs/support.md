@@ -329,10 +329,11 @@ billable item. The menu of the ticket shows them.
 
 ## Statuses
 
-wsctl sets four statuses by itself: **Open** for a new ticket, **Customer-Reply** once its requester has written again,
-**Answered** once staff have, and **Closed**. They can have another name and colour, but cannot be removed. Under
-**Settings → Statuses of tickets** you add your own, such as the two that are there from the beginning, **On hold** and
-**In progress**. wsctl does not need to know what you call a status, only what it means:
+wsctl sets three statuses by itself: **Unanswered** for a new ticket and once its requester has written again, **Answered**
+once staff have, and **Closed**. They can have another name and colour, but cannot be removed. Under **Settings → Statuses** you
+add your own, such as the two that are there from the beginning, **On hold** and **In progress**. You put them in the order in
+which people choose among them, and see how many tickets have each. wsctl does not need to know what you call a status, only
+what it means:
 
 | Meaning              | What wsctl does with such a ticket                                                 |
 | -------------------- | ---------------------------------------------------------------------------------- |
@@ -341,8 +342,11 @@ wsctl sets four statuses by itself: **Open** for a new ticket, **Customer-Reply*
 | Waiting for customer | It is among the open ones until it [has been silent for too long](#silent-tickets) |
 | Closed               | It is in no list but that of its status                                            |
 
-If you remove a status, you choose the one that takes its place: at tickets, in rules, in what is planned and in the conditions
-of [notifications](notifications.md#conditions). The same goes for a department.
+A [reply is due](#when-an-answer-is-due) only while a ticket needs one.
+
+If you remove a status, you choose the one that takes its place: at tickets, in rules, in what is planned, in saved views and in
+the conditions of [notifications](notifications.md#conditions). Before you do, you see how many of each name it. A department
+that is removed has its place taken in the same way.
 
 ## When an answer is due
 
