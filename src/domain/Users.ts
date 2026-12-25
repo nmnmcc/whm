@@ -26,6 +26,8 @@ export const Membership = Schema.Struct({
   name: Schema.String,
   company: Schema.String,
   isOwner: Schema.Boolean,
+  /** Whether the account lets them in only with a second step, which they have not set up. */
+  needsSecondStep: Schema.Boolean,
 });
 export type Membership = typeof Membership.Type;
 

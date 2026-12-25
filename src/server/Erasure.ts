@@ -25,10 +25,11 @@ import { Array, Context, Effect, Option, Predicate, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
+import { allRights } from "#domain/ContactRights";
 import { Refused } from "#domain/Errors";
 import type { CustomerId, UserId } from "#domain/Ids";
 import type { Email } from "#domain/Text";
-import { ContactPermission, OpenDomainStatus, OpenServiceStatus } from "#domain/Vocabulary";
+import { OpenDomainStatus, OpenServiceStatus } from "#domain/Vocabulary";
 
 import * as Credentials from "./Credentials.ts";
 import { Database, type Failure, Writer } from "./database/Database.ts";
@@ -536,9 +537,11 @@ const bringPeople = Effect.fnUntraced(function* (merged: Customer, remaining: Cu
     );
     const place = placeOf(owner.id, owner.email);
     const isTheirs = isProven(owner);
-    const rights = {
+    const { now } = yield* Office;
+    const letIn = {
       userId: isTheirs ? owner.id : null,
-      permissions: ContactPermission.literals,
+      joinedAt: isTheirs ? now : null,
+      rights: allRights,
     };
     const contact =
       place ??
@@ -547,7 +550,7 @@ const bringPeople = Effect.fnUntraced(function* (merged: Customer, remaining: Cu
           writer
             .insert(contacts)
             .values({
-              ...rights,
+              ...letIn,
               ...Struct.pick(owner, ["email", "language", "name"]),
               customerId: remaining.id,
               copies: [],
@@ -555,7 +558,7 @@ const bringPeople = Effect.fnUntraced(function* (merged: Customer, remaining: Cu
             .returning(),
         ),
       ));
-    if (place?.userId === null) yield* writer.update(contacts).set(rights).where(eq(contacts.id, place.id));
+    if (place?.userId === null) yield* writer.update(contacts).set(letIn).where(eq(contacts.id, place.id));
     if (contact.userId === null && !isTheirs) yield* Credentials.inviteContact(contact);
     yield* Support.handOver(merged.id, contact.id);
   }

@@ -28,6 +28,8 @@ export const titles: CustomerTexts["titles"] = {
   Account: "アカウント",
   Security: "ログインとセキュリティ",
   Consent: "許可",
+  Members: "メンバー",
+  Member: "メンバー",
   Contacts: "担当者",
   Mails: "メール履歴",
   Files: "ファイル",

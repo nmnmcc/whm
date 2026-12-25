@@ -13,8 +13,8 @@ import { Visit } from "../../Visit.ts";
 import { Tabs } from "./Frame.ts";
 import { rightsOf } from "./Rights.ts";
 
-export const Contacts = Html.component({
-  name: "OwnContacts",
+export const Registrants = Html.component({
+  name: "Registrants",
   props: Schema.Struct({ domain: OwnDomainView }),
   model: Schema.Null,
   message: Schema.Never,

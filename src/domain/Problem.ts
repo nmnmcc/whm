@@ -83,6 +83,7 @@ const shapes = {
   totp_secret: "a secret that wsctl proposed",
   two_decimals: "a number with at most two decimals",
   unique: "each only once",
+  whole_account: "the whole account, as some of the permissions are about all of it",
   whole_member_state: "a member state of the European Union, without an area",
   web_address: "a web address such as https://example.com",
   word: "a single word",

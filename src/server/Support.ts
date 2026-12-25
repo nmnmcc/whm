@@ -48,6 +48,7 @@ import { contactName } from "#domain/Accounts";
 import type { Activity } from "#domain/Activity";
 import type { FieldSetting, TicketAction } from "#domain/Automation";
 import * as CalendarDate from "#domain/CalendarDate";
+import { isOver } from "#domain/ContactRights";
 import { NotFound } from "#domain/Errors";
 import type {
   ActivityId,
@@ -152,6 +153,7 @@ import {
   operation,
   withAccount,
 } from "./Operation.ts";
+import * as Reach from "./Reach.ts";
 import { itemName, ofInvoice, ofName, ofService, serviceName } from "./Reference.ts";
 import * as ReplyTimes from "./ReplyTimes.ts";
 import * as Tokens from "./security/Tokens.ts";
@@ -374,12 +376,21 @@ export const tellRequester = Effect.fnUntraced(function* (ticket: Ticket, messag
     read.query.customers.findFirst({
       where: { id: customerId },
       columns: { email: true },
-      with: { contacts: { columns: { id: true, email: true, copies: true } } },
+      with: { contacts: { columns: { id: true, email: true, copies: true, rights: true } } },
     }),
   );
   yield* mailCustomer(customerId, message);
-  const asking = Array.filter(contacts, ({ id }) => id === contactId);
-  const told = Array.filter(contacts, (contact) => Array.contains(contact.copies, "support"));
+  const { today } = yield* Office;
+  const current = Array.filter(contacts, (contact) => !isOver(contact.rights, today));
+  const asking = Array.filter(current, ({ id }) => id === contactId);
+  // Whoever gets to one website only gets copies of what is about that.
+  const told = yield* Effect.filter(current, ({ copies: chosen, id, rights }) =>
+    Array.contains(chosen, "support")
+      ? Reach.holds(customerId, "ticket", { number: ticket.number }).pipe(
+          Effect.provideService(Reach.OnlyWebsite, Reach.limitOf(id, rights)),
+        )
+      : Effect.succeed(false),
+  );
   const others = Array.difference(Array.dedupe([...Array.map(asking, ({ email: address }) => address), ...copies]), [
     ...Array.fromNullishOr(email),
     ...Array.map(told, ({ email: address }) => address),
@@ -1028,16 +1039,18 @@ const meaningsOf = (turn: TicketTurns): ReadonlyArray<TicketMeaning> =>
 
 type Sought = Pick<
   typeof tickets,
-  "customerId" | "departmentId" | "id" | "lastReplyAt" | "number" | "serviceId" | "subject"
+  "contactId" | "customerId" | "departmentId" | "id" | "lastReplyAt" | "number" | "serviceId" | "subject"
 >;
 
 /** Which tickets of the account are looked for. */
 const soughtBy = Effect.fnUntraced(function* ({ department, search, service, year }: OwnTicketSearch) {
   const { customer } = yield* Account;
   const yearIn = yield* yearOf;
+  const isReached = yield* Reach.ofTickets;
   return (ticket: Sought) =>
     and(
       eq(ticket.customerId, customer.id),
+      isReached(ticket),
       department === undefined ? undefined : eq(ticket.departmentId, department),
       service === undefined ? undefined : eq(ticket.serviceId, service),
       year === undefined ? undefined : eq(yearIn(ticket.lastReplyAt), year),
@@ -1089,11 +1102,12 @@ export const summary = Effect.fn("Support.summary")(function* (sought: OwnTicket
       Array.map(Struct.get("tickets")),
       Number.sumAll,
     );
-  const has = { tickets: { customerId: customer.id } } as const;
+  const isReached = yield* Reach.ofTickets;
+  const has = { tickets: { customerId: customer.id, RAW: (ticket: typeof tickets) => given(isReached(ticket)) } };
   const years = yield* read
     .selectDistinct({ year: (yield* yearOf)(tickets.lastReplyAt) })
     .from(tickets)
-    .where(eq(tickets.customerId, customer.id));
+    .where(and(eq(tickets.customerId, customer.id), isReached(tickets)));
   return {
     counts: { yours: countOf("yours"), open: countOf("open"), closed: countOf("closed") },
     departments: yield* read.query.departments.findMany({

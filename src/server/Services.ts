@@ -1,6 +1,6 @@
 /** The records of services: what paying, cancelling and editing them changes. The panels are spoken to by jobs. */
-import { and, eq, getColumns, gt, inArray, or, sql } from "drizzle-orm";
-import { Array, Effect, Option, Predicate, Result, Struct, Schema } from "effect";
+import { and, eq, getColumns, gt, inArray, or, type SQL, sql } from "drizzle-orm";
+import { Array, Effect, Function, Option, Predicate, Result, Schema, Struct } from "effect";
 
 import { ServiceAction } from "#domain/Activity";
 import type * as Amount from "#domain/Amount";
@@ -59,6 +59,7 @@ import {
 import * as PlannedChanges from "./PlannedChanges.ts";
 import { plannedView, withPlanned } from "./PlannedPrices.ts";
 import { panelOf } from "./plugins/Registry.ts";
+import * as Reach from "./Reach.ts";
 import {
   itemName,
   itemTaxable,
@@ -76,18 +77,20 @@ import * as Taxes from "./Taxes.ts";
 
 export type Service = typeof tables.services.$inferSelect;
 
-const find = (id: ServiceId) =>
+const find = (id: ServiceId, among: (service: typeof tables.services) => SQL | undefined) =>
   Effect.gen(function* () {
     const { read } = yield* Database;
     const { customer } = yield* Account;
-    return yield* read.query.services.findFirst({ where: { id, customerId: customer.id } });
+    return yield* read.query.services.findFirst({
+      where: { id, customerId: customer.id, RAW: (service) => given(among(service)) },
+    });
   });
 
-/** A service of the account. */
-export const serviceOf = (id: ServiceId) => asked(find(id));
+/** A service of the account that whoever acts names, if they get to it. */
+export const serviceOf = (id: ServiceId) => Effect.flatMap(Reach.ofServices, (isReached) => asked(find(id, isReached)));
 
 /** A service of the account that another record refers to. */
-export const serviceFrom = (id: ServiceId) => known(find(id));
+export const serviceFrom = (id: ServiceId) => known(find(id, Function.constUndefined));
 
 /** A service and whose it is, for whoever knows only its ID. */
 export const subjectOf = Effect.fn("Services.subjectOf")((id: ServiceId) =>

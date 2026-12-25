@@ -24,7 +24,15 @@ import {
   TicketNumber,
   TicketView,
 } from "../Support.ts";
-import { AreaOfCustomer, CustomerAccess, HumanCheck, NeedsOfCustomer, ProvenHuman, VisitorAccess } from "./Access.ts";
+import {
+  AreaOfCustomer,
+  CustomerAccess,
+  HumanCheck,
+  NeedsOfCustomer,
+  ProvenHuman,
+  VisitorAccess,
+  WithinWebsite,
+} from "./Access.ts";
 import { Download, UploadLimit, withFiles } from "./Files.ts";
 
 const error = [Refused, NotFound];
@@ -41,7 +49,10 @@ export class TicketsApi extends HttpApiGroup.make("tickets")
      * The tickets of the account, or some of them. Those that wait for an answer of the customer come first, and among
      * them and among all others the one that somebody has written in last.
      */
-    HttpApiEndpoint.get("list", "/tickets", { query: OwnTicketFilter, success: Page(OwnTicketEntry), error }),
+    HttpApiEndpoint.get("list", "/tickets", { query: OwnTicketFilter, success: Page(OwnTicketEntry), error }).annotate(
+      WithinWebsite,
+      "itself",
+    ),
     /**
      * How many tickets of the account wait for the customer, how many are open and how many are closed, with the
      * departments, services and years that they can be looked for by.
@@ -50,13 +61,14 @@ export class TicketsApi extends HttpApiGroup.make("tickets")
       query: OwnTicketSearch,
       success: OwnTicketSummary,
       error,
-    }),
+    }).annotate(WithinWebsite, "itself"),
     /** Opens a ticket. */
     HttpApiEndpoint.post("open", "/tickets", {
       payload: withFiles(TicketInput),
       success: OpenedTicket,
       error,
     })
+      .annotate(WithinWebsite, "itself")
       .middleware(UploadLimit)
       .middleware(HumanCheck)
       .annotate(ProvenHuman, ["ticket"])
@@ -118,6 +130,7 @@ export class TicketsApi extends HttpApiGroup.make("tickets")
     HttpApiEndpoint.get("download", "/tickets/:number/attachments/:id", { params: ofFile, success: Download, error }),
   )
   .annotate(AreaOfCustomer, "support")
+  .annotate(WithinWebsite, "ticket")
   .middleware(CustomerAccess) {}
 
 /** It comes in the query, as in the links that are in mails. */

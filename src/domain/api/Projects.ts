@@ -64,6 +64,7 @@ import {
   NeedsOfStaff,
   StaffAccess,
   StaffIdentity,
+  WithinWebsite,
 } from "./Access.ts";
 import { Download, OnlyFiles, UploadLimit, withFiles } from "./Files.ts";
 
@@ -315,15 +316,22 @@ export class ProjectSetupApi extends HttpApiGroup.make("projectSetup")
 export class OwnProjectsApi extends HttpApiGroup.make("ownProjects")
   .add(
     /** The projects that are for the account: first those that go on, then those that are done, each the newest first. */
-    HttpApiEndpoint.get("list", "/projects", { query: OwnProjectFilter, success: Page(OwnProjectEntry), error }),
+    HttpApiEndpoint.get("list", "/projects", {
+      query: OwnProjectFilter,
+      success: Page(OwnProjectEntry),
+      error,
+    }).annotate(WithinWebsite, "itself"),
     /** How many projects go on, and how many are done. */
-    HttpApiEndpoint.get("summary", "/projects/summary", { success: OwnProjectSummary, error }),
+    HttpApiEndpoint.get("summary", "/projects/summary", { success: OwnProjectSummary, error }).annotate(
+      WithinWebsite,
+      "itself",
+    ),
     /** A project, as the customer may see it. */
     HttpApiEndpoint.get("get", "/projects/:id", { params, success: OwnProjectView, error }),
     /** Writes to the operator about a project. Files that come with it are added to those of the project. */
     HttpApiEndpoint.post("write", "/projects/:id/messages", { params, payload: withFiles(OwnProjectMessage), error })
       .middleware(UploadLimit)
-      .annotate(NeedsOfCustomer, "projects.change"),
+      .annotate(NeedsOfCustomer, "projects"),
     /**
      * Confirms a task that waits for the customer, or gives it back to the operator. What was ticked and written then
      * stays with the project.
@@ -332,13 +340,14 @@ export class OwnProjectsApi extends HttpApiGroup.make("ownProjects")
       params: ofTask,
       payload: TaskAnswerInput,
       error,
-    }).annotate(NeedsOfCustomer, "projects.change"),
+    }).annotate(NeedsOfCustomer, "projects"),
     /** Adds files to a project. */
     HttpApiEndpoint.post("addFiles", "/projects/:id/files", { params, payload: OnlyFiles, error })
       .middleware(UploadLimit)
-      .annotate(NeedsOfCustomer, "projects.change"),
+      .annotate(NeedsOfCustomer, "projects"),
     /** A file of a project. */
     HttpApiEndpoint.get("download", "/projects/:id/files/:fileId", { params: ofFile, success: Download, error }),
   )
   .annotate(AreaOfCustomer, "projects")
+  .annotate(WithinWebsite, "project")
   .middleware(CustomerAccess) {}

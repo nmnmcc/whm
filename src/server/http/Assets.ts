@@ -34,6 +34,7 @@ import {
 } from "effect/http";
 
 import { buildHeader } from "#domain/Build";
+import type { Language } from "#domain/Language";
 
 import { Site } from "../Site.ts";
 import * as Variables from "../Variables.ts";
@@ -58,14 +59,14 @@ const tag = {
 
 const fromVite = (vite: URL) => {
   const at = (path: string) => new URL(path, vite).href;
-  return (entry: string): string =>
+  return ({ side }: Wanted): string =>
     Array.join(
       [
         // Vite makes a module of every script, and those run in their order.
         tag.module(at(early)),
         tag.style(at("src/style/index.css")),
         tag.module(at("@vite/client")),
-        tag.module(at(`src/${entry}`)),
+        tag.module(at(`src/${side}/main.ts`)),
       ],
       "",
     );
@@ -78,13 +79,30 @@ const closure = (manifest: Manifest, names: ReadonlyArray<string>): HashSet.Hash
   return Array.reduce(names, HashSet.empty<string>(), visit);
 };
 
+/** A page that somebody is about to see: of which side, which one, and in which language. */
+export interface Wanted {
+  readonly side: "customer" | "staff";
+  readonly page: string;
+  readonly language: Language;
+}
+
+/**
+ * Whether a module is one that only this page needs: its own, which is the one of its side that has its name, or the
+ * texts of its side in its language.
+ */
+const isOfPage =
+  ({ language, page, side }: Wanted) =>
+  (source: string): boolean =>
+    (String.startsWith(`src/${side}/pages/`)(source) && String.endsWith(`/${page}.ts`)(source)) ||
+    String.endsWith(`/${language}/${side}/index.ts`)(source);
+
 /** The tags for a build whose files are below an address. */
 export const fromBuild = (manifest: Manifest, { pathname }: URL) => {
   const sources = Record.keys(manifest);
-  return (entry: string, isWanted: (source: string) => boolean): string => {
-    const first = `src/${entry}`;
+  return (wanted: Wanted): string => {
+    const first = `src/${wanted.side}/main.ts`;
     const chunks = pipe(
-      closure(manifest, [first, ...Array.filter(sources, isWanted)]),
+      closure(manifest, [first, ...Array.filter(sources, isOfPage(wanted))]),
       HashSet.remove(first),
       Array.fromIterable,
       Array.flatMap((name) => Array.fromOption(Record.get(manifest, name))),
@@ -123,11 +141,8 @@ export const isBuilt = Effect.gen(function* () {
 export class Assets extends Context.Service<
   Assets,
   {
-    /**
-     * The tags that load the script of a side of wsctl and its styles. The
-     * modules that the page needs besides can be loaded along with it.
-     */
-    readonly tags: (entry: string, isWanted: (source: string) => boolean) => string;
+    /** The tags that load the script of a side of wsctl and its styles, and along with them what a page needs besides. */
+    readonly tags: (wanted: Wanted) => string;
     /** What tells this build from others, if there is one. */
     readonly build: string | null;
     /** Where they come from, if it is not the site itself. */
@@ -149,7 +164,7 @@ export class Assets extends Context.Service<
       return Assets.of({
         vite: null,
         build,
-        tags: (entry, isWanted) => `<meta name="${buildHeader}" content="${build}">${tags(entry, isWanted)}`,
+        tags: (wanted) => `<meta name="${buildHeader}" content="${build}">${tags(wanted)}`,
       });
     }),
   );

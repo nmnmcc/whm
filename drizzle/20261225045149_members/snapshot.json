@@ -1,0 +1,213 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "24c4fab2-3d7e-4817-b49b-ec9deeffaa3e",
+  "prevIds": [
+    "b06d96e4-e399-436b-b3f5-b3fc5b28ea7e",
+    "b26a75f9-67ae-4d95-94a6-471f5c6553fe"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "contacts"
+      ],
+      "writes": [
+        "s|ck|public.contacts.contacts_permissions",
+        "n|ck|public.contacts.contacts_permissions",
+        "e|ck|public.contacts.contacts_permissions",
+        "n|con|public.contacts.contacts_permissions"
+      ],
+      "reads": [
+        "n|tbl|public.contacts",
+        "n|sch|public",
+        "e|col|public.contacts.permissions"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "contacts",
+        "rights"
+      ],
+      "writes": [
+        "s|col|public.contacts.rights",
+        "n|col|public.contacts.rights",
+        "e|col|public.contacts.rights"
+      ],
+      "reads": [
+        "n|tbl|public.contacts",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "contacts",
+        "joined_at"
+      ],
+      "writes": [
+        "s|col|public.contacts.joined_at",
+        "n|col|public.contacts.joined_at",
+        "e|col|public.contacts.joined_at"
+      ],
+      "reads": [
+        "n|tbl|public.contacts",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "contacts",
+        "permissions"
+      ],
+      "writes": [
+        "s|col|public.contacts.permissions",
+        "n|col|public.contacts.permissions",
+        "e|col|public.contacts.permissions"
+      ],
+      "reads": [
+        "n|tbl|public.contacts",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "contacts"
+      ],
+      "writes": [
+        "s|ck|public.contacts.contacts_joined",
+        "n|ck|public.contacts.contacts_joined",
+        "e|ck|public.contacts.contacts_joined",
+        "n|con|public.contacts.contacts_joined"
+      ],
+      "reads": [
+        "n|tbl|public.contacts",
+        "n|sch|public",
+        "n|col|public.contacts.user_id",
+        "n|col|public.contacts.joined_at"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "contacts"
+      ],
+      "writes": [
+        "s|ck|public.contacts.contacts_sign_in",
+        "n|ck|public.contacts.contacts_sign_in",
+        "e|ck|public.contacts.contacts_sign_in",
+        "n|con|public.contacts.contacts_sign_in"
+      ],
+      "reads": [
+        "n|tbl|public.contacts",
+        "n|sch|public",
+        "n|col|public.contacts.rights",
+        "n|col|public.contacts.user_id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "contacts"
+      ],
+      "writes": [
+        "s|ck|public.contacts.contacts_name",
+        "n|ck|public.contacts.contacts_name",
+        "e|ck|public.contacts.contacts_name",
+        "n|con|public.contacts.contacts_name"
+      ],
+      "reads": [
+        "n|tbl|public.contacts",
+        "n|sch|public",
+        "n|col|public.contacts.name",
+        "n|col|public.contacts.rights",
+        "n|col|public.contacts.user_id",
+        "n|col|public.contacts.address"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "contacts",
+        "name": "rights",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "contacts",
+        "name": "joined_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "contacts",
+        "name": "contacts_joined",
+        "value": "(\"user_id\" is null) = (\"joined_at\" is null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"contacts\",\"permissions\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"contacts\",\"contacts_permissions\"]"
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"contacts\",\"contacts_sign_in\"]",
+      "set": {
+        "value": "\"rights\" is not null or \"user_id\" is null"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"contacts\",\"contacts_name\"]",
+      "set": {
+        "value": "\"name\" is not null or (\"rights\" is not null and \"user_id\" is null and \"address\" is null)"
+      }
+    }
+  ]
+}

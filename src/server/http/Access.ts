@@ -1,7 +1,7 @@
 /** Finds out who calls the API, and lets them do what they may. */
 import { Array, Context, Effect, Layer, Option, Predicate, Redacted } from "effect";
 import type { Digest } from "effect/crypto";
-import { HttpServerRequest } from "effect/http";
+import { HttpRouter, HttpServerRequest } from "effect/http";
 import { HttpApiBuilder, type HttpApiEndpoint, type HttpApiGroup } from "effect/http-api";
 import type { RateLimiter } from "effect/persistence";
 
@@ -29,9 +29,10 @@ import {
   StaffInPerson,
   UserAccess,
   VisitorAccess,
+  WithinWebsite,
 } from "#domain/api/Access";
 import { proofHeader } from "#domain/Captcha";
-import { Forbidden, Unauthorized, Unconfirmed } from "#domain/Errors";
+import { Forbidden, NotFound, Unauthorized, Unconfirmed } from "#domain/Errors";
 import { visitorAt } from "#domain/Network";
 import { grants, type Need, onlyLooks } from "#domain/Permission";
 
@@ -39,6 +40,7 @@ import * as Captcha from "../Captcha.ts";
 import type { Database } from "../database/Database.ts";
 import { OwnSession } from "../Logins.ts";
 import type { Http } from "../modules/Http.ts";
+import * as Reach from "../Reach.ts";
 import type { Vault } from "../security/Vault.ts";
 import * as Sessions from "../Sessions.ts";
 import { Site } from "../Site.ts";
@@ -144,6 +146,22 @@ export const admitted = (session: CustomerSession, need: CustomerNeed) =>
         ? new Forbidden({ why: "owner" })
         : new Forbidden({ why: "permission", needs: [need] });
 
+/** How far somebody gets, if that is not all of the account. */
+const limitOf = ({ as, website }: CustomerSession) =>
+  as._tag === "Contact" && website !== null ? { website, contactId: as.id } : null;
+
+/** Makes sure that what a call is about belongs to the website that somebody is limited to, if they are. */
+const withinWebsite = Effect.fnUntraced(function* (session: CustomerSession, called: Called) {
+  if (session.website === null) return undefined;
+  const way = Context.getOption(annotationsOf(called), WithinWebsite);
+  if (Option.isNone(way)) return yield* new Forbidden({ why: "permission" });
+  if (way.value === "itself") return undefined;
+  const isTheirs = yield* Reach.holds(session.id, way.value, yield* HttpRouter.params).pipe(
+    Effect.provideService(Reach.OnlyWebsite, limitOf(session)),
+  );
+  return isTheirs ? undefined : yield* new NotFound();
+});
+
 const customerAccess = Layer.effect(
   CustomerAccess,
   Effect.map(Effect.all([withServices, once]), ([supplied, onlyOnce]) =>
@@ -157,11 +175,14 @@ const customerAccess = Layer.effect(
           const need = Option.getOrNull(needOfCustomer(called.endpoint.method, annotationsOf(called)));
           if (Predicate.isNull(need)) return yield* new Forbidden({ why: "permission" });
           yield* admitted(session, need);
+          const actor = actorOf(session, ip);
+          yield* supplied(withinWebsite(session, called)).pipe(Effect.provideService(Actor, actor));
           return yield* onlyOnce(token, httpEffect).pipe(
             Effect.provideService(CurrentCustomer, { session, token, ip }),
             Effect.provideService(SessionToken, token),
             Effect.provideService(OwnSession, token),
-            Effect.provideService(Actor, actorOf(session, ip)),
+            Effect.provideService(Actor, actor),
+            Effect.provideService(Reach.OnlyWebsite, limitOf(session)),
           );
         }),
     }),
@@ -183,6 +204,7 @@ const visitorAccess = Layer.effect(
             Effect.provideService(CurrentVisitor, { customer, ip }),
             Effect.provideService(OwnSession, Predicate.isNull(customer) ? null : token),
             Effect.provideService(Actor, Predicate.isNull(customer) ? { _tag: "Guest", ip } : actorOf(customer, ip)),
+            Effect.provideService(Reach.OnlyWebsite, Predicate.isNull(customer) ? null : limitOf(customer)),
           );
         }),
   ),

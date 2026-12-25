@@ -1,6 +1,6 @@
 /** The records of domains. The registrars are spoken to by jobs. */
-import { and, eq, ne } from "drizzle-orm";
-import { Array, BigDecimal, Effect, Option, Predicate, Schema, String, Struct } from "effect";
+import { and, eq, ne, type SQL } from "drizzle-orm";
+import { Array, BigDecimal, Effect, Function, Option, Predicate, Schema, String, Struct } from "effect";
 
 import { DomainAction } from "#domain/Activity";
 import * as CalendarDate from "#domain/CalendarDate";
@@ -43,6 +43,7 @@ import { linesOf, verifyRegistrant } from "./Places.ts";
 import { plannedView, withPlanned } from "./PlannedPrices.ts";
 import { abilitiesOf } from "./plugins/Registry.ts";
 import type * as Pricing from "./Pricing.ts";
+import * as Reach from "./Reach.ts";
 import { ofOrder, ofPayer, payerFrom } from "./Reference.ts";
 import * as RegistryFields from "./RegistryFields.ts";
 import * as Taxes from "./Taxes.ts";
@@ -53,18 +54,21 @@ export type Domain = typeof tables.domains.$inferSelect & { readonly extras: Rea
 
 export const withExtras = { extras: { where: { status: { ne: "ended" } }, orderBy: { id: "asc" } } } as const;
 
-const find = (id: DomainId) =>
+const find = (id: DomainId, among: (domain: typeof tables.domains) => SQL | undefined) =>
   Effect.gen(function* () {
     const { read } = yield* Database;
     const { customer } = yield* Account;
-    return yield* read.query.domains.findFirst({ where: { id, customerId: customer.id }, with: withExtras });
+    return yield* read.query.domains.findFirst({
+      where: { id, customerId: customer.id, RAW: (domain) => given(among(domain)) },
+      with: withExtras,
+    });
   });
 
-/** A domain of the account. */
-export const domainOf = (id: DomainId) => asked(find(id));
+/** A domain of the account that whoever acts names, if they get to it. */
+export const domainOf = (id: DomainId) => Effect.flatMap(Reach.ofDomains, (isReached) => asked(find(id, isReached)));
 
 /** A domain of the account that another record refers to. */
-export const domainFrom = (id: DomainId) => known(find(id));
+export const domainFrom = (id: DomainId) => known(find(id, Function.constUndefined));
 
 /** A domain as the log refers to it. */
 export const reference = ({ id, name }: Pick<Domain, "id" | "name">) => ({ domainId: id, domain: name });
@@ -113,8 +117,9 @@ export const subjectsOf = Effect.fn("Domains.subjectsOf")(function* (
   customerId?: CustomerId,
 ) {
   const { read } = yield* Database;
+  const isReached = yield* Reach.ofDomains;
   const found = yield* read.query.domains.findMany({
-    where: { id: { in: [...ids] }, customerId: given(customerId) },
+    where: { id: { in: [...ids] }, customerId: given(customerId), RAW: (domain) => given(isReached(domain)) },
     columns: { id: true, name: true, customerId: true },
   });
   return yield* Effect.forEach(ids, (id) =>
@@ -426,6 +431,7 @@ interface Wanted extends StaffDomainFilter {
 
 const select = Effect.fnUntraced(function* ({ before, customerId, endsBefore, ids, orderId, search, status }: Wanted) {
   const { read } = yield* Database;
+  const isReached = yield* Reach.ofDomains;
   return yield* read.query.domains.findMany({
     where: {
       id: ids === undefined ? after(before) : { in: [...ids] },
@@ -433,7 +439,7 @@ const select = Effect.fnUntraced(function* ({ before, customerId, endsBefore, id
       orderId: given(orderId),
       status: given(status),
       ...(endsBefore === undefined ? {} : endingBefore(endsBefore)),
-      RAW: (domain) => given(matching(search, searchable.domain(domain))),
+      RAW: (domain) => given(and(isReached(domain), matching(search, searchable.domain(domain)))),
     },
     columns: {
       id: true,

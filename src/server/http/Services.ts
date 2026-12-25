@@ -1,4 +1,4 @@
-import { Effect } from "effect";
+import { Array, Effect } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
 import { mayAccess } from "#domain/Access";
@@ -6,6 +6,7 @@ import { CurrentCustomer, CurrentStaff } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
 import { NotFound } from "#domain/Errors";
 import type { ServiceId } from "#domain/Ids";
+import type { NetworkIssueView } from "#domain/NetworkIssues";
 import { isRelinked, type OwnServiceView, type ServiceEdit } from "#domain/Services";
 
 import * as Comparison from "../Comparison.ts";
@@ -16,10 +17,11 @@ import * as Exports from "../Exports.ts";
 import * as Hosted from "../Hosted.ts";
 import * as Metering from "../Metering.ts";
 import * as Network from "../Network.ts";
-import { inquiry, ofAccount, Office, operation, withAccount } from "../Operation.ts";
+import { Account, inquiry, ofAccount, Office, operation, withAccount } from "../Operation.ts";
 import * as OwnServices from "../OwnServices.ts";
 import * as PasswordLinks from "../PasswordLinks.ts";
 import * as Provisioning from "../Provisioning.ts";
+import * as Reach from "../Reach.ts";
 import * as Renewals from "../Renewals.ts";
 import * as ServiceCourse from "../ServiceCourse.ts";
 import * as ServiceList from "../ServiceList.ts";
@@ -41,6 +43,18 @@ const ownService = <E, R>(found: Effect.Effect<OwnServiceView, E, R>) =>
     registration: mayAccess(session, "domains") ? service.registration : null,
   }));
 
+/** The issues that concern a service of the website to which whoever asks gets, if they do not get to all. */
+const reached = Effect.fnUntraced(function* (issues: ReadonlyArray<NetworkIssueView>) {
+  const { customer } = yield* Account;
+  const seen = yield* Effect.forEach(issues, ({ services, ...issue }) =>
+    Effect.map(
+      Effect.filter(services, ({ id }) => Reach.holdsEither(customer.id, id)),
+      (those) => ({ ...issue, services: those }),
+    ),
+  );
+  return Array.filter(seen, ({ services }) => Array.isReadonlyArrayNonEmpty(services));
+});
+
 export const ServicesLive = HttpApiBuilder.group(Api, "services", (handlers) =>
   handlers.handleAll({
     list: ({ query }) => readOwn(OwnServices.list(query)),
@@ -48,7 +62,7 @@ export const ServicesLive = HttpApiBuilder.group(Api, "services", (handlers) =>
     site: ({ params }) => ownService(OwnServices.site(params.domain)),
     look: ({ params }) => wished((customerId) => Hosted.lookFor(customerId, params.id)),
     renewals: ({ query }) => readOwn(Renewals.offers(query)),
-    issues: ({ query }) => readOwn(Network.issuesOfServices(query.language)),
+    issues: ({ query }) => readOwn(Effect.flatMap(Network.issuesOfServices(query.language), reached)),
     downloads: ({ params, query }) =>
       own((id) =>
         inquiry(Downloads.ofService(params.id, { language: query.language, customer: { id, seesServices: true } })),

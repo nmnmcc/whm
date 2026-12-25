@@ -99,7 +99,7 @@ export const Project = Html.component({
       const parts = messages.vocabulary.projectPart;
       const { projects: own } = texts;
       const { search } = h.props.route;
-      const mayAnswer = visit.session !== null && mayAccess(visit.session, "projects.change");
+      const mayAnswer = visit.session !== null && mayAccess(visit.session, "projects");
       return LoadedPage(h, words, h.queries.project, (project) => {
         const { draft, dueOn, fee, files, id, service, status, tasks, tickets, time, title } = project;
         const back = CustomerRoute.Project.href({ params: { id } });
