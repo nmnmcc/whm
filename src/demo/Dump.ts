@@ -43,11 +43,11 @@ const furnished = Effect.gen(function* () {
   yield* Installations.install(
     yield* given(Installation, {
       companyName: "Aoi Hosting",
-      companyAddress: null,
+      companyTaxId: "",
       language: "en",
       timeZone: "Asia/Tokyo",
       currency: "EUR",
-      admin: { name: "Ada", email: staffEmail, password: Redacted.make(password) },
+      administrator: { name: "Ada", email: staffEmail, language: "en", password: Redacted.make(password) },
     }),
   );
   yield* Effect.provideService(Story.live, HttpClient.HttpClient, client);

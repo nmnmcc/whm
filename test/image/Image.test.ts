@@ -116,7 +116,7 @@ const installation = Effect.fnUntraced(function* (given: string) {
   return { compose, composes, url, want };
 });
 
-const administrator = { name: "Ada", email: "ada@example.com", password: "correct horse battery" };
+const password = "correct horse battery";
 
 /** What takes a machine some time is looked at until it is there. */
 const eventually = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
@@ -146,16 +146,28 @@ const tried = Effect.fnUntraced(function* (image: string) {
       HttpClientRequest.setHeader("sec-fetch-site", "same-origin"),
       HttpClientRequest.bodyJsonUnsafe({
         token: Array.lastNonEmpty(String.split(link, "/")),
-        companyName: "Example Hosting",
-        companyAddress: null,
-        language: "en",
-        timeZone: "Asia/Tokyo",
-        currency: "EUR",
-        admin: administrator,
+        company: {
+          companyName: "Example Hosting",
+          companyAddress: {
+            country: "DE",
+            area: "",
+            locality: "Berlin",
+            district: "",
+            postcode: "10117",
+            sortingCode: "",
+            lines: ["Unter den Linden 1"],
+          },
+          companyTaxId: "",
+          language: "en",
+          timeZone: "Asia/Tokyo",
+          currency: "EUR",
+          vatRate: null,
+        },
+        administrator: { name: "Ada", email: "ada@example.com", language: "en", key: { password } },
       }),
     ),
   );
-  assert.deepStrictEqual([(yield* setUp).status, (yield* setUp).status], [204, 409]);
+  assert.deepStrictEqual([(yield* setUp).status, (yield* setUp).status], [200, 409]);
   assert.strictEqual(yield* page(url), 200);
 
   const { checks } = yield* Effect.flatMap(compose("exec", "wsctl", "wsctl", "doctor", "--json"), ({ out }) =>

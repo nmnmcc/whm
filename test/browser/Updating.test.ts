@@ -9,7 +9,7 @@ import { buildHeader } from "#domain/Build";
 import * as TestDatabase from "../support/database.ts";
 import { administrator, build, type Environment, release, run, serving, start, untouched } from "../support/program.ts";
 import * as Smtp from "../support/smtp.ts";
-import { asked, browsers, listenTo, obstacles, opened, visitor, wide } from "./person.ts";
+import { asked, browsers, giveDevice, listenTo, obstacles, opened, visitor, wide } from "./person.ts";
 
 const settled = Layer.mergeAll(NodeServices.layer, NodeHttpClient.layerFetch, TestDatabase.copying);
 
@@ -125,21 +125,44 @@ layer(settled, { excludeTestServices: true })("A browser", (it) => {
         const version = asked(() => page.locator(`meta[name="${buildHeader}"]`).getAttribute("content"));
         yield* asked(() => page.goto(link));
         const fill = (name: string, value: string) => asked(() => page.locator(`main [name="${name}"]`).fill(value));
+        const press = (name: string) => asked(() => page.getByRole("button", { name }).click());
+        /** Every step can be used by everybody, on a small screen as well. */
+        const isUsable = Effect.gen(function* () {
+          assert.isEmpty(yield* obstacles(page));
+          yield* asked(() => page.setViewportSize(wide));
+        });
+        yield* giveDevice(page);
+        yield* fill("administrator.name", "Ada");
+        yield* fill("administrator.email", administrator.email);
+        yield* press("Continue");
+        yield* asked(() => page.locator('main [name="companyName"]').waitFor());
+        yield* isUsable;
         yield* fill("companyName", "Example Hosting");
         yield* asked(() => page.getByRole("combobox", { name: "Country or region" }).selectOption("Germany"));
         yield* fill("companyAddress.lines", "Unter den Linden 1");
         yield* fill("companyAddress.postcode", "10117");
         yield* fill("companyAddress.locality", "Berlin");
-        yield* fill("currency", "eur");
-        yield* fill("admin.name", "Ada");
-        yield* fill("admin.email", administrator.email);
-        yield* fill("admin.password", administrator.password);
-        yield* asked(() => page.getByRole("button", { name: "Set up" }).click());
+        // The country says with what one pays there. What was entered is still there for whoever has gone back meanwhile.
+        const currency = page.getByRole("combobox", { name: "Currency" });
+        assert.strictEqual(yield* asked(() => currency.inputValue()), "EUR");
+        yield* press("Back");
+        yield* asked(() => page.locator('main [name="administrator.name"]').fill("Ada Lovelace"));
+        yield* press("Continue");
+        assert.strictEqual(
+          yield* asked(() => page.locator('main [name="companyName"]').inputValue()),
+          "Example Hosting",
+        );
+        yield* fill("vatRate", "19");
+        yield* press("Set up");
+        yield* asked(() => page.locator("main li code").first().waitFor());
+        yield* isUsable;
+        yield* asked(() => page.getByRole("checkbox", { name: "Saved" }).check());
+        yield* press("Done");
         yield* asked(() => page.getByRole("heading", { level: 1, name: "First steps" }).waitFor());
         // Nobody can do that twice.
         const late = yield* opened(yield* visitor(browser, { viewport: wide, locale: "en" }));
         yield* asked(() => late.goto(link));
-        yield* asked(() => late.getByText("Link expired or already used").waitFor());
+        yield* asked(() => late.getByText("wsctl is set up").waitFor());
 
         // Nothing leads to the first steps by force.
         yield* Effect.forEach(["/admin/customers", "/admin/settings/company", "/admin/invoices"], (address) =>
