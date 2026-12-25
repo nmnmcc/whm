@@ -7,6 +7,7 @@ import type { IncomingFilter } from "#domain/Incoming";
 import { pageOf, size } from "#domain/Page";
 import type { MailFilterInput } from "#domain/Support";
 import type { Email } from "#domain/Text";
+import { normalized } from "#domain/Unicode";
 import type { IgnoredMail, MailFilterKind, RefusedMail } from "#domain/Vocabulary";
 
 import { Database, Writer } from "./database/Database.ts";
@@ -76,7 +77,7 @@ export const refusedToday = Effect.fnUntraced(function* (sender: Email) {
 });
 
 /** The form in which words are compared. */
-const plain = (text: string): string => pipe(text, String.normalize("NFKC"), String.toLowerCase);
+const plain = (text: string): string => pipe(text, normalized("NFKC"), String.toLowerCase);
 
 type Examined = Pick<Arrival, "message" | "subject"> & { readonly sender: Email };
 

@@ -12,6 +12,7 @@ import { strengthOf } from "#domain/Password";
 import { noNumber, type Problem, unreadableNumber } from "#domain/Problem";
 import * as Rate from "#domain/Rate";
 import type { InEach } from "#domain/Translated";
+import { normalized } from "#domain/Unicode";
 
 import { Button, IconButton, type Look } from "./Button.ts";
 import {
@@ -780,13 +781,7 @@ export const of = <M, Whole extends object>(
       {
         show: (values) => Array.join(Array.map(values, show), ", "),
         read: (line) =>
-          pipe(
-            line,
-            String.normalize("NFKC"),
-            String.split(/[\s,;、]+/),
-            Array.filter(String.isNonEmpty),
-            Array.map(read),
-          ),
+          pipe(line, normalized("NFKC"), String.split(/[\s,;、]+/), Array.filter(String.isNonEmpty), Array.map(read)),
       },
       options,
       form.isRequired(cell, []),

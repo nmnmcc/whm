@@ -642,6 +642,16 @@ layer(services, { buildPerTest: true })("The API", (test) => {
     }),
   );
 
+  test.effect("is not kept busy by a stranger who sends a letter with marks without end", () =>
+    Effect.gen(function* () {
+      const email = `a${String.repeat(50_000)("\u0301\u0323")}`;
+      const before = performance.now();
+      const body = { email, language: "en" };
+      assert.strictEqual((yield* send("/api/network-followers", { method: "POST", body })).status, 400);
+      assert.isBelow(performance.now() - before, 1000);
+    }),
+  );
+
   test.effect("gives what products and promotions bring in only to whom their role grants the report about it", () =>
     Effect.gen(function* () {
       const plan = yield* World.addProduct({ prices: { monthly: 1000 } });

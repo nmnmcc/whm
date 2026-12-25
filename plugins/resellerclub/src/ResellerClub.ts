@@ -1275,6 +1275,7 @@ export const resellerclub = Registrar.make({
         suggestions: Effect.fn("ResellerClub.suggestions")(function* (words, extensions, most) {
           // Only these characters are allowed, so letters lose their accents.
           const keyword = pipe(
+            // oxlint-disable-next-line eslint/no-restricted-properties -- What is looked for has 500 characters at most.
             String.normalize("NFKD")(words),
             String.replaceAll(/\p{M}/gu, ""),
             String.replaceAll(/[^a-z0-9-]+/gi, " "),

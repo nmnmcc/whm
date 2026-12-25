@@ -3,9 +3,10 @@ import { Array, Equal, Option, Schema, SchemaTransformation, String, Struct } fr
 
 import { expects } from "./Problem.ts";
 import { Email, HostName, Line, WebAddress } from "./Text.ts";
+import { normalized } from "./Unicode.ts";
 
 const folded = SchemaTransformation.transform<string, string>({
-  decode: (text) => String.toLowerCase(String.trim(String.normalize("NFKC")(text))),
+  decode: (text) => String.toLowerCase(String.trim(normalized("NFKC")(text))),
   encode: (text) => text,
 });
 
