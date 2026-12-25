@@ -760,8 +760,12 @@ issuer of a service to sign in with, or the address that a plugin speaks to has 
 that system.
 
 Each ticket of a guest has a key of its own, which is in the links of its mails and is sealed in the database. It stops
-working when the ticket gets a customer, and when the guest [asks for another link](support.md#who-sees-a-ticket). Where tickets are merged, the key of the other one goes on only if both are of the
-same guest.
+working when the ticket gets a customer, and when the guest [asks for another link](support.md#who-sees-a-ticket). Where
+tickets are merged, the key of the other one goes on only if both are of the same guest.
+
+Whoever writes without an account can type any address. So the form gives them another key than the one in the mails, which
+reads that ticket as they wrote it. It ends once another ticket is merged with it, either way round: what others wrote is
+only for who reads the mail at the address.
 
 If wsctl itself fails, staff read only that it did. The cause is in [the log](operating.md#watching-it), where
 passwords, keys and one-time links are left out, as are the values in queries to the database. Some systems repeat what they

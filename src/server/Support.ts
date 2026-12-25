@@ -779,10 +779,15 @@ export const openAsGuest = Effect.fn("Support.openAsGuest")(function* <E = never
     uploads,
     (files) =>
       operation(
-        Effect.andThen(
-          checkDepartment(question.departmentId, "guest"),
-          begin(owner, { author: "guest", sender: null }, question, files),
-        ),
+        Effect.gen(function* () {
+          yield* checkDepartment(question.departmentId, "guest");
+          const opened = yield* begin(owner, { author: "guest", sender: null }, question, files);
+          // Not the key of the mails, which only who reads them at this address is to have.
+          const writer = yield* Writer;
+          const openerKey = yield* GuestKeys.make;
+          yield* writer.update(tickets).set({ openerKey }).where(eq(tickets.id, opened.id));
+          return { ...opened, key: yield* GuestKeys.open(openerKey) };
+        }),
       ),
     "attachments",
   );
@@ -829,10 +834,11 @@ export const asGuest = (key: Redacted.Redacted) =>
               with: { aliases: { columns: { accessKey: true } } },
             }),
           ).pipe(
-            Effect.tap(({ accessEndsAt, accessKey, aliases }) => {
+            Effect.tap(({ accessEndsAt, accessKey, aliases, openerKey }) => {
               const hasEnded = accessEndsAt !== null && DateTime.isLessThanOrEqualTo(accessEndsAt, now);
               // A link to a ticket that has become a part of this one has the key of that one.
-              const keys = [hasEnded ? null : accessKey, ...Array.map(aliases, Struct.get("accessKey"))];
+              const own = hasEnded ? [] : [accessKey, openerKey];
+              const keys = [...own, ...Array.map(aliases, Struct.get("accessKey"))];
               return Effect.filterOrFail(GuestKeys.isAmong(keys, key), Function.identity, () => new NotFound());
             }),
             Effect.provideService(Vault, vault),

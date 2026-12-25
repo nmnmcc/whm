@@ -309,6 +309,7 @@ export const move = Effect.fn("Filing.move")(function* (
           guestName: null,
           guestEmail: null,
           accessKey: null,
+          openerKey: null,
           accessEndsAt: null,
           serviceId:
             isSame || (Predicate.isNotNull(ticket.serviceId) && Array.contains(along, ticket.serviceId))
@@ -565,6 +566,8 @@ export const merge = Effect.fn("Filing.merge")(function* ({ into, tickets: ids }
         })),
       );
       yield* update(id, {
+        // What became a part of it is not for whoever had only typed an address.
+        openerKey: null,
         createdAt: all[0].createdAt,
         status: Array.max(all, byLastReply).status,
         assigneeId: pipe(

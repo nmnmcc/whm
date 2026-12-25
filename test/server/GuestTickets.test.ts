@@ -6,26 +6,26 @@ import { TestClock } from "effect/testing";
 import type { TicketNumber } from "#domain/Support";
 import { Email } from "#domain/Text";
 import * as Credentials from "#server/Credentials";
-import { Database } from "#server/database/Database";
 import * as Filing from "#server/Filing";
-import * as GuestKeys from "#server/GuestKeys";
 import * as GuestTickets from "#server/GuestTickets";
-import { inquiry, known, ofAccount, operation } from "#server/Operation";
+import { inquiry, ofAccount, operation } from "#server/Operation";
 import * as Support from "#server/Support";
 
-import { addAdmin, addDepartment, answer, asAdmin, look, openAsGuest, telling, view } from "../support/desk.ts";
+import {
+  addAdmin,
+  addDepartment,
+  answer,
+  asAdmin,
+  look,
+  mailedKey,
+  openAsGuest,
+  telling,
+  view,
+} from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
 /** The address of the guest of the tests. */
 const grace = Email.make("grace@example.org");
-
-/** The key that leads to a ticket now. */
-const keyOf = (number: TicketNumber) =>
-  Effect.gen(function* () {
-    const { read } = yield* Database;
-    const { accessKey } = yield* known(read.query.tickets.findFirst({ where: { number } }));
-    return yield* GuestKeys.open(yield* Effect.fromNullishOr(accessKey));
-  });
 
 const ask = (number: TicketNumber | null, email = grace) => telling(GuestTickets.sendLinks({ email, number }));
 
@@ -37,7 +37,7 @@ layer(World.layer, { buildPerTest: true })("The tickets of a guest", (test) => {
       const { id, key: made, number } = yield* openAsGuest(desk);
       const former = yield* Effect.fromNullishOr(made);
       assert.deepStrictEqual(yield* ask(number), ["TicketLink to grace@example.org"]);
-      const key = yield* keyOf(number);
+      const key = yield* mailedKey(number);
       assert.strictEqual(yield* look(number, former), "NotFound");
       assert.strictEqual(yield* look(number, key), "done");
       yield* TestClock.adjust(Duration.hours(24));
@@ -45,7 +45,7 @@ layer(World.layer, { buildPerTest: true })("The tickets of a guest", (test) => {
 
       // The link in the mail about an answer leads there again, and does not end.
       yield* answer(admin, id);
-      const lasting = yield* keyOf(number);
+      const lasting = yield* mailedKey(number);
       assert.strictEqual(yield* look(number, key), "NotFound");
       yield* TestClock.adjust(Duration.days(30));
       assert.strictEqual(yield* look(number, lasting), "done");
@@ -59,7 +59,7 @@ layer(World.layer, { buildPerTest: true })("The tickets of a guest", (test) => {
       const [open, closed] = [yield* openAsGuest(desk), yield* openAsGuest(desk)];
       yield* answer(admin, closed.id, { status: "closed" });
       assert.deepStrictEqual(yield* ask(null), ["TicketLink to grace@example.org"]);
-      assert.strictEqual(yield* look(open.number, yield* keyOf(open.number)), "done");
+      assert.strictEqual(yield* look(open.number, yield* mailedKey(open.number)), "done");
       assert.deepStrictEqual(yield* ask(closed.number), ["TicketLink to grace@example.org"]);
       assert.deepStrictEqual(yield* ask(open.number, Email.make("mallory@example.com")), []);
       assert.deepStrictEqual(yield* ask(null), ["TicketLink to grace@example.org"]);
@@ -74,12 +74,36 @@ layer(World.layer, { buildPerTest: true })("The tickets of a guest", (test) => {
       const desk = yield* addDepartment("Desk");
       const admin = yield* addAdmin("Grace");
       const [first, second] = [yield* openAsGuest(desk), yield* openAsGuest(desk)];
-      const former = yield* Effect.fromNullishOr(second.key);
+      // As a mail about it had it.
+      const former = yield* mailedKey(second.number);
       yield* operation(Filing.merge({ tickets: [first.id, second.id] })).pipe(asAdmin(admin));
       assert.strictEqual(yield* look(second.number, former), "done");
       assert.deepStrictEqual(yield* ask(second.number), ["TicketLink to grace@example.org"]);
       assert.strictEqual(yield* look(second.number, former), "NotFound");
-      assert.strictEqual(yield* look(second.number, yield* keyOf(first.number)), "done");
+      assert.strictEqual(yield* look(second.number, yield* mailedKey(first.number)), "done");
+    }),
+  );
+
+  test.effect("are not read with what a form gave to whoever typed the address", () =>
+    Effect.gen(function* () {
+      const desk = yield* addDepartment("Desk");
+      const admin = yield* addAdmin("Grace");
+      // Anybody can write her address into the form, and gets a key to what they have opened. Staff see one person and
+      // make one ticket of the two, either way round.
+      yield* Effect.forEach(
+        [true, false],
+        Effect.fnUntraced(function* (isKeptHers) {
+          const hers = yield* openAsGuest(desk);
+          const theirs = yield* openAsGuest(desk, { message: "Me too" });
+          const key = yield* Effect.fromNullishOr(theirs.key);
+          assert.strictEqual(yield* look(hers.number, key), "NotFound");
+          const into = isKeptHers ? hers.id : theirs.id;
+          yield* operation(Filing.merge({ tickets: [hers.id, theirs.id], into })).pipe(asAdmin(admin));
+          assert.strictEqual(yield* look(hers.number, key), "NotFound");
+          assert.strictEqual(yield* look(theirs.number, key), "NotFound");
+        }),
+        { discard: true },
+      );
     }),
   );
 

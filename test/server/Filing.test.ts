@@ -41,6 +41,7 @@ import {
   ip,
   look,
   open,
+  mailedKey,
   openAsGuest,
   question,
   reply,
@@ -482,7 +483,7 @@ layer(Post.layer, { buildPerTest: true })("Filing", (test) => {
       ]);
 
       // What a customer says in the ticket of a guest has their name on it. The numbers move on once more.
-      const key = yield* Effect.fromNullishOr(guest.key);
+      const key = yield* mailedKey(guest.number);
       assert.strictEqual(yield* merge(admin, one.id, guest.id), guest.id);
       const all = yield* inquiry(Support.asGuest(key)(Support.view(guest.number)));
       assert.sameMembers([...all.formerNumbers], [one.number, two.number]);
@@ -520,7 +521,7 @@ layer(Post.layer, { buildPerTest: true })("Filing", (test) => {
       const one = yield* openAsGuest(desk);
       const two = yield* openAsGuest(desk);
       const eve = yield* openAsGuest(desk, { email: Email.make("eve@example.org") });
-      const keys = yield* Effect.all([Effect.fromNullishOr(two.key), Effect.fromNullishOr(eve.key)]);
+      const keys = yield* Effect.all([mailedKey(two.number), mailedKey(eve.number)]);
       yield* merge(admin, one.id, two.id, eve.id);
       assert.strictEqual(yield* look(two.number, keys[0]), "done");
       assert.strictEqual(yield* look(one.number, keys[0]), "done");
