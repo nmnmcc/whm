@@ -16,9 +16,9 @@ import * as Charging from "#server/Charging";
 import * as Currencies from "#server/Currencies";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
-import * as Erasure from "#server/Erasure";
 import * as Handovers from "#server/Handovers";
 import * as Invoices from "#server/Invoices";
+import * as Merging from "#server/Merging";
 import type { Gateway } from "#server/modules/Gateway";
 import { ModuleError } from "#server/modules/ModuleError";
 import { Account, inquiry, known, ofAccount, operation } from "#server/Operation";
@@ -263,7 +263,7 @@ layer(World.layer, { buildPerTest: true })("Several payment methods", (test) => 
       yield* keepCard(merged, "tok_1", "2031-01");
       yield* keepCard(merged, "tok_2", "2032-01");
       yield* keepCard(remaining, "tok_3", "2033-01");
-      yield* operation(Erasure.merge(merged, remaining));
+      yield* operation(Merging.merge(merged, remaining));
       const kept = yield* inquiry(ofAccount(remaining)(Payments.methods));
       assert.deepStrictEqual(Array.map(kept, Struct.get("expires")), ["2033-01", "2031-01", "2032-01"]);
     }),

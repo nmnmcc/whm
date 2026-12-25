@@ -1850,17 +1850,24 @@ What more than ten accounts have in common, such as the number of an agency, say
 are not the same customer, press **Ignore**. They stand below the others from then on, with who has decided it, and
 **Restore** lists them again.
 
-**Merge** there, or **Merge with another account** on the page of a customer, makes one account of two. You choose
-the other one and which of them remains, and see how much moves. Everything does: services, domains, orders, invoices,
-payments, credit, quotes, tickets, mails, notes, files, projects, contacts, payment methods and [custom
-fields](fields.md). Invoices keep the name and address that they were issued with. The owner of the account that goes
-becomes a contact of the one that remains, with every permission, unless they are in it already. If they have never shown
-that their address is theirs, they get an invitation there instead. Then the other account is no more. This cannot be undone.
+**Merge** there, or **Merge with another account** on the page of a customer, makes one account of two. You choose the
+other one, and see both beside each other: how much each has, and how much it is together. Where they say different things,
+you choose whose words count: which of the two remains, then its name, address, e-mail address, language, group and so on, and
+what is filled in for [custom fields](fields.md). The page also says what comes of it before you do it, and why two accounts
+cannot be one as soon as both are chosen.
 
-What an account can have only once is that of the one that remains: its details, its group and its settings, and its
-code as an affiliate, which gets what the other one has earned. Its payment methods are charged before those that come
-to it. A custom field that was filled in for both stays as it is there, and one that was filled in only for the other
-comes along.
+Everything of the other account moves: services, domains, orders, invoices, payments, credit, quotes, tickets, mails, notes,
+files, projects, contacts and payment methods. Invoices keep the name and address that they were issued with. The owner of
+the account that goes becomes a contact of the one that remains, with every permission, unless they are in it already. If
+they have never shown that their address is theirs, they get an invitation there instead, and otherwise both owners get a
+mail about it. Then the other account is no more. This cannot be undone.
+
+The credit of both then pays what is open, the invoice that is due first before all others, unless new invoices of the
+customer [do not take it by themselves](#credit) either.
+
+What an account can have only once, and was not chosen, is that of the one that remains: its details, its terms and its
+settings, and its code as an affiliate, which gets what the other one has earned. Its payment methods are charged before
+those that come to it. A custom field that was filled in only for the other comes along.
 
 Both accounts must have the same currency, as wsctl converts no amounts. Services stay as they are at their panels, where
 they may still have the name of the account that is gone. It needs the permission to **Delete** customers and, as people get into

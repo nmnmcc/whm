@@ -42,6 +42,7 @@ import type {
   MailId,
   PasskeyId,
   PayMethodId,
+  ProjectId,
   RoleId,
   SessionId,
   TaxIdCheckId,
@@ -699,6 +700,10 @@ export const sessions = snakeCase.table(
     keyId: uuid()
       .$type<ApiKeyId>()
       .references(() => apiKeys.id, { onDelete: "cascade" }),
+    /** The session of an administrator in which they began to act for a customer. Without it this one is no more. */
+    fromId: uuid()
+      .$type<SessionId>()
+      .references((): AnyPgColumn => sessions.id, { onDelete: "cascade" }),
     ip: text().notNull(),
     device: jsonb().$type<Device>().notNull(),
     createdAt: instant().notNull(),
@@ -718,6 +723,12 @@ export const sessions = snakeCase.table(
     index().on(t.customerId),
     check("sessions_look_of_staff", sql`${t.looksAsId} is null or ${t.adminId} is not null`),
     check("sessions_subject", sql`num_nonnulls(${t.adminId}, ${t.userId}) = 1`),
+    // Nobody acts for a customer by themselves: an administrator began it where they are signed in, or a program did.
+    check(
+      "sessions_acting",
+      sql`case when ${t.adminId} is not null and ${t.customerId} is not null then num_nonnulls(${t.keyId}, ${t.fromId}) = 1 else ${t.fromId} is null end`,
+    ),
+    index().on(t.fromId),
   ],
 );
 
@@ -906,9 +917,10 @@ export const emailLogs = snakeCase.table(
     isOwn: boolean().notNull(),
     mailId: uuid().$type<MailId>().notNull(),
     /**
-     * The ticket that it is about, and the message of it that it repeats. A migration refers it to them, as the tickets
-     * refer to the customers: if one of them is deleted, so is this.
+     * The project or the ticket that it is about, and the message of the ticket that it repeats. A migration refers it to
+     * them, as they refer to the customers: if one of them is deleted, so is this.
      */
+    projectId: uuid().$type<ProjectId>(),
     ticketId: uuid().$type<TicketId>(),
     replyId: uuid().$type<TicketReplyId>(),
     message: text().$type<MessageName>().notNull(),
@@ -938,6 +950,7 @@ export const emailLogs = snakeCase.table(
     unique("email_logs_once").on(t.mailId, t.recipient),
     index().on(t.customerId, t.id),
     index("email_logs_names").using("gin", t.names),
+    index().on(t.projectId),
     index().on(t.ticketId),
     index().on(t.replyId),
     check("email_logs_outcome", sql`${t.sentAt} is null or ${t.error} is null`),

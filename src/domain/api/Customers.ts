@@ -4,7 +4,6 @@ import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 
 import {
   AccountErasure,
-  AccountMerger,
   ContactInput,
   CustomerCard,
   CustomerChoices,
@@ -25,12 +24,14 @@ import {
   Regrouping,
   StaffContactView,
 } from "../Accounts.ts";
+import { Consequences } from "../Consequences.ts";
 import { EmailChange } from "../Credentials.ts";
 import { AskedField, FieldKey } from "../CustomFields.ts";
 import { DuplicateFilter, DuplicatePage } from "../Duplicates.ts";
 import { Forbidden, NotFound, Refused, TooMany } from "../Errors.ts";
 import { ContactId, CustomerGroupId, CustomerId } from "../Ids.ts";
 import { ActivityEntry } from "../Logs.ts";
+import { AccountComparison, AccountMerger } from "../Mergers.ts";
 import { Page } from "../Page.ts";
 import { ShownPassword } from "../Password.ts";
 import { Refusals, some } from "../Several.ts";
@@ -147,9 +148,24 @@ export class CustomersApi extends HttpApiGroup.make("customers")
       NeedsOfStaff,
       "customers.close",
     ),
+    /** This account and another one beside each other: what each says and has, for whoever is to make one of them. */
+    HttpApiEndpoint.get("compare", "/customers/:id/comparison/:otherId", {
+      params: { ...params, otherId: CustomerId },
+      success: AccountComparison,
+      error,
+    }),
+    /** Changes nothing. It says what would come of making one account of the two, or why it would be refused. */
+    HttpApiEndpoint.post("foreseeMerger", "/customers/:id/merger/consequences", {
+      params,
+      payload: AccountMerger,
+      success: Consequences,
+      error: limited,
+    }).annotate(NeedsOfStaff, "customers.delete"),
     /**
-     * Makes one account of this and another one, and answers which it is. Both need the same currency. It cannot be
-     * undone. Whoever owned the other one gets into this one, so it needs `customers.access` too.
+     * Makes one account of this and another one, and answers which it is. Both need the same currency. Where they say
+     * different things, `facts` and `answers` tell whose words count. Open invoices are paid with the credit of both if
+     * new ones are too, and both owners get a mail. It cannot be undone. Whoever owned the other one gets into this one,
+     * so it needs `customers.access` too.
      */
     HttpApiEndpoint.post("merge", "/customers/:id/merger", {
       params,

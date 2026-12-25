@@ -858,6 +858,7 @@ export const setup: StaffTexts["setup"] = {
       event: "出来事",
       expiresOn: "有効期限",
       failures: "失敗件数",
+      former: "統合されたアカウント",
       heldBack: "承認待ち",
       fields: "カスタム項目",
       greeting: "宛名",

@@ -256,10 +256,13 @@ export const StaffRoute = Route.union({
   Customer: Route.make("/admin/customers/:id", {
     params: { id: CustomerId },
     search: {
-      form: Schema.optionalKey(Schema.Literals(["due", "call", "merge", "erase"])),
-      /** The account with which it is to be merged, if that is known already. */
-      other: Schema.optionalKey(CustomerId),
+      form: Schema.optionalKey(Schema.Literals(["due", "call", "erase"])),
     },
+  }),
+  MergeCustomers: Route.make("/admin/customers/:id/merge", {
+    params: { id: CustomerId },
+    /** The other one, if it is known already. */
+    search: { other: Schema.optionalKey(CustomerId) },
   }),
   CustomerProfile: Route.make("/admin/customers/:id/profile", {
     params: { id: CustomerId },
@@ -932,6 +935,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Customers: "customers",
   NewCustomer: "customers.change",
   Customer: "customers",
+  MergeCustomers: ["customers.delete", "customers.access"],
   CustomerProfile: "customers",
   CustomerContacts: "customers",
   CustomerCredit: ["customers", "billing"],
@@ -1149,6 +1153,7 @@ export const usualOn = (route: StaffRoute): Need | null => {
 const isOfCustomer = Schema.is(
   StaffRoute.subset([
     "Customer",
+    "MergeCustomers",
     "CustomerProfile",
     "CustomerContacts",
     "CustomerCredit",

@@ -15,7 +15,7 @@ import { operation } from "#server/Operation";
 import * as Sessions from "#server/Sessions";
 import * as Users from "#server/Users";
 
-import { addAdmin, addMember } from "../support/desk.ts";
+import { actFor, addAdmin, addMember } from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
 /** Nothing is built here, and no browser asks for scripts. */
@@ -165,7 +165,7 @@ layer(services, { buildPerTest: true })("A page about one of several accounts", 
       assert.strictEqual(yield* byLink({ named: first }), "First");
       assert.strictEqual(yield* byLink({ named: second }), 401);
       const id = yield* addAdmin("Grace");
-      const acting = yield* asking(yield* World.onAccount(first, Sessions.act({ id })));
+      const acting = yield* asking(yield* actFor(first, id));
       assert.strictEqual(yield* acting(), "First");
       assert.strictEqual(yield* acting({ named: second }), 401);
     }).pipe(Effect.scoped),

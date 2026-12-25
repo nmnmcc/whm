@@ -207,14 +207,6 @@ export const CustomerTotals = Schema.Struct({
 });
 export type CustomerTotals = typeof CustomerTotals.Type;
 
-/** Another account, which becomes one with this one. */
-export const AccountMerger = Schema.Struct({
-  otherId: CustomerId,
-  /** Which of the two remains. The other one is no more. */
-  remains: Schema.Literals(["this", "other"]),
-});
-export type AccountMerger = typeof AccountMerger.Type;
-
 export const AccountErasure = Schema.Struct({
   /** Whether people who can get into no other account are erased too. */
   withUsers: Schema.Boolean,

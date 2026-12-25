@@ -22,6 +22,7 @@ import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Filing from "#server/Filing";
 import { first, inquiry, known, ofAccount, operation } from "#server/Operation";
+import * as Sessions from "#server/Sessions";
 import { Storage } from "#server/stores/Storage";
 import * as Support from "#server/Support";
 import * as TicketStatuses from "#server/TicketStatuses";
@@ -33,6 +34,12 @@ export const ip = "192.0.2.1";
 
 export const as = (actor: ActorKind) => Effect.provideService(Actor, actor);
 export const asAdmin = (id: AdminId) => as(inPerson(id, ip));
+
+/** Signs an administrator in, who acts for a customer from there. Answers what their browser has for the account. */
+export const actFor = Effect.fnUntraced(function* (customerId: CustomerId, id: AdminId) {
+  const here = yield* operation(Sessions.begin({ _tag: "Admin", id }, ["password"]));
+  return yield* World.onAccount(customerId, Sessions.act({ id }, here)).pipe(asAdmin(id));
+});
 
 export const addDepartment = (name: string, values: Partial<DepartmentInput> = {}) =>
   operation(
