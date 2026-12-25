@@ -82,6 +82,7 @@ import {
   ProductId,
   PromotionId,
   QuoteId,
+  ReferralId,
   RepricedItemId,
   RoleId,
   SavedViewId,
@@ -504,11 +505,18 @@ export const StaffRoute = Route.union({
     params: { id: QuoteId },
     search: { form: Schema.optionalKey(Schema.Literals(["accept", "edit"])) },
   }),
-  Affiliates: Route.make("/admin/affiliates", { search: AffiliateFilter.fields }),
+  Affiliates: Route.make("/admin/affiliates", {
+    search: {
+      ...AffiliateFilter.fields,
+      /** `pay` is about those that are chosen in the list, and `all` about all of them. */
+      form: Schema.optionalKey(Schema.Literals(["new", "pay", "all"])),
+    },
+  }),
   Affiliate: Route.make("/admin/affiliates/:id", {
     params: { id: AffiliateId },
     search: {
-      form: Schema.optionalKey(Schema.Literals(["edit", "settle"])),
+      form: Schema.optionalKey(Schema.Literals(["edit", "pay"])),
+      brought: Schema.optionalKey(ReferralId),
       commissions: Schema.optionalKey(CommissionId),
       payouts: Schema.optionalKey(PayoutId),
     },

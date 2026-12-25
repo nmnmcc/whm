@@ -1,15 +1,19 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Schema, Struct } from "effect";
+import { eq } from "drizzle-orm";
+import { Array, Effect, Schema, Stream, Struct } from "effect";
 
-import type { AffiliateTerms, Settlement } from "#domain/Affiliates";
+import type { AffiliateStanding, AffiliateTerms, CommissionWay } from "#domain/Affiliates";
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import { NotFound } from "#domain/Errors";
 import type { AffiliateId, CustomerId, InvoiceId, ProductId } from "#domain/Ids";
+import { PayoutAccount } from "#domain/Payouts";
 import * as Rate from "#domain/Rate";
+import { CurrencyCode } from "#domain/Text";
 import { Actor } from "#server/Actor";
 import * as Affiliates from "#server/Affiliates";
 import * as Billing from "#server/Billing";
+import * as Currencies from "#server/Currencies";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
@@ -17,6 +21,7 @@ import * as OwnAffiliate from "#server/OwnAffiliate";
 import * as Payments from "#server/Payments";
 import * as Products from "#server/Products";
 import * as Rewriting from "#server/Rewriting";
+import * as Transfers from "#server/Transfers";
 
 import { answerOf } from "../support/desk.ts";
 import * as World from "../support/world.ts";
@@ -36,6 +41,40 @@ const broughtFor = Effect.fnUntraced(function* (price: number, rules: Parameters
   return { affiliateId, buyer: buyer.id, code, commissionId, invoice, seller };
 });
 const earned = broughtFor(1000);
+
+/** Another affiliate with a code, who has brought somebody that paid, and the commission is so much. */
+const sells = Effect.fnUntraced(function* (code: string, commission: number, currency?: CurrencyCode) {
+  yield* World.setRules({ affiliates: true, minimumPayout: 50, commissionToBank: true });
+  const { id: customerId } = yield* World.addCustomer(`Seller ${code}`, currency === undefined ? {} : { currency });
+  const id = yield* World.onAccount(customerId, Affiliates.join({ code }));
+  const buyer = yield* World.addCustomer(`Buyer of ${code}`);
+  const plan = yield* World.addProduct({ prices: { monthly: commission * 10 } });
+  const { invoice } = yield* World.order(buyer.id, { products: [World.cartProduct(plan)] }, code);
+  yield* World.pay(invoice, `payment of ${code}`);
+  return { id, customerId };
+});
+
+const account = PayoutAccount.make({
+  holder: "Ada Lovelace",
+  number: "DE89370400440532013000",
+  bank: "Commerzbank",
+  bic: "COBADEFFXXX",
+});
+
+const ending = { holder: "Ada Lovelace", ending: "3000" };
+
+/** The codes of those who have enough to be paid, or not. */
+const codesOf = (standing: AffiliateStanding) =>
+  Effect.map(inquiry(Affiliates.staffList({ standing })), ({ entries }) => Array.map(entries, Struct.get("code")));
+
+const written = ({ content }: Effect.Success<ReturnType<typeof Transfers.sepa>>) =>
+  Stream.mkString(Stream.decodeText(content));
+
+/** The bank account that a customer has named. */
+const names = (id: CustomerId, payoutAccount: PayoutAccount) =>
+  operation(
+    Writer.use((writer) => writer.update(tables.customers).set({ payoutAccount }).where(eq(tables.customers.id, id))),
+  );
 
 /** What an affiliate can have paid out, what they still have to wait for, and what they got. */
 const balanceOf = (affiliateId: AffiliateId) =>
@@ -69,11 +108,19 @@ const refund = (id: InvoiceId, amount: number) =>
     }),
   );
 
-/** What staff have transferred by themselves. */
-const bank = (amount: number): Settlement => ({
-  _tag: "External",
-  amount: Amount.Positive.make(amount),
-  reference: "Transfer 1",
+/** Pays an affiliate, and answers why not. */
+const pay = Effect.fnUntraced(function* (
+  id: AffiliateId,
+  way: CommissionWay,
+  amount: number,
+  paidOn: CalendarDate = CalendarDate.make("2025-01-15"),
+) {
+  const refused = yield* Affiliates.paySeveral({
+    payouts: [{ id, way, amount: Amount.Positive.make(amount) }],
+    reference: "Transfer 1",
+    paidOn,
+  });
+  return Array.map(refused, Struct.get("rule"));
 });
 
 const joins = (id: CustomerId, code: string) => answerOf(World.onAccount(id, Affiliates.join({ code })));
@@ -228,8 +275,6 @@ layer(World.layer, { buildPerTest: true })("Affiliates", (test) => {
       const { affiliateId, commissionId, seller } = yield* earned;
       const staff = (effect: ReturnType<typeof Affiliates.approve | typeof Affiliates.reverse>) =>
         operation(Affiliates.withEarnerOf(commissionId)(effect));
-      const settle = (settlement: Settlement) =>
-        operation(Affiliates.withAffiliate(affiliateId)(Affiliates.settle(settlement)));
       const balance = balanceOf(affiliateId);
 
       yield* staff(Affiliates.reverse(commissionId));
@@ -237,10 +282,10 @@ layer(World.layer, { buildPerTest: true })("Affiliates", (test) => {
       yield* staff(Affiliates.approve(commissionId));
       assert.deepStrictEqual(yield* balance, [100, 0, 0]);
 
-      World.isWith(yield* Effect.flip(settle(bank(101))), { rule: "payout_exceeds_commission" });
-      yield* settle(bank(40));
+      assert.deepStrictEqual(yield* pay(affiliateId, "elsewhere", 101), ["payout_exceeds_commission"]);
+      assert.isEmpty(yield* pay(affiliateId, "elsewhere", 40));
       assert.strictEqual(yield* World.creditOf(seller), 0);
-      yield* settle({ _tag: "Credit" });
+      assert.isEmpty(yield* pay(affiliateId, "credit", 60));
       assert.strictEqual(yield* World.creditOf(seller), 60);
       const { entries } = yield* inquiry(Affiliates.staffPayoutList(affiliateId, {}));
       assert.deepStrictEqual(Array.map(entries, Struct.get("reference")), [null, "Transfer 1"]);
@@ -248,7 +293,7 @@ layer(World.layer, { buildPerTest: true })("Affiliates", (test) => {
       // What was paid out is owed if it was not earned after all.
       yield* staff(Affiliates.reverse(commissionId));
       assert.deepStrictEqual(yield* balance, [-100, 0, 100]);
-      World.isWith(yield* Effect.flip(settle({ _tag: "Credit" })), { rule: "payout_below_minimum" });
+      assert.deepStrictEqual(yield* pay(affiliateId, "credit", 60), ["payout_exceeds_commission"]);
     }),
   );
 
@@ -433,6 +478,136 @@ layer(World.layer, { buildPerTest: true })("A commission", (test) => {
       const [payable = 0, maturing, paidOut = 0] = yield* balanceOf(affiliateId);
       assert.deepStrictEqual([payable + paidOut, maturing], [0, 0]);
       assert.strictEqual(yield* World.creditOf(seller), paidOut);
+    }),
+  );
+
+  test.effect("are paid several at once, each in their way, and whoever cannot be is left out", () =>
+    Effect.gen(function* () {
+      const [first, second, third] = [yield* sells("ada", 100), yield* sells("grace", 60), yield* sells("jean", 40)];
+      yield* World.setDay("2025-02-20");
+      assert.deepStrictEqual(yield* codesOf("reached"), ["grace", "ada"]);
+      assert.deepStrictEqual(yield* codesOf("below"), ["jean"]);
+      World.isWith(yield* inquiry(Affiliates.figures), {
+        counts: { all: 3, reached: 2, below: 1 },
+        money: [
+          {
+            payable: World.dollars(200),
+            maturing: World.dollars(0),
+            paidOut: World.dollars(0),
+            brought: World.dollars(2000),
+          },
+        ],
+      });
+
+      const payouts = {
+        payouts: [
+          { id: first.id, way: "bank", amount: Amount.Positive.make(100) },
+          { id: second.id, way: "credit", amount: Amount.Positive.make(60) },
+        ],
+        reference: "AB-1223",
+        paidOn: CalendarDate.make("2025-02-19"),
+      } as const;
+      assert.deepStrictEqual(Array.map(yield* Affiliates.paySeveral(payouts), Struct.pick(["id", "rule"])), [
+        { id: first.id, rule: "payout_without_account" },
+      ]);
+      yield* names(first.customerId, account);
+      assert.deepStrictEqual(yield* pay(first.id, "bank", 100, CalendarDate.make("2025-02-21")), ["payment_in_future"]);
+      assert.isEmpty(yield* Affiliates.paySeveral({ ...payouts, payouts: [payouts.payouts[0]] }));
+      assert.isEmpty(yield* pay(third.id, "elsewhere", 40, CalendarDate.make("2025-02-20")));
+      World.isWith(yield* inquiry(Affiliates.figures), {
+        counts: { all: 3, reached: 0, below: 3 },
+        money: [
+          {
+            payable: World.dollars(0),
+            maturing: World.dollars(0),
+            paidOut: World.dollars(200),
+            brought: World.dollars(2000),
+          },
+        ],
+      });
+      World.isWith((yield* inquiry(Affiliates.staffPayoutList(first.id, {}))).entries[0], {
+        reference: "AB-1223",
+        paidOn: "2025-02-19",
+      });
+      assert.strictEqual(yield* World.creditOf(second.customerId), 60);
+      // Whoever was paid in a way that only the operator knows is told by them.
+      yield* World.work;
+      assert.deepStrictEqual([yield* World.mailsOf("PayoutSent"), yield* World.mailsOf("CommissionPaid")], [1, 1]);
+    }),
+  );
+
+  test.effect("are sent transfers with a file for the bank, if it is euros from one IBAN to others", () =>
+    Effect.gen(function* () {
+      const euro = CurrencyCode.make("EUR");
+      yield* operation(Currencies.add({ code: euro, decimals: 2, rate: 1 }));
+      const { customerId, id } = yield* sells("ada", 1234, euro);
+      yield* names(customerId, account);
+      yield* World.setDay("2025-02-20");
+      const file = {
+        affiliates: [id],
+        amounts: [Amount.Positive.make(1234)],
+        reference: "AB-1223 & more",
+        paidOn: CalendarDate.make("2025-02-21"),
+      } as const;
+      assert.strictEqual(yield* answerOf(inquiry(Transfers.sepa(file))), "transfers_not_sepa");
+      World.isWith(yield* inquiry(Affiliates.staffView(id)), { account: { ...ending, isSepa: false } });
+      yield* World.setRules({
+        affiliates: true,
+        minimumPayout: 50,
+        commissionToBank: true,
+        bankAccount: "FR7630006000011234567890189",
+        bankCode: "AGRIFRPP",
+      });
+      World.isWith(yield* inquiry(Affiliates.staffView(id)), { account: { ...ending, isSepa: true } });
+      const order = yield* Effect.flatMap(inquiry(Transfers.sepa(file)), written);
+      for (const part of [
+        "<NbOfTxs>1</NbOfTxs><CtrlSum>12.34</CtrlSum>",
+        "<ReqdExctnDt><Dt>2025-02-21</Dt></ReqdExctnDt>",
+        "<DbtrAcct><Id><IBAN>FR7630006000011234567890189</IBAN></Id></DbtrAcct>",
+        '<InstdAmt Ccy="EUR">12.34</InstdAmt>',
+        "<BICFI>COBADEFFXXX</BICFI>",
+        "<CdtrAcct><Id><IBAN>DE89370400440532013000</IBAN></Id></CdtrAcct>",
+        "<Ustrd>AB-1223 &amp; more</Ustrd>",
+      ]) {
+        assert.include(order, part);
+      }
+      const reads = { language: "en", timeZone: null } as const;
+      const table = yield* Effect.flatMap(inquiry(Transfers.table(file, reads)), written);
+      assert.include(table, "Ada Lovelace,DE89370400440532013000,COBADEFFXXX,12.34,EUR,2025-02-21,AB-1223 & more");
+      const more = { ...file, amounts: [Amount.Positive.make(1235)] };
+      assert.strictEqual(yield* answerOf(inquiry(Transfers.sepa(more))), "payout_exceeds_commission");
+    }),
+  );
+
+  test.effect("are shown with whom they brought, and when more can be paid out", () =>
+    Effect.gen(function* () {
+      const { affiliateId, buyer } = yield* earned;
+      const { ahead } = yield* inquiry(Affiliates.staffView(affiliateId));
+      assert.deepStrictEqual(ahead, [{ on: CalendarDate.make("2025-02-14"), amount: World.dollars(100) }]);
+      const { entries } = yield* inquiry(Affiliates.brought(affiliateId, {}));
+      World.isWith(entries[0], { payments: 1, commission: World.dollars(100) });
+      assert.strictEqual(entries[0]?.bought?.customer.id, buyer);
+      World.isWith((yield* inquiry(Affiliates.staffList({}))).entries[0], { customers: 1, account: null });
+    }),
+  );
+
+  test.effect("get another code or other terms from staff in one step", () =>
+    Effect.gen(function* () {
+      const { affiliateId } = yield* earned;
+      const change = (code: string, terms: AffiliateTerms | null) =>
+        operation(Affiliates.withAffiliate(affiliateId)(Affiliates.change({ code, terms })));
+      yield* change("berg", { commission: share(25_000), recurring: true });
+      World.isWith(yield* inquiry(Affiliates.staffView(affiliateId)), {
+        code: "berg",
+        commission: share(25_000),
+        recurring: true,
+        isAgreed: true,
+      });
+      yield* sells("grace", 60);
+      assert.strictEqual(yield* answerOf(change("grace", null)), "affiliates_code_taken");
+      World.isWith(yield* inquiry(Affiliates.staffView(affiliateId)), { code: "berg", isAgreed: true });
+      yield* change("berg", null);
+      World.isWith(yield* inquiry(Affiliates.staffView(affiliateId)), { code: "berg", isAgreed: false });
     }),
   );
 });

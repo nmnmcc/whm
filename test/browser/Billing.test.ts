@@ -3,14 +3,15 @@ import { assert, layer } from "@effect/vitest";
 import { Array, Effect, String, Struct } from "effect";
 import type { Locator } from "playwright-core";
 
-import { open } from "#demo/Browser";
+import { given, open } from "#demo/Browser";
 import { signIn as enter } from "#demo/Browser";
 import { joao, lena, staffEmail } from "#demo/Sample";
 import { Amount } from "#domain/Amount";
 import { InvoiceId } from "#domain/Ids";
+import { ReceivedPayment } from "#domain/Payments";
 
 import { Installation } from "./installation.ts";
-import { asked, browsers, listenTo, opened, signIn, visitor } from "./person.ts";
+import { asked, browsers, listenTo, obstacles, opened, signIn, visitor } from "./person.ts";
 import { at, services } from "./walk.ts";
 
 layer(services, {
@@ -325,6 +326,61 @@ layer(services, {
         Array.filter(problems, (problem) => !String.includes(problem, "409")),
         [],
       );
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("pay commission to an affiliate, with the reference of what was sent", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const office = yield* open(url);
+      yield* enter(office, "staff", staffEmail);
+      const { staffAffiliates, staffBilling, staffOrders } = office.staff;
+      const [affiliate] = (yield* staffAffiliates.list({ query: { search: "lena" } })).entries;
+      const { id } = yield* Effect.fromNullishOr(affiliate);
+      const terms = { commission: { _tag: "Fixed", amount: Amount.make(5000) }, recurring: false } as const;
+      yield* staffAffiliates.edit({ params: { id }, payload: { code: "lena", terms } });
+      const [order] = (yield* staffOrders.list({ query: { search: joao } })).entries;
+      const bought = yield* Effect.fromNullishOr(order);
+      yield* staffOrders.attribute({
+        params: { id: bought.id },
+        payload: { customerId: affiliate?.customer.id ?? null },
+      });
+      const invoice = yield* Effect.fromNullishOr(bought.invoice);
+      if (invoice.status !== "paid") {
+        yield* staffBilling.addPayment({
+          params: { id: invoice.id },
+          payload: yield* given(ReceivedPayment, {
+            paidOn: bought.placedOn,
+            gateway: "banktransfer",
+            reference: "Transfer 7",
+            amount: bought.total.amount,
+            fee: 0,
+            note: "",
+          }),
+        });
+      }
+      // What still waits for its days to pass is let through one by one.
+      const { entries: earned } = yield* staffAffiliates.commissions({ params: { id }, query: {} });
+      yield* Effect.forEach(earned, (one) => staffAffiliates.approve({ params: { id: one.id } }));
+
+      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
+      yield* signIn(context, url, "staff", staffEmail);
+      const page = yield* opened(context);
+      const problems = listenTo(page);
+      yield* asked(() => page.goto(at("/admin/affiliates"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.getByRole("link", { name: "Pay out", exact: true }).click());
+      const form = page.locator("dialog[open]");
+      yield* asked(() => form.getByRole("heading", { name: "Pay out" }).waitFor());
+      // Somebody without an account at a bank gets credit, unless they were paid in another way.
+      yield* asked(() => form.getByLabel("Payment", { exact: true }).selectOption("elsewhere"));
+      yield* asked(() => form.getByLabel("Reference").fill("PP-7788"));
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => form.getByRole("button", { name: "Pay out €50.00" }).click());
+      yield* asked(() => form.waitFor({ state: "detached" }));
+      yield* asked(() => page.getByRole("link", { name: "Lena Schmidt" }).first().click());
+      yield* asked(() => page.waitForURL("**/admin/affiliates/*"));
+      yield* asked(() => page.getByRole("cell", { name: "PP-7788" }).waitFor());
+      assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );
 

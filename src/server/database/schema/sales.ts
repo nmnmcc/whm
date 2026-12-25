@@ -1673,6 +1673,7 @@ export const payouts = snakeCase.table(
     amount: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
     /** Under which name staff have paid it by themselves. Without one it became credit. */
     reference: text(),
+    paidOn: day().notNull(),
     createdAt: instant()
       .notNull()
       .default(sql`now()`),

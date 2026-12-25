@@ -1,17 +1,18 @@
 /** Customers who bring others, and the commission that they earn. */
-import { Schema } from "effect";
+import { Array, Schema, SchemaIssue } from "effect";
 
 import { Positive } from "./Amount.ts";
 import { CalendarDate } from "./CalendarDate.ts";
 import { Charge } from "./Charge.ts";
 import { Cycle } from "./Cycle.ts";
-import { AffiliateId, CommissionId, CustomerId, PayoutId } from "./Ids.ts";
+import { AffiliateId, CommissionId, CustomerId, PayoutId, ReferralId } from "./Ids.ts";
 import { Money } from "./Money.ts";
-import { OwnPayouts } from "./Payouts.ts";
+import { AccountEnding, OwnPayouts } from "./Payouts.ts";
 import { expects } from "./Problem.ts";
 import * as Rate from "./Rate.ts";
 import { CustomerName, InvoiceName, ServiceName } from "./Reference.ts";
-import { Line, OptionalLine, Slug } from "./Text.ts";
+import { some } from "./Several.ts";
+import { OptionalLine, Slug } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
 
 /**
@@ -175,7 +176,7 @@ export const PayoutEntry = Schema.Struct({
   amount: Money,
   /** Under which it was paid, or nothing if it became credit. */
   reference: Schema.NullOr(Schema.String),
-  createdAt: Schema.DateTimeUtc,
+  paidOn: CalendarDate,
 });
 export type PayoutEntry = typeof PayoutEntry.Type;
 
@@ -188,17 +189,31 @@ export const AffiliateEntry = Schema.Struct({
   code: Schema.String,
   customer: CustomerName,
   visitors: Schema.Int,
+  /** How many customers they have brought. */
+  customers: Schema.Int,
   ...balance,
+  /** Where they have commission sent, or nothing if they have named no account or commission only becomes credit. */
+  account: Schema.NullOr(
+    Schema.Struct({
+      ...AccountEnding.fields,
+      /** Whether a file with SEPA transfers can hold it, as it is an IBAN, the money is euros, and yours has an IBAN too. */
+      isSepa: Schema.Boolean,
+    }),
+  ),
 });
 export type AffiliateEntry = typeof AffiliateEntry.Type;
 
 /** An affiliate as staff see them. */
 export const StaffAffiliateView = Schema.Struct({
   ...AffiliateEntry.fields,
+  /** Whoever follows it and orders was brought by the affiliate. */
+  link: Schema.URLFromString,
   /** What was agreed with them, or else what affiliates earn in general. */
   ...AffiliateTerms.fields,
   /** Whether that was agreed with them, and so holds for every product. */
   isAgreed: Schema.Boolean,
+  /** The next days on which more can be paid out, and how much that is by itself. */
+  ahead: Schema.Array(Schema.Struct({ on: CalendarDate, amount: Money })),
   createdAt: Schema.DateTimeUtc,
 });
 export type StaffAffiliateView = typeof StaffAffiliateView.Type;
@@ -206,18 +221,124 @@ export type StaffAffiliateView = typeof StaffAffiliateView.Type;
 /** The customer who becomes an affiliate. */
 export const NewAffiliate = Schema.Struct({ customerId: CustomerId });
 
+/** Whether what can be paid out has reached the least that is. */
+export const AffiliateStanding = Schema.Literals(["reached", "below"]);
+export type AffiliateStanding = typeof AffiliateStanding.Type;
+
 export const AffiliateFilter = Schema.Struct({
   /** Part of a code or of the name of a customer. */
   search: Schema.optionalKey(OptionalLine),
+  standing: Schema.optionalKey(AffiliateStanding),
   before: Schema.optionalKey(AffiliateId),
 });
 export type AffiliateFilter = typeof AffiliateFilter.Type;
 
-/** How staff pay an affiliate. */
-export const Settlement = Schema.TaggedUnion({
-  /** All that can be paid out becomes credit. */
-  Credit: {},
-  /** Staff have paid an amount by themselves, under this reference. */
-  External: { amount: Positive, reference: Line },
+/** What an affiliate has with you: the code of their link, and what they earn. */
+export const AffiliateChange = Schema.Struct({
+  ...AffiliateChoice.fields,
+  /** What you agree with them, which is the same for every product, or nothing if they earn what all others do. */
+  terms: Schema.NullOr(AffiliateTerms),
 });
-export type Settlement = typeof Settlement.Type;
+export type AffiliateChange = typeof AffiliateChange.Type;
+
+/** What all affiliates have earned, in one currency. */
+export const AffiliateMoney = Schema.Struct({
+  payable: Money,
+  maturing: Money,
+  /** What was paid out this year. */
+  paidOut: Money,
+  /** What those who were brought have paid this year for what they came for, in their currency. */
+  brought: Money,
+});
+export type AffiliateMoney = typeof AffiliateMoney.Type;
+
+/** The affiliates in figures. */
+export const AffiliateFigures = Schema.Struct({
+  /** Whether anybody can join, and earns anything. */
+  isOn: Schema.Boolean,
+  /** What affiliates earn with whom nothing else was agreed. */
+  commission: Charge,
+  minimum: Money,
+  counts: Schema.Struct({ all: Schema.Int, reached: Schema.Int, below: Schema.Int }),
+  money: Schema.Array(AffiliateMoney),
+});
+export type AffiliateFigures = typeof AffiliateFigures.Type;
+
+/** Something that was bought through an affiliate, with what it has brought them. */
+export const BroughtEntry = Schema.Struct({
+  id: ReferralId,
+  /** Who bought it, and what, unless it was erased with their account. */
+  bought: Schema.NullOr(Schema.Struct({ customer: CustomerName, service: ServiceName })),
+  /** How many payments of it have earned something. */
+  payments: Schema.Int,
+  commission: Money,
+  createdAt: Schema.DateTimeUtc,
+});
+export type BroughtEntry = typeof BroughtEntry.Type;
+
+export const BroughtFilter = Schema.Struct({ before: Schema.optionalKey(ReferralId) });
+export type BroughtFilter = typeof BroughtFilter.Type;
+
+/**
+ * How an affiliate gets their commission: as credit, on the bank account that they have named, or in another way that
+ * you know.
+ */
+export const CommissionWay = Schema.Literals(["credit", "bank", "elsewhere"]);
+export type CommissionWay = typeof CommissionWay.Type;
+
+/** What one affiliate gets. */
+export const CommissionPayout = Schema.Struct({ id: AffiliateId, amount: Positive, way: CommissionWay });
+export type CommissionPayout = typeof CommissionPayout.Type;
+
+/** Commission for several affiliates, which was paid at once. */
+export const CommissionPayouts = Schema.Struct({
+  payouts: Schema.Array(CommissionPayout).check(
+    Schema.isMinLength(1),
+    Schema.isMaxLength(200),
+    Schema.makeFilter((payouts) => Array.dedupe(Array.map(payouts, ({ id }) => id)).length === payouts.length, {
+      expected: "every affiliate once",
+    }),
+  ),
+  /** What stands on the transfers, by which the affiliates find them. What only becomes credit needs none. */
+  reference: OptionalLine,
+  paidOn: CalendarDate,
+}).check(
+  Schema.makeFilter(
+    ({ payouts, reference }) =>
+      reference !== "" ||
+      Array.every(payouts, ({ way }) => way === "credit") || {
+        path: ["reference"],
+        issue: new SchemaIssue.MissingKey(undefined),
+      },
+    { expected: "a reference", problem: { _tag: "Missing" } },
+  ),
+);
+export type CommissionPayouts = typeof CommissionPayouts.Type;
+
+/** Who is to get a transfer, for a file that the bank takes or a spreadsheet, and what it says. */
+export const TransferFile = Schema.Struct({
+  affiliates: some(AffiliateId),
+  /** How much each of them gets, in the same order. */
+  amounts: Schema.Array(Positive),
+  /** What stands on the transfers. */
+  reference: OptionalLine,
+  /** The day on which the bank is to send them. */
+  paidOn: CalendarDate,
+}).check(
+  Schema.makeFilter(({ affiliates, amounts }) => affiliates.length === amounts.length, {
+    expected: "an amount for each affiliate",
+  }),
+);
+export type TransferFile = typeof TransferFile.Type;
+
+/** The columns of the table with what is to be sent. */
+export const TransferColumn = Schema.Literals([
+  "holder",
+  "bankAccount",
+  "bic",
+  "amount",
+  "currency",
+  "day",
+  "reference",
+]);
+export type TransferColumn = typeof TransferColumn.Type;

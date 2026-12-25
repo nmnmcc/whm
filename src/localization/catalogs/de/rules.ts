@@ -245,6 +245,7 @@ export const rule: Messages["rule"] = {
   payout_to_bank_disabled: "Keine Auszahlung auf Bankkonten",
   payout_without_account: "Bankkonto fehlt",
   payout_not_waiting: "Auszahlung bereits bearbeitet",
+  transfers_not_sepa: "SEPA nur für Euro von IBAN zu IBAN",
   note_not_yours: "Notiz einer anderen Person; nur lesbar",
   permission_not_yours: "Recht in der eigenen Rolle nicht enthalten",
   copies_not_yours: "Kein Recht, den Inhalt dieser E-Mails zu sehen",

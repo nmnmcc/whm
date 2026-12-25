@@ -1,21 +1,26 @@
 /** The affiliates, for staff. */
-import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
+import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 
 import {
+  AffiliateChange,
   AffiliateEntry,
+  AffiliateFigures,
   AffiliateFilter,
-  AffiliateTerms,
-  NewAffiliate,
+  BroughtEntry,
+  BroughtFilter,
   CommissionFilter,
+  CommissionPayouts,
+  NewAffiliate,
   PayoutEntry,
   PayoutFilter,
-  Settlement,
   StaffAffiliateView,
   StaffCommissionEntry,
+  TransferFile,
 } from "../Affiliates.ts";
 import { NotFound, Refused } from "../Errors.ts";
 import { AffiliateId, CommissionId } from "../Ids.ts";
 import { Page } from "../Page.ts";
+import { Refusals } from "../Several.ts";
 import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
 const error = [Refused, NotFound];
@@ -26,6 +31,32 @@ export class StaffAffiliatesApi extends HttpApiGroup.make("staffAffiliates")
   .add(
     /** The affiliates, the newest first. */
     HttpApiEndpoint.get("list", "/affiliates", { query: AffiliateFilter, success: Page(AffiliateEntry), error }),
+    /** What all affiliates have earned together, and how many have enough to be paid. */
+    HttpApiEndpoint.get("figures", "/affiliates/figures", { success: AffiliateFigures, error }),
+    /**
+     * Pays commission to several affiliates at once. What becomes credit is there immediately; everything else you have
+     * paid yourself, and this notes it. Those who get credit or a transfer to their account are told by mail. Answers
+     * those who were left as they are, and why.
+     */
+    HttpApiEndpoint.post("pay", "/affiliates/payouts", {
+      payload: CommissionPayouts,
+      success: Refusals(AffiliateId),
+      error,
+    }).annotate(NeedsOfStaff, "billing.change"),
+    /**
+     * Commission of some affiliates as SEPA transfers from your account to the ones that they have named. Banks take the file as an order (ISO 20022, pain.001.001.09).
+     */
+    HttpApiEndpoint.get("transfers", "/affiliates/transfers/sepa", {
+      query: TransferFile,
+      success: HttpApiSchema.StreamUint8Array({ contentType: "application/xml" }),
+      error,
+    }),
+    /** The same transfers as a table for a spreadsheet, in any currency and to any account. */
+    HttpApiEndpoint.get("transfersTable", "/affiliates/transfers/table", {
+      query: TransferFile,
+      success: HttpApiSchema.StreamUint8Array({ contentType: "text/csv" }),
+      error,
+    }),
     /** Makes a customer an affiliate, as they can do by themselves, so that staff can say who brought an order. */
     HttpApiEndpoint.post("enrol", "/affiliates", { payload: NewAffiliate, success: AffiliateId, error }).annotate(
       NeedsOfStaff,
@@ -33,16 +64,18 @@ export class StaffAffiliatesApi extends HttpApiGroup.make("staffAffiliates")
     ),
     /** An affiliate: what they get, and what they have earned. */
     HttpApiEndpoint.get("get", "/affiliates/:id", { params, success: StaffAffiliateView, error }),
-    /** Agrees with an affiliate on what they get, which is the same for every product. */
-    HttpApiEndpoint.put("edit", "/affiliates/:id", { params, payload: AffiliateTerms, error }).annotate(
+    /** Changes the code of the link of an affiliate, or what they get. */
+    HttpApiEndpoint.put("edit", "/affiliates/:id", { params, payload: AffiliateChange, error }).annotate(
       NeedsOfStaff,
       "billing.change",
     ),
-    /** Ends what was agreed with an affiliate, who gets from then on what all others do. */
-    HttpApiEndpoint.delete("disagree", "/affiliates/:id/terms", { params, error }).annotate(
-      NeedsOfStaff,
-      "billing.change",
-    ),
+    /** What was bought through an affiliate, the latest first. */
+    HttpApiEndpoint.get("brought", "/affiliates/:id/referrals", {
+      params,
+      query: BroughtFilter,
+      success: Page(BroughtEntry),
+      error,
+    }),
     /** What an affiliate has earned, the newest first. */
     HttpApiEndpoint.get("commissions", "/affiliates/:id/commissions", {
       params,
@@ -67,11 +100,6 @@ export class StaffAffiliatesApi extends HttpApiGroup.make("staffAffiliates")
       success: Page(PayoutEntry),
       error,
     }),
-    /** Turns what an affiliate has earned into credit, or notes what staff have paid them otherwise. */
-    HttpApiEndpoint.post("settle", "/affiliates/:id/payouts", { params, payload: Settlement, error }).annotate(
-      NeedsOfStaff,
-      "billing.change",
-    ),
   )
   .annotate(AreaOfStaff, "billing")
   .middleware(StaffAccess)

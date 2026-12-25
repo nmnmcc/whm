@@ -2044,14 +2044,18 @@ before you send it. Nothing is ordered before the quote is accepted, and the ser
 
 ## Affiliates
 
-With **Affiliate program** on, customers can get a link of their own, or staff make them affiliates through the [API](api.md). When someone orders through it, they earn a
-**Commission**: a share of the price without taxes or a fixed amount, for the first payment of each service, or for renewals too
-if you allow it. What you agree with an affiliate on their page holds for all that they bring. For all others, a product can have
-a commission of its own or none, as there is less left of a certificate than of a server. The [API](api.md) sets it, and the
-page has no field for it yet. What the settings say is for the rest, and changes for all of them at once. A commission can be paid out after the **Waiting period**. Staff pay it out, as credit or by
-themselves, and note it, and affiliates turn it into credit or [have it sent to their bank
-account](#payouts-to-a-bank-account), from the **Minimum payout** on. Nobody earns by their own orders, whichever of their accounts they are for. At the beginning of a month
-each affiliate gets a mail with what the last one has brought: what was ordered, earned and paid out. Who had none of it gets no mail.
+With **Affiliate program** on, customers can get a link of their own, or staff make them affiliates with **New affiliate**
+in **Customers → Affiliates**. When someone orders through it, they earn a **Commission**: a share of the price without
+taxes or a fixed amount, for the first payment of each service, or for renewals too if you allow it. What you agree with an
+affiliate with **Edit** on their page holds for all that they bring from the next payment on, and the code of their link can
+be changed there as well. For all others, a product can have a commission of its own or none, as there is less left of a
+certificate than of a server. The [API](api.md) sets it, and the page has no field for it yet. What the settings say is for
+the rest, and changes for all of them at once. Nobody earns by their own orders, whichever of their accounts they are for.
+
+A commission can be paid out after the **Waiting period**, from the **Minimum payout** on. Affiliates turn it into credit or
+[have it sent to their bank account](#payouts-to-a-bank-account), or [staff pay it](#paying-commissions). At the beginning of
+a month each affiliate gets a mail with what the last one has brought: what was ordered, earned and paid out. Who had none
+of it gets no mail.
 
 Whoever has not joined sees on the page **Affiliate program** what each product earns, and by which conditions, and chooses
 the code of the link when joining. It can be changed later, and then the old link leads nowhere any more. The link leads to
@@ -2075,3 +2079,21 @@ Staff can also take a commission back with **Take back**, or end its waiting wit
 If an order came without the link, staff can say on its page under **Affiliate** who has brought it. The affiliate then gets
 the commission as if the link had been used, also for what is paid already. An affiliate who is taken off an order loses the
 commissions for it. If one was paid out already, their next commissions make up for it.
+
+### Paying commissions
+
+**Customers → Affiliates** says how much can be paid out now, what is still waiting, and what was paid out this year. The
+view **Minimum reached** has everyone who can be paid. **Pay out** there pays them all, and after you have chosen some of
+them it pays those. Each gets it in a way of their own:
+
+| Payment       | What happens                                                                                           |
+| ------------- | ------------------------------------------------------------------------------------------------------ |
+| Credit        | It becomes credit at once, and a mail says so                                                          |
+| Bank transfer | You send it to the account that the affiliate has named, and wsctl notes it and tells them             |
+| Already paid  | You have paid it in another way, such as at a payment provider. wsctl only notes it, and sends no mail |
+
+wsctl moves no money itself. For the transfers the form has a file with exactly the amounts that it shows, before you book
+them: a **SEPA file** (pain.001) for the online banking, if all of them are in euros and all accounts, yours in the settings
+included, have an IBAN, and otherwise a **Table of transfers**. The reference and the day that you enter stand in the file,
+on the page of the affiliate, and in the mail. Whoever cannot be paid any more, such as because they have turned it into
+credit meanwhile, stays in the list with the reason, and the others are paid.
