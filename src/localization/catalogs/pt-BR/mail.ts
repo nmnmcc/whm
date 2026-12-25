@@ -205,7 +205,7 @@ export const mail: Messages["mail"] = {
     NewSignIn: {
       subject: "Novo acesso à {{company}}",
       body: letter(
-        "Alguém entrou em seu nome na {{company}} com um navegador que você ainda não tinha usado lá.",
+        "Alguém entrou em seu nome na {{company}} com um navegador que você ainda não tinha usado lá, ou não usou mais desde que todas as suas sessões foram encerradas.",
         "Horário: {{at}}\nDispositivo: {{device}}\nEndereço de rede: {{origin}}",
         "Se foi você, não é preciso fazer nada. Se não foi, escolha imediatamente uma nova senha e saia de todos os outros lugares:\n{{link}}",
       ),

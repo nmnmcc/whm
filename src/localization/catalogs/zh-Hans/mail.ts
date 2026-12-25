@@ -205,7 +205,7 @@ export const mail: Messages["mail"] = {
     NewSignIn: {
       subject: "{{company}} 有新的登录",
       body: letter(
-        "有人使用您此前未在 {{company}} 用过的浏览器，以您的名义登录。",
+        "有人使用您此前未在 {{company}} 用过、或自所有位置退出登录以来尚未用过的浏览器，以您的名义登录。",
         "时间：{{at}}\n设备：{{device}}\n网络地址：{{origin}}",
         "如果是您本人，则无需任何操作。如果不是，请立即设置新密码，并在其他所有位置退出登录：\n{{link}}",
       ),
