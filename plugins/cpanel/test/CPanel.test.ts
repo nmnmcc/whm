@@ -1,7 +1,7 @@
 import { assert, layer } from "@effect/vitest";
 import { Domain, type Panel } from "@nmnmcc/wsctl/plugin";
 import { database, failureOf, Panels, type Reply } from "@nmnmcc/wsctl/plugin/testing";
-import { Effect, Option, Redacted, Schema, String } from "effect";
+import { Array, Effect, Option, Redacted, Schema, String } from "effect";
 
 import { cpanel } from "../src/CPanel.ts";
 
@@ -54,6 +54,14 @@ const open = (answers: Readonly<Record<string, Reply>>, settings: Schema.Json = 
     return { calls, panel: yield* driver.open(server, settings) };
   });
 
+/** What an account is made with of the language that it is to have. */
+const saidOf = (language: Domain.Language) =>
+  Effect.gen(function* () {
+    const { calls, panel } = yield* open({ createacct: accepted() });
+    yield* panel.create({ ...account, owner: { ...account.owner, language } });
+    return Array.map(yield* calls, ([, parameters]) => parameters["language"]);
+  });
+
 layer(database())("cPanel", (it) => {
   it.effect("signs in with a token, at the usual port, to a server with a valid certificate", () =>
     Effect.gen(function* () {
@@ -91,6 +99,13 @@ layer(database())("cPanel", (it) => {
     }),
   );
 
+  it.effect("tells the language of the account, if cPanel brings it along", () =>
+    Effect.gen(function* () {
+      assert.deepStrictEqual(yield* saidOf("ja"), ["ja"]);
+      assert.deepStrictEqual(yield* saidOf("fr"), [undefined]);
+    }),
+  );
+
   it.effect("creates an account", () =>
     Effect.gen(function* () {
       const { calls, panel } = yield* open({ createacct: accepted() });
@@ -104,6 +119,7 @@ layer(database())("cPanel", (it) => {
             password: "s3cret&=x",
             plan: "reseller_basic",
             contactemail: "jo@example.org",
+            language: "en",
           },
         ],
       ]);

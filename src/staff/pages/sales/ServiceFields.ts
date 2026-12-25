@@ -9,7 +9,7 @@ import type { Wording } from "#components/Words";
 import { Cycle, isRecurring } from "#domain/Cycle";
 import type { Currency } from "#domain/Money";
 import { noNumber } from "#domain/Problem";
-import type { ServiceEdit, ServicePlaces } from "#domain/Services";
+import type { AccountChoices, ServiceEdit, ServicePlaces } from "#domain/Services";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { queries } from "../../Client.ts";
@@ -66,6 +66,71 @@ const BillingFields = <M, Whole extends object>(
     nextDue: recurring !== null && fields.day(Form.at(recurring, "nextDue"), { label: sales.nextDue }),
     completesOn:
       recurring !== null && fields.optionalDay(Form.at(recurring, "completesOn"), { label: own.completesOn }),
+  };
+};
+
+/** Where an account is to be made, and with which package. */
+interface AccountPlace {
+  readonly serverId: string | null;
+  readonly packageName: string | null;
+}
+
+/** The fields for that. They belong together, as each server has packages of its own. */
+export const AccountPlaceFields = <M, Whole extends object>(
+  { catalog, titles }: StaffTexts,
+  fields: Fields.Fields<M, Whole>,
+  {
+    account,
+    cell,
+    next,
+    none,
+    servers,
+  }: {
+    readonly cell: Form.Cell<AccountPlace, Whole>;
+    /** The servers with the panel of its product. */
+    readonly servers: ServicePlaces["servers"];
+    readonly account: AccountChoices | null;
+    /** The server that is taken if none is chosen, as far as that is known. */
+    readonly next: string | null;
+    /** What it is called to choose none. */
+    readonly none: string;
+  },
+) => {
+  const { packageName, serverId } = cell.value;
+  const packagesAt = (id: string | null) => {
+    const place = id ?? next;
+    return Array.dedupe(
+      Array.flatMap(servers, (server) => (place === null || server.id === place ? server.packages : [])),
+    );
+  };
+  return {
+    server: fields.optionalSelect(
+      {
+        ...Form.at(cell, "serverId"),
+        // What the other server does not have cannot stay.
+        set: (chosen) =>
+          cell.set({
+            serverId: chosen,
+            packageName: Array.findFirst(packagesAt(chosen), (name) => name === packageName).pipe(Option.getOrNull),
+          }),
+      },
+      {
+        label: titles.Server,
+        none,
+        options: Array.map(servers, ({ id, isOpen, name }) => ({ value: id, label: name, isOff: !isOpen })),
+      },
+    ),
+    /** Nothing at a panel without packages. */
+    packageName:
+      account !== null &&
+      account.usualPackage !== null &&
+      fields.optionalSelect(Form.at(cell, "packageName"), {
+        label: catalog.packages.package,
+        none: account.usualPackage || "–",
+        options: Array.flatMap(packagesAt(serverId), (name) =>
+          name === account.usualPackage ? [] : [{ value: name, label: name }],
+        ),
+      }),
   };
 };
 

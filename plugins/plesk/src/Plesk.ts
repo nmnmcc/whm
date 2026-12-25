@@ -8,7 +8,7 @@
  * counts, so they are written here in that order.
  */
 import { type Domain, Xml as Elements, Failure, Http, Panel, Setting } from "@nmnmcc/wsctl/plugin";
-import { Array, Effect, Option, pipe, Predicate, Record, Redacted, Schema, String } from "effect";
+import { Array, Effect, Option, pipe, Predicate, Record, Redacted, Schema, String, Struct } from "effect";
 import { Base64, type Xml } from "effect/encoding";
 import { HttpClientRequest } from "effect/http";
 
@@ -32,6 +32,7 @@ const locales: Readonly<Record<Domain.Language, string>> = {
   fr: "fr-FR",
   "pt-BR": "pt-BR",
 };
+const spoken = Struct.keys(locales);
 
 const active = "0";
 const beingSaved = "4";
@@ -532,6 +533,7 @@ export const plesk = Panel.make({
   // The name is also that of a user of the system.
   usernameLength: 16,
   plan: "plan",
+  languages: spoken,
   options: ["plan", Panel.addonPrefix],
   driver: Effect.map(Http.Http, (http) => ({
     test: (server) =>

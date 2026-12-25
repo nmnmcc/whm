@@ -14,7 +14,6 @@ import { Button, LinkButton } from "#components/Button";
 import { explain, Failure } from "#components/Failure";
 import { Front } from "#components/Front";
 import { Loaded, LoadedPage } from "#components/Loaded";
-import { Menu, MenuButton, MenuPart } from "#components/Menu";
 import * as More from "#components/More";
 import { Page } from "#components/Page";
 import { Detail, Figures, Head, Part } from "#components/Record";
@@ -26,7 +25,7 @@ import { Words } from "#components/Words";
 import { BlockInput } from "#domain/Blocks";
 import { OrderId } from "#domain/Ids";
 import { networkOfVisitor } from "#domain/Network";
-import { type Acceptance, paymentOf, StaffOrderFilter, type StaffOrderView, WithdrawnStatus } from "#domain/Orders";
+import { paymentOf, StaffOrderFilter, type StaffOrderView, WithdrawnStatus } from "#domain/Orders";
 import { moduleName, paymentName } from "#localization/Cells";
 
 import { commands, outside, queries } from "../../Client.ts";
@@ -39,9 +38,10 @@ import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { ListWatched, watchEntryOf, watching, WatchRecord } from "../../Watch.ts";
 import { RetrySomeButton } from "../logs/Retry.ts";
+import { AcceptOrder } from "./Accepting.ts";
 import { LabelTag } from "./Labels.ts";
 import { OrderCourse } from "./OrderCourse.ts";
-import { AcceptOrder, Ending, OrderForms } from "./OrderForms.ts";
+import { Ending, OrderForms } from "./OrderForms.ts";
 import { Checks, Items, StateBadge } from "./OrderParts.ts";
 
 const group = "staffOrders";
@@ -103,7 +103,7 @@ const VisitorMenu = More.make("VisitorMenu", BlockInput, {
 });
 
 const Message = UiSchema.TaggedEnum({
-  Accepted: { isEverything: Schema.Boolean },
+  Accepted: {},
   Began: { form: OrderForm },
   Turned: { to: Schema.Literals(["next", "previous"]) },
   Done: { id: OrderId, number: Schema.String, ...Ending.fields },
@@ -115,18 +115,6 @@ const Message = UiSchema.TaggedEnum({
 });
 
 const { Order: address, Orders: list } = Router.navigable(StaffRoute);
-
-/** Accepts an order with everything in it, whether its time has come or not. */
-const everything = ({ waiting }: StaffOrderView): Acceptance => ({
-  services: Array.map(waiting.services, ({ id, server, username }) => ({
-    id,
-    isSetUp: true,
-    isWelcomed: true,
-    serverId: server?.id ?? null,
-    username,
-  })),
-  domains: Array.map(waiting.domains, ({ id, registrar }) => ({ id, isOrdered: true, registrar })),
-});
 
 const waitingIn = ({ waiting }: StaffOrderView) => [...waiting.services, ...waiting.domains];
 
@@ -207,15 +195,12 @@ export const OrderWork = Html.component({
         ).pipe(Command.asNoop);
       };
 
-      const accept = (isEverything: boolean) => {
+      const accept = () => {
         if (!isWaiting || model.isUnderway) return model;
         const { number } = order;
-        const begins = Array.some(waitingIn(order), ({ waitsFor }) => isEverything || waitsFor === "acceptance");
+        const begins = Array.some(waitingIn(order), ({ waitsFor }) => waitsFor === "acceptance");
         return $.set({ ...model, isUnderway: true }).run(
-          AcceptOrder.make({
-            params: { id: order.id },
-            payload: isEverything ? everything(order) : { services: [], domains: [] },
-          }).pipe(
+          AcceptOrder.make({ params: { id: order.id }, payload: { services: [], domains: [] } }).pipe(
             Command.match({
               onSuccess: () => Message.Done({ id: order.id, number, deed: "accepted", isUndoable: !begins }),
               onFailure: (failure) => Message.Failed({ failure }),
@@ -225,7 +210,7 @@ export const OrderWork = Html.component({
       };
 
       return Message.match(message, {
-        Accepted: ({ isEverything }) => accept(isEverything),
+        Accepted: () => accept(),
         Began: ({ form }) => (isWaiting ? $.run(put(form)) : model),
         Turned: ({ to }) => (queue === null || queue[to] === null ? model : $.run(goTo(queue[to]))),
         Done: ({ deed, id: done, isUndoable, number }) => {
@@ -262,7 +247,7 @@ export const OrderWork = Html.component({
     subscriptions: ({ props: { queue } }) => [
       undone(toast, () => Message.TookBack()),
       HtmlSubscription.shortcuts([
-        { key: "a", message: Message.Accepted({ isEverything: false }) },
+        { key: "a", message: Message.Accepted() },
         { key: "r", message: Message.Began({ form: "refuse" }) },
         ...(queue === null
           ? []
@@ -293,46 +278,7 @@ export const OrderWork = Html.component({
           : StaffRoute.Orders.href({ search: { ...queue.search, open: id, ...search } });
       };
 
-      const accepting = (order: StaffOrderView) => {
-        const waiting = waitingIn(order);
-        const ways = h.id("ways");
-        const looks = { label: orders.deeds.accept, onPress: Message.Accepted({ isEverything: false }) };
-        return h.div
-          .key("accept")
-          .attrs({ role: "group", "aria-label": own.accept, "aria-keyshortcuts": "a" })
-          .children(
-            Array.isReadonlyArrayEmpty(waiting)
-              ? Button(h, { ...looks, look: "main" })
-              : h.div.class("split").children(
-                  Button(h, { ...looks, look: "main" }),
-                  Menu(h, {
-                    props: { id: ways, label: own.ways.title, icon: "down" },
-                    slots: {
-                      button: null,
-                      entries: MenuPart(
-                        h,
-                        null,
-                        Array.some(waiting, ({ waitsFor }) => waitsFor !== "acceptance") &&
-                          MenuButton(h, {
-                            menu: ways,
-                            label: own.ways.everything,
-                            icon: "check",
-                            onPress: Message.Accepted({ isEverything: true }),
-                          }),
-                        MenuButton(h, {
-                          menu: ways,
-                          label: own.ways.choose,
-                          icon: "settings",
-                          onPress: Message.Began({ form: "accept" }),
-                        }),
-                      ),
-                    },
-                  }),
-                ),
-          );
-      };
-
-      const more = ({ domains, number, services, status }: StaffOrderView) =>
+      const more = ({ domains, number, services, status, waiting }: StaffOrderView) =>
         OrderMenu(h, {
           props: {
             subject: {
@@ -340,6 +286,13 @@ export const OrderWork = Html.component({
               onward: StaffRoute.Orders.href({ search: showing(queue, queue?.next ?? queue?.previous ?? null) }),
             },
             entries: [
+              mayChange &&
+                status === "pending" &&
+                waiting.services.length + waiting.domains.length > 0 && {
+                  label: own.choose,
+                  icon: "settings",
+                  href: at("accept"),
+                },
               mayChange && status === "active" && { label: own.cancel, icon: "close", href: at("refuse"), isBad: true },
               mayChange && { label: own.label, icon: "coupon", href: at("label") },
               watchEntryOf(texts, h.queries.watched, id),
@@ -482,7 +435,11 @@ export const OrderWork = Html.component({
           .class("row")
           .children(StateBadge(h, h.reads, order.state), queue !== null && LabelTag(h, order.label)),
         actions: [
-          mayChange && order.status === "pending" && accepting(order),
+          mayChange &&
+            order.status === "pending" &&
+            Button(h, { label: orders.deeds.accept, look: "main", onPress: Message.Accepted() })
+              .key("accept")
+              .attr("aria-keyshortcuts", "a"),
           again(order),
           mayChange &&
             order.status === "pending" &&

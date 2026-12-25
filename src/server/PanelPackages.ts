@@ -1,5 +1,5 @@
 /** What the packages hold that products are set up with, as the panels of the servers last told. */
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, type SQLWrapper } from "drizzle-orm";
 import { Array, Effect, Option, pipe, Predicate, Record, Schema, Struct } from "effect";
 
 import type { ProductGroupId, ProductId, ServerId } from "#domain/Ids";
@@ -37,6 +37,10 @@ export const keep = Effect.fn("PanelPackages.keep")(function* (
   }
 });
 
+/** How many services a server has, of which each takes some of its room. */
+export const accountsAt = (read: Database["Service"]["read"], serverId: SQLWrapper) =>
+  read.$count(services, and(eq(services.serverId, serverId), inArray(services.status, OpenServiceStatus.literals)));
+
 /** The servers on which something can be set up, each with how full it is and what it last told of its packages. */
 export const all = Effect.gen(function* () {
   const { read } = yield* Database;
@@ -45,8 +49,7 @@ export const all = Effect.gen(function* () {
     where: { module: { in: Array.map(panels, Struct.get("name")) }, disabled: false },
     columns: { id: true, name: true, module: true, groupName: true, maxAccounts: true },
     extras: {
-      accounts: ({ id }) =>
-        read.$count(services, and(eq(services.serverId, id), inArray(services.status, OpenServiceStatus.literals))),
+      accounts: ({ id }) => accountsAt(read, id),
     },
     with: { packages: { columns: { name: true, limits: true }, orderBy: { name: "asc" } } },
     orderBy: { name: "asc", id: "asc" },

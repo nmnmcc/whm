@@ -63,7 +63,7 @@ layer(World.layer, { buildPerTest: true })("Work by hand", (test) => {
       const { read } = yield* Database;
       const server = yield* known(read.query.servers.findFirst());
       const { id } = yield* known(read.query.services.findFirst({ where: { orderId: order.id } }));
-      const services = [{ id, serverId: server.id, username: "", isSetUp: false, isWelcomed: false }];
+      const services = [{ ...World.asUsual, id, serverId: server.id, waitsFor: "staff" as const, isWelcomed: false }];
       yield* World.onAccount(customerId, Acceptance.accept(order.id, { services, domains: [] }));
       yield* operation(Orders.withOwnerOf(order.id)(Withdrawals.withdraw(order.id, { endsRunning: false })));
       yield* World.work;

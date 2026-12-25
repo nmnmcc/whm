@@ -2263,7 +2263,10 @@ section:has(> .row-apart > h2) section > .chart > figcaption {
     --last: end;
     --rest: hidden;
     --rest-size: 0;
-    --rest-type: 0;
+
+    & > li:not(:first-child, :last-child) > .chart-link {
+      font-size: 0;
+    }
   }
   @container chart (width < 45rem) {
     & > ol:has(> :nth-child(5)) {
@@ -2271,7 +2274,10 @@ section:has(> .row-apart > h2) section > .chart > figcaption {
       --last: end;
       --rest: hidden;
       --rest-size: 0;
-      --rest-type: 0;
+
+      & > li:not(:first-child, :last-child) > .chart-link {
+        font-size: 0;
+      }
     }
   }
   & li {
@@ -2334,7 +2340,6 @@ section:has(> .row-apart > h2) section > .chart > figcaption {
   }
   & li:not(:first-child, :last-child) .chart-link {
     inline-size: auto;
-    font-size: var(--rest-type, var(--size-14));
   }
   & li:first-child .chart-link {
     justify-content: var(--first, center);
