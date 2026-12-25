@@ -428,6 +428,7 @@ export type Hue = typeof Hue.Type;
 /** What a message is about. Contacts choose by kind what they get copies of. */
 export const MailKind = Schema.Literals([
   "general",
+  "signIn",
   "invoice",
   "product",
   "domain",
@@ -438,7 +439,7 @@ export const MailKind = Schema.Literals([
 ]);
 export type MailKind = typeof MailKind.Type;
 
-/** The kinds of mail about an account. Those about how someone signs in always go to that person. */
+/** The kinds of mail about an account. Those about how someone signs in go to that person, and to nobody else. */
 export const AccountMailKind = MailKind.pick([
   "general",
   "invoice",
@@ -449,6 +450,18 @@ export const AccountMailKind = MailKind.pick([
   "affiliate",
 ]);
 export type AccountMailKind = typeof AccountMailKind.Type;
+
+/** The kinds of mail that somebody finds in an account: those about it, and those about how they sign in themselves. */
+export const OwnMailKind = MailKind.pick([...AccountMailKind.literals, "signIn"]);
+export type OwnMailKind = typeof OwnMailKind.Type;
+
+/** How many mails with news and offers somebody wants. */
+export const NewsChoice = Schema.Literals(["all", "quarterly", "none"]);
+export type NewsChoice = typeof NewsChoice.Type;
+
+/** Who sees a file of an account: only staff, or the customer as well, who may have to sign it. */
+export const FileStanding = Schema.Literals(["internal", "shared", "to_sign", "signed"]);
+export type FileStanding = typeof FileStanding.Type;
 
 /** Who can make an account. */
 export const RegistrationMode = Schema.Literals(["open", "order", "closed"]);

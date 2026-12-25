@@ -1709,7 +1709,7 @@ export const newcomer = {
   taxId: "",
   language: "en",
   timeZone: "Europe/London",
-  marketing: false,
+  marketing: "none",
   currency: usd,
 } as const satisfies Omit<SigningUp, "key">;
 

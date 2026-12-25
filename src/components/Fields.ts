@@ -323,7 +323,7 @@ export const of = <M, Whole extends object>(
   const chosenIn = (enclosures: Form.Cell<Enclosures, Whole>) => {
     const { files: added, limits } = enclosures.value;
     const chosen = Form.at(enclosures, "files");
-    const tooMany = said(problemOfAll(added, limits));
+    const problem = said(problemOfAll(added, limits) ?? form.ownProblem(chosen.path));
     const problems = Array.map(added, (file) => said(problemOf(file, limits)));
     return h.div.class("stack").children(
       h.ul.class("files").children(
@@ -339,7 +339,7 @@ export const of = <M, Whole extends object>(
             ),
         ),
       ),
-      tooMany !== undefined && h.p.class("field-problem").attr("role", "alert").children(tooMany),
+      problem !== undefined && h.p.class("field-problem").attr("role", "alert").children(problem),
     );
   };
 

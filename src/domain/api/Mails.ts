@@ -5,20 +5,34 @@ import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 import { NotFound, Refused, TooMany, Unauthorized } from "../Errors.ts";
 import { FollowerInput, Following, FollowingInput, IssueFollowing } from "../Following.ts";
 import { EmailLogId, NetworkIssueId } from "../Ids.ts";
-import { MailEntry, MailFilter, MailView } from "../Mail.ts";
+import { MailEntry, MailFilter, MailSummary, MailView } from "../Mail.ts";
+import { NewsInput, Subscription } from "../News.ts";
 import { Page } from "../Page.ts";
 import { AreaOfCustomer, CustomerAccess, NeedsOfCustomer, VisitorAccess } from "./Access.ts";
 
 const error = [Refused, NotFound];
 const issue = { id: NetworkIssueId };
 
-/** The mails that the people of an account got. They tell of everything in it, so only the owner reads them. */
+/**
+ * The mails that the people of an account got, and those about how whoever is signed in does so. The first tell of
+ * everything in the account, so only the owner reads them, and whom the owner lets.
+ */
 export class OwnMailsApi extends HttpApiGroup.make("ownMails")
   .add(
     /** The mails that went to people of the account, each of them once, the newest first. */
     HttpApiEndpoint.get("list", "/mails", { query: MailFilter, success: Page(MailEntry), error }),
+    /** How many of these mails there are of each kind, in which years they were sent, and to whom. */
+    HttpApiEndpoint.get("summary", "/mails/summary", { success: MailSummary, error }),
     /** A mail that went to the account, as it was sent. */
     HttpApiEndpoint.get("get", "/mails/:id", { params: { id: EmailLogId }, success: MailView, error }),
+    /**
+     * Sends a mail once more as it was written, to those who get mails of its kind now. One that was for somebody in
+     * particular goes to the owner of the account.
+     */
+    HttpApiEndpoint.post("repeat", "/mails/:id/repetitions", {
+      params: { id: EmailLogId },
+      error: [...error, TooMany],
+    }).annotate(NeedsOfCustomer, "mails"),
   )
   .annotate(AreaOfCustomer, "mails")
   .middleware(CustomerAccess) {}
@@ -54,6 +68,16 @@ export class NewsApi extends HttpApiGroup.make("news")
     HttpApiEndpoint.get("showUnsubscribe", "/unsubscribe/:token", { params: token, success: HttpApiSchema.Empty(302) }),
     /** Sends somebody no more news and offers, or no more mails about the network. The link of a mail is enough for that. */
     HttpApiEndpoint.post("unsubscribe", "/unsubscribe/:token", { params: token, error }),
+    /** What the reader of a mail gets at their address, and may end or choose anew with the link in it. `null` for a wrong link. */
+    HttpApiEndpoint.get("subscription", "/subscriptions/:token", {
+      params: token,
+      success: Schema.NullOr(Subscription),
+    }),
+    /**
+     * Chooses how many mails with news and offers go to the account of the link. An address that the account has no more
+     * can only end them.
+     */
+    HttpApiEndpoint.put("chooseNews", "/subscriptions/:token", { params: token, payload: NewsInput, error }),
     /**
      * Asks an address by mail whether somebody there wants mails about the network without having an account. The answer
      * does not tell whether it gets them already.

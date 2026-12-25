@@ -11,7 +11,8 @@ import type { ContactId, CustomerId } from "#domain/Ids";
 import { Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 
-const { projectFiles, projectMessages, projects, quoteMessages, quotes, ticketReplies, tickets } = tables;
+const { customerFiles, projectFiles, projectMessages, projects, quoteMessages, quotes, ticketReplies, tickets } =
+  tables;
 
 /** What is read of whoever has said something. */
 export const ofAuthor = {
@@ -37,6 +38,7 @@ export const ofOwner = Effect.fnUntraced(function* (customerId: CustomerId) {
   const ownOf = (table: typeof projects | typeof quotes | typeof tickets) =>
     writer.select({ id: table.id }).from(table).where(eq(table.customerId, customerId));
   const said = [
+    { table: customerFiles, isTheirs: and(eq(customerFiles.customerId, customerId), eq(customerFiles.isSent, true)) },
     { table: tickets, isTheirs: eq(tickets.customerId, customerId) },
     {
       table: ticketReplies,

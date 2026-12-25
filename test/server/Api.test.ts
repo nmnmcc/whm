@@ -156,6 +156,8 @@ describe("The contract", () => {
       "invitations.askAnew",
       "news.showUnsubscribe",
       "news.unsubscribe",
+      "news.subscription",
+      "news.chooseNews",
       "news.follow",
       "news.confirmFollowing",
       "guestTickets.departments",
@@ -897,14 +899,22 @@ layer(services, { buildPerTest: true })("The API", (test) => {
 
   test.effect("ends news for programs that read mail, and leads browsers to the page for that", () =>
     Effect.gen(function* () {
-      const { id } = yield* World.addCustomer("Ada", { marketing: true });
-      const path = `/unsubscribe/${yield* tokenOf({ _tag: "Customer", id })}`;
+      const { id } = yield* World.addCustomer("Ada", { marketing: "all" });
+      const token = yield* tokenOf({ _tag: "Customer", id, email: Email.make("ada@example.com") });
+      const path = `/unsubscribe/${token}`;
       const isWanted = Effect.flatMap(Database, ({ read }) =>
-        read.$count(tables.customers, eq(tables.customers.marketing, true)),
+        read.$count(tables.customers, eq(tables.customers.marketing, "all")),
       );
       const shown = yield* send(`/api${path}`);
       assert.deepStrictEqual([shown.status, shown.headers.get("location")], [302, `https://my.example${path}`]);
       assert.strictEqual(yield* isWanted, 1);
+      const choice = `/api/subscriptions/${token}`;
+      const seen = yield* send(choice);
+      assert.deepStrictEqual(yield* Effect.promise(() => seen.json()), {
+        _tag: "News",
+        email: "ada@example.com",
+        choice: "all",
+      });
       const { status } = yield* send(`/api${path}`, {
         method: "POST",
         isProgram: true,

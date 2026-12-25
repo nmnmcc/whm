@@ -133,9 +133,8 @@ export const followUpMails = snakeCase.table(
     /** What it was sent for: a customer, an order, a service, or a service on the day of a renewal. */
     event: text().notNull(),
     mailId: mailId(),
-    sentAt: instant()
-      .notNull()
-      .default(sql`now()`),
+    /** Nothing was sent to whoever had had by then all the news that they wanted. */
+    sentAt: instant().default(sql`now()`),
   },
   (t) => [primaryKey({ columns: [t.followUpId, t.event] }), index().on(t.customerId)],
 );

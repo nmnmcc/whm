@@ -431,7 +431,10 @@ export const activity: Messages["activity"] = (format) => ({
   CreditUseChosen: ({ isAutomatic }) =>
     isAutomatic ? "Credit is used for new invoices" : "Credit is no longer used for new invoices",
   ReceivingChosen: () => "Changed the delivery of invoices",
-  ConsentGiven: ({ words }) => (words === null ? "Agreed to news and offers" : `Agreed to news and offers: “${words}”`),
+  ConsentGiven: ({ choice, words }) => {
+    const said = choice === "all" ? "Agreed to news and offers" : "Agreed to news and offers once per quarter";
+    return words === null ? said : `${said}: “${words}”`;
+  },
   ConsentWithdrawn: () => "Withdrew consent to news and offers",
   EmailChanged: ({ email }) => `Changed the e-mail address to ${email}`,
   EmailChangeRequested: ({ email }) => `Asked to change the e-mail address to ${email}`,

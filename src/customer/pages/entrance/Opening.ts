@@ -69,7 +69,7 @@ export const beginningOf = (
     language: reading.language,
     timeZone: null,
     // Only what somebody ticks themselves is consent.
-    marketing: false,
+    marketing: "none",
     currency: pipe(
       offered(reading.currency),
       Option.orElse(() => offered(region === null ? null : local[region])),
@@ -177,13 +177,20 @@ export const Confirmed = <M>(
     ],
   ]);
 
-/** Whether they want news and offers, if the operator asks for that. */
+/** Whether they want news and offers, if the operator asks for that. How many of them, each mail with some lets them choose. */
 export const ConsentField = <M, Whole extends object>(
   { account: { profile } }: CustomerTexts,
   words: Wording,
   { site: { consent } }: CustomerVisit,
   fields: Fields<M, Whole>,
   account: Cell<OpeningWritten, Whole>,
-) =>
-  consent.isAsked &&
-  fields.checkbox(at(account, "marketing"), { label: words.translate(consent.text) || profile.marketing });
+) => {
+  const { path, set, value } = at(account, "marketing");
+  return (
+    consent.isAsked &&
+    fields.checkbox(
+      { path, value: value !== "none", set: (isWanted) => set(isWanted ? "all" : "none") },
+      { label: words.translate(consent.text) || profile.marketing },
+    )
+  );
+};

@@ -23,7 +23,9 @@ class ChooseNews extends UiHttpApi.CommandService<ChooseNews>()("customer/Choose
   endpoint: "chooseNews",
 }) {}
 
-const NewsSwitch = Toggle.make("NewsSwitch", Schema.Null, (_, isWanted) => ChooseNews.make({ payload: { isWanted } }));
+const NewsSwitch = Toggle.make("NewsSwitch", Schema.Null, (_, isWanted) =>
+  ChooseNews.make({ payload: { choice: isWanted ? "all" : "none" } }),
+);
 
 export const NewsByMail = Html.component({
   name: "NewsByMail",
@@ -47,7 +49,7 @@ export const NewsByMail = Html.component({
             props: {
               subject: null,
               id: "news",
-              isOn: account.value.marketing,
+              isOn: account.value.marketing !== "none",
               isOff: false,
               // The log keeps these words with the consent.
               label: words.translate(visit.site.consent.text) || profile.marketing,

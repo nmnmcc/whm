@@ -163,7 +163,7 @@ layer(Post.layer, { buildPerTest: true })("Mails that come back", (test) => {
       World.isWith(notice ?? {}, { recipient: grace.email, message: "StaffTicket" });
       assert.deepStrictEqual(yield* told, []);
 
-      const { email } = yield* World.addCustomer("Bob", { marketing: true });
+      const { email } = yield* World.addCustomer("Bob", { marketing: "all" });
       const id = yield* operation(
         Campaigns.add({
           name: "Spring",

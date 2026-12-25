@@ -61,6 +61,7 @@ import {
   LiveDomainStatus,
   LiveServiceStatus,
   LockableField,
+  type NewsChoice,
   OpenCustomerStatus,
   ProfilePart,
 } from "#domain/Vocabulary";
@@ -112,17 +113,17 @@ const currencyOf = Effect.fnUntraced(function* (code: CurrencyCode) {
   return found === undefined ? yield* refuse("currency_not_offered") : found.code;
 });
 
-/** Writes down whether someone wants news and offers, for the day on which they ask since when and why. */
+/** Writes down how much of news and offers someone wants, for the day on which they ask since when and why. */
 const noteConsent = Effect.fnUntraced(function* (
   customerId: CustomerId,
-  wants: boolean,
-  wanted: boolean,
+  choice: NewsChoice,
+  before: NewsChoice,
   language: Language,
 ) {
   const { settings } = yield* Office;
-  if (wants === wanted) return;
+  if (choice === before) return;
   const words = find(settings.consentText, [language, settings.language])?.text ?? null;
-  yield* audit(wants ? { _tag: "ConsentGiven", words } : { _tag: "ConsentWithdrawn" }, customerId);
+  yield* audit(choice === "none" ? { _tag: "ConsentWithdrawn" } : { _tag: "ConsentGiven", choice, words }, customerId);
 });
 
 const insert = Effect.fnUntraced(function* (
@@ -142,7 +143,7 @@ const insert = Effect.fnUntraced(function* (
   );
   yield* CustomFields.answer({ _tag: "Customer", customerId: id }, answers, asking);
   yield* audit({ _tag: "AccountCreated" }, id);
-  yield* noteConsent(id, values.marketing, false, values.language);
+  yield* noteConsent(id, values.marketing, "none", values.language);
   yield* TaxIds.order({ id, taxId: values.taxId ?? "", confirmedTaxId: null });
   return id;
 });
@@ -312,11 +313,11 @@ export const changeProfile = Effect.fn("Accounts.changeProfile")(function* ({
     : undefined;
 });
 
-/** Begins or ends the news and offers. */
-export const chooseNews = Effect.fn("Accounts.chooseNews")(function* (isWanted: boolean) {
+/** Chooses how many mails with news and offers go to the account. */
+export const chooseNews = Effect.fn("Accounts.chooseNews")(function* (marketing: NewsChoice) {
   const { customer } = yield* Account;
-  yield* update({ marketing: isWanted });
-  yield* noteConsent(customer.id, isWanted, customer.marketing, customer.language);
+  yield* update({ marketing });
+  yield* noteConsent(customer.id, marketing, customer.marketing, customer.language);
 });
 
 /** Has everything about the account go to another address, and tells whoever reads the one before. */

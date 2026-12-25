@@ -164,6 +164,7 @@ export const domainPage = (name: HostName) => linkWithin(() => CustomerRoute.Dom
 export const quotePage = (id: QuoteId) => linkWithin(() => CustomerRoute.Quote.href({ params: { id } }));
 
 /** What customers say about themselves. */
+export const filesPage = linkWithin(() => CustomerRoute.Files.href());
 export const profilePage = linkWithin(() => CustomerRoute.Account.href());
 
 /** Where affiliates see what they have earned. */
@@ -239,6 +240,7 @@ export const staffViewPage = (conditions: ViewConditions) => link(() => addressO
 export const staffTodoPage = (id: TodoId) => link(() => StaffRoute.Todo.href({ params: { id } }));
 export const staffProjectPage = (id: ProjectId) => link(() => StaffRoute.Project.href({ params: { id } }));
 export const staffCustomerPage = (id: CustomerId) => link(() => StaffRoute.Customer.href({ params: { id } }));
+export const staffFilesPage = (id: CustomerId) => link(() => StaffRoute.CustomerFiles.href({ params: { id } }));
 export const staffNotesPage = (id: CustomerId) => link(() => StaffRoute.CustomerNotes.href({ params: { id } }));
 export const staffFindingsPage = link(() => StaffRoute.DomainFindings.href());
 export const staffFailurePage = (id: FailureId) => link(() => StaffRoute.Failure.href({ params: { id } }));

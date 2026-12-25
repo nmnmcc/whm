@@ -12,6 +12,7 @@ import type { CustomerId } from "#domain/Ids";
 import type { Job } from "#domain/Job";
 import type { Language } from "#domain/Language";
 import type { MailPreview } from "#domain/Mailings";
+import type { AccountMatter } from "#domain/Matter";
 import { canWait, isAnswerable, isOpen, kinds, type Message, purposeOf } from "#domain/Message";
 import type { Settings } from "#domain/Settings";
 import { type Delivery, usualDelivery } from "#domain/Templates";
@@ -30,6 +31,7 @@ import { type Enclosure, Enclosures } from "./mail/Enclosures.ts";
 import { concealed, type Facts } from "./mail/Facts.ts";
 import { compose, isAddress } from "./mail/Letter.ts";
 import { Mailer } from "./mail/Mailer.ts";
+import { matterOf } from "./mail/Matters.ts";
 import * as Notices from "./mail/Notices.ts";
 import { readByPeople, type Reader, readersOf } from "./mail/Readers.ts";
 import * as Returns from "./mail/Returns.ts";
@@ -53,9 +55,9 @@ export type Mail = Pick<Extract<Job, { readonly _tag: "Mail" }>, "id" | "message
 type Draft = Omit<Mail, "id">;
 
 /** Who can end the mails to which a message belongs without signing in, and why they get them. */
-const subscriptionTo = ({ message, recipient }: Draft, { customerId }: Reader) => {
+const subscriptionTo = ({ message, recipient }: Draft, { address, customerId }: Reader) => {
   if (message._tag === "Custom" && message.isMarketing && customerId !== null) {
-    return { why: "news", subscriber: { _tag: "Customer", id: customerId } } as const;
+    return { why: "news", subscriber: { _tag: "Customer", id: customerId, email: address } } as const;
   }
   return recipient._tag === "Follower" && message._tag !== "FollowerInvited"
     ? ({ why: "follower", subscriber: recipient } as const)
@@ -141,6 +143,7 @@ interface Work extends Written {
   /** Who gets a copy, and may be seen to get it. */
   readonly copies: ReadonlyArray<Email>;
   readonly enclosures: ReadonlyArray<Enclosure>;
+  readonly matter: AccountMatter | null;
   readonly way: Way;
 }
 
@@ -158,7 +161,10 @@ const senderOf = (
  * mail server takes the mail, and a ticket can become part of another one. Once it is found, it stays until the log has
  * the mail. Nothing if it is gone, as everything that the log had of it is gone too.
  */
-const placeOf = Effect.fnUntraced(function* (customerId: CustomerId | null, { project, ticket }: Subject) {
+const placeOf = Effect.fnUntraced(function* (
+  customerId: CustomerId | null,
+  { matter, subject: { ticket } }: Pick<Work, "matter" | "subject">,
+) {
   const writer = yield* Writer;
   const { customers, projects, ticketAliases, ticketReplies, tickets } = tables;
   const none = { projectId: null, ticketId: null, replyId: null };
@@ -166,9 +172,9 @@ const placeOf = Effect.fnUntraced(function* (customerId: CustomerId | null, { pr
     const isTheirs = eq(customers.id, customerId);
     yield* asked(first(writer.select({ id: customers.id }).from(customers).where(isTheirs).for("key share")));
   }
-  if (project !== undefined) {
+  if (matter?._tag === "Project") {
     const { id: projectId } = yield* asked(
-      first(writer.select({ id: projects.id }).from(projects).where(eq(projects.id, project.id)).for("key share")),
+      first(writer.select({ id: projects.id }).from(projects).where(eq(projects.id, matter.id)).for("key share")),
     );
     return { ...none, projectId };
   }
@@ -238,7 +244,7 @@ const sendTo = Effect.fn("Postman.sendTo")(function* (work: Work, reader: Reader
   const { transaction } = yield* Database;
   const { settings } = yield* Office;
   const mailer = yield* Mailer;
-  const { copies, enclosures, mail, subject, template, way: taken } = work;
+  const { copies, enclosures, mail, matter, subject, template, way: taken } = work;
   const { id, message, recipient } = mail;
   const { ticket } = subject;
   const { delivery } = template;
@@ -285,7 +291,7 @@ const sendTo = Effect.fn("Postman.sendTo")(function* (work: Work, reader: Reader
   yield* transaction(
     Effect.gen(function* () {
       const writer = yield* Writer;
-      const place = yield* placeOf(customerId, subject);
+      const place = yield* placeOf(customerId, work);
       yield* writer
         .insert(tables.emailLogs)
         .values({
@@ -294,6 +300,7 @@ const sendTo = Effect.fn("Postman.sendTo")(function* (work: Work, reader: Reader
           customerId,
           isOwn: !isCopy && customerId !== null && reader.customerId === customerId,
           mailId: id,
+          matter,
           message: message._tag,
           content: customerId === null ? null : keptOf(message, language),
           kind: kinds[purposeOf(message)],
@@ -341,6 +348,14 @@ const begun = Effect.fnUntraced(function* <Meant extends Draft>(mail: Meant) {
   return Option.some({ mail, subject, template, readers: yield* readersOf(recipient, message, subject) });
 });
 
+/** Whether anybody would get a message if it was sent now. What is gone, or is not so any more, tells nobody anything. */
+export const wouldReach = Effect.fn("Postman.wouldReach")((mail: Draft) =>
+  Effect.map(
+    begun(mail),
+    Option.exists(({ readers }) => Array.isReadonlyArrayNonEmpty(readers)),
+  ).pipe(Effect.catchTag("NotFound", () => Effect.succeed(false))),
+);
+
 /** The files that go along with a message. */
 const enclosuresOf = Effect.fnUntraced(function* (message: Message, { files }: Template) {
   const made = yield* Enclosures;
@@ -382,6 +397,7 @@ const deliver = Effect.fn("Postman.deliver")(function* (mail: Mail) {
   const work: Work = {
     ...common,
     copies,
+    matter: yield* matterOf(message),
     enclosures: yield* enclosuresOf(message, common.template),
     way: yield* way,
   };

@@ -31,7 +31,6 @@ import type {
   ApiKeyId,
   ApplicationId,
   ContactId,
-  CustomerFileId,
   CustomerGroupId,
   CustomerId,
   CustomerNoteId,
@@ -53,6 +52,7 @@ import type {
 } from "#domain/Ids";
 import { Names } from "#domain/Job";
 import type { Language } from "#domain/Language";
+import { AccountMatter } from "#domain/Matter";
 import { Message, type MessageName } from "#domain/Message";
 import type { AuthorityName, GatewayName } from "#domain/Modules";
 import type { PasskeyAlgorithm } from "#domain/Passkeys";
@@ -67,6 +67,7 @@ import {
   CustomerStatus,
   type MailKind,
   NamedSet,
+  type NewsChoice,
   ProviderKind,
   SignInNotice,
   SignInStage,
@@ -80,7 +81,7 @@ import { bytes, day, id, instant, json, occasion } from "../columns.ts";
 import { searchable } from "../Search.ts";
 import { currencies, customerGroups } from "./catalog.ts";
 import { gateways } from "./drivers.ts";
-import { admins, apiKeys, roles, storeOf } from "./system.ts";
+import { admins, apiKeys, roles } from "./system.ts";
 
 export const actorKind = pgEnum("actor_kind", ActorKind.literals);
 /** An account that was erased keeps what the books need of it, and nothing of its customer. */
@@ -206,7 +207,9 @@ export const customers = snakeCase.table(
     separateLines: boolean().notNull().default(false),
     /** What it receives of its documents besides the PDF, and what electronic ones name. */
     receiving: json(Receiving).notNull().default(receivesAsUsual),
-    marketing: boolean().notNull().default(false),
+    marketing: text().$type<NewsChoice>().notNull().default("none"),
+    /** The last day on which news or an offer were ordered. Whoever wants one mail in a quarter gets none until the next. */
+    newsOn: day(),
     /** When its owner or a contact last came in. */
     lastLoginAt: instant(),
     createdAt: instant()
@@ -230,7 +233,7 @@ export const customers = snakeCase.table(
         and (${t.status} = 'erased') = (${t.name} = '')
         and (${t.status} <> 'erased' or ${t.company} = '' and ${t.address} is null
           and ${t.phone} is null and ${t.taxId} = '' and ${t.confirmedTaxId} is null and ${t.timeZone} is null
-          and ${t.payerId} is null and ${t.gateway} is null and not ${t.marketing} and ${t.lastLoginAt} is null
+          and ${t.payerId} is null and ${t.gateway} is null and ${t.marketing} = 'none' and ${t.newsOn} is null and ${t.lastLoginAt} is null
           and ${t.receiving} ->> 'leitwegId' is null and ${t.receiving} ->> 'reference' = ''
           and ${t.receiving} ->> 'peppolId' is null)`,
     ),
@@ -356,34 +359,6 @@ export const ignoredDuplicates = snakeCase.table(
     index().on(t.adminId),
     check("ignored_duplicates_order", sql`${t.olderId} < ${t.newerId}`),
   ],
-);
-
-/** Files that staff keep with an account, such as a contract. Those that are shared, the customer sees too. */
-export const customerFiles = snakeCase.table(
-  "customer_files",
-  {
-    id: id<CustomerFileId>(),
-    customerId: uuid()
-      .$type<CustomerId>()
-      .notNull()
-      .references(() => customers.id, { onDelete: "cascade" }),
-    adminId: uuid()
-      .$type<AdminId>()
-      .references(() => admins.id, { onDelete: "set null" }),
-    title: text().notNull(),
-    /** What the sender called it. */
-    name: text().notNull(),
-    size: bigint({ mode: "number" }).notNull(),
-    /** Whether the customer sees it. */
-    shared: boolean().notNull(),
-    /** A random name, by which its store knows it. */
-    storedAs: text().notNull(),
-    storeId: storeOf(),
-    createdAt: instant()
-      .notNull()
-      .default(sql`now()`),
-  },
-  (t) => [index().on(t.customerId, t.id), index().on(t.adminId), unique().on(t.storedAs), index().on(t.storeId)],
 );
 
 /** What an authority answered about the tax number of a customer. It is evidence, so a trigger keeps it as it is. */
@@ -1007,6 +982,8 @@ export const emailLogs = snakeCase.table(
     message: text().$type<MessageName>().notNull(),
     /** What it is about, by which its readers chose to get it. */
     kind: text().$type<MailKind>().notNull(),
+    /** The one thing of the account that it is about, unless that is the whole of it. */
+    matter: json(AccountMatter),
     /** The records and addresses that it is about or was for. By them it is found when one of them is erased. */
     names: json(Names).notNull(),
     recipient: text().$type<Email>().notNull(),

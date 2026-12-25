@@ -103,7 +103,7 @@ is not as `yes` or `no`. The [plan](#the-plan) can say otherwise.
 | `credit`                                                                                                                          | What they have paid in advance. It becomes their [credit](billing.md#credit) here                             |
 | `gateway`                                                                                                                         | The payment provider that they like, by its name here                                                         |
 | `taxExempt`, `chargeExempt`, `noticeExempt`, `lateFeeExempt`, `overdueExempt`, `separateInvoices`, `separateLines`, `staysActive` | Their [terms](billing.md#terms-for-one-customer)                                                              |
-| `marketing`                                                                                                                       | Whether they want news by mail                                                                                |
+| `marketing`                                                                                                                       | Whether they want news and offers by mail: all of them, or none                                               |
 | `notes`                                                                                                                           | For the staff                                                                                                 |
 
 `contacts.csv` has **`id`**, **`customer`**, **`email`** and **`name`**, the columns of an address, `company`, `phone`, `language`,

@@ -162,6 +162,8 @@ export const Message = Schema.TaggedUnion({
   OfferDeclined: { customerId: CustomerId, name: Schema.String },
   /** The owner has closed the account. */
   AccountClosed: { customerId: CustomerId },
+  /** Staff want the customer to sign a file. */
+  SignatureWanted: { fileId: CustomerFileId },
   OrderConfirmation: { orderId: OrderId },
   /** With what staff have written about it, if anything. */
   OrderCancelled: { orderId: OrderId, message: Schema.String },
@@ -299,6 +301,8 @@ export const Message = Schema.TaggedUnion({
     customerId: CustomerId,
     changes: Schema.Array(Schema.Struct({ field: LockableField, before: Schema.String, after: Schema.String })),
   },
+  /** A customer has sent a file. */
+  StaffFileReceived: { fileId: CustomerFileId },
   /** Somebody waits for an answer that is due soon, or was. */
   StaffReplyDue: { replyId: TicketReplyId, dueAt: Schema.DateTimeUtc },
   /** An answer of the reader was not sent after all, for this reason, and waits as a draft. */
@@ -387,6 +391,7 @@ export const noticeOf = {
   StaffQuoteAnswered: "orders",
   StaffQuoteMessage: "orders",
   StaffProfileChanged: "customers",
+  StaffFileReceived: "customers",
   StaffHeldMail: "tickets",
   StaffReplyDue: "tickets",
   StaffFailure: "failures",
@@ -407,39 +412,43 @@ export type StaffMessage = Extract<Message, { readonly _tag: keyof typeof notice
 /** Whether a message is as good the next day, so that it can be gathered. A reminder of what is due soon is not. */
 export const canWait = (name: MessageName): boolean => name !== "StaffReplyDue";
 
+/** The messages for which wsctl has words. Staff write their own. */
+export type WordedName = Exclude<MessageName, "Custom">;
+
 /** What words are for: a message of wsctl, or whatever staff write about a topic. */
-export type Purpose = Exclude<MessageName, "Custom"> | Topic;
+export type Purpose = WordedName | Topic;
 
 export const purposeOf = (message: Message): Purpose => (message._tag === "Custom" ? message.about._tag : message._tag);
 
 /** Of what kind the mails about something are, and what somebody has to be allowed to see before they read one in the log. */
 const mails = {
   Welcome: ["general", "customers"],
-  VerifyEmail: ["general", "customers"],
-  ResetPassword: ["general", "customers"],
-  SignInCode: ["general", "customers"],
-  AccountCode: ["general", "customers"],
-  PhoneCode: ["general", "customers"],
-  MailCodesOff: ["general", "customers"],
-  PasswordLocked: ["general", "customers"],
-  SecondStepLocked: ["general", "customers"],
-  SecondStepsEnding: ["general", "customers"],
-  Invitation: ["general", "customers"],
+  VerifyEmail: ["signIn", "customers"],
+  ResetPassword: ["signIn", "customers"],
+  SignInCode: ["signIn", "customers"],
+  AccountCode: ["signIn", "customers"],
+  PhoneCode: ["signIn", "customers"],
+  MailCodesOff: ["signIn", "customers"],
+  PasswordLocked: ["signIn", "customers"],
+  SecondStepLocked: ["signIn", "customers"],
+  SecondStepsEnding: ["signIn", "customers"],
+  Invitation: ["signIn", "customers"],
   AccountInvitation: ["general", "customers"],
   InvitationDeclined: ["general", "customers"],
   InvitationWanted: ["general", "customers"],
   PermissionsRequested: ["general", "customers"],
   PermissionsGranted: ["general", "customers"],
   PermissionsDeclined: ["general", "customers"],
-  EmailChanged: ["general", "customers"],
-  EmailReplaced: ["general", "customers"],
-  SignInChanged: ["general", "customers"],
-  NewSignIn: ["general", "customers"],
+  EmailChanged: ["signIn", "customers"],
+  EmailReplaced: ["signIn", "customers"],
+  SignInChanged: ["signIn", "customers"],
+  NewSignIn: ["signIn", "customers"],
   AddressChanged: ["general", "customers"],
   OwnerChanged: ["general", "customers"],
   AccountsMerged: ["general", "customers"],
   AccountsSplit: ["general", "customers"],
   AccountClosed: ["general", "customers"],
+  SignatureWanted: ["general", "customers"],
   AccountOffered: ["general", "customers"],
   OfferDeclined: ["general", "customers"],
   OrderConfirmation: ["product", "orders"],
@@ -521,6 +530,7 @@ const mails = {
   StaffQuoteAnswered: ["staff", "billing"],
   StaffQuoteMessage: ["staff", "billing"],
   StaffProfileChanged: ["staff", "customers"],
+  StaffFileReceived: ["staff", "customers"],
   StaffReplyDue: ["staff", "support"],
   StaffAnswerUnsent: ["staff", "support"],
   StaffTicketRule: ["staff", "support"],

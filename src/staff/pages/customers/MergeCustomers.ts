@@ -160,7 +160,7 @@ export const MergeCustomers = Html.component({
           language: () => endonyms[customer.language],
           timeZone: () => customer.timeZone ?? labels.timeZoneNone,
           groupId: () => customer.group?.name ?? "",
-          marketing: () => (customer.marketing ? common.yes : common.no),
+          marketing: () => messages.vocabulary.newsChoice[customer.marketing],
         };
         return written[fact]();
       };

@@ -328,7 +328,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
         language: "en",
         currency: "EUR",
         timeZone: null,
-        marketing: false,
+        marketing: "none",
         answers: {},
         address: {
           country: "DE",

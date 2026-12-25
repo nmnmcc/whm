@@ -1856,7 +1856,7 @@ layer(services, {
             phone: null,
             taxId: "",
             timeZone: null,
-            marketing: false,
+            marketing: "none",
             email,
             language,
             currency,

@@ -6,6 +6,7 @@ import { AnnouncementFilter, FindingKind } from "#domain/Content";
 import { OwnCorrectionFilter } from "#domain/Corrections";
 import { SignInPart } from "#domain/Credentials";
 import { OwnCreditFilter } from "#domain/Credit";
+import { OwnFileFilter } from "#domain/CustomerFiles";
 import { Given } from "#domain/CustomFields";
 import { MemberDeeds } from "#domain/History";
 import {
@@ -15,6 +16,7 @@ import {
   CommissionId,
   ContactId,
   CorrectionId,
+  CustomerFileId,
   CustomerId,
   DomainId,
   EmailLogId,
@@ -178,9 +180,12 @@ export const CustomerRoute = Route.union({
   Members: Route.make("/account/members", { search: { do: Schema.optionalKey(Schema.Literal("invite")) } }),
   Member: Route.make("/account/members/:id", { params: { id: ContactId }, search: MemberDeeds.fields }),
   Contacts: Route.make("/account/contacts", { search: { edit: Schema.optionalKey(Schema.Union([New, ContactId])) } }),
-  Files: Route.make("/account/files"),
-  Mails: Route.make("/account/mails", { search: MailFilter.fields }),
-  Mail: Route.make("/account/mails/:id", { params: { id: EmailLogId } }),
+  /** With `edit` there is in front of it how a file is sent: a new one, or this one with a signature. */
+  Files: Route.make("/account/files", {
+    search: { ...OwnFileFilter.fields, edit: Schema.optionalKey(Schema.Union([New, CustomerFileId])) },
+  }),
+  /** A mail that is open stands beside the others. */
+  Mails: Route.make("/account/mails", { search: { ...MailFilter.fields, open: Schema.optionalKey(EmailLogId) } }),
   /** What stands in front of it: the form that adds one, one that is changed, or one that is to be deleted. */
   PayMethods: Route.make("/account/payment-methods", {
     search: {
