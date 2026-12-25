@@ -57,6 +57,8 @@ export const QuoteFields = <M>(h: Html.H<M>, { texts, visit, words }: Reads, for
   const recipient = fields.cell("recipient");
   const lines = fields.cell("lines");
   const deposit = fields.cell("deposit");
+  /** What a quote says of a service holds for its customer alone, and is paid at once. */
+  const isOfChange = Array.some(lines.value, ({ isChange }) => isChange === true);
 
   const nobody = (tag: Recipient["_tag"]): Recipient =>
     tag === "Customer"
@@ -111,6 +113,7 @@ export const QuoteFields = <M>(h: Html.H<M>, { texts, visit, words }: Reads, for
       fields.entries(lines, {
         label: ownLines.title,
         add: ownLines.add,
+        isLasting: ({ isChange }) => isChange === true,
         blank: blankLine(visit.taxWrittenLines),
         entry: (line) =>
           h.div.class("stack").children(
@@ -145,14 +148,15 @@ export const QuoteFields = <M>(h: Html.H<M>, { texts, visit, words }: Reads, for
         return lines.set([...written, line]);
       }),
       h.p(h.strong(ownLines.sum(money(pipe(costs, Array.getSomes, Amount.sumAll))))),
-      fields.checkbox(
-        {
-          path: "hasDeposit",
-          value: deposit.value !== null,
-          set: (isAsked) => deposit.set(isAsked ? { share: noNumber, restAfter: noNumber } : null),
-        },
-        { label: own.withDeposit },
-      ),
+      !isOfChange &&
+        fields.checkbox(
+          {
+            path: "hasDeposit",
+            value: deposit.value !== null,
+            set: (isAsked) => deposit.set(isAsked ? { share: noNumber, restAfter: noNumber } : null),
+          },
+          { label: own.withDeposit },
+        ),
       deposit.value !== null &&
         h.div.class("row").children(
           fields.rate(Form.at({ ...deposit, value: deposit.value }, "share"), { label: own.deposit }),
@@ -185,18 +189,20 @@ export const QuoteFields = <M>(h: Html.H<M>, { texts, visit, words }: Reads, for
 
   const { value } = recipient;
   return h.div.class("stack").children(
-    fields.select(kind, {
-      label: own.kind,
-      options: [
-        { value: "Customer", label: own.customer },
-        { value: "Prospect", label: own.prospect },
-      ],
-    }),
-    value._tag === "Customer"
-      ? CustomerField(h, { texts, words }, form, Form.at({ ...recipient, value }, "id"), {
-          label: texts.titles.Customer,
-        })
-      : prospectFields({ ...recipient, value }),
+    !isOfChange &&
+      fields.select(kind, {
+        label: own.kind,
+        options: [
+          { value: "Customer", label: own.customer },
+          { value: "Prospect", label: own.prospect },
+        ],
+      }),
+    value._tag === "Prospect"
+      ? prospectFields({ ...recipient, value })
+      : !isOfChange &&
+          CustomerField(h, { texts, words }, form, Form.at({ ...recipient, value }, "id"), {
+            label: texts.titles.Customer,
+          }),
     ChosenCustomer(h, {
       props: { chosen: value._tag === "Customer" ? value.id : "" },
       view: ({ card }) =>
