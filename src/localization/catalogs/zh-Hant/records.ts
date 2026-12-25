@@ -517,7 +517,10 @@ export const activity: Messages["activity"] = (format) => ({
   MailsSwitched: ({ on }) => (on ? "恢復郵件寄送" : "停止郵件寄送"),
   MailReturned: ({ reason, recipient }) => `寄往 ${recipient} 的郵件被退回：${reason}`,
   VisitorBlocked: ({ network }) => `暫時禁止從 ${network} 登入員工後台：失敗次數過多`,
-  ActingBegun: () => "開始代客戶操作",
+  ErrandBegun: ({ as, mayChange, minutes, reason }) => {
+    const errand = `以 ${as} 的身分開啟帳戶（${format.minutes(minutes)}，${mayChange ? "可編輯" : "唯讀"}）`;
+    return reason === "" ? errand : `${errand}：${reason}`;
+  },
   TodoAdded: ({ todo }) => `新增待辦事項「${todo}」`,
   TodoEdited: ({ todo }) => `修改待辦事項「${todo}」`,
   TodoHanded: ({ from, to, todo }) => {

@@ -189,7 +189,7 @@ export const ChoosePassword = Html.component({
                     : found._tag === "Invitation"
                       ? accepting(found)
                       : NewPassword(h, {
-                          props: { choice: found, token, back: null },
+                          props: { choice: found, token, back: null, company: companyName },
                           onEmit: { Chosen: ({ answer }) => Message.Chosen({ answer }) },
                         }),
                 ),

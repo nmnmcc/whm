@@ -82,6 +82,7 @@ import { balanceOf, refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
 import { isProven, isTwoStep, proof, requireProvenActor } from "./Logins.ts";
 import * as MailDomains from "./MailDomains.ts";
+import * as Mergers from "./Mergers.ts";
 import {
   Account,
   accountMoney,
@@ -202,7 +203,7 @@ export const register = Effect.fn("Accounts.register")(function* (
       const { now: verifiedAt } = yield* Office;
       yield* SignIns.take(token, "new_account");
       const { person } = yield* welcome({ ...values, email }, { id, passwordHash, verifiedAt });
-      const codes = yield* FirstKeys.keep(person, key, values.language);
+      const codes = yield* FirstKeys.keep(person, key);
       return { codes, token: yield* Sessions.begin(person, ["mail"]) };
     }),
   );
@@ -278,6 +279,7 @@ const noteChanges = Effect.fnUntraced(function* (after: Partial<CustomerFacts>, 
   if (entryLinks !== undefined && isNew("entryLinks")) {
     yield* auditAccount({ _tag: "EntryLinksAllowed", on: entryLinks });
   }
+  if (isNew("marketing")) yield* Mergers.limitNews(marketing);
   yield* noteConsent(customer.id, marketing, customer.marketing, language);
 });
 
@@ -317,6 +319,7 @@ export const changeProfile = Effect.fn("Accounts.changeProfile")(function* ({
 export const chooseNews = Effect.fn("Accounts.chooseNews")(function* (marketing: NewsChoice) {
   const { customer } = yield* Account;
   yield* update({ marketing });
+  yield* Mergers.limitNews(marketing);
   yield* noteConsent(customer.id, marketing, customer.marketing, customer.language);
 });
 

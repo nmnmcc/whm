@@ -448,8 +448,11 @@
   flex-direction: column;
   min-inline-size: 0;
 }
-.sidebar {
+.sidebar,
+.errand {
   --passive: #acacac;
+}
+.sidebar {
   inline-size: 15rem;
   max-inline-size: none;
   max-block-size: none;
@@ -1144,6 +1147,67 @@
   }
   & > .around {
     padding: 1rem var(--margin);
+  }
+}
+/* While staff see an account as its customer does, a line above everything says so, and stays there in place of the bar. */
+.errand {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem 1.5rem;
+  min-block-size: 3.25rem;
+  padding: 0.5rem var(--margin);
+  background: var(--side);
+  color: #fff;
+
+  & ~ .bar {
+    position: static;
+  }
+  & > strong {
+    min-inline-size: 0;
+  }
+  & > p {
+    display: flex;
+    gap: 1.5rem;
+    margin-inline-end: auto;
+    color: var(--passive);
+    white-space: nowrap;
+  }
+  & :is(a, .button) {
+    padding: 0;
+    background: none;
+    color: inherit;
+    font-weight: 700;
+    text-decoration: underline;
+    white-space: nowrap;
+  }
+}
+@media (width < 720px) {
+  .errand {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding-block: 0.75rem;
+
+    & > .icon {
+      display: none;
+    }
+    & > p {
+      grid-row: 2;
+      gap: 0;
+
+      & > span + span:not(:empty)::before {
+        content: " · ";
+        white-space: pre;
+      }
+    }
+    & > :is(a, .action) {
+      justify-self: end;
+    }
+    & > a {
+      grid-area: 2 / 2;
+    }
   }
 }
 .bar-end {

@@ -20,7 +20,7 @@ import { Cut } from "#components/Show";
 import { Table } from "#components/Table";
 import * as Toggle from "#components/Toggle";
 import { Words } from "#components/Words";
-import { mayAccess } from "#domain/Access";
+import { isOwner, mayAccess } from "#domain/Access";
 import { ContactDetails, contactName, type Recipients } from "#domain/Accounts";
 import { isCopied, mayRead } from "#domain/ContactRights";
 import { ContactId } from "#domain/Ids";
@@ -148,7 +148,6 @@ export const Contacts = Html.component({
       const { contacts: own, owner: handing, profile } = texts.account;
       const { edit } = h.props.route.search;
       const { session } = visit;
-      const isOwner = session?.as._tag === "Owner";
       const mayBill = session !== null && mayAccess(session, "profile");
 
       const inputs = (form: Fields.Parts<typeof ContactDetails.Encoded>) => {
@@ -203,7 +202,7 @@ export const Contacts = Html.component({
         const isElsewhere = Array.some(contacts, (other) => Array.contains(other.copies, kind));
         const mayChange =
           contact === null
-            ? isOwner && !isKept
+            ? isOwner(session) && !isKept
             : contact.isChangeable && (isOn || (mayRead(held, kind) && isCopied(contact.rights)(kind)));
         const id = `copies ${contact?.id ?? "account"} ${kind}`;
         return CopiesBox(h, {
@@ -223,7 +222,7 @@ export const Contacts = Html.component({
 
       const menu = ({ contact, name }: Recipient) =>
         contact === null
-          ? isOwner &&
+          ? isOwner(session) &&
             Links(h, {
               props: { id: "account-menu", label: name, icon: "more" },
               slots: {
@@ -291,7 +290,7 @@ export const Contacts = Html.component({
                         ),
                       ],
                     }),
-                    isOwner && fields.text(fields.cell("email"), { label: own.email, type: "email" }),
+                    isOwner(session) && fields.text(fields.cell("email"), { label: own.email, type: "email" }),
                   ),
                 ),
                 fields.save("side"),

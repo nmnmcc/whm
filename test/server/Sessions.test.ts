@@ -18,6 +18,7 @@ import * as Sessions from "#server/Sessions";
 import * as Settings from "#server/Settings";
 import * as Staff from "#server/Staff";
 
+import { goInto } from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
 const office = "198.51.100.7";
@@ -124,7 +125,7 @@ layer(World.layer, { buildPerTest: true })("Being signed in", (test) => {
       const boss = yield* install;
       const customer = yield* World.addCustomer();
       const token = yield* begin(boss);
-      const acting = yield* World.onAccount(customer.id, Sessions.act(boss, token)).pipe(asAdmin(boss));
+      const acting = yield* goInto(customer.id, boss.id, token, { minutes: 480 }).pipe(asAdmin(boss));
       assert.isTrue(Option.isSome(yield* Sessions.customerOf(acting, office)));
 
       const [, own] = yield* inquiry(Staff.sessions(boss.id, token)).pipe(asAdmin(boss));
@@ -142,7 +143,7 @@ layer(World.layer, { buildPerTest: true })("Being signed in", (test) => {
       yield* operation(Settings.save({ staffSessionHours: 1 })).pipe(asAdmin(boss));
       const token = yield* begin(boss);
       yield* TestClock.adjust("50 minutes");
-      const acting = yield* World.onAccount(customer.id, Sessions.act(boss, token)).pipe(asAdmin(boss));
+      const acting = yield* goInto(customer.id, boss.id, token, { minutes: 480 }).pipe(asAdmin(boss));
       assert.isTrue(Option.isSome(yield* Sessions.customerOf(acting, office)));
       yield* TestClock.adjust("20 minutes");
       assert.isFalse(yield* isStaff(token));
@@ -159,7 +160,7 @@ layer(World.layer, { buildPerTest: true })("Being signed in", (test) => {
       // To begin with it is a use of the session as well, which is not noted every time otherwise.
       yield* TestClock.adjust("4 minutes");
       assert.isTrue(yield* isStaff(token));
-      const acting = yield* World.onAccount(customer.id, Sessions.act(boss, token)).pipe(asAdmin(boss));
+      const acting = yield* goInto(customer.id, boss.id, token, { minutes: 480 }).pipe(asAdmin(boss));
       yield* TestClock.adjust("28 minutes");
       assert.isTrue(Option.isSome(yield* Sessions.customerOf(acting, office)), "28 minutes after it began");
       yield* Effect.forEach(Array.range(1, 6), () =>
@@ -249,7 +250,7 @@ layer(World.layer, { buildPerTest: true })("Being signed in", (test) => {
       const boss = yield* install;
       const customer = yield* World.addCustomer();
       const token = yield* begin(boss);
-      const acting = yield* World.onAccount(customer.id, Sessions.act(boss, token)).pipe(asAdmin(boss));
+      const acting = yield* goInto(customer.id, boss.id, token, { minutes: 480 }).pipe(asAdmin(boss));
       const { key } = yield* operation(
         Staff.addKey(boss.id, { description: "Portal", permissions: ["all"], networks: [], days: null }),
       ).pipe(asAdmin(boss));

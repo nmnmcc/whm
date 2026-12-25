@@ -173,6 +173,17 @@ export const account: CustomerTexts["account"] = {
     limits: "Limites",
     question: (name: string) => `Remover o membro ${name}`,
     consequence: "Sem acesso à conta",
+    /** What staff did in the account. */
+    staff: {
+      title: "Acessos da equipe",
+      at: "Data",
+      who: "Equipe",
+      time: "Duração",
+      reason: "Motivo",
+      changes: "Alterações",
+      others: (count) => `mais ${count.text}`,
+      readOnly: "Somente leitura",
+    },
   },
   contacts: {
     add: "Novo contato",

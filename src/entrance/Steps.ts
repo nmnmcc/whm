@@ -37,12 +37,18 @@ interface Way<M> {
   readonly back: string | null;
   /** Where somebody finds help who has lost what they show besides. */
   readonly lost: string;
+  /** Whose pages these are. */
+  readonly company: string;
   /** They are known from now on, which only a page learns that is loaded anew. */
   readonly entered: M;
 }
 
 /** Customers go on with a code from a mail, whether they sign in with it, choose a new password, or become customers. */
-export const Steps = <M>(h: Html.H<M>, begun: BegunSignIn, { back, email, entered, lost, purpose }: Way<M>) => {
+export const Steps = <M>(
+  h: Html.H<M>,
+  begun: BegunSignIn,
+  { back, company, email, entered, lost, purpose }: Way<M>,
+) => {
   const asking = () => AddressStep(h, { props: { purpose, email, back } });
   return isOther(begun, purpose)
     ? asking()
@@ -54,7 +60,7 @@ export const Steps = <M>(h: Html.H<M>, begun: BegunSignIn, { back, email, entere
           SecondStep(h, { props: { realm: "customer", asked, back, lost }, onEmit: { Entered: () => entered } }),
         NewPassword: (choice) =>
           NewPassword(h, {
-            props: { choice, token: null, back },
+            props: { choice, token: null, back, company },
             onEmit: { Chosen: ({ answer }) => (answer._tag === "Entered" ? entered : undefined) },
           }),
       });

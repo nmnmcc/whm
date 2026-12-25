@@ -1,0 +1,766 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "5c22067f-23db-4312-a1d1-e6e53e869db7",
+  "prevIds": [
+    "0eae0dc6-747f-4349-bae6-9c0c2046da77",
+    "6fe5cabe-50d6-4911-96be-455236e3fa52",
+    "e468eb18-edf6-4d8c-aca3-c8d26e7be384"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "errands"
+      ],
+      "writes": [
+        "s|tbl|public.errands",
+        "n|tbl|public.errands",
+        "e|tbl|public.errands",
+        "n|rel|public.errands",
+        "n|type|public.errands",
+        "n|rel|public.errands_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "sessions"
+      ],
+      "writes": [
+        "s|ck|public.sessions.sessions_acting",
+        "n|ck|public.sessions.sessions_acting",
+        "e|ck|public.sessions.sessions_acting",
+        "n|con|public.sessions.sessions_acting"
+      ],
+      "reads": [
+        "n|tbl|public.sessions",
+        "n|sch|public",
+        "e|col|public.sessions.admin_id",
+        "e|col|public.sessions.customer_id",
+        "e|col|public.sessions.key_id",
+        "e|col|public.sessions.from_id"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "activities",
+        "errand_id"
+      ],
+      "writes": [
+        "s|col|public.activities.errand_id",
+        "n|col|public.activities.errand_id",
+        "e|col|public.activities.errand_id"
+      ],
+      "reads": [
+        "n|tbl|public.activities",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "sessions",
+        "errand_id"
+      ],
+      "writes": [
+        "s|col|public.sessions.errand_id",
+        "n|col|public.sessions.errand_id",
+        "e|col|public.sessions.errand_id"
+      ],
+      "reads": [
+        "n|tbl|public.sessions",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "activities",
+        "activities_errand_id_id_index"
+      ],
+      "writes": [
+        "s|idx|public.activities_errand_id_id_index",
+        "n|idx|public.activities_errand_id_id_index",
+        "e|idx|public.activities_errand_id_id_index",
+        "n|rel|public.activities_errand_id_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.activities",
+        "n|sch|public",
+        "n|col|public.activities.errand_id",
+        "n|col|public.activities.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "errands",
+        "errands_customer_id_id_index"
+      ],
+      "writes": [
+        "s|idx|public.errands_customer_id_id_index",
+        "n|idx|public.errands_customer_id_id_index",
+        "e|idx|public.errands_customer_id_id_index",
+        "n|rel|public.errands_customer_id_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.errands",
+        "n|sch|public",
+        "n|col|public.errands.customer_id",
+        "n|col|public.errands.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "errands",
+        "errands_admin_id_index"
+      ],
+      "writes": [
+        "s|idx|public.errands_admin_id_index",
+        "n|idx|public.errands_admin_id_index",
+        "e|idx|public.errands_admin_id_index",
+        "n|rel|public.errands_admin_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.errands",
+        "n|sch|public",
+        "n|col|public.errands.admin_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "errands",
+        "errands_contact_id_index"
+      ],
+      "writes": [
+        "s|idx|public.errands_contact_id_index",
+        "n|idx|public.errands_contact_id_index",
+        "e|idx|public.errands_contact_id_index",
+        "n|rel|public.errands_contact_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.errands",
+        "n|sch|public",
+        "n|col|public.errands.contact_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "sessions",
+        "sessions_errand_id_index"
+      ],
+      "writes": [
+        "s|idx|public.sessions_errand_id_index",
+        "n|idx|public.sessions_errand_id_index",
+        "e|idx|public.sessions_errand_id_index",
+        "n|rel|public.sessions_errand_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.sessions",
+        "n|sch|public",
+        "n|col|public.sessions.errand_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "errands"
+      ],
+      "writes": [
+        "s|fk|public.errands.errands_customer_id_customers_id_fkey",
+        "n|fk|public.errands.errands_customer_id_customers_id_fkey",
+        "e|fk|public.errands.errands_customer_id_customers_id_fkey",
+        "n|con|public.errands.errands_customer_id_customers_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.errands",
+        "n|sch|public",
+        "n|tbl|public.customers",
+        "n|sch|public",
+        "n|col|public.errands.customer_id",
+        "n|col|public.customers.id",
+        "e|uniqueness|public.customers.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "errands"
+      ],
+      "writes": [
+        "s|fk|public.errands.errands_admin_id_admins_id_fkey",
+        "n|fk|public.errands.errands_admin_id_admins_id_fkey",
+        "e|fk|public.errands.errands_admin_id_admins_id_fkey",
+        "n|con|public.errands.errands_admin_id_admins_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.errands",
+        "n|sch|public",
+        "n|tbl|public.admins",
+        "n|sch|public",
+        "n|col|public.errands.admin_id",
+        "n|col|public.admins.id",
+        "e|uniqueness|public.admins.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "errands"
+      ],
+      "writes": [
+        "s|fk|public.errands.errands_contact_id_contacts_id_fkey",
+        "n|fk|public.errands.errands_contact_id_contacts_id_fkey",
+        "e|fk|public.errands.errands_contact_id_contacts_id_fkey",
+        "n|con|public.errands.errands_contact_id_contacts_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.errands",
+        "n|sch|public",
+        "n|tbl|public.contacts",
+        "n|sch|public",
+        "n|col|public.errands.contact_id",
+        "n|col|public.contacts.id",
+        "e|uniqueness|public.contacts.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "sessions"
+      ],
+      "writes": [
+        "s|fk|public.sessions.sessions_errand_id_errands_id_fkey",
+        "n|fk|public.sessions.sessions_errand_id_errands_id_fkey",
+        "e|fk|public.sessions.sessions_errand_id_errands_id_fkey",
+        "n|con|public.sessions.sessions_errand_id_errands_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.sessions",
+        "n|sch|public",
+        "n|tbl|public.errands",
+        "n|sch|public",
+        "n|col|public.sessions.errand_id",
+        "n|col|public.errands.id",
+        "e|uniqueness|public.errands.id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "sessions"
+      ],
+      "writes": [
+        "s|ck|public.sessions.sessions_errand",
+        "n|ck|public.sessions.sessions_errand",
+        "e|ck|public.sessions.sessions_errand",
+        "n|con|public.sessions.sessions_errand"
+      ],
+      "reads": [
+        "n|tbl|public.sessions",
+        "n|sch|public",
+        "n|col|public.sessions.admin_id",
+        "n|col|public.sessions.customer_id",
+        "n|col|public.sessions.errand_id",
+        "n|col|public.sessions.key_id",
+        "n|col|public.sessions.from_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "errands",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "activities",
+        "name": "errand_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "errands",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "errands",
+        "name": "customer_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "errands",
+        "name": "admin_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "errands",
+        "name": "as_owner",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "errands",
+        "name": "contact_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "errands",
+        "name": "may_change",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "errands",
+        "name": "reason",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "errands",
+        "name": "ticket_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "errands",
+        "name": "created_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "errands",
+        "name": "seen_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sessions",
+        "name": "errand_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "activities",
+        "name": "activities_errand_id_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "errand_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": "\"errand_id\" is not null",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "errands",
+        "name": "errands_customer_id_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "customer_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "errands",
+        "name": "errands_admin_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "admin_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "errands",
+        "name": "errands_contact_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "contact_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sessions",
+        "name": "sessions_errand_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "errand_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "errands",
+        "name": "errands_customer_id_customers_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "customer_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "customers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "errands",
+        "name": "errands_admin_id_admins_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "admin_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "admins",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "errands",
+        "name": "errands_contact_id_contacts_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "contact_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "contacts",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sessions",
+        "name": "sessions_errand_id_errands_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "errand_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "errands",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "errands",
+        "name": "errands_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "errands",
+        "name": "errands_as",
+        "value": "not (\"as_owner\" and \"contact_id\" is not null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "errands",
+        "name": "errands_reason",
+        "value": "\"reason\" <> '' or not \"may_change\"",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sessions",
+        "name": "sessions_errand",
+        "value": "case when \"admin_id\" is not null and \"customer_id\" is not null then \"errand_id\" is not null and num_nonnulls(\"key_id\", \"from_id\") = 1 else num_nonnulls(\"errand_id\", \"from_id\") = 0 end",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"sessions\",\"sessions_acting\"]"
+    }
+  ]
+}

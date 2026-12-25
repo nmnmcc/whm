@@ -3,7 +3,20 @@
  * more. For some days it is known what came from where, so that it can go back; after that it is one account for good.
  * Nothing is asked of a server, a panel or a registrar.
  */
-import { and, eq, getColumnTable, getTableName, inArray, isNull, max, notExists, or, type SQL, sql } from "drizzle-orm";
+import {
+  and,
+  eq,
+  getColumnTable,
+  getTableName,
+  inArray,
+  isNotNull,
+  isNull,
+  max,
+  notExists,
+  or,
+  type SQL,
+  sql,
+} from "drizzle-orm";
 import { alias, getTableConfig, type PgColumn, type PgTable } from "drizzle-orm/pg-core";
 import { Array, Effect, HashMap, Option, Result, Struct } from "effect";
 
@@ -15,6 +28,7 @@ import type { ContactId, CustomerId, MergerId, UserId } from "#domain/Ids";
 import { type AccountMerger, MergerFact, type MergerSide, splittableFor } from "#domain/Mergers";
 import type { OpenMessage } from "#domain/Message";
 import type { Email } from "#domain/Text";
+import type { NewsChoice } from "#domain/Vocabulary";
 
 import * as Accounts from "./Accounts.ts";
 import * as Authors from "./Authors.ts";
@@ -49,7 +63,7 @@ import * as Search from "./Search.ts";
 import { permitted } from "./Staff.ts";
 import * as Totals from "./Totals.ts";
 
-const { contacts, customers, handovers, mergerRecords, mergers } = tables;
+const { contacts, customers, formerAccounts, handovers, mergerRecords, mergers } = tables;
 
 type MergedRecordKind = typeof mergerRecords.$inferSelect.kind;
 
@@ -193,6 +207,8 @@ export const merge = Effect.fn("Merging.merge")(function* (
   yield* writer.select({ moved: sql`true` }).from(sql`move_account(${mergedId}, ${remainingId})`);
   yield* redirectCopies(id, mergedId, remainingId);
   yield* writer.delete(customers).where(eq(customers.id, mergedId));
+  yield* writer.insert(formerAccounts).values({ id: mergedId, customerId: remainingId });
+  yield* note(id, formerAccounts, "made", sql`null::jsonb`, eq(formerAccounts.id, mergedId));
   yield* audit({ _tag: "CustomersMerged", from: merged.name, fromId: mergedId }, remainingId);
   yield* withAccount(remainingId)(noting(id, customers, eq(customers.id, remainingId), takeOver(merged, taken.facts)));
   yield* tell(owners, { _tag: "AccountsMerged", customerId: remainingId, other: merged.name, email: merged.email });
@@ -214,6 +230,12 @@ const takeOver = Effect.fnUntraced(function* (merged: Customer, facts: ReadonlyA
     .update(customers)
     .set({ newsOn: sql`greatest(${customers.newsOn}, ${merged.newsOn}::date)` })
     .where(eq(customers.id, customer.id));
+});
+
+/** Has an account get no more mails with news than that. */
+const limitNews = Effect.fnUntraced(function* (news: NewsChoice) {
+  const { customer } = yield* Account;
+  yield* Accounts.chooseNews(Mergers.fewest(customer.marketing, news));
 });
 
 /**
@@ -328,12 +350,15 @@ const shareMethods = Effect.fnUntraced(function* (mergerId: MergerId, theirOwner
 export const split = Effect.fn("Merging.split")(function* () {
   const writer = yield* Writer;
   const { customer } = yield* Account;
-  const { former, formerId, id, ownerId } = yield* asked(Mergers.openOf(customer.id));
+  const { former, formerId, id, news, ownerId } = yield* asked(Mergers.openOf(customer.id));
   if (Option.isSome(yield* Mergers.hindranceOf(id))) return yield* Ledger.refuse("accounts_grown_together");
   yield* forgetGone(id, customer);
   yield* shareMethods(id, ownerId, customer);
   // Whoever it was offered to may be in the other one from now on.
   yield* writer.delete(handovers).where(eq(handovers.customerId, customer.id));
+  // Staff who see it as its customer do not see what of it goes.
+  const { sessions } = tables;
+  yield* writer.delete(sessions).where(and(eq(sessions.customerId, customer.id), isNotNull(sessions.errandId)));
   const { theirs } = yield* known(
     first(writer.select({ theirs: sql<string>`theirs::text` }).from(sql`split_account(${id}) as theirs`)),
   );
@@ -342,6 +367,7 @@ export const split = Effect.fn("Merging.split")(function* () {
     sql`(${theirs}::jsonb ? ${key}::text or mentions(${names}, ${theirs}::jsonb))`;
   yield* rename(customer.id, formerId, isTheirs);
   yield* Jobs.use((jobs) => jobs.redirect(customer.id, formerId, theirs));
+  if (news !== null) yield* withAccount(formerId)(limitNews(news));
   yield* audit({ _tag: "CustomersSplit", from: former.name, fromId: formerId }, customer.id);
   yield* audit({ _tag: "CustomersSplit", from: customer.name, fromId: customer.id }, formerId);
   yield* tell([customer.ownerId], {

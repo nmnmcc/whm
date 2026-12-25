@@ -25,7 +25,7 @@ import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { CustomerPage, GetCustomer } from "./Frame.ts";
 
-class ListContacts extends UiHttpApi.QueryService<ListContacts>()("staff/ListContacts", {
+export class ListContacts extends UiHttpApi.QueryService<ListContacts>()("staff/ListContacts", {
   ...queries,
   group: "customers",
   endpoint: "contacts",

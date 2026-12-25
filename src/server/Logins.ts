@@ -14,6 +14,7 @@ import { Array, Brand, Context, DateTime, type Duration, Effect, Option, Predica
 import type { Realm } from "#domain/Access";
 import { NotFound, Refused } from "#domain/Errors";
 import type { AdminId, UserId } from "#domain/Ids";
+import type { Language } from "#domain/Language";
 import { Person } from "#domain/Person";
 import type { Email } from "#domain/Text";
 import type { SignInNotice, SignInWay } from "#domain/Vocabulary";
@@ -31,6 +32,7 @@ export interface Login {
   readonly person: Person;
   readonly name: string;
   readonly email: Email;
+  readonly language: Language;
   readonly passwordHash: string | null;
   readonly passwordSince: DateTime.Utc | null;
   readonly totpSecret: Uint8Array | null;
@@ -94,6 +96,7 @@ const columns = {
   id: true,
   name: true,
   email: true,
+  language: true,
   passwordHash: true,
   passwordSince: true,
   totpSecret: true,

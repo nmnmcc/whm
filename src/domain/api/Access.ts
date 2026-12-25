@@ -18,7 +18,10 @@ type StaffNeed = Need | { readonly oneOf: ReadonlyArray<Permission> } | "any" | 
 /** What an administrator needs to call an endpoint. */
 export class NeedsOfStaff extends Context.Service<NeedsOfStaff, StaffNeed>()("wsctl/api/NeedsOfStaff") {}
 
-/** Whether it can be called by an administrator who looks at everything as another role would, although it changes something. */
+/**
+ * Whether staff can call it who only look, although it is no `GET`: whoever looks at everything as another role would,
+ * and whoever is in the account of a customer to look. It changes nothing that they look at.
+ */
 export const WhileLooking = Context.Reference<boolean>("wsctl/api/WhileLooking", { defaultValue: () => false });
 
 /** What an administrator needs to look at what a group is about. Whatever does more than that says by itself what it needs. */
@@ -168,7 +171,7 @@ export class CustomerAccess extends HttpApiMiddleware.Service<
 /** Lets in everyone. */
 export class VisitorAccess extends HttpApiMiddleware.Service<VisitorAccess, { provides: Actor | CurrentVisitor }>()(
   "wsctl/api/VisitorAccess",
-  { error: repeated },
+  { error: [Forbidden, ...repeated] },
 ) {}
 
 /** Nobody else may change how an administrator signs in. */
@@ -199,11 +202,11 @@ export class UserAccess extends HttpApiMiddleware.Service<
  * Whoever sits at the screen shows again that it is them, unless they did a few
  * minutes ago. It stands at whatever gives somebody access or takes it from
  * them, and at what decides where secrets, money and everything wsctl keeps go.
- * Someone who only got hold of a session gets no further than that.
+ * Someone who only got hold of a session gets no further than that, and staff in the account of a customer not at all.
  */
-export class Confirmed extends HttpApiMiddleware.Service<Confirmed, { requires: SessionToken }>()(
+export class Confirmed extends HttpApiMiddleware.Service<Confirmed, { requires: Actor | SessionToken }>()(
   "wsctl/api/Confirmed",
-  { error: Unconfirmed },
+  { error: [Forbidden, Unconfirmed] },
 ) {}
 
 /** Where a person has to show that they are one, if the operator wants it in one of these places. */

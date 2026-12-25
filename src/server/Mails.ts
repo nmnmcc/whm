@@ -38,6 +38,7 @@ import { inLog } from "./Logs.ts";
 import { mayKnow } from "./mail/Readers.ts";
 import { subscriberOf } from "./mail/Subscribers.ts";
 import { checkAll } from "./mail/Template.ts";
+import * as Mergers from "./Mergers.ts";
 import { admit, mayGet } from "./News.ts";
 import { following } from "./Occasion.ts";
 import { Account, asked, audit, Office, operation, present, withAccount } from "./Operation.ts";
@@ -271,26 +272,30 @@ export const again = Effect.fn("Mails.again")(function* (customerId: CustomerId,
   ).pipe(following(occasion));
 });
 
-/** Whom the link of a mail was made for. */
+/** Whom the link of a mail was made for. It follows an account that has become part of another one since. */
+const holderOf = Effect.fnUntraced(function* (token: string) {
+  const subscriber = Option.getOrNull(yield* subscriberOf(token));
+  return subscriber?._tag === "Customer"
+    ? { ...subscriber, id: yield* Mergers.remainingOf(subscriber.id) }
+    : subscriber;
+});
 const readerOf = Effect.fnUntraced(function* (token: string) {
-  const subscriber = yield* subscriberOf(token);
-  return Option.isNone(subscriber) ? yield* refuse("link_expired") : subscriber.value;
+  return (yield* holderOf(token)) ?? (yield* refuse("link_expired"));
 });
 
 /** Ends the mails to which the link belongs that somebody has from one of them. */
 export const unsubscribe = Effect.fn("Mails.unsubscribe")(function* (token: string) {
-  const subscriber = yield* readerOf(token);
   return yield* operation(
-    subscriber._tag === "Follower"
-      ? Following.leave(subscriber.email)
-      : withAccount(subscriber.id)(Accounts.chooseNews("none")),
+    Effect.flatMap(readerOf(token), (reader) =>
+      reader._tag === "Follower" ? Following.leave(reader.email) : withAccount(reader.id)(Accounts.chooseNews("none")),
+    ),
   );
 });
 
 /** What somebody gets at the address to which the mail with their link went, if there is still such a reader. */
 export const subscription = Effect.fn("Mails.subscription")(function* (token: string) {
   const { read } = yield* Database;
-  const subscriber = Option.getOrNull(yield* subscriberOf(token));
+  const subscriber = yield* holderOf(token);
   if (subscriber === null) return null;
   const { email } = subscriber;
   if (subscriber._tag === "Follower") {
@@ -305,15 +310,17 @@ export const subscription = Effect.fn("Mails.subscription")(function* (token: st
  * account has no more can end them, and nothing else.
  */
 export const chooseNews = Effect.fn("Mails.chooseNews")(function* (token: string, choice: NewsChoice) {
-  const subscriber = yield* readerOf(token);
-  if (subscriber._tag === "Follower") return yield* new NotFound();
   return yield* operation(
-    withAccount(subscriber.id)(
-      Effect.gen(function* () {
-        const { customer } = yield* Account;
-        if (choice !== "none" && customer.email !== subscriber.email) return yield* refuse("link_expired");
-        return yield* Accounts.chooseNews(choice);
-      }),
-    ),
+    Effect.gen(function* () {
+      const reader = yield* readerOf(token);
+      if (reader._tag === "Follower") return yield* new NotFound();
+      return yield* withAccount(reader.id)(
+        Effect.gen(function* () {
+          const { customer } = yield* Account;
+          if (choice !== "none" && customer.email !== reader.email) return yield* refuse("link_expired");
+          return yield* Accounts.chooseNews(choice);
+        }),
+      );
+    }),
   );
 });

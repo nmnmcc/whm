@@ -173,6 +173,17 @@ export const account: CustomerTexts["account"] = {
     limits: "制限",
     question: (name: string) => `メンバー ${name} を削除`,
     consequence: "アカウントにアクセスできなくなります",
+    /** What staff did in the account. */
+    staff: {
+      title: "スタッフのアクセス",
+      at: "日時",
+      who: "スタッフ",
+      time: "時間",
+      reason: "理由",
+      changes: "変更",
+      others: (count) => `ほか ${count.text} 件`,
+      readOnly: "閲覧のみ",
+    },
   },
   contacts: {
     add: "担当者を追加",

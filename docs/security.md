@@ -37,6 +37,8 @@ have passed, so that nobody comes back through an address that they invited befo
 than that it is over, and asks for a new one, which is told once, to whoever sent it or to the owner if they manage the members no
 more. In **Members** it is shown as **Invitation expired**.
 
+**Staff access** below them has when somebody of the staff [was in the account](#staff-in-the-account-of-a-customer), and why.
+
 The owner chooses **All permissions**, **Billing and payments**, **Technical**, **View only**, or one by one:
 
 | Part of the account  | Looking and using                          | Going further                                                                                        |
@@ -249,8 +251,9 @@ bcrypt, as those written in PHP do, with argon2id or with PBKDF2. wsctl hashes i
 any other hash they choose a new password.
 
 Whoever has forgotten it chooses another with **Reset password**. Customers get a [code by mail](#signing-in) for that, and say
-at the same time whether they are signed out on their other devices. The second step is asked for then as ever. Staff can
-have a link sent, with **Password reset by mail for staff**. Switch that off if reading a mailbox must not be enough to get in: then a colleague sends the link from **Settings →
+at the same time whether they are signed out on their other devices. The second step is asked for then as ever. Whoever has set
+up none can have their device make a [passkey](#two-steps) instead: the password is gone then, and recovery codes come with the
+passkey. Staff can have a link sent, with **Password reset by mail for staff**. Switch that off if reading a mailbox must not be enough to get in: then a colleague sends the link from **Settings →
 Administrators**, or you use the [command line](operating.md#locked-out).
 
 ## Signing in
@@ -382,8 +385,8 @@ If there is no such colleague, use the [command line](operating.md#locked-out). 
 
 Somebody may find a computer that is unlocked, or get hold of a session. So wsctl asks **once more who is there** before
 somebody does what would let others in or could not be taken back: for a passkey, a code of the authenticator or a recovery
-code from whoever has set up a second step, and for the password from everyone else. Then the same thing is done without
-being filled in again, and nobody is asked again for ten minutes. Signing in counts as well.
+code from whoever has set up a second step, and for the password from everyone else. It says again what was asked for, and for
+whom or what, so that nobody confirms anything else. Then the same thing is done without being filled in again, and nobody is asked again for ten minutes. Signing in counts as well.
 
 This is so for
 
@@ -461,9 +464,34 @@ Neither the log of wsctl nor its traces have what lets somebody in with such an 
 mark: there it says `<redacted>`. The web server in front of wsctl may keep whole addresses in a log of its own, so look at who can
 read that.
 
-**Staff can act for a customer**, with **Act for this customer**. They see what the customer sees, and the log names the
-administrator for all that is done that way. It is a part of being signed in as staff in that browser: it ends when they sign
-out there or that session ends otherwise, and never lasts longer. Working for the customer counts as being there as staff.
+### Staff in the account of a customer
+
+With **View as customer** on the page of a customer, staff whose role has **Act as customer** see the account as its owner does,
+or as one of its members, with what that one may do and no more. They choose
+
+- whether they only look, which is usual, or can also change something,
+- for how long, from five minutes to eight hours,
+- the reason, which is needed to change something. If it is the number of a ticket of the account, it becomes a link to that.
+
+A black line above every page says as whom they are there and how much time is left, and has **End**. Then they are out, and
+back on the page of the customer. They are out earlier when they sign out as staff in that browser or that session ends otherwise,
+when their role changes, when the member as whom they are there loses access, and when they begin anew, as a browser is in one
+account at a time like that. Working for the customer counts as being there as staff.
+
+Whoever only looks changes nothing. The buttons are off, and the server refuses each call that would change something, whatever
+sends it.
+
+Some things are for the customer alone, and staff cannot do them there even if they can change something:
+
+- let somebody in, change what a member may do or who gets copies, answer a request for permission, or take the account over,
+- see or change how somebody signs in, or read the mails about that,
+- whatever a customer is [asked for again](#before-what-weighs-much), such as seeing a transfer code or changing where money
+  goes.
+
+Staff do the first two on their own pages, with permissions of their own, where they are asked themselves.
+
+**Customers see all of it.** Below **Members** is who was there, when and for how long, the reason, and what they changed. The log
+names the administrator for all that is done that way.
 
 ### Texts that were not sent
 
@@ -581,7 +609,7 @@ is a permission to **See** it, and others go further and include that one, so ti
 - **Change** is for everything that has no permission of its own, and **Delete** for what is then gone.
 - **Read only** chooses **See** everywhere, with the reports, the disputes, the balances at payment providers and all projects.
 - For customers: **Close accounts**, **Sign-in and contacts**, who can sign in and who gets mails, which covers owners, addresses and
-  second steps, and **Act as customer**, which is to be in their account and do there what its owner can.
+  second steps, and **Act as customer**, which is to [be in their account](#staff-in-the-account-of-a-customer) for a while.
 - For billing: **Refunds**, **See disputes**, **Answer disputes**, **Give up disputes**, and **Provider balances**, what payment
   providers hold for you.
 - For services and domains: **Passwords and transfer codes**, to see and set them and to get into panels, which is also needed to hand one to

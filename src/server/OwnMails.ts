@@ -2,7 +2,7 @@
 import { and, countDistinct, desc, eq, getColumns, ilike, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import { Array, type DateTime, Effect, Option, Schema, Struct } from "effect";
 
-import type { CustomerSession } from "#domain/Access";
+import { type CustomerSession, isOnErrand, personIn } from "#domain/Access";
 import { NotFound } from "#domain/Errors";
 import type { CustomerId, EmailLogId } from "#domain/Ids";
 import type { MailFilter } from "#domain/Mail";
@@ -26,17 +26,16 @@ import { newestYear, yearOf } from "./Years.ts";
 
 /**
  * The mails that somebody finds in an account: those to its people, and those to them alone about how they sign in or
- * about their place in this account. An administrator who acts for the customer got none of the latter.
+ * about their place in this account. Staff who are there for them see none of the latter.
  */
-const foundBy = (customerId: CustomerId, { as }: CustomerSession) => {
-  const theirs =
-    as._tag === "Staff"
-      ? undefined
-      : and(
-          isNull(emailLogs.customerId),
-          naming(emailLogs.names, [as._tag === "Contact" ? as.userId : as.id]),
-          or(eq(emailLogs.kind, "signIn"), naming(emailLogs.names, [customerId])),
-        );
+const foundBy = (customerId: CustomerId, session: CustomerSession) => {
+  const theirs = isOnErrand(session)
+    ? undefined
+    : and(
+        isNull(emailLogs.customerId),
+        naming(emailLogs.names, [personIn(session)]),
+        or(eq(emailLogs.kind, "signIn"), naming(emailLogs.names, [customerId])),
+      );
   return and(
     isNotNull(emailLogs.sentAt),
     inArray(emailLogs.kind, [...OwnMailKind.literals]),
@@ -45,10 +44,8 @@ const foundBy = (customerId: CustomerId, { as }: CustomerSession) => {
 };
 
 /** Puts what went to whoever reads before what others got, as each gets it in their own language. */
-const theirsFirst = ({ as }: CustomerSession) => {
-  const reader = as._tag === "Staff" ? null : as._tag === "Contact" ? as.userId : as.id;
-  return sql`${emailLogs.recipient} = (select ${users.email} from ${users} where ${users.id} = ${reader}) desc nulls last, ${emailLogs.id}`;
-};
+const theirsFirst = (session: CustomerSession) =>
+  sql`${emailLogs.recipient} = (select ${users.email} from ${users} where ${users.id} = ${personIn(session)}) desc nulls last, ${emailLogs.id}`;
 
 const isAccountKind = Schema.is(AccountMailKind);
 
