@@ -116,6 +116,8 @@ interface Told<A> {
   readonly about?: string;
   /** What stands at the end of its line, such as what it costs. */
   readonly end?: string;
+  /** It is there, and cannot be chosen now. */
+  readonly isOff?: boolean;
 }
 
 export interface Counted extends Labelled {

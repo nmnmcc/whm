@@ -167,6 +167,7 @@ export const entrance: Entrance = {
       title: "Historique des connexions",
       none: "Aucune entrée",
       unknown: "Connexion",
+      times: (what: string, count: number) => (count === 1 ? what : `${what} × ${count}`),
     },
     notices: {
       title: "E-mails",

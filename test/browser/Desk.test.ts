@@ -26,6 +26,7 @@ import {
 } from "./person.ts";
 import { at, Office, firstOf, send, boxOf, services } from "./walk.ts";
 
+const HeardPin = Schema.Struct({ pin: Schema.String });
 const Departments = Schema.NonEmptyArray(Schema.Struct({ id: DepartmentId }));
 
 const collator = new Intl.Collator("en");
@@ -1678,6 +1679,74 @@ layer(services, {
       yield* asked(() => coming.waitFor());
       yield* asked(() => page.getByRole("button", { name: "Keep current plan" }).click());
       yield* asked(() => coming.waitFor({ state: "detached" }));
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("tell whether a caller knows the PIN of the person, and keep a note of the call", () =>
+    Effect.gen(function* () {
+      const office = yield* Office;
+      const { url } = yield* Installation;
+      const headers = { "sec-fetch-site": "same-origin" };
+      const allowed = { headers, data: { phonePin: true } };
+      yield* asked(() => office.request.put(at("/api/staff/settings/safeguards"), allowed));
+      const customer = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
+      yield* signIn(customer, url, "customer", lena);
+      yield* asked(() => customer.request.post(at("/api/self/new-phone-pin"), { headers }));
+      const shown = yield* asked(() => customer.request.post(at("/api/self/phone-pin"), { headers }));
+      const { pin } = yield* Schema.decodeUnknownEffect(HeardPin)(yield* asked(() => shown.json()));
+
+      const page = yield* opened(office);
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize(wide));
+      const { id } = yield* firstOf(office, `customers?search=${lena}`);
+      yield* asked(() => page.goto(at(`/admin/customers/${id}`), { waitUntil: "networkidle" }));
+      yield* asked(() => page.locator("main .head").getByRole("button").last().click());
+      yield* asked(() => entryIn(page, "Check caller").click());
+      const front = page.getByRole("dialog", { name: "Check caller" });
+      const heard = front.getByLabel("PIN or code from the caller");
+      const compare = Effect.fnUntraced(function* (said: string, verdict: string) {
+        yield* asked(() => heard.fill(said));
+        yield* asked(() => front.getByRole("button", { name: "Compare" }).click());
+        yield* asked(() => front.getByRole("status").filter({ hasText: verdict }).waitFor());
+      });
+      yield* compare("000", "PIN or code wrong");
+      yield* compare(pin, "PIN correct");
+      yield* asked(() => front.getByText("Quotes and their acceptance").waitFor());
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => front.getByRole("textbox", { name: "Note on the call" }).fill("Asked for the invoice of May"));
+      yield* asked(() => front.getByRole("button", { name: "Save note" }).click());
+      yield* asked(() => front.waitFor({ state: "detached" }));
+      yield* asked(() => page.goto(at(`/admin/customers/${id}/notes`), { waitUntil: "networkidle" }));
+      yield* asked(() => page.getByText("Lena Schmidt: Asked for the invoice of May").first().waitFor());
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("show where somebody is signed in, and sign them out there", () =>
+    Effect.gen(function* () {
+      const office = yield* Office;
+      const { url } = yield* Installation;
+      const customer = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
+      yield* signIn(customer, url, "customer", joao);
+      const page = yield* opened(office);
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize(wide));
+      const { id } = yield* firstOf(office, `users?search=${joao}`);
+      yield* asked(() => page.goto(at(`/admin/users/${id}`), { waitUntil: "networkidle" }));
+      const part = (name: string) =>
+        page.locator("main section", { has: page.getByRole("heading", { level: 2, name, exact: true }) });
+      const sessions = part("Sessions");
+      yield* asked(() => sessions.getByRole("button", { name: "Sign out" }).first().waitFor());
+      yield* asked(() => part("Accounts").getByText("All permissions").waitFor());
+      yield* asked(() => part("Sign-in log").getByText("Signed in").first().waitFor());
+      yield* asked(() => page.getByRole("button", { name: "Sign out everywhere" }).click());
+      yield* asked(() => page.locator("dialog[open]").getByRole("button", { name: "Sign out everywhere" }).click());
+      yield* asked(() => sessions.getByText("Not signed in anywhere").waitFor());
+      assert.strictEqual((yield* asked(() => customer.request.get(at("/api/self")))).status(), 401);
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => page.setViewportSize(narrow));
+      assert.deepStrictEqual(yield* cutOff(page), []);
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );

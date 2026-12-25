@@ -44,6 +44,13 @@ export const mail: Messages["mail"] = {
         "如果您不需要账户，可以忽略此邮件。没有验证码，不会新建账户。",
       ),
     },
+    PhoneCode: {
+      subject: "您与 {{company}} 通话的验证码",
+      body: letter(
+        "有人正在与 {{company}} 通话，并自称是您。如果是您本人，请现在报出此验证码：\n{{code}}",
+        "验证码 10 分钟内有效，仅可使用一次。如果您没有致电我们，无论谁索要，都请勿告知，并请通知我们。",
+      ),
+    },
     MailCodesOff: {
       subject: "{{company}}：未发送邮件验证码",
       body: letter(

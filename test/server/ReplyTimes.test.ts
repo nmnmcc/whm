@@ -171,7 +171,7 @@ layer(World.layer, { buildPerTest: true })("Reminders of an answer", (test) => {
       yield* say({ targets, reminders: [late, early] });
       assert.deepStrictEqual(yield* remindersOf, []);
       yield* operation(Filing.edit(id, { priority: "high", assigneeId: ada })).pipe(Desk.asAdmin(ada));
-      assert.deepStrictEqual(yield* remindersOf, ["StaffReplyDue to Person", "StaffReplyDue to Person"]);
+      assert.deepStrictEqual(yield* remindersOf, ["StaffReplyDue to Colleague", "StaffReplyDue to Person"]);
       yield* Desk.answer(ada, id);
       yield* TestClock.adjust("1 day");
       assert.deepStrictEqual(yield* remindersOf, []);

@@ -37,6 +37,7 @@ test still arrives.
 | Code for signing in                                                       | Somebody wants to [sign in without the password](security.md#signing-in), or has forgotten it                                |
 | No codes by mail                                                          | Somebody asked for one who has [switched them off](security.md#signing-in)                                                   |
 | Code for a new account                                                    | Somebody wants to [make an account](security.md#who-can-make-an-account) with an address that nobody has here                |
+| Code for a call                                                           | Staff [check who is on the phone](security.md#on-the-phone) and send them a code to say                                      |
 | Too many wrong passwords                                                  | [As the name says](security.md#wrong-passwords), once in a day at most                                                       |
 | Too many wrong codes for the second step                                  | [The same](security.md#wrong-passwords). Somebody knows the password then, or reads the mails                                |
 | Sign-in with a new browser                                                | Somebody signed in with a browser that they had not used before                                                              |
@@ -119,7 +120,8 @@ them in their own language, and only hears of what their [role](first-steps.md#9
 
 For each of these they choose **At once**, **Digest** or **Off**. The digest is one mail a day, at 07:00 or 18:00 of their own time,
 with the subject and the address of everything that was gathered since the last one. A day on which nothing happened has none. What names
-somebody, or happens to a ticket that they watch, always comes at once.
+somebody, happens to a ticket that they watch, or reminds of an [answer that is due](support.md#when-an-answer-is-due) always comes
+at once.
 
 - A message in a ticket goes to all who work for its department, and to whoever works for all departments. Once someone has the
   ticket, it goes to them alone.

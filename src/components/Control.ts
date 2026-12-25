@@ -383,6 +383,7 @@ export const Radios = <M, A extends string>(
             h.input
               .attrs({ type: "radio", name, value: option.value, required: about.isRequired ? "" : undefined })
               .checked(option.value === value)
+              .disabled(option.isOff === true && option.value !== value)
               .on("change", () => onPick(option.value)),
             ...LineText(h, option),
           ),

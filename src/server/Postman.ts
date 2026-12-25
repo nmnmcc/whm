@@ -8,7 +8,7 @@ import { Array, Context, DateTime, Effect, Layer, pipe, Predicate, Result } from
 
 import type { Refused } from "#domain/Errors";
 import type { Job } from "#domain/Job";
-import { isAnswerable, kinds, type Message, purposeOf } from "#domain/Message";
+import { canWait, isAnswerable, kinds, type Message, purposeOf } from "#domain/Message";
 import type { Settings } from "#domain/Settings";
 import { type Delivery, usualDelivery } from "#domain/Templates";
 import type { Email } from "#domain/Text";
@@ -179,7 +179,7 @@ const sendTo = Effect.fn("Postman.sendTo")(function* (work: Work, reader: Reader
     url,
   );
   // What a copy says others read at once.
-  if (reader.gatheredFor !== undefined && !isCopy) {
+  if (reader.gatheredFor !== undefined && !isCopy && canWait(message._tag)) {
     const { link } = facts;
     yield* transaction(
       Digests.keep({

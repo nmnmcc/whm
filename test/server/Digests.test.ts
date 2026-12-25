@@ -1,12 +1,13 @@
 /** What staff do not want a mail about each time, but one with all of it a day. */
 import { assert, layer } from "@effect/vitest";
-import { Effect, Ref, String } from "effect";
+import { DateTime, Effect, Ref, String } from "effect";
 import { TestClock } from "effect/testing";
 
 import { MailId, type TicketId } from "#domain/Ids";
 import { Database } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Digests from "#server/Digests";
+import { asked } from "#server/Operation";
 import { Postman } from "#server/Postman";
 import * as Support from "#server/Support";
 
@@ -105,6 +106,22 @@ layer(Post.layer, { buildPerTest: true })("A digest", (test) => {
       yield* TestClock.adjust("1 day");
       yield* digest;
       assert.deepStrictEqual(yield* Post.addressesWritten, ["ada@staff.example"]);
+    }),
+  );
+
+  test.effect("has no reminder of an answer that is due, as that would come too late", () =>
+    Effect.gen(function* () {
+      const ada = yield* Desk.addAdmin("Ada", [], { notices: { tickets: "digest" } });
+      const { id } = yield* World.addCustomer("Lena");
+      yield* Desk.open(id, yield* Desk.addDepartment("Support"));
+      const { read } = yield* Database;
+      const { id: replyId } = yield* asked(read.query.ticketReplies.findFirst({ columns: { id: true } }));
+      const message = { _tag: "StaffReplyDue", replyId, dueAt: yield* DateTime.now } as const;
+      yield* Post.clear;
+      yield* Post.deliver({ _tag: "Colleague", id: ada, notice: "tickets" }, message, mailOf(1));
+      yield* Post.deliver({ _tag: "Staff", notice: "tickets" }, message, mailOf(2));
+      assert.deepStrictEqual(yield* Post.addressesWritten, ["ada@staff.example", "ada@staff.example"]);
+      assert.strictEqual(yield* read.$count(tables.digestEntries), 0);
     }),
   );
 });

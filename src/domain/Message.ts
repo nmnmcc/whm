@@ -105,6 +105,8 @@ export const Message = Schema.TaggedUnion({
   SignInCode: { code: Schema.RedactedFromValue(Schema.String), device: Device, ip: Schema.String },
   /** They want an account, with which they show that the address is theirs. */
   AccountCode: { code: Schema.RedactedFromValue(Schema.String), device: Device, ip: Schema.String },
+  /** Staff have somebody on the phone who says that they are them, and says the code if that is so. */
+  PhoneCode: { code: Schema.RedactedFromValue(Schema.String) },
   /** They asked for a code, but have switched off that they get in with one. */
   MailCodesOff: { device: Device, ip: Schema.String },
   /** Somebody has tried too many wrong passwords for their address. */
@@ -369,6 +371,9 @@ export const noticeOf = {
 } as const satisfies Partial<Record<MessageName, StaffNotice>>;
 export type StaffMessage = Extract<Message, { readonly _tag: keyof typeof noticeOf }>;
 
+/** Whether a message is as good the next day, so that it can be gathered. A reminder of what is due soon is not. */
+export const canWait = (name: MessageName): boolean => name !== "StaffReplyDue";
+
 /** What words are for: a message of wsctl, or whatever staff write about a topic. */
 export type Purpose = Exclude<MessageName, "Custom"> | Topic;
 
@@ -380,6 +385,7 @@ export const kinds: Record<Purpose, MailKind> = {
   ResetPassword: "general",
   SignInCode: "general",
   AccountCode: "general",
+  PhoneCode: "general",
   MailCodesOff: "general",
   PasswordLocked: "general",
   SecondStepLocked: "general",
