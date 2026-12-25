@@ -37,7 +37,6 @@ export const frame = {
     files: "Files",
     health: "Status",
     work: "Automatic tasks",
-    records: "Records",
   },
   /** The list of the keys that do something. */
   keys: {

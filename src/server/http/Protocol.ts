@@ -46,6 +46,7 @@ import { denialText } from "#localization/Refusals";
 
 import { Database } from "../database/Database.ts";
 import * as Mistakes from "../Mistakes.ts";
+import { begun } from "../Occasion.ts";
 import { office } from "../Operation.ts";
 import { wordingFor } from "../Wording.ts";
 import { languageOf, readingOf } from "./Reader.ts";
@@ -147,12 +148,15 @@ const unread = ({ payload }: HttpApiEndpoint.Top) => {
   );
 };
 
-/** Tells whoever asked the trace of their request, by which others who take part in it, and the log, know it. */
+/**
+ * Tells whoever asked the trace of their request, by which others who take part in it, and the log, know it. The logs of
+ * the staff do not go by that: whoever asks can name one that somebody else has.
+ */
 export const traced = HttpMiddleware.make((httpEffect) =>
   Effect.gen(function* () {
     const span = yield* Effect.currentSpan;
     yield* alongside(Struct.pick(HttpTraceContext.toHeaders(span), ["traceparent"]));
-    return yield* httpEffect;
+    return yield* begun(httpEffect);
   }),
 );
 

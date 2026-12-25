@@ -2,8 +2,9 @@
 import { Schema } from "effect";
 
 import { IncomingMailId, TicketId } from "./Ids.ts";
+import { CustomerName } from "./Reference.ts";
 import { TicketNumber } from "./Support.ts";
-import { Email, OptionalLine } from "./Text.ts";
+import { Email } from "./Text.ts";
 import { IgnoredMail, MailOutcome, RefusedMail } from "./Vocabulary.ts";
 
 /** Why nobody gets to read a mail. */
@@ -20,6 +21,8 @@ export const IncomingEntry = Schema.Struct({
   subject: Schema.String,
   outcome: MailOutcome,
   reason: Schema.NullOr(UnfiledMail),
+  /** Whose ticket it is in, or would have been. */
+  customer: Schema.NullOr(CustomerName),
   /** Where it is, or would have been. */
   ticket: Schema.NullOr(Schema.Struct({ id: TicketId, number: TicketNumber })),
   createdAt: Schema.DateTimeUtc,
@@ -34,11 +37,3 @@ export const IncomingView = Schema.Struct({
   filter: Schema.NullOr(Schema.String),
 });
 export type IncomingView = typeof IncomingView.Type;
-
-export const IncomingFilter = Schema.Struct({
-  /** Part of a subject, or of the name or the address of a sender. */
-  search: Schema.optionalKey(OptionalLine),
-  outcome: Schema.optionalKey(MailOutcome),
-  before: Schema.optionalKey(IncomingMailId),
-});
-export type IncomingFilter = typeof IncomingFilter.Type;

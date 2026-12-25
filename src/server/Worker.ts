@@ -35,6 +35,7 @@ import { view } from "./MailAccounts.ts";
 import { measured, tries } from "./Measures.ts";
 import * as Modules from "./Modules.ts";
 import { ModuleError } from "./modules/ModuleError.ts";
+import { following } from "./Occasion.ts";
 import { asked, inquiry, ofAccount, onItsOwn, operation } from "./Operation.ts";
 import * as Payments from "./Payments.ts";
 import * as Peppol from "./Peppol.ts";
@@ -263,6 +264,7 @@ export const handle = (job: Job, turn: Turn) =>
     measured(tries, (exit) => ({ job: job._tag, result: Exit.isSuccess(exit) ? exit.value : "again" })),
     Effect.asVoid,
     Effect.provideService(Actor, system),
+    following(turn.occasion),
     Effect.withSpan("Worker.handle", { attributes: { job: job._tag, attempt: turn.attempt } }),
   );
 

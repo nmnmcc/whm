@@ -6,7 +6,8 @@ import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import { type AdminId, type CustomerId, FailureId, InvoiceId, MailId, UserId } from "#domain/Ids";
 import type { Recipient } from "#domain/Job";
-import type { MailFilter, StaffMailFilter } from "#domain/Mail";
+import type { TimelineFilter } from "#domain/Logs";
+import type { MailFilter } from "#domain/Mail";
 import type { Audience } from "#domain/Mailings";
 import type { Message } from "#domain/Message";
 import type { QuoteInput } from "#domain/Quotes";
@@ -50,16 +51,14 @@ const pune = {
   lines: ["1 Main Road"],
 };
 
-const filtersFor = (recipient: string): ReadonlyArray<StaffMailFilter> => [
-  { state: "sent" },
-  { state: "failed" },
-  { state: "withheld" },
+const filtersFor = (recipient: string): ReadonlyArray<TimelineFilter> => [
+  { only: "failed" },
   { search: recipient },
   { search: "nobody@" },
 ];
 
 /** How many mails of the log a filter leaves. */
-const foundBy = (filter: StaffMailFilter) => Effect.map(inquiry(Mails.log(filter)), ({ entries }) => entries.length);
+const foundBy = (filter: TimelineFilter) => Effect.map(inquiry(Mails.log(filter)), ({ entries }) => entries.length);
 
 const toCustomer = (id: CustomerId): Recipient => ({ _tag: "Customer", id });
 
@@ -832,7 +831,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       assert.isEmpty((yield* inquiry(ofAccount(other.id)(Mails.ownLog({}, null)))).entries);
       assert.lengthOf((yield* inquiry(Mails.log({}))).entries, 1);
       assert.isEmpty((yield* inquiry(Mails.log({ before: entry.id }))).entries);
-      assert.deepStrictEqual(yield* Effect.forEach(filtersFor(entry.recipient), foundBy), [1, 0, 0, 1, 0]);
+      assert.deepStrictEqual(yield* Effect.forEach(filtersFor(entry.recipient), foundBy), [0, 1, 0]);
     }),
   );
 

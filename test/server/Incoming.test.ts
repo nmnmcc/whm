@@ -3,7 +3,7 @@ import { assert, layer } from "@effect/vitest";
 import { eq, sql } from "drizzle-orm";
 import { Array, DateTime, Effect, Option, Record, Stream, String, Struct } from "effect";
 
-import type { IncomingFilter } from "#domain/Incoming";
+import type { TimelineFilter } from "#domain/Logs";
 import { block as blackened } from "#domain/Redaction";
 import { ticketTag } from "#domain/Support";
 import { Email } from "#domain/Text";
@@ -54,7 +54,7 @@ const send = (headers: Readonly<Record<string, string>>, body = "Nothing arrives
     { onFailure: (error): string => ("reason" in error ? error.reason : error._tag), onSuccess: () => "done" },
   );
 
-const log = (filter: IncomingFilter = {}) => Effect.map(Incoming.list(filter), ({ entries }) => entries);
+const log = (filter: TimelineFilter = {}) => Effect.map(inquiry(Incoming.list(filter)), ({ entries }) => entries);
 const lastEntry = Effect.flatMap(log(), (entries) => known(Effect.succeed(entries[0])));
 
 const tickets = Database.use(({ read }) =>
@@ -111,7 +111,7 @@ layer(World.layer, { buildPerTest: true })("Incoming mail", (test) => {
       const { id, replies, Subject } = yield* asked;
       const quoted = `> ${borderOf(en.mail.border)}\n> Nothing arrives.`;
       yield* send({ Subject }, `It works now.\n\n${quoted}`);
-      const before = yield* Incoming.view((yield* lastEntry).id);
+      const { entry: before } = yield* Incoming.view((yield* lastEntry).id);
       assert.include(before.message, "> Nothing arrives.");
 
       const words = ["Nothing arrives", "No mail"];
@@ -121,7 +121,7 @@ layer(World.layer, { buildPerTest: true })("Incoming mail", (test) => {
         { _tag: "Copies", count: 2 },
       ]);
       yield* admin(operation(Filing.redact(id, { words })));
-      const after = yield* Incoming.view(before.id);
+      const { entry: after } = yield* Incoming.view(before.id);
       assert.strictEqual(after.message, `It works now.\n\n${String.replace("Nothing arrives", blackened)(quoted)}`);
       assert.include(after.subject, blackened);
       const ticket = yield* lastTicket;
@@ -144,7 +144,7 @@ layer(World.layer, { buildPerTest: true })("Incoming mail", (test) => {
       yield* admin(operation(Support.dismissMail(id, reply.id)));
       assert.lengthOf((yield* lastTicket).replies, 1);
       const { id: mail } = yield* lastEntry;
-      World.isWith(yield* Incoming.view(mail), {
+      World.isWith((yield* Incoming.view(mail)).entry, {
         message: "Buy this.",
         outcome: "ignored",
         reason: "dismissed",
@@ -224,10 +224,9 @@ layer(World.layer, { buildPerTest: true })("Incoming mail", (test) => {
         "done",
       ]);
       assert.lengthOf(yield* tickets, 0);
-      const entries = yield* log({ outcome: "ignored" });
-      assert.lengthOf(entries, 5);
+      assert.lengthOf(yield* log({ only: "failed" }), 5);
       const { id } = yield* lastEntry;
-      World.isWith(yield* Incoming.view(id), { filter: "Ünwanted words", reason: "filtered" });
+      World.isWith((yield* Incoming.view(id)).entry, { filter: "Ünwanted words", reason: "filtered" });
 
       yield* send({ From: "me@sub.casino.example", Subject: "Re: [SPAM] Hello" });
       yield* send({ From: "notspam@example.org" });
@@ -344,7 +343,7 @@ layer(World.layer, { buildPerTest: true })("Incoming mail", (test) => {
         ],
       );
       assert.lengthOf(yield* log({ search: "HOLIDAY" }), 1);
-      assert.lengthOf(yield* log({ outcome: "refused" }), 3);
+      assert.deepStrictEqual(yield* log({ only: "failed" }), Array.drop(yield* log(), 2));
 
       yield* World.setDay("2030-01-01");
       yield* World.dailyWork;

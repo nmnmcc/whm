@@ -1,20 +1,25 @@
 /** The log of the mails that came in, and what keeps those out that nobody wants. */
-import { and, eq, gt, inArray } from "drizzle-orm";
-import { Array, DateTime, Duration, Effect, pipe, String } from "effect";
+import { and, eq, gt, inArray, sql } from "drizzle-orm";
+import { Array, DateTime, Duration, Effect, pipe, String, Struct } from "effect";
 
-import type { IncomingMailId, MailFilterId, TicketId, TicketReplyId } from "#domain/Ids";
-import type { IncomingFilter } from "#domain/Incoming";
+import { IncomingMailId, type MailFilterId, type TicketId, type TicketReplyId } from "#domain/Ids";
+import type { IncomingEntry } from "#domain/Incoming";
+import type { TimelineFilter } from "#domain/Logs";
+import type { LogFilter, RecordId } from "#domain/Matter";
 import { pageOf, size } from "#domain/Page";
 import type { MailFilterInput } from "#domain/Support";
 import type { Email } from "#domain/Text";
-import type { IgnoredMail, MailFilterKind, RefusedMail } from "#domain/Vocabulary";
+import type { IgnoredMail, MailFilterKind, MailOutcome, RefusedMail } from "#domain/Vocabulary";
 
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
-import { after, containing, given } from "./database/Search.ts";
+import { given, searchable, since } from "./database/Search.ts";
+import { inLog } from "./Logs.ts";
+import { Occasion } from "./Occasion.ts";
 import { asked, audit, first, known, Office } from "./Operation.ts";
+import { ofName } from "./Reference.ts";
 
-const { incomingMails, mailFilters } = tables;
+const { incomingMails, mailFilters, tickets } = tables;
 
 /** What a mail says of itself, for the log. */
 export interface Arrival {
@@ -39,7 +44,7 @@ export type Verdict =
 export const record = Effect.fn("Incoming.record")(function* (arrival: Arrival, verdict: Verdict) {
   const writer = yield* Writer;
   const { now } = yield* Office;
-  yield* writer.insert(incomingMails).values({ ...arrival, ...verdict, createdAt: now });
+  yield* writer.insert(incomingMails).values({ ...arrival, ...verdict, createdAt: now, occasion: yield* Occasion });
 });
 
 /** How many mails of one sender are read, and in which time. Nobody writes more, but a program that answers itself does. */
@@ -104,38 +109,62 @@ const entry = {
   reason: true,
   createdAt: true,
 } as const;
-const ofTicket = { ticket: { columns: { id: true, number: true } } } as const;
+const ofTicket = { ticket: { columns: { id: true, number: true }, with: { customer: ofName } } } as const;
+
+type Found = Omit<IncomingEntry, "customer" | "ticket"> & {
+  readonly ticket: (NonNullable<IncomingEntry["ticket"]> & Pick<IncomingEntry, "customer">) | null;
+};
+
+const entryOf = <Mail extends Found>({ ticket, ...mail }: Mail) => ({
+  ...mail,
+  customer: ticket?.customer ?? null,
+  ticket: ticket === null ? null : Struct.pick(ticket, ["id", "number"]),
+});
+
+/** What became of the mails that nobody gets to read. */
+const unread = ["ignored", "refused"] as const satisfies ReadonlyArray<MailOutcome>;
 
 /** The mails that came in, the latest first. */
-export const list = Effect.fn("Incoming.list")(function* ({ before, outcome, search }: IncomingFilter) {
+export const list = Effect.fn("Incoming.list")(function* (filter: LogFilter & Pick<TimelineFilter, "before" | "only">) {
   const { read } = yield* Database;
-  const like = { ilike: containing(search ?? "") };
+  const { before, only } = filter;
+  const isAsked = yield* inLog(filter);
   const found = yield* read.query.incomingMails.findMany({
     where: {
-      id: after(before),
-      outcome: given(outcome),
-      ...(search === undefined || search === ""
-        ? {}
-        : { OR: [{ subject: like }, { sender: like }, { senderName: like }, { recipient: like }] }),
+      id: since(IncomingMailId, before),
+      outcome: given(only === undefined ? undefined : { in: [...unread] }),
+      RAW: (kept) =>
+        given(
+          isAsked(
+            {
+              createdAt: kept.createdAt,
+              occasion: kept.occasion,
+              names: sql`jsonb_build_array(${kept.ticketId})`,
+              customerId: sql`(select ${tickets.customerId} from ${tickets} where ${tickets.id} = ${kept.ticketId})`,
+            },
+            searchable.incoming(kept),
+          ),
+        ),
     },
     columns: entry,
     with: ofTicket,
     orderBy: { id: "desc" },
     limit: size + 1,
   });
-  return pageOf(found);
+  return pageOf(Array.map(found, entryOf));
 });
 
 /** One of them with its whole text. */
-export const view = Effect.fn("Incoming.view")(function* (id: IncomingMailId) {
+export const view = Effect.fn("Incoming.view")(function* (id: RecordId) {
   const { read } = yield* Database;
-  return yield* asked(
+  const { occasion, ...found } = yield* asked(
     read.query.incomingMails.findFirst({
-      where: { id },
-      columns: { ...entry, message: true, filter: true },
+      where: { id: IncomingMailId.make(id) },
+      columns: { ...entry, message: true, filter: true, occasion: true },
       with: ofTicket,
     }),
   );
+  return { occasion, entry: entryOf(found) };
 });
 
 export const filters = Effect.gen(function* () {

@@ -60,7 +60,7 @@ import {
   StaffNotice,
 } from "#domain/Vocabulary";
 
-import { address, bytes, day, id, instant, json, network } from "../columns.ts";
+import { address, bytes, day, id, instant, json, network, occasion } from "../columns.ts";
 import { searchable } from "../Search.ts";
 
 export const deliveryStatus = pgEnum("delivery_status", DeliveryStatus.literals);
@@ -520,11 +520,13 @@ export const mistakes = snakeCase.table(
     trace: text().notNull().unique(),
     method: text().notNull(),
     path: text().notNull(),
+    occasion: occasion(),
     createdAt: instant()
       .notNull()
       .default(sql`now()`),
   },
   (t) => [
+    index().on(t.occasion),
     index().on(t.createdAt),
     index("mistakes_searchable").using("gin", sql`${searchable.mistake(t)} gin_trgm_ops`),
   ],
@@ -547,6 +549,7 @@ export const failures = snakeCase.table("failures", {
   /** Why it was given up, when it was tried the last time and how many milliseconds that took. */
   trouble: json(Trouble).notNull(),
   took: integer(),
+  occasion: occasion(),
   createdAt: instant()
     .notNull()
     .default(sql`now()`),

@@ -34,6 +34,7 @@ import { inUse } from "./mail/Template.ts";
 import { outgoing } from "./MailAccounts.ts";
 import type { Http } from "./modules/Http.ts";
 import { ModuleError } from "./modules/ModuleError.ts";
+import { Occasion } from "./Occasion.ts";
 import { type Herald, inquiry, Office } from "./Operation.ts";
 import type { Registry } from "./plugins/Registry.ts";
 import type { Vault } from "./security/Vault.ts";
@@ -200,6 +201,7 @@ const sendTo = Effect.fn("Postman.sendTo")(function* (work: Work, reader: Reader
   const customerId = "customerId" in recipient ? recipient.customerId : reader.customerId;
   const entry = { language, subject: record.subject, body: record.text, ...outcome };
   const names = yield* JobStore.namesOf({ _tag: "Mail", id, recipient, message });
+  const occasion = yield* Occasion;
   yield* transaction(
     Writer.use((writer) =>
       writer
@@ -214,6 +216,7 @@ const sendTo = Effect.fn("Postman.sendTo")(function* (work: Work, reader: Reader
           kind: kinds[purposeOf(message)],
           names,
           recipient: address,
+          occasion,
         })
         .onConflictDoUpdate({ target: [tables.emailLogs.mailId, tables.emailLogs.recipient], set: entry }),
     ),

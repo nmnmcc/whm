@@ -21,6 +21,7 @@ import { exclusively } from "./Lease.ts";
 import { type Mailbox, Mailboxes, type Waiting } from "./mail/Mailboxes.ts";
 import { type Account, isOpen, mailboxOf } from "./MailAccounts.ts";
 import { refused, unreachable } from "./modules/ModuleError.ts";
+import { begun } from "./Occasion.ts";
 import { asked, inquiry, Office, operation } from "./Operation.ts";
 
 const { mailAccounts, takenMails } = tables;
@@ -91,7 +92,7 @@ const leave = Effect.fnUntraced(function* (
   );
 });
 
-/** Takes in a mail if it is still there. */
+/** Takes in a mail if it is still there. What comes of it has nothing to do with the others. */
 const takeIn = Effect.fnUntraced(
   function* (account: Reading, mailbox: Mailbox, mail: Waiting) {
     const bytes = yield* contentOf(mailbox, mail);
@@ -107,6 +108,7 @@ const takeIn = Effect.fnUntraced(
         return undefined;
       }),
     ),
+  begun,
 );
 
 /** Deletes in the mailbox what the database has. Answers why, if the server does not delete all of it. */

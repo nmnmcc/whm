@@ -69,10 +69,10 @@ export const MessageMenu = Html.component({
                 href: StaffRoute.SplitTicket.href({ params, search: { reply: reply.id } }),
               },
             reply.mail !== null &&
-              visit.sees("IncomingMails") && {
+              visit.sees("LogEntry") && {
                 label: own.whole,
                 icon: "mail",
-                href: StaffRoute.IncomingMails.href({ search: { open: reply.mail } }),
+                href: StaffRoute.LogEntry.href({ params: { id: reply.mail } }),
               },
             !reply.held && {
               name: "remove",

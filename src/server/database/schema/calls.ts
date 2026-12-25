@@ -7,7 +7,7 @@ import type { AdminId, ConnectionTestId, CustomerId, ModuleLogId } from "#domain
 import { Names } from "#domain/Job";
 import { Matter } from "#domain/Matter";
 
-import { bytes, id, instant, json } from "../columns.ts";
+import { bytes, id, instant, json, occasion } from "../columns.ts";
 import { customers } from "./customers.ts";
 import { admins, settings } from "./system.ts";
 
@@ -33,11 +33,13 @@ export const moduleLogs = snakeCase.table(
     failed: boolean().notNull(),
     /** How long the answer took, in milliseconds. What another system tells by itself took none. */
     took: integer(),
+    occasion: occasion(),
     createdAt: instant()
       .notNull()
       .default(sql`now()`),
   },
   (t) => [
+    index().on(t.occasion),
     index().on(t.customerId),
     index().on(t.createdAt),
     index().on(t.module, t.id),

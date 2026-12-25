@@ -36,7 +36,6 @@ export const frame: StaffTexts["frame"] = {
     files: "Dateien",
     health: "Zustand",
     work: "Automatische Aufgaben",
-    records: "Protokolle",
   },
   keys: {
     title: "Tastenkürzel",

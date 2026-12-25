@@ -144,11 +144,11 @@ export const User = Html.component({
                 h.p(isTwoStep ? access.both : hasPassword ? access.password : access.noPassword),
                 h.div.class("row").children(
                   ResetButton(h, { props: { subject: id, label: access.sendReset, success: access.resetSent } }),
-                  visit.sees("Activities") &&
+                  visit.sees("Log") &&
                     LinkButton(h, {
                       label: own.activities,
                       icon: "schedule",
-                      href: StaffRoute.Activities.href({ search: { userId: id } }),
+                      href: StaffRoute.Log.href({ search: { kind: "Activity", about: id } }),
                     }),
                 ),
               ),

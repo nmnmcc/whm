@@ -130,7 +130,7 @@ export const OwnKey = Html.component({
                     props: {
                       subject: id,
                       entries: More.possible([
-                        visit.sees("Activities") && { label: own.uses, icon: "schedule", href: usesOf(key) },
+                        visit.sees("Log") && { label: own.uses, icon: "schedule", href: usesOf(key) },
                         {
                           name: "remove",
                           label: messages.common.remove,

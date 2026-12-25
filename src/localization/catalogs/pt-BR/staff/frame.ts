@@ -36,7 +36,6 @@ export const frame: StaffTexts["frame"] = {
     files: "Arquivos",
     health: "Estado",
     work: "Tarefas automáticas",
-    records: "Registros",
   },
   keys: {
     title: "Atalhos de teclado",

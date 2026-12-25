@@ -392,11 +392,11 @@ export const WriteMail = Html.component({
                   h.p(sent === 0 ? own.nobody : own.sent(count(sent))),
                   h.div.class("row").children(
                     Button(h, { label: own.another, onPress: Message.Restarted() }),
-                    visit.sees("Mails") &&
+                    visit.sees("Log") &&
                       LinkButton(h, {
-                        label: texts.titles.Mails,
+                        label: texts.logs.views.Mail,
                         look: "text",
-                        href: StaffRoute.Mails.href(),
+                        href: StaffRoute.Log.href({ search: { kind: "Mail" } }),
                       }),
                   ),
                 ),

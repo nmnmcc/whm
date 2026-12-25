@@ -16,7 +16,8 @@ export const containing = (text: string): string => `%${String.replace(/[\\%_]/g
  */
 export const folded = (text: SQLWrapper | string) => sql`folded(${text})`;
 
-const joined = (...columns: ReadonlyArray<SQLWrapper>) =>
+/** What several texts say together. */
+export const joined = (...columns: ReadonlyArray<SQLWrapper>) =>
   folded(
     sql.join(
       Array.map(columns, (column) => sql`coalesce(${column}, '')`),
@@ -44,6 +45,11 @@ export const searchable = {
   dispute: ({ reference }: Columns<"reference">) => joined(reference),
   domain: ({ name }: Columns<"name">) => joined(name),
   invoice: ({ number }: Columns<"number">) => joined(number),
+  /** A mail that went out. */
+  mail: ({ recipient, subject }: Columns<"recipient" | "subject">) => joined(subject, recipient),
+  /** A mail that came in. */
+  incoming: ({ recipient, sender, senderName, subject }: Columns<"recipient" | "sender" | "senderName" | "subject">) =>
+    joined(subject, sender, senderName, recipient),
   mistake: ({ trace }: Columns<"trace">) => joined(trace),
   order: ({ number }: Columns<"number">) => joined(number),
   /** Whoever looks for a project knows what it is called. */
@@ -112,3 +118,7 @@ export const given = <A>(part: A | undefined) => (part === undefined ? EmptyFilt
 
 /** What comes after an entry of a list that begins with the newest. */
 export const after = <Id>(before: Id | undefined) => given(before === undefined ? undefined : { lt: before });
+
+/** The same in a log, where the ID of an entry tells its age, whichever log it is from. */
+export const since = <Id>(ids: { readonly make: (id: string) => Id }, before: string | undefined) =>
+  after(before === undefined ? undefined : ids.make(before));

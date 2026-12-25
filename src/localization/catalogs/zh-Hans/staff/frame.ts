@@ -36,7 +36,6 @@ export const frame: StaffTexts["frame"] = {
     files: "文件",
     health: "状态",
     work: "自动任务",
-    records: "记录",
   },
   keys: {
     title: "快捷键",

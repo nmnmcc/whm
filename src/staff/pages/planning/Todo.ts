@@ -104,7 +104,7 @@ export const Todo = Html.component({
       const { texts, words } = h.reads;
       const { format, messages, today } = words;
       const { common, vocabulary } = messages;
-      const { planning, titles } = texts;
+      const { planning } = texts;
       const { todos: own } = planning;
       const { params, search } = h.props.route;
       const back = StaffRoute.Todo.href({ params });
@@ -169,7 +169,7 @@ export const Todo = Html.component({
 
       const log = Part(
         h,
-        { title: titles.Activities },
+        { title: texts.logs.views.Activity },
         Loaded(h, words, h.queries.log, (found) =>
           h.div.class("stack").children(
             Log(

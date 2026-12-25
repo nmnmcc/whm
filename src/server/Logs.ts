@@ -1,34 +1,35 @@
 /** What staff look up about the past: who did what, and what other systems were asked. */
-import { and, inArray, or, sql, type SQLWrapper } from "drizzle-orm";
+import { and, count, eq, inArray, or, type SQL, sql, type SQLWrapper } from "drizzle-orm";
 import { Array, DateTime, Effect } from "effect";
 
 import { EventName, isOf } from "#domain/Hooks";
-import type { ActivityId, CustomerId } from "#domain/Ids";
-import type {
-  ActivityEntry,
-  ActivityFilter,
-  MistakeEntry,
-  MistakeFilter,
-  ModuleLogEntry,
-  ModuleLogFilter,
-} from "#domain/Logs";
+import { ActivityId, type CustomerId, MistakeId, ModuleLogId } from "#domain/Ids";
+import type { ActivityEntry, MistakeEntry, ModuleLogEntry, TimelineFilter } from "#domain/Logs";
 import type { LogFilter, RecordId } from "#domain/Matter";
 import { pageOf, size } from "#domain/Page";
 
 import { Database } from "./database/Database.ts";
-import { invoiceItems, orders } from "./database/schema/index.ts";
-import { after, containing, given, isFrom, matching, searchable, within } from "./database/Search.ts";
-import { Office } from "./Operation.ts";
+import * as tables from "./database/schema/index.ts";
+import { given, isFrom, joined, matching, searchable, since, within } from "./database/Search.ts";
+import { asked, first, known, Office } from "./Operation.ts";
 import { ofName } from "./Reference.ts";
+
+const { customers, invoiceItems, orders } = tables;
 
 /** What each log says of an entry, whatever it is a log of. */
 interface Kept {
   readonly createdAt: SQLWrapper;
+  readonly occasion: SQLWrapper;
   /** The IDs of the records that the entry is about. */
   readonly names: SQLWrapper;
   /** Whose account it is about, where the log knows it. */
   readonly customerId?: SQLWrapper;
+  /** Who signs in, if it is about that. */
+  readonly userId?: SQLWrapper;
 }
+
+/** A mistake says of nothing that it is about it, as that could be anything. */
+const nobody = sql`'[]'::jsonb`;
 
 /** Whether an entry names a record, or an invoice for it: what is done about that is done about what it is for. */
 const namingAny = (names: SQLWrapper, about: RecordId) =>
@@ -37,17 +38,23 @@ const namingAny = (names: SQLWrapper, about: RecordId) =>
     select ${invoiceItems.invoiceId}::text from ${invoiceItems}
     where ${or(sql`${invoiceItems.serviceId} = ${about}`, sql`${invoiceItems.domainId} = ${about}`)})`;
 
-/** Whether an entry is meant, as far as every log is asked alike. */
+/** Whether an entry is meant, as far as every log is asked alike. All that one may look for in it is its text. */
 export const inLog = Effect.fnUntraced(function* (filter: LogFilter) {
   const { settings } = yield* Office;
+  const { read } = yield* Database;
   const zone = DateTime.zoneToString(settings.timeZone);
-  const { about, from, until } = filter;
-  return ({ createdAt, customerId, names }: Kept) =>
+  const { about, from, occasion, search, until } = filter;
+  const customer = matching(search, searchable.customer(customers));
+  const named = read.select({ id: customers.id }).from(customers).where(customer);
+  const isAbout = (whose: SQLWrapper | undefined) => (whose === undefined ? undefined : sql`${whose} = ${about}`);
+  return ({ createdAt, customerId, names, occasion: its, userId }: Kept, text: SQL) =>
     and(
-      about === undefined
-        ? undefined
-        : or(namingAny(names, about), customerId === undefined ? undefined : sql`${customerId} = ${about}`),
+      about === undefined ? undefined : or(namingAny(names, about), isAbout(customerId), isAbout(userId)),
+      occasion === undefined ? undefined : sql`${its} = ${occasion}`,
       from === undefined && until === undefined ? undefined : within(createdAt, { ...filter, zone }),
+      customer === undefined
+        ? undefined
+        : or(matching(search, text), customerId === undefined ? undefined : inArray(customerId, named)),
     );
 });
 
@@ -77,29 +84,30 @@ export const entryOf = ({ admin, user, ...shown }: Found): ActivityEntry => ({
   name: nameOf({ admin, user }),
 });
 
+/** What can be asked of what was done. */
+type ActivityFilter = LogFilter &
+  Pick<TimelineFilter, "actor" | "adminId" | "area" | "before" | "event" | "network" | "program">;
+
 /** What was done, the latest first: anything, or only what is of some kinds. */
 export const activities = Effect.fn("Logs.activities")(function* (
   filter: ActivityFilter,
   kinds?: ReadonlyArray<EventName>,
 ) {
   const { read } = yield* Database;
-  const { actor, adminId, area, before, customerId, event, network, program, search, userId } = filter;
+  const { actor, adminId, area, before, event, network, program } = filter;
   const isMeant = yield* inLog(filter);
   const events = area === undefined ? undefined : Array.filter(EventName.literals, (name) => isOf(area, name));
   const found = yield* read.query.activities.findMany({
     ...entry,
     where: {
-      id: after(before),
-      customerId: given(customerId),
-      userId: given(userId),
+      id: since(ActivityId, before),
       program: given(program),
       actor: given(actor),
       ...(adminId === undefined ? {} : { actorId: adminId }),
       RAW: (logged) =>
         given(
           and(
-            isMeant(logged),
-            matching(search, searchable.activity(logged)),
+            isMeant(logged, searchable.activity(logged)),
             events === undefined ? undefined : inArray(sql`${logged.activity} ->> '_tag'`, events),
             kinds === undefined ? undefined : inArray(sql`${logged.activity} ->> '_tag'`, kinds),
             event === undefined ? undefined : sql`${logged.activity} ->> '_tag' = ${event}`,
@@ -110,6 +118,19 @@ export const activities = Effect.fn("Logs.activities")(function* (
     limit: size + 1,
   });
   return pageOf(Array.map(found, entryOf));
+});
+
+/** One thing that was done. */
+export const activityOf = Effect.fn("Logs.activityOf")(function* (id: RecordId) {
+  const { read } = yield* Database;
+  const { occasion, ...found } = yield* asked(
+    read.query.activities.findFirst({
+      ...entry,
+      columns: { ...entry.columns, occasion: true },
+      where: { id: ActivityId.make(id) },
+    }),
+  );
+  return { occasion, entry: entryOf(found) };
 });
 
 /** Some entries by their IDs, the latest first. */
@@ -131,36 +152,80 @@ export const consents = Effect.fn("Logs.consents")(function* (customerId: Custom
   return Array.map(found, entryOf);
 });
 
+const call = {
+  columns: { id: true, matters: true, module: true, action: true, failed: true, took: true, createdAt: true },
+  with: { customer: ofName },
+} as const;
+
 /** What panels, registrars and processors were asked, the latest first. */
-export const calls = Effect.fn("Logs.calls")(function* (filter: ModuleLogFilter) {
+export const calls = Effect.fn("Logs.calls")(function* (
+  filter: LogFilter & Pick<TimelineFilter, "before" | "module" | "only">,
+) {
   const { read } = yield* Database;
-  const { before, module, only, search } = filter;
+  const { before, module, only } = filter;
   const isMeant = yield* inLog(filter);
-  const like = { ilike: containing(search ?? "") };
-  const found = yield* read.query.moduleLogs.findMany({
-    columns: { names: false },
+  const found: ReadonlyArray<ModuleLogEntry> = yield* read.query.moduleLogs.findMany({
+    ...call,
     where: {
-      id: after(before),
+      id: since(ModuleLogId, before),
       module: given(module),
       failed: given(only === undefined ? undefined : true),
-      RAW: (call) => given(isMeant(call)),
-      ...(search === undefined || search === ""
-        ? {}
-        : { OR: [{ action: like }, { request: like }, { response: like }] }),
+      RAW: (kept) => given(isMeant(kept, joined(kept.action, kept.request, kept.response))),
     },
     orderBy: { id: "desc" },
     limit: size + 1,
   });
-  return pageOf<ModuleLogEntry>(found);
+  return pageOf(found);
 });
 
-/** At what wsctl itself has failed, the latest first. */
-export const mistakes = Effect.fn("Logs.mistakes")(function* ({ before, search }: MistakeFilter) {
+/** One time that another system was asked, with what was said. */
+export const callOf = Effect.fn("Logs.callOf")(function* (id: RecordId) {
   const { read } = yield* Database;
-  const found = yield* read.query.mistakes.findMany({
-    where: { id: after(before), RAW: (mistake) => given(matching(search, searchable.mistake(mistake))) },
+  const { occasion, ...found } = yield* asked(
+    read.query.moduleLogs.findFirst({
+      ...call,
+      columns: { ...call.columns, request: true, response: true, occasion: true },
+      where: { id: ModuleLogId.make(id) },
+    }),
+  );
+  return { occasion, entry: found };
+});
+
+const mistake = { columns: { occasion: false } } as const;
+
+/** At what wsctl itself has failed, the latest first. */
+export const mistakes = Effect.fn("Logs.mistakes")(function* (filter: LogFilter & Pick<TimelineFilter, "before">) {
+  const { read } = yield* Database;
+  const isMeant = yield* inLog(filter);
+  const found: ReadonlyArray<MistakeEntry> = yield* read.query.mistakes.findMany({
+    ...mistake,
+    where: {
+      id: since(MistakeId, filter.before),
+      RAW: (kept) =>
+        given(isMeant({ createdAt: kept.createdAt, occasion: kept.occasion, names: nobody }, searchable.mistake(kept))),
+    },
     orderBy: { id: "desc" },
     limit: size + 1,
   });
-  return pageOf<MistakeEntry>(found);
+  return pageOf(found);
+});
+
+/** One time that wsctl has failed, and how often it did at the same address. */
+export const mistakeOf = Effect.fn("Logs.mistakeOf")(function* (id: RecordId) {
+  const { read } = yield* Database;
+  const { occasion, ...found } = yield* asked(read.query.mistakes.findFirst({ where: { id: MistakeId.make(id) } }));
+  const { method, path } = found;
+  const alike = yield* known(
+    first(
+      read
+        .select({
+          times: count(),
+          firstAt: sql<DateTime.Utc>`min(${tables.mistakes.createdAt})`.mapWith(tables.mistakes.createdAt),
+          lastAt: sql<DateTime.Utc>`max(${tables.mistakes.createdAt})`.mapWith(tables.mistakes.createdAt),
+        })
+        .from(tables.mistakes)
+        .where(and(eq(tables.mistakes.method, method), eq(tables.mistakes.path, path))),
+    ),
+  );
+  return { occasion, entry: { ...found, ...alike } };
 });

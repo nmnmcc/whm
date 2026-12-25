@@ -36,7 +36,6 @@ export const frame: StaffTexts["frame"] = {
     files: "ファイル",
     health: "稼働状況",
     work: "自動タスク",
-    records: "記録",
   },
   keys: {
     title: "キーボードショートカット",

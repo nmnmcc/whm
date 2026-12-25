@@ -3,11 +3,13 @@ import { and, desc, eq, getColumns, ilike, inArray, isNotNull, lt, or, sql } fro
 import { Array, type DateTime, Effect, Option, Record, Schema, Struct } from "effect";
 
 import { NotFound } from "#domain/Errors";
-import type { CustomerFileId, CustomerId, EmailLogId, UserId } from "#domain/Ids";
+import { type CustomerFileId, type CustomerId, EmailLogId, type UserId } from "#domain/Ids";
 import { IssuedStatus } from "#domain/Invoices";
 import type { Addressee } from "#domain/Job";
-import type { MailFilter, MailState, StaffMailFilter } from "#domain/Mail";
+import type { TimelineFilter } from "#domain/Logs";
+import type { MailFilter, StaffMailEntry } from "#domain/Mail";
 import { type Addressed, Audience, type Belongings, type Mailing, type Meant, topicOf } from "#domain/Mailings";
+import type { LogFilter, RecordId } from "#domain/Matter";
 import { About, type Draft, kinds, type OpenMessage } from "#domain/Message";
 import { pageOf, size } from "#domain/Page";
 import { variablesOf } from "#domain/Templates";
@@ -19,7 +21,7 @@ import { mayGet } from "./Campaigns.ts";
 import * as CustomerFiles from "./CustomerFiles.ts";
 import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
-import { after, containing, given } from "./database/Search.ts";
+import { containing, given, searchable, since } from "./database/Search.ts";
 import * as Following from "./Following.ts";
 import * as Jobs from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
@@ -27,6 +29,7 @@ import { inLog } from "./Logs.ts";
 import { subscriberOf } from "./mail/Subscribers.ts";
 import { checkAll } from "./mail/Template.ts";
 import { Account, asked, audit, Office, operation, present, withAccount } from "./Operation.ts";
+import { ofName } from "./Reference.ts";
 import { ownTemplate } from "./Templates.ts";
 
 const { customers, domains, emailLogs, invoices, orders, projects, services, users } = tables;
@@ -127,11 +130,11 @@ const staffEntry = {
   recipient: true,
   subject: true,
   createdAt: true,
-  customerId: true,
   message: true,
   sentAt: true,
   error: true,
 } as const;
+const ofCustomer = { customer: ofName } as const;
 
 /** What was sent to the people of an account. */
 const sentTo = (customerId: CustomerId) =>
@@ -189,45 +192,52 @@ export const ownMail = Effect.fn("Mails.ownMail")(function* (id: EmailLogId, rea
   return { ...first, recipients: Array.map([first, ...others], ({ recipient }) => recipient) };
 });
 
-/** What the log says of a mail in each state. */
-const outcomes = {
-  sent: { sentAt: { isNotNull: true }, returned: { isNull: true } },
-  returned: { returned: { isNotNull: true } },
-  failed: { error: { isNotNull: true } },
-  withheld: { sentAt: { isNull: true }, error: { isNull: true } },
-} as const satisfies Record<MailState, unknown>;
-
 /** All mails, or those about one customer, also if they could not be sent. */
-export const log = Effect.fn("Mails.log")(function* (filter: StaffMailFilter, customerId?: CustomerId) {
+export const log = Effect.fn("Mails.log")(function* (
+  filter: LogFilter & Pick<TimelineFilter, "before" | "only">,
+  customerId?: CustomerId,
+) {
   const { read } = yield* Database;
-  const { before, search, state } = filter;
+  const { before, only } = filter;
   const isMeant = yield* inLog(filter);
-  const like = { ilike: containing(search ?? "") };
-  return pageOf(
-    yield* read.query.emailLogs.findMany({
-      columns: staffEntry,
-      where: {
-        id: after(before),
-        customerId: given(customerId),
-        ...(search === undefined || search === "" ? {} : { OR: [{ subject: like }, { recipient: like }] }),
-        ...(state === undefined ? {} : outcomes[state]),
-        RAW: (kept) => given(isMeant(kept)),
-      },
-      orderBy: { id: "desc" },
-      limit: size + 1,
-    }),
-  );
+  const found: ReadonlyArray<StaffMailEntry> = yield* read.query.emailLogs.findMany({
+    columns: staffEntry,
+    with: ofCustomer,
+    where: {
+      id: since(EmailLogId, before),
+      customerId: given(customerId),
+      ...(only === undefined ? {} : { OR: [{ error: { isNotNull: true } }, { returned: { isNotNull: true } }] }),
+      RAW: (kept) => given(isMeant(kept, searchable.mail(kept))),
+    },
+    orderBy: { id: "desc" },
+    limit: size + 1,
+  });
+  return pageOf(found);
 });
 
-/** Any mail, or one about a customer. */
-export const mail = Effect.fn("Mails.mail")(function* (id: EmailLogId, customerId?: CustomerId) {
+/** A mail about a customer. */
+export const mail = Effect.fn("Mails.mail")(function* (id: EmailLogId, customerId: CustomerId) {
   const { read } = yield* Database;
   return yield* asked(
     read.query.emailLogs.findFirst({
       columns: { ...staffEntry, ...content },
-      where: { id, customerId: given(customerId) },
+      with: ofCustomer,
+      where: { id, customerId },
     }),
   );
+});
+
+/** Any mail of the log. */
+export const logged = Effect.fn("Mails.logged")(function* (id: RecordId) {
+  const { read } = yield* Database;
+  const { occasion, ...found } = yield* asked(
+    read.query.emailLogs.findFirst({
+      columns: { ...staffEntry, ...content, occasion: true },
+      with: ofCustomer,
+      where: { id: EmailLogId.make(id) },
+    }),
+  );
+  return { occasion, entry: found };
 });
 
 /** Whom of an account a mail about something can go to, and what of it can go along. */

@@ -358,8 +358,10 @@ layer(services, { buildPerTest: true })("The trade over HTTP", (test) => {
         `/services/${service.id}/mail`,
       ];
       const look = Effect.forEach(looks, (path) => statusOf(path, cookie));
-      const kept = Effect.map(inquiry(Logs.calls({})), ({ entries }) =>
-        Array.map(Array.reverse(Array.take(entries, looks.length)), ({ action, response }) => `${action} ${response}`),
+      const kept = Effect.flatMap(inquiry(Logs.calls({})), ({ entries }) =>
+        Effect.forEach(Array.reverse(Array.take(entries, looks.length)), ({ id }) =>
+          Effect.map(inquiry(Logs.callOf(id)), ({ entry }) => `${entry.action} ${entry.response}`),
+        ),
       );
       const before = yield* Ref.get(domains);
       yield* Ref.set(domains, HashMap.empty());

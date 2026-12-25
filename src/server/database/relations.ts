@@ -40,6 +40,7 @@ export const relations = defineRelations(schema, (r) => ({
     change: r.one.priceChanges({ from: r.priceNotices.changeId, to: r.priceChanges.id, optional: false }),
   },
   imports: { admin: r.one.admins({ from: r.imports.adminId, to: r.admins.id }) },
+  moduleLogs: { customer: r.one.customers({ from: r.moduleLogs.customerId, to: r.customers.id }) },
   emailLogs: { customer: r.one.customers({ from: r.emailLogs.customerId, to: r.customers.id }) },
   dailyRuns: { admin: r.one.admins({ from: r.dailyRuns.adminId, to: r.admins.id }) },
   settingDrafts: { admin: r.one.admins({ from: r.settingDrafts.adminId, to: r.admins.id }) },

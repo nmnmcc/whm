@@ -310,14 +310,7 @@ const all: ReadonlyArray<Section> = [
       ),
       page("NetworkIssues", StaffRoute.NetworkIssues),
       page("Servers", StaffRoute.Servers),
-      pages(
-        "records",
-        entry("Activities", StaffRoute.Activities),
-        entry("Mails", StaffRoute.Mails),
-        entry("IncomingMails", StaffRoute.IncomingMails),
-        entry("ModuleCalls", StaffRoute.ModuleCalls),
-        entry("Mistakes", StaffRoute.Mistakes),
-      ),
+      page("Log", StaffRoute.Log),
     ],
   },
   {

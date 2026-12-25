@@ -4,6 +4,7 @@ import { Array, Effect, pipe, String } from "effect";
 
 import { Database, Writer } from "./database/Database.ts";
 import { mistakes } from "./database/schema/index.ts";
+import { Occasion } from "./Occasion.ts";
 
 /** Whoever has found a way to make wsctl fail does not fill the database with it. */
 const mostInAMinute = 60;
@@ -28,6 +29,7 @@ export const outlineOf = (address: string): string =>
 export const note = Effect.fn("Mistakes.note")(
   function* (trace: string, method: string, address: string) {
     const { transaction } = yield* Database;
+    const occasion = yield* Occasion;
     yield* transaction(
       Effect.gen(function* () {
         const writer = yield* Writer;
@@ -35,7 +37,7 @@ export const note = Effect.fn("Mistakes.note")(
         if (lately >= mostInAMinute) return;
         yield* writer
           .insert(mistakes)
-          .values({ trace, method, path: outlineOf(address) })
+          .values({ trace, method, path: outlineOf(address), occasion })
           .onConflictDoNothing();
       }),
     );
