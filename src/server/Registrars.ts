@@ -12,7 +12,7 @@ import type { CustomerId, DomainId } from "#domain/Ids";
 import type { DomainJob } from "#domain/Job";
 import { Ability } from "#domain/Modules";
 
-import { Actor } from "./Actor.ts";
+import { Actor, asCustomer } from "./Actor.ts";
 import * as Domains from "./Domains.ts";
 import { registrar } from "./Jobs.ts";
 import { exclusively } from "./Lease.ts";
@@ -52,7 +52,7 @@ export const allow = (action: DomainAction) =>
   Effect.fn("Registrars.allow")(function* (domain: Domains.Domain) {
     const { settings } = yield* Office;
     const actor = yield* Actor;
-    if (actor._tag === "User" && !Array.contains(Domains.forCustomers(settings), action)) {
+    if (asCustomer(actor) && !Array.contains(Domains.forCustomers(settings), action)) {
       return yield* refuse("only_staff");
     }
     yield* inState(action)(domain);
