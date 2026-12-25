@@ -120,7 +120,8 @@ and once the account is merged with another one. Before they send it, owners see
 - The mails about the account go to the new owner, if they went to the address of the owner until then.
 - Payment methods are deleted, here and at the processor. Nobody pays with the card of somebody else.
 - Unpaid invoices stay written to whom they are.
-- The owner until then stays as a member, with the role that they have chosen.
+- The owner until then stays as a member, with the role that they have chosen. If their address stood among the contacts
+  already, that place is theirs.
 
 Staff with the permission **Sign-in and contacts** give an account to a member at once, in the menu of the contact. The owner until
 then stays with all permissions, and the rest is the same.

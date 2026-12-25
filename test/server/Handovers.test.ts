@@ -21,10 +21,11 @@ import * as Joining from "#server/Joining";
 import * as Merging from "#server/Merging";
 import { inquiry, known, ofAccount, Office, operation } from "#server/Operation";
 import * as Sessions from "#server/Sessions";
+import * as Users from "#server/Users";
 
 import { cookieOf, send } from "../support/calls.ts";
 import * as TestDatabase from "../support/database.ts";
-import { addMember } from "../support/desk.ts";
+import { addContact, addMember } from "../support/desk.ts";
 import { charles, contact, invite } from "../support/joining.ts";
 import * as World from "../support/world.ts";
 
@@ -319,6 +320,45 @@ layer(services, { buildPerTest: true })("An account that is offered to a member"
       assert.strictEqual((yield* customer(ada.id)).ownerId, second.userId);
       assert.strictEqual(yield* accept(first.userId, first.id), "NotFound");
     }),
+  );
+
+  test.effect("has its owner until then take the place that their address had among its contacts", () =>
+    Effect.gen(function* () {
+      const ada = yield* World.addCustomer();
+      const place = yield* addContact(ada.id, { email: ada.email, name: "Accounts", copies: ["invoice", "product"] });
+      const { id: contactId } = yield* addMember(ada.id, { email: charles });
+      assert.strictEqual(yield* outcome(World.onAccount(ada.id, Handovers.giveNow(contactId))), "done");
+      const [former, ...others] = yield* membersOf(ada.id);
+      assert.deepStrictEqual(others, []);
+      World.isWith(former, { id: place.id, email: ada.email, name: "Ada Lovelace", state: "member" });
+      assert.deepStrictEqual(former?.copies, ["invoice", "product"]);
+    }),
+  );
+
+  test.effect(
+    "says in its log that invoices are written to its customer again, as whoever they were written to owns it now",
+    () =>
+      Effect.gen(function* () {
+        const ada = yield* World.addCustomer();
+        const { address } = World.registrant;
+        const payers = yield* Effect.forEach([charles, joan], (email) => addMember(ada.id, { email, address }));
+        const changes = Database.use(({ read }) =>
+          Effect.map(read.query.activities.findMany({ where: { customerId: ada.id }, orderBy: { id: "asc" } }), (all) =>
+            Array.flatMap(all, ({ activity }) => (activity._tag === "PayerChanged" ? [activity.payer] : [])),
+          ),
+        );
+        const [first, second] = payers;
+        assert(first !== undefined && second !== undefined);
+        // One of them leaves, and the other takes the account.
+        yield* World.onAccount(ada.id, Contacts.choosePayer(first.id));
+        yield* operation(Users.leave(first.userId, ada.id)).pipe(asUser(first.userId, first.id));
+        assert.isNull((yield* customer(ada.id)).payerId);
+        assert.deepStrictEqual(yield* changes, ["Charles Babbage", null]);
+        yield* World.onAccount(ada.id, Contacts.choosePayer(second.id));
+        yield* World.onAccount(ada.id, Handovers.giveNow(second.id));
+        assert.isNull((yield* customer(ada.id)).payerId);
+        assert.deepStrictEqual(yield* changes, ["Charles Babbage", null, "Charles Babbage", null]);
+      }),
   );
 
   test.effect("can only be had by whoever has shown that their address is theirs", () =>

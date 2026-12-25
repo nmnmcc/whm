@@ -2,12 +2,12 @@
  * How an account gets another owner. Its owner offers it to a member, and nothing changes before that one accepts. Staff
  * give it at once.
  */
-import { and, eq, gte } from "drizzle-orm";
+import { and, eq, gte, isNull, ne } from "drizzle-orm";
 import { Array, Effect, Predicate, Struct } from "effect";
 
 import { contactName, type HandoverOffer, type HandoverView, longestOffer } from "#domain/Accounts";
 import * as CalendarDate from "#domain/CalendarDate";
-import { allRights, isOver, sets } from "#domain/ContactRights";
+import { allRights, isCopied, isOver, sets } from "#domain/ContactRights";
 import { NotFound } from "#domain/Errors";
 import type { ContactId, UserId } from "#domain/Ids";
 import type { OwnInvitation } from "#domain/Users";
@@ -17,10 +17,12 @@ import * as Accounts from "./Accounts.ts";
 import * as Contacts from "./Contacts.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
+import * as Invitations from "./Invitations.ts";
 import { mail } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import { isTwoStep, requireProvenActor } from "./Logins.ts";
 import { Account, asked, auditAccount, first, known, Office, withAccount } from "./Operation.ts";
+import * as Payer from "./Payer.ts";
 import * as Payments from "./Payments.ts";
 import * as Support from "./Support.ts";
 
@@ -150,22 +152,38 @@ const give = Effect.fnUntraced(function* (next: typeof contacts.$inferSelect, ro
   const outside = { userId: null, joinedAt: null, grants: [], request: null };
   yield* writer.update(contacts).set(outside).where(eq(contacts.id, next.id));
   yield* Accounts.update({ ownerId: after.id });
+  const rights = { ...allRights, permissions: sets[role] };
+  const member = {
+    userId: before.id,
+    joinedAt: now,
+    ...Struct.pick(before, ["language", "lastLoginAt", "name"]),
+    rights,
+  };
+  // Their address may stand among the contacts already, for copies of mails or an invitation. That place is theirs.
+  const place = yield* first(
+    writer
+      .select()
+      .from(contacts)
+      .where(and(eq(contacts.customerId, customerId), eq(contacts.email, before.email), ne(contacts.id, next.id))),
+  );
+  if (place !== undefined) yield* Invitations.withdraw(place.id);
   const former = yield* known(
     first(
-      writer
-        .insert(contacts)
-        .values({
-          customerId,
-          userId: before.id,
-          joinedAt: now,
-          ...Struct.pick(before, ["email", "language", "lastLoginAt", "name"]),
-          rights: { ...allRights, permissions: sets[role] },
-          copies: [],
-        })
-        .returning({ id: contacts.id }),
+      place === undefined
+        ? writer
+            .insert(contacts)
+            .values({ customerId, email: before.email, ...member, copies: [] })
+            .returning({ id: contacts.id })
+        : writer
+            .update(contacts)
+            .set({ ...member, copies: Array.filter(place.copies, isCopied(rights)) })
+            .where(and(eq(contacts.id, place.id), isNull(contacts.userId)))
+            .returning({ id: contacts.id }),
     ),
   );
   yield* Support.handOver(customerId, former.id);
+  // Invoices that were written to the new owner as a contact are written to the customer, who they are now.
+  yield* Payer.release(next.id);
   yield* writer.delete(contacts).where(eq(contacts.id, next.id));
   yield* writer.delete(handovers).where(eq(handovers.customerId, customerId));
   yield* Payments.forgetAll;

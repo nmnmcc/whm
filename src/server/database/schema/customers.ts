@@ -191,10 +191,13 @@ export const customers = snakeCase.table(
     gateway: text()
       .$type<GatewayName>()
       .references(() => gateways.name),
-    /** The contact to whom invoices are written, if that is not the customer. */
+    /**
+     * The contact to whom invoices are written, if that is not the customer. Such a contact does not go before the
+     * account says that they are written to the customer again.
+     */
     payerId: uuid()
       .$type<ContactId>()
-      .references((): AnyPgColumn => contacts.id, { onDelete: "set null" }),
+      .references((): AnyPgColumn => contacts.id),
     /** The kinds of mail that go to the address of the account, as far as the operator lets customers choose. */
     mailKinds: json(Schema.Array(AccountMailKind)).notNull().default(AccountMailKind.literals),
     /** Of what it hears about the network. */

@@ -43,6 +43,7 @@ import * as Invitations from "./Invitations.ts";
 import { refuse } from "./Ledger.ts";
 import { isTwoStep, requireProvenActor } from "./Logins.ts";
 import { Account, asked, auditAccount, first, known, Office } from "./Operation.ts";
+import * as Payer from "./Payer.ts";
 import { verifyArea } from "./Places.ts";
 import * as Users from "./Users.ts";
 
@@ -316,6 +317,7 @@ export const remove = Effect.fn("Contacts.remove")(function* (id: ContactId) {
   const { customer } = yield* Account;
   const name = contactName(yield* managed(id));
   if (customer.payerId === id) yield* requireUnlocked;
+  yield* Payer.release(id);
   yield* writer.delete(contacts).where(eq(contacts.id, id));
   yield* auditAccount({ _tag: "RecordDeleted", record: "contact", name });
 });
