@@ -10,6 +10,7 @@ export const frame = {
     never: "Not suspended",
     withdrawn: (number: string) => `Invoice ${number} withdrawn`,
     reduced: (number: string) => `Invoice ${number} reduced`,
+    settled: (number: string) => `Invoice ${number}, unpaid`,
     bill: (customer: string) => `New invoice for ${customer}`,
     creditNote: (number: string) => `Credit note ${number}`,
     proposals: "Proposed paid work deleted",

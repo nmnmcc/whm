@@ -764,6 +764,11 @@ const abouts = {
     const { name: ownerName } = yield* asked(Effect.succeed(owner ?? undefined));
     return { facts: () => ({ customer: name, owner: ownerName }) };
   }),
+  AccountsMerged: Effect.fnUntraced(function* ({ customerId: id, email, former }) {
+    const { read } = yield* Database;
+    const { name } = yield* asked(read.query.customers.findFirst({ where: { id } }));
+    return { facts: () => ({ customer: name, former, email }) };
+  }),
   OrderConfirmation: Effect.fnUntraced(function* ({ orderId }) {
     const { invoice, factsOf } = yield* findOrder(orderId);
     const link = Predicate.isNull(invoice) ? "" : (yield* Site.invoicePage(invoice.id)).href;

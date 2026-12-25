@@ -13,6 +13,7 @@ import * as EntryLinks from "../EntryLinks.ts";
 import * as Erasure from "../Erasure.ts";
 import * as Exports from "../Exports.ts";
 import * as Logs from "../Logs.ts";
+import * as Merging from "../Merging.ts";
 import { inquiry, ofAccount, operation, withAccount } from "../Operation.ts";
 import * as Regrouping from "../Regrouping.ts";
 import * as Sessions from "../Sessions.ts";
@@ -71,11 +72,10 @@ export const CustomersLive = HttpApiBuilder.group(Api, "customers", (handlers) =
     changeEmail: (request) => change(Accounts.correctAddress(request.payload.email))(request),
     mark: (request) => change(Standing.mark(request.payload.status))(request),
     close: change(Erasure.close()),
-    merge: ({ params, payload: { otherId, remains } }) =>
-      Effect.andThen(
-        permitted("customers.access"),
-        operation(remains === "this" ? Erasure.merge(otherId, params.id) : Erasure.merge(params.id, otherId)),
-      ),
+    compare: ({ params }) => inquiry(Merging.compare(params.id, params.otherId)),
+    foreseeMerger: ({ params, payload }) => Merging.foresee(params.id, payload),
+    merge: ({ params, payload }) =>
+      Effect.andThen(permitted("customers.access"), operation(Merging.mergeAs(params.id, payload))),
     erase: (request) => change(Erasure.erase(request.payload.withUsers))(request),
     handOver: (request) => change(Contacts.handOver(request.payload.contactId))(request),
     act: (request) =>

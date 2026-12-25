@@ -281,13 +281,22 @@ export const customers = {
   /** Making two accounts one. */
   merge: {
     open: "Merge with another account",
-    title: (name: string) => `Merge account of ${name}`,
     hint: "Same customer, same currency",
     other: "Other account",
     remains: "Remaining account",
-    consequence: (from: string, to: string) =>
-      `Everything of ${from}, and full access of its owner, goes to ${to}; cannot be undone`,
-    moves: (from: string) => `From ${from}`,
+    this: "This account",
+    facts: "Fields",
+    fact: "Field",
+    counts: "Records",
+    kind: "Type",
+    after: "After merging",
+    comparison: "Comparison",
+    currencies: (codes: string) => `Different currencies: ${codes}`,
+    /** By which of the two remains. */
+    consequence: {
+      this: "The other account becomes part of this one, with full access for its owner; cannot be undone",
+      other: "This account becomes part of the other one, with full access for its owner; cannot be undone",
+    },
     submit: "Merge accounts",
     done: "Accounts merged",
   },

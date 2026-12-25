@@ -41,6 +41,7 @@ test still arrives.
 | Too many wrong passwords                                                  | [As the name says](security.md#wrong-passwords), once in a day at most                                                       |
 | Too many wrong codes for the second step                                  | [The same](security.md#wrong-passwords). Somebody knows the password then, or reads the mails                                |
 | Sign-in with a new browser                                                | Somebody signed in with a browser that they had not used before                                                              |
+| Accounts merged                                                           | Staff have [made one account of two](billing.md#two-accounts-of-one-customer)                                                |
 | Address of the account changed, New owner of the account                  | As the names say                                                                                                             |
 | Order confirmation                                                        | An order was placed                                                                                                          |
 | New invoice                                                               | An invoice was issued on which something is left to pay                                                                      |

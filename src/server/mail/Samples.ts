@@ -59,6 +59,7 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
     earned: money(15),
     email: "reader@example.com",
     ending: "4321",
+    former: sample.customer,
     holder: sample.customer,
     reference: "2026-1024",
     endsOn: format.day(addDays(today, 30)),

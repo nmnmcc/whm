@@ -106,6 +106,13 @@ export const mail: Messages["mail"] = {
         "Se você não esperava por isso, entre em contato conosco imediatamente.",
       ),
     },
+    AccountsMerged: {
+      subject: "Duas contas na {{company}} agora são uma só",
+      body: letter(
+        "A conta de {{former}} ({{email}}) na {{company}} agora faz parte da conta de {{customer}}. Os serviços, domínios, faturas e chamados dela estão lá, e quem tinha acesso a uma das duas agora tem acesso a tudo.",
+        "Se você não esperava por isso, entre em contato conosco imediatamente.",
+      ),
+    },
     EmailChanged: {
       subject: "Seu endereço de acesso foi alterado",
       body: letter(

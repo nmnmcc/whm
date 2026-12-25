@@ -4,7 +4,7 @@ import { Array, DateTime, Effect, Order, Schedule, Schema, String } from "effect
 
 import { colleagueEmail, hanako, joao, lena, staffEmail } from "#demo/Sample";
 import * as CalendarDate from "#domain/CalendarDate";
-import { DepartmentId } from "#domain/Ids";
+import { CustomerId, DepartmentId } from "#domain/Ids";
 import { block } from "#domain/Redaction";
 
 import { failedSetup, placedOrder, refused } from "./failing.ts";
@@ -1749,6 +1749,63 @@ layer(services, {
       assert.deepStrictEqual(yield* cutOff(page), []);
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
+  );
+
+  it.effect(
+    "make one account of two, once it is chosen whose words count, and not of two with different currencies",
+    () =>
+      Effect.gen(function* () {
+        const office = yield* Office;
+        const page = yield* opened(office);
+        const problems = listenTo(page);
+        yield* asked(() => page.setViewportSize(wide));
+        const headers = { "sec-fetch-site": "same-origin" };
+        const add = Effect.fnUntraced(function* (email: string, language: string, currency: string) {
+          const data = {
+            name: "Selin Kaya",
+            company: "",
+            address: null,
+            phone: null,
+            taxId: "",
+            timeZone: null,
+            marketing: false,
+            email,
+            language,
+            currency,
+          };
+          const made = yield* asked(() => office.request.post(at("/api/staff/customers"), { headers, data }));
+          return yield* Schema.decodeUnknownEffect(CustomerId)(yield* asked(() => made.json()));
+        });
+        const one = yield* add("selin@example.com", "de", "EUR");
+        const other = yield* add("s.kaya@example.net", "fr", "EUR");
+        const abroad = yield* add("selin@example.org", "en", "USD");
+
+        const merge = page.getByRole("button", { name: "Merge accounts" });
+        yield* asked(() =>
+          page.goto(at(`/admin/customers/${one}/merge?other=${abroad}`), { waitUntil: "networkidle" }),
+        );
+        yield* asked(() => page.getByText("Different currencies: EUR and USD").waitFor());
+        assert.isTrue(yield* asked(() => merge.isDisabled()));
+        assert.deepStrictEqual(yield* obstacles(page), []);
+
+        yield* asked(() => page.setViewportSize(wide));
+        yield* asked(() => page.goto(at(`/admin/customers/${one}/merge?other=${other}`), { waitUntil: "networkidle" }));
+        const radio = (name: string) => page.getByRole("radio", { name, exact: true });
+        const address = radio("E-mail address, Other account: s.kaya@example.net");
+        yield* asked(() => address.waitFor());
+        // What nobody has chosen is as in the account that remains.
+        yield* asked(() => radio("Remaining account, Other account: Selin Kaya").click());
+        assert.isTrue(yield* asked(() => address.isChecked()));
+        yield* asked(() => radio("E-mail address, This account: selin@example.com").click());
+        yield* asked(() => page.getByText("Mails", { exact: true }).first().waitFor());
+        assert.deepStrictEqual(yield* obstacles(page), []);
+        yield* asked(() => page.setViewportSize(narrow));
+        assert.deepStrictEqual(yield* cutOff(page), []);
+        yield* asked(() => merge.click());
+        yield* asked(() => page.waitForURL(`**/admin/customers/${other}`));
+        yield* asked(() => page.locator("main .head").getByText("selin@example.com").waitFor());
+        assert.deepStrictEqual(problems, []);
+      }).pipe(Effect.scoped),
   );
 
   it.effect("offer another plan in a quote, whose form keeps what has to stay", () =>

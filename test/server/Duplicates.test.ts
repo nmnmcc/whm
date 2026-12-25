@@ -12,6 +12,7 @@ import { CountryCode, CurrencyCode, Email } from "#domain/Text";
 import { Database } from "#server/database/Database";
 import * as Duplicates from "#server/Duplicates";
 import * as Erasure from "#server/Erasure";
+import * as Merging from "#server/Merging";
 import { inquiry, operation } from "#server/Operation";
 
 import { addAdmin, answerOf, asAdmin } from "../support/desk.ts";
@@ -123,10 +124,10 @@ layer(World.layer, { buildPerTest: true })("Accounts that may belong to the same
       const { id: three } = yield* World.addCustomer("Three", { phone });
       yield* World.onAccount(one, Duplicates.ignore(three)).pipe(asAdmin(grace));
       yield* World.onAccount(two, Duplicates.ignore(three)).pipe(asAdmin(grace));
-      yield* operation(Erasure.merge(two, one));
+      yield* operation(Merging.merge(two, one));
       assert.deepStrictEqual(yield* pairs(), []);
       assert.strictEqual((yield* list({ state: "ignored" })).entries.length, 1);
-      yield* operation(Erasure.merge(three, one));
+      yield* operation(Merging.merge(three, one));
       assert.deepStrictEqual((yield* list({ state: "ignored" })).entries, []);
     }),
   );

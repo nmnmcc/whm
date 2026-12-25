@@ -911,6 +911,14 @@ div.empty {
 .scroll {
   overflow-x: auto;
 }
+/* How much room columns need is told in the letters of the place that they stand in. A few short ones need less. */
+.scroll-narrow {
+  font-size: 0.75rem;
+
+  & > .list {
+    font-size: 1rem;
+  }
+}
 .records {
   overflow: clip;
 }
@@ -1121,7 +1129,7 @@ div.empty {
 /* What comes of something that is about to be done: what it is, and beside it how much, when or for whom. */
 .effects {
   padding: 1rem;
-  background: var(--field);
+  background: var(--next);
 
   & > h2 {
     font: 700 var(--size-16) var(--face);
@@ -1190,7 +1198,7 @@ div.empty {
   }
 }
 /* Where there is no room for columns, each row is a block: its name, what is at its end, and the rest below. */
-@container list (width < 40rem) {
+@container list (width < 40em) {
   .list:not(.list-fixed) {
     &,
     & :is(tbody, tfoot) {

@@ -888,6 +888,7 @@ export const setup = {
       event: "Event",
       expiresOn: "Expiry date",
       failures: "Failures",
+      former: "Former account",
       heldBack: "Waiting",
       fields: "Custom fields",
       greeting: "Greeting",

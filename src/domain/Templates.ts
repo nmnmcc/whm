@@ -41,6 +41,7 @@ export const Variable = Schema.Literals([
   "event",
   "expiresOn",
   "failures",
+  "former",
   "heldBack",
   "fields",
   "greeting",
@@ -208,6 +209,7 @@ const ofMessages = {
   NewSignIn: ["at", "device", "origin", "link"],
   AddressChanged: ["email"],
   OwnerChanged: ["customer", "owner"],
+  AccountsMerged: ["customer", "former", "email"],
   OrderConfirmation: ["order", "items", "lines", "total", "link"],
   OrderCancelled: ["order", "message", "link"],
   InvoiceCreated: ofInvoice,
@@ -320,6 +322,7 @@ const isMessage = Schema.is(TemplateName);
 
 /** The messages that tell people if somebody else gets in as them. */
 const warnings: ReadonlyArray<TemplateName> = [
+  "AccountsMerged",
   "EmailChanged",
   "EmailReplaced",
   "NewSignIn",

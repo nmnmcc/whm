@@ -63,6 +63,8 @@ interface Shown<M, A, Cells> {
   readonly current?: string | undefined;
   /** Figures to compare keep their columns on a narrow screen, where one moves the table instead. */
   readonly isFixed?: boolean;
+  /** The columns are few and short, so that they stay beside each other in half a page too. */
+  readonly isNarrow?: boolean;
   /** What stands below the last column, which has amounts. */
   readonly sums?: ReadonlyArray<Sum>;
   /** What all of it comes to, such as time and amounts. */
@@ -78,6 +80,7 @@ export const Rows = <M, A, const Cells extends ReadonlyArray<Cell<M>>>(
     columns,
     current,
     isFixed = false,
+    isNarrow = false,
     key,
     rows,
     sums = [],
@@ -88,7 +91,7 @@ export const Rows = <M, A, const Cells extends ReadonlyArray<Cell<M>>>(
   // On a narrow screen it stands beside the name of its row: what can be done with it, or else what it comes to.
   const last = all.length - 1;
   const isChosen = (row: A) => choosing !== undefined && Array.contains(choosing.chosen, row);
-  return h.div.class("scroll").children(
+  return h.div.class("scroll", isNarrow && "scroll-narrow").children(
     h.table.class("list", isFixed && "list-fixed").children(
       h.thead(
         h.tr(

@@ -1,31 +1,17 @@
 /**
- * Closing an account, erasing it, and making two accounts one.
+ * Closing an account, and erasing it.
  *
  * Erasing keeps what the books must keep, as it was issued: invoices with their numbers, credit and debit notes,
  * payments, credit and the answers of tax authorities. Everything else of the customer goes, and so does every copy of
  * it that wsctl holds: in the log, in jobs, in mails that were sent, in what hooks were told. Nothing on servers is
  * ended, and no registrar or panel is asked.
  */
-import {
-  and,
-  eq,
-  exists,
-  getTableName,
-  inArray,
-  isNotNull,
-  isNull,
-  max,
-  notExists,
-  or,
-  type SQL,
-  sql,
-} from "drizzle-orm";
-import { alias, type PgColumn, type PgTable } from "drizzle-orm/pg-core";
-import { Array, Context, Effect, Option, Predicate, Struct } from "effect";
+import { and, eq, getTableName, inArray, isNotNull, isNull, notExists, type SQL, sql } from "drizzle-orm";
+import { type PgColumn, type PgTable } from "drizzle-orm/pg-core";
+import { Array, Context, Effect, Predicate, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
-import { allRights } from "#domain/ContactRights";
 import { Refused } from "#domain/Errors";
 import type { CustomerId, UserId } from "#domain/Ids";
 import type { Email } from "#domain/Text";
@@ -36,26 +22,12 @@ import { Database, type Failure, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Invoices from "./Invoices.ts";
 import { forget, Jobs } from "./Jobs.ts";
-import * as JobStore from "./JobStore.ts";
 import * as Ledger from "./Ledger.ts";
 import { isProven, proof } from "./Logins.ts";
 import * as Metering from "./Metering.ts";
 import type { ModuleError } from "./modules/ModuleError.ts";
-import {
-  Account,
-  accountWording,
-  asked,
-  audit,
-  auditAccount,
-  type Customer,
-  first,
-  known,
-  lockAccounts,
-  Office,
-  present,
-} from "./Operation.ts";
+import { Account, accountWording, auditAccount, Office } from "./Operation.ts";
 import * as Services from "./Services.ts";
-import * as Support from "./Support.ts";
 
 const { contacts, customers, users } = tables;
 
@@ -83,7 +55,7 @@ export const Holders = Context.Reference<ReadonlyArray<Holder>>("wsctl/server/Er
 });
 
 /** Has each of them take part, one after the other. */
-const together = Effect.fnUntraced(function* (part: (holder: Holder) => Taken) {
+export const together = Effect.fnUntraced(function* (part: (holder: Holder) => Taken) {
   for (const holder of yield* Holders) {
     yield* Effect.catchTag(part(holder), "ModuleError", ({ detail }) =>
       Effect.fail(new Refused({ rule: "plugin_refused", detail: `${holder.name}: ${detail}` })),
@@ -107,7 +79,7 @@ const logs = [
 ];
 
 /** Some keys as `mentions` looks for them. */
-const setOf = (keys: ReadonlyArray<string>) =>
+export const setOf = (keys: ReadonlyArray<string>) =>
   sql`(select jsonb_object_agg(key, true) from unnest(${sql.param([...keys])}::text[]) as key)`;
 
 /**
@@ -479,287 +451,4 @@ const forgetPayMethods = Effect.fnUntraced(function* (customerId: CustomerId) {
     .from(payMethods)
     .where(eq(payMethods.customerId, customerId));
   yield* Effect.forEach(kept, forget, { discard: true });
-});
-
-/**
- * Makes two accounts one, which cannot be undone. Everything of the account
- * that is merged becomes that of the one that remains, as it is, and the first
- * account is no more. Amounts are not converted: the database moves the books
- * only to an account of the same currency.
- */
-export const merge = Effect.fn("Erasure.merge")(function* (mergedId: CustomerId, remainingId: CustomerId) {
-  const writer = yield* Writer;
-  const locked = yield* lockAccounts([mergedId, remainingId]);
-  const lockedOf = (id: CustomerId) =>
-    asked(Effect.succeed(Option.getOrUndefined(Array.findFirst(locked, (found) => found.id === id)))).pipe(
-      Effect.flatMap(present),
-    );
-  const merged = yield* lockedOf(mergedId);
-  const remaining = yield* lockedOf(remainingId);
-  if (mergedId === remainingId) return yield* Ledger.refuse("accounts_same");
-  if (remaining.status === "closed" && merged.status !== "closed") return yield* Ledger.refuse("account_closed");
-  yield* together((holder) => holder.merge(mergedId, remainingId));
-  yield* writer.update(customers).set({ payerId: null }).where(eq(customers.id, mergedId));
-  yield* bringPeople(merged, remaining);
-  yield* bringAffiliate(mergedId, remainingId);
-  yield* makeRoom(mergedId, remainingId);
-  yield* writer.select({ moved: sql`true` }).from(sql`move_account(${mergedId}, ${remainingId})`);
-  yield* redirectCopies(mergedId, remainingId);
-  yield* writer.delete(customers).where(eq(customers.id, mergedId));
-  yield* audit({ _tag: "CustomersMerged", from: merged.name, fromId: mergedId }, remainingId);
-  return remainingId;
-});
-
-/**
- * Lets the people of the account that is merged into the one that remains. Its
- * owner becomes a contact with every right, and comes in by a mail if nothing
- * has shown yet that their address is theirs: anybody can sign up with the name
- * and the address of a customer. Who has a place there already keeps that, and
- * what they have asked and said follows them.
- */
-const bringPeople = Effect.fnUntraced(function* (merged: Customer, remaining: Customer) {
-  const writer = yield* Writer;
-  const { ticketReplies, tickets } = tables;
-  const there = yield* writer.select().from(contacts).where(eq(contacts.customerId, remaining.id));
-  const placeOf = (userId: UserId | null, email: Email) =>
-    Option.getOrUndefined(
-      Array.findFirst(there, (each) => (userId !== null && each.userId === userId) || each.email === email),
-    );
-
-  if (merged.ownerId !== remaining.ownerId) {
-    const { read } = yield* Database;
-    const owner = yield* known(
-      read.query.users.findFirst({
-        ...proof,
-        columns: { ...proof.columns, name: true, language: true },
-        where: { id: merged.ownerId },
-      }),
-    );
-    const place = placeOf(owner.id, owner.email);
-    const isTheirs = isProven(owner);
-    const { now } = yield* Office;
-    const letIn = {
-      userId: isTheirs ? owner.id : null,
-      joinedAt: isTheirs ? now : null,
-      rights: allRights,
-    };
-    const contact =
-      place ??
-      (yield* known(
-        first(
-          writer
-            .insert(contacts)
-            .values({
-              ...letIn,
-              ...Struct.pick(owner, ["email", "language", "name"]),
-              customerId: remaining.id,
-              copies: [],
-            })
-            .returning(),
-        ),
-      ));
-    if (place?.userId === null) yield* writer.update(contacts).set(letIn).where(eq(contacts.id, place.id));
-    if (contact.userId === null && !isTheirs) yield* Credentials.inviteContact(contact);
-    yield* Support.handOver(merged.id, contact.id);
-  }
-
-  const coming = yield* writer.select().from(contacts).where(eq(contacts.customerId, merged.id));
-  yield* Effect.forEach(
-    coming,
-    Effect.fnUntraced(function* ({ email, id, userId }) {
-      const place = placeOf(userId, email);
-      const isOwner = userId === remaining.ownerId;
-      if (place === undefined && !isOwner) return;
-      const contactId = isOwner || place === undefined ? null : place.id;
-      yield* writer.update(tickets).set({ contactId }).where(eq(tickets.contactId, id));
-      yield* writer.update(ticketReplies).set({ contactId }).where(eq(ticketReplies.contactId, id));
-      yield* writer.delete(contacts).where(eq(contacts.id, id));
-    }),
-    { discard: true },
-  );
-});
-
-/** An account is one affiliate at most. If both are, what the merged one has earned is earned by the other. */
-const bringAffiliate = Effect.fnUntraced(function* (mergedId: CustomerId, remainingId: CustomerId) {
-  const writer = yield* Writer;
-  const { affiliates, affiliateVisits, commissions, payouts, referrals } = tables;
-  const affiliateOf = (customerId: CustomerId) =>
-    first(writer.select().from(affiliates).where(eq(affiliates.customerId, customerId)));
-  const from = yield* affiliateOf(mergedId);
-  const into = yield* affiliateOf(remainingId);
-  if (from === undefined || into === undefined) return;
-  yield* Effect.forEach(
-    [referrals, commissions, payouts],
-    (table) => writer.update(table).set({ affiliateId: into.id }).where(eq(table.affiliateId, from.id)),
-    { discard: true },
-  );
-  const visits = yield* writer
-    .select({ month: affiliateVisits.month, visitors: affiliateVisits.visitors })
-    .from(affiliateVisits)
-    .where(eq(affiliateVisits.affiliateId, from.id));
-  if (Array.isReadonlyArrayNonEmpty(visits)) {
-    yield* writer
-      .insert(affiliateVisits)
-      .values(Array.map(visits, (visit) => ({ ...visit, affiliateId: into.id })))
-      .onConflictDoUpdate({
-        target: [affiliateVisits.affiliateId, affiliateVisits.month],
-        set: { visitors: sql`${affiliateVisits.visitors} + excluded.visitors` },
-      });
-  }
-  yield* writer.delete(affiliates).where(eq(affiliates.id, from.id));
-});
-
-/**
- * Takes away of the account that is merged what an account has only once and
- * the other has already: a payment method, what was filled in for a custom
- * field, a mail of a campaign, a line in the list of the daily work. Who is in
- * it signs in to the other from then on.
- */
-const makeRoom = Effect.fnUntraced(function* (mergedId: CustomerId, remainingId: CustomerId) {
-  const writer = yield* Writer;
-  const { ignoredDuplicates } = tables;
-  // Whom they were not the same as is to be asked anew of the one that they are now.
-  yield* writer
-    .delete(ignoredDuplicates)
-    .where(or(eq(ignoredDuplicates.olderId, mergedId), eq(ignoredDuplicates.newerId, mergedId)));
-  const {
-    campaignRecipients,
-    dailyEntries,
-    fieldValues,
-    issueFollowings,
-    payMethods,
-    serverFollowings,
-    sessions,
-    tokens,
-  } = tables;
-  const [there, methods, entries, values] = [
-    alias(campaignRecipients, "there"),
-    alias(payMethods, "there"),
-    alias(dailyEntries, "there"),
-    alias(fieldValues, "there"),
-  ];
-  yield* writer.delete(payMethods).where(
-    and(
-      eq(payMethods.customerId, mergedId),
-      exists(
-        writer
-          .select()
-          .from(methods)
-          .where(
-            and(
-              eq(methods.customerId, remainingId),
-              eq(methods.gateway, payMethods.gateway),
-              eq(methods.digest, payMethods.digest),
-            ),
-          ),
-      ),
-    ),
-  );
-  // Those of the account that stays are charged before those that come to it.
-  const last = writer
-    .select({ position: max(methods.position) })
-    .from(methods)
-    .where(eq(methods.customerId, remainingId));
-  yield* writer
-    .update(payMethods)
-    .set({ position: sql`${payMethods.position} + coalesce((${last}), -1) + 1` })
-    .where(eq(payMethods.customerId, mergedId));
-  yield* writer.delete(fieldValues).where(
-    and(
-      eq(fieldValues.customerId, mergedId),
-      exists(
-        writer
-          .select()
-          .from(values)
-          .where(and(eq(values.customerId, remainingId), eq(values.fieldId, fieldValues.fieldId))),
-      ),
-    ),
-  );
-  yield* writer.delete(campaignRecipients).where(
-    and(
-      eq(campaignRecipients.customerId, mergedId),
-      exists(
-        writer
-          .select()
-          .from(there)
-          .where(and(eq(there.customerId, remainingId), eq(there.campaignId, campaignRecipients.campaignId))),
-      ),
-    ),
-  );
-  yield* writer.delete(dailyEntries).where(
-    and(
-      eq(dailyEntries.customerId, mergedId),
-      exists(
-        writer
-          .select()
-          .from(entries)
-          .where(
-            and(
-              eq(entries.customerId, remainingId),
-              eq(entries.runId, dailyEntries.runId),
-              eq(entries.task, dailyEntries.task),
-              ...Array.map(
-                ["invoiceId", "orderId", "serviceId", "domainId"] as const,
-                (subject) => sql`${entries[subject]} is not distinct from ${dailyEntries[subject]}`,
-              ),
-            ),
-          ),
-      ),
-    ),
-  );
-  // What is followed of the network is what the account that stays has chosen.
-  yield* writer.delete(serverFollowings).where(eq(serverFollowings.customerId, mergedId));
-  yield* writer.delete(issueFollowings).where(eq(issueFollowings.customerId, mergedId));
-  yield* writer.delete(sessions).where(eq(sessions.customerId, mergedId));
-  yield* writer.delete(tokens).where(eq(tokens.customerId, mergedId));
-});
-
-/** Has the jobs and mails that name the account that is merged name the one that remains, so that they still go out. */
-const redirectCopies = Effect.fnUntraced(function* (mergedId: CustomerId, remainingId: CustomerId) {
-  const writer = yield* Writer;
-  const { attempts, emailLogs, failures, todos, watches } = tables;
-  const merged = setOf([mergedId]);
-  const isWatched = (id: CustomerId) => sql`${watches.about} ->> 'id' = ${id}`;
-  yield* writer
-    .insert(watches)
-    .select(
-      writer
-        .select({
-          adminId: watches.adminId,
-          about: sql`jsonb_build_object('_tag', 'Customer', 'id', ${remainingId}::text)`.as("about"),
-          since: watches.since,
-        })
-        .from(watches)
-        .where(isWatched(mergedId)),
-    )
-    .onConflictDoNothing();
-  yield* writer.delete(watches).where(isWatched(mergedId));
-  yield* writer
-    .update(todos)
-    .set({ about: { _tag: "Customer", id: remainingId } })
-    .where(sql`${todos.about} ->> 'id' = ${mergedId}`);
-  for (const log of [emailLogs, attempts]) {
-    yield* writer
-      .update(log)
-      .set({ names: sql`replace(${log.names}::text, ${mergedId}, ${remainingId})::jsonb` })
-      .where(sql`mentions(${log.names}, ${merged})`);
-  }
-  const failed = yield* writer
-    .select({ id: failures.id, job: failures.job })
-    .from(failures)
-    .where(sql`mentions(${failures.names}, ${merged})`);
-  yield* Effect.forEach(
-    failed,
-    Effect.fnUntraced(function* ({ id, job }) {
-      yield* writer
-        .update(failures)
-        .set({
-          ...(yield* JobStore.redirect(job, mergedId, remainingId)),
-          matter: sql`replace(${failures.matter}::text, ${mergedId}, ${remainingId})::jsonb`,
-        })
-        .where(eq(failures.id, id));
-    }),
-    { discard: true },
-  );
-  yield* Jobs.use((jobs) => jobs.redirect(mergedId, remainingId));
 });

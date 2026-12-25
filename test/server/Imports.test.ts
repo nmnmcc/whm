@@ -25,6 +25,7 @@ import * as Imports from "#server/Imports";
 import { refusedIn } from "#server/imports/Reading";
 import * as Sample from "#server/imports/Sample";
 import * as Journal from "#server/Journal";
+import * as Merging from "#server/Merging";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Reports from "#server/Reports";
 import { Vault } from "#server/security/Vault";
@@ -841,7 +842,7 @@ layer(world, { buildPerTest: true })("An import", (it) => {
       const idOf = (email: string) =>
         Effect.map(known(read.query.customers.findFirst({ where: { email: Email.make(email) } })), ({ id }) => id);
       const remaining = yield* World.addCustomer("Grace Hopper");
-      yield* operation(Erasure.merge(yield* idOf("twin@navy.example"), remaining.id));
+      yield* operation(Merging.merge(yield* idOf("twin@navy.example"), remaining.id));
       yield* World.onAccount(yield* idOf("lone@navy.example"), Erasure.erase(true));
 
       const work = { name: "Work", status: "active", cycle: "onetime", registeredOn: "2024-01-01" };

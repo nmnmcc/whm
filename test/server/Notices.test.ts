@@ -8,7 +8,7 @@ import type { Permission } from "#domain/Permission";
 import * as CustomerNotes from "#server/CustomerNotes";
 import { Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
-import * as Erasure from "#server/Erasure";
+import * as Merging from "#server/Merging";
 import * as Notices from "#server/Notices";
 import { auditAccount, inquiry, operation } from "#server/Operation";
 import * as Projects from "#server/Projects";
@@ -209,7 +209,7 @@ layer(World.layer, { buildPerTest: true })("What the staff are told", (test) => 
       ] as const) {
         yield* operation(Notices.watch(Watchable.cases.Customer.make({ id }), true)).pipe(Desk.asAdmin(who));
       }
-      yield* operation(Erasure.merge(merged.id, remaining.id));
+      yield* operation(Merging.merge(merged.id, remaining.id));
       for (const who of [ada, grace]) {
         assert.deepStrictEqual(yield* inquiry(Notices.watched).pipe(Desk.asAdmin(who)), [
           { _tag: "Customer", id: remaining.id },
