@@ -254,7 +254,7 @@ export const DomainSearch = Html.component({
         return Filter(
           h,
           FilterChoice({
-            label: domain.language,
+            label: messages.registry.nameLanguage,
             name: "language",
             value: language,
             none: likely === null ? domain.noLanguage : format.language(likely),

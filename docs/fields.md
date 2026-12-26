@@ -89,15 +89,26 @@ service was set up with them. Staff can, on the page of the service, where they 
 only**. Nothing at the panel changes by that.
 
 - The driver of the [panel](integrations.md#panels) is given every value by its key, passwords included. Those that come with
-  wsctl take the host name and the root password of [servers](#servers), and use no field that you add yourself.
+  wsctl take the host name and the SSH key of [servers](#servers), and use no field that you add yourself.
 - The fields of an add-on are always only for staff.
 - When a service becomes [another product](billing.md#changing-a-plan), what was filled in goes along to the fields that have the same key and the
   same kind there. The rest is forgotten.
 
 ### Servers
 
-A product of the kind **Server** asks what a server needs. The **Host name** takes the place of the domain, the **Root password**
-is the password of the service, and both go to the panel. Whoever leaves the root password empty gets one that wsctl chooses.
+A product of the kind **Server** asks what a server needs, on its page in the store and not at the checkout. The **Host name**
+takes the place of the domain. Where customers may have [several](integrations.md#quantities) with a service each, they write one
+host name on each line, up to ten, and every one is a server of its own.
+
+**Signing in** is with a **Public SSH key**, or with a password. The key goes to the panel as the server is made, and
+stands on the page of the service. wsctl takes keys of the kinds `ssh-ed25519` and `ssh-rsa`, those of RSA from 2048 bits. Every
+server also gets a password that wsctl chooses, for the console. Nobody types one at the order: whoever may
+[sign in to the panel](security.md#people-and-accounts) for the account has it shown on the page of the service, once they have
+[shown again who they are](security.md#before-what-weighs-much).
+
+The key is asked for only where it reaches the server: at [panels that take one](integrations.md#panels), and at products without
+a panel, which you set up yourself. Everything else is signed in to with the password.
+
 A new product of that kind also begins with two fields for the prefixes of its name servers, `ns1_prefix` and `ns2_prefix`, such
 as `ns1` and `ns2`. They are fields like all others: change them, or remove them if you do not need them.
 

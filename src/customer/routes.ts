@@ -34,6 +34,7 @@ import {
   ProjectTaskId,
   QuoteId,
   ServiceId,
+  StockWaitId,
   TicketFeeId,
 } from "#domain/Ids";
 import { OwnInvoiceFilter } from "#domain/Invoices";
@@ -115,10 +116,14 @@ export const CustomerRoute = Route.union({
       cycle: Schema.optionalKey(Cycle),
       /** How one wants to come by the domain for it. */
       domain: Schema.optionalKey(DomainSource),
+      /** What was kept of it for whoever has waited for it. */
+      kept: Schema.optionalKey(StockWaitId),
       /** The costs of the first year stand in front of it. */
       price: Schema.optionalKey(Schema.Literal("year")),
     },
   }),
+  /** Where a link from a mail leads with which somebody shows that an address is theirs that is to hear of a product. */
+  ConfirmWait: Route.make("/waiting/:token", { params: { token: Schema.String } }),
   /** Whoever has a domain elsewhere can bring it here. */
   DomainSearch: Route.make("/domain-search", {
     search: {
@@ -145,7 +150,7 @@ export const CustomerRoute = Route.union({
   Checkout: Route.make("/checkout", {
     search: {
       /** What stands in front of the order. */
-      form: Schema.optionalKey(Schema.Literals(["signIn", "registrant", "payer"])),
+      form: Schema.optionalKey(Schema.Literals(["signIn", "registrant", "handOn"])),
       /** The domain of which there is more to choose, also in front of it. */
       domain: Schema.optionalKey(HostName),
       /** Whoever comes back from another service makes their account with it. */
@@ -396,6 +401,7 @@ const open: ReadonlyArray<Name> = [
   "Announcement",
   "Status",
   "ConfirmFollowing",
+  "ConfirmWait",
   "NetworkIssue",
   "NotFound",
 ];

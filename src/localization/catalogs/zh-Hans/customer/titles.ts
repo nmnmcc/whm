@@ -69,5 +69,6 @@ export const titles: CustomerTexts["titles"] = {
   Announcement: "新闻",
   Status: "网络状态",
   ConfirmFollowing: "通知设置",
+  ConfirmWait: "到货通知",
   NetworkIssue: "网络事件",
 };

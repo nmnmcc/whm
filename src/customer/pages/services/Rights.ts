@@ -8,7 +8,7 @@ import { isLiveService, isRunningService } from "#domain/Vocabulary";
 
 export const rightsOf = (
   { session, site }: Pick<CustomerVisit, "session" | "site">,
-  { abilities, cancellation, id, look, productId, status }: OwnServiceView,
+  { abilities, cancellation, hasPassword, id, look, productId, status }: OwnServiceView,
 ) => {
   const may = (needed: CustomerNeed) => session !== null && mayAccess(session, needed);
   const isOpen = isRunningService(status) && cancellation === null;
@@ -30,6 +30,7 @@ export const rightsOf = (
     backups: opens && abilities.backups,
     shortcuts: opens ? abilities.shortcuts : [],
     password: opens ? abilities.password : null,
+    seesPassword: opens && hasPassword,
     actions: may("services.change") ? abilities.actions : [],
     /** Only the domains of services that run are looked at. */
     isLooked: status === "active" && site.looksAtDomains,

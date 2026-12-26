@@ -199,7 +199,7 @@ export const InvoiceForms = Html.component({
                   fee: fields.cell("fee"),
                   note: fields.cell("note"),
                 },
-                currency,
+                { currency, direction: "in" },
               ),
               fields.finish(common.save, back),
             );

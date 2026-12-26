@@ -14,6 +14,7 @@ import type { Fingerprint } from "#domain/Servers";
 import type { Usage } from "#domain/Services";
 import type { BackupPart, SiteBackup } from "#domain/SiteBackups";
 import type { Mailbox, MailboxEdit, NewMailbox, SiteForward, SiteForwardsChange, Unmatched } from "#domain/SiteMail";
+import type { SshKey } from "#domain/SshKey";
 import type { CountryCode, Email, HostName } from "#domain/Text";
 
 import type { Module } from "../plugins/Module.ts";
@@ -66,6 +67,11 @@ export interface Held {
 export interface Account extends Held {
   readonly owner: Owner;
   readonly password: Redacted.Redacted;
+  /**
+   * The public SSH key that gets into a machine from the day on which it is made, beside the password. Nothing if none was
+   * named, and at panels that take none.
+   */
+  readonly sshKey: SshKey | null;
   /** How many of the product it is, for panels where an account can be a multiple of another. */
   readonly quantity: number;
   /**
@@ -233,6 +239,10 @@ export interface Nature {
    * own, who goes with it.
    */
   readonly oneUser: boolean;
+  /** Whether an account of a product with these settings gets an address of its own, and not that of its server. */
+  readonly hasOwnAddress: (settings: Schema.Json) => boolean;
+  /** Whether a machine of a product with these settings can be made with an SSH key. */
+  readonly takesKey: (settings: Schema.Json) => boolean;
   /** The setting that names the plan of an account, at panels where the operator sets up plans. */
   readonly plan: string | null;
   /** The languages that an account can have there. The driver is told one of them, or another that it leaves out. */

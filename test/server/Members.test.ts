@@ -24,6 +24,7 @@ import { allRights, isCopied, isOfWebsites, type Rights } from "#domain/ContactR
 import { Refused } from "#domain/Errors";
 import type { ContactId, CustomerId, ServiceId, UserId } from "#domain/Ids";
 import type { Message } from "#domain/Message";
+import { OrderToQuote } from "#domain/Orders";
 import { Email, HostName } from "#domain/Text";
 import { AccountMailKind, ContactPermission } from "#domain/Vocabulary";
 import { Actor } from "#server/Actor";
@@ -35,6 +36,7 @@ import * as Joining from "#server/Joining";
 import { addressesOf } from "#server/mail/Readers";
 import { first, inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Projects from "#server/Projects";
+import * as Provisioning from "#server/Provisioning";
 import * as Reach from "#server/Reach";
 import * as SecondSteps from "#server/SecondSteps";
 import * as Totp from "#server/security/Totp";
@@ -93,6 +95,7 @@ const asMember =
 const Reaches = Schema.fromJsonString(
   Schema.Struct({
     abilities: Schema.Struct({ login: Schema.Boolean, password: Schema.NullOr(Schema.String) }),
+    hasPassword: Schema.Boolean,
   }),
 );
 
@@ -232,6 +235,36 @@ layer(services, { buildPerTest: true })("Somebody who gets to one website only",
     }),
   );
 
+  test.effect("asks for no order for the account, as others may who do not order", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const { read } = yield* Database;
+      const statusFor = Effect.fnUntraced(function* (email: string, scope: HostName | null) {
+        const permissions = ["services"] as const;
+        const { userId } = yield* Desk.addMember(customerId, {
+          email: Email.make(email),
+          rights: { ...allRights, permissions, website: scope },
+        });
+        const body = yield* Schema.encodeEffect(Schema.toCodecJson(OrderToQuote))({
+          cart: { products: [World.cartProduct(plan)], domains: [], promotion: null },
+          registrant: null,
+          notes: "",
+          referrer: null,
+          note: "",
+          days: 14,
+          language: "en",
+          recipient: null,
+        });
+        const headers = { cookie: cookieOf("customer", yield* enter(userId)) };
+        return (yield* send("/api/quotes", { method: "POST", headers, body })).status;
+      });
+      assert.strictEqual(yield* statusFor("limited@example.org", one), 403);
+      assert.deepStrictEqual(yield* read.query.quotes.findMany(), []);
+      assert.strictEqual(yield* statusFor("technical@example.org", null), 200);
+    }),
+  );
+
   test.effect("sees a ticket of their own only as long as it is about nothing else", () =>
     Effect.gen(function* () {
       const { id: customerId } = yield* World.addCustomer();
@@ -333,17 +366,23 @@ layer(services, { buildPerTest: true })("Somebody who gets to one website only",
       const reachOf = Effect.fnUntraced(function* (id: UserId) {
         const headers = { cookie: cookieOf("customer", yield* enter(id)) };
         const answer = yield* send(`/api/services/${theirs.service}`, { headers });
-        const { abilities } = yield* Effect.flatMap(
+        const { abilities, hasPassword } = yield* Effect.flatMap(
           Effect.promise(() => answer.text()),
           Schema.decodeEffect(Reaches),
         );
-        return { headers, abilities };
+        return { headers, abilities, hasPassword };
       });
 
       const owner = yield* reachOf(yield* Effect.fromNullishOr(ownerId));
       assert.deepStrictEqual(owner.abilities, { login: true, password: "reader" });
+      assert.isTrue(owner.hasPassword);
       const limited = yield* reachOf(member.userId);
       assert.deepStrictEqual(limited.abilities, { login: false, password: null });
+      assert.isFalse(limited.hasPassword);
+      const telling = outcome(World.onAccount(customerId, Provisioning.password(theirs.service)));
+      assert.strictEqual(yield* telling, "done");
+      const limit = { website: one, contactId: member.id };
+      assert.strictEqual(yield* Effect.provideService(telling, Reach.OnlyWebsite, limit), "NotFound");
       const calls = [
         ["POST", "sign-ins"],
         ["PUT", "password"],

@@ -41,13 +41,13 @@ more. In **Members** it is shown as **Invitation expired**.
 
 The owner chooses **All permissions**, **Billing and payments**, **Technical**, **View only**, or one by one:
 
-| Part of the account  | Looking and using                          | Going further                                                                                        |
-| -------------------- | ------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
-| Services             | See them, with their use and their price   | Upgrade, cancel, restart. By itself: sign in to the control panel and set its passwords              |
-| Domains              | See them and when they end                 | Name servers, lock and renewal. By itself: change who holds one, see its transfer code, give it away |
-| Billing and orders   | See and pay invoices, use the stored cards | By themselves: accept and decline quotes, and place orders                                           |
-| Support and projects | Read and write tickets, work on projects   | By itself: the affiliate programme, and having its commission paid out                               |
-| Account              | Read the mails that were sent              | By themselves: the details of the account, and members and contacts                                  |
+| Part of the account  | Looking and using                          | Going further                                                                                                                                                                                               |
+| -------------------- | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Services             | See them, with their use and their price   | Upgrade, cancel, restart. By itself: sign in to the control panel and set its passwords                                                                                                                     |
+| Domains              | See them and when they end                 | Name servers, lock and renewal. By itself: change who holds one, see its transfer code, give it away                                                                                                        |
+| Billing and orders   | See and pay invoices, use the stored cards | By themselves: accept and decline quotes, and place orders. Who may not order can send a quote to the owner, who [reads all that it orders](billing.md#a-quote-that-a-customer-makes) before they accept it |
+| Support and projects | Read and write tickets, work on projects   | By itself: the affiliate programme, and having its commission paid out                                                                                                                                      |
+| Account              | Read the mails that were sent              | By themselves: the details of the account, and members and contacts                                                                                                                                         |
 
 Whoever may change something of the services or domains sees them as well. What a service or a domain costs and when it is
 due is told with it. The invoice on which that stands, and the card or account that it is charged to, are told only with the
@@ -64,7 +64,7 @@ seeing services and domains, and nothing that costs or changes something.
   anything else. Only permissions about services, domains, tickets and projects go together with it, as invoices, mails and
   members are about the whole account. A ticket about nothing in particular is seen by the member who opened it. Some panels,
   such as Enhance and Pterodactyl, know a customer as one user, who gets into all that the customer has there. Whoever is
-  limited is not signed in to such a panel and does not choose its password.
+  limited is not signed in to such a panel, does not choose its password and is not shown it.
 - **Access until** is the last day. On the day after, wsctl lets the member in no more, also where they are signed in, sends them no
   more copies, and takes their mails as those of a stranger. They stay in the list as **Access ended**, and get in again once the
   owner chooses a later day.
@@ -184,10 +184,11 @@ order before. Without the confirmation
 - they set up nothing that would let anybody in later or have mails go elsewhere: no passkey and no authenticator, no other service
   and no application, no PIN for the phone, no contact and no other owner, and no other address for the account. They
   follow no invitation that went to another address either. Codes from mails and the mails about their sign-in stay on,
-- wsctl writes to nobody else for them: no [payment link](billing.md#when-somebody-else-pays) and no settings of a mailbox go to an
+- wsctl writes to nobody else for them: no [payment link](billing.md#when-somebody-else-pays), no [quote](billing.md#a-quote-that-a-customer-makes) and no settings of a mailbox go to an
   address that they name. Otherwise anybody could have you ask strangers for money. They can copy a link and pass it on themselves,
 - they cannot have a [name watched](billing.md#what-the-search-shows) that somebody else has, as the mail about it would go to an
-  address that may be that of a stranger.
+  address that may be that of a stranger. For the same reason they cannot wait for a
+  [product that is sold out](billing.md#products-that-are-sold-out).
 
 If the holder of the mailbox comes later, with a [code from a mail](#signing-in) or a link for a new password, the account is
 theirs from that moment on: everybody else is signed out, whether or not the holder goes on, links and codes from before are void,
@@ -403,8 +404,10 @@ This is so for
   PIN for the phone shown,
 - **customers** who change members and contacts, the address of the account, who gets copies of mails, or the owner, who take an
   account that they are offered, and who give a domain
-  away: its registrant, its transfer code, its release and its removal, or have money sent to a bank account,
-- **staff** who have a kept password or the transfer code of a domain shown, who change administrators, roles, API keys,
+  away: its registrant, its transfer code, its release and its removal, who have the password of a service shown, or have money
+  sent to a bank account,
+- **staff** who have a kept password, the transfer code of a domain or their iCal address shown, who change administrators,
+  roles, API keys,
   applications and web hooks, how a customer gets in, or whose a service or a domain is, who
   [merge](billing.md#two-accounts-of-one-customer) or [erase](#erasing-a-customer) accounts or delete a person, who set
   up what wsctl gets into (servers, registrars, payment, mail and storage), who switch [plugins](plugins.md) on or off
@@ -693,12 +696,20 @@ browser in which you do it.
 **Customers** decide the same [for the members of their account](#people-and-accounts). What belongs to other customers does not exist for a
 customer, and that is also what the API says.
 
+### Asking for a permission
+
+If your role does not include a page, for example one whose link a colleague has sent you, the page says which permission it needs,
+which role you have and who can grant it, and nothing else. **Request permission** adds that to
+[what waits](operating.md#what-waits) for everyone who may see administrators. The entry leads to your page in **Settings →
+Administrators**, where **Permission request** says what you ask for and since when. It is gone once your role has the
+permission. **Decline** leaves your role as it is, and you can ask again.
+
 ## Colleagues who leave
 
 **Settings → Administrators** leads to a page for each colleague, with their work, where they are signed in, their API keys and what
 they have done. **Lock account** is there for whoever leaves:
 
-- Without a time it happens at once: they are signed out everywhere, and neither their password nor their API keys let anybody in.
+- Without a time it happens at once: they are signed out everywhere, and neither their password nor their API keys nor their iCal address let anybody in.
   With a time wsctl does it then. Until it comes, **Call off locking** has them stay.
 - Whoever they have invited and who has not joined yet cannot do so any more, as a colleague who leaves may have invited
   themselves. Invite them again if they are to come. Look as well at who has joined by their invitation.
@@ -804,9 +815,9 @@ not has failed, or has gone.
 ## Secrets
 
 What wsctl has to read again, such as the token of a server, is [sealed with your key](configuration.md#the-secret-key).
-It is never shown again, not to staff either. There are two exceptions: passwords of services and those that customers filled into
-[custom fields](fields.md#passwords), which staff with the right permission can look at, and the log keeps that they did, and the
-transfer code of a domain. A new password that a
+It is never shown again, not to staff either. There are two exceptions. Passwords of services and those that customers filled into
+[custom fields](fields.md#passwords) can be looked at by staff with the right permission, and that of a service by the customer whose
+it is too; the log keeps who did. The other is the transfer code of a domain. A new password that a
 panel chooses itself is shown once to the customer who asked for it. wsctl sends the token of a server only to a server
 whose certificate is valid, or is the one that staff [trust](integrations.md#panels) for it.
 
@@ -819,6 +830,11 @@ about, and why it failed. They are not sealed, so that erasing finds everything 
 Where a secret is sent is part of it. Whoever changes the host name or the port of a server, anything about a mail account, the
 issuer of a service to sign in with, or the address that a plugin speaks to has to enter its secret again. Otherwise the secret could be sent to somebody who only claims to be
 that system.
+
+The [iCal address](operating.md#calendar) of an administrator lets in whoever has it, as calendar programs sign in nowhere. It reads
+their calendar and nothing else, and only from where staff may sign in. In the address is a random ID, sealed, so that the database
+alone gives nobody an address. wsctl [asks who is there](#before-what-weighs-much) before it shows the address, and the log keeps that it was made and
+revoked. It ends when they revoke it, and when they [leave](#colleagues-who-leave).
 
 Each ticket of a guest has a key of its own, which is in the links of its mails and is sealed in the database. It stops
 working when the ticket gets a customer, and when the guest [asks for another link](support.md#who-sees-a-ticket). Where

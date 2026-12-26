@@ -1,0 +1,82 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "37cba6c1-93d9-4caf-9113-bf15cb75addd",
+  "prevIds": [
+    "79821774-04b5-46b2-a982-968fbfaff191",
+    "f85dd232-da58-4f1c-bbaa-7d0b37086934"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "queue_kind"
+      ],
+      "writes": [
+        "s|enum|public.queue_kind"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "admins",
+        "request"
+      ],
+      "writes": [
+        "s|col|public.admins.request",
+        "n|col|public.admins.request",
+        "e|col|public.admins.request"
+      ],
+      "reads": [
+        "n|tbl|public.admins",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "admins",
+        "name": "request",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"queue_kind\"]",
+      "set": {
+        "values": [
+          "Ticket",
+          "Order",
+          "Service",
+          "Cancellation",
+          "Invoice",
+          "Domain",
+          "Dispute",
+          "Payout",
+          "Quote",
+          "Permission",
+          "Todo",
+          "Failure"
+        ]
+      }
+    }
+  ]
+}

@@ -399,7 +399,7 @@ const oursAmong = Effect.fnUntraced(function* (names: ReadonlyArray<HostName>) {
 });
 
 /** Those of some extensions that are on sale, in the order of the operator, and the registrar of each. */
-const soldAmong = Effect.fnUntraced(function* (extensions: ReadonlyArray<Extension>) {
+export const soldAmong = Effect.fnUntraced(function* (extensions: ReadonlyArray<Extension>) {
   const { read } = yield* Database;
   const { tlds } = tables;
   return yield* read

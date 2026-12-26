@@ -117,7 +117,10 @@ export const Connection = Html.component({
             kind,
             account,
             notifications: account.notifications,
-            back: account.settings === null ? StaffRoute.NewConnection.href() : here,
+            back:
+              account.settings !== null
+                ? here
+                : (visit.sees("NewConnection") ? StaffRoute.NewConnection : StaffRoute.Connections).href(),
           },
           onEmit: { Saved: () => Message.Saved() },
         });

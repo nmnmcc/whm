@@ -398,6 +398,8 @@ const usual = {
   unsuspendWhenPaid: setting(Schema.Boolean, true),
   terminateAfter: setting(Schema.NullOr(Days), null),
   cancelOrdersAfter: setting(Schema.NullOr(Days), null),
+  /** How many days before a service ends by itself its customer is reminded of that. */
+  remindLastDay: setting(Schema.NullOr(Days), 3),
   restAfter: setting(Schema.NullOr(Days), 90),
   creditDowngrades: setting(Schema.Boolean, false),
   /** What customers may do to their machines themselves, where the panel can. */
@@ -725,6 +727,7 @@ export const sectionOf: Readonly<
   unsuspendWhenPaid: "flow",
   terminateAfter: "flow",
   cancelOrdersAfter: "services",
+  remindLastDay: "services",
   restAfter: "accounts",
   creditDowngrades: "services",
   customerActions: "services",

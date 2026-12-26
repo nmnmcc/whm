@@ -102,6 +102,10 @@ export const includes = (permissions: ReadonlyArray<string>, needed: string): bo
 export const grants = (permissions: ReadonlyArray<Permission>, needed: Need): boolean =>
   Array.contains(permissions, "all") || includes(permissions, needed);
 
+/** What someone with these permissions still needs of all this. */
+export const lacking = (permissions: ReadonlyArray<Permission>, needs: ReadonlyArray<Need>): ReadonlyArray<Need> =>
+  Array.filter(needs, (needed) => !grants(permissions, needed));
+
 /** Whether someone with these permissions may do all that others with `theirs` may. */
 export const covers = (permissions: ReadonlyArray<Permission>, theirs: ReadonlyArray<Permission>): boolean =>
   Array.every(theirs, (each) => grants(permissions, each));

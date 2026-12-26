@@ -8,6 +8,7 @@ import type { ProductId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import { PromotionCode } from "#domain/Promotions";
 import type { Assortment, Choosable, Reduction, Sale, SellableProduct, SoldCart } from "#domain/Selling";
+import { needsName } from "#domain/TemporaryAddress";
 import { SoldProductStatus } from "#domain/Vocabulary";
 
 import * as Acceptance from "./Acceptance.ts";
@@ -45,10 +46,12 @@ export const assortment = Effect.gen(function* () {
     columns: {
       id: true,
       name: true,
+      kind: true,
       status: true,
       payType: true,
       quantities: true,
       requireDomain: true,
+      temporaryUnder: true,
       taxable: true,
     },
     where: { status: { in: [...SoldProductStatus.literals] }, groupId: { isNotNull: true } },
@@ -68,7 +71,8 @@ export const assortment = Effect.gen(function* () {
   return {
     currency,
     products: Array.map(products, ({ group, prices, status, taxable, ...product }): SellableProduct => ({
-      ...product,
+      ...Struct.pick(product, ["id", "name", "payType", "quantities"]),
+      needsName: needsName(product),
       isHidden: status === "unlisted",
       group: group?.name ?? null,
       offers: pipe(

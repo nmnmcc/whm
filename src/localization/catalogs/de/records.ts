@@ -428,6 +428,10 @@ export const activity: Messages["activity"] = (format) => ({
   CommissionSettled: ({ amount, reference }) =>
     `Auszahlung von ${format.money(amount)} Provision vermerkt (${reference})`,
   QuoteDelivered: ({ quote }) => `Angebot ${quote} versandt`,
+  QuoteMade: ({ quote, recipient, until }) =>
+    recipient === null
+      ? `Angebot ${quote} für die Person erstellt, der das Konto gehört, gültig bis ${format.day(until)}`
+      : `Angebot ${quote} an ${recipient} gesendet, gültig bis ${format.day(until)}`,
   QuoteMessaged: ({ quote }) => `Nachricht zu Angebot ${quote} geschrieben`,
   QuoteChangeRequested: ({ quote }) => `Änderung von Angebot ${quote} gewünscht`,
   QuoteRenewalRequested: ({ quote }) => `Angebot ${quote} erneut angefragt`,
@@ -590,10 +594,14 @@ export const activity: Messages["activity"] = (format) => ({
   ApiKeyReplaced: ({ name, until }) => `API-Schlüssel ${name} ersetzt; der bisherige gilt bis ${format.day(until)}`,
   SecretReplaced: ({ name, secret }) => `„${secret}“ von ${name} ersetzt`,
   SigningKeyReplaced: () => "Signaturschlüssel für Anwendungen ersetzt",
+  CalendarShared: () => "iCal-Adresse für den Kalender angelegt",
+  CalendarUnshared: () => "iCal-Adresse des Kalenders widerrufen",
   ColleagueLeft: ({ name }) => `Administrationskonto ${name} gesperrt`,
   ColleagueLeaving: ({ at, name }) => `Sperrung des Administrationskontos ${name} für ${format.instant(at)} geplant`,
   ColleagueStays: ({ name }) => `Geplante Sperrung des Administrationskontos ${name} aufgehoben`,
   ColleagueReturned: ({ name }) => `Administrationskonto ${name} entsperrt`,
+  AccessRequested: () => "Weitere Rechte angefragt",
+  AccessDeclined: ({ name }) => `Anfrage von Rechten des Administrationskontos ${name} abgelehnt`,
   LookedAsRole: ({ name }) => `Verwaltung als Rolle ${name} angesehen`,
   PhonePinCompared: ({ isRight }) => (isRight ? "Telefon-PIN richtig" : "Telefon-PIN falsch"),
   PhoneCodeSent: () => "Code für ein Telefonat gesendet",
@@ -627,6 +635,12 @@ export const activity: Messages["activity"] = (format) => ({
   NameWatched: ({ domain }) => `Beobachtung der Domain ${format.host(domain)} begonnen`,
   NameUnwatched: ({ domain }) => `Beobachtung der Domain ${format.host(domain)} beendet`,
   WatchedNameFree: ({ domain }) => `Beobachtete Domain ${format.host(domain)} verfügbar`,
+  StockAwaited: ({ name, quantity }) => `Auf die Warteliste gesetzt: ${format.number(quantity)} × ${name}`,
+  StockForgone: ({ name }) => `Von der Warteliste genommen: ${name}`,
+  StockKept: ({ name, quantity, until }) =>
+    `Für die Warteliste bis ${format.instant(until)} reserviert: ${format.number(quantity)} × ${name}`,
+  StockReleased: ({ name, quantity }) =>
+    `Reservierung für die Warteliste abgelaufen: ${format.number(quantity)} × ${name}`,
   IssueFollowed: ({ name }) => `Netzwerkmeldung „${name}“ abonniert`,
   IssueUnfollowed: ({ name }) => `Netzwerkmeldung „${name}“ abbestellt`,
   FollowerAdded: () => "Netzwerkstatus ohne Konto abonniert",

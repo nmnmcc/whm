@@ -221,6 +221,7 @@ export const view = Effect.fn("OwnServices.view")(function* (session: CustomerSe
     ...own,
     ...Struct.pick(yield* known(Effect.succeed(entry)), ["isWebsite", "site", "prices", "paidOnce", "space"]),
     abilities: yield* Provisioning.abilitiesOf(service),
+    hasPassword: yield* Provisioning.tellsPassword(service),
     isMetered: yield* Metering.isCounted(id),
     outlook: yield* Outlook.ofService(session, id),
     changes: Array.flatMap(changes, ({ appliedOn: on, product, ...change }) =>

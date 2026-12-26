@@ -21,11 +21,10 @@ import { IssueNotice, NetworkIssuePage, NetworkIssueView, NetworkServer } from "
 import { Page } from "../Page.ts";
 import { NewsPlace } from "../Vocabulary.ts";
 import { VisitorAccess, WhileLooking } from "./Access.ts";
-import { Download } from "./Files.ts";
+import { Calendar, Download } from "./Files.ts";
 
 const error = [Refused, NotFound];
 const Feed = Schema.String.pipe(HttpApiSchema.asText({ contentType: "application/atom+xml" }));
-const Calendar = Schema.String.pipe(HttpApiSchema.asText({ contentType: "text/calendar; charset=utf-8" }));
 /** Some of it is only for whoever is signed in. */
 const guarded = [...error, Unauthorized];
 const query = { language: Language };

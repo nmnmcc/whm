@@ -69,7 +69,7 @@ const missing = <A, E extends object, R>(effect: Effect.Effect<A, E, R>) =>
 
 /** Accepts a quote as it was at first, or in a later version. */
 const accept = (customerId: CustomerId, id: QuoteId, version = 1) =>
-  World.onAccount(customerId, Quotes.accept(id, { version, purchaseOrder: "" }));
+  World.onAccount(customerId, Quotes.accept(id, { version, purchaseOrder: "" }, Effect.void));
 const view = (customerId: CustomerId, id: QuoteId) => inquiry(ofAccount(customerId)(Quotes.view(id)));
 const staffView = (id: QuoteId) => inquiry(Quotes.staffView(id));
 
@@ -106,14 +106,17 @@ layer(World.layer, { buildPerTest: true })("Quotes", (test) => {
       yield* operation(Quotes.send(id));
       const { total, version } = yield* view(customerId, id);
       yield* operation(Quotes.edit(id, input(toCustomer(customerId), { lines: [line("Design", 2000)] })));
-      yield* refusal(World.onAccount(customerId, Quotes.accept(id, { version, purchaseOrder: "" })), "quote_changed");
+      yield* refusal(
+        World.onAccount(customerId, Quotes.accept(id, { version, purchaseOrder: "" }, Effect.void)),
+        "quote_changed",
+      );
       yield* refusal(operation(Quotes.acceptFor(id, { notify: true, version, purchaseOrder: "" })), "quote_changed");
 
       const now = yield* view(customerId, id);
       assert.strictEqual(now.total, total * 2);
       const invoiceId = yield* World.onAccount(
         customerId,
-        Quotes.accept(id, { version: now.version, purchaseOrder: "" }),
+        Quotes.accept(id, { version: now.version, purchaseOrder: "" }, Effect.void),
       );
       World.isWith(yield* World.invoiceNow(invoiceId), { total: now.total });
     }),

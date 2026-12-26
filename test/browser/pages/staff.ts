@@ -1,6 +1,6 @@
 /** The pages for staff, in parts of which each has an installation of its own, so that they can be looked at beside each other. */
 import { assert } from "@effect/vitest";
-import { Array, Effect, pipe, Record, Redacted, Schema, String } from "effect";
+import { Array, Effect, HashMap, pipe, Record, Redacted, Schema, String } from "effect";
 import type { BrowserContext } from "playwright-core";
 
 import { given, open, password, signIn as enter } from "#demo/Browser";
@@ -152,5 +152,9 @@ export const nothingToChange = Effect.fn("nothingToChange")(function* (part: key
     Array.contains(wanted, tag),
   );
   assert.deepStrictEqual(problems, []);
-  assert.deepStrictEqual(offering, Array.intersection(own, wanted));
+  assert.deepStrictEqual(Array.fromIterable(HashMap.values(HashMap.removeMany(offering, own))), []);
+  assert.deepStrictEqual(
+    Array.filter(Array.intersection(own, wanted), (tag) => !HashMap.has(offering, tag)),
+    [],
+  );
 });

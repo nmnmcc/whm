@@ -130,7 +130,6 @@ export const sales: StaffTexts["sales"] = {
   order: {
     source: "Origem",
     title: (number: string) => `Pedido ${number}`,
-    notes: "Mensagem do pedido",
     accept: "Aceitar pedido",
     welcome: "Enviar e-mail de boas-vindas",
     choose: "Aceitar com opções",
@@ -616,7 +615,6 @@ export const sales: StaffTexts["sales"] = {
     mailed: "Enviado ao titular por e-mail",
     editHint: "No registrador, só os adicionais mudam",
     byHand: "Nenhum, gestão manual",
-    language: "Idioma do nome",
     noLanguage: "Não informado",
     registry: {
       title: "Registro",

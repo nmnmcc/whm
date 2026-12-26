@@ -326,6 +326,7 @@ export const Tickets = Html.component({
               List(h, words, {
                 label: texts.titles.Tickets,
                 rows: tickets.entries,
+                assign: "hand",
                 name: ({ subject }) => subject,
                 href: ({ id }) => StaffRoute.Ticket.href({ params: { id } }),
                 empty: common.notFound,

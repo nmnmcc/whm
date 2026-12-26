@@ -51,6 +51,7 @@ export const frame = {
     previous: "Previous row",
     open: "Open",
     tick: "Select",
+    range: "Select up to here",
     ends: "First, last row",
     send: "Save, send",
     /** What is written on the key for commands, except on the keyboards of Apple. */
@@ -66,7 +67,11 @@ export const frame = {
   /** On a page that whoever looks may not see. */
   forbidden: {
     needed: "Permission needed",
+    role: "Role",
+    granters: "Can be granted by",
     address: "Address",
+    ask: "Request permission",
+    asked: "Permission requested",
   },
   /** What a number beside a link means, for whoever does not see where it stands. */
   waiting: (count: string) => `Waiting: ${count}`,

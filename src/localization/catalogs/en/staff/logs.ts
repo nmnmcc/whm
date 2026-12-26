@@ -159,6 +159,7 @@ export const logs = {
       remind_quote: "Send reminders of open quotes",
       late_fee: "Add late fees",
       give_up: "Cancel long unpaid invoices",
+      remind_last_day: "Send reminders of a last day",
       end: "End cancelled services",
       last_day: "End services on their last day",
       resume: "Resume suspended services on their day",

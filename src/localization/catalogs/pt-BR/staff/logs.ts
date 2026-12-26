@@ -164,6 +164,7 @@ export const logs: StaffTexts["logs"] = {
       remind_quote: "Enviar lembretes de orçamentos em aberto",
       late_fee: "Adicionar multas por atraso",
       give_up: "Cancelar faturas não pagas há muito tempo",
+      remind_last_day: "Enviar lembretes do último dia",
       end: "Encerrar serviços cancelados",
       last_day: "Encerrar serviços no último dia",
       resume: "Reativar serviços suspensos no dia previsto",

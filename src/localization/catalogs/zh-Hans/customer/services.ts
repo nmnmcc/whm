@@ -19,6 +19,7 @@ export const services: CustomerTexts["services"] = {
     server: "服务器",
     ip: "IP 地址",
     username: "用户名",
+    password: "密码",
     nameservers: "域名服务器",
     reason: "原因",
     suspended: "暂停",

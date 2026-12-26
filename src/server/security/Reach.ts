@@ -9,13 +9,11 @@ import { IpNetwork, NetAddress } from "effect/net";
 import * as Variables from "../Variables.ts";
 
 /**
- * What IANA sets aside for one's own machine and network, for documentation, and for ways of tunnelling into them:
- * of IPv4, and of the part of IPv6 that is given out.
+ * What IANA sets aside of IPv4 for one's own machine and network, or for no one.
  *
  * https://www.iana.org/assignments/iana-ipv4-special-registry
- * https://www.iana.org/assignments/iana-ipv6-special-registry
  */
-const setAside = Array.map(
+const ownNetworks = Array.map(
   [
     "0.0.0.0/8",
     "10.0.0.0/8",
@@ -24,35 +22,48 @@ const setAside = Array.map(
     "169.254.0.0/16",
     "172.16.0.0/12",
     "192.0.0.0/24",
-    "192.0.2.0/24",
     "192.88.99.0/24",
     "192.168.0.0/16",
     "198.18.0.0/15",
-    "198.51.100.0/24",
-    "203.0.113.0/24",
     "224.0.0.0/3",
-    "2001::/23",
-    "2001:db8::/32",
-    "2002::/16",
-    "3fff::/20",
   ],
   IpNetwork.fromStringUnsafe,
 );
 
-/** Of IPv6, only these are given out at all. Everything else there, such as `fc00::/7`, leads nowhere on the internet. */
-const givenOut = IpNetwork.fromStringUnsafe("2000::/3");
+/**
+ * What it sets aside for documentation, and for ways of tunnelling into other networks: of IPv4, and of the part of
+ * IPv6 that is given out.
+ *
+ * https://www.iana.org/assignments/iana-ipv6-special-registry
+ */
+const setAside = Array.map(
+  ["192.0.2.0/24", "198.51.100.0/24", "203.0.113.0/24", "2001::/23", "2001:db8::/32", "2002::/16", "3fff::/20"],
+  IpNetwork.fromStringUnsafe,
+);
 
-/** Whether an address is one on the internet. */
-export const isPublic = (address: string): boolean =>
-  Result.match(NetAddress.ipFromString(address), {
-    onFailure: () => false,
-    onSuccess: (ip) =>
-      !Array.some(setAside, (network) => IpNetwork.contains(network, ip)) &&
-      (NetAddress.isIpv4Address(ip) || IpNetwork.contains(givenOut, ip)),
-  });
+/** Of IPv6, only these are given out at all. Everything else there leads nowhere on the internet. */
+const givenOut = IpNetwork.fromStringUnsafe("2000::/3");
 
 const isAmong = (networks: ReadonlyArray<IpNetwork.IpNetwork>, address: NetAddress.IpAddress): boolean =>
   Array.some(networks, (network) => IpNetwork.contains(network, address));
+
+/**
+ * Whether an address is one of a machine or of a network of its own, which only who is in it has to do with. Of IPv6,
+ * only `2000::/3` is given out, so that `fc00::/7` and `fe80::/10` are such, too.
+ */
+export const isOfOwnNetwork = (address: string): boolean =>
+  Result.match(NetAddress.ipFromString(address), {
+    onFailure: () => true,
+    onSuccess: (ip) => isAmong(ownNetworks, ip) || (!NetAddress.isIpv4Address(ip) && !IpNetwork.contains(givenOut, ip)),
+  });
+
+/** Whether an address is one on the internet. */
+export const isPublic = (address: string): boolean =>
+  !isOfOwnNetwork(address) &&
+  Result.match(NetAddress.ipFromString(address), {
+    onFailure: () => false,
+    onSuccess: (ip) => !isAmong(setAside, ip),
+  });
 
 /** The networks besides the internet that such an address may lead to. */
 export class Reach extends Context.Service<

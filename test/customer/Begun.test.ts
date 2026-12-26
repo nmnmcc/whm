@@ -27,6 +27,7 @@ const blank: OrderWritten = {
       ],
     },
   },
+  passwords: {},
   domains: {},
 };
 
@@ -35,7 +36,21 @@ const written: OrderWritten = {
   ...blank,
   notes: "Please call before you set it up.",
   isAgreed: true,
-  products: { hosting: { questions: [], rootPassword: Redacted.make("nobody keeps this") } },
+  products: { hosting: { questions: [] } },
+  passwords: {
+    hosting: {
+      questions: [
+        {
+          _tag: "Secret",
+          key: FieldKey.make("panel_password"),
+          required: "always",
+          shape: { _tag: "Password", pattern: null },
+          value: Redacted.make("nobody keeps this"),
+          isStored: false,
+        },
+      ],
+    },
+  },
 };
 
 /** For whom the domains are. */

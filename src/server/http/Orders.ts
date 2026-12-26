@@ -14,6 +14,7 @@ import * as OrderLabels from "../OrderLabels.ts";
 import * as OrderList from "../OrderList.ts";
 import * as Orders from "../Orders.ts";
 import * as Several from "../Several.ts";
+import * as StockWaits from "../StockWaits.ts";
 import * as Store from "../Store.ts";
 import * as Withdrawals from "../Withdrawals.ts";
 import { admitted, permitted } from "./Access.ts";
@@ -41,6 +42,9 @@ export const OrdersLive = HttpApiBuilder.group(Api, "orders", (handlers) =>
       return told(yield* changeOwn(Orders.place(payload)));
     }),
     renew: ({ payload }) => Effect.map(changeOwn(Orders.renew(payload)), told),
+    stockWait: ({ params }) => readOwn(StockWaits.own(params.id)),
+    awaitStock: ({ params, payload }) => changeOwn(StockWaits.wait(params.id, payload)),
+    forgoStock: ({ params }) => changeOwn(StockWaits.leave(params.id)),
     get: ({ params }) => readOwn(Orders.view(params.id)),
     note: ({ params, payload }) => changeOwn(Orders.note(params.id, payload)),
     cancel: ({ params }) => changeOwn(Withdrawals.cancel(params.id)),

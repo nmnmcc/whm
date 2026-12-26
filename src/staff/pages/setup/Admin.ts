@@ -18,6 +18,7 @@ import { Detail, Figures, Part } from "#components/Record";
 import { Facts, Moment } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
+import { AnsweredRequest } from "#domain/ContactRights";
 import { AdminId, SessionId } from "#domain/Ids";
 import { endonyms } from "#domain/Language";
 import { covers, grants, type Permission } from "#domain/Permission";
@@ -27,6 +28,7 @@ import type { DepartmentView } from "#domain/Support";
 
 import { commands, queries } from "../../Client.ts";
 import { KeyState } from "../../Keys.ts";
+import { neededNames } from "../../Permissions.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -63,6 +65,11 @@ class Return extends UiHttpApi.CommandService<Return>()("staff/ReturnAdmin", {
   group,
   endpoint: "return",
 }) {}
+class DeclineAccess extends UiHttpApi.CommandService<DeclineAccess>()("staff/DeclineAccess", {
+  ...commands,
+  group,
+  endpoint: "declineAccess",
+}) {}
 class EndSession extends UiHttpApi.CommandService<EndSession>()("staff/EndAdminSession", {
   ...commands,
   group,
@@ -82,6 +89,11 @@ const SignOut = Action.make("SignOutAdminOnce", Schema.Struct({ id: AdminId, ses
   command: EndSession,
   needs,
   args: (params) => ({ params }),
+});
+const DeclineButton = Action.make("DeclineAccess", Schema.Struct({ id: AdminId, ...AnsweredRequest.fields }), {
+  command: DeclineAccess,
+  needs,
+  args: ({ id, ...query }) => ({ params: { id }, query }),
 });
 const Menu = More.make("AdminMenu", AdminId, { reset: More.doing({ command: SendReset, needs, args }) });
 
@@ -283,7 +295,7 @@ export const Admin = Html.component({
       });
 
       return LoadedPage(h, words, found, ({ admin, choices }) => {
-        const { disabled, email, hasJoined, id, isTwoStep, lastLoginAt, leavesAt, name, roleId } = admin;
+        const { disabled, email, hasJoined, id, isTwoStep, lastLoginAt, leavesAt, name, request, roleId } = admin;
         const role = Array.findFirst(choices.roles, (one) => one.id === roleId);
         const mayChange =
           visit.may(needs) &&
@@ -354,6 +366,22 @@ export const Admin = Html.component({
                 ]),
                 aside: [work(admin), details(admin, choices)],
               },
+              request !== null &&
+                Part(
+                  h,
+                  {
+                    title: own.asked,
+                    more:
+                      mayChange &&
+                      DeclineButton(h, {
+                        props: { subject: { id, askedAt: request.askedAt }, label: own.decline, look: "text" },
+                      }),
+                  },
+                  Facts(h, [
+                    [own.asks, neededNames(texts, words, request.needs)],
+                    [own.askedAt, Moment(h, words, request.askedAt)],
+                  ]),
+                ),
               mayChange && Loaded(h, words, h.queries.sessions, (all) => sessions(admin, all)),
               Loaded(h, words, h.queries.keys, (all) => keys(Array.filter(all, (key) => key.admin.id === id))),
               visit.sees("Log") &&
@@ -429,6 +457,7 @@ export const Admin = Html.component({
       SendReset.layer,
       Stay.layer,
       Return.layer,
+      DeclineAccess.layer,
       EndSession.layer,
       EndSessions.layer,
       Leave.layer,

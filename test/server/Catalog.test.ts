@@ -95,6 +95,7 @@ const plan = (values: Partial<ProductInput> = {}) =>
       status: "listed",
       welcomeTemplateId: null,
       termDays: null,
+      temporaryUnder: null,
       farewellTemplateId: null,
       upgrades: [],
       addons: [],

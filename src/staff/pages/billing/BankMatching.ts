@@ -287,7 +287,7 @@ export const BankMatching = Html.component({
                         Form.entriesOf(each.cell("invoices")),
                         Array.findFirst((entry) => entry.value.invoice.id === target.id),
                         Option.map((entry) =>
-                          within.div.class("cell-field").children(
+                          within.div.class("cell-field cell-share").children(
                             each.amount(Form.at(entry, "amount"), currency, {
                               label: own.shareOf(target.number ?? texts.billing.invoices.draft),
                             }),

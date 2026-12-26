@@ -22,18 +22,22 @@ const others = {
   begin: "at",
   changedBy: "amount",
   chargedOn: "day",
+  dated: "day",
   endsAt: "until",
   expectedEnd: "until",
   firstDue: "dueOn",
   key: "description",
+  keptUntil: "until",
   lastUsed: "at",
   linkUntil: "validUntil",
   lockedUntil: "until",
   mailUser: "mailbox",
   newAddress: "email",
   openUntil: "until",
+  plans: "change",
   soFar: "amount",
   takenBackUntil: "until",
+  transaction: "reference",
   triedAs: "email",
   work: "description",
 } as const satisfies Record<string, Variable>;
@@ -156,6 +160,7 @@ export type Said =
   | "merged"
   | "new_password"
   | "new_price"
+  | "next_in_line"
   | "no_more_billed"
   | "now_billed"
   | "old_address"
@@ -175,7 +180,8 @@ export type Said =
   | "transfer_code"
   | "transfer_consent"
   | "unknown"
-  | "unread";
+  | "unread"
+  | "waiting";
 
 /** The mails that stand in a conversation, which mail programs know by its subject. They have a title besides. */
 export type Titled =
@@ -323,6 +329,8 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
   SharedPaid: [rows("customer", "invoice", "total")],
   PaymentRefunded: [rows("amount", "invoice"), link],
   PaymentCredited: [rows("amount", "invoice"), link],
+  PaymentRecorded: [rows("amount", "dated", maybe("transaction"), maybe("invoice"), maybe("credit")), link],
+  PayoutRecorded: [rows("amount", "dated", maybe("transaction"), maybe("credit")), link],
   CreditChanged: [rows("changedBy", "reason", "credit"), link],
   CreditNoteIssued: [rows("note", "invoice", "total", "reason"), link],
   DebitNoteIssued: [rows("note", "invoice", "total", "reason", "balance", "dueOn"), link],
@@ -348,6 +356,7 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
   UsageLimitReached: [rows("service", "soFar", "limit"), say("goes_on"), link],
   CancellationReceived: [rows("service", maybe("endsOn")), say("deleted"), link],
   ServiceEnding: [rows("service", "endsOn", maybe("reason")), say("deleted"), link],
+  LastDayAhead: [rows("service", "endsOn", maybe("plans")), say("deleted"), link],
   ServiceEnded: [rows("service")],
   HoldingsGiven: [rows("holdings"), say("no_more_billed"), say("unknown")],
   HoldingsTaken: [rows("holdings"), say("now_billed"), link],
@@ -378,8 +387,17 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
   IssueTold: [message, rows("status", maybe("expectedEnd")), maybeLink],
   WorkAhead: [rows("begin", maybe("expectedEnd")), message, maybeLink],
   IssueSummary: [message, maybeLink],
+  StockWaitInvited: [say("waiting"), rows("validUntil"), link],
+  StockArrived: [rows("keptUntil"), say("next_in_line"), link],
   FollowerInvited: [say("follow"), rows("validUntil"), link],
   QuoteDelivered: [rows("subject"), cost, rows("validUntil"), maybeLink],
+  QuoteShared: [
+    rows("customer", "subject"),
+    plain(given("message", "{{message}}")),
+    cost,
+    rows("validUntil"),
+    maybeLink,
+  ],
   QuoteEnding: [rows("subject"), cost, rows("validUntil"), maybeLink],
   QuoteAccepted: [rows("subject"), cost, rows(maybe("deposit"), "dueOn", maybe("rest"), maybe("restOn")), link],
   QuoteMessage: [rows("subject"), by("actor"), link],

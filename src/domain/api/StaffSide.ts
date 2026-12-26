@@ -24,7 +24,7 @@ import { LogsApi, OverviewApi } from "./Logs.ts";
 import { LookApi } from "./Look.ts";
 import { PackagesApi } from "./Packages.ts";
 import { PlacesApi } from "./Places.ts";
-import { PlanningApi } from "./Planning.ts";
+import { CalendarProgramsApi, PlanningApi } from "./Planning.ts";
 import { PriceChangesApi } from "./PriceChanges.ts";
 import { ProjectSetupApi, ProjectsApi } from "./Projects.ts";
 import { ReleasesApi } from "./Releases.ts";
@@ -71,7 +71,7 @@ const staff = HttpApi.make("staff")
     DeskApi,
     StaffContentApi,
   )
-  .add(StaffBillingApi, StaffAffiliatesApi, LogsApi, OverviewApi, HooksApi, PlanningApi)
+  .add(StaffBillingApi, StaffAffiliatesApi, LogsApi, OverviewApi, HooksApi, CalendarProgramsApi, PlanningApi)
   .add(
     StaffOrdersApi,
     StaffServicesApi,

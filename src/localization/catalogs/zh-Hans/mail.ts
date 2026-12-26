@@ -31,6 +31,7 @@ export const mail: Messages["mail"] = {
     see_dispute: "打开争议",
     see_domain: "查看域名",
     order_domain: "注册域名",
+    order_product: "立即订购",
     see_failures: "查看失败的任务",
     see_invoice: "查看账单",
     see_credit: "查看余额",

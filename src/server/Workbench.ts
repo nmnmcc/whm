@@ -5,7 +5,7 @@
  * to be put into the list or taken from it.
  */
 import { and, eq, isNotNull, isNull, lt, not, or, type SQL, sql, type SQLWrapper } from "drizzle-orm";
-import { Array, DateTime, Effect, HashMap, Option, Schema, Stream, Struct } from "effect";
+import { Array, DateTime, Effect, HashMap, Option, Predicate, Schema, Stream, Struct } from "effect";
 
 import { addDays, CalendarDate } from "#domain/CalendarDate";
 import { reach } from "#domain/DueBy";
@@ -219,6 +219,17 @@ const sources = Effect.fnUntraced(function* (seen: Sight) {
       said: sql`'wish', (select ${quoteMessages.wish} -> '_tag' from ${quoteMessages}
         where ${quoteMessages.quoteId} = ${quotes.id} order by ${quoteMessages.id} desc limit 1)`,
     },
+    Permission: {
+      id: admins.id,
+      from: sql`${admins}`,
+      where: isNotNull(admins.request),
+      about: nothing,
+      customerId: nothing,
+      text: folded(admins.name),
+      since: sql`(${admins.request} ->> 'askedAt')::timestamptz`,
+      said: sql`'asker', jsonb_build_object('id', ${admins.id}, 'name', ${admins.name}),
+        'needs', ${admins.request} -> 'needs'`,
+    },
     Todo: {
       id: todos.id,
       from: sql`${todos}`,
@@ -335,7 +346,7 @@ const gathered = Effect.map(
 /** What is due comes first, and then the rest by its age. No day until which something is due is that far away. */
 const place = sql`coalesce(extract(epoch from due), 1e11 + extract(epoch from since))`;
 
-const Row = Schema.Struct({
+const fields = {
   id: RecordId,
   what: Schema.toCodecJson(Waiting),
   about: Schema.NullOr(Matter),
@@ -343,24 +354,28 @@ const Row = Schema.Struct({
   at: Schema.NullOr(Schema.DateTimeUtcFromString),
   day: Schema.NullOr(CalendarDate),
   since: Schema.DateTimeUtcFromString,
-  place: Schema.String,
-});
+};
+const Row = Schema.Struct({ ...fields, place: Schema.String });
 const decodeRow = Schema.decodeUnknownEffect(Schema.Struct({ entry: Row }));
+
+/** An entry of a table such as `waiting`, and what has to be known of it besides. */
+const entryOf = (besides: SQL) => sql`jsonb_build_object(
+  'id', id, 'what', what, 'about', about, 'at', at, 'day', day, 'since', since,
+  'assignee', (select jsonb_build_object('id', ${admins.id}, 'name', ${admins.name})
+    from ${admins} where ${admins.id} = assignee_id),
+  ${besides}) as entry`;
 
 const isRelated = Schema.is(Related);
 
 /** Something that waits although the record is gone that it is about, or is not for everybody who sees it. */
-const isLoose = Waiting.isAnyOf(["Todo", "Failure", "Invoices", "Payout"]);
+const isLoose = Waiting.isAnyOf(["Todo", "Failure", "Invoices", "Payout", "Permission"]);
 
 const rowsOf = Effect.fnUntraced(function* (wanted: Wanted, part: Pick<QueueFilter, "before" | "order"> = {}) {
   const { stream } = yield* Database;
   const order = ordered(QueueOrder, part, sql`id`, { due: place });
   const rows = yield* Stream.runCollect(
     stream(sql`with ${yield* waiting(wanted)}
-      select jsonb_build_object(
-        'id', id, 'what', what, 'about', about, 'at', at, 'day', day, 'since', since, 'place', ${order.place},
-        'assignee', (select jsonb_build_object('id', ${admins.id}, 'name', ${admins.name})
-          from ${admins} where ${admins.id} = assignee_id)) as entry
+      select ${entryOf(sql`'place', ${order.place}`)}
       from (${wanted.kinds.length > 1 ? yield* gathered : sql`select * from waiting`}) as entries
       where ${order.where ?? sql`true`} order by ${sql.join(order.orderBy, sql`, `)} limit ${size + 1}`),
   );
@@ -373,6 +388,17 @@ const rowsOf = Effect.fnUntraced(function* (wanted: Wanted, part: Pick<QueueFilt
 export const recordsOf = (entries: ReadonlyArray<Pick<typeof Row.Type, "about">>) =>
   Search.shownAll(Array.flatMap(entries, ({ about }) => (about !== null && isRelated(about) ? [about] : [])));
 
+/** Some entries with their records. What is about a record that is not there for the one who asks is missing, unless it is told of all the same. */
+const withRecords = Effect.fnUntraced(function* (entries: ReadonlyArray<Omit<typeof Row.Type, "place">>) {
+  const records = yield* recordsOf(entries);
+  return Array.map(entries, ({ about, at, day, ...entry }): Option.Option<QueueEntry> => {
+    const record = about === null ? null : Option.getOrNull(HashMap.get(records, about.id));
+    if (record === null && !isLoose(entry.what)) return Option.none();
+    const due = at === null ? (day === null ? null : Due.cases.Day.make({ day })) : Due.cases.Moment.make({ at });
+    return Option.some({ ...entry, record, due });
+  });
+});
+
 /** What waits for the one who asks: what is due first, and then what waits longest. */
 export const list = Effect.fn("Workbench.list")(function* ({ before, kind, order, ...filter }: QueueFilter) {
   const kinds = kindsFor(yield* self, kind);
@@ -381,16 +407,55 @@ export const list = Effect.fn("Workbench.list")(function* ({ before, kind, order
     { ...filter, kinds },
     { ...(before === undefined ? {} : { before }), ...(order === undefined ? {} : { order }) },
   );
-  const records = yield* recordsOf(entries);
   return {
-    entries: Array.flatMap(entries, ({ about, at, day, ...entry }): ReadonlyArray<QueueEntry> => {
-      const record = about === null ? null : Option.getOrNull(HashMap.get(records, about.id));
-      if (record === null && !isLoose(entry.what)) return [];
-      const due = at === null ? (day === null ? null : Due.cases.Day.make({ day })) : Due.cases.Moment.make({ at });
-      return [{ ...entry, record, due }];
-    }),
+    entries: Array.getSomes(yield* withRecords(entries)),
     next,
   };
+});
+
+const Dated = Schema.Struct({ ...fields, on: CalendarDate, count: Schema.Int });
+const decodeDated = Schema.decodeUnknownEffect(Schema.Struct({ entry: Dated }));
+
+/** Late invoices are as many as there are customers who forget them, and what ends is ended by the daily work. */
+const isPlanned = Predicate.not(Schema.is(QueueKind.pick(["Invoice", "Cancellation"])));
+
+/** What the one who asks has to have done by each of some days, that with the first moment first, and how much of it. */
+export const byDay = Effect.fn("Workbench.byDay")(function* ({
+  each,
+  from,
+  to,
+}: {
+  readonly from: CalendarDate;
+  readonly to: CalendarDate;
+  /** So many of each day are told at most. */
+  readonly each: number;
+}) {
+  const { stream } = yield* Database;
+  const { settings } = yield* Office;
+  const kinds = Array.filter(kindsFor(yield* self), isPlanned);
+  const zone = DateTime.zoneToString(settings.timeZone);
+  const rows = yield* Stream.runCollect(
+    stream(sql`with ${yield* waiting({ kinds })}
+      select ${entryOf(sql`'on', "on", 'count', count`)}
+      from (
+        select *, (count(*) over (partition by "on"))::int as count,
+          row_number() over (partition by "on" order by due, id) as place
+        from (select *, coalesce(day, (at at time zone ${zone})::date) as "on" from waiting) as dated
+        where "on" between ${from} and ${to}
+      ) as placed
+      where place <= ${each} order by "on", place`),
+  );
+  const found = yield* Effect.orDie(Effect.forEach(rows, (row) => Effect.map(decodeDated(row), Struct.get("entry"))));
+  const entries = yield* withRecords(Array.map(found, Struct.omit(["count", "on"])));
+  const dated = Array.zip(found, entries);
+  if (!Array.isReadonlyArrayNonEmpty(dated)) return [];
+  return Array.map(
+    Array.groupWith(dated, ([one], [other]) => one.on === other.on),
+    (group) => {
+      const [{ count, on }] = Array.headNonEmpty(group);
+      return { day: on, count, entries: Array.getSomes(Array.map(group, ([, entry]) => entry)) };
+    },
+  );
 });
 
 /** How much of each kind waits for the one who asks. */
@@ -444,7 +509,7 @@ export const matches = Effect.fn("Workbench.matches")(function* ({ kind, ...filt
   if (Array.isReadonlyArrayEmpty(kinds)) return [];
   const rows = yield* Stream.runCollect(
     stream(sql`with ${yield* waiting({ ...filter, kinds })}
-      select id, about, coalesce(what ->> 'title', what ->> 'subject') as title from waiting
+      select id, about, coalesce(what ->> 'title', what ->> 'subject', what #>> '{asker,name}') as title from waiting
       order by id desc limit ${most}`),
   );
   return yield* Effect.orDie(decodeMatches(rows));
@@ -462,7 +527,9 @@ const standing = Effect.fnUntraced(function* ({ id, kind }: Entry) {
   const record = Array.head(Array.fromIterable(HashMap.values(yield* recordsOf([row]))));
   const subject = Waiting.guards.Failure(what)
     ? what.subject
-    : yield* Option.match(record, { onNone: () => Effect.succeed(""), onSome: nameOf });
+    : Waiting.guards.Permission(what)
+      ? what.asker.name
+      : yield* Option.match(record, { onNone: () => Effect.succeed(""), onSome: nameOf });
   return { assignee, work: { kind, about, subject } };
 });
 

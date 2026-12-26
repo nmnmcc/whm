@@ -6,7 +6,7 @@
 import { Array, DateTime, Duration, Option, Schema, Struct } from "effect";
 
 import { addDays, CalendarDate, daysUntil, ofInstant, weekday } from "./CalendarDate.ts";
-import { ClockTime } from "./ClockTime.ts";
+import { ClockTime, minuteOf, momentAt } from "./ClockTime.ts";
 import { expects, fitting } from "./Problem.ts";
 import { TranslatedLine } from "./Translated.ts";
 
@@ -17,8 +17,6 @@ export const Shift = Schema.Struct({ from: ClockTime, until: ClockTime }).check(
 export type Shift = typeof Shift.Type;
 
 const shift = Schema.NullOr(Shift);
-
-const minuteOf = (clock: ClockTime): number => Date.parse(`1970-01-01T${clock}:00Z`) / 60_000;
 
 /** How long a shift takes. */
 export const lengthOf = ({ from, until }: Shift): Duration.Duration =>
@@ -134,14 +132,11 @@ const spanOn = (
   day: CalendarDate,
 ): Option.Option<{ readonly from: number; readonly until: number }> => {
   const { timeZone } = time;
-  const at = (date: CalendarDate, clock: string) =>
-    Option.map(
-      DateTime.makeZoned(`${date}T${clock}:00`, { timeZone, adjustForTimeZone: true }),
-      DateTime.toEpochMillis,
-    );
-  return Option.flatMap(Option.fromNullOr(shiftOn(time, day)), ({ from, until }) =>
-    Option.all({ from: at(day, from), until: at(until === "00:00" ? addDays(day, 1) : day, until) }),
-  );
+  const at = (date: CalendarDate, clock: ClockTime) => DateTime.toEpochMillis(momentAt(date, clock, timeZone));
+  return Option.map(Option.fromNullOr(shiftOn(time, day)), ({ from, until }) => ({
+    from: at(day, from),
+    until: at(until === "00:00" ? addDays(day, 1) : day, until),
+  }));
 };
 
 const dayOf = ({ timeZone }: WorkTime, moment: DateTime.Utc) => ofInstant(DateTime.setZone(moment, timeZone));

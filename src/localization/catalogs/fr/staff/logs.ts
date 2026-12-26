@@ -164,6 +164,7 @@ export const logs: StaffTexts["logs"] = {
       remind_quote: "Envoyer les rappels de devis en attente",
       late_fee: "Ajouter les pénalités de retard",
       give_up: "Annuler les factures impayées depuis longtemps",
+      remind_last_day: "Envoyer les rappels du dernier jour",
       end: "Arrêter les services résiliés",
       last_day: "Arrêter les services à leur dernier jour",
       resume: "Rétablir les services suspendus au jour prévu",

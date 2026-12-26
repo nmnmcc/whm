@@ -48,15 +48,18 @@ const {
   projectTasks,
   quoteFiles,
   quoteChanges,
+  quoteOrders,
   quoteItems,
   quoteMessages,
   quotes,
   services,
+  stockWaits,
   taxIdChecks,
   ticketReplies,
   tickets,
   transactions,
   users,
+  watchedNames,
 } = tables;
 
 /** A table of a part, and which of its rows are the customer's. */
@@ -104,14 +107,14 @@ const sourcesOf = (id: CustomerId): Readonly<Record<DataPart, Readonly<Record<st
       mergers: own(mergers, mergers.customerId),
       formerAccounts: own(formerAccounts, formerAccounts.customerId),
     },
-    orders: { orders: own(orders, orders.customerId) },
+    orders: { orders: own(orders, orders.customerId), stockWaits: own(stockWaits, stockWaits.customerId) },
     services: {
       services: own(services, services.customerId),
       cancelRequests: of(cancelRequests, cancelRequests.serviceId, servicesOf),
       billables: own(billables, billables.customerId),
       fields: of(fieldValues, fieldValues.serviceId, servicesOf),
     },
-    domains: { domains: own(domains, domains.customerId) },
+    domains: { domains: own(domains, domains.customerId), watchedNames: own(watchedNames, watchedNames.customerId) },
     billing: {
       invoices: own(invoices, invoices.customerId),
       invoiceItems: of(invoiceItems, invoiceItems.invoiceId, invoicesOf),
@@ -119,6 +122,8 @@ const sourcesOf = (id: CustomerId): Readonly<Record<DataPart, Readonly<Record<st
       quotes: own(quotes, quotes.customerId),
       quoteItems: of(quoteItems, quoteItems.quoteId, quotesOf),
       quoteChanges: of(quoteChanges, quoteChanges.quoteId, quotesOf),
+      // The names that it registers. What else it orders is sealed, and stays out.
+      quoteOrders: of(quoteOrders, quoteOrders.quoteId, quotesOf),
       quoteMessages: of(quoteMessages, quoteMessages.quoteId, quotesOf),
       quoteFiles: of(
         quoteFiles,

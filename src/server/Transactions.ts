@@ -10,7 +10,9 @@ import {
   kindOf,
   type MoneyIn,
   type MoneyOut,
+  type MoneyShare,
   type PaymentView,
+  sharedOut,
   type TransactionEdit,
   type TransactionEntry,
   type TransactionFilter,
@@ -22,8 +24,9 @@ import {
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { after, given, matching, searchable } from "./database/Search.ts";
+import { mailCustomer } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
-import { asked, auditAccount, Office, withAccount } from "./Operation.ts";
+import { Account, asked, auditAccount, Office, withAccount } from "./Operation.ts";
 import { ofCustomer, ofInvoice } from "./Reference.ts";
 
 const isNew = <A>(made: Option.Option<A>) =>
@@ -39,26 +42,46 @@ export const movementFrom = (transaction: Ledger.Transaction, amount: Amount.Amo
   amount,
 });
 
-/** Books money that has arrived from the customer, for some invoices or none. */
-export const receive = Effect.fn("Transactions.receive")(function* ({ asCredit, invoices, ...payment }: MoneyIn) {
-  for (const id of invoices) {
-    const { number, status } = yield* Ledger.invoiceOf(id);
-    if (status !== "unpaid" || Predicate.isNull(number)) return yield* Ledger.refuse("invoice_not_unpaid");
+/** An invoice that waits for money, with what is left to pay of it. */
+const awaiting = Effect.fnUntraced(function* ({ amount, id }: MoneyShare) {
+  const invoice = yield* Ledger.invoiceOf(id);
+  if (invoice.status !== "unpaid" || Predicate.isNull(invoice.number)) {
+    return yield* Ledger.refuse("invoice_not_unpaid");
   }
+  return { id, amount, balance: Ledger.balanceOf(invoice) };
+});
+
+/** Tells the customer of money that staff have entered. */
+const tell = Effect.fnUntraced(function* (_tag: "PaymentRecorded" | "PayoutRecorded", transactionId: TransactionId) {
+  const { customer } = yield* Account;
+  yield* mailCustomer(customer.id, { _tag, transactionId });
+});
+
+/** Books money that has arrived from the customer, for some invoices or none. */
+export const receive = Effect.fn("Transactions.receive")(function* ({
+  asCredit,
+  invoices,
+  notify,
+  ...payment
+}: MoneyIn) {
+  const wanted = yield* Effect.forEach(invoices, awaiting);
+  const [rest, parts] = sharedOut(payment.amount, wanted);
+  if (rest < 0) return yield* Ledger.refuse("shares_exceed_money");
   yield* Ledger.checkReference(payment);
-  return yield* isNew(
-    yield* Ledger.distribute(
-      Array.map(invoices, (id) => ({ id })),
-      payment,
-      asCredit,
-    ),
+  const shares = Array.zipWith(wanted, parts, ({ id }, amount) => ({ id, amount }));
+  const id = yield* isNew(
+    yield* Effect.provideService(Ledger.distribute(shares, payment, asCredit), Ledger.TellsOfPaid, false),
   );
+  if (notify) yield* tell("PaymentRecorded", id);
+  return id;
 });
 
 /** Books money that was paid to the customer for no invoice. */
-export const payOut = Effect.fn("Transactions.payOut")(function* ({ fromCredit, ...payment }: MoneyOut) {
+export const payOut = Effect.fn("Transactions.payOut")(function* ({ fromCredit, notify, ...payment }: MoneyOut) {
   yield* Ledger.checkReference(payment);
-  return yield* isNew(yield* Ledger.payOut(payment, fromCredit));
+  const id = yield* isNew(yield* Ledger.payOut(payment, fromCredit));
+  if (notify) yield* tell("PayoutRecorded", id);
+  return id;
 });
 
 /** Whose money it is, for whoever knows only its ID. */

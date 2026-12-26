@@ -37,8 +37,8 @@ export const Brand = <M>(h: Html.H<M>, { companyName, logo }: SiteView, href: st
 export const Telling = <M, R>(
   h: Html.H<M>,
   words: Wording,
-  /** Hears of the button in what is told. Without it nothing on the page can be taken back, and there is no button. */
-  onAction: ((id: string) => M) | null,
+  /** Without it nothing on the page can be taken back, and there is no button in what is told. */
+  takingBack: Toasts.TakingBack<M> | null,
   page: () => View.Content<M, R>,
 ) =>
   Unsaved(h, {
@@ -51,7 +51,7 @@ export const Telling = <M, R>(
               Toasts.Telling(
                 h,
                 words.messages.common,
-                onAction,
+                takingBack,
                 () => [page(), Question(h, { props: { of: "page" } }), Renewal(h, {})] as const,
               ),
           }),

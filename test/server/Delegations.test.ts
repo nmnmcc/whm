@@ -1,11 +1,13 @@
 import { assert, layer } from "@effect/vitest";
 import { Array, Effect, Ref, Schema, String } from "effect";
+import { Dns, Host } from "effect/net";
 
 import { Amount } from "#domain/Amount";
 import { Delegation } from "#domain/Domains";
 import { valueOf, ZoneInput, ZoneRecord } from "#domain/Zone";
 import * as Delegations from "#server/Delegations";
 import * as Management from "#server/Management";
+import { NameServers } from "#server/modules/NameServers";
 
 import * as World from "../support/world.ts";
 
@@ -57,6 +59,21 @@ layer(World.layer, { buildPerTest: true })("A domain that shall be led to other 
       assert.deepStrictEqual(foundBy(lines), [["203.0.113.7"], ["203.0.113.8", "203.0.113.9"], [], []]);
       yield* saying("");
       assert.deepStrictEqual(foundBy(yield* Delegations.compare(domain, servers)), [null, null, null, null]);
+    }),
+  );
+
+  test.effect("has the same names, however name servers write them", () =>
+    Effect.gen(function* () {
+      const domain = yield* held;
+      const exchange = Host.domainNameFromStringUnsafe("mail.example.net.");
+      const zone = yield* Effect.fromResult(
+        Dns.makeStatic({ records: { "example.com": [Dns.makeRecordUnsafe("MX", { exchange, priority: 10 })] } }),
+      );
+      const lines = yield* Delegations.compare(domain, servers).pipe(
+        Effect.provideService(NameServers, NameServers.of({ among: () => Effect.succeedSome(zone) })),
+      );
+      const [last] = Array.takeRight(lines, 1);
+      assert.deepStrictEqual<unknown>(last?.found, [last?.record]);
     }),
   );
 

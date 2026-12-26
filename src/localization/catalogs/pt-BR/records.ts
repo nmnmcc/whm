@@ -430,6 +430,10 @@ export const activity: Messages["activity"] = (format) => ({
   CommissionSettled: ({ amount, reference }) =>
     `Pagamento de ${format.money(amount)} de comissão registrado (${reference})`,
   QuoteDelivered: ({ quote }) => `Orçamento ${quote} enviado`,
+  QuoteMade: ({ quote, recipient, until }) =>
+    recipient === null
+      ? `Orçamento ${quote} feito para titular da conta, válido até ${format.day(until)}`
+      : `Orçamento ${quote} enviado a ${recipient}, válido até ${format.day(until)}`,
   QuoteMessaged: ({ quote }) => `Mensagem sobre o orçamento ${quote}`,
   QuoteChangeRequested: ({ quote }) => `Alteração do orçamento ${quote} solicitada`,
   QuoteRenewalRequested: ({ quote }) => `Orçamento ${quote} solicitado novamente`,
@@ -587,10 +591,14 @@ export const activity: Messages["activity"] = (format) => ({
   ApiKeyReplaced: ({ name, until }) => `Chave de API ${name} substituída; a anterior vale até ${format.day(until)}`,
   SecretReplaced: ({ name, secret }) => `“${secret}” de ${name} substituído`,
   SigningKeyReplaced: () => "Chave de assinatura para aplicativos substituída",
+  CalendarShared: () => "Endereço iCal do calendário criado",
+  CalendarUnshared: () => "Endereço iCal do calendário revogado",
   ColleagueLeft: ({ name }) => `Conta de administrador ${name} bloqueada`,
   ColleagueLeaving: ({ at, name }) => `Bloqueio da conta de administrador ${name} previsto para ${format.instant(at)}`,
   ColleagueStays: ({ name }) => `Bloqueio previsto da conta de administrador ${name} cancelado`,
   ColleagueReturned: ({ name }) => `Conta de administrador ${name} desbloqueada`,
+  AccessRequested: () => "Outras permissões pedidas",
+  AccessDeclined: ({ name }) => `Pedido de permissões da conta de administrador ${name} recusado`,
   LookedAsRole: ({ name }) => `Administração vista como a função ${name}`,
   PhonePinCompared: ({ isRight }) => (isRight ? "PIN de telefone correto" : "PIN de telefone incorreto"),
   PhoneCodeSent: () => "Código para uma ligação enviado",
@@ -624,6 +632,12 @@ export const activity: Messages["activity"] = (format) => ({
   NameWatched: ({ domain }) => `Monitoramento do domínio ${format.host(domain)} iniciado`,
   NameUnwatched: ({ domain }) => `Monitoramento do domínio ${format.host(domain)} encerrado`,
   WatchedNameFree: ({ domain }) => `Domínio monitorado ${format.host(domain)} disponível`,
+  StockAwaited: ({ name, quantity }) => `Entrada na lista de espera: ${format.number(quantity)} × ${name}`,
+  StockForgone: ({ name }) => `Saída da lista de espera: ${name}`,
+  StockKept: ({ name, quantity, until }) =>
+    `Reservado para a lista de espera até ${format.instant(until)}: ${format.number(quantity)} × ${name}`,
+  StockReleased: ({ name, quantity }) =>
+    `Reserva para a lista de espera expirada: ${format.number(quantity)} × ${name}`,
   IssueFollowed: ({ name }) => `Inscrição no incidente de rede “${name}”`,
   IssueUnfollowed: ({ name }) => `Inscrição no incidente de rede “${name}” cancelada`,
   FollowerAdded: () => "Inscrição de um visitante no status da rede",

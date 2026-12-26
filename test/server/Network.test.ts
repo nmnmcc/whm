@@ -904,6 +904,12 @@ layer(Post.layer, { buildPerTest: true })("Mails about the network", (test) => {
       World.isWith(yield* Effect.flip(Following.confirm(made)), { rule: "link_expired" });
       yield* Following.confirm(token);
       yield* Following.confirm(token);
+      // Whoever has the link cannot fill the log with it.
+      const { entries } = yield* inquiry(Logs.activities({}));
+      assert.lengthOf(
+        Array.filter(entries, ({ activity }) => activity._tag === "FollowerAdded"),
+        1,
+      );
       yield* wantsMail(id);
       yield* World.work;
       const letter = yield* Post.onlyLetter;

@@ -1,6 +1,7 @@
 import type { RegistryWords } from "../en/registry.ts";
 
 export const registry: RegistryWords = {
+  nameLanguage: "名称的语言",
   person: {
     givenName: "名",
     givenNameHint: "单名也填此处",

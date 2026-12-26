@@ -386,7 +386,7 @@ export const OrderWork = Html.component({
         );
 
       const notesOf = ({ notes }: StaffOrderView) =>
-        notes !== "" && Part(h, { title: own.notes }, h.p.class("written").children(notes));
+        notes !== "" && Part(h, { title: words.messages.document.ordered.notes }, h.p.class("written").children(notes));
 
       /** What else is known of it, for which the queue has no room. */
       const aside = (order: StaffOrderView) =>

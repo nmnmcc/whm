@@ -23,6 +23,7 @@ export const shared: SharedMessages = {
     title: "Machine",
     reinstallQuestion: (name) => `Réinstaller ${name}`,
     reinstallConsequence: "Efface toutes les données des disques ; l’adresse est conservée",
+    sshKey: "Clé SSH",
   },
   metering,
   network: {

@@ -298,6 +298,18 @@ export interface DocumentWords {
   readonly files: (names: string) => string;
   /** A document by its kind and number. */
   readonly numbered: (kind: string, number: string) => string;
+  /** What a customer orders with a quote, as far as it is in none of its lines. */
+  readonly ordered: {
+    readonly title: string;
+    /** The affiliate who has brought the customer. */
+    readonly referrer: string;
+    /** What the customer has to say to staff. */
+    readonly notes: string;
+    /** Beside a domain that moves here: whether its code is there already. */
+    readonly transferCode: string;
+    readonly given: string;
+    readonly missing: string;
+  };
 }
 
 /** The words of a statement of account, on paper and on the pages. */
@@ -511,6 +523,9 @@ interface FeedWords {
   readonly network: (company: string) => string;
   /** The planned work, in a calendar. */
   readonly maintenance: (company: string) => string;
+  /** The calendar of an administrator, and what somebody has to do by a day there, such as to answer a ticket. */
+  readonly calendar: (company: string) => string;
+  readonly due: (what: string, name: string) => string;
   /** An entry about the network, with how far it is. */
   readonly issue: (title: string, status: string) => string;
 }
@@ -660,6 +675,8 @@ export interface SharedMessages extends Pick<
     readonly title: string;
     readonly reinstallQuestion: (name: string) => string;
     readonly reinstallConsequence: string;
+    /** The public key that gets into it. */
+    readonly sshKey: string;
   };
   readonly metering: MeteringWords;
   /** How the servers were in the last days. */
