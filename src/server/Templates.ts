@@ -38,6 +38,7 @@ import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { given } from "./database/Search.ts";
 import { refuse } from "./Ledger.ts";
+import { usualPages } from "./mail/Foot.ts";
 import { compose } from "./mail/Letter.ts";
 import * as Samples from "./mail/Samples.ts";
 import { check, checkAll, inUse } from "./mail/Template.ts";
@@ -361,7 +362,7 @@ const attempt = Effect.fnUntraced(function* (
       reader: reader.name,
       ticket: Array.contains(variables, "ticket") ? Samples.ticketNumber : undefined,
       isAnswerable: Array.contains(variables, "ticket") && isAnswerable(purpose),
-      ending: null,
+      foot: yield* usualPages({ isOwner: true, isCustomer: true }),
     },
     wording,
     settings,

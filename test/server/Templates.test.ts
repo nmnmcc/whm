@@ -57,7 +57,7 @@ layer(Post.layer, { buildPerTest: true })("Templates", (test) => {
       assert.deepStrictEqual(drafts.fr, catalogs.fr.mail.draft.Welcome);
 
       yield* operation(Templates.reset("Welcome", "de"));
-      assert.strictEqual((yield* send).subject, "Willkommen bei wsctl");
+      assert.strictEqual((yield* send).subject, "Konto angelegt: customer0@example.com");
       assert.deepStrictEqual([...(yield* view("Welcome")).replaced], ["ja"]);
     }),
   );

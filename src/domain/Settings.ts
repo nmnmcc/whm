@@ -496,7 +496,7 @@ const usual = {
   staffSender: setting(OptionalLine, ""),
   /** Stands above every mail to customers. */
   mailHeader: setting(TranslatedNotes, {}),
-  /** What `{{signature}}` becomes. Without a text it is that of wsctl. */
+  /** Ends every mail of wsctl to customers, or stands where a text says `{{signature}}`. */
   mailSignature: setting(TranslatedNotes, {}),
   /** Stands below every mail to customers, after the name and the address of the company. */
   mailFooter: setting(TranslatedNotes, {}),

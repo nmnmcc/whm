@@ -165,6 +165,7 @@ export const securityPage = (realm: Realm) =>
 export const accountsPage = link(() => CustomerRoute.Accounts.href());
 export const membersPage = linkWithin(() => CustomerRoute.Members.href());
 export const memberPage = (id: ContactId) => linkWithin(() => CustomerRoute.Member.href({ params: { id } }));
+export const contactsPage = linkWithin(() => CustomerRoute.Contacts.href());
 export const homePage = linkWithin(() => CustomerRoute.Home.href());
 export const servicesPage = linkWithin(() => CustomerRoute.Services.href());
 export const servicePage = (id: ServiceId) => linkWithin(() => CustomerRoute.Service.href({ params: { id } }));

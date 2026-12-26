@@ -1,20 +1,21 @@
 /**
- * What is around the text of every mail, and the one place that decides how
- * mails look: the logo and the colours of the operator. Many mail programs
+ * How mails look: the logo and the colours of the operator, a title that says
+ * what has happened, and below it values beside their names. Many mail programs
  * ignore style sheets, so every part says how it looks itself, for a light
- * page. The style sheet only says what is different on a dark one.
+ * page. The style sheet only says what is different on a dark one, and on the
+ * screen of a telephone.
  */
-import { Array, pipe, String } from "effect";
+import { Array, Option, pipe, String } from "effect";
 
 import type { Language } from "#domain/Language";
 import { type Corners, isPicture, paperLogoOf, type Shown } from "#domain/Look";
 import type { Settings } from "#domain/Settings";
-import { type Scheme, schemeOf } from "#style/Colors";
+import { badOf, type Scheme, schemeOf } from "#style/Colors";
 
 import { shown } from "../look/Address.ts";
 import { escaped } from "../Markup.ts";
 import type { Row } from "./Facts.ts";
-import type { TableKind } from "./Layout.ts";
+import type { Line } from "./Layout.ts";
 import { previewMark } from "./Quoted.ts";
 
 /** How the mails of an operator look. */
@@ -47,20 +48,20 @@ export const lookOf = (settings: Settings, url: URL): Look => {
   };
 };
 
-/** The parts of a mail from top to bottom. All but the subject are HTML, and any of them may be empty. */
+/** What a mail has besides its own parts. All but the first four are HTML, and any of them may be empty. */
 export interface Parts {
   readonly subject: string;
   /** What a list of mails shows beside the subject, as text. */
   readonly preview: string;
+  /** Of what kind the mail is. */
+  readonly kind: string;
+  readonly title: string;
   /** Where people write their answer. */
   readonly border: string;
   readonly header: string;
   readonly content: string;
   readonly footer: string;
 }
-
-const part = (name: string, style: string) => (content: string) =>
-  content === "" ? "" : `<div class="${name}" style="${style}">\n${content}\n</div>`;
 
 /** In pixels. A logo is as high as the bar of the pages, and no wider than a telephone. */
 const highest = 40;
@@ -74,55 +75,112 @@ const imageOf = ({ height, url, width }: Shown, company: string, name: string, d
   );
 };
 
-/** The logo, which leads to the pages. */
-const headOf = ({ company, darkLogo, home, logo }: Look): string =>
-  logo === null
-    ? ""
-    : `<p style="margin: 0 0 24px"><a href="${escaped(home)}">${imageOf(logo, company, darkLogo === null ? "" : "day", "block")}${
-        darkLogo === null ? "" : imageOf(darkLogo, company, "night", "none")
-      }</a></p>`;
-
 /** One that is there for its looks only, so that nothing reads it out as a table. */
-const table = (style: string, rows: string): string =>
-  `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="${style}">\n${rows}\n</table>`;
+const table = (style: string, rows: string, name = ""): string =>
+  `<table role="presentation" cellpadding="0" cellspacing="0" border="0"${name === "" ? "" : ` class="${name}"`} ` +
+  `style="border-collapse: collapse; ${style}">\n${rows}\n</table>`;
+
+const wide = "width: 100%";
+/** What is between the parts of a mail. */
+const apart = "margin: 0 0 24px";
+const small = "font-size: 14px; line-height: 20px";
+const smallest = "font-size: 12px; line-height: 18px";
+const exact = "font-family: ui-monospace, Menlo, Consolas, monospace; user-select: all";
 
 const lines = (text: string): string => String.replaceAll("\n", "<br>")(escaped(text));
 
-/**
- * The page to which a mail leads, as a button of a finger's height, and its
- * address for whoever rather copies it. Outlook only gives the cell around the
- * link its colour and its size.
- */
-export const button = (address: string, label: string, { light, radius }: Look): string => {
-  const href = escaped(address);
-  const colours = `background: ${light.main}; border-radius: ${radius}px`;
-  return `${table(
-    "margin: 1.5em 0 0.75em",
-    `<tr><td class="button" bgcolor="${light.main}" style="${colours}; mso-padding-alt: 12px 24px">` +
-      `<a class="button" href="${href}" style="display: inline-block; padding: 12px 24px; ${colours}; ` +
-      `color: ${light.onMain}; font-weight: bold; line-height: 20px; text-decoration: none">${escaped(label)}</a></td></tr>`,
-  )}
-<p class="faint" style="margin: 0 0 1.5em; color: ${light.dim}; font-size: 0.8em"><a href="${href}">${href}</a></p>`;
+/** Who writes, by the logo that leads to the pages or else by the name, and what kind of mail it is. */
+const headOf = (kind: string, { company, darkLogo, home, light, logo }: Look): string => {
+  const pictures =
+    logo === null
+      ? escaped(company)
+      : `${imageOf(logo, company, darkLogo === null ? "" : "day", "block")}${
+          darkLogo === null ? "" : imageOf(darkLogo, company, "night", "none")
+        }`;
+  const line = `padding: 0 0 14px; border-bottom: 1px solid ${light.edge}`;
+  return table(
+    `${wide}; margin: 0 0 40px`,
+    `<tr><td class="rule" valign="middle" style="${line}; font-weight: bold">` +
+      `<a class="ink" href="${escaped(home)}" style="color: ${light.ink}; text-decoration: none">${pictures}</a></td>` +
+      `<td class="rule faint" align="right" valign="middle" style="${line}; text-align: end; color: ${light.dim}; ${small}">${escaped(kind)}</td></tr>`,
+    "head",
+  );
 };
 
+const titleOf = (title: string): string =>
+  title === ""
+    ? ""
+    : `<h1 class="title" style="${apart}; font-size: 32px; line-height: 40px; font-weight: bold">${escaped(title)}</h1>`;
+
 /**
- * Sums and days stand below each other at the end of their lines. What gets
- * somebody in is below its name, so that also a long one stays in one line on
- * a telephone, in signs that cannot be mixed up, and one press marks all of it.
+ * The page to which a mail leads, as a button of a finger's height. Outlook only gives the cell around the link its
+ * colour and its size. Whoever would rather copy the address finds it in the link and in the plain text.
  */
-export const tableOf = (kind: TableKind, rows: ReadonlyArray<Row>, { light, radius }: Look): string => {
-  const line = `border-bottom: 1px solid ${light.line}`;
-  const weight = kind === "figures" ? "; font-weight: bold" : "";
-  const row = ({ label, value }: Row) =>
-    kind === "access"
-      ? `<tr><td class="faint" style="padding: 4px 0 0; color: ${light.dim}; font-size: 0.85em">${lines(label)}</td></tr>` +
-        `<tr><td style="padding: 0 0 4px; font-family: ui-monospace, Menlo, Consolas, monospace; user-select: all">${lines(value)}</td></tr>`
-      : `<tr><td class="line" valign="top" style="padding: 8px 16px 8px 0; ${line}">${lines(label)}</td>` +
-        `<td class="line" align="right" valign="top" style="padding: 8px 0; ${line}; text-align: end; white-space: nowrap${weight}">${lines(value)}</td></tr>`;
-  const all = Array.join(Array.map(rows, row), "\n");
-  return kind === "access"
-    ? `<div class="box" style="margin: 1em 0; padding: 12px 16px; background: ${light.field}; border-radius: ${radius}px">\n${table("", all)}\n</div>`
-    : table("width: 100%; margin: 1em 0; border-collapse: collapse", all);
+export const button = (address: string, label: string, { light, radius }: Look): string => {
+  const colours = `background: ${light.main}; border-radius: ${radius}px`;
+  return table(
+    "margin: 32px 0 24px",
+    `<tr><td class="button" align="center" bgcolor="${light.main}" style="${colours}; mso-padding-alt: 14px 16px">` +
+      `<a class="button" href="${escaped(address)}" style="display: block; padding: 14px 16px; ${colours}; ` +
+      `color: ${light.onMain}; font-weight: bold; line-height: 20px; text-align: center; text-decoration: none">${escaped(label)}</a></td></tr>`,
+    "action",
+  );
+};
+
+/** What opens a door is as large as a title, and one press marks all of it. */
+export const codeOf = (code: string, { light, radius }: Look): string =>
+  `<p class="box" style="${apart}; padding: 20px; background: ${light.field}; border-radius: ${radius}px; ` +
+  `font-size: 32px; line-height: 40px; font-weight: bold; user-select: all">${lines(code)}</p>`;
+
+/** What a person has written, which is HTML, below who it was. */
+export const saidOf = (by: string, message: string, { light, radius }: Look): string =>
+  `<div class="box" style="${apart}; padding: 20px 20px 4px; background: ${light.field}; border-radius: ${radius}px">
+<p style="margin: 0 0 10px; font-weight: bold">${lines(by)}</p>
+${message}
+</div>`;
+
+/** The names stand below each other, and the values beside them. Only the last row has no line below it. */
+export const valuesOf = (rows: ReadonlyArray<Line>, open: string, { light }: Look): string =>
+  table(
+    `${wide}; ${apart}`,
+    Array.join(
+      Array.map(rows, ({ label, look, value }, index) => {
+        const line = index === rows.length - 1 ? "" : `; border-bottom: 1px solid ${light.line}`;
+        const shownAs =
+          look === "page"
+            ? `<a href="${escaped(value)}">${escaped(open)}</a>`
+            : look === "bad"
+              ? `<b class="bad" style="color: ${badOf(false)}">${lines(value)}</b>`
+              : lines(value);
+        return (
+          `<tr><td class="line faint name" width="150" valign="top" style="width: 150px; padding: 12px 16px 12px 0; color: ${light.dim}; ${small}; line-height: 24px${line}">${lines(label)}</td>` +
+          `<td class="line" valign="top" style="padding: 12px 0; line-height: 24px${look === "exact" ? `; ${exact}` : ""}${line}">${shownAs}</td></tr>`
+        );
+      }),
+      "\n",
+    ),
+  );
+
+/** What something costs, line by line, with the sums at the end of their lines and all of it large below them. */
+export const costsOf = (rows: ReadonlyArray<Row>, total: Line | null, { light }: Look): string => {
+  const first = `border-top: 1px solid ${light.edge}`;
+  const number = `text-align: end; white-space: nowrap; font-variant-numeric: tabular-nums`;
+  const row = ({ label, value }: Row, index: number) => {
+    const line = index === 0 ? first : `border-top: 1px solid ${light.line}`;
+    const name = index === 0 ? "rule" : "line";
+    return (
+      `<tr><td class="${name}" valign="top" style="padding: 12px 16px 12px 0; ${line}">${lines(label)}</td>` +
+      `<td class="${name}" align="right" valign="top" style="padding: 12px 0; ${line}; ${number}">${lines(value)}</td></tr>`
+    );
+  };
+  const sum = Option.match(Option.fromNullishOr(total), {
+    onNone: () => [],
+    onSome: ({ label, value }) => [
+      `<tr><td class="rule" valign="bottom" style="padding: 12px 16px 0 0; ${first}; font-weight: bold; line-height: 36px">${lines(label)}</td>` +
+        `<td class="rule total" align="right" valign="bottom" style="padding: 12px 0 0; ${first}; ${number}; font-size: 32px; line-height: 40px; font-weight: bold">${lines(value)}</td></tr>`,
+    ],
+  });
+  return table(`${wide}; ${apart}`, Array.join([...Array.map(rows, row), ...sum], "\n"));
 };
 
 /** So much that nothing of the mail itself gets into the list behind the preview. */
@@ -133,36 +191,54 @@ const previewed = (preview: string): string =>
     ? ""
     : `<div style="display: none; max-height: 0; overflow: hidden; mso-hide: all">${previewMark}${escaped(preview)}${filling}</div>\n`;
 
-/** On a dark page. What a part says of itself comes first unless this is more important. */
-const atNight = (dark: Scheme): string =>
+/** What a part says of itself comes first unless this is more important. */
+const sheetOf = (dark: Scheme): string =>
   `:root { color-scheme: light dark; supported-color-schemes: light dark }
+@media (max-width: 480px) {
+  .page { padding: 0 !important }
+  .sheet { padding: 20px !important }
+  .head { margin-bottom: 28px !important }
+  .title { font-size: 24px !important; line-height: 32px !important }
+  .name { width: 118px !important; padding-right: 10px !important }
+  .action { width: 100% !important }
+}
 @media (prefers-color-scheme: dark) {
   .page { background: ${dark.base} !important; color: ${dark.ink} !important }
-  .sheet { background: ${dark.surface} !important; border-color: ${dark.main} !important }
-  .faint { color: ${dark.dim} !important; border-color: ${dark.line} !important }
+  .sheet { background: ${dark.surface} !important }
+  .rule { border-color: ${dark.edge} !important }
   .line { border-color: ${dark.line} !important }
   .box { background: ${dark.field} !important }
+  .bad { color: ${badOf(true)} !important }
   a { color: ${dark.main} !important }
-  .button { background: ${dark.main} !important; color: ${dark.onMain} !important }
+  .faint, .faint a { color: ${dark.dim} !important }
+  a.ink { color: ${dark.ink} !important }
+  .button { background: ${dark.main} !important }
+  a.button { color: ${dark.onMain} !important }
   .day { display: none !important }
   .night { display: block !important }
 }`;
 
 export const framed = (
-  { border, content, footer, header, preview, subject }: Parts,
+  { border, content, footer, header, kind, preview, subject, title }: Parts,
   language: Language,
   look: Look,
 ): string => {
   const { dark, light } = look;
-  const faint = `color: ${light.dim}; font-size: 0.85em`;
-  const line = `1px solid ${light.line}`;
+  const part =
+    (style: string, name = "faint") =>
+    (inner: string) =>
+      inner === "" ? "" : `<div class="${name}" style="color: ${light.dim}; ${style}">\n${inner}\n</div>`;
   const body = pipe(
     [
-      part("faint", faint)(border),
-      headOf(look),
-      part("faint", `border-bottom: ${line}; margin-bottom: 1.5em`)(header),
+      part(small)(border),
+      headOf(kind, look),
+      part(small)(header),
+      titleOf(title),
       content,
-      part("faint", `${faint}; border-top: ${line}; margin-top: 2em`)(footer),
+      part(
+        `${smallest}; margin: 48px 0 0; padding: 14px 0 0; border-top: 1px solid ${light.edge}`,
+        "faint rule",
+      )(footer),
     ],
     Array.filter(String.isNonEmpty),
     Array.join("\n"),
@@ -178,11 +254,11 @@ export const framed = (
 <meta name="supported-color-schemes" content="light dark">
 <title>${escaped(subject)}</title>
 <style>
-${atNight(dark)}
+${sheetOf(dark)}
 </style>
 </head>
-<body class="page" style="margin: 0; padding: 24px 12px; background: ${light.base}; color: ${light.ink}; font-family: sans-serif; font-size: 16px; line-height: 1.5">
-${previewed(preview)}<div class="sheet" style="max-width: 600px; margin: 0 auto; padding: 24px; background: #ffffff; border-top: 4px solid ${light.main}; overflow-wrap: anywhere">
+<body class="page" style="margin: 0; padding: 24px 12px; background: ${light.base}; color: ${light.ink}; font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 16px; line-height: 24px">
+${previewed(preview)}<div class="sheet" style="max-width: 544px; margin: 0 auto; padding: 48px; background: #ffffff; overflow-wrap: anywhere">
 ${body}
 </div>
 </body>

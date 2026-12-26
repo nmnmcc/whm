@@ -322,7 +322,12 @@ layer(Post.layer, { buildPerTest: true })("Mails that staff write", (test) => {
 
       yield* Post.deliver(
         { _tag: "Contact", id: contact.id },
-        { _tag: "AccountInvitation", contactId: contact.id, link: Redacted.make("https://example.com/i/secret") },
+        {
+          _tag: "AccountInvitation",
+          contactId: contact.id,
+          link: Redacted.make("https://example.com/i/secret"),
+          until: World.soon,
+        },
       );
       const [invitation] = yield* logged;
       assert.isNull(invitation?.content);

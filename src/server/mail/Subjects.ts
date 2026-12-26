@@ -3,7 +3,7 @@
  * out. What is gone, or is not so any more, is not found: nobody is reminded
  * of an invoice that is paid by now.
  */
-import { Array, type DateTime, Effect, Option, pipe, Predicate, Record, Redacted, Struct } from "effect";
+import { Array, type DateTime, Effect, Option, Predicate, Record, Redacted, Struct } from "effect";
 
 import { Activity } from "#domain/Activity";
 import * as Amount from "#domain/Amount";
@@ -65,7 +65,7 @@ import {
   ServiceStatus,
 } from "#domain/Vocabulary";
 import { permissionsIn } from "#localization/Allowed";
-import { cellText, differencesOf, moduleName } from "#localization/Cells";
+import { cellText, differencesOf, moduleName, paidWith, paymentName } from "#localization/Cells";
 import { counted } from "#localization/Counted";
 import { haltText, troubleText } from "#localization/Refusals";
 import { projectStatusName } from "#localization/Statuses";
@@ -84,13 +84,14 @@ import * as Dispatches from "../Dispatches.ts";
 import * as Domains from "../Domains.ts";
 import * as Fees from "../Fees.ts";
 import * as GuestKeys from "../GuestKeys.ts";
-import { linesOf, tellingOf } from "../hooks/Telling.ts";
+import { tellingOf } from "../hooks/Telling.ts";
 import * as Invoices from "../Invoices.ts";
 import { balanceOf, type Invoice, nameOf } from "../Ledger.ts";
 import * as Logs from "../Logs.ts";
 import * as Metering from "../Metering.ts";
 import * as Modules from "../Modules.ts";
 import { asked, Office, ofAccount } from "../Operation.ts";
+import * as OwnInvoices from "../OwnInvoices.ts";
 import * as Payables from "../Payables.ts";
 import * as Payments from "../Payments.ts";
 import { agreedFor, withPlanned } from "../PlannedPrices.ts";
@@ -99,12 +100,13 @@ import * as Pricing from "../Pricing.ts";
 import * as Quotes from "../Quotes.ts";
 import { itemName, itemTaxable, ofName, ofPayer, ofProduct, ofService, payerFrom } from "../Reference.ts";
 import { Vault } from "../security/Vault.ts";
+import * as Services from "../Services.ts";
 import * as Site from "../Site.ts";
 import { shared } from "../Support.ts";
 import * as Taxes from "../Taxes.ts";
 import type { Wording } from "../Wording.ts";
 import type { Enclosure } from "./Enclosures.ts";
-import { type Fact, type Facts, type FactsFor, hidden, itemsOf } from "./Facts.ts";
+import { type Fact, type Facts, type FactsFor, hidden, itemsOf, valuesOf } from "./Facts.ts";
 import { drawn, type Passage, passageOf } from "./Passage.ts";
 import type { Reader } from "./Readers.ts";
 
@@ -172,6 +174,36 @@ const costOfInvoice = (invoice: Omit<Invoice, "corrections">, currency: Currency
   return costOf(shown(invoice, invoice.items, wording), taxes, policy.inclusive, currency, wording);
 };
 
+/** On which day an unpaid invoice is charged by itself, and with what. Nothing if that does not happen. */
+const chargeOf = Effect.fnUntraced(function* (
+  invoice: Pick<
+    Invoice,
+    "chargesTried" | "credit" | "customerId" | "dueOn" | "gateway" | "hold" | "id" | "owed" | "paid" | "payable"
+  >,
+) {
+  const day = Invoices.nextCharge(invoice, yield* Office);
+  const chargedFor = yield* ofAccount(invoice.customerId)(Payments.charged);
+  const [method] = chargedFor(invoice.gateway, balanceOf(invoice), invoice.id);
+  return ({ format }: Wording) =>
+    day === null || method === undefined
+      ? { chargeOn: "", payMethod: "" }
+      : { chargeOn: format.day(day), payMethod: method.label };
+});
+
+/** When an invoice was paid, and with what. */
+const paymentOf = Effect.fnUntraced(function* ({
+  customerId,
+  id,
+  paidOn,
+}: Pick<Invoice, "customerId" | "id" | "paidOn">) {
+  const payments = yield* ofAccount(customerId)(OwnInvoices.paymentsOf(id));
+  const modules = yield* Modules.namedOpenly;
+  return (wording: Wording) => ({
+    paidOn: paidOn === null ? "" : wording.format.day(paidOn),
+    payMethod: paidWith(wording, { modules, translate: wording.translate }, payments),
+  });
+});
+
 /** What debit notes added is on them. */
 const withItems = { items: { where: { correctionId: { isNull: true } }, orderBy: { id: "asc" } } } as const;
 const withMoney = { customer: { with: { money: true } } } as const;
@@ -209,11 +241,19 @@ const aboutInvoice = (...statuses: ReadonlyArray<InvoiceStatus>) =>
         ...costOfInvoice(invoice, currency, wording),
         total: wording.format.money(money(invoice.status === "paid" ? invoice.payable : invoice.total, currency)),
         balance: wording.format.money(money(balanceOf(invoice), currency)),
+        issuedOn: wording.format.day(invoice.issuedOn),
         dueOn: wording.format.day(invoice.dueOn),
         link: link.href,
       }),
     };
   });
+
+/** An invoice that is to be paid, with what is charged for it by itself. */
+const aboutUnpaid = Effect.fnUntraced(function* (message: { readonly invoiceId: InvoiceId }) {
+  const { facts, invoice } = yield* aboutInvoice("unpaid")(message);
+  const charge = yield* chargeOf(invoice);
+  return { facts: (wording: Wording) => ({ ...facts(wording), ...charge(wording) }) };
+});
 
 /** A quote that its reader can accept. */
 const aboutOpenQuote = Effect.fnUntraced(function* ({ quoteId: id }: { readonly quoteId: QuoteId }) {
@@ -257,7 +297,6 @@ const aboutProjectMessage = Effect.fnUntraced(function* (id: ProjectMessageId) {
   );
 });
 
-/** What some services and domains are called, whosever they are now. */
 /** What was handed over, as one reads it: the services as they are called, and the domains. */
 const handedOver = Effect.fnUntraced(function* (
   services: ReadonlyArray<typeof GivenService.Type>,
@@ -295,6 +334,18 @@ const namesOf = Effect.fnUntraced(function* (holdings: {
     Array.map(services, (service) => ({ product: itemName(service), domain: service.domain })),
     holdings.domains,
   );
+});
+
+const idsOf = <Id>(ids: ReadonlyArray<Id | null>) => Array.dedupe(Array.filter(ids, Predicate.isNotNull));
+
+/** What an invoice is for, as far as it has a name of its own. */
+const holdingsOn = Effect.fnUntraced(function* (
+  items: ReadonlyArray<{ readonly domainId: DomainId | null; readonly serviceId: ServiceId | null }>,
+) {
+  return yield* namesOf({
+    services: idsOf(Array.map(items, Struct.get("serviceId"))),
+    domains: idsOf(Array.map(items, Struct.get("domainId"))),
+  }).pipe(Effect.catchTag("NotFound", () => Effect.succeed(() => "")));
 });
 
 /** Money that staff have entered, and what became of it. What was struck out again is no news. */
@@ -424,6 +475,15 @@ const aboutService = (...statuses: ReadonlyArray<ServiceStatus>) =>
     return { service, factsOf };
   });
 
+/** What a service costs from now on, and with the taxes that its customer pays. Nothing if it costs nothing. */
+const priceOf = Effect.fnUntraced(function* ({
+  customer,
+  ...service
+}: Effect.Success<ReturnType<ReturnType<typeof aboutService>>>["service"]) {
+  const price = payerFrom(customer, yield* Taxes.now).due(service.recurringAmount, itemTaxable(service));
+  return ({ format }: Wording) => (price.amount > 0 ? format.money(price) : "");
+});
+
 /** The end of a service that was asked for, also one that has come before the mail about it is written. */
 const aboutEnding = Effect.fnUntraced(function* (id: CancelRequestId) {
   const { read } = yield* Database;
@@ -454,8 +514,12 @@ const aboutAccess = (...statuses: ReadonlyArray<ServiceStatus>) =>
       "customer",
     );
     const { server } = service;
+    const price = yield* priceOf(service);
+    const renewsOn = Services.nextPayment(service);
     const facts = (wording: Wording, { getsIn }: Reader) => ({
       ...factsOf(wording),
+      renewsOn: renewsOn === null ? "" : wording.format.day(renewsOn),
+      price: renewsOn === null ? "" : price(wording),
       server: server?.hostname ?? "",
       ip: service.ip === "" ? (server?.ip ?? "") : service.ip,
       nameservers: Array.join(server?.nameservers ?? [], "\n"),
@@ -503,16 +567,32 @@ const aboutExpiry = (...statuses: ReadonlyArray<DomainStatus>) =>
     const { due } = payerFrom(payer, yield* Taxes.now);
     const agreed = agreedFor(domain.recurringAmount, domain.planned, domain.nextDue);
     const renewal = due(agreed, { taxable: settings.taxDomains });
+    // One that is to be paid says itself what it costs.
+    const invoice = yield* read.query.invoices.findFirst({
+      where: { customerId: domain.customerId, status: "unpaid", items: { domainId: id } },
+      orderBy: { dueOn: "asc", id: "asc" },
+      with: withMoney,
+    });
     return {
       facts: (wording: Wording, { customerId }: Reader) => {
         const { format, messages } = wording;
         const day = (one: CalendarDate | null) => (Predicate.isNull(one) ? "" : format.day(one));
+        const isTheirs = customerId === domain.customerId;
+        const unpaid =
+          invoice === undefined || !isTheirs
+            ? { invoice: "", balance: "", dueOn: "" }
+            : {
+                invoice: nameOf(invoice),
+                balance: format.money(money(balanceOf(invoice), invoice.customer.money)),
+                dueOn: format.day(invoice.dueOn),
+              };
         return {
+          ...unpaid,
           domain: format.host(domain.name),
           expiresOn: day(domain.expiresOn),
           renewableUntil: day(domain.expiresOn && addDays(domain.expiresOn, daysOf(late))),
           renewal: prospectOf(domain, format.money(renewal), messages.mail),
-          link: customerId === domain.customerId ? href : "",
+          link: isTheirs ? href : "",
         };
       },
     };
@@ -537,6 +617,13 @@ const findReply = Effect.fnUntraced(function* (id: TicketReplyId, side: "for sta
     }),
   );
   return { reply, ticket, subject: subjectFrom(ticket, id) };
+});
+
+/** Who has written a message in a ticket. */
+const authorOf = Effect.fnUntraced(function* ({ reply, ticket }: Effect.Success<ReturnType<typeof findReply>>) {
+  const { settings } = yield* Office;
+  if (reply.author === "staff") return reply.admin?.name ?? settings.companyName;
+  return reply.sender ?? reply.contact?.name ?? reply.contact?.email ?? ticket.customer?.name ?? ticket.guestName ?? "";
 });
 
 /** Where each of those who get a mail about a ticket finds it. Only those who can open its page are sent there. */
@@ -617,15 +704,19 @@ const aboutClosed = Effect.fnUntraced(function* (id: TicketId) {
 
 /** A ticket for whoever opened it, and for those who get copies. */
 const aboutTicket = Effect.fnUntraced(function* ({ replyId }: { readonly replyId: TicketReplyId }) {
-  const { reply, ticket, subject } = yield* findReply(replyId, "for the requester");
+  const found = yield* findReply(replyId, "for the requester");
+  const { reply, ticket, subject } = found;
   const message = yield* passageOf(reply);
+  const actor = yield* authorOf(found);
   const linkFor = yield* linksTo(ticket);
   return {
     ticket: subject,
     language: ticket.language,
-    facts: (_: Wording, reader: Reader) => ({
+    facts: ({ format }: Wording, reader: Reader) => ({
       ticket: ticket.number,
       subject: ticket.subject,
+      actor,
+      at: format.instant(reply.createdAt),
       message,
       link: linkFor(reader),
     }),
@@ -653,19 +744,11 @@ const lastReplyOf = Effect.fnUntraced(function* (ticketId: TicketId) {
 
 /** What staff are told about a message in a ticket. */
 const aboutTicketForStaff = Effect.fnUntraced(function* (id: TicketReplyId) {
-  const { reply, ticket, subject } = yield* findReply(id, "for staff");
+  const found = yield* findReply(id, "for staff");
+  const { reply, ticket, subject } = found;
   const message = yield* passageOf(reply);
+  const author = yield* authorOf(found);
   const { href: link } = yield* Site.staffTicketPage(ticket.id);
-  const { settings } = yield* Office;
-  const author =
-    reply.author === "staff"
-      ? (reply.admin?.name ?? settings.companyName)
-      : (reply.sender ??
-        reply.contact?.name ??
-        reply.contact?.email ??
-        ticket.customer?.name ??
-        ticket.guestName ??
-        "");
   return {
     ticket: subject,
     facts: () => ({
@@ -779,18 +862,46 @@ const nameOfAccount = Effect.fnUntraced(function* (id: CustomerId) {
   return name;
 });
 
+/** A code with which somebody goes on in the browser that has asked for it. */
+const aboutCode = ({
+  code,
+  device,
+  ip,
+  until,
+}: Pick<typeof Message.cases.SignInCode.Type, "code" | "device" | "ip" | "until">) =>
+  Effect.succeed({
+    facts: ({ format, messages }: Wording, { address }: Reader) => ({
+      code,
+      email: address,
+      until: format.instantWithZone(until),
+      device: messages.device(device),
+      origin: ip,
+    }),
+  });
+
 const abouts = {
   Welcome: () =>
     Effect.map(Site.signInPage, ({ href: link }) => ({
       facts: (_: Wording, { address }: Reader) => ({ email: address, link }),
     })),
-  VerifyEmail: ({ link }) => Effect.succeed({ facts: () => ({ link }) }),
-  ResetPassword: ({ link }) => Effect.succeed({ facts: () => ({ link }) }),
-  SignInCode: ({ code, device, ip }) =>
-    Effect.succeed({ facts: ({ messages }) => ({ code, device: messages.device(device), origin: ip }) }),
-  AccountCode: ({ code, device, ip }) =>
-    Effect.succeed({ facts: ({ messages }) => ({ code, device: messages.device(device), origin: ip }) }),
-  PhoneCode: ({ code }) => Effect.succeed({ facts: () => ({ code }) }),
+  VerifyEmail: ({ link, until }) =>
+    Effect.succeed({
+      facts: ({ format }, { address }) => ({ email: address, until: format.instantWithZone(until), link }),
+    }),
+  ResetPassword: ({ from, link, until }) =>
+    Effect.succeed({
+      facts: ({ format, messages }, { address }) => ({
+        email: address,
+        until: format.instantWithZone(until),
+        device: from === null ? "" : messages.device(from.device),
+        origin: from === null ? "" : from.ip,
+        link,
+      }),
+    }),
+  SignInCode: aboutCode,
+  AccountCode: aboutCode,
+  PhoneCode: ({ code, until }) =>
+    Effect.succeed({ facts: ({ format }) => ({ code, until: format.instantWithZone(until) }) }),
   MailCodesOff: ({ device, ip }) =>
     Effect.succeed({ facts: ({ messages }) => ({ device: messages.device(device), origin: ip }) }),
   SignInServiceOff: ({ service }) =>
@@ -818,11 +929,16 @@ const abouts = {
   }),
   SecondStepsEnding: ({ link, until }) =>
     Effect.succeed({ facts: ({ format }) => ({ until: format.instantWithZone(until), link }) }),
-  Invitation: ({ link }) => Effect.succeed({ facts: (_, { address }) => ({ email: address, link }) }),
-  AccountInvitation: Effect.fnUntraced(function* ({ contactId: id, link }) {
+  Invitation: ({ link, until }) =>
+    Effect.succeed({
+      facts: ({ format }, { address }) => ({ email: address, until: format.instantWithZone(until), link }),
+    }),
+  AccountInvitation: Effect.fnUntraced(function* ({ contactId: id, link, until }) {
     const { read } = yield* Database;
     const { customer } = yield* asked(read.query.contacts.findFirst({ where: { id }, with: { customer: true } }));
-    return { facts: () => ({ customer: customer.name, link }) };
+    return {
+      facts: ({ format }) => ({ customer: customer.name, until: format.instantWithZone(until), link }),
+    };
   }),
   InvitationDeclined: Effect.fnUntraced(function* ({ customerId, name: invited }) {
     const customer = yield* nameOfAccount(customerId);
@@ -934,24 +1050,30 @@ const abouts = {
     const link = yield* Site.orderPage(orderId);
     return { facts: () => ({ order: order.number, message, link: link.href }) };
   }),
-  InvoiceCreated: aboutInvoice("unpaid"),
-  InvoiceReminder: aboutInvoice("unpaid"),
+  InvoiceCreated: aboutUnpaid,
+  InvoiceReminder: aboutUnpaid,
   InvoiceOverdue: Effect.fnUntraced(function* ({ invoiceId, notice }) {
     const { facts, invoice } = yield* aboutInvoice("unpaid")({ invoiceId });
     const { today } = yield* Office;
     // It may have another day meanwhile.
     if (invoice.dueOn >= today) return yield* new NotFound();
     const suspendOn = yield* Ahead.suspensionOf(invoice);
+    const holdings = yield* holdingsOn(invoice.items);
     return {
       facts: (wording) => ({
         ...facts(wording),
         daysLate: wording.format.days(daysUntil(invoice.dueOn, today)),
         notice: wording.format.number(notice),
+        holdings: holdings(wording),
         suspendOn: suspendOn === null ? "" : wording.format.day(suspendOn),
       }),
     };
   }),
-  InvoicePaid: aboutInvoice("paid"),
+  InvoicePaid: Effect.fnUntraced(function* (message) {
+    const { facts, invoice } = yield* aboutInvoice("paid")(message);
+    const payment = yield* paymentOf(invoice);
+    return { facts: (wording) => ({ ...facts(wording), ...payment(wording) }) };
+  }),
   PaymentPending: Effect.fnUntraced(function* (message) {
     const { facts, invoices } = yield* aboutPayable(message);
     // It may have come, or failed, before the mail is written.
@@ -959,7 +1081,29 @@ const abouts = {
     if (hold === undefined) return yield* new NotFound();
     return { facts: (wording) => ({ ...facts(wording), awaitedUntil: wording.format.day(hold.until) }) };
   }),
-  PaymentFailed: aboutPayable,
+  PaymentFailed: Effect.fnUntraced(function* (message) {
+    const {
+      facts,
+      invoices: [invoice],
+    } = yield* aboutPayable(message);
+    const [failure] = yield* ofAccount(invoice.customerId)(OwnInvoices.failuresOf(invoice.id));
+    const charge = yield* chargeOf(invoice);
+    const suspendOn = yield* Ahead.suspensionOf(invoice);
+    const modules = yield* Modules.namedOpenly;
+    return {
+      facts: (wording) => {
+        const { format, messages, translate } = wording;
+        const cause = failure?.cause ?? null;
+        return {
+          ...facts(wording),
+          chargeOn: charge(wording).chargeOn,
+          payMethod: failure === undefined ? "" : paymentName(failure, { modules, translate }),
+          reason: cause === null ? "" : messages.vocabulary.failureCause[cause],
+          suspendOn: suspendOn === null ? "" : format.day(suspendOn),
+        };
+      },
+    };
+  }),
   ChargeAhead: Effect.fnUntraced(function* ({ invoiceId }) {
     const {
       facts,
@@ -970,7 +1114,12 @@ const abouts = {
     // It may have been moved or paid, and the payment method removed, before the mail is written.
     if (day === null || method === undefined) return yield* new NotFound();
     return {
-      facts: (wording) => ({ ...facts(wording), day: wording.format.day(day), description: method.label }),
+      facts: (wording) => ({
+        ...facts(wording),
+        day: wording.format.day(day),
+        payMethod: method.label,
+        description: method.label,
+      }),
     };
   }),
   ChargeImpossible: aboutPayable,
@@ -982,6 +1131,7 @@ const abouts = {
     const { href: link } = yield* Site.payMethodsPage("customer", customerId);
     return {
       facts: ({ format }) => ({
+        payMethod: label,
         description: label,
         validUntil: format.month(CalendarDate.make(`${expires}-01`)),
         link,
@@ -1086,13 +1236,12 @@ const abouts = {
     Effect.map(aboutService(...RunningServiceStatus.literals)(serviceId), ({ factsOf }) => ({ facts: factsOf })),
   ServiceChanged: Effect.fnUntraced(function* ({ serviceId }) {
     const { service, factsOf } = yield* aboutService(...RunningServiceStatus.literals)(serviceId);
-    const { cycle, recurringAmount } = service;
-    const price = payerFrom(service.customer, yield* Taxes.now).due(recurringAmount, itemTaxable(service));
+    const price = yield* priceOf(service);
     return {
       facts: (wording) => ({
         ...factsOf(wording),
-        price: price.amount > 0 ? wording.format.money(price) : "",
-        cycle: wording.messages.vocabulary.cycle[cycle],
+        price: price(wording),
+        cycle: wording.messages.vocabulary.cycle[service.cycle],
       }),
     };
   }),
@@ -1582,14 +1731,14 @@ const abouts = {
     const { name: customer } = yield* asked(read.query.customers.findFirst({ where: { id }, columns: { name: true } }));
     const { href: link } = yield* Site.staffCustomerPage(id);
     return {
-      facts: ({ messages: { mail, vocabulary } }) => ({
+      facts: ({ messages }) => ({
         customer,
-        changes: pipe(
-          changes,
-          Array.map(({ after, before, field }) =>
-            mail.changed(vocabulary.profileField[field], before || "–", after || "–"),
-          ),
-          Array.join("\n"),
+        changes: valuesOf(
+          Array.map(changes, ({ after, before, field }) => ({
+            label: messages.vocabulary.profileField[field],
+            value: messages.mail.changed(before || "–", after || "–"),
+          })),
+          messages,
         ),
         link,
       }),
@@ -1711,25 +1860,28 @@ const abouts = {
     const passage = message === "" ? "" : yield* drawn(message, { isOwn: false });
     const { href: link } = yield* Site.staffQuotePage(quote.id);
     return {
-      facts: ({ format, messages: { document, objection, vocabulary } }) => ({
-        quote: quote.number,
-        subject: quote.subject,
-        customer: quote.customer?.name ?? "",
-        event: wish === null ? "" : vocabulary.quoteWish[wish._tag],
-        details:
-          wish?._tag === "Change"
-            ? Array.join(
-                [
-                  objection.fact(document.description, wish.description),
-                  objection.fact(document.quantity, format.number(wish.quantity)),
-                  ...(wish.on === null ? [] : [objection.fact(document.day, format.day(wish.on))]),
-                ],
-                "\n",
-              )
-            : "",
-        message: passage,
-        link,
-      }),
+      facts: ({ format, messages }) => {
+        const { document, vocabulary } = messages;
+        return {
+          quote: quote.number,
+          subject: quote.subject,
+          customer: quote.customer?.name ?? "",
+          event: wish === null ? "" : vocabulary.quoteWish[wish._tag],
+          details:
+            wish?._tag === "Change"
+              ? valuesOf(
+                  [
+                    { label: document.description, value: wish.description },
+                    { label: document.quantity, value: format.number(wish.quantity) },
+                    ...(wish.on === null ? [] : [{ label: document.day, value: format.day(wish.on) }]),
+                  ],
+                  messages,
+                )
+              : "",
+          message: passage,
+          link,
+        };
+      },
     };
   }),
   StaffTodo: Effect.fnUntraced(function* ({ todoId: id }) {
@@ -1770,10 +1922,10 @@ const abouts = {
             report: name._tag === "Report" ? messages.report.report[name.name].title : name.name,
             // Who reads the log may not see the figures.
             details: Redacted.make(
-              itemsOf(
+              valuesOf(
                 Array.map(sums, ({ cells, column }) => ({
-                  description: column === null ? entries : messages.report.column[column],
-                  amount: format.list(Array.map(cells, (cell) => cellText(cell, wording, modules))),
+                  label: column === null ? entries : messages.report.column[column],
+                  value: format.list(Array.map(cells, (cell) => cellText(cell, wording, modules))),
                 })),
                 messages,
               ),
@@ -1791,14 +1943,14 @@ const abouts = {
     return {
       facts: ({ format, messages }) => {
         const lines = (of: (count: DailyCount) => number | null) =>
-          Array.join(
+          valuesOf(
             Array.flatMap(counts, (one) => {
               const many = of(one);
               return many === null || many === 0
                 ? []
-                : [`${messages.vocabulary.dailyTask[one.task]}: ${format.number(many)}`];
+                : [{ label: messages.vocabulary.dailyTask[one.task], value: format.number(many) }];
             }),
-            "\n",
+            messages,
           );
         return {
           day: format.day(run.day),
@@ -1855,7 +2007,8 @@ const abouts = {
       language: hook.language,
       facts: (wording) => {
         const telling = tellingOf(event, wording, modules);
-        return { event: telling.title, details: linesOf(telling), link: event.link ?? "" };
+        const facts = Array.map(telling.facts, ({ name, value }) => ({ label: name, value }));
+        return { event: telling.title, details: valuesOf(facts, wording.messages), link: event.link ?? "" };
       },
     };
   }),
@@ -1966,7 +2119,11 @@ const aboutMatter = {
   Customer: ({ id }) => aboutCustomer(id),
   Service: ({ id }) => aboutAccess(...ServiceStatus.literals)(id),
   Domain: ({ id }) => aboutDomain({ domainId: id }),
-  Invoice: ({ id }) => aboutInvoice(...IssuedStatus.literals)({ invoiceId: id }),
+  Invoice: Effect.fnUntraced(function* ({ id }) {
+    const { facts, invoice } = yield* aboutInvoice(...IssuedStatus.literals)({ invoiceId: id });
+    const settled = yield* invoice.status === "unpaid" ? chargeOf(invoice) : paymentOf(invoice);
+    return { facts: (wording) => ({ paidOn: "", chargeOn: "", ...facts(wording), ...settled(wording) }) };
+  }),
   Project: ({ id }) => aboutProject(id),
 } satisfies { readonly [Name in Matter["_tag"]]: (matter: Extract<Matter, { readonly _tag: Name }>) => Uses<Name> };
 

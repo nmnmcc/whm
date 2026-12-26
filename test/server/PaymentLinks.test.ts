@@ -156,7 +156,7 @@ layer(Layer.provideMerge(Post.layer, Layer.provide(enclosures, World.layer)), { 
         assert.strictEqual(yield* answerOf(pay(token)), "invoice_not_unpaid");
         yield* World.work;
         const receipt = yield* Post.letterTo(office);
-        World.isWith(receipt, { subject: "Payment for INV-1 received" });
+        World.isWith(receipt, { subject: "INV-1 of Ada Lovelace, US$10.00, paid" });
         assert.lengthOf(receipt.enclosures, 1);
         const others = Array.filter(yield* Post.letters, ({ recipient }) => recipient !== office);
         assert.isNotEmpty(others);
@@ -176,7 +176,8 @@ layer(Layer.provideMerge(Post.layer, Layer.provide(enclosures, World.layer)), { 
         }).pipe(Effect.provideService(Actor, owner));
         yield* World.work;
         const letter = yield* Post.letterTo(office);
-        World.isWith(letter, { subject: "Rechnung für Ada Lovelace: INV-1 und INV-2", language: "de" });
+        assert.strictEqual(letter.language, "de");
+        assert.match(letter.subject, /^INV-1 und INV-2 von Ada Lovelace, 30,00\s\$$/u);
         assert.include(letter.text, "Please pay both by Friday.");
         assert.include(letter.text, link.url);
         assert.lengthOf(letter.enclosures, 2);

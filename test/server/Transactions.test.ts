@@ -583,8 +583,8 @@ layer(Mail.layer, { buildPerTest: true })("The mail about money that staff enter
       const { subject, text } = yield* Mail.onlyLetter;
       const [first, second] = yield* Effect.forEach(invoices, World.invoiceNow);
       const paid = `${first?.number} and ${second?.number}`;
-      assert.strictEqual(subject, `Payment received: US$35.00 for ${paid}`);
-      for (const said of [`Invoices: ${paid}`, "Reference: T-1", "Credit now: US$5.00"]) assert.include(text, said);
+      assert.strictEqual(subject, `US$35.00 received, ${paid}`);
+      for (const said of [`Invoice: ${paid}`, "Reference: T-1", "Credit now: US$5.00"]) assert.include(text, said);
     }),
   );
 
@@ -608,7 +608,7 @@ layer(Mail.layer, { buildPerTest: true })("The mail about money that staff enter
       yield* payOut(customerId, "O-1", 600, { notify: true });
       yield* Mail.send;
       const { subject, text } = yield* Mail.onlyLetter;
-      assert.strictEqual(subject, "Payment to you: US$6.00");
+      assert.strictEqual(subject, "US$6.00 paid to you");
       assert.include(text, "Credit now: US$4.00");
     }),
   );

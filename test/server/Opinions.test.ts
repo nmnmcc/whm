@@ -78,7 +78,7 @@ layer(Post.layer, { buildPerTest: true })("An opinion", (test) => {
       yield* TestClock.adjust("30 days");
       assert.deepStrictEqual(yield* telling(Automation.run), ["TicketClosed to Customer"]);
       yield* World.work;
-      assert.include((yield* Post.onlyLetter).text, "How did we do?");
+      assert.include((yield* Post.onlyLetter).text, "Rating: https://");
     }),
   );
 

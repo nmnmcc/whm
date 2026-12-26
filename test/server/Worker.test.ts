@@ -129,7 +129,12 @@ layer(World.layer, { buildPerTest: true })("Jobs", (test) => {
         _tag: "Mail",
         id: MailId.make("01948a3e-0000-7000-8000-000000000002"),
         recipient: { _tag: "Person", person: { _tag: "User", id } },
-        message: { _tag: "ResetPassword", link: Redacted.make("https://my.example/reset/one-time-secret") },
+        message: {
+          _tag: "ResetPassword",
+          link: Redacted.make("https://my.example/reset/one-time-secret"),
+          until: World.soon,
+          from: null,
+        },
       };
       const lines = Array.empty<string>();
       const logger = Logger.map(Logger.formatLogFmt, (line) => lines.push(line));

@@ -6,11 +6,13 @@ import { and, eq, gt } from "drizzle-orm";
 import { DateTime, Duration, Effect, Predicate, Redacted } from "effect";
 
 import type { PasswordLink } from "#domain/Services";
+import { find as translated } from "#domain/Translated";
 
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { mail } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
+import { inUse, says } from "./mail/Template.ts";
 import { asked, first, inquiry, Office, operation, withAccount } from "./Operation.ts";
 import { ofService, serviceName } from "./Reference.ts";
 import * as Tokens from "./security/Tokens.ts";
@@ -20,14 +22,14 @@ import { servicePasswordPage } from "./Site.ts";
 const { passwordLinks, services } = tables;
 
 /** Sends the customer a link to the password that a service has now. */
-export const send = Effect.fn("PasswordLinks.send")(function* ({
-  customerId,
-  id: serviceId,
-}: Pick<Services.Service, "customerId" | "id">) {
+export const send = Effect.fn("PasswordLinks.send")(function* (
+  { customerId, id: serviceId }: Pick<Services.Service, "customerId" | "id">,
+  validFor = Duration.days(1),
+) {
   const writer = yield* Writer;
   const { now } = yield* Office;
   const { digest, token } = yield* Tokens.make;
-  const until = DateTime.addDuration(now, Duration.days(1));
+  const until = DateTime.addDuration(now, validFor);
   const link = { customerId, digest, expiresAt: until };
   yield* writer
     .insert(passwordLinks)
@@ -35,6 +37,36 @@ export const send = Effect.fn("PasswordLinks.send")(function* ({
     .onConflictDoUpdate({ target: passwordLinks.serviceId, set: link });
   const { href } = yield* servicePasswordPage(token);
   yield* mail({ _tag: "Owner", customerId }, { _tag: "ServicePassword", serviceId, until, link: Redacted.make(href) });
+});
+
+/** Whether the mail that welcomes a customer to a service leaves it to another one to tell the password. */
+const isUntold = Effect.fnUntraced(function* ({ customerId, productId }: Services.Service) {
+  const { read } = yield* Database;
+  const { settings } = yield* Office;
+  const { language } = yield* asked(
+    read.query.customers.findFirst({ where: { id: customerId }, columns: { language: true } }),
+  );
+  const product =
+    productId === null
+      ? undefined
+      : yield* read.query.products.findFirst({
+          where: { id: productId },
+          columns: {},
+          with: { welcome: { columns: { drafts: true } } },
+        });
+  const usual = yield* read.query.mailTemplates.findFirst({
+    where: { message: "ServiceWelcome" },
+    columns: { disabled: true, drafts: true },
+  });
+  const own = translated(product?.welcome?.drafts ?? {}, [language, settings.language]);
+  return (
+    usual?.disabled !== true && !says(own?.text ?? inUse("ServiceWelcome", usual?.drafts ?? {}, language), "password")
+  );
+});
+
+/** Sends the customer the link to the first password of a service, if it has one. There is time for it, as they may be new. */
+export const sendFirst = Effect.fn("PasswordLinks.sendFirst")(function* (service: Services.Service) {
+  if (service.password !== null && (yield* isUntold(service))) yield* send(service, Duration.days(7));
 });
 
 const find = Effect.fnUntraced(function* (token: Redacted.Redacted) {
