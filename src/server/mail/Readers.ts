@@ -32,6 +32,8 @@ export interface Reader {
   readonly reads: Reads;
   /** The account that they belong to. */
   readonly customerId: CustomerId | null;
+  /** Whether the account is theirs, so that they choose which of its mails they get. */
+  readonly isOwner?: true;
   /** Whether they get into the services of the account, and so know the passwords of these. */
   readonly getsIn: boolean;
   /** The administrator who has this with the other mails of the day in one, and not by itself. */
@@ -54,6 +56,7 @@ const ownerOf = (customer: Customer): Reader => ({
   name: customer.name,
   reads: customerReads(customer),
   customerId: customer.id,
+  isOwner: true,
   getsIn: true,
 });
 

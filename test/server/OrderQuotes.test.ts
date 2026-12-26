@@ -290,14 +290,15 @@ layer(Layer.provideMerge(Post.layer, Layer.provide(enclosures, World.layer)), { 
         yield* World.work;
         const letter = yield* Post.letterTo(books);
         const numbers = yield* Database.use(({ read }) => read.query.quotes.findMany({ orderBy: { id: "asc" } }));
-        assert.strictEqual(letter.subject, `Angebot ${numbers[0]?.number} für Ada Lovelace: Plan 1`);
+        assert.include(letter.subject, `Angebot ${numbers[0]?.number} für Ada Lovelace, 10,00 $, gültig bis `);
+        assert.include(letter.text, "Plan 1");
         assert.include(letter.text, "For the new site.");
         assert.notInclude(letter.text, "/quotes/", "they have no account to open it");
 
         yield* make(id, cart, { recipient: null });
         yield* World.work;
         const own = yield* Post.letterTo(email);
-        assert.include(own.subject, "for Ada Lovelace: Plan 1");
+        assert.include(own.subject, "for Ada Lovelace, US$10.00, valid until ");
         assert.include(own.text, "/quotes/");
       }),
     );

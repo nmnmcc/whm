@@ -19,6 +19,7 @@ export const Variable = Schema.Literals([
   "balance",
   "change",
   "changes",
+  "chargeOn",
   "closing",
   "code",
   "company",
@@ -56,6 +57,7 @@ export const Variable = Schema.Literals([
   "invoice",
   "invoices",
   "ip",
+  "issuedOn",
   "items",
   "limit",
   "lines",
@@ -73,8 +75,10 @@ export const Variable = Schema.Literals([
   "order",
   "origin",
   "owner",
+  "paidOn",
   "paidOut",
   "password",
+  "payMethod",
   "payable",
   "payment",
   "period",
@@ -89,6 +93,7 @@ export const Variable = Schema.Literals([
   "referred",
   "renewableUntil",
   "renewal",
+  "renewsOn",
   "report",
   "reports",
   "rest",
@@ -144,36 +149,8 @@ export type List = keyof typeof lists;
 export const keyed = ["fields", "serviceFields"] as const satisfies ReadonlyArray<Variable>;
 export type Keyed = (typeof keyed)[number];
 
-/** The variables that are an amount, a day or a number. On a line of their own, a mail shows them below each other. */
-export const figures = [
-  "amount",
-  "awaitedUntil",
-  "balance",
-  "closing",
-  "credit",
-  "daysLate",
-  "deposit",
-  "dueOn",
-  "earned",
-  "endsOn",
-  "expiresOn",
-  "included",
-  "limit",
-  "maturing",
-  "paidOut",
-  "payable",
-  "price",
-  "referred",
-  "renewableUntil",
-  "rest",
-  "restOn",
-  "resumesOn",
-  "suspendOn",
-  "total",
-  "unpaid",
-  "used",
-  "validUntil",
-] as const satisfies ReadonlyArray<Variable>;
+/** The variables that are the address of a page. */
+export const pages = ["link", "opinion"] as const satisfies ReadonlyArray<Variable>;
 
 /** The variables with which someone gets in somewhere. A mail shows them such that they are easy to copy. */
 export const accesses = [
@@ -195,6 +172,8 @@ const ofService = [
   "username",
   "password",
   "serviceFields",
+  "renewsOn",
+  "price",
   "link",
 ] as const;
 const ofDomain = ["domain", "expiresOn", "link"] as const;
@@ -206,18 +185,18 @@ const ofInvoice = ["invoice", "items", "lines", "total", "balance", "dueOn", "li
  */
 const ofMessages = {
   Welcome: ["email", "link"],
-  VerifyEmail: ["link"],
-  ResetPassword: ["link"],
-  SignInCode: ["code", "device", "origin"],
-  AccountCode: ["code", "device", "origin"],
-  PhoneCode: ["code"],
+  VerifyEmail: ["email", "until", "link"],
+  ResetPassword: ["email", "until", "device", "origin", "link"],
+  SignInCode: ["code", "until", "device", "origin"],
+  AccountCode: ["code", "email", "until", "device", "origin"],
+  PhoneCode: ["code", "until"],
   MailCodesOff: ["device", "origin"],
   SignInServiceOff: ["signInService", "email", "link"],
   PasswordLocked: ["until", "device", "origin"],
   SecondStepLocked: ["until", "device", "origin", "link"],
   SecondStepsEnding: ["until", "link"],
-  Invitation: ["email", "link"],
-  AccountInvitation: ["customer", "link"],
+  Invitation: ["email", "until", "link"],
+  AccountInvitation: ["customer", "until", "link"],
   InvitationDeclined: ["customer", "invited"],
   InvitationWanted: ["customer", "invited", "link"],
   PermissionsRequested: ["customer", "member", "permissions", "time", "reason", "link"],
@@ -237,15 +216,15 @@ const ofMessages = {
   SignatureWanted: ["file", "dueOn", "link"],
   OrderConfirmation: ["order", "items", "lines", "total", "link"],
   OrderCancelled: ["order", "message", "link"],
-  InvoiceCreated: ofInvoice,
-  InvoiceReminder: ["invoice", "balance", "dueOn", "link"],
-  InvoiceOverdue: ["invoice", "balance", "dueOn", "daysLate", "notice", "suspendOn", "link"],
-  InvoicePaid: ["invoice", "total", "link"],
+  InvoiceCreated: [...ofInvoice, "issuedOn", "chargeOn", "payMethod"],
+  InvoiceReminder: ["invoice", "balance", "dueOn", "chargeOn", "payMethod", "link"],
+  InvoiceOverdue: ["invoice", "balance", "dueOn", "daysLate", "notice", "holdings", "suspendOn", "link"],
+  InvoicePaid: ["invoice", "total", "paidOn", "payMethod", "link"],
   PaymentPending: ["invoice", "balance", "awaitedUntil", "link"],
-  PaymentFailed: ["invoice", "balance", "dueOn", "link"],
-  ChargeAhead: ["invoice", "balance", "day", "description", "link"],
+  PaymentFailed: ["invoice", "balance", "dueOn", "payMethod", "reason", "chargeOn", "suspendOn", "link"],
+  ChargeAhead: ["invoice", "balance", "day", "payMethod", "description", "link"],
   ChargeImpossible: ["invoice", "balance", "dueOn", "link"],
-  PayMethodEnding: ["description", "validUntil", "link"],
+  PayMethodEnding: ["payMethod", "description", "validUntil", "link"],
   PaymentReminder: ["invoice", "balance", "dueOn", "daysLate", "awaitedUntil", "link"],
   PaymentRequested: ["invoice", "balance", "dueOn", "link"],
   PaymentShared: ["customer", "message", "invoice", "balance", "dueOn", "validUntil", "link"],
@@ -279,11 +258,11 @@ const ofMessages = {
   DomainTransferFailed: ["domain", "reason", "link"],
   DomainRenewed: ofDomain,
   DomainFree: ["domain", "link"],
-  DomainExpiring: ["domain", "expiresOn", "renewal", "link"],
-  DomainExpired: ["domain", "expiresOn", "renewableUntil", "renewal", "link"],
+  DomainExpiring: ["domain", "expiresOn", "renewableUntil", "renewal", "invoice", "balance", "dueOn", "link"],
+  DomainExpired: ["domain", "expiresOn", "renewableUntil", "renewal", "invoice", "balance", "link"],
   DomainEnded: ["domain", "expiresOn"],
   TicketOpened: ["ticket", "subject", "link"],
-  TicketReplied: ["ticket", "subject", "message", "link"],
+  TicketReplied: ["ticket", "subject", "actor", "at", "message", "link"],
   TicketClosed: ["ticket", "subject", "link", "opinion"],
   TicketOpinion: ["ticket", "subject", "link"],
   TicketLink: ["ticket", "subject", "link", "validUntil"],
@@ -347,11 +326,11 @@ const ofMessages = {
 } as const satisfies Record<WordedName, ReadonlyArray<Variable>>;
 
 /**
- * Why somebody can choose not to get a mail: it is news and offers, or about the network, which customers follow as they
- * have set it, and others until they unsubscribe.
+ * The pages to which every mail leads at its end: where somebody ends news and offers or what they follow without an
+ * account, where customers choose what they hear of the network and which mails they get, and how the network is.
  */
-export const Ending = Schema.Literals(["news", "following", "follower"]);
-export type Ending = typeof Ending.Type;
+export const FootPage = Schema.Literals(["unsubscribe", "following", "mails", "network"]);
+export type FootPage = typeof FootPage.Type;
 
 /** A message that has a template. */
 export const TemplateName = Schema.Literals(Struct.keys(ofMessages));
@@ -386,7 +365,7 @@ export const facts = {
   Customer: ["email", "unpaid", "invoices", "services", "domains", "link"],
   Service: ofService,
   Domain: ofDomain,
-  Invoice: ofInvoice,
+  Invoice: [...ofMessages.InvoiceCreated, "paidOn"],
   Project: ["project", "status", "dueOn", "link"],
 } as const satisfies Record<Purpose, ReadonlyArray<Variable>>;
 

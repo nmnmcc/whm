@@ -54,10 +54,10 @@ layer(Post.layer, { buildPerTest: true })("The expiry of a domain", (test) => {
         Array.map(Struct.get("subject")),
       );
       assert.deepStrictEqual(subjects, [
-        "example.com expires on 15 Jan 2026",
-        "example.com expires on 15 Jan 2026",
-        "example.com has expired",
-        "example.com can no longer be renewed",
+        "example.com, expires on 15 Jan 2026",
+        "example.com, expires on 15 Jan 2026",
+        "example.com, expired on 15 Jan 2026",
+        "example.com, can no longer be renewed",
       ]);
     }),
   );
@@ -75,7 +75,7 @@ layer(Post.layer, { buildPerTest: true })("The expiry of a domain", (test) => {
       const { customer } = yield* World.holding();
       yield* Post.clear;
       yield* World.liveThrough("2025-12-16");
-      assert.include((yield* Post.letterTo(customer.email)).text, "The renewal costs US$12.00.");
+      assert.include((yield* Post.letterTo(customer.email)).text, "Automatic renewal: On, US$12.00\n");
       yield* World.liveThrough("2026-01-05");
       const [renewal] = yield* World.unpaid(customer.id);
       assert(renewal !== undefined);
@@ -98,7 +98,7 @@ layer(Post.layer, { buildPerTest: true })("The expiry of a domain", (test) => {
       );
       yield* Post.clear;
       yield* World.liveThrough("2025-12-16");
-      assert.notInclude((yield* Post.letterTo(holder)).text, "https://");
+      assert.notInclude((yield* Post.letterTo(holder)).text, "https://my.example/domains");
       assert.include((yield* Post.letterTo(customer.email)).text, `https://my.example/domains/example.com`);
 
       const { notices: proofs } = yield* inquiry(Domains.staffView(domain.id));

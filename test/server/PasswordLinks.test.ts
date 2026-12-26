@@ -8,6 +8,7 @@ import { inquiry, operation } from "#server/Operation";
 import * as PasswordLinks from "#server/PasswordLinks";
 import * as Provisioning from "#server/Provisioning";
 import * as Services from "#server/Services";
+import * as Templates from "#server/Templates";
 
 import { addContact, answerOf } from "../support/desk.ts";
 import * as Post from "../support/mail.ts";
@@ -22,6 +23,8 @@ const told = Effect.gen(function* () {
   yield* Provisioning.setPassword(machine, isMailed);
   return { machine, link: yield* World.lastLink };
 });
+
+const welcome = (body: string) => ({ subject: "Welcome", body });
 
 const view = (link: Redacted.Redacted) => inquiry(PasswordLinks.view(link));
 const isOver = Effect.fnUntraced(function* (link: Redacted.Redacted) {
@@ -47,12 +50,40 @@ layer(World.layer, { buildPerTest: true })("A link to the password of a service"
     }),
   );
 
-  test.effect("is only sent if staff want that", () =>
+  test.effect("comes with a new service, and works for a week then", () =>
+    Effect.gen(function* () {
+      const machine = yield* World.runningMachine;
+      const link = yield* World.lastLink;
+      assert.strictEqual(yield* World.mailsOf("ServicePassword"), 1);
+      yield* TestClock.adjust(Duration.days(6));
+      const password = Redacted.value(yield* World.onAccount(machine.customerId, Services.password(machine.id)));
+      assert.strictEqual(Redacted.value(yield* PasswordLinks.follow(link)), password);
+    }),
+  );
+
+  test.effect("does not come with a new service whose mail says the password itself, or that has none", () =>
+    Effect.gen(function* () {
+      yield* operation(
+        Templates.save("ServiceWelcome", "en", welcome("{{#password}}It is {{password}}.{{/password}}")),
+      );
+      yield* World.runningMachine;
+      assert.strictEqual(yield* World.mailsOf("ServicePassword"), 0);
+      // To say that there is one does not tell it.
+      yield* operation(Templates.save("ServiceWelcome", "en", welcome("{{#password}}There is one.{{/password}}")));
+      yield* World.runningMachine;
+      assert.strictEqual(yield* World.mailsOf("ServicePassword"), 1);
+      yield* operation(Templates.change({ messages: ["ServiceWelcome"], change: "off" }));
+      yield* World.runningMachine;
+      assert.strictEqual(yield* World.mailsOf("ServicePassword"), 1);
+    }),
+  );
+
+  test.effect("is only sent again if staff want that", () =>
     Effect.gen(function* () {
       const machine = yield* World.runningMachine;
       yield* Provisioning.setPassword(machine, World.password(chosen));
       yield* World.work;
-      assert.strictEqual(yield* World.mailsOf("ServicePassword"), 0);
+      assert.strictEqual(yield* World.mailsOf("ServicePassword"), 1);
     }),
   );
 
@@ -99,7 +130,7 @@ layer(Post.layer, { buildPerTest: true })("The mail with such a link", (test) =>
       const customer = yield* read.query.customers.findFirst({ where: { id: machine.customerId } });
       const { subject, text, to } = yield* Post.onlyLetter;
       assert.strictEqual(to.address, customer?.email);
-      assert.match(subject, /^New password: /u);
+      assert.match(subject, /^Password: /u);
       assert.match(text, /https:\/\/my\.example\/service-password\/\S{40}/u);
       assert.notInclude(text, chosen);
     }),

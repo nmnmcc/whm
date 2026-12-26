@@ -12,11 +12,11 @@ import { standard } from "../Currencies.ts";
 import { Office } from "../Operation.ts";
 import { signInPage } from "../Site.ts";
 import type { Wording } from "../Wording.ts";
-import { type FactsFor, itemsOf } from "./Facts.ts";
+import { type FactsFor, itemsOf, valuesOf } from "./Facts.ts";
 
 export const ticketNumber = "ABCD2345";
 
-/** A fact for every variable but those that every message has, and those that only the entries of lists have. */
+/** A fact for every variable but those that every message has. */
 export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording) {
   const { now, settings, today } = yield* Office;
   const { code, decimals } = yield* standard;
@@ -43,18 +43,29 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
     code: "407118",
     actor: sample.customer,
     change: messages.mail.signInChange.password,
-    changes: messages.mail.changed(messages.vocabulary.profileField.company, "–", sample.customer),
+    changes: valuesOf(
+      [{ label: messages.vocabulary.profileField.company, value: messages.mail.changed("–", sample.customer) }],
+      messages,
+    ),
+    chargeOn: dueOn,
     count: format.number(3),
     credit: money(40),
     customer: sample.customer,
     cycle: messages.vocabulary.cycle.monthly,
     day: format.day(today),
-    details: `${messages.event.customer}: ${sample.customer}\n${messages.event.product}: ${product}`,
+    details: valuesOf(
+      [
+        { label: messages.event.customer, value: sample.customer },
+        { label: messages.event.product, value: product },
+      ],
+      messages,
+    ),
     device: messages.device({ browser: "Firefox", system: "Windows" }),
     domain,
     domains: [{ domain, expiresOn, link }],
     daysLate: format.days(3),
     deposit: money(8),
+    description: product,
     dueBy: format.instantWithZone(DateTime.makeUnsafe(`${addDays(today, 7)}T12:00:00Z`)),
     dueOn,
     earned: money(15),
@@ -69,7 +80,7 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
     expiresOn,
     failures: format.number(2),
     file: "contract.pdf",
-    heldBack: `${messages.vocabulary.dailyTask.suspend}: ${format.number(12)}`,
+    heldBack: valuesOf([{ label: messages.vocabulary.dailyTask.suspend, value: format.number(12) }], messages),
     // Fields are the operator's own, so made-up ones would not fit any template.
     fields: {},
     holdings: format.list([product, domain]),
@@ -78,6 +89,7 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
     invoice,
     invoices: [{ invoice, balance, dueOn, link }],
     ip: "192.0.2.10",
+    issuedOn: format.day(today),
     limit: money(50),
     items: itemsOf(lines, messages),
     lines,
@@ -95,7 +107,9 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
     origin: "203.0.113.10",
     owner: sample.customer,
     password: Redacted.make("Example-Password-1"),
+    paidOn: format.day(today),
     paidOut: money(25),
+    payMethod: "Visa •••• 4242",
     payable: money(10),
     payment: "pi_1024",
     period: format.span({ from: addDays(today, -30), until: today }),
@@ -109,11 +123,12 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
     referred: format.number(3),
     renewableUntil: format.day(addDays(today, 395)),
     renewal: renewal.automatic(money(12)),
+    renewsOn: format.day(addDays(today, 30)),
     report: messages.report.report.income.title,
     reports: [
       {
         report: messages.report.report.income.title,
-        details: itemsOf([{ description: messages.report.column.net, amount: money(320) }], messages),
+        details: valuesOf([{ label: messages.report.column.net, value: money(320) }], messages),
         reason: "",
         link,
       },
@@ -143,5 +158,5 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
     username: "example",
     validUntil: format.day(addDays(today, 30)),
     view: messages.vocabulary.invoiceStatus.unpaid,
-  } satisfies FactsFor<Exclude<Variable, (typeof common)[number] | "description">>;
+  } satisfies FactsFor<Exclude<Variable, (typeof common)[number]>>;
 });

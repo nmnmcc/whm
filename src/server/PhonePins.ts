@@ -67,15 +67,16 @@ export const sendCode = Effect.fn("PhonePins.sendCode")(function* (id: UserId) {
   const { email: address } = yield* Logins.byPerson(person);
   yield* Limits.allow(["phone code", id], codes);
   const code = Redacted.make(yield* Tokens.text(6, "0123456789"));
+  const until = DateTime.addDuration(now, lifeOfCode);
   yield* writer.delete(tokens).where(and(Logins.isOf(tokens, person), eq(tokens.purpose, "phone")));
   yield* writer.insert(tokens).values({
     ...Logins.subjectOf(person),
     purpose: "phone",
     digest: yield* digestOf(id, code),
-    expiresAt: DateTime.addDuration(now, lifeOfCode),
+    expiresAt: until,
   });
   yield* auditPerson(person, { _tag: "PhoneCodeSent" });
-  yield* mail({ _tag: "PersonAt", person, address }, { _tag: "PhoneCode", code });
+  yield* mail({ _tag: "PersonAt", person, address }, { _tag: "PhoneCode", code, until });
 });
 
 /** Whether it is the code that someone was sent last. It is good once. */

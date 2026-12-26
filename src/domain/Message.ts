@@ -98,6 +98,7 @@ export type Topic = typeof Topic.Type;
 
 /** It lets its reader in, so it is as secret as a password. */
 const Link = Schema.RedactedFromValue(Schema.String);
+const Code = Schema.RedactedFromValue(Schema.String);
 const Returned = Schema.Struct({ invoiceId: InvoiceId, amount: Money, correctionId: Schema.NullOr(CorrectionId) });
 export type Returned = typeof Returned.Type;
 const Holdings = { services: Schema.Array(ServiceId), domains: Schema.Array(DomainId) };
@@ -107,14 +108,19 @@ export const GivenService = Schema.Struct({ product: MaybeLine, domain: Schema.N
 
 export const Message = Schema.TaggedUnion({
   Welcome: {},
-  VerifyEmail: { link: Link },
-  ResetPassword: { link: Link },
+  VerifyEmail: { link: Link, until: Schema.DateTimeUtc },
+  /** Somebody asked for it on the page for that, or staff did it for them. */
+  ResetPassword: {
+    link: Link,
+    until: Schema.DateTimeUtc,
+    from: Schema.NullOr(Schema.Struct({ device: Device, ip: Schema.String })),
+  },
   /** They signed in, or wanted to choose a new password. The browser that asked for the code needs it as well. */
-  SignInCode: { code: Schema.RedactedFromValue(Schema.String), device: Device, ip: Schema.String },
+  SignInCode: { code: Code, until: Schema.DateTimeUtc, device: Device, ip: Schema.String },
   /** They want an account, with which they show that the address is theirs. */
-  AccountCode: { code: Schema.RedactedFromValue(Schema.String), device: Device, ip: Schema.String },
+  AccountCode: { code: Code, until: Schema.DateTimeUtc, device: Device, ip: Schema.String },
   /** Staff have somebody on the phone who says that they are them, and says the code if that is so. */
-  PhoneCode: { code: Schema.RedactedFromValue(Schema.String) },
+  PhoneCode: { code: Code, until: Schema.DateTimeUtc },
   /** They asked for a code, but have switched off that they get in with one. */
   MailCodesOff: { device: Device, ip: Schema.String },
   /** The service with which alone they signed in is not offered any more, so they get in with a code by mail. */
@@ -126,9 +132,9 @@ export const Message = Schema.TaggedUnion({
   /** Staff take the second step away, and with the link they keep it. */
   SecondStepsEnding: { until: Schema.DateTimeUtc, link: Link },
   /** Someone else made an account for them; the link lets them choose a password. */
-  Invitation: { link: Link },
+  Invitation: { link: Link, until: Schema.DateTimeUtc },
   /** The owner of an account asks a contact to come in. */
-  AccountInvitation: { contactId: ContactId, link: Link },
+  AccountInvitation: { contactId: ContactId, link: Link, until: Schema.DateTimeUtc },
   /** Somebody whom they have invited into an account does not want to come. */
   InvitationDeclined: { customerId: CustomerId, name: Schema.String },
   /** Somebody whom they have invited came when the link did not work any more, and wants another one. */

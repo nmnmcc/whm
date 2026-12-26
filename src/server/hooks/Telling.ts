@@ -56,10 +56,3 @@ export const tellingIn = Effect.fnUntraced(function* (event: Event, language: La
   const wording = wordingFor({ language, region: companyCountry(settings), timeZone: null }, settings);
   return tellingOf(event, wording, yield* Modules.named);
 });
-
-/** Line by line, as a mail has it. */
-export const linesOf = ({ facts }: Telling): string =>
-  Array.join(
-    Array.map(facts, ({ name, value }) => `${name}: ${value}`),
-    "\n",
-  );

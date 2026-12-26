@@ -89,12 +89,12 @@ const passMonth = Effect.fnUntraced(function* (page: Page) {
   yield* asked(() => page.getByText(/^Meanwhile – invoices: [1-9]/u).waitFor());
 });
 
-/** Opens a mail as the one who got it, and follows its link. */
+/** Opens a mail as the one who got it, and presses its button. */
 const follow = Effect.fnUntraced(function* (page: Page, reader: string, subject: RegExp) {
   yield* asked(() =>
     page.locator(".mails-list li", { hasText: reader }).getByRole("button", { name: subject }).first().click(),
   );
-  yield* asked(() => page.frameLocator("article iframe").getByRole("link").first().click());
+  yield* asked(() => page.frameLocator("article iframe").locator("a.button").click());
 });
 
 layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it) => {
@@ -129,11 +129,11 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it
       // The contacts who want invoices get copies, each in their own language.
       yield* asked(() =>
         page
-          .getByRole("button", { name: /^Payment received/u })
+          .getByRole("button", { name: /^Invoice INV-.*, paid/u })
           .first()
           .click(),
       );
-      yield* asked(() => page.getByRole("heading", { name: "Payment received" }).waitFor());
+      yield* asked(() => page.getByRole("heading", { name: /^Invoice INV-.*, paid$/u }).waitFor());
       assert.match(yield* kept(page.getByRole("button", { name: /\.pdf$/u }).first()), /^%PDF-/u);
 
       // A month brings bills, and a customer from Japan reads hers in her language.
@@ -159,7 +159,7 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it
       // Every day ends the sessions and begins new ones.
       const days = 3;
       yield* Effect.replicateEffect(passDay(page), days, { discard: true });
-      yield* follow(page, "miguel@example.com", /^Overdue: invoice INV-/u);
+      yield* follow(page, "miguel@example.com", /^Invoice INV-.* overdue/u);
       yield* asked(() => shop.getByRole("heading", { level: 1, name: /INV-/u }).waitFor());
       const { answers, refused } = yield* stop;
       assert.isAtLeast(answers, days);

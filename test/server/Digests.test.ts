@@ -25,7 +25,7 @@ const tellOfOrder = Effect.fnUntraced(function* (index: number, times = 1) {
     Post.mailOf(index),
   );
   yield* Effect.replicateEffect(tell, times, { discard: true });
-  return `New order ${order.number}`;
+  return `Order ${order.number}, US$10.00, Customer ${index}\n`;
 });
 
 const digest = Effect.andThen(Digests.order, Post.send);

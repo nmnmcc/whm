@@ -24,12 +24,22 @@ const plain: Mustache.RenderOptions = { escape: (text: string) => text };
 export const fill = (template: string, facts: Texts): string =>
   new Mustache.Writer().render(template, facts, {}, plain);
 
+/** Fills in what stands in one line. */
+export const fillLine = (template: string, facts: Texts): string =>
+  pipe(fill(template, facts), String.replaceAll(/\s+/g, " "), String.trim);
+
 /** Fills in both parts of a mail. */
 export const fillBoth = ({ subject, body }: Draft, facts: Texts): Draft => ({
-  subject: pipe(fill(subject, facts), String.replaceAll(/\s+/g, " "), String.trim),
+  subject: fillLine(subject, facts),
   // Something that is not said leaves its empty lines behind.
   body: pipe(fill(body, facts), String.replaceAll(/\r\n?/g, "\n"), String.replaceAll(/\n{3,}/g, "\n\n"), String.trim),
 });
+
+/** The title that a text gives itself in its first line, after "# ", if it does, and what comes below. */
+export const titled = (text: string): { readonly title: string | null; readonly body: string } => {
+  const [, title = null, body = text] = Option.getOrElse(String.match(/^\s*# +(\S.*)\n?([^]*)$/u)(text), () => []);
+  return { title, body };
+};
 
 const listed: Readonly<Record<string, ReadonlyArray<Variable>>> = lists;
 const entriesOf = (name: string): ReadonlyArray<Variable> => Option.getOrElse(Record.get(listed, name), () => []);
@@ -77,6 +87,17 @@ const read = (template: string) =>
     catch: (error) =>
       new Refused({ rule: "template_unreadable", ...(error instanceof Error ? { detail: error.message } : {}) }),
   });
+
+const isSaid = (spans: Mustache.TemplateSpans, variable: Variable): boolean =>
+  Array.some(spans, ([kind, name, , , inner]) =>
+    Array.isArray(inner) ? isSaid(inner, variable) : name === variable && kind !== "text" && kind !== "!",
+  );
+
+/** Whether some words say a fact, and not only something in case that there is one. */
+export const says = ({ body, subject }: Draft, variable: Variable): boolean =>
+  Array.some([subject, body], (template) =>
+    Result.match(read(template), { onFailure: () => false, onSuccess: (spans) => isSaid(spans, variable) }),
+  );
 
 /** Refuses a template that cannot be read, or that refers to something its message does not have. */
 export const check = Effect.fn("Template.check")(function* (

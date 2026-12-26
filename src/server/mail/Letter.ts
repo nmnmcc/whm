@@ -1,28 +1,30 @@
 /** Makes a mail of a template: a plain text, and simple HTML that says the same. */
-import { Array, Function, Option, Order, pipe, Predicate, Record, String } from "effect";
+import { Array, Function, Option, Order, pipe, Predicate, Record, Schema, String } from "effect";
 
 import { addressesIn } from "#domain/Links";
 import { type Draft, kinds, type Purpose } from "#domain/Message";
 import type { Settings } from "#domain/Settings";
 import { taggedNumber, ticketTag } from "#domain/Support";
-import { actionOf, type Ending, type Rendition } from "#domain/Templates";
+import { actionOf, type FootPage, pages, type Rendition, TemplateName } from "#domain/Templates";
 
 import { escaped } from "../Markup.ts";
 import { companyLines } from "../Places.ts";
 import type { Wording } from "../Wording.ts";
-import { concealed, each, type Facts, isList, textOf } from "./Facts.ts";
-import { button, framed, lookOf, tableOf } from "./Frame.ts";
-import { Block, layoutOf, previewOf } from "./Layout.ts";
+import { concealed, each, type Facts, isAddress, isList, textOf } from "./Facts.ts";
+import { button, codeOf, costsOf, framed, lookOf, saidOf, valuesOf } from "./Frame.ts";
+import { Block, layoutOf, previewOf, type Written } from "./Layout.ts";
 import { borderOf } from "./Quoted.ts";
-import { fillBoth, type Texts } from "./Template.ts";
+import { fillBoth, fillLine, type Texts, titled } from "./Template.ts";
 
-/** What an address looks like. A copy of a mail has none where only its reader may go. */
-export const isAddress = String.startsWith("http");
-
-/** The addresses to which the facts lead. */
-const linksIn = ({ link, ...texts }: Texts): ReadonlyArray<string> => [
-  ...(Predicate.isString(link) && isAddress(link) ? [link] : []),
-  // What customers filled in never becomes a link.
+/** The addresses to which the facts lead. What customers filled in never becomes a link. */
+const linksIn = (texts: Texts): ReadonlyArray<string> => [
+  ...Array.filter(
+    Array.filter(
+      Array.map(pages, (name) => texts[name]),
+      Predicate.isString,
+    ),
+    isAddress,
+  ),
   ...Array.flatMap(Record.values(texts), (told) =>
     !Predicate.isString(told) && isList(told) ? Array.flatMap(told, (entry) => linksIn(entry)) : [],
   ),
@@ -59,25 +61,47 @@ const toHtml = (text: string, addresses: ReadonlyArray<string>): string => {
   );
 };
 
-/** What is below every mail to customers: who sends it, and what else the operator wants there. */
+/** What is below every mail to customers: who sends it, what else the operator wants there, and where to go. */
 const footerOf = (
   { companyAddress, companyName, footerLinks, mailFooter }: Settings,
   { messages, translate }: Wording,
-  ending: Words["ending"],
-): string =>
-  pipe(
-    [
-      Array.join([companyName, ...companyLines({ companyAddress })], "\n"),
-      translate(mailFooter),
-      Array.join(
-        Array.map(footerLinks, ({ label, url }) => messages.mail.item(translate(label), url.href)),
-        "\n",
-      ),
-      ending === null ? "" : `${messages.mail.ending[ending.why]}\n${ending.page.href}`,
-    ],
-    Array.filter(String.isNonEmpty),
-    Array.join("\n\n"),
-  );
+  foot: Words["foot"],
+) => {
+  const company = Array.join([companyName, ...companyLines({ companyAddress })], " · ");
+  const own = translate(mailFooter);
+  const links = [
+    ...Array.map(footerLinks, ({ label, url }) => ({ label: translate(label), address: url.href })),
+    ...Array.map(foot, ({ page, what }) => ({ label: messages.mail.foot[what], address: page.href })),
+  ];
+  return {
+    text: pipe(
+      [
+        company,
+        own,
+        Array.join(
+          Array.map(links, ({ address, label }) => messages.mail.item(label, address)),
+          "\n",
+        ),
+      ],
+      Array.filter(String.isNonEmpty),
+      Array.join("\n\n"),
+    ),
+    html: pipe(
+      [
+        toHtml(company, []),
+        toHtml(own, addressesIn(own)),
+        Array.isReadonlyArrayEmpty(links)
+          ? ""
+          : `<p>${Array.join(
+              Array.map(links, ({ address, label }) => `<a href="${escaped(address)}">${escaped(label)}</a>`),
+              " &nbsp; ",
+            )}</p>`,
+      ],
+      Array.filter(String.isNonEmpty),
+      Array.join("\n"),
+    ),
+  };
+};
 
 /** A mail about a ticket has its number in front, unless the template has put it there. */
 const withTag = (subject: string, number: string | undefined): string =>
@@ -93,13 +117,21 @@ export interface Words {
   readonly ticket: string | undefined;
   /** Whether an answer by mail gets into the ticket. */
   readonly isAnswerable: boolean;
-  /** Where the reader says that they want no more of these, and why they get them. */
-  readonly ending: { readonly why: Ending; readonly page: URL } | null;
+  /** The pages below it. */
+  readonly foot: ReadonlyArray<{ readonly what: FootPage; readonly page: URL }>;
 }
+
+const isMessage = Schema.is(TemplateName);
+
+const signing = "{{signature}}";
+
+/** What the operator wants at the end of the mails of wsctl, wherever they do not say it themselves. */
+const signed = (body: string, signature: string): string =>
+  signature === "" || String.includes(signing)(body) ? body : `${body}\n\n${signing}`;
 
 /** Writes a mail: as its reader gets it, and as the log keeps it. */
 export const compose = (
-  { purpose, draft, facts, ending, isAnswerable, reader, ticket }: Words,
+  { purpose, draft, facts, foot, isAnswerable, reader, ticket }: Words,
   wording: Wording,
   settings: Settings,
   /** Where the installation is, from which mails get the logo. */
@@ -114,26 +146,41 @@ export const compose = (
     company: settings.companyName,
     signature: signature === "" ? messages.mail.signature(settings.companyName) : signature,
   };
-  const texts = each(all, textOf);
-  const written = fillBoth(draft, texts);
-  const open = concealed(all);
-  const logged = fillBoth(draft, each(open, textOf));
-  const subject = withTag(written.subject, ticket);
   const isForStaff = kinds[purpose] === "staff";
+  const own = titled(draft.body);
+  // What wsctl says is a record with its subject above it. Who writes a letter decides on its beginning and its end.
+  const template = isMessage(purpose)
+    ? { subject: own.title ?? draft.subject, body: isForStaff ? own.body : signed(own.body, signature) }
+    : { subject: own.title ?? "", body: own.body };
+  const texts = each(all, textOf);
+  const { body, subject: title } = fillBoth(template, texts);
+  const open = concealed(all);
+  const openTexts = each(open, textOf);
+  const logged = fillBoth(template, openTexts);
+  const subject = withTag(fillLine(draft.subject, texts), ticket);
   const header = isForStaff ? "" : translate(settings.mailHeader);
-  const footer = isForStaff ? "" : footerOf(settings, wording, ending);
-  const links = [...addressesIn(draft.body), ...addressesIn(signature), ...linksIn(texts)];
+  const footer = isForStaff ? { text: "", html: "" } : footerOf(settings, wording, foot);
+  const links = [...addressesIn(template.body), ...addressesIn(signature), ...linksIn(texts)];
   const border = isAnswerable ? borderOf(messages.mail.border) : "";
-  const above = Array.filter([border, header], String.isNonEmpty);
-  const text = Array.join([...above, written.body], "\n\n");
+  const text = Array.join(Array.filter([border, header, title, body], String.isNonEmpty), "\n\n");
   // On the screen of a locked telephone, everyone reads the preview.
-  const preview = previewOf(draft, open);
+  const preview = previewOf(template, open, logged.subject);
   const look = lookOf(settings, url);
   const label = Option.map(actionOf(purpose), (action) => messages.mail.action[action]);
+  const written = ({ html, text: words }: Written) => html ?? toHtml(words, links);
   const drawn = Block.$match({
     Words: ({ text: words }) => toHtml(words, links),
-    Passage: ({ html }) => html,
-    Table: ({ kind, rows }) => tableOf(kind, rows, look),
+    Passage: written,
+    Said: ({ by, message }) => saidOf(by, written(message), look),
+    Code: ({ text: code }) => codeOf(code, look),
+    Costs: ({ rows, total }) => costsOf(rows, total, look),
+    Values: ({ rows }) =>
+      valuesOf(
+        // A copy says nothing in place of a way that is only for the reader.
+        Array.map(rows, (row) => (row.look === "page" && !isAddress(row.value) ? { ...row, look: "plain" } : row)),
+        messages.mail.action.open,
+        look,
+      ),
     Action: ({ text: address }) =>
       Option.match(
         Option.filter(label, () => isAddress(address)),
@@ -144,20 +191,26 @@ export const compose = (
       ),
   });
   return {
-    record: { subject: withTag(logged.subject, ticket), text: logged.body },
+    record: {
+      subject: withTag(fillLine(draft.subject, openTexts), ticket),
+      // The log has the subject beside the text.
+      text: own.title === null ? logged.body : `${logged.subject}\n\n${logged.body}`,
+    },
     rendition: {
       subject,
       preview,
       // Programs know by this line where the mail itself ends.
-      text: footer === "" ? `${text}\n` : `${text}\n\n-- \n${footer}\n`,
+      text: footer.text === "" ? `${text}\n` : `${text}\n\n-- \n${footer.text}\n`,
       html: framed(
         {
           subject,
           preview,
+          title,
+          kind: messages.vocabulary.mailKind[kinds[purpose]],
           border: toHtml(border, []),
           header: toHtml(header, addressesIn(header)),
-          content: Array.join(Array.map(layoutOf(draft, all), drawn), "\n"),
-          footer: toHtml(footer, addressesIn(footer)),
+          content: Array.join(Array.map(layoutOf(template, all), drawn), "\n"),
+          footer: footer.html,
         },
         language,
         look,

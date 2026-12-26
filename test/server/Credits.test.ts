@@ -299,9 +299,9 @@ layer(Post.layer, { buildPerTest: true })("Staff", (test) => {
       yield* adjust(id, given(250, { notify: true, note: "For your patience" }));
       yield* World.work;
       const { subject, text } = yield* Post.onlyLetter;
-      assert.include(subject, "$2.50");
+      assert.include(subject, "$7.50");
       assert.isTrue(String.includes("For your patience")(text));
-      assert.isTrue(String.includes("$7.50")(text));
+      assert.isTrue(String.includes("$2.50")(text));
       assert.isTrue(String.includes("/credit")(text));
     }),
   );

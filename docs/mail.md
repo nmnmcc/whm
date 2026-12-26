@@ -62,7 +62,7 @@ test still arrives.
 | Payment refunded, Payment turned into credit                              | Money went back, and staff chose to tell the customer                                                                                                  |
 | Payment recorded, Payout recorded                                         | Staff have [entered money](billing.md#paying) that came or was paid out, and chose to tell the customer                                                |
 | Service ready, Service suspended, Service active again, Service ended     | The panel has done it                                                                                                                                  |
-| New password                                                              | Staff have changed the password of a service. It has a [link that shows it once](billing.md#one-service)                                               |
+| Password of a service                                                     | [A service is ready](billing.md#one-service), or staff have changed its password. It has a link that shows it once                                     |
 | Included amount used up                                                   | A service has used 80 percent, or all, of what [a month includes](billing.md#paying-by-use)                                                            |
 | Limit of use reached                                                      | What a service has used [costs as much](billing.md#paying-by-use) as the customer has set, if it does not stop for that                                |
 | New prices                                                                | [A price change](billing.md#new-prices-for-what-runs) was planned with a mail, on the day that was set for it                                          |
@@ -178,14 +178,18 @@ today, passage by passage. Tick what you want back and save. **Compare with defa
 that come with wsctl. When an update of wsctl brings other words for a text that you have changed, the list says **New
 default text**. Look at them there and take over what you like. **Keep own text** says that you have seen them.
 
+The mails of wsctl are records. The subject says what has happened, and stands above the mail as its title. Then come the
+values, each with its name, and at the end a button to the page where the reader goes on. Nobody is greeted or thanked. A
+sentence is only there where a value is not enough, such as when the reader may have to act because somebody else has signed in.
+Your own texts can be letters all the same.
+
 Texts are plain, without HTML. Words in double braces are replaced. This is the whole of it:
 
 ```text
-{{greeting}}
+Service: {{product}}{{#domain}}, {{domain}}{{/domain}}
+Due date: {{dueOn}}
 
-Your service {{product}}{{#domain}} for {{domain}}{{/domain}} is ready.
-
-{{signature}}
+{{link}}
 ```
 
 - `{{product}}` becomes the name of the product. What else the mail knows is above the text: press it to insert it, or type `{`
@@ -212,13 +216,15 @@ A text with a word that the mail does not know is refused, so a typing error nev
 
 The lines of a text decide how the mail looks. None of this needs a mark of its own:
 
-| A line that only has                                                             | becomes                                                                                  |
-| -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `{{link}}`                                                                       | a button that says what it leads to, such as **View invoice**, and below it the address  |
-| `{{items}}`                                                                      | a table with what each line costs at its end                                             |
-| a name, a colon and an amount or a day, such as `Total: {{total}}`               | a row in which the amount stands at the end                                              |
-| a name, a colon and what somebody gets in with, such as `Password: {{password}}` | a row in a box for such things. One press on what is in it marks all of it, to be copied |
-| `{{message}}`, in mails about tickets                                            | the message as its page shows it, with its links, lists and code                         |
+| A line that only has                                                             | becomes                                                                                                                                                      |
+| -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `# ` and some words, as the first line of all                                    | the title of the mail, where that is not to be its subject. In a mail about a ticket the subject is that of the ticket, and the title says what has happened |
+| a name, a colon and a value, such as `Due date: {{dueOn}}`                       | a row in which the name stands in front of the value                                                                                                         |
+| a name, a colon and what somebody gets in with, such as `Password: {{password}}` | the same in letters that nobody mixes up. One press on it marks all of it, to be copied                                                                      |
+| `{{items}}`                                                                      | a table with what each line costs at its end. `Total: {{total}}` in the line below is its last row                                                           |
+| `{{code}}`                                                                       | the code in large letters                                                                                                                                    |
+| `{{message}}`, in mails about tickets, quotes and projects                       | the message as its page shows it, with its links, lists and code. A line above it says who has written it                                                    |
+| `{{link}}`                                                                       | a button that says what it leads to, such as **View invoice**                                                                                                |
 
 Within a sentence, each of them is a word like any other. Whoever reads mails without HTML gets the text just as it is written
 here, with the address in full.
@@ -241,9 +247,13 @@ Each mail can have its own sender, people who get a copy, and up to ten files th
 
 ### Around every mail
 
-In **Settings → Mails** are the texts that stand above and below every mail to customers, and the **Signature** that
-takes the place of `{{signature}}`. Each can be in any language. The name and the address of your company, and the links
-of your pages, are always below.
+In **Settings → Mails** are the texts that stand above and below every mail to customers, and the **Signature**. That ends every
+mail that wsctl sends to customers, or stands where a text says `{{signature}}`. Each can be in any language. Without a
+signature of yours the mails of wsctl have none, and `{{signature}}` becomes a greeting with the name of your company.
+
+Below every mail to customers are the name and the address of your company, the links of your pages, and a link to
+[the state of the network](content.md#mails-about-the-network) for whoever may see that. If [customers choose which mails they
+get](#what-is-sent-and-to-whom), a link leads the owner of an account there.
 
 **Copy of every mail** is an address that gets all that wsctl sends, for an archive. Your tests are not among it.
 

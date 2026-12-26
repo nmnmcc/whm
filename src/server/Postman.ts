@@ -28,8 +28,9 @@ import * as Digests from "./Digests.ts";
 import * as JobStore from "./JobStore.ts";
 import { exclusively } from "./Lease.ts";
 import { type Enclosure, Enclosures } from "./mail/Enclosures.ts";
-import { concealed, type Facts } from "./mail/Facts.ts";
-import { compose, isAddress } from "./mail/Letter.ts";
+import { concealed, type Facts, isAddress } from "./mail/Facts.ts";
+import { usualPages } from "./mail/Foot.ts";
+import { compose } from "./mail/Letter.ts";
 import { Mailer } from "./mail/Mailer.ts";
 import { matterOf } from "./mail/Matters.ts";
 import * as Notices from "./mail/Notices.ts";
@@ -54,29 +55,34 @@ export type Mail = Pick<Extract<Job, { readonly _tag: "Mail" }>, "id" | "message
 /** The same before anybody has ordered it. */
 type Draft = Omit<Mail, "id">;
 
-/** Who can end the mails to which a message belongs without signing in, and why they get them. */
-const subscriptionTo = ({ message, recipient }: Draft, { address, customerId }: Reader) => {
+/** Who can end the mails to which a message belongs without signing in. */
+const subscriberOf = ({ message, recipient }: Draft, { address, customerId }: Reader) => {
   if (message._tag === "Custom" && message.isMarketing && customerId !== null) {
-    return { why: "news", subscriber: { _tag: "Customer", id: customerId, email: address } } as const;
+    return { _tag: "Customer", id: customerId, email: address } as const;
   }
-  return recipient._tag === "Follower" && message._tag !== "FollowerInvited"
-    ? ({ why: "follower", subscriber: recipient } as const)
-    : null;
+  return recipient._tag === "Follower" && message._tag !== "FollowerInvited" ? recipient : null;
 };
 
-/** Where somebody ends mails of a kind that nobody has to get: a page for people, and the same for their programs. */
-const endingOf = Effect.fnUntraced(function* (mail: Draft, reader: Reader) {
-  const subscription = subscriptionTo(mail, reader);
-  if (subscription !== null) {
-    const token = yield* tokenOf(subscription.subscriber);
-    return { why: subscription.why, page: yield* unsubscribePage(token), call: yield* unsubscribeCall(token) };
+/**
+ * The pages below a mail, and where the programs of people end mails of a kind that nobody has to get. People do that
+ * on one of the pages.
+ */
+const footOf = Effect.fnUntraced(function* (mail: Draft, reader: Reader) {
+  const isCustomer = reader.customerId !== null;
+  const usual = yield* usualPages({ isCustomer, isOwner: reader.isOwner ?? false });
+  const subscriber = subscriberOf(mail, reader);
+  if (subscriber !== null) {
+    const token = yield* tokenOf(subscriber);
+    const ending = { what: "unsubscribe", page: yield* unsubscribePage(token) } as const;
+    return { pages: [ending, ...usual], unsubscribe: yield* unsubscribeCall(token) };
   }
   const { settings } = yield* Office;
-  return kinds[purposeOf(mail.message)] === "network" &&
-    reader.customerId !== null &&
-    mayRead(settings.networkReaders, true)
-    ? { why: "following" as const, page: yield* followingPage, call: null }
-    : null;
+  const chooses =
+    kinds[purposeOf(mail.message)] === "network" && isCustomer && mayRead(settings.networkReaders, isCustomer);
+  return {
+    pages: chooses ? [{ what: "following", page: yield* followingPage } as const, ...usual] : usual,
+    unsubscribe: null,
+  };
 });
 
 /** The words for a reader. Those of an own template may not be there in their language. */
@@ -217,7 +223,8 @@ const written = Effect.fnUntraced(function* (work: Written, reader: Reader, isCo
   const { mail, subject } = work;
   const { language, text: draft } = yield* draftFor(work, reader);
   const wording = wordingFor({ ...reader.reads, language }, settings);
-  const ending = isCopy ? null : yield* endingOf(mail, reader);
+  // What stands there is for the reader alone.
+  const { pages, unsubscribe } = isCopy ? { pages: [], unsubscribe: null } : yield* footOf(mail, reader);
   const fields =
     reader.customerId === null
       ? {}
@@ -231,13 +238,13 @@ const written = Effect.fnUntraced(function* (work: Written, reader: Reader, isCo
       reader: reader.name,
       ticket: subject.ticket?.number,
       isAnswerable: !isCopy && reachesTicket(mail, subject),
-      ending,
+      foot: pages,
     },
     wording,
     settings,
     url,
   );
-  return { ...composed, language, facts, ending };
+  return { ...composed, language, facts, unsubscribe };
 });
 
 /**
@@ -253,7 +260,7 @@ const sendTo = Effect.fn("Postman.sendTo")(function* (work: Work, reader: Reader
   const { ticket } = subject;
   const { delivery } = template;
   const isCopy = address !== reader.address;
-  const { ending, facts, language, record, rendition } = yield* written(work, reader, isCopy);
+  const { facts, language, record, rendition, unsubscribe } = yield* written(work, reader, isCopy);
   // What a copy says others read at once.
   if (reader.gatheredFor !== undefined && !isCopy && canWait(message._tag)) {
     const { link } = facts;
@@ -277,7 +284,7 @@ const sendTo = Effect.fn("Postman.sendTo")(function* (work: Work, reader: Reader
     recipient: address,
     replyTo: ticket?.department.email ?? delivery.senderAddress ?? settings.companyEmail,
     language,
-    unsubscribe: ending?.call ?? null,
+    unsubscribe,
     enclosures,
   };
   const isHeldBack = !settings.sendMails;

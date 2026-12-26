@@ -16,7 +16,12 @@ const job: Job = {
     _tag: "Person",
     person: { _tag: "User", id: UserId.make("01948a3e-0000-7000-8000-000000000000") },
   },
-  message: { _tag: "ResetPassword", link: Redacted.make("https://my.example/reset/one-time-secret") },
+  message: {
+    _tag: "ResetPassword",
+    link: Redacted.make("https://my.example/reset/one-time-secret"),
+    until: World.soon,
+    from: null,
+  },
 };
 
 /** Everything that the queue has written down about its jobs. */
