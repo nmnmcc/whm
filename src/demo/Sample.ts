@@ -80,6 +80,7 @@ import { type ExtensionLabel, NewsPlace } from "#domain/Vocabulary";
 
 import * as Bank from "./Bank.ts";
 import { type Browser, given, open, password, signIn } from "./Browser.ts";
+import * as Company from "./Company.ts";
 import * as Drawings from "./Drawings.ts";
 
 export const staffEmail = "ada@example.com";
@@ -327,7 +328,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       steps: [],
     }),
   });
-  const meetsOn = yield* DateTime.withCurrentZoneOffset(CalendarDate.today, 0);
+  const meetsOn = yield* Company.today;
   yield* staff.planning.addTodo({
     payload: yield* given(TodoInput, {
       title: "Order two disks for the storage server",
@@ -943,7 +944,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
     newCustomersOnly: false,
     notes: "",
   };
-  const today = yield* DateTime.withCurrentZoneOffset(CalendarDate.today, 0);
+  const today = yield* Company.today;
   const promotions: ReadonlyArray<typeof PromotionInput.Encoded> = [
     {
       ...promotion,
@@ -1319,7 +1320,7 @@ const publications = Effect.fn("Sample.publications")(function* (baseUrl: string
     }),
   });
   const workday = { from: ClockTime.make("09:00"), until: ClockTime.make("18:00") };
-  const today = yield* DateTime.withCurrentZoneOffset(CalendarDate.today, 0);
+  const today = yield* Company.today;
   yield* desk.setReplyTimes({
     payload: yield* given(ReplyTimesInput, {
       week: {
@@ -1687,7 +1688,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
     }),
   });
 
-  const today = yield* DateTime.withCurrentZoneOffset(CalendarDate.today, 0);
+  const today = yield* Company.today;
   const registrant = {
     givenName: "Lena",
     familyName: "Schmidt",
