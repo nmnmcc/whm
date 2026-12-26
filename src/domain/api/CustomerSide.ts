@@ -4,7 +4,7 @@ import { HttpApi } from "effect/http-api";
 import { AccountApi, OwnershipApi } from "./Account.ts";
 import { AffiliateApi, AffiliateLinksApi } from "./Affiliates.ts";
 import { ConsentsApi } from "./Applications.ts";
-import { BillingApi, GatewaysApi } from "./Billing.ts";
+import { BillingApi } from "./Billing.ts";
 import { ContentApi } from "./Content.ts";
 import { OwnFilesApi } from "./CustomerFiles.ts";
 import { DocumentsApi } from "./Documents.ts";
@@ -41,7 +41,6 @@ const customer = HttpApi.make("customer")
     GuestTicketsApi,
     ContentApi,
     BillingApi,
-    GatewaysApi,
     PaymentLinksApi,
     AffiliateApi,
     AffiliateLinksApi,

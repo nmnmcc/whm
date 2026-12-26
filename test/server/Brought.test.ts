@@ -314,7 +314,7 @@ layer(installed, { buildPerTest: true })("The database", (test) => {
       yield* operation(
         Writer.use((writer) =>
           Effect.all([
-            writer.insert(tables.ways).values({ gateway: "acme-pay", name: { en: "Acme" } }),
+            writer.insert(tables.ways).values({ gateway: "acme-pay", name: { en: "Acme" }, position: 1 }),
             writer.update(tables.customers).set({ gateway: "acme-pay" }),
             writer.update(tables.services).set({ gateway: "acme-pay" }),
             writer.update(tables.domains).set({ gateway: "acme-pay" }),

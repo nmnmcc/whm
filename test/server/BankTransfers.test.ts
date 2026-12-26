@@ -4,7 +4,7 @@ import { Array, Effect, Struct } from "effect";
 import { Amount } from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import type { CustomerId, InvoiceId, PayableId } from "#domain/Ids";
-import type { WaySettings } from "#domain/Payments";
+import { usualWay, type WaySettings } from "#domain/Payments";
 import { CurrencyCode } from "#domain/Text";
 import { computer } from "#plugin/Testing";
 import * as BankTransfers from "#server/BankTransfers";
@@ -87,7 +87,7 @@ layer(World.layer, { buildPerTest: true })("A bank transfer", (test) => {
     Effect.gen(function* () {
       const { customerId, id } = yield* renewed;
       const eur = CurrencyCode.make("EUR");
-      const usual: WaySettings = { name: {}, position: 0, atOrder: true, convertsTo: eur };
+      const usual: WaySettings = { ...usualWay, convertsTo: eur };
       yield* operation(Currencies.add({ code: eur, decimals: 2, rate: 0.9 }));
       yield* operation(Ways.save(way, usual));
       const offered = Effect.map(invoiceOf(customerId, id), ({ ways }) =>

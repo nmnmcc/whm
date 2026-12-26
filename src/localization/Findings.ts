@@ -35,6 +35,7 @@ export const findingText = (
     WorkFailed: ({ jobs }) => own.WorkFailed(format.count(jobs)),
     SystemSilent: ({ calls, module }) => own.SystemSilent(moduleName(module, naming), format.count(calls)),
     UseUnknown: ({ services }) => own.UseUnknown(format.count(services)),
+    FilesUnavailable: ({ files }) => own.FilesUnavailable(format.count(files)),
     HookFailing: ({ name, since }) => own.HookFailing(name, format.instant(since)),
     KeyEnding: ({ expiresAt, hasEnded, name, owner }) =>
       own.KeyEnding[hasEnded ? "over" : "soon"](name, owner, format.instant(expiresAt)),

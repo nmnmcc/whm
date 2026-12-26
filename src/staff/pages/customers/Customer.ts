@@ -19,6 +19,7 @@ import { moduleName } from "#localization/Cells";
 
 import { queries } from "../../Client.ts";
 import { InvoiceNumber, OrderLink, ServiceLink } from "../../Links.ts";
+import { NotesAbout } from "../../NotesAbout.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -390,6 +391,7 @@ export const Customer = Html.component({
                 ),
               state: () => null,
             }),
+          NotesAbout(h, { props: { about: { _tag: "Customer", id: found.id } } }),
           CustomerTerms(h, { props: { id: found.id, terms: found.terms, group: found.group } }),
           visit.sees("Log") &&
             Part(

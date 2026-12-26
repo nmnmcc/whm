@@ -1,6 +1,6 @@
 /** How files get from a request to where they are kept, and how they are sent. */
-import { Array, ByteSize, Context, Effect, FileSystem, Layer, Stream } from "effect";
-import { HttpServerResponse, Multipart } from "effect/http";
+import { Array, ByteSize, Context, DateTime, Effect, FileSystem, Layer, Stream, String } from "effect";
+import { Etag, HttpServerRequest, HttpServerResponse, Multipart } from "effect/http";
 import type { RateLimiter } from "effect/persistence";
 
 import { FilesFor, UploadLimit } from "#domain/api/Files";
@@ -12,6 +12,7 @@ import type { Database } from "../database/Database.ts";
 import * as Limits from "../Limits.ts";
 import { office } from "../Operation.ts";
 import type * as Pictures from "../Pictures.ts";
+import type * as Portraits from "../Portraits.ts";
 
 /** Forms with files are on the disk before anybody looks at what is in them. */
 const forms: Limits.Limit = { limit: 60, window: "1 hour" };
@@ -69,6 +70,9 @@ export const keeping = <I, A, E, R>(
   kind: Parameters<typeof withFiles>[2],
 ) => Effect.flatMap(uploadsOf(form), (uploads) => withFiles(uploads, (files) => record(form.input, files), kind));
 
+/** Nothing that somebody sent does anything when a browser shows it. */
+const harmless = { "content-security-policy": "default-src 'none'; sandbox", "x-content-type-options": "nosniff" };
+
 /** Sends a file such that no browser shows it, or takes it for something else. */
 export const download = ({ content, disposition, mediaType, size }: Effect.Success<ReturnType<typeof sending>>) =>
   HttpServerResponse.stream(content, {
@@ -77,22 +81,32 @@ export const download = ({ content, disposition, mediaType, size }: Effect.Succe
     headers: {
       "cache-control": "private, no-store",
       "content-disposition": disposition,
-      "content-security-policy": "default-src 'none'; sandbox",
-      "x-content-type-options": "nosniff",
+      ...harmless,
     },
   });
 
-/** Shows a picture. The same address always has the same one. Only the browser keeps one that not everybody may see. */
-export const picture = (
-  { content, size, type }: Effect.Success<ReturnType<typeof Pictures.sending>>,
-  isPublic: boolean,
-) =>
+/** Shows the picture that stands for somebody. The same address always has the same one, and only the browser keeps it. */
+export const portrait = ({ content, size, type }: Effect.Success<ReturnType<typeof Portraits.sending>>) =>
   HttpServerResponse.stream(content, {
     contentType: type,
     contentLength: size,
-    headers: {
-      "cache-control": `${isPublic ? "public" : "private"}, max-age=31536000, immutable`,
-      "content-security-policy": "default-src 'none'; sandbox",
-      "x-content-type-options": "nosniff",
-    },
+    headers: { ...harmless, "cache-control": "private, max-age=31536000, immutable" },
   });
+
+/**
+ * Shows a picture that texts show. Another one can take its place at the same address, so whoever has it asks each time
+ * whether it is still the same, and does not load it again if it is.
+ */
+export const picture = Effect.fnUntraced(function* ({
+  content,
+  since,
+  size,
+  type,
+}: Effect.Success<ReturnType<typeof Pictures.sending>>) {
+  const { headers } = yield* HttpServerRequest.HttpServerRequest;
+  const etag = Etag.toString({ _tag: "Strong", value: `${DateTime.toEpochMillis(since)}` });
+  const shared = { ...harmless, "cache-control": "public, no-cache", etag };
+  return String.includes(etag)(headers["if-none-match"] ?? "")
+    ? HttpServerResponse.empty({ status: 304, headers: shared })
+    : HttpServerResponse.stream(content, { contentType: type, contentLength: size, headers: shared });
+});

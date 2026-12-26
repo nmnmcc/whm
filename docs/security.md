@@ -792,8 +792,9 @@ in it. If you do not want that, take `{{password}}` out of its [text](mail.md#ch
 wsctl connects to the systems that you set up: panels, registrars, payment providers, the mail server. Others are chosen
 by someone else: [notifications](notifications.md#who-may-do-this), whose addresses staff type in freely, the servers of
 registries that a [lookup](integrations.md#domains-without-a-registrar) is sent to, the websites of hosted domains whose
-certificates wsctl reads, and whatever [plugins](plugins.md#what-a-plugin-may-use) connect to. These go to the internet
-only, and with encryption unless a registry speaks WHOIS. Notifications and plugins can also go to a network of your own
+certificates wsctl reads, the servers of [files that lie elsewhere](content.md#files-to-download), and whatever
+[plugins](plugins.md#what-a-plugin-may-use) connect to. These go to the internet
+only, and with encryption unless a registry speaks WHOIS or the address of a file has none. Notifications and plugins can also go to a network of your own
 that you open with [`WSCTL_REACHABLE_NETWORKS`](configuration.md#where-notifications-and-plugins-may-go). A server that you
 have set up is reached wherever it is, but only by its panel and only during the calls about it. The address that a connection is made to is
 checked, whether it was written as a number, found for a name, or reached by a redirect.
@@ -916,7 +917,7 @@ wsctl [asks who is there](#before-what-weighs-much), and it cannot be undone.
 | Contacts, sessions, invitations and links to sign in                                                              | Go                                                                  |                                                                |
 | Tickets with all messages and files, also those written without an account from an address that is confirmed      | Go                                                                  |                                                                |
 | [Custom fields](fields.md) of the account, its services and its tickets, passwords among them                     | Go. What was printed on an invoice stays on it                      |                                                                |
-| Mails that were sent or came in, notes, to-dos about them, files, quotes, orders and projects                     | Go                                                                  |                                                                |
+| Mails that were sent or came in, notes and to-dos about them, files, quotes, orders and projects                  | Go                                                                  |                                                                |
 | Services and domains with their passwords, transfer codes and registrants                                         | Go from wsctl only                                                  | [Nothing on servers is ended](#what-erasing-does-not-do)       |
 | By which IDs [another system](moving-in.md) knew the account and what belonged to it                              | Stay for what stays, without what the file said of it               | So that an import does not bring back who was erased           |
 | Drafts, pro forma invoices without a payment, and work that was not invoiced                                      | Go                                                                  | They were never in the books                                   |
@@ -944,7 +945,7 @@ number, and **Erase people who are in no other account** is off as well.
   panels, registrars, payment providers, tax authorities, your mail server and other programs keep, you have to delete there.
 - **It does not reach into backups.** A customer who was erased is back if you restore one from before. Choose how long
   [backups](operating.md#backups) are kept, and erase again after you had to restore one.
-- **It does not read what staff wrote elsewhere**: a note on the board, a to-do that is about nothing in wsctl, an event in the
+- **It does not read what staff wrote elsewhere**: a note or a to-do that is about nothing in wsctl, an event in the
   calendar, or a ticket of another customer. It finds what names the customer by number or by address, and not a name in a sentence. The list of blocked senders stays as
   well, as an address is there so that it stays blocked.
 - **It does not know what a plugin hides.** What a plugin has in a table that refers to the customer goes by itself. Whatever it keeps in

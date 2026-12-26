@@ -96,7 +96,7 @@ export const CustomerPayMethods = Html.component({
   queries: {
     customer: { query: GetCustomer, args: ({ props }) => ({ params: props.route.params }) },
     methods: { query: ListPayMethods, args: ({ props }) => ({ params: props.route.params }) },
-    keepers: { query: ListKeepers, args: () => ({}) },
+    keepers: { query: ListKeepers, args: ({ props }) => ({ params: props.route.params }) },
   },
 })
   .make({

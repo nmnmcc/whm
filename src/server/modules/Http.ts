@@ -3,7 +3,7 @@
  * of them end in time, no answer fills the memory, and no failure repeats an
  * address or a header, which may hold a secret.
  */
-import { Context, Effect, Exit, Function, Option, Result, Schema, Stream } from "effect";
+import { Context, Effect, Exit, Function, Option, Result, Schema, type Scope, Stream } from "effect";
 import {
   type Headers,
   HttpClient,
@@ -70,9 +70,9 @@ const codeOf = (cause: unknown): string =>
   });
 
 /** Measures a call. Of its address only the host is told, as the rest may hold a secret. */
-const observed = <R>(
-  call: Effect.Effect<Answer, ModuleError, R>,
-  _: HttpClient.HttpClient,
+const observed = <A extends Pick<Answer, "status">, R>(
+  call: Effect.Effect<A, ModuleError, R>,
+  _: unknown,
   { method, url }: HttpClientRequest.HttpClientRequest,
 ) => {
   const host = URL.parse(url)?.host ?? "";
@@ -128,6 +128,20 @@ export const exchange = Effect.fn("Http.exchange", { kind: "client" })(
   function* (client: HttpClient.HttpClient, request: HttpClientRequest.HttpClientRequest) {
     return yield* textOf(yield* client.execute(request));
   },
+  timely,
+  observed,
+);
+
+/** Sends a request and reads nothing but the status of the answer. The client lets go of the rest, however long that is. */
+export const glance = Effect.fn("Http.glance", { kind: "client" })(
+  function* (
+    client: HttpClient.HttpClient.With<HttpClientError.HttpClientError, Scope.Scope>,
+    request: HttpClientRequest.HttpClientRequest,
+  ) {
+    const { status } = yield* client.execute(request);
+    return { status };
+  },
+  Effect.scoped,
   timely,
   observed,
 );

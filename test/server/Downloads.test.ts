@@ -1,22 +1,24 @@
 import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, Effect, Predicate, Stream, Struct } from "effect";
+import { Array, DateTime, Effect, Predicate, Record, Ref, Stream, Struct } from "effect";
 
-import type { DownloadAccess, DownloadInput } from "#domain/Downloads";
-import type { CustomerId, DownloadId, ServiceId } from "#domain/Ids";
+import type * as Internet from "#demo/Internet";
+import type { DownloadAccess, DownloadFilter, DownloadInput } from "#domain/Downloads";
+import type { CustomerId, DownloadId, FormerFileId, ProductId, ServiceId } from "#domain/Ids";
 import * as Attachments from "#server/Attachments";
 import * as Categories from "#server/Categories";
 import * as Content from "#server/Content";
-import { Writer } from "#server/database/Database";
+import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Downloads from "#server/Downloads";
-import { inquiry, operation } from "#server/Operation";
-import * as Pictures from "#server/Pictures";
+import * as Health from "#server/Health";
+import { inquiry, known, operation } from "#server/Operation";
 import * as Products from "#server/Products";
 import type { Reader } from "#server/Readers";
+import { Storage } from "#server/stores/Storage";
 import * as Stores from "#server/stores/Stores";
 
-import { answerOf, as, stored, upload } from "../support/desk.ts";
+import { addAdmin, addClerk, answerOf, as, asAdmin, stored, upload } from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
 const addCategory = (values: Partial<Parameters<typeof Categories.add>[0]> = {}) =>
@@ -69,8 +71,25 @@ const seenBy = (reader: Reader) =>
     Array.flatMap(sections, ({ downloads }) => Array.map(downloads, ({ title }) => title.text)),
   );
 
-const show = (file: Attachments.Upload) =>
-  Attachments.withFiles([file], (files) => operation(Effect.forEach(files, Pictures.add)), "pictures");
+/** The titles of the files that staff find so. */
+const listed = (filter: DownloadFilter) =>
+  Effect.map(inquiry(Downloads.records(filter)), ({ entries }) => Array.map(entries, ({ title }) => title.en));
+
+const contentOf = (id: DownloadId, former?: FormerFileId) =>
+  inquiry(Downloads.sendingOwn(id, former)).pipe(
+    Effect.flatMap(({ content }) => Stream.mkString(Stream.decodeText(content))),
+  );
+
+/** What was found of each file the last time that wsctl looked. */
+const problems = Effect.map(inquiry(Downloads.records({})), ({ entries }) =>
+  Record.fromEntries(Array.map(entries, ({ checked, title }) => [title.en ?? "", checked && checked.problem])),
+);
+
+const at = (host: string) => ({ url: new URL(`https://${host}/tool.zip`) });
+const owners = (...products: ReadonlyArray<ProductId>) => ({ access: { _tag: "Owners", products } }) as const;
+
+/** What the servers of files answer from now on. */
+const play = (websites: Internet.Websites) => World.Outside.use((outside) => Ref.set(outside.websites, websites));
 
 const mark = (id: ServiceId, status: "completed" | "suspended") =>
   operation(Writer.use((writer) => writer.update(tables.services).set({ status }).where(eq(tables.services.id, id))));
@@ -188,27 +207,163 @@ layer(World.layer, { buildPerTest: true })("Downloads", (test) => {
     Effect.gen(function* () {
       const category = yield* addCategory();
       const id = yield* put(describe(category, "Tool", { url: null }));
-      const png = {
-        name: "a.png",
-        content: Stream.make(new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])),
-      };
-      yield* show(png);
       yield* put(describe(category, "Tool", { url: null }), id);
-      assert.lengthOf(yield* stored, 3);
+      yield* asked(
+        Attachments.withFiles([upload("lost.zip")], () => operation(Effect.fail("nobody wants it")), "downloads"),
+      );
+      const before = yield* stored;
       yield* World.setDay("2090-01-01");
       yield* Stores.sweep;
-      assert.lengthOf(yield* stored, 2);
+      assert.lengthOf(yield* stored, 2, "the file and the one that it took the place of");
+      assert.isAtLeast(before.length, 2);
+      yield* operation(Downloads.remove(id));
+      yield* Stores.sweep;
+      assert.lengthOf(yield* stored, 0);
+    }),
+  );
 
-      // What calls itself a picture and is none is not taken, and leaves nothing behind.
-      assert.strictEqual(yield* answerOf(show(upload("b.png", "<script>"))), "attachment_refused");
-      assert.strictEqual(yield* answerOf(show(upload("b.svg", "<svg>"))), "attachment_refused");
-      assert.lengthOf(yield* stored, 2);
-      const { entries } = yield* inquiry(Pictures.list());
-      const [picture] = entries;
-      assert.isDefined(picture);
-      assert.strictEqual((yield* inquiry(Pictures.sending(picture.id))).type, "image/png");
-      yield* operation(Pictures.remove(picture.id));
-      assert.strictEqual(yield* answerOf(inquiry(Pictures.sending(picture.id))), "NotFound");
+  test.effect("keeps a file for thirty days that another one or an address took the place of", () =>
+    Effect.gen(function* () {
+      const category = yield* addCategory();
+      const here = describe(category, "Tool", { url: null });
+      const id = yield* put(here, undefined, "first");
+      assert.deepStrictEqual((yield* inquiry(Downloads.record(id))).former, []);
+      // Another title is no other file.
+      yield* operation(Downloads.edit(id, { ...here, title: { en: "Better tool" } }));
+      assert.deepStrictEqual((yield* inquiry(Downloads.record(id))).former, []);
+
+      yield* put(here, id, "second one");
+      yield* World.setDay("2025-02-01");
+      yield* operation(Downloads.edit(id, describe(category, "Tool")));
+      const { former } = yield* inquiry(Downloads.record(id));
+      assert.deepStrictEqual(
+        Array.map(former, ({ keptUntil, name, size }) => [name, size, DateTime.formatIsoDateUtc(keptUntil)]),
+        [
+          ["tool.zip", 10, "2025-03-03"],
+          ["tool.zip", 5, "2025-02-14"],
+        ],
+      );
+      assert.deepStrictEqual(yield* Effect.forEach(former, ({ id: version }) => contentOf(id, version)), [
+        "second one",
+        "first",
+      ]);
+      assert.strictEqual(yield* answerOf(contentOf(id)), "NotFound", "it is elsewhere");
+      // A version is one of its own file alone.
+      const other = yield* put(describe(category, "Other", { url: null }));
+      for (const { id: version } of former) assert.strictEqual(yield* answerOf(contentOf(other, version)), "NotFound");
+
+      yield* World.setDay("2025-02-20");
+      const [last, first] = former;
+      assert.isDefined(last);
+      assert.isDefined(first);
+      assert.strictEqual(yield* answerOf(contentOf(id, first.id)), "NotFound");
+      assert.strictEqual(yield* World.dailyWork, 0);
+      const rows = Database.use(({ read }) => read.query.formerFiles.findMany({ columns: { id: true } }));
+      assert.deepStrictEqual(yield* rows, [{ id: last.id }]);
+    }),
+  );
+
+  test.effect("looks every day whether files can be downloaded, and says so on the overview", () =>
+    Effect.gen(function* () {
+      const category = yield* addCategory();
+      const findings = Effect.map(inquiry(Health.state), ({ findings: found }) =>
+        Array.filter(found, ({ _tag }) => _tag === "FilesUnavailable"),
+      );
+      const addresses = ["203.0.113.7"];
+      yield* play({
+        "gone.example": { addresses, shows: null, status: 404 },
+        "silent.example": { addresses: [], shows: null },
+      });
+      yield* add(category, "There", at("there.example"));
+      const gone = yield* add(category, "Gone", at("gone.example"));
+      yield* add(category, "Silent", at("silent.example"));
+      const lost = yield* put(describe(category, "Lost", { url: null }));
+      yield* put(describe(category, "Here", { url: null }));
+      const { storedAs } = yield* known(
+        Database.use(({ read }) => read.query.downloads.findFirst({ where: { id: lost } })),
+      );
+      yield* Storage.use(({ disk }) => disk.remove(storedAs ?? ""));
+      assert.deepStrictEqual(yield* findings, []);
+      assert.deepStrictEqual(yield* listed({ link: "fine" }), ["Here", "Lost"], "what was put here was there");
+
+      yield* World.setDay("2025-01-16");
+      assert.strictEqual(yield* World.dailyWork, 0);
+      const refused = { _tag: "Refused", status: 404 } as const;
+      assert.deepStrictEqual(yield* problems, {
+        There: null,
+        Gone: refused,
+        Silent: { _tag: "Silent" },
+        Lost: { _tag: "Missing" },
+        Here: null,
+      });
+      assert.deepStrictEqual(yield* findings, [{ _tag: "FilesUnavailable", files: 3 }]);
+      assert.deepStrictEqual(yield* listed({ link: "broken" }), ["Lost", "Silent", "Gone"]);
+      assert.deepStrictEqual(yield* listed({ link: "fine" }), ["Here", "There"]);
+      // All of them were asked today.
+      assert.strictEqual(yield* Downloads.checkAll, 0);
+
+      // What is the same says nothing new, and of what is elsewhere now nothing is known.
+      yield* operation(Downloads.edit(gone, describe(category, "Gone", at("gone.example"))));
+      assert.deepStrictEqual((yield* problems)["Gone"], refused);
+      yield* operation(Downloads.edit(gone, describe(category, "Gone", at("there.example"))));
+      assert.isNull((yield* inquiry(Downloads.record(gone))).checked);
+      yield* put(describe(category, "Lost", { url: null }), lost);
+      assert.deepStrictEqual(yield* findings, [{ _tag: "FilesUnavailable", files: 1 }]);
+      assert.strictEqual(yield* Downloads.checkAll, 1);
+      assert.deepStrictEqual((yield* problems)["Gone"], null);
+    }),
+  );
+
+  test.effect("says for how many services a file is, to staff who may see services", () =>
+    Effect.gen(function* () {
+      const category = yield* addCategory();
+      const productId = yield* World.addProduct({ prices: { monthly: 500 } });
+      const addonId = yield* World.addAddon(productId, 100, 0);
+      const { id: customerId } = yield* World.addCustomer("Ada");
+      const both = yield* World.running(customerId, productId);
+      const { invoice } = yield* World.order(customerId, {
+        products: [{ ...World.cartProduct(addonId), parentId: both.id }],
+      });
+      yield* World.pay(invoice, "add-on");
+      yield* World.work;
+      yield* World.running(customerId, productId);
+      const ids = yield* Effect.all({
+        product: add(category, "Product", owners(productId)),
+        addon: add(category, "Add-on", owners(addonId)),
+        either: add(category, "Either", owners(productId, addonId)),
+        everyone: add(category, "Everyone"),
+      });
+      const many = Effect.forEach(Record.values(ids), (id) =>
+        Effect.map(inquiry(Downloads.record(id)), Struct.get("services")),
+      );
+      assert.deepStrictEqual(yield* many, [2, 1, 2, null]);
+      yield* mark(both.id, "suspended");
+      assert.deepStrictEqual(yield* many, [1, 0, 1, null]);
+
+      yield* addAdmin("Ada");
+      const writer = yield* addClerk("Grace", ["content"]);
+      assert.deepStrictEqual(yield* many.pipe(asAdmin(writer)), [null, null, null, null]);
+    }),
+  );
+
+  test.effect("shows staff the files that they look for", () =>
+    Effect.gen(function* () {
+      const [help, tools] = yield* Effect.all([addCategory(), addCategory({ name: { en: "Tools" } })]);
+      yield* put(describe(help, "Manual", { url: null, access: { _tag: "Customers" } }));
+      yield* add(tools, "Mail client", { access: { _tag: "Nobody" } });
+      yield* add(tools, "Editor");
+      assert.deepStrictEqual(yield* listed({}), ["Editor", "Mail client", "Manual"]);
+      assert.deepStrictEqual(yield* listed({ access: "Nobody" }), ["Mail client"]);
+      assert.deepStrictEqual(yield* listed({ categoryId: help }), ["Manual"]);
+      assert.deepStrictEqual(yield* listed({ place: "here" }), ["Manual"]);
+      assert.deepStrictEqual(yield* listed({ place: "elsewhere" }), ["Editor", "Mail client"]);
+      // The name of a file and its address are as good as its title.
+      assert.deepStrictEqual(yield* listed({ search: "tool" }), ["Editor", "Mail client", "Manual"]);
+      assert.deepStrictEqual(yield* listed({ search: "files.example" }), ["Editor", "Mail client"]);
+      assert.deepStrictEqual(yield* inquiry(Downloads.figures), {
+        all: 3,
+        access: { Everyone: 1, Customers: 1, Owners: 0, Nobody: 1 },
+      });
     }),
   );
 });

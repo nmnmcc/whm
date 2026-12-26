@@ -1,28 +1,30 @@
 /** The ways to pay as customers see them, and payments that a way takes in another currency than the invoice. */
 import { assert, layer } from "@effect/vitest";
-import { Array, DateTime, Effect, Number, Option, Ref, Struct } from "effect";
+import { eq } from "drizzle-orm";
+import { Array, DateTime, Effect, Number, Option, Ref, Schema, Struct } from "effect";
 import { Statement } from "effect/sql";
 
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import type { CustomerId, InvoiceId } from "#domain/Ids";
 import type { Money } from "#domain/Money";
-import type { WaySettings } from "#domain/Payments";
+import { usualWay, WaySettings } from "#domain/Payments";
 import { CurrencyCode } from "#domain/Text";
 import { computer } from "#plugin/Testing";
+import * as Accounts from "#server/Accounts";
 import * as Billing from "#server/Billing";
 import * as Books from "#server/Books";
 import * as Currencies from "#server/Currencies";
-import { Database } from "#server/database/Database";
+import { Database, Writer } from "#server/database/Database";
+import * as tables from "#server/database/schema/index";
 import * as Invoices from "#server/Invoices";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Payments from "#server/Payments";
+import * as Store from "#server/Store";
 import * as Transactions from "#server/Transactions";
 import * as Ways from "#server/Ways";
 
 import * as World from "../support/world.ts";
-
-const usual: WaySettings = { name: {}, position: 0, atOrder: true, convertsTo: null };
 
 const eur = CurrencyCode.make("EUR");
 const euros = (cents: number): Money => ({ amount: Amount.Amount.make(cents), currency: { code: eur, decimals: 2 } });
@@ -42,10 +44,42 @@ const invoiced = Effect.gen(function* () {
   return { customerId, id };
 });
 
+const alsoByTransfer = Payments.saveGateway({ name: "banktransfer", enabled: true, settings: World.bankAccount });
+
+/** The ways that a customer sees on an invoice, in their order. */
+const offeredFor = (customerId: CustomerId, id: InvoiceId) =>
+  Effect.map(World.onAccount(customerId, Billing.view(id)), ({ ways }) =>
+    Array.map(ways?.gateways ?? [], Struct.get("gateway")),
+  );
+
+/** With what so much is charged by itself. */
+const chargedBy = Effect.fnUntraced(function* (customerId: CustomerId, amount: number) {
+  const charged = yield* inquiry(ofAccount(customerId)(Payments.charged));
+  const kept = yield* inquiry(ofAccount(customerId)(Payments.methods));
+  const ids = Array.map(charged(null, Amount.Amount.make(amount), null), Struct.get("id"));
+  return Array.map(
+    Array.filter(kept, ({ id }) => Array.contains(ids, id)),
+    Struct.get("gateway"),
+  );
+});
+
+/** What a customer reads before they order a plan. */
+const quoteFor = Effect.fnUntraced(function* (customerId: CustomerId) {
+  const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+  const cart = {
+    products: [World.cartProduct(plan)],
+    domains: [],
+    renewals: [],
+    renewedServices: [],
+    promotion: null,
+  };
+  return yield* Store.quote(cart, { customerId, language: "en" });
+});
+
 /** Stripe takes euros, at 0.9 for a dollar. */
 const inEuros = Effect.gen(function* () {
   yield* operation(Currencies.add({ code: eur, decimals: 2, rate: 0.9 }));
-  yield* operation(Ways.save("stripe", { ...usual, convertsTo: eur }));
+  yield* operation(Ways.save("stripe", { ...usualWay, convertsTo: eur }));
 });
 
 const paymentsOf = (customerId: CustomerId) =>
@@ -77,15 +111,19 @@ layer(World.layer, { buildPerTest: true })("Ways to pay", (test) => {
 
   test.effect("are offered in their order, under the names that the operator gave them", () =>
     Effect.gen(function* () {
-      yield* Payments.saveGateway({
-        name: "banktransfer",
-        enabled: true,
-        settings: World.bankAccount,
-      });
+      yield* alsoByTransfer;
       assert.deepStrictEqual(yield* inquiry(Payments.available), ["banktransfer", "stripe"]);
-      yield* operation(Ways.save("stripe", { ...usual, position: -1, name: { en: "Card", de: "Karte" } }));
-      assert.deepStrictEqual(yield* inquiry(Payments.available), ["stripe", "banktransfer"]);
-      const seen = yield* inquiry(Effect.flatMap(Payments.orderable, Payments.seen));
+      yield* operation(Ways.save("stripe", { ...usualWay, name: { en: "Card", de: "Karte" } }));
+      assert.deepStrictEqual(
+        yield* inquiry(Payments.available),
+        ["stripe", "banktransfer"],
+        "what is decided is first",
+      );
+      yield* operation(Ways.arrange(["banktransfer", "stripe"]));
+      assert.deepStrictEqual(yield* inquiry(Payments.available), ["banktransfer", "stripe"]);
+      // One that is not named stays behind those that are.
+      yield* operation(Ways.arrange(["stripe"]));
+      const seen = yield* inquiry(Effect.flatMap(Payments.available, Payments.seen));
       assert.deepStrictEqual(
         Array.map(seen, ({ gateway, name, pay }) => ({ gateway, name, pay: pay.de })),
         [
@@ -93,21 +131,160 @@ layer(World.layer, { buildPerTest: true })("Ways to pay", (test) => {
           { gateway: "banktransfer", name: {}, pay: "Per Überweisung bezahlen" },
         ],
       );
-      yield* operation(Ways.save("banktransfer", { ...usual, atOrder: false }));
-      assert.deepStrictEqual(yield* inquiry(Payments.orderable), ["stripe"]);
-      // An invoice can still be paid by bank transfer.
+      const { read } = yield* Database;
+      const [logged] = yield* read.query.activities.findMany({ orderBy: { id: "desc" }, limit: 1 });
+      assert.deepStrictEqual(logged?.activity, { _tag: "RecordsArranged", record: "gateway" });
+    }),
+  );
+
+  test.effect("are for orders, for invoices, or for both", () =>
+    Effect.gen(function* () {
+      yield* alsoByTransfer;
+      yield* operation(Ways.save("stripe", { ...usualWay, atInvoice: false }));
+      yield* operation(Ways.save("banktransfer", { ...usualWay, atOrder: false }));
       const { customerId, id } = yield* invoiced;
-      const { ways } = yield* World.onAccount(customerId, Billing.view(id));
-      assert.deepStrictEqual(Array.map(ways?.gateways ?? [], Struct.get("gateway")), ["stripe", "banktransfer"]);
+      const { ways } = yield* inquiry(quoteFor(customerId));
+      assert.deepStrictEqual(Array.map(ways, Struct.get("gateway")), ["stripe"]);
+      assert.deepStrictEqual(yield* offeredFor(customerId, id), ["banktransfer"]);
+      const begin = Payments.checkout({ customerId, id }, "stripe", computer);
+      World.isWith(yield* Effect.flip(begin), { _tag: "Refused", rule: "way_not_offered" });
+      // One that was chosen for an invoice pays it all the same.
+      yield* World.onAccount(customerId, Invoices.chooseWay(id, "stripe"));
+      assert.deepStrictEqual(yield* offeredFor(customerId, id), ["stripe", "banktransfer"]);
+      World.isWith(yield* begin, { _tag: "Redirect" });
     }),
   );
 
   test.effect("are written into the log when the operator changes them", () =>
     Effect.gen(function* () {
-      yield* operation(Ways.save("stripe", { ...usual, position: 3 }));
+      yield* operation(Ways.save("stripe", { ...usualWay, atRenewal: false }));
       const { read } = yield* Database;
       const [logged] = yield* read.query.activities.findMany({ orderBy: { id: "desc" }, limit: 1 });
       assert.deepStrictEqual(logged?.activity, { _tag: "RecordSaved", record: "gateway", name: "Stripe" });
+    }),
+  );
+});
+
+layer(World.layer, { buildPerTest: true })("A way that does not take the money of everybody", (test) => {
+  test.effect("is offered to some groups only, on every page and for what is kept", () =>
+    Effect.gen(function* () {
+      yield* alsoByTransfer;
+      const { id: partners } = yield* World.addGroup("Partners", {});
+      yield* operation(Ways.save("stripe", { ...usualWay, groups: [partners] }));
+      const { customerId, id } = yield* invoiced;
+      yield* World.addPayMethod(customerId);
+      const tried = inquiry(ofAccount(customerId)(Ways.tried));
+      const keepers = inquiry(ofAccount(customerId)(Payments.keepersFor("customer")));
+      assert.deepStrictEqual((yield* tried).ways, [
+        { gateway: "stripe", hindrance: "group" },
+        { gateway: "banktransfer", hindrance: null },
+      ]);
+      assert.deepStrictEqual(yield* offeredFor(customerId, id), ["banktransfer"]);
+      assert.deepStrictEqual((yield* keepers).gateways, []);
+      assert.deepStrictEqual(yield* chargedBy(customerId, 1000), []);
+      const [method] = yield* inquiry(ofAccount(customerId)(Payments.methods));
+      assert.isFalse(method?.isUsable);
+      const subject = { customerId, id };
+      const { id: kept } = yield* known(Effect.succeed(method));
+      const refused = { _tag: "Refused", rule: "way_not_offered" };
+      World.isWith(yield* Effect.flip(Payments.checkout(subject, "stripe", computer)), refused);
+      World.isWith(yield* Effect.flip(Payments.pay(subject, kept)), refused);
+      const keep = Payments.beginKeeping(customerId, "stripe", "customer");
+      World.isWith(yield* Effect.flip(keep), { _tag: "Refused", rule: "gateway_disabled" });
+
+      yield* operation(
+        Writer.use((writer) =>
+          writer.update(tables.customers).set({ groupId: partners }).where(eq(tables.customers.id, customerId)),
+        ),
+      );
+      assert.deepStrictEqual(yield* offeredFor(customerId, id), ["stripe", "banktransfer"]);
+      assert.deepStrictEqual((yield* keepers).gateways, ["stripe"]);
+      assert.deepStrictEqual(yield* chargedBy(customerId, 1000), ["stripe"]);
+      // The way would be for everybody if the group were gone.
+      const removed = yield* Effect.flip(operation(Accounts.removeGroup(partners)));
+      World.isWith(removed, { _tag: "Refused", rule: "in_use" });
+    }),
+  );
+
+  test.effect("is offered in some currencies only", () =>
+    Effect.gen(function* () {
+      yield* operation(Currencies.add({ code: eur, decimals: 2, rate: 0.9 }));
+      yield* operation(Ways.save("stripe", { ...usualWay, currencies: [eur] }));
+      const { customerId, id } = yield* invoiced;
+      assert.deepStrictEqual(yield* offeredFor(customerId, id), []);
+      const begin = Payments.checkout({ customerId, id }, "stripe", computer);
+      World.isWith(yield* Effect.flip(begin), { _tag: "Refused", rule: "gateway_currency" });
+      const { id: european } = yield* World.addCustomer("Miriam", { currency: eur });
+      const { customer, ...tried } = yield* inquiry(ofAccount(european)(Ways.tried));
+      assert.deepStrictEqual(customer, { id: european, name: "Miriam" });
+      assert.deepStrictEqual(tried, { currency: eur, ways: [{ gateway: "stripe", hindrance: null }] });
+      World.isWith(yield* Effect.flip(operation(Currencies.remove(eur))), { _tag: "Refused", rule: "in_use" });
+    }),
+  );
+
+  test.effect("takes amounts between two limits, at the rate of the moment, also from what is kept", () =>
+    Effect.gen(function* () {
+      yield* operation(Currencies.add({ code: eur, decimals: 2, rate: 0.9 }));
+      const limits = { minimum: Amount.Positive.make(1000), maximum: Amount.Positive.make(2000) };
+      yield* operation(Ways.save("stripe", { ...usualWay, ...limits }));
+      const taking = Effect.fnUntraced(function* (currency: CurrencyCode, amount: number) {
+        const payer = { currency, groupId: null };
+        const ways = Ways.taking(yield* inquiry(Ways.inUse), payer, Amount.Amount.make(amount));
+        return Array.isReadonlyArrayNonEmpty(ways);
+      });
+      const inDollars = yield* Effect.forEach([999, 1000, 2000, 2001, 0], (amount) => taking(World.usd, amount));
+      assert.deepStrictEqual(inDollars, [false, true, true, false, true], "an unknown amount is no reason against it");
+      const inOthers = yield* Effect.forEach([899, 900, 1800, 1801], (amount) => taking(eur, amount));
+      assert.deepStrictEqual(inOthers, [false, true, true, false]);
+
+      const { customerId, id } = yield* invoiced;
+      yield* World.addPayMethod(customerId);
+      assert.deepStrictEqual(yield* offeredFor(customerId, id), ["stripe"]);
+      assert.deepStrictEqual(yield* chargedBy(customerId, 1000), ["stripe"]);
+      assert.deepStrictEqual(yield* chargedBy(customerId, 2001), []);
+      yield* operation(Ways.save("stripe", { ...usualWay, minimum: Amount.Positive.make(1001) }));
+      assert.deepStrictEqual(yield* offeredFor(customerId, id), []);
+      const begin = Payments.checkout({ customerId, id }, "stripe", computer);
+      World.isWith(yield* Effect.flip(begin), { _tag: "Refused", rule: "way_not_offered" });
+
+      // The limits stay what they are worth when the operator thinks in another currency.
+      yield* operation(Ways.save("stripe", { ...usualWay, ...limits }));
+      yield* operation(Currencies.makeStandard(eur));
+      World.isWith(yield* Ways.of("stripe"), { minimum: 900, maximum: 1800 });
+    }),
+  );
+
+  test.effect("has no maximum below its minimum", () =>
+    Effect.gen(function* () {
+      const decode = Schema.decodeUnknownEffect(WaySettings);
+      yield* decode({ ...usualWay, minimum: 5, maximum: 5 });
+      const wrong = yield* Effect.flip(decode({ ...usualWay, minimum: 5, maximum: 4 }));
+      assert.include(wrong.message, "a maximum that is not less than the minimum");
+    }),
+  );
+
+  test.effect("binds nobody whom the operator holds to the way that was chosen", () =>
+    Effect.gen(function* () {
+      yield* alsoByTransfer;
+      yield* World.setRules({ gatewayChoice: false });
+      const { customerId, id } = yield* invoiced;
+      yield* World.onAccount(customerId, Invoices.chooseWay(id, "stripe"));
+      assert.deepStrictEqual(yield* offeredFor(customerId, id), ["stripe"]);
+      yield* operation(Ways.save("stripe", { ...usualWay, minimum: Amount.Positive.make(5000) }));
+      assert.deepStrictEqual(yield* offeredFor(customerId, id), ["banktransfer"]);
+    }),
+  );
+
+  test.effect("keeps what was left with it for payments by hand if it does not charge by itself", () =>
+    Effect.gen(function* () {
+      const { customerId, id } = yield* invoiced;
+      yield* World.addPayMethod(customerId);
+      yield* operation(Ways.save("stripe", { ...usualWay, atRenewal: false }));
+      assert.deepStrictEqual(yield* chargedBy(customerId, 1000), []);
+      const [method] = yield* inquiry(ofAccount(customerId)(Payments.methods));
+      const { id: kept, isUsable } = yield* known(Effect.succeed(method));
+      assert.isTrue(isUsable);
+      assert.isTrue(yield* Payments.pay({ customerId, id }, kept));
     }),
   );
 });

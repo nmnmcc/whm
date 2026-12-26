@@ -22,7 +22,7 @@ import { ActorKind } from "#domain/Actor";
 import { ArticleSource, ArticleText } from "#domain/ArticleTexts";
 import { FieldSetting } from "#domain/Automation";
 import type { NewsReaders } from "#domain/Content";
-import type { DownloadAccess } from "#domain/Downloads";
+import { type DownloadAccess, DownloadProblem } from "#domain/Downloads";
 import { Unsent } from "#domain/Drafts";
 import { FeeState, FeeTerms } from "#domain/Fees";
 import type {
@@ -38,6 +38,7 @@ import type {
   CustomerId,
   DepartmentId,
   DownloadId,
+  FormerFileId,
   FieldId,
   InvoiceId,
   IssueUpdateId,
@@ -471,6 +472,10 @@ export const ticketReplies = snakeCase.table(
     check("ticket_replies_internal", sql`not ${t.internal} or ${t.author} = 'staff'`),
     check("ticket_replies_held", sql`not ${t.held} or (${t.author} = 'guest' and ${t.sender} is not null)`),
     check("ticket_replies_useful", sql`${t.isUseful} is null or ${t.author} = 'staff'`),
+    // Few of very many show one, and all of those are asked for whenever somebody looks at the pictures.
+    index("ticket_replies_with_pictures")
+      .on(t.id)
+      .where(sql`${t.message} like '%](pictures/%'`),
   ],
 );
 
@@ -936,6 +941,9 @@ export const downloads = snakeCase.table(
     size: bigint({ mode: "number" }),
     storedAs: text(),
     storeId: storeOf(),
+    /** When wsctl last looked whether it can be downloaded, and why it could not. */
+    checkedAt: instant(),
+    problem: json(DownloadProblem),
     downloads: bigint({ mode: "number" }).notNull().default(0),
     updatedAt: instant()
       .notNull()
@@ -949,6 +957,7 @@ export const downloads = snakeCase.table(
     check("downloads_place", sql`num_nonnulls(${t.url}, ${t.storedAs}) = 1`),
     check("downloads_file", sql`num_nonnulls(${t.name}, ${t.size}, ${t.storedAs}) in (0, 3)`),
     check("downloads_store", sql`${t.storeId} is null or ${t.storedAs} is not null`),
+    check("downloads_problem", sql`${t.problem} is null or ${t.checkedAt} is not null`),
   ],
 );
 
@@ -968,6 +977,24 @@ export const downloadProducts = snakeCase.table(
   (t) => [primaryKey({ columns: [t.downloadId, t.productId] }), index().on(t.productId)],
 );
 
+/** Files that others took the place of. They are kept for some time, as the new one may not be what it should be. */
+export const formerFiles = snakeCase.table(
+  "former_files",
+  {
+    id: id<FormerFileId>(),
+    downloadId: uuid()
+      .$type<DownloadId>()
+      .notNull()
+      .references(() => downloads.id, { onDelete: "cascade" }),
+    name: text().notNull(),
+    size: bigint({ mode: "number" }).notNull(),
+    storedAs: text().notNull(),
+    storeId: storeOf(),
+    keptUntil: instant().notNull(),
+  },
+  (t) => [index().on(t.downloadId), unique().on(t.storedAs), index().on(t.storeId)],
+);
+
 /** Pictures that texts of the operator show. */
 export const pictures = snakeCase.table(
   "pictures",
@@ -975,10 +1002,17 @@ export const pictures = snakeCase.table(
     id: id<PictureId>(),
     name: text().notNull(),
     type: text().$type<PictureType>().notNull(),
+    /** In pixels, as it is looked at. */
+    width: integer().notNull(),
+    height: integer().notNull(),
     size: bigint({ mode: "number" }).notNull(),
     storedAs: text().notNull(),
     storeId: storeOf(),
     createdAt: instant()
+      .notNull()
+      .default(sql`now()`),
+    /** Since when it is this file. Another one can take its place at the same address. */
+    since: instant()
       .notNull()
       .default(sql`now()`),
   },

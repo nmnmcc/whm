@@ -75,6 +75,7 @@ import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as DomainExtras from "./DomainExtras.ts";
 import * as Domains from "./Domains.ts";
+import * as Downloads from "./Downloads.ts";
 import * as Erasure from "./Erasure.ts";
 import * as ExtensionPrices from "./ExtensionPrices.ts";
 import * as Failures from "./Failures.ts";
@@ -536,7 +537,7 @@ const charges = part({
   find: Effect.gen(function* () {
     const { read } = yield* Database;
     const { settings, today } = yield* Office;
-    const keepers = yield* Payments.keepers;
+    const keepers = yield* Payments.renewers;
     const kept = { customer: { payMethods: true, chargeExempt: false } };
     const invoices = yield* read.query.invoices.findMany({
       columns: {
@@ -1138,6 +1139,7 @@ const outdated = Effect.gen(function* () {
     digestEntries,
     domainFindings: findings,
     fieldValues,
+    formerFiles,
     formerSettings,
     incomingMails,
     keptCalls,
@@ -1177,6 +1179,8 @@ const outdated = Effect.gen(function* () {
     [authorizationCodes, lt(authorizationCodes.expiresAt, now)],
     [accessTokens, lt(accessTokens.expiresAt, now)],
     [formerSettings, lt(formerSettings.until, now)],
+    // What nothing names any more is removed from its store afterwards.
+    [formerFiles, lt(formerFiles.keptUntil, now)],
     [postponements, lte(postponements.until, today)],
     [leases, lt(leases.until, sql`now()`)],
     // A payment that began on the last day may take some weeks, and its receipt goes where the link says.
@@ -1268,6 +1272,8 @@ const backups = atOnce({
 
 const connectionTests = atOnce({ due: Effect.map(Connections.testable, onlyCounted), act: Connections.testAll });
 
+const fileChecks = atOnce({ due: Effect.map(Downloads.checkable, onlyCounted), act: Downloads.checkAll });
+
 /** What each task does. They are done in the order of `DailyTask`. */
 const parts = {
   tax_rates: taxRates,
@@ -1305,6 +1311,7 @@ const parts = {
   usage,
   compare: comparisons,
   test: connectionTests,
+  check_files: fileChecks,
   announce_work: workAhead,
   follow_up: followUps,
   affiliate_month: affiliateMonths,

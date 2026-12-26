@@ -81,6 +81,7 @@ export const SetupLive = HttpApiBuilder.group(Api, "setup", (handlers) =>
 
     gateways: () => inquiry(Modules.gatewayList),
     ways: () => inquiry(Ways.list),
+    arrangeWays: ({ payload }) => operation(Ways.arrange(payload)),
     saveWay: ({ params, payload }) => operation(Ways.save(params.gateway, payload)),
     panels: () => inquiry(Modules.panelList),
     registrars: () => inquiry(Modules.registrarList),

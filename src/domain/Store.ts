@@ -27,6 +27,7 @@ import { UsageOffer } from "./Metering.ts";
 import { Currency } from "./Money.ts";
 import { Range } from "./Options.ts";
 import { OwnWords } from "./OwnWords.ts";
+import { WayToPay } from "./Payments.ts";
 import { PromotionCode } from "./Promotions.ts";
 import { Rate } from "./Rate.ts";
 import { SearchTextsView } from "./SearchTexts.ts";
@@ -402,5 +403,7 @@ export const CartQuote = Schema.Struct({
   total: Amount,
   later: Schema.Array(Returning),
   year: FirstYear,
+  /** The ways in which whoever orders can pay for it, in their order. */
+  ways: Schema.Array(WayToPay),
 });
 export type CartQuote = typeof CartQuote.Type;

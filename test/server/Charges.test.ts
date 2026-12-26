@@ -399,10 +399,10 @@ layer(World.layer, { buildPerTest: true })("The provider of an invoice", (test) 
       yield* World.setRules({ gatewayChoice: false });
       assert.deepStrictEqual(yield* waysOf, ["banktransfer"]);
       const refusal = yield* Effect.flip(Payments.checkout(subject, "stripe", computer));
-      assert.deepInclude(refusal, { _tag: "Refused", rule: "gateway_not_chosen" });
+      assert.deepInclude(refusal, { _tag: "Refused", rule: "way_not_offered" });
       yield* World.addPayMethod(customerId);
       const method = yield* firstMethodOf(customerId);
-      assert.deepInclude(yield* Effect.flip(Payments.pay(subject, method.id)), { rule: "gateway_not_chosen" });
+      assert.deepInclude(yield* Effect.flip(Payments.pay(subject, method.id)), { rule: "way_not_offered" });
 
       yield* transfer(false);
       assert.deepStrictEqual(yield* waysOf, ["stripe"]);

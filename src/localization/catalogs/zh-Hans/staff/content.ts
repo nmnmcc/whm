@@ -1,4 +1,7 @@
+import { pluralOf } from "../../../Plural.ts";
 import type { StaffTexts } from "../../en/staff/index.ts";
+
+const plural = pluralOf("zh-Hans");
 
 export const content: StaffTexts["content"] = {
   announcements: {
@@ -82,15 +85,50 @@ export const content: StaffTexts["content"] = {
     elsewhere: "外部",
     url: "外部网址",
     downloads: "下载次数",
-    replace: "替换当前文件",
+    replace: (days) => `旧文件保留 ${days} 天`,
+    services: (count) => plural(count, { other: `${count.text} 项服务` }),
+    add: "上传文件",
+    edit: "编辑文件",
+    place: "存放",
+    here: "已上传",
+    link: "链接",
+    fine: "正常",
+    broken: "失效",
+    silent: "无响应",
+    missing: "文件缺失",
+    versions: "版本",
+    keptUntil: "保留至",
   },
   pictures: {
-    add: "添加图片",
-    picture: "图片",
-    mark: "Markdown",
+    add: "上传图片",
     size: "大小",
     added: "添加时间",
     consequence: "正文中只保留名称；无法撤销",
+    edit: "编辑图片",
+    replace: "替换",
+    replaceTitle: "替换图片",
+    name: "名称",
+    nameHint: "替代文本，已有正文中不变",
+    format: "格式",
+    use: "使用处",
+    unused: "未使用",
+    facts: (type, width, height, size) => `${type}，${width} × ${height}，${size}`,
+    removeMany: (count) => plural(count, { other: `删除 ${count.text} 张图片` }),
+    uses: {
+      article: (count) => plural(count, { other: `${count.text} 篇文章` }),
+      announcement: (count) => plural(count, { other: `${count.text} 条新闻` }),
+      network_issue: (count) => plural(count, { other: `${count.text} 个网络事件` }),
+      product: (count) => plural(count, { other: `${count.text} 个产品` }),
+      mail: (count) => plural(count, { other: `${count.text} 份邮件文本` }),
+      ready_text: (count) => plural(count, { other: `${count.text} 条预设回复` }),
+      quote: (count) => plural(count, { other: `${count.text} 份报价单` }),
+      ticket: (count) => plural(count, { other: `${count.text} 个工单` }),
+      ticket_rule: (count) => plural(count, { other: `${count.text} 条工单规则` }),
+      project: (count) => plural(count, { other: `${count.text} 个项目` }),
+      customer: (count) => plural(count, { other: `${count.text} 位客户的备注` }),
+      note: (count) => plural(count, { other: `${count.text} 条便笺` }),
+      settings: (count) => plural(count, { other: `${count.text} 项设置` }),
+    },
   },
   networkIssues: {
     edit: "编辑事件",

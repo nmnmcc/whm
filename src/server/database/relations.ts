@@ -76,12 +76,8 @@ export const relations = defineRelations(schema, (r) => ({
     steps: r.many.todoSteps(),
   },
   todoSteps: { todo: r.one.todos({ from: r.todoSteps.todoId, to: r.todos.id, optional: false }) },
-  boardNotes: {
-    author: r.one.admins({ from: r.boardNotes.authorId, to: r.admins.id }),
-    roles: r.many.boardNoteRoles(),
-  },
-  boardNoteRoles: {
-    note: r.one.boardNotes({ from: r.boardNoteRoles.noteId, to: r.boardNotes.id, optional: false }),
+  staffNoteVersions: {
+    editor: r.one.admins({ from: r.staffNoteVersions.editorId, to: r.admins.id, optional: false }),
   },
   savedViews: { watches: r.many.viewWatches() },
   viewWatches: { view: r.one.savedViews({ from: r.viewWatches.viewId, to: r.savedViews.id, optional: false }) },
@@ -222,6 +218,9 @@ export const relations = defineRelations(schema, (r) => ({
       to: r.customerGroups.id.through(r.promotionGroups.groupId),
     }),
   },
+  ways: { currencies: r.many.wayCurrencies(), groups: r.many.wayGroups() },
+  wayCurrencies: { way: r.one.ways({ from: r.wayCurrencies.gateway, to: r.ways.gateway }) },
+  wayGroups: { way: r.one.ways({ from: r.wayGroups.gateway, to: r.ways.gateway }) },
   users: {
     owned: r.many.customers(),
     contacts: r.many.contacts(),
@@ -229,10 +228,14 @@ export const relations = defineRelations(schema, (r) => ({
     identities: r.many.identities(),
   },
   downloads: {
+    former: r.many.formerFiles(),
     products: r.many.products({
       from: r.downloads.id.through(r.downloadProducts.downloadId),
       to: r.products.id.through(r.downloadProducts.productId),
     }),
+  },
+  formerFiles: {
+    download: r.one.downloads({ from: r.formerFiles.downloadId, to: r.downloads.id }),
   },
   mailTemplates: {
     files: r.many.templateFiles(),

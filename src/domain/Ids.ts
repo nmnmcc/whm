@@ -33,8 +33,10 @@ export type SessionId = typeof SessionId.Type;
 export const BlockId = id().pipe(Schema.brand("BlockId"));
 export type BlockId = typeof BlockId.Type;
 
-export const BoardNoteId = id().pipe(Schema.brand("BoardNoteId"));
-export type BoardNoteId = typeof BoardNoteId.Type;
+export const StaffNoteId = id().pipe(Schema.brand("StaffNoteId"));
+export type StaffNoteId = typeof StaffNoteId.Type;
+export const StaffNoteVersionId = id().pipe(Schema.brand("StaffNoteVersionId"));
+export type StaffNoteVersionId = typeof StaffNoteVersionId.Type;
 
 export const CalendarEventId = id().pipe(Schema.brand("CalendarEventId"));
 export type CalendarEventId = typeof CalendarEventId.Type;
@@ -112,6 +114,9 @@ export type DomainExtraId = typeof DomainExtraId.Type;
 
 export const DownloadId = id().pipe(Schema.brand("DownloadId"));
 export type DownloadId = typeof DownloadId.Type;
+/** The ID of a file that another one took the place of. */
+export const FormerFileId = id().pipe(Schema.brand("FormerFileId"));
+export type FormerFileId = typeof FormerFileId.Type;
 
 export const EmailLogId = id().pipe(Schema.brand("EmailLogId"));
 export type EmailLogId = typeof EmailLogId.Type;

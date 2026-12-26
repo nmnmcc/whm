@@ -1,4 +1,6 @@
-import type { Count } from "../../../Plural.ts";
+import { type Count, pluralOf } from "../../../Plural.ts";
+
+const plural = pluralOf("en");
 
 /** What the staff plan and note down among themselves. */
 export const planning = {
@@ -71,26 +73,39 @@ export const planning = {
     question: (title: string) => `Delete “${title}”`,
     consequence: "Gone for everyone",
   },
-  board: {
+  notes: {
     edit: "Edit note",
     title: "Title",
     text: "Text",
-    hue: "Colour",
-    plain: "None",
-    readers: "Readers",
-    readersHint: "None: everyone",
-    editors: "Editors",
-    editorsHint: "None: all readers",
+    textHint: (most: string) => `Markdown, at most ${most} characters`,
+    author: "Author",
+    changed: "Updated",
+    readers: "Readable by",
+    reader: { Self: "Author only", Role: "One role", Everyone: "All staff" },
+    role: "Role",
+    editors: "Editable by",
+    readersChange: "Editable by its readers",
+    pinned: "Pinned to the top",
+    isPinned: "Pinned",
+    pin: "Pin",
+    unpin: "Unpin",
+    about: "About",
+    boxes: "To do",
+    shared: "Shared",
+    search: "Title, text",
     none: "No notes",
-    by: (name: string) => `By ${name}`,
-    question: (title: string) => `Delete “${title}”`,
-    consequence: "Gone for everyone",
-  },
-  notebook: {
-    text: "Notes",
-    of: (name: string) => `Notebook of ${name}`,
-    empty: "No notes",
+    toTodo: (what: string) => `New to-do: ${what}`,
+    versions: "Versions",
+    older: "Older",
     saved: "Saved",
-    read: "Notebook",
+    editor: "Staff",
+    open: "Open",
+    compare: "Compare",
+    versionOf: (when: string) => `Version of ${when}`,
+    restore: "Restore",
+    question: (title: string) => `Delete “${title}”`,
+    removal: ({ text, ...count }: Count) =>
+      plural({ text, ...count }, { one: `Delete ${text} note`, other: `Delete ${text} notes` }),
+    consequence: "Gone for everyone, with all versions",
   },
 };

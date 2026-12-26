@@ -60,7 +60,7 @@ export const Todos = Html.component({
     todos: {
       query: ListTodos,
       args: ({ props: { route } }) => {
-        const { assignee, ...filter } = Struct.omit(route.search, ["about", "edit", "of"]);
+        const { assignee, ...filter } = Struct.omit(route.search, ["about", "edit", "of", "title"]);
         return { query: { ...filter, ...whoseOf(assignee) } };
       },
     },
@@ -72,7 +72,9 @@ export const Todos = Html.component({
     update: {
       Added: ($) =>
         $.run(
-          address.push({ search: Struct.omit($.props.route.search, ["about", "edit", "of"]) }).pipe(Command.asNoop),
+          address
+            .push({ search: Struct.omit($.props.route.search, ["about", "edit", "of", "title"]) })
+            .pipe(Command.asNoop),
         ),
     },
     view: (h) => {
@@ -80,7 +82,7 @@ export const Todos = Html.component({
       const { route } = h.props;
       const { planning, titles } = texts;
       const { todos: own } = planning;
-      const { about, before, edit, of, ...filter } = route.search;
+      const { about, before, edit, of, title: what = "", ...filter } = route.search;
       const colleagues = Option.getOrElse(AsyncResult.value(h.queries.colleagues), () => []);
       const related = { _tag: of, id: about };
 
@@ -172,7 +174,7 @@ export const Todos = Html.component({
                           props: {
                             subject: null,
                             initial: {
-                              title: "",
+                              title: what,
                               text: "",
                               dueOn: null,
                               // Whoever writes something down mostly does it themselves.

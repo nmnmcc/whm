@@ -41,15 +41,16 @@ Once a day, from the **Hour of the daily tasks** on, wsctl does this, in this or
     **Settings → Automation** is on,
 29. compares the [accounts of each server](first-steps.md#customers-you-already-have) with the services here, if its panel can list them,
 30. [tests the connections](integrations.md#whether-a-connection-works) that are on,
-31. tells of [planned work](content.md#mails-about-the-network) that begins in seven days or tomorrow,
-32. sends the [follow-ups](mail.md#follow-ups) that are due,
-33. tells [affiliates](billing.md#affiliates) once a month what the last one has brought,
-34. deletes old entries of the log of calls, old deliveries of notifications, old sessions, the mails that came in long
+31. looks whether the [files to download](content.md#files-to-download) are where they should be,
+32. tells of [planned work](content.md#mails-about-the-network) that begins in seven days or tomorrow,
+33. sends the [follow-ups](mail.md#follow-ups) that are due,
+34. tells [affiliates](billing.md#affiliates) once a month what the last one has brought,
+35. deletes old entries of the log of calls, old deliveries of notifications, old sessions, the mails that came in long
     ago, and what you have set an age for,
-35. [erases](security.md#erasing-a-customer) inactive and closed accounts in which nobody has paid for long, if you have set that,
-36. removes files that belong to nothing, in every [bucket](#where-files-are-kept) as well,
-37. takes up moves of files that stopped,
-38. makes a [backup](#backups-by-wsctl), if you have set where they go.
+36. [erases](security.md#erasing-a-customer) inactive and closed accounts in which nobody has paid for long, if you have set that,
+37. removes files that belong to nothing, in every [bucket](#where-files-are-kept) as well,
+38. takes up moves of files that stopped,
+39. makes a [backup](#backups-by-wsctl), if you have set where they go.
 
 There is no cron job to set up. Every process looks once a minute whether the hour has come, and the work is still done
 only once. In the same way it orders the questions to registrars about domains whose turn it is, at any hour. If wsctl
@@ -330,9 +331,22 @@ The other pages of **Workbench** are for the staff themselves. Everyone who can 
   and domains whose next period begins then. Whoever may not see services does not see these. An event takes a day or several,
   with times or without, and can come again from every day to every year. What begins on the 31st begins on the last day of a
   shorter month. The times are on the clocks of the operator, and all staff see and change the same events.
-- **Board** has notes for everyone, or for the roles that you choose. Whoever wrote a note, and whoever may do everything,
-  can always change it.
-- **Notebook** belongs to one person. Those who may do everything can read it too, in **Settings → Administrators**.
+- **[Notes](#notes)** are what you write down for yourself, for a role or for everyone.
+
+### Notes
+
+**New note** in **Workbench → Notes** takes a title and a text in Markdown, with lists and tables. Under **Readable by** you
+choose who reads it: only you, one role, or all staff. With **Editable by its readers** they can change it as well. Whoever wrote a note, and
+whoever may do everything, can always read and change it. Notes that a colleague wrote for themselves are in nobody else's list:
+those who may do everything find them by that colleague's name under **Author**. The log says nothing of them.
+
+- **About** names a customer, a service, a server or another record. The note is then on the page of that record too, for all who
+  may read the note. The menus of customers, services and tickets have **New note** as well, which fills this in.
+- A line that begins with `- [ ]` has a box. You tick it where you read the note, and the list says how many are ticked. The arrow
+  beside such a line makes a [to-do](#to-dos) of it.
+- **Pin** puts a note before all others.
+- Each time that the title or the text is saved, a version is kept, with its time and who saved it. **Compare** shows what it changed, and
+  **Restore** puts what it said into the form. To tick a box makes no version.
 
 ## Watching it
 

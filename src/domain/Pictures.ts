@@ -6,18 +6,74 @@ import { Array, Option, Schema, String } from "effect";
 import { Hex } from "effect/encoding";
 
 import { PictureId } from "./Ids.ts";
+import { ordering } from "./Page.ts";
+import { Line, OptionalLine } from "./Text.ts";
 
 export const PictureType = Schema.Literals(["image/gif", "image/jpeg", "image/png", "image/webp"]);
 export type PictureType = typeof PictureType.Type;
 
+/** What has texts with pictures in them. Drafts count as what they are drafts of. */
+export const PictureUse = Schema.Literals([
+  "article",
+  "announcement",
+  "network_issue",
+  "product",
+  "mail",
+  "ready_text",
+  "quote",
+  "ticket",
+  "ticket_rule",
+  "project",
+  "customer",
+  "note",
+  "settings",
+]);
+export type PictureUse = typeof PictureUse.Type;
+
 /** A picture that texts can show. */
 export const PictureView = Schema.Struct({
   id: PictureId,
+  /** What people hear who cannot see it. */
   name: Schema.String,
+  type: PictureType,
+  /** In pixels, as it is looked at. */
+  width: Schema.Int,
+  height: Schema.Int,
   size: Schema.Int,
   createdAt: Schema.DateTimeUtc,
+  /** Since when it is this file, and not one that this has taken the place of. */
+  since: Schema.DateTimeUtc,
+  /** How many of each kind have it in their texts, without those that have none. */
+  uses: Schema.Array(Schema.Struct({ of: PictureUse, count: Schema.Int })),
 });
 export type PictureView = typeof PictureView.Type;
+
+/** What of a picture staff can change. In texts that show it already, the name stays as it was. */
+export const PictureInput = Schema.Struct({ name: Line });
+export type PictureInput = typeof PictureInput.Type;
+
+/** By when it was added, by its name, or by its size. The newest comes first. */
+export const PictureOrder = ordering({
+  traits: { added: "age", name: "text", size: "number" },
+  usual: { by: "added", isDescending: true },
+});
+
+export const PictureFilter = Schema.Struct({
+  /** Words in its name. */
+  search: Schema.optionalKey(OptionalLine),
+  /** Only those in the texts of such things, or only those in no text. */
+  use: Schema.optionalKey(Schema.Literals([...PictureUse.literals, "none"])),
+  type: Schema.optionalKey(PictureType),
+  ...PictureOrder.fields,
+});
+export type PictureFilter = typeof PictureFilter.Type;
+
+export const PictureFigures = Schema.Struct({
+  all: Schema.Int,
+  /** How many are in no text. */
+  unused: Schema.Int,
+});
+export type PictureFigures = typeof PictureFigures.Type;
 
 const id = "[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}";
 

@@ -252,6 +252,8 @@ layer(services, {
       yield* asked(() => field("account.address.country").selectOption("BE"));
       yield* settled(page);
       assert.deepStrictEqual(yield* Effect.forEach(["company", "address.lines"], holds), ["Camille Cuisine SARL", ""]);
+      // What is still on its way would be asked of a browser that is closed.
+      yield* asked(() => page.unrouteAll({ behavior: "wait" }));
     }).pipe(Effect.scoped),
   );
 

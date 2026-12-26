@@ -45,6 +45,7 @@ import type {
   CorrectionId,
   CreditEntryId,
   CustomerFileId,
+  CustomerGroupId,
   CustomerId,
   DisputeId,
   DomainExtraId,
@@ -118,7 +119,7 @@ import {
 import type { Placed, PlacedRegistrant } from "../../Places.ts";
 import { bytes, day, id, instant, json } from "../columns.ts";
 import { searchable } from "../Search.ts";
-import { currencies, cycle, metric, products, promotions, servers, setup, tlds } from "./catalog.ts";
+import { currencies, customerGroups, cycle, metric, products, promotions, servers, setup, tlds } from "./catalog.ts";
 import { actorKind, contacts, customers, users } from "./customers.ts";
 import { gateways, registrars } from "./drivers.ts";
 import { admins, documentKind, storeOf } from "./system.ts";
@@ -1205,21 +1206,64 @@ export const transactions = snakeCase.table(
   ],
 );
 
-/** How customers see a way to pay, and in which currency it takes what they owe in another one. */
-export const ways = snakeCase.table("ways", {
-  gateway: text()
-    .$type<GatewayName>()
-    .primaryKey()
-    .references(() => gateways.name),
-  /** The name that customers read instead of the usual one, in each language that has one. */
-  name: json(TranslatedNotes).notNull().default({}),
-  position: integer().notNull().default(0),
-  /** Whether it is offered when someone orders. Invoices can be paid with it all the same. */
-  atOrder: boolean().notNull().default(true),
-  convertsTo: text()
-    .$type<CurrencyCode>()
-    .references(() => currencies.code),
-});
+/** How customers see a way to pay, for what they can use it, and in which currency it takes what they owe in another one. */
+export const ways = snakeCase.table(
+  "ways",
+  {
+    gateway: text()
+      .$type<GatewayName>()
+      .primaryKey()
+      .references(() => gateways.name),
+    /** The name that customers read instead of the usual one, in each language that has one. */
+    name: json(TranslatedNotes).notNull().default({}),
+    position: integer().notNull(),
+    /** Whether it is offered when someone orders. */
+    atOrder: boolean().notNull().default(true),
+    /** Whether it is offered for every invoice. If not, it is only for those for which it was chosen. */
+    atInvoice: boolean().notNull().default(true),
+    /** Whether what is kept with it is charged by itself. */
+    atRenewal: boolean().notNull().default(true),
+    convertsTo: text()
+      .$type<CurrencyCode>()
+      .references(() => currencies.code),
+    /** The least and the most that it takes, in the default currency. */
+    minimum: bigint({ mode: "number" }).$type<Amount.Amount>(),
+    maximum: bigint({ mode: "number" }).$type<Amount.Amount>(),
+  },
+  (t) => [check("ways_range", sql`${t.minimum} > 0 and ${t.maximum} >= coalesce(${t.minimum}, 1)`)],
+);
+
+/** The currencies of the invoices that a way takes; none means any. One is not deleted as long as a way is for it. */
+export const wayCurrencies = snakeCase.table(
+  "way_currencies",
+  {
+    gateway: text()
+      .$type<GatewayName>()
+      .notNull()
+      .references(() => ways.gateway, { onDelete: "cascade" }),
+    currency: text()
+      .$type<CurrencyCode>()
+      .notNull()
+      .references(() => currencies.code),
+  },
+  (t) => [primaryKey({ columns: [t.gateway, t.currency] })],
+);
+
+/** The groups of customers that a way is for; none means all. A group is not deleted as long as one is for it. */
+export const wayGroups = snakeCase.table(
+  "way_groups",
+  {
+    gateway: text()
+      .$type<GatewayName>()
+      .notNull()
+      .references(() => ways.gateway, { onDelete: "cascade" }),
+    groupId: uuid()
+      .$type<CustomerGroupId>()
+      .notNull()
+      .references(() => customerGroups.id),
+  },
+  (t) => [primaryKey({ columns: [t.gateway, t.groupId] })],
+);
 
 /**
  * What paying in another currency would settle, at the rate of the moment when

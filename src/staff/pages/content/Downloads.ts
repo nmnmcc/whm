@@ -1,31 +1,52 @@
-/** The files that customers can have, for those who offer them. */
-import { Array, Option, Schema } from "effect";
+/** The files that customers can have, for those who offer them, with whether they can be downloaded. */
+import { Array, Option, Schema, String, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Component } from "effect/ui";
+import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { Heading } from "#components/Editing";
-import { Filter, FilterChoice } from "#components/Filter";
+import { Filter, FilterChoice, FilterText } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
+import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
-import { Moment, Pager } from "#components/Show";
+import { Head } from "#components/Record";
+import { Breaking, Moment, Pager, Status } from "#components/Show";
 import { nextOf, Table } from "#components/Table";
+import { Views } from "#components/Views";
 import { Words } from "#components/Words";
-import type { DownloadAccess } from "#domain/Downloads";
+import { DownloadAccess, DownloadProblem, type DownloadRecord } from "#domain/Downloads";
 
+import { queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
+import { stateViews } from "../../States.ts";
 import { Texts } from "../../Texts.ts";
+import { Visit } from "../../Visit.ts";
+import { ListProducts } from "../catalog/Parts.ts";
+import { DownloadForms } from "./DownloadForms.ts";
 import { choicesOf, ListCategories, ListDownloads, placesOf } from "./Sections.ts";
+
+class GetFigures extends UiHttpApi.QueryService<GetFigures>()("staff/GetDownloadFigures", {
+  ...queries,
+  group: "staffContent",
+  endpoint: "downloadFigures",
+}) {}
+
+/** An address as people read it, without what is the same for all. */
+const plain = ({ host, pathname }: URL): string => `${host}${String.replace(/\/$/u, "")(pathname)}`;
 
 export const Downloads = Html.component({
   name: "Downloads",
   props: Schema.Struct({ route: StaffRoute.subset(["Downloads"]) }),
   model: Schema.Null,
   message: Schema.Never,
-  reads: { words: Words, texts: Texts },
+  reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
-    downloads: { query: ListDownloads, args: ({ props }) => ({ query: props.route.search }) },
+    downloads: {
+      query: ListDownloads,
+      args: ({ props }) => ({ query: Struct.omit(props.route.search, ["edit"]) }),
+    },
+    figures: { query: GetFigures, args: () => ({}) },
     categories: { query: ListCategories, args: () => ({}) },
+    products: { query: ListProducts, args: ({ reads: { visit } }) => (visit.may("catalog") ? {} : undefined) },
   },
 })
   .make({
@@ -33,32 +54,92 @@ export const Downloads = Html.component({
     update: ($) => $.model,
     view: (h) => {
       const { texts, words } = h.reads;
-      const { announcements, articles, downloads: own } = texts.content;
-      const { readers } = words.messages.vocabulary;
-      const { before, ...search } = h.props.route.search;
+      const { format, messages, translate } = words;
+      const { articles, downloads: own, pictures } = texts.content;
+      const { readers } = messages.vocabulary;
+      const { before, edit: _, ...search } = h.props.route.search;
+      const at = (next: typeof h.props.route.search) => StaffRoute.Downloads.href({ search: next });
+      const figures = Option.getOrUndefined(AsyncResult.value(h.queries.figures));
+      const products = Option.getOrElse(AsyncResult.value(h.queries.products), Array.empty);
       const choices = choicesOf(
         placesOf(words, Option.getOrElse(AsyncResult.value(h.queries.categories), Array.empty)),
       );
-      const access: Readonly<Record<DownloadAccess["_tag"], string>> = {
-        Everyone: readers.everyone,
-        Customers: readers.customers,
-        Owners: own.owners,
-        Nobody: readers.nobody,
+      const add = { label: own.add, href: at({ ...search, edit: "new" }) };
+
+      /** For whom a file is. Whoever may see the products learns which ones that takes. */
+      const accessOf = DownloadAccess.match({
+        Everyone: () => readers.everyone,
+        Customers: () => readers.customers,
+        Owners: ({ products: those }) => {
+          const names = Array.flatMap(products, ({ id, name }) => (Array.contains(those, id) ? [translate(name)] : []));
+          return Array.isReadonlyArrayNonEmpty(names) ? format.list(names) : own.owners;
+        },
+        Nobody: () => readers.nobody,
+      });
+      const stateOf = ({ checked }: DownloadRecord) => {
+        if (checked === null) return null;
+        if (checked.problem === null) return Status(h, "good", own.fine);
+        return Status(
+          h,
+          "bad",
+          DownloadProblem.match(checked.problem, {
+            Refused: ({ status }) => `${status}`,
+            Silent: () => own.silent,
+            Missing: () => own.missing,
+          }),
+        );
       };
 
-      const add = { label: texts.titles.NewDownload, href: StaffRoute.NewDownload.href() };
       return Page(h, {
         props: { title: texts.titles.Downloads },
         view: (page) =>
           h.section.class("stack").children(
-            Heading(h, page.title(h.h1), add),
+            Head(h, {
+              title: page.title(h.h1),
+              actions: [Opening(h, { props: { ...add, look: "main", icon: "upload" } })],
+            }),
+            Views(
+              h,
+              own.access,
+              stateViews(words, {
+                names: {
+                  Everyone: readers.everyone,
+                  Customers: readers.customers,
+                  Owners: own.owners,
+                  Nobody: readers.nobody,
+                },
+                counts: figures?.access ?? {},
+                all: figures?.all,
+                now: search.access,
+                href: (access) => at(access === undefined ? {} : { access }),
+              }),
+            ),
             Filter(
               h,
+              FilterText({ label: messages.common.search, name: "search", value: search.search }),
               FilterChoice({
                 label: articles.category,
                 name: "categoryId",
                 value: search.categoryId,
                 options: choices,
+              }),
+              FilterChoice({
+                label: own.place,
+                name: "place",
+                value: search.place,
+                options: [
+                  { value: "here", label: own.here },
+                  { value: "elsewhere", label: own.elsewhere },
+                ],
+              }),
+              FilterChoice({
+                label: own.link,
+                name: "link",
+                value: search.link,
+                options: [
+                  { value: "fine", label: own.fine },
+                  { value: "broken", label: own.broken },
+                ],
               }),
             ),
             Loaded(h, words, h.queries.downloads, (downloads) =>
@@ -69,9 +150,14 @@ export const Downloads = Html.component({
                   empty: { add },
                   columns: [
                     {
-                      name: announcements.title,
-                      cell: ({ id, title }) =>
-                        h.a.attr("href", StaffRoute.Download.href({ params: { id } })).children(words.translate(title)),
+                      name: own.file,
+                      cell: ({ file, id, title, url }) =>
+                        h.div.children(
+                          h.a.attr("href", at({ ...search, edit: id })).children(translate(title)),
+                          h.div
+                            .class("faint small")
+                            .children(Breaking(h, file?.name ?? (url === null ? "" : plain(url)))),
+                        ),
                     },
                     {
                       name: articles.category,
@@ -81,27 +167,35 @@ export const Downloads = Html.component({
                           { onNone: () => "", onSome: ({ label }) => label },
                         ),
                     },
-                    { name: own.access, cell: (download) => access[download.access._tag] },
                     {
-                      name: own.file,
-                      cell: ({ file }) =>
-                        file === null ? own.elsewhere : `${file.name}, ${words.format.fileSize(file.size)}`,
+                      name: own.access,
+                      cell: ({ access, services }) =>
+                        h.div.children(
+                          accessOf(access),
+                          services !== null &&
+                            h.div.class("faint small").children(own.services(format.count(services))),
+                        ),
                     },
-                    { name: articles.changed, cell: ({ updatedAt }) => Moment(h, words, updatedAt) },
+                    {
+                      name: pictures.size,
+                      isNumber: true,
+                      cell: ({ file }) => file !== null && format.fileSize(file.size),
+                    },
                     {
                       name: own.downloads,
                       isNumber: true,
-                      cell: (download) => words.format.number(download.downloads),
+                      cell: (download) => format.number(download.downloads),
                     },
+                    { name: articles.changed, cell: ({ updatedAt }) => Moment(h, words, updatedAt) },
+                    { name: own.link, isBeside: true, cell: stateOf },
                   ],
                 }),
-                Pager(h, words, before, nextOf(downloads), (more) =>
-                  StaffRoute.Downloads.href({ search: { ...search, ...more } }),
-                ),
+                Pager(h, words, before, nextOf(downloads), (more) => at({ ...search, ...more })),
               ),
             ),
+            DownloadForms(h, { props: { route: h.props.route } }),
           ),
       });
     },
   })
-  .pipe(Component.provide([ListDownloads.layer, ListCategories.layer]));
+  .pipe(Component.provide([ListDownloads.layer, GetFigures.layer, ListCategories.layer, ListProducts.layer]));

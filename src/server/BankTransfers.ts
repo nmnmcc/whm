@@ -20,18 +20,24 @@ import * as Payments from "./Payments.ts";
 
 type Invoices = Array.NonEmptyReadonlyArray<Ledger.Invoice>;
 
-/** What the operator says to whoever pays in this way, if nobody but the customer does anything for it. */
-const instructionsOf = Effect.fnUntraced(function* (id: PayableId, gateway: GatewayName) {
-  const { customer } = yield* Account;
-  yield* Payments.holdTo({ customerId: customer.id, id }, gateway);
-  const opened = yield* Modules.gateway(gateway);
-  return "instructions" in opened ? opened.instructions : yield* new NotFound();
-});
-
 /** What is announced already of what is paid with it. */
 const announcedOf = Effect.fnUntraced(function* (id: PayableId) {
   const { customer } = yield* Account;
   return Array.filter(yield* Payables.invoicesOf(id, customer.id), ({ hold }) => hold?._tag === "Transfer");
+});
+
+/**
+ * What the operator says to whoever pays in this way, if nobody but the customer does anything for it. Whoever has
+ * announced a transfer can read it again, even if the way is not offered any more.
+ */
+const instructionsOf = Effect.fnUntraced(function* (id: PayableId, gateway: GatewayName) {
+  const { customer } = yield* Account;
+  const announced = yield* announcedOf(id);
+  if (!Array.some(announced, ({ hold }) => hold?._tag === "Transfer" && hold.gateway === gateway)) {
+    yield* Payments.holdTo({ customerId: customer.id, id }, gateway);
+  }
+  const opened = yield* Modules.gateway(gateway);
+  return "instructions" in opened ? opened.instructions : yield* new NotFound();
 });
 
 /**

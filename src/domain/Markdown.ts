@@ -2,7 +2,7 @@
  * Texts with the marks of Markdown. They are read into a tree, and only that
  * is ever drawn. HTML in them stays the text that it is.
  */
-import { Array, Match, Option, pipe, Schema, String } from "effect";
+import { Array, Equal, Match, Number, Option, pipe, Schema, String } from "effect";
 import type { Markdown } from "effect/ui/html";
 import { parseMarkdownLenient } from "effect/ui/html/MarkdownParser";
 
@@ -166,6 +166,122 @@ export const linksOf = (text: string): ReadonlyArray<string> =>
     Array.flatMap((content) => (typeof content === "string" ? [] : Array.flatMap(content, linksIn))),
     Array.dedupe,
   );
+
+export interface Box {
+  /** What stands beside it. */
+  readonly title: string;
+  readonly isTicked: boolean;
+}
+
+/** The items of the lists in some blocks that have a box, in their order. */
+export const boxedIn = (blocks: ReadonlyArray<Markdown.Block>): ReadonlyArray<Markdown.ListItem> =>
+  Array.flatMap(blocks, (block) => {
+    if (block._tag === "List")
+      return Array.flatMap(block.items, (item) => [
+        ...(Option.isSome(item.checked) ? [item] : []),
+        ...boxedIn(item.blocks),
+      ]);
+    return "blocks" in block ? boxedIn(block.blocks) : [];
+  });
+
+/** A cell of a table with what its column is called. The first of a row names it, and the last one says what it comes to. */
+export interface Placed {
+  readonly cell: Markdown.TableCell;
+  readonly column: string;
+  readonly isName: boolean;
+  readonly isResult: boolean;
+}
+
+/** The cells below the heads of the tables in some blocks. */
+export const cellsIn = (blocks: ReadonlyArray<Markdown.Block>): ReadonlyArray<Placed> =>
+  Array.flatMap(blocks, (block) => {
+    if (block._tag === "Table") {
+      const columns = Array.map(block.headerRow.cells, ({ content }) => textOf(content));
+      return Array.flatMap(block.bodyRows, ({ cells }) =>
+        Array.map(cells, (cell, index) => ({
+          cell,
+          column: columns[index] ?? "",
+          isName: index === 0,
+          isResult: index > 0 && index === cells.length - 1,
+        })),
+      );
+    }
+    if (block._tag === "List") return cellsIn(Array.flatMap(block.items, ({ blocks: within }) => within));
+    return "blocks" in block ? cellsIn(block.blocks) : [];
+  });
+
+/** The box of an item with what stands beside it, without the lists below it. */
+export const boxOf = ({ blocks: [first], checked }: Markdown.ListItem): Box => ({
+  title: first?._tag === "Paragraph" ? textOf(first.content) : "",
+  isTicked: Option.contains(checked, true),
+});
+
+/**
+ * The boxes of a text that can be ticked, in their order.
+ *
+ * **Example** (What is still to be done)
+ *
+ * ```ts
+ * import { deepStrictEqual } from "node:assert/strict";
+ *
+ * import { boxesOf } from "#domain/Markdown";
+ *
+ * deepStrictEqual(boxesOf("- [x] Order **disks**\n- [ ] Call the bank"), [
+ *   { title: "Order disks", isTicked: true },
+ *   { title: "Call the bank", isTicked: false },
+ * ]);
+ * ```
+ */
+export const boxesOf = (text: string): ReadonlyArray<Box> => Array.map(boxedIn(read(text).blocks), boxOf);
+
+/** What may be a box: `[ ]` or `[x]` where an item of a list begins. In code it is none. */
+const boxed = /^([ \t>]*(?:[-*+]|\d{1,9}[.)])[ \t]+)\[[ x]\](?=[ \t]+\S)/i;
+
+/**
+ * A text in which one of its boxes is ticked, or is not any more. Nothing if something else stands beside that box.
+ *
+ * **Example** (What has been done)
+ *
+ * ```ts
+ * import { deepStrictEqual } from "node:assert/strict";
+ *
+ * import { Option } from "effect";
+ *
+ * import { ticked } from "#domain/Markdown";
+ *
+ * deepStrictEqual(
+ *   ticked("1. [ ] Call the bank", { box: 0, title: "Call the bank", isTicked: true }),
+ *   Option.some("1. [x] Call the bank"),
+ * );
+ * ```
+ */
+export const ticked = (
+  text: string,
+  { box, isTicked, title }: Box & { readonly box: number },
+): Option.Option<string> => {
+  const lines = String.split("\n")(text);
+  // What reads the text does not tell where in it a box is, so it reads the text with a number in every line that may have one.
+  const numbered = Array.join(
+    Array.map(lines, (line, at) => String.replace(boxed, `$1[ ] ${at} `)(line)),
+    "\n",
+  );
+  const boxes = boxesOf(text);
+  return pipe(
+    Array.get(boxes, box),
+    Option.filter((found) => found.title === title),
+    Option.andThen(() => Array.get(boxesOf(numbered), box)),
+    Option.andThen((found) => Number.parse(Array.headNonEmpty(String.split(" ")(found.title)))),
+    Option.andThen((at) => Array.modify(lines, at, String.replace(boxed, `$1[${isTicked ? "x" : " "}]`))),
+    Option.map(Array.join("\n")),
+    // Only this box may be another one after that.
+    Option.filter((next) =>
+      Equal.equals(
+        boxesOf(next),
+        Array.map(boxes, (one, at) => (at === box ? { title, isTicked } : one)),
+      ),
+    ),
+  );
+};
 
 /** The beginning of a text in one line. */
 export const lineOf = (text: string, longest: number): string => {

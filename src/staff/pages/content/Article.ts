@@ -287,7 +287,7 @@ export const Article = Html.component({
                               }),
                             ),
                           ),
-                          h.div.class("card").children(PictureForm(h, { props: { isMain: false } })),
+                          h.div.class("card").children(PictureForm(h, { props: {} })),
                         ],
                         Loaded(h, words, h.queries.categories, (categories) =>
                           ArticleSettingsPart(h, h.reads, article, categories),

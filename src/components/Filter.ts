@@ -51,8 +51,12 @@ export const Part = Schema.TaggedUnion({
     value: Schema.String,
     options: Schema.Array(Schema.Struct({ value: Schema.String, label: Schema.String })),
   },
-  /** The order that the list is in. On a wide screen the heads of its columns have that. */
-  Order: { now: Schema.String, columns: Schema.Array(Schema.Struct({ by: Schema.String, label: Schema.String })) },
+  /** The order that the list is in. On a wide screen the heads of its columns have that, if it has any. */
+  Order: {
+    now: Schema.String,
+    columns: Schema.Array(Schema.Struct({ by: Schema.String, label: Schema.String })),
+    hasHeads: Schema.Boolean,
+  },
 });
 export type Part = typeof Part.Type;
 
@@ -111,8 +115,10 @@ export const ofView = (isOfView: boolean, part: Part): Part => (part._tag === "C
 export const FilterOrder = <By extends string>(
   { now }: Sorting<By>,
   names: Readonly<Partial<Record<By, string>>>,
+  hasHeads = true,
 ): Part => ({
   _tag: "Order",
+  hasHeads,
   now: inAddress(now),
   columns: Array.flatMap(Record.toEntries<string, string | undefined>(names), ([by, label]) =>
     label === undefined ? [] : [{ by, label }],
@@ -313,7 +319,7 @@ const Bar = Html.component({
               onPick: (picked) => Message.ChosenForAll({ choice: name, value: picked }),
             }),
           ),
-        Order: ({ columns, now }) =>
+        Order: ({ columns, hasHeads, now }) =>
           named(
             "order",
             common.order.label,
@@ -326,7 +332,7 @@ const Bar = Html.component({
               ]),
               onPick: (order) => Message.Chosen({ patch: { order }, byDays }),
             }),
-          ).class("filter-order"),
+          ).class(hasHeads && "filter-order"),
       });
       const texts = Array.filter(parts, Part.guards.Text);
       const others = Array.filter(parts, ({ _tag }) => _tag !== "Text");

@@ -87,6 +87,7 @@ import {
   TransactionSums,
   TransactionSumsFilter,
   TransactionView,
+  WaysTried,
 } from "../Payments.ts";
 import { PayoutPayment, PayoutRefusal, PayoutRequestFilter, PayoutRequestView } from "../Payouts.ts";
 import { DeliveryView } from "../Peppol.ts";
@@ -530,8 +531,14 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
       success: Schema.Array(PayMethodView),
       error,
     }),
-    /** The payment providers with which a payment method can be kept. */
-    HttpApiEndpoint.get("payMethodKeepers", "/payment-method-keepers", { success: Keepers, error }),
+    /** The ways to pay that are in use, in the order in which customers see them, with what keeps any from a customer. */
+    HttpApiEndpoint.get("waysToPay", "/customers/:id/ways-to-pay", { params: customer, success: WaysTried, error }),
+    /** The payment providers with which a payment method can be kept for a customer. */
+    HttpApiEndpoint.get("payMethodKeepers", "/customers/:id/payment-method-keepers", {
+      params: customer,
+      success: Keepers,
+      error,
+    }),
     /** Begins to keep a payment method for a customer: where it is given, which may be on a page of the processor. */
     HttpApiEndpoint.post("keepPayMethod", "/customers/:id/payment-methods", {
       params: customer,

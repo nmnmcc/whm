@@ -26,6 +26,7 @@ import { settlementOf, sumsOf } from "#localization/Sums";
 import { addresses, queries } from "../../Client.ts";
 import { CustomerBeside } from "../../CustomerBar.ts";
 import { CustomerLink, InvoiceLink, OrderLink } from "../../Links.ts";
+import { NotesAbout } from "../../NotesAbout.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -402,6 +403,7 @@ export const Invoice = Html.component({
                     Part(h, { title: document.billTo }, PartyLines(h, words, invoice.buyer, invoice.fields)),
                     related(invoice),
                     CustomerBeside(h, { props: { customer } }),
+                    NotesAbout(h, { props: { about: { _tag: "Invoice", id: invoice.id } } }),
                   ],
                 },
                 lines(invoice),

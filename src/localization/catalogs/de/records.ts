@@ -123,7 +123,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   application: "Anwendung",
   accessPoint: "Peppol-Zugangspunkt",
   authority: "Steuerbehörde",
-  boardNote: "Notiz an der Pinnwand",
+  staffNote: "Notiz",
   calendarEvent: "Termin",
   campaign: "Kampagne",
   billable: "Abrechnungsposten",
