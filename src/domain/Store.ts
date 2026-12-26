@@ -291,6 +291,26 @@ export type FoundDomain = typeof FoundDomain.Type;
 export const FoundDomains = Schema.Struct({ currency: Currency, domains: Schema.Array(FoundDomain) });
 export type FoundDomains = typeof FoundDomains.Type;
 
+/** The same while some registries have not answered yet: all names at first, and later those of which more is known. */
+export const FoundSoFar = Schema.Struct({
+  ...FoundDomains.fields,
+  /** The names of which nobody has told yet whether they can be had. */
+  awaited: Schema.Array(HostName),
+});
+export type FoundSoFar = typeof FoundSoFar.Type;
+
+/** All that is known once more has become known. */
+export const joined = (before: FoundSoFar, { awaited, currency, domains }: FoundSoFar): FoundSoFar => ({
+  currency,
+  domains: Array.map(before.domains, (known) =>
+    Option.getOrElse(
+      Array.findFirst(domains, ({ name }) => name === known.name),
+      () => known,
+    ),
+  ),
+  awaited,
+});
+
 const QuotedLine = Schema.Struct({
   name: Schema.String,
   /** What else there is to say of it, such as its period, and what was chosen for it. */

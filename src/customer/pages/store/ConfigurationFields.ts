@@ -171,8 +171,7 @@ const Found = <M>(
   };
   return Availability(h, {
     props: { name: wanted, look },
-    view: (found) =>
-      h.div(Loaded(h, words, found, (finds) => Finds(h, words, texts, finds, { action, isBrief: true }))),
+    view: (found) => h.div(Loaded(h, words, found, (finds) => Finds(h, words, texts, finds, { action }))),
   });
 };
 

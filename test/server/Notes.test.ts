@@ -2,7 +2,7 @@
 import { assert, layer } from "@effect/vitest";
 import { Array, Effect, Struct } from "effect";
 
-import type { AdminId, CustomerId, RoleId, StaffNoteId } from "#domain/Ids";
+import type { AdminId, CustomerId, RoleId, StaffNoteId, StaffNoteVersionId } from "#domain/Ids";
 import type { StaffNoteFilter, StaffNoteInput } from "#domain/Notes";
 import type { Permission } from "#domain/Permission";
 import { Database } from "#server/database/Database";
@@ -163,6 +163,33 @@ layer(World.layer, { buildPerTest: true })("Notes of staff", (test) => {
         yield* Desk.answerOf(inquiry(Notes.version(other, latest.id)).pipe(Desk.asAdmin(ada))),
         "NotFound",
       );
+    }),
+  );
+
+  test.effect("do not tell those who only read them what they said before", () =>
+    Effect.gen(function* () {
+      const ada = yield* Desk.addAdmin("Ada");
+      const support = yield* addRole("Support");
+      const grace = yield* addClerk("Grace", support);
+      const kim = yield* addClerk("Kim", support);
+      const alone = note("Shifts", { text: "Kim comes late.", reader: { _tag: "Self" } });
+      const shared = note("Shifts", { text: "Kim begins at ten." });
+      const id = yield* operation(Notes.add(alone)).pipe(Desk.asAdmin(grace));
+      yield* operation(Notes.edit(id, shared)).pipe(Desk.asAdmin(grace));
+      const [latest, former] = (yield* see(grace, id)).versions;
+      assert(latest !== undefined && former !== undefined);
+      const versionFor = (admin: AdminId, version: StaffNoteVersionId) =>
+        Desk.answerOf(inquiry(Notes.version(id, version)).pipe(Desk.asAdmin(admin)));
+
+      World.isWith(yield* see(kim, id), { text: "Kim begins at ten.", versions: [] });
+      // The latest one has beside it what was there before.
+      assert.strictEqual(yield* versionFor(kim, latest.id), "NotFound");
+      assert.strictEqual(yield* versionFor(kim, former.id), "NotFound");
+      assert.strictEqual(yield* versionFor(ada, former.id), "done");
+
+      yield* operation(Notes.edit(id, { ...shared, readersChange: true })).pipe(Desk.asAdmin(grace));
+      assert.lengthOf((yield* see(kim, id)).versions, 2);
+      assert.strictEqual(yield* versionFor(kim, former.id), "done");
     }),
   );
 

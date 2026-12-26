@@ -1,10 +1,12 @@
 /** What the basket costs for whoever looks at it, whether or not they have an account. */
-import { Array, Effect, Option, Result, Schema, Struct } from "effect";
+import { Array, Effect, Match, Option, Result, Schema, Struct } from "effect";
 import { HttpApiClientError } from "effect/http-api";
+import { AsyncResult } from "effect/reactivity";
 import { Query } from "effect/ui";
 
 import { known } from "#components/Everything";
-import { Failure } from "#components/Failure";
+import { explain, Failure } from "#components/Failure";
+import type { Wording } from "#components/Words";
 import { Cart } from "#domain/Cart";
 import type { CustomerVisit } from "#domain/Site";
 import { CartQuote, Look, Stranger } from "#domain/Store";
@@ -101,6 +103,17 @@ export const inquiryOf = (visit: CustomerVisit, contents: Contents, said?: Stran
       stranger:
         visit.session !== null ? null : said === undefined ? strangerOf(beginningOf(asking(visit, cart), "")) : said,
     }),
+  });
+
+/** What is wrong with all of it, if something is. What is wrong with one thing in it is said there. */
+export const problemOf = (
+  words: Wording,
+  contents: Contents,
+  priced: AsyncResult.AsyncResult<Priced, Failure>,
+): string | null =>
+  Result.match(cartOf(contents), {
+    onFailure: Match.valueTags(words.messages.common.problem(words.format)),
+    onSuccess: () => Option.getOrNull(Option.map(AsyncResult.error(priced), (failure) => explain(failure, words))),
   });
 
 export type QuotedProduct = CartQuote["products"][number];

@@ -97,7 +97,7 @@ const withAll = <A>(there: ReadonlyArray<A>, put: ReadonlyArray<A>, nameOf: (ent
   );
 
 /** The basket after a change, with an ID for each thing that comes in. */
-const changed = (contents: Contents, change: Change, ids: ReadonlyArray<string>): Contents => {
+export const changed = (contents: Contents, change: Change, ids: ReadonlyArray<string>): Contents => {
   const put = (items: ReadonlyArray<Item>, domains: ReadonlyArray<KeptDomain>): Contents => ({
     ...contents,
     items: withAll(contents.items, items, Struct.get("id")),
