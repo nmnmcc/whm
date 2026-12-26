@@ -512,8 +512,6 @@ export const StaffRoute = Route.union({
     params: { id: CustomerId },
     search: {
       kind: Schema.optionalKey(Schema.Literal("payout")),
-      /** One that was taken out of the books, to be noted again. */
-      from: Schema.optionalKey(TransactionId),
     },
   }),
   Transaction: Route.make("/admin/transactions/:id", {

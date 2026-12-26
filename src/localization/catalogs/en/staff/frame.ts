@@ -12,6 +12,8 @@ export const frame = {
     reduced: (number: string) => `Invoice ${number} reduced`,
     settled: (number: string) => `Invoice ${number}, unpaid`,
     settledOn: (number: string, day: string) => `Invoice ${number}, paid from credit on ${day}`,
+    owed: (number: string) => `Invoice ${number}, unpaid again`,
+    uncharged: "Automatic charge cancelled",
     splittable: "Can be split again until",
     bill: (customer: string) => `New invoice for ${customer}`,
     creditNote: (number: string) => `Credit note ${number}`,

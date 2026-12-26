@@ -243,6 +243,7 @@ export const rule: Messages["rule"] = {
   payment_by_processor: "付款由支付平台通知；只能修改备注",
   payment_handed_over: "付款已交给会计；只能修改备注",
   payment_in_future: "付款日期晚于今天",
+  payment_refunded: "付款已部分退款；金额不能再修改",
   payment_without_reference: "缺少银行或支付平台的流水号",
   payment_under_way: "账单已有付款正在处理中",
   transfer_not_awaited: "不再等待此账单的转账",

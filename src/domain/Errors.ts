@@ -224,6 +224,7 @@ export const ProgramRule = Schema.Literals([
   "payment_currency_wrong",
   "payment_declined",
   "payment_in_future",
+  "payment_refunded",
   "payment_without_reference",
   "payment_under_way",
   "transfer_not_awaited",

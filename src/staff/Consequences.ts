@@ -40,11 +40,27 @@ export const Consequences = <M>(
       const number = invoice.number ?? texts.billing.invoices.draft;
       return {
         icon: "invoice",
-        name: on === undefined ? own.settled(number) : own.settledOn(number, format.day(on)),
-        before: format.money(from),
-        end: format.money(to),
+        ...(on === undefined && to.amount === 0
+          ? { name: texts.billing.invoice.title(number), end: words.messages.vocabulary.invoiceStatus.paid }
+          : {
+              name: on === undefined ? own.settled(number) : own.settledOn(number, format.day(on)),
+              before: format.money(from),
+              end: format.money(to),
+            }),
       };
     },
+    Owed: ({ invoice, of }): Effect => ({
+      icon: "invoice",
+      name: own.owed(invoice.number ?? texts.billing.invoices.draft),
+      end: format.money(of),
+    }),
+    Uncharged: ({ on }): Effect => ({ icon: "schedule", name: own.uncharged, end: format.day(on) }),
+    Credit: ({ from, to }): Effect => ({
+      icon: "currency",
+      name: texts.billing.bank.credit,
+      before: format.money(from),
+      end: format.money(to),
+    }),
     Splittable: ({ until }): Effect => ({ icon: "undo", name: own.splittable, end: format.day(until) }),
     Bill: ({ customer, of }): Effect => ({ icon: "invoice", name: own.bill(customer.name), end: format.money(of) }),
     CreditNote: ({ number, of }): Effect => ({
