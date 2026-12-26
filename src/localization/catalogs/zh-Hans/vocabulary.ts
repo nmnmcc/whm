@@ -505,6 +505,7 @@ export const vocabulary: Messages["vocabulary"] = {
     tax_rates: "采用公布的税率",
     exchange_rates: "采用欧洲中央银行的汇率",
     costs: "从注册商读取域名后缀的成本",
+    settlements: "从支付平台读取结算记录",
     reprice: "更新溢价域名的价格",
     price_change: "通知新价格并在商店生效",
     change_plan: "续费时变更方案",

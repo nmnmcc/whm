@@ -145,6 +145,7 @@ export const logs = {
       tax_rates: "Follow the published tax rates",
       exchange_rates: "Take the exchange rates of the European Central Bank",
       costs: "Ask the registrars what domain extensions cost",
+      settlements: "Ask the payment providers for their payouts",
       reprice: "Bring the prices of premium domains up to date",
       price_change: "Announce new prices and put them into the store",
       change_plan: "Change plans with their renewal",

@@ -14,7 +14,7 @@
  * @see https://docs.gocardless.com/api-reference/
  */
 import { Domain, Failure, Gateway, Http, Money, Sameness, Setting } from "@nmnmcc/wsctl/plugin";
-import { Array, DateTime, Effect, Option, Redacted, Schema, String } from "effect";
+import { Array, DateTime, Effect, Option, Redacted, Schema, Stream, String } from "effect";
 import { Mac } from "effect/crypto";
 import { Headers, HttpClientRequest } from "effect/http";
 
@@ -118,6 +118,35 @@ const Events = Schema.Struct({
   ),
 });
 type Told = (typeof Events.Type)["events"][number];
+
+/** Where a list of GoCardless goes on, if it does. */
+const Meta = Schema.Struct({ cursors: Schema.Struct({ after: Schema.NullOr(Schema.String) }) });
+
+const Payouts = Schema.Struct({
+  payouts: Schema.Array(
+    Schema.Struct({
+      id: Name,
+      amount: Money.Amount.Amount,
+      currency: Domain.CurrencyCode,
+      arrival_date: Schema.NullOr(Domain.CalendarDate),
+      /** What stands on the statement of the bank. */
+      reference: Schema.String,
+      status: Schema.String,
+    }),
+  ),
+  meta: Meta,
+});
+
+/** What is in a payout: the payments that went out with it, and what was taken from it. */
+const PayoutItems = Schema.Struct({
+  payout_items: Schema.Array(
+    Schema.Struct({ type: Schema.String, links: Schema.Struct({ payment: Schema.optionalKey(Name) }) }),
+  ),
+  meta: Meta,
+});
+
+/** So many days before it arrives a payout can have been made, over weekends and holidays. */
+const underwayFor = 14;
 
 /** The currencies that GoCardless collects. */
 const currencies = Array.map(["AUD", "CAD", "DKK", "EUR", "GBP", "NZD", "SEK", "USD"], (code) =>
@@ -246,6 +275,20 @@ export const gocardless = Gateway.make({
       const { made } = explain(yield* Http.json(Problem)(answer));
       return Option.isSome(made) ? yield* get(schema, `${path}/${made.value}`) : yield* understood(schema, answer);
     });
+
+    /** All that a list has, five hundred at a time. */
+    const allOf = <A, S extends Schema.Codec<{ readonly meta: typeof Meta.Type }, unknown>>(
+      schema: S,
+      path: string,
+      parameters: Readonly<Record<string, string>>,
+      entries: (page: S["Type"]) => ReadonlyArray<A>,
+    ) =>
+      Stream.paginate({}, (after) =>
+        Effect.map(get(schema, `${path}?${new URLSearchParams({ ...parameters, limit: "500", ...after })}`), (page) => [
+          entries(page),
+          Option.map(Option.fromNullishOr(page.meta.cursors.after), (cursor) => ({ after: cursor })),
+        ]),
+      ).pipe(Stream.runCollect);
 
     const paymentOf = (id: string) => Effect.map(get(Payment, `/payments/${id}`), ({ payments }) => payments);
 
@@ -441,6 +484,29 @@ export const gocardless = Gateway.make({
         return refund.status === "paid"
           ? [{ _tag: "Refunded", payment: id, reference: refund.id, amount } satisfies Gateway.Event]
           : [];
+      }),
+
+      settlements: Effect.fn("GoCardless.settlements")(function* (since) {
+        const from = Domain.Days.addDays(since, -underwayFor);
+        const parameters = { "created_at[gte]": `${from}T00:00:00.000Z`, payout_type: "merchant", status: "paid" };
+        const payouts = yield* allOf(Payouts, "/payouts", parameters, (page) => page.payouts);
+        const sent = Array.flatMap(payouts, ({ arrival_date: day, ...payout }) =>
+          day === null || day < since ? [] : [{ day, ...payout }],
+        );
+        return yield* Effect.forEach(
+          sent,
+          Effect.fnUntraced(function* ({ amount, currency, day, id, reference: statement }) {
+            const items = yield* allOf(PayoutItems, "/payout_items", { payout: id }, (page) => page.payout_items);
+            const out = Array.filter(items, ({ type }) => type === "payment_paid_out");
+            return {
+              reference: id,
+              day,
+              amount: fromGoCardless(amount, currency),
+              statement,
+              payments: Array.flatMap(out, ({ links }) => Array.fromNullishOr(links.payment)),
+            } satisfies Gateway.Settlement;
+          }),
+        );
       }),
 
       forget: Effect.fn("GoCardless.forget")(function* (token) {

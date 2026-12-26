@@ -320,7 +320,13 @@ export const billing: StaffTexts["billing"] = {
     asCreditNow: "En crédit",
     notedBy: "Enregistré par",
     settlement: "Règlement",
-    steps: { paid: "Paiement du client", arrival: "Arrivée en banque" },
+    steps: { paid: "Paiement du client", settlement: "Versement du prestataire", arrival: "Arrivée en banque" },
+    settledWith: (reference: string, count: Count) =>
+      plural(count, {
+        one: reference,
+        many: `${reference}, ${count.text} de paiements`,
+        other: `${reference}, ${count.text} paiements`,
+      }),
     document: "Justificatif",
     startedBy: "À l’initiative de",
     automatic: "Prélèvement automatique",

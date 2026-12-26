@@ -393,6 +393,24 @@ const Arriving = Schema.Struct({
   ),
 });
 
+/** What Stripe sent to a bank account, or is about to. */
+const Payout = Schema.Struct({
+  id: Schema.String,
+  amount: Money.Amount.Amount,
+  currency: Currency,
+  arrival_date: Schema.Int,
+  /** Whether Stripe chose what is in it, and only then it tells. */
+  automatic: Schema.Boolean,
+  statement_descriptor: Schema.NullOr(Schema.String),
+  status: Schema.String,
+});
+
+/** What is in a payout. */
+const PaidOut = Schema.Struct({ id: Schema.String, type: Schema.String, source: Arriving.fields.source });
+
+/** What a payment is called among all that moves the balance: by card, and in any other way. */
+const takings = ["charge", "payment"];
+
 const weekdays = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"] as const;
 
 /** When Stripe pays out by itself. */
@@ -437,6 +455,10 @@ const payoutFrom = (
     Option.getOrNull,
   );
 };
+
+/** A list of Stripe, of which it tells a hundred at once. */
+const pageOf = <S extends Schema.Constraint>(entry: S) =>
+  Schema.Struct({ ...listOf(entry).fields, has_more: Schema.Boolean });
 
 const { subtract, sum, sumAll } = Money.Amount;
 
@@ -750,7 +772,7 @@ export const stripe = Gateway.make({
      */
     const arrivals = Stream.paginate({ after: {}, page: 1 }, ({ after, page }) =>
       Effect.map(
-        get(Schema.Struct({ ...listOf(Arriving).fields, has_more: Schema.Boolean }), "/balance_transactions", {
+        get(pageOf(Arriving), "/balance_transactions", {
           limit: 100,
           "expand[]": ["data.source"],
           ...after,
@@ -767,6 +789,30 @@ export const stripe = Gateway.make({
         },
       ),
     ).pipe(Stream.runCollect);
+
+    /** All that a list has, a hundred at a time. */
+    const allOf = <A extends { readonly id: string }, S extends Schema.Codec<A, unknown>>(
+      entry: S,
+      path: string,
+      parameters: Readonly<Record<string, string | ReadonlyArray<string>>>,
+    ) =>
+      Stream.paginate({}, (after) =>
+        Effect.map(get(pageOf(entry), path, { limit: 100, ...parameters, ...after }), ({ data, has_more: hasMore }) => [
+          data,
+          hasMore ? Option.map(Array.last(data), ({ id }) => ({ starting_after: id })) : Option.none(),
+        ]),
+      ).pipe(Stream.runCollect);
+
+    /** The payments in a payout. Of one that the operator asked for, Stripe does not tell them. */
+    const paymentsIn = ({ automatic, id }: typeof Payout.Type) =>
+      automatic
+        ? Effect.map(
+            allOf(PaidOut, "/balance_transactions", { payout: id, "expand[]": ["data.source"] }),
+            Array.flatMap(({ source, type }) =>
+              Array.contains(takings, type) ? Array.fromNullishOr(source?.payment_intent) : [],
+            ),
+          )
+        : Effect.succeed([]);
 
     /** A bank account whose mandate ended, if it is kept for a customer of ours. */
     const lapsed = Effect.fn("Stripe.lapsed")(function* (id: string) {
@@ -831,6 +877,24 @@ export const stripe = Gateway.make({
           today,
         );
       }).pipe(Effect.withSpan("Stripe.balance")),
+      settlements: Effect.fn("Stripe.settlements")(function* (since) {
+        const from = DateTime.toEpochMillis(Domain.Days.midnight(since)) / 1000;
+        const payouts = yield* allOf(Payout, "/payouts", { "arrival_date[gte]": `${from}` });
+        return yield* Effect.forEach(
+          Array.filter(payouts, ({ status }) => status !== "failed" && status !== "canceled"),
+          Effect.fnUntraced(function* (payout) {
+            const { amount, arrival_date: at, currency, id, statement_descriptor: statement } = payout;
+            return {
+              reference: id,
+              day: dayOf(at),
+              amount: fromStripe(amount, currency),
+              // Without a text of the operator, banks write the name of Stripe.
+              statement: statement ?? "Stripe",
+              payments: yield* paymentsIn(payout),
+            } satisfies Gateway.Settlement;
+          }),
+        );
+      }),
       checkout: Effect.fn("Stripe.checkout")(function* (payable) {
         const { amount, cancelUrl, description, holder, payableId, payer, returnUrl } = payable;
         const units = yield* toStripe(amount);

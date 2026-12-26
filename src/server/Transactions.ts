@@ -370,6 +370,9 @@ export const list = Effect.fn("Transactions.list")(function* ({ before, ...filte
   );
 });
 
+/** Money in the statements of a bank. */
+const atBank = { with: { account: { with: { money: { columns: { code: true, decimals: true } } } } } } as const;
+
 /** Some money that moved, and what became of it. */
 export const view = Effect.fn("Transactions.view")(function* (id: TransactionId) {
   const { read } = yield* Database;
@@ -379,7 +382,14 @@ export const view = Effect.fn("Transactions.view")(function* (id: TransactionId)
       with: {
         customer: { ...ofCustomer, columns: { ...ofCustomer.columns, credit: true } },
         admin: { columns: { name: true } },
-        bankEntry: { with: { account: { with: { money: { columns: { code: true, decimals: true } } } } } },
+        bankEntry: atBank,
+        settlement: {
+          with: {
+            money: { columns: { code: true, decimals: true } },
+            payments: { columns: { transactionId: true } },
+            bankEntry: atBank,
+          },
+        },
         credit: { columns: { amount: true } },
         allocations: {
           with: { invoice: { columns: { ...ofInvoice.columns, paid: true, credit: true } } },
@@ -397,7 +407,9 @@ export const view = Effect.fn("Transactions.view")(function* (id: TransactionId)
   );
   const { admin, allocations, amount, bankEntry, credit, customer: payer, fee, refunds, restores, strikes } = found;
   const contents = yield* contentsOf(Array.map(allocations, Struct.get("invoiceId")));
-  const { rate, takenAmount, takenIn } = found;
+  const { rate, settlement, takenAmount, takenIn } = found;
+  // The money of a payment is at the bank by itself, or with what the provider sent for several.
+  const arrived = bankEntry ?? settlement?.bankEntry ?? null;
   const { credit: balance, money: currency, ...customer } = payer;
   const kind = kindOf(found);
   const left = Ledger.leftOf(found);
@@ -448,13 +460,21 @@ export const view = Effect.fn("Transactions.view")(function* (id: TransactionId)
       takenAmount === null || takenIn === null || rate === null
         ? null
         : { amount: { amount: takenAmount, currency: Struct.pick(takenIn, ["code", "decimals"]) }, rate },
-    arrival:
-      bankEntry === null
+    settlement:
+      settlement === null
         ? null
         : {
-            bookedOn: bankEntry.bookedOn,
-            account: bankAccountOf(bankEntry.account),
-            amount: { amount: bankEntry.amount, currency: bankEntry.account.money },
+            ...Struct.pick(settlement, ["gateway", "reference", "day"]),
+            amount: { amount: settlement.amount, currency: settlement.money },
+            payments: settlement.payments.length,
+          },
+    arrival:
+      arrived === null
+        ? null
+        : {
+            bookedOn: arrived.bookedOn,
+            account: bankAccountOf(arrived.account),
+            amount: { amount: arrived.amount, currency: arrived.account.money },
           },
   } satisfies TransactionView;
 });

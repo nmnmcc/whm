@@ -4,7 +4,8 @@ import { bigint, boolean, check, index, snakeCase, text, unique, uuid } from "dr
 
 import type { Amount } from "#domain/Amount";
 import { StatementLayout } from "#domain/BankEntries";
-import type { BankAccountId, BankEntryId, CustomerId, TransactionId } from "#domain/Ids";
+import type { BankAccountId, BankEntryId, CustomerId, SettlementId, TransactionId } from "#domain/Ids";
+import type { GatewayName } from "#domain/Modules";
 import type { CurrencyCode } from "#domain/Text";
 
 import { bytes, day, id, instant, json } from "../columns.ts";
@@ -41,6 +42,43 @@ export const bankLayouts = snakeCase.table("bank_layouts", {
   layout: json(StatementLayout).notNull(),
 });
 
+/** What each payment provider has sent to the bank, as it tells of it. */
+export const settlements = snakeCase.table(
+  "settlements",
+  {
+    id: id<SettlementId>(),
+    gateway: text().$type<GatewayName>().notNull(),
+    /** The provider's name for it. */
+    reference: text().notNull(),
+    /** The day on which the provider expects it at the bank. */
+    day: day().notNull(),
+    amount: bigint({ mode: "number" }).$type<Amount>().notNull(),
+    currency: text()
+      .$type<CurrencyCode>()
+      .notNull()
+      .references(() => currencies.code),
+    /** What the bank writes beside it. */
+    statement: text().notNull(),
+  },
+  (t) => [unique().on(t.gateway, t.reference), index().on(t.currency, t.amount)],
+);
+
+/** With which of them the money of a payment went to the bank. */
+export const settledPayments = snakeCase.table(
+  "settled_payments",
+  {
+    transactionId: uuid()
+      .$type<TransactionId>()
+      .primaryKey()
+      .references(() => transactions.id),
+    settlementId: uuid()
+      .$type<SettlementId>()
+      .notNull()
+      .references(() => settlements.id, { onDelete: "cascade" }),
+  },
+  (t) => [index().on(t.settlementId)],
+);
+
 /** Each payment that came once, however often the bank tells of it. */
 export const bankEntries = snakeCase.table(
   "bank_entries",
@@ -66,13 +104,21 @@ export const bankEntries = snakeCase.table(
       .$type<TransactionId>()
       .unique()
       .references(() => transactions.id),
+    /** What a payment provider sent with it. Its payments are in the books already. */
+    settlementId: uuid()
+      .$type<SettlementId>()
+      .unique()
+      .references(() => settlements.id),
     /** Whether it is from no customer. */
     isIgnored: boolean().notNull().default(false),
   },
   (t) => [
     unique().on(t.accountId, t.fingerprint),
     index("bank_entries_searchable").using("gin", sql`${searchable.bankEntry(t)} gin_trgm_ops`),
-    check("bank_entries_ignored", sql`not ${t.isIgnored} or ${t.transactionId} is null`),
+    check(
+      "bank_entries_meaning",
+      sql`num_nonnulls(${t.transactionId}, ${t.settlementId}, nullif(${t.isIgnored}, false)) <= 1`,
+    ),
     check("bank_entries_came", sql`${t.amount} > 0`),
   ],
 );
