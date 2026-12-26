@@ -152,9 +152,13 @@ export const FollowUp = Html.component({
       /** What can be done about a mail whose day has not passed. */
       const actionOf = (row: Row) =>
         row._tag === "Planned"
-          ? SkipButton(h, { props: { subject: { id, event: row.mail.event }, label: own.skip, look: "text" } })
+          ? SkipButton(h, {
+              key: row.mail.event,
+              props: { subject: { id, event: row.mail.event }, label: own.skip, look: "text" },
+            })
           : row.mail.passedOver === "staff" && row.mail.on >= today
             ? RestoreButton(h, {
+                key: row.mail.id,
                 props: { subject: { id, mail: row.mail.id }, label: campaigns.takeIn, look: "text" },
               })
             : null;
