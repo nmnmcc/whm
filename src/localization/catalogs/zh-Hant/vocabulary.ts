@@ -530,6 +530,7 @@ export const vocabulary: Messages["vocabulary"] = {
     renew: "重新提交已付款的網域續費",
     findings: "回報與註冊商的差異",
     look: "檢查網域",
+    free_names: "檢查關注的網域",
     rest: "將客戶標記為未使用",
     tax_ids: "重新核驗稅號",
     usage: "讀取服務用量",
@@ -596,6 +597,7 @@ export const vocabulary: Messages["vocabulary"] = {
     backup: "建立備份",
     prune: "刪除舊備份",
     look: "檢查網域",
+    watchedNames: "檢查關注的網域",
   },
   fileKind: {
     attachments: "工單和專案的檔案",

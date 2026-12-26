@@ -14,7 +14,10 @@ import { at, affiliateOf, checkOut, fillCart, send, services } from "./walk.ts";
 const registered = (name: string, ...statuses: ReadonlyArray<string>) => ({
   _tag: "Registered",
   name,
+  answer: `Domain Name: ${name}`,
+  askedAt: "2026-12-23T10:30:00Z",
   registrar: "Another Registrar",
+  abuseContact: "abuse@registrar.example",
   registrant: null,
   registeredOn: "2019-04-02",
   changedOn: null,
@@ -449,6 +452,42 @@ layer(services, {
       yield* asked(() => page.locator("main form").getByRole("button", { name: "Speichern" }).click());
       yield* asked(() => code.waitFor({ state: "detached" }));
       yield* asked(() => page.getByText("Transfercode gespeichert").waitFor());
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("say who has a name, and have a mail sent on the day on which it is free", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "de" });
+      const page = yield* opened(context);
+      const problems = listenTo(page);
+      const name = "brot-und-salz.com";
+      yield* asked(() =>
+        page.route(`**/api/store/whois/${name}`, (route) =>
+          route.fulfill({ json: registered(name, "client transfer prohibited") }),
+        ),
+      );
+      const record = `/domain-search/${name}`;
+      yield* asked(() => page.goto(at(record)));
+      yield* asked(() => page.getByText("abuse@registrar.example").waitFor());
+      yield* asked(() => page.getByText(`Domain Name: ${name}`).waitFor());
+      yield* asked(() => page.getByText("Gesperrt").waitFor());
+      yield* asked(() => page.getByRole("link", { name: "Benachrichtigen, sobald frei" }).click());
+      yield* asked(() => page.waitForURL("**/login?next=*"));
+
+      yield* signIn(context, url, "customer", lena);
+      yield* asked(() => page.goto(at(record)));
+      yield* asked(() => page.getByRole("button", { name: "Benachrichtigen, sobald frei" }).click());
+      yield* asked(() => page.getByRole("button", { name: "Benachrichtigung beenden" }).waitFor());
+      yield* asked(() => page.goto(at("/domain-search")));
+      const watched = page.getByRole("row", { name });
+      yield* asked(() => watched.getByRole("button", { name: "Beenden" }).click());
+      yield* asked(() => watched.waitFor({ state: "detached" }));
+
+      yield* asked(() => page.goto(at(record)));
+      yield* asked(() => page.getByRole("link", { name: /^Übertragen für/u }).click());
+      yield* asked(() => page.getByRole("dialog").getByText("client transfer prohibited").waitFor());
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );

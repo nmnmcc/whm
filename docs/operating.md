@@ -35,22 +35,23 @@ Once a day, from the **Hour of the daily tasks** on, wsctl does this, in this or
 24. tells staff where registrars knew something else of domains,
 25. has the domains looked at, those of hosting services and those that are registered: where their names lead, and which
     certificates their websites show, unless **Check domains every day** in **Settings → Automation** is off,
-26. marks customers as inactive who have nothing running and have not been here for long, if you have set that,
-27. has the [tax authorities](billing.md#reverse-charge) asked about the numbers whose last answer is old,
-28. asks each server what its running services [use](integrations.md#panels), if **Check servers every minute** in
+26. asks whether names are free that [customers wait for](billing.md#what-the-search-shows),
+27. marks customers as inactive who have nothing running and have not been here for long, if you have set that,
+28. has the [tax authorities](billing.md#reverse-charge) asked about the numbers whose last answer is old,
+29. asks each server what its running services [use](integrations.md#panels), if **Check servers every minute** in
     **Settings → Automation** is on,
-29. compares the [accounts of each server](first-steps.md#customers-you-already-have) with the services here, if its panel can list them,
-30. [tests the connections](integrations.md#whether-a-connection-works) that are on,
-31. looks whether the [files to download](content.md#files-to-download) are where they should be,
-32. tells of [planned work](content.md#mails-about-the-network) that begins in seven days or tomorrow,
-33. sends the [follow-ups](mail.md#follow-ups) that are due,
-34. tells [affiliates](billing.md#affiliates) once a month what the last one has brought,
-35. deletes old entries of the log of calls, old deliveries of notifications, old sessions, the mails that came in long
+30. compares the [accounts of each server](first-steps.md#customers-you-already-have) with the services here, if its panel can list them,
+31. [tests the connections](integrations.md#whether-a-connection-works) that are on,
+32. looks whether the [files to download](content.md#files-to-download) are where they should be,
+33. tells of [planned work](content.md#mails-about-the-network) that begins in seven days or tomorrow,
+34. sends the [follow-ups](mail.md#follow-ups) that are due,
+35. tells [affiliates](billing.md#affiliates) once a month what the last one has brought,
+36. deletes old entries of the log of calls, old deliveries of notifications, old sessions, the mails that came in long
     ago, and what you have set an age for,
-36. [erases](security.md#erasing-a-customer) inactive and closed accounts in which nobody has paid for long, if you have set that,
-37. removes files that belong to nothing, in every [bucket](#where-files-are-kept) as well,
-38. takes up moves of files that stopped,
-39. makes a [backup](#backups-by-wsctl), if you have set where they go.
+37. [erases](security.md#erasing-a-customer) inactive and closed accounts in which nobody has paid for long, if you have set that,
+38. removes files that belong to nothing, in every [bucket](#where-files-are-kept) as well,
+39. takes up moves of files that stopped,
+40. makes a [backup](#backups-by-wsctl), if you have set where they go.
 
 There is no cron job to set up. Every process looks once a minute whether the hour has come, and the work is still done
 only once. In the same way it orders the questions to registrars about domains whose turn it is, at any hour. If wsctl

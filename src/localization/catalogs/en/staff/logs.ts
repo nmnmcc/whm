@@ -169,6 +169,7 @@ export const logs = {
       renew: "Order paid renewals of domains again",
       findings: "Report differences found at registrars",
       look: "Look at domains",
+      free_names: "Check whether watched domains are available",
       rest: "Mark inactive customers",
       tax_ids: "Check tax numbers again",
       usage: "Ask servers for the usage of their services",

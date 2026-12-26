@@ -119,6 +119,7 @@ export const rule: Messages["rule"] = {
   contact_not_member: "担当者は招待をまだ承諾していません",
   payer_without_address: "担当者に住所がありません",
   documents_too_many: "1 つのファイルに入れられる 500 件を超えています",
+  watched_too_many: "通知を設定できるドメインは 50 件までです",
   text_places_wrong: "二重波かっこの差し込み項目が元の文言と異なります",
   picture_too_large: "ファイルが 1 MB を超えています",
   picture_unreadable: "ファイルが壊れているか、形式が正しくありません",

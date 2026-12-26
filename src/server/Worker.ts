@@ -57,6 +57,7 @@ import * as TaxRules from "./TaxRules.ts";
 import * as Trials from "./Trials.ts";
 import { troubleOf } from "./Trouble.ts";
 import * as Usage from "./Usage.ts";
+import * as WatchedNames from "./WatchedNames.ts";
 import * as Watching from "./Watching.ts";
 
 /** Parts of the daily work failed. The whole may run again. */
@@ -125,6 +126,7 @@ const perform = Job.match({
       failures === 0 ? Effect.void : Effect.fail(new Unfinished({ failures })),
     ),
   Look: ({ names }) => Hosted.look(names),
+  WatchedNames: ({ names }) => WatchedNames.look(names),
   Move: ({ kind }) => Stores.move(kind),
   Backup: () => Backups.make,
   Prune: () => Backups.prune,
@@ -203,6 +205,7 @@ const subjectOf = Job.match({
   HandOver: ({ leaverId }) => Effect.map(inquiry(Staff.invited(leaverId)), ({ name }) => name),
   Daily: ({ runId }) => inquiry(DailyHistory.dayOf(runId)),
   Look: ({ names }) => Effect.succeed(Array.join(names, " ")),
+  WatchedNames: ({ names }) => Effect.succeed(Array.join(names, " ")),
   Move: ({ kind }) => Effect.succeed(kind),
   Backup: () => Effect.succeed(""),
   Prune: () => Effect.succeed(""),

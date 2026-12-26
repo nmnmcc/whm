@@ -378,7 +378,8 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
         yield* asked(() => main.getByRole("heading", { level: 1 }).waitFor());
         const ways = yield* leadsOf(main.locator("a"));
         assert.isAtLeast(ways.length, 2, address);
-        return { text: yield* asked(() => main.innerText()), ways };
+        // Each says which address was asked for, and nothing else that tells them apart.
+        return { text: String.replace(at(address), "")(yield* asked(() => main.innerText())), ways };
       });
       const nobodys = yield* seen(`${String.slice(0, -4)(theirs)}0000`);
       assert.deepStrictEqual(yield* seen(theirs), nobodys);

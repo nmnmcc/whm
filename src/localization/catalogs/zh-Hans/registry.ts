@@ -144,7 +144,6 @@ export const registry: RegistryWords = {
     title: (name: string) => `WHOIS：${name}`,
     unregistered: "未注册",
     unknown: "注册局无响应",
-    written: "注册局的回复",
     registrar: "注册商",
     registrant: "注册人",
     hidden: "未公开",
@@ -154,7 +153,13 @@ export const registry: RegistryWords = {
     expiresOn: "到期日期",
     statuses: "注册局状态",
     nameservers: "域名服务器",
-    isSigned: "签名应答（DNSSEC）",
+    answer: "原始应答",
+    signed: "已签名",
+    unsigned: "未签名",
+    abuse: "注册商邮箱",
+    askedAt: "查询时间",
+    transfer: "转移",
+    movable: { yes: "可转移", locked: "锁定", no: "暂时无法转移" },
   },
   /** What was seen of the domain of a hosting service. */
   hosted: {

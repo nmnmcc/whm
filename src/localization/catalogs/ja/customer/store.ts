@@ -88,6 +88,18 @@ export const store: CustomerTexts["store"] = {
     lengths: (extension: string, shortest: number, longest: number): string =>
       `${extension} の名前は、拡張子の前が ${shortest}～${longest} 文字です`,
     whois: "WHOIS",
+    whoisWays: {
+      register: (price: string): string => `登録 ${price}`,
+      transfer: (price: string): string => `移管 ${price}`,
+    },
+    watch: {
+      start: "空いたら通知",
+      stop: "通知を解除",
+      started: "ドメインが空いた日にメールでお知らせします",
+      title: "空き通知を設定したドメイン",
+      since: "設定日時",
+      end: "解除",
+    },
     price: "料金",
     term: (price: string, n: Count): string => `${n.text} 年 ${price}`,
     add: "追加",

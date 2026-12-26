@@ -63,7 +63,7 @@ import { DeliveryState } from "./Peppol.ts";
 import type { Permission } from "./Permission.ts";
 import { Device } from "./Sessions.ts";
 import { Span } from "./Spans.ts";
-import { Body, Line } from "./Text.ts";
+import { Body, HostName, Line } from "./Text.ts";
 import { inEach, inSomeLanguage } from "./Translated.ts";
 import { Halt } from "./Trouble.ts";
 import {
@@ -230,6 +230,8 @@ export const Message = Schema.TaggedUnion({
   /** It did not come, for a reason in the words of the registrar. */
   DomainTransferFailed: { domainId: DomainId, reason: Schema.String },
   DomainRenewed: { domainId: DomainId },
+  /** Somebody else had it, and the customer wanted to know of this day. */
+  DomainFree: { name: HostName },
   /** Before a domain expires, after it has, and when nobody can renew it any more. */
   DomainExpiring: { domainId: DomainId },
   DomainExpired: { domainId: DomainId },
@@ -498,6 +500,7 @@ const mails = {
   DomainTransferred: ["domain", "services"],
   DomainTransferFailed: ["domain", "services"],
   DomainRenewed: ["domain", "services"],
+  DomainFree: ["domain", "services"],
   DomainExpiring: ["domain", "services"],
   DomainExpired: ["domain", "services"],
   DomainEnded: ["domain", "services"],

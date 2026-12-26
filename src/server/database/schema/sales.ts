@@ -857,6 +857,29 @@ export const domainFindings = snakeCase.table(
   ],
 );
 
+/** Names that somebody else has, and that customers want once they are free. One that is not sold any more is forgotten. */
+export const watchedNames = snakeCase.table(
+  "watched_names",
+  {
+    customerId: uuid()
+      .$type<CustomerId>()
+      .notNull()
+      .references(() => customers.id, { onDelete: "cascade" }),
+    name: text().$type<HostName>().notNull(),
+    extension: text()
+      .$type<Extension>()
+      .notNull()
+      .generatedAlwaysAs(sql`substring(name from position('.' in name))`)
+      .references(() => tlds.tld, { onDelete: "cascade" }),
+    since: instant().notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.customerId, t.name] }),
+    index().on(t.extension),
+    check("watched_names_lower", sql`${t.name} = lower(${t.name})`),
+  ],
+);
+
 /** What was seen of the name of a domain or of a hosting service when it was looked at last. */
 export const looks = snakeCase.table("looks", {
   name: text().$type<HostName>().primaryKey(),

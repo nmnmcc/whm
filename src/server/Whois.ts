@@ -4,12 +4,12 @@
  * Staff can say where to ask for each extension; otherwise wsctl asks the RDAP
  * server that IANA lists for its top-level domain.
  */
-import { Array, Effect, Option, pipe, Schema, Stream, String } from "effect";
+import { Array, DateTime, Effect, Option, pipe, Schema, Stream, String } from "effect";
 
 import { CalendarDate } from "#domain/CalendarDate";
 import type { Lookup } from "#domain/Extensions";
 import { type Extension, extensionOf, HostName } from "#domain/Text";
-import type { DomainRecord } from "#domain/Whois";
+import { type DomainRecord, longestAnswer } from "#domain/Whois";
 
 import { Database } from "./database/Database.ts";
 import { isSuccess, json } from "./modules/Http.ts";
@@ -17,39 +17,50 @@ import { type ModuleError, unreachable } from "./modules/ModuleError.ts";
 import { Registries } from "./modules/Registries.ts";
 import { inquiry } from "./Operation.ts";
 
+/** Somebody whom RDAP names, and what they are there. */
+const contact = {
+  roles: Schema.optionalKey(Schema.Array(Schema.String)),
+  vcardArray: Schema.optionalKey(Schema.Tuple([Schema.String, Schema.Array(Schema.Array(Schema.Unknown))])),
+};
+const Contact = Schema.Struct(contact);
+type Contact = typeof Contact.Type;
+
 /** A domain as RDAP describes it (RFC 9083), as far as it is shown here. */
 const RdapDomain = Schema.Struct({
   status: Schema.optionalKey(Schema.Array(Schema.String)),
   events: Schema.optionalKey(Schema.Array(Schema.Struct({ eventAction: Schema.String, eventDate: Schema.String }))),
   entities: Schema.optionalKey(
-    Schema.Array(
-      Schema.Struct({
-        roles: Schema.optionalKey(Schema.Array(Schema.String)),
-        vcardArray: Schema.optionalKey(Schema.Tuple([Schema.String, Schema.Array(Schema.Array(Schema.Unknown))])),
-      }),
-    ),
+    // Whoever hears of misuse is named within the registrar.
+    Schema.Array(Schema.Struct({ ...contact, entities: Schema.optionalKey(Schema.Array(Contact)) })),
   ),
   nameservers: Schema.optionalKey(Schema.Array(Schema.Struct({ ldhName: Schema.String }))),
   secureDNS: Schema.optionalKey(Schema.Struct({ delegationSigned: Schema.optionalKey(Schema.Boolean) })),
 });
 type RdapDomain = typeof RdapDomain.Type;
+type Registered = Extract<DomainRecord, { readonly _tag: "Registered" }>;
 
-/** The entry of a vCard in jCard (RFC 7095) that holds the name of a person or an organisation. */
+/** The entries of a vCard in jCard (RFC 7095) that hold the name of a person or an organisation, and their address. */
 const FormattedName = Schema.Tuple([Schema.Literal("fn"), Schema.Unknown, Schema.Unknown, Schema.String]);
+const MailAddress = Schema.Tuple([Schema.Literal("email"), Schema.Unknown, Schema.Unknown, Schema.String]);
 
 const said = (text: string) => String.slice(0, 300)(String.trim(text));
 
+const withRole = <One extends Contact>(all: ReadonlyArray<One>, role: string): Option.Option<One> =>
+  Array.findFirst(all, ({ roles = [] }) => Array.contains(roles, role));
+
+/** What a contact says of itself in an entry, if the registry shows it. */
+const entryOf =
+  (Entry: typeof FormattedName | typeof MailAddress) =>
+  ({ vcardArray }: Contact): Option.Option<string> =>
+    pipe(
+      Array.findFirst(vcardArray?.[1] ?? [], (entry) => Schema.decodeUnknownOption(Entry)(entry)),
+      Option.map(([, , , text]) => said(text)),
+      Option.filter(String.isNonEmpty),
+    );
+
 /** The name of whoever has a role, if the registry shows it. */
 const nameIn = ({ entities = [] }: RdapDomain, role: string): string | null =>
-  pipe(
-    Array.findFirst(entities, ({ roles = [] }) => Array.contains(roles, role)),
-    Option.flatMap(({ vcardArray }) =>
-      Array.findFirst(vcardArray?.[1] ?? [], (entry) => Schema.decodeUnknownOption(FormattedName)(entry)),
-    ),
-    Option.map(([, , , name]) => said(name)),
-    Option.filter(String.isNonEmpty),
-    Option.getOrNull,
-  );
+  Option.getOrNull(Option.flatMap(withRole(entities, role), entryOf(FormattedName)));
 
 /** The day of an event, as the registry wrote it. */
 const dayOf = ({ events = [] }: RdapDomain, action: string): CalendarDate | null =>
@@ -59,10 +70,21 @@ const dayOf = ({ events = [] }: RdapDomain, action: string): CalendarDate | null
     Option.getOrNull,
   );
 
-const recordOf = (name: HostName, domain: RdapDomain): DomainRecord => ({
+/** The parts of a JSON answer in lines of their own, as people can read them. */
+const Lines = Schema.fromJsonString(Schema.Json, { space: 2 });
+const inLines = (text: string): string =>
+  Option.getOrElse(Option.flatMap(Schema.decodeOption(Lines)(text), Schema.encodeOption(Lines)), () => text);
+
+const recordOf = (name: HostName, domain: RdapDomain): Omit<Registered, "answer" | "askedAt"> => ({
   _tag: "Registered",
   name,
   registrar: nameIn(domain, "registrar"),
+  abuseContact: pipe(
+    withRole(domain.entities ?? [], "registrar"),
+    Option.flatMap(({ entities = [] }) => withRole(entities, "abuse")),
+    Option.flatMap(entryOf(MailAddress)),
+    Option.getOrNull,
+  ),
   registrant: nameIn(domain, "registrant"),
   registeredOn: dayOf(domain, "registration"),
   changedOn: dayOf(domain, "last changed"),
@@ -78,6 +100,10 @@ const recordOf = (name: HostName, domain: RdapDomain): DomainRecord => ({
   isSigned: domain.secureDNS?.delegationSigned ?? false,
 });
 
+/** All that a registry has just answered. */
+const wholeOf = (text: string) =>
+  Effect.map(DateTime.now, (askedAt) => ({ answer: String.slice(0, longestAnswer)(text), askedAt }));
+
 /** Asks the server of a registry, and reads what it says. */
 const ask = Effect.fnUntraced(function* (
   name: HostName,
@@ -88,14 +114,14 @@ const ask = Effect.fnUntraced(function* (
     const answer = yield* registries.rdap(lookup.server, name);
     if (answer.status === 404) return { _tag: "Unregistered", name };
     if (!isSuccess(answer)) return yield* unreachable(`The registry answered with status ${answer.status}.`);
-    return recordOf(name, yield* json(RdapDomain)(answer));
+    return { ...recordOf(name, yield* json(RdapDomain)(answer)), ...(yield* wholeOf(inLines(answer.text))) };
   }
   const text = yield* registries.whois(lookup.server, name);
   const lower = String.toLowerCase(text);
   if (String.includes(String.toLowerCase(lookup.free))(lower)) return { _tag: "Unregistered", name };
   // An answer that names neither is none, such as one that refuses to say more today.
   return String.includes(name)(lower)
-    ? { _tag: "Written", name, text }
+    ? { _tag: "Written", name, ...(yield* wholeOf(text)) }
     : yield* unreachable("The answer does not name the domain.");
 });
 

@@ -530,6 +530,7 @@ export const vocabulary: Messages["vocabulary"] = {
     renew: "重新提交已付款的域名续费",
     findings: "报告与注册商的差异",
     look: "检查域名",
+    free_names: "检查关注的域名",
     rest: "将客户标记为未使用",
     tax_ids: "重新核验税号",
     usage: "读取服务用量",
@@ -596,6 +597,7 @@ export const vocabulary: Messages["vocabulary"] = {
     backup: "创建备份",
     prune: "删除旧备份",
     look: "检查域名",
+    watchedNames: "检查关注的域名",
   },
   fileKind: {
     attachments: "工单和项目的文件",

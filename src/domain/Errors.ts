@@ -112,6 +112,7 @@ export const ProgramRule = Schema.Literals([
   "backup_key_missing",
   "bank_entry_settled",
   "documents_too_many",
+  "watched_too_many",
   "servers_username",
   "text_places_wrong",
   "auth_code_required",

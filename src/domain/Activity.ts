@@ -635,6 +635,10 @@ export const Activity = Schema.TaggedUnion({
   IssueTold: { issueId: NetworkIssueId, name: Text, status: IssueStatus },
   /** A customer has chosen of which servers and events they get mails, and who gets them. */
   FollowingChanged: {},
+  /** A customer wants a name that somebody else has, and is told once it is free. */
+  NameWatched: { domain: HostName },
+  NameUnwatched: { domain: HostName },
+  WatchedNameFree: { domain: HostName },
   IssueFollowed: { issueId: NetworkIssueId, name: Text },
   IssueUnfollowed: { issueId: NetworkIssueId, name: Text },
   /** Somebody without an account gets mails about the network from now on. */

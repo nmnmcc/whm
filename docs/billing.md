@@ -1219,7 +1219,15 @@ Before an order is placed, wsctl asks the registrar once more whether its names 
 answer, the order is taken all the same.
 
 **WHOIS** beside a name that is taken shows what its registry says: its registrar, when it was registered and when it
-expires, its status and its name servers. Registries show little about the people who have domains, and so does wsctl.
+expires, its status and its name servers, and beside that the whole answer as it came. Registries show little about the people
+who have domains, and so does wsctl. The page says what a transfer costs, with the year that comes with it, and whether the
+registry would let the name go today.
+
+Whoever wants a name that somebody has presses **Notify when free** there. The [daily work](operating.md#the-daily-work) asks for
+it once a day, and on the first day on which it is free the account gets a mail with the way to the order. It is the only one:
+the name is not watched any more then. What an account watches stands above the prices in **Domains**. There can be 50 names, with
+extensions that are on sale, and people who have [not confirmed their address](security.md#whose-an-address-is) cannot add one.
+
 The registry is asked at the RDAP server that IANA lists for the extension, unless the extension has [its own
 server](integrations.md#domains-without-a-registrar). Staff look up any name in **Sales → Domains → Look up a domain**.
 

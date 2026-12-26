@@ -552,6 +552,7 @@ export const vocabulary: Messages["vocabulary"] = {
     renew: "Bezahlte Domainverlängerungen erneut beauftragt",
     findings: "Abweichungen bei Registraren gemeldet",
     look: "Domains geprüft",
+    free_names: "Beobachtete Domains geprüft",
     rest: "Inaktive Kundenkonten markiert",
     tax_ids: "Steuernummern erneut geprüft",
     usage: "Verbrauch der Dienste abgefragt",
@@ -618,6 +619,7 @@ export const vocabulary: Messages["vocabulary"] = {
     backup: "Sicherung erstellen",
     prune: "Alte Sicherungen löschen",
     look: "Domains prüfen",
+    watchedNames: "Beobachtete Domains prüfen",
   },
   fileKind: {
     attachments: "Dateien von Anfragen und Projekten",

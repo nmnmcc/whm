@@ -547,6 +547,7 @@ export const vocabulary: Messages["vocabulary"] = {
     renew: "Renovações pagas de domínios solicitadas de novo",
     findings: "Diferenças nos registradores informadas",
     look: "Domínios verificados",
+    free_names: "Domínios monitorados verificados",
     rest: "Clientes inativos marcados",
     tax_ids: "Números fiscais verificados novamente",
     usage: "Uso dos serviços lido",
@@ -613,6 +614,7 @@ export const vocabulary: Messages["vocabulary"] = {
     backup: "Fazer backup",
     prune: "Excluir backups antigos",
     look: "Verificar domínios",
+    watchedNames: "Verificar domínios monitorados",
   },
   fileKind: {
     attachments: "Arquivos de chamados e projetos",

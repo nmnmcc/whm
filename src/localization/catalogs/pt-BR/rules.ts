@@ -120,6 +120,7 @@ export const rule: Messages["rule"] = {
   contact_not_member: "Convite do contato ainda não aceito",
   payer_without_address: "Contato sem endereço",
   documents_too_many: "Mais de 500 faturas para um arquivo",
+  watched_too_many: "Mais de 50 domínios monitorados",
   text_places_wrong: "Marcadores entre chaves duplas diferentes dos do texto original",
   picture_too_large: "Arquivo maior que 1 MB",
   picture_unreadable: "Arquivo danificado ou de tipo errado",

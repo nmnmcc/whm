@@ -119,6 +119,7 @@ export const rule: Messages["rule"] = {
   contact_not_member: "联系人尚未接受邀请",
   payer_without_address: "联系人没有地址",
   documents_too_many: "单个文件超过 500 张账单",
+  watched_too_many: "关注的域名超过 50 个",
   text_places_wrong: "双花括号中的占位符与原文不一致",
   picture_too_large: "文件大于 1 MB",
   picture_unreadable: "文件已损坏或类型不符",

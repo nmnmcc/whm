@@ -94,6 +94,18 @@ export const store: CustomerTexts["store"] = {
     lengths: (extension: string, shortest: number, longest: number): string =>
       `Namen mit ${extension} haben davor ${shortest} bis ${longest} Zeichen`,
     whois: "WHOIS",
+    whoisWays: {
+      register: (price: string): string => `Registrieren für ${price}`,
+      transfer: (price: string): string => `Übertragen für ${price}`,
+    },
+    watch: {
+      start: "Benachrichtigen, sobald frei",
+      stop: "Benachrichtigung beenden",
+      started: "E-Mail folgt, sobald die Domain frei ist",
+      title: "Beobachtete Domains",
+      since: "Seit",
+      end: "Beenden",
+    },
     price: "Preis",
     term: (price: string, n: Count): string =>
       plural(n, { one: `${price} für ${n.text} Jahr`, other: `${price} für ${n.text} Jahre` }),
