@@ -1,5 +1,5 @@
 /** Services of other makers on the pages for customers: one that counts visits, and a script such as that of a chat. */
-import { Schema } from "effect";
+import { Array, Schema } from "effect";
 
 import { expects } from "./Problem.ts";
 import { HostName, Line, WebAddress } from "./Text.ts";
@@ -51,20 +51,70 @@ export const OwnScript = Schema.Struct({
 });
 export type OwnScript = typeof OwnScript.Type;
 
+/** What a script learns of a visitor: where they are on the pages, what they have paid for, and who they are. */
+export const Learnt = Schema.Literals(["visits", "orders", "person"]);
+export type Learnt = typeof Learnt.Type;
+
+/** A script of another maker, as visitors are asked about it. */
+export const OtherScript = Schema.Struct({
+  name: Schema.String,
+  /** Where it loads from and sends to. */
+  hosts: Schema.Array(Schema.String),
+  asks: Schema.Boolean,
+  /** Whether it counts visits, and so learns of paid orders. */
+  counts: Schema.Boolean,
+  identifies: Schema.Boolean,
+});
+export type OtherScript = typeof OtherScript.Type;
+
 /** What a page for customers runs of other makers. A script that asks runs only once the visitor has agreed. */
 export const OthersView = Schema.Struct({
-  scripts: Schema.Array(
-    Schema.Struct({
-      src: Schema.String,
-      name: Schema.String,
-      asks: Schema.Boolean,
-      /** Whether it counts visits, and so learns of paid orders. */
-      counts: Schema.Boolean,
-      identifies: Schema.Boolean,
-    }),
-  ),
+  scripts: Schema.Array(Schema.Struct({ ...OtherScript.fields, src: Schema.String })),
 });
 export type OthersView = typeof OthersView.Type;
+
+export const learntBy = ({ counts, identifies }: Pick<OtherScript, "counts" | "identifies">): ReadonlyArray<Learnt> => [
+  "visits",
+  ...(counts ? (["orders"] as const) : []),
+  ...(identifies ? (["person"] as const) : []),
+];
+
+/** Where Google Analytics loads from and sends to, as Google says. */
+const google = ["*.googletagmanager.com", "*.google-analytics.com", "*.analytics.google.com"];
+
+const hostsOf = (statistics: Statistics): ReadonlyArray<string> =>
+  statistics._tag === "Google" ? google : [statistics.url.host];
+
+/** The script that counts visits, by the rules of the operator. */
+export const countingScript = (statistics: Statistics, asks: boolean): OtherScript => ({
+  name: nameOfStatistics[statistics._tag],
+  hosts: hostsOf(statistics),
+  asks,
+  counts: true,
+  identifies: false,
+});
+
+/** That which the operator has put in. */
+export const ownScriptAs = ({ asks, hosts, identifies, name }: OwnScript): OtherScript => ({
+  name,
+  hosts,
+  asks,
+  counts: false,
+  identifies,
+});
+
+/**
+ * What a visitor is asked, in one line that the browser keeps with the answer. An answer counts for exactly that: whoever
+ * agreed to less is asked again.
+ */
+export const questionOf = (scripts: ReadonlyArray<OtherScript>): string =>
+  Array.join(
+    Array.map(
+      Array.filter(scripts, ({ asks }) => asks),
+      (script) => `${script.name} (${Array.join(script.hosts, ", ")}): ${Array.join(learntBy(script), ", ")}`,
+    ),
+    "; ",
+  );
 
 /** A paid order as statistics learn of it: what was bought and for how much, and nothing about who bought it. */
 export const PaidOrder = Schema.Struct({

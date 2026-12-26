@@ -13,13 +13,7 @@ export const frame: CustomerTexts["frame"] = {
   privacy: "Politique de confidentialité",
   accept: <A>(terms: A, privacy: A | null): ReadonlyArray<A | string> =>
     privacy === null ? ["Accepter les ", terms] : ["Accepter les ", terms, " et la ", privacy],
-  others: {
-    title: "Services tiers",
-    text: (names: string) => `${names} : cookies et pages visitées`,
-    allow: "Autoriser",
-    decline: "Refuser",
-    choose: "Choix de confidentialité",
-  },
+  privacyChoices: "Choix de confidentialité",
   closedToOthers: "Fermé aux clients, ouvert à l’équipe",
   issues: {
     since: (moment: string): string => `Depuis le ${moment}`,

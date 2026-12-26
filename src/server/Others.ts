@@ -3,18 +3,19 @@
  */
 import { Array, Effect, Schema } from "effect";
 
-import { Statistics, type StatisticsService } from "#domain/Others";
+import { countingScript, Statistics, type StatisticsService } from "#domain/Others";
 import type { Settings } from "#domain/Settings";
 
 import type { Admitted } from "./http/Policy.ts";
 
-/** Where Google Analytics loads from and sends to, as Google says. */
-const google = ["https://*.googletagmanager.com", "https://*.google-analytics.com", "https://*.analytics.google.com"];
-
 /** The hosts of other makers that the pages for customers may use. */
 export const admittedBy = ({ ownScript, statistics }: Settings): Admitted => ({
   hosts: [
-    ...(statistics === null ? [] : statistics._tag === "Google" ? google : [statistics.url.origin]),
+    ...(statistics === null
+      ? []
+      : statistics._tag === "Google"
+        ? Array.map(countingScript(statistics, true).hosts, (host) => `https://${host}`)
+        : [statistics.url.origin]),
     ...(ownScript === null ? [] : Array.map(ownScript.hosts, (host) => `https://${host}`)),
   ],
   isStyled: ownScript?.styles ?? false,

@@ -79,6 +79,7 @@ export const setup: StaffTexts["setup"] = {
   },
   settings: {
     others: {
+      window: "同意の確認画面",
       none: "なし",
       measurementId: "測定 ID",
       url: "サービスのアドレス",

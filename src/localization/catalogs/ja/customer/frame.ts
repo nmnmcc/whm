@@ -13,13 +13,7 @@ export const frame: CustomerTexts["frame"] = {
   privacy: "プライバシーポリシー",
   accept: <A>(terms: A, privacy: A | null): ReadonlyArray<A | string> =>
     privacy === null ? [terms, "に同意します"] : [terms, "と", privacy, "に同意します"],
-  others: {
-    title: "外部サービス",
-    text: (names: string) => `${names}：Cookie と閲覧ページ`,
-    allow: "許可する",
-    decline: "拒否する",
-    choose: "プライバシー設定",
-  },
+  privacyChoices: "プライバシー設定",
   closedToOthers: "スタッフのみに表示",
   issues: {
     since: (moment: string): string => `${moment} から`,

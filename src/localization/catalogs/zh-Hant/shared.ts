@@ -12,6 +12,18 @@ import { vocabulary } from "./vocabulary.ts";
 
 export const shared: SharedMessages = {
   activity,
+  others: {
+    title: "第三方服務",
+    provider: "提供者",
+    data: "資料",
+    learnt: {
+      visits: "Cookie 和造訪的頁面",
+      orders: "已付款的訂單，不含姓名",
+      person: "姓名和電子郵件地址",
+    },
+    allow: "允許",
+    decline: "拒絕",
+  },
   siteClosing: {
     title: "維護",
     start: "開始",

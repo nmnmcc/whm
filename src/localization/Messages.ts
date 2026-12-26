@@ -31,6 +31,7 @@ import type { Draft, MessageName } from "#domain/Message";
 import type { Limit, MachineAction } from "#domain/Modules";
 import type { ObjectionKind } from "#domain/Objections";
 import type { OrderColumn } from "#domain/Orders";
+import type { Learnt } from "#domain/Others";
 import type { OwnProductColumn } from "#domain/OwnProducts";
 import type { Measure } from "#domain/Packages";
 import type { PanelPage } from "#domain/PanelLinks";
@@ -672,6 +673,15 @@ export interface SharedMessages extends Pick<
 > {
   readonly common: Common;
   readonly entrance: Entrance;
+  /** What visitors are asked about scripts of other makers. */
+  readonly others: {
+    readonly title: string;
+    readonly provider: string;
+    readonly data: string;
+    readonly learnt: Readonly<Record<Learnt, string>>;
+    readonly allow: string;
+    readonly decline: string;
+  };
   /** While the pages for customers are closed, and before that. */
   readonly siteClosing: {
     readonly title: string;

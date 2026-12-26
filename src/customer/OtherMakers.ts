@@ -10,10 +10,11 @@ import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Button } from "#components/Button";
+import { ConsentQuestion } from "#components/ConsentQuestion";
 import { loadScript } from "#components/Script";
 import { Words } from "#components/Words";
 import { type CustomerSession, isOnErrand } from "#domain/Access";
-import { OthersView, PaidOrder } from "#domain/Others";
+import { OthersView, PaidOrder, questionOf } from "#domain/Others";
 
 import { commands } from "./Client.ts";
 import { Texts } from "./Texts.ts";
@@ -37,13 +38,6 @@ type Script = OthersView["scripts"][number];
 const key = "wsctl_consent";
 
 const askingOf = ({ scripts }: OthersView) => Array.filter(scripts, ({ asks }) => asks);
-
-/** What the visitor is asked about. An answer counts only for that. */
-const questionOf = (others: OthersView) =>
-  Array.join(
-    Array.map(askingOf(others), ({ name }) => name),
-    "; ",
-  );
 
 /** A browser that keeps nothing asks on every page. */
 class Recall extends Command.Service<Recall>()("customer/OtherMakers/Recall", {
@@ -136,7 +130,9 @@ const Choice = Html.component({
     const unknown = $.set({ answer: "none", isOpen: false });
     return Array.isReadonlyArrayNonEmpty(others.scripts)
       ? unknown.run(
-          Recall.make({ question: questionOf(others) }).pipe(Command.map((answer) => Message.Recalled({ answer }))),
+          Recall.make({ question: questionOf(others.scripts) }).pipe(
+            Command.map((answer) => Message.Recalled({ answer })),
+          ),
         )
       : unknown;
   },
@@ -151,7 +147,7 @@ const Choice = Html.component({
       const { others, session } = $.reads.visit;
       const answer = isGranted ? "granted" : "denied";
       const answered = $.set({ answer, isOpen: false }).run(
-        Keep.make({ said: `${answer}: ${questionOf(others)}` }).pipe(Command.asNoop),
+        Keep.make({ said: `${answer}: ${questionOf(others.scripts)}` }).pipe(Command.asNoop),
       );
       const wasGranted = $.model.answer === "granted";
       if (wasGranted && !isGranted) return answered.run(Reload.make({}).pipe(Command.asNoop));
@@ -174,14 +170,14 @@ const Choice = Html.component({
   view: (h, { isOpen }) => {
     const { texts, visit, words } = h.reads;
     const asking = askingOf(visit.others);
-    const { others, privacy } = texts.frame;
+    const { privacy, privacyChoices } = texts.frame;
+    const { others } = words.messages;
     const { privacyUrl } = visit.frame;
-    const names = words.format.list(Array.map(asking, ({ name }) => name));
     // Something to ask about or not, it is in the foot, and takes no room there when there is nothing.
     return h.span.class("others-choice").children(
       ...(Array.isReadonlyArrayNonEmpty(asking)
         ? [
-            Button(h, { label: others.choose, look: "text", onPress: Message.Opened() }),
+            Button(h, { label: privacyChoices, look: "text", onPress: Message.Opened() }),
             h.section
               .class("others")
               .attr("aria-label", others.title)
@@ -189,7 +185,7 @@ const Choice = Html.component({
               .popover("manual", isOpen)
               .children(
                 h.h2(others.title),
-                h.p(others.text(names)),
+                ConsentQuestion(h, words, asking),
                 privacyUrl !== null && h.p(h.a.attr("href", privacyUrl).children(privacy)),
                 // Saying no is as easy as saying yes.
                 h.div

@@ -92,6 +92,7 @@ export const setup = {
   },
   settings: {
     others: {
+      window: "Consent window",
       none: "None",
       measurementId: "Measurement ID",
       url: "Service address",

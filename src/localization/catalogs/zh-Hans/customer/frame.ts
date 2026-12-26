@@ -13,13 +13,7 @@ export const frame: CustomerTexts["frame"] = {
   privacy: "隐私政策",
   accept: <A>(terms: A, privacy: A | null): ReadonlyArray<A | string> =>
     privacy === null ? ["接受", terms] : ["接受", terms, "和", privacy],
-  others: {
-    title: "第三方服务",
-    text: (names: string) => `${names}：Cookie 与访问的页面`,
-    allow: "允许",
-    decline: "拒绝",
-    choose: "隐私选项",
-  },
+  privacyChoices: "隐私选项",
   closedToOthers: "对客户关闭，仅员工可见",
   issues: {
     since: (moment: string): string => `自 ${moment} 起`,

@@ -110,6 +110,7 @@ export const setup: StaffTexts["setup"] = {
   },
   settings: {
     others: {
+      window: "Fenêtre de consentement",
       none: "Aucune",
       measurementId: "ID de mesure",
       url: "Adresse du service",

@@ -79,6 +79,7 @@ export const setup: StaffTexts["setup"] = {
   },
   settings: {
     others: {
+      window: "同意視窗",
       none: "無",
       measurementId: "評估 ID",
       url: "服務位址",

@@ -40,6 +40,7 @@ import { readersIn } from "../content/ArticleFields.ts";
 import { DaysAheadFields } from "../DaysAheadFields.ts";
 import { ListDepartments } from "../support/Desk.ts";
 import { ChargeFields } from "./ChargeFields.ts";
+import { ConsentPreview } from "./ConsentPreview.ts";
 import { Letterhead } from "./Consequences.ts";
 import { DailyFigures } from "./DailyFigures.ts";
 import { documentFields } from "./DocumentFields.ts";
@@ -794,6 +795,7 @@ export const Settings = Html.component({
       /** What the rules lead to, beside them. */
       const besides = (values: Values) => {
         if (section === "company") return Letterhead(h, texts, values);
+        if (section === "web") return ConsentPreview(h, words, texts, values);
         if (section === "documents") {
           return DocumentPreview(h, { props: { rules: Option.getOrNull(triedIn(values)) } });
         }

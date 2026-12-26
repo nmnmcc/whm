@@ -12,6 +12,18 @@ import { vocabulary } from "./vocabulary.ts";
 
 export const shared: SharedMessages = {
   activity,
+  others: {
+    title: "Other services",
+    provider: "Provider",
+    data: "Data",
+    learnt: {
+      visits: "Cookies and pages visited",
+      orders: "Paid orders, without a name",
+      person: "Name and e-mail address",
+    },
+    allow: "Allow",
+    decline: "Decline",
+  },
   siteClosing: {
     title: "Maintenance",
     start: "Start",

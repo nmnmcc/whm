@@ -14,13 +14,7 @@ export const frame = {
   /** What somebody accepts, with the names of both as links where they lead to them. */
   accept: <A>(terms: A, privacy: A | null): ReadonlyArray<A | string> =>
     privacy === null ? ["Accept ", terms] : ["Accept ", terms, " and ", privacy],
-  others: {
-    title: "Other services",
-    text: (names: string) => `${names}: cookies and the pages visited`,
-    allow: "Allow",
-    decline: "Decline",
-    choose: "Privacy choices",
-  },
+  privacyChoices: "Privacy choices",
   closedToOthers: "Closed for customers, open for staff",
   issues: {
     since: (moment: string): string => `Since ${moment}`,

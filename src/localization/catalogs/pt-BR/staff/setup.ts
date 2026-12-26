@@ -106,6 +106,7 @@ export const setup: StaffTexts["setup"] = {
   },
   settings: {
     others: {
+      window: "Janela de consentimento",
       none: "Nenhuma",
       measurementId: "ID da métrica",
       url: "Endereço do serviço",

@@ -12,6 +12,18 @@ import { vocabulary } from "./vocabulary.ts";
 
 export const shared: SharedMessages = {
   activity,
+  others: {
+    title: "Serviços de terceiros",
+    provider: "Fornecedor",
+    data: "Dados",
+    learnt: {
+      visits: "Cookies e páginas visitadas",
+      orders: "Pedidos pagos, sem nome",
+      person: "Nome e endereço de e-mail",
+    },
+    allow: "Permitir",
+    decline: "Recusar",
+  },
   siteClosing: {
     title: "Manutenção",
     start: "Início",

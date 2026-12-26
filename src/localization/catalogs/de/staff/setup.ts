@@ -82,6 +82,7 @@ export const setup: StaffTexts["setup"] = {
   },
   settings: {
     others: {
+      window: "Einwilligungsfenster",
       none: "Keine",
       measurementId: "Mess-ID",
       url: "Adresse des Dienstes",
