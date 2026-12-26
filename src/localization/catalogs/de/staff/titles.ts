@@ -180,6 +180,7 @@ export const titles: StaffTexts["titles"] = {
   Admin: "Administrationskonto",
   LettingIn: "Zulassung",
   FlowSimulation: "Simulation",
+  SitePages: "Seiten und Menüs",
   SettingsDraft: "Entwurf",
   SettingsVersions: "Versionen",
   Roles: "Rollen",

@@ -29,8 +29,55 @@ export const Menu = Schema.Array(MenuEntry).check(
 export const SocialAccount = Schema.Struct({ network: Network, url: WebAddress });
 
 /** What the first page can have. */
-export const StartPart = Schema.Literals(["panels", "domains", "products", "status", "news", "help"]);
+export const StartPart = Schema.Literals(["headline", "panels", "domains", "products", "status", "news", "help"]);
 export type StartPart = typeof StartPart.Type;
+
+/** The parts of the first page in their order. One that is not shown keeps its place and what it says. */
+export const StartParts = Schema.Array(Schema.Struct({ part: StartPart, isShown: Schema.Boolean })).check(
+  Schema.makeFilter(
+    (parts) => Array.dedupe(Array.map(parts, ({ part }) => part)).length === parts.length,
+    expects("unique"),
+  ),
+);
+export type StartParts = typeof StartParts.Type;
+
+/** All that the first page can have, in the order of the operator. What the rules do not name comes last and is not shown. */
+export const everyPart = (parts: StartParts): StartParts => [
+  ...parts,
+  ...Array.map(
+    Array.difference(
+      StartPart.literals,
+      Array.map(parts, ({ part }) => part),
+    ),
+    (part) => ({ part, isShown: false }),
+  ),
+];
+
+/** How many of the latest news the first page has. */
+export const newsAtStart = 5;
+
+/** What stands around every page. */
+export const FramePart = Schema.Literals(["header", "menu", "links", "accounts", "footer"]);
+export type FramePart = typeof FramePart.Type;
+
+/** Whether each of them is shown. One that is not keeps what it says. */
+export const FrameParts = Schema.Record(FramePart, Schema.Boolean);
+export type FrameParts = typeof FrameParts.Type;
+
+/** Everything on the pages that has a place of its own. */
+export const PagePart = Schema.Literals([...FramePart.literals, ...StartPart.literals]);
+export type PagePart = typeof PagePart.Type;
+
+/** How much the parts of the first page have for visitors that are filled elsewhere. One without anything is not there. */
+export const StartContents = Schema.Struct({
+  /** Extensions with a price. */
+  domains: Schema.Int,
+  /** Groups with something for sale. */
+  products: Schema.Int,
+  /** The news that stand there at the moment. */
+  news: Schema.Int,
+});
+export type StartContents = typeof StartContents.Type;
 
 /** Something on the first page that the operator has written, such as why one should come to them. */
 export const StartPanel = Schema.Struct({

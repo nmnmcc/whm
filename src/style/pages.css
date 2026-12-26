@@ -799,6 +799,7 @@ fieldset:has([value="sharp"]) > .radios {
 
 /* A page as customers would see it: all of a wide one, however little room there is, or a telephone. */
 .preview {
+  container-type: inline-size;
   align-self: start;
 }
 .preview-window {
@@ -806,8 +807,6 @@ fieldset:has([value="sharp"]) > .radios {
   --high: 32rem;
   /* The share of its size in which all of it can be seen, as a number. */
   --share: min(1, tan(atan2(100cqi, var(--wide))));
-
-  container-type: inline-size;
   block-size: var(--high);
   background: var(--next);
   overflow: hidden;
@@ -829,10 +828,77 @@ fieldset:has([value="sharp"]) > .radios {
     margin-inline: auto;
   }
 }
+/* All of the page, as high as it says that it is. */
+.preview-whole {
+  --high: 45rem;
+
+  block-size: calc(var(--high) * var(--share));
+  cursor: pointer;
+
+  & > iframe {
+    block-size: var(--high);
+    pointer-events: none;
+  }
+}
 @media (width >= 1440px) {
   .preview-beside {
     grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
   }
+}
+
+/* What the pages for customers are made of, beside how they look. In a small window the look comes first. */
+.site-pages {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sections) var(--between);
+  align-items: start;
+
+  @media (width >= 1000px) {
+    grid-template-columns: minmax(0, 23.625rem) minmax(0, 1fr);
+
+    & > .page-parts {
+      order: -1;
+    }
+  }
+}
+.page-parts {
+  & ul {
+    gap: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  & li {
+    align-items: center;
+    margin-inline: -1rem;
+    padding-inline: 1rem;
+
+    &:has([aria-current]) {
+      background: var(--key);
+
+      /* Dim words cannot be read on this ground. */
+      & .lines-about {
+        color: inherit;
+      }
+    }
+  }
+}
+.page-part {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-s);
+  padding-block: 0.75rem;
+
+  & a {
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline 1px;
+    }
+  }
+}
+:is(.page-parts li:not(:first-child)) > .page-part {
+  border-block-start: 1px solid var(--line);
 }
 
 /* A person or a company in a picture. */

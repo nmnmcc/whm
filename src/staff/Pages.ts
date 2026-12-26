@@ -373,6 +373,7 @@ export const pages = {
   FlowSimulation: Component.lazy("FlowSimulation", () =>
     import("./pages/setup/FlowSimulation.ts").then((file) => file.FlowSimulation),
   ),
+  SitePages: Component.lazy("SitePages", () => import("./pages/setup/SitePages.ts").then((file) => file.SitePages)),
   SettingsDraft: Component.lazy("SettingsDraft", () =>
     import("./pages/setup/SettingsDraft.ts").then((file) => file.SettingsDraft),
   ),
@@ -597,6 +598,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     Admin: (route) => pages.Admin(h, of(route)),
     LettingIn: (route) => pages.LettingIn(h, of(route)),
     FlowSimulation: (route) => pages.FlowSimulation(h, of(route)),
+    SitePages: (route) => pages.SitePages(h, of(route)),
     SettingsDraft: (route) => pages.SettingsDraft(h, of(route)),
     SettingsVersions: (route) => pages.SettingsVersions(h, of(route)),
     Roles: (route) => pages.Roles(h, of(route)),

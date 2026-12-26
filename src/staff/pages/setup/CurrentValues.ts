@@ -79,8 +79,7 @@ export const currentValues = (
     maintenance: rules.maintenance ? now.closed : now.open,
 
     look: together(rules.brandColor, own.look.corners[rules.brandCorners]),
-    front: now.parts(format.count(rules.startParts.length)),
-    frame: now.entries(format.count(rules.menu.length)),
+    SitePages: now.parts(format.count(Array.filter(rules.startParts, ({ isShown }) => isShown).length)),
     OwnWords: number(state.ownWords),
     documents: own.documents.paper[rules.documentPaper],
     web: together(

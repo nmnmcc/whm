@@ -15,8 +15,8 @@ take. A very light colour becomes darker on a light page for that reason.
 **Shades** says how far the others may go from your colour, and **Corners** how round buttons, fields and panels are.
 Beside the form stand pages of your own installation as visitors would see them, and a mail, in the light and in the dark, on
 a wide screen or on a telephone. They follow the colour while you choose it. All else is in them as soon as you have saved
-it into the draft, and nobody but staff sees any of it before you publish. The start page, the menu and foot, and the page
-for the time of a maintenance stand beside their forms in the same way.
+it into the draft, and nobody but staff sees any of it before you publish. What the pages have on them, and the page for the
+time of a maintenance, are shown beside their forms in the same way.
 
 ## Logos, icon and typeface
 
@@ -50,17 +50,33 @@ change them, so look at your pages after one.
 It is only for the pages for customers. The pages for staff never get it, not even the one for signing in. If something goes
 wrong, the way back is always open. Pictures and fonts from other addresses do not load.
 
-## The start page
+## What the pages have on them
 
-Visitors who are not signed in see the start page first. Under **Settings → Start page** you write its **Headline** and
-**Text**, and choose the **Parts of the page**, from top to bottom: the search for a domain with what your extensions
-cost in a year, a list of all products with their prices, the state of your network, the news, where to get help, and
-panels of your own. Such a panel has a title, a text, and a link if it should lead somewhere.
+**Settings → Pages and menus** lists what your pages are made of, beside a picture of them. Choose a part in the list or
+press on it in the picture: there it gets a frame, and what you can write for it stands below. The switch takes a part off the pages,
+and it keeps what you wrote. All of this waits in the draft until you publish it.
+
+These stand around every page:
+
+- **Announcement**: a text above every page, such as an offer. With a **Last day** it is gone by itself on the day after.
+- **Menu**: the pages that everyone may see, and links to addresses of your own, such as a blog, in your order. **Find
+  domain** is only there once you sell a [domain extension](first-steps.md#8-domains).
+- **Footer links**: the addresses of your terms and of your privacy policy, and more links, such as a legal notice. The first two
+  are there as soon as you enter them, also with the switch off, as whoever orders agrees to them.
+- **Social accounts**: each shows as the sign of its network.
+- **Text at the foot** of every page. Like the announcement it is prose: an address in it becomes a link, and markup stays
+  what it is, letters.
+
+The start page is what visitors see first who are not signed in. Drag its parts into the order that you want: your headline and text,
+panels of your own, the search for a domain with what your extensions cost in a year, a list of all products with their
+prices, the state of your network, the latest news, and where to get help. A panel has a title, a text, and a link if it
+should lead somewhere. The list says how much there is in each part, and one without anything is not on the page.
+
 Each text can be written in several languages. A visitor reads theirs, or else the language of your company.
 
-The list has a column for what a month costs and one for a year. What is not sold for either stands in the first one with the time
-that it is for. Beside each product are the first three lines of its [comparison table](#plans-side-by-side), or its description
-where there is none.
+The list of products has a column for what a month costs and one for a year. What is not sold for either stands in the first one with
+the time that it is for. Beside each product are the first three lines of its [comparison table](#plans-side-by-side), or its
+description where there is none.
 
 Customers who are signed in see [an overview of what they have](billing.md#the-first-page-of-customers) there instead.
 
@@ -114,18 +130,6 @@ The checkout is one page: who the order is from, for whom domains are registered
 the order and its sum beside. Whoever has an account signs in on the same page. What cannot be ordered any more says so there.
 For a domain that somebody else has taken in the meantime, other names are offered in its place, and nothing is charged before
 all of it can be ordered. A promotion code that is not valid keeps nobody from ordering without it.
-
-## Menu and foot
-
-**Settings → Menu and foot** has what stands around every page for customers:
-
-- **Menu**: the pages that everyone may see, and links to addresses of your own, such as a blog, in your order. **Find
-  domain** is only there once you sell a [domain extension](first-steps.md#8-domains).
-- **Links at the bottom of every page**, such as a legal notice. The terms and the privacy policy come there by
-  themselves once you enter their addresses under **Settings → Company**.
-- **Accounts on social networks**: each shows as the sign of its network.
-- **Text above every page** and **Text below every page**. Such a text is prose: an address in it becomes a link, and markup stays
-  what it is, letters.
 
 ## Say it in your words
 
