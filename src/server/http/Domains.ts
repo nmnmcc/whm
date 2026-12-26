@@ -137,7 +137,10 @@ export const DomainsLive = HttpApiBuilder.group(Api, "domains", (handlers) =>
       ),
     declineOffer: ({ params }) =>
       Effect.flatMap(CurrentCustomer, ({ session }) => operation(DomainOffers.decline(personIn(session), params.id))),
-    offer: ({ params, payload }) => changeOwn(DomainOffers.offer(params.id, payload)),
+    offer: ({ params, payload }) =>
+      Effect.flatMap(CurrentCustomer, ({ session }) =>
+        changeOwn(DomainOffers.offer(personIn(session), params.id, payload)),
+      ),
     withdrawOffer: ({ params }) => changeOwn(DomainOffers.withdraw(params.id)),
     ...atRegistrar((id) => Effect.map(wisher, (customerId) => ({ customerId, id })), summarized),
     changeMany: ({ payload }) =>
