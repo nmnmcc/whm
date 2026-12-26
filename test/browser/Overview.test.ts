@@ -111,7 +111,8 @@ layer(services, {
       });
       yield* asked(() => page.setViewportSize(wide));
       yield* asked(() => page.goto(at("/admin?search=rack"), { waitUntil: "networkidle" }));
-      // The first key leads into the list, wherever they are on the page.
+      // Keys are heard once the page listens to them. The first leads into the list, wherever they are on the page.
+      yield* settled(page);
       yield* go("j", 0);
       yield* press("x");
       yield* asked(() => boxes.first().and(page.locator(":checked")).waitFor());
@@ -137,6 +138,7 @@ layer(services, {
       // Without a box ticked it is about the row with the focus.
       yield* asked(() => page.goto(at("/admin?search=rack"), { waitUntil: "networkidle" }));
       assert.strictEqual(yield* ticked, 0);
+      yield* settled(page);
       yield* go("j", 0);
       yield* press("a");
       yield* asked(() => inFront.getByLabel("Assigned to").waitFor());
@@ -179,6 +181,7 @@ layer(services, {
       // They find it like that again, and go through it with the keys.
       yield* asked(() => page.goto(at("/admin"), { waitUntil: "networkidle" }));
       yield* showing(first);
+      yield* settled(page);
       yield* asked(() => page.keyboard.press("j"));
       const second = yield* asked(() => rows.nth(1).getByRole("link").innerText());
       yield* showing(second);
@@ -412,6 +415,7 @@ layer(services, {
       const rows = page.locator("main table tbody tr");
       yield* asked(() => page.setViewportSize(wide));
       yield* asked(() => page.goto(at("/admin"), { waitUntil: "networkidle" }));
+      yield* settled(page);
       yield* asked(() => page.keyboard.press("Control+k"));
       yield* asked(() => page.keyboard.type("schmidt"));
       yield* asked(() =>
@@ -519,6 +523,7 @@ layer(services, {
           const problems = listenTo(page);
           yield* asked(() => page.setViewportSize(wide));
           yield* asked(() => page.goto(at("/admin"), { waitUntil: "networkidle" }));
+          yield* settled(page);
           yield* asked(() => page.keyboard.press("Control+k"));
           yield* asked(() => page.locator("dialog[open]").getByRole("combobox").fill("Lena"));
           yield* asked(() => page.getByRole("button", { name: /^Show all results/u }).waitFor());

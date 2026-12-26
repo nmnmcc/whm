@@ -49,18 +49,14 @@ const Page = Component.provide(
     view: (h) => {
       const { answering, words } = h.reads;
       const { isLost, isSaved, returned } = answering;
-      return Telling(
-        h,
-        words,
-        (id) => Message.Undid({ id }),
-        () =>
-          h.main(
-            ToasterRelay(h, {}),
-            h.input.attr("aria-label", "Antwort").on("input", ({ value }) => Message.Typed({ message: value })),
-            h.button.on("click", Message.Answered()).children("Senden"),
-            h.output(isLost ? "nirgends" : isSaved ? "auf dem Server" : "im Fenster"),
-            h.blockquote(returned?.draft.message ?? ""),
-          ),
+      return Telling(h, words, { pressed: (id) => Message.Undid({ id }), hasKey: true }, () =>
+        h.main(
+          ToasterRelay(h, {}),
+          h.input.attr("aria-label", "Antwort").on("input", ({ value }) => Message.Typed({ message: value })),
+          h.button.on("click", Message.Answered()).children("Senden"),
+          h.output(isLost ? "nirgends" : isSaved ? "auf dem Server" : "im Fenster"),
+          h.blockquote(returned?.draft.message ?? ""),
+        ),
       );
     },
   }),
