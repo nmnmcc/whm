@@ -49,7 +49,7 @@ type Wish = typeof Wish.Type;
 const jointOf = ({ words }: Wish): string => (Array.some(words, String.includes("-")) ? "-" : "");
 
 /** What stands before the extension in the name that is wanted most. */
-const labelOf = (wanted: Wish): string => Array.join(wanted.words, jointOf(wanted));
+export const labelOf = (wanted: Wish): string => Array.join(wanted.words, jointOf(wanted));
 
 const named = (label: string, extension: Extension): Option.Option<HostName> =>
   Schema.decodeOption(HostName)(`${label}${extension}`);
@@ -126,6 +126,15 @@ const inAscii = (word: string): Option.Option<string> =>
     normalized("NFD"),
     String.replaceAll(/\p{M}/gu, ""),
     Option.liftPredicate((plain) => /^\p{ASCII}*$/u.test(plain)),
+  );
+
+/** The same wish in the letters a to z, if it has others and can be written without them. */
+export const inPlainLetters = (wanted: Wish): Option.Option<Wish> =>
+  pipe(
+    Option.all(Array.map(wanted.words, inAscii)),
+    Option.filter((words) => Array.isReadonlyArrayNonEmpty(words)),
+    Option.map((words) => ({ ...wanted, words })),
+    Option.filter((plain) => labelOf(plain) !== labelOf(wanted)),
   );
 
 /** One of each list after the other, until all have come to their end. */
