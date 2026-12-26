@@ -1,0 +1,277 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "164ce3bc-8139-4d64-aed5-a0f5c736b828",
+  "prevIds": [
+    "79821774-04b5-46b2-a982-968fbfaff191"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "passed_over"
+      ],
+      "writes": [
+        "s|enum|public.passed_over",
+        "n|enum|public.passed_over",
+        "e|enum|public.passed_over",
+        "n|type|public.passed_over"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "follow_up_mails",
+        "due_on"
+      ],
+      "writes": [
+        "s|col|public.follow_up_mails.due_on",
+        "n|col|public.follow_up_mails.due_on",
+        "e|col|public.follow_up_mails.due_on"
+      ],
+      "reads": [
+        "n|tbl|public.follow_up_mails",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "follow_up_mails",
+        "passed_over"
+      ],
+      "writes": [
+        "s|col|public.follow_up_mails.passed_over",
+        "n|col|public.follow_up_mails.passed_over",
+        "e|col|public.follow_up_mails.passed_over"
+      ],
+      "reads": [
+        "n|tbl|public.follow_up_mails",
+        "n|sch|public",
+        "n|enum|public.passed_over"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "incoming_mails",
+        "answers"
+      ],
+      "writes": [
+        "s|col|public.incoming_mails.answers",
+        "n|col|public.incoming_mails.answers",
+        "e|col|public.incoming_mails.answers"
+      ],
+      "reads": [
+        "n|tbl|public.incoming_mails",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "follow_up_mails",
+        "sent_at"
+      ],
+      "writes": [
+        "s|colprop|public.follow_up_mails.sent_at.default"
+      ],
+      "reads": [
+        "n|tbl|public.follow_up_mails",
+        "n|sch|public",
+        "n|col|public.follow_up_mails.sent_at"
+      ],
+      "sqlHash": "a9de59854832e098"
+    },
+    {
+      "statementType": "add_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "follow_up_mails"
+      ],
+      "writes": [
+        "s|uq|public.follow_up_mails.follow_up_mails_mail_id_unique",
+        "n|uq|public.follow_up_mails.follow_up_mails_mail_id_unique",
+        "e|uq|public.follow_up_mails.follow_up_mails_mail_id_unique",
+        "n|con|public.follow_up_mails.follow_up_mails_mail_id_unique",
+        "n|rel|public.follow_up_mails_mail_id_unique"
+      ],
+      "reads": [
+        "n|tbl|public.follow_up_mails",
+        "n|sch|public",
+        "n|col|public.follow_up_mails.mail_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "incoming_mails",
+        "incoming_mails_answers_index"
+      ],
+      "writes": [
+        "s|idx|public.incoming_mails_answers_index",
+        "n|idx|public.incoming_mails_answers_index",
+        "e|idx|public.incoming_mails_answers_index",
+        "n|rel|public.incoming_mails_answers_index"
+      ],
+      "reads": [
+        "n|tbl|public.incoming_mails",
+        "n|sch|public",
+        "n|col|public.incoming_mails.answers"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "follow_up_mails"
+      ],
+      "writes": [
+        "s|ck|public.follow_up_mails.follow_up_mails_sent",
+        "n|ck|public.follow_up_mails.follow_up_mails_sent",
+        "e|ck|public.follow_up_mails.follow_up_mails_sent",
+        "n|con|public.follow_up_mails.follow_up_mails_sent"
+      ],
+      "reads": [
+        "n|tbl|public.follow_up_mails",
+        "n|sch|public",
+        "n|col|public.follow_up_mails.sent_at",
+        "n|col|public.follow_up_mails.passed_over"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "passed_over",
+        "values": [
+          "staff",
+          "news"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "follow_up_mails",
+        "name": "due_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "follow_up_mails",
+        "name": "passed_over",
+        "type": "passed_over",
+        "typeSchema": "public",
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "incoming_mails",
+        "name": "answers",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "incoming_mails",
+        "name": "incoming_mails_answers_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "answers",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "follow_up_mails",
+        "name": "follow_up_mails_mail_id_unique",
+        "nameExplicit": false,
+        "columns": [
+          "mail_id"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "follow_up_mails",
+        "name": "follow_up_mails_sent",
+        "value": "(\"sent_at\" is null) = (\"passed_over\" is not null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"follow_up_mails\",\"sent_at\"]",
+      "set": {
+        "default": null
+      }
+    }
+  ]
+}

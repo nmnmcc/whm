@@ -83,6 +83,9 @@ export const pages = {
     import("./pages/customers/NewFollowUp.ts").then((file) => file.NewFollowUp),
   ),
   FollowUp: Component.lazy("FollowUp", () => import("./pages/customers/FollowUp.ts").then((file) => file.FollowUp)),
+  EditFollowUp: Component.lazy("EditFollowUp", () =>
+    import("./pages/customers/EditFollowUp.ts").then((file) => file.EditFollowUp),
+  ),
   Orders: Component.lazy("Orders", () => import("./pages/sales/Orders.ts").then((file) => file.Orders)),
   NewOrder: Component.lazy("NewOrder", () => import("./pages/sales/NewOrder.ts").then((file) => file.NewOrder)),
   Order: Component.lazy("Order", () => import("./pages/sales/Order.ts").then((file) => file.Order)),
@@ -448,6 +451,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     Campaign: (route) => pages.Campaign(h, of(route)),
     NewFollowUp: (route) => pages.NewFollowUp(h, of(route)),
     FollowUp: (route) => pages.FollowUp(h, of(route)),
+    EditFollowUp: (route) => pages.EditFollowUp(h, of(route)),
     Orders: (route) => pages.Orders(h, of(route)),
     NewOrder: (route) => pages.NewOrder(h, of(route)),
     Order: (route) => pages.Order(h, of(route)),

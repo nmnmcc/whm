@@ -16,7 +16,15 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
-import type { DepartmentId, IncomingMailId, MailAccountId, MailFilterId, TicketId, TicketReplyId } from "#domain/Ids";
+import type {
+  DepartmentId,
+  IncomingMailId,
+  MailAccountId,
+  MailFilterId,
+  MailId,
+  TicketId,
+  TicketReplyId,
+} from "#domain/Ids";
 import type { UnfiledMail } from "#domain/Incoming";
 import { MailService } from "#domain/MailAccounts";
 import type { Email } from "#domain/Text";
@@ -52,6 +60,8 @@ export const incomingMails = snakeCase.table(
     reason: text().$type<UnfiledMail>(),
     /** The address or the words for which it was not wanted. */
     filter: text(),
+    /** The mail of wsctl that it answers, as far as its headers name one. */
+    answers: uuid().$type<MailId>(),
     ticketId: uuid()
       .$type<TicketId>()
       .references(() => tickets.id, { onDelete: "cascade" }),
@@ -69,6 +79,7 @@ export const incomingMails = snakeCase.table(
     index().on(t.sender, t.createdAt),
     index().on(t.accountId, t.createdAt),
     index().on(t.departmentId),
+    index().on(t.answers),
     index().on(t.ticketId),
     unique().on(t.replyId),
     check("incoming_mails_reason", sql`(${t.reason} is null) = (${t.outcome} not in ('ignored', 'refused'))`),

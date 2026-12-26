@@ -13,6 +13,7 @@ import { Texts } from "../../Texts.ts";
 import { blankDraft, draftLayers } from "../setup/Drafts.ts";
 import { conditionLayers, GetChoices } from "./Conditions.ts";
 import { AddFollowUp, AddForm, FollowUpInputs } from "./FollowUpForm.ts";
+import { LookAhead } from "./FollowUpOutlook.ts";
 import { Opened } from "./Writing.ts";
 
 const { Mailings: list } = Router.navigable(StaffRoute);
@@ -54,11 +55,11 @@ export const NewFollowUp = Html.component({
                   },
                 },
                 onEmit: { Sent: () => Message.Added() },
-                view: (form) => FollowUpInputs(h, words, texts, form, choices, writes),
+                view: (form) => FollowUpInputs(h, words, texts, form, choices, writes, null),
               }),
             ),
           ),
       });
     },
   })
-  .pipe(Component.provide([AddFollowUp.layer, ...conditionLayers, ...draftLayers]));
+  .pipe(Component.provide([AddFollowUp.layer, LookAhead.layer, ...conditionLayers, ...draftLayers]));

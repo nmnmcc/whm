@@ -1,12 +1,12 @@
 /**
- * Mails that come back. A mail server that cannot deliver a mail writes a
+ * Mails that come back, or are answered. A mail server that cannot deliver a mail writes a
  * report to its sender (RFC 3464), with the headers of the mail. The ID among
  * them says which mail it was, and who did not get it. Nobody knows that ID
  * but wsctl, its reader and the servers in between, so no stranger can say
  * of a mail that it came back.
  */
 import { and, eq, gt, inArray, isNotNull, isNull, ne } from "drizzle-orm";
-import { Array, DateTime, Duration, Effect, Option, pipe, Predicate, Result, Schema, String } from "effect";
+import { Array, DateTime, Duration, Effect, Option, pipe, Predicate, Result, Schema, String, Struct } from "effect";
 import { Base64Url } from "effect/encoding";
 import type { Email as Mail } from "postal-mime";
 
@@ -110,6 +110,17 @@ export const returnedIn = ({ attachments, headers }: Mail): Option.Option<Return
     Option.map((diagnosis) => ({ names, reason: reasonOf(diagnosis) })),
   );
 };
+
+/** The mail that somebody answers. Its ID is unknown to others, but a header can as well name one that never was. */
+export const answered = Effect.fn("Returns.answered")(function* (names: ReadonlyArray<string>) {
+  const { read } = yield* Database;
+  const ids = Array.map(readersIn(names), Struct.get("mailId"));
+  const sent = yield* read.query.emailLogs.findMany({
+    columns: { mailId: true },
+    where: { mailId: { in: ids }, sentAt: { isNotNull: true } },
+  });
+  return Option.getOrNull(Array.findFirst(ids, (id) => Array.some(sent, ({ mailId }) => mailId === id)));
+});
 
 /** Whoever knows that an address is dead need not be told of every mail to it. */
 const quiet = Duration.days(30);

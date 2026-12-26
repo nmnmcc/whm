@@ -97,6 +97,8 @@ export const campaigns: StaffTexts["campaigns"] = {
     failed: "Falhou",
     skipped: "Ignorado",
   },
+  answer: "Resposta",
+  reactions: { answered: "Com resposta", ended: "Cancelaram a inscrição em 14 dias" },
   nobody: "Nenhum destinatário",
   customer: "Cliente",
   error: "Motivo",
@@ -146,6 +148,19 @@ export const campaigns: StaffTexts["campaigns"] = {
     },
     sent: "Enviadas",
     last: "Último envio",
+    planned: "Planejado",
+    skip: "Pular",
+    next: "Próximo e-mail",
+    day: "Envio em",
+    since: "Ativada desde",
+    ahead: (count: Count) =>
+      plural(count, {
+        one: `Próximo dia`,
+        many: `Próximos ${count.text} de dias`,
+        other: `Próximos ${count.text} dias`,
+      }),
+    further: (count: Count) =>
+      plural(count, { one: `Mais ${count.text}`, many: `Mais ${count.text}`, other: `Mais ${count.text}` }),
     consequence: "Nenhum outro envio; os e-mails enviados ficam no registro",
   },
 };

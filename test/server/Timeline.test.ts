@@ -1,11 +1,11 @@
 import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, DateTime, Effect, Schema } from "effect";
+import { Array, DateTime, Effect, Schema, Struct } from "effect";
 
 import { CalendarDate } from "#domain/CalendarDate";
-import { TransactionId } from "#domain/Ids";
+import { type CustomerId, type ServiceId, TransactionId } from "#domain/Ids";
 import { type HistoryFilter, TimelineEntry, type TimelineFilter } from "#domain/Logs";
-import type { RelatedKind } from "#domain/Matter";
+import { RecordId, type RelatedKind } from "#domain/Matter";
 import { Network } from "#domain/Network";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
@@ -50,6 +50,10 @@ const troubled = Effect.gen(function* () {
   yield* operation(Failures.record({ _tag: "Provision", serviceId: service.id, work: "suspendOverdue" }, "ada", away));
   return { customerId, service, other };
 });
+
+/** Notes that a panel was asked something about a service. */
+const asking = (action: string, { customerId, id }: { readonly customerId: CustomerId; readonly id: ServiceId }) =>
+  Modules.logged("cpanel", action, "ada", { customerId, matters: [{ _tag: "Service", id }] });
 
 layer(World.layer, { buildPerTest: true })("What happened", (test) => {
   test.effect("to an invoice has happened to the services on it, for those who may know of invoices", () =>
@@ -141,6 +145,25 @@ layer(World.layer, { buildPerTest: true })("What happened", (test) => {
         ),
         { _tag: "NotFound" },
       );
+    }),
+  );
+
+  test.effect("at another system is told with how the same went before and after it", () =>
+    Effect.gen(function* () {
+      const { customerId, other, service } = yield* troubled;
+      const here = { customerId, id: service.id };
+      yield* Effect.succeed("Done.").pipe(asking("change password", { customerId, id: other.id }));
+      yield* Effect.succeed("Done.").pipe(asking("suspend", here));
+      yield* Effect.exit(refused("Still no room.").pipe(asking("change password", here)));
+      yield* Effect.succeed("Done.").pipe(asking("change password", here));
+
+      const { entries } = yield* inquiry(Logs.calls({ about: service.id }));
+      const first = yield* Effect.fromOption(Array.findLast(entries, ({ action }) => action === "change password"));
+      const { entry } = yield* inquiry(Timeline.view(RecordId.make(first.id)));
+      if (entry._tag !== "Call") return assert.fail("It is no call.");
+      assert.deepStrictEqual(Array.map(entry.attempts, Struct.get("failed")), [false, true, true]);
+      assert.strictEqual(entry.attempts.at(-1)?.id, entry.id);
+      return undefined;
     }),
   );
 

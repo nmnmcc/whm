@@ -9,7 +9,7 @@ import { BillableFilter } from "#domain/Billables";
 import { BooksEntryFilter, BooksYearFilter } from "#domain/Books";
 import { EntryKind } from "#domain/Calendar";
 import { CalendarDate, Month } from "#domain/CalendarDate";
-import { CampaignStage, MailState, ReaderKind, ReceiptState } from "#domain/Campaigns";
+import { CampaignStage, MailState, ReaderKind } from "#domain/Campaigns";
 import { ComparisonView } from "#domain/Comparison";
 import { ConnectionKind } from "#domain/Connections";
 import { ArticleFilter, StaffAnnouncementFilter } from "#domain/Content";
@@ -29,6 +29,7 @@ import { DomainFindingFilter, DomainPart, StaffDomainFilter } from "#domain/Doma
 import { DownloadFilter } from "#domain/Downloads";
 import { DuplicateFilter } from "#domain/Duplicates";
 import { CostChangeFilter, ExtensionLook } from "#domain/ExtensionPrices";
+import { FollowUpMailFilter, FollowUpState } from "#domain/FollowUps";
 import { RequiredStep } from "#domain/Health";
 import { HoldingsDeed } from "#domain/Holdings";
 import { EventArea } from "#domain/Hooks";
@@ -126,6 +127,7 @@ import { ProjectFilter, ProjectStanding, ProjectStatusId, ProjectTaskFilter, Tim
 import { PromotionFilter } from "#domain/Promotions";
 import { StaffQuoteFilter } from "#domain/Quotes";
 import { Rate } from "#domain/Rate";
+import { ReceiptFilter } from "#domain/Receipts";
 import { ReportName } from "#domain/Reports";
 import { SearchFilter } from "#domain/Search";
 import { StaffServiceFilter } from "#domain/Services";
@@ -374,15 +376,22 @@ export const StaffRoute = Route.union({
   Campaign: Route.make("/admin/mailing/:id", {
     params: { id: CampaignId },
     search: {
-      state: Schema.optionalKey(ReceiptState),
+      ...ReceiptFilter.fields,
       form: Schema.optionalKey(CampaignForm),
       kind: Schema.optionalKey(ReaderKind),
       search: Schema.optionalKey(Schema.String),
-      before: Schema.optionalKey(CustomerId),
     },
   }),
   NewFollowUp: Route.make("/admin/mailing/follow-ups/new"),
-  FollowUp: Route.make("/admin/mailing/follow-ups/:id", { params: { id: FollowUpId } }),
+  /** Who gets it next, and what became of those that went out. */
+  FollowUp: Route.make("/admin/mailing/follow-ups/:id", {
+    params: { id: FollowUpId },
+    search: {
+      ...FollowUpMailFilter.fields,
+      state: Schema.optionalKey(Schema.Literals(["planned", ...FollowUpState.literals])),
+    },
+  }),
+  EditFollowUp: Route.make("/admin/mailing/follow-ups/:id/edit", { params: { id: FollowUpId } }),
 
   /** Those that wait are worked off one after the other: the one that is open, and what is asked about it in front of it. */
   Orders: Route.make("/admin/orders", {
@@ -1129,6 +1138,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Campaign: "customers",
   NewFollowUp: "customers.change",
   FollowUp: "customers",
+  EditFollowUp: "customers.change",
   Orders: "orders",
   NewOrder: "orders.change",
   Order: "orders",
