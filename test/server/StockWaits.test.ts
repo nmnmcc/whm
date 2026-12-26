@@ -203,6 +203,8 @@ layer(World.layer, { buildPerTest: true })("Somebody without an account", (test)
       World.isWith(yield* StockWaits.confirm(token), { place: 1 });
       World.isWith(yield* StockWaits.confirm(token), { place: 1 });
       assert.deepStrictEqual(yield* count, { waiting: 1, kept: 0 });
+      // Whoever has the link cannot fill the log with it.
+      assert.deepStrictEqual(yield* activities, ["StockAwaited"]);
 
       yield* arrive(product, 5);
       assert.strictEqual(yield* stockOf(product), 3);

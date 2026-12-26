@@ -325,11 +325,13 @@ export const confirm = Effect.fn("Following.confirm")(function* (token: Redacted
         return yield* refuse("link_expired");
       }
       const { email, language } = invitation.value;
-      yield* writer
+      // The log says what has changed. The same link posted again changes nothing.
+      const changed = yield* writer
         .insert(followers)
         .values({ email, language, since: now })
-        .onConflictDoUpdate({ target: followers.email, set: { language } });
-      return yield* audit({ _tag: "FollowerAdded" });
+        .onConflictDoUpdate({ target: followers.email, set: { language }, setWhere: ne(followers.language, language) })
+        .returning({ email: followers.email });
+      return yield* Array.isReadonlyArrayNonEmpty(changed) ? audit({ _tag: "FollowerAdded" }) : Effect.void;
     }),
   );
 });
