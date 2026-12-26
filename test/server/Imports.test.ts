@@ -361,6 +361,18 @@ layer(world, { buildPerTest: true })("An import", (it) => {
     }),
   );
 
+  it.effect("takes over an account that had closed there, and erases it on no day by itself", () =>
+    Effect.gen(function* () {
+      yield* setUp;
+      const done = yield* run({ customers: [{ ...customer, status: "closed" }] });
+      assert.deepEqual(problems(done), []);
+      assert.isTrue(done.isDone);
+      const { read } = yield* Database;
+      const grace = yield* known(read.query.customers.findFirst({ where: { name: "Grace Hopper" } }));
+      World.isWith(grace, { status: "closed", closing: { ...World.closed, cause: "other" } });
+    }),
+  );
+
   it.effect("brings everything as it was, and nobody is told", () =>
     Effect.gen(function* () {
       yield* setUp;
