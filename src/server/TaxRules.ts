@@ -69,8 +69,8 @@ const rateOf = Effect.fnUntraced(function* (country: CountryCode) {
 });
 
 /** A rule as it is kept, with its country checked with its area, as that of an address is. */
-const placed = Effect.fnUntraced(function* ({ source, ...input }: TaxRuleInput, rate: Rate) {
-  const kept = { ...input, rate, follows: source._tag === "Fixed" ? null : source.country };
+const placed = Effect.fnUntraced(function* ({ source, ...input }: TaxRuleInput) {
+  const kept = { ...input, follows: source._tag === "Fixed" ? null : source.country };
   // A rule for everywhere has no area either.
   if (input.country === null) return { ...kept, country: null, area: null };
   const { area, country } = yield* verifyArea({ country: input.country, area: input.area ?? "" });
@@ -79,8 +79,15 @@ const placed = Effect.fnUntraced(function* ({ source, ...input }: TaxRuleInput, 
 
 const insert = Effect.fnUntraced(function* (input: TaxRuleInput, rate: Rate) {
   const writer = yield* Writer;
-  const rule = yield* placed(input, rate);
-  const { id } = yield* known(first(writer.insert(taxRules).values(rule).returning({ id: taxRules.id })));
+  const rule = yield* placed(input);
+  const { id } = yield* known(
+    first(
+      writer
+        .insert(taxRules)
+        .values({ ...rule, rate })
+        .returning({ id: taxRules.id }),
+    ),
+  );
   yield* logged("RecordSaved", "taxRule", input.name);
   return id;
 });
@@ -95,17 +102,17 @@ export const add = Effect.fn("TaxRules.add")(function* (input: TaxRuleInput) {
 export const edit = Effect.fn("TaxRules.edit")(function* (id: TaxRuleId, input: TaxRuleInput) {
   const { source } = input;
   const before = yield* inquiry(Database.use(({ read }) => asked(read.query.taxRules.findFirst({ where: { id } }))));
-  const rate =
+  const given =
     source._tag === "Fixed"
-      ? source.rate
-      : // The rate of a state that it follows already is kept up to date every day.
+      ? { rate: source.rate }
+      : // The rate of a state that it follows already is left to the daily work.
         before.follows === source.country
-        ? before.rate
-        : yield* rateOf(source.country);
+        ? {}
+        : { rate: yield* rateOf(source.country) };
   yield* operation(
     Effect.gen(function* () {
       const writer = yield* Writer;
-      const rule = yield* placed(input, rate);
+      const rule = { ...(yield* placed(input)), ...given };
       yield* asked(first(writer.update(taxRules).set(rule).where(eq(taxRules.id, id)).returning({ id: taxRules.id })));
       yield* logged("RecordSaved", "taxRule", input.name);
     }),
