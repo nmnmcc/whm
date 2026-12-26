@@ -1,8 +1,13 @@
 /** The calendar: how staff write an event down, move it with the mouse, take that back, publish it, and subscribe. */
 import { assert, layer } from "@effect/vitest";
-import { Effect, Schema, String } from "effect";
+import { DateTime, Effect, Schema, String } from "effect";
 
-import { asked, cutOff, listenTo, narrow, opened, settled, wide } from "./person.ts";
+import { open, signIn } from "#demo/Browser";
+import { staffEmail } from "#demo/Sample";
+import * as CalendarDate from "#domain/CalendarDate";
+
+import { Installation } from "./installation.ts";
+import { asked, cutOff, listenTo, narrow, obstacles, opened, settled, wide } from "./person.ts";
 import { at, Office, services } from "./walk.ts";
 
 layer(services, {
@@ -97,6 +102,28 @@ layer(services, {
       yield* asked(() => page.getByText("The mail may be slow for some minutes.").waitFor());
       assert.deepStrictEqual(problems, []);
     }),
+  );
+
+  it.effect("shows what is late so that everybody can read it", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const { staff } = yield* open(url).pipe(Effect.tap((api) => signIn(api, "staff", staffEmail)));
+      const today = yield* DateTime.withCurrentZoneOffset(CalendarDate.today, 0);
+      const late = CalendarDate.addDays(today, -3);
+      yield* staff.planning.addTodo({
+        payload: { title: "Call the data centre", text: "", dueOn: late, assigneeId: null, about: null, steps: [] },
+      });
+      const page = yield* opened(yield* Office);
+      yield* Effect.forEach(["month", "week"], (view) =>
+        Effect.gen(function* () {
+          yield* asked(() => page.setViewportSize(wide));
+          yield* asked(() => page.goto(at(`/admin/calendar?view=${view}&day=${late}`), { waitUntil: "networkidle" }));
+          yield* settled(page);
+          yield* asked(() => page.locator("a.late", { hasText: "Call the data centre" }).first().waitFor());
+          assert.deepStrictEqual(yield* obstacles(page), []);
+        }),
+      );
+    }).pipe(Effect.scoped),
   );
 
   it.effect("is read by other programs at an address, until that is revoked", () =>
