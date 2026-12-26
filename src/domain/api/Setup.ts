@@ -24,6 +24,7 @@ import { Optional as NumberingOptional, SeriesInput, SeriesView } from "../Numbe
 import { Page } from "../Page.ts";
 import { WaySettings, WayView } from "../Payments.ts";
 import { PluginsView, Remains } from "../Plugins.ts";
+import { Retention } from "../Retention.ts";
 import {
   Fingerprint,
   ServerAccess,
@@ -55,6 +56,7 @@ import { ServerState } from "../Systems.ts";
 import { TaxRuleInput, TaxRuleView, UnionProposal, UnionRules } from "../TaxRules.ts";
 import { CurrencyCode, Email } from "../Text.ts";
 import { DocumentKind } from "../Vocabulary.ts";
+import { WebsiteView } from "../Websites.ts";
 import { AreaOfStaff, Confirmed, NeedsOfStaff, StaffAccess, StaffIdentity, StaffInPerson } from "./Access.ts";
 import { orderOf } from "./Catalog.ts";
 
@@ -140,6 +142,15 @@ export class SetupApi extends HttpApiGroup.make("setup")
      * wait in the draft.
      */
     HttpApiEndpoint.get("einvoiceFormats", "/setup/e-invoices", { success: Schema.Array(FormatState), error }),
+
+    /**
+     * How many records there are of each kind that is deleted at some age, how many of them the next daily work deletes, and
+     * how many it would delete by the draft.
+     */
+    HttpApiEndpoint.get("retention", "/setup/retention", { success: Retention, error }),
+
+    /** The own websites whose pages may ask the store, and whether they do. */
+    HttpApiEndpoint.get("websites", "/websites", { success: Schema.Array(WebsiteView), error }),
 
     /** How each kind of document is numbered, and how it goes on. */
     HttpApiEndpoint.get("numbers", "/numbers", { success: Schema.Array(SeriesView), error }),

@@ -102,7 +102,7 @@ of, which cards were charged, which services were suspended or deleted. What cou
 reason, and with what became of it since: how often it was tried again, when the last time, and whether it was done then.
 **Run again** has the same tasks done once more.
 
-What was done stays for as long as **Keep the module log for** says. Who chooses **Summary of the daily work** in their
+What was done stays for as long as **Settings → Data retention** says for the calls of other systems. Who chooses **Summary of the daily work** in their
 profile gets the numbers by mail every day, once the work that began at its hour has ended.
 
 ### Each task
@@ -178,7 +178,7 @@ Such a service says so on its own page as well, and in **Sales → Services** un
 - **Test connection** says whether wsctl gets into the server now. What else has failed there is listed below it, and is
   done again together.
 
-An entry that is not touched stays for as many days as **Keep the module log for** says. Money that a payment provider told
+An entry that is not touched stays for as many days as **Settings → Data retention** says for the calls of other systems. Money that a payment provider told
 of and that [could not be booked](integrations.md#payment-providers) stays until somebody has decided about it.
 
 ## What waits

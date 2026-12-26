@@ -1,5 +1,5 @@
 import { assert, layer } from "@effect/vitest";
-import { DateTime, Effect, Layer, Option, Redacted, Schema, String } from "effect";
+import { Array, DateTime, Effect, Layer, Option, Redacted, Schema, String } from "effect";
 import { HttpRouter, HttpServer, HttpServerRequest, HttpServerResponse } from "effect/http";
 import { TestClock } from "effect/testing";
 
@@ -23,9 +23,12 @@ import { inquiry, office, operation } from "#server/Operation";
 import * as Orders from "#server/Orders";
 import * as OwnWords from "#server/OwnWords";
 import * as Sessions from "#server/Sessions";
+import * as Settings from "#server/Settings";
 import * as SiteClosings from "#server/SiteClosings";
+import { Tallies } from "#server/Tallies";
+import * as OwnWebsites from "#server/Websites";
 
-import { addAdmin } from "../support/desk.ts";
+import { addAdmin, asAdmin } from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
 /** Nothing is built here, and no browser asks for scripts. */
@@ -324,6 +327,20 @@ layer(services)("What visitors find", (test) => {
       assert.include(script, '"store":"https://my.example/api/store/"');
       assert.include(script, "textContent");
       assert.notInclude(script, "innerHTML");
+
+      // Whoever asks from elsewhere is no website of the operator, and is not counted.
+      yield* Tallies.use(({ write }) => write);
+      const root = yield* addAdmin("Root");
+      const wanted = [new URL("https://www.one.example"), new URL("https://two.example")];
+      yield* operation(Settings.draft({ websites: wanted })).pipe(asAdmin(root));
+      const websites = yield* inquiry(OwnWebsites.list);
+      assert.deepStrictEqual(
+        Array.map(websites, ({ hits, isAllowed, url }) => ({ hits, isAllowed, url })),
+        [
+          { hits: 1, isAllowed: true, url: "https://www.one.example/" },
+          { hits: 0, isAllowed: false, url: "https://two.example/" },
+        ],
+      );
     }),
   );
 });

@@ -619,7 +619,7 @@ then on.
 Whoever works for some departments finds only the mails to those, and the ones in tickets that they see. A mail that was
 written to no department is for those who work for all of them.
 
-Mails leave the log after **Keep received mails for**, except those that still wait. What is in a ticket stays there.
+Mails leave the log after the time that **Settings → Data retention** has for them, except those that still wait. What is in a ticket stays there.
 
 ### Mails from others
 

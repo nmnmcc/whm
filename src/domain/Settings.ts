@@ -252,6 +252,10 @@ const safeguards = {
   /** The own websites of the operator, whose pages may ask the store for prices. */
   websites: setting(Schema.Array(WebAddress).check(Schema.isMaxLength(10)), []),
 
+  /** How many days the calls to panels, registrars and gateways stay in their log. */
+  keepModuleLogs: setting(Days, 90),
+  /** The same for the mails that came in. What became a ticket stays there. */
+  keepIncomingMails: setting(Days, 90),
   /** After how many days something is deleted, if it is at all. */
   deleteActivitiesAfter: setting(Schema.NullOr(Age), null),
   deleteMailsAfter: setting(Schema.NullOr(Age), null),
@@ -560,10 +564,6 @@ const usual = {
   ratesDaily: setting(Schema.Boolean, false),
   /** Whether prices in other currencies are made from those in the default one whenever rates are taken. */
   pricesFollowRates: setting(Schema.Boolean, false),
-  /** How many days the calls to panels, registrars and gateways stay in their log. */
-  keepModuleLogs: setting(Days, 90),
-  /** The same for the mails that came in. What became a ticket stays there. */
-  keepIncomingMails: setting(Days, 90),
   /** Whether each process asks GitHub, when it starts and then once a day, whether a newer release of wsctl is out. */
   askForReleases: setting(Schema.Boolean, true),
   /** Whether the servers are asked every minute, as far as each is set up for it. */
@@ -646,6 +646,7 @@ export const Section = Schema.Literals([
   "look",
   "pages",
   "web",
+  "website",
   "documents",
   "flow",
   "invoices",
@@ -669,7 +670,7 @@ export const Section = Schema.Literals([
 export type Section = typeof Section.Type;
 
 /** Sections whose rules stand on a page of another kind, such as that of the records that they are about. */
-const Embedded = Section.pick(["pages", "numbers", "currencies", "taxes"]);
+const Embedded = Section.pick(["pages", "website", "numbers", "currencies", "taxes"]);
 /** Sections with a page of rules and nothing else. */
 export const RulesPage = Schema.Literals(
   Array.filter(
@@ -679,7 +680,7 @@ export const RulesPage = Schema.Literals(
 );
 export type RulesPage = typeof RulesPage.Type;
 
-const Guarded = Section.pick(["security", "web", "retention"]);
+const Guarded = Section.pick(["security", "web", "website", "retention"]);
 type Guarded = typeof Guarded.Type;
 /** Whether a part has rules that only those may change who can do everything. */
 export const isGuarded = Schema.is(Guarded);
@@ -720,7 +721,7 @@ export const sectionOf: Readonly<
   statistics: "web",
   statisticsAsks: "web",
   ownScript: "web",
-  websites: "web",
+  websites: "website",
   documentPaper: "documents",
   documentLogoWidth: "documents",
   documentHeader: "documents",
@@ -853,14 +854,14 @@ export const sectionOf: Readonly<
   taskLimits: "automation",
   ratesDaily: "currencies",
   pricesFollowRates: "currencies",
-  keepModuleLogs: "automation",
+  keepModuleLogs: "retention",
+  keepIncomingMails: "retention",
   deleteActivitiesAfter: "retention",
   deleteMailsAfter: "retention",
   deleteAttachmentsAfter: "retention",
   deleteTicketsAfter: "retention",
   eraseAccountsAfter: "retention",
   eraseLoneUsers: "retention",
-  keepIncomingMails: "automation",
   askForReleases: "automation",
   watchServers: "automation",
   lookAtDomains: "automation",
