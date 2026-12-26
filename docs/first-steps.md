@@ -22,15 +22,16 @@ enter the credentials of your servers.
 
 ## 1. The company and its rules
 
-Two pages in **Settings** should be right before the first invoice:
+Three pages in **Settings** should be right before the first invoice:
 
 - **Company**: name, address and tax number are printed on each invoice as they are on the day when it is issued. The
   country of the address is yours: addresses there are written without its name, and its taxes are those of home.
   Replies from customers go to the **Company e-mail address**, and notices for the staff that nobody else would get. The
   **Time zone** decides when a day begins and when something is due.
-- **Invoices**: the format of the [numbers of your invoices](billing.md#numbers), and whether customers get a
+- **Numbers of documents**: the format of the [numbers of your invoices](billing.md#numbers), and whether customers get a
   [pro forma invoice](billing.md#pro-forma-invoices) until they have paid. You can change both later, but numbers that were
   given stay, and the next ones go on from there.
+- **Invoices**: when what is due is invoiced, and how it is paid.
 
 As soon as something on such a page is different from what is saved, the lower edge of the window says how many changes
 there are, with **Undo** and **Save** beside it. Whoever leaves the page before is asked first. A long page begins with
@@ -47,10 +48,11 @@ charge:
 
 1. Switch on **Charge taxes** in **Settings → Taxes**. Decide about **Prices include taxes** there as well, before you
    enter prices, since it changes what a price means.
-2. Add a rule for each tax in **Settings → Tax rules**: its name on the invoice, its **Rate**, and where it applies. The
-   rule for an area comes before the one for its country, and that before the one for everywhere.
+2. Add a rule for each tax there with **New tax rule**: its name on the invoice, its **Rate**, and where it applies. The
+   rule for an area comes before the one for its country, and that before the one for everywhere. The **Sample calculation**
+   below the rules shows what a private person and a company in some country pay for one of your products by them.
 
-If you are in the European Union, wsctl can do the second step: **Add EU rules** on that page makes a rule for each
+If you are in the European Union, wsctl can do the second step: **Add EU rules** makes a rule for each
 member state with the rate that it publishes, and [keeps it up to date](billing.md#rates-of-the-european-union).
 
 Companies in another country can buy without your taxes, because they owe the tax themselves: the reverse charge. For

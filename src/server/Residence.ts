@@ -30,6 +30,6 @@ export const compare = Effect.fn("Residence.compare")(function* (
   return {
     before: yield* taxing(customer),
     after: yield* taxing({ ...customer, address, taxId }),
-    nextInvoiceOn: yield* Outlook.nextInvoiceOn,
+    nextInvoiceOn: yield* Outlook.renewedOn,
   } satisfies TaxComparison;
 });

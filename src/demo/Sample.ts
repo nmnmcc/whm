@@ -281,9 +281,10 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       { country: "JP", rate: 10_000, name: { en: "Consumption tax", ja: "消費税" } },
       { country: "DE", rate: 19_000, name: { en: "VAT", de: "USt." } },
     ],
-    (rule) =>
-      Effect.flatMap(given(TaxRuleInput, { level: 1, area: null, follows: false, ...rule }), (payload) =>
-        setup.addTaxRule({ payload }),
+    ({ rate, ...rule }) =>
+      Effect.flatMap(
+        given(TaxRuleInput, { level: 1, area: null, source: { _tag: "Fixed", rate }, ...rule }),
+        (payload) => setup.addTaxRule({ payload }),
       ),
   );
   yield* setup.addBlock({
@@ -2028,6 +2029,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
       worth: { _tag: "Hours", hours: 1.5, rate: 9000 },
       taxable: true,
       plan: { _tag: "NextInvoice" },
+      note: "",
     }),
   });
   // What everybody who deals with Lena should know.

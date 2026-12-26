@@ -30,6 +30,9 @@ const asked = World.Outside.use(({ calls }) =>
   ),
 );
 
+/** Asks the bank, and takes what it says. */
+const taking = Effect.andThen(Currencies.lookUp, operation(Currencies.takeRates));
+
 const ratesNow = Effect.map(
   inquiry(Currencies.list),
   Array.map(({ code, rate }) => [code, rate]),
@@ -75,7 +78,7 @@ layer(World.layer, { buildPerTest: true })("Exchange rates", (test) => {
       yield* operation(Currencies.add({ code: eur, decimals: 2, rate: 0.9 }));
       yield* operation(Currencies.add({ code: chf, decimals: 2, rate: 0.95 }));
       yield* publish(december);
-      yield* Currencies.takeRates;
+      yield* taking;
       assert.deepStrictEqual(yield* ratesNow, [
         [World.usd, 1],
         [chf, 0.95],
@@ -86,7 +89,7 @@ layer(World.layer, { buildPerTest: true })("Exchange rates", (test) => {
         { day: World.begin, pricesFollowed: false },
       ]);
 
-      yield* Currencies.takeRates;
+      yield* taking;
       assert.lengthOf(yield* taken, 1, "nothing changed");
     }),
   );
@@ -111,11 +114,11 @@ layer(World.layer, { buildPerTest: true })("Exchange rates", (test) => {
       );
       const before = yield* inJpy;
       yield* publish(december);
-      yield* Currencies.takeRates;
+      yield* taking;
       assert.deepStrictEqual(yield* inJpy, before, "they do not follow");
 
       yield* World.setRules({ pricesFollowRates: true });
-      yield* Currencies.takeRates;
+      yield* taking;
       assert.deepStrictEqual(yield* inJpy, {
         product: [
           { cycle: "monthly", price: inYen(1000), setupFee: zero },
@@ -127,8 +130,56 @@ layer(World.layer, { buildPerTest: true })("Exchange rates", (test) => {
       });
       assert.deepStrictEqual(Array.map(yield* taken, Struct.get("pricesFollowed")), [false, true]);
 
-      yield* Currencies.takeRates;
+      yield* taking;
       assert.lengthOf(yield* taken, 2, "nothing changed");
+    }),
+  );
+
+  test.effect("are noted when they are looked up, with what they would change, and hold once they are taken", () =>
+    Effect.gen(function* () {
+      const productId = yield* World.addProduct({
+        prices: { monthly: 1000, annually: 10_000 },
+        values: { name: { en: "Starter" } },
+      });
+      const inOne = { productId, currency: jpy, setupFee: zero };
+      yield* operation(
+        Writer.use((writer) =>
+          writer.insert(tables.prices).values([
+            { ...inOne, cycle: "monthly", price: Amount.make(1500) },
+            { ...inOne, cycle: "annually", price: Amount.make(15_000) },
+          ]),
+        ),
+      );
+      yield* World.addCustomer();
+      const seen = inquiry(Currencies.exchangeView);
+      World.isWith(yield* seen, { publishedOn: null, prices: [], repriced: 0 });
+
+      yield* publish(december);
+      yield* Currencies.lookUp;
+      const { currencies, prices, publishedOn } = yield* seen;
+      assert.strictEqual(publishedOn, World.begin);
+      assert.deepStrictEqual(prices, [], "they do not follow");
+      assert.deepStrictEqual(
+        Array.map(currencies, ({ code, customers, published, rate }) => [code, customers, rate, published]),
+        [
+          [World.usd, 1, 1, null],
+          [jpy, 0, 150, 172.87 / 1.0704],
+        ],
+      );
+
+      yield* World.setRules({ pricesFollowRates: true });
+      const inCurrency = (amount: number) => ({ amount: Amount.make(amount), currency: { code: jpy, decimals: 0 } });
+      assert.deepStrictEqual<unknown>((yield* seen).prices, [
+        {
+          productId,
+          name: { en: "Starter" },
+          cycle: "monthly",
+          changes: [{ now: inCurrency(1500), next: inCurrency(inYen(1000)) }],
+        },
+      ]);
+
+      yield* operation(Currencies.takeRates);
+      World.isWith(yield* seen, { prices: [], repriced: 0 });
     }),
   );
 
@@ -138,7 +189,7 @@ layer(World.layer, { buildPerTest: true })("Exchange rates", (test) => {
       yield* operation(Currencies.makeStandard(chf));
       const before = yield* ratesNow;
       yield* publish(december);
-      const refusal = yield* Effect.flip(Currencies.takeRates);
+      const refusal = yield* Effect.flip(taking);
       assert.strictEqual("rule" in refusal ? refusal.rule : refusal._tag, "currency_not_published");
       assert.deepStrictEqual(yield* ratesNow, before);
     }),
@@ -148,7 +199,7 @@ layer(World.layer, { buildPerTest: true })("Exchange rates", (test) => {
     Effect.gen(function* () {
       yield* publish(december);
       yield* operation(Currencies.remove(jpy));
-      yield* Currencies.takeRates;
+      yield* Currencies.lookUp;
       assert.deepStrictEqual(yield* asked, []);
 
       yield* operation(Currencies.add({ code: eur, decimals: 2, rate: 0.9 }));

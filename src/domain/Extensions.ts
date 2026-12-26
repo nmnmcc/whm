@@ -6,6 +6,7 @@ import { Amount, Price, sum, times } from "./Amount.ts";
 import { Years } from "./Cart.ts";
 import { CustomerGroupId, ExtensionCategoryId } from "./Ids.ts";
 import { RegistrarName } from "./Modules.ts";
+import { OwnAmount } from "./OwnAmount.ts";
 import { expects, fitting } from "./Problem.ts";
 import { CurrencyCode, Extension, HostName, Line, SecureAddress } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
@@ -153,7 +154,7 @@ export const ExtensionEdit = Schema.Struct({
   /** Where wsctl asks about names itself, instead of the RDAP server that IANA lists for the extension. */
   lookup: Schema.NullOr(Lookup),
   /** What a year costs the operator in the default currency, as long as no registrar says so. */
-  cost: OptionalPrice,
+  cost: Schema.NullOr(OwnAmount),
   prices: Schema.Array(Schema.Struct({ ...payer, ...DomainPrices.fields })).check(
     Schema.isMaxLength(5000),
     oneEach(({ currency, groupId, years }) => `${currency} ${years} ${groupId}`),

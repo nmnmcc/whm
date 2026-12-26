@@ -12,6 +12,7 @@ import type { Cell } from "#domain/Reports";
 import * as Tax from "#domain/Tax";
 import { BilledServiceStatus, type ContactPermission, LiveDomainStatus } from "#domain/Vocabulary";
 
+import * as Billables from "./Billables.ts";
 import * as Corrections from "./Corrections.ts";
 import { Database } from "./database/Database.ts";
 import { given } from "./database/Search.ts";
@@ -420,12 +421,18 @@ export const invoiced = Effect.fn("Outlook.invoiced")(function* (session: Custom
   );
 });
 
-/** The day on which the next invoice of the account is issued by itself, whatever it is for. */
-export const nextInvoiceOn = Effect.gen(function* () {
+/** The day on which something of the account is invoiced again by itself, whoever may see what it is. */
+export const renewedOn = Effect.gen(function* () {
   const known = yield* paidAgain(Function.constTrue);
   const days = Array.flatMap(known, ({ coming, isAutomatic }) =>
     isAutomatic ? Array.map(Array.take(coming, 1), Struct.get("invoicedOn")) : [],
   );
+  return Array.isReadonlyArrayNonEmpty(days) ? Array.min(days, Order.String) : null;
+}).pipe(Effect.withSpan("Outlook.renewedOn"));
+
+/** The day on which the account gets its next invoice by itself, with what staff have planned. */
+export const nextInvoiceOn = Effect.gen(function* () {
+  const days = Array.filter([yield* renewedOn, yield* Billables.nextDay], Predicate.isNotNull);
   return Array.isReadonlyArrayNonEmpty(days) ? Array.min(days, Order.String) : null;
 }).pipe(Effect.withSpan("Outlook.nextInvoiceOn"));
 

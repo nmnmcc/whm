@@ -843,10 +843,10 @@ interface Renewed {
   readonly lines: ReadonlyArray<Invoices.Line>;
 }
 
-/** What goes on one invoice. */
+/** What goes on one invoice: what is renewed, and what else there is. */
 interface Bill {
   readonly parts: ReadonlyArray<Renewed>;
-  readonly lines: Array.NonEmptyReadonlyArray<Invoices.Line>;
+  readonly beside: ReadonlyArray<Billables.Beside>;
 }
 
 /** The service that an invoice is about: for an add-on the one that it is for. */
@@ -876,7 +876,7 @@ const namesOne = (line: Invoices.Line, isMeant: (id: string) => boolean) =>
 const renew = Effect.fnUntraced(function* <E, R>(
   { domains, services }: Kept,
   choose: (repeated: Repeated) => Effect.Effect<ReadonlyArray<Cycle.Period>, E, R>,
-  others: ReadonlyArray<Invoices.Line>,
+  others: ReadonlyArray<Billables.Beside>,
   announced: boolean,
 ) {
   const { customer } = yield* Account;
@@ -908,53 +908,48 @@ const renew = Effect.fnUntraced(function* <E, R>(
     )),
   ];
 
-  const linesOf = (parts: ReadonlyArray<Renewed>) => Array.flatMap(parts, Struct.get("lines"));
   const isMoved = yield* Mergers.movedInto(customer.id);
   const bills = yield* Effect.forEach(
     [false, true],
     Effect.fnUntraced(function* (side) {
-      const own = Array.filter(renewed, ({ about }) => isMoved(about) === side);
-      const beside = Array.filter(others, (line) => namesOne(line, isMoved) === side);
-      const parted = separateInvoices
+      const own = Array.filter(renewed, ({ about, lines }) => lines.length > 0 && isMoved(about) === side);
+      const beside = Array.filter(others, ({ line }) => namesOne(line, isMoved) === side);
+      const parted: ReadonlyArray<Bill> = separateInvoices
         ? [
-            ...Array.map(Record.values(Array.groupBy(own, Struct.get("about"))), (parts) => ({
-              parts,
-              lines: linesOf(parts),
-            })),
-            { parts: [], lines: beside },
+            ...Array.map(Record.values(Array.groupBy(own, Struct.get("about"))), (parts) => ({ parts, beside: [] })),
+            { parts: [], beside },
           ]
-        : [{ parts: own, lines: [...linesOf(own), ...beside] }];
-      const found = Array.flatMap(parted, ({ lines, parts }): ReadonlyArray<Bill> =>
-        Array.isReadonlyArrayNonEmpty(lines) ? [{ parts, lines }] : [],
-      );
+        : [{ parts: own, beside }];
+      const found = Array.filter(parted, (one) => one.parts.length + one.beside.length > 0);
       if (!Array.isReadonlyArrayNonEmpty(found)) return [];
       const [next, ...more] = found;
       const waiting = yield* Billables.forNextInvoice((id) => isMoved(id) === side);
-      return [{ ...next, lines: Array.appendAll(next.lines, waiting) }, ...more];
+      return [{ ...next, beside: Array.appendAll(next.beside, waiting) }, ...more];
     }),
   );
-  return yield* Effect.forEach(Array.flatten(bills), ({ lines, parts }) =>
-    Invoices.raise({
-      lines,
-      due: pipe(
-        lines,
-        Array.map(({ kind, period }) =>
-          Predicate.isUndefined(period) || kind === "usage"
-            ? // What is not paid for in advance has no day of its own.
-              CalendarDate.addDays(today, usualDays)
-            : // A domain is lost if its renewal is late, so it can be due some days earlier.
-              CalendarDate.addDays(
-                period.start,
-                Array.contains(["domain_renew", "domain_extra"], kind) ? -settings.domainsDueBefore : 0,
-              ),
-        ),
-        (days) => Array.reduce(days, days[0], CalendarDate.min),
+  return yield* Effect.forEach(Array.flatten(bills), ({ beside, parts }) => {
+    const lines = Array.flatMap(parts, Struct.get("lines"));
+    // What is not paid for in advance has no day of its own.
+    const days = [
+      ...Array.map(beside, ({ terms }) => CalendarDate.addDays(today, terms.daysToPay)),
+      ...Array.map(lines, ({ kind, period }) =>
+        Predicate.isUndefined(period)
+          ? CalendarDate.addDays(today, usualDays)
+          : // A domain is lost if its renewal is late, so it can be due some days earlier.
+            CalendarDate.addDays(
+              period.start,
+              Array.contains(["domain_renew", "domain_extra"], kind) ? -settings.domainsDueBefore : 0,
+            ),
       ),
+    ];
+    return Invoices.raise({
+      lines: [...lines, ...Array.map(beside, Struct.get("line"))],
+      due: Array.reduce(days, days[0] ?? today, CalendarDate.min),
       owed: true,
       gateway: gatewayOf(parts),
-      announce: announced,
-    }),
-  );
+      announce: announced && (lines.length > 0 || Array.some(beside, ({ terms }) => terms.notify)),
+    });
+  });
 });
 
 /** What of it is renewed without a word. */
@@ -971,7 +966,10 @@ const invoiceToday = Effect.fnUntraced(function* (announced: boolean) {
   return yield* renew(
     yield* goingOn,
     periodsToday,
-    [...(yield* Metering.dueToday), ...(yield* Billables.dueToday)],
+    [
+      ...Array.map(yield* Metering.dueToday, (line) => ({ line, terms: Billables.usualTerms })),
+      ...(yield* Billables.dueToday),
+    ],
     announced,
   );
 });
@@ -1056,11 +1054,11 @@ export const invoiceBillables = Effect.fn("Renewals.invoiceBillables")(function*
  * next invoice, or for staff to decide.
  */
 export const charge = Effect.fn("Renewals.charge")(function* (
-  items: ReadonlyArray<Omit<BillableInput, "plan">>,
+  items: ReadonlyArray<Omit<BillableInput, "note" | "plan">>,
   invoicing: Invoicing,
 ) {
   const plan: PlanInput = invoicing === "next" ? { _tag: "NextInvoice" } : { _tag: "Held" };
-  const billables = yield* Effect.forEach(items, (item) => Billables.add({ ...item, plan }));
+  const billables = yield* Effect.forEach(items, (item) => Billables.add({ ...item, plan, note: "" }));
   if (invoicing === "now") yield* invoiceAhead({ services: [], domains: [], billables });
   return billables;
 });

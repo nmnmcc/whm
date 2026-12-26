@@ -91,6 +91,7 @@ export const everything = Effect.fn("everything")(function* (part: keyof typeof 
  */
 const own = [
   "Balances",
+  "Billables",
   "Calendar",
   "Changes",
   "Corrections",

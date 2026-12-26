@@ -54,8 +54,8 @@ An invoice over nothing is paid as soon as it is issued. No invoice is due befor
 
 ### Numbers
 
-Invoices, credit notes, debit notes and pro forma invoices can each have a format of their own, in **Settings →
-Invoices**, under **Numbers**:
+Invoices, credit notes, debit notes and pro forma invoices can each have numbers of their own, in **Settings → Numbers of
+documents**. What you save there holds at once, and the **Preview** shows how the numbers go on over the turn of the year:
 
 | In the format              | Stands for                     |
 | -------------------------- | ------------------------------ |
@@ -66,9 +66,10 @@ Invoices**, under **Numbers**:
   documents are issued at the same time.
 - The numbers can start **From 1 each year** or **From 1 each month**. The format needs the year then, or the year and
   the month, as a number would be given twice otherwise.
-- With **Count with the invoices**, credit notes or debit notes take the next invoice number.
-- To go on from a higher number, such as after another system, choose it on **Settings → Numbers of documents**. Numbers
-  never go down. The database refuses a number that was given before.
+- Credit notes and debit notes without **Own numbers** take the next invoice number. Without those of pro forma invoices, there
+  are none.
+- To go on from a higher number, such as after another system, enter it as the **Next number**. Numbers never go down. The
+  database refuses a number that was given before.
 - An invoice that [came from another system](moving-in.md#invoices-of-the-past) keeps its number from there. If that has the format
   of your numbers, they go on behind it.
 
@@ -86,8 +87,8 @@ alike are only printed as one if their fields are alike too.
 
 ### Pro forma invoices
 
-In some countries an invoice that nobody pays is a burden, as its tax is due all the same. With **Pro forma invoices** on,
-customers get a pro forma invoice first, with a number of its own. It says what there is to pay, and it is in no books:
+In some countries an invoice that nobody pays is a burden, as its tax is due all the same. Once pro forma invoices have
+**Own numbers** in **Settings → Numbers of documents**, customers get one of them first. It says what there is to pay, and it is in no books:
 staff can edit it, and cancel it without a credit note.
 
 As soon as all of it is paid, it becomes an invoice. It gets the next invoice number and the day of the payment as its date,
@@ -480,22 +481,38 @@ page has a button for what the daily work would invoice today, for example after
 
 ### Work by the hour, and whatever else you are paid for
 
-**Billing → Billable items** holds what is no service: an amount, or hours at a rate. You add one from the page of the customer,
-in words of your own or with the name and price of a product. The time worked on [projects](projects.md#time) becomes
-such items when it is billed, and so does an amount that staff [bill from a ticket](support.md#billing-from-a-ticket). Each
-has a plan:
+**Billing → Billable items** holds what is no service: an amount, or hours at a rate. You add one there, on the page of the
+customer, or with **New** in the bar at the top, in words of your own or with the name and price of a product. The time worked on
+[projects](projects.md#time) becomes such items when it is billed, and so does an amount that staff
+[bill from a ticket](support.md#billing-from-a-ticket). The internal note is only for staff. Each item has a plan:
 
-- **Not yet** keeps it until you decide.
-- **With the next invoice** puts it on what the daily work invoices next for that customer, such as a renewal.
+- **Not planned** keeps it until you decide.
+- **Next invoice** puts it on what the daily work invoices next for that customer, such as a renewal. The form shows the day on
+  which that is.
 - **On a day** has the daily work invoice it on that day. Today means with the next daily work.
 - **Repeatedly** has it invoiced again every so many days, weeks, months or years, without an end or as often as you
   say.
 
-**Invoice now** does it at once and once, whatever the plan says, and **Renewals** on the page of the customer does so together
-with services and domains. Tick several items in the list to do it for all of them: each customer gets one invoice for what
-you chose. **With the next invoice** changes the plan of several at once. What recurs keeps its days, and is refused. An invoice
-that has only such items on it is due after 14 days. The page of an item lists all invoices that it was on. If it is taken off
-an invoice, or the invoice is cancelled, it is back at **Not yet**, unless its plan goes on.
+With a day of its own you also say how many days the customer has to pay, and whether they get a mail about the invoice. What
+is invoiced on the same day comes on one invoice: it is due on the earliest of these days, and is mailed if anything on it is to
+be. Anything else is due after 14 days.
+
+The list opens with all that is not invoiced yet, first what nobody has planned. The other views have what is planned, what was
+invoiced for the last time, and everything. Each row says how many hours it is, who recorded it and when, and when it is
+invoiced. Below stands what all of it comes to, for each currency.
+
+Tick several items to deal with all of them:
+
+- **Invoice now** gives each customer one invoice for what you chose, at once and once, whatever the plan says. The page of an
+  item has the same button, and **Renewals** on the page of the customer does it together with services and domains.
+- **With the next invoice** and **On a day** plan them. What repeats keeps its days, so these are not there as long as such an item
+  is ticked.
+- **Delete** removes what was never on an invoice.
+
+The page of an item shows the last invoices and the next days in a line, all invoices that it was on with what it came to there,
+and what was changed and by whom. **Edit** shows below each field that you change what it was before. It changes only the
+invoices that follow. What was on an invoice stays with the books: **Stop** has it not be invoiced any more, and you can plan it
+again. If it is taken off an invoice, or the invoice is cancelled, it is back at **Not planned**, unless its plan goes on.
 
 ### Another due date
 
@@ -549,18 +566,19 @@ Invoices that are issued stay as they are.
 ### Rates of the European Union
 
 A company in the European Union that sells to consumers in other member states charges the tax of each of them, once it
-sells enough there. **Settings → Tax rules → Add EU rules** adds a rule on the first level for every member state that
+sells enough there. **Add EU rules** in **Settings → Taxes** adds a rule on the first level for every member state that
 has none for the whole country. The rates come from TEDB, the database in which the European Commission publishes what
 the states report. Spain gets rules of 0 % for the Canary Islands, Ceuta and Melilla as well, which are outside of the
-common tax area.
+common tax area. A company that sells less than that charges everyone the tax of its own country: choose its rate in place of
+the **Rate of each country**, and all of the rules get it.
 
-Such a rule **follows the published rate**, which you can switch on and off at each rule of a member state. wsctl asks
-for the rates each day before it issues invoices. A rate that has changed is in the **Activity log**, and counts for the
+Such a rule has a **Published rate** as its **Source**, that of its own country or of yours. With a **Fixed rate** it keeps what
+you enter. wsctl asks for the rates when you save the rule, and then each day before it issues invoices. A rate that has changed is in the **Activity log**, and counts for the
 invoices that are written from then on. If nobody answers, the invoices of the day have the rates of the day before, and
 wsctl goes on asking for some hours. Then it shows that in **Operations → Status → Health**.
 
 Some regions have rates of their own that are not published in a way that wsctl could follow, such as Madeira and the
-Azores. Monaco is taxed like France but is a country of its own in an address. If you sell there, add rules by hand.
+Azores. If you sell there, add rules with a fixed rate.
 
 Two reports are for what you have to declare. Both begin with this quarter, and **Choose days** has any other time.
 **Taxes by country** has the taxable amount and the tax for each country and rate, for the one-stop shop of the European
@@ -2225,19 +2243,23 @@ new invoices, unless the customer chose another in the order.
 Each account has one currency, for good once there is an order, an invoice or credit. Products, options and domains have
 their own price in each. What has no price in a currency is not offered in it.
 
-The exchange rates are yours to enter, or those of the European Central Bank: **Update rates** in **Settings →
-Currencies** takes them once, and **Take the exchange rates of the European Central Bank every day** in **Settings →
-Automation** with the daily work. The bank publishes about 30 currencies on working days, as what one euro is worth in
+The exchange rates are yours to enter, or those of the European Central Bank. In **Settings → Currencies**, **Look up bank
+rates** shows them beside yours and changes nothing. If prices follow the rates, the page also shows what each product would
+cost by them. **Take bank rates** has them hold. With **Take the exchange rates of the European Central Bank every day**
+both happen with the daily work. The bank publishes about 30 currencies on working days, as what one euro is worth in
 each. wsctl tells them in your default currency, which has to be among them. A currency that the bank does not publish
 keeps the rate that you entered.
 
-The rates propose prices that are missing, and convert the late fee and the fixed commission, which are in your default
-currency. With **Let prices follow the exchange rates** they set prices as well: whenever rates are taken, each price in
+The rates propose prices that are missing, and convert what you have set once for everybody in your default currency, such as
+the late fee and the fixed commission. With **Let prices follow the exchange rates** they set prices as well: whenever rates are taken, each price in
 another currency is calculated anew from the same price in your default currency, for products, add-ons, options,
 domains and their extras, those of customer groups included. A price that exists only in another currency stays as it
 is, and services and domains that were ordered cost what was agreed.
 
-If you make another currency the default, the fees and the rates are converted, and prices stay.
+**Make default** gives another currency the place of the default one. All amounts that were set in that are converted by the
+exchange rate, so that they are worth the same: fees, limits, commissions, the rates for work by the hour, what servers and
+domains cost you, and markups. The page names each of them, before and after, and asks for the code of the currency. Prices stay
+as they are, and so does what was agreed: invoices, quotes, commissions that were earned, and what services cost.
 
 Reports show each currency by itself. Only the list of the reports adds them up, at the exchange rates of now.
 

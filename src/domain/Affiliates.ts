@@ -47,6 +47,13 @@ export const AffiliateTerms = Schema.Struct({
 });
 export type AffiliateTerms = typeof AffiliateTerms.Type;
 
+/** The same as an affiliate reads it, where a fixed commission is in the currency of their account. */
+export const OwnTerms = Schema.Struct({
+  ...AffiliateTerms.fields,
+  commission: Schema.TaggedUnion({ Share: Charge.cases.Share.fields, Fixed: { amount: Money } }),
+});
+export type OwnTerms = typeof OwnTerms.Type;
+
 /** What affiliates earn with a product, whatever they earn with the others. */
 export const ProductCommission = Schema.TaggedUnion({
   /** Nothing. */
@@ -69,7 +76,7 @@ export const PromotedProduct = Schema.Struct({
   cycle: Cycle,
   price: Money,
   /** Nothing if it earns nothing. */
-  terms: Schema.NullOr(AffiliateTerms),
+  terms: Schema.NullOr(OwnTerms),
   /** What one payment of that price brings. */
   commission: Money,
 });
@@ -77,7 +84,7 @@ export type PromotedProduct = typeof PromotedProduct.Type;
 
 /** What the account earns by bringing others, or would earn if it joined. */
 export const AffiliateProgram = Schema.Struct({
-  ...AffiliateTerms.fields,
+  ...OwnTerms.fields,
   /** For how many days whoever followed the link counts as brought by the affiliate. */
   remembersFor: Schema.Int,
   /** How many days after a payment its commission can be paid out. */

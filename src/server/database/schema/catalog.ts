@@ -56,7 +56,7 @@ import { DaysAhead } from "#domain/Renewals";
 import { noSearchTexts, SearchTexts } from "#domain/SearchTexts";
 import { Filling, type Fingerprint, Storage } from "#domain/Servers";
 import type { TaxLevel } from "#domain/TaxRules";
-import { type CurrencyCode, type Extension, HostName, type Slug } from "#domain/Text";
+import { type CountryCode, type CurrencyCode, type Extension, HostName, type Slug } from "#domain/Text";
 import { MaybeLine, TranslatedLine, TranslatedNotes } from "#domain/Translated";
 import { StepTaken, type TrialResult } from "#domain/Trials";
 import {
@@ -75,7 +75,7 @@ import {
 } from "#domain/Vocabulary";
 
 import type { KnownArea, KnownCountry } from "../../Places.ts";
-import { address, bytes, day, id, instant, json } from "../columns.ts";
+import { address, bytes, day, id, instant, json, ownAmount } from "../columns.ts";
 import { panels, registrars } from "./drivers.ts";
 import { admins, mailTemplates } from "./system.ts";
 
@@ -104,6 +104,9 @@ export const currencies = snakeCase.table(
     decimals: integer().notNull(),
     rate: doublePrecision().notNull().default(1),
     isDefault: boolean().notNull().default(false),
+    /** What one euro is worth in it, as the central bank has published it last, and on which day. */
+    published: doublePrecision(),
+    publishedOn: day(),
   },
   (t) => [
     uniqueIndex("currencies_one_default")
@@ -112,6 +115,8 @@ export const currencies = snakeCase.table(
     check("currencies_code", sql`${t.code} ~ '^[A-Z]{3}$'`),
     check("currencies_decimals", sql`${t.decimals} between 0 and 4`),
     check("currencies_rate", sql`${t.rate} > 0 and (${t.rate} = 1 or not ${t.isDefault})`),
+    check("currencies_published", sql`${t.published} > 0`),
+    check("currencies_published_whole", sql`num_nulls(${t.published}, ${t.publishedOn}) in (0, 2)`),
   ],
 );
 
@@ -157,8 +162,7 @@ export const servers = snakeCase.table(
     disabled: boolean().notNull().default(false),
     groupName: text().notNull().default(""),
     location: text().notNull().default(""),
-    /** In the currency of the operator. */
-    monthlyCost: bigint({ mode: "number" }).$type<Amount>(),
+    monthlyCost: ownAmount(),
     /** Customers do not see the server among the others without one. */
     publicName: text().notNull().default(""),
     statusUrl: address(),
@@ -721,8 +725,8 @@ export const tlds = snakeCase.table(
     /** Where wsctl asks about names itself. Without it, IANA's list of RDAP servers says where. */
     lookup: json(Lookup),
     label: extensionLabel(),
-    /** What a year costs the operator in the default currency, as long as no registrar says so. */
-    cost: bigint({ mode: "number" }).$type<Amount>(),
+    /** What a year costs the operator, as long as no registrar says so. */
+    cost: ownAmount(),
     /** How its prices are made from what it costs. Without a rule they are set by hand. */
     rule: json(PriceRule),
     position: integer().notNull().default(0),
@@ -936,7 +940,8 @@ export const taxRules = snakeCase.table(
     /** The area of an address, by its code where its country has a list of them. */
     area: text().$type<KnownArea>(),
     rate: bigint({ mode: "number" }).$type<Rate>().notNull(),
-    follows: boolean().notNull().default(false),
+    /** The member state of the European Union whose published rate it has. Without one, somebody has entered the rate. */
+    follows: text().$type<CountryCode>(),
   },
   (t) => [
     uniqueIndex("tax_rules_region_taken").on(
@@ -947,6 +952,6 @@ export const taxRules = snakeCase.table(
     check("tax_rules_level", sql`${t.level} in (1, 2)`),
     check("tax_rules_rate", sql`${t.rate} >= 0`),
     check("tax_rules_area_needs_country", sql`${t.area} is null or ${t.country} is not null`),
-    check("tax_rules_follows_state", sql`not ${t.follows} or (${t.country} is not null and ${t.area} is null)`),
+    check("tax_rules_follows_state", sql`${t.follows} is null or ${t.area} is null`),
   ],
 );

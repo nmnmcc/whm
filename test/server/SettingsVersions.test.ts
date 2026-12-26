@@ -2,7 +2,7 @@
 import { assert, layer } from "@effect/vitest";
 import { Array, Effect, Struct } from "effect";
 
-import { Price } from "#domain/Amount";
+import { OwnAmount } from "#domain/OwnAmount";
 import { CurrencyCode } from "#domain/Text";
 import * as Currencies from "#server/Currencies";
 import { inquiry, office, operation } from "#server/Operation";
@@ -124,7 +124,7 @@ layer(World.layer, { buildPerTest: true })("The draft of the rules", (test) => {
 layer(World.layer, { buildPerTest: true })("Amounts in the rules", (test) => {
   test.effect("are in the default currency in every version and in the draft", () =>
     Effect.gen(function* () {
-      const [ten, twenty] = [Price.make(1000), Price.make(2000)];
+      const [ten, twenty] = [OwnAmount.make(1000), OwnAmount.make(2000)];
       yield* save({ creditMinimum: ten });
       yield* save({ creditMinimum: twenty });
       yield* draft({ creditMinimum: ten, companyName: "Aoi" });

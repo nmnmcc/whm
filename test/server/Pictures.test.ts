@@ -197,7 +197,7 @@ layer(World.layer, { buildPerTest: true })("The pictures of the operator", (test
   test("count in every text that is drawn with pictures", () => {
     /** Texts called so that are shown as they are, or drawn with nothing but links, or no longer change. */
     const plain = String.split(
-      `api_keys.description bank_entries.text billables.description calendar_events.text
+      `api_keys.description bank_entries.text billables.description billables.note calendar_events.text
       departments.description domain_notices.message downloads.body email_logs.body email_logs.message field_values.value
       fields.description incoming_mails.message invoice_items.description kept_calls.answer mail_filters.value
       mail_templates.message option_groups.description payment_links.note payout_requests.note

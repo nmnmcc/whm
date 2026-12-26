@@ -7,6 +7,7 @@ import type { Wording } from "#components/Words";
 import type { Charge } from "#domain/Charge";
 import { Refused } from "#domain/Errors";
 import type { Currency } from "#domain/Money";
+import { inDefault } from "#domain/OwnAmount";
 import { Refusals } from "#domain/Several";
 
 const Refusal = Refusals(Schema.String);
@@ -18,7 +19,7 @@ export const commissionText = (
   commission: Charge,
 ): string => {
   if (commission._tag === "Share") return format.rate(commission.rate);
-  return currency === undefined ? "" : format.money({ amount: commission.amount, currency });
+  return currency === undefined ? "" : format.money({ amount: inDefault(commission.amount), currency });
 };
 
 /** Who was left as they were, by the reason. */

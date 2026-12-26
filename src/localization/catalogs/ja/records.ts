@@ -122,7 +122,6 @@ const records: Readonly<Record<RecordKind, string>> = {
   staffNote: "メモ",
   calendarEvent: "予定",
   campaign: "キャンペーン",
-  billable: "請求項目",
   cannedReply: "定型文",
   category: "カテゴリー",
   contact: "連絡先",
@@ -396,6 +395,13 @@ export const activity: Messages["activity"] = (format) => ({
   CommissionApproved: ({ amount }) => `報酬 ${format.money(amount)} を承認`,
   CommissionReversed: ({ amount }) => `報酬 ${format.money(amount)} を取消`,
   CommissionSettled: ({ amount, reference }) => `報酬 ${format.money(amount)} の支払いを記録（${reference}）`,
+  BillableAdded: ({ billable }) => `請求項目「${billable}」を追加`,
+  BillableEdited: ({ billable, cost }) =>
+    cost === null
+      ? `請求項目「${billable}」を変更`
+      : `請求項目「${billable}」を変更：${format.money(cost.before)} → ${format.money(cost.after)}`,
+  BillableStopped: ({ billable }) => `請求項目「${billable}」を停止`,
+  BillableDeleted: ({ billable }) => `請求項目「${billable}」を削除`,
   QuoteDelivered: ({ quote }) => `見積書 ${quote} を送付`,
   QuoteMade: ({ quote, recipient, until }) =>
     recipient === null

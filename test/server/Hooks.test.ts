@@ -4,17 +4,18 @@ import { Array, Effect, Exit, Redacted, Ref, Schema, String } from "effect";
 import { Mac } from "effect/crypto";
 import { Base64 } from "effect/encoding";
 
-import * as Amount from "#domain/Amount";
 import { Destination, Event, type EventName, type HookInput, unconditional } from "#domain/Hooks";
 import type { HookId } from "#domain/Ids";
-import { Email } from "#domain/Text";
+import { OwnAmount } from "#domain/OwnAmount";
+import { CurrencyCode, Email } from "#domain/Text";
 import * as Connections from "#server/Connections";
+import * as Currencies from "#server/Currencies";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Hooks from "#server/hooks/Hooks";
 import * as Preview from "#server/hooks/Preview";
 import * as Ledger from "#server/Ledger";
-import { audit, inquiry, operation } from "#server/Operation";
+import { audit, inquiry, known, operation } from "#server/Operation";
 import * as Support from "#server/Support";
 import * as TicketStatuses from "#server/TicketStatuses";
 import * as Upgrades from "#server/Upgrades";
@@ -380,11 +381,24 @@ layer(World.layer, { buildPerTest: true })("Hooks", (test) => {
 });
 
 layer(World.layer, { buildPerTest: true })("The conditions of a hook", (test) => {
+  test.effect("mean the same amount after another currency has become the default", () =>
+    Effect.gen(function* () {
+      const { id } = yield* addHook({
+        events: ["PaymentReceived"],
+        conditions: { ...unconditional, atLeast: OwnAmount.make(1200) },
+      });
+      yield* operation(Currencies.makeStandard(CurrencyCode.make("JPY")));
+      const { read: database } = yield* Database;
+      const kept = yield* known(database.query.hooks.findFirst({ where: { id } }));
+      assert.deepStrictEqual(kept.conditions, { ...unconditional, atLeast: OwnAmount.make(1800) });
+    }),
+  );
+
   test.effect("choose payments by their amount in the currency of the operator", () =>
     Effect.gen(function* () {
       yield* addHook({
         events: ["PaymentReceived"],
-        conditions: { ...unconditional, atLeast: Amount.Positive.make(1200) },
+        conditions: { ...unconditional, atLeast: OwnAmount.make(1200) },
       });
       const { invoice } = yield* billed();
       yield* World.pay(invoice, "small", 200);

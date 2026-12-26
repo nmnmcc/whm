@@ -528,6 +528,7 @@ export const relations = defineRelations(schema, (r) => ({
   },
   billables: {
     customer: r.one.customers({ from: r.billables.customerId, to: r.customers.id, optional: false }),
+    admin: r.one.admins({ from: r.billables.adminId, to: r.admins.id }),
     lines: r.many.invoiceItems(),
     ticket: r.one.tickets({
       from: r.billables.id.through(r.ticketBillables.billableId),

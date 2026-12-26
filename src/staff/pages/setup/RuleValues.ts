@@ -3,7 +3,6 @@ import { Array, Option, Predicate, Record, String } from "effect";
 import { IpNetwork } from "effect/net";
 
 import type { Wording } from "#components/Words";
-import type { Amount } from "#domain/Amount";
 import { Charge } from "#domain/Charge";
 import { Recurring } from "#domain/Cycle";
 import { LimitedTask } from "#domain/DailyWork";
@@ -12,6 +11,7 @@ import { endonyms } from "#domain/Language";
 import type { Currency } from "#domain/Money";
 import { nameOfNetwork } from "#domain/Networks";
 import { nameOfStatistics } from "#domain/Others";
+import { inDefault, type OwnAmount } from "#domain/OwnAmount";
 import { Renewed, type SettingsForm } from "#domain/Settings";
 import type { RuleName } from "#domain/SettingsVersions";
 import type { DepartmentView } from "#domain/Support";
@@ -40,8 +40,11 @@ const tellingIn = (words: Wording, texts: StaffTexts, { currencies, departments 
   const { setup, titles } = texts;
   const own = setup.settings;
 
-  const money = (amount: Amount) =>
-    Array.match(currencies, { onEmpty: () => "–", onNonEmpty: ([currency]) => format.money({ amount, currency }) });
+  const money = (amount: OwnAmount) =>
+    Array.match(currencies, {
+      onEmpty: () => "–",
+      onNonEmpty: ([currency]) => format.money({ amount: inDefault(amount), currency }),
+    });
   const count = perhaps(format.number);
   const days = perhaps(format.days);
   const hours = perhaps(format.hours);

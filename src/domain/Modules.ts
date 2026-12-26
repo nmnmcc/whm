@@ -8,6 +8,7 @@
 import { Array, Match, Option, pipe, Record, Schema, SchemaAST, String, Struct } from "effect";
 
 import { CalendarDate } from "./CalendarDate.ts";
+import { isMarked, markOf } from "./Marks.ts";
 import { secretly } from "./Problem.ts";
 import { CurrencyCode } from "./Text.ts";
 import { inEach, TranslatedNotes } from "./Translated.ts";
@@ -156,19 +157,6 @@ export const severalLines = { "wsctl/lines": true } as const;
 
 /** Marks a setting that says where the module connects to, and so where its secrets go. */
 export const place = { "wsctl/place": true } as const;
-
-/**
- * What a schema is marked with, on itself or on one of its checks: a setting
- * that a plugin narrows with a check of its own keeps its shape.
- */
-export const markOf = (ast: SchemaAST.AST, mark: string): unknown =>
-  ast.annotations?.[mark] ??
-  Option.getOrUndefined(
-    Array.findFirst(ast.checks ?? [], ({ annotations }) => Option.fromNullishOr(annotations?.[mark])),
-  );
-
-/** Whether a schema carries a mark. */
-export const isMarked = (ast: SchemaAST.AST, mark: string): boolean => markOf(ast, mark) === true;
 
 const linesOf = (ast: SchemaAST.AST): boolean => isMarked(ast, "wsctl/lines");
 

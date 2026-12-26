@@ -13,6 +13,7 @@ import { DisputeState } from "./Disputes.ts";
 import { HoldKind } from "./Hold.ts";
 import {
   ArticleId,
+  BillableId,
   BooksHandoverId,
   CustomerId,
   DepartmentId,
@@ -121,7 +122,6 @@ export const RecordKind = Schema.Literals([
   "captcha",
   "application",
   "authority",
-  "billable",
   "calendarEvent",
   "campaign",
   "cannedReply",
@@ -175,6 +175,8 @@ const Text = Schema.String;
 const Invoice = { invoiceId: InvoiceId, invoice: Text };
 /** Some invoices at once, each of which has the entry in its history. */
 const Several = { matters: Schema.Array(Related), invoices: Text };
+/** Work or anything else that staff want to be paid for, by its description. */
+const Billable = { billableId: BillableId, billable: Text };
 /** Some money, as the books name it. */
 const Movement = { transactionId: TransactionId, reference: Text };
 /** Money that goes back or is taken out of the books, and the entry that does it. */
@@ -403,6 +405,13 @@ export const Activity = Schema.TaggedUnion({
   PayoutRequested: { kind: PayoutSource, amount: Money, account: AccountEnding },
   PayoutWithdrawn: { amount: Money },
   PayoutDeclined: { amount: Money, reason: Text },
+
+  BillableAdded: Billable,
+  /** With what it costs each time, if that is something else now. */
+  BillableEdited: { ...Billable, cost: Schema.NullOr(Schema.Struct({ before: Money, after: Money })) },
+  /** It is not invoiced any more, although it was to be. */
+  BillableStopped: Billable,
+  BillableDeleted: Billable,
 
   QuoteDelivered: { quoteId: QuoteId, quote: Text },
   /** The customer has made it of their cart, for somebody at an address or for the owner of the account. */

@@ -10,7 +10,7 @@ Once a day, from the **Hour of the daily tasks** on, wsctl does this, in this or
 
 1. follows the [tax rates](billing.md#rates-of-the-european-union) that are published,
 2. takes the [exchange rates](billing.md#several-currencies) of the European Central Bank, if **Take the exchange rates
-   of the European Central Bank every day** in **Settings → Automation** is on,
+   of the European Central Bank every day** in **Settings → Currencies** is on,
 3. asks the registrars what [extensions cost](billing.md#costs-and-margins), and sets the prices whose rule says so,
 4. asks the payment providers what they have [sent to your bank](billing.md#transfers-that-your-bank-tells-of),
 5. brings the prices of premium names of domains up to date,
@@ -296,7 +296,8 @@ has a view of its own with the number of results, of which no more than 1,000 ar
 ## Making something
 
 **New** in the bar at the top leads from every page to what you make every day: customers, orders, invoices, quotes, tickets, to-dos,
-events and notes. Below stands what is there already and is only entered: a payment that came in, a service, or a domain. On the
+events and notes. Below stands what is there already and is only entered: a payment that came in, work or anything else to be billed, a service,
+or a domain. On the
 pages of a customer all of it is for that customer. Elsewhere you are asked for whom it is. The keys beside the names lead there too,
 one after the other, such as `N` and then `T` for a ticket. `Ctrl+/`, or `⌘/` on a Mac, lists all keys.
 
@@ -330,7 +331,8 @@ that has gone out and a service that was terminated stay so. **Undo** in the mes
 has just been changed.
 
 Some of what is under **Settings** is no rule but a list, such as currencies, tax rules, departments, mail accounts, roles and
-page texts, and the files of the look. That holds as soon as it is saved, and is in no version. So does what the first steps
+page texts, and the files of the look. That holds as soon as it is saved, and is in no version. The numbers of documents hold
+at once as well, and are in a version. So does what the first steps
 ask for, and what [another program](api.md) saves, which makes a version as well.
 
 ## What the staff plan

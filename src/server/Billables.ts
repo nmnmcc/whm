@@ -1,16 +1,14 @@
 /** What staff want to be paid for that is no service, and the lines that it becomes on invoices. */
-import { and, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
-import { Array, Effect, Option, Order, pipe, Predicate, Struct } from "effect";
+import { and, eq, inArray, isNull, sql, type SQL, type SQLWrapper } from "drizzle-orm";
+import { Array, Effect, Option, Predicate, Struct } from "effect";
 
 import {
   type BillableEdit,
-  type BillableEntry,
-  type BillableFilter,
   type BillableInput,
-  type BillableState,
-  type BillableView,
+  type BillablePlanning,
   costOf,
   following,
+  type InvoiceTerms,
   type Plan,
   planned,
   type ProductOffer,
@@ -18,18 +16,25 @@ import {
 } from "#domain/Billables";
 import * as CalendarDate from "#domain/CalendarDate";
 import type { BillableId } from "#domain/Ids";
-import { pageOf, size } from "#domain/Page";
-import type { Taxation } from "#domain/TaxRules";
+import { usualDays } from "#domain/Invoices";
 import type { CurrencyCode } from "#domain/Text";
 
+import { actingAdmin } from "./Actor.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
-import { after, given, matching, searchable } from "./database/Search.ts";
 import type * as Invoices from "./Invoices.ts";
 import { refuse } from "./Ledger.ts";
-import { Account, accountWording, asked, auditAccount, first, known, Office, withAccount } from "./Operation.ts";
-import { ofInvoice, ofPayer, type Payer, payerFrom } from "./Reference.ts";
-import * as Taxes from "./Taxes.ts";
+import {
+  Account,
+  accountMoney,
+  accountWording,
+  asked,
+  auditAccount,
+  first,
+  known,
+  Office,
+  withAccount,
+} from "./Operation.ts";
 
 export type Billable = typeof tables.billables.$inferSelect;
 
@@ -43,6 +48,25 @@ const billableOf = Effect.fnUntraced(function* (id: BillableId) {
   const { customer } = yield* Account;
   return yield* asked(read.query.billables.findFirst({ where: { id, customerId: customer.id } }));
 });
+
+/** A line of an invoice that nothing has to be renewed for, and what is agreed of the invoice that has it. */
+export interface Beside {
+  readonly line: Invoices.Line;
+  readonly terms: InvoiceTerms;
+}
+
+/** What is agreed of what nobody has said anything about. */
+export const usualTerms: InvoiceTerms = { daysToPay: usualDays, notify: true };
+
+const termsOf = (plan: Plan | null): InvoiceTerms =>
+  plan !== null && "daysToPay" in plan ? Struct.pick(plan, ["daysToPay", "notify"]) : usualTerms;
+
+/** What each of them costs, for a query. It is `costOf` in the words of the database. */
+export const costIn = ({ worth }: { readonly worth: SQLWrapper }): SQL =>
+  sql`coalesce(
+    (${worth} ->> 'amount')::numeric,
+    round((${worth} ->> 'hours')::numeric * (${worth} ->> 'rate')::numeric)
+  )`;
 
 /** What something is on an invoice. */
 const lineOf = Effect.fnUntraced(function* ({ description, id, taxable, worth }: Billable) {
@@ -72,8 +96,8 @@ const bill = Effect.fnUntraced(function* (billable: Billable, plans: ReadonlyArr
       .set({ plan: Array.lastNonEmpty(plans) })
       .where(eq(billables.id, billable.id)),
   );
-  const line = yield* lineOf(billable);
-  return Array.map(plans, () => line);
+  const beside: Beside = { line: yield* lineOf(billable), terms: termsOf(billable.plan) };
+  return Array.map(plans, () => beside);
 });
 
 /**
@@ -126,6 +150,18 @@ export const isNext = Effect.fn("Billables.isNext")(function* (day: CalendarDate
   return found !== undefined;
 });
 
+/** The first day on which any of the account is invoiced by itself. */
+export const nextDay = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const { customer } = yield* Account;
+  const { billables } = tables;
+  const [found] = yield* read
+    .select({ day: sql<CalendarDate.CalendarDate | null>`min(${billables.plan} ->> 'day')` })
+    .from(billables)
+    .where(eq(billables.customerId, customer.id));
+  return found?.day ?? null;
+}).pipe(Effect.withSpan("Billables.nextDay"));
+
 /** One of the account, at once and once, whatever its plan says. */
 export const now = Effect.fn("Billables.now")(function* (id: BillableId) {
   const billable = yield* billableOf(id);
@@ -143,8 +179,7 @@ export const release = Effect.fn("Billables.release")(function* (lines: Readonly
     .where(and(inArray(billables.id, ids), isNull(billables.plan)));
 });
 
-const saved = (name: string) => auditAccount({ _tag: "RecordSaved", record: "billable", name });
-
+/** Notes something, by the one who acts if that is one of the staff. */
 export const add = Effect.fn("Billables.add")(function* ({ plan, ...input }: BillableInput) {
   const { customer } = yield* Account;
   const writer = yield* Writer;
@@ -152,13 +187,21 @@ export const add = Effect.fn("Billables.add")(function* ({ plan, ...input }: Bil
     first(
       writer
         .insert(tables.billables)
-        .values({ ...input, plan: planned(plan, null), customerId: customer.id })
+        .values({
+          ...input,
+          plan: planned(plan, null),
+          customerId: customer.id,
+          adminId: yield* actingAdmin,
+        })
         .returning({ id: tables.billables.id }),
     ),
   );
-  yield* saved(input.description);
+  yield* auditAccount({ _tag: "BillableAdded", billableId: id, billable: input.description });
   return id;
 });
+
+const changePlan = (id: BillableId, plan: Plan | null) =>
+  Writer.use((writer) => writer.update(tables.billables).set({ plan }).where(eq(tables.billables.id, id)));
 
 /** Changes something for the invoices that follow. Those that it was on stay as they are. */
 export const edit = Effect.fn("Billables.edit")(function* (id: BillableId, { plan, ...input }: BillableEdit) {
@@ -169,21 +212,30 @@ export const edit = Effect.fn("Billables.edit")(function* (id: BillableId, { pla
     .update(billables)
     .set({ ...input, plan: Predicate.isNull(plan) ? null : planned(plan, before.plan) })
     .where(eq(billables.id, id));
-  yield* saved(input.description);
+  const [former, cost] = [costOf(before.worth), costOf(input.worth)];
+  yield* auditAccount({
+    _tag: "BillableEdited",
+    billableId: id,
+    billable: input.description,
+    cost: former === cost ? null : { before: yield* accountMoney(former), after: yield* accountMoney(cost) },
+  });
 });
 
-/** Has something wait for the next invoice of the account. What is invoiced again and again would forget its days. */
-export const queue = Effect.fn("Billables.queue")(function* (id: BillableId) {
-  const writer = yield* Writer;
-  const { billables } = tables;
-  const { description, plan } = yield* billableOf(id);
-  if (plan === null) return yield* refuse("nothing_to_invoice");
-  if (plan._tag === "Every") return yield* refuse("billable_recurs");
-  yield* writer
-    .update(billables)
-    .set({ plan: { _tag: "NextInvoice" } })
-    .where(eq(billables.id, id));
-  return yield* saved(description);
+/** Has something be invoiced on a day or with the next invoice. What is invoiced again and again would forget its days. */
+export const plan = Effect.fn("Billables.plan")(function* (id: BillableId, input: BillablePlanning["plan"]) {
+  const { description, plan: before } = yield* billableOf(id);
+  if (before === null) return yield* refuse("nothing_to_invoice");
+  if (before._tag === "Every") return yield* refuse("billable_recurs");
+  yield* changePlan(id, planned(input, before));
+  return yield* auditAccount({ _tag: "BillableEdited", billableId: id, billable: description, cost: null });
+});
+
+/** Has something not be invoiced any more. The invoices that it was on stay as they are. */
+export const stop = Effect.fn("Billables.stop")(function* (id: BillableId) {
+  const { description, plan: before } = yield* billableOf(id);
+  if (before === null) return;
+  yield* changePlan(id, null);
+  yield* auditAccount({ _tag: "BillableStopped", billableId: id, billable: description });
 });
 
 /** Deletes something that was never on an invoice. */
@@ -191,7 +243,7 @@ export const remove = Effect.fn("Billables.remove")(function* (id: BillableId) {
   const writer = yield* Writer;
   const { description } = yield* billableOf(id);
   yield* writer.delete(tables.billables).where(eq(tables.billables.id, id));
-  yield* auditAccount({ _tag: "RecordDeleted", record: "billable", name: description });
+  yield* auditAccount({ _tag: "BillableDeleted", billableId: id, billable: description });
 });
 
 /** Whose it is, for whoever knows only its ID. */
@@ -204,78 +256,6 @@ export const withOwnerOf =
       ),
       ({ customerId }) => withAccount(customerId)(effect),
     );
-
-const entryOf = (
-  {
-    customer: payer,
-    ...billable
-  }: Pick<Billable, "description" | "id" | "plan" | "worth"> & { readonly customer: Payer },
-  taxation: Taxation,
-): BillableEntry => {
-  const { customer, money } = payerFrom(payer, taxation);
-  return { ...Struct.pick(billable, ["id", "description", "plan"]), cost: money(costOf(billable.worth)), customer };
-};
-
-const ofState: Readonly<Record<BillableState, (plan: typeof tables.billables.plan) => SQL>> = {
-  planned: (plan) => sql`${plan}->>'_tag' <> 'Held'`,
-  held: (plan) => sql`${plan}->>'_tag' = 'Held'`,
-  over: (plan) => sql`${plan} is null`,
-};
-
-/** Those that match, the newest first. */
-export const list = Effect.fn("Billables.list")(function* ({
-  before,
-  customerId,
-  projectId,
-  search,
-  state,
-  ticketId,
-}: BillableFilter) {
-  const { read } = yield* Database;
-  const found = yield* read.query.billables.findMany({
-    where: {
-      id: after(before),
-      customerId: given(customerId),
-      ...(ticketId === undefined ? {} : { ticket: { id: ticketId } }),
-      ...(projectId === undefined ? {} : { OR: [{ project: { id: projectId } }, { time: { projectId } }] }),
-      RAW: (billable) =>
-        given(
-          and(
-            matching(search, searchable.billable(billable)),
-            state === undefined ? undefined : ofState[state](billable.plan),
-          ),
-        ),
-    },
-    with: { customer: ofPayer },
-    orderBy: { id: "desc" },
-    limit: size + 1,
-  });
-  const taxation = yield* Taxes.now;
-  return pageOf(Array.map(found, (billable) => entryOf(billable, taxation)));
-});
-
-export const view = Effect.fn("Billables.view")(function* (id: BillableId) {
-  const { read } = yield* Database;
-  const found = yield* asked(
-    read.query.billables.findFirst({
-      where: { id },
-      with: {
-        customer: { ...ofPayer, columns: { ...ofPayer.columns, language: true } },
-        lines: { columns: {}, with: { invoice: { columns: { ...ofInvoice.columns, issuedOn: true } } } },
-      },
-    }),
-  );
-  const invoices = Array.map(found.lines, Struct.get("invoice"));
-  return {
-    ...entryOf(found, yield* Taxes.now),
-    ...Struct.pick(found, ["worth", "taxable"]),
-    language: found.customer.language,
-    invoices: pipe(
-      Array.dedupeWith(invoices, (one, other) => one.id === other.id),
-      Array.sortBy(Order.flip(Order.mapInput(Order.String, Struct.get("id")))),
-    ),
-  } satisfies BillableView;
-});
 
 /** What each product costs in a currency, for staff who sell it in words of their own. */
 export const offers = Effect.fn("Billables.offers")(function* (currency: CurrencyCode) {

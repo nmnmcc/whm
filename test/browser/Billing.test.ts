@@ -8,6 +8,7 @@ import { signIn as enter } from "#demo/Browser";
 import { joao, lena, staffEmail } from "#demo/Sample";
 import { Amount, Positive } from "#domain/Amount";
 import { InvoiceId } from "#domain/Ids";
+import { OwnAmount } from "#domain/OwnAmount";
 import { ReceivedPayment } from "#domain/Payments";
 
 import { Installation } from "./installation.ts";
@@ -332,7 +333,7 @@ layer(services, {
       const { staffAffiliates, staffBilling, staffOrders } = office.staff;
       const [affiliate] = (yield* staffAffiliates.list({ query: { search: "lena" } })).entries;
       const { id } = yield* Effect.fromNullishOr(affiliate);
-      const terms = { commission: { _tag: "Fixed", amount: Amount.make(5000) }, recurring: false } as const;
+      const terms = { commission: { _tag: "Fixed", amount: OwnAmount.make(5000) }, recurring: false } as const;
       yield* staffAffiliates.edit({ params: { id }, payload: { code: "lena", terms } });
       const [order] = (yield* staffOrders.list({ query: { search: joao } })).entries;
       const bought = yield* Effect.fromNullishOr(order);

@@ -376,6 +376,7 @@ const trim = Effect.fnUntraced(function* (customerId: CustomerId) {
     customerId,
     notExists(writer.select().from(invoiceItems).where(eq(invoiceItems.billableId, billables.id))),
   );
+  yield* writer.update(billables).set({ note: "" }).where(eq(billables.customerId, customerId));
   const own = writer.select({ id: affiliates.id }).from(affiliates).where(eq(affiliates.customerId, customerId));
   yield* writer.delete(referrals).where(inArray(referrals.affiliateId, own));
   yield* deleteOwned(

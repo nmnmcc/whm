@@ -7,9 +7,8 @@ import { Rate } from "#domain/Rate";
 import { type Residence as Place, TaxComparison } from "#domain/Residence";
 import { CountryCode } from "#domain/Text";
 import type { ContactPermission } from "#domain/Vocabulary";
-import { inquiry, ofAccount, operation } from "#server/Operation";
+import { inquiry, ofAccount } from "#server/Operation";
 import * as Residence from "#server/Residence";
-import * as TaxRules from "#server/TaxRules";
 
 import { answerOf } from "../support/desk.ts";
 import { addressIn } from "../support/places.ts";
@@ -18,17 +17,7 @@ import * as World from "../support/world.ts";
 /** Refuses what has more in it than its schema tells. */
 const exact = { onExcessProperty: "error" } as const;
 
-const addRule = (country: string, rate: number) =>
-  operation(
-    TaxRules.add({
-      level: 1,
-      name: { en: "VAT", de: "USt." },
-      country: CountryCode.make(country),
-      area: null,
-      rate: Rate.make(rate),
-      follows: false,
-    }),
-  );
+const name = { en: "VAT", de: "USt." };
 
 const compared = (
   id: CustomerId,
@@ -39,8 +28,8 @@ const compared = (
 /** Somebody in Germany with a service for 10 dollars a month, at a shop in Germany that adds taxes. */
 const start = Effect.gen(function* () {
   yield* World.setRules({ companyAddress: addressIn("DE"), companyTaxId: "DE 111 111 111", taxes: true });
-  yield* addRule("DE", 19_000);
-  yield* addRule("AT", 20_000);
+  yield* World.addTax("DE", 19_000, name);
+  yield* World.addTax("AT", 20_000, name);
   const { id } = yield* World.addCustomer("Ada", { address: addressIn("DE") });
   const product = yield* World.addProduct({ prices: { monthly: 1000 } });
   const service = yield* World.running(id, product);
@@ -48,7 +37,7 @@ const start = Effect.gen(function* () {
 });
 
 const austria = CountryCode.make("AT");
-const vat = (rate: number) => ({ name: { en: "VAT", de: "USt." }, rate: Rate.make(rate) });
+const vat = (rate: number) => ({ name, rate: Rate.make(rate) });
 
 layer(World.layer, { buildPerTest: true })("The taxes of a customer", (test) => {
   test.effect("are compared with those of another country, and nothing is changed by that", () =>

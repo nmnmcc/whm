@@ -1,6 +1,7 @@
 /** Where a saved view is found: the address of its list, narrowed down as the view has it. */
 import { Array, Predicate, Struct } from "effect";
 
+import type { BillableFilter } from "#domain/Billables";
 import type { SavedViewId } from "#domain/Ids";
 import type { ProjectFilter } from "#domain/Projects";
 import { ViewConditions } from "#domain/SavedViews";
@@ -32,6 +33,7 @@ export const addressOf = (conditions: ViewConditions, { as, ...form }: Beyond = 
     Services: ({ filter }) => StaffRoute.Services.href({ search: { ...filter, ...form } }),
     Changes: ({ filter }) => StaffRoute.Changes.href({ search: { ...filter, ...form } }),
     Invoices: ({ filter }) => StaffRoute.Invoices.href({ search: { ...filter, ...form } }),
+    Billables: ({ filter }) => StaffRoute.Billables.href({ search: { state: "any", ...filter, ...form } }),
     Corrections: ({ filter }) => StaffRoute.Corrections.href({ search: { ...filter, ...form } }),
     Projects: ({ filter }) => StaffRoute.Projects.href({ search: { state: "any", ...filter, ...form } }),
     Tasks: ({ filter }) => StaffRoute.Tasks.href({ search: { ...filter, ...form } }),
@@ -62,6 +64,17 @@ export const projectsAsked = ({ state, ...shown }: Shown<"Projects">): ProjectFi
   const { billing, customerId, invoiceId, search: text, ticketId } = search;
   const isSought = Array.some([billing, customerId, invoiceId, text, ticketId], Predicate.isNotUndefined);
   return isSought ? search : { ...soonest, ...search, state: "unfinished" };
+};
+
+/** What the list of billable items is asked. Whoever looks for something, or for those of a customer, also wants what is over. */
+export const billablesAsked = ({ state, ...shown }: Shown<"Billables">): BillableFilter => {
+  const search = Struct.omit(shown, ["edit", "form", "saving"]);
+  if (state === "any") return search;
+  if (state !== undefined) return { ...search, state };
+  const { customerId, projectId, search: text, ticketId } = search;
+  return Array.some([customerId, projectId, text, ticketId], Predicate.isNotUndefined)
+    ? search
+    : { ...search, state: "open" };
 };
 
 /** What the list of changes and cancellations is asked. Without anything it has what is still to come. */

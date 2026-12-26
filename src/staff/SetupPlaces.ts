@@ -13,10 +13,10 @@ type Contents = (texts: StaffTexts, place: Place) => ReadonlyArray<string>;
 /** What is set at a place that is no rule. The switch for all mails is there, too, but in no form. */
 const othersAt: Contents = ({ setup }, { name }) => (name === "mails" ? [setup.sending.label] : []);
 
-const rulesAt: Contents = ({ settings }, { name }) =>
+const rulesAt: Contents = ({ settings }, { rules }) =>
   pipe(
     Struct.keys(sectionOf),
-    Array.filter((rule) => sectionOf[rule] === name),
+    Array.filter((rule) => sectionOf[rule] === rules),
     Array.map((rule) => settings.setting[rule].label),
   );
 

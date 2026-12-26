@@ -15,6 +15,7 @@ import { Table } from "#components/Table";
 import * as Toggle from "#components/Toggle";
 import { Words } from "#components/Words";
 import { ServerId } from "#domain/Ids";
+import { inDefault } from "#domain/OwnAmount";
 import { ServerEdit } from "#domain/Servers";
 import { moduleName } from "#localization/Cells";
 
@@ -206,7 +207,7 @@ export const Server = Html.component({
                           own.monthlyCost,
                           server.monthlyCost === null || Option.isNone(currency)
                             ? null
-                            : format.money({ amount: server.monthlyCost, currency: currency.value }),
+                            : format.money({ amount: inDefault(server.monthlyCost), currency: currency.value }),
                         ],
                         [own.location, server.location],
                         [

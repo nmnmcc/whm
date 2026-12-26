@@ -4,7 +4,7 @@ import { Array, Effect, Option, pipe, Predicate, Record, Struct } from "effect";
 import { Amount } from "#domain/Amount";
 import type { ContactId, CustomerId } from "#domain/Ids";
 import * as Tax from "#domain/Tax";
-import { taxation, type Taxed, type TaxRuleView } from "#domain/TaxRules";
+import { taxation, type Taxed, type TaxRule } from "#domain/TaxRules";
 import { catalogs } from "#localization/Catalogs";
 
 import { remembering } from "./database/Changes.ts";
@@ -12,7 +12,7 @@ import { Database } from "./database/Database.ts";
 import * as Issuing from "./Issuing.ts";
 import { Office } from "./Operation.ts";
 
-const rules = remembering<ReadonlyArray<TaxRuleView>>()(
+const rules = remembering<ReadonlyArray<TaxRule>>()(
   "rules",
   Database.use(({ read }) => read.query.taxRules.findMany()).pipe(Effect.orDie, Effect.withSpan("Taxes.rules")),
 );

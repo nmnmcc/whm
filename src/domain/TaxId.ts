@@ -1,5 +1,5 @@
 /** The numbers under which the tax authorities of Europe know companies, and what those say about them. */
-import { Option, Schema, String } from "effect";
+import { Array, Option, Schema, String } from "effect";
 
 import { TaxIdCheckId } from "./Ids.ts";
 import { AuthorityName } from "./Modules.ts";
@@ -15,14 +15,19 @@ export interface VatNumber {
   readonly country: CountryCode;
 }
 
-const form =
-  /^(AT|BE|BG|CY|CZ|DE|DK|EE|EL|ES|FI|FR|GB|HR|HU|IE|IT|LT|LU|LV|MT|NL|PL|PT|RO|SE|SI|SK|XI)([\dA-Z+*]{2,12})$/u;
+const prefixes = String.split(" ")(
+  "AT BE BG CY CZ DE DK EE EL ES FI FR GB HR HU IE IT LT LU LV MT NL PL PT RO SE SI SK XI",
+);
+const form = new RegExp(`^(${Array.join(prefixes, "|")})([\\dA-Z+*]{2,12})$`, "u");
 
 /** Greece and Northern Ireland have prefixes that are not the code of a country. */
 const countries: Readonly<Record<string, string>> = { EL: "GR", XI: "GB" };
 
 /** With what the numbers of a country begin. Those of Northern Ireland are for goods only. */
 export const prefixOf = (country: CountryCode): string => (country === "GR" ? "EL" : country);
+
+/** Whether companies of a country have numbers that can be read here. */
+export const isNumbered = (country: CountryCode): boolean => Array.contains(prefixes, prefixOf(country));
 
 /** Reads what someone entered as their tax number. Without a prefix nobody can say whose number it is. */
 export const read = (taxId: string): Option.Option<VatNumber> => {
