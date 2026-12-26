@@ -6,6 +6,7 @@ import {
   Array,
   DateTime,
   Effect,
+  HashMap,
   Number,
   Option,
   Order,
@@ -28,6 +29,7 @@ import { type ContactId, type CustomerId, type InvoiceId, MailId, type ProductId
 import type { AccountMerger } from "#domain/Mergers";
 import { Email } from "#domain/Text";
 import * as Affiliates from "#server/Affiliates";
+import * as Ahead from "#server/Ahead";
 import * as Billing from "#server/Billing";
 import * as Campaigns from "#server/Campaigns";
 import * as Contacts from "#server/Contacts";
@@ -39,6 +41,7 @@ import * as Endings from "#server/Endings";
 import * as Erasure from "#server/Erasure";
 import * as Handovers from "#server/Handovers";
 import * as Holders from "#server/Holders";
+import * as InvoiceList from "#server/InvoiceList";
 import * as JobStore from "#server/JobStore";
 import * as Ledger from "#server/Ledger";
 import * as Merging from "#server/Merging";
@@ -456,6 +459,27 @@ layer(World.layer, { buildPerTest: true })("The payment methods of two accounts 
       yield* merge(id, otherId);
       yield* World.liveThrough("2025-02-15");
       assert.deepStrictEqual(yield* paidWith(due), [["Card of Lena"], []]);
+    }),
+  );
+
+  test.effect("are named to staff as they are charged", () =>
+    Effect.gen(function* () {
+      const { id, otherId } = yield* both;
+      // Only the other one has left a card, so only its invoice is charged by itself.
+      yield* keepCard(otherId, "Card of the office");
+      const due = yield* dueOf([id, otherId]);
+      yield* merge(id, otherId);
+      const { entries } = yield* inquiry(InvoiceList.list({ customerId: id }));
+      const wayOf = (invoiceId: InvoiceId) => Array.findFirst(entries, (entry) => entry.id === invoiceId);
+      const named = Array.map(due, (invoiceId) => Option.getOrUndefined(wayOf(invoiceId))?.way?.method?.label);
+      assert.deepStrictEqual(named, [undefined, "Card of the office"]);
+      const nextOf = Effect.fnUntraced(function* (invoiceId: InvoiceId) {
+        const ahead = yield* inquiry(Ahead.of([invoiceId]));
+        return Option.getOrUndefined(HashMap.get(ahead, invoiceId))?.next?.step;
+      });
+      const [mine, theirs] = yield* Effect.forEach(due, nextOf);
+      assert.notStrictEqual(mine, "charge");
+      assert.strictEqual(theirs, "charge");
     }),
   );
 

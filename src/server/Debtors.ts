@@ -27,6 +27,7 @@ import * as Holds from "./Holds.ts";
 import * as InvoiceList from "./InvoiceList.ts";
 import { mailCustomer } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
+import * as Mergers from "./Mergers.ts";
 import { Account, accountMoney, auditAccount, customerOf, Office, operation, withAccount } from "./Operation.ts";
 import * as Payables from "./Payables.ts";
 import * as Payments from "./Payments.ts";
@@ -168,11 +169,17 @@ export const list = Effect.fn("Debtors.list")(function* (filter: DebtorFilter) {
   });
   const inUse = yield* Ways.inUse;
   const overdue = yield* overdueOf(ids, filter);
+  const pays = yield* Mergers.payingAmong(ids);
   return {
     entries: Array.flatMap(found, ({ count, id, owed }): ReadonlyArray<Debtor> =>
       Array.flatMap(owners, ({ group, money: { code, decimals }, payMethods, ...stored }) => {
-        // They owe it for several invoices, each of which is charged by itself.
+        // They owe it for several invoices, each of which is charged by itself. The oldest comes first.
         const due = { payer: stored, gateway: null, amount: Amount.zero };
+        const oldest = Record.get(overdue, id).pipe(
+          Option.map(([first]) => first.id),
+          Option.getOrNull,
+        );
+        const kept = Array.filter(payMethods, (method) => pays(id, method.id, oldest));
         const owner = stored.id === id ? customerOf(stored) : undefined;
         return owner === undefined
           ? []
@@ -180,7 +187,7 @@ export const list = Effect.fn("Debtors.list")(function* (filter: DebtorFilter) {
               {
                 customer: { id, name: owner.name, group },
                 email: owner.email,
-                way: Ahead.wayOf(Payments.methodsAmong(payMethods, due, inUse, today)[0], null, today),
+                way: Ahead.wayOf(Payments.methodsAmong(kept, due, inUse, today)[0], null, today),
                 count,
                 owed: { amount: owed, currency: { code, decimals } },
                 invoices: Option.getOrElse(Record.get(overdue, id), () => []),
