@@ -11,7 +11,7 @@ import { Base64Url } from "effect/encoding";
 
 import { CustomerRoute } from "#customer/routes";
 import type { Introduction, RegistrationElsewhere } from "#domain/Accounts";
-import { NotFound } from "#domain/Errors";
+import { NotFound, type Refused } from "#domain/Errors";
 import type { ProviderEdit, ProviderInput, Return } from "#domain/Identities";
 import { IdentityProviderId, UserId } from "#domain/Ids";
 import type { Person } from "#domain/Person";
@@ -26,6 +26,7 @@ import * as Entrance from "./Entrance.ts";
 import { refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
 import * as Logins from "./Logins.ts";
+import type { ModuleError } from "./modules/ModuleError.ts";
 import { asked, audit, auditPerson, first, inquiry, Office, operation } from "./Operation.ts";
 import * as SecondSteps from "./SecondSteps.ts";
 import { changedSecret } from "./security/Kept.ts";
@@ -34,6 +35,7 @@ import { Vault } from "./security/Vault.ts";
 import * as Sessions from "./Sessions.ts";
 import * as SignIns from "./SignIns.ts";
 import * as Site from "./Site.ts";
+import { Tallies } from "./Tallies.ts";
 
 const { identities, identityProviders } = tables;
 
@@ -158,7 +160,8 @@ export const addProvider = Effect.fn("Identities.addProvider")(function* (input:
         first(
           writer
             .insert(identityProviders)
-            .values({ ...values, secret: sealed })
+            // It has to know first where it sends people back to.
+            .values({ ...values, enabled: false, secret: sealed })
             .returning(),
         ),
       );
@@ -224,12 +227,25 @@ const visiting = Effect.gen(function* () {
   yield* Limits.allow(["elsewhere", Limits.visitorOf(ip)], visits);
 });
 
+/** Asks a service for somebody. What it says if it does not do its part is for the staff. */
+const asking = <A, R>(id: IdentityProviderId, ask: Effect.Effect<A, ModuleError | Refused, R>) =>
+  Effect.catchTag(ask, "ModuleError", ({ detail }) =>
+    Effect.gen(function* () {
+      yield* Tallies.use((tallies) => tallies.answer(id, detail));
+      yield* Effect.logWarning(`Signing in with another service failed: ${detail}`);
+      return yield* refuse("elsewhere_failed");
+    }),
+  );
+
 /** Sends the browser to the service. Answers its address there, and the note that the browser keeps meanwhile. */
 const depart = Effect.fnUntraced(function* (slug: Slug, next: string, userId: UserId | null) {
   yield* visiting;
   const service = yield* inquiry(providerBy({ slug }));
   const returnUrl = yield* returnUrlOf(slug);
-  const { url, visit } = yield* OpenId.use((openId) => openId.depart(service, returnUrl));
+  const { url, visit } = yield* asking(
+    service.id,
+    OpenId.use((openId) => openId.depart(service, returnUrl)),
+  );
   const note = yield* seal({ _tag: "Away", slug, ...visit, next, userId, until: yield* until });
   return { url: url.href, note };
 });
@@ -337,7 +353,11 @@ export const arrive = Effect.fn("Identities.arrive")(function* (
   yield* visiting;
   const service = yield* inquiry(providerBy({ slug }));
   const returnUrl = yield* returnUrlOf(slug);
-  const account = yield* OpenId.use((openId) => openId.redeem(service, returnUrl, away, code));
+  const account = yield* asking(
+    service.id,
+    OpenId.use((openId) => openId.redeem(service, returnUrl, away, code)),
+  );
+  yield* Tallies.use((tallies) => tallies.answer(service.id, null));
   const back: Back = { providerId: service.id, slug, provider: service.name, ...account, next: away.next };
   if (Predicate.isNotNull(away.userId)) {
     // What one person set out for, nobody else connects to themselves.

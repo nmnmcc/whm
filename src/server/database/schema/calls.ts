@@ -14,6 +14,7 @@ import type {
   ConnectionTestId,
   CustomerId,
   HookId,
+  IdentityProviderId,
   MistakeId,
   ModuleLogId,
   SecretId,
@@ -24,7 +25,7 @@ import { Device } from "#domain/Sessions";
 
 import { bytes, day, id, instant, json, occasion } from "../columns.ts";
 import { searchable } from "../Search.ts";
-import { applications, customers } from "./customers.ts";
+import { applications, customers, identityProviders } from "./customers.ts";
 import { admins, hooks, settings } from "./system.ts";
 
 /** A call to a panel, registrar or gateway, without its secrets. */
@@ -161,6 +162,25 @@ export const applicationDays = snakeCase.table(
     lastAt: instant().notNull(),
   },
   (t) => [primaryKey({ columns: [t.applicationId, t.day, t.end] })],
+);
+
+/** How often a service with which people sign in said on a day who somebody is, and how often it did not do its part. */
+export const identityProviderDays = snakeCase.table(
+  "identity_provider_days",
+  {
+    providerId: uuid()
+      .$type<IdentityProviderId>()
+      .notNull()
+      .references(() => identityProviders.id, { onDelete: "cascade" }),
+    day: day().notNull(),
+    worked: integer().notNull(),
+    workedAt: instant(),
+    failed: integer().notNull(),
+    failedAt: instant(),
+    /** What the service said when it failed for the last time. */
+    trouble: text(),
+  },
+  (t) => [primaryKey({ columns: [t.providerId, t.day] })],
 );
 
 /**

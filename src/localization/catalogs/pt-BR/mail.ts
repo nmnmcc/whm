@@ -60,6 +60,14 @@ export const mail: Messages["mail"] = {
         "Se não foi você, não é preciso fazer nada. Ninguém entrou.",
       ),
     },
+    SignInServiceOff: {
+      subject: "Fim do acesso com {{signInService}} na {{company}}",
+      body: letter(
+        "Não é mais possível entrar na {{company}} com a sua conta {{signInService}}. A sua conta na {{company}} continua como está.",
+        "Ao entrar, informe o endereço {{email}} e nós enviaremos um código por e-mail:\n{{link}}",
+        "Depois, você também pode escolher uma senha ou uma chave de acesso em “Segurança”.",
+      ),
+    },
     PasswordLocked: {
       subject: "Senhas incorretas demais na {{company}}",
       body: letter(

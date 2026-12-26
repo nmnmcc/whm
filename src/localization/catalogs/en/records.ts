@@ -507,6 +507,8 @@ export const activity: Messages["activity"] = (format) => ({
   PhoneCodeSent: () => "Code for a call sent",
   PhoneCodeHeard: () => "Code for a call correct",
   EntryLinksAllowed: ({ on }) => (on ? "Allowed sign-in links" : "Disallowed sign-in links"),
+  SignInServiceSwitched: ({ on, service }) =>
+    on ? `Offered sign-in with ${service}` : `Stopped offering sign-in with ${service}`,
   MailsSwitched: ({ on }) => (on ? "Resumed all mails" : "Stopped all mails"),
   MailReturned: ({ reason, recipient }) => `Mail to ${recipient} returned: ${reason}`,
   VisitorBlocked: ({ network }) => `Staff sign-in from ${network} blocked for a while: too many failed attempts`,

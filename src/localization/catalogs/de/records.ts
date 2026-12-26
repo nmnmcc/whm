@@ -591,6 +591,8 @@ export const activity: Messages["activity"] = (format) => ({
   PhoneCodeSent: () => "Code für ein Telefonat gesendet",
   PhoneCodeHeard: () => "Code für ein Telefonat richtig",
   EntryLinksAllowed: ({ on }) => (on ? "Anmeldelinks erlaubt" : "Anmeldelinks nicht mehr erlaubt"),
+  SignInServiceSwitched: ({ on, service }) =>
+    on ? `Anmeldung mit ${service} angeboten` : `Anmeldung mit ${service} nicht mehr angeboten`,
   MailsSwitched: ({ on }) => (on ? "E-Mail-Versand wieder aufgenommen" : "E-Mail-Versand angehalten"),
   MailReturned: ({ reason, recipient }) => `E-Mail an ${recipient} zurückgekommen: ${reason}`,
   VisitorBlocked: ({ network }) =>

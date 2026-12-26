@@ -112,6 +112,8 @@ export const Message = Schema.TaggedUnion({
   PhoneCode: { code: Schema.RedactedFromValue(Schema.String) },
   /** They asked for a code, but have switched off that they get in with one. */
   MailCodesOff: { device: Device, ip: Schema.String },
+  /** The service with which alone they signed in is not offered any more, so they get in with a code by mail. */
+  SignInServiceOff: { service: Schema.String },
   /** Somebody has tried too many wrong passwords for their address. */
   PasswordLocked: { until: Schema.DateTimeUtc, device: Device, ip: Schema.String },
   /** Somebody got past the first step of signing in as them, and has tried too many wrong codes for the second. */
@@ -436,6 +438,7 @@ const mails = {
   AccountCode: ["signIn", "customers"],
   PhoneCode: ["signIn", "customers"],
   MailCodesOff: ["signIn", "customers"],
+  SignInServiceOff: ["signIn", "customers"],
   PasswordLocked: ["signIn", "customers"],
   SecondStepLocked: ["signIn", "customers"],
   SecondStepsEnding: ["signIn", "customers"],

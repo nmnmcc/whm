@@ -380,6 +380,7 @@ export const needsOfEvent = {
   SigningKeyReplaced: "settings",
   EntryLinksAllowed: "settings",
   MailsSwitched: "settings",
+  SignInServiceSwitched: "settings",
   NumberAdvanced: "settings",
   TextReworded: "settings",
   FileHomeChanged: "settings",

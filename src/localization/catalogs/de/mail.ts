@@ -65,6 +65,14 @@ export const mail: Messages["mail"] = {
         "Falls Sie das nicht waren, ist nichts zu tun. Es hat sich niemand angemeldet.",
       ),
     },
+    SignInServiceOff: {
+      subject: "Anmeldung mit {{signInService}} bei {{company}} endet",
+      body: letter(
+        "die Anmeldung bei {{company}} mit Ihrem Konto bei {{signInService}} ist nicht mehr möglich. Ihr Konto bei {{company}} bleibt, wie es ist.",
+        "Bitte geben Sie bei der Anmeldung die Adresse {{email}} ein. Wir senden Ihnen dann einen Code per E-Mail:\n{{link}}",
+        "Danach können Sie dort unter „Sicherheit“ auch ein Passwort oder einen Passkey einrichten.",
+      ),
+    },
     PasswordLocked: {
       subject: "Zu viele falsche Passwörter bei {{company}}",
       body: letter(

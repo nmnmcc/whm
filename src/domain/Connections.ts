@@ -4,6 +4,7 @@ import { Schema, Struct } from "effect";
 import { ApplicationView, SignInsThere } from "./Applications.ts";
 import { CalendarDate } from "./CalendarDate.ts";
 import { Channel, HookView } from "./Hooks.ts";
+import { ProviderView } from "./Identities.ts";
 import { ApplicationId, HookId, IdentityProviderId, MailAccountId } from "./Ids.ts";
 import { MailServiceName } from "./MailAccounts.ts";
 import { AccountKind, AccountView, ModuleName, Words } from "./Modules.ts";
@@ -142,6 +143,17 @@ export const ApplicationConnection = Schema.Struct({
   signIns: SignInsThere,
 });
 export type ApplicationConnection = typeof ApplicationConnection.Type;
+
+/** A service with which people sign in here: what it is told, how it does, and who depends on it. */
+export const SignInConnection = Schema.Struct({
+  provider: ProviderView,
+  standing: Standing,
+  /** How often it said today who somebody is, and how often it did not do its part. */
+  today: Schema.Struct(Struct.pick(ConnectionDay.fields, ["worked", "failed"])),
+  /** How many have set up nothing else with which they sign in. */
+  alone: Schema.Int,
+});
+export type SignInConnection = typeof SignInConnection.Type;
 
 /** Who is told of what happens: what they are told of, and what of that has not arrived. */
 export const HookConnection = Schema.Struct({

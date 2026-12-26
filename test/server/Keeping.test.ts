@@ -252,6 +252,7 @@ layer(World.layer)("The database", (test) => {
         { name: "captcha_days" },
         { name: "changes" },
         { name: "digest_entries" },
+        { name: "identity_provider_days" },
         { name: "jobs" },
         { name: "jobs_migrations" },
         { name: "kept_calls" },

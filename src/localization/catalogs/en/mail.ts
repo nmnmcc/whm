@@ -60,6 +60,14 @@ export const mail: Messages["mail"] = {
         "If this was not you, there is nothing to do. Nobody has signed in.",
       ),
     },
+    SignInServiceOff: {
+      subject: "Signing in with {{signInService}} at {{company}} ends",
+      body: letter(
+        "You can no longer sign in at {{company}} with your account at {{signInService}}. Your account at {{company}} stays as it is.",
+        "Please enter the address {{email}} when you sign in, and we will send you a code by mail:\n{{link}}",
+        "You can also choose a password or a passkey there afterwards, under Security.",
+      ),
+    },
     PasswordLocked: {
       subject: "Too many wrong passwords at {{company}}",
       body: letter(
