@@ -20,7 +20,7 @@ import { MachineAction } from "#domain/Modules";
 import type { Currency } from "#domain/Money";
 import { nameOfNetwork } from "#domain/Networks";
 import { PanelPage } from "#domain/PanelLinks";
-import type { PreviewPage } from "#domain/Preview";
+import { DocumentTrial, type PreviewPage } from "#domain/Preview";
 import { noNumber } from "#domain/Problem";
 import { AccountNames, isGuarded, RulesPage } from "#domain/Settings";
 import { ShareNetwork } from "#domain/Sharing";
@@ -37,7 +37,9 @@ import { DaysAheadFields } from "../DaysAheadFields.ts";
 import { ListDepartments } from "../support/Desk.ts";
 import { ChargeFields } from "./ChargeFields.ts";
 import { Letterhead } from "./Consequences.ts";
-import { documentFields, SampleDocument } from "./DocumentFields.ts";
+import { documentFields } from "./DocumentFields.ts";
+import { DocumentPreview } from "./DocumentPreview.ts";
+import { EinvoiceFormats } from "./EinvoiceFormats.ts";
 import { chosenIn, lookFields } from "./LookFields.ts";
 import { LookFiles } from "./LookFiles.ts";
 import { MailSending } from "./MailSending.ts";
@@ -95,24 +97,16 @@ type From = keyof StaffTexts["setup"]["settings"]["from"];
 const Listed = Schema.Literals(Array.filter(RulesPage.literals, (section) => section !== "flow"));
 
 /** The sections with what is written and drawn. The others are lists of numbers, choices and switches. */
-const written: ReadonlyArray<RulesPage> = [
-  "company",
-  "look",
-
-  "web",
-  "documents",
-  "maintenance",
-  "mails",
-  "books",
-  "einvoicing",
-];
+const written: ReadonlyArray<RulesPage> = ["company", "look", "web", "documents", "maintenance", "mails", "books"];
 
 /** What is shown of the pages for customers beside the rules about them. */
 const shownBeside: { readonly [Page in RulesPage]?: Array.NonEmptyReadonlyArray<PreviewPage> } = {
   look: ["home", "store", "signIn", "mail"],
-
   maintenance: ["closed"],
 };
+
+/** How documents look by what a form says, if it can be read. */
+const triedIn = Schema.decodeOption(DocumentTrial.fields.rules);
 
 /** A section with more groups than these says first which ones it has. */
 const few = 3;
@@ -208,14 +202,35 @@ export const Settings = Html.component({
           );
 
         return {
-          company: () => [
-            group("identity", ...identityFields(h, words, texts, fields, visit.reading.region)),
-            group(
-              "place",
-              OwnZoneField(h, words, fields, cell("timeZone"), said("timeZone")),
-              fields.select(cell("language"), { ...said("language"), options: languages }),
-            ),
-          ],
+          company: () => {
+            const { taxId, ...identity } = identityFields(h, words, texts, fields, visit.reading.region);
+            return [
+              group(
+                "identity",
+                identity.name,
+                identity.email,
+                identity.address,
+                OwnZoneField(h, words, fields, cell("timeZone"), said("timeZone")),
+                fields.select(cell("language"), { ...said("language"), options: languages }),
+              ),
+              group(
+                "registration",
+                taxId,
+                fields.text(cell("companyRegistration"), said("companyRegistration")),
+                fields.text(cell("invoiceContact"), said("invoiceContact")),
+                fields.optionalText(cell("invoicePhone"), {
+                  ...said("invoicePhone"),
+                  ...dialled(words, cell("invoicePhone").value, companyAddress),
+                }),
+              ),
+              group(
+                "bank",
+                fields.text(cell("bankAccount"), said("bankAccount")),
+                fields.text(cell("bankCode"), said("bankCode")),
+                fields.text(cell("bankAccountHolder"), said("bankAccountHolder")),
+              ),
+            ];
+          },
           look: () => lookFields(h, words, texts, fields, form, said, published.brandColor),
 
           maintenance: () => [
@@ -423,21 +438,7 @@ export const Settings = Html.component({
                 ...said("invoiceFormat"),
                 options: formatOptions(words, Format.literals),
               }),
-            ),
-            group(
-              "seller",
-              fields.text(cell("companyRegistration"), said("companyRegistration")),
-              fields.text(cell("invoiceContact"), said("invoiceContact")),
-              fields.optionalText(cell("invoicePhone"), {
-                ...said("invoicePhone"),
-                ...dialled(words, cell("invoicePhone").value, companyAddress),
-              }),
               PeppolIdFields(h, words, fields, cell("peppolId"), said("peppolId")),
-            ),
-            group(
-              "paying",
-              fields.text(cell("bankAccount"), said("bankAccount")),
-              fields.text(cell("bankCode"), said("bankCode")),
             ),
             group(
               "untaxed",
@@ -737,6 +738,9 @@ export const Settings = Html.component({
       /** What the rules lead to, beside them. */
       const besides = (values: Values) => {
         if (section === "company") return Letterhead(h, texts, values);
+        if (section === "documents") {
+          return DocumentPreview(h, { props: { rules: Option.getOrNull(triedIn(values)) } });
+        }
         if (pages === undefined) return null;
         const chosen = section === "look" ? chosenIn(values) : {};
         return SitePreview(h, { props: { pages, language: visit.site.language, chosen, changes } });
@@ -751,6 +755,7 @@ export const Settings = Html.component({
               const now = { ...settings, ...rules };
               return h.div.class("stack stack-l").children(
                 section === "mails" && MailSending(h, {}),
+                section === "einvoicing" && EinvoiceFormats(h, {}),
                 // The first one is the default one, in which the operator thinks.
                 Option.match(Array.head(visit.site.currencies), {
                   onNone: () => null,
@@ -781,7 +786,7 @@ export const Settings = Html.component({
                           h.div
                             .class(
                               aside === null ? "" : isWritten ? "beside" : "stack",
-                              pages !== undefined && "preview-beside",
+                              (pages !== undefined || section === "documents") && "preview-beside",
                             )
                             .children(
                               section === "look"
@@ -795,7 +800,6 @@ export const Settings = Html.component({
                       },
                     }),
                 }),
-                section === "documents" && SampleDocument(h, texts, visit.site, words.language),
               );
             }),
           ),

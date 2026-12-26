@@ -14,6 +14,7 @@ import {
 import { CaptchaFigures, CaptchaInput, CaptchaView } from "../Captcha.ts";
 import { MailConnection } from "../Connections.ts";
 import { CurrencyEdit, CurrencyInput, CurrencyView, ExchangeView, OwnAmountCounts } from "../Currencies.ts";
+import { FormatState } from "../Electronic.ts";
 import { NotFound, Refused } from "../Errors.ts";
 import { BlockId, MailAccountId, ServerId, TaxRuleId, TrustedNetworkId } from "../Ids.ts";
 import { MailAccountEdit, MailAccountInput, MailAccountView, MailKeeper, MailSending } from "../MailAccounts.ts";
@@ -119,6 +120,12 @@ export class SetupApi extends HttpApiGroup.make("setup")
       success: SettingsVersionView,
       error,
     }),
+
+    /**
+     * What customers can receive of their documents, with what is still missing for each format. The rules count as they
+     * wait in the draft.
+     */
+    HttpApiEndpoint.get("einvoiceFormats", "/setup/e-invoices", { success: Schema.Array(FormatState), error }),
 
     /** How each kind of document is numbered, and how it goes on. */
     HttpApiEndpoint.get("numbers", "/numbers", { success: Schema.Array(SeriesView), error }),

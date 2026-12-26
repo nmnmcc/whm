@@ -68,7 +68,7 @@ export const settings: Messages["settings"] = {
     documentLogoWidth: { label: "Width of the logo", help: "10–120 mm" },
     documentHeader: { label: "Text at the top" },
     documentFooter: { label: "Text at the foot", help: "At most 8 lines" },
-    payTo: { label: "Pay to", help: "At most 8 lines" },
+    documentsNameAccount: { label: "Bank account on documents" },
     documentFileName: {
       label: "Name of the file",
       help: "With {{number}}; {{title}}, {{date}} and {{company}} optional",
@@ -231,6 +231,7 @@ export const settings: Messages["settings"] = {
     invoicePhone: { label: "Telephone for invoices" },
     bankAccount: { label: "Bank account", help: "IBAN or account number" },
     bankCode: { label: "BIC" },
+    bankAccountHolder: { label: "Account holder", help: "Blank: name of the company" },
     untaxedCategory: { label: "Category of untaxed lines" },
     untaxedReason: { label: "Reason for no tax" },
     peppolId: { label: "Peppol ID" },

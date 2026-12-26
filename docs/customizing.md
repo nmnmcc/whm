@@ -215,7 +215,7 @@ reached from outside for that. How to change what mails say is in [Mail](mail.md
 Documents are black on white, whatever colour your pages have. The address of the customer stands where the window of an
 envelope is, and two short lines at the edge say where to fold the sheet. Beside it are the facts, such as the days, the
 period of supply, the tax number of the customer and the [custom fields](fields.md) that invoices print. The foot of
-every page has your name, address, tax number and e-mail address.
+every page has your name, address, tax number, number in the trade register and e-mail address.
 
 **Settings → Documents** has what is printed on every invoice and quote besides its figures:
 
@@ -227,14 +227,18 @@ every page has your name, address, tax number and e-mail address.
   address stand there.
 - **Text at the foot** of every page, below your tax number. Many countries want the court of registration or the
   directors on the letters of a company. That belongs there.
-- **Pay to**: your bank account, or whatever else people need who do not pay on the pages. It stands at the foot of
-  invoices, corrections and statements as long as something is to be paid.
+- **Bank account on documents**: the foot of invoices, corrections and statements names your bank account from
+  **Settings → Company**, with what a transfer has to refer to, as long as something is to be paid.
 - **Name of the file**, for example `{{company}}-{{number}}`. What cannot be in the name of a file becomes a hyphen.
 - **PDF attached to mails**, or only a link to the page.
 
-Each text can be written in several languages, and the document takes the one it is written in. **Sample** prints a
-made-up invoice with what was saved last. Whatever you change here shows on all documents, also on those of the past,
-since wsctl keeps what an invoice says and draws it when somebody asks for the file.
+Each text can be written in several languages, and the document takes the one it is written in. Whatever you change here
+shows on all documents, also on those of the past, since wsctl keeps what an invoice says and draws it when somebody asks
+for the file.
+
+The **Preview** beside the form draws the first page of an invoice, a quote or a credit note as it would be printed with
+what the form says, before anything is saved. It takes the newest one, and the list above it has the last 20. As long as
+there is none, or for staff who may not see billing, the document is made up.
 
 Who files invoices or passes them on takes many in one: **Invoices as one PDF** in the menu of **Billing → Invoices** asks for the days,
 the payment method and the status, and says how many there are. One file can have 500.

@@ -45,8 +45,12 @@ export const CompanyStep = Html.component({
           onEmit: { Sent: () => Did.Did() },
           view: (form) => {
             const fields = Fields.of(h, words, form);
+            const identity = identityFields(h, words, texts, fields, visit.reading.region);
             return fields.form(
-              ...identityFields(h, words, texts, fields, visit.reading.region),
+              identity.name,
+              identity.email,
+              identity.address,
+              identity.taxId,
               fields.finish(words.messages.common.save, back()),
             );
           },

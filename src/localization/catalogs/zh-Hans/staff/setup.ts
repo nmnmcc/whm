@@ -124,7 +124,8 @@ export const setup: StaffTexts["setup"] = {
     network: "平台",
     groups: {
       identity: "公司",
-      place: "所在地",
+      registration: "登记与税务",
+      bank: "银行账户",
       issue: "新账单",
       collect: "到期日之前",
       credit: "余额充值",
@@ -163,8 +164,6 @@ export const setup: StaffTexts["setup"] = {
       registrars: "与注册商同步",
       names: "出售的域名",
       receiving: "发给客户的单据",
-      seller: "电子账单上的公司信息",
-      paying: "转账付款",
       untaxed: "不征税的销售",
     },
     accountNames: { domain: "取自域名，并附加四个随机字符", random: "八个随机字符" },
@@ -348,7 +347,23 @@ export const setup: StaffTexts["setup"] = {
       A4: "A4",
       Letter: "Letter",
     },
-    sample: "样张",
+  },
+  einvoices: {
+    title: "格式",
+    format: "格式",
+    data: "文件",
+    holds: {
+      pdf: "PDF",
+      facturx: "内含 XML 的 PDF",
+      xrechnung: "XML 和 PDF",
+      peppol: "经 Peppol 送达的 XML、PDF",
+    },
+    complete: "完整",
+    incomplete: "不完整",
+    /** Above the rules that a format still needs. */
+    lacking: "缺少",
+    customers: "客户",
+    accessPoint: "接入点",
   },
   numbers: {
     document: "单据",

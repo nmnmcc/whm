@@ -1,190 +1,145 @@
+/** Documents as they would be printed with rules that are tried, and what customers can receive of them. */
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, HashMap, Ref, Struct } from "effect";
-import { TestClock } from "effect/testing";
+import { Array, Effect, Option, Schema, String } from "effect";
 
-import { type ProductId, ServerId } from "#domain/Ids";
-import { HostName } from "#domain/Text";
-import type { TrialInput } from "#domain/Trials";
-import * as Comparison from "#server/Comparison";
-import { Database, Writer } from "#server/database/Database";
-import { productTrials, servers } from "#server/database/schema/index";
-import { type ModuleError, refused } from "#server/modules/ModuleError";
-import { inquiry, known, operation } from "#server/Operation";
-import * as Products from "#server/Products";
-import * as Servers from "#server/Servers";
-import * as Trials from "#server/Trials";
+import * as Amount from "#domain/Amount";
+import type { Format } from "#domain/Electronic";
+import type { DocumentPreview, DocumentTrial, ShownDocument } from "#domain/Preview";
+import { CountryCode } from "#domain/Text";
+import * as Trial from "#server/documents/Trial";
+import * as EinvoiceFormats from "#server/EinvoiceFormats";
+import * as Invoices from "#server/Invoices";
+import { inquiry, operation } from "#server/Operation";
+import * as Settings from "#server/Settings";
 
+import * as Desk from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
-const domain = HostName.make("trial.example");
+const rules: DocumentTrial["rules"] = {
+  documentPaper: "Letter",
+  documentLogoWidth: 40,
+  documentHeader: { en: "Since 1999" },
+  documentFooter: {},
+  documentsNameAccount: true,
+  documentFileName: "{{company}}-{{number}}",
+};
 
-const run = (id: ProductId, values: Partial<TrialInput> = {}) =>
-  Effect.flatMap(Trials.run(id, { domain, serverId: null, ...values }), (trial) => inquiry(Trials.view(id, trial)));
+const newest = (kind: ShownDocument["_tag"]): ShownDocument => ({ _tag: kind, id: null });
 
-/** The accounts at the server, with the package of each. */
-const accounts = World.Outside.use(({ accounts: all }) =>
-  Effect.map(Ref.get(all), (found) =>
-    Array.map(Array.fromIterable(HashMap.values(found)), Struct.pick(["domain", "package"])),
-  ),
-);
+/** What is on the page. The printer of the tests writes the sheet where the outlines are. */
+const sheetOn = ({ picture }: DocumentPreview) =>
+  Effect.map(
+    Effect.orDie(
+      Schema.decodeEffect(World.Printed)(
+        Array.join(
+          Array.map(picture.marks, ({ outlines }) => outlines),
+          "",
+        ),
+      ),
+    ),
+    ({ sheets }) => sheets[0],
+  );
 
-const calls = World.Outside.use(({ calls: all }) => Ref.get(all));
+const raise = (name: string, amount: number) =>
+  Effect.gen(function* () {
+    const { id } = yield* World.addCustomer(name);
+    return yield* World.onAccount(
+      id,
+      Invoices.raise({
+        lines: [{ kind: "manual", description: "Work", amount: Amount.Amount.make(amount), taxable: true }],
+        due: World.begin,
+      }),
+    );
+  });
 
-const troubledBy = (error: ModuleError | undefined) => World.Outside.use(({ trouble }) => Ref.set(trouble, error));
-
-const steps = Array.map(({ step, trouble }: { readonly step: string; readonly trouble: string | null }) => [
-  step,
-  trouble,
-]);
-
-const plan = World.addProduct({ prices: { monthly: 1000 }, package: "starter" });
-
-const theServer = Database.use(({ read }) =>
-  known(read.query.servers.findFirst({ columns: { id: true, name: true } })),
-);
-
-layer(World.layer, { buildPerTest: true })("The trial of a product", (test) => {
-  test.effect("sets up an account with what waits to be published, and deletes it an hour later", () =>
+layer(World.layer, { buildPerTest: true })("Rules for documents", (test) => {
+  test.effect("are tried with the newest document of a kind or with one that was chosen, and nothing is kept", () =>
     Effect.gen(function* () {
-      const id = yield* plan;
-      const { delivery } = yield* inquiry(Products.view(id));
-      assert(delivery._tag === "Account");
-      yield* operation(
-        Products.draft(id, {
-          delivery: {
-            ...delivery,
-            plan: { ...delivery.plan, settings: { ...delivery.plan.settings, package: "business" } },
-          },
-        }),
+      const root = yield* Desk.addAdmin("Root");
+      const [first, second] = [yield* raise("Ada", 100), yield* raise("Lena", 200)];
+      const tried = (document: ShownDocument) => Trial.tried({ document, rules }).pipe(Desk.asAdmin(root));
+
+      const shown = yield* tried(newest("Invoice"));
+      assert.deepStrictEqual(shown.document, { _tag: "Invoice", id: second.id });
+      assert.deepStrictEqual(
+        Array.map(shown.newest, ({ label }) => label),
+        [`${second.number} · Lena`, `${first.number} · Ada`],
       );
-      const trial = yield* run(id);
-      World.isWith(trial, { domain, result: "passed", goneAt: null });
-      assert.deepStrictEqual(steps(trial.steps), [["create", null]]);
-      assert.deepStrictEqual(yield* accounts, [{ domain, package: "business" }]);
+      World.isWith(yield* sheetOn(shown), { paper: "LETTER", header: "Since 1999", number: second.number });
+      assert.isTrue(String.endsWith(`${second.number}.pdf`)(shown.fileName));
 
-      yield* TestClock.adjust("59 minutes");
-      yield* Trials.orderEnds;
-      yield* World.work;
-      assert.lengthOf(yield* accounts, 1);
+      const chosen = yield* tried({ _tag: "Invoice", id: first.id });
+      World.isWith(yield* sheetOn(chosen), { number: first.number });
+      // There is no quote yet, so one is made up.
+      const quote = yield* tried(newest("Quote"));
+      assert.deepStrictEqual(quote.document, newest("Quote"));
+      assert.deepStrictEqual(quote.newest, []);
 
-      yield* TestClock.adjust("1 minute");
-      yield* Trials.orderEnds;
-      yield* World.work;
-      assert.isEmpty(yield* accounts);
-      const ended = yield* inquiry(Trials.view(id, trial.id));
-      World.isWith(ended, { result: "passed", endsAt: null });
-      assert.isNotNull(ended.goneAt);
-      assert.deepStrictEqual(steps(ended.steps), [
-        ["create", null],
-        ["terminate", null],
-      ]);
-      // Nobody has ordered it, so there is nothing to pay for.
-      const { read } = yield* Database;
-      assert.isEmpty(yield* read.query.services.findMany());
-      assert.isEmpty(yield* read.query.invoices.findMany());
+      const { documentHeader } = yield* inquiry(Settings.view);
+      assert.deepStrictEqual(documentHeader, {});
     }),
   );
 
-  test.effect("says at which step the panel refused, and in its own words", () =>
+  test.effect("show a document of a customer only to whoever may see invoices", () =>
     Effect.gen(function* () {
-      const id = yield* plan;
-      yield* troubledBy(yield* Effect.flip(refused("There is no package “starter”.")));
-      const trial = yield* run(id);
-      World.isWith(trial, { result: "failed", endsAt: null });
-      assert.isNotNull(trial.goneAt);
-      assert.deepStrictEqual(steps(trial.steps), [["create", "There is no package “starter”."]]);
+      yield* Desk.addAdmin("Root");
+      const { id, number } = yield* raise("Ada", 100);
+      const keeper = yield* Desk.addColleague("Kim", ["settings"]);
+      const shown = yield* Trial.tried({ document: newest("Invoice"), rules }).pipe(Desk.asAdmin(keeper));
+      assert.deepStrictEqual(shown.document, newest("Invoice"));
+      assert.deepStrictEqual(shown.newest, []);
+      assert.notStrictEqual((yield* sheetOn(shown)).number, number);
+      World.isWith(
+        yield* Effect.flip(Trial.tried({ document: { _tag: "Invoice", id }, rules }).pipe(Desk.asAdmin(keeper))),
+        { _tag: "NotFound" },
+      );
     }),
   );
+});
 
-  test.effect("makes room for the next one, which may use the same domain", () =>
-    Effect.gen(function* () {
-      const id = yield* plan;
-      const first = yield* run(id);
-      yield* TestClock.adjust("1 minute");
-      const second = yield* run(id);
-      assert.deepStrictEqual(yield* calls, [`create ${domain}`, `terminate ${domain}`, `create ${domain}`]);
-      assert.isNotNull((yield* inquiry(Trials.view(id, first.id))).goneAt);
-      assert.deepStrictEqual(Array.map(yield* inquiry(Trials.list(id)), Struct.get("id")), [second.id, first.id]);
-
-      yield* Trials.endOf(id, second.id);
-      assert.isEmpty(yield* accounts);
-      // Whoever is late with the button does no harm.
-      yield* Trials.endOf(id, second.id);
-      assert.lengthOf(yield* calls, 4);
-    }),
+const stateOf = (format: Format) =>
+  Effect.map(inquiry(EinvoiceFormats.list), (all) =>
+    Option.getOrThrow(Array.findFirst(all, (each) => each.format === format)),
   );
 
-  test.effect("does not forget an account whose server is not there when it is to be deleted", () =>
+layer(World.layer, { buildPerTest: true })("The formats of e-invoices", (test) => {
+  test.effect("say what is missing for them, and how many customers receive them", () =>
     Effect.gen(function* () {
-      const id = yield* plan;
-      yield* run(id);
-      yield* troubledBy(World.unreachable);
-      const second = yield* run(id);
-      World.isWith(second, { result: "failed" });
-      assert.lengthOf(yield* accounts, 1);
+      yield* World.setRules({ companyName: "Beispiel GmbH", taxes: true, invoiceFormat: "xrechnung" });
+      yield* World.addCustomer("Ada");
+      yield* World.addCustomer("Lena", {
+        receiving: { format: "facturx", leitwegId: null, reference: "", peppolId: null },
+      });
+      assert.deepStrictEqual(yield* stateOf("pdf"), { format: "pdf", customers: 0, lacking: [] });
+      World.isWith(yield* stateOf("facturx"), { customers: 1 });
+      const lacking = yield* stateOf("xrechnung");
+      assert.strictEqual(lacking.customers, 1);
+      assert.includeMembers([...lacking.lacking], ["companyAddress", "invoiceContact", "invoicePhone", "bankAccount"]);
+      assert.include((yield* stateOf("peppol")).lacking, "accessPoint");
 
-      yield* troubledBy(undefined);
-      yield* World.work;
-      assert.isEmpty(yield* accounts);
-      assert.isTrue(Array.every(yield* inquiry(Trials.list(id)), ({ goneAt }) => goneAt !== null));
-    }),
-  );
-
-  test.effect("leaves nothing if wsctl was stopped in the middle of it", () =>
-    Effect.gen(function* () {
-      const id = yield* plan;
-      const { id: trial } = yield* run(id);
-      // The account is there, and nobody had time to write that down.
-      yield* operation(Writer.use((writer) => writer.update(productTrials).set({ steps: [], result: null })));
-      yield* TestClock.adjust("1 hour");
-      yield* Trials.orderEnds;
-      yield* World.work;
-      assert.isEmpty(yield* accounts);
-      World.isWith(yield* inquiry(Trials.view(id, trial)), { result: "failed", steps: [] });
-    }),
-  );
-
-  test.effect("belongs to nobody, and keeps its product and its server as long as its account is there", () =>
-    Effect.gen(function* () {
-      const id = yield* plan;
-      const server = yield* theServer;
-      const trial = yield* run(id, { serverId: server.id });
-      assert.deepStrictEqual(trial.server, server);
-      World.isWith(yield* Comparison.view(server.id), { _tag: "Compared", stray: [] });
-      World.isWith(yield* Effect.flip(operation(Products.remove(id))), { rule: "in_use" });
-      World.isWith(yield* Effect.flip(operation(Servers.remove(server.id))), { rule: "in_use" });
-
-      yield* Trials.endOf(id, trial.id);
-      yield* operation(Products.remove(id));
-      yield* operation(Servers.remove(server.id));
-    }),
-  );
-
-  test.effect("needs a panel, and a server of it with room", () =>
-    Effect.gen(function* () {
-      const id = yield* plan;
-      const elsewhere = ServerId.make("0193b2c4-5d6e-7f80-91a2-b3c4d5e6f708");
-      World.isWith(yield* Effect.flip(run(id, { serverId: elsewhere })), { _tag: "NotFound" });
-      yield* operation(Writer.use((writer) => writer.update(servers).set({ disabled: true })));
-      World.isWith(yield* Effect.flip(run(id)), { rule: "server_full" });
-
-      yield* operation(Products.draft(id, { delivery: { _tag: "Staff" } }));
-      World.isWith(yield* Effect.flip(run(id)), { rule: "module_unavailable" });
-      assert.isEmpty(yield* calls);
-    }),
-  );
-
-  test.effect("asks a machine what it uses as well", () =>
-    Effect.gen(function* () {
-      const service = yield* World.runningMachine;
-      const { productId } = yield* World.serviceNow(service.id);
-      const id = yield* Effect.fromNullishOr(productId);
-      const trial = yield* run(id, { domain: HostName.make("vm.trial.example") });
-      World.isWith(trial, { result: "passed" });
-      assert.deepStrictEqual(steps(trial.steps), [
-        ["create", null],
-        ["usage", null],
-      ]);
+      yield* World.setRules({
+        companyName: "Beispiel GmbH",
+        companyEmail: "rechnung@beispiel.example",
+        companyTaxId: "DE123456789",
+        companyAddress: {
+          country: CountryCode.make("DE"),
+          area: "",
+          locality: "Berlin",
+          district: "",
+          postcode: "10115",
+          sortingCode: "",
+          lines: ["Weg 1"],
+        },
+        invoiceContact: "Buchhaltung",
+        invoicePhone: "+49 30 1234567",
+        taxes: true,
+        invoiceFormat: "xrechnung",
+      });
+      assert.deepStrictEqual((yield* stateOf("xrechnung")).lacking, ["bankAccount"]);
+      // What waits in the draft counts, as the form beside it has it.
+      const root = yield* Desk.addAdmin("Root");
+      yield* operation(Settings.draft({ bankAccount: "DE02120300000000202051" })).pipe(Desk.asAdmin(root));
+      assert.deepStrictEqual((yield* stateOf("xrechnung")).lacking, []);
     }),
   );
 });

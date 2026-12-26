@@ -6,14 +6,14 @@
  * What is drawn belongs to an element of the document's structure, which tells
  * a screen reader what it is and in which order to read it.
  */
-import { Array, DateTime, Number, Option, String } from "effect";
-import Pdf from "pdfkit";
+import { Array, Number, Option, String } from "effect";
 
 import { catalogs } from "#localization/Catalogs";
 
+import type { Canvas, Element } from "./Canvas.ts";
 import type { Library } from "./Fonts.ts";
 import { type Block, type Group, joined, paginate, totalOf } from "./Pages.ts";
-import type { Fact, Printable, Sheet, Stationery, Table } from "./Sheet.ts";
+import type { Fact, Sheet, Stationery, Table } from "./Sheet.ts";
 import { type Line, typeset, wrap } from "./Typesetting.ts";
 
 /** Folded there, a sheet shows its address in the window of an envelope. */
@@ -54,14 +54,8 @@ const tiny: Style = { size: 7, color: faint };
 const heightOf = ({ size }: Style): number => size * 1.45;
 /** How far the letters stand below the top of their line. */
 const ascentOf = ({ size }: Style): number => size * 1.08;
-/** How much the outline of a letter adds to it in bold. No font has to be there twice for that, and every script has it. */
+/** How much the outline of a letter adds to it in bold. */
 const strokeOf = ({ size }: Style): number => size * 0.028;
-
-/** An element of the structure, under the name that PDF has for its kind. */
-interface Element {
-  readonly kind: string;
-  readonly node: ReturnType<PDFKit.PDFDocument["struct"]>;
-}
 
 interface Entry {
   readonly line: Line;
@@ -102,29 +96,18 @@ const each = (blocks: ReadonlyArray<Block>): ReadonlyArray<Group> =>
 const mostInFoot = 16;
 
 /** Draws a sheet on pages of its own. */
-const drawSheet = (doc: PDFKit.PDFDocument, sheet: Sheet, { logo }: Stationery, library: Library): void => {
+export const drawSheet = (canvas: Canvas, sheet: Sheet, { logo }: Stationery, library: Library): void => {
   const paper = papers[sheet.paper];
   const right = paper.width - margin;
   const width = right - margin;
 
-  const root = doc.struct("Document");
-  const element = (kind: string, parent = root, scope?: "Column" | "Row"): Element => {
-    const options = { lang: sheet.language, ...(scope === undefined ? {} : { scope }) };
-    const node = doc.struct(kind, options);
-    parent.add(node);
-    return { kind, node };
-  };
-  const decorate = (type: "Layout" | "Pagination", draw: () => void) => {
-    doc.markContent("Artifact", { type });
-    draw();
-    doc.endMarkedContent();
-  };
+  const root = canvas.begin(sheet.language);
 
   const set = typeset(library);
   const measure =
     ({ size }: Style) =>
     (line: Line): number =>
-      Number.sumAll(Array.map(line, ({ font, text }) => doc.font(font.name, size).widthOfString(text)));
+      Number.sumAll(Array.map(line, ({ font, text }) => canvas.widthOf(text, font, size)));
   /** How wide a text is that stands in one line. */
   const widthOf = (text: string, style: Style): number =>
     Number.sumAll(Array.map(wrap(set(text, sheet.language), Infinity, measure(style)), measure(style)));
@@ -136,14 +119,10 @@ const drawSheet = (doc: PDFKit.PDFDocument, sheet: Sheet, { logo }: Stationery, 
     });
 
   const drawLine = (line: Line, style: Style, start: number, base: number) => {
-    const isBold = style.isBold === true;
-    doc.fillColor(style.color);
-    if (isBold) doc.lineWidth(strokeOf(style)).lineJoin("round").strokeColor(style.color);
+    const { color, isBold, size } = style;
     Array.mapAccum(line, start, (x, { font, text }) => {
-      doc
-        .font(font.name, style.size)
-        .text(text, x, base, { lineBreak: false, baseline: "alphabetic", fill: true, stroke: isBold });
-      return [x + doc.widthOfString(text), undefined];
+      canvas.write(text, { font, size, color, outline: isBold === true ? strokeOf(style) : null }, x, base);
+      return [x + canvas.widthOf(text, font, size), undefined];
     });
   };
   const drawEntry = (
@@ -152,14 +131,8 @@ const drawSheet = (doc: PDFKit.PDFDocument, sheet: Sheet, { logo }: Stationery, 
     base: number,
   ) => {
     const draw = () => drawLine(line, style, isFlushRight === true ? x + room - measure(style)(line) : x, base);
-    if (owner === undefined) {
-      decorate("Pagination", draw);
-    } else {
-      const content = doc.markStructureContent(owner.kind);
-      draw();
-      doc.endMarkedContent();
-      owner.node.add(content);
-    }
+    if (owner === undefined) canvas.decorate("Pagination", draw);
+    else owner.draw(draw);
   };
   /** Puts columns beside each other. Lines that are beside each other stand at the same height. */
   const beside = (columns: ReadonlyArray<Column>): ReadonlyArray<Block> => {
@@ -182,10 +155,8 @@ const drawSheet = (doc: PDFKit.PDFDocument, sheet: Sheet, { logo }: Stationery, 
   const rule = (color: string, x: number, until: number, above: number, below: number): Block => ({
     height: above + below,
     draw: (start) =>
-      decorate("Layout", () => {
-        doc.lineWidth(color === ink ? 0.75 : 0.5).strokeColor(color);
-        doc.moveTo(x, start + above);
-        doc.lineTo(until, start + above).stroke();
+      canvas.decorate("Layout", () => {
+        canvas.rule({ color, width: color === ink ? 0.75 : 0.5 }, x, until, start + above);
       }),
   });
 
@@ -196,19 +167,19 @@ const drawSheet = (doc: PDFKit.PDFDocument, sheet: Sheet, { logo }: Stationery, 
     styles: { readonly label: Style; readonly value: Style },
   ): ReadonlyArray<Block> => {
     if (Array.isReadonlyArrayEmpty(list)) return [];
-    const parent = element("Table");
+    const parent = root.add("Table");
     const widest = Array.reduce(list, 0, (most, { label }) => Number.max(most, widthOf(label, styles.label)));
     const wide = Number.min(widest + 1 + gutter, room / 2);
     return Array.map(list, ({ label, value }) => {
-      const row = element("TR", parent.node);
+      const row = parent.add("TR");
       return joined([
         space(2.5),
         ...beside([
-          { x, width: wide, entries: write(label, styles.label, wide - gutter, element("TH", row.node, "Row")) },
+          { x, width: wide, entries: write(label, styles.label, wide - gutter, row.add("TH", "Row")) },
           {
             x: x + wide,
             width: room - wide,
-            entries: write(value, styles.value, room - wide, element("TD", row.node)),
+            entries: write(value, styles.value, room - wide, row.add("TD")),
           },
         ]),
         space(2.5),
@@ -225,17 +196,17 @@ const drawSheet = (doc: PDFKit.PDFDocument, sheet: Sheet, { logo }: Stationery, 
     padding: number,
   ): ReadonlyArray<Block> =>
     Array.map(list, ({ label, value }) => {
-      const row = element("TR", parent.node);
+      const row = parent.add("TR");
       const left = room - widthOf(value, styles.value) - gutter;
       return joined([
         space(padding),
         ...beside([
-          { x, width: left, entries: write(label, styles.label, left, element("TH", row.node, "Row")) },
+          { x, width: left, entries: write(label, styles.label, left, row.add("TH", "Row")) },
           {
             x,
             width: room,
             isFlushRight: true,
-            entries: write(value, styles.value, Infinity, element("TD", row.node)),
+            entries: write(value, styles.value, Infinity, row.add("TD")),
           },
         ]),
         space(padding),
@@ -273,27 +244,27 @@ const drawSheet = (doc: PDFKit.PDFDocument, sheet: Sheet, { logo }: Stationery, 
       { x, width: room, isFlushRight: column.kind === "number", column },
     ]);
 
-    const node = element("Table").node;
+    const node = root.add("Table");
     const head = (row: Element | undefined) =>
       joined([
         rule(ink, margin, right, 0, 7),
         ...beside(
           Array.map(places, (place) => ({
             ...place,
-            entries: write(place.column.title, strong, place.width, row && element("TH", row.node, "Column")),
+            entries: write(place.column.title, strong, place.width, row?.add("TH", "Column")),
           })),
         ),
         rule(ink, margin, right, 7, 7),
       ]);
-    const opening = joined([...above, head(element("TR", element("THead", node).node))]);
+    const opening = joined([...above, head(node.add("THead").add("TR"))]);
     const repeated = head(undefined);
-    const bodyOf = element("TBody", node);
+    const bodyOf = node.add("TBody");
     const lines = Array.map(all, (row, number) => {
-      const parent = element("TR", bodyOf.node);
+      const parent = bodyOf.add("TR");
       const isTotal = total !== null && number === all.length - 1;
       const blocks = beside(
         Array.map(places, (place, index) => {
-          const into = element("TD", parent.node);
+          const into = parent.add("TD");
           const text = row[index] ?? "";
           return {
             ...place,
@@ -317,7 +288,7 @@ const drawSheet = (doc: PDFKit.PDFDocument, sheet: Sheet, { logo }: Stationery, 
 
   const titled = (label: string): ReadonlyArray<Block> => [
     space(18),
-    ...beside([{ x: margin, width, entries: write(label, heading, width, element("H2")) }]),
+    ...beside([{ x: margin, width, entries: write(label, heading, width, root.add("H2")) }]),
     space(6),
   ];
 
@@ -329,14 +300,14 @@ const drawSheet = (doc: PDFKit.PDFDocument, sheet: Sheet, { logo }: Stationery, 
   const masthead = (): Block => {
     const beginning =
       logo === null
-        ? beside([{ x: margin, width: half, entries: write(sheet.seller.name, company, half - gutter, element("P")) }])
+        ? beside([{ x: margin, width: half, entries: write(sheet.seller.name, company, half - gutter, root.add("P")) }])
         : [
             {
               height: logo.height,
               // The foot has the name of the seller, so that nobody misses the picture.
               draw: (start: number) =>
-                decorate("Layout", () => {
-                  doc.image(logo.picture, margin, start, { fit: [logo.width, logo.height] });
+                canvas.decorate("Layout", () => {
+                  canvas.picture(logo.picture, margin, start, logo.width, logo.height);
                 }),
             },
           ];
@@ -348,7 +319,7 @@ const drawSheet = (doc: PDFKit.PDFDocument, sheet: Sheet, { logo }: Stationery, 
               x: margin + half,
               width: half,
               isFlushRight: true,
-              entries: write(sheet.header, small, half, element("P")),
+              entries: write(sheet.header, small, half, root.add("P")),
             },
           ]);
     const tallest = Number.max(totalOf(beginning), totalOf(end));
@@ -367,7 +338,7 @@ const drawSheet = (doc: PDFKit.PDFDocument, sheet: Sheet, { logo }: Stationery, 
     const room = 208;
     const address = 240;
     const back = Array.join([seller.name, ...seller.lines], " · ");
-    const paragraph = element("P");
+    const paragraph = root.add("P");
     return abreast([
       [
         ...beside([{ x: margin, width: address, entries: write(back, tiny, address, undefined) }]),
@@ -393,9 +364,9 @@ const drawSheet = (doc: PDFKit.PDFDocument, sheet: Sheet, { logo }: Stationery, 
   /** The title, and what matters most at the end of its last line. */
   const name = (): Block => {
     const room = width - (sheet.mark === "" ? 0 : widthOf(sheet.mark, marked) + 2 * gutter);
-    const lines = write(sheet.heading, titling, room, element("H1"));
+    const lines = write(sheet.heading, titling, room, root.add("H1"));
     const blank: Entry = { line: [], style: marked, element: undefined };
-    const mark = sheet.mark === "" ? [] : write(sheet.mark, marked, Infinity, element("P"));
+    const mark = sheet.mark === "" ? [] : write(sheet.mark, marked, Infinity, root.add("P"));
     return joined(
       beside([
         { x: margin, width, entries: lines },
@@ -406,7 +377,7 @@ const drawSheet = (doc: PDFKit.PDFDocument, sheet: Sheet, { logo }: Stationery, 
 
   /** Text of any length, whose first line stays with what is above it. */
   const told = (text: string, before: ReadonlyArray<Block>): ReadonlyArray<Block> => {
-    const lines = beside([{ x: margin, width, entries: write(text, body, width, element("P")) }]);
+    const lines = beside([{ x: margin, width, entries: write(text, body, width, root.add("P")) }]);
     return [joined([...before, ...Array.take(lines, 1)]), ...Array.drop(lines, 1)];
   };
 
@@ -414,7 +385,7 @@ const drawSheet = (doc: PDFKit.PDFDocument, sheet: Sheet, { logo }: Stationery, 
   const subject =
     sheet.subject === ""
       ? []
-      : [...beside([{ x: margin, width, entries: write(sheet.subject, heading, width, element("H2")) }]), space(14)];
+      : [...beside([{ x: margin, width, entries: write(sheet.subject, heading, width, root.add("H2")) }]), space(14)];
   const above = [space(22), ...subject];
   const introduction = sheet.introduction === "" ? [] : told(sheet.introduction, above);
   const items =
@@ -432,7 +403,7 @@ const drawSheet = (doc: PDFKit.PDFDocument, sheet: Sheet, { logo }: Stationery, 
       Array.findLastIndex(sheet.sums, ({ isTotal }) => isTotal),
       () => -1,
     );
-    const parent = element("Table");
+    const parent = root.add("Table");
     const rows = Array.flatMap(sheet.sums, (sum, index) => {
       if (!sum.isTotal) return amounts([sum], place, parent, { label: body, value: body }, 3);
       // What is left to pay counts, and not what was before it.
@@ -445,12 +416,14 @@ const drawSheet = (doc: PDFKit.PDFDocument, sheet: Sheet, { logo }: Stationery, 
         : [rule(ink, place.x, right, 4, 1), ...amounts([sum], place, parent, { label: strong, value: strong }, 3)];
     });
     if (schedule === null) return joined([space(14), ...rows]);
-    const planned = element("Table");
+    const planned = root.add("Table");
     return joined([
       space(14),
       abreast([
         [
-          ...beside([{ x: margin, width: left.room, entries: write(schedule.title, strong, left.room, element("P")) }]),
+          ...beside([
+            { x: margin, width: left.room, entries: write(schedule.title, strong, left.room, root.add("P")) },
+          ]),
           space(6),
           ...Array.flatMap(schedule.rows, (row) => [
             rule(hairline, margin, margin + left.room, 0, 0),
@@ -467,12 +440,12 @@ const drawSheet = (doc: PDFKit.PDFDocument, sheet: Sheet, { logo }: Stationery, 
 
   /** The page on which somebody can agree without a pen. */
   const acceptAt = (address: string): Block =>
-    joined([space(18), ...beside([{ x: margin, width, entries: write(address, body, width, element("P")) }])]);
+    joined([space(18), ...beside([{ x: margin, width, entries: write(address, body, width, root.add("P")) }])]);
 
   /** A line for a pen, and below it what is written there. */
   const penned = (x: number, room: number, label: string) => [
     rule(ink, x, x + room, 0, 4),
-    ...beside([{ x, width: room, entries: write(label, small, room, element("P")) }]),
+    ...beside([{ x, width: room, entries: write(label, small, room, root.add("P")) }]),
   ];
 
   /** The lines on which they sign. */
@@ -489,12 +462,12 @@ const drawSheet = (doc: PDFKit.PDFDocument, sheet: Sheet, { logo }: Stationery, 
       space(12),
       rule(hairline, margin, right, 0, 8),
       ...beside([
-        { x: margin, width: half, entries: write(who, marked, half - gutter, element("H2")) },
-        { x: margin + half, width: half, isFlushRight: true, entries: write(when, quiet, half, element("P")) },
+        { x: margin, width: half, entries: write(who, marked, half - gutter, root.add("H2")) },
+        { x: margin + half, width: half, isFlushRight: true, entries: write(when, quiet, half, root.add("P")) },
       ]),
       space(3),
     ]),
-    ...(files === "" ? [] : beside([{ x: margin, width, entries: write(files, quiet, width, element("P")) }])),
+    ...(files === "" ? [] : beside([{ x: margin, width, entries: write(files, quiet, width, root.add("P")) }])),
   ]);
 
   /** What stands at the foot of a page: who sends it, and which page it is. Whoever has the pages read to them hears it once. */
@@ -508,7 +481,7 @@ const drawSheet = (doc: PDFKit.PDFDocument, sheet: Sheet, { logo }: Stationery, 
         ...Array.map(sheet.foot, (text, index) => ({
           x: margin + index * (wide + 14),
           width: wide,
-          entries: Array.take(write(text, tiny, wide, isRead ? element("P") : undefined), mostInFoot),
+          entries: Array.take(write(text, tiny, wide, isRead ? root.add("P") : undefined), mostInFoot),
         })),
         { x: margin, width, isFlushRight: true, entries: write(place, tiny, width, undefined) },
       ]),
@@ -532,15 +505,14 @@ const drawSheet = (doc: PDFKit.PDFDocument, sheet: Sheet, { logo }: Stationery, 
     paper.height - top - bottom - below - 14,
   );
 
-  doc.addStructure(root);
   const count = Array.reduce(placed, 1, (most, { page }) => Number.max(most, page + 1));
   const onPage = Array.groupBy(placed, ({ page }) => String.String(page + 1));
   Array.forEach(Array.range(1, count), (number) => {
-    doc.addPage({ size: [paper.width, paper.height], margin: 0 });
+    canvas.addPage(paper);
     if (number === 1) {
       Array.forEach(paper.folds, (fold) => {
-        decorate("Layout", () => {
-          doc.lineWidth(0.5).strokeColor(faint).moveTo(0, fold).lineTo(12, fold).stroke();
+        canvas.decorate("Layout", () => {
+          canvas.rule({ color: faint, width: 0.5 }, 0, 12, fold);
         });
       });
     }
@@ -549,107 +521,4 @@ const drawSheet = (doc: PDFKit.PDFDocument, sheet: Sheet, { logo }: Stationery, 
     });
     foot(pageOf(number, count), number === 1).draw(paper.height - bottom - below);
   });
-};
-
-/**
- * What Factur-X adds to the metadata of a file: the schema of its properties, which PDF/A wants for every property
- * that it does not know, and the properties, which say that the file carries an invoice of the profile EN 16931.
- */
-const facturXMetadata = `
-<rdf:Description xmlns:pdfaExtension="http://www.aiim.org/pdfa/ns/extension/" xmlns:pdfaSchema="http://www.aiim.org/pdfa/ns/schema#" xmlns:pdfaProperty="http://www.aiim.org/pdfa/ns/property#" rdf:about="">
-  <pdfaExtension:schemas>
-    <rdf:Bag>
-      <rdf:li rdf:parseType="Resource">
-        <pdfaSchema:schema>Factur-X PDFA Extension Schema</pdfaSchema:schema>
-        <pdfaSchema:namespaceURI>urn:factur-x:pdfa:CrossIndustryDocument:invoice:1p0#</pdfaSchema:namespaceURI>
-        <pdfaSchema:prefix>fx</pdfaSchema:prefix>
-        <pdfaSchema:property>
-          <rdf:Seq>
-            <rdf:li rdf:parseType="Resource">
-              <pdfaProperty:name>DocumentFileName</pdfaProperty:name>
-              <pdfaProperty:valueType>Text</pdfaProperty:valueType>
-              <pdfaProperty:category>external</pdfaProperty:category>
-              <pdfaProperty:description>The name of the embedded XML document</pdfaProperty:description>
-            </rdf:li>
-            <rdf:li rdf:parseType="Resource">
-              <pdfaProperty:name>DocumentType</pdfaProperty:name>
-              <pdfaProperty:valueType>Text</pdfaProperty:valueType>
-              <pdfaProperty:category>external</pdfaProperty:category>
-              <pdfaProperty:description>The type of the hybrid document in capital letters, e.g. INVOICE or ORDER</pdfaProperty:description>
-            </rdf:li>
-            <rdf:li rdf:parseType="Resource">
-              <pdfaProperty:name>Version</pdfaProperty:name>
-              <pdfaProperty:valueType>Text</pdfaProperty:valueType>
-              <pdfaProperty:category>external</pdfaProperty:category>
-              <pdfaProperty:description>The actual version of the standard applying to the embedded XML document</pdfaProperty:description>
-            </rdf:li>
-            <rdf:li rdf:parseType="Resource">
-              <pdfaProperty:name>ConformanceLevel</pdfaProperty:name>
-              <pdfaProperty:valueType>Text</pdfaProperty:valueType>
-              <pdfaProperty:category>external</pdfaProperty:category>
-              <pdfaProperty:description>The conformance level of the embedded XML document</pdfaProperty:description>
-            </rdf:li>
-          </rdf:Seq>
-        </pdfaSchema:property>
-      </rdf:li>
-    </rdf:Bag>
-  </pdfaExtension:schemas>
-</rdf:Description>
-<rdf:Description xmlns:fx="urn:factur-x:pdfa:CrossIndustryDocument:invoice:1p0#" rdf:about="">
-  <fx:DocumentType>INVOICE</fx:DocumentType>
-  <fx:DocumentFileName>factur-x.xml</fx:DocumentFileName>
-  <fx:Version>1.0</fx:Version>
-  <fx:ConformanceLevel>EN 16931</fx:ConformanceLevel>
-</rdf:Description>`;
-
-/** Prints sheets into one file. The document has ended, and is to be read as a stream. */
-export const print = ({ facturX, sheets, stationery }: Printable, library: Library): PDFKit.PDFDocument => {
-  const [first] = sheets;
-  const last = Array.lastNonEmpty(sheets);
-  const created = DateTime.toDateUtc(DateTime.makeUnsafe(`${last.day}T00:00:00Z`));
-  const doc = new Pdf({
-    autoFirstPage: false,
-    margin: 0,
-    // Otherwise the file would name a font that it does not contain.
-    font: "",
-    pdfVersion: "1.7",
-    // Only PDF/A-3 may carry other files.
-    subset: facturX === null ? "PDF/A-2a" : "PDF/A-3a",
-    tagged: true,
-    lang: first.language,
-    displayTitle: true,
-    info: {
-      Title: Array.join(
-        Array.dedupe(
-          Array.map([first, last], ({ number, title }) =>
-            Array.join(Array.filter([title, number], String.isNonEmpty), " "),
-          ),
-        ),
-        " – ",
-      ),
-      Author: first.seller.name,
-      Creator: "wsctl",
-      CreationDate: created,
-    },
-  });
-  if (facturX !== null) {
-    doc.file(Buffer.from(facturX, "utf8"), {
-      name: "factur-x.xml",
-      type: "text/xml",
-      description: "Factur-X",
-      // The data of the invoice are the same in both, so either is the invoice.
-      relationship: "Alternative",
-      creationDate: created,
-      modifiedDate: created,
-    });
-    doc.appendXML(facturXMetadata);
-  }
-  Array.forEach([library.base, library.eastAsian, ...library.others], (font) => {
-    doc.registerFont(font.name, font.source, font.face);
-  });
-  Array.forEach(sheets, (sheet) => {
-    drawSheet(doc, sheet, stationery, library);
-  });
-  doc.end();
-  return doc;
 };

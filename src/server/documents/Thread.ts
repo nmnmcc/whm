@@ -47,6 +47,7 @@ export const layer = Layer.effect(
         }
         return pdf;
       }),
+      draw: Effect.fn("Printer.draw")((printable) => Effect.orDie(press.Draw(printable))),
     });
   }),
 ).pipe(

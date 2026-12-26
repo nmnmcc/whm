@@ -290,6 +290,8 @@ export interface DocumentWords {
   readonly field: (name: string, value: string) => string;
   readonly reference: string;
   readonly notes: string;
+  /** The number of the seller in the trade register, which is no tax number. */
+  readonly register: string;
   /** Stands above the account to which the money goes. */
   readonly payTo: string;
   readonly page: (page: number, pages: number) => string;

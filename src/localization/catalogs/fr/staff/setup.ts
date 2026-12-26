@@ -155,7 +155,8 @@ export const setup: StaffTexts["setup"] = {
     network: "Réseau",
     groups: {
       identity: "Entreprise",
-      place: "Adresse",
+      registration: "Immatriculation et taxes",
+      bank: "Compte bancaire",
       issue: "Nouvelles factures",
       collect: "Jusqu’à l’échéance",
       credit: "Achat de crédit",
@@ -194,8 +195,6 @@ export const setup: StaffTexts["setup"] = {
       registrars: "Chez les bureaux d’enregistrement",
       names: "Noms en vente",
       receiving: "Documents pour les clients",
-      seller: "Entreprise sur les factures électroniques",
-      paying: "Paiement par virement",
       untaxed: "Ventes non taxées",
     },
     accountNames: {
@@ -400,7 +399,23 @@ export const setup: StaffTexts["setup"] = {
       A4: "A4",
       Letter: "Letter (US)",
     },
-    sample: "Exemple",
+  },
+  einvoices: {
+    title: "Formats",
+    format: "Format",
+    data: "Fichiers",
+    holds: {
+      pdf: "PDF",
+      facturx: "PDF avec XML intégré",
+      xrechnung: "XML et PDF",
+      peppol: "XML par Peppol, PDF",
+    },
+    complete: "Complet",
+    incomplete: "Incomplet",
+    /** Above the rules that a format still needs. */
+    lacking: "Manquant",
+    customers: "Clients",
+    accessPoint: "Point d’accès",
   },
   numbers: {
     document: "Document",

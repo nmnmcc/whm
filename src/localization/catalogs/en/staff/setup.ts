@@ -138,7 +138,8 @@ export const setup = {
     network: "Network",
     groups: {
       identity: "Company",
-      place: "Address",
+      registration: "Registration and tax",
+      bank: "Bank account",
       issue: "New invoices",
       collect: "Until the due date",
       credit: "Buying credit",
@@ -177,8 +178,6 @@ export const setup = {
       registrars: "At registrars",
       names: "Names on sale",
       receiving: "Documents for customers",
-      seller: "Company on e-invoices",
-      paying: "Payment by transfer",
       untaxed: "Untaxed sales",
     },
     accountNames: { domain: "From the domain, with four random characters", random: "Eight random characters" },
@@ -369,7 +368,23 @@ export const setup = {
       A4: "A4",
       Letter: "Letter",
     },
-    sample: "Sample",
+  },
+  einvoices: {
+    title: "Formats",
+    format: "Format",
+    data: "Files",
+    holds: {
+      pdf: "PDF",
+      facturx: "PDF with XML inside",
+      xrechnung: "XML and PDF",
+      peppol: "XML through Peppol, PDF",
+    },
+    complete: "Complete",
+    incomplete: "Incomplete",
+    /** Above the rules that a format still needs. */
+    lacking: "Missing",
+    customers: "Customers",
+    accessPoint: "Access point",
   },
   numbers: {
     document: "Document",

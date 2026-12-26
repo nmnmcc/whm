@@ -68,7 +68,7 @@ export const settings: Messages["settings"] = {
     documentLogoWidth: { label: "徽标宽度", help: "10–120 mm" },
     documentHeader: { label: "页首文字" },
     documentFooter: { label: "页脚文字", help: "最多 8 行" },
-    payTo: { label: "收款信息", help: "最多 8 行" },
+    documentsNameAccount: { label: "单据上注明银行账户" },
     documentFileName: { label: "文件名", help: "必须含 {{number}}；可含 {{title}}、{{date}} 和 {{company}}" },
     mailsCarryDocuments: { label: "邮件附上 PDF" },
 
@@ -228,6 +228,7 @@ export const settings: Messages["settings"] = {
     invoicePhone: { label: "账单联系电话" },
     bankAccount: { label: "银行账户", help: "IBAN 或账号" },
     bankCode: { label: "BIC" },
+    bankAccountHolder: { label: "账户持有人", help: "留空则为公司名称" },
     untaxedCategory: { label: "无税明细的类别" },
     untaxedReason: { label: "不征税的原因" },
     peppolId: { label: "Peppol 标识" },

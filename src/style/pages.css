@@ -820,6 +820,17 @@ fieldset:has([value="sharp"]) > .radios {
     transform-origin: 0 0;
   }
 }
+/* A sheet as it leaves the printer, black on white at night as well. */
+.paper-ground {
+  padding: 1.5rem;
+  background: var(--next);
+}
+.paper {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  background: white;
+}
 .preview-narrow {
   --wide: 24.375rem;
   --high: 40rem;

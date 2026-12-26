@@ -26,7 +26,6 @@ import {
   ownQuotePdf,
   quotePdf,
   receiptPdf,
-  samplePdf,
   ticketPdf,
 } from "#server/documents/Documents";
 import * as Fonts from "#server/documents/Fonts";
@@ -686,7 +685,9 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
         documentPaper: "Letter",
         documentHeader: { en: "Since 1999", de: "Seit 1999" },
         documentFooter: { en: "Town court 12" },
-        payTo: { en: "DE00 1234" },
+        companyRegistration: "HRB 1234",
+        bankAccount: "DE02120300000000202051",
+        bankCode: "BYLADEM1001",
         documentFileName: "{{company}} {{date}}/{{number}}",
       });
       const { id } = yield* World.addCustomer("Ada", { address: address("DE"), language: "de" });
@@ -696,10 +697,12 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
         paper: "LETTER",
         header: "Seit 1999",
       });
-      assert.deepStrictEqual(Array.takeRight(sheet.foot, 2), ["Town court 12", "Zahlbar an\nDE00 1234"]);
+      assert.deepStrictEqual(Array.takeRight(sheet.foot, 2), [
+        "Handelsregister: HRB 1234\nTown court 12",
+        `Zahlbar an\nBeispiel GmbH\nDE02 1203 0000 0000 2020 51\nBIC: BYLADEM1001\nReferenz: ${invoice.number}`,
+      ]);
       const { name } = yield* inquiry(invoicePdf(invoice.id));
       assert.strictEqual(name, `Beispiel-GmbH-${sheet.day}-${sheet.number}.pdf`);
-      World.isWith(yield* sheetOf(samplePdf("en")), { paper: "LETTER", header: "Since 1999" });
     }),
   );
 
