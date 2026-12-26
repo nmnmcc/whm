@@ -244,6 +244,7 @@ export const rule: Messages["rule"] = {
   payment_by_processor: "Payment reported by the payment provider; only the note can change",
   payment_handed_over: "Accountant has this payment already; only the note can change",
   payment_in_future: "Payment date in the future",
+  payment_refunded: "Part of the payment was refunded; its amount is final",
   payment_without_reference: "Reference of the bank or payment provider missing",
   payment_under_way: "Payment for this invoice already under way",
   transfer_not_awaited: "Transfer for this invoice no longer waited for",

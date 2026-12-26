@@ -4,7 +4,8 @@ import { Array, Effect, Option, Order, pipe, Predicate, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import type { CalendarDate } from "#domain/CalendarDate";
-import { BookedId, type TransactionId } from "#domain/Ids";
+import type { Consequences as Found } from "#domain/Consequences";
+import { BookedId, type CustomerId, type InvoiceId, type TransactionId } from "#domain/Ids";
 import { pageOf, size } from "#domain/Page";
 import {
   kindOf,
@@ -12,7 +13,9 @@ import {
   type MoneyOut,
   type MoneyShare,
   type PaymentView,
+  type ReceivedPayment,
   sharedOut,
+  type TransactionCorrection,
   type TransactionEdit,
   type TransactionEntry,
   type TransactionFilter,
@@ -21,12 +24,15 @@ import {
   type TransactionView,
 } from "#domain/Payments";
 
+import * as Ahead from "./Ahead.ts";
+import * as Consequences from "./Consequences.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { after, given, matching, searchable } from "./database/Search.ts";
 import { mailCustomer } from "./Jobs.ts";
+import { exclusively } from "./Lease.ts";
 import * as Ledger from "./Ledger.ts";
-import { Account, asked, auditAccount, Office, withAccount } from "./Operation.ts";
+import { Account, asked, auditAccount, inquiry, Office, operation, withAccount } from "./Operation.ts";
 import { ofCustomer, ofInvoice } from "./Reference.ts";
 
 const isNew = <A>(made: Option.Option<A>) =>
@@ -84,16 +90,24 @@ export const payOut = Effect.fn("Transactions.payOut")(function* ({ fromCredit, 
   return id;
 });
 
+/** Books money that has arrived for one invoice. What it does not need becomes credit, as does all of it if it is paid. */
+export const pay = Effect.fn("Transactions.pay")(function* (id: InvoiceId, payment: ReceivedPayment) {
+  const { number, status } = yield* Ledger.invoiceOf(id);
+  // Nobody pays for what they have not seen.
+  if (Predicate.isNull(number)) return yield* Ledger.refuse("invoice_not_unpaid");
+  return yield* receive({ ...payment, invoices: status === "unpaid" ? [{ id, amount: null }] : [], asCredit: true });
+});
+
+const ownerOf = (id: TransactionId) =>
+  Database.use(({ read }) =>
+    asked(read.query.transactions.findFirst({ where: { id }, columns: { customerId: true } })),
+  );
+
 /** Whose money it is, for whoever knows only its ID. */
 export const withOwnerOf =
   (id: TransactionId) =>
   <A, E, R>(effect: Effect.Effect<A, E, R>) =>
-    Effect.flatMap(
-      Writer.use((writer) =>
-        asked(writer.query.transactions.findFirst({ where: { id }, columns: { customerId: true } })),
-      ),
-      ({ customerId }) => withAccount(customerId)(effect),
-    );
+    Effect.flatMap(ownerOf(id), ({ customerId }) => withAccount(customerId)(effect));
 
 /** The invoices that were paid on a day that was wrong were paid on the right one. */
 const paidOnAnother = Effect.fnUntraced(function* ({ allocations, paidOn: wrong }: Ledger.Booked, right: CalendarDate) {
@@ -109,6 +123,17 @@ const paidOnAnother = Effect.fnUntraced(function* ({ allocations, paidOn: wrong 
 /** What notes that an accountant has some money in the books of a month. */
 const asHanded = (id: TransactionId) => eq(tables.booksHanded.entryId, BookedId.make(id));
 
+/** What has a number keeps it if nobody gives it a name. */
+const referenceOf = (found: Ledger.Transaction, { reference }: TransactionEdit) =>
+  reference === "" ? found.reference : reference;
+
+/** Whether nothing is said of some money but another note. */
+const isSame = (found: Ledger.Transaction, input: TransactionEdit) =>
+  input.fee === found.fee &&
+  input.gateway === found.gateway &&
+  input.paidOn === found.paidOn &&
+  referenceOf(found, input) === found.reference;
+
 /**
  * Puts right what was written about money that moved. Of what a processor told or an accountant has, only the note is
  * the staff's own.
@@ -118,22 +143,125 @@ export const edit = Effect.fn("Transactions.edit")(function* (id: TransactionId,
   const { today } = yield* Office;
   const found = yield* Ledger.movementOf(id);
   yield* Ledger.checkReference(input);
-  const { fee, gateway, note, paidOn } = input;
-  // What has a number keeps it if nobody gives it a name.
-  const reference = input.reference === "" ? found.reference : input.reference;
-  const isSame =
-    fee === found.fee && gateway === found.gateway && paidOn === found.paidOn && reference === found.reference;
-  if (!isSame && Predicate.isNull(found.adminId)) return yield* Ledger.refuse("payment_by_processor");
-  if (!isSame && (yield* writer.$count(tables.booksHanded, asHanded(id))) > 0) {
+  const { note, paidOn } = input;
+  const reference = referenceOf(found, input);
+  const isKept = isSame(found, input);
+  if (!isKept && Predicate.isNull(found.adminId)) return yield* Ledger.refuse("payment_by_processor");
+  if (!isKept && (yield* writer.$count(tables.booksHanded, asHanded(id))) > 0) {
     return yield* Ledger.refuse("payment_handed_over");
   }
   if (paidOn > today) return yield* Ledger.refuse("payment_in_future");
   yield* writer
     .update(tables.transactions)
-    .set(isSame ? { note } : { ...input, reference })
+    .set(isKept ? { note } : { ...input, reference })
     .where(eq(tables.transactions.id, id));
   yield* auditAccount({ _tag: "TransactionEdited", reference });
   return paidOn === found.paidOn ? undefined : yield* paidOnAnother(found, paidOn);
+});
+
+/** Whether money went elsewhere than it is said to now, or was more or less. */
+const isAnother = Effect.fnUntraced(function* (
+  found: Ledger.Booked,
+  { amount, asCredit, invoices }: TransactionCorrection,
+) {
+  const got = Array.map(found.allocations, Struct.get("invoiceId"));
+  const shared = Amount.sumAll(Array.map(found.allocations, Struct.get("amount")));
+  return (
+    amount !== Amount.max(found.amount, Amount.negate(found.amount)) ||
+    got.length !== invoices.length ||
+    Array.isReadonlyArrayNonEmpty(Array.difference(got, invoices)) ||
+    // What went to invoices alone is no credit, whatever is said of what is left.
+    (shared !== found.amount && asCredit !== (yield* Ledger.isCredited(found)))
+  );
+});
+
+/**
+ * Puts right what staff have noted of money that moved. If it was another amount or for something else, or an accountant
+ * has it already, it is taken out of the books and noted anew, and both stay. Answers the entry that counts from now on.
+ */
+const putRight = Effect.fnUntraced(function* (id: TransactionId, input: TransactionCorrection) {
+  const writer = yield* Writer;
+  const { asCredit, amount, invoices, notify, ...noted } = input;
+  const found = yield* Ledger.movementOf(id);
+  const isOut = found.amount < 0;
+  const isNoted = Predicate.isNotNull(found.adminId);
+  const isHanded = isNoted && (yield* writer.$count(tables.booksHanded, asHanded(id))) > 0;
+  if (!(yield* isAnother(found, input)) && !(isHanded && !isSame(found, noted))) {
+    yield* edit(id, noted);
+    if (notify) yield* tell(isOut ? "PayoutRecorded" : "PaymentRecorded", id);
+    return id;
+  }
+  if (!isNoted) return yield* Ledger.refuse("payment_by_processor");
+  if (Array.isReadonlyArrayNonEmpty(found.refunds)) return yield* Ledger.refuse("payment_refunded");
+  yield* Ledger.strike(found);
+  const anew = { ...noted, amount, reference: referenceOf(found, noted), notify };
+  return yield* isOut
+    ? payOut({ ...anew, fromCredit: asCredit })
+    : receive({ ...anew, invoices: Array.map(invoices, (invoice) => ({ id: invoice, amount: null })), asCredit });
+});
+
+export const correct = Effect.fn("Transactions.correct")(
+  (id: TransactionId, input: TransactionCorrection) => operation(withOwnerOf(id)(putRight(id, input))),
+  // Nothing of it is paid back meanwhile.
+  (effect, id) => exclusively(`payment:${id}`)(effect),
+);
+
+/** Whether an invoice is paid, and else on which day it is charged by itself, if it is. */
+const standingOf = Effect.fnUntraced(function* (id: InvoiceId) {
+  const { number, status } = yield* Ledger.invoiceOf(id);
+  const charge = Array.findFirst(yield* Ahead.stepsOf(id), ({ step }) => step === "charge");
+  return { invoice: { id, number, status }, isPaid: status === "paid", charge };
+});
+
+/** What it would bring with it that something is noted of the money of a customer, which is for some invoices. */
+const foreseen = <A, E, R>(customerId: CustomerId, invoices: ReadonlyArray<InvoiceId>, work: Effect.Effect<A, E, R>) =>
+  Consequences.foretold(
+    [customerId],
+    withAccount(customerId)(
+      Effect.gen(function* () {
+        const currency = Struct.pick((yield* Account).currency, ["code", "decimals"]);
+        const credit = yield* Ledger.creditNow;
+        const before = yield* Effect.forEach(invoices, standingOf);
+        yield* work;
+        const left = yield* Ledger.creditNow;
+        const standings = Array.zip(before, yield* Effect.forEach(invoices, standingOf));
+        const nothing = { amount: Amount.zero, currency };
+        return [
+          // One that stays paid is not among those that are paid now.
+          ...Array.flatMap(standings, ([was, is]): Found =>
+            was.isPaid && is.isPaid ? [{ _tag: "Settled", invoice: is.invoice, from: nothing, to: nothing }] : [],
+          ),
+          ...(credit === left
+            ? []
+            : [{ _tag: "Credit", from: { amount: credit, currency }, to: { amount: left, currency } } as const]),
+          ...Array.flatMap(standings, ([was, is]): Found =>
+            Option.isSome(was.charge) && Option.isNone(is.charge)
+              ? [{ _tag: "Uncharged", invoice: is.invoice, on: was.charge.value.on }]
+              : [],
+          ),
+        ];
+      }),
+    ),
+  );
+
+/** What it would bring with it that some money is put right. */
+export const foreseeCorrection = Effect.fn("Transactions.foreseeCorrection")(function* (
+  id: TransactionId,
+  input: TransactionCorrection,
+) {
+  const { customerId } = yield* inquiry(ownerOf(id));
+  return yield* foreseen(customerId, input.invoices, putRight(id, input));
+});
+
+/** What it would bring with it that money for an invoice is noted. */
+export const foreseePayment = Effect.fn("Transactions.foreseePayment")(function* (
+  id: InvoiceId,
+  payment: ReceivedPayment,
+) {
+  const { customerId } = yield* inquiry(
+    Database.use(({ read }) => asked(read.query.invoices.findFirst({ where: { id }, columns: { customerId: true } }))),
+  );
+  return yield* foreseen(customerId, [id], pay(id, payment));
 });
 
 const ofInvoices = { allocations: { with: { invoice: ofInvoice }, orderBy: { invoiceId: "asc" } } } as const;
@@ -150,7 +278,7 @@ const cameIn = ({ amount, strikeOf }: Pick<Columns, "amount" | "strikeOf">) =>
 /** The condition that a filter makes. */
 const meant = Effect.fnUntraced(function* (filter: TransactionSumsFilter) {
   const { read } = yield* Database;
-  const { customerId, direction, from, gateway, invoiceId, search, until } = filter;
+  const { customerId, direction, from, gateway, invoiceId, reference, search, until } = filter;
   const { allocations, customers, invoices, transactions } = tables;
   const shares = read.select({ id: allocations.transactionId }).from(allocations);
   return (of: Columns) =>
@@ -159,6 +287,7 @@ const meant = Effect.fnUntraced(function* (filter: TransactionSumsFilter) {
       from === undefined ? undefined : gte(of.paidOn, from),
       until === undefined ? undefined : lte(of.paidOn, until),
       gateway === undefined ? undefined : eq(of.gateway, gateway),
+      reference === undefined ? undefined : eq(of.reference, reference),
       direction === undefined ? undefined : sql`(${cameIn(of)}) = ${direction === "in"}`,
       invoiceId === undefined
         ? undefined
@@ -278,6 +407,7 @@ export const view = Effect.fn("Transactions.view")(function* (id: TransactionId)
     customer,
     admin: admin?.name ?? null,
     isEditable: found.adminId !== null && (yield* read.$count(tables.booksHanded, asHanded(id))) === 0,
+    isCorrectable: found.adminId !== null && !found.isStruck && Array.isReadonlyArrayEmpty(refunds),
     credit: credited,
     refundable: kind === "payment" ? (credited === 0 ? left.rest : Amount.min(left.rest, balance)) : Amount.zero,
     invoices: Array.map(allocations, ({ amount: part, invoice }) => ({

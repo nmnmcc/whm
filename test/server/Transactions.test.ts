@@ -1,5 +1,5 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Struct } from "effect";
+import { Array, Effect, Ref, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
@@ -8,6 +8,7 @@ import {
   type MoneyIn,
   type MoneyOut,
   type Refund,
+  type TransactionCorrection,
   type TransactionEdit,
   type TransactionFilter,
   type TransactionView,
@@ -18,7 +19,7 @@ import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Invoices from "#server/Invoices";
 import * as Ledger from "#server/Ledger";
-import { inquiry, ofAccount, operation } from "#server/Operation";
+import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as OwnCredit from "#server/OwnCredit";
 import * as Payments from "#server/Payments";
 import * as Reports from "#server/Reports";
@@ -329,6 +330,223 @@ layer(World.layer, { buildPerTest: true })("A payment", (test) => {
       World.isWith(yield* viewOf(told.id), { note: "Called", admin: null });
       const changed = edit(told.id, { fee, gateway, paidOn, reference: "other", note: "" });
       assert.strictEqual(yield* answerOf(changed), "payment_by_processor");
+    }),
+  );
+});
+
+const asNoted: TransactionCorrection = {
+  ...transfer,
+  reference: "T-1",
+  amount: Amount.Positive.make(1000),
+  invoices: [],
+  asCredit: true,
+  notify: false,
+};
+
+/** Puts right what was noted of some money, as staff do it, and answers what counts from then on. */
+const correct = (id: TransactionId, values: Partial<TransactionCorrection>) =>
+  Transactions.correct(id, { ...asNoted, ...values }).pipe(asStaff);
+
+layer(World.layer, { buildPerTest: true })("A payment that was noted wrongly", (test) => {
+  test.effect("is taken out and noted anew if it was less, and pays the invoice as before", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      const invoiceId = yield* invoiceFor(customerId, 1200);
+      const id = yield* receive(customerId, "T-1", 2100, [invoiceId]);
+      assert.strictEqual(yield* World.creditOf(customerId), 900);
+
+      const input = { ...asNoted, amount: Amount.Positive.make(1200), invoices: [invoiceId] };
+      const foreseen = yield* Transactions.foreseeCorrection(id, input).pipe(asStaff);
+      assert.deepStrictEqual(
+        Array.map(foreseen, (each): ReadonlyArray<number | string> =>
+          each._tag === "Credit" ? [each.from.amount, each.to.amount] : [each._tag],
+        ),
+        [["Settled"], [900, 0]],
+      );
+      World.isWith(yield* viewOf(id), { isStruck: false, isCorrectable: true });
+
+      const next = yield* correct(id, input);
+      assert.notStrictEqual(next, id);
+      World.isWith(yield* viewOf(id), { isStruck: true, isCorrectable: false });
+      World.isWith(yield* viewOf(next), { reference: "T-1", credit: 0, isStruck: false });
+      assert.deepStrictEqual(sharesOf(yield* viewOf(next)), [1200]);
+      assert.strictEqual(yield* World.creditOf(customerId), 0);
+      World.isWith(yield* World.invoiceNow(invoiceId), { status: "paid", paid: 1200 });
+    }),
+  );
+
+  test.effect("goes to another invoice, and the first is owed again", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      const wrong = yield* invoiceFor(customerId, 1000);
+      const right = yield* invoiceFor(customerId, 1000);
+      const id = yield* receive(customerId, "T-1", 1000, [wrong]);
+      const values = { invoices: [right] };
+      const foreseen = yield* Transactions.foreseeCorrection(id, { ...asNoted, ...values }).pipe(asStaff);
+      assert.deepStrictEqual(
+        Array.map(foreseen, (each) =>
+          each._tag === "Owed" || each._tag === "Settled" ? [each._tag, each.invoice.id] : [each._tag],
+        ),
+        [
+          ["Settled", right],
+          ["Owed", wrong],
+        ],
+      );
+      yield* correct(id, values);
+      assert.deepStrictEqual(yield* Effect.forEach([wrong, right], statusOf), ["unpaid", "paid"]);
+      // As credit it is for neither.
+      const [entry] = (yield* inquiry(Transactions.list({ invoiceId: right }))).entries;
+      assert(entry !== undefined);
+      yield* correct(entry.id, { invoices: [] });
+      assert.deepStrictEqual(yield* Effect.forEach([wrong, right], statusOf), ["unpaid", "unpaid"]);
+      assert.strictEqual(yield* World.creditOf(customerId), 1000);
+    }),
+  );
+
+  test.effect("leaves the services alone that it paid for, as they are paid again at once", () =>
+    Effect.gen(function* () {
+      const { waiting } = yield* World.Outside;
+      const { id: customerId } = yield* World.addCustomer();
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const { invoice: first } = yield* World.order(customerId, { products: [World.cartProduct(plan)] });
+      const { read } = yield* Database;
+      const service = Effect.flatMap(
+        known(read.query.services.findFirst({ where: { customerId }, columns: { id: true } })),
+        ({ id }) => World.serviceNow(id),
+      );
+      const standing = Effect.map(service, Struct.pick(["status", "nextDue"]));
+      const paid = (invoiceId: InvoiceId, reference: string) =>
+        World.onAccount(
+          customerId,
+          Transactions.pay(invoiceId, {
+            ...transfer,
+            reference,
+            amount: Amount.Positive.make(1200),
+            notify: false,
+          }),
+        ).pipe(asStaff);
+      const righted = Effect.fnUntraced(function* (id: TransactionId, invoiceId: InvoiceId, reference: string) {
+        yield* World.work;
+        const before = yield* standing;
+        const values = { amount: Amount.Positive.make(1000), invoices: [invoiceId], reference };
+        const foreseen = yield* Transactions.foreseeCorrection(id, { ...asNoted, ...values }).pipe(asStaff);
+        assert.sameMembers(Array.map(foreseen, Struct.get("_tag")), ["Settled", "Credit"]);
+        yield* correct(id, values);
+        assert.deepStrictEqual(yield* Ref.get(waiting), []);
+        assert.deepStrictEqual(yield* standing, before);
+        return before;
+      });
+
+      const start = yield* righted(yield* paid(first.id, "first"), first.id, "first");
+      assert.deepStrictEqual(start, { status: "active", nextDue: on("2025-02-15") });
+      // What was too much has been taken back each time, so that no credit pays the renewal.
+      yield* World.liveThrough("2025-02-05");
+      const [renewal] = yield* World.unpaid(customerId);
+      assert(renewal !== undefined);
+      const renewed = yield* righted(yield* paid(renewal.id, "next"), renewal.id, "next");
+      assert.deepStrictEqual(renewed, { status: "active", nextDue: on("2025-03-15") });
+    }),
+  );
+
+  test.effect("leaves more to pay of an invoice that it paid in part", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      const invoiceId = yield* invoiceFor(customerId, 2000);
+      const id = yield* receive(customerId, "T-1", 900, [invoiceId]);
+      const input = { ...asNoted, amount: Amount.Positive.make(500), invoices: [invoiceId] };
+      const foreseen = yield* Transactions.foreseeCorrection(id, input).pipe(asStaff);
+      assert.deepStrictEqual(
+        Array.map(foreseen, (each): ReadonlyArray<number | string> =>
+          each._tag === "Settled" ? [each.from.amount, each.to.amount] : [each._tag],
+        ),
+        [[1100, 1500]],
+      );
+    }),
+  );
+
+  test.effect("stays the same entry if only its day, way or reference was wrong", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      const invoiceId = yield* invoiceFor(customerId, 1000);
+      const id = yield* receive(customerId, "T-1", 1000, [invoiceId]);
+      const next = yield* correct(id, { invoices: [invoiceId], reference: "T-2", note: "Typing error" });
+      assert.strictEqual(next, id);
+      World.isWith(yield* viewOf(id), { reference: "T-2", note: "Typing error", related: [] });
+    }),
+  );
+
+  test.effect("keeps what a processor told, and what was paid back in part", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      const id = yield* receive(customerId, "T-1", 1000, []);
+      yield* refund(id, 300);
+      World.isWith(yield* viewOf(id), { isCorrectable: false });
+      const less = correct(id, { amount: Amount.Positive.make(900), invoices: [] });
+      assert.strictEqual(yield* answerOf(less), "payment_refunded");
+
+      const invoiceId = yield* invoiceFor(customerId, 5000);
+      yield* World.pay(yield* World.onAccount(customerId, Ledger.invoiceOf(invoiceId)), "pi_1");
+      const [told] = (yield* inquiry(Transactions.list({ search: "pi_1" }))).entries;
+      assert(told !== undefined);
+      const { amount, fee, gateway, paidOn, reference } = told;
+      const same = { amount: Amount.Positive.make(amount.amount), fee: fee.amount, gateway, paidOn, reference };
+      const other = correct(told.id, { ...same, invoices: [] });
+      assert.strictEqual(yield* answerOf(other), "payment_by_processor");
+      yield* correct(told.id, { ...same, invoices: [invoiceId], note: "Called" });
+      World.isWith(yield* viewOf(told.id), { note: "Called", isCorrectable: false });
+    }),
+  );
+
+  test.effect("is a payout as well, which takes another amount from the credit", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      yield* receive(customerId, "T-1", 1000, []);
+      const id = yield* payOut(customerId, "O-1", 600);
+      const values = { amount: Amount.Positive.make(200), reference: "O-1" };
+      const next = yield* correct(id, values);
+      World.isWith(yield* viewOf(next), { kind: "payout", credit: -200 });
+      assert.strictEqual(yield* World.creditOf(customerId), 800);
+      const noted = yield* correct(next, { ...values, asCredit: false });
+      World.isWith(yield* viewOf(noted), { kind: "payout", credit: 0 });
+      assert.strictEqual(yield* World.creditOf(customerId), 1000);
+    }),
+  );
+});
+
+layer(World.layer, { buildPerTest: true })("What comes of a payment for one invoice", (test) => {
+  test.effect("is told before it is noted: the invoice, the charge that is called off, and the credit", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ chargeDaysBefore: 0, chargeAgain: null });
+      const customer = yield* World.addCustomer();
+      yield* World.addPayMethod(customer.id);
+      const { id } = yield* World.onAccount(
+        customer.id,
+        Invoices.raise({
+          lines: [{ kind: "manual", description: "Work", amount: Amount.Amount.make(1000), taxable: false }],
+          due: on("2025-01-29"),
+          owed: true,
+        }),
+      );
+      const payment = { ...transfer, reference: "T-1", notify: false };
+      const foresee = (amount: number) =>
+        Effect.map(
+          Transactions.foreseePayment(id, { ...payment, amount: Amount.Positive.make(amount) }).pipe(asStaff),
+          Array.map((each): ReadonlyArray<number | string> => {
+            if (each._tag === "Credit" || each._tag === "Settled") return [each._tag, each.from.amount, each.to.amount];
+            return each._tag === "Uncharged" ? [each._tag, each.on] : [each._tag];
+          }),
+        );
+      assert.deepStrictEqual(yield* foresee(400), [["Settled", 1000, 600]]);
+      assert.deepStrictEqual(yield* foresee(1200), [
+        ["Credit", 0, 200],
+        ["Uncharged", "2025-01-29"],
+        ["Settled", 1000, 0],
+      ]);
+      World.isWith(yield* World.invoiceNow(id), { status: "unpaid", paid: 0 });
+
+      yield* World.onAccount(customer.id, Transactions.pay(id, { ...payment, amount: Amount.Positive.make(1200) }));
+      World.isWith(yield* World.invoiceNow(id), { status: "paid", paid: 1000 });
+      assert.strictEqual(yield* World.creditOf(customer.id), 200);
     }),
   );
 });

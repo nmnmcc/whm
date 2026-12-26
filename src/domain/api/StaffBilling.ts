@@ -81,6 +81,7 @@ import {
   Refund,
   RefundOutcome,
   StaffInvoiceGathering,
+  TransactionCorrection,
   TransactionEdit,
   TransactionEntry,
   TransactionFilter,
@@ -370,6 +371,14 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
     HttpApiEndpoint.post("addPayment", "/invoices/:id/payments", {
       params: invoice,
       payload: ReceivedPayment,
+      success: TransactionId,
+      error,
+    }).annotate(NeedsOfStaff, "billing.change"),
+    /** Changes nothing. It says what such a payment would bring with it. */
+    HttpApiEndpoint.post("foreseePayment", "/invoices/:id/payments/consequences", {
+      params: invoice,
+      payload: ReceivedPayment,
+      success: Consequences,
       error,
     }).annotate(NeedsOfStaff, "billing.change"),
     /** Charges a kept payment method of the customer, and answers what came of it. */
@@ -408,6 +417,24 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
       payload: TransactionEdit,
       error,
     }).annotate(NeedsOfStaff, "billing.change"),
+    /**
+     * Puts right what staff have noted of a payment, or of money that was paid to the customer. If it was another amount or
+     * for something else, it is taken out of the books and noted anew, and both stay there. The answer is the entry that
+     * counts from now on.
+     */
+    HttpApiEndpoint.post("correctTransaction", "/transactions/:id/corrections", {
+      params: { id: TransactionId },
+      payload: TransactionCorrection,
+      success: TransactionId,
+      error,
+    }).annotate(NeedsOfStaff, "billing.refunds"),
+    /** Changes nothing. It says what such a correction would bring with it. */
+    HttpApiEndpoint.post("foreseeCorrection", "/transactions/:id/corrections/consequences", {
+      params: { id: TransactionId },
+      payload: TransactionCorrection,
+      success: Consequences,
+      error,
+    }).annotate(NeedsOfStaff, "billing.refunds"),
     /** Notes money that has arrived, for several invoices or for none. */
     HttpApiEndpoint.post("receiveMoney", "/customers/:id/payments", {
       params: customer,

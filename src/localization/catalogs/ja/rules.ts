@@ -243,6 +243,7 @@ export const rule: Messages["rule"] = {
   payment_by_processor: "決済サービスから通知された入金です。変更できるのはメモだけです",
   payment_handed_over: "会計担当者に提出済みの入金です。変更できるのはメモだけです",
   payment_in_future: "入出金日が未来の日付です",
+  payment_refunded: "入金の一部が返金済みのため、金額は変更できません",
   payment_without_reference: "銀行または決済サービスの参照番号がありません",
   payment_under_way: "この請求書のお支払いはすでに処理中です",
   transfer_not_awaited: "この請求書の振込を待つ期間は終わっています",
