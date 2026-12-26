@@ -430,7 +430,7 @@ export const renewedOn = Effect.gen(function* () {
   return Array.isReadonlyArrayNonEmpty(days) ? Array.min(days, Order.String) : null;
 }).pipe(Effect.withSpan("Outlook.renewedOn"));
 
-/** The day on which the account gets its next invoice by itself, for staff, who also know what else they have planned. */
+/** The day on which the account gets its next invoice by itself, with what staff have planned. */
 export const nextInvoiceOn = Effect.gen(function* () {
   const days = Array.filter([yield* renewedOn, yield* Billables.nextDay], Predicate.isNotNull);
   return Array.isReadonlyArrayNonEmpty(days) ? Array.min(days, Order.String) : null;

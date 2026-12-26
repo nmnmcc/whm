@@ -105,6 +105,37 @@ describe("Tax", () => {
   );
 });
 
+const sharesOf = (own: Tax.Policy, amount: number): Tax.Shares => {
+  const lines = taxedLines(amount);
+  const totals = Tax.compute(own, lines);
+  return {
+    subtotal: totals.subtotal,
+    taxes: Tax.charges(own, lines, ({ en = "" }) => en, totals),
+    taxInclusive: own.inclusive,
+  };
+};
+
+const seen = (shares: Tax.Shares | null) =>
+  shares && [shares.subtotal, ...Array.map(shares.taxes, ({ amount, base, rate }) => [rate, base, amount])];
+
+describe("What several sums come to together", () => {
+  it("has each tax once, with all that it is charged on", () => {
+    const none = { name: {}, rate: Rate.zero };
+    const [usual, reduced] = [
+      { ...policy(19_000, 0), tax2: none },
+      { ...policy(7000, 0), tax2: none },
+    ];
+    const all = Tax.together([sharesOf(usual, 1000), sharesOf(reduced, 500), sharesOf(usual, 2000)]);
+    assert.deepStrictEqual(seen(all), [3500, [19_000, 3000, 570], [7000, 500, 35]]);
+  });
+
+  it("is not told where some contain their taxes and others do not", () => {
+    const inclusive = policy(19_000, 0, { inclusive: true });
+    assert.isNull(Tax.together([sharesOf(inclusive, 1190), sharesOf(policy(19_000, 0), 1000)]));
+    assert.isNotNull(Tax.together([sharesOf(inclusive, 1190)]));
+  });
+});
+
 describe("Tax, rounded for each line", () => {
   it("adds up what was rounded", () => {
     // 19 % of 0.13 are 2.47 cents, and of 0.39 they are 7.41.

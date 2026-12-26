@@ -39,7 +39,7 @@ import * as Renewals from "./Renewals.ts";
 import * as Services from "./Services.ts";
 import { colleague, seenBy } from "./Support.ts";
 
-const { projects, services, tickets } = tables;
+const { domainOffers, projects, services, tickets } = tables;
 
 /** Who gave something, and to whom, as the log has it. */
 interface Names {
@@ -106,7 +106,7 @@ const giveService = Effect.fnUntraced(function* (
 });
 
 /** A domain of the account, if it can go, and its unpaid renewals. */
-const leavingDomain = Effect.fnUntraced(function* (id: DomainId) {
+export const leavingDomain = Effect.fnUntraced(function* (id: DomainId) {
   const domain = yield* Domains.domainOf(id);
   if (!isLiveDomain(domain.status)) return yield* refuse("domain_not_in_state");
   const unpaid = yield* Domains.unpaidLines(id);
@@ -119,7 +119,10 @@ const giveDomain = Effect.fnUntraced(function* (
   { domain, lines }: Effect.Success<ReturnType<typeof leavingDomain>>,
   to: CustomerId,
 ) {
+  const writer = yield* Writer;
   const { id } = domain;
+  // Whom it was offered to before has nothing to accept any more.
+  yield* writer.delete(domainOffers).where(eq(domainOffers.domainId, id));
   yield* Domains.rebill(
     domain,
     Array.filter(lines, ({ domainId }) => domainId === id),

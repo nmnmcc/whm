@@ -37,6 +37,8 @@ export const registry = {
       billing: "Other billing contact",
     },
     others: "Other contacts",
+    /** Before the other domains that get the same contacts. */
+    also: "Also for",
     changes: { title: "Changes", field: "Field", before: "Before", after: "After" },
     /** What a registry may do before it takes somebody else. */
     effects: { consent: "Consent, if asked for", lock: "Transfer lock", lockedFor: "up to 60 days" },

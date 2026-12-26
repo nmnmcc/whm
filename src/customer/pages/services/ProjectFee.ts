@@ -3,8 +3,9 @@ import type { Html } from "effect/ui/html";
 
 import { worked } from "#components/Projects";
 import { Part } from "#components/Record";
-import { Facts } from "#components/Show";
+import { Day, Facts } from "#components/Show";
 import type { Wording } from "#components/Words";
+import type { CalendarDate } from "#domain/CalendarDate";
 import type { ProjectFee } from "#domain/Projects";
 import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
 
@@ -22,7 +23,13 @@ export const feeText = (
   return price === null ? own.ofLimit(money(billed), limit === null ? null : money(limit)) : money(price);
 };
 
-export const FeePart = <M>(h: Html.H<M>, texts: CustomerTexts, words: Wording, fee: ProjectFee) => {
+export const FeePart = <M>(
+  h: Html.H<M>,
+  texts: CustomerTexts,
+  words: Wording,
+  fee: ProjectFee,
+  invoicedOn: CalendarDate | null,
+) => {
   const { billed, currency, limit, minutes, price, rate } = fee;
   const { format } = words;
   const { projects: own } = texts;
@@ -40,6 +47,7 @@ export const FeePart = <M>(h: Html.H<M>, texts: CustomerTexts, words: Wording, f
       [shown.rate, rate === null ? null : shown.hourly(money(rate, null))],
       [shown.limit, limit === null ? null : money(limit, within)],
       [shown.billed, money(billed, minutes)],
+      [shown.nextInvoice, invoicedOn === null ? null : Day(h, words, invoicedOn)],
     ]),
   );
 };

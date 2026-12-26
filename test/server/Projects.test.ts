@@ -576,6 +576,21 @@ layer(World.layer, { buildPerTest: true })("Projects", (test) => {
     }),
   );
 
+  test.effect("tell their customer when what was billed comes with an invoice", () =>
+    Effect.gen(function* () {
+      yield* switchOn;
+      const ada = yield* addMember("Ada");
+      const { id: lena } = yield* World.addCustomer("Lena");
+      const id = yield* begin(ada, { customerId: lena });
+      const invoicedOn = Effect.map(ownView(lena, id), Struct.get("invoicedOn"));
+      yield* by(ada, (who) => Projects.setCosts(id, fixed(40_000, "next"), who));
+      // Nothing else is invoiced for the account, so nobody knows the day.
+      assert.isNull(yield* invoicedOn);
+      yield* World.running(lena, yield* World.addProduct({ prices: { monthly: 1000 } }));
+      assert.strictEqual(yield* invoicedOn, "2025-02-01");
+    }),
+  );
+
   test.effect("do not hide a task from the customer who has to confirm it", () =>
     Effect.gen(function* () {
       yield* switchOn;

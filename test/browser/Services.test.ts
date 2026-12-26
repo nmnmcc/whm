@@ -24,7 +24,7 @@ import {
   visitor,
   wide,
 } from "./person.ts";
-import { Office, serverOf } from "./walk.ts";
+import { newcomer, Office, serverOf } from "./walk.ts";
 
 const at = (page: string) => `${path}${page}`;
 const phone = { width: 390, height: 844 };
@@ -570,6 +570,36 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
       yield* asked(() => page.locator("body:not(:has(.loading)) .log").waitFor());
       assert.strictEqual(yield* asked(() => page.getByRole("button", { name: "Cancel order" }).count()), 0);
       assert.deepStrictEqual([...problems, ...(yield* obstacles(page)), ...(yield* cutOff(page))], []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("hand a domain over to somebody else, who reads before what it costs them", () =>
+    Effect.gen(function* () {
+      const domain = "schmidt-und-toechter.org";
+      const heir = yield* newcomer("Noor");
+      const { page, problems } = yield* arriving(lena);
+      yield* go(page, `/domains/${domain}/transfer`);
+      yield* asked(() => page.getByRole("textbox", { name: "E-mail address of the customer" }).fill(heir));
+      yield* press(page, "Hand over");
+      yield* asked(() => page.getByRole("button", { name: "Withdraw offer" }).waitFor());
+      yield* asked(() => page.locator("main").getByText(heir, { exact: true }).waitFor());
+      yield* looksRightOn(page, problems);
+
+      const { page: other, problems: others } = yield* arriving(heir);
+      yield* go(other, "/domains");
+      yield* follow(other, domain);
+      const inFront = other.getByRole("dialog");
+      yield* asked(() => inFront.getByText("Lena Schmidt", { exact: true }).waitFor());
+      yield* asked(() => inFront.getByText("Billed from").waitFor());
+      yield* looksRightOn(other, others);
+      yield* press(other, "Take over");
+      yield* asked(() => other.waitForURL(`**/domains/${domain}`));
+      yield* asked(() => other.locator("main h1").getByText(domain).waitFor());
+
+      yield* go(page, "/domains");
+      yield* asked(() => page.locator("main .list").getByText("toechter.de").first().waitFor());
+      assert.strictEqual(yield* asked(() => page.locator("main .list").getByText(domain).count()), 0);
+      assert.deepStrictEqual([...problems, ...others], []);
     }).pipe(Effect.scoped),
   );
 });

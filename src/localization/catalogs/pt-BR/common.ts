@@ -313,6 +313,7 @@ export const common: Common = {
     price: "Preço",
     start: "Início",
     billed: "Cobrado",
+    nextInvoice: "Próxima fatura",
     progress: (done: string, tasks: Count): string =>
       plural(tasks, {
         one: `${done} de ${tasks.text} tarefa concluída`,

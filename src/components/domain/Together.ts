@@ -4,23 +4,18 @@ import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Delegation, DomainEntry, DomainOutcome, type DomainsChange, ManyDomains } from "#domain/Domains";
-import { Refused } from "#domain/Errors";
 import { Registrant } from "#domain/Registrant";
-import { refusalText } from "#localization/Refusals";
 
 import * as Action from "../Action.ts";
 import * as Fields from "../Fields.ts";
 import * as Form from "../Form.ts";
 import { Loaded } from "../Loaded.ts";
 import { RegistrantFields } from "../Registrant.ts";
-import { asked, told } from "../RegistrarClient.ts";
+import { asked } from "../RegistrarClient.ts";
 import { Unfold } from "../Unfold.ts";
 import { Words } from "../Words.ts";
+import { ChangeMany, Outcomes } from "./Outcomes.ts";
 
-class ChangeMany extends UiHttpApi.CommandService<ChangeMany>()("registrar/ChangeMany", {
-  ...told,
-  endpoint: "changeMany",
-}) {}
 class GetContacts extends UiHttpApi.QueryService<GetContacts>()("registrar/GetFirstContacts", {
   ...asked,
   endpoint: "contacts",
@@ -109,9 +104,6 @@ export const Together = Html.component({
           props: { subject: { ids, change }, label, ...(doubt === undefined ? {} : { doubt }) },
           onEmit: { Done: finished },
         });
-      const refused = Array.flatMap(outcomes ?? [], ({ id, name, refused: why }) =>
-        why === null ? [] : [{ id, name, why: refusalText(new Refused(why), words.messages) }],
-      );
 
       return h.section.class("stack").children(
         h.h2(own.title),
@@ -160,25 +152,7 @@ export const Together = Html.component({
               }),
             ),
           ),
-        h.div
-          .attr("role", "status")
-          .children(
-            outcomes !== null &&
-              h.div
-                .class("stack")
-                .children(
-                  h.p(own.done(format.number(outcomes.length - refused.length))),
-                  refused.length > 0 &&
-                    h.div(
-                      h.p(own.notDone),
-                      h.ul(
-                        ...Array.map(refused, ({ id, name, why }) =>
-                          h.li.key(id).children(own.because(format.host(name), why)),
-                        ),
-                      ),
-                    ),
-                ),
-          ),
+        h.div.attr("role", "status").children(outcomes !== null && Outcomes(h, words, outcomes)),
       );
     },
   })

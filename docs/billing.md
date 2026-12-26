@@ -767,7 +767,8 @@ the provider otherwise.
 Customers with more than one unpaid invoice pay all of them with one click, on their first page or above their invoices, or
 tick in the list which. They pay the sum with one payment, in any way that you offer. Each invoice stays as it is and gets its part. Nothing new is owed:
 what brings the invoices together has no number, and neither lists nor reports know it. If one of them is paid in
-another way meanwhile, only the rest is asked for, and what arrives too much becomes credit.
+another way meanwhile, only the rest is asked for, and what arrives too much becomes credit. The page shows the net sum and
+each tax of all of them, as long as nothing of any was paid or corrected.
 
 Staff can ask for it as well. **One payment with others** on the page of an invoice makes a [link](#when-somebody-else-pays)
 that is good for 14 days, and asks the customer by mail to pay if you want. You can switch this off for customers under
@@ -2021,6 +2022,31 @@ The record of a service or domain that has ended stays, so that everybody can lo
 with **Delete record**, unless an invoice that is open or paid names it. The add-ons of a service go with it.
 
 ## Another customer takes over
+
+### A domain that a customer hands over
+
+Customers hand a domain over by themselves under **Transfer** on its page: they enter an e-mail address below **Hand over**.
+Whoever reads the mails there gets one, with the domain, who hands it over, and until when it can be accepted: 14 days. The
+customer sees that the offer is open, can withdraw it, and offers the domain to somebody else by offering it anew.
+
+Whoever signs in with that address finds the domain above their own ones in **Domains**. It says who offers it, until when it
+is registered, what the next renewal costs them, taxes included, from which day on they pay for it, and whether it is renewed by
+itself. With **Take over** it goes at once into the account that they have open, for which they need the permission to order.
+If the price has changed since the page was opened, nothing happens, and they read the new one first. With **Decline** it
+stays, and its customer gets a mail.
+
+- It is the same as when staff move it: the renewals that are unpaid go along, the price is the one that was agreed with the
+  discount of the group of whoever pays now, and records, forwards and extras stay as they are.
+- The registrar learns nothing. Whoever takes it over sees the contacts of the domain and changes them under **Contacts**.
+- Whoever has no account yet makes one with that address. The customer is not told whether there is one, and once the domain is
+  taken over they get a mail that does not name the account to which it went.
+- Both accounts must have the same currency, and nothing about the domain but renewals may be unpaid.
+- It takes the permission to give domains away, a [confirmed address](security.md#whose-an-address-is), and that somebody
+  [shows once more who they are](security.md#before-what-weighs-much). Staff who
+  [act for a customer](security.md#staff-in-the-account-of-a-customer) neither offer nor take over a domain there.
+- Within a day an address gets ten such mails at most, and an account can send 20 an hour.
+
+### What staff move
 
 Staff can give services and domains to another customer with **Move to another customer** on the page of any of them, for
 example when a company is sold. The form lists what has the same domain, and the tickets about it. All that is ticked goes
