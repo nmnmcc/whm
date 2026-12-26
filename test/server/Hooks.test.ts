@@ -284,6 +284,21 @@ layer(World.layer, { buildPerTest: true })("Hooks", (test) => {
     }),
   );
 
+  test.effect("show beforehand no mail to whoever may not read it", () =>
+    Effect.gen(function* () {
+      yield* Desk.addAdmin("Root");
+      const { id } = yield* World.addCustomer();
+      const sent = (purpose: "Customer" | "Invoice", subject: string) =>
+        operation(audit({ _tag: "MessageSent", subject, purpose, customers: 1 }, id));
+      yield* sent("Customer", "Your contract");
+      yield* sent("Invoice", "Invoice INV-7 is overdue");
+      const support = yield* Desk.addColleague("Sam", ["settings", "customers"]);
+      const shown = yield* preview("MessageSent").pipe(Desk.asAdmin(support));
+      assert(shown !== null);
+      assert.include(shown.title, "Your contract");
+    }),
+  );
+
   test.effect("are copied without telling anything themselves", () =>
     Effect.gen(function* () {
       const { id } = yield* addHook();

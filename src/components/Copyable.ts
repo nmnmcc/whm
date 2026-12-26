@@ -4,7 +4,7 @@ import { Command, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { ToastProvider } from "effect/ui/kit";
 
-import { Button, IconButton } from "./Button.ts";
+import { Button, IconButton, Look } from "./Button.ts";
 import { Breaking } from "./Show.ts";
 import { told } from "./Toasts.ts";
 import { Words } from "./Words.ts";
@@ -27,6 +27,7 @@ export const Copyable = Html.component({
     copied: Schema.optionalKey(Schema.String),
     /** What the button says, in the place of the text that is too long to be read. */
     label: Schema.optionalKey(Schema.String),
+    look: Schema.optionalKey(Look),
     /** Whether it is a name or an address, which is cut where it finds no room. All others are read to their end. */
     isName: Schema.optionalKey(Schema.Boolean),
     /** Whether there is only the button, beside what says by itself what is copied. */
@@ -46,7 +47,7 @@ export const Copyable = Html.component({
   },
   view: (h, { outcome }) => {
     const { copy, notCopied } = h.reads.words.messages.common;
-    const { href, isAlone = false, isName = false, label, text } = h.props;
+    const { href, isAlone = false, isName = false, label, look = "side", text } = h.props;
     const shown = isName ? Breaking(h, text) : h.span(text);
     const icon = outcome === "copied" ? "check" : "copy";
     const onPress = Message.Pressed();
@@ -54,7 +55,9 @@ export const Copyable = Html.component({
       .class("copyable")
       .children(
         label === undefined && !isAlone && (href === undefined ? shown : h.a.attr("href", href).children(shown)),
-        label === undefined ? IconButton(h, { icon, label: copy, onPress }) : Button(h, { label, icon, onPress }),
+        label === undefined
+          ? IconButton(h, { icon, label: copy, onPress })
+          : Button(h, { label, look, ...(look === "text" ? {} : { icon }), onPress }),
         outcome === "notCopied" && h.span.class("faint small").attr("role", "status").children(notCopied),
       );
   },

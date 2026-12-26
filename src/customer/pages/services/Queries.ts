@@ -1,4 +1,5 @@
 /** What the pages about a service ask for. */
+import { AsyncResult } from "effect/reactivity";
 import { Query, UiHttpApi } from "effect/ui";
 
 import { known } from "#components/Everything";
@@ -24,6 +25,20 @@ export class GetMetering extends UiHttpApi.QueryService<GetMetering>()("customer
   ...queries,
   group: "services",
   endpoint: "metering",
+}) {}
+
+/** What is ordered at the backups makes them old. As long as something goes on there, they are asked for again and again. */
+export const SiteBackupsTag = Query.Tag("siteBackups");
+export class GetBackups extends UiHttpApi.QueryService<GetBackups>()("customer/GetBackups", {
+  ...outside,
+  group: "services",
+  endpoint: "backups",
+  staleTime: "5 minutes",
+  tags: [...known.tags, SiteBackupsTag],
+  refetchInterval: (result) =>
+    AsyncResult.isSuccess(result) && result.value.run !== null && result.value.run.endedAt === null
+      ? "15 seconds"
+      : undefined,
 }) {}
 
 /** What a change of the mail makes old. The rest of the panel stays as it is, as each part of it asks the panel again. */

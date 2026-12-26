@@ -18,8 +18,9 @@ import * as Mails from "#server/Mails";
 import { inquiry, known, operation } from "#server/Operation";
 import * as Projects from "#server/Projects";
 import * as Templates from "#server/Templates";
+import * as Timeline from "#server/Timeline";
 
-import { addAdmin, addContact, addDepartment, answerOf, asAdmin, open, upload } from "../support/desk.ts";
+import { addAdmin, addClerk, addContact, addDepartment, answerOf, asAdmin, open, upload } from "../support/desk.ts";
 import * as Post from "../support/mail.ts";
 import { blank } from "../support/projects.ts";
 import * as World from "../support/world.ts";
@@ -113,6 +114,27 @@ layer(Post.layer, { buildPerTest: true })("Mails that staff write", (test) => {
       assert.deepStrictEqual(yield* sent(about(id, [{ _tag: "Owner" }, { _tag: "Contact", id: lou.id }], [], true)), [
         [owner],
       ]);
+    }),
+  );
+
+  test.effect("stand in the history of a record only for whoever may read them", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer("Ada");
+      const { invoice } = yield* World.order(id, {
+        products: [World.cartProduct(yield* World.addProduct({ prices: { monthly: 1000 } }))],
+      });
+      yield* sent(about(id));
+      yield* sent({ ...about(id), audience: { _tag: "Invoice", id: invoice.id } });
+      yield* addAdmin("Grete");
+      const support = yield* addClerk("Sam", ["customers"]);
+      const seller = yield* addClerk("Bea", ["customers", "billing"]);
+      const mails = Effect.map(
+        inquiry(Timeline.of("Customer", id, {})),
+        ({ entries }) =>
+          Array.filter(entries, (entry) => entry._tag === "Activity" && entry.activity._tag === "MessageSent").length,
+      );
+      assert.strictEqual(yield* mails.pipe(asAdmin(support)), 1);
+      assert.strictEqual(yield* mails.pipe(asAdmin(seller)), 2);
     }),
   );
 

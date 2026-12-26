@@ -19,8 +19,8 @@ import { at, firstOf, walk } from "../walk.ts";
 const parts = {
   customers: ["customers", "services", "orders"],
   money: ["billing", "catalog", "reports"],
-  work: ["any", "self", "support", "projects"],
-  content: ["content", "logs"],
+  desk: ["support", "projects"],
+  work: ["any", "self", "content", "logs"],
   setup: ["settings", "admins", "all"],
 } as const;
 

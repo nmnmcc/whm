@@ -538,6 +538,14 @@ export const mail: Messages["mail"] = {
         "您可以在此管理域名：\n{{link}}",
       ),
     },
+    DomainFree: {
+      subject: "域名 {{domain}} 可以注册了",
+      body: letter(
+        "您关注的域名 {{domain}} 当时已被注册，现在可以注册了。先下单者先得。",
+        "您可以在此注册：\n{{link}}",
+        "此域名只通知这一次。如果被他人抢先注册，您可以重新开启通知。",
+      ),
+    },
     DomainExpiring: {
       subject: "域名 {{domain}} 将于 {{expiresOn}} 到期",
       body: letter(
@@ -982,6 +990,7 @@ export const mail: Messages["mail"] = {
     see_differences: "查看差异",
     see_dispute: "打开争议",
     see_domain: "查看域名",
+    order_domain: "注册域名",
     see_failures: "查看失败的任务",
     see_invoice: "查看账单",
     see_credit: "查看余额",

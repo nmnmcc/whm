@@ -215,10 +215,49 @@ const partsOf = (address: string) => ({
   domain: String.replace(/^.*@/, "")(address),
 });
 
+/** How far the clock of a server may be behind, in milliseconds. */
+const behind = 120_000;
+
 const Session = Schema.Struct({
   data: Schema.Struct({
     url: Schema.URLFromString.check(
       Schema.makeFilter(({ protocol }) => protocol === "https:" || protocol === "http:", { expected: "a web address" }),
+    ),
+  }),
+});
+
+/** The days of which there are backups on the server, by account. WHM writes some of them with a time, which is none. */
+const Sets = Schema.Struct({
+  data: Schema.Struct({
+    backup_set: Schema.Array(Schema.Struct({ user: Schema.String, backup_date: Schema.Array(Schema.String) })),
+  }),
+});
+const dayOf = (text: string) => Panel.dayIn(String.slice(0, 10)(text));
+
+/** An account that goes back to a day. What a script on the server has brought back names neither. */
+const Waiting = Schema.Struct({ user: Schema.optional(Schema.String), restore_point: Schema.optional(Schema.String) });
+const isTask =
+  (username: string, day: string) =>
+  ({ restore_point, user }: typeof Waiting.Type) =>
+    user === username && restore_point !== undefined && dayOf(restore_point) === day;
+const Queue = Schema.Struct({
+  data: Schema.Struct({
+    pending: Schema.Array(Waiting),
+    active: Schema.Array(Waiting),
+  }),
+});
+/** WHM writes when it was finished in seconds since 1970. */
+const Finished = Schema.Struct({
+  data: Schema.Struct({
+    restore_job: Schema.Array(
+      Schema.Struct({
+        restore_job: Waiting,
+        status_info: Schema.Struct({
+          finished: Schema.FiniteFromString,
+          /** 1 if it was done, 2 if so with warnings, and 0 if it failed. */
+          result: Schema.Int,
+        }),
+      }),
     ),
   }),
 });
@@ -328,7 +367,13 @@ const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
     }
   });
 
-  return { run, ask, change, earlier, find, limit };
+  /** Whether an account waits to go back to a day, or does so now. */
+  const isWaiting = (username: string, day: string) =>
+    Effect.map(ask("restore_queue_state", {}, Queue), ({ data }) =>
+      Array.some([...data.active, ...data.pending], isTask(username, day)),
+    );
+
+  return { run, ask, change, earlier, find, isWaiting, limit };
 };
 
 export const cpanel = Panel.make({
@@ -407,7 +452,7 @@ export const cpanel = Panel.make({
         }),
       ),
     open: (server, settings) => {
-      const { ask, change, earlier, find, limit, run } = connect(http, server);
+      const { ask, change, earlier, find, isWaiting, limit, run } = connect(http, server);
       const packageOf = ({ options }: Panel.Account): string => options["package"] || settings.package;
       const oversold = settings.oversell ? 1 : 0;
       // What a reseller may have in all, set again at every change as the product may have new limits.
@@ -583,6 +628,54 @@ export const cpanel = Panel.make({
               trafficLimit: null,
             };
           }),
+        // Only the server makes them, on the days that the operator has set up in WHM.
+        backups: {
+          // The mail of an account is among its files.
+          always: ["files", "mail"],
+          all: ({ username }) =>
+            Effect.map(ask("backup_set_list", {}, Sets), ({ data }) => {
+              const dates = Array.flatMap(data.backup_set, (set) => (set.user === username ? set.backup_date : []));
+              return {
+                backups: Array.map(
+                  Array.filter(Array.map(dates, dayOf), Predicate.isNotNull),
+                  (day): Panel.SiteBackup => ({
+                    id: day,
+                    madeAt: day,
+                    parts: ["files", "databases", "mail"],
+                    megabytes: null,
+                  }),
+                ),
+                most: null,
+              };
+            }),
+          restore: Effect.fn("CPanel.restore")(function* ({ username }, day, parts) {
+            // What is asked for again after an answer was lost is not put into the queue twice.
+            if (!(yield* isWaiting(username, day))) {
+              yield* run("restore_queue_add_task", {
+                user: username,
+                restore_point: day,
+                mysql: Array.contains(parts, "databases") ? 1 : 0,
+                mail_config: 1,
+                subdomains: 1,
+                give_ip: settings.dedicatedIp ? 1 : 0,
+              });
+            }
+            yield* run("restore_queue_activate", {});
+          }),
+          restored: Effect.fn("CPanel.restored")(function* ({ username }, day, since) {
+            if (yield* isWaiting(username, day)) return "running";
+            const { data: finished } = yield* ask("restore_queue_list_completed", {}, Finished);
+            return Option.match(
+              Array.findFirst(
+                finished.restore_job,
+                ({ restore_job, status_info }) =>
+                  isTask(username, day)(restore_job) &&
+                  status_info.finished * 1000 >= DateTime.toEpochMillis(since) - behind,
+              ),
+              { onNone: () => "running", onSome: ({ status_info }) => (status_info.result === 0 ? "failed" : "done") },
+            );
+          }),
+        },
         links: Effect.fn("CPanel.links")(function* ({ id, username }, links) {
           const { data } = yield* ask("list_integration_links", { user: username }, Links);
           const wanted = Array.map(links, ({ name }) => `${ours}${name}`);

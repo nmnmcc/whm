@@ -113,6 +113,7 @@ const places: Readonly<Record<Task, Place | null>> = {
   mailbox: null,
   file: null,
   look: null,
+  watchedNames: null,
   daily: null,
   publish: null,
   handOver: null,

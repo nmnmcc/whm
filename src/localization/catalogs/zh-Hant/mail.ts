@@ -538,6 +538,14 @@ export const mail: Messages["mail"] = {
         "您可以在此管理網域：\n{{link}}",
       ),
     },
+    DomainFree: {
+      subject: "網域 {{domain}} 可以註冊了",
+      body: letter(
+        "您關注的網域 {{domain}} 當時已被註冊，現在可以註冊了。先下單者先得。",
+        "您可以在此註冊：\n{{link}}",
+        "此網域只通知這一次。如果被他人搶先註冊，您可以重新開啟通知。",
+      ),
+    },
     DomainExpiring: {
       subject: "網域 {{domain}} 將於 {{expiresOn}} 到期",
       body: letter(
@@ -982,6 +990,7 @@ export const mail: Messages["mail"] = {
     see_differences: "查看差異",
     see_dispute: "開啟爭議",
     see_domain: "查看網域",
+    order_domain: "註冊網域",
     see_failures: "查看失敗的工作",
     see_invoice: "查看帳單",
     see_credit: "查看餘額",

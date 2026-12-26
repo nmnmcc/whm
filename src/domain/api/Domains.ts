@@ -18,6 +18,7 @@ import { Page } from "../Page.ts";
 import { InvoiceName } from "../Reference.ts";
 import { HostName } from "../Text.ts";
 import { DomainExtra } from "../Vocabulary.ts";
+import { WatchedName } from "../Whois.ts";
 import { AreaOfCustomer, Confirmed, CustomerAccess, NeedsOfCustomer, WithinWebsite } from "./Access.ts";
 import { lookOfDomain } from "./Hosted.ts";
 import {
@@ -58,6 +59,27 @@ export class DomainsApi extends HttpApiGroup.make("domains")
       success: Page(Renewable),
       error,
     }).annotate(NeedsOfCustomer, "orders"),
+    /**
+     * The names that somebody else has, and of which the account hears once they are free. The registry is asked for each
+     * once a day.
+     */
+    HttpApiEndpoint.get("watched", "/domains/watched", { success: Schema.Array(WatchedName), error }).annotate(
+      NeedsOfCustomer,
+      "orders",
+    ),
+    /**
+     * Has a mail sent on the first day on which a name is free, and after that the name is not watched any more. There
+     * can be 50 of them for an account, with extensions that are on sale.
+     */
+    HttpApiEndpoint.put("watch", "/domains/watched/:name", { params: { name: HostName }, error }).annotate(
+      NeedsOfCustomer,
+      "orders",
+    ),
+    /** Leaves a name alone again that was watched. */
+    HttpApiEndpoint.delete("forget", "/domains/watched/:name", { params: { name: HostName }, error }).annotate(
+      NeedsOfCustomer,
+      "orders",
+    ),
     lookOfDomain,
     ...registrarViews,
     setAutoRenew.annotate(NeedsOfCustomer, "domains.change"),
