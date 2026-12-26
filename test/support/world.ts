@@ -65,6 +65,7 @@ import {
 } from "#domain/Ids";
 import { type Job, taskOf } from "#domain/Job";
 import type { Language } from "#domain/Language";
+import type { MachineState } from "#domain/Machines";
 import type { Message } from "#domain/Message";
 import type { UsagePrices } from "#domain/Metering";
 import { type GatewayName, type MachineAction, notificationsPath } from "#domain/Modules";
@@ -110,6 +111,7 @@ import * as Installations from "#server/Installations";
 import { Jobs, make as makeJobs } from "#server/Jobs";
 import * as JobStore from "#server/JobStore";
 import * as Ledger from "#server/Ledger";
+import * as Machines from "#server/Machines";
 import { Mailboxes } from "#server/mail/Mailboxes";
 import { type Letter, Mailer, type Route } from "#server/mail/Mailer";
 import * as Modules from "#server/Modules";
@@ -196,6 +198,8 @@ export interface PanelAccount {
   readonly links: ReadonlyArray<Panel.Link>;
   /** What a panel of machines says of its use, or why it says nothing. */
   readonly usage?: Usage | ModuleError;
+  /** The same of what it does at the moment. */
+  readonly machine?: MachineState | ModuleError;
 }
 
 interface Waiting {
@@ -464,42 +468,84 @@ const actingAt = (outside: Outer) => {
     start: acting("start"),
     shutdown: acting("shutdown"),
     reboot: acting("reboot"),
-    reinstall: acting("reinstall"),
+    // It is made anew with what it has now, and forgets the rest.
+    reinstall: (account: Panel.Account) =>
+      changeAccount(outside, "reinstall", account, { options: account.options, sshKey: account.sshKey }),
   };
+};
+
+/** What the panel of a machine says of it, or else the usual. */
+const telling =
+  <A>(outside: Outer, saidBy: (account: PanelAccount) => A | ModuleError | undefined, usual: A) =>
+  ({ username }: Panel.Held): Effect.Effect<A, ModuleError> =>
+    Effect.gen(function* () {
+      yield* answering(outside);
+      const account = HashMap.get(yield* Ref.get(outside.accounts), username);
+      const said = Option.getOrUndefined(Option.map(account, saidBy));
+      return Schema.is(ModuleError)(said) ? yield* said : (said ?? usual);
+    });
+
+/** A machine that runs and has little to do. */
+export const idle: MachineState = {
+  isRunning: true,
+  cores: 2,
+  load: 0.034,
+  memoryMegabytes: 410,
+  memoryLimit: 2048,
+  diskMegabytes: 1536,
+  diskLimit: 20_480,
+  addresses: [
+    { address: "203.0.113.24", reverse: null },
+    { address: "2001:db8::24", reverse: null },
+  ],
 };
 
 /** Virtual machines, which can also be started, shut down, restarted and reinstalled. */
 const machines = (outside: Outer): Panel.PanelDriver => ({
   test: () => called(outside, "test"),
-  open: (_, settings) =>
-    Effect.succeed({
-      ...played(outside, settingIn(settings, "guest")),
-      usage: ({ username }) =>
-        Effect.gen(function* () {
-          yield* answering(outside);
-          const { usage } = Option.getOrElse(HashMap.get(yield* Ref.get(outside.accounts), username), () => ({
-            usage: undefined,
-          }));
-          if (Schema.is(ModuleError)(usage)) return yield* usage;
-          return usage ?? { diskMegabytes: 1536.4, diskLimit: 20_480, trafficMegabytes: null, trafficLimit: null };
-        }),
+  open: (_, settings) => {
+    const { create, ...others } = played(outside, settingIn(settings, "guest"));
+    return Effect.succeed({
+      ...others,
+      // An address in the network of the operator, which is nothing for customers.
+      create: (account) => Effect.map(create(account), (created) => ({ ...created, ip: "10.0.0.5" })),
+      usage: telling<Usage>(outside, ({ usage }) => usage, {
+        diskMegabytes: 1536.4,
+        diskLimit: 20_480,
+        trafficMegabytes: null,
+        trafficLimit: null,
+      }),
+      machine: (account) =>
+        Effect.andThen(
+          asked(outside, `machine ${account.domain}`),
+          telling(outside, ({ machine }) => machine, idle)(account),
+        ),
       act: actingAt(outside),
-    }),
+    });
+  },
 });
 
 /** Machines in a cloud that chooses their passwords itself. */
 const cloud = (outside: Outer): Panel.PanelDriver => ({
   test: () => called(outside, "test"),
-  open: (_, settings) =>
-    Effect.succeed({
-      ...Struct.omit(played(outside, settingIn(settings, "serverType")), ["setPassword", "mail"]),
+  open: (_, settings) => {
+    const { create, ...others } = Struct.omit(played(outside, settingIn(settings, "serverType")), [
+      "setPassword",
+      "mail",
+    ]);
+    return Effect.succeed({
+      ...others,
+      create: (account) => Effect.map(create(account), (created) => ({ ...created, ip: "203.0.113.24" })),
       newPassword: (account) =>
         Effect.as(
           changeAccount(outside, "new password", account, { password: chosenElsewhere }),
           Redacted.make(chosenElsewhere),
         ),
       act: actingAt(outside),
-    }),
+      machine: telling(outside, ({ machine }) => machine, idle),
+      nameAddress: ({ domain }, address, name) => called(outside, `name ${domain} ${address} ${name}`),
+    });
+  },
 });
 
 /** The password that the cloud chooses. */
@@ -1113,7 +1159,7 @@ const leaks = Layer.unwrap(
 /** Hashes that are cheap to make. */
 const passwords = Passwords.layerOf(Kdf.argon2id({ memory: 64, passes: 1, parallelism: 1 }));
 
-export const layer = Layer.effectDiscard(furnish).pipe(
+export const layer = Layer.merge(Layer.effectDiscard(furnish), Machines.Known.layer).pipe(
   Layer.provideMerge(
     Layer.mergeAll(
       Fulfilment.layer,
@@ -1661,6 +1707,20 @@ export const tellUse = Effect.fn("World.tellUse")(function* (id: ServiceId, usag
   yield* Ref.update(
     accounts,
     HashMap.modify(username, (account) => ({ ...account, usage: told })),
+  );
+});
+
+/** Has the panel of a machine say what it does, or why it does not say it. */
+export const tellState = Effect.fn("World.tellState")(function* (
+  id: ServiceId,
+  state: Partial<MachineState> | ModuleError,
+) {
+  const { accounts } = yield* Outside;
+  const { username } = yield* serviceNow(id);
+  const machine = Schema.is(ModuleError)(state) ? state : { ...idle, ...state };
+  yield* Ref.update(
+    accounts,
+    HashMap.modify(username, (account) => ({ ...account, machine })),
   );
 });
 

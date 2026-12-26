@@ -35,7 +35,8 @@ const Asked = Html.component({
     const { route, service } = h.props;
     const props = { service };
     if (route._tag === "Service" || route._tag === "Site") {
-      return service.status === "pending" ? Setup(h, { props }) : Summary(h, { props });
+      const deeds = route._tag === "Service" ? route.search : {};
+      return service.status === "pending" ? Setup(h, { props }) : Summary(h, { props: { service, deeds } });
     }
     const { params, search } = route;
     // Whoever comes to a page that says nothing about this service learns that there is none.

@@ -92,6 +92,7 @@ import * as Metering from "../Metering.ts";
 import * as Modules from "../Modules.ts";
 import { asked, Office, ofAccount } from "../Operation.ts";
 import * as OwnInvoices from "../OwnInvoices.ts";
+import { wayIn } from "../PanelChoices.ts";
 import * as Payables from "../Payables.ts";
 import * as Payments from "../Payments.ts";
 import { agreedFor, withPlanned } from "../PlannedPrices.ts";
@@ -513,7 +514,7 @@ const aboutAccess = (...statuses: ReadonlyArray<ServiceStatus>) =>
       { _tag: "Service", serviceId: id, productId: service.productId },
       "customer",
     );
-    const { server } = service;
+    const server = yield* wayIn(service);
     const price = yield* priceOf(service);
     const renewsOn = Services.nextPayment(service);
     const facts = (wording: Wording, { getsIn }: Reader) => ({

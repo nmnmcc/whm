@@ -344,6 +344,8 @@ export const Activity = Schema.TaggedUnion({
   SiteRestoreFailed: { ...Service, madeAt: BackupTime },
   /** Something else becomes of mail to an address of the domain of a service that nobody has. */
   UnmatchedMailChanged: Service,
+  /** An address of a machine leads back to another name. Without one, it is the name that it had at first. */
+  AddressNamed: { ...Service, address: Text, name: Schema.NullOr(Text) },
   CancellationRequested: { ...Service, endsOn: CalendarDate },
   CancellationDismissed: Service,
   /** Without a limit it was lifted. */

@@ -8,6 +8,7 @@ import type { DateTime, Effect, Option, Redacted, Schema } from "effect";
 import type { PanelAccount } from "#domain/Comparison";
 import type { ServiceId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
+import type { MachineState } from "#domain/Machines";
 import type { MachineAction, PanelAccess, Shortcut } from "#domain/Modules";
 import type { PanelPackage } from "#domain/Packages";
 import type { Fingerprint } from "#domain/Servers";
@@ -110,6 +111,8 @@ export interface Link {
 export interface Created {
   /** The name under which the account can be used, if the panel wanted another one. */
   readonly username: string;
+  /** The address that the account got for itself, as far as the panel tells it by then. */
+  readonly ip?: string;
   readonly data: Readonly<Record<string, string>>;
 }
 
@@ -200,6 +203,10 @@ export interface Panel {
    * anew, and never what came since the last call.
    */
   readonly usage?: (account: Held) => Effect.Effect<Usage, ModuleError>;
+  /** What the machine of the account does now. This is asked every minute for as long as somebody looks at it. */
+  readonly machine?: (account: Held) => Effect.Effect<MachineState, ModuleError>;
+  /** Has an address of a machine lead back to a name, or without one to that which it had at first. */
+  readonly nameAddress?: (account: Held, address: string, name: HostName | null) => Effect.Effect<void, ModuleError>;
   /** A link that signs the customer in, once. */
   readonly login?: (account: Held, to: Shortcut | null) => Effect.Effect<URL, ModuleError>;
   /** What can be done to a machine, as the description of its panel says. */
@@ -249,6 +256,8 @@ export interface Nature {
   readonly languages: ReadonlyArray<Language>;
   /** What options of a product may set: settings, which they override, limits, and add-on plans. */
   readonly options: ReadonlyArray<string>;
+  /** The settings that say which operating system a machine gets. */
+  readonly systems: ReadonlyArray<string>;
   /** What staff, and customers where the operator allows it, can do to a machine. */
   readonly actions: ReadonlyArray<MachineAction>;
   /** The parts of the panel that a customer can be signed in to directly. */

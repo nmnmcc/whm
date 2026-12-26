@@ -127,6 +127,7 @@
   grid-auto-flow: column;
   gap: var(--gap-l);
   color: var(--dim);
+  hyphens: auto;
 
   & > * {
     padding-block-start: 0.5rem;
@@ -141,6 +142,7 @@
   }
   @media (width < 600px) {
     gap: var(--gap-s);
+    font: 400 var(--size-14) var(--face);
   }
 }
 /* How far one gets: a square for each step there is. */

@@ -13,15 +13,19 @@ import { InvoiceBadge, ServiceBadge } from "#components/Status";
 import { Words } from "#components/Words";
 import { isPaying } from "#domain/Hold";
 import { OwnServiceView } from "#domain/Services";
+import { moduleName } from "#localization/Cells";
 
 import { History } from "../../History.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { GetInvoice } from "../billing/OwnInvoice.ts";
 import { payLink } from "../billing/PayLink.ts";
+import { GetTransfer, Payee, Remarks } from "../billing/Transferring.ts";
 import { CancelButton, GetOrder } from "../orders/GetOrder.ts";
 import { Progress, stageOf } from "../orders/Progress.ts";
 import { Prices } from "../products/Cells.ts";
+import { FindDirections } from "../store/Queries.ts";
 import { planOf, titleOf } from "./Frame.ts";
 import { rightsOf } from "./Rights.ts";
 
@@ -39,6 +43,27 @@ export const Setup = Html.component({
           ? { params: { id: service.order.id } }
           : undefined,
     },
+    invoice: {
+      query: GetInvoice,
+      args: ({ props: { service } }) =>
+        service.owed?.hold === "Transfer" ? { params: { id: service.owed.id } } : undefined,
+    },
+    transfer: {
+      query: GetTransfer,
+      args: ({ queries: { invoice } }) => {
+        const found = Option.getOrNull(AsyncResult.value(invoice));
+        const gateway = found?.awaited?.gateway ?? null;
+        return found === null || gateway === null ? undefined : { params: { id: found.id, gateway } };
+      },
+    },
+    directions: {
+      query: FindDirections,
+      // A domain that is registered here is led by who sets up the website.
+      args: ({ props: { service } }) =>
+        service.isWebsite && service.registration === null && service.domain !== null && service.productId !== null
+          ? { params: { id: service.productId }, query: { name: service.domain } }
+          : undefined,
+    },
   },
 })
   .make({
@@ -53,6 +78,7 @@ export const Setup = Html.component({
       const { domain, id, owed, server } = service;
       const { may } = rightsOf(visit, service);
       const order = Option.getOrNull(AsyncResult.value(h.queries.order));
+      const transfer = Option.getOrNull(AsyncResult.value(h.queries.transfer));
       const title = titleOf(words, service);
 
       const invoice = order?.invoice ?? null;
@@ -114,17 +140,22 @@ export const Setup = Html.component({
                         .children(invoice.number)
                     : invoice.number,
               ],
+              [document.method, transfer === null ? null : moduleName(transfer.way.gateway, words.naming)],
               [document.dueOn, owed === null ? null : Day(h, words, owed.dueOn)],
               [own.toPay, owed === null ? null : format.money(owed.balance)],
-              [list.price, Prices(h, words, texts, service)],
+              [list.price, owed === null ? Prices(h, words, texts, service) : null],
             ]),
             Progress(h, words, texts, {
               order,
               operator: visit.site.companyName,
               last: setup.step,
               what: setup.create(planOf(words, service)),
+              directions: Option.getOrElse(AsyncResult.value(h.queries.directions), () => []),
             }),
+            transfer !== null && Remarks(h, words, transfer),
             h.div.class("columns columns-l").children(
+              transfer !== null &&
+                Part(h, { title: moduleName(transfer.way.gateway, words.naming) }, Payee(h, words, texts, transfer)),
               server !== null &&
                 Array.isReadonlyArrayNonEmpty(server.nameservers) &&
                 Part(h, { title: own.nameservers }, Hosts(h, words, server.nameservers)),
@@ -135,4 +166,4 @@ export const Setup = Html.component({
       });
     },
   })
-  .pipe(Component.provide(GetOrder.layer));
+  .pipe(Component.provide([GetOrder.layer, GetInvoice.layer, GetTransfer.layer, FindDirections.layer]));

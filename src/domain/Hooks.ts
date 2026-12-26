@@ -162,6 +162,7 @@ export const needsOfEvent = {
   SiteRestored: "services",
   SiteRestoreFailed: "services",
   UnmatchedMailChanged: "services",
+  AddressNamed: "services",
   ServiceEdited: "services",
   ServiceEntered: "services",
   ServiceHandedOver: "services",

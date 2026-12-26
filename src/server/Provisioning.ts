@@ -11,6 +11,7 @@ import { and, asc, count, eq, inArray } from "drizzle-orm";
 import {
   Array,
   Effect,
+  Function,
   HashSet,
   Number,
   Option,
@@ -28,6 +29,7 @@ import { HandAction, type ServiceAction } from "#domain/Activity";
 import { NotFound } from "#domain/Errors";
 import { waitsUntil } from "#domain/Hold";
 import type { CustomerId, ServerId, ServiceId } from "#domain/Ids";
+import type { ReverseName } from "#domain/Machines";
 import type { MachineAction, PanelName, Shortcut } from "#domain/Modules";
 import type { Filling, ServerAccess, ServerConnection, ServerTrial, ServerTrouble } from "#domain/Servers";
 import {
@@ -82,8 +84,10 @@ import {
 import * as PanelChoices from "./PanelChoices.ts";
 import * as PanelLinks from "./PanelLinks.ts";
 import * as PasswordLinks from "./PasswordLinks.ts";
+import * as PlannedChanges from "./PlannedChanges.ts";
 import * as Registry from "./plugins/Registry.ts";
 import * as Reach from "./Reach.ts";
+import { isOfOwnNetwork } from "./security/Reach.ts";
 import * as Tokens from "./security/Tokens.ts";
 import { Vault } from "./security/Vault.ts";
 import * as Servers from "./Servers.ts";
@@ -246,6 +250,8 @@ interface Action<A, E1, R1, E2, R2> {
   readonly name: ServiceAction;
   /** Whether the customer has what the service is for afterwards. Without it, that does not change. */
   readonly leaves?: "off" | "on";
+  /** What the service is asked for as, if that is not what it is yet. It has to be recorded with the answer. */
+  readonly becomes?: (service: Services.Service) => Services.Service;
   /** Refuses what the state of the service does not allow, and prepares the rest. */
   readonly begin: (service: Services.Service) => Effect.Effect<unknown, E1, R1>;
   readonly ask: (
@@ -265,11 +271,12 @@ const errandOf = Effect.fnUntraced(function* <A>(
   {
     name,
     leaves,
+    becomes = Function.identity,
     ask,
     otherwise,
-  }: Pick<Action<A, never, never, never, never>, "ask" | "leaves" | "name" | "otherwise">,
+  }: Pick<Action<A, never, never, never, never>, "ask" | "becomes" | "leaves" | "name" | "otherwise">,
 ) {
-  const service = yield* Services.serviceFrom(id);
+  const service = becomes(yield* Services.serviceFrom(id));
   const holder = yield* holderOf(service);
   if (holder === undefined) {
     const { account, byHand, place } = yield* placeOf(service);
@@ -525,8 +532,13 @@ const begins = Effect.fnUntraced(function* (
 ) {
   const { settings, today } = yield* Office;
   if (created !== undefined) {
-    const { username, data } = created;
-    yield* Services.update(service.id, { username, moduleData: { ...service.moduleData, ...data } });
+    const { data, ip = "", username } = created;
+    yield* Services.update(service.id, {
+      username,
+      // What staff have entered stays. Customers read it, and learn nothing of the network of the operator.
+      ip: service.ip === "" && !isOfOwnNetwork(ip) ? ip : service.ip,
+      moduleData: { ...service.moduleData, ...data },
+    });
   }
   const product = yield* Services.productOf(service);
   yield* Services.update(service.id, {
@@ -973,6 +985,9 @@ export const links = Effect.fn("Provisioning.links")(function* ({ customerId, id
   yield* operation(PanelLinks.keep(id, made));
 });
 
+/** What can be another one once a machine is made anew. */
+export type Anew = Pick<Services.Service, "choices" | "sshKey">;
+
 /** Whether whoever acts may do this to a machine. Staff may do all that its panel can, customers what the operator allows. */
 const mayDo = Effect.fnUntraced(function* (action: MachineAction) {
   const actor = yield* Actor;
@@ -986,6 +1001,8 @@ const none: PanelAbilities = {
   backups: false,
   shortcuts: [],
   usage: false,
+  machine: false,
+  naming: false,
   password: null,
   actions: [],
 };
@@ -1027,6 +1044,8 @@ export const abilitiesOf = Effect.fn("Provisioning.abilitiesOf")(function* (serv
           backups: panel.backups !== undefined,
           shortcuts: panel.login === undefined ? [] : nature.shortcuts,
           usage: panel.usage !== undefined,
+          machine: panel.machine !== undefined,
+          naming: panel.nameAddress !== undefined,
           password: panel.newPassword !== undefined ? "panel" : panel.setPassword === undefined ? null : "reader",
           actions: yield* Effect.filter(Struct.keys(panel.act ?? {}), mayDo),
         } satisfies PanelAbilities;
@@ -1057,7 +1076,12 @@ export const openTo = Effect.fn("Provisioning.openTo")(function* (
 });
 
 /** Does to a machine what its module offers, such as restarting it. */
-export const act = Effect.fn("Provisioning.act")(function* (subject: Subject, action: MachineAction) {
+export const act = Effect.fn("Provisioning.act")(function* (
+  subject: Subject,
+  action: MachineAction,
+  /** With what it is made anew, if not with what it has. */
+  anew: (service: Services.Service) => Anew = Function.identity,
+) {
   const { panel } = yield* running(subject);
   const run = panel.act?.[action];
   if (run === undefined) return yield* refuse("module_unavailable");
@@ -1068,9 +1092,15 @@ export const act = Effect.fn("Provisioning.act")(function* (subject: Subject, ac
         allowFor(action)(service),
         Effect.flatMap(mayDo(action), (isAllowed) => (isAllowed ? Effect.void : refuse("action_not_offered"))),
       ),
+    becomes: (service) => ({ ...service, ...anew(service) }),
     ask: (_, account) => run(account),
     otherwise: undefined,
-    record: () => Effect.void,
+    record: (service) =>
+      Effect.gen(function* () {
+        const { choices, sshKey } = anew(service);
+        yield* Services.update(service.id, { choices, sshKey });
+        yield* PlannedChanges.follow(service.id, service.choices, choices);
+      }),
   });
 });
 
@@ -1092,6 +1122,25 @@ export const login = Effect.fn("Provisioning.login")(function* (subject: Subject
     ),
   );
   return url;
+});
+
+/** Has an address of a machine lead back to a name. */
+export const nameAddress = Effect.fn("Provisioning.nameAddress")(function* (
+  subject: Subject,
+  { address, name }: ReverseName,
+) {
+  const { module, panel, serverId, service } = yield* running(subject);
+  if (panel.nameAddress === undefined) return yield* refuse("module_unavailable");
+  yield* panel
+    .nameAddress(heldOf(service), address, name)
+    .pipe(logged(module, "nameAddress", service.username, about(subject.customerId, subject.id, serverId)));
+  return yield* operation(
+    withAccount(subject.customerId)(
+      Effect.flatMap(Services.reference(service), (reference) =>
+        auditAccount({ _tag: "AddressNamed", ...reference, address, name }),
+      ),
+    ),
+  );
 });
 
 /** What a service uses at this moment, for somebody who looks at it. A suspended one takes up its space too. */

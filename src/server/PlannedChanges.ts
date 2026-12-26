@@ -6,6 +6,7 @@ import { and, eq, gte, inArray, isNull, sql } from "drizzle-orm";
 import { Array, Effect, Predicate, Struct } from "effect";
 
 import type { CalendarDate } from "#domain/CalendarDate";
+import type { Choices } from "#domain/Choice";
 import type { ServiceId } from "#domain/Ids";
 
 import { Database, Writer } from "./database/Database.ts";
@@ -50,6 +51,31 @@ export const bring = Effect.fnUntraced(function* (id: ServiceId, from: CalendarD
     .update(upgrades)
     .set({ startsOn: to })
     .where(and(plannedOn(id), gte(upgrades.startsOn, from)));
+});
+
+/** Whether two lists of choices have a value in common. */
+const share = (some: Choices, others: Choices) =>
+  Array.some(some, ({ value }) => Array.some(others, (other) => other.value === value));
+
+/**
+ * Has all changes that are still to come go on from other choices, such as another operating system that was installed
+ * in the meantime: a change that would have kept what went keeps what came for it.
+ */
+export const follow = Effect.fnUntraced(function* (id: ServiceId, before: Choices, now: Choices) {
+  const writer = yield* Writer;
+  const gone = Array.difference(before, now);
+  const come = Array.difference(now, before);
+  const open = and(eq(upgrades.serviceId, id), isNull(upgrades.appliedOn), isNull(upgrades.withdrawnOn));
+  const all = yield* writer.select({ id: upgrades.id, choices: upgrades.choices }).from(upgrades).where(open);
+  yield* Effect.forEach(
+    Array.filter(all, ({ choices }) => share(choices, gone)),
+    ({ choices, id: upgrade }) =>
+      writer
+        .update(upgrades)
+        .set({ choices: [...Array.difference(choices, gone), ...come] })
+        .where(eq(upgrades.id, upgrade)),
+    { discard: true },
+  );
 });
 
 /** Has it come so many days later, also if it is billed. */

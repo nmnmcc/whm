@@ -36,7 +36,7 @@ layer(World.layer, { buildPerTest: true })("The key of a machine", (test) => {
       assert.strictEqual(account.sshKey, edKey);
       assert.isAbove(account.password.length, 10);
       const view = yield* inquiry(ofAccount(id)(Services.view(service.id)));
-      assert.strictEqual(view.sshKey, edKey);
+      assert.strictEqual(view.sshKey?.key, edKey);
       const other = yield* ordered(id, yield* machine(), {});
       assert.isNull((yield* accountOf(other.username)).sshKey);
     }),

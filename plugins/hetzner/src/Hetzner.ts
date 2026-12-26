@@ -14,11 +14,25 @@
  * password of the service. It can do so only while the machine runs.
  *
  * What a machine uses is its traffic in the current billing period of Hetzner.
- * Hetzner does not tell how full a disk is, and the traffic that it includes
- * is a matter between Hetzner and the operator, not a limit of the service.
+ * Hetzner does not tell how full the memory and the disk are, and the traffic
+ * that it includes is a matter between Hetzner and the operator, not a limit
+ * of the service.
  */
 import { type Domain, Failure, Http, Panel, Setting } from "@nmnmcc/wsctl/plugin";
-import { Array, Context, Effect, Function, Option, Record, Schedule, Schema, String, Struct } from "effect";
+import {
+  Array,
+  Context,
+  DateTime,
+  Effect,
+  Function,
+  Number,
+  Option,
+  Record,
+  Schedule,
+  Schema,
+  String,
+  Struct,
+} from "effect";
 import type { Digest, SecureRandom } from "effect/crypto";
 import { HttpClientRequest } from "effect/http";
 
@@ -38,11 +52,26 @@ type Action = typeof Action.Type;
 
 const Acted = Schema.Struct({ action: Action });
 
+/** An address with the name to which it leads back. */
+const Pointer = Schema.Struct({ ip: Schema.String, dns_ptr: Schema.String });
+
 const Machine = Schema.Struct({
   id: Schema.Int,
   status: Schema.String,
   labels: Schema.Record(Schema.String, Schema.String),
-  server_type: Schema.Struct({ id: Schema.Int, name: Schema.String }),
+  /** Its memory and its disk are in gigabytes. */
+  server_type: Schema.Struct({
+    id: Schema.Int,
+    name: Schema.String,
+    cores: Schema.Int,
+    memory: Schema.Finite,
+    disk: Schema.Finite,
+  }),
+  public_net: Schema.Struct({
+    ipv4: Schema.NullOr(Pointer),
+    /** A network of the machine, and the addresses in it that lead back to a name. */
+    ipv6: Schema.NullOr(Schema.Struct({ ip: Schema.String, dns_ptr: Schema.NullOr(Schema.Array(Pointer)) })),
+  }),
   /** In bytes, in the current billing period. Nothing while Hetzner has not counted yet. */
   outgoing_traffic: Schema.NullOr(Schema.Finite),
   ingoing_traffic: Schema.NullOr(Schema.Finite),
@@ -51,6 +80,15 @@ type Machine = typeof Machine.Type;
 
 const One = Schema.Struct({ server: Machine });
 const Several = Schema.Struct({ servers: Schema.Array(Machine) });
+/** What was measured, each with the moment and what it was then, the latest last. */
+const Metrics = Schema.Struct({
+  metrics: Schema.Struct({
+    time_series: Schema.Struct({
+      cpu: Schema.optionalKey(Schema.Struct({ values: Schema.Array(Schema.Tuple([Schema.Finite, Schema.String])) })),
+    }),
+  }),
+});
+
 /** A new password of root, which counts once the action has succeeded. */
 const Reset = Schema.Struct({ root_password: Schema.RedactedFromValue(Schema.String), action: Action });
 
@@ -107,7 +145,22 @@ const userDataFor = ({ password, sshKey }: Pick<Panel.Account, "password" | "ssh
 /** Whether a machine is of a type, which the product may name by its name or by its ID. */
 const isOfType = ({ server_type: { id, name } }: Machine, type: string): boolean => name === type || `${id}` === type;
 
-const createdAs = ({ id }: Machine) => ({ username: "root", data: { id: `${id}` } });
+const createdAs = ({ id, public_net: { ipv4 } }: Machine) => ({
+  username: "root",
+  data: { id: `${id}` },
+  ...(ipv4 !== null && { ip: ipv4.ip }),
+});
+
+const addressOf = ({ dns_ptr, ip }: typeof Pointer.Type): Panel.MachineAddress => ({
+  address: ip,
+  reverse: Panel.hostIn(dns_ptr),
+});
+
+/** The network of IPv6 stands for itself, as nobody but the system of the machine knows which addresses of it are used. */
+const addressesOf = ({ public_net: { ipv4, ipv6 } }: Machine): ReadonlyArray<Panel.MachineAddress> => [
+  ...(ipv4 === null ? [] : [addressOf(ipv4)]),
+  ...(ipv6 === null ? [] : [{ address: ipv6.ip, reverse: null }, ...Array.map(ipv6.dns_ptr ?? [], addressOf)]),
+];
 
 const { bodyJsonUnsafe, delete: del, get, post } = HttpClientRequest;
 
@@ -205,7 +258,22 @@ const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
     );
   });
 
-  return { ask, existing, find, findMade, perform, settle, shutDown };
+  /** How much of its processors a machine has used in the last minutes. Hetzner counts 100 for each processor. */
+  const loadOf = Effect.fn("Hetzner.loadOf")(function* ({ id, server_type: { cores } }: Machine) {
+    const end = yield* DateTime.now;
+    const start = DateTime.subtract(end, { minutes: 5 });
+    const urlParams = { type: "cpu", start: DateTime.formatIso(start), end: DateTime.formatIso(end) };
+    const {
+      metrics: { time_series },
+    } = yield* ask(get(`/servers/${id}/metrics`, { urlParams }), Metrics);
+    return Array.last(time_series.cpu?.values ?? []).pipe(
+      Option.flatMap(([, used]) => Number.parse(used)),
+      Option.map((used) => Math.min(used / 100 / cores, 1)),
+      Option.getOrNull,
+    );
+  });
+
+  return { ask, existing, find, findMade, loadOf, perform, settle, shutDown };
 };
 
 type Services = Digest.Digest | Http.Http | SecureRandom.SecureRandom;
@@ -217,6 +285,7 @@ export const hetzner = Panel.make({
   // Customers have no user there.
   usernameLength: 32,
   options: ["serverType", "image", "location"],
+  systems: ["image"],
   actions: ["start", "shutdown", "reboot", "reinstall"],
   takesKey: Function.constTrue,
   driver: Effect.map(Effect.context<Services>(), (services) => ({
@@ -225,7 +294,7 @@ export const hetzner = Panel.make({
         connect(Context.get(services, Http.Http), server).ask(get("/servers", { urlParams: { per_page: 1 } }), Several),
       ),
     open: (server, settings) => {
-      const { ask, existing, find, findMade, perform, settle, shutDown } = connect(
+      const { ask, existing, find, findMade, loadOf, perform, settle, shutDown } = connect(
         Context.get(services, Http.Http),
         server,
       );
@@ -301,6 +370,21 @@ export const hetzner = Panel.make({
             trafficLimit: null,
           };
         }),
+        machine: Effect.fn("Hetzner.machine")(function* (account) {
+          const machine = yield* existing(account);
+          const { cores, disk, memory } = machine.server_type;
+          const isRunning = machine.status === "running";
+          return {
+            isRunning,
+            cores,
+            load: isRunning ? yield* loadOf(machine) : null,
+            memoryMegabytes: null,
+            memoryLimit: memory * 1024,
+            diskMegabytes: null,
+            diskLimit: disk * 1024,
+            addresses: addressesOf(machine),
+          };
+        }),
         newPassword: Effect.fn("Hetzner.newPassword")(function* (account) {
           const machine = yield* existing(account);
           if (machine.status !== "running")
@@ -308,6 +392,10 @@ export const hetzner = Panel.make({
           const { action, root_password } = yield* ask(on(machine, "reset_password"), Reset);
           yield* settle(action);
           return root_password;
+        }),
+        nameAddress: Effect.fn("Hetzner.nameAddress")(function* (account, address, name) {
+          const machine = yield* existing(account);
+          yield* perform(on(machine, "change_dns_ptr").pipe(bodyJsonUnsafe({ ip: address, dns_ptr: name })));
         }),
         act: {
           start,

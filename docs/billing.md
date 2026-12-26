@@ -130,6 +130,10 @@ provider. Then they are on the page of their order, which shows what is left to 
 - **Once it is paid**, it has the receipt, how each thing in the order is getting on, and when what is paid next.
   Somebody new, who has neither a password nor a passkey yet, finds there how to get one.
 
+As long as a service is not set up, its own page has what is left to do as well: to pay, to review the order and to set it
+up, each with who does it. For a website whose domain is registered elsewhere it also says to which address or name
+servers the domain has to lead, and whether it does.
+
 Somebody else can pay an order as well, such as the accounts department of the customer. **Payment link or quote** at the
 checkout asks for their address, and they get a mail with [a link](#when-somebody-else-pays) once the order is placed. The invoice is
 then due on the last day of the link, so what they pay stays as it was ordered until then. Whoever is new, or has

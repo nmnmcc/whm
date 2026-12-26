@@ -1,8 +1,9 @@
 import { assert, layer } from "@effect/vitest";
 import { Domain, type Panel } from "@nmnmcc/wsctl/plugin";
 import { database, failureOf, Panels, type Received, services, simulate } from "@nmnmcc/wsctl/plugin/testing";
-import { Array, Effect, Layer, Option, Redacted, Schema, String } from "effect";
+import { Array, DateTime, Effect, Layer, Option, Redacted, Schema, String } from "effect";
 import { SecureRandom } from "effect/crypto";
+import { TestClock } from "effect/testing";
 
 import { hetzner } from "../src/Hetzner.ts";
 
@@ -88,7 +89,14 @@ const machine = ({
   name: "example.com",
   status,
   created: "2016-01-30T23:50:00Z",
-  public_net: { ipv4: { ip: "1.2.3.4", blocked: false, dns_ptr: "server01.example.com" } },
+  public_net: {
+    ipv4: { ip: "1.2.3.4", blocked: false, dns_ptr: "server01.example.com" },
+    ipv6: {
+      ip: "2001:db8::/64",
+      blocked: false,
+      dns_ptr: [{ ip: "2001:db8::1", dns_ptr: "server.example.com" }],
+    },
+  },
   private_net: [],
   server_type: { id: 1, name: type, description: "CPX22", cores: 2, memory: 4, disk: 80 },
   location: { id: 1, name: "nbg1", network_zone: "eu-central" },
@@ -164,6 +172,16 @@ const made: Reply = {
   },
 };
 
+/** An address gets a name. */
+const naming = (ip: string, name: string | null) => [
+  reading(),
+  turn(
+    "POST /servers/42/actions/change_dns_ptr",
+    { data: { action: action(7, "change_dns_ptr", "success") } },
+    { ip, dns_ptr: name },
+  ),
+];
+
 layer(database())("Hetzner Cloud", (it) => {
   it.effect("lets wsctl in with a token alone, at the address of its API", () =>
     Effect.gen(function* () {
@@ -215,7 +233,7 @@ layer(database())("A machine of Hetzner Cloud", (it) => {
         turn("GET /actions/1", { data: { action: action(1, "create_server", "success") } }),
         turn("GET /actions/13", { data: { action: action(13, "start_server", "success") } }),
       ]);
-      assert.deepStrictEqual(yield* hypervisor.create(fresh), { username: "root", data: { id: "42" } });
+      assert.deepStrictEqual(yield* hypervisor.create(fresh), { username: "root", data: { id: "42" }, ip: "1.2.3.4" });
       yield* assertHeard;
     }),
   );
@@ -223,10 +241,10 @@ layer(database())("A machine of Hetzner Cloud", (it) => {
   it.effect("is found if it was made already and the answer got lost", () =>
     Effect.gen(function* () {
       const { assertHeard, hypervisor } = yield* converse([lookup(machine())]);
-      assert.deepStrictEqual(yield* hypervisor.create(fresh), { username: "root", data: { id: "42" } });
+      assert.deepStrictEqual(yield* hypervisor.create(fresh), { username: "root", data: { id: "42" }, ip: "1.2.3.4" });
       yield* assertHeard;
       const left = yield* converse([lookup(machine()), lookup()]);
-      const own = Option.some({ username: "root", data: { id: "42" } });
+      const own = Option.some({ username: "root", data: { id: "42" }, ip: "1.2.3.4" });
       assert.deepStrictEqual(yield* left.hypervisor.earlier(fresh), own);
       assert.deepStrictEqual(yield* left.hypervisor.earlier(fresh), Option.none());
     }),
@@ -437,6 +455,64 @@ layer(database())("A machine of Hetzner Cloud", (it) => {
         reason: "Unreachable",
         detail: "Hetzner does not tell yet what the machine uses.",
       });
+      yield* assertHeard;
+    }),
+  );
+
+  it.effect("tells what the machine does, for which Hetzner counts each processor for itself", () =>
+    Effect.gen(function* () {
+      yield* TestClock.setTime(DateTime.toEpochMillis(DateTime.makeUnsafe("2026-01-30T12:00:00Z")));
+      const { assertHeard, hypervisor } = yield* converse([
+        reading(),
+        turn("GET /servers/42/metrics?type=cpu&start=2026-01-30T11:55:00.000Z&end=2026-01-30T12:00:00.000Z", {
+          data: {
+            metrics: {
+              start: "2026-01-30T11:55:00+00:00",
+              end: "2026-01-30T12:00:00+00:00",
+              step: 60,
+              time_series: {
+                cpu: {
+                  values: [
+                    [1_769_774_100, "150.5"],
+                    [1_769_774_160, "50"],
+                  ],
+                },
+              },
+            },
+          },
+        }),
+        reading(machine({ status: "off" })),
+      ]);
+      const doing = hypervisor.machine ?? (() => Effect.die("Hetzner tells what a machine does."));
+      const running = {
+        isRunning: true,
+        cores: 2,
+        load: 0.25,
+        memoryMegabytes: null,
+        memoryLimit: 4096,
+        diskMegabytes: null,
+        diskLimit: 81_920,
+        addresses: [
+          { address: "1.2.3.4", reverse: Domain.HostName.make("server01.example.com") },
+          { address: "2001:db8::/64", reverse: null },
+          { address: "2001:db8::1", reverse: Domain.HostName.make("server.example.com") },
+        ],
+      };
+      assert.deepStrictEqual(yield* doing(account), running);
+      assert.deepStrictEqual(yield* doing(account), { ...running, isRunning: false, load: null });
+      yield* assertHeard;
+    }),
+  );
+
+  it.effect("has its addresses lead back to a name, and again to that of Hetzner without one", () =>
+    Effect.gen(function* () {
+      const { assertHeard, hypervisor } = yield* converse([
+        ...naming("1.2.3.4", "mail.example.com"),
+        ...naming("2001:db8::1", null),
+      ]);
+      const name = hypervisor.nameAddress ?? (() => Effect.die("Hetzner gives names to addresses."));
+      yield* name(account, "1.2.3.4", Domain.HostName.make("mail.example.com"));
+      yield* name(account, "2001:db8::1", null);
       yield* assertHeard;
     }),
   );

@@ -28,7 +28,7 @@ import type { Browser, BrowserContext, Locator, Page } from "playwright-core";
 
 import { CustomerRoute } from "#customer/routes";
 import { lena, staffEmail } from "#demo/Sample";
-import { CustomerId } from "#domain/Ids";
+import { CustomerId, ServerId } from "#domain/Ids";
 import { ServiceEdit, StaffServiceView } from "#domain/Services";
 import { Email } from "#domain/Text";
 import { tokenOf } from "#server/mail/Subscribers";
@@ -273,9 +273,11 @@ export const newsOf = Effect.fn("newsOf")(function* (address: string) {
   return at(`/unsubscribe/${yield* Effect.provideContext(tokenOf(subscriber), vault)}`);
 });
 
+const Servers = Schema.toCodecJson(Schema.Array(Schema.Struct({ id: ServerId, module: Schema.String })));
+
 /**
- * The page of the server that the sample customer has ordered. No panel of machines answers here, so staff say that they
- * have made it by hand.
+ * The page of the server that the sample customer has ordered. No panel of machines answers here, so staff say that it is
+ * at theirs already.
  */
 export const serverOf = Effect.fn("serverOf")(function* () {
   const staff = yield* Office;
@@ -285,8 +287,13 @@ export const serverOf = Effect.fn("serverOf")(function* () {
   const service = yield* Schema.decodeUnknownEffect(Schema.toCodecJson(StaffServiceView))(
     yield* asked(() => found.json()),
   );
+  const listed = yield* asked(() => staff.request.get(at("/api/staff/servers")));
+  const servers = yield* Schema.decodeUnknownEffect(Servers)(yield* asked(() => listed.json()));
+  const { id: serverId } = yield* Effect.fromOption(Array.findFirst(servers, ({ module }) => module === "proxmox"));
   const data = yield* Schema.encodeEffect(Schema.toCodecJson(ServiceEdit))({
     ...service,
+    serverId,
+    username: "root",
     firstAmount: service.first.amount,
     status: "active",
   });

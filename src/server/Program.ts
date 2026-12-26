@@ -10,6 +10,7 @@ import * as Documents from "./documents/Documents.ts";
 import * as Fulfilment from "./Fulfilment.ts";
 import * as Herald from "./hooks/Herald.ts";
 import { Jobs } from "./Jobs.ts";
+import * as Machines from "./Machines.ts";
 import { Postman } from "./Postman.ts";
 import { Vault } from "./security/Vault.ts";
 import { Site } from "./Site.ts";
@@ -22,10 +23,10 @@ export const core = Layer.mergeAll(
   Herald.layer,
   Fulfilment.layer,
   Vouched.layer,
-  RateLimiter.layer,
+  Machines.Known.layer,
   Tallies.layer,
 ).pipe(
-  Layer.provideMerge(Layer.merge(Jobs.layer, Site.layer)),
+  Layer.provideMerge(Layer.mergeAll(Jobs.layer, Site.layer, RateLimiter.layer)),
   Layer.provideMerge(Vault.layer),
   Layer.provideMerge(Queue.layer),
 );

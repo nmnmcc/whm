@@ -31,6 +31,7 @@ import * as Limits from "./Limits.ts";
 import { Certificates, missing } from "./modules/Certificates.ts";
 import { withoutDot } from "./modules/NameServers.ts";
 import { Account, asked, audit, inquiry, Office, operation } from "./Operation.ts";
+import { wayIn } from "./PanelChoices.ts";
 import { ofPayer, payerFrom } from "./Reference.ts";
 import { isOfOwnNetwork } from "./security/Reach.ts";
 import * as Taxes from "./Taxes.ts";
@@ -162,23 +163,32 @@ export const nameserversOf = (name: HostName) =>
     Effect.option,
   );
 
-/** Where a name leads that has these addresses, if the server of its service has those. */
+/** Where a name leads that has these addresses, if the server of its service has those, as far as they are known. */
 export const leadingOf = (found: Option.Option<ReadonlyArray<string>>, own: ReadonlyArray<string>): Leading =>
   Option.match(found, {
     onNone: () => "unknown",
     onSome: (addresses) =>
       Array.isReadonlyArrayEmpty(addresses)
         ? "nowhere"
-        : Array.some(addresses, (address) => Array.contains(own, address))
-          ? "here"
-          : "elsewhere",
+        : Array.isReadonlyArrayEmpty(own)
+          ? "unknown"
+          : Array.some(addresses, (address) => Array.contains(own, address))
+            ? "here"
+            : "elsewhere",
   });
 
-/** The addresses by which the server of a service is known: those entered for it, and those of its own name. */
-const ownOf = Effect.fnUntraced(function* (
-  ip: string,
-  server: { readonly hostname: HostName; readonly ip: string } | null,
-) {
+interface Placed {
+  readonly ip: string;
+  readonly product: Pick<typeof tables.products.$inferSelect, "module" | "moduleSettings"> | null;
+  readonly server: { readonly hostname: HostName; readonly ip: string } | null;
+}
+
+/**
+ * The addresses by which a service is known: the one entered for it, and those of the server to which one gets: the one
+ * entered, and those of its name.
+ */
+const ownOf = Effect.fnUntraced(function* ({ ip, ...placed }: Placed) {
+  const server = yield* wayIn(placed);
   const found = Predicate.isNull(server) ? Option.none() : yield* addressesOf(server.hostname);
   return Array.filter([ip, server?.ip ?? "", ...Option.getOrElse(found, () => [])], String.isNonEmpty);
 });
@@ -194,7 +204,10 @@ const lookAt = Effect.fnUntraced(function* (name: HostName) {
       read.query.services.findMany({
         where: { domain: name, status: { in: [...RunningServiceStatus.literals] } },
         columns: { id: true, ip: true },
-        with: { server: { columns: { hostname: true, ip: true } } },
+        with: {
+          product: { columns: { module: true, moduleSettings: true } },
+          server: { columns: { hostname: true, ip: true } },
+        },
         orderBy: { id: "asc" },
       }),
     ),
@@ -206,8 +219,8 @@ const lookAt = Effect.fnUntraced(function* (name: HostName) {
     onNone: () => Effect.succeed(missing("no_address")),
     onSome: (address) => certificates.read(name, address),
   });
-  const leads = yield* Effect.forEach(services, ({ id: serviceId, ip, server }) =>
-    Effect.map(ownOf(ip, server), (own) => ({ serviceId, domain: name, leading: leadingOf(found, own) })),
+  const leads = yield* Effect.forEach(services, ({ id: serviceId, ...placed }) =>
+    Effect.map(ownOf(placed), (own) => ({ serviceId, domain: name, leading: leadingOf(found, own) })),
   );
   const now = yield* DateTime.now;
   const look = {

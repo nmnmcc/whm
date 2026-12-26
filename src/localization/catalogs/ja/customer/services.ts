@@ -118,6 +118,23 @@ export const services: CustomerTexts["services"] = {
     atMonthsEnd: "各月末",
     inEachMonth: "各月",
   },
+  /** What only machines have on their page. */
+  machine: {
+    off: "停止中",
+    changePassword: "変更",
+    processor: (n: Count) => `プロセッサ（${n.text} コア）`,
+    memory: "メモリ",
+    disk: "ディスク",
+    system: "システム",
+    specs: (n: Count, memory: string, disk: string) => `${n.text} コア、メモリ ${memory}、ディスク ${disk}`,
+    reverse: "逆引き DNS",
+    /** What tells SSH keys apart. */
+    key: { name: "名前", type: "種類", fingerprint: "フィンガープリント" },
+    /** What is asked when a machine is made anew, and what becomes of it. */
+    reinstall: { otherKey: "別の鍵", confirm: "確認のためのホスト名", erased: "ディスクの内容を削除" },
+    /** That a name need not be given for an address. */
+    usualName: "空欄：既定の名前",
+  },
   backups: {
     make: "今すぐバックアップ",
     ordered: "バックアップを開始しました",

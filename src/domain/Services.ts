@@ -23,7 +23,7 @@ import { fitting } from "./Problem.ts";
 import { CustomerName, InvoiceName, OrderName, ProductName, ServiceName } from "./Reference.ts";
 import { OutlookEntry } from "./Renewals.ts";
 import { some } from "./Several.ts";
-import { SshKey } from "./SshKey.ts";
+import { NamedKey } from "./SshKey.ts";
 import { Suspension } from "./Suspension.ts";
 import { HostName, Line, Notes, OptionalLine } from "./Text.ts";
 import { MaybeLine, TranslatedLine } from "./Translated.ts";
@@ -231,6 +231,10 @@ export const PanelAbilities = Schema.Struct({
   /** The parts of the panel that it can sign in to directly. */
   shortcuts: Schema.Array(Shortcut),
   usage: Schema.Boolean,
+  /** Whether it is a machine of which the panel tells what it does at the moment. */
+  machine: Schema.Boolean,
+  /** Whether the names can be changed to which the addresses of a machine lead back. */
+  naming: Schema.Boolean,
   /** Who chooses a new password: the reader or the panel. Nothing if it cannot be changed there. */
   password: Schema.NullOr(Schema.Literals(["reader", "panel"])),
   /** What its module can do to a machine, and the reader may. */
@@ -394,10 +398,18 @@ export const ServiceView = Schema.Struct({
   endsOn: Schema.NullOr(CalendarDate),
   username: Schema.String,
   /** The key that gets into a server since it was made. Nothing if none was named. */
-  sshKey: Schema.NullOr(SshKey),
+  sshKey: Schema.NullOr(NamedKey),
   ip: Schema.String,
   /** Where it is, with the address of shared accounts, and the name servers that a domain needs that leads there. */
-  server: Schema.NullOr(Schema.Struct({ hostname: HostName, ip: Schema.String, nameservers: Schema.Array(HostName) })),
+  server: Schema.NullOr(
+    Schema.Struct({
+      hostname: HostName,
+      ip: Schema.String,
+      nameservers: Schema.Array(HostName),
+      /** What the operator calls it before everybody. Empty if it is not shown to them. */
+      publicName: Schema.String,
+    }),
+  ),
   suspension: Schema.NullOr(Suspension),
   /** The day on which it runs again by itself, if staff have set one when they suspended it. */
   resumesOn: Schema.NullOr(CalendarDate),
@@ -425,8 +437,17 @@ export type ServicePart = typeof ServicePart.Type;
 /** A service as its customer sees it, with all that depends on it: its domain, its panel, and what is paid for it next. */
 export const OwnServiceView = Schema.Struct({
   ...Struct.omit(ServiceView.fields, ["cancellation", "registration"]),
+  /**
+   * Where it is, with the address of shared accounts, and the name servers that a domain needs that leads there. Nothing
+   * for what has an address of its own, such as a machine: what that runs on leads nobody to it.
+   */
+  server: ServiceView.fields.server,
+  /** What the operator calls the server on which it is before everybody. Empty if it is not shown to them. */
+  location: Schema.String,
   ...Struct.pick(OwnServiceEntry.fields, ["isWebsite", "site", "prices", "paidOnce", "space"]),
   abilities: PanelAbilities,
+  /** The operating system that was chosen for it, which is not among the options then. */
+  system: Schema.NullOr(ChosenOption),
   /** Whether wsctl keeps its password and tells it to whoever asks, if they may get into its panel. */
   hasPassword: Schema.Boolean,
   /** Whether something of what it uses is paid for by how much that is. */
