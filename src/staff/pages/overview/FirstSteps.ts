@@ -83,11 +83,8 @@ const places: Readonly<Record<Step, Place>> = {
 /** Whoever may open a page. */
 interface Seeing {
   readonly sees: (tag: StaffRoute["_tag"]) => boolean;
+  readonly opens: (address: string) => boolean;
 }
-
-/** Whether they may open the page at an address of ours. Those of customers are open to all. */
-const isOpenTo = (visit: Seeing, address: string) =>
-  Option.match(StaffRoute.parse(address), { onNone: () => true, onSome: ({ _tag }) => visit.sees(_tag) });
 
 /** A line for each step, which leads to where it is done and says whether it is. */
 const Steps = <M>(
@@ -107,7 +104,7 @@ const Steps = <M>(
         key: step,
         name: own.step[step],
         icon,
-        href: visit.sees(tag) && isOpenTo(visit, address) ? address : undefined,
+        href: visit.sees(tag) && visit.opens(address) ? address : undefined,
         end: isDone ? Status(h, "good", own.done) : isRequired(step) && Status(h, "warn", own.open),
       };
     }),
