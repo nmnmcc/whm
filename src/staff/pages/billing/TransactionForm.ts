@@ -27,7 +27,7 @@ import { MoneyFields } from "./MoneyFields.ts";
 
 const group = "staffBilling";
 
-class ListPayable extends UiHttpApi.QueryService<ListPayable>()("staff/ListPayable", {
+class ListPurposes extends UiHttpApi.QueryService<ListPurposes>()("staff/ListPurposes", {
   ...queries,
   group,
   endpoint: "invoices",
@@ -86,7 +86,7 @@ export const TransactionForm = Html.component({
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     payable: {
-      query: ListPayable,
+      query: ListPurposes,
       args: ({ props: { transaction } }) =>
         transaction.kind === "payment" && transaction.isCorrectable
           ? {
@@ -263,7 +263,7 @@ export const TransactionForm = Html.component({
   .pipe(
     Component.provide([
       customerQueries,
-      ListPayable.layer,
+      ListPurposes.layer,
       EditTransaction.layer,
       CorrectTransaction.layer,
       StrikeTransaction.layer,
