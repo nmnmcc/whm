@@ -28,6 +28,7 @@ import type { PanelKind, Services, Settings, Way } from "./Kinds.ts";
 export { addonPrefix, type Limit, limits, type MachineAction, type Shortcut } from "#domain/Modules";
 export type { PanelPackage as Package } from "#domain/Packages";
 export type { Usage } from "#domain/Services";
+export type { BackupPart, BackupTime, SiteBackup } from "#domain/SiteBackups";
 export {
   type Mailbox,
   type MailboxEdit,
@@ -45,9 +46,11 @@ export type {
   Listed,
   Owner,
   Panel,
+  PanelBackups,
   PanelDriver,
   PanelMail,
   Reached,
+  RestoreState,
   Server,
 } from "#server/modules/Panel";
 export { endpoint } from "#server/modules/panels/Endpoint";

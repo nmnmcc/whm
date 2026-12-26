@@ -225,6 +225,8 @@ export const PanelAbilities = Schema.Struct({
   login: Schema.Boolean,
   /** Whether its mail can be looked after without the panel. */
   mail: Schema.Boolean,
+  /** Whether it can go back to a backup without the panel. */
+  backups: Schema.Boolean,
   /** The parts of the panel that it can sign in to directly. */
   shortcuts: Schema.Array(Shortcut),
   usage: Schema.Boolean,
@@ -414,7 +416,7 @@ export const ServiceView = Schema.Struct({
 export type ServiceView = typeof ServiceView.Type;
 
 /** The pages about a service beside its first one. */
-export const ServicePart = Schema.Literals(["mail", "usage", "access", "plan", "cancel"]);
+export const ServicePart = Schema.Literals(["mail", "backups", "usage", "access", "plan", "cancel"]);
 export type ServicePart = typeof ServicePart.Type;
 
 /** A service as its customer sees it, with all that depends on it: its domain, its panel, and what is paid for it next. */

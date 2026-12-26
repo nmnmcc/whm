@@ -9,12 +9,14 @@
  * nothing more.
  */
 import { type Domain, Failure, Http, Panel, Setting } from "@nmnmcc/wsctl/plugin";
-import { Array, Effect, Option, Predicate, Record, Redacted, Schema, String, Struct } from "effect";
+import { Array, DateTime, Duration, Effect, Option, Predicate, Record, Redacted, Schema, String, Struct } from "effect";
 import { HttpClientRequest } from "effect/http";
 
 const Settings = Schema.Struct({ package: Setting.Line, ip: Setting.OptionalLine });
 
 const notFound = 3;
+/** Something of that name is there, or waits in the queue already. */
+const exists = 4;
 
 /**
  * Codes that say that it may work later: the server is too busy, a host, the
@@ -44,6 +46,8 @@ const Shown = Schema.Struct({
   DISK_QUOTA: Limit,
   U_BANDWIDTH: Megabytes,
   BANDWIDTH: Limit,
+  /** How many backups are kept. */
+  BACKUPS: Limit,
 });
 
 /** What a package allows. */
@@ -58,6 +62,44 @@ const Package = Schema.Struct({
 
 /** The web domains of a user, in the order in which they were added. A user without any has an empty list. */
 const Domains = Schema.Union([Schema.Record(Schema.String, Schema.Struct({ IP: Schema.String })), Schema.Tuple([])]);
+
+/** A backup, with the names of what it holds of each kind. */
+const Backup = Schema.Struct({
+  SIZE: Megabytes,
+  WEB: Schema.String,
+  MAIL: Schema.String,
+  DB: Schema.String,
+  UDIR: Schema.String,
+  TIME: Schema.String,
+  DATE: Schema.String,
+});
+type Backup = typeof Backup.Type;
+
+/** What HestiaCP keeps apart of what a customer knows as one part. */
+const kinds = {
+  files: ["WEB", "UDIR"],
+  databases: ["DB"],
+  mail: ["MAIL"],
+} as const satisfies Readonly<Record<Panel.BackupPart, ReadonlyArray<keyof Backup>>>;
+
+const partsIn = (backup: Backup) =>
+  Array.filter(Struct.keys(kinds), (part) => Array.some(kinds[part], (kind) => backup[kind] !== ""));
+
+/** What the queue has done for a user. */
+const Log = Schema.Record(
+  Schema.String,
+  Schema.Struct({ DATE: Schema.String, TIME: Schema.String, LEVEL: Schema.String, MESSAGE: Schema.String }),
+);
+
+/** HestiaCP writes the time of the server, whose clock may be a little behind. */
+const instantIn = (zone: string) => {
+  const named = DateTime.zoneMakeNamed(zone);
+  return ({ DATE, TIME }: { readonly DATE: string; readonly TIME: string }) =>
+    Option.flatMap(named, (timeZone) =>
+      Option.map(DateTime.makeZoned(`${DATE}T${TIME}Z`, { timeZone, adjustForTimeZone: true }), DateTime.toUtc),
+    );
+};
+const behind = Duration.minutes(2);
 
 const languages: Readonly<Record<Domain.Language, string>> = {
   en: "en",
@@ -142,7 +184,16 @@ const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
       Option.match(Record.get(users, username), { onNone: () => nonsense, onSome: Effect.succeed }),
     );
 
-  return { read, run, send, user };
+  /** Has something put into the queue of HestiaCP. What waits there already is not put there twice. */
+  const queue = (command: string, ...values: ReadonlyArray<string>) =>
+    Effect.flatMap(send(command, ...values), (outcome) =>
+      outcome.code === exists ? Effect.void : Effect.asVoid(ended(outcome)),
+    );
+
+  const backups = (username: string) =>
+    read(Schema.Record(Schema.String, Backup), "v-list-user-backups", username, "json");
+
+  return { backups, queue, read, run, send, user };
 };
 
 const accountsOf = Effect.fn("HestiaCP.accounts")(function* (http: Http.Http["Service"], server: Panel.Reached) {
@@ -202,7 +253,7 @@ export const hestiacp = Panel.make({
           })),
       ),
     open: (server, settings) => {
-      const { run, send, user } = connect(http, server);
+      const { backups, queue, read, run, send, user } = connect(http, server);
       const packageOf = ({ options }: Panel.Account): string => options["package"] || settings.package;
       /** Whether a user is that of the service. One of the same name may be someone else's. */
       const isOf = ({ owner, username }: Panel.Account) =>
@@ -254,6 +305,65 @@ export const hestiacp = Panel.make({
             trafficMegabytes: U_BANDWIDTH,
             trafficLimit: limitOf(BANDWIDTH),
           })),
+        backups: {
+          always: [],
+          all: Effect.fn("HestiaCP.backups")(function* ({ username }) {
+            const [held, { BACKUPS }, zone] = yield* Effect.all(
+              [backups(username), user(username), run("v-get-sys-timezone")],
+              { concurrency: "unbounded" },
+            );
+            const instant = instantIn(zone);
+            const all = yield* Effect.forEach(Record.toEntries(held), ([id, backup]) =>
+              Option.match(instant(backup), {
+                onNone: () => nonsense,
+                onSome: (madeAt) =>
+                  Effect.succeed({
+                    id,
+                    madeAt,
+                    parts: partsIn(backup),
+                    megabytes: backup.SIZE,
+                  } satisfies Panel.SiteBackup),
+              }),
+            );
+            return { backups: all, most: limitOf(BACKUPS) };
+          }),
+          make: ({ username }) => queue("v-schedule-user-backup", username),
+          restore: ({ username }, id, parts) => {
+            const chosen: ReadonlyArray<string> = Array.flatMap(parts, (part) => [...kinds[part]]);
+            const all = (kind: keyof Backup) => (Array.contains(chosen, kind) ? "*" : "no");
+            // The records of its domains and its planned tasks stay as they are.
+            return queue(
+              "v-schedule-user-restore",
+              username,
+              id,
+              all("WEB"),
+              "no",
+              all("MAIL"),
+              all("DB"),
+              "no",
+              all("UDIR"),
+            );
+          },
+          restored: Effect.fn("HestiaCP.restored")(function* ({ username }, id, since) {
+            const [log, zone] = yield* Effect.all(
+              [read(Log, "v-list-user-log", username, "json"), run("v-get-sys-timezone")],
+              { concurrency: "unbounded" },
+            );
+            const instant = instantIn(zone);
+            const from = DateTime.subtractDuration(since, behind);
+            const ending = Array.findFirst(
+              Record.values(log),
+              (entry) =>
+                String.startsWith("Restored backup")(entry.MESSAGE) &&
+                String.includes(`(Archive: ${id}`)(entry.MESSAGE) &&
+                Option.exists(instant(entry), DateTime.isGreaterThanOrEqualTo(from)),
+            );
+            return Option.match(ending, {
+              onNone: () => "running",
+              onSome: ({ LEVEL }) => (LEVEL === "Error" ? "failed" : "done"),
+            });
+          }),
+        },
       };
     },
   })),

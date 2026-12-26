@@ -291,6 +291,13 @@ export const activity: Messages["activity"] = (format) => ({
   MailboxChanged: ({ service, address }) => `サービス ${service} のメールボックス ${address} を変更`,
   MailboxRemoved: ({ service, address }) => `サービス ${service} のメールボックス ${address} を削除`,
   SiteForwardsChanged: ({ service }) => `サービス ${service} のメール転送を変更`,
+  SiteBackupOrdered: ({ service }) => `サービス ${service} のバックアップを指示`,
+  SiteBackupFailed: ({ service }) => `サービス ${service} のバックアップに失敗`,
+  SiteRestoreOrdered: ({ madeAt, service }) =>
+    `サービス ${service} を ${format.moment(madeAt)} のバックアップから復元するよう指示`,
+  SiteRestored: ({ madeAt, service }) => `サービス ${service} を ${format.moment(madeAt)} のバックアップから復元`,
+  SiteRestoreFailed: ({ madeAt, service }) =>
+    `サービス ${service} の ${format.moment(madeAt)} のバックアップからの復元に失敗`,
   UnmatchedMailChanged: ({ service }) => `サービス ${service} の未登録アドレス宛てメールの扱いを変更`,
   ServiceActed: ({ service, action }) =>
     ({
@@ -551,6 +558,9 @@ export const activity: Messages["activity"] = (format) => ({
   RecordSaved: ({ record, name }) => `${records[record]}「${name}」を保存`,
   IssueTold: ({ name, status }) => `ネットワーク障害情報「${name}」：${vocabulary.issueStatus[status]}`,
   FollowingChanged: () => "ネットワークの通知設定を変更",
+  NameWatched: ({ domain }) => `ドメイン ${format.host(domain)} の空き通知を設定`,
+  NameUnwatched: ({ domain }) => `ドメイン ${format.host(domain)} の空き通知を解除`,
+  WatchedNameFree: ({ domain }) => `通知設定中のドメイン ${format.host(domain)} が登録可能に`,
   IssueFollowed: ({ name }) => `ネットワーク障害情報「${name}」を購読`,
   IssueUnfollowed: ({ name }) => `ネットワーク障害情報「${name}」の購読を解除`,
   FollowerAdded: () => "ゲストによるネットワーク状況の購読",

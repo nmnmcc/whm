@@ -1,0 +1,289 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "eb7ad288-3e20-428d-b7c8-e7ccb52d0e75",
+  "prevIds": [
+    "a48943a4-3d25-4b0f-acfe-d74b6a189b10",
+    "2a5aac3c-005b-4763-a59f-bde184320ccc"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "site_backup_runs"
+      ],
+      "writes": [
+        "s|tbl|public.site_backup_runs",
+        "n|tbl|public.site_backup_runs",
+        "e|tbl|public.site_backup_runs",
+        "n|rel|public.site_backup_runs",
+        "n|type|public.site_backup_runs",
+        "n|rel|public.site_backup_runs_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "site_backup_runs",
+        "site_backup_runs_next_at_index"
+      ],
+      "writes": [
+        "s|idx|public.site_backup_runs_next_at_index",
+        "n|idx|public.site_backup_runs_next_at_index",
+        "e|idx|public.site_backup_runs_next_at_index",
+        "n|rel|public.site_backup_runs_next_at_index"
+      ],
+      "reads": [
+        "n|tbl|public.site_backup_runs",
+        "n|sch|public",
+        "n|col|public.site_backup_runs.next_at"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "site_backup_runs"
+      ],
+      "writes": [
+        "s|fk|public.site_backup_runs.site_backup_runs_service_id_services_id_fkey",
+        "n|fk|public.site_backup_runs.site_backup_runs_service_id_services_id_fkey",
+        "e|fk|public.site_backup_runs.site_backup_runs_service_id_services_id_fkey",
+        "n|con|public.site_backup_runs.site_backup_runs_service_id_services_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.site_backup_runs",
+        "n|sch|public",
+        "n|tbl|public.services",
+        "n|sch|public",
+        "n|col|public.site_backup_runs.service_id",
+        "n|col|public.services.id",
+        "e|uniqueness|public.services.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "site_backup_runs",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "site_backup_runs",
+        "name": "service_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "site_backup_runs",
+        "name": "step",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "site_backup_runs",
+        "name": "restores",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "site_backup_runs",
+        "name": "known",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "site_backup_runs",
+        "name": "started_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "site_backup_runs",
+        "name": "asked_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "site_backup_runs",
+        "name": "next_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "site_backup_runs",
+        "name": "ended_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "site_backup_runs",
+        "name": "site_backup_runs_next_at_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "next_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": "\"next_at\" is not null",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "site_backup_runs",
+        "name": "site_backup_runs_service_id_services_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "service_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "services",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "site_backup_runs",
+        "name": "site_backup_runs_pkey",
+        "columns": [
+          "service_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "site_backup_runs",
+        "name": "site_backup_runs_ended",
+        "value": "num_nonnulls(\"next_at\", \"ended_at\") = 1",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "site_backup_runs",
+        "name": "site_backup_runs_step",
+        "value": "(\"step\" in ('done', 'failed')) = (\"ended_at\" is not null)",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
-import { Array } from "effect";
+import { Array, DateTime } from "effect";
 
 import { CalendarDate } from "#domain/CalendarDate";
 import { HostName } from "#domain/Text";
@@ -16,7 +16,10 @@ const kept = (name: string, values: Partial<Registered>) =>
       {
         _tag: "Registered",
         name: HostName.make(name),
+        answer: "",
+        askedAt: DateTime.makeUnsafe("2025-06-30T12:00:00Z"),
         registrar: null,
+        abuseContact: null,
         registrant: null,
         registeredOn: CalendarDate.make("2019-01-06"),
         changedOn: null,

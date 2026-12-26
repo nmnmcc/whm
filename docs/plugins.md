@@ -369,6 +369,7 @@ the customer, which can also be one that the panel does not have. If a customer 
 | `change`                        | gives it what the product and the options say now                                                                                                                                                                       |
 | `setPassword` or `newPassword`  | gives it a password, or has the panel choose one                                                                                                                                                                        |
 | `usage`                         | tells how much disk space and traffic it uses, if the panel can. Products [can have a price for that](billing.md#paying-by-use), so traffic is what a counter shows, and never what came since the last call            |
+| `backups`                       | lists the backups of an account, restores parts of one, and has one made, if the panel can. All of it only begins there: `restored` says later what has become of it                                                    |
 | `login`, `mail`, `links`, `act` | what only some panels can: wsctl offers it where the panel has it                                                                                                                                                       |
 
 The [reference](#reference) says more of each. wsctl calls them again when an answer did not come, so what is done

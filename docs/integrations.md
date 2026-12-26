@@ -118,6 +118,8 @@ cloud-init, from their next start. Virtualizor changes neither the plan nor the 
 Hetzner Cloud choose a new password themselves: staff and customers ask for one instead of typing it, wsctl keeps it as
 the password of the service, and the customer who asked sees it once.
 
+At cPanel & WHM, Enhance and HestiaCP customers [restore backups](#the-backups-of-a-website) themselves.
+
 Only cPanel & WHM puts [links back to wsctl](#links-back-to-wsctl) into its accounts.
 
 **Packages become products.** cPanel & WHM, DirectAdmin, Enhance, HestiaCP, InterWorx, Plesk and Virtualmin tell wsctl which
@@ -521,6 +523,33 @@ times is in the hour before midnight, as most panels begin to count traffic anew
 What a panel tells is in the table above. Hetzner counts traffic by its own billing period, and a new one is noticed as any counter that begins anew. For what
 no panel tells, a program of yours can report what it has measured, with `PUT` to `/api/staff/services/{id}/readings`. It is
 kept in the same way, so report what a counter shows, and not what came since the last time.
+
+### The backups of a website
+
+Customers go back to a backup themselves where a website runs on cPanel & WHM, Enhance or HestiaCP. The page **Backups**
+of a service lists those that the panel has, each with its time, what it holds, and its size, if the panel tells it. Whoever
+restores one ticks what comes back: the files, the databases or the mail. What has changed there since is lost, so a new
+backup is made first, unless they switch that off.
+
+wsctl keeps no backups. How often they are made and how long they are kept is set up in the panel.
+
+| Panel        | Has one made on demand | Comes back in any case | Restores                                                     |
+| ------------ | ---------------------- | ---------------------- | ------------------------------------------------------------ |
+| cPanel & WHM | no                     | files and mail         | daily backups on the disk of the server, not those elsewhere |
+| Enhance      | yes                    | databases              | every backup of the website that came to its end             |
+| HestiaCP     | yes                    | –                      | every backup of the user                                     |
+
+- Only one thing goes on at a time for each service. The page says what, and the log of the account who ordered it and what
+  came of it. If nothing has come of it after a day, wsctl gives it up and the log says so.
+- If a panel keeps only so many backups and is about to drop the very one that somebody restores, no new one is made before.
+- A customer can order ten backups and restorations a day for each service.
+- Contacts need the permission **Services: control panel, passwords, mailboxes, backups**, as whoever restores the mail or the files of a
+  website changes everything in it.
+- cPanel restores an account as a whole, with the password that it had that day. The token has to be that of `root`: WHM lets
+  no reseller restore the backups of the server.
+- HestiaCP leaves the DNS records and the cron jobs as they are. Its access key needs all permissions, or besides those that
+  wsctl uses already `v-list-user-backups`, `v-schedule-user-backup`, `v-schedule-user-restore`, `v-list-user-log` and
+  `v-get-sys-timezone`.
 
 ### Whose user it is
 

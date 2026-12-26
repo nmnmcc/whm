@@ -33,6 +33,7 @@ import * as OwnDomains from "../OwnDomains.ts";
 import type { Subject } from "../Registrars.ts";
 import * as Registration from "../Registration.ts";
 import * as Renewals from "../Renewals.ts";
+import * as WatchedNames from "../WatchedNames.ts";
 import * as Whois from "../Whois.ts";
 import { admitted } from "./Access.ts";
 import { changeOwn, readOwn } from "./Account.ts";
@@ -121,6 +122,9 @@ export const DomainsLive = HttpApiBuilder.group(Api, "domains", (handlers) =>
     named: ({ params }) => ownDomain((session) => OwnDomains.named(session, params.name)),
     look: ({ params }) => readOwn(Hosted.ofDomain(params.id)),
     renewals: ({ query }) => readOwn(Renewals.renewable(query)),
+    watched: () => readOwn(WatchedNames.view),
+    watch: ({ params }) => changeOwn(WatchedNames.watch(params.name)),
+    forget: ({ params }) => changeOwn(WatchedNames.forget(params.name)),
     ...atRegistrar((id) => Effect.map(wisher, (customerId) => ({ customerId, id })), summarized),
     changeMany: ({ payload }) =>
       Effect.gen(function* () {

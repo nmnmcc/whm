@@ -345,6 +345,7 @@ export const waysOn = (
   const isElsewhere = person !== null && (session === null || person.accounts > 1);
   const mayWrite = session === null || mayAccess(session, "support");
   return {
+    path,
     links: [
       ...upwards,
       ...(isElsewhere

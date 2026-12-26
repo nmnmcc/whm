@@ -174,6 +174,7 @@ export const logs: StaffTexts["logs"] = {
       renew: "Solicitar de novo as renovações pagas de domínios",
       findings: "Informar diferenças encontradas nos registradores",
       look: "Verificar os domínios",
+      free_names: "Verificar se os domínios monitorados estão disponíveis",
       rest: "Marcar clientes inativos",
       tax_ids: "Verificar novamente os números fiscais",
       usage: "Consultar os servidores sobre o uso de seus serviços",

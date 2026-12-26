@@ -22,6 +22,7 @@ const meant: Readonly<Record<string, ReadonlyArray<Json>>> = {
   amount: [18_000],
   area: ["BE", ""],
   "attachment.name": ["error.log"],
+  backup: ["kim.2026-12-20_05-10-02.tar"],
   body: ["Every page has taken ten seconds since this morning."],
   brandColor: ["#0a6549"],
   certificate: [Array.join(Array.replicate("0A", 32), ":")],

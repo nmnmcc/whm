@@ -87,6 +87,7 @@ import type { Rate } from "#domain/Rate";
 import { Registrant } from "#domain/Registrant";
 import { RegistryValues } from "#domain/RegistryFields";
 import { CustomItem } from "#domain/Services";
+import { type BackupStep, Restoration } from "#domain/SiteBackups";
 import { Suspension } from "#domain/Suspension";
 import {
   type CountryCode,
@@ -587,6 +588,35 @@ export const unreadServices = snakeCase.table("unread_services", {
   trouble: json(Trouble).notNull(),
 });
 
+/** What was last ordered at the backups of a service. As long as it goes on, nothing else is ordered there. */
+export const siteBackupRuns = snakeCase.table(
+  "site_backup_runs",
+  {
+    serviceId: uuid()
+      .$type<ServiceId>()
+      .primaryKey()
+      .references(() => services.id, { onDelete: "cascade" }),
+    step: text().$type<BackupStep>().notNull(),
+    /** What is brought back, once a backup was made if one is to be made before. */
+    restores: json(Restoration),
+    /** The backups that there were. If there is another one, it is the one that was ordered. */
+    known: json(Schema.Array(Schema.String)).notNull(),
+    startedAt: instant().notNull(),
+    /** When the panel was asked for this step, once it was. */
+    askedAt: instant(),
+    /** When it goes on, or is looked after, until it is over. */
+    nextAt: instant(),
+    endedAt: instant(),
+  },
+  (t) => [
+    index()
+      .on(t.nextAt)
+      .where(sql`${t.nextAt} is not null`),
+    check("site_backup_runs_ended", sql`num_nonnulls(${t.nextAt}, ${t.endedAt}) = 1`),
+    check("site_backup_runs_step", sql`(${t.step} in ('done', 'failed')) = (${t.endedAt} is not null)`),
+  ],
+);
+
 /** The links in the panel of a service to pages here, by the tokens that the panel shows. They change each time. */
 export const panelEntries = snakeCase.table(
   "panel_entries",
@@ -854,6 +884,29 @@ export const domainFindings = snakeCase.table(
       .on(t.id)
       .where(sql`${t.toldOn} is null`),
     index().on(t.toldOn),
+  ],
+);
+
+/** Names that somebody else has, and that customers want once they are free. One that is not sold any more is forgotten. */
+export const watchedNames = snakeCase.table(
+  "watched_names",
+  {
+    customerId: uuid()
+      .$type<CustomerId>()
+      .notNull()
+      .references(() => customers.id, { onDelete: "cascade" }),
+    name: text().$type<HostName>().notNull(),
+    extension: text()
+      .$type<Extension>()
+      .notNull()
+      .generatedAlwaysAs(sql`substring(name from position('.' in name))`)
+      .references(() => tlds.tld, { onDelete: "cascade" }),
+    since: instant().notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.customerId, t.name] }),
+    index().on(t.extension),
+    check("watched_names_lower", sql`${t.name} = lower(${t.name})`),
   ],
 );
 

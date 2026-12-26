@@ -40,6 +40,7 @@ import { AccountEnding, PayoutSource } from "./Payouts.ts";
 import { DeliveryState } from "./Peppol.ts";
 import { Rate } from "./Rate.ts";
 import { Device } from "./Sessions.ts";
+import { BackupTime } from "./SiteBackups.ts";
 import { Span } from "./Spans.ts";
 import { FileKind } from "./Stores.ts";
 import { Term } from "./Terms.ts";
@@ -328,6 +329,11 @@ export const Activity = Schema.TaggedUnion({
   MailboxRemoved: { ...Service, address: Text },
   /** Other addresses of the domain of a service are forwarded at its panel. */
   SiteForwardsChanged: Service,
+  SiteBackupOrdered: Service,
+  SiteBackupFailed: Service,
+  SiteRestoreOrdered: { ...Service, madeAt: BackupTime },
+  SiteRestored: { ...Service, madeAt: BackupTime },
+  SiteRestoreFailed: { ...Service, madeAt: BackupTime },
   /** Something else becomes of mail to an address of the domain of a service that nobody has. */
   UnmatchedMailChanged: Service,
   CancellationRequested: { ...Service, endsOn: CalendarDate },
@@ -637,6 +643,10 @@ export const Activity = Schema.TaggedUnion({
   IssueTold: { issueId: NetworkIssueId, name: Text, status: IssueStatus },
   /** A customer has chosen of which servers and events they get mails, and who gets them. */
   FollowingChanged: {},
+  /** A customer wants a name that somebody else has, and is told once it is free. */
+  NameWatched: { domain: HostName },
+  NameUnwatched: { domain: HostName },
+  WatchedNameFree: { domain: HostName },
   IssueFollowed: { issueId: NetworkIssueId, name: Text },
   IssueUnfollowed: { issueId: NetworkIssueId, name: Text },
   /** Somebody without an account gets mails about the network from now on. */
