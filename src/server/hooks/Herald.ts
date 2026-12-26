@@ -5,7 +5,7 @@
  * done after it: nobody is told of what was undone, nothing is lost that was
  * done, and whoever is told cannot stop it.
  */
-import { sql } from "drizzle-orm";
+import { and, type AnyColumn, type SQL, sql } from "drizzle-orm";
 import { Array, DateTime, Effect, Layer, Predicate, Struct } from "effect";
 
 import type { Activity } from "#domain/Activity";
@@ -20,6 +20,7 @@ import { ActorKind, columns } from "../Actor.ts";
 import * as Currencies from "../Currencies.ts";
 import { Database, Writer } from "../database/Database.ts";
 import * as tables from "../database/schema/index.ts";
+import { given } from "../database/Search.ts";
 import { hear, type Jobs, tell } from "../Jobs.ts";
 import { balanceOf } from "../Ledger.ts";
 import { Herald, known, type News, Office, officeWording } from "../Operation.ts";
@@ -226,13 +227,17 @@ const withoutContact = ({ customer, ...event }: Event): Event => {
 };
 
 /** What a hook would tell of the last time that something has happened within some days, if it has. */
-export const last = Effect.fnUntraced(function* (name: EventName) {
+export const last = Effect.fnUntraced(function* (
+  name: EventName,
+  /** What of the log the reader is told. */
+  told: (activity: AnyColumn) => SQL | undefined,
+) {
   const { read } = yield* Database;
   const { now } = yield* Office;
   const found = yield* read.query.activities.findFirst({
     where: {
       createdAt: { gte: DateTime.subtract(now, { days: countedDays }) },
-      RAW: (table) => sql`${table.activity} ->> '_tag' = ${name}`,
+      RAW: (table) => given(and(sql`${table.activity} ->> '_tag' = ${name}`, told(table.activity))),
     },
     columns: { id: true, activity: true, actor: true, createdAt: true, customerId: true },
     with: { admin: { columns: { name: true } }, user: { columns: { name: true } } },

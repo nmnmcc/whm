@@ -1136,6 +1136,10 @@ const abouts = {
   DomainTransferFailed: ({ domainId, reason }) =>
     Effect.map(aboutDomain({ domainId }), ({ facts }) => ({ facts: (wording) => ({ ...facts(wording), reason }) })),
   DomainRenewed: aboutDomain,
+  DomainFree: ({ name }) =>
+    Effect.map(Site.searchPage(name), ({ href: link }) => ({
+      facts: ({ format }) => ({ domain: format.host(name), link }),
+    })),
   DomainExpiring: aboutExpiry(...LiveDomainStatus.literals),
   DomainExpired: aboutExpiry(...LiveDomainStatus.literals),
   DomainEnded: aboutExpiry("expired"),

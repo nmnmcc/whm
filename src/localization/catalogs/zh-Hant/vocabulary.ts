@@ -40,7 +40,7 @@ export const vocabulary: Messages["vocabulary"] = {
   contactPermission: {
     services: "服務",
     "services.change": "服務：方案變更和取消",
-    "services.access": "服務：控制面板、密碼、信箱",
+    "services.access": "服務：控制面板、密碼、信箱、備份",
     domains: "網域",
     "domains.change": "網域：名稱伺服器、鎖定、續費",
     "domains.transfer": "網域：註冊人、轉移碼、刪除",
@@ -530,6 +530,7 @@ export const vocabulary: Messages["vocabulary"] = {
     renew: "重新提交已付款的網域續費",
     findings: "回報與註冊商的差異",
     look: "檢查網域",
+    free_names: "檢查關注的網域",
     rest: "將客戶標記為未使用",
     tax_ids: "重新核驗稅號",
     usage: "讀取服務用量",
@@ -597,6 +598,7 @@ export const vocabulary: Messages["vocabulary"] = {
     backup: "建立備份",
     prune: "刪除舊備份",
     look: "檢查網域",
+    watchedNames: "檢查關注的網域",
   },
   fileKind: {
     attachments: "工單和專案的檔案",

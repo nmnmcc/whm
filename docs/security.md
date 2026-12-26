@@ -185,7 +185,9 @@ order before. Without the confirmation
   and no application, no PIN for the phone, no contact and no other owner, and no other address for the account. They
   follow no invitation that went to another address either. Codes from mails and the mails about their sign-in stay on,
 - wsctl writes to nobody else for them: no [payment link](billing.md#when-somebody-else-pays) and no settings of a mailbox go to an
-  address that they name. Otherwise anybody could have you ask strangers for money. They can copy a link and pass it on themselves.
+  address that they name. Otherwise anybody could have you ask strangers for money. They can copy a link and pass it on themselves,
+- they cannot have a [name watched](billing.md#what-the-search-shows) that somebody else has, as the mail about it would go to an
+  address that may be that of a stranger.
 
 If the holder of the mailbox comes later, with a [code from a mail](#signing-in) or a link for a new password, the account is
 theirs from that moment on: everybody else is signed out, whether or not the holder goes on, links and codes from before are void,
@@ -667,7 +669,8 @@ is a permission to **See** it, and others go further and include that one, so ti
 
 **See** of customers shows who they are and how to reach them. What they owe and have paid ahead is there only with **See** of
 billing as well, their products and domains with that of services, and how many tickets they have with that of support. So it is in the
-list of customers and its file too: by what somebody may not see, it finds nobody and has no order.
+list of customers and its file too: by what somebody may not see, it finds nobody and has no order. And so it is where a
+form says beforehand what comes of it: without **See** of billing it counts the changes to invoices, and names none of them.
 
 A role also decides [which kinds of work wait](operating.md#what-waits) for those who have it. That shows nobody what they may
 not see, and hides nothing on its own page.

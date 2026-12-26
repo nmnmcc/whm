@@ -1,8 +1,7 @@
 /** What an administrator is told, wherever they are. */
-import { and, asc, desc, eq, gt, inArray, not, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, not, sql } from "drizzle-orm";
 import { Array, DateTime, Effect, HashMap, Option, Order, pipe, Struct } from "effect";
 
-import { EventName, needsOfEvent } from "#domain/Hooks";
 import { beginningOf } from "#domain/Markdown";
 import type { Watchable } from "#domain/Matter";
 import type { MentionPlace } from "#domain/Mentions";
@@ -19,6 +18,7 @@ import * as Projects from "./Projects.ts";
 import { ofName } from "./Reference.ts";
 import { newer } from "./Releases.ts";
 import * as Search from "./Search.ts";
+import * as Sight from "./Sight.ts";
 import { self } from "./Staff.ts";
 import * as Support from "./Support.ts";
 
@@ -93,8 +93,9 @@ const mentions = Effect.fnUntraced(function* ({ at, since }: Told) {
 /** What others did to the records that the one who asks watches, as far as they may see both. */
 const news = Effect.fnUntraced(function* ({ at, since }: Told) {
   const { read } = yield* Database;
-  const { id: adminId, permissions } = yield* self;
+  const { id: adminId } = yield* self;
   const colleague = yield* Support.colleague;
+  const seen = yield* Sight.ofDeeds;
   const watched = sql`(
     select ${watches.about} as about, ${watches.since} as since from ${watches} where ${eq(watches.adminId, adminId)}
     union all select jsonb_build_object('_tag', 'Ticket', 'id', ${ticketWatchers.ticketId}), ${ticketWatchers.since}
@@ -117,10 +118,7 @@ const news = Effect.fnUntraced(function* ({ at, since }: Told) {
           gt(activities.createdAt, since),
           sql`${activities.createdAt} > watched.since`,
           not(Support.isOwnDoing(colleague, activities)),
-          inArray(
-            sql`${activities.activity} ->> '_tag'`,
-            Array.filter(EventName.literals, (event) => grants(permissions, needsOfEvent[event])),
-          ),
+          seen(activities.activity),
         ),
       )
       // Whoever watches a customer and something that they have is told of that, and not twice.

@@ -40,7 +40,7 @@ export const vocabulary: Messages["vocabulary"] = {
   contactPermission: {
     services: "Serviços",
     "services.change": "Serviços: plano e cancelamento",
-    "services.access": "Serviços: painel de controle, senhas, caixas de e-mail",
+    "services.access": "Serviços: painel de controle, senhas, caixas de e-mail, backups",
     domains: "Domínios",
     "domains.change": "Domínios: servidores de nomes, bloqueio, renovação",
     "domains.transfer": "Domínios: titular, código de transferência, exclusão",
@@ -547,6 +547,7 @@ export const vocabulary: Messages["vocabulary"] = {
     renew: "Renovações pagas de domínios solicitadas de novo",
     findings: "Diferenças nos registradores informadas",
     look: "Domínios verificados",
+    free_names: "Domínios monitorados verificados",
     rest: "Clientes inativos marcados",
     tax_ids: "Números fiscais verificados novamente",
     usage: "Uso dos serviços lido",
@@ -614,6 +615,7 @@ export const vocabulary: Messages["vocabulary"] = {
     backup: "Fazer backup",
     prune: "Excluir backups antigos",
     look: "Verificar domínios",
+    watchedNames: "Verificar domínios monitorados",
   },
   fileKind: {
     attachments: "Arquivos de chamados e projetos",

@@ -25,6 +25,7 @@ import * as Several from "#server/Several";
 import * as Upgrades from "#server/Upgrades";
 import * as Withdrawals from "#server/Withdrawals";
 
+import * as Desk from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
 const on = <A, E, R>(id: OrderId, effect: Effect.Effect<A, E, R>) => operation(Orders.withOwnerOf(id)(effect));
@@ -383,6 +384,23 @@ layer(World.layer, { buildPerTest: true })("Orders in the hands of staff", (test
       assert.deepStrictEqual(
         Array.flatMap(entries, ({ activity }) => (activity._tag === "OrderCancelled" ? [activity.cause] : [])),
         ["unavailable"],
+      );
+    }),
+  );
+
+  test.effect("tell no figures beforehand to whoever may not see what is owed", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer("ada");
+      yield* World.setRules({ acceptPaidOrders: false });
+      const { id: unpaid } = yield* mixed(id);
+      // There has to be somebody who may do everything.
+      yield* Desk.addAdmin("Root");
+      const clerk = yield* Desk.addColleague("Clerk", ["orders.change"]);
+      const found = yield* Withdrawals.foresee([unpaid], usual).pipe(Desk.asAdmin(clerk));
+      // That an invoice goes, without its number and without what it came to.
+      assert.deepStrictEqual(
+        Array.filter(found, ({ _tag }) => _tag !== "Mails"),
+        [{ _tag: "Invoices", count: 1 }],
       );
     }),
   );

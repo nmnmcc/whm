@@ -64,6 +64,7 @@ const laneOf = Job.match({
   HandOver: (): Lane => "work",
   Daily: (): Lane => "upkeep",
   Look: (): Lane => "upkeep",
+  WatchedNames: (): Lane => "upkeep",
   // Files take long to move, and nothing else waits for that.
   Move: (): Lane => "files",
   Backup: (): Lane => "files",

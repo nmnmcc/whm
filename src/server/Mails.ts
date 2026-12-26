@@ -19,7 +19,7 @@ import {
   topicOf,
 } from "#domain/Mailings";
 import type { LogFilter } from "#domain/Matter";
-import { About, isOpen, kinds, type OpenMessage } from "#domain/Message";
+import { About, isOpen, kinds, type OpenMessage, purposeOf } from "#domain/Message";
 import type { Subscription } from "#domain/News";
 import { pageOf, size } from "#domain/Page";
 import { variablesOf } from "#domain/Templates";
@@ -136,7 +136,10 @@ export const send = Effect.fn("Mails.send")(function* (mailing: Mailing) {
   );
   if (Array.isArrayNonEmpty(readers)) {
     const subject = find(written.draft, [settings.language])?.text.subject ?? "";
-    yield* audit({ _tag: "MessageSent", subject, customers: readers.length }, isAbout(audience) ? readers[0].id : null);
+    yield* audit(
+      { _tag: "MessageSent", subject, purpose: topic, customers: readers.length },
+      isAbout(audience) ? readers[0].id : null,
+    );
   }
   return { customers: readers.length };
 });
@@ -268,7 +271,8 @@ export const again = Effect.fn("Mails.again")(function* (customerId: CustomerId,
   yield* withAccount(customerId)(
     Effect.gen(function* () {
       yield* Jobs.mail(recipient, message);
-      yield* audit({ _tag: "MessageSent", subject: preview.subject, customers: 1 }, customerId);
+      const purpose = purposeOf(message);
+      yield* audit({ _tag: "MessageSent", subject: preview.subject, purpose, customers: 1 }, customerId);
     }),
   ).pipe(following(occasion));
 });

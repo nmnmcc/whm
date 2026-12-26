@@ -690,8 +690,10 @@ export const waysOn = (
   { session, site }: StaffVisit,
   route: StaffRoute,
 ): WaysOn => {
+  const path = StaffRoute.printPath(route);
   if (session === null) {
     return {
+      path,
       links: [
         { label: common.signIn, icon: "external", href: StaffRoute.SignIn.href() },
         { label: site.companyName, icon: "home", href: CustomerRoute.Home.href() },
@@ -699,7 +701,6 @@ export const waysOn = (
       search: null,
     };
   }
-  const path = StaffRoute.printPath(route);
   const near = nearestAbove(
     [
       ...Array.flatMap(sectionsFor(session, site), ({ icon, pages: open }) =>
@@ -710,6 +711,7 @@ export const waysOn = (
     path,
   );
   return {
+    path,
     links: [
       ...Array.map(
         Array.filter(Option.toArray(near), ({ tag }) => tag !== "Queue"),

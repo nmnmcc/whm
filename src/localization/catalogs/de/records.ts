@@ -315,6 +315,14 @@ export const activity: Messages["activity"] = (format) => ({
   MailboxChanged: ({ service, address }) => `Postfach ${address} von Dienst ${service} geändert`,
   MailboxRemoved: ({ service, address }) => `Postfach ${address} von Dienst ${service} gelöscht`,
   SiteForwardsChanged: ({ service }) => `Weiterleitungen von Dienst ${service} geändert`,
+  SiteBackupOrdered: ({ service }) => `Sicherung von Dienst ${service} angefordert`,
+  SiteBackupFailed: ({ service }) => `Sicherung von Dienst ${service} fehlgeschlagen`,
+  SiteRestoreOrdered: ({ madeAt, service }) =>
+    `Wiederherstellung von Dienst ${service} aus der Sicherung vom ${format.moment(madeAt)} angefordert`,
+  SiteRestored: ({ madeAt, service }) =>
+    `Dienst ${service} aus der Sicherung vom ${format.moment(madeAt)} wiederhergestellt`,
+  SiteRestoreFailed: ({ madeAt, service }) =>
+    `Wiederherstellung von Dienst ${service} aus der Sicherung vom ${format.moment(madeAt)} fehlgeschlagen`,
   UnmatchedMailChanged: ({ service }) => `Umgang mit E-Mails an unbekannte Adressen von Dienst ${service} geändert`,
   ServiceActed: ({ service, action }) =>
     ({
@@ -616,6 +624,9 @@ export const activity: Messages["activity"] = (format) => ({
   RecordSaved: ({ record, name }) => `${records[record]} „${name}“ gespeichert`,
   IssueTold: ({ name, status }) => `Netzwerkmeldung „${name}“: ${vocabulary.issueStatus[status]}`,
   FollowingChanged: () => "Benachrichtigungen zum Netzwerk geändert",
+  NameWatched: ({ domain }) => `Beobachtung der Domain ${format.host(domain)} begonnen`,
+  NameUnwatched: ({ domain }) => `Beobachtung der Domain ${format.host(domain)} beendet`,
+  WatchedNameFree: ({ domain }) => `Beobachtete Domain ${format.host(domain)} verfügbar`,
   IssueFollowed: ({ name }) => `Netzwerkmeldung „${name}“ abonniert`,
   IssueUnfollowed: ({ name }) => `Netzwerkmeldung „${name}“ abbestellt`,
   FollowerAdded: () => "Netzwerkstatus ohne Konto abonniert",

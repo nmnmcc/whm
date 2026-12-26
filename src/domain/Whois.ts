@@ -1,4 +1,7 @@
-/** What the registry of an extension says of a name: whether somebody has it, since when and until when. */
+/**
+ * What the registry of an extension says of a name: whether somebody has it, since when and until when. Whoever wants
+ * one that is taken can have it watched, and is told once it is free.
+ */
 import { Array, Schema } from "effect";
 
 import { addDays, CalendarDate, isAfter } from "./CalendarDate.ts";
@@ -7,13 +10,25 @@ import { HostName, isGeneric } from "./Text.ts";
 /** A text of the registry. It is shown as it is, and never read as markup. */
 const Said = Schema.String.check(Schema.isMaxLength(300));
 
+/** So many characters of an answer are shown. */
+export const longestAnswer = 64 * 1024;
+
+const whole = {
+  /** All that the registry has answered, as it wrote it. */
+  answer: Schema.String.check(Schema.isMaxLength(longestAnswer)),
+  askedAt: Schema.DateTimeUtc,
+};
+
 export const DomainRecord = Schema.Union([
   /** The registry does not know the name. */
   Schema.TaggedStruct("Unregistered", { name: HostName }),
   /** What an RDAP server says, in parts. Most registries hide who has a name. */
   Schema.TaggedStruct("Registered", {
     name: HostName,
+    ...whole,
     registrar: Schema.NullOr(Said),
+    /** Where the registrar hears of misuse, which is an e-mail address where registries keep to their rules. */
+    abuseContact: Schema.NullOr(Said),
     registrant: Schema.NullOr(Said),
     registeredOn: Schema.NullOr(CalendarDate),
     changedOn: Schema.NullOr(CalendarDate),
@@ -26,12 +41,19 @@ export const DomainRecord = Schema.Union([
     /** Whether the answers of its name servers are signed (DNSSEC). */
     isSigned: Schema.Boolean,
   }),
-  /** What a WHOIS server answers, as it wrote it. */
-  Schema.TaggedStruct("Written", { name: HostName, text: Schema.String.check(Schema.isMaxLength(64 * 1024)) }),
+  /** What a WHOIS server answers. Each writes it in its own way, so there are no parts of it. */
+  Schema.TaggedStruct("Written", { name: HostName, ...whole }),
   /** Nobody knows where to ask about the name, or the registry did not answer. */
   Schema.TaggedStruct("Unknown", { name: HostName }),
 ]);
 export type DomainRecord = typeof DomainRecord.Type;
+
+/** So many names can be watched for one account. */
+export const mostWatched = 50;
+
+/** A name that somebody else has, and that is wanted once it is free. */
+export const WatchedName = Schema.Struct({ name: HostName, since: Schema.DateTimeUtc });
+export type WatchedName = typeof WatchedName.Type;
 
 /** What hinders a registry from letting a name go to another registrar, in its words. */
 const locks = ["client transfer prohibited", "server transfer prohibited", "pending transfer"];

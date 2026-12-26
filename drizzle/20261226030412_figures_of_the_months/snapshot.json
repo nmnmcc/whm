@@ -2,9 +2,10 @@
   "type": "diff",
   "version": "10",
   "dialect": "postgres",
-  "id": "387431f2-3321-49b3-81b9-b42030db2808",
+  "id": "79821774-04b5-46b2-a982-968fbfaff191",
   "prevIds": [
-    "c9f41db2-09b1-4ecf-a7db-034d91f02ee5"
+    "c9f41db2-09b1-4ecf-a7db-034d91f02ee5",
+    "eb7ad288-3e20-428d-b7c8-e7ccb52d0e75"
   ],
   "footprints": [
     {
@@ -223,6 +224,7 @@
           "renew",
           "findings",
           "look",
+          "free_names",
           "rest",
           "tax_ids",
           "usage",

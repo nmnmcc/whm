@@ -244,7 +244,7 @@ export const send = Effect.fn("FollowUps.send")(function* ({
       }
       yield* mailKept(mailId, customerId, { _tag: "Custom", draft, about, templateId: null, isMarketing });
       const subject = textOf(draft, [settings.language])?.text.subject ?? "";
-      yield* audit({ _tag: "MessageSent", subject, customers: 1 }, customerId);
+      yield* audit({ _tag: "MessageSent", subject, purpose: about._tag, customers: 1 }, customerId);
     }),
     { discard: true },
   );

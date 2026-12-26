@@ -314,6 +314,13 @@ export const activity: Messages["activity"] = (format) => ({
   MailboxChanged: ({ service, address }) => `Caixa de e-mail ${address} do serviço ${service} alterada`,
   MailboxRemoved: ({ service, address }) => `Caixa de e-mail ${address} do serviço ${service} excluída`,
   SiteForwardsChanged: ({ service }) => `Encaminhamentos de e-mail do serviço ${service} alterados`,
+  SiteBackupOrdered: ({ service }) => `Backup do serviço ${service} solicitado`,
+  SiteBackupFailed: ({ service }) => `Falha no backup do serviço ${service}`,
+  SiteRestoreOrdered: ({ madeAt, service }) =>
+    `Restauração do serviço ${service} a partir do backup de ${format.moment(madeAt)} solicitada`,
+  SiteRestored: ({ madeAt, service }) => `Serviço ${service} restaurado a partir do backup de ${format.moment(madeAt)}`,
+  SiteRestoreFailed: ({ madeAt, service }) =>
+    `Falha ao restaurar o serviço ${service} a partir do backup de ${format.moment(madeAt)}`,
   UnmatchedMailChanged: ({ service }) =>
     `Destino dos e-mails para endereços desconhecidos do serviço ${service} alterado`,
   ServiceActed: ({ service, action }) =>
@@ -614,6 +621,9 @@ export const activity: Messages["activity"] = (format) => ({
   RecordSaved: ({ record, name }) => `Registro salvo: ${records[record]} “${name}”`,
   IssueTold: ({ name, status }) => `Incidente de rede “${name}”: ${vocabulary.issueStatus[status]}`,
   FollowingChanged: () => "Notificações sobre a rede alteradas",
+  NameWatched: ({ domain }) => `Monitoramento do domínio ${format.host(domain)} iniciado`,
+  NameUnwatched: ({ domain }) => `Monitoramento do domínio ${format.host(domain)} encerrado`,
+  WatchedNameFree: ({ domain }) => `Domínio monitorado ${format.host(domain)} disponível`,
   IssueFollowed: ({ name }) => `Inscrição no incidente de rede “${name}”`,
   IssueUnfollowed: ({ name }) => `Inscrição no incidente de rede “${name}” cancelada`,
   FollowerAdded: () => "Inscrição de um visitante no status da rede",

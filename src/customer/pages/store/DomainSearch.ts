@@ -37,6 +37,7 @@ import { TaxNote } from "./PriceList.ts";
 import { FollowDomains, ListExtensions, listLookOf, LookUpDomain, lookOf, SuggestDomains } from "./Queries.ts";
 import { SearchForm } from "./SearchForm.ts";
 import { Trial } from "./Trial.ts";
+import { WatchedNames } from "./WatchName.ts";
 
 const Message = UiSchema.TaggedEnum({
   Chosen: { domain: KeptDomain },
@@ -371,7 +372,10 @@ export const DomainSearch = Html.component({
               problem,
             }),
             Option.match(wish, {
-              onNone: () => Loaded(h, words, h.queries.extensions, Prices),
+              onNone: () =>
+                h.div
+                  .class("stack stack-l")
+                  .children(WatchedNames(h, { props: {} }), Loaded(h, words, h.queries.extensions, Prices)),
               onSome: Results,
             }),
             Front(h, {

@@ -88,6 +88,18 @@ export const store: CustomerTexts["store"] = {
     lengths: (extension: string, shortest: number, longest: number): string =>
       `${extension} 的名稱在後綴前須有 ${shortest} 至 ${longest} 個字元`,
     whois: "WHOIS",
+    whoisWays: {
+      register: (price: string): string => `註冊 ${price}`,
+      transfer: (price: string): string => `轉入 ${price}`,
+    },
+    watch: {
+      start: "可註冊通知",
+      stop: "關閉通知",
+      started: "網域可註冊當天寄送郵件",
+      title: "關注的網域",
+      since: "關注時間",
+      end: "關閉",
+    },
     price: "價格",
     term: (price: string, n: Count): string => `${n.text} 年 ${price}`,
     add: "加入",

@@ -317,6 +317,14 @@ export const activity: Messages["activity"] = (format) => ({
   MailboxChanged: ({ service, address }) => `Modification de la boîte aux lettres ${address} du service ${service}`,
   MailboxRemoved: ({ service, address }) => `Suppression de la boîte aux lettres ${address} du service ${service}`,
   SiteForwardsChanged: ({ service }) => `Modification des redirections d’e-mails du service ${service}`,
+  SiteBackupOrdered: ({ service }) => `Demande de sauvegarde du service ${service}`,
+  SiteBackupFailed: ({ service }) => `Échec de la sauvegarde du service ${service}`,
+  SiteRestoreOrdered: ({ madeAt, service }) =>
+    `Demande de restauration du service ${service} à partir de la sauvegarde du ${format.moment(madeAt)}`,
+  SiteRestored: ({ madeAt, service }) =>
+    `Restauration du service ${service} à partir de la sauvegarde du ${format.moment(madeAt)}`,
+  SiteRestoreFailed: ({ madeAt, service }) =>
+    `Échec de la restauration du service ${service} à partir de la sauvegarde du ${format.moment(madeAt)}`,
   UnmatchedMailChanged: ({ service }) =>
     `Modification du traitement des e-mails pour des adresses inconnues du service ${service}`,
   ServiceActed: ({ service, action }) =>
@@ -628,6 +636,9 @@ export const activity: Messages["activity"] = (format) => ({
   RecordSaved: ({ record, name }) => `Enregistrement : ${records[record]} « ${name} »`,
   IssueTold: ({ name, status }) => `Incident réseau « ${name} » : ${vocabulary.issueStatus[status]}`,
   FollowingChanged: () => "Modification des notifications sur le réseau",
+  NameWatched: ({ domain }) => `Surveillance du domaine ${format.host(domain)} commencée`,
+  NameUnwatched: ({ domain }) => `Surveillance du domaine ${format.host(domain)} arrêtée`,
+  WatchedNameFree: ({ domain }) => `Domaine surveillé ${format.host(domain)} disponible`,
   IssueFollowed: ({ name }) => `Abonnement à l’incident réseau « ${name} »`,
   IssueUnfollowed: ({ name }) => `Désabonnement de l’incident réseau « ${name} »`,
   FollowerAdded: () => "Abonnement d’un visiteur à l’état du réseau",

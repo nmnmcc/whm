@@ -559,6 +559,14 @@ export const mail: Messages["mail"] = {
         "ドメインの管理はこちらから行えます。\n{{link}}",
       ),
     },
+    DomainFree: {
+      subject: "ドメイン {{domain}} を登録できます",
+      body: letter(
+        "通知のご依頼時に使用されていたドメイン {{domain}} が、登録できるようになりました。先に注文された方が登録できます。",
+        "登録はこちらからお手続きいただけます。\n{{link}}",
+        "このドメインについてのお知らせは今回限りです。ほかの方が先に登録した場合は、もう一度通知を設定できます。",
+      ),
+    },
     DomainExpiring: {
       subject: "ドメイン {{domain}} の有効期限は {{expiresOn}} です",
       body: letter(
@@ -1057,6 +1065,7 @@ export const mail: Messages["mail"] = {
     see_differences: "相違を表示",
     see_dispute: "異議申し立てを開く",
     see_domain: "ドメインを表示",
+    order_domain: "ドメインを登録",
     see_failures: "失敗した処理を表示",
     see_invoice: "請求書を表示",
     see_credit: "残高を表示",

@@ -6,7 +6,7 @@ import { type CustomerSession, isOnErrand, personIn } from "#domain/Access";
 import { NotFound } from "#domain/Errors";
 import type { CustomerId, EmailLogId } from "#domain/Ids";
 import type { MailFilter } from "#domain/Mail";
-import { isOpen, type MessageName } from "#domain/Message";
+import { isOpen, type MessageName, purposeOf } from "#domain/Message";
 import { pageOf, size } from "#domain/Page";
 import type { Email } from "#domain/Text";
 import { AccountMailKind, OwnMailKind } from "#domain/Vocabulary";
@@ -180,5 +180,6 @@ export const repeat = Effect.fn("OwnMails.repeat")(function* (id: EmailLogId) {
   if (Option.isNone(next)) return yield* refuse("mail_not_repeatable");
   yield* Limits.allow(["repeatedMail", customer.id], { limit: 20, window: "1 day" });
   yield* Jobs.mail(next.value.recipient, next.value.message).pipe(following(mail.occasion));
-  return yield* auditAccount({ _tag: "MessageSent", subject: mail.subject, customers: 1 });
+  const purpose = purposeOf(next.value.message);
+  return yield* auditAccount({ _tag: "MessageSent", subject: mail.subject, purpose, customers: 1 });
 });

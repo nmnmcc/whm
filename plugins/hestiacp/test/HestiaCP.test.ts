@@ -1,7 +1,7 @@
 import { assert, layer } from "@effect/vitest";
 import { Domain, type Panel } from "@nmnmcc/wsctl/plugin";
 import { database, failureOf, Panels, type Received, type Reply } from "@nmnmcc/wsctl/plugin/testing";
-import { Array, Effect, Option, Predicate, Record, Redacted, type Schema } from "effect";
+import { Array, DateTime, Effect, Option, Predicate, Record, Redacted, type Schema } from "effect";
 
 import { hestiacp } from "../src/HestiaCP.ts";
 
@@ -25,6 +25,7 @@ const userIn = (name: string, values: Readonly<Record<string, string>>): string 
         PACKAGE: "default",
         WEB_DOMAINS: "1",
         DISK_QUOTA: "1000",
+        BACKUPS: "3",
         BANDWIDTH: "10000",
         CONTACT: "jo@example.org",
         ROLE: "user",
@@ -99,6 +100,20 @@ const listed = (username: string, values: Partial<Panel.Listed>): Panel.Listed =
   data: {},
   ...values,
 });
+
+const backupsOf = ({ backups }: Panel.Panel) =>
+  backups === undefined ? Effect.die("There are no backups.") : Effect.succeed(backups);
+
+const archive = "joshop.2025-01-14_05-10-02.tar";
+
+/** One backup without mail, at a server whose clock shows the time of Berlin. */
+const shelf = {
+  "v-list-user-backups": exit(
+    0,
+    `{"${archive}": {"TYPE": "local", "SIZE": "312", "WEB": "example.com", "DNS": "example.com", "MAIL": "", "DB": "joshop_shop", "CRON": "", "UDIR": "", "RUNTIME": "1", "TIME": "05:10:02", "DATE": "2025-01-14"}}`,
+  ),
+  "v-get-sys-timezone": exit(0, "Europe/Berlin"),
+};
 
 const config = exit(0, '{\n    "config": {\n        "API": "yes",\n        "API_SYSTEM": "1"\n    }\n}');
 
@@ -408,6 +423,69 @@ layer(database())("HestiaCP", (it) => {
         { name: "gold", limits: { disk: null, traffic: null, websites: null, mailboxes: null, databases: null } },
         { name: "web", limits: { disk: 512, traffic: 1024, websites: 1, mailboxes: 0, databases: 0 } },
       ]);
+    }),
+  );
+
+  it.effect("tells the backups of a user in the time of the server, and how many are kept", () =>
+    Effect.gen(function* () {
+      const { commands, panel } = yield* open({ ...shelf, "v-list-user": users(userIn("joshop", {})) });
+      assert.deepStrictEqual<unknown>(yield* (yield* backupsOf(panel)).all(account), {
+        backups: [
+          {
+            id: archive,
+            madeAt: DateTime.makeUnsafe("2025-01-14T04:10:02Z"),
+            parts: ["files", "databases"],
+            megabytes: 312,
+          },
+        ],
+        most: 3,
+      });
+      assert.sameDeepMembers(
+        [...(yield* commands)],
+        [["v-list-user-backups", "joshop", "json"], ["v-list-user", "joshop", "json"], ["v-get-sys-timezone"]],
+      );
+    }),
+  );
+
+  it.effect("puts a backup and what is brought back into the queue, unless it waits there already", () =>
+    Effect.gen(function* () {
+      const { commands, panel } = yield* open({
+        "v-schedule-user-backup": exit(4, "Error: An existing backup is already running."),
+        "v-schedule-user-restore": done,
+      });
+      const backups = yield* backupsOf(panel);
+      yield* backups.make?.(account) ?? Effect.die("No backup can be made.");
+      yield* backups.restore(account, archive, ["files"]);
+      yield* backups.restore(account, archive, ["databases", "mail"]);
+      assert.deepStrictEqual(yield* commands, [
+        ["v-schedule-user-backup", "joshop"],
+        ["v-schedule-user-restore", "joshop", archive, "*", "no", "no", "no", "no", "*"],
+        ["v-schedule-user-restore", "joshop", archive, "no", "no", "*", "*", "no", "no"],
+      ]);
+      const off = yield* open({ "v-schedule-user-backup": exit(11, "Error: user backups are disabled") });
+      const refusing = (yield* backupsOf(off.panel)).make?.(account) ?? Effect.die("No backup can be made.");
+      assert.strictEqual((yield* failureOf(refusing)).reason, "Refused");
+    }),
+  );
+
+  it.effect("reads in the log of a user what has become of a backup that was brought back", () =>
+    Effect.gen(function* () {
+      const since = DateTime.makeUnsafe("2025-01-15T12:00:00Z");
+      const outcome = (time: string, level: string, message: string) =>
+        Effect.gen(function* () {
+          const entry = `{"DATE":"2025-01-15","TIME":"${time}","LEVEL":"${level}","CATEGORY":"Backup","MESSAGE":"${message}"}`;
+          const { panel } = yield* open({ ...shelf, "v-list-user-log": exit(0, `{"1":${entry}}`) });
+          return yield* (yield* backupsOf(panel)).restored(account, archive, since);
+        });
+      const brought = `Restored backup contents (Archive: ${archive}).`;
+      assert.strictEqual(yield* outcome("13:04:00", "Info", brought), "done");
+      assert.strictEqual(yield* outcome("11:04:00", "Info", brought), "running");
+      assert.strictEqual(
+        yield* outcome("13:04:00", "Info", "Restored backup contents (Archive: other.tar)."),
+        "running",
+      );
+      const partly = `Restored backup with failed databases (Archive: ${archive}, DB: joshop_shop).`;
+      assert.strictEqual(yield* outcome("13:04:00", "Error", partly), "failed");
     }),
   );
 });

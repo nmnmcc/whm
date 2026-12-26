@@ -41,6 +41,7 @@ export const DailyTask = Schema.Literals([
   "renew",
   "findings",
   "look",
+  "free_names",
   "rest",
   "tax_ids",
   "usage",

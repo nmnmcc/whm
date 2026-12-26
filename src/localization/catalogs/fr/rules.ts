@@ -121,6 +121,8 @@ export const rule: Messages["rule"] = {
   contact_not_member: "Invitation du contact pas encore acceptée",
   payer_without_address: "Contact sans adresse",
   documents_too_many: "Plus de 500 factures pour un fichier",
+  watched_too_many: "Plus de 50 domaines surveillés",
+  backup_gives_way: "Serait remplacée par la nouvelle sauvegarde",
   text_places_wrong: "Variables entre doubles accolades différentes de celles du texte d’origine",
   picture_too_large: "Fichier de plus de 1 Mo",
   picture_unreadable: "Fichier endommagé ou de type incorrect",

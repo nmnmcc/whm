@@ -144,7 +144,6 @@ export const registry: RegistryWords = {
     title: (name: string) => `WHOIS：${name}`,
     unregistered: "未登録",
     unknown: "レジストリの応答なし",
-    written: "レジストリの応答",
     registrar: "レジストラ",
     registrant: "登録者",
     hidden: "非公開",
@@ -154,7 +153,13 @@ export const registry: RegistryWords = {
     expiresOn: "有効期限",
     statuses: "レジストリでのステータス",
     nameservers: "ネームサーバー",
-    isSigned: "署名付きの応答（DNSSEC）",
+    answer: "元の応答",
+    signed: "署名あり",
+    unsigned: "署名なし",
+    abuse: "レジストラのメールアドレス",
+    askedAt: "照会日時",
+    transfer: "移管",
+    movable: { yes: "可能", locked: "ロック中", no: "まだできません" },
   },
   /** What was seen of the domain of a hosting service. */
   hosted: {

@@ -73,6 +73,8 @@ const servicePart = {
   address: Schema.optionalKey(Schema.String),
   /** Which addresses are listed, if not all. */
   show: Schema.optionalKey(Schema.Literals(["mailbox", "forward"])),
+  /** The backup that is gone back to, in front of the others. */
+  backup: Schema.optionalKey(Schema.String),
 };
 export const ServicePartSearch = Schema.Struct(servicePart);
 

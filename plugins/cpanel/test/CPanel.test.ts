@@ -1,7 +1,7 @@
 import { assert, layer } from "@effect/vitest";
 import { Domain, type Panel } from "@nmnmcc/wsctl/plugin";
 import { database, failureOf, Panels, type Reply } from "@nmnmcc/wsctl/plugin/testing";
-import { Array, Effect, Option, Redacted, Schema, String } from "effect";
+import { Array, DateTime, Effect, Option, Redacted, Schema, String } from "effect";
 
 import { cpanel } from "../src/CPanel.ts";
 
@@ -45,6 +45,17 @@ const asking = (name: string, parameters: Readonly<Record<string, string>> = {})
     "uapi_cpanel",
     { "cpanel.user": "joshop", "cpanel.module": "Email", "cpanel.function": name, ...parameters },
   ] as const;
+
+/** The backup of a day, of which WHM tells no more. */
+const day = (text: string) => ({
+  id: text,
+  madeAt: text,
+  parts: ["files", "databases", "mail"],
+  megabytes: null,
+});
+
+const backupsOf = ({ backups }: Panel.Panel) =>
+  backups === undefined ? Effect.die("There are no backups.") : Effect.succeed(backups);
 
 const mailOf = ({ mail }: Panel.Panel) => (mail === undefined ? Effect.die("There is no mail.") : Effect.succeed(mail));
 
@@ -520,6 +531,63 @@ layer(database())("cPanel", (it) => {
         asking("set_default_address", { domain, fwdopt: "blackhole" }),
         asking("set_default_address", { domain, fwdopt: "fwd", fwdemail: "info@example.com" }),
       ]);
+    }),
+  );
+
+  it.effect("tells the days of which the server has a backup of the account", () =>
+    Effect.gen(function* () {
+      const { calls, panel } = yield* open({
+        backup_set_list: accepted(
+          '{"backup_set":[{"user":"other","backup_date":["2025-01-12"]},{"user":"joshop","backup_date":["2025-01-13","2025-01-14T00:00:00.000Z"]}]}',
+        ),
+      });
+      assert.deepStrictEqual<unknown>(yield* (yield* backupsOf(panel)).all(account), {
+        backups: [day("2025-01-13"), day("2025-01-14")],
+        most: null,
+      });
+      assert.deepStrictEqual(yield* calls, [["backup_set_list", {}]]);
+    }),
+  );
+
+  it.effect("puts an account into the queue of what is restored once, and knows when that is over", () =>
+    Effect.gen(function* () {
+      const state = (pending: string) => accepted(`{"active":[],"completed":[],"is_active":0,"pending":[${pending}]}`);
+      const task = '{"user":"joshop","restore_point":"2025-01-13T00:00:00.000Z","options":{"mysql":0}}';
+      const others = { restore_queue_add_task: accepted(), restore_queue_activate: accepted() };
+      const { calls, panel } = yield* open({ ...others, restore_queue_state: state("") });
+      yield* (yield* backupsOf(panel)).restore(account, "2025-01-13", ["files", "mail"]);
+      assert.deepStrictEqual(yield* calls, [
+        ["restore_queue_state", {}],
+        [
+          "restore_queue_add_task",
+          { user: "joshop", restore_point: "2025-01-13", mysql: "0", mail_config: "1", subdomains: "1", give_ip: "0" },
+        ],
+        ["restore_queue_activate", {}],
+      ]);
+      const again = yield* open({ ...others, restore_queue_state: state(task) });
+      yield* (yield* backupsOf(again.panel)).restore(account, "2025-01-13", ["files", "mail"]);
+      assert.deepStrictEqual(
+        Array.map(yield* again.calls, ([name]) => name),
+        ["restore_queue_state", "restore_queue_activate"],
+      );
+
+      const since = DateTime.makeUnsafe("2025-01-15T12:00:00Z");
+      const outcome = (pending: string, finished: string) =>
+        Effect.gen(function* () {
+          const asked = yield* open({
+            restore_queue_state: state(pending),
+            restore_queue_list_completed: accepted(`{"restore_job":[${finished}]}`),
+          });
+          return yield* (yield* backupsOf(asked.panel)).restored(account, "2025-01-13", since);
+        });
+      const ended = (at: string, result: number) =>
+        `{"restore_job":${task},"status_info":{"finished":"${DateTime.toEpochMillis(DateTime.makeUnsafe(at)) / 1000}","result":${result}}}`;
+      const byScript = '{"restore_job":{"options":{}},"status_info":{"finished":"1736942700","result":1}}';
+      assert.strictEqual(yield* outcome(task, ""), "running");
+      assert.strictEqual(yield* outcome("", ended("2025-01-14T12:00:00Z", 1)), "running");
+      assert.strictEqual(yield* outcome("", `${byScript},${ended("2025-01-15T12:03:00Z", 1)}`), "done");
+      assert.strictEqual(yield* outcome("", ended("2025-01-15T12:03:00Z", 2)), "done");
+      assert.strictEqual(yield* outcome("", ended("2025-01-15T12:03:00Z", 0)), "failed");
     }),
   );
 

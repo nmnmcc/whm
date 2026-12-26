@@ -1,5 +1,5 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Option, Ref, Schema, String, Struct } from "effect";
+import { Array, DateTime, Effect, Option, Ref, Schema, String, Struct } from "effect";
 import { Headers } from "effect/http";
 
 import { CalendarDate } from "#domain/CalendarDate";
@@ -40,6 +40,8 @@ const refusalOf = (kind: "register" | "transfer", name: string) =>
   );
 
 const json = (body: unknown) => Effect.orDie(Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown))(body));
+const inLines = (body: unknown) =>
+  Effect.orDie(Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown, { space: 2 }))(body));
 
 /** An RDAP server that answers as RFC 9083 shows it, for a name that a registrar has. */
 const answering = (status: number, body: unknown) =>
@@ -102,7 +104,18 @@ const verisign = {
         ],
       ],
       entities: [
-        { objectClassName: "entity", roles: ["abuse"], vcardArray: ["vcard", [["version", {}, "text", "4.0"]]] },
+        {
+          objectClassName: "entity",
+          roles: ["abuse"],
+          vcardArray: [
+            "vcard",
+            [
+              ["version", {}, "text", "4.0"],
+              ["tel", {}, "uri", "tel:+1.3105551234"],
+              ["email", {}, "text", "abuse@registrar.example"],
+            ],
+          ],
+        },
       ],
     },
   ],
@@ -240,7 +253,8 @@ layer(World.layer, { buildPerTest: true })("Without a registrar", (test) => {
       assert.deepStrictEqual(record, {
         _tag: "Written",
         name: HostName.make("example.net"),
-        text: "Domain Name: EXAMPLE.NET\r\n",
+        answer: "Domain Name: EXAMPLE.NET\r\n",
+        askedAt: yield* DateTime.now,
       });
     }),
   );
@@ -270,7 +284,10 @@ layer(World.layer, { buildPerTest: true })("The record of a name", (test) => {
       assert.deepStrictEqual<DomainRecord>(record, {
         _tag: "Registered",
         name,
+        answer: yield* inLines(verisign),
+        askedAt: yield* DateTime.now,
         registrar: "RESERVED-Internet Assigned Numbers Authority",
+        abuseContact: "abuse@registrar.example",
         registrant: null,
         registeredOn: CalendarDate.make("1995-08-14"),
         changedOn: CalendarDate.make("2025-08-14"),

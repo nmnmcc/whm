@@ -23,6 +23,7 @@ import {
   SignInTo,
   UsageHistory,
 } from "../Services.ts";
+import { Restoring, SiteBackups } from "../SiteBackups.ts";
 import { MailboxEdit, NewMailbox, OwnMailbox, SiteForwardsChange, SiteMail, Unmatched } from "../SiteMail.ts";
 import { HostName } from "../Text.ts";
 import { AddonOffer, ChangeQuote, PlanOffer, ServiceChange } from "../Upgrades.ts";
@@ -163,6 +164,25 @@ export class ServicesApi extends HttpApiGroup.make("services")
     HttpApiEndpoint.put("setUnmatched", "/services/:id/unmatched-mail", {
       params,
       payload: Unmatched,
+      error: limited,
+    }).annotate(NeedsOfCustomer, "services.access"),
+    /** The backups of the service, as its panel tells, and what was last ordered there. It is as much as being in the panel. */
+    HttpApiEndpoint.get("backups", "/services/:id/backups", { params, success: SiteBackups, error: limited }).annotate(
+      NeedsOfCustomer,
+      "services.access",
+    ),
+    /** Has the panel make a backup now. It is among the others once it is there. */
+    HttpApiEndpoint.post("makeBackup", "/services/:id/backups", { params, error: limited }).annotate(
+      NeedsOfCustomer,
+      "services.access",
+    ),
+    /**
+     * Has the panel bring parts of the service back as they are in a backup, and may have it make a new one before.
+     * What has changed in them since is lost. What becomes of it stands beside the backups.
+     */
+    HttpApiEndpoint.post("restoreBackup", "/services/:id/backups/:backup/restorations", {
+      params: { ...params, backup: Schema.String.check(Schema.isMaxLength(500)) },
+      payload: Restoring,
       error: limited,
     }).annotate(NeedsOfCustomer, "services.access"),
     /** Chooses the password of the service at its panel. */
