@@ -255,7 +255,7 @@ export const rule: Messages["rule"] = {
   payout_without_account: "缺少銀行帳戶",
   payout_not_waiting: "提取申請已處理",
   transfers_not_sepa: "SEPA 僅限 IBAN 帳戶之間的歐元轉帳",
-  note_not_yours: "他人的便箋；只能檢視",
+  note_not_yours: "僅限便箋作者",
   permission_not_yours: "自己的角色沒有此權限",
   copies_not_yours: "沒有檢視這些郵件內容的權限",
   copies_beyond_website: "範圍僅限一個網站時，無法選擇涉及整個帳戶的郵件",

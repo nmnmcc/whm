@@ -255,7 +255,7 @@ export const rule: Messages["rule"] = {
   payout_without_account: "銀行口座が指定されていません",
   payout_not_waiting: "この支払いはすでに処理済みです",
   transfers_not_sepa: "SEPA は IBAN 口座間のユーロのみ",
-  note_not_yours: "ほかの人のメモです。閲覧のみ可能です",
+  note_not_yours: "メモの作成者だけに許可されています",
   permission_not_yours: "ご自身の役割にない権限です",
   copies_not_yours: "これらのメールの内容を閲覧する権限がありません",
   copies_beyond_website: "範囲が 1 つのウェブサイトの場合、アカウント全体に関するメールは選択できません",

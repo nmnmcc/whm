@@ -256,7 +256,7 @@ export const rule: Messages["rule"] = {
   payout_without_account: "Conta bancária não informada",
   payout_not_waiting: "Pagamento já tratado",
   transfers_not_sepa: "SEPA apenas para euros de IBAN a IBAN",
-  note_not_yours: "Nota de outra pessoa; somente leitura",
+  note_not_yours: "Reservado a quem escreveu a nota",
   permission_not_yours: "Permissão ausente na própria função",
   copies_not_yours: "Sem permissão para ver o conteúdo destes e-mails",
   copies_beyond_website: "E-mails sobre a conta inteira indisponíveis para quem está limitado a um site",
