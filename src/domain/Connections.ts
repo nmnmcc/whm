@@ -3,7 +3,7 @@ import { Schema, Struct } from "effect";
 
 import { ApplicationView, SignInsThere } from "./Applications.ts";
 import { CalendarDate } from "./CalendarDate.ts";
-import { Channel } from "./Hooks.ts";
+import { Channel, HookView } from "./Hooks.ts";
 import { ApplicationId, HookId, IdentityProviderId, MailAccountId } from "./Ids.ts";
 import { MailServiceName } from "./MailAccounts.ts";
 import { AccountKind, AccountView, ModuleName, Words } from "./Modules.ts";
@@ -142,6 +142,21 @@ export const ApplicationConnection = Schema.Struct({
   signIns: SignInsThere,
 });
 export type ApplicationConnection = typeof ApplicationConnection.Type;
+
+/** Who is told of what happens: what they are told of, and what of that has not arrived. */
+export const HookConnection = Schema.Struct({
+  hook: HookView,
+  standing: Schema.Struct(Struct.omit(Standing.fields, ["test"])),
+  undelivered: Schema.Struct({
+    /** How many events are still tried. */
+    waiting: Schema.Int,
+    /** How many were given up. They can be sent again. */
+    failed: Schema.Int,
+    /** When one of them is tried the next time. */
+    nextAt: Schema.NullOr(Schema.DateTimeUtc),
+  }),
+});
+export type HookConnection = typeof HookConnection.Type;
 
 /** Whether somebody has to do something about it. */
 export const needsSomebody = ({ state }: Pick<ConnectionView, "state">): boolean =>

@@ -5,12 +5,14 @@ import { Mac } from "effect/crypto";
 import { Base64 } from "effect/encoding";
 
 import * as Amount from "#domain/Amount";
-import { Destination, Event, type HookInput, unconditional } from "#domain/Hooks";
+import { Destination, Event, type EventName, type HookInput, unconditional } from "#domain/Hooks";
 import type { HookId } from "#domain/Ids";
 import { Email } from "#domain/Text";
+import * as Connections from "#server/Connections";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Hooks from "#server/hooks/Hooks";
+import * as Preview from "#server/hooks/Preview";
 import * as Ledger from "#server/Ledger";
 import { audit, inquiry, operation } from "#server/Operation";
 import * as Support from "#server/Support";
@@ -40,6 +42,7 @@ const read = Schema.decodeEffect(Schema.fromJsonString(Schema.toCodecJson(Event)
 const events = Effect.flatMap(told, (all) => Effect.forEach(all, ({ body }) => read(body)));
 const tags = Effect.map(events, (all) => Array.map(all, ({ activity }) => activity._tag));
 
+const preview = (event: EventName) => inquiry(Preview.of(event, "de"));
 const deliveries = (id: HookId) => Effect.map(inquiry(Hooks.deliveryList(id, {})), ({ entries }) => entries);
 const failures = Database.use(({ read: find }) => find.query.failures.findMany());
 
@@ -196,7 +199,9 @@ layer(World.layer, { buildPerTest: true })("Hooks", (test) => {
       const bring = (deliveryId: typeof first.id, attempt: number) =>
         Effect.exit(World.handle({ _tag: "Tell", deliveryId }, attempt));
       assert.isTrue(Exit.isFailure(yield* bring(first.id, 1)));
+      // The staff are not told yet, and whoever looks sees it.
       assert.isNull((yield* inquiry(Hooks.view(id))).failingSince);
+      World.isWith((yield* inquiry(Connections.hook(id))).standing, { state: "failing", trouble: "HTTP 503" });
       yield* bring(first.id, 8);
       yield* bring(second.id, 8);
       const given = yield* inquiry(Hooks.deliveryView(first.id));
@@ -214,17 +219,26 @@ layer(World.layer, { buildPerTest: true })("Hooks", (test) => {
         ["Accounting"],
       );
       assert.strictEqual(yield* World.mailsOf("StaffFailure"), 0);
-      const failing = yield* inquiry(Hooks.view(id));
-      assert.isNotNull(failing.failingSince);
-      assert.strictEqual(failing.failed, 2);
+      const { hook, standing, undelivered } = yield* inquiry(Connections.hook(id));
+      assert.isNotNull(hook.failingSince);
+      assert.deepStrictEqual(undelivered, { waiting: 0, failed: 2, nextAt: null });
+      World.isWith(standing, { state: "failing", trouble: "HTTP 503", succeededAt: null });
+      // What is still tried is sent with it, and in the order in which it happened.
+      yield* operation(audit({ _tag: "AccountCreated" }));
+      World.isWith(yield* inquiry(Hooks.undelivered(id)), { waiting: 1, failed: 2 });
+      const [third] = yield* deliveries(id);
+      World.isWith(third, { status: "waiting", attempts: 0 });
 
       yield* Ref.set(trouble, undefined);
-      yield* operation(Hooks.sendFailed(id));
+      const before = (yield* told).length;
+      yield* operation(Hooks.sendUndelivered(id));
       yield* World.work;
+      assert.lengthOf(yield* told, before + 3);
       assert.deepStrictEqual(
         Array.map(yield* deliveries(id), ({ status }) => status),
-        ["delivered", "delivered"],
+        ["delivered", "delivered", "delivered"],
       );
+      assert.lengthOf((yield* inquiry(Hooks.deliveryList(id, { status: "undelivered" }))).entries, 0);
       assert.isNull((yield* inquiry(Hooks.view(id))).failingSince);
 
       // A job that is done twice sends nothing twice.
@@ -247,6 +261,26 @@ layer(World.layer, { buildPerTest: true })("Hooks", (test) => {
       assert.strictEqual(yield* World.mailsOf("StaffEvent"), 1);
       const [delivery] = yield* deliveries(id);
       World.isWith(delivery, { status: "delivered" });
+    }),
+  );
+
+  test.effect("show beforehand what they will say, by the last time that it happened", () =>
+    Effect.gen(function* () {
+      yield* Desk.addAdmin("Root");
+      assert.isNull(yield* preview("AccountCreated"));
+      const { id } = yield* World.addCustomer();
+      yield* operation(audit({ _tag: "AccountCreated" }, id));
+      const shown = yield* preview("AccountCreated");
+      assert(shown !== null);
+      assert.strictEqual(shown.link, "In wsctl öffnen");
+      assert.include(shown.title, "Konto");
+      assert.deepStrictEqual(shown.facts[0]?.value, "Ada Lovelace");
+
+      const limited = yield* Desk.addColleague("Limited", ["settings"]);
+      assert.strictEqual(
+        yield* Desk.answerOf(preview("OrderPlaced").pipe(Desk.asAdmin(limited))),
+        "permission_not_yours",
+      );
     }),
   );
 
@@ -301,7 +335,7 @@ layer(World.layer, { buildPerTest: true })("Hooks", (test) => {
         Desk.answerOf(operation(Hooks.copy(id)).pipe(as)),
         Desk.answerOf(operation(Hooks.remove(id)).pipe(as)),
         Desk.answerOf(operation(Hooks.test(id)).pipe(as)),
-        Desk.answerOf(operation(Hooks.sendFailed(id)).pipe(as)),
+        Desk.answerOf(operation(Hooks.sendUndelivered(id)).pipe(as)),
         Desk.answerOf(inquiry(Hooks.deliveryList(id, {})).pipe(as)),
       ]);
       assert.deepStrictEqual(Array.dedupe(refusals), ["permission_not_yours"]);

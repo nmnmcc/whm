@@ -1,11 +1,15 @@
 /** What happened, in the words of people. Channels and mails show it, each in its own way. */
-import { Array, Predicate, String } from "effect";
+import { Array, Effect, Predicate, String } from "effect";
 
 import type { Event } from "#domain/Hooks";
+import type { Language } from "#domain/Language";
 import type { NamedModules } from "#domain/Modules";
+import { companyCountry } from "#domain/Settings";
 import { activityText } from "#localization/ActivityText";
 
-import type { Wording } from "../Wording.ts";
+import * as Modules from "../Modules.ts";
+import { Office } from "../Operation.ts";
+import { type Wording, wordingFor } from "../Wording.ts";
 
 export interface Telling {
   /** Who did what. */
@@ -45,6 +49,13 @@ export const tellingOf = (event: Event, { format, messages, translate }: Wording
     link: event.link === null ? null : { label: own.open, href: event.link },
   };
 };
+
+/** The same in a language, for people whose place and time are those of the company. */
+export const tellingIn = Effect.fnUntraced(function* (event: Event, language: Language) {
+  const { settings } = yield* Office;
+  const wording = wordingFor({ language, region: companyCountry(settings), timeZone: null }, settings);
+  return tellingOf(event, wording, yield* Modules.named);
+});
 
 /** Line by line, as a mail has it. */
 export const linesOf = ({ facts }: Telling): string =>

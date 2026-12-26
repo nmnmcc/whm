@@ -1,4 +1,7 @@
+import { pluralOf } from "../../../Plural.ts";
 import type { StaffTexts } from "../../en/staff/index.ts";
+
+const plural = pluralOf("zh-Hans");
 
 export const hooks: StaffTexts["hooks"] = {
   manual: "Webhook 参考文档",
@@ -51,16 +54,27 @@ export const hooks: StaffTexts["hooks"] = {
   event: "事件",
   customer: "客户",
   state: "状态",
-  status: { waiting: "等待中", delivered: "已送达", failed: "失败" },
-  resendAll: "重新发送失败项",
+  status: { waiting: "等待中", delivered: "已送达", failed: "已放弃" },
+  retrying: "重试中",
+  undelivered: "未送达",
+  allDelivered: "全部已送达",
+  next: "下次尝试",
+  resendAll: (count) => plural(count, { other: `重新发送 ${count.text} 条` }),
   resent: "已重新发送",
   resend: "重新发送",
   attempts: "尝试记录",
   noAttempts: "没有尝试记录",
+  number: "次",
+  took: "用时",
+  curl: "复制为 curl",
   answer: "响应",
   noAnswer: "无响应",
   content: "事件（JSON）",
   off: "已停用",
+  chosen: "已选",
+  count: (count) => plural(count, { other: `${count.text} 种事件` }),
+  preview: "预览",
+  never: (count) => plural(count, { other: `${count.text} 天内没有发生` }),
   usual: "常用事件",
   everything: "全部事件",
   destinations: "去处",

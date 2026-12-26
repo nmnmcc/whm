@@ -18,6 +18,9 @@ suspended, a ticket is opened. A notification says which of these events go wher
 | Telegram                       | The token of a bot, and the ID of a chat that it is in or the name of a public channel                            |
 | E-mail                         | Up to 20 addresses. [The text](mail.md#change-a-text) is the template **To chosen addresses: something happened** |
 
+Beside each event stands how often it has happened within the last 30 days, and below the form what a message about the one
+that you chose last says, by the last time that it happened.
+
 **Send test** sends an event that says only that this is a test. **Duplicate** makes one like it, turned off, with a
 secret of its own.
 
@@ -96,14 +99,19 @@ the two are split again, **Accounts split again** comes for each of them, with t
 
 ## If nothing arrives
 
-Each attempt is kept with its answer, for as many days as **Keep the module log for** says. You find them on
-the page of the notification.
+The page of a notification says when something last arrived, how much has not, and when the next attempt is. **Undelivered**
+lists what waits or was given up, with how often it was tried, and **All** has the rest as well. Each event has a page with
+every attempt: when it was, what came back, and how long that took. They are kept for as many days as **Keep the module log
+for** says.
 
 If a program cannot be reached or answers with an error, wsctl tries again after 10 seconds, 30 seconds, 90 seconds and
 so on, 8 times in all within about three hours. Then it gives up, and the staff get a mail. They get one for the first
 event that is given up and no more until something arrives again. New events are still sent meanwhile.
 
-Once the cause is gone, press **Send failed ones again**, or send a single event again on its page.
+Once the cause is gone, press **Send … again** on the page of the notification. It sends everything that has not arrived, also
+what still waits for its next attempt, and begins with what happened first. A single event is sent again on its page.
+**Copy as curl** there copies a command that sends the same event to your program from a terminal. It has no signature, as
+nobody can read the secret again.
 
 A channel of a chat that says no, such as one that was deleted, is not asked again.
 

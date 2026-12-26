@@ -1,4 +1,7 @@
+import { pluralOf } from "../../../Plural.ts";
 import type { StaffTexts } from "../../en/staff/index.ts";
+
+const plural = pluralOf("ja");
 
 export const hooks: StaffTexts["hooks"] = {
   manual: "Webhook リファレンス",
@@ -51,16 +54,27 @@ export const hooks: StaffTexts["hooks"] = {
   event: "イベント",
   customer: "顧客",
   state: "状態",
-  status: { waiting: "待機中", delivered: "配信済み", failed: "失敗" },
-  resendAll: "失敗分を再送",
+  status: { waiting: "待機中", delivered: "配信済み", failed: "中止" },
+  retrying: "再試行中",
+  undelivered: "未配信",
+  allDelivered: "すべて配信済み",
+  next: "次の試行",
+  resendAll: (count) => plural(count, { other: `${count.text} 件を再送` }),
   resent: "再送しました",
   resend: "再送",
   attempts: "送信の試行",
   noAttempts: "試行なし",
+  number: "回",
+  took: "所要時間",
+  curl: "curl としてコピー",
   answer: "応答",
   noAnswer: "応答なし",
   content: "イベント（JSON）",
   off: "無効",
+  chosen: "選択中",
+  count: (count) => plural(count, { other: `${count.text} 件のイベント` }),
+  preview: "プレビュー",
+  never: (count) => plural(count, { other: `${count.text} 日間の発生なし` }),
   usual: "主なイベント",
   everything: "すべてのイベント",
   destinations: "通知先",

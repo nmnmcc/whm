@@ -764,6 +764,9 @@ const jobs = ({ waiting }: Outer) =>
               Array.append(all, { id: options?.id, occasion, job: asJob(asText(job)) }),
         ),
       ),
+    // Whatever waits is done when a test says so.
+    due: () => Effect.succeed([]),
+    hurry: () => Effect.void,
     backlog: Effect.map(Ref.get(waiting), (all) => ({ jobs: all.length, late: null })),
     drop: (keys) =>
       Ref.update(waiting, (all) =>
