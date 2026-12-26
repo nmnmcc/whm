@@ -23,7 +23,6 @@ import {
   or,
   type SQL,
   sql,
-  type SQLWrapper,
 } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { Array, DateTime, Duration, Effect, HashSet, Number as Num, Option, Order, Struct } from "effect";
@@ -37,13 +36,12 @@ import {
   type CampaignStatus,
   type CampaignStep,
   type CampaignView,
-  type MailState,
   type Reach,
   type Reached,
   type Reader,
   type ReaderFilter,
   type Readership,
-  type Receipt,
+  type Reaction,
   type ReceiptState,
   restingStatus,
   type SkipReason,
@@ -53,6 +51,7 @@ import {
 } from "#domain/Campaigns";
 import type { CampaignId, CustomerId, MailId } from "#domain/Ids";
 import { pageOf, size } from "#domain/Page";
+import type { Receipt, ReceiptFilter } from "#domain/Receipts";
 import { variablesOf } from "#domain/Templates";
 import type { Halt } from "#domain/Trouble";
 
@@ -66,7 +65,7 @@ import { refuse } from "./Ledger.ts";
 import { checkAll } from "./mail/Template.ts";
 import { admit, hadNews, isReader } from "./News.ts";
 import { asked, audit, first, known, Office, onItsOwn, operation } from "./Operation.ts";
-import { ofName } from "./Reference.ts";
+import * as Receipts from "./Receipts.ts";
 import { troubleOf } from "./Trouble.ts";
 
 const { campaignExclusions: exclusions, campaignRecipients: recipients, campaigns, customers, emailLogs } = tables;
@@ -233,26 +232,25 @@ export const readers = Effect.fn("Campaigns.readers")(function* (
   };
 });
 
-/** What became of a mail that was ordered. One that did not get to everybody in the account has failed. */
-export const outcomeOf = Effect.fnUntraced(function* (mailId: SQLWrapper) {
-  const { read } = yield* Database;
-  const having = (outcome: typeof emailLogs.error | typeof emailLogs.sentAt) =>
-    exists(
-      read
-        .select({ one: sql`1` })
-        .from(emailLogs)
-        .where(and(eq(emailLogs.mailId, mailId), isNotNull(outcome))),
-    );
-  return sql<Exclude<MailState, "waiting">>`case when ${having(emailLogs.error)} then 'failed'
-    when ${having(emailLogs.returned)} then 'returned' when ${having(emailLogs.sentAt)} then 'sent' else 'ordered' end`;
-});
-
 /** What became of the mail to a customer. */
 const stateOf = Effect.map(
-  outcomeOf(recipients.mailId),
+  Receipts.outcomeOf(recipients.mailId),
   (outcome) =>
     sql<ReceiptState>`case when ${recipients.skipped} then 'skipped' when ${recipients.orderedAt} is null then 'waiting' else ${outcome} end`,
 );
+
+/** What those did for whom a campaign is, as conditions on them. */
+const reactionsOf = Effect.fnUntraced(function* (isMarketing: boolean) {
+  const isAnswered = yield* Receipts.isAnswered;
+  // Whoever ends the news after a mail about their account does not do so for its sake.
+  const endedAt = isMarketing
+    ? Receipts.endedNews(recipients.customerId, recipients.orderedAt)
+    : sql<null>`null::timestamptz`;
+  return {
+    endedAt,
+    has: { answered: isAnswered(recipients.mailId), ended: isNotNull(endedAt) } satisfies Record<Reaction, SQL>,
+  };
+});
 
 const nobody: CampaignProgress = { waiting: 0, ordered: 0, sent: 0, returned: 0, failed: 0, skipped: 0 };
 
@@ -348,12 +346,25 @@ export const find = Effect.fn("Campaigns.find")(function* (id: CampaignId) {
     .groupBy(recipients.portion)
     .orderBy(desc(recipients.portion))
     .limit(lastPortions);
+  const { has } = yield* reactionsOf(campaign.isMarketing);
+  const reactions = yield* known(
+    first(
+      read
+        .select({
+          answered: sql`count(*) filter (where ${has.answered})`.mapWith(Number),
+          ended: sql`count(*) filter (where ${has.ended})`.mapWith(Number),
+        })
+        .from(recipients)
+        .where(eq(recipients.campaignId, id)),
+    ),
+  );
   return {
     ...campaign,
     by: admin?.name ?? null,
     handled: campaign.recipients - progress.waiting,
     failed: failedIn(progress),
     progress,
+    reactions,
     excluded: yield* read.$count(exclusions, eq(exclusions.campaignId, id)),
     portions: Array.reverse(portions),
   } satisfies CampaignView;
@@ -362,11 +373,14 @@ export const find = Effect.fn("Campaigns.find")(function* (id: CampaignId) {
 /** Those whom a campaign is for, or those of them of whom something is true. */
 export const receipts = Effect.fn("Campaigns.receipts")(function* (
   id: CampaignId,
-  { before, state: wanted }: { readonly before?: CustomerId; readonly state?: ReceiptState },
+  { before, only, state: wanted }: ReceiptFilter,
 ) {
   const { read } = yield* Database;
-  yield* asked(read.query.campaigns.findFirst({ where: { id }, columns: { id: true } }));
+  const { isMarketing } = yield* asked(
+    read.query.campaigns.findFirst({ where: { id }, columns: { isMarketing: true } }),
+  );
   const state = yield* stateOf;
+  const { endedAt, has } = yield* reactionsOf(isMarketing);
   const found = yield* read
     .select({
       id: recipients.customerId,
@@ -375,6 +389,7 @@ export const receipts = Effect.fn("Campaigns.receipts")(function* (
       at: recipients.orderedAt,
       language: customers.language,
       state,
+      endedNewsAt: endedAt,
     })
     .from(recipients)
     .innerJoin(customers, eq(customers.id, recipients.customerId))
@@ -383,36 +398,26 @@ export const receipts = Effect.fn("Campaigns.receipts")(function* (
         eq(recipients.campaignId, id),
         before === undefined ? undefined : sql`${recipients.customerId} < ${before}`,
         wanted === undefined ? undefined : eq(state, wanted),
+        only === undefined ? undefined : has[only],
       ),
     )
     .orderBy(sql`${recipients.customerId} desc`)
     .limit(size + 1);
   const page = pageOf(found);
-  const ids = Array.map(page.entries, Struct.get("id"));
-  const named = yield* read.query.customers.findMany({ ...ofName, where: { id: { in: ids } } });
-  const mails = yield* read.query.emailLogs.findMany({
-    columns: { id: true, mailId: true, error: true, returned: true },
-    where: { mailId: { in: Array.map(page.entries, Struct.get("mailId")) } },
-    orderBy: { id: "asc" },
-  });
+  const mailIds = Array.map(page.entries, Struct.get("mailId"));
+  const nameOf = yield* Receipts.namesOf(Array.map(page.entries, Struct.get("id")));
+  const logOf = yield* Receipts.logsOf(mailIds);
+  const answerTo = yield* Receipts.answersTo(mailIds);
   return {
     ...page,
-    entries: Array.flatMap(page.entries, ({ mailId, ...receipt }): ReadonlyArray<Receipt> => {
-      const own = Array.filter(mails, (mail) => mail.mailId === mailId);
-      const mail = Array.findFirst(own, ({ error }) => error !== null).pipe(
-        Option.orElse(() => Array.findFirst(own, ({ returned }) => returned !== null)),
-        Option.orElse(() => Array.head(own)),
-      );
-      return Array.map(
-        Array.filter(named, (customer) => customer.id === receipt.id),
-        (customer) => ({
-          ...receipt,
-          customer,
-          error: Option.getOrNull(Option.map(mail, ({ error, returned }) => error ?? returned)),
-          mailId: Option.getOrNull(Option.map(mail, Struct.get("id"))),
-        }),
-      );
-    }),
+    entries: Array.flatMap(page.entries, ({ mailId, ...receipt }): ReadonlyArray<Receipt> =>
+      Array.map(nameOf(receipt.id), (customer) => ({
+        ...receipt,
+        ...logOf(mailId),
+        customer,
+        answer: answerTo(mailId),
+      })),
+    ),
   };
 });
 

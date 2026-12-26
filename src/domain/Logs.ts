@@ -50,6 +50,10 @@ export const ModuleLogEntry = Schema.Struct({
 });
 export type ModuleLogEntry = typeof ModuleLogEntry.Type;
 
+/** One of the times that a system was asked the same about the same records. */
+export const CallAttempt = Schema.Struct(Struct.pick(ModuleLogEntry.fields, ["id", "failed", "took", "createdAt"]));
+export type CallAttempt = typeof CallAttempt.Type;
+
 /** The same with what was asked and what was answered, without secrets. */
 export const ModuleLogView = Schema.Struct({
   ...ModuleLogEntry.fields,
@@ -174,7 +178,11 @@ export type TimelineKind = typeof TimelineKind.Type;
 /** An entry of any log with all that it says. */
 export const TimelineView = Schema.TaggedUnion({
   Activity: ActivityEntry.fields,
-  Call: ModuleLogView.fields,
+  Call: {
+    ...ModuleLogView.fields,
+    /** The times around this one that the same was asked, the latest first. This one is among them. */
+    attempts: Schema.Array(CallAttempt),
+  },
   Mail: StaffMailView.fields,
   Incoming: IncomingView.fields,
   Failure: TimelineEntry.cases.Failure.fields,

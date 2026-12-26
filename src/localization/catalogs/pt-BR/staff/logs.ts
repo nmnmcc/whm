@@ -66,6 +66,7 @@ export const logs: StaffTexts["logs"] = {
     succeeded: "Deu certo",
     request: "Requisição",
     response: "Resposta",
+    same: "Mesma ação",
   },
   mails: {
     withheld: "Envio desativado no momento; não será enviado depois",
@@ -86,6 +87,7 @@ export const logs: StaffTexts["logs"] = {
     reason: "Motivo",
     filter: "Filtro correspondente",
     ticket: "Chamado",
+    answers: "Resposta a",
     keep: "Salvar o remetente como contato",
     keepHint: "Caso contrário, apenas cópias deste chamado",
     outcomes: {
