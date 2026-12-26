@@ -482,8 +482,8 @@ or as one of its members, with what that one may do and no more. They choose
 
 A black line above every page says as whom they are there and how much time is left, and has **End**. Then they are out, and
 back on the page of the customer. They are out earlier when they sign out as staff in that browser or that session ends otherwise,
-when their role changes, when the member as whom they are there loses access, and when they begin anew, as a browser is in one
-account at a time like that. Working for the customer counts as being there as staff.
+when their role changes or they [view as another role](#roles), when the member as whom they are there loses access, and when
+they begin anew, as a browser is in one account at a time like that. Working for the customer counts as being there as staff.
 
 Whoever only looks changes nothing. The buttons are off, and the server refuses each call that would change something, whatever
 sends it.
