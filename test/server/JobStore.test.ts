@@ -37,7 +37,7 @@ layer(World.layer, { buildPerTest: true })("Stored jobs", (test) => {
         _tag: "Mail",
         id,
         recipient,
-        message: { _tag: "ResetPassword", link: Redacted.make(link) },
+        message: { _tag: "ResetPassword", link: Redacted.make(link), until: World.soon, from: null },
       };
       const stored = yield* JobStore.seal(job);
       assert.deepStrictEqual(stored.names, [id, customerId, "zenobia@example.com"]);

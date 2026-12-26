@@ -23,7 +23,7 @@ import { chargeDays } from "#domain/Pursuit";
 import type { Cell } from "#domain/Reports";
 import * as TaxId from "#domain/TaxId";
 import type { HostName } from "#domain/Text";
-import { paidWith } from "#localization/Cells";
+import { paidWith as paidWithIn } from "#localization/Cells";
 import { purchasesName } from "#localization/Purchases";
 
 import * as Ahead from "./Ahead.ts";
@@ -57,6 +57,14 @@ const isAbout = (customerId: CustomerId, site: HostName) => {
   };
 };
 
+/** The payments that an invoice has got, by what they were made with. */
+const ofPayments = {
+  columns: {},
+  where: { amount: { gt: Amount.zero }, transaction: { isStruck: false } },
+  with: { transaction: { columns: { gateway: true, method: true } } },
+  orderBy: { transactionId: "asc" },
+} as const;
+
 /** What the list reads of an invoice beside what every list does. */
 const ofOwn = {
   columns: { ...Billing.ofEntry.columns, owed: true, gateway: true, chargesTried: true },
@@ -64,12 +72,7 @@ const ofOwn = {
     ...Billing.ofEntry.with,
     // An invoice that was cancelled has no other lines than those that were taken back.
     items: { ...ofPurchase, columns: { ...ofPurchase.columns, standing: true }, where: {} },
-    allocations: {
-      columns: {},
-      where: { amount: { gt: Amount.zero }, transaction: { isStruck: false } },
-      with: { transaction: { columns: { gateway: true, method: true } } },
-      orderBy: { transactionId: "asc" },
-    },
+    allocations: ofPayments,
   },
 } as const;
 
@@ -107,11 +110,38 @@ const select = Effect.fnUntraced(function* (
 const sameWay = (one: OwnInvoiceEntry["paidBy"][number], other: OwnInvoiceEntry["paidBy"][number]): boolean =>
   one.gateway === other.gateway && one.method === other.method;
 
+/** With what an invoice was paid so far. */
+const paidWith = ({
+  allocations,
+  credit,
+}: {
+  readonly allocations: ReadonlyArray<{ readonly transaction: OwnInvoiceEntry["paidBy"][number] }>;
+  readonly credit: Amount.Amount;
+}): Pick<OwnInvoiceEntry, "paidBy" | "usesCredit"> => ({
+  paidBy: Array.dedupeWith(Array.map(allocations, Struct.get("transaction")), sameWay),
+  usesCredit: credit > 0,
+});
+
+/** With what an invoice of the account was paid so far. */
+export const paymentsOf = Effect.fn("OwnInvoices.paymentsOf")(function* (id: InvoiceId) {
+  const { read } = yield* Database;
+  const { customer } = yield* Account;
+  return paidWith(
+    yield* asked(
+      read.query.invoices.findFirst({
+        where: { id, customerId: customer.id },
+        columns: { credit: true },
+        with: { allocations: ofPayments },
+      }),
+    ),
+  );
+});
+
 /** What a customer is told of an invoice wherever it is listed. */
 const entryOf = Effect.fnUntraced(function* (invoice: Effect.Success<ReturnType<typeof select>>[number]) {
   const { customer } = yield* Account;
   const chargedFor = yield* Payments.charged;
-  const { allocations, credit, gateway, items, status } = invoice;
+  const { gateway, items, status } = invoice;
   const day = status === "unpaid" ? Invoices.nextCharge(invoice, yield* Office) : null;
   const entry = Billing.entryOf(invoice);
   const [method, next = null] = chargedFor(gateway, entry.balance.amount, entry.id);
@@ -119,8 +149,7 @@ const entryOf = Effect.fnUntraced(function* (invoice: Effect.Success<ReturnType<
   return {
     ...Struct.omit(entry, ["customer"]),
     about: purchasesIn(customer.id, Array.isReadonlyArrayNonEmpty(billed) ? billed : items),
-    paidBy: Array.dedupeWith(Array.map(allocations, Struct.get("transaction")), sameWay),
-    usesCredit: credit > 0,
+    ...paidWith(invoice),
     charge: day === null || method === undefined ? null : { day, method, next },
     suspendsOn: status === "unpaid" ? yield* Ahead.suspensionOf(invoice) : null,
   } satisfies OwnInvoiceEntry;
@@ -142,7 +171,7 @@ const awaitedOf = (hold: Hold | null): OwnInvoiceView["awaited"] => {
 };
 
 /** What was tried to pay an invoice in vain, the latest first. */
-const failuresOf = Effect.fnUntraced(function* (id: InvoiceId) {
+export const failuresOf = Effect.fnUntraced(function* (id: InvoiceId) {
   const { read } = yield* Database;
   const { customer } = yield* Account;
   const { settings } = yield* Office;
@@ -307,7 +336,7 @@ export const file = Effect.fn("OwnInvoices.file")(function* (session: CustomerSe
       issuedOn: { _tag: "Day", value: entry.issuedOn },
       dueOn: { _tag: "Day", value: entry.dueOn },
       contents: { _tag: "Text", value: purchasesName(words, entry.about) },
-      gateway: { _tag: "Text", value: paidWith(words, { modules, translate: words.translate }, entry) },
+      gateway: { _tag: "Text", value: paidWithIn(words, { modules, translate: words.translate }, entry) },
       status: { _tag: "InvoiceStatus", value: entry.status },
       amount: { _tag: "Money", value: entry.total },
       outstanding: { _tag: "Money", value: entry.balance },

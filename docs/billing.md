@@ -378,6 +378,11 @@ once, within 24 hours, so no mail has the password itself. The link goes to the 
 when the password is changed again or the service is given to another customer. With **Not sent** nobody is told. The
 password is kept with the service, and the log says who has looked at it.
 
+The first password of a new service comes the same way: beside the mail that the service is ready, another one has the link,
+which works for seven days. If you want the password in the mail itself, change the text of **Service ready** in **Settings → Mail
+templates** so that it says `{{password}}`. Then there is no second mail. Members of the account whose permissions do not
+reach that far read dots in its place.
+
 **Edit** puts the record right, and changes nothing on the server. Beside each field stands what the server has now, in red
 where it is something else, and **Use this** takes that over into the form. Nothing is kept before you save. wsctl finds the
 account by the same signs as [when it compares a whole server](first-steps.md#customers-you-already-have). Below are the price, the cycle, the due date
@@ -612,10 +617,13 @@ total, less credit notes, plus debit notes. Only then are services extended, set
 
 A payment has a reference, and the same reference of the same payment provider is booked only once, however often it is
 told. For money that comes without a payment provider, staff use **Record payment** on the page of the invoice. The
-amount is what is still open, and the same rule protects you from entering one transfer twice. Cash and cheques have no
-number: choose **Other**, say which, and leave the reference empty, and wsctl gives the payment a number. The arrow
-beside the button has the kept payment methods of the customer, to charge one of them. The day of the payment is the day
-on which the money arrived, which may be before today, and reports count it there.
+amount is what is still open, and what is more than that becomes credit. The same rule protects you from entering one
+transfer twice: as soon as you type a reference that a payment has already, that payment is shown below it. Cash and
+cheques have no number: choose **Other**, say which, and leave the reference empty, and wsctl gives the payment a number.
+The day of the payment is the day on which the money arrived, which may be before today, and reports count it there.
+Above the button stands what will come of it: whether the invoice is paid, which automatic charge is called off, what
+becomes credit, and to whom the mail goes. The arrow beside the button has the kept payment methods of the customer, to
+charge one of them.
 
 For everything else, **Record payment** is on the page of a customer, and in **Billing → Payments**, where you first
 choose the customer. **Direction** says which way the money went:
@@ -634,9 +642,17 @@ paid with it.
 **Billing → Payments** has all of it. It can be narrowed down to a period, a payment method, and money that came in or
 went out, and searched for a reference, a customer or the number of an invoice. Below the list stands what all of it
 comes to, for each currency by itself: what was received, what was paid out, and the fees. The page of a transaction
-says which invoices got what. There you change the day, the way, the reference, the fee and the note of what staff have
-entered. Of what a payment provider told, and of what your [accountant has](operating.md#books-for-your-accountant), only the note is yours. The amount is final: **Take out of the books**, and
-then **Record again** takes you through the same form once more.
+says which invoices got what.
+
+**Edit** on that page puts right what staff have entered: the amount, what it is for, the day, the way, the reference, the
+fee and the note. If the amount changes, or what it is for, wsctl takes the payment out of the books and enters it anew in
+one step, and both entries stay. The same happens with a payment that your
+[accountant has](operating.md#books-for-your-accountant) already, unless only its note changes. Before you save, you see
+which invoices are paid then, which are owed again, and what becomes of the credit. A payment of which something was
+refunded keeps its amount, and of what a payment provider told, only the note is yours.
+
+**Take out of the books**, at the end of the same form, is for money that never moved. Its invoices are unpaid again, and
+the credit that it made is taken back. Both this and another amount need **Refunds** of billing.
 
 A payment in another currency than that of the account is not booked, unless wsctl asked for it [in that
 currency](#payments-in-another-currency). As the money has moved all the same, it is [kept for the staff to

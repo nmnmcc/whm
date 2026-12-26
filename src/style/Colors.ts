@@ -85,6 +85,9 @@ const moods = {
 
 export type Scheme = Neutral & Main;
 
+/** The colour of what is bad, where no style sheet has it, such as in a mail. */
+export const badOf = (isDark: boolean): Color => moods.bad.plain[isDark ? 1 : 0];
+
 const light: Neutral = {
   base: "#f1f1f1",
   surface: white,

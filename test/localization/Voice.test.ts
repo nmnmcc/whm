@@ -20,7 +20,7 @@ const spoken: Readonly<Record<Language, RegExp>> = {
 const sentence = /[!?](?:\s|$)|[！？]|。$|(?<!\b(?:Min|Std|Nr|IdNr|MwSt|No|etc|usw))(?<=[\p{L}\d)”»])\.$/u;
 
 /** These are read by whoever gets a mail or a document, and the ideas are parts of names. */
-const letters = /^(?:document|ideas|index|mail|statement|templates)\.ts$/u;
+const letters = /^(?:document|ideas|index|letters|mail|statement|templates)\.ts$/u;
 
 /** A mail is called so, and does not welcome whoever reads its name. */
 const nameOfMail = /welcome mails?|e-mail de bienvenue|欢迎邮件|歡迎郵件/giu;

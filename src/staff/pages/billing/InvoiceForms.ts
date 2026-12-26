@@ -6,6 +6,7 @@ import { Html } from "effect/ui/html";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Front } from "#components/Front";
+import { Loaded } from "#components/Loaded";
 import { WayField } from "#components/PayMethods";
 import { Words } from "#components/Words";
 import { addDays, max } from "#domain/CalendarDate";
@@ -15,12 +16,14 @@ import { Deferral, InvoiceEdit, StaffInvoiceView, usualDays, WayChoice, Withdraw
 import { ReceivedPayment, RefundOutcome, StaffPaymentView } from "#domain/Payments";
 
 import { commands } from "../../Client.ts";
+import { ChosenCustomer, customerQueries } from "../../CustomerField.ts";
 import { ListProductOffers } from "../../ProductField.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { InvoiceFields } from "./InvoiceFields.ts";
-import { MoneyFields, usualWay } from "./MoneyFields.ts";
+import { PaymentEffects, readPayment } from "./MoneyEffects.ts";
+import { MoneyFields, recording, usualWay } from "./MoneyFields.ts";
 import { RefundForm } from "./RefundForm.ts";
 import { TimeField } from "./TimeField.ts";
 
@@ -171,39 +174,51 @@ export const InvoiceForms = Html.component({
         });
 
       const paying = () =>
-        PaymentForm(h, {
-          props: {
-            subject: id,
-            initial: {
-              paidOn: today,
-              gateway: usualWay(words.naming),
-              reference: "",
-              amount: invoice.balance.amount,
-              fee: 0,
-              note: "",
-            },
-          },
-          onEmit,
-          view: (form) => {
-            const fields = Fields.of(h, words, form);
-            return fields.form(
-              MoneyFields(
-                h,
-                { texts, words },
-                fields,
-                {
-                  paidOn: fields.cell("paidOn"),
-                  gateway: fields.cell("gateway"),
-                  reference: fields.cell("reference"),
-                  amount: fields.cell("amount"),
-                  fee: fields.cell("fee"),
-                  note: fields.cell("note"),
-                },
-                { currency, direction: "in" },
+        ChosenCustomer(h, {
+          props: { chosen: invoice.customer.id },
+          view: ({ card }) =>
+            h.div.children(
+              Loaded(h, words, card, ({ email }) =>
+                PaymentForm(h, {
+                  props: {
+                    subject: id,
+                    initial: {
+                      paidOn: today,
+                      gateway: usualWay(words.naming),
+                      reference: "",
+                      amount: invoice.balance.amount,
+                      fee: 0,
+                      note: "",
+                      notify: true,
+                    },
+                  },
+                  onEmit,
+                  view: (form) => {
+                    const fields = Fields.of(h, words, form);
+                    const { value } = form.whole;
+                    return fields.form(
+                      MoneyFields(
+                        h,
+                        { texts, words },
+                        fields,
+                        {
+                          paidOn: fields.cell("paidOn"),
+                          gateway: fields.cell("gateway"),
+                          reference: fields.cell("reference"),
+                          amount: fields.cell("amount"),
+                          fee: fields.cell("fee"),
+                          note: fields.cell("note"),
+                        },
+                        { currency, direction: "in", hint: billing.money.owing(words.format.money(invoice.balance)) },
+                      ),
+                      fields.checkbox(fields.cell("notify"), { label: billing.money.mailTo(email) }),
+                      PaymentEffects(h, { props: { id, payment: readPayment(value), email } }),
+                      fields.finish(recording({ texts, words }, value.amount, currency), back),
+                    );
+                  },
+                }),
               ),
-              fields.finish(common.save, back),
-            );
-          },
+            ),
         });
 
       const cancelling = () =>
@@ -292,6 +307,7 @@ export const InvoiceForms = Html.component({
     Component.provide([
       EditInvoice.layer,
       ListProductOffers.layer,
+      customerQueries,
       AddPayment.layer,
       CancelInvoice.layer,
       DeferInvoice.layer,

@@ -8,36 +8,56 @@ exports[`Letters > look like this: DomainExpiring 1`] = `
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="supported-color-schemes" content="light dark">
-<title>example.com expires on 15 Jan 2026</title>
+<title>example.com, expires on 15 Jan 2026</title>
 <style>
 :root { color-scheme: light dark; supported-color-schemes: light dark }
+@media (max-width: 480px) {
+  .page { padding: 0 !important }
+  .sheet { padding: 20px !important }
+  .head { margin-bottom: 28px !important }
+  .title { font-size: 24px !important; line-height: 32px !important }
+  .name { width: 118px !important; padding-right: 10px !important }
+  .action { width: 100% !important }
+}
 @media (prefers-color-scheme: dark) {
   .page { background: #0a0a0a !important; color: #ffffff !important }
-  .sheet { background: #1d1d1d !important; border-color: #ffffff !important }
-  .faint { color: #b5b5b5 !important; border-color: #2e2e2e !important }
+  .sheet { background: #1d1d1d !important }
+  .rule { border-color: #5c5c5c !important }
   .line { border-color: #2e2e2e !important }
   .box { background: #2e2e2e !important }
+  .bad { color: #fe8d7f !important }
   a { color: #ffffff !important }
-  .button { background: #ffffff !important; color: #1d1d1d !important }
+  .faint, .faint a { color: #b5b5b5 !important }
+  a.ink { color: #ffffff !important }
+  .button { background: #ffffff !important }
+  a.button { color: #1d1d1d !important }
   .day { display: none !important }
   .night { display: block !important }
 }
 </style>
 </head>
-<body class="page" style="margin: 0; padding: 24px 12px; background: #f1f1f1; color: #0a0a0a; font-family: sans-serif; font-size: 16px; line-height: 1.5">
-<div style="display: none; max-height: 0; overflow: hidden; mso-hide: all">‌͏The registration of the domain example.com ends on 15 Jan 2026. It will be renewed as soon as the renewal is paid. The renewal costs US$12.…͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ </div>
-<div class="sheet" style="max-width: 600px; margin: 0 auto; padding: 24px; background: #ffffff; border-top: 4px solid #0a0a0a; overflow-wrap: anywhere">
-<p>Hello Sam Taylor,</p>
-<p>The registration of the domain example.com ends on 15 Jan 2026.</p>
-<p>It will be renewed as soon as the renewal is paid. The renewal costs US$12.00.</p>
-<p>You can manage it here:</p>
-<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin: 1.5em 0 0.75em">
-<tr><td class="button" bgcolor="#0a0a0a" style="background: #0a0a0a; border-radius: 0px; mso-padding-alt: 12px 24px"><a class="button" href="https://my.example/login" style="display: inline-block; padding: 12px 24px; background: #0a0a0a; border-radius: 0px; color: #ffffff; font-weight: bold; line-height: 20px; text-decoration: none">View domain</a></td></tr>
+<body class="page" style="margin: 0; padding: 24px 12px; background: #f1f1f1; color: #0a0a0a; font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 16px; line-height: 24px">
+<div style="display: none; max-height: 0; overflow: hidden; mso-hide: all">‌͏Automatic renewal: On, US$12.00 · Invoice: INV-1024 · Still to pay: US$32.00 · Due date: 29 Jan 2025 · Can be renewed until: 14 Feb 2026͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ </div>
+<div class="sheet" style="max-width: 544px; margin: 0 auto; padding: 48px; background: #ffffff; overflow-wrap: anywhere">
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" class="head" style="border-collapse: collapse; width: 100%; margin: 0 0 40px">
+<tr><td class="rule" valign="middle" style="padding: 0 0 14px; border-bottom: 1px solid #cacaca; font-weight: bold"><a class="ink" href="https://my.example/" style="color: #0a0a0a; text-decoration: none">wsctl</a></td><td class="rule faint" align="right" valign="middle" style="padding: 0 0 14px; border-bottom: 1px solid #cacaca; text-align: end; color: #5c5c5c; font-size: 14px; line-height: 20px">Domains</td></tr>
 </table>
-<p class="faint" style="margin: 0 0 1.5em; color: #5c5c5c; font-size: 0.8em"><a href="https://my.example/login" style="color: #0a0a0a">https://my.example/login</a></p>
-<p>Kind regards<br>wsctl</p>
-<div class="faint" style="color: #5c5c5c; font-size: 0.85em; border-top: 1px solid #ececec; margin-top: 2em">
+<h1 class="title" style="margin: 0 0 24px; font-size: 32px; line-height: 40px; font-weight: bold">example.com, expires on 15 Jan 2026</h1>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse: collapse; width: 100%; margin: 0 0 24px">
+<tr><td class="line faint name" width="150" valign="top" style="width: 150px; padding: 12px 16px 12px 0; color: #5c5c5c; font-size: 14px; line-height: 20px; line-height: 24px; border-bottom: 1px solid #ececec">Domain</td><td class="line" valign="top" style="padding: 12px 0; line-height: 24px; border-bottom: 1px solid #ececec">example.com</td></tr>
+<tr><td class="line faint name" width="150" valign="top" style="width: 150px; padding: 12px 16px 12px 0; color: #5c5c5c; font-size: 14px; line-height: 20px; line-height: 24px; border-bottom: 1px solid #ececec">Registered until</td><td class="line" valign="top" style="padding: 12px 0; line-height: 24px; border-bottom: 1px solid #ececec">15 Jan 2026</td></tr>
+<tr><td class="line faint name" width="150" valign="top" style="width: 150px; padding: 12px 16px 12px 0; color: #5c5c5c; font-size: 14px; line-height: 20px; line-height: 24px; border-bottom: 1px solid #ececec">Automatic renewal</td><td class="line" valign="top" style="padding: 12px 0; line-height: 24px; border-bottom: 1px solid #ececec">On, US$12.00</td></tr>
+<tr><td class="line faint name" width="150" valign="top" style="width: 150px; padding: 12px 16px 12px 0; color: #5c5c5c; font-size: 14px; line-height: 20px; line-height: 24px; border-bottom: 1px solid #ececec">Invoice</td><td class="line" valign="top" style="padding: 12px 0; line-height: 24px; border-bottom: 1px solid #ececec">INV-1024</td></tr>
+<tr><td class="line faint name" width="150" valign="top" style="width: 150px; padding: 12px 16px 12px 0; color: #5c5c5c; font-size: 14px; line-height: 20px; line-height: 24px; border-bottom: 1px solid #ececec">Still to pay</td><td class="line" valign="top" style="padding: 12px 0; line-height: 24px; border-bottom: 1px solid #ececec">US$32.00</td></tr>
+<tr><td class="line faint name" width="150" valign="top" style="width: 150px; padding: 12px 16px 12px 0; color: #5c5c5c; font-size: 14px; line-height: 20px; line-height: 24px; border-bottom: 1px solid #ececec">Due date</td><td class="line" valign="top" style="padding: 12px 0; line-height: 24px; border-bottom: 1px solid #ececec">29 Jan 2025</td></tr>
+<tr><td class="line faint name" width="150" valign="top" style="width: 150px; padding: 12px 16px 12px 0; color: #5c5c5c; font-size: 14px; line-height: 20px; line-height: 24px">Can be renewed until</td><td class="line" valign="top" style="padding: 12px 0; line-height: 24px">14 Feb 2026</td></tr>
+</table>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" class="action" style="border-collapse: collapse; margin: 32px 0 24px">
+<tr><td class="button" align="center" bgcolor="#0a0a0a" style="background: #0a0a0a; border-radius: 0px; mso-padding-alt: 14px 16px"><a class="button" href="https://my.example/login" style="display: block; padding: 14px 16px; background: #0a0a0a; border-radius: 0px; color: #ffffff; font-weight: bold; line-height: 20px; text-align: center; text-decoration: none">View domain</a></td></tr>
+</table>
+<div class="faint rule" style="color: #5c5c5c; font-size: 12px; line-height: 18px; margin: 48px 0 0; padding: 14px 0 0; border-top: 1px solid #cacaca">
 <p>wsctl</p>
+<p><a href="https://my.example/status" style="color: #0a0a0a">Network status</a></p>
 </div>
 </div>
 </body>
@@ -53,44 +73,59 @@ exports[`Letters > look like this: InvoiceCreated 1`] = `
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="supported-color-schemes" content="light dark">
-<title>Invoice INV-1024</title>
+<title>Invoice INV-1024, US$32.00, due 29 Jan 2025</title>
 <style>
 :root { color-scheme: light dark; supported-color-schemes: light dark }
+@media (max-width: 480px) {
+  .page { padding: 0 !important }
+  .sheet { padding: 20px !important }
+  .head { margin-bottom: 28px !important }
+  .title { font-size: 24px !important; line-height: 32px !important }
+  .name { width: 118px !important; padding-right: 10px !important }
+  .action { width: 100% !important }
+}
 @media (prefers-color-scheme: dark) {
   .page { background: #0a0a0a !important; color: #ffffff !important }
-  .sheet { background: #1d1d1d !important; border-color: #ffffff !important }
-  .faint { color: #b5b5b5 !important; border-color: #2e2e2e !important }
+  .sheet { background: #1d1d1d !important }
+  .rule { border-color: #5c5c5c !important }
   .line { border-color: #2e2e2e !important }
   .box { background: #2e2e2e !important }
+  .bad { color: #fe8d7f !important }
   a { color: #ffffff !important }
-  .button { background: #ffffff !important; color: #1d1d1d !important }
+  .faint, .faint a { color: #b5b5b5 !important }
+  a.ink { color: #ffffff !important }
+  .button { background: #ffffff !important }
+  a.button { color: #1d1d1d !important }
   .day { display: none !important }
   .night { display: block !important }
 }
 </style>
 </head>
-<body class="page" style="margin: 0; padding: 24px 12px; background: #f1f1f1; color: #0a0a0a; font-family: sans-serif; font-size: 16px; line-height: 1.5">
-<div style="display: none; max-height: 0; overflow: hidden; mso-hide: all">‌͏Here is your invoice INV-1024: Total: US$32.00 · Still to pay: US$32.00 · Due date: 29 Jan 2025͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ </div>
-<div class="sheet" style="max-width: 600px; margin: 0 auto; padding: 24px; background: #ffffff; border-top: 4px solid #0a0a0a; overflow-wrap: anywhere">
-<p>Hello Sam Taylor,</p>
-<p>Here is your invoice INV-1024:</p>
-<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="width: 100%; margin: 1em 0; border-collapse: collapse">
-<tr><td class="line" valign="top" style="padding: 8px 16px 8px 0; border-bottom: 1px solid #ececec">Web hosting M</td><td class="line" align="right" valign="top" style="padding: 8px 0; border-bottom: 1px solid #ececec; text-align: end; white-space: nowrap">US$20.00</td></tr>
-<tr><td class="line" valign="top" style="padding: 8px 16px 8px 0; border-bottom: 1px solid #ececec">example.com</td><td class="line" align="right" valign="top" style="padding: 8px 0; border-bottom: 1px solid #ececec; text-align: end; white-space: nowrap">US$12.00</td></tr>
+<body class="page" style="margin: 0; padding: 24px 12px; background: #f1f1f1; color: #0a0a0a; font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 16px; line-height: 24px">
+<div style="display: none; max-height: 0; overflow: hidden; mso-hide: all">‌͏Issued on: 15 Jan 2025 · Payment method: Visa •••• 4242͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ </div>
+<div class="sheet" style="max-width: 544px; margin: 0 auto; padding: 48px; background: #ffffff; overflow-wrap: anywhere">
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" class="head" style="border-collapse: collapse; width: 100%; margin: 0 0 40px">
+<tr><td class="rule" valign="middle" style="padding: 0 0 14px; border-bottom: 1px solid #cacaca; font-weight: bold"><a class="ink" href="https://my.example/" style="color: #0a0a0a; text-decoration: none">wsctl</a></td><td class="rule faint" align="right" valign="middle" style="padding: 0 0 14px; border-bottom: 1px solid #cacaca; text-align: end; color: #5c5c5c; font-size: 14px; line-height: 20px">Invoices</td></tr>
 </table>
-<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="width: 100%; margin: 1em 0; border-collapse: collapse">
-<tr><td class="line" valign="top" style="padding: 8px 16px 8px 0; border-bottom: 1px solid #ececec">Total</td><td class="line" align="right" valign="top" style="padding: 8px 0; border-bottom: 1px solid #ececec; text-align: end; white-space: nowrap; font-weight: bold">US$32.00</td></tr>
-<tr><td class="line" valign="top" style="padding: 8px 16px 8px 0; border-bottom: 1px solid #ececec">Still to pay</td><td class="line" align="right" valign="top" style="padding: 8px 0; border-bottom: 1px solid #ececec; text-align: end; white-space: nowrap; font-weight: bold">US$32.00</td></tr>
-<tr><td class="line" valign="top" style="padding: 8px 16px 8px 0; border-bottom: 1px solid #ececec">Due date</td><td class="line" align="right" valign="top" style="padding: 8px 0; border-bottom: 1px solid #ececec; text-align: end; white-space: nowrap; font-weight: bold">29 Jan 2025</td></tr>
+<h1 class="title" style="margin: 0 0 24px; font-size: 32px; line-height: 40px; font-weight: bold">Invoice INV-1024, US$32.00, due 29 Jan 2025</h1>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse: collapse; width: 100%; margin: 0 0 24px">
+<tr><td class="rule" valign="top" style="padding: 12px 16px 12px 0; border-top: 1px solid #cacaca">Web hosting M</td><td class="rule" align="right" valign="top" style="padding: 12px 0; border-top: 1px solid #cacaca; text-align: end; white-space: nowrap; font-variant-numeric: tabular-nums">US$20.00</td></tr>
+<tr><td class="line" valign="top" style="padding: 12px 16px 12px 0; border-top: 1px solid #ececec">example.com</td><td class="line" align="right" valign="top" style="padding: 12px 0; border-top: 1px solid #ececec; text-align: end; white-space: nowrap; font-variant-numeric: tabular-nums">US$12.00</td></tr>
+<tr><td class="rule" valign="bottom" style="padding: 12px 16px 0 0; border-top: 1px solid #cacaca; font-weight: bold; line-height: 36px">Total</td><td class="rule total" align="right" valign="bottom" style="padding: 12px 0 0; border-top: 1px solid #cacaca; text-align: end; white-space: nowrap; font-variant-numeric: tabular-nums; font-size: 32px; line-height: 40px; font-weight: bold">US$32.00</td></tr>
 </table>
-<p>You can see and pay it here:</p>
-<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin: 1.5em 0 0.75em">
-<tr><td class="button" bgcolor="#0a0a0a" style="background: #0a0a0a; border-radius: 0px; mso-padding-alt: 12px 24px"><a class="button" href="https://my.example/login" style="display: inline-block; padding: 12px 24px; background: #0a0a0a; border-radius: 0px; color: #ffffff; font-weight: bold; line-height: 20px; text-decoration: none">View invoice</a></td></tr>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse: collapse; width: 100%; margin: 0 0 24px">
+<tr><td class="line faint name" width="150" valign="top" style="width: 150px; padding: 12px 16px 12px 0; color: #5c5c5c; font-size: 14px; line-height: 20px; line-height: 24px; border-bottom: 1px solid #ececec">Issued on</td><td class="line" valign="top" style="padding: 12px 0; line-height: 24px; border-bottom: 1px solid #ececec">15 Jan 2025</td></tr>
+<tr><td class="line faint name" width="150" valign="top" style="width: 150px; padding: 12px 16px 12px 0; color: #5c5c5c; font-size: 14px; line-height: 20px; line-height: 24px; border-bottom: 1px solid #ececec">Due date</td><td class="line" valign="top" style="padding: 12px 0; line-height: 24px; border-bottom: 1px solid #ececec">29 Jan 2025</td></tr>
+<tr><td class="line faint name" width="150" valign="top" style="width: 150px; padding: 12px 16px 12px 0; color: #5c5c5c; font-size: 14px; line-height: 20px; line-height: 24px; border-bottom: 1px solid #ececec">Still to pay</td><td class="line" valign="top" style="padding: 12px 0; line-height: 24px; border-bottom: 1px solid #ececec">US$32.00</td></tr>
+<tr><td class="line faint name" width="150" valign="top" style="width: 150px; padding: 12px 16px 12px 0; color: #5c5c5c; font-size: 14px; line-height: 20px; line-height: 24px; border-bottom: 1px solid #ececec">Charged automatically on</td><td class="line" valign="top" style="padding: 12px 0; line-height: 24px; border-bottom: 1px solid #ececec">29 Jan 2025</td></tr>
+<tr><td class="line faint name" width="150" valign="top" style="width: 150px; padding: 12px 16px 12px 0; color: #5c5c5c; font-size: 14px; line-height: 20px; line-height: 24px">Payment method</td><td class="line" valign="top" style="padding: 12px 0; line-height: 24px">Visa •••• 4242</td></tr>
 </table>
-<p class="faint" style="margin: 0 0 1.5em; color: #5c5c5c; font-size: 0.8em"><a href="https://my.example/login" style="color: #0a0a0a">https://my.example/login</a></p>
-<p>Kind regards<br>wsctl</p>
-<div class="faint" style="color: #5c5c5c; font-size: 0.85em; border-top: 1px solid #ececec; margin-top: 2em">
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" class="action" style="border-collapse: collapse; margin: 32px 0 24px">
+<tr><td class="button" align="center" bgcolor="#0a0a0a" style="background: #0a0a0a; border-radius: 0px; mso-padding-alt: 14px 16px"><a class="button" href="https://my.example/login" style="display: block; padding: 14px 16px; background: #0a0a0a; border-radius: 0px; color: #ffffff; font-weight: bold; line-height: 20px; text-align: center; text-decoration: none">View invoice</a></td></tr>
+</table>
+<div class="faint rule" style="color: #5c5c5c; font-size: 12px; line-height: 18px; margin: 48px 0 0; padding: 14px 0 0; border-top: 1px solid #cacaca">
 <p>wsctl</p>
+<p><a href="https://my.example/status" style="color: #0a0a0a">Network status</a></p>
 </div>
 </div>
 </body>
@@ -106,44 +141,56 @@ exports[`Letters > look like this: ServiceWelcome 1`] = `
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="supported-color-schemes" content="light dark">
-<title>Your service is ready: Web hosting M for example.com</title>
+<title>Web hosting M, example.com, ready</title>
 <style>
 :root { color-scheme: light dark; supported-color-schemes: light dark }
+@media (max-width: 480px) {
+  .page { padding: 0 !important }
+  .sheet { padding: 20px !important }
+  .head { margin-bottom: 28px !important }
+  .title { font-size: 24px !important; line-height: 32px !important }
+  .name { width: 118px !important; padding-right: 10px !important }
+  .action { width: 100% !important }
+}
 @media (prefers-color-scheme: dark) {
   .page { background: #0a0a0a !important; color: #ffffff !important }
-  .sheet { background: #1d1d1d !important; border-color: #ffffff !important }
-  .faint { color: #b5b5b5 !important; border-color: #2e2e2e !important }
+  .sheet { background: #1d1d1d !important }
+  .rule { border-color: #5c5c5c !important }
   .line { border-color: #2e2e2e !important }
   .box { background: #2e2e2e !important }
+  .bad { color: #fe8d7f !important }
   a { color: #ffffff !important }
-  .button { background: #ffffff !important; color: #1d1d1d !important }
+  .faint, .faint a { color: #b5b5b5 !important }
+  a.ink { color: #ffffff !important }
+  .button { background: #ffffff !important }
+  a.button { color: #1d1d1d !important }
   .day { display: none !important }
   .night { display: block !important }
 }
 </style>
 </head>
-<body class="page" style="margin: 0; padding: 24px 12px; background: #f1f1f1; color: #0a0a0a; font-family: sans-serif; font-size: 16px; line-height: 1.5">
-<div style="display: none; max-height: 0; overflow: hidden; mso-hide: all">‌͏Your service Web hosting M for example.com is ready.͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ </div>
-<div class="sheet" style="max-width: 600px; margin: 0 auto; padding: 24px; background: #ffffff; border-top: 4px solid #0a0a0a; overflow-wrap: anywhere">
-<p>Hello Sam Taylor,</p>
-<p>Your service Web hosting M for example.com is ready.</p>
-<div class="box" style="margin: 1em 0; padding: 12px 16px; background: #f1f1f1; border-radius: 0px">
-<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="">
-<tr><td class="faint" style="padding: 4px 0 0; color: #5c5c5c; font-size: 0.85em">Server</td></tr><tr><td style="padding: 0 0 4px; font-family: ui-monospace, Menlo, Consolas, monospace; user-select: all">server1.example.net</td></tr>
-<tr><td class="faint" style="padding: 4px 0 0; color: #5c5c5c; font-size: 0.85em">IP address</td></tr><tr><td style="padding: 0 0 4px; font-family: ui-monospace, Menlo, Consolas, monospace; user-select: all">192.0.2.10</td></tr>
-<tr><td class="faint" style="padding: 4px 0 0; color: #5c5c5c; font-size: 0.85em">Name servers</td></tr><tr><td style="padding: 0 0 4px; font-family: ui-monospace, Menlo, Consolas, monospace; user-select: all">ns1.example.net<br>ns2.example.net</td></tr>
-<tr><td class="faint" style="padding: 4px 0 0; color: #5c5c5c; font-size: 0.85em">User name</td></tr><tr><td style="padding: 0 0 4px; font-family: ui-monospace, Menlo, Consolas, monospace; user-select: all">example</td></tr>
-<tr><td class="faint" style="padding: 4px 0 0; color: #5c5c5c; font-size: 0.85em">Password</td></tr><tr><td style="padding: 0 0 4px; font-family: ui-monospace, Menlo, Consolas, monospace; user-select: all">Example-Password-1</td></tr>
+<body class="page" style="margin: 0; padding: 24px 12px; background: #f1f1f1; color: #0a0a0a; font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 16px; line-height: 24px">
+<div style="display: none; max-height: 0; overflow: hidden; mso-hide: all">‌͏Password: in a mail of its own, shown once · Next renewal: 14 Feb 2025 · US$20.00͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ </div>
+<div class="sheet" style="max-width: 544px; margin: 0 auto; padding: 48px; background: #ffffff; overflow-wrap: anywhere">
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" class="head" style="border-collapse: collapse; width: 100%; margin: 0 0 40px">
+<tr><td class="rule" valign="middle" style="padding: 0 0 14px; border-bottom: 1px solid #cacaca; font-weight: bold"><a class="ink" href="https://my.example/" style="color: #0a0a0a; text-decoration: none">wsctl</a></td><td class="rule faint" align="right" valign="middle" style="padding: 0 0 14px; border-bottom: 1px solid #cacaca; text-align: end; color: #5c5c5c; font-size: 14px; line-height: 20px">Services</td></tr>
 </table>
-</div>
-<p>You can manage the service here:</p>
-<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin: 1.5em 0 0.75em">
-<tr><td class="button" bgcolor="#0a0a0a" style="background: #0a0a0a; border-radius: 0px; mso-padding-alt: 12px 24px"><a class="button" href="https://my.example/login" style="display: inline-block; padding: 12px 24px; background: #0a0a0a; border-radius: 0px; color: #ffffff; font-weight: bold; line-height: 20px; text-decoration: none">View service</a></td></tr>
+<h1 class="title" style="margin: 0 0 24px; font-size: 32px; line-height: 40px; font-weight: bold">Web hosting M, example.com, ready</h1>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse: collapse; width: 100%; margin: 0 0 24px">
+<tr><td class="line faint name" width="150" valign="top" style="width: 150px; padding: 12px 16px 12px 0; color: #5c5c5c; font-size: 14px; line-height: 20px; line-height: 24px; border-bottom: 1px solid #ececec">Domain</td><td class="line" valign="top" style="padding: 12px 0; line-height: 24px; border-bottom: 1px solid #ececec">example.com</td></tr>
+<tr><td class="line faint name" width="150" valign="top" style="width: 150px; padding: 12px 16px 12px 0; color: #5c5c5c; font-size: 14px; line-height: 20px; line-height: 24px; border-bottom: 1px solid #ececec">Server</td><td class="line" valign="top" style="padding: 12px 0; line-height: 24px; font-family: ui-monospace, Menlo, Consolas, monospace; user-select: all; border-bottom: 1px solid #ececec">server1.example.net</td></tr>
+<tr><td class="line faint name" width="150" valign="top" style="width: 150px; padding: 12px 16px 12px 0; color: #5c5c5c; font-size: 14px; line-height: 20px; line-height: 24px; border-bottom: 1px solid #ececec">IP address</td><td class="line" valign="top" style="padding: 12px 0; line-height: 24px; font-family: ui-monospace, Menlo, Consolas, monospace; user-select: all; border-bottom: 1px solid #ececec">192.0.2.10</td></tr>
+<tr><td class="line faint name" width="150" valign="top" style="width: 150px; padding: 12px 16px 12px 0; color: #5c5c5c; font-size: 14px; line-height: 20px; line-height: 24px; border-bottom: 1px solid #ececec">Name servers</td><td class="line" valign="top" style="padding: 12px 0; line-height: 24px; font-family: ui-monospace, Menlo, Consolas, monospace; user-select: all; border-bottom: 1px solid #ececec">ns1.example.net<br>ns2.example.net</td></tr>
+<tr><td class="line faint name" width="150" valign="top" style="width: 150px; padding: 12px 16px 12px 0; color: #5c5c5c; font-size: 14px; line-height: 20px; line-height: 24px; border-bottom: 1px solid #ececec">User name</td><td class="line" valign="top" style="padding: 12px 0; line-height: 24px; font-family: ui-monospace, Menlo, Consolas, monospace; user-select: all; border-bottom: 1px solid #ececec">example</td></tr>
+<tr><td class="line faint name" width="150" valign="top" style="width: 150px; padding: 12px 16px 12px 0; color: #5c5c5c; font-size: 14px; line-height: 20px; line-height: 24px; border-bottom: 1px solid #ececec">Password</td><td class="line" valign="top" style="padding: 12px 0; line-height: 24px; border-bottom: 1px solid #ececec">in a mail of its own, shown once</td></tr>
+<tr><td class="line faint name" width="150" valign="top" style="width: 150px; padding: 12px 16px 12px 0; color: #5c5c5c; font-size: 14px; line-height: 20px; line-height: 24px">Next renewal</td><td class="line" valign="top" style="padding: 12px 0; line-height: 24px">14 Feb 2025 · US$20.00</td></tr>
 </table>
-<p class="faint" style="margin: 0 0 1.5em; color: #5c5c5c; font-size: 0.8em"><a href="https://my.example/login" style="color: #0a0a0a">https://my.example/login</a></p>
-<p>Kind regards<br>wsctl</p>
-<div class="faint" style="color: #5c5c5c; font-size: 0.85em; border-top: 1px solid #ececec; margin-top: 2em">
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" class="action" style="border-collapse: collapse; margin: 32px 0 24px">
+<tr><td class="button" align="center" bgcolor="#0a0a0a" style="background: #0a0a0a; border-radius: 0px; mso-padding-alt: 14px 16px"><a class="button" href="https://my.example/login" style="display: block; padding: 14px 16px; background: #0a0a0a; border-radius: 0px; color: #ffffff; font-weight: bold; line-height: 20px; text-align: center; text-decoration: none">View service</a></td></tr>
+</table>
+<div class="faint rule" style="color: #5c5c5c; font-size: 12px; line-height: 18px; margin: 48px 0 0; padding: 14px 0 0; border-top: 1px solid #cacaca">
 <p>wsctl</p>
+<p><a href="https://my.example/status" style="color: #0a0a0a">Network status</a></p>
 </div>
 </div>
 </body>
@@ -162,37 +209,52 @@ exports[`Letters > look like this: TicketReplied 1`] = `
 <title>[#ABCD2345] Question about my website</title>
 <style>
 :root { color-scheme: light dark; supported-color-schemes: light dark }
+@media (max-width: 480px) {
+  .page { padding: 0 !important }
+  .sheet { padding: 20px !important }
+  .head { margin-bottom: 28px !important }
+  .title { font-size: 24px !important; line-height: 32px !important }
+  .name { width: 118px !important; padding-right: 10px !important }
+  .action { width: 100% !important }
+}
 @media (prefers-color-scheme: dark) {
   .page { background: #0a0a0a !important; color: #ffffff !important }
-  .sheet { background: #1d1d1d !important; border-color: #ffffff !important }
-  .faint { color: #b5b5b5 !important; border-color: #2e2e2e !important }
+  .sheet { background: #1d1d1d !important }
+  .rule { border-color: #5c5c5c !important }
   .line { border-color: #2e2e2e !important }
   .box { background: #2e2e2e !important }
+  .bad { color: #fe8d7f !important }
   a { color: #ffffff !important }
-  .button { background: #ffffff !important; color: #1d1d1d !important }
+  .faint, .faint a { color: #b5b5b5 !important }
+  a.ink { color: #ffffff !important }
+  .button { background: #ffffff !important }
+  a.button { color: #1d1d1d !important }
   .day { display: none !important }
   .night { display: block !important }
 }
 </style>
 </head>
-<body class="page" style="margin: 0; padding: 24px 12px; background: #f1f1f1; color: #0a0a0a; font-family: sans-serif; font-size: 16px; line-height: 1.5">
-<div style="display: none; max-height: 0; overflow: hidden; mso-hide: all">‌͏There is an answer to your request ABCD2345: Thank you for your message. We have looked into it, and everything works again.͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ </div>
-<div class="sheet" style="max-width: 600px; margin: 0 auto; padding: 24px; background: #ffffff; border-top: 4px solid #0a0a0a; overflow-wrap: anywhere">
-<div class="faint" style="color: #5c5c5c; font-size: 0.85em">
+<body class="page" style="margin: 0; padding: 24px 12px; background: #f1f1f1; color: #0a0a0a; font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 16px; line-height: 24px">
+<div style="display: none; max-height: 0; overflow: hidden; mso-hide: all">‌͏Thank you for your message. We have looked into it, and everything works again.͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ ͏‌ </div>
+<div class="sheet" style="max-width: 544px; margin: 0 auto; padding: 48px; background: #ffffff; overflow-wrap: anywhere">
+<div class="faint" style="color: #5c5c5c; font-size: 14px; line-height: 20px">
 <p>----- Please write your answer above this line -----</p>
 </div>
-<p>Hello Sam Taylor,</p>
-<p>There is an answer to your request ABCD2345:</p>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" class="head" style="border-collapse: collapse; width: 100%; margin: 0 0 40px">
+<tr><td class="rule" valign="middle" style="padding: 0 0 14px; border-bottom: 1px solid #cacaca; font-weight: bold"><a class="ink" href="https://my.example/" style="color: #0a0a0a; text-decoration: none">wsctl</a></td><td class="rule faint" align="right" valign="middle" style="padding: 0 0 14px; border-bottom: 1px solid #cacaca; text-align: end; color: #5c5c5c; font-size: 14px; line-height: 20px">Support</td></tr>
+</table>
+<h1 class="title" style="margin: 0 0 24px; font-size: 32px; line-height: 40px; font-weight: bold">Ticket ABCD2345, new answer</h1>
+<div class="box" style="margin: 0 0 24px; padding: 20px 20px 4px; background: #f1f1f1; border-radius: 0px">
+<p style="margin: 0 0 10px; font-weight: bold">Sam Taylor, 15 January 2025 at 12:00:00 pm UTC</p>
 <p>Thank you for your message.</p>
 <p>We have looked into it, and everything works again.</p>
-<p>You can reply here:</p>
-<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin: 1.5em 0 0.75em">
-<tr><td class="button" bgcolor="#0a0a0a" style="background: #0a0a0a; border-radius: 0px; mso-padding-alt: 12px 24px"><a class="button" href="https://my.example/login" style="display: inline-block; padding: 12px 24px; background: #0a0a0a; border-radius: 0px; color: #ffffff; font-weight: bold; line-height: 20px; text-decoration: none">Reply</a></td></tr>
+</div>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" class="action" style="border-collapse: collapse; margin: 32px 0 24px">
+<tr><td class="button" align="center" bgcolor="#0a0a0a" style="background: #0a0a0a; border-radius: 0px; mso-padding-alt: 14px 16px"><a class="button" href="https://my.example/login" style="display: block; padding: 14px 16px; background: #0a0a0a; border-radius: 0px; color: #ffffff; font-weight: bold; line-height: 20px; text-align: center; text-decoration: none">Reply</a></td></tr>
 </table>
-<p class="faint" style="margin: 0 0 1.5em; color: #5c5c5c; font-size: 0.8em"><a href="https://my.example/login" style="color: #0a0a0a">https://my.example/login</a></p>
-<p>Kind regards<br>wsctl</p>
-<div class="faint" style="color: #5c5c5c; font-size: 0.85em; border-top: 1px solid #ececec; margin-top: 2em">
+<div class="faint rule" style="color: #5c5c5c; font-size: 12px; line-height: 18px; margin: 48px 0 0; padding: 14px 0 0; border-top: 1px solid #cacaca">
 <p>wsctl</p>
+<p><a href="https://my.example/status" style="color: #0a0a0a">Network status</a></p>
 </div>
 </div>
 </body>

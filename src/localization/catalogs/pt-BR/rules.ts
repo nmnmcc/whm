@@ -244,6 +244,7 @@ export const rule: Messages["rule"] = {
   payment_by_processor: "Pagamento informado pelo provedor de pagamento; só a anotação pode mudar",
   payment_handed_over: "Pagamento já entregue à contabilidade; só a anotação pode mudar",
   payment_in_future: "Data do pagamento no futuro",
+  payment_refunded: "Parte do pagamento foi reembolsada; o valor é definitivo",
   payment_without_reference: "Falta a referência do banco ou do provedor de pagamento",
   payment_under_way: "Pagamento desta fatura já em andamento",
   transfer_not_awaited: "Transferência desta fatura não é mais aguardada",

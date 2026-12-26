@@ -1,5 +1,5 @@
 /** Notes money that came from a customer, with what each invoice gets of it, or that was paid to one. */
-import { Array, Option, pipe, Schema, Struct } from "effect";
+import { Array, Option, Schema, Struct } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -17,7 +17,7 @@ import * as Amount from "#domain/Amount";
 import { CustomerId, TransactionId } from "#domain/Ids";
 import type { StaffInvoiceEntry } from "#domain/Invoices";
 import type { Currency } from "#domain/Money";
-import { MoneyIn, MoneyOut, sharedOut, type TransactionView } from "#domain/Payments";
+import { MoneyIn, MoneyOut, sharedOut } from "#domain/Payments";
 import { noNumber } from "#domain/Problem";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
@@ -27,7 +27,7 @@ import { InvoiceNumber, type Reader } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { MoneyFields, usualWay } from "./MoneyFields.ts";
+import { MoneyFields, read, recording, usualWay } from "./MoneyFields.ts";
 
 const group = "staffBilling";
 
@@ -40,11 +40,6 @@ class GetHeldCredit extends UiHttpApi.QueryService<GetHeldCredit>()("staff/GetHe
   ...queries,
   group,
   endpoint: "creditHoldings",
-}) {}
-class GetFormer extends UiHttpApi.QueryService<GetFormer>()("staff/GetFormerTransaction", {
-  ...queries,
-  group,
-  endpoint: "transaction",
 }) {}
 class ReceiveMoney extends UiHttpApi.CommandService<ReceiveMoney>()("staff/ReceiveMoney", {
   ...commands,
@@ -67,11 +62,6 @@ const OutForm = Form.about("MoneyOutForm", CustomerId, {
   command: PayMoneyOut,
   args: (payload, id) => ({ params: { id }, payload }),
 });
-
-const isAmount = Schema.is(Amount.Amount);
-
-/** What a field holds. One that is blank or cannot be read holds nothing yet. */
-const read = (amount: number): Amount.Amount => (isAmount(amount) ? amount : Amount.zero);
 
 interface About {
   readonly texts: StaffTexts;
@@ -198,11 +188,6 @@ export const NewTransaction = Html.component({
       args: ({ props: { route } }) =>
         route.search.kind === "payout" ? { query: { customerId: route.params.id } } : undefined,
     },
-    former: {
-      query: GetFormer,
-      args: ({ props: { route } }) =>
-        route.search.from === undefined ? undefined : { params: { id: route.search.from } },
-    },
   },
 })
   .make({
@@ -251,14 +236,9 @@ export const NewTransaction = Html.component({
           }),
         );
 
-      /** The button says what is noted, once there is an amount. */
-      const labelFor = (amount: number, currency: Currency) =>
-        read(amount) > 0 ? own.record(format.money({ amount: read(amount), currency })) : titles.NewTransaction;
-
       const receiving = (
         { currency, email }: CustomerCard,
         initial: Omit<typeof MoneyIn.Encoded, "asCredit" | "invoices" | "notify">,
-        former: TransactionView | undefined,
       ) =>
         LoadedPage(h, words, h.queries.owed, ({ entries: owed }) =>
           InForm(h, {
@@ -267,13 +247,7 @@ export const NewTransaction = Html.component({
               subject: id,
               initial: {
                 ...initial,
-                invoices: pipe(
-                  owed,
-                  Array.filter(
-                    (invoice) => former === undefined || Array.some(former.invoices, (paid) => paid.id === invoice.id),
-                  ),
-                  Array.map((invoice) => ({ id: invoice.id, amount: null })),
-                ),
+                invoices: Array.map(owed, (invoice) => ({ id: invoice.id, amount: null })),
                 asCredit: true,
                 notify: true,
               },
@@ -305,7 +279,7 @@ export const NewTransaction = Html.component({
                     .class("stack stack-l")
                     .children(
                       Part(h, { title: bank.share }, Allocation(h, { texts, words, visit }, form, owed, currency)),
-                      fields.finish(labelFor(form.whole.value.amount, currency), back),
+                      fields.finish(recording({ texts, words }, form.whole.value.amount, currency), back),
                     ),
                 ),
               );
@@ -383,7 +357,7 @@ export const NewTransaction = Html.component({
                                 ),
                             ),
                       ),
-                      fields.finish(labelFor(amount, currency), back),
+                      fields.finish(recording({ texts, words }, amount, currency), back),
                     ),
                 ),
               );
@@ -392,43 +366,29 @@ export const NewTransaction = Html.component({
         });
       };
 
-      /** The form for one customer. What was taken out of the books is there to be noted as it was. */
-      const write = (former?: TransactionView) =>
-        ChosenCustomer(h, {
-          props: { chosen: id },
-          view: ({ card }) =>
-            LoadedPage(h, words, card, (customer) => {
-              const initial = {
-                paidOn: former?.paidOn ?? today,
-                gateway: former?.gateway ?? usualWay(words.naming),
-                reference: former?.reference ?? "",
-                amount: former === undefined ? noNumber : Math.abs(former.amount.amount),
-                fee: former?.fee.amount ?? 0,
-                note: former?.note ?? "",
-              };
-              return Page(h, {
-                props: { title: titles.NewTransaction },
-                view: (page) =>
-                  h.section
-                    .class("stack stack-l")
-                    .children(
-                      page.title(h.h1),
-                      isOut ? payingOut(customer, initial) : receiving(customer, initial, former),
-                    ),
-              });
+      const initial = {
+        paidOn: today,
+        gateway: usualWay(words.naming),
+        reference: "",
+        amount: noNumber,
+        fee: 0,
+        note: "",
+      };
+      return ChosenCustomer(h, {
+        props: { chosen: id },
+        view: ({ card }) =>
+          LoadedPage(h, words, card, (customer) =>
+            Page(h, {
+              props: { title: titles.NewTransaction },
+              view: (page) =>
+                h.section
+                  .class("stack stack-l")
+                  .children(page.title(h.h1), isOut ? payingOut(customer, initial) : receiving(customer, initial)),
             }),
-        });
-
-      return search.from === undefined ? write() : LoadedPage(h, words, h.queries.former, write);
+          ),
+      });
     },
   })
   .pipe(
-    Component.provide([
-      customerQueries,
-      ListOwed.layer,
-      GetHeldCredit.layer,
-      GetFormer.layer,
-      ReceiveMoney.layer,
-      PayMoneyOut.layer,
-    ]),
+    Component.provide([customerQueries, ListOwed.layer, GetHeldCredit.layer, ReceiveMoney.layer, PayMoneyOut.layer]),
   );

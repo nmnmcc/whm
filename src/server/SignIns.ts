@@ -52,6 +52,7 @@ export const beginWithCode = Effect.fn("SignIns.beginWithCode")(function* (
   const { now } = yield* Office;
   const { digest, token } = yield* Tokens.make;
   const code = yield* Tokens.text(6, "0123456789");
+  const until = DateTime.addDuration(now, lifeOfCode);
   yield* writer.insert(signIns).values({
     digest,
     stage: "code",
@@ -61,9 +62,9 @@ export const beginWithCode = Effect.fn("SignIns.beginWithCode")(function* (
     codeDigest: yield* digestOf(token, code),
     triesLeft: codeTries,
     sentAt: now,
-    expiresAt: DateTime.addDuration(now, lifeOfCode),
+    expiresAt: until,
   });
-  return { token, code: Redacted.make(code) };
+  return { token, code: Redacted.make(code), until };
 });
 
 /** What comes next: another password, or the second step after what was shown first. */

@@ -13,6 +13,7 @@ import * as Holds from "#server/Holds";
 import * as InvoiceList from "#server/InvoiceList";
 import * as Invoices from "#server/Invoices";
 import { inquiry, operation } from "#server/Operation";
+import * as Transactions from "#server/Transactions";
 
 import * as World from "../support/world.ts";
 
@@ -58,13 +59,14 @@ const invoiceFor = (customerId: CustomerId, amount: number, due = "2025-02-01") 
 const pay = (id: InvoiceId, amount: number, gateway: string = "banktransfer") =>
   operation(
     Billing.withOwnerOf(id)(
-      Billing.notePayment(id, {
+      Transactions.pay(id, {
         gateway,
         reference: `${gateway} ${id} ${amount}`,
         amount: Positive.make(amount),
         fee: Amount.make(0),
         paidOn: World.begin,
         note: "",
+        notify: false,
       }),
     ),
   );

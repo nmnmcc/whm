@@ -45,15 +45,17 @@ export const send = Effect.fn("Invitations.send")(function* ({
   const { now: sentAt } = yield* Office;
   yield* withdraw(contactId);
   const { digest, token } = yield* Tokens.make;
+  const until = DateTime.addDuration(sentAt, Duration.days(7));
   yield* writer.insert(invitations).values({
     contactId,
     digest,
     inviterId: actor._tag === "User" ? actor.id : null,
     sentAt,
-    expiresAt: DateTime.addDuration(sentAt, Duration.days(7)),
+    expiresAt: until,
   });
   const { href } = yield* Site.tokenPage("invite", token);
-  yield* mail({ _tag: "Contact", id: contactId }, { _tag: "AccountInvitation", contactId, link: Redacted.make(href) });
+  const link = Redacted.make(href);
+  yield* mail({ _tag: "Contact", id: contactId }, { _tag: "AccountInvitation", contactId, link, until });
 });
 
 /** An invitation with all that it is about. */

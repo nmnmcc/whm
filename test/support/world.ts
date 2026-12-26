@@ -162,6 +162,9 @@ import { placedRegistrant } from "./places.ts";
 import * as S3 from "./s3.ts";
 
 export const usd = CurrencyCode.make("USD");
+
+/** When a link or a code in a mail ends, for those that nobody follows. */
+export const soon = DateTime.makeUnsafe("2025-01-15T18:00:00Z");
 /** The settings of payment by bank transfer. */
 export const bankAccount = {
   holder: "Example Hosting",

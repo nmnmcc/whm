@@ -49,7 +49,7 @@ import type { Change } from "#domain/Statements";
 import type { FileKind } from "#domain/Stores";
 import type { Rating, TicketTurn } from "#domain/Support";
 import type { Suspension } from "#domain/Suspension";
-import type { Ending, MailAction, TemplateName, Variable } from "#domain/Templates";
+import type { FootPage, MailAction, TemplateName, Variable } from "#domain/Templates";
 import type { Term } from "#domain/Terms";
 import type {
   ActorKind,
@@ -477,7 +477,7 @@ export interface MailWords {
   /** Something that costs an amount, such as a line of an invoice. */
   readonly item: (description: string, amount: string) => string;
   /** What something was and what it is now. */
-  readonly changed: (what: string, before: string, after: string) => string;
+  readonly changed: (before: string, after: string) => string;
   /** What a price becomes, for the cycle that it is paid for. A domain has none, as its years are said already. */
   readonly repriced: (price: { readonly now: string; readonly next: string; readonly cycle: string | null }) => string;
   /** What becomes of a domain that expires if nobody does anything. */
@@ -492,9 +492,8 @@ export interface MailWords {
   readonly fault: string;
   /** How many of so many mails did not arrive. */
   readonly undelivered: (failed: string, of: string) => string;
-  /** Says why someone gets news and offers. The link that stops them follows. */
-  /** What stands below a mail that somebody can choose not to get, before the address where they do it. */
-  readonly ending: Names<Ending>;
+  /** The pages below a mail, by what is done there. */
+  readonly foot: Names<FootPage>;
   /** What a mail with reports says of each: how many entries it has, and why its file is missing. */
   readonly reports: Names<"entries" | "tooLarge">;
   readonly signInChange: Names<SignInChange>;

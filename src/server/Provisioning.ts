@@ -548,7 +548,9 @@ const begins = Effect.fnUntraced(function* (
   });
   yield* Metering.fromZero(service.id);
   if (Array.isReadonlyArrayNonEmpty(settings.panelLinks)) yield* provision(service.id, "links");
-  if (isWelcomed) yield* mailCustomer(service.customerId, { _tag: "ServiceWelcome", serviceId: service.id });
+  if (!isWelcomed) return;
+  yield* mailCustomer(service.customerId, { _tag: "ServiceWelcome", serviceId: service.id });
+  yield* PasswordLinks.sendFirst(service);
 });
 
 interface Creation {
