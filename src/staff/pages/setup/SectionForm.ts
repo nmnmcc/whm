@@ -73,12 +73,14 @@ export const identityFields = <M>(
 ) => {
   const { cell } = fields;
   const said = saying(texts);
-  return [
-    fields.text(cell("companyName"), said("companyName")),
-    fields.optionalText(cell("companyEmail"), { ...said("companyEmail"), type: "email" }),
-    fields.switched(cell("companyAddress"), { ...said("companyAddress"), start: blankAddress(region) }, (address) =>
-      AddressFields(h, words, fields, address),
+  return {
+    name: fields.text(cell("companyName"), said("companyName")),
+    email: fields.optionalText(cell("companyEmail"), { ...said("companyEmail"), type: "email" }),
+    address: fields.switched(
+      cell("companyAddress"),
+      { ...said("companyAddress"), start: blankAddress(region) },
+      (address) => AddressFields(h, words, fields, address),
     ),
-    fields.text(cell("companyTaxId"), said("companyTaxId")),
-  ] as const;
+    taxId: fields.text(cell("companyTaxId"), said("companyTaxId")),
+  };
 };

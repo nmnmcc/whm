@@ -1,11 +1,13 @@
 import { assert, layer } from "@effect/vitest";
-import { Effect, Layer, Option, Redacted, Schema, String } from "effect";
+import { DateTime, Effect, Layer, Option, Redacted, Schema, String } from "effect";
 import { HttpRouter, HttpServer, HttpServerRequest, HttpServerResponse } from "effect/http";
+import { TestClock } from "effect/testing";
 
 import type { Address } from "#domain/Address";
 import * as Amount from "#domain/Amount";
 import { staffCookie } from "#domain/api/Access";
 import { CalendarDate } from "#domain/CalendarDate";
+import type { SiteClosingInput } from "#domain/SiteClosings";
 import { CountryCode, Slug } from "#domain/Text";
 import { invoicePdf } from "#server/documents/Documents";
 import * as Front from "#server/Front";
@@ -21,6 +23,7 @@ import { inquiry, office, operation } from "#server/Operation";
 import * as Orders from "#server/Orders";
 import * as OwnWords from "#server/OwnWords";
 import * as Sessions from "#server/Sessions";
+import * as SiteClosings from "#server/SiteClosings";
 
 import { addAdmin } from "../support/desk.ts";
 import * as World from "../support/world.ts";
@@ -63,6 +66,11 @@ const sharedWith = (origin: string) =>
   Effect.map(answered("/api/store/extensions", { origin }), ({ headers }) =>
     headers.get("access-control-allow-origin"),
   );
+
+/** A closing that begins now and lasts until somebody opens the pages. */
+const atOnce: SiteClosingInput = { startsAt: null, endsAt: null, announcedFor: 0, text: {}, url: null };
+
+const close = (closing: Partial<SiteClosingInput>) => operation(SiteClosings.save({ ...atOnce, ...closing }));
 
 const save = (id: string, text: string) => operation(OwnWords.save({ language: "en", id, text }));
 const found = (search: string) => inquiry(OwnWords.list({ language: "en", search }));
@@ -211,30 +219,6 @@ layer(services)("What visitors find", (test) => {
     }),
   );
 
-  test.effect("is closed to everyone but staff during maintenance", () =>
-    Effect.gen(function* () {
-      yield* World.setRules({ maintenance: true, maintenanceText: { en: "New discs", de: "Neue Platten" } });
-      const closed = yield* answered("/store", { "accept-language": "de" });
-      assert.strictEqual(closed.status, 503);
-      assert.strictEqual(closed.headers.get("retry-after"), "3600");
-      assert.include(closed.text, "Neue Platten");
-      assert.notInclude(closed.text, 'href="/store"');
-      assert.strictEqual((yield* answered("/login")).status, 503);
-      assert.strictEqual((yield* answered("/admin/login")).status, 200);
-
-      const staff = yield* asStaff("Grace");
-      const open = yield* answered("/store", staff);
-      assert.strictEqual(open.status, 200);
-      assert.include(open.text, "Closed for customers, open for staff");
-      assert.include((yield* answered("/admin", staff)).text, "/admin/settings/maintenance");
-
-      yield* World.setRules({ maintenance: true, maintenanceUrl: "https://status.example/" });
-      const sent = yield* answered("/store");
-      assert.strictEqual(sent.headers.get("location"), "https://status.example/");
-      assert.strictEqual((yield* answered("/store", staff)).status, 200);
-    }),
-  );
-
   test.effect("are found by search engines with what the operator has written for them", () =>
     Effect.gen(function* () {
       yield* World.setRules({ companyName: "One Hosting" });
@@ -357,6 +341,56 @@ const writtenFor = Effect.fnUntraced(function* (address: Address, staff: Readonl
     String.split("\n")(lines),
   );
   return { printed: sheets[0]?.seller.lines, preview: Option.getOrNull(preview) };
+});
+
+layer(services, { buildPerTest: true })("The pages for customers while they are closed", (test) => {
+  test.effect("are closed to everyone but staff", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ companyName: "One Hosting" });
+      yield* close({ text: { en: "New discs", de: "Neue Platten" } });
+      const closed = yield* answered("/store", { "accept-language": "de" });
+      assert.strictEqual(closed.status, 503);
+      assert.strictEqual(closed.headers.get("retry-after"), "3600");
+      assert.include(closed.text, "Neue Platten");
+      assert.notInclude(closed.text, 'href="/store"');
+      assert.strictEqual((yield* answered("/login")).status, 503);
+      assert.strictEqual((yield* answered("/admin/login")).status, 200);
+
+      const staff = yield* asStaff("Grace");
+      const open = yield* answered("/store", staff);
+      assert.strictEqual(open.status, 200);
+      assert.include(open.text, "Closed for customers, open for staff");
+      assert.include((yield* answered("/admin", staff)).text, "/admin/maintenance");
+
+      yield* close({ url: new URL("https://status.example/") });
+      const sent = yield* answered("/store");
+      assert.strictEqual(sent.headers.get("location"), "https://status.example/");
+      assert.strictEqual((yield* answered("/store", staff)).status, 200);
+    }),
+  );
+
+  test.effect("say before that when they will be, and programs when they open again", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ companyName: "One Hosting" });
+      const now = yield* DateTime.now;
+      const startsAt = DateTime.add(now, { hours: 30 });
+      const closing = { startsAt, endsAt: DateTime.add(startsAt, { hours: 2 }), text: { de: "Neue Platten" } };
+      yield* operation(SiteClosings.save({ ...atOnce, ...closing, announcedFor: 24 }));
+      const asGerman = { "accept-language": "de" };
+      assert.notInclude((yield* answered("/store", asGerman)).text, "Neue Platten");
+
+      yield* TestClock.adjust("7 hours");
+      const before = yield* answered("/store", asGerman);
+      assert.strictEqual(before.status, 200);
+      assert.include(before.text, "Wartung: ");
+      assert.include(before.text, "Neue Platten");
+
+      yield* TestClock.adjust("23 hours");
+      const closed = yield* answered("/store", asGerman);
+      assert.strictEqual(closed.status, 503);
+      assert.strictEqual(closed.headers.get("retry-after"), "7200");
+    }),
+  );
 });
 
 layer(services, { buildPerTest: true })("The address of the company", (test) => {

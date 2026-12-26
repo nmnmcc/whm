@@ -19,6 +19,7 @@ import { Around, Path } from "#components/Place";
 import { foreign, Prose } from "#components/Prose";
 import { Rights } from "#components/Rights";
 import { SessionOver } from "#components/SessionOver";
+import { SiteClosed } from "#components/SiteClosed";
 import { Undo } from "#components/Undo";
 import * as Unsent from "#components/Unsent";
 import { Views } from "#components/Views";
@@ -117,8 +118,8 @@ const Frame = Html.component({
   ],
   view: (h, { hasSeenAccounts, isMenuOpen, mode, route }) => {
     const { texts, visit, words } = h.reads;
-    const { closed, frame: own, person, session, site } = visit;
-    const { common } = words.messages;
+    const { closed, closingSoon, frame: own, person, session, site } = visit;
+    const { siteClosing: closing, common } = words.messages;
     const { frame, products, titles } = texts;
     const errand = session?.errand ?? null;
     /** Who works here. Whoever came in by a link for one account can still sign in. */
@@ -134,7 +135,25 @@ const Frame = Html.component({
         .attrs({ lang: foreign(words, text), "data-part": part })
         .children(Prose(h, text.text));
     const above = [
-      site.isClosed && h.div.class("notice notice-warn").children(Icon(h, "warning"), h.p(frame.closed.toOthers)),
+      site.isClosed && h.div.class("notice notice-warn").children(Icon(h, "warning"), h.p(frame.closedToOthers)),
+      closingSoon !== null &&
+        h.div
+          .class("notice")
+          .children(
+            Icon(h, "schedule"),
+            h.div(
+              h.p(
+                closingSoon.endsAt === null
+                  ? closing.from(words.format.instant(closingSoon.startsAt))
+                  : closing.planned(words.format.instants({ from: closingSoon.startsAt, until: closingSoon.endsAt })),
+              ),
+              closingSoon.text !== null &&
+                h.div
+                  .class("small")
+                  .attr("lang", foreign(words, closingSoon.text))
+                  .children(Prose(h, closingSoon.text.text)),
+            ),
+          ),
       // The page about the network has all of it.
       route._tag !== "Status" &&
         CurrentIssues(h, {
@@ -198,16 +217,8 @@ const Frame = Html.component({
           h.header.class("bar").children(brand),
           main.children(
             Page(h, {
-              props: { title: frame.closed.title, isPrivate: true },
-              view: (page) =>
-                h.section
-                  .class("stack")
-                  .children(
-                    page.title(h.h1),
-                    closed.text === null
-                      ? null
-                      : h.div.attr("lang", foreign(words, closed.text)).children(Prose(h, closed.text.text)),
-                  ),
+              props: { title: closing.title, isPrivate: true },
+              view: (page) => SiteClosed(h, words, page.title(h.h1), closed),
             }),
           ),
           foot,

@@ -552,6 +552,12 @@ export const activity: Messages["activity"] = (format) => ({
   CalendarShared: () => "创建日历的 iCal 地址",
   CalendarUnshared: () => "撤销日历的 iCal 地址",
   ColleagueLeft: ({ name }) => `禁用管理员 ${name}`,
+  SiteClosingPlanned: ({ endsAt, startsAt }) =>
+    endsAt === null
+      ? `计划自 ${format.instant(startsAt)} 起关闭页面`
+      : `计划关闭页面：${format.instants({ from: startsAt, until: endsAt })}`,
+  SiteClosingDropped: ({ startsAt }) => `取消原定 ${format.instant(startsAt)} 的页面关闭`,
+  SiteOpened: () => "向客户开放页面",
   ColleagueLeaving: ({ at, name }) => `计划于 ${format.instant(at)}禁用管理员 ${name}`,
   ColleagueStays: ({ name }) => `取消禁用管理员 ${name}的计划`,
   ColleagueReturned: ({ name }) => `启用管理员 ${name}`,

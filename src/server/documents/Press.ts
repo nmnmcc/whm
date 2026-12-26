@@ -3,6 +3,8 @@ import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 import { Transferable } from "effect/workers";
 
+import { PagePicture } from "#domain/Documents";
+
 import { Printable } from "./Sheet.ts";
 
 export const Press = RpcGroup.make(
@@ -14,4 +16,5 @@ export const Press = RpcGroup.make(
       unknown: Schema.Array(Schema.String),
     }),
   }),
+  Rpc.make("Draw", { payload: Printable, success: PagePicture }),
 );

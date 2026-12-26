@@ -1648,8 +1648,10 @@ too, unless their account receives PDF only.
 [Custom fields that are printed](#custom-fields-on-invoices) are in the e-invoice too: those of the customer below the
 notes, as the standard has no place of its own for them, and those of a service as attributes of what its line bills.
 
-What it says of you is in **Settings → E-invoices** too: the number in the trade register, a contact with telephone, the
-bank account to transfer to, and what e-invoices call the lines that your tax rules do not tax, with the reason. How to
+What it says of you is in **Settings → Company**: the number in the trade register, a contact with telephone, and the bank
+account to transfer to, with its holder if that is not your company. **Settings → E-invoices** has what e-invoices call
+the lines that your tax rules do not tax, with the reason. The list **Formats** there says for each format whether
+anything is missing, with a link to where it is set, and how many customers receive it. How to
 pay follows the [way to pay](#how-customers-see-the-ways-to-pay) of the invoice: through the provider, or by a transfer
 to your bank account. A credit note names no way, as its money goes to the account of the customer or back the way it
 came.

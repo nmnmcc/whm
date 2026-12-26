@@ -100,6 +100,7 @@ export const titles: StaffTexts["titles"] = {
   NewTicketRule: "Neue Regel",
   TicketRule: "Regel",
   MailFilters: "Unerwünschte E-Mails",
+  SiteClosing: "Wartung",
   OwnWords: "Seitentexte",
   Website: "Website-Bausteine",
   Departments: "Abteilungen",

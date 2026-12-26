@@ -49,11 +49,6 @@ export const frameOf = (settings: Settings, language: Language, today: CalendarD
   };
 };
 
-/** What visitors read while the pages are closed. */
-export const closedIn = ({ language, maintenanceText }: Settings, reader: Language) => ({
-  text: find(maintenanceText, [reader, language]) ?? null,
-});
-
 /** What the operator has written for the first page. */
 export const start = Effect.fn("Front.start")(function* (language: Language) {
   const { settings } = yield* Office;

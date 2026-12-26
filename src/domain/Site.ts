@@ -15,9 +15,10 @@ import { Currency } from "./Money.ts";
 import { OthersView } from "./Others.ts";
 import { OwnWords } from "./OwnWords.ts";
 import { ShareNetwork } from "./Sharing.ts";
+import { SiteClosedNotice, SiteClosingNotice } from "./SiteClosings.ts";
 import { PricesListed } from "./Store.ts";
 import { CountryCode, CurrencyCode, Line } from "./Text.ts";
-import { FoundText, inEach } from "./Translated.ts";
+import { inEach } from "./Translated.ts";
 import { ProfileField, Readers, RegistrationMode } from "./Vocabulary.ts";
 
 /** Whether the pages are light or dark, or as the device of the reader is. */
@@ -132,7 +133,9 @@ export const CustomerVisit = Schema.Struct({
   /** The issues of the network that they do not want to be told of any more in this browser. */
   closedIssues: Schema.Array(NetworkIssueId),
   /** What someone reads who finds the pages closed. */
-  closed: Schema.NullOr(Schema.Struct({ text: Schema.NullOr(FoundText) })),
+  closed: Schema.NullOr(SiteClosedNotice),
+  /** What the pages say before they are closed, as long as they are open. */
+  closingSoon: Schema.NullOr(SiteClosingNotice),
 });
 export type CustomerVisit = typeof CustomerVisit.Type;
 

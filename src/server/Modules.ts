@@ -574,7 +574,7 @@ export const switchPlugin = Effect.fn("Modules.switchPlugin")(function* (plugin:
 });
 
 /** The names of those modules that are offered: their plugin is on, and they are set up and switched on. */
-const offeredOf = Effect.fnUntraced(function* (record: AccountKind, modules: Iterable<Module>) {
+export const offeredOf = Effect.fnUntraced(function* (record: AccountKind, modules: Iterable<Module>) {
   const all = Array.fromIterable(modules);
   const switches = yield* switchesOf(
     Array.flatMap(all, ({ name, plugin }) => [`plugin:${plugin}`, `${record}:${name}`] as const),

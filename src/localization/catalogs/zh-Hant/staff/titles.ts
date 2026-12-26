@@ -100,6 +100,7 @@ export const titles: StaffTexts["titles"] = {
   NewTicketRule: "新增規則",
   TicketRule: "規則",
   MailFilters: "不想收到的郵件",
+  SiteClosing: "維護",
   OwnWords: "頁面文字",
   Website: "網站元件",
   Departments: "部門",

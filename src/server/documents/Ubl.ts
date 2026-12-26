@@ -126,6 +126,7 @@ export const ubl = (description: Electronic.Description): string => {
               : cac(
                   "PayeeFinancialAccount",
                   cbc("ID", payment.account.id),
+                  cbc("Name", payment.account.name),
                   cac("FinancialInstitutionBranch", cbc("ID", payment.account.bic)),
                 ),
           ),

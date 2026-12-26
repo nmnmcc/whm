@@ -99,6 +99,7 @@ export const titles = {
   NewTicketRule: "New rule",
   TicketRule: "Rule",
   MailFilters: "Unwanted mail",
+  SiteClosing: "Maintenance",
   OwnWords: "Page texts",
   Website: "Website widgets",
   Departments: "Departments",

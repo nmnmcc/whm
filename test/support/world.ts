@@ -1150,6 +1150,13 @@ const printer = Layer.succeed(
   Printer.of({
     print: (printable) =>
       Effect.map(Effect.orDie(Schema.encodeEffect(Printed)(printable)), (json) => new TextEncoder().encode(json)),
+    draw: (printable) =>
+      Effect.map(Effect.orDie(Schema.encodeEffect(Printed)(printable)), (outlines) => ({
+        width: 0,
+        height: 0,
+        logo: null,
+        marks: [{ color: "", stroke: null, outlines }],
+      })),
   }),
 );
 

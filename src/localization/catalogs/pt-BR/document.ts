@@ -19,6 +19,7 @@ export const document: Messages["document"] = {
     registration: "Nº de registro",
     other: "Identificação fiscal",
   },
+  register: "Registro comercial",
   invoicedOn: "Data de emissão",
   dueOn: "Vencimento",
   supplied: "Período de prestação",

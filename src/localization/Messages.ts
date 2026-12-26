@@ -290,6 +290,8 @@ export interface DocumentWords {
   readonly field: (name: string, value: string) => string;
   readonly reference: string;
   readonly notes: string;
+  /** The number of the seller in the trade register, which is no tax number. */
+  readonly register: string;
   /** Stands above the account to which the money goes. */
   readonly payTo: string;
   readonly page: (page: number, pages: number) => string;
@@ -670,6 +672,15 @@ export interface SharedMessages extends Pick<
 > {
   readonly common: Common;
   readonly entrance: Entrance;
+  /** While the pages for customers are closed, and before that. */
+  readonly siteClosing: {
+    readonly title: string;
+    readonly start: string;
+    readonly end: string;
+    readonly planned: (when: string) => string;
+    /** For one whose end nobody knows. */
+    readonly from: (moment: string) => string;
+  };
   /** What can be done to a virtual machine. */
   readonly machine: {
     readonly title: string;
