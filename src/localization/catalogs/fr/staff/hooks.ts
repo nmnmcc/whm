@@ -308,6 +308,7 @@ export const hooks: StaffTexts["hooks"] = {
     PaymentLinkMade: "Lien de paiement créé",
     PaymentLinkWithdrawn: "Lien de paiement retiré",
     StatementSent: "Relevé de compte envoyé",
+    StatementSendingChosen: "Envoi régulier des relevés choisi",
     DueDayMoved: "Échéance d’un service déplacée",
     DomainExtraOrdered: "Option supplémentaire d’un domaine commandée",
     DomainExtraEnded: "Option supplémentaire d’un domaine arrêtée",

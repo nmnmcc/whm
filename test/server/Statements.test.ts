@@ -1,12 +1,12 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Layer, Option, Schema, Stream, String } from "effect";
+import { Array, Effect, Layer, Option, Schema, Stream, String, Struct } from "effect";
 
 import { Activity } from "#domain/Activity";
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import type { CustomerId } from "#domain/Ids";
 import type { MoneyIn, Refund } from "#domain/Payments";
-import type { Statement } from "#domain/Statements";
+import type { Statement, StatementRhythm } from "#domain/Statements";
 import * as Books from "#server/Books";
 import { Database } from "#server/database/Database";
 import { enclosures } from "#server/documents/Documents";
@@ -15,6 +15,7 @@ import * as Ledger from "#server/Ledger";
 import { Enclosures } from "#server/mail/Enclosures";
 import { inquiry, known, ofAccount } from "#server/Operation";
 import * as Payments from "#server/Payments";
+import * as StatementSending from "#server/StatementSending";
 import * as Transactions from "#server/Transactions";
 
 import * as World from "../support/world.ts";
@@ -40,6 +41,12 @@ const ahead = "2099-12-31";
 
 const statementOf = (id: CustomerId, from: string, until: string) =>
   inquiry(ofAccount(id)(Books.statement({ from: day(from), until: day(until) })));
+
+const chooseSending = (who: CustomerId, every: StatementRhythm | null) =>
+  World.onAccount(who, StatementSending.choose({ every }));
+
+/** The day on which the next statement goes to a customer by itself. */
+const nextOf = (who: CustomerId) => Effect.map(inquiry(ofAccount(who)(StatementSending.view)), Struct.get("nextOn"));
 
 /** Each line as what it says, what it adds, and what is owed after it. */
 const linesOf = ({ lines }: Statement) =>
@@ -292,6 +299,46 @@ layer(world, { buildPerTest: true })("The statement of an account", (test) => {
       yield* World.onAccount(other.id, Ledger.grant(Amount.Amount.make(100), { _tag: "Adjusted", note: "" }));
       const statement = yield* statementOf(id, "2025-01-01", "2025-01-31");
       assert.deepStrictEqual([statement.opening.amount, statement.lines, statement.closing.amount], [0, [], 0]);
+    }),
+  );
+
+  test.effect("goes by itself to whoever wants it, once for each month or quarter that is over", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const quiet = yield* World.addCustomer("Grace Hopper");
+      const spans = Effect.gen(function* () {
+        const { read } = yield* Database;
+        const found = yield* read.query.activities.findMany({ orderBy: { id: "asc" } });
+        return Array.flatMap(found, ({ activity, customerId }) =>
+          Schema.is(Activity)(activity) && activity._tag === "StatementSent"
+            ? [{ customerId, span: activity.span }]
+            : [],
+        );
+      });
+      yield* invoiced(id, 4000);
+      yield* chooseSending(id, "monthly");
+      yield* chooseSending(quiet.id, "quarterly");
+      assert.deepStrictEqual([yield* nextOf(id), yield* nextOf(quiet.id)], ["2025-02-01", "2025-04-01"]);
+      yield* World.dailyWork;
+      assert.deepStrictEqual(yield* spans, [], "what was over before is not sent afterwards");
+
+      yield* World.setDay("2025-02-03");
+      yield* World.dailyWork;
+      yield* World.dailyWork;
+      yield* World.setDay("2025-04-01");
+      yield* World.dailyWork;
+      assert.deepStrictEqual(yield* spans, [
+        { customerId: id, span: { from: day("2025-01-01"), until: day("2025-01-31") } },
+        { customerId: id, span: { from: day("2025-03-01"), until: day("2025-03-31") } },
+      ]);
+
+      yield* chooseSending(id, null);
+      yield* World.setDay("2025-05-01");
+      yield* World.dailyWork;
+      assert.lengthOf(yield* spans, 2);
+      assert.isNull(yield* nextOf(id));
+      yield* World.work;
+      assert.strictEqual(yield* World.mailsOf("Statement"), 2);
     }),
   );
 

@@ -19,6 +19,7 @@ import type {
   ServiceId,
   UpgradeId,
 } from "#domain/Ids";
+import type { LinePart } from "#domain/Invoices";
 import type { GatewayName } from "#domain/Modules";
 import { chargeDays, following } from "#domain/Pursuit";
 import * as Rate from "#domain/Rate";
@@ -60,6 +61,8 @@ export interface Content {
   readonly amount: Amount.Amount;
   readonly taxable: boolean;
   readonly period?: Period | undefined;
+  /** How the amount comes about if that is not the price of one cycle. */
+  readonly parts?: ReadonlyArray<LinePart> | undefined;
 }
 
 export type Line = Subject & Content;
@@ -93,6 +96,16 @@ const addLines = Effect.fn("Invoices.addLines")(function* (invoiceId: InvoiceId,
       periodEnd: period?.end ?? null,
     })),
   );
+});
+
+/** What a line says, for another invoice. */
+export const contentOf = ({ amount, description, parts, periodEnd, periodStart, taxable }: Item): Content => ({
+  amount,
+  description,
+  parts,
+  taxable,
+  period:
+    Predicate.isNull(periodStart) || Predicate.isNull(periodEnd) ? undefined : { start: periodStart, end: periodEnd },
 });
 
 /** Whether new invoices of the account take what they can from its credit, which the customer decides, or else the operator. */

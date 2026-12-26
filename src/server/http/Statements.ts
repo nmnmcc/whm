@@ -6,7 +6,8 @@ import { Api } from "#domain/api/Api";
 
 import * as Books from "../Books.ts";
 import { statementPdf } from "../documents/Documents.ts";
-import { readOwn } from "./Account.ts";
+import * as StatementSending from "../StatementSending.ts";
+import { changeOwn, readOwn } from "./Account.ts";
 import { change, read } from "./Customers.ts";
 import { send } from "./Documents.ts";
 import * as Reports from "./Reports.ts";
@@ -17,6 +18,8 @@ export const StatementsLive = HttpApiBuilder.group(Api, "statements", (handlers)
     document: ({ query }) => Effect.flatMap(readOwn(statementPdf(query)), send),
     file: ({ query }) =>
       Effect.flatMap(CurrentCustomer, ({ session }) => Effect.map(readOwn(Books.file(session, query)), Reports.send)),
+    sending: () => readOwn(StatementSending.view),
+    chooseSending: ({ payload }) => changeOwn(StatementSending.choose(payload)),
   }),
 );
 

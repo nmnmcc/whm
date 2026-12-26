@@ -27,6 +27,7 @@ export const invoice: Messages["invoice"] = {
   projectTask: (project, task) => `${project}: ${task}`,
   option: (name, choice) => `${name}: ${choice}`,
   setupFee: (name) => `${name} – setup fee`,
+  unused: (name) => `${name}, unused days`,
   promotion: (code, name) => `Promotion ${code} – ${name}`,
   registration: (domain, n) =>
     `Registration of ${domain} for ${plural(n, { one: `${n.text} year`, other: `${n.text} years` })}`,
@@ -199,6 +200,12 @@ export const activity: Messages["activity"] = (format) => ({
   PaymentMissing: ({ invoice: number }) => `Payment for invoice ${number} did not arrive in time`,
   CreditAdjusted: ({ amount, note }) => `Changed the credit by ${format.money(amount)}: ${note}`,
   StatementSent: ({ span }) => `Sent the statement for ${format.span(span)}`,
+  StatementSendingChosen: ({ every }) =>
+    every === null
+      ? "Statements of account are no longer sent"
+      : every === "monthly"
+        ? "Statements of account are sent every month"
+        : "Statements of account are sent every quarter",
   CustomerDataExported: ({ parts }) =>
     `Exported account data: ${format.list(Array.map(parts, (part) => vocabulary.dataPart[part]))}`,
   PayMethodKept: ({ label }) => `Saved the payment method ${label}`,

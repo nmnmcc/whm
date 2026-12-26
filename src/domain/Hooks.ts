@@ -118,6 +118,7 @@ export const needsOfEvent = {
   PaymentFailed: "billing",
   CreditAdjusted: "billing",
   StatementSent: "billing",
+  StatementSendingChosen: "billing",
   PayMethodKept: "billing",
   PayMethodsArranged: "billing",
   ChargingChosen: "billing",

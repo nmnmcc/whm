@@ -117,6 +117,7 @@ import * as Renewals from "./Renewals.ts";
 import * as Services from "./Services.ts";
 import * as Settlements from "./Settlements.ts";
 import * as Standing from "./Standing.ts";
+import * as StatementSending from "./StatementSending.ts";
 import * as Stores from "./stores/Stores.ts";
 import * as TaxIds from "./TaxIds.ts";
 import * as TaxRules from "./TaxRules.ts";
@@ -1151,6 +1152,15 @@ const affiliateMonths = part({
   act: ({ customerId, id }) => withAccount(customerId)(Affiliates.tellMonth(id)),
 });
 
+/** Statements of accounts whose customers want them for each month or quarter. */
+const statements = part({
+  find: StatementSending.waiting,
+  about: ({ id }) => ({ customerId: id }),
+  act: ({ id }) =>
+    Effect.map(withAccount(id)(StatementSending.sendNext), (isSent) => (isSent ? [{ customerId: id }] : [])),
+  made: (sent) => sent,
+});
+
 /** Those of one month, whatever they are. */
 const monthlyFigures = atOnce({ due: Effect.succeed(onlyCounted(1)), act: Effect.as(MonthlyFigures.keep, 1) });
 
@@ -1378,6 +1388,7 @@ const parts = {
   announce_work: workAhead,
   follow_up: followUps,
   affiliate_month: affiliateMonths,
+  statement: statements,
   figures: monthlyFigures,
   delete: leftovers,
   erase: erasures,

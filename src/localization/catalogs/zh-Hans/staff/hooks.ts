@@ -293,6 +293,7 @@ export const hooks: StaffTexts["hooks"] = {
     PaymentLinkMade: "已创建付款链接",
     PaymentLinkWithdrawn: "已撤销付款链接",
     StatementSent: "已发送对账单",
+    StatementSendingChosen: "已选择定期寄送对账单",
     DueDayMoved: "服务的到期日已更改",
     DomainExtraOrdered: "已订购域名的附加服务",
     DomainExtraEnded: "域名的附加服务已结束",

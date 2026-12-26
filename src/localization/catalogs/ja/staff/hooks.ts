@@ -293,6 +293,7 @@ export const hooks: StaffTexts["hooks"] = {
     PaymentLinkMade: "支払いリンクの作成",
     PaymentLinkWithdrawn: "支払いリンクの取り消し",
     StatementSent: "取引明細書の送付",
+    StatementSendingChosen: "取引明細書の定期送信の設定",
     DueDayMoved: "サービスのお支払い期限の変更",
     DomainExtraOrdered: "ドメインの追加オプションの注文",
     DomainExtraEnded: "ドメインの追加オプションの終了",
