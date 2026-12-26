@@ -4,7 +4,7 @@
  * ordered after a day goes to the next of them. The database takes what is kept
  * off the stock, and puts it back when nobody waits for it any more.
  */
-import { and, asc, eq, inArray, isNotNull, isNull, lt, lte, or, type SQL } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, isNull, lt, lte, or, type SQL, sql } from "drizzle-orm";
 import { Array, DateTime, Effect, Option, Redacted, Result, Schema, Struct } from "effect";
 import { Base64Url } from "effect/encoding";
 
@@ -28,6 +28,10 @@ import * as Stock from "./Stock.ts";
 const { customers, products, stockWaits } = tables;
 
 type Wait = typeof stockWaits.$inferSelect;
+
+/** A wait that nothing is kept for yet, and that asks for something else than it did. */
+const isAnother = sql`${stockWaits.keptUntil} is null
+  and (${stockWaits.quantity}, ${stockWaits.choices}) is distinct from (excluded.quantity, excluded.choices)`;
 
 /** A product that somebody can wait for. */
 const awaitable = Effect.fnUntraced(function* (id: ProductId, { quantity }: Awaited) {
@@ -88,14 +92,16 @@ export const wait = Effect.fn("StockWaits.wait")(function* (productId: ProductId
   const { now } = yield* Office;
   const { customer } = yield* Account;
   const { name } = yield* awaitable(productId, wanted);
-  yield* writer
+  const changed = yield* writer
     .insert(stockWaits)
     .values({ productId, customerId: customer.id, ...wanted, since: now })
     .onConflictDoUpdate({
       target: [stockWaits.productId, stockWaits.customerId],
       set: wanted,
-      setWhere: isNull(stockWaits.keptUntil),
-    });
+      setWhere: isAnother,
+    })
+    .returning({ id: stockWaits.id });
+  if (Array.isReadonlyArrayEmpty(changed)) return;
   const { translate } = yield* officeWording;
   yield* auditAccount({ _tag: "StockAwaited", name: translate(name), quantity: wanted.quantity });
 });
@@ -159,16 +165,23 @@ export const confirm = Effect.fn("StockWaits.confirm")(function* (token: Redacte
       const { email, language, productId, validUntil: _, ...wanted } = invitation.value;
       const { group, name, slug } = yield* awaitable(productId, wanted);
       if (group === null || slug === null) return yield* refuse("product_not_available");
-      yield* writer
+      // The log says what has changed. The same link posted again changes nothing.
+      const changed = yield* writer
         .insert(stockWaits)
         .values({ productId, email, language, ...wanted, since: now })
         .onConflictDoUpdate({
           target: [stockWaits.productId, stockWaits.email],
           set: { ...wanted, language },
-          setWhere: isNull(stockWaits.keptUntil),
-        });
-      const { translate } = yield* officeWording;
-      yield* audit({ _tag: "StockAwaited", name: translate(name), quantity: wanted.quantity });
+          // The language of the mail to them may be all that is new.
+          setWhere: sql`${stockWaits.keptUntil} is null and
+            (${stockWaits.quantity}, ${stockWaits.choices}, ${stockWaits.language})
+              is distinct from (excluded.quantity, excluded.choices, excluded.language)`,
+        })
+        .returning({ id: stockWaits.id });
+      if (Array.isReadonlyArrayNonEmpty(changed)) {
+        const { translate } = yield* officeWording;
+        yield* audit({ _tag: "StockAwaited", name: translate(name), quantity: wanted.quantity });
+      }
       const theirs = yield* asked(writer.query.stockWaits.findFirst({ where: { productId, email } }));
       return {
         group: group.slug,
