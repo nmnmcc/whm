@@ -22,6 +22,7 @@ import * as Inbound from "#server/Inbound";
 
 import * as Bank from "./Bank.ts";
 import { type Browser, given, open, signIn } from "./Browser.ts";
+import * as Company from "./Company.ts";
 import { Channels, pay, putEarlier, scan } from "./Elsewhere.ts";
 import { furnish, people, placeHosting, signUp, staffEmail } from "./Sample.ts";
 import { passDay, settled, wait } from "./Time.ts";
@@ -418,7 +419,7 @@ const transferring = [
 
 /** Reads in what the bank tells of the transfers for what is due. */
 const bookTransfers = Effect.fnUntraced(function* (office: Browser) {
-  const on = yield* DateTime.withCurrentZoneOffset(CalendarDate.today, 0);
+  const on = yield* Company.today;
   const { entries } = yield* office.staff.staffBilling.invoices({ query: { status: "unpaid", lateBy: 0 } });
   const paid = Array.groupBy(
     Array.filter(entries, ({ customer }) => Array.contains(transferring, customer.name)),
@@ -450,7 +451,7 @@ const tidyUp = Effect.fnUntraced(function* ({ staff: { customers, staffServices 
     params: { id: first.id },
     payload: { otherId: again.id, remains: "this", facts: {}, answers: {} },
   });
-  const today = yield* DateTime.withCurrentZoneOffset(CalendarDate.today, 0);
+  const today = yield* Company.today;
   const { entries: running } = yield* staffServices.list({ query: { customerId: left.id } });
   yield* Effect.forEach(running, ({ id }) =>
     staffServices.cancel({
@@ -512,7 +513,7 @@ const struggle = Effect.fnUntraced(function* ({ staff: { setup, staffContent } }
     }),
   });
   yield* wait(between.learned);
-  const today = yield* DateTime.withCurrentZoneOffset(CalendarDate.today, 0);
+  const today = yield* Company.today;
   yield* staffContent.summarizeNetworkIssue({
     params: { id },
     payload: yield* given(IssueSummaryInput, {

@@ -1,10 +1,10 @@
 /** A customer who has something to pay. */
-import { DateTime, Effect } from "effect";
+import { Effect } from "effect";
 
 import { given, open, signIn } from "#demo/Browser";
+import * as Company from "#demo/Company";
 import { staffEmail } from "#demo/Sample";
 import { NewCustomer } from "#domain/Accounts";
-import * as CalendarDate from "#domain/CalendarDate";
 import { InvoiceInput } from "#domain/Invoices";
 
 import { Installation } from "./installation.ts";
@@ -16,7 +16,7 @@ export const owing = Effect.fn("owing")(function* (
 ) {
   const { url } = yield* Installation;
   const { staff } = yield* open(url).pipe(Effect.tap((api) => signIn(api, "staff", staffEmail)));
-  const today = yield* DateTime.withCurrentZoneOffset(CalendarDate.today, 0);
+  const today = yield* Company.today;
   const id = yield* staff.customers.add({
     payload: yield* given(NewCustomer, {
       name,
