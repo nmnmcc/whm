@@ -11,7 +11,8 @@ import { Base64Url } from "effect/encoding";
 
 import { CustomerRoute } from "#customer/routes";
 import type { Introduction, RegistrationElsewhere } from "#domain/Accounts";
-import { NotFound } from "#domain/Errors";
+import { keyOf } from "#domain/Connections";
+import { NotFound, type Refused } from "#domain/Errors";
 import type { ProviderEdit, ProviderInput, Return } from "#domain/Identities";
 import { IdentityProviderId, UserId } from "#domain/Ids";
 import type { Person } from "#domain/Person";
@@ -19,6 +20,7 @@ import { Email, Slug } from "#domain/Text";
 
 import * as Accounts from "./Accounts.ts";
 import { Actor, asThemselves, columns } from "./Actor.ts";
+import * as ConnectionSecrets from "./ConnectionSecrets.ts";
 import * as ConnectionTests from "./ConnectionTests.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -26,6 +28,7 @@ import * as Entrance from "./Entrance.ts";
 import { refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
 import * as Logins from "./Logins.ts";
+import type { ModuleError } from "./modules/ModuleError.ts";
 import { asked, audit, auditPerson, first, inquiry, Office, operation } from "./Operation.ts";
 import * as SecondSteps from "./SecondSteps.ts";
 import { changedSecret } from "./security/Kept.ts";
@@ -34,6 +37,7 @@ import { Vault } from "./security/Vault.ts";
 import * as Sessions from "./Sessions.ts";
 import * as SignIns from "./SignIns.ts";
 import * as Site from "./Site.ts";
+import { Tallies } from "./Tallies.ts";
 
 const { identities, identityProviders } = tables;
 
@@ -99,6 +103,11 @@ export const returnUrlOf = (slug: Slug) => Effect.map(Site.signInReturnPage(slug
 
 // The services, as staff set them up.
 
+/** The name by which `ConnectionSecrets` knows the secret of a service. */
+const secretName = "secret";
+
+const connectionOf = (id: IdentityProviderId) => ({ _tag: "SignIn", id }) as const;
+
 export const providers = Effect.gen(function* () {
   const { read } = yield* Database;
   const found = yield* read
@@ -107,12 +116,14 @@ export const providers = Effect.gen(function* () {
     .leftJoin(identities, eq(identities.providerId, identityProviders.id))
     .groupBy(identityProviders.id)
     .orderBy(identityProviders.name);
+  const endings = yield* ConnectionSecrets.endings;
   return yield* Effect.forEach(found, ({ people, provider }) =>
     Effect.map(returnUrlOf(provider.slug), (returnUrl) => ({
       ...Struct.omit(provider, ["secret"]),
       issuer: Predicate.isNull(provider.issuer) ? null : new URL(provider.issuer),
       returnUrl,
       people,
+      secretEndsOn: endings.get(keyOf(connectionOf(provider.id))) ?? null,
     })),
   );
 }).pipe(Effect.withSpan("Identities.providers"));
@@ -149,7 +160,7 @@ export const check = Effect.fn("Identities.check")(function* (id: IdentityProvid
 
 export const addProvider = Effect.fn("Identities.addProvider")(function* (input: ProviderInput) {
   const { provider, took } = yield* located(input);
-  const { secret, ...values } = provider;
+  const { secret, secretEndsOn, ...values } = provider;
   return yield* operation(
     Effect.gen(function* () {
       const writer = yield* Writer;
@@ -158,12 +169,14 @@ export const addProvider = Effect.fn("Identities.addProvider")(function* (input:
         first(
           writer
             .insert(identityProviders)
-            .values({ ...values, secret: sealed })
+            // It has to know first where it sends people back to.
+            .values({ ...values, enabled: false, secret: sealed })
             .returning(),
         ),
       );
       yield* audit({ _tag: "RecordSaved", record: "identity_provider", name: values.name });
-      yield* ConnectionTests.keep({ _tag: "SignIn", id }, null, took);
+      yield* ConnectionSecrets.entered(connectionOf(id), [secretName], secretEndsOn);
+      yield* ConnectionTests.keep(connectionOf(id), null, took);
       return id;
     }),
   );
@@ -174,7 +187,7 @@ export const editProvider = Effect.fn("Identities.editProvider")(function* (
   input: ProviderEdit,
 ) {
   const { provider, took } = yield* located(input);
-  const { secret, ...values } = provider;
+  const { secret, secretEndsOn, ...values } = provider;
   yield* operation(
     Effect.gen(function* () {
       const writer = yield* Writer;
@@ -191,7 +204,10 @@ export const editProvider = Effect.fn("Identities.editProvider")(function* (
         .set({ ...values, ...changed })
         .where(eq(identityProviders.id, id));
       yield* audit({ _tag: "RecordSaved", record: "identity_provider", name: values.name });
-      yield* ConnectionTests.keep({ _tag: "SignIn", id }, null, took);
+      yield* secret === undefined
+        ? ConnectionSecrets.lasts(connectionOf(id), secretName, secretEndsOn)
+        : ConnectionSecrets.entered(connectionOf(id), [secretName], secretEndsOn);
+      yield* ConnectionTests.keep(connectionOf(id), null, took);
     }),
   );
 });
@@ -202,6 +218,7 @@ export const removeProvider = Effect.fn("Identities.removeProvider")(function* (
   const { name } = yield* asked(
     first(writer.delete(identityProviders).where(eq(identityProviders.id, id)).returning()),
   );
+  yield* ConnectionSecrets.forget(connectionOf(id));
   yield* audit({ _tag: "RecordDeleted", record: "identity_provider", name });
 });
 
@@ -224,12 +241,25 @@ const visiting = Effect.gen(function* () {
   yield* Limits.allow(["elsewhere", Limits.visitorOf(ip)], visits);
 });
 
+/** Asks a service for somebody. What it says if it does not do its part is for the staff. */
+const asking = <A, R>(id: IdentityProviderId, ask: Effect.Effect<A, ModuleError | Refused, R>) =>
+  Effect.catchTag(ask, "ModuleError", ({ detail }) =>
+    Effect.gen(function* () {
+      yield* Tallies.use((tallies) => tallies.answer(id, detail));
+      yield* Effect.logWarning(`Signing in with another service failed: ${detail}`);
+      return yield* refuse("elsewhere_failed");
+    }),
+  );
+
 /** Sends the browser to the service. Answers its address there, and the note that the browser keeps meanwhile. */
 const depart = Effect.fnUntraced(function* (slug: Slug, next: string, userId: UserId | null) {
   yield* visiting;
   const service = yield* inquiry(providerBy({ slug }));
   const returnUrl = yield* returnUrlOf(slug);
-  const { url, visit } = yield* OpenId.use((openId) => openId.depart(service, returnUrl));
+  const { url, visit } = yield* asking(
+    service.id,
+    OpenId.use((openId) => openId.depart(service, returnUrl)),
+  );
   const note = yield* seal({ _tag: "Away", slug, ...visit, next, userId, until: yield* until });
   return { url: url.href, note };
 });
@@ -337,7 +367,11 @@ export const arrive = Effect.fn("Identities.arrive")(function* (
   yield* visiting;
   const service = yield* inquiry(providerBy({ slug }));
   const returnUrl = yield* returnUrlOf(slug);
-  const account = yield* OpenId.use((openId) => openId.redeem(service, returnUrl, away, code));
+  const account = yield* asking(
+    service.id,
+    OpenId.use((openId) => openId.redeem(service, returnUrl, away, code)),
+  );
+  yield* Tallies.use((tallies) => tallies.answer(service.id, null));
   const back: Back = { providerId: service.id, slug, provider: service.name, ...account, next: away.next };
   if (Predicate.isNotNull(away.userId)) {
     // What one person set out for, nobody else connects to themselves.

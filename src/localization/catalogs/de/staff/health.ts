@@ -20,6 +20,7 @@ export const health: StaffTexts["health"] = {
       FilesUnavailable: "Dateien zum Herunterladen",
       HookFailing: "Benachrichtigungen",
       KeyEnding: "API-Schlüssel",
+      SecretEnding: "Zugangsdaten der Verbindungen",
       TestMode: "Zahlungsanbieter und Registrare",
       BackupLate: "Sicherungen",
       DiskFull: "Speicherplatz",
@@ -76,6 +77,10 @@ export const health: StaffTexts["health"] = {
         `API-Schlüssel „${name}“ von ${owner} läuft am ${moment} ab`,
       over: (name: string, owner: string, moment: string) =>
         `API-Schlüssel „${name}“ von ${owner} am ${moment} abgelaufen`,
+    },
+    SecretEnding: {
+      soon: (name: string, day: string) => `Zugangsdaten von ${name} laufen am ${day} ab`,
+      over: (name: string, day: string) => `Zugangsdaten von ${name} am ${day} abgelaufen`,
     },
     TestMode: (name: string) => `${name} im Testmodus`,
     BackupLate: {

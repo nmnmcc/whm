@@ -540,6 +540,8 @@ export const activity: Messages["activity"] = (format) => ({
   PhoneCodeSent: () => "お電話用のコードを送信",
   PhoneCodeHeard: () => "お電話用のコードが一致",
   EntryLinksAllowed: ({ on }) => (on ? "ログインリンクを許可" : "ログインリンクの許可を取り消し"),
+  SignInServiceSwitched: ({ on, service }) =>
+    on ? `${service} でのログインを提供` : `${service} でのログインの提供を停止`,
   MailsSwitched: ({ on }) => (on ? "メールの送信を再開" : "メールの送信を停止"),
   MailReturned: ({ reason, recipient }) => `${recipient} 宛のメールが不達：${reason}`,
   VisitorBlocked: ({ network }) => `${network} からのスタッフのログインを一時的に停止：失敗が多すぎるため`,

@@ -63,6 +63,14 @@ export const mail: Messages["mail"] = {
         "S’il ne s’agit pas de vous, vous n’avez rien à faire. Personne ne s’est connecté.",
       ),
     },
+    SignInServiceOff: {
+      subject: "Fin de la connexion avec {{signInService}} chez {{company}}",
+      body: letter(
+        "Vous ne pouvez plus vous connecter chez {{company}} avec votre compte {{signInService}}. Votre compte chez {{company}} reste inchangé.",
+        "Pour vous connecter, veuillez saisir l’adresse {{email}} : nous vous enverrons un code par e-mail.\n{{link}}",
+        "Vous pourrez ensuite y choisir un mot de passe ou une clé d’accès, sous « Sécurité ».",
+      ),
+    },
     PasswordLocked: {
       subject: "Trop de mots de passe incorrects chez {{company}}",
       body: letter(

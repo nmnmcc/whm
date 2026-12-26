@@ -38,7 +38,7 @@ import * as Returns from "./mail/Returns.ts";
 import { type Subject, subjectOf, type Template } from "./mail/Subjects.ts";
 import { tokenOf } from "./mail/Subscribers.ts";
 import { inUse } from "./mail/Template.ts";
-import { outgoing } from "./MailAccounts.ts";
+import { routeFrom, sending } from "./MailAccounts.ts";
 import type { Http } from "./modules/Http.ts";
 import { ModuleError } from "./modules/ModuleError.ts";
 import { Occasion } from "./Occasion.ts";
@@ -120,14 +120,18 @@ const namesOf = Effect.fnUntraced(function* ({ mail, subject }: Work, address: E
  * is not about the mail, which goes once somebody has opened it again.
  */
 const closed = (detail: string) => Effect.succeed(Result.fail(new ModuleError({ reason: "Unreachable", detail })));
-const way = outgoing.pipe(
-  Effect.map(Result.succeed),
-  Effect.catchTags({
-    ModuleError: ({ detail }) => closed(detail),
-    Refused: () => closed("The consent for the mail account is being renewed."),
-    NotFound: () => closed("The mail account has been removed."),
-  }),
-);
+const way = Effect.gen(function* () {
+  const account = yield* sending;
+  const route = yield* routeFrom(account).pipe(
+    Effect.map(Result.succeed),
+    Effect.catchTags({
+      ModuleError: ({ detail }) => closed(detail),
+      Refused: () => closed("The consent for the mail account is being renewed."),
+      NotFound: () => closed("The mail account has been removed."),
+    }),
+  );
+  return { accountId: account?.id ?? null, route };
+});
 type Way = Effect.Success<typeof way>;
 
 /** From what the mails about one message are written. */
@@ -279,13 +283,14 @@ const sendTo = Effect.fn("Postman.sendTo")(function* (work: Work, reader: Reader
   const isHeldBack = !settings.sendMails;
   const result = isHeldBack
     ? Result.void
-    : yield* Effect.result(Effect.flatMap(Effect.fromResult(taken), (route) => mailer.send(route, letter)));
+    : yield* Effect.result(Effect.flatMap(Effect.fromResult(taken.route), (route) => mailer.send(route, letter)));
   const outcome = {
     sentAt: isHeldBack || Result.isFailure(result) ? null : yield* DateTime.now,
     error: Result.isFailure(result) ? result.failure.detail : null,
   };
   const customerId = "customerId" in recipient ? recipient.customerId : reader.customerId;
-  const entry = { language, subject: record.subject, body: record.text, ...outcome };
+  const { accountId } = taken;
+  const entry = { accountId, language, subject: record.subject, body: record.text, ...outcome };
   const names = yield* JobStore.namesOf({ _tag: "Mail", id, recipient, message });
   const occasion = yield* Occasion;
   yield* transaction(

@@ -3,7 +3,7 @@ import { Schema, String, Struct } from "effect";
 
 import { Activity } from "./Activity.ts";
 import { EventArea, EventName } from "./Hooks.ts";
-import { ActivityId, AdminId, FailureId, MistakeId, ModuleLogId, OccasionId, ServerId } from "./Ids.ts";
+import { ActivityId, AdminId, FailureId, MailAccountId, MistakeId, ModuleLogId, OccasionId, ServerId } from "./Ids.ts";
 import { IncomingEntry, IncomingView } from "./Incoming.ts";
 import { Task } from "./Job.ts";
 import { StaffMailEntry, StaffMailView } from "./Mail.ts";
@@ -190,6 +190,8 @@ export const TimelineFilter = Schema.Struct({
   only: Schema.optionalKey(Schema.Literal("failed")),
   /** Only what this module was asked. */
   module: Schema.optionalKey(Line),
+  /** Only the mails that came or left through this account at a mail server. */
+  mailAccountId: Schema.optionalKey(MailAccountId),
   /** Only what was done by somebody of this kind. */
   actor: Schema.optionalKey(ActorKind),
   /** Only what this administrator did. */

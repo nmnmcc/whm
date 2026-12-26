@@ -609,6 +609,8 @@ export const Activity = Schema.TaggedUnion({
   EntryLinksAllowed: { on: Schema.Boolean },
   /** All mails were stopped, or go out again. */
   MailsSwitched: { on: Schema.Boolean },
+  /** People can sign in with a service, or not any more. */
+  SignInServiceSwitched: { service: Text, on: Schema.Boolean },
   /** A mail that had been sent could not be delivered, as a mail server says. */
   MailReturned: { recipient: Text, reason: Text },
   /** Nobody signs in as staff from there for a while, as too many have failed. */

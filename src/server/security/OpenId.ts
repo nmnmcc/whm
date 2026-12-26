@@ -4,8 +4,8 @@
  * a nonce and the challenge of a verifier (PKCE), and comes back with a code
  * that only wsctl can redeem, with its secret and the verifier.
  *
- * Whatever goes wrong there ends as the same refusal. What the service said is
- * in the log, for the operator.
+ * What the service said when it did not do its part is for the operator.
+ * Whoever wants to sign in learns only that it failed.
  */
 import {
   Array,
@@ -13,6 +13,7 @@ import {
   Context,
   Duration,
   Effect,
+  Exit,
   Layer,
   Option,
   Predicate,
@@ -32,8 +33,9 @@ import { Email } from "#domain/Text";
 import type { ProviderKind } from "#domain/Vocabulary";
 
 import { refuse } from "../Ledger.ts";
+import { denied, deniedBy } from "../modules/Denied.ts";
 import { exchange, Http, isSuccess, json } from "../modules/Http.ts";
-import type { ModuleError } from "../modules/ModuleError.ts";
+import { type ModuleError, refused, unreachable } from "../modules/ModuleError.ts";
 import { isSame } from "./Sameness.ts";
 
 /** A service as the operator has set it up. */
@@ -99,6 +101,9 @@ const Tokens = Schema.Struct({ access_token: Token, id_token: Schema.optionalKey
 /** Some services write the truth as a string. */
 const Truth = Schema.Union([Schema.Boolean, Schema.Literals(["true", "false"])]);
 
+/** What a service says of a code that is over, was used before or is made up. GitHub has a word of its own. */
+const overs = ["invalid_grant", "bad_verification_code"];
+
 const Person = {
   sub: Schema.String,
   name: Schema.optionalKey(Schema.String),
@@ -126,11 +131,9 @@ const GitHubEmails = Schema.Array(
 /** The signatures that the services of today use. */
 const algorithms = ["RS256", "PS256", "ES256", "ES384", "EdDSA"] as const;
 
-const failed = (detail: string) =>
-  Effect.andThen(Effect.logWarning(`Signing in with another service failed: ${detail}`), refuse("elsewhere_failed"));
-
-const fromService = <A, R>(effect: Effect.Effect<A, ModuleError | Refused, R>) =>
-  Effect.catchTag(effect, "ModuleError", ({ detail }) => failed(detail));
+/** What a service has said holds for a while, and that it said nothing does not. */
+const remembered = (duration: Duration.Input) =>
+  Exit.match({ onFailure: () => Duration.zero, onSuccess: () => duration });
 
 const emailOf = (text: string | undefined) =>
   Option.getOrNull(Option.flatMap(Option.fromUndefinedOr(text), Schema.decodeOption(Email)));
@@ -154,16 +157,16 @@ export class OpenId extends Context.Service<
     readonly depart: (
       service: Service,
       returnUrl: string,
-    ) => Effect.Effect<{ readonly visit: Visit; readonly url: URL }, Refused>;
-    /** Redeems the code with which the browser came back, and answers who it is. */
+    ) => Effect.Effect<{ readonly visit: Visit; readonly url: URL }, ModuleError>;
+    /** Redeems the code with which the browser came back, and answers who it is. A code that is over is refused, and all else is up to the service. */
     readonly redeem: (
       service: Service,
       returnUrl: string,
       visit: Visit,
       code: Redacted.Redacted,
-    ) => Effect.Effect<Account, Refused>;
+    ) => Effect.Effect<Account, ModuleError | Refused>;
     /** Whether a service can be found where the operator says it is. */
-    readonly check: (service: Pick<Service, "issuer" | "kind">) => Effect.Effect<void, Refused>;
+    readonly check: (service: Pick<Service, "issuer" | "kind">) => Effect.Effect<void, ModuleError>;
   }
 >()("wsctl/server/security/OpenId") {
   static readonly layer = Layer.effect(
@@ -178,29 +181,27 @@ export class OpenId extends Context.Service<
 
       const get = (address: string) => exchange(client, HttpClientRequest.get(address, { acceptJson: true }));
 
-      const discoveries = yield* Cache.make({
-        capacity: 100,
-        timeToLive: Duration.hours(1),
-        lookup: Effect.fnUntraced(function* (issuer: string) {
+      const discoveries = yield* Cache.makeWith(
+        Effect.fnUntraced(function* (issuer: string) {
           const answer = yield* get(`${withoutSlash(issuer)}/.well-known/openid-configuration`);
-          if (!isSuccess(answer)) return yield* failed(`${issuer} answered with status ${answer.status}.`);
+          if (!isSuccess(answer)) return yield* unreachable(`${issuer} answered with status ${answer.status}.`);
           const found = yield* json(Discovery)(answer);
           const isFit = withoutSlash(found.issuer) === withoutSlash(issuer) || isDirectories(issuer, found.issuer);
-          return isFit ? found : yield* failed(`${issuer} describes another service.`);
-        }, fromService),
-      });
+          return isFit ? found : yield* refused(`${issuer} describes another service.`);
+        }),
+        { capacity: 100, timeToLive: remembered("1 hour") },
+      );
 
       // Every service has its keys, which change now and then.
-      const keySets = yield* Cache.make({
-        capacity: 100,
-        timeToLive: Duration.infinity,
-        lookup: (address: string) =>
+      const keySets = yield* Cache.makeWith(
+        (address: string) =>
           Jwks.makeRemote({ url: address }).pipe(
             Effect.provideService(HttpClient.HttpClient, client),
             Effect.provideService(Scope.Scope, scope),
-            Effect.catch(({ message }) => failed(message)),
+            Effect.catch(({ message }) => unreachable(message)),
           ),
-      });
+        { capacity: 100, timeToLive: remembered(Duration.infinity) },
+      );
 
       const randomText = Effect.map(random.randomBytes(32), Base64Url.encode);
       const challengeOf = (verifier: Redacted.Redacted) =>
@@ -253,8 +254,10 @@ export class OpenId extends Context.Service<
             : (same) => same,
         );
         const answer = yield* exchange(client, request);
-        if (!isSuccess(answer)) return yield* failed(`The token endpoint answered with status ${answer.status}.`);
-        return yield* json(Tokens)(answer);
+        const no = deniedBy(answer);
+        if (isSuccess(answer) && Option.isNone(no)) return yield* json(Tokens)(answer);
+        const isOver = Option.exists(no, ({ error }) => Array.contains(overs, error));
+        return yield* isOver ? refuse("sign_in_expired") : denied(answer);
       });
 
       const redeemGitHub = Effect.fnUntraced(function* (
@@ -307,7 +310,7 @@ export class OpenId extends Context.Service<
           },
         );
         const shown = tokens.id_token === undefined ? "" : Redacted.value(tokens.id_token);
-        if (shown === "" || shown.length > 20_000) return yield* failed("There was no ID token.");
+        if (shown === "" || shown.length > 20_000) return yield* refused("There was no ID token.");
         const keys = yield* Cache.get(keySets, found.jwks_uri);
         const { claims } = yield* Jwt.verifyWithKeySet(Claims, shown, {
           algorithms,
@@ -317,7 +320,7 @@ export class OpenId extends Context.Service<
         }).pipe(
           Effect.provideService(Jwks.Jwks, keys),
           Effect.provideService(Signature.Signature, signature),
-          Effect.catch(({ message }) => failed(message)),
+          Effect.catch(({ message }) => refused(message)),
         );
         // Microsoft has one document for all directories, with a place for the one of the person.
         const issuer = String.replace("{tenantid}", claims.tid ?? "{tenantid}")(found.issuer);
@@ -326,7 +329,7 @@ export class OpenId extends Context.Service<
           claims.iss === issuer &&
           isSame(Redacted.make(claims.nonce), Redacted.make(nonce)) &&
           (audiences.length === 1 || claims.azp === service.clientId);
-        if (!isMeant) return yield* failed("The ID token was meant for somebody else.");
+        if (!isMeant) return yield* refused("The ID token was meant for somebody else.");
         // Some services tell the address only when asked.
         const more =
           claims.email === undefined && found.userinfo_endpoint !== undefined
@@ -351,10 +354,9 @@ export class OpenId extends Context.Service<
       return OpenId.of({
         depart,
         redeem: (service, returnUrl, visit, code) =>
-          fromService(
-            service.kind === "github"
-              ? redeemGitHub(service, returnUrl, visit, code)
-              : redeemOpenId(service, returnUrl, visit, code),
+          (service.kind === "github"
+            ? redeemGitHub(service, returnUrl, visit, code)
+            : redeemOpenId(service, returnUrl, visit, code)
           ).pipe(Effect.withSpan("OpenId.redeem")),
         check: (service) =>
           service.kind === "github" ? Effect.void : Effect.asVoid(Cache.get(discoveries, issuerOf(service))),

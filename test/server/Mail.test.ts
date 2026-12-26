@@ -315,6 +315,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
         service: { _tag: "Google", clientId: "wsctl" },
         departmentId: null,
         sends: true,
+        secretEndsOn: null,
         secret: Redacted.make("secret"),
       } as const;
       const accountId = yield* MailAccounts.add(account);
@@ -618,6 +619,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
         },
         departmentId,
         sends: false,
+        secretEndsOn: null,
         secret: Redacted.make("password"),
       });
       assert.deepStrictEqual([...(yield* written)], ["everywhere@staff.example", "support@staff.example"]);

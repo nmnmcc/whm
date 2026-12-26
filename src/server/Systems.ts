@@ -115,13 +115,21 @@ const atServers = Effect.fnUntraced(function* (where: { readonly id?: ServerId }
     });
     const checks = settings.watchServers ? answers : [];
     return [
-      { what: { _tag: "Panel", id, name, module }, state, trouble, answered, ...dayOf(first, calls) },
+      {
+        what: { _tag: "Panel", id, name, module },
+        state,
+        trouble,
+        secretEndsOn: null,
+        answered,
+        ...dayOf(first, calls),
+      },
       ...Array.map(checks, ({ check, isAnswering }): SystemView => {
         const own = Array.filter(sounded, (one) => one.serverId === id && one.check === check);
         return {
           what: { _tag: "Server", id, name, check },
           state: isAnswering === null ? null : isAnswering ? "good" : "failing",
           trouble: null,
+          secretEndsOn: null,
           answered: Option.getOrNull(Option.map(Array.last(own), ({ at, took }) => ({ at, took }))),
           ...dayOf(
             first,
@@ -140,11 +148,11 @@ export const ofServer = Effect.fn("Systems.ofServer")((id: ServerId) => atServer
 export const list = Effect.gen(function* () {
   const { first, from } = yield* begin;
   const wentFor = yield* Connections.happened(from, slotOf);
-  const connections = Array.flatMap(yield* Connections.standing, ({ answered, state, trouble, what }) =>
+  const connections = Array.flatMap(yield* Connections.standing, ({ answered, secretEndsOn, state, trouble, what }) =>
     // Applications need wsctl, and not the other way round.
     state === "off" || what._tag === "Application"
       ? []
-      : [{ what, state, trouble, answered, ...dayOf(first, wentFor(what)) } satisfies SystemView],
+      : [{ what, state, trouble, secretEndsOn, answered, ...dayOf(first, wentFor(what)) } satisfies SystemView],
   );
   return [...(yield* atServers({})), ...connections];
 }).pipe(Effect.withSpan("Systems.list"));

@@ -53,6 +53,14 @@ A provider that signs its notifications may have sent some with the old secret j
 them, and nothing else uses the old one. If somebody else knows it, choose **Invalid at once**. After that time
 wsctl deletes it. Replacing a secret again ends the former one at once.
 
+### A key that ends
+
+Many services let a key or a client secret end by itself, and few of them say so to a program. Enter that day as **Valid
+until** where you enter or replace the secret: at payment providers, registrars and the others above, at mail accounts and at
+services to sign in with. Two weeks before, the connection says **Expires soon** in the list and on its page, and
+**Operations → Status → Health** says it too, until there is another secret. Nothing is switched off because of
+that day: what the service still takes goes on working.
+
 ## When another system does not answer
 
 wsctl first writes down what is to be done, in the same transaction as the reason for it, and does it in the background

@@ -1,13 +1,12 @@
 /** Whether wsctl is well, and whether it is ready for customers. */
 import { Array, pipe, Schema, Struct } from "effect";
 
+import { CalendarDate } from "./CalendarDate.ts";
+import { Connection } from "./Connections.ts";
 import { LimitedTask } from "./DailyWork.ts";
 import { HookId, ServerId } from "./Ids.ts";
+import { SenderProof } from "./MailAccounts.ts";
 import { ServerCheck } from "./Vocabulary.ts";
-
-/** What a domain has in its DNS by which mail servers tell its own mails from forged ones. */
-export const SenderProof = Schema.Literals(["SPF", "DMARC"]);
-export type SenderProof = typeof SenderProof.Type;
 
 /** Something that the staff should look at. */
 export const Finding = Schema.TaggedUnion({
@@ -49,6 +48,8 @@ export const Finding = Schema.TaggedUnion({
   HookFailing: { id: HookId, name: Schema.String, since: Schema.DateTimeUtc },
   /** A key of the API that ends within a week, or that has ended and is still there. */
   KeyEnding: { name: Schema.String, owner: Schema.String, expiresAt: Schema.DateTimeUtc, hasEnded: Schema.Boolean },
+  /** A secret by which another system knows wsctl, such as that of a mailbox, that is over within two weeks or already. */
+  SecretEnding: { connection: Connection, name: Schema.String, endsOn: CalendarDate, hasEnded: Schema.Boolean },
   /** wsctl does not believe the web server in front of it, so that all visitors seem to be one. */
   ProxyUnknown: {},
   /** The clocks of wsctl and of its database do not agree, by so many seconds. */

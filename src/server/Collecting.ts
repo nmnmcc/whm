@@ -6,7 +6,7 @@
  * What cannot be taken in is the trouble of one mail, not of its mailbox. A
  * job of its own goes on with it, and the rounds pass it over.
  */
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { Array, type Cause, DateTime, Duration, Effect, Option, Predicate } from "effect";
 
 import { NotFound } from "#domain/Errors";
@@ -24,7 +24,7 @@ import { refused, unreachable } from "./modules/ModuleError.ts";
 import { begun } from "./Occasion.ts";
 import { asked, inquiry, Office, operation } from "./Operation.ts";
 
-const { mailAccounts, takenMails } = tables;
+const { mailAccountDays, mailAccounts, takenMails } = tables;
 
 /** How long wsctl waits before it looks into a mailbox again. */
 const pause = Duration.minutes(2);
@@ -70,7 +70,7 @@ const enter = Effect.fnUntraced(function* (account: Reading, { validity }: Mailb
         set: { isFiled: true },
       }),
   );
-  yield* Inbound.takeFrom({ departmentId, address, alongside }, bytes, isWhole(mail));
+  yield* Inbound.takeFrom({ accountId, departmentId, address, alongside }, bytes, isWhole(mail));
 });
 
 /** Has a job go on with a mail. */
@@ -136,8 +136,29 @@ const empty = Effect.fn("Collecting.empty")(function* (account: Reading) {
   return { isMore, trouble: yield* clear(mailbox, Array.take(filed, mostDeleted)) };
 }, Effect.scoped);
 
-const note = (id: MailAccountId, values: Partial<typeof mailAccounts.$inferInsert>) =>
-  operation(Writer.use((writer) => writer.update(mailAccounts).set(values).where(eq(mailAccounts.id, id))));
+/** Notes how a round went, and counts it among those of today. The account may have been removed in the meantime. */
+const finish = Effect.fnUntraced(function* (
+  accountId: MailAccountId,
+  isRead: boolean,
+  values: Partial<typeof mailAccounts.$inferInsert>,
+) {
+  const writer = yield* Writer;
+  const { today: day } = yield* Office;
+  const kept = yield* writer
+    .update(mailAccounts)
+    .set(values)
+    .where(eq(mailAccounts.id, accountId))
+    .returning({ id: mailAccounts.id });
+  if (Array.isArrayEmpty(kept)) return;
+  const { failed, worked } = mailAccountDays;
+  yield* writer
+    .insert(mailAccountDays)
+    .values({ accountId, day, worked: isRead ? 1 : 0, failed: isRead ? 0 : 1 })
+    .onConflictDoUpdate({
+      target: [mailAccountDays.accountId, mailAccountDays.day],
+      set: isRead ? { worked: sql`${worked} + 1` } : { failed: sql`${failed} + 1` },
+    });
+}, operation);
 
 const find = Effect.fnUntraced(function* (id: MailAccountId) {
   const account = yield* Database.use(({ read }) => asked(read.query.mailAccounts.findFirst({ where: { id } })));
@@ -175,7 +196,7 @@ export const collect = Effect.fn("Collecting.collect")(function* (id: MailAccoun
       Effect.fnUntraced(function* ({ failures, isNews, isRead, trouble, wait }) {
         const now = yield* DateTime.now;
         const read = isRead ? { readAt: now } : {};
-        yield* note(id, { ...read, dueAt: DateTime.addDuration(now, wait), trouble, failures });
+        yield* finish(id, isRead, { ...read, dueAt: DateTime.addDuration(now, wait), trouble, failures });
         // The job itself is done in any case, as the next one is ordered by the time that stands at the account.
         return yield* isNews && trouble !== null ? refused(trouble) : Effect.void;
       }),

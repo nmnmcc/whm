@@ -1,5 +1,20 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, Clock, Context, Duration, Effect, Layer, Option, Redacted, Ref, Schema, String, Struct } from "effect";
+import { eq } from "drizzle-orm";
+import {
+  Array,
+  Clock,
+  Context,
+  DateTime,
+  Duration,
+  Effect,
+  Layer,
+  Option,
+  Redacted,
+  Ref,
+  Schema,
+  String,
+  Struct,
+} from "effect";
 import { Digest } from "effect/crypto";
 import { Base64Url } from "effect/encoding";
 import { Jwk, Jwt } from "effect/jose";
@@ -11,16 +26,21 @@ import type { ProductId, UserId } from "#domain/Ids";
 import { Email, Slug } from "#domain/Text";
 import type { ProviderKind, SignInChange } from "#domain/Vocabulary";
 import { Actor } from "#server/Actor";
+import * as Connections from "#server/Connections";
 import * as Credentials from "#server/Credentials";
-import { Database } from "#server/database/Database";
+import { Database, Writer } from "#server/database/Database";
+import { users } from "#server/database/schema/index";
 import * as Entrance from "#server/Entrance";
 import * as FirstOrders from "#server/FirstOrders";
 import * as Identities from "#server/Identities";
+import { ModuleError } from "#server/modules/ModuleError";
 import { inquiry, known, operation } from "#server/Operation";
 import * as SecondSteps from "#server/SecondSteps";
 import { OpenId } from "#server/security/OpenId";
 import * as Totp from "#server/security/Totp";
 import * as Sessions from "#server/Sessions";
+import * as SignInServices from "#server/SignInServices";
+import { Tallies } from "#server/Tallies";
 
 import { type Received, simulate } from "../support/http.ts";
 import { overtaken } from "../support/overtaken.ts";
@@ -89,8 +109,12 @@ const service = Effect.gen(function* () {
   ]);
   // The tokens for which each code is redeemed.
   const issued = new Map<string, string>();
+  // What it says instead, as long as something is wrong with it.
+  const instead = new Map<string, { readonly status: number; readonly body: string }>();
   const answer = ({ method, url, body }: Received) => {
     const asked = `${method} ${url.origin}${url.pathname}`;
+    const trouble = instead.get(asked);
+    if (trouble !== undefined) return trouble;
     const tokens = issued.get(new URLSearchParams(body).get("code") ?? "");
     const isRedeemed = asked === `POST ${issuer}/token` || asked === "POST https://github.com/login/oauth/access_token";
     return asked === `GET ${issuer}/.well-known/openid-configuration`
@@ -99,8 +123,10 @@ const service = Effect.gen(function* () {
         ? json(careless)
         : asked === `GET ${issuer}/keys`
           ? json(keys)
-          : isRedeemed && tokens !== undefined
-            ? json(tokens)
+          : isRedeemed
+            ? tokens === undefined
+              ? { ...json(`{"error":"invalid_grant"}`), status: 400 }
+              : json(tokens)
             : asked === "GET https://api.github.com/user"
               ? json(user)
               : asked === "GET https://api.github.com/user/emails"
@@ -143,7 +169,7 @@ const service = Effect.gen(function* () {
   const services = yield* Layer.build(Layer.fresh(OpenId.layer).pipe(Layer.provide(http)));
   const openId = Context.get(services, OpenId);
   const asking = <A, E, R>(effect: Effect.Effect<A, E, R>) => Effect.provideService(effect, OpenId, openId);
-  return { asking, received, visit };
+  return { asking, instead, received, visit };
 });
 
 /** The last request that was sent with a body. */
@@ -151,16 +177,19 @@ const posted = (all: ReadonlyArray<Received>) =>
   Option.getOrUndefined(Array.findLast(all, ({ method }) => method === "POST"));
 
 const configure = (kind: ProviderKind = "oidc", values: Partial<ProviderInput> = {}) =>
-  Identities.addProvider({
-    kind,
-    name: "Example",
-    slug,
-    issuer: kind === "oidc" ? new URL(issuer) : null,
-    clientId,
-    secret: Redacted.make("client secret"),
-    enabled: true,
-    ...values,
-  });
+  Effect.tap(
+    Identities.addProvider({
+      kind,
+      name: "Example",
+      slug,
+      issuer: kind === "oidc" ? new URL(issuer) : null,
+      clientId,
+      secret: Redacted.make("client secret"),
+      secretEndsOn: null,
+      ...values,
+    }),
+    (id) => operation(SignInServices.offer(id)),
+  );
 
 const arrive = (
   { back, note, slug: at }: { readonly note: string | null; readonly back: Return; readonly slug: Slug },
@@ -168,13 +197,15 @@ const arrive = (
 ) => Identities.arrive(note, at, back, signedIn).pipe(fromHere);
 
 const why = (error: unknown): string =>
-  Schema.is(Refused)(error)
-    ? error.rule
-    : Schema.is(NotFound)(error)
-      ? "not_found"
-      : Schema.is(TooMany)(error)
-        ? "too_many"
-        : "failed";
+  Schema.is(ModuleError)(error)
+    ? error.reason
+    : Schema.is(Refused)(error)
+      ? error.rule
+      : Schema.is(NotFound)(error)
+        ? "not_found"
+        : Schema.is(TooMany)(error)
+          ? "too_many"
+          : "failed";
 
 /** Why something was refused, or else what came of it. */
 const outcome = <A, E, R>(effect: Effect.Effect<{ readonly answer: ReturnAnswer } & A, E, R>) =>
@@ -503,10 +534,10 @@ layer(World.layer, { buildPerTest: true })("Signing in with another service", (t
         assert.strictEqual(yield* failing({ sub: "1" }, true), "elsewhere_failed");
         const at = Math.floor((yield* Clock.currentTimeMillis) / 1000);
         assert.strictEqual(yield* failing({ sub: "1", forged: { exp: at - 120 } }), "elsewhere_failed");
-        // A code that the service does not know.
+        // A code that the service does not know is no failure of the service.
         const away = yield* visit({ sub: "1" });
         const unknown = { ...away, back: { ...away.back, code: Redacted.make("made up") } };
-        assert.strictEqual(yield* outcome(arrive(unknown)), "elsewhere_failed");
+        assert.strictEqual(yield* outcome(arrive(unknown)), "sign_in_expired");
       }).pipe(asking);
     }).pipe(Effect.scoped),
   );
@@ -541,7 +572,7 @@ layer(World.layer, { buildPerTest: true })("Signing in with another service", (t
 
   test.effect("asks GitHub by its API, as it has no OpenID Connect", () =>
     Effect.gen(function* () {
-      const { asking, received, visit } = yield* service;
+      const { asking, instead, received, visit } = yield* service;
       return yield* Effect.gen(function* () {
         yield* configure("github", { name: "GitHub" });
         const away = yield* visit({ sub: "unused" });
@@ -559,6 +590,11 @@ layer(World.layer, { buildPerTest: true })("Signing in with another service", (t
         assert.strictEqual(new URLSearchParams(token.body).get("client_secret"), "client secret");
         assert.isTrue(Array.every(asked, ({ isVerified }) => isVerified));
         assert.isTrue(Array.some(asked, ({ headers }) => headers["user-agent"] === "wsctl"));
+
+        // It says no with a status that means yes.
+        const body = `{"error":"bad_verification_code","error_description":"The code passed is incorrect or expired."}`;
+        instead.set("POST https://github.com/login/oauth/access_token", { status: 200, body });
+        assert.strictEqual(yield* refusal(arrive(yield* visit({ sub: "" }))), "sign_in_expired");
       }).pipe(asking);
     }).pipe(Effect.scoped),
   );
@@ -570,7 +606,14 @@ layer(World.layer, { buildPerTest: true })("Signing in with another service", (t
         const id = yield* configure();
         yield* enroll(yield* arrive(yield* visit({ sub: "7" })));
         const { id: userId } = yield* userOf(ada);
-        const same = { kind: "oidc", name: "Renamed", slug, issuer: new URL(issuer), clientId, enabled: true } as const;
+        const same = {
+          kind: "oidc",
+          name: "Renamed",
+          slug,
+          issuer: new URL(issuer),
+          clientId,
+          secretEndsOn: null,
+        } as const;
         yield* Identities.editProvider(id, same);
         assert.lengthOf(yield* inquiry(Identities.own(userId)), 1);
         // She wants no codes by mail, as she has her account there.
@@ -587,15 +630,97 @@ layer(World.layer, { buildPerTest: true })("Signing in with another service", (t
     }).pipe(Effect.scoped),
   );
 
+  test.effect("say how they do and who has nothing else, who hears of it once they are not offered any more", () =>
+    Effect.gen(function* () {
+      const { asking, visit } = yield* service;
+      return yield* Effect.gen(function* () {
+        const id = yield* configure();
+        yield* enroll(yield* arrive(yield* visit({ sub: "7" })));
+        const { id: hers } = yield* userOf(ada);
+        const lena = Email.make("lena@example.com");
+        yield* enroll(yield* arrive(yield* visit({ sub: "8", email: lena })));
+        const { id: other } = yield* userOf(lena);
+        yield* operation(
+          Effect.flatMap(Effect.all([Writer, DateTime.now]), ([writer, passwordSince]) =>
+            writer
+              .update(users)
+              .set({ passwordHash: "one that nobody knows", passwordSince })
+              .where(eq(users.id, other)),
+          ),
+        );
+
+        // A code that is made up is not the fault of the service, and one that it does not know what to do with is.
+        const made = yield* visit({ sub: "7" });
+        const madeUp = { ...made, back: { ...made.back, code: Redacted.make("made up") } };
+        assert.strictEqual(yield* refusal(arrive(madeUp)), "sign_in_expired");
+        assert.strictEqual(yield* refusal(arrive(yield* visit({ sub: "7" }, { isForged: true }))), "elsewhere_failed");
+        yield* Tallies.use(({ write }) => write);
+        World.isWith(yield* inquiry(Connections.signIn(id)), { today: { worked: 2, failed: 1 }, alone: 1 });
+
+        const everybody = yield* inquiry(SignInServices.people(id, {}));
+        assert.deepStrictEqual(
+          Array.map(everybody.entries, ({ id: who, others }) => [who, others]),
+          [
+            [other, ["password", "mail"]],
+            [hers, ["mail"]],
+          ],
+        );
+        const alone = yield* inquiry(SignInServices.people(id, { only: "alone" }));
+        assert.deepStrictEqual(Array.map(alone.entries, Struct.get("id")), [hers]);
+
+        yield* operation(SignInServices.withdraw(id, { tells: true }));
+        yield* operation(SignInServices.withdraw(id, { tells: true }));
+        yield* World.work;
+        assert.strictEqual(yield* World.mailsOf("SignInServiceOff"), 1);
+        assert.isEmpty(yield* inquiry(Identities.offered));
+        assert.strictEqual(yield* refusal(visit({ sub: "7" })), "not_found");
+
+        yield* operation(SignInServices.offer(id));
+        assert.strictEqual((yield* arrive(yield* visit({ sub: "7" }))).answer._tag, "Entered");
+      }).pipe(asking);
+    }).pipe(Effect.scoped),
+  );
+
+  test.effect("are said to fail, in their own words, for no longer than they do", () =>
+    Effect.gen(function* () {
+      const { asking, instead, visit } = yield* service;
+      return yield* Effect.gen(function* () {
+        const later = TestClock.adjust("1 minute");
+        instead.set(`GET ${issuer}/.well-known/openid-configuration`, { status: 503, body: "" });
+        assert.isTrue(yield* Effect.isFailure(configure()));
+        instead.clear();
+        const id = yield* configure();
+        const standing = Effect.gen(function* () {
+          yield* Tallies.use(({ write }) => write);
+          const { standing: now } = yield* inquiry(Connections.signIn(id));
+          return [now.state, now.trouble];
+        });
+        assert.deepStrictEqual(yield* standing, ["good", null]);
+
+        yield* later;
+        const over = `{"error":"invalid_client","error_description":"The secret is over.\\r\\nTrace ID: 7"}`;
+        instead.set(`POST ${issuer}/token`, { status: 401, body: over });
+        assert.strictEqual(yield* refusal(arrive(yield* visit({ sub: "7" }))), "elsewhere_failed");
+        assert.deepStrictEqual(yield* standing, ["failing", "The secret is over."]);
+        assert.strictEqual(yield* inquiry(Connections.broken), 1);
+
+        yield* later;
+        instead.clear();
+        yield* arrive(yield* visit({ sub: "7" }));
+        assert.deepStrictEqual(yield* standing, ["good", null]);
+      }).pipe(asking);
+    }).pipe(Effect.scoped),
+  );
+
   test.effect("are set up by staff only where they can be found", () =>
     Effect.gen(function* () {
       const { asking } = yield* service;
       return yield* Effect.gen(function* () {
         const elsewhere = new URL("https://nowhere.example.com");
-        assert.strictEqual(yield* refusal(configure("oidc", { issuer: elsewhere })), "elsewhere_failed");
+        assert.strictEqual(yield* refusal(configure("oidc", { issuer: elsewhere })), "Unreachable");
         // Who somebody is, and the token to ask for it, go nowhere that anybody on the way can read and answer.
         const open = configure("oidc", { issuer: new URL(plain), slug: Slug.make("plain") });
-        assert.strictEqual(yield* refusal(open), "elsewhere_failed");
+        assert.strictEqual(yield* refusal(open), "Unreachable");
         const id = yield* configure();
         // GitHub needs not to be looked for.
         assert.strictEqual(yield* refusal(configure("github", { name: "GitHub" })), "identity_providers_slug_taken");
@@ -611,10 +736,11 @@ layer(World.layer, { buildPerTest: true })("Signing in with another service", (t
           slug,
           issuer: new URL(issuer),
           clientId,
-          enabled: false,
+          secretEndsOn: null,
         } as const;
         const other = { ...edit, kind: "github", issuer: null } as const;
         assert.strictEqual(yield* refusal(Identities.editProvider(id, other)), "module_settings_incomplete");
+        yield* operation(SignInServices.withdraw(id, { tells: false }));
         yield* Identities.editProvider(id, edit);
         assert.isEmpty(yield* inquiry(Identities.offered));
         assert.strictEqual(yield* refusal(Identities.setOut(slug, "/").pipe(fromHere)), "not_found");

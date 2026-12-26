@@ -616,6 +616,8 @@ export const activity: Messages["activity"] = (format) => ({
   PhoneCodeHeard: () => "Code pour un appel exact",
   EntryLinksAllowed: ({ on }) =>
     on ? "Autorisation des liens de connexion" : "Retrait de l’autorisation des liens de connexion",
+  SignInServiceSwitched: ({ on, service }) =>
+    on ? `Connexion avec ${service} proposée` : `Connexion avec ${service} arrêtée`,
   MailsSwitched: ({ on }) => (on ? "Reprise de l’envoi des e-mails" : "Arrêt de l’envoi des e-mails"),
   MailReturned: ({ reason, recipient }) => `E-mail à ${recipient} retourné : ${reason}`,
   VisitorBlocked: ({ network }) => `Connexion de l’équipe depuis ${network} bloquée temporairement : trop d’échecs`,

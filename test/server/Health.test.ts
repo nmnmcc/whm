@@ -73,7 +73,7 @@ layer(World.layer, { buildPerTest: true })("The health of wsctl", (test) => {
             commit: null,
             disk: Effect.succeed({ free: 10, size: 100 }),
             mailServer: Effect.succeed({ address: "mail.example.com:587", from, trouble: null }),
-            lacking: () => Effect.succeedSome([]),
+            records: () => Effect.succeedSome([]),
             isProxyKnown: true,
             clockLead: Effect.succeed(-59.4),
             ...ground,
@@ -93,8 +93,13 @@ layer(World.layer, { buildPerTest: true })("The health of wsctl", (test) => {
       const bad = yield* found({
         disk: Effect.succeed({ free: 9, size: 100 }),
         mailServer: Effect.succeed({ address: "mail.example.com:587", from, trouble: "Refused: No." }),
-        lacking: (domain) =>
-          domain === "offers.example" ? Effect.succeedSome(["DMARC" as const]) : Effect.succeedNone,
+        records: (domain) =>
+          domain === "offers.example"
+            ? Effect.succeedSome([
+                { proof: "SPF", name: domain, text: "v=spf1 -all" } as const,
+                { proof: "DMARC", name: `_dmarc.${domain}`, text: null } as const,
+              ])
+            : Effect.succeedNone,
         isProxyKnown: false,
         clockLead: Effect.succeed(-3600),
       });

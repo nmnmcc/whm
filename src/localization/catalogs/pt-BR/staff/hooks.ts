@@ -414,6 +414,7 @@ export const hooks: StaffTexts["hooks"] = {
     ColleagueReturned: "Conta de administrador desbloqueada",
     LookedAsRole: "Administração vista como uma função",
     EntryLinksAllowed: "Links de acesso às contas permitidos ou proibidos",
+    SignInServiceSwitched: "Serviço de acesso oferecido ou encerrado",
     MailsSwitched: "Envio de e-mails suspenso ou retomado",
     NumberAdvanced: "Próximo número de documento alterado",
     TextReworded: "Texto próprio salvo",

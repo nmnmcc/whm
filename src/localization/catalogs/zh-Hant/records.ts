@@ -529,6 +529,7 @@ export const activity: Messages["activity"] = (format) => ({
   PhoneCodeSent: () => "已寄出通話驗證碼",
   PhoneCodeHeard: () => "通話驗證碼正確",
   EntryLinksAllowed: ({ on }) => (on ? "允許登入連結" : "不再允許登入連結"),
+  SignInServiceSwitched: ({ on, service }) => (on ? `啟用 ${service} 登入` : `停用 ${service} 登入`),
   MailsSwitched: ({ on }) => (on ? "恢復郵件寄送" : "停止郵件寄送"),
   MailReturned: ({ reason, recipient }) => `寄往 ${recipient} 的郵件被退回：${reason}`,
   VisitorBlocked: ({ network }) => `暫時禁止從 ${network} 登入員工後台：失敗次數過多`,

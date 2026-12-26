@@ -744,6 +744,10 @@ const abouts = {
   PhoneCode: ({ code }) => Effect.succeed({ facts: () => ({ code }) }),
   MailCodesOff: ({ device, ip }) =>
     Effect.succeed({ facts: ({ messages }) => ({ device: messages.device(device), origin: ip }) }),
+  SignInServiceOff: ({ service }) =>
+    Effect.map(Site.signInPage, ({ href: link }) => ({
+      facts: (_: Wording, { address }: Reader) => ({ signInService: service, email: address, link }),
+    })),
   PasswordLocked: ({ device, ip, until }) =>
     Effect.succeed({
       facts: ({ format, messages }) => ({

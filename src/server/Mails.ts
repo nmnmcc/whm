@@ -170,11 +170,11 @@ const ofCustomer = { customer: ofName } as const;
 
 /** All mails, or those about one customer, also if they could not be sent. */
 export const log = Effect.fn("Mails.log")(function* (
-  filter: LogFilter & Pick<TimelineFilter, "before" | "only">,
+  filter: LogFilter & Pick<TimelineFilter, "before" | "mailAccountId" | "only">,
   customerId?: CustomerId,
 ) {
   const { read } = yield* Database;
-  const { before, only } = filter;
+  const { before, mailAccountId, only } = filter;
   const isMeant = yield* inLog(filter);
   const isTheirs = yield* Sight.ofMails;
   const found: ReadonlyArray<StaffMailEntry> = yield* read.query.emailLogs.findMany({
@@ -183,6 +183,7 @@ export const log = Effect.fn("Mails.log")(function* (
     where: {
       id: since(EmailLogId, before),
       customerId: given(customerId),
+      accountId: given(mailAccountId),
       ...(only === undefined ? {} : { OR: [{ error: { isNotNull: true } }, { returned: { isNotNull: true } }] }),
       RAW: (kept) => given(and(isMeant(kept, searchable.mail(kept)), isTheirs(kept))),
     },

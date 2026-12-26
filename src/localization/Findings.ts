@@ -39,6 +39,8 @@ export const findingText = (
     HookFailing: ({ name, since }) => own.HookFailing(name, format.instant(since)),
     KeyEnding: ({ expiresAt, hasEnded, name, owner }) =>
       own.KeyEnding[hasEnded ? "over" : "soon"](name, owner, format.instant(expiresAt)),
+    SecretEnding: ({ endsOn, hasEnded, name }) =>
+      own.SecretEnding[hasEnded ? "over" : "soon"](name, format.day(endsOn)),
     ProxyUnknown: () => own.ProxyUnknown,
     ClocksApart: ({ seconds }) => own.ClocksApart(format.count(seconds)),
     TestMode: ({ module }) => own.TestMode(moduleName(module, naming)),

@@ -121,7 +121,7 @@ export const lookAgain = Effect.gen(function* () {
 }).pipe(Effect.withSpan("Hosted.lookAgain"));
 
 /** The records of one type that a name has. That it has none is an answer, too. */
-const recordsOf = <T extends Dns.RecordType>(name: HostName, type: T) =>
+export const recordsOf = <T extends Dns.RecordType>(name: string, type: T) =>
   Dns.Dns.use((dns) => dns.resolve(name, type)).pipe(
     Effect.catchIf(
       ({ reason }) => reason === "NotFound",

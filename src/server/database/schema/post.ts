@@ -1,6 +1,7 @@
 /** Mail that people send to the departments, and the accounts through which it comes and goes. */
 import { sql } from "drizzle-orm";
 import {
+  type AnyPgColumn,
   bigint,
   boolean,
   check,
@@ -36,6 +37,10 @@ export const incomingMails = snakeCase.table(
     sender: text().$type<Email>(),
     senderName: text().notNull(),
     recipient: text().$type<Email>(),
+    /** The mailbox that it was read from, unless a program has brought it or the account is gone. */
+    accountId: uuid()
+      .$type<MailAccountId>()
+      .references((): AnyPgColumn => mailAccounts.id, { onDelete: "set null" }),
     /** The department that it was written to. */
     departmentId: uuid()
       .$type<DepartmentId>()
@@ -62,6 +67,7 @@ export const incomingMails = snakeCase.table(
     index().on(t.occasion),
     index("incoming_mails_searchable").using("gin", sql`${searchable.incoming(t)} gin_trgm_ops`),
     index().on(t.sender, t.createdAt),
+    index().on(t.accountId, t.createdAt),
     index().on(t.departmentId),
     index().on(t.ticketId),
     unique().on(t.replyId),

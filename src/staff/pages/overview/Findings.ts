@@ -2,11 +2,13 @@
 import { UiHttpApi } from "effect/ui";
 
 import type { Wording } from "#components/Words";
+import { Connection } from "#domain/Connections";
 import { Finding } from "#domain/Health";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { findingText } from "#localization/Findings";
 
 import { queries } from "../../Client.ts";
+import { modulePlace } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 
 export class GetHealth extends UiHttpApi.QueryService<GetHealth>()("staff/GetHealth", {
@@ -14,6 +16,18 @@ export class GetHealth extends UiHttpApi.QueryService<GetHealth>()("staff/GetHea
   group: "overview",
   endpoint: "health",
 }) {}
+
+/** The page of a connection. */
+const connectionPlace = Connection.match({
+  Module: ({ kind, name }) => modulePlace[kind](name),
+  Mail: ({ id }) => ({ tag: "MailAccount" as const, href: StaffRoute.MailAccount.href({ params: { id } }) }),
+  Hook: ({ id }) => ({ tag: "Hook" as const, href: StaffRoute.Hook.href({ params: { id } }) }),
+  SignIn: ({ id }) => ({
+    tag: "IdentityProvider" as const,
+    href: StaffRoute.IdentityProvider.href({ params: { id } }),
+  }),
+  Application: ({ id }) => ({ tag: "Application" as const, href: StaffRoute.Application.href({ params: { id } }) }),
+});
 
 /** The page with more about a finding. There is none for what only the machine of wsctl can tell. */
 const placeOf = Finding.match({
@@ -39,6 +53,7 @@ const placeOf = Finding.match({
   }),
   HookFailing: ({ id }) => ({ tag: "Hook" as const, href: StaffRoute.Hook.href({ params: { id } }) }),
   KeyEnding: () => ({ tag: "ApiKeys" as const, href: StaffRoute.ApiKeys.href() }),
+  SecretEnding: ({ connection }) => connectionPlace(connection),
   ProxyUnknown: () => null,
   ClocksApart: () => null,
   TestMode: () => ({ tag: "Connections" as const, href: StaffRoute.Connections.href() }),

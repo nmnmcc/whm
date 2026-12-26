@@ -4,14 +4,15 @@
  * the mailbox belongs to signs in at the service and comes back with a code.
  * For that wsctl gets a token, which soon ends, and another that renews it.
  */
-import { Array, DateTime, Duration, Effect, Match, Option, Predicate, Record, Redacted, Schema, String } from "effect";
+import { DateTime, Duration, Effect, Match, Predicate, Record, Redacted, Schema } from "effect";
 import { HttpClientRequest, Url } from "effect/http";
 
 import type { ByConsent } from "#domain/MailAccounts";
 import type { Email } from "#domain/Text";
 
+import { denied } from "../modules/Denied.ts";
 import { exchange, Http, isSuccess, json } from "../modules/Http.ts";
-import { refused, unreachable } from "../modules/ModuleError.ts";
+import { refused } from "../modules/ModuleError.ts";
 
 /** What a consent brings. It is stored sealed. */
 export const Grant = Schema.Struct({
@@ -83,13 +84,7 @@ const Answered = Schema.Struct({
   refresh_token: Schema.optionalKey(Schema.RedactedFromValue(Schema.NonEmptyString)),
 });
 
-const Denied = Schema.fromJsonString(
-  Schema.Struct({ error: Schema.String, error_description: Schema.optionalKey(Schema.String) }),
-);
-
-const firstLine = (text: string): string => Array.join(Array.take(String.split(text, /\r?\n/), 1), "");
-
-/** Asks for tokens. What the service says is told to staff, and has none of them. */
+/** Asks for tokens. */
 const ask = Effect.fnUntraced(function* (
   service: ByConsent,
   secret: Redacted.Redacted,
@@ -107,13 +102,7 @@ const ask = Effect.fnUntraced(function* (
       }),
     ),
   );
-  if (isSuccess(answer)) return yield* json(Answered)(answer);
-  const said = Schema.decodeOption(Denied)(answer.text);
-  const detail = Option.match(said, {
-    onNone: () => `The service answered with status ${answer.status}.`,
-    onSome: ({ error, error_description }) => firstLine(error_description ?? error),
-  });
-  return yield* answer.status >= 500 || answer.status === 429 ? unreachable(detail) : refused(detail);
+  return yield* isSuccess(answer) ? json(Answered)(answer) : denied(answer);
 });
 
 /** A token that does not say how long it is good for is not used for long. */

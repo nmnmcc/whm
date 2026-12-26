@@ -20,6 +20,7 @@ export const health = {
       FilesUnavailable: "Files to download",
       HookFailing: "Notifications",
       KeyEnding: "API keys",
+      SecretEnding: "Credentials of connections",
       TestMode: "Payment providers and registrars",
       BackupLate: "Backups",
       DiskFull: "Disk space",
@@ -72,6 +73,10 @@ export const health = {
     KeyEnding: {
       soon: (name: string, owner: string, moment: string) => `API key “${name}” of ${owner} expires on ${moment}`,
       over: (name: string, owner: string, moment: string) => `API key “${name}” of ${owner} expired on ${moment}`,
+    },
+    SecretEnding: {
+      soon: (name: string, day: string) => `Credentials of ${name} expire on ${day}`,
+      over: (name: string, day: string) => `Credentials of ${name} expired on ${day}`,
     },
     TestMode: (name: string) => `${name} in test mode`,
     BackupLate: {

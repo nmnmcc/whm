@@ -398,6 +398,7 @@ export const hooks: StaffTexts["hooks"] = {
     ColleagueReturned: "管理者のログイン再開",
     LookedAsRole: "役割としての管理画面の表示",
     EntryLinksAllowed: "アカウントへのログインリンクの許可・禁止",
+    SignInServiceSwitched: "ログインに使うサービスの提供・停止",
     MailsSwitched: "メール送信の停止・再開",
     NumberAdvanced: "次の書類番号の変更",
     TextReworded: "独自の文言の保存",

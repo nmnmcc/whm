@@ -259,8 +259,8 @@ layer(Post.layer, { buildPerTest: true })("Filing", (test) => {
         departmentId: null,
       };
       const replyId = (yield* known(Effect.succeed((yield* staffView(admin, ticketId)).replies[0]))).id;
-      yield* operation(Incoming.record(arrival, { outcome: "answered", ticketId, replyId }));
-      yield* operation(Incoming.record(arrival, { outcome: "ignored", reason: "automatic", filter: null }));
+      yield* operation(Incoming.record(arrival, { outcome: "answered", ticketId, replyId }, null));
+      yield* operation(Incoming.record(arrival, { outcome: "ignored", reason: "automatic", filter: null }, null));
       const incoming = yield* Database.use(({ read }) => read.query.incomingMails.findMany({ orderBy: { id: "asc" } }));
 
       const seen = Effect.gen(function* () {

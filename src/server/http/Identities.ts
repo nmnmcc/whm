@@ -4,10 +4,13 @@ import { HttpApiBuilder } from "effect/http-api";
 import { CurrentUser, customerCookie, elsewhereCookie } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
 
+import * as Connections from "../Connections.ts";
 import * as FirstOrders from "../FirstOrders.ts";
 import * as Identities from "../Identities.ts";
 import { inquiry, operation } from "../Operation.ts";
 import * as Sessions from "../Sessions.ts";
+import * as SignInServices from "../SignInServices.ts";
+import { explained } from "./Elsewhere.ts";
 import { asStranger, enter, goOn, keepUnderWay, underWay } from "./Entrance.ts";
 import { told } from "./Orders.ts";
 
@@ -92,9 +95,12 @@ export const OwnIdentitiesLive = HttpApiBuilder.group(Api, "identities", (handle
 export const IdentityProvidersLive = HttpApiBuilder.group(Api, "identityProviders", (handlers) =>
   handlers.handleAll({
     list: () => inquiry(Identities.providers),
-    get: ({ params }) => inquiry(Identities.providerOf(params.id)),
-    add: ({ payload }) => Identities.addProvider(payload),
-    edit: ({ params, payload }) => Identities.editProvider(params.id, payload),
+    get: ({ params }) => inquiry(Connections.signIn(params.id)),
+    people: ({ params, query }) => inquiry(SignInServices.people(params.id, query)),
+    add: ({ payload }) => explained(Identities.addProvider(payload)),
+    edit: ({ params, payload }) => explained(Identities.editProvider(params.id, payload)),
+    offer: ({ params }) => operation(SignInServices.offer(params.id)),
+    withdraw: ({ params, payload }) => operation(SignInServices.withdraw(params.id, payload)),
     remove: ({ params }) => operation(Identities.removeProvider(params.id)),
   }),
 );

@@ -1,24 +1,34 @@
-/** A service with which customers sign in: what it has to know of wsctl, how many use it, and how it is set up. */
+/** A service with which customers sign in: how that goes, what the service has to know of wsctl, and who depends on it. */
 import { Schema, Struct } from "effect";
-import { Component, UiHttpApi } from "effect/ui";
+import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
 import { Copyable } from "#components/Copyable";
+import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
+import { Front } from "#components/Front";
 import { LoadedPage } from "#components/Loaded";
+import * as More from "#components/More";
+import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
-import { Head } from "#components/Record";
-import { Facts, Status } from "#components/Show";
+import { Figures, Head } from "#components/Record";
+import { Facts, Moment } from "#components/Show";
+import { Views } from "#components/Views";
 import { Words } from "#components/Words";
-import { ProviderEdit, type ProviderView } from "#domain/Identities";
+import { gathered } from "#domain/Completed";
+import { ProviderEdit, ProviderEnding, ProviderInput, type ProviderView } from "#domain/Identities";
 import { IdentityProviderId } from "#domain/Ids";
 
 import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
+import { Visit } from "../../Visit.ts";
+import { LastDays, LastTest, State } from "./ConnectionParts.ts";
 import { ConnectionTest } from "./ConnectionTest.ts";
+import { Credentials } from "./Credentials.ts";
 import { IdentityProviderInputs, type Values } from "./IdentityProviderForm.ts";
+import { SignInPeople } from "./SignInPeople.ts";
 
 const group = "identityProviders";
 
@@ -32,11 +42,23 @@ class EditProvider extends UiHttpApi.CommandService<EditProvider>()("staff/EditP
   group,
   endpoint: "edit",
 }) {}
+class OfferProvider extends UiHttpApi.CommandService<OfferProvider>()("staff/OfferProvider", {
+  ...commands,
+  group,
+  endpoint: "offer",
+}) {}
+class WithdrawProvider extends UiHttpApi.CommandService<WithdrawProvider>()("staff/WithdrawProvider", {
+  ...commands,
+  group,
+  endpoint: "withdraw",
+}) {}
 class RemoveProvider extends UiHttpApi.CommandService<RemoveProvider>()("staff/RemoveProvider", {
   ...commands,
   group,
   endpoint: "remove",
 }) {}
+
+const args = (id: IdentityProviderId) => ({ params: { id } });
 
 const EditForm = Form.about("EditForm", IdentityProviderId, {
   input: ProviderEdit,
@@ -45,32 +67,119 @@ const EditForm = Form.about("EditForm", IdentityProviderId, {
   forget: (values) => Struct.omit(values, ["secret"]),
 });
 const encoded = Form.filled(ProviderEdit);
-const filled = (provider: ProviderView): Values => encoded(Struct.omit(provider, ["id", "returnUrl", "people"]));
+const filled = (provider: ProviderView): Values =>
+  encoded(Struct.omit(provider, ["id", "returnUrl", "people", "enabled"]));
 
-const RemoveButton = Action.make("RemoveButton", IdentityProviderId, {
-  command: RemoveProvider,
-  needs: "settings.delete",
-  args: (id) => ({ params: { id } }),
-  backTo: () => StaffRoute.Connections.href({ search: { kind: "signIn" } }),
+/** The same with another secret, and nothing else asked. */
+const SecretForm = Form.about("SecretForm", IdentityProviderId, {
+  input: gathered(ProviderEdit, ProviderInput),
+  command: EditProvider,
+  args: (payload, id) => ({ params: { id }, payload }),
 });
+
+const WithdrawForm = Form.about("WithdrawForm", IdentityProviderId, {
+  input: ProviderEnding,
+  command: WithdrawProvider,
+  args: (payload, id) => ({ params: { id }, payload }),
+});
+const OfferButton = Action.make("OfferButton", IdentityProviderId, {
+  command: OfferProvider,
+  needs: "settings.change",
+  args,
+});
+const Menu = More.make("Menu", IdentityProviderId, {
+  remove: More.doing({
+    command: RemoveProvider,
+    needs: "settings.delete",
+    args,
+    backTo: () => StaffRoute.Connections.href({ search: { kind: "signIn" } }),
+  }),
+});
+
+const Message = UiSchema.TaggedEnum({ Saved: {} });
+
+const { IdentityProvider: address } = Router.navigable(StaffRoute);
 
 export const IdentityProvider = Html.component({
   name: "IdentityProvider",
   props: Schema.Struct({ route: StaffRoute.subset(["IdentityProvider"]) }),
   model: Schema.Null,
-  message: Schema.Never,
-  reads: { words: Words, texts: Texts },
-  queries: { provider: { query: GetProvider, args: ({ props: { route } }) => ({ params: route.params }) } },
+  message: Message,
+  reads: { words: Words, texts: Texts, visit: Visit },
+  queries: { service: { query: GetProvider, args: ({ props: { route } }) => ({ params: route.params }) } },
 })
   .make({
     init: () => null,
-    update: ($) => $.model,
+    update: { Saved: ($) => $.run(address.push({ params: $.props.route.params }).pipe(Command.asNoop)) },
     view: (h) => {
-      const { texts, words } = h.reads;
-      const { common, vocabulary } = words.messages;
+      const { texts, visit, words } = h.reads;
+      const { format, messages } = words;
+      const { common, vocabulary } = messages;
+      const { connections } = texts;
       const own = texts.setup.identityProviders;
-      return LoadedPage(h, words, h.queries.provider, (provider) => {
-        const { enabled, id, kind, name, people, returnUrl } = provider;
+      const { params, search } = h.props.route;
+      const { do: open, ...filter } = search;
+      const { id } = params;
+      const here = StaffRoute.IdentityProvider.href({ params });
+
+      return LoadedPage(h, words, h.queries.service, ({ alone, provider, secrets, standing, today }) => {
+        const { clientId, enabled, issuer, kind, name, people, returnUrl } = provider;
+
+        const edit = () =>
+          EditForm(h, {
+            props: { subject: id, initial: filled(provider) },
+            onEmit: { Sent: () => Message.Saved() },
+            view: (form) =>
+              IdentityProviderInputs(h, words, texts, form, { back: here, isStored: true, site: visit.site }),
+          });
+        const exchange = () =>
+          SecretForm(h, {
+            props: { subject: id, initial: { ...filled(provider), secretEndsOn: null } },
+            onEmit: { Sent: () => Message.Saved() },
+            view: (form) => {
+              const fields = Fields.of(h, words, form);
+              return fields.form(
+                fields.secret(fields.cell("secret"), { label: connections.newSecret, isStored: false }),
+                fields.optionalDay(fields.cell("secretEndsOn"), { label: connections.endsOn }),
+                fields.finish(connections.replace, here),
+              );
+            },
+          });
+        const withdraw = () =>
+          WithdrawForm(h, {
+            props: { subject: id, initial: { tells: alone > 0 } },
+            onEmit: { Sent: () => Message.Saved() },
+            view: (form) => {
+              const fields = Fields.of(h, words, form);
+              return fields.form(
+                Facts(h, [
+                  [own.signsIn, format.number(people)],
+                  // Who may see customers finds them below.
+                  [own.alone, alone > 0 && visit.may("customers") ? null : format.number(alone)],
+                ]),
+                alone > 0 &&
+                  visit.may("customers") &&
+                  h.div.class("stack").children(
+                    h.h3(own.alone),
+                    SignInPeople(h, {
+                      key: "alone",
+                      props: { id, filter: { ...filter, only: "alone" }, within: "off" },
+                    }),
+                  ),
+                alone > 0 && fields.checkbox(fields.cell("tells"), { label: own.tells }),
+                alone > 0 && form.whole.value.tells && Facts(h, [[own.mails, format.number(alone)]]),
+                fields.finish(own.turnOff, here),
+              );
+            },
+          });
+        /** What is in front of the page, with what it is called. */
+        const front = {
+          edit: { title: name, form: edit },
+          secret: { title: connections.replacing(own.secret), form: exchange },
+          off: { title: own.turningOff(name), form: withdraw },
+        } as const;
+        const shown = open === undefined || (open === "off" && !enabled) ? null : front[open];
+
         return Page(h, {
           props: { title: name },
           view: (page) =>
@@ -80,37 +189,104 @@ export const IdentityProvider = Html.component({
               .children(
                 Head(h, {
                   title: page.title(h.h1),
-                  state: enabled ? Status(h, "good", own.on) : Status(h, "quiet", own.off),
-                  about: vocabulary.providerKind[kind],
+                  state: State(h, words, texts, standing),
+                  ...(vocabulary.providerKind[kind] !== name && { about: vocabulary.providerKind[kind] }),
                   actions: [
-                    ConnectionTest(h, { props: { connection: { _tag: "SignIn", id }, name, look: "side" } }),
-                    RemoveButton(h, {
+                    !enabled &&
+                      OfferButton(h, { props: { subject: id, label: own.turnOn, success: own.on, look: "main" } }),
+                    ConnectionTest(h, {
+                      props: { connection: { _tag: "SignIn", id }, name, look: enabled ? "main" : "side" },
+                    }),
+                    Opening(h, {
+                      key: "edit",
+                      props: {
+                        label: common.edit,
+                        href: StaffRoute.IdentityProvider.href({ params, search: { do: "edit" } }),
+                      },
+                    }),
+                    enabled &&
+                      Opening(h, {
+                        key: "off",
+                        props: {
+                          label: own.turnOff,
+                          href: StaffRoute.IdentityProvider.href({ params, search: { do: "off" } }),
+                        },
+                      }),
+                    Menu(h, {
                       props: {
                         subject: id,
-                        label: common.remove,
-                        look: "bad",
-                        doubt: { question: own.question(name), consequence: own.consequence },
+                        entries: [
+                          {
+                            name: "remove",
+                            label: common.remove,
+                            icon: "delete",
+                            isBad: true,
+                            doubt: { question: own.question(name), consequence: own.consequence },
+                          },
+                        ],
                       },
                     }),
                   ],
                 }),
-                h.div.class("card").children(
-                  Facts(h, [
-                    [own.returnUrl, Copyable(h, { key: "address", props: { text: returnUrl } })],
-                    [own.people, words.format.number(people)],
-                  ]),
+                Figures(h, [
+                  [
+                    connections.succeededAt,
+                    standing.succeededAt === null ? "–" : Moment(h, words, standing.succeededAt),
+                  ],
+                  [own.people, format.number(people)],
+                  [own.today, format.number(today.worked)],
+                  [own.failedToday, format.number(today.failed)],
+                ]),
+                LastDays(h, words, texts, standing.days),
+                h.div.class("columns columns-l").children(
+                  LastTest(h, words, texts, standing.test),
+                  h.section.class("card stack").children(
+                    h.h2(connections.configuration),
+                    Facts(h, [
+                      [own.returnUrl, Copyable(h, { key: "address", props: { text: returnUrl } })],
+                      [own.clientId, Copyable(h, { key: "client", props: { text: clientId } })],
+                      [own.issuer, issuer === null ? null : issuer.href],
+                    ]),
+                  ),
                 ),
-                EditForm(h, {
-                  props: { subject: id, initial: filled(provider) },
-                  view: (form) =>
-                    IdentityProviderInputs(h, words, texts, form, {
-                      back: StaffRoute.Connections.href({ search: { kind: "signIn" } }),
-                      isStored: true,
-                    }),
+                Credentials(h, words, texts, {
+                  secrets,
+                  labelOf: () => own.secret,
+                  replacing: () => StaffRoute.IdentityProvider.href({ params, search: { do: "secret" } }),
+                }),
+                visit.may("customers") &&
+                  h.div.class("stack").children(
+                    Views(h, own.people, [
+                      {
+                        label: own.people,
+                        count: format.number(people),
+                        href: here,
+                        isCurrent: filter.only === undefined,
+                      },
+                      {
+                        label: own.alone,
+                        count: format.number(alone),
+                        href: StaffRoute.IdentityProvider.href({ params, search: { only: "alone" } }),
+                        isCurrent: filter.only === "alone",
+                      },
+                    ]),
+                    SignInPeople(h, { key: "people", props: { id, filter } }),
+                  ),
+                Front(h, {
+                  props: { title: shown === null ? null : shown.title, name: "do" },
+                  slots: { form: h.div.key(open ?? "none").children(shown === null ? null : shown.form()) },
                 }),
               ),
         });
       });
     },
   })
-  .pipe(Component.provide([GetProvider.layer, EditProvider.layer, RemoveProvider.layer]));
+  .pipe(
+    Component.provide([
+      GetProvider.layer,
+      EditProvider.layer,
+      OfferProvider.layer,
+      WithdrawProvider.layer,
+      RemoveProvider.layer,
+    ]),
+  );

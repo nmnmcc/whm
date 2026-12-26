@@ -63,6 +63,14 @@ export const mail: Messages["mail"] = {
         "お心当たりがない場合も、お手続きは必要ありません。ログインは行われていません。",
       ),
     },
+    SignInServiceOff: {
+      subject: "{{company}} での {{signInService}} によるログインの終了",
+      body: letter(
+        "{{company}} では、{{signInService}} のアカウントによるログインをご利用いただけなくなりました。{{company}} のアカウントはそのままお使いいただけます。",
+        "ログインの際にメールアドレス {{email}} を入力してください。コードをメールでお送りします。\n{{link}}",
+        "ログイン後、「セキュリティ」でパスワードやパスキーを設定することもできます。",
+      ),
+    },
     PasswordLocked: {
       subject: "{{company}} で誤ったパスワードが何度も入力されました",
       body: letter(

@@ -27,7 +27,15 @@ import { Base64 } from "effect/encoding";
 import PostalMime, { addressParser, type Email as Mail } from "postal-mime";
 
 import { isOver, permissionsAt } from "#domain/ContactRights";
-import type { AdminId, ContactId, CustomerId, DepartmentId, IncomingMailId, TicketId } from "#domain/Ids";
+import type {
+  AdminId,
+  ContactId,
+  CustomerId,
+  DepartmentId,
+  IncomingMailId,
+  MailAccountId,
+  TicketId,
+} from "#domain/Ids";
 import type { TicketFromMail } from "#domain/Incoming";
 import type { Language } from "#domain/Language";
 import { grants } from "#domain/Permission";
@@ -587,6 +595,7 @@ export const openFrom = Effect.fn("Inbound.openFrom")(function* (id: IncomingMai
 
 /** The mailbox in which wsctl has found a message. */
 export interface Origin {
+  readonly accountId: MailAccountId;
   /** Everything that arrives there is for one department, whatever address it was written to. */
   readonly departmentId: DepartmentId;
   readonly address: Email;
@@ -638,7 +647,10 @@ const take = Effect.fn("Inbound.take")(function* (bytes: Uint8Array, isWhole: bo
     ),
   };
   const record = (arrival: Incoming.Arrival, verdict: Incoming.Verdict) =>
-    Effect.andThen(Incoming.record(arrival, verdict), Predicate.isNull(origin) ? Effect.void : origin.alongside);
+    Effect.andThen(
+      Incoming.record(arrival, verdict, origin?.accountId ?? null),
+      Predicate.isNull(origin) ? Effect.void : origin.alongside,
+    );
   /** Enters a message in the log that has no other place. */
   const enter = (arrival: Incoming.Arrival, { verdict }: Unfiled, isTrusted: boolean) =>
     operation(

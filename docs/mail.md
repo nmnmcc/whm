@@ -405,8 +405,11 @@ program](notifications.md#what-is-sent-and-what-never-is) when an account is mad
 - **Send all mails from this account**: everything that wsctl sends goes out through it, from its address. Only one
   account does this. It takes precedence over `WSCTL_SMTP_HOST`.
 
-An account can do both. Before it is saved, wsctl signs in at its servers, so that one which does not work is not there.
-**Test connection** does it again at any time, sends you a mail if wsctl sends from the account, and reads its mailbox.
+An account can do both. The form begins with the address: from the DNS of its domain wsctl sees whether Google or Microsoft
+keeps the mailbox, or which servers the domain names for it, and fills in what it can. You can change all of it.
+
+Before an account is saved, wsctl signs in at its servers, so that one which does not work is not there.
+**Test** does it again at any time, sends you a mail if wsctl sends from the account, and reads its mailbox.
 As links to sign in go out through these accounts, only a role with **Everything** changes them.
 
 | Provider                      | What you enter                                                                                                                                           |
@@ -420,6 +423,15 @@ As links to sign in go out through these accounts, only a role with **Everything
 wsctl seals passwords, keys and tokens with the [secret key](configuration.md#the-secret-key). Nobody sees them again on
 the pages. POP3 is not supported.
 
+The page of an account has when something last went well, how each of the last 30 days went, and the last test. Of a mailbox
+that wsctl reads it says how many mails came today, how many of them were not accepted, and when it is read next. Its last
+mails are listed with the ticket that each has become, or with the reason why it did not. Of the account that sends it says
+how many mails left today and how many came back in 30 days. Below are the mails that nobody got, and the
+records of its domain for SPF and DMARC, with the text of one that is missing where wsctl can know it.
+
+If the password or the client secret ends some day, enter that day as **Valid until**. wsctl tells the staff [two weeks
+before](integrations.md#a-key-that-ends).
+
 ### Google and Microsoft
 
 These let a program into a mailbox only if its owner consents. The form shows the address to which people come back from there,
@@ -430,8 +442,8 @@ such as `https://my.example.com/api/mail-accounts/consent`. Enter it at the prov
   no review. The consent for an external app that is still in testing ends after seven days.
 - **Microsoft 365:** in Microsoft Entra, register an app with that address as redirect URI of the platform web. Give it the
   delegated permissions `IMAP.AccessAsUser.All`, `SMTP.Send` and `offline_access`, and make a client secret. To send, the
-  mailbox needs authenticated SMTP, which is off in many organizations. A client secret ends after some time: enter the new one
-  in the form before that.
+  mailbox needs authenticated SMTP, which is off in many organizations. A client secret ends after two years at the latest:
+  enter that day as **Valid until**, and **Replace** the secret before it.
 
 Save the account, then press **Sign in at the provider** and sign in there **as the mailbox**, not as yourself. wsctl
 renews the consent by itself from then on. If the owner takes it back, the account shows what the provider said, and you

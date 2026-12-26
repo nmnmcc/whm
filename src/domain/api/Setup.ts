@@ -12,10 +12,11 @@ import {
   TrustedNetworkView,
 } from "../Blocks.ts";
 import { CaptchaFigures, CaptchaInput, CaptchaView } from "../Captcha.ts";
+import { MailConnection } from "../Connections.ts";
 import { CurrencyEdit, CurrencyInput, CurrencyView } from "../Currencies.ts";
 import { NotFound, Refused } from "../Errors.ts";
 import { BlockId, MailAccountId, ServerId, TaxRuleId, TrustedNetworkId } from "../Ids.ts";
-import { MailAccountEdit, MailAccountInput, MailAccountView, MailSending } from "../MailAccounts.ts";
+import { MailAccountEdit, MailAccountInput, MailAccountView, MailKeeper, MailSending } from "../MailAccounts.ts";
 import { GatewayName, GatewayView, ModuleView, PanelView, ModuleName } from "../Modules.ts";
 import { Network } from "../Network.ts";
 import { NextNumber, NumberChange } from "../Numbering.ts";
@@ -50,7 +51,7 @@ import {
 import { SetupState } from "../SetupState.ts";
 import { ServerState } from "../Systems.ts";
 import { TaxRuleInput, TaxRuleView, UnionProposal, UnionRules } from "../TaxRules.ts";
-import { CurrencyCode } from "../Text.ts";
+import { CurrencyCode, Email } from "../Text.ts";
 import { DocumentKind } from "../Vocabulary.ts";
 import { AreaOfStaff, Confirmed, NeedsOfStaff, StaffAccess, StaffIdentity, StaffInPerson } from "./Access.ts";
 import { orderOf } from "./Catalog.ts";
@@ -216,8 +217,14 @@ export class SetupApi extends HttpApiGroup.make("setup")
     })
       .annotate(NeedsOfStaff, "all")
       .middleware(Confirmed),
-    /** A mail account, without its password. */
-    HttpApiEndpoint.get("mailAccount", "/mail-accounts/:id", { params: mailAccount, success: MailAccountView, error }),
+    /** Who keeps the mailbox of an address, as its domain says in the DNS, and through which servers one reads and sends there. */
+    HttpApiEndpoint.get("mailKeeper", "/mail-keeper", {
+      query: Schema.Struct({ address: Email }),
+      success: MailKeeper,
+      error,
+    }),
+    /** A mail account without its password: how it does, and what came and went through it today. */
+    HttpApiEndpoint.get("mailAccount", "/mail-accounts/:id", { params: mailAccount, success: MailConnection, error }),
     /**
      * Changes a mail account. A password that is left out stays, but has to be given again if the mail server changes.
      */
@@ -242,11 +249,6 @@ export class SetupApi extends HttpApiGroup.make("setup")
       .annotate(NeedsOfStaff, "all")
       .middleware(StaffInPerson)
       .middleware(Confirmed),
-    /** Signs in once more, and sends a mail to whoever asks if wsctl sends from there. */
-    HttpApiEndpoint.post("testMailAccount", "/mail-accounts/:id/tests", { params: mailAccount, error }).annotate(
-      NeedsOfStaff,
-      "settings.change",
-    ),
 
     /** The way that the mails of wsctl take, and whether they get away. */
     HttpApiEndpoint.get("mailSending", "/mail-sending", { success: MailSending, error }),

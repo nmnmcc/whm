@@ -1,12 +1,17 @@
 import { assert, layer } from "@effect/vitest";
 import { Array, DateTime, Effect, Redacted, Ref, Schema } from "effect";
 
+import { CalendarDate } from "#domain/CalendarDate";
 import { type Connection, ConnectionView, daysShown } from "#domain/Connections";
+import { Finding } from "#domain/Health";
 import { Destination, unconditional } from "#domain/Hooks";
+import type { MailAccountInput } from "#domain/MailAccounts";
+import { ModuleName } from "#domain/Modules";
 import { Email } from "#domain/Text";
 import * as Connections from "#server/Connections";
 import { Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
+import * as Health from "#server/Health";
 import * as Hooks from "#server/hooks/Hooks";
 import * as MailAccounts from "#server/MailAccounts";
 import * as Modules from "#server/Modules";
@@ -51,13 +56,15 @@ const addHook = operation(
 const saveTransfer = (enabled: boolean) =>
   Payments.saveGateway({ name: "banktransfer", enabled, settings: World.bankAccount });
 const address = Email.make("desk@example.com");
-const addMails = MailAccounts.add({
+const sendGrid: MailAccountInput = {
   address,
   service: { _tag: "SendGrid" },
   departmentId: null,
   sends: true,
+  secretEndsOn: null,
   secret: Redacted.make("key"),
-});
+};
+const addMails = MailAccounts.add(sendGrid);
 
 /** The log has the time of the database, which knows nothing of the days of a test. So these calls say theirs. */
 const calling = (module: string, response: string) =>
@@ -185,6 +192,49 @@ layer(World.layer, { buildPerTest: true })("The connections", (test) => {
       const tested = yield* Connections.test({ _tag: "Mail", id: mail }).pipe(asAdmin(yield* addAdmin("Ben")));
       assert.deepStrictEqual(tested, { _tag: "Works" });
       assert.lengthOf(yield* World.Outside.use(({ letters }) => Ref.get(letters)), 1);
+    }),
+  );
+
+  test.effect("say two weeks before that a secret of theirs ends, until they have another one", () =>
+    Effect.gen(function* () {
+      const id = yield* addMails;
+      const { secret, ...account } = { ...sendGrid, secretEndsOn: CalendarDate.make("2025-02-01") };
+      yield* MailAccounts.edit(id, account);
+      World.isWith(yield* of(address), { state: "good", secretEndsOn: "2025-02-01" });
+      const told = Effect.map(inquiry(Health.state), ({ findings }) =>
+        Array.filter(findings, Finding.guards.SecretEnding),
+      );
+      assert.isEmpty(yield* told);
+
+      yield* World.setDay("2025-01-18");
+      assert.strictEqual((yield* of(address)).state, "ending");
+      const finding = Finding.cases.SecretEnding.make({
+        connection: { _tag: "Mail", id },
+        name: address,
+        endsOn: account.secretEndsOn,
+        hasEnded: false,
+      });
+      assert.deepStrictEqual(yield* told, [finding]);
+      yield* World.setDay("2025-02-02");
+      assert.deepStrictEqual(yield* told, [{ ...finding, hasEnded: true }]);
+      const { secrets } = yield* inquiry(Connections.mail(id));
+      World.isWith(secrets[0], { name: "secret", endsOn: "2025-02-01" });
+
+      yield* MailAccounts.edit(id, { ...account, secret, secretEndsOn: null });
+      assert.strictEqual((yield* of(address)).state, "good");
+      assert.isEmpty(yield* told);
+    }),
+  );
+
+  test.effect("know the end of a secret that is replaced alone", () =>
+    Effect.gen(function* () {
+      yield* World.setDay("2025-01-16");
+      yield* Modules.replaceSecret("registrar", ModuleName.make("namesilo"), "apiKey", {
+        value: Redacted.make("another"),
+        former: "now",
+        endsOn: CalendarDate.make("2025-01-20"),
+      });
+      World.isWith(yield* of("namesilo"), { state: "ending", secretEndsOn: "2025-01-20" });
     }),
   );
 

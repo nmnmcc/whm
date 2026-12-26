@@ -405,6 +405,7 @@ export const hooks = {
     ColleagueReturned: "Account of a colleague unlocked",
     LookedAsRole: "Pages viewed as a role",
     EntryLinksAllowed: "Links into accounts allowed or forbidden",
+    SignInServiceSwitched: "Service for signing in offered or stopped",
     MailsSwitched: "Sending of mails stopped or resumed",
     NumberAdvanced: "Next document number changed",
     TextReworded: "Own text saved",

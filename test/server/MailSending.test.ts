@@ -29,6 +29,7 @@ const own: MailAccountInput = {
   },
   departmentId: null,
   sends: true,
+  secretEndsOn: null,
   secret: Redacted.make("secret"),
 };
 
