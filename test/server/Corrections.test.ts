@@ -326,7 +326,7 @@ layer(World.layer, { buildPerTest: true })("A credit note", (test) => {
       const correctionId = yield* credit(id, [500]);
       const sheet = yield* sheetOf(correctionPdf(correctionId));
       World.isWith(sheet, { title: "Credit note", number: "CN-1" });
-      World.isWith(sheet, { subject: "Not delivered" });
+      assert.deepInclude(sheet.facts, { label: "Reason", value: "Not delivered" });
       assert.deepInclude(sheet.facts, { label: "For invoice", value: "INV-1" });
       assert.deepStrictEqual(
         Array.map(sheet.sums, ({ value }) => value),

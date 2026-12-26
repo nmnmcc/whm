@@ -374,6 +374,10 @@ failed and skipped, and for each customer the language, the portion, what became
 have the mails that failed sent once more. **Send failed mails again** does that also when a campaign is over. Nobody gets a mail
 twice. **Duplicate** starts a new draft with the same conditions and text, so a campaign can be sent again to whoever is meant then.
 
+What the campaign has brought about stands there too. Whoever answers the mail writes to a department, and the ticket that
+comes of it stands beside their name, for staff who may see it. If the mail was one with news, those are counted who have ended the
+news within 14 days. wsctl does not find out who has opened a mail or followed a link in it.
+
 A campaign pauses by itself if too many of its mails do not arrive, as mail servers think less of a sender whose mails often
 reach nobody. That is its **Failure limit** in percent, which counts once ten mails or more are through; without one it goes on
 whatever happens. The page then says what the mail server answered, and after **Resume** it counts anew.
@@ -392,6 +396,11 @@ A follow-up goes out with the [daily work](operating.md#the-daily-work), a numbe
 Each customer gets it once for each such event: once per order, once per renewal, once per service that ended. It applies
 from the day on which you turn it on; what happened before is not made up for, also when you turn it off and on again. If
 the daily work did not run for some days, the next one sends what was due on them.
+
+The page of a follow-up says who gets it in the next 60 days, on which day and for which service, as far as that is known today: of
+a service only the next renewal counts. **Skip** leaves out one of these mails, and until its day has passed you can take it
+in again. Below them stand the mails that went out, with what became of each and the ticket in which somebody has answered.
+**Switch off** and **Switch on** need no form. While you fill in the form, the same list shows whom your conditions mean.
 
 A follow-up that names services can still have conditions on the customer: to win back those whose service has ended and who
 have no other, add a condition on active services with zero for both.

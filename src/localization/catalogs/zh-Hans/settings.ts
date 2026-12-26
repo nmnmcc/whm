@@ -60,7 +60,7 @@ export const settings: Messages["settings"] = {
     documentLogoWidth: { label: "徽标宽度", help: "10–120 mm" },
     documentHeader: { label: "页首文字" },
     documentFooter: { label: "页脚文字", help: "最多 8 行" },
-    payTo: { label: "收款信息" },
+    payTo: { label: "收款信息", help: "最多 8 行" },
     documentFileName: { label: "文件名", help: "必须含 {{number}}；可含 {{title}}、{{date}} 和 {{company}}" },
     mailsCarryDocuments: { label: "邮件附上 PDF" },
 

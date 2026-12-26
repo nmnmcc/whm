@@ -15,7 +15,7 @@ import { Array, DateTime, Effect, Struct } from "effect";
 
 import { EventName, isOf } from "#domain/Hooks";
 import { ActivityId, type CustomerId, MistakeId, ModuleLogId } from "#domain/Ids";
-import type { ActivityEntry, MistakeEntry, ModuleLogEntry, TimelineFilter } from "#domain/Logs";
+import type { ActivityEntry, CallAttempt, MistakeEntry, ModuleLogEntry, TimelineFilter } from "#domain/Logs";
 import type { LogFilter, RecordId } from "#domain/Matter";
 import { pageOf, size } from "#domain/Page";
 
@@ -190,17 +190,35 @@ export const calls = Effect.fn("Logs.calls")(function* (
   return pageOf(found);
 });
 
-/** One time that another system was asked, with what was said. */
-export const callOf = Effect.fn("Logs.callOf")(function* (id: RecordId) {
+/** So many times before and after a call are told that the same was asked. */
+const attemptsAround = 5;
+
+/** One time that another system was asked, with what was said, and how the same went before and after it. */
+export const callOf = Effect.fn("Logs.callOf")(function* (entryId: RecordId) {
   const { read } = yield* Database;
-  const { occasion, ...found } = yield* asked(
+  const id = ModuleLogId.make(entryId);
+  const { names, occasion, ...found } = yield* asked(
     read.query.moduleLogs.findFirst({
       ...call,
-      columns: { ...call.columns, request: true, response: true, occasion: true },
-      where: { id: ModuleLogId.make(id) },
+      columns: { ...call.columns, names: true, request: true, response: true, occasion: true },
+      where: { id },
     }),
   );
-  return { occasion, entry: found };
+  const around = (side: "gt" | "lte", order: "asc" | "desc") =>
+    read.query.moduleLogs.findMany({
+      columns: { id: true, failed: true, took: true, createdAt: true },
+      where: {
+        module: found.module,
+        action: found.action,
+        id: { [side]: id },
+        RAW: (kept) => eq(kept.names, names),
+      },
+      orderBy: { id: order },
+      limit: side === "gt" ? attemptsAround : attemptsAround + 1,
+    });
+  const later = yield* around("gt", "asc");
+  const attempts: ReadonlyArray<CallAttempt> = [...Array.reverse(later), ...(yield* around("lte", "desc"))];
+  return { occasion, entry: { ...found, attempts } };
 });
 
 /** At what wsctl itself has failed, the latest first. */

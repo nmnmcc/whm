@@ -1,7 +1,7 @@
 /** Answers by mail to the notices of wsctl, from administrators and from those who only look like them. */
 import { assert, describe, it, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, Effect, Option, Stream, String } from "effect";
+import { Array, Effect, Option, String } from "effect";
 import { SecureRandom } from "effect/crypto";
 
 import { type AdminId, type DepartmentId, MailId, type TicketId } from "#domain/Ids";
@@ -9,8 +9,6 @@ import { ticketTag } from "#domain/Support";
 import { Email } from "#domain/Text";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
-import * as Inbound from "#server/Inbound";
-import type { Letter } from "#server/mail/Mailer";
 import { answerIn, isForward } from "#server/mail/Quoted";
 import { known, operation } from "#server/Operation";
 import * as Support from "#server/Support";
@@ -19,39 +17,11 @@ import { addAdmin, addDepartment, asAdmin, telling } from "../support/desk.ts";
 import * as Post from "../support/mail.ts";
 import * as World from "../support/world.ts";
 
-const desk = Email.make("support@host.example");
+const { desk } = Post;
 const ada = Email.make("ada@staff.example");
 const charles = Email.make("charles@staff.example");
 
 const nextMail = SecureRandom.SecureRandom.use((random) => Effect.map(random.uuidV7(), (id) => MailId.make(id)));
-
-interface Written {
-  readonly from: string;
-  readonly to?: string;
-  readonly subject?: string;
-  readonly body?: string;
-  /** Headers that a program takes from the mail that it answers. */
-  readonly headers?: ReadonlyArray<string>;
-}
-
-const encoder = new TextEncoder();
-
-const receive = ({ body = "It works again.", from, headers = [], subject = "Re: Website", to = desk }: Written) =>
-  Inbound.forMailServers(
-    Inbound.receive(
-      Stream.succeed(
-        encoder.encode(Array.join([`From: ${from}`, `To: ${to}`, `Subject: ${subject}`, ...headers, "", body], "\r\n")),
-      ),
-    ),
-  );
-
-const named = (id: string) => `<${id}@host.example>`;
-
-/** What a program puts into the headers of an answer. */
-const answering = ({ id, references }: Letter) => [
-  `In-Reply-To: ${named(id)}`,
-  `References: ${Array.join(Array.map([...references, id], named), "\r\n ")}`,
-];
 
 const repliesOf = (ticketId: TicketId) =>
   Database.use(({ read }) =>
@@ -101,15 +71,17 @@ layer(Post.layer, { buildPerTest: true })("Answers by mail", (test) => {
       const notice = yield* Post.letterTo(ada);
       const quoted = String.replaceAll(/^/gm, "> ")(notice.text);
       const body = `It works again.\n\nOn Wed, 15 Jan 2025, wsctl <wsctl@host.example>\nwrote:\n\n${quoted}`;
-      const ordered = yield* telling(receive({ from: `Ada <${ada}>`, subject, body, headers: answering(notice) }));
+      const ordered = yield* telling(
+        Post.receive({ from: `Ada <${ada}>`, subject, body, headers: Post.answering(notice) }),
+      );
       assert.deepStrictEqual(ordered, ["TicketReplied to bo@example.net"]);
       assert.deepStrictEqual(yield* added(id), [["staff", adaId, "It works again."]]);
       const entry = yield* Database.use(({ read }) => read.query.activities.findFirst({ orderBy: { id: "desc" } }));
       World.isWith(entry, { actor: "admin", actorId: adaId });
 
       // Some mail servers give a mail another ID, and some programs repeat only one of the headers.
-      const [, references = ""] = answering(notice);
-      yield* receive({ from: ada, subject: "Re: Website", body: "One more thing.", headers: [references] });
+      const [, references = ""] = Post.answering(notice);
+      yield* Post.receive({ from: ada, subject: "Re: Website", body: "One more thing.", headers: [references] });
       assert.lengthOf(yield* added(id), 2);
     }),
   );
@@ -120,12 +92,12 @@ layer(Post.layer, { buildPerTest: true })("Answers by mail", (test) => {
       const { id, subject } = yield* ask(departmentId);
       const adas = yield* Post.letterTo(ada);
       const made = { ...adas, id: String.replace(/.{8}$/, "AAAAAAAA")(adas.id), references: [] };
-      yield* receive({ from: ada, subject });
-      yield* receive({ from: ada, subject, headers: answering(made) });
+      yield* Post.receive({ from: ada, subject });
+      yield* Post.receive({ from: ada, subject, headers: Post.answering(made) });
       // A colleague got the same notice, and has another mark in it.
-      yield* receive({ from: charles, subject, headers: answering(adas) });
+      yield* Post.receive({ from: charles, subject, headers: Post.answering(adas) });
       yield* updateAdmin(adaId, { disabled: true });
-      yield* receive({ from: ada, subject, headers: answering(adas) });
+      yield* Post.receive({ from: ada, subject, headers: Post.answering(adas) });
       assert.deepStrictEqual(yield* added(id), []);
     }),
   );
@@ -138,17 +110,22 @@ layer(Post.layer, { buildPerTest: true })("Answers by mail", (test) => {
       const old = yield* Post.letterTo(ada);
       const second = yield* ask(departmentId, "cleo@example.net");
       const notice = yield* Post.letterTo(ada);
-      const both = Array.appendAll(answering(old), answering(notice));
+      const both = Array.appendAll(Post.answering(old), Post.answering(notice));
 
-      yield* receive({ from: ada, subject: second.subject, body: "To the second", headers: both });
-      yield* receive({ from: ada, subject: first.subject, body: "To the first", headers: both });
+      yield* Post.receive({ from: ada, subject: second.subject, body: "To the second", headers: both });
+      yield* Post.receive({ from: ada, subject: first.subject, body: "To the first", headers: both });
       assert.deepStrictEqual(yield* added(first.id), [["staff", adaId, "To the first"]]);
       assert.deepStrictEqual(yield* added(second.id), [["staff", adaId, "To the second"]]);
 
-      yield* receive({ from: ada, subject: `Fwd: ${first.subject}`, headers: answering(old) });
-      yield* receive({ from: ada, to: "sales@host.example", subject: first.subject, headers: answering(old) });
+      yield* Post.receive({ from: ada, subject: `Fwd: ${first.subject}`, headers: Post.answering(old) });
+      yield* Post.receive({
+        from: ada,
+        to: "sales@host.example",
+        subject: first.subject,
+        headers: Post.answering(old),
+      });
       yield* World.setDay("2025-02-15");
-      yield* receive({ from: ada, subject: first.subject, headers: answering(old) });
+      yield* Post.receive({ from: ada, subject: first.subject, headers: Post.answering(old) });
       assert.lengthOf(yield* added(first.id), 1);
     }),
   );
@@ -162,7 +139,7 @@ layer(Post.layer, { buildPerTest: true })("Answers by mail", (test) => {
       yield* operation(
         Writer.use((writer) => writer.insert(tables.adminDepartments).values({ adminId: adaId, departmentId: sales })),
       );
-      yield* receive({ from: ada, subject, headers: answering(notice) });
+      yield* Post.receive({ from: ada, subject, headers: Post.answering(notice) });
       assert.deepStrictEqual(yield* added(id), []);
     }),
   );
@@ -182,7 +159,7 @@ layer(Post.layer, { buildPerTest: true })("Answers by mail", (test) => {
       yield* Post.deliver({ _tag: "Person", person: { _tag: "Admin", id: adaId } }, mention, yield* nextMail);
       const notice = yield* Post.letterTo(ada);
       assert.notInclude(notice.text, "above this line");
-      yield* receive({ from: ada, subject, body: "Yes, since noon.", headers: answering(notice) });
+      yield* Post.receive({ from: ada, subject, body: "Yes, since noon.", headers: Post.answering(notice) });
       assert.deepStrictEqual(yield* added(id), []);
       const held = yield* Database.use(({ read }) =>
         read.query.ticketReplies.findFirst({ where: { ticketId: id, held: true } }),
@@ -196,7 +173,9 @@ layer(Post.layer, { buildPerTest: true })("Answers by mail", (test) => {
       const { departmentId } = yield* staffed;
       const { id, subject } = yield* ask(departmentId);
       const notice = yield* Post.letterTo(ada);
-      const error = yield* Effect.flip(receive({ from: ada, subject, body: notice.text, headers: answering(notice) }));
+      const error = yield* Effect.flip(
+        Post.receive({ from: ada, subject, body: notice.text, headers: Post.answering(notice) }),
+      );
       World.isWith(error, { reason: "empty" });
       assert.deepStrictEqual(yield* added(id), []);
     }),
@@ -206,10 +185,10 @@ layer(Post.layer, { buildPerTest: true })("Answers by mail", (test) => {
     Effect.gen(function* () {
       const { departmentId } = yield* staffed;
       const { id } = yield* ask(departmentId);
-      const thread = [`References: ${named(`ticket.${id}`)}`];
+      const thread = [`References: ${Post.named(`ticket.${id}`)}`];
       const body = "Thank you\n\n----- Bitte antworten Sie oberhalb dieser Zeile -----\n\nGuten Tag";
-      yield* receive({ from: "bo@example.net", subject: "Thanks", body, headers: thread });
-      yield* receive({ from: "eve@example.org", subject: "Thanks", headers: thread });
+      yield* Post.receive({ from: "bo@example.net", subject: "Thanks", body, headers: thread });
+      yield* Post.receive({ from: "eve@example.org", subject: "Thanks", headers: thread });
       assert.deepStrictEqual(yield* added(id), [["guest", null, "Thank you"]]);
     }),
   );

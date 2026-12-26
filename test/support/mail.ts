@@ -1,12 +1,14 @@
 /** What a test about mails needs: the real postman, and the letters that the mail server of the world has got. */
 import { assert } from "@effect/vitest";
-import { Array, DateTime, Effect, HashMap, Layer, Option, Ref } from "effect";
+import { Array, DateTime, Effect, HashMap, Layer, Option, Ref, Stream } from "effect";
 
 import { MailId } from "#domain/Ids";
 import type { Recipient } from "#domain/Job";
 import type { Message } from "#domain/Message";
+import { Email } from "#domain/Text";
 import { Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
+import * as Inbound from "#server/Inbound";
 import type { Letter } from "#server/mail/Mailer";
 import { ModuleError } from "#server/modules/ModuleError";
 import { first, known, operation } from "#server/Operation";
@@ -102,3 +104,43 @@ export const addAdmin = (
       );
     }),
   );
+
+/** The address of a department in these tests. */
+export const desk = Email.make("support@host.example");
+
+/** A mail that somebody writes to a department. */
+export interface Written {
+  readonly from: string;
+  readonly to?: string;
+  readonly subject?: string;
+  readonly body?: string;
+  /** Headers that a program takes from the mail that it answers. */
+  readonly headers?: ReadonlyArray<string>;
+}
+
+const encoder = new TextEncoder();
+
+/** Takes in a mail from outside. */
+export const receive = ({
+  body = "It works again.",
+  from,
+  headers = [],
+  subject = "Re: Website",
+  to = desk,
+}: Written) =>
+  Inbound.forMailServers(
+    Inbound.receive(
+      Stream.succeed(
+        encoder.encode(Array.join([`From: ${from}`, `To: ${to}`, `Subject: ${subject}`, ...headers, "", body], "\r\n")),
+      ),
+    ),
+  );
+
+/** The ID of a mail as a header has it. */
+export const named = (id: string) => `<${id}@host.example>`;
+
+/** What a program puts into the headers of an answer. */
+export const answering = ({ id, references }: Letter) => [
+  `In-Reply-To: ${named(id)}`,
+  `References: ${Array.join(Array.map([...references, id], named), "\r\n ")}`,
+];

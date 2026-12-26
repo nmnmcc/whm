@@ -2,10 +2,9 @@
 import { Duration, Schema } from "effect";
 
 import { CustomerConditions } from "./Conditions.ts";
-import { CampaignId, CustomerId, EmailLogId } from "./Ids.ts";
+import { CampaignId, CustomerId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { TranslatedDraft } from "./Message.ts";
-import { CustomerName } from "./Reference.ts";
 import { Email, Line } from "./Text.ts";
 import { Halt } from "./Trouble.ts";
 
@@ -87,6 +86,10 @@ export type MailState = typeof MailState.Type;
 export const CampaignProgress = Schema.Record(ReceiptState, Schema.Int);
 export type CampaignProgress = typeof CampaignProgress.Type;
 
+/** What somebody did after a mail to many: answer it, or want no more news. */
+export const Reaction = Schema.Literals(["answered", "ended"]);
+export type Reaction = typeof Reaction.Type;
+
 /** What somebody looks for in the list: those that are planned, on their way or resting, those not sent yet, or those that are over. */
 export const CampaignStage = Schema.Literals(["ongoing", "draft", "over"]);
 export type CampaignStage = typeof CampaignStage.Type;
@@ -139,6 +142,8 @@ export const CampaignView = Schema.Struct({
   ...CampaignInput.fields,
   ...CampaignEntry.fields,
   progress: CampaignProgress,
+  /** How many have answered, and how many want no more news since. */
+  reactions: Schema.Record(Reaction, Schema.Int),
   /** How many customers staff have left out by hand. */
   excluded: Schema.Int,
   /** The last portions that went out, and when the next one does. */
@@ -146,22 +151,6 @@ export const CampaignView = Schema.Struct({
   nextAt: Schema.NullOr(Schema.DateTimeUtc),
 });
 export type CampaignView = typeof CampaignView.Type;
-
-/** A customer whom a campaign is for, and what became of it. */
-export const Receipt = Schema.Struct({
-  id: CustomerId,
-  customer: CustomerName,
-  state: ReceiptState,
-  /** The language that they read. */
-  language: Language,
-  /** The portion with which the mail went out, and when. */
-  portion: Schema.NullOr(Schema.Int),
-  at: Schema.NullOr(Schema.DateTimeUtc),
-  /** What the mail server said, and the mail in the log. */
-  error: Schema.NullOr(Schema.String),
-  mailId: Schema.NullOr(EmailLogId),
-});
-export type Receipt = typeof Receipt.Type;
 
 /** Whom conditions mean now. */
 export const Reach = Schema.Struct({ conditions: CustomerConditions, isMarketing: Schema.Boolean });

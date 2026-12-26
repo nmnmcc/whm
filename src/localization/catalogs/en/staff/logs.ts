@@ -61,6 +61,7 @@ export const logs = {
     succeeded: "Succeeded",
     request: "Request",
     response: "Answer",
+    same: "Same action",
   },
   mails: {
     withheld: "Sending was switched off; not sent later",
@@ -81,6 +82,7 @@ export const logs = {
     reason: "Why",
     filter: "Matching filter",
     ticket: "Ticket",
+    answers: "Answer to",
     keep: "Save the sender as a contact",
     keepHint: "Otherwise only copies of this ticket",
     outcomes: {

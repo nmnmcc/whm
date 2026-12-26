@@ -78,7 +78,8 @@ What was given up is in **Operations → Status → Health**, and the staff get 
 gone, press **Try again**. If you did it by hand, press **Dismiss**.
 
 Each call and its answer is in **Operations → Records → Module calls**, without passwords and keys, for as many days as
-**Keep the module log for** says. A customer is only told that something did not work, and there you see why. The
+**Keep the module log for** says. A customer is only told that something did not work, and there you see why. Below a call
+stands how the same went before and after it, so you see at once whether it works again. The
 searches for free names and the daily look at what services use are not in there, as they would hide the rest: what goes
 wrong with them is in the log of wsctl. wsctl waits a minute for an answer. If one got lost, it finds out whether the
 thing was done, so that no account is made twice and no domain is ordered twice.

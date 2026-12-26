@@ -10,6 +10,7 @@ import { anyCustomer, anyService, type CustomerConditions, type ServicesOwned } 
 import type { FollowUpInput, Moment } from "#domain/FollowUps";
 import type { CampaignId, CustomerId } from "#domain/Ids";
 import { CountryCode, Extension } from "#domain/Text";
+import * as Accounts from "#server/Accounts";
 import * as Campaigns from "#server/Campaigns";
 import { choices } from "#server/Conditions";
 import { Writer } from "#server/database/Database";
@@ -522,6 +523,46 @@ layer(Post.layer, { buildPerTest: true })("One mail with news in a quarter", (te
       yield* World.liveThrough("2025-04-02");
       assert.isEmpty(yield* Post.letters);
       World.isWith((yield* inquiry(FollowUps.list))[0], { sent: 0, lastSentAt: null });
+    }),
+  );
+});
+
+/** Says of all that was done that it was on this day. The database notes that by its own clock. */
+const doneOn = (day: string) =>
+  operation(
+    Writer.use((writer) =>
+      writer.update(tables.activities).set({ createdAt: DateTime.makeUnsafe(`${day}T12:00:00Z`) }),
+    ),
+  );
+
+layer(Post.layer, { buildPerTest: true })("What comes of a campaign", (test) => {
+  test.effect("is told as far as it came soon after it", () =>
+    Effect.gen(function* () {
+      yield* Desk.addDepartment("Support", { email: Post.desk });
+      const grace = yield* World.addCustomer("Grace", { marketing: "all" });
+      const alan = yield* World.addCustomer("Alan", { marketing: "all" });
+      const id = yield* operation(Campaigns.add(campaign({ isMarketing: true })));
+      yield* begin(id);
+      const letter = yield* Post.letterTo(grace.email);
+      yield* Post.receive({ from: grace.email, subject: "Re: News", headers: Post.answering(letter) });
+      yield* World.onAccount(alan.id, Accounts.chooseNews("none"));
+      yield* doneOn("2025-01-20");
+
+      World.isWith(yield* inquiry(Campaigns.find(id)), { reactions: { answered: 1, ended: 1 } });
+      const answered = yield* inquiry(Campaigns.receipts(id, { only: "answered" }));
+      assert.deepStrictEqual(
+        Array.map(answered.entries, ({ answer, customer }) => [customer.name, answer !== null]),
+        [["Grace", true]],
+      );
+      const ended = yield* inquiry(Campaigns.receipts(id, { only: "ended" }));
+      assert.deepStrictEqual(
+        Array.map(ended.entries, ({ customer, endedNewsAt }) => [customer.name, endedNewsAt !== null]),
+        [["Alan", true]],
+      );
+
+      // What somebody wants a month later says nothing of this mail.
+      yield* doneOn("2025-02-20");
+      World.isWith(yield* inquiry(Campaigns.find(id)), { reactions: { answered: 1, ended: 0 } });
     }),
   );
 });

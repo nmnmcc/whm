@@ -1,7 +1,7 @@
 /** The mails that people have sent to the departments, and what became of them. */
 import { Schema } from "effect";
 
-import { AdminId, CustomerId, DepartmentId, IncomingMailId, TicketId } from "./Ids.ts";
+import { AdminId, CustomerId, DepartmentId, EmailLogId, IncomingMailId, TicketId } from "./Ids.ts";
 import { CustomerName } from "./Reference.ts";
 import { TicketNumber } from "./Support.ts";
 import { Email } from "./Text.ts";
@@ -35,6 +35,8 @@ export const IncomingView = Schema.Struct({
   message: Schema.String,
   /** The words or the address that were looked for, if they were in it. */
   filter: Schema.NullOr(Schema.String),
+  /** The mail of wsctl that it answers, if the log still has it for whoever reads this. */
+  answers: Schema.NullOr(Schema.Struct({ id: EmailLogId, subject: Schema.String })),
   /** The accounts in which the address of its sender stands, as long as no ticket has the mail. */
   accounts: Schema.Array(CustomerName),
 });

@@ -57,6 +57,7 @@ export const logs: StaffTexts["logs"] = {
     succeeded: "成功",
     request: "請求",
     response: "回應",
+    same: "相同操作",
   },
   mails: {
     withheld: "當時已關閉傳送；之後不會補發",
@@ -77,6 +78,7 @@ export const logs: StaffTexts["logs"] = {
     reason: "原因",
     filter: "符合的篩選條件",
     ticket: "工單",
+    answers: "所回覆的郵件",
     keep: "將寄件者儲存為聯絡人",
     keepHint: "否則僅收到此工單的副本",
     outcomes: {

@@ -201,15 +201,23 @@ reached from outside for that. How to change what mails say is in [Mail](mail.md
 
 ## Invoices and quotes as PDF
 
+Documents are black on white, whatever colour your pages have. The address of the customer stands where the window of an
+envelope is, and two short lines at the edge say where to fold the sheet. Beside it are the facts, such as the days, the
+period of supply, the tax number of the customer and the [custom fields](fields.md) that invoices print. The foot of
+every page has your name, address, tax number and e-mail address.
+
 **Settings → Documents** has what is printed on every invoice and quote besides its figures:
 
 - **Paper**: A4, Letter, or the one that is usual where the reader is. It is Letter for customers in North America and in some
   countries of Central and South America, and A4 for all others.
 - **Width of the logo** in millimetres. The logo is the one for mails and documents, or that of the pages if it is no SVG.
-- **Text at the top**, on the first page beside the logo, and **Text at the foot** of every page. Many countries want the court of
-  registration, the directors or a tax number on the letters of a company. That belongs there.
-- **Pay to**: your bank account, or whatever else people need who do not pay on the pages. It stands on invoices that are not paid
-  yet, and on no others.
+  It is made narrower if it would be higher than 25 mm. Without a logo your name stands there.
+- **Text at the top**, on the first page beside the logo. Without one the address of your installation and your e-mail
+  address stand there.
+- **Text at the foot** of every page, below your tax number. Many countries want the court of registration or the
+  directors on the letters of a company. That belongs there.
+- **Pay to**: your bank account, or whatever else people need who do not pay on the pages. It stands at the foot of
+  invoices, corrections and statements as long as something is to be paid.
 - **Name of the file**, for example `{{company}}-{{number}}`. What cannot be in the name of a file becomes a hyphen.
 - **PDF attached to mails**, or only a link to the page.
 
