@@ -306,6 +306,7 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it
       yield* asked(() => link("Contacts").click());
       yield* asked(() => main.getByRole("textbox", { name: "E-mail address" }).fill("office@example.com"));
       yield* asked(() => main.getByText("Consent, if asked for").nth(1).waitFor());
+      yield* asked(() => main.locator("label", { hasText: "schmidt-und-toechter.org" }).click());
       yield* asked(() => main.getByRole("button", { name: "Save" }).click());
       yield* asked(() => shop.getByText("Contacts saved").waitFor());
       assert.deepStrictEqual([...problems, ...(yield* obstacles(page))], []);

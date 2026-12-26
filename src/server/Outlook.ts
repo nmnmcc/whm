@@ -420,7 +420,7 @@ export const invoiced = Effect.fn("Outlook.invoiced")(function* (session: Custom
   );
 });
 
-/** The day on which the next invoice of the account is issued by itself, for staff, who see all that it pays for. */
+/** The day on which the next invoice of the account is issued by itself, whatever it is for. */
 export const nextInvoiceOn = Effect.gen(function* () {
   const known = yield* paidAgain(Function.constTrue);
   const days = Array.flatMap(known, ({ coming, isAutomatic }) =>

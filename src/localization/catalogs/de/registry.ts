@@ -35,6 +35,7 @@ export const registry: RegistryWords = {
       billing: "Anderer Rechnungskontakt",
     },
     others: "Weitere Kontakte",
+    also: "Auch für",
     changes: { title: "Änderungen", field: "Feld", before: "Vorher", after: "Nachher" },
     effects: { consent: "Zustimmung, falls verlangt", lock: "Transfersperre", lockedFor: "bis zu 60 Tage" },
     saved: "Kontakte gespeichert",

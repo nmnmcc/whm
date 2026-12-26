@@ -35,6 +35,7 @@ export const registry: RegistryWords = {
       billing: "別の請求担当者",
     },
     others: "その他の担当者",
+    also: "同じ連絡先にするドメイン",
     changes: { title: "変更内容", field: "項目", before: "変更前", after: "変更後" },
     effects: { consent: "同意（求められた場合）", lock: "移管ロック", lockedFor: "最長 60 日間" },
     saved: "担当者を保存しました",

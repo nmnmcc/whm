@@ -9,6 +9,13 @@ export class GetDomain extends UiHttpApi.QueryService<GetDomain>()("customer/Get
   endpoint: "named",
 }) {}
 
+/** Those of the account, the newest first, with what can be done with several at once. */
+export class ListDomains extends UiHttpApi.QueryService<ListDomains>()("customer/ListDomains", {
+  ...queries,
+  group: "domains",
+  endpoint: "list",
+}) {}
+
 /** Where it leads, and the certificate of its website. */
 export class GetDomainLook extends UiHttpApi.QueryService<GetDomainLook>()("customer/GetDomainLook", {
   ...queries,

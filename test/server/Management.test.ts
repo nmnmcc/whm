@@ -5,7 +5,7 @@ import { Array, Effect, Ref, Schema, Struct } from "effect";
 import { Amount } from "#domain/Amount";
 import { Agreed } from "#domain/Discount";
 import { onlyRegistrant, type Registrant } from "#domain/Registrant";
-import { Email, HostName } from "#domain/Text";
+import { CountryCode, Email, HostName } from "#domain/Text";
 import { HostInput, Ipv4, RegistryTag, ZoneInput, ZoneRecord } from "#domain/Zone";
 import { Actor } from "#server/Actor";
 import { Database, Writer } from "#server/database/Database";
@@ -355,6 +355,34 @@ describe("Domains at their registrar", () => {
           Effect.map(World.domainNow(id), ({ autoRenew }) => autoRenew),
         );
         assert.deepStrictEqual(renewing, [false, false]);
+      }),
+    );
+
+    test.effect("get the same contacts, or none of them any if those are wrong", () =>
+      Effect.gen(function* () {
+        const { asOwner, customer, ids } = yield* two;
+        yield* operation(Writer.use((writer) => writer.update(tables.domains).set({ status: "active" })));
+        const domains = yield* inquiry(Domains.subjectsOf(ids, customer.id));
+        const give = (registrant: Registrant) =>
+          Management.changeMany(domains, { _tag: "Contacts", contacts: onlyRegistrant(registrant) }, summarized).pipe(
+            asOwner,
+          );
+        const known = Effect.forEach(["one.com", "two.com"], (domain) =>
+          Effect.map(World.knownAt(HostName.make(domain)), ({ contacts }) => contacts.registrant.email),
+        );
+        const before = yield* known;
+
+        const { address } = World.registrant;
+        const nowhere = {
+          ...person("new@example.com"),
+          address: { ...address, country: CountryCode.make("US"), area: "Nowhere" },
+        };
+        assert.strictEqual(yield* ruleOf(give(nowhere)), "address_area_unknown");
+        assert.deepStrictEqual(yield* known, before);
+
+        const outcomes = yield* give(person("new@example.com"));
+        assert.deepStrictEqual(Array.map(outcomes, Struct.get("refused")), [null, null]);
+        assert.deepStrictEqual(yield* known, ["new@example.com", "new@example.com"]);
       }),
     );
 

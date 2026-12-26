@@ -6,12 +6,12 @@
  */
 import { and, type AnyColumn, count, eq, inArray, isNotNull, isNull, max, or, sql, type SQLWrapper } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { Array, DateTime, Effect, Number, Option, Predicate, Record, Result, String, Struct } from "effect";
+import { Array, DateTime, Effect, Number, Option, Order, Predicate, Record, Result, String, Struct } from "effect";
 
 import { type CustomerSession, mayAccess } from "#domain/Access";
 import type { Activity, ProjectChange } from "#domain/Activity";
 import * as Amount from "#domain/Amount";
-import { costOf, type Worth } from "#domain/Billables";
+import { costOf, Plan, type Worth } from "#domain/Billables";
 import * as CalendarDate from "#domain/CalendarDate";
 import { NotFound } from "#domain/Errors";
 import type {
@@ -1407,6 +1407,27 @@ export const ownSummary = Effect.gen(function* () {
 /** Files that a customer may see: all but those of the notes of staff. */
 const forCustomer = { OR: [{ messageId: { isNull: true as const } }, { message: { toCustomer: true } }] };
 
+/** The day on which something that was billed for a project is invoiced next. What staff hold back has none. */
+const invoicedNext = Effect.fnUntraced(function* (id: ProjectId) {
+  const { read } = yield* Database;
+  const billed = yield* read.query.billables.findMany({
+    columns: { plan: true },
+    where: { RAW: (item) => inArray(item.id, billedItems(sql`${id}::uuid`)) },
+  });
+  const plans = Array.flatMap(billed, ({ plan }) => Array.fromNullishOr(plan));
+  const withOthers = Array.some(plans, ({ _tag }) => _tag === "NextInvoice") ? yield* Outlook.nextInvoiceOn : null;
+  const days = Array.flatMap(
+    plans,
+    Plan.match({
+      Held: () => [],
+      NextInvoice: () => Array.fromNullishOr(withOthers),
+      On: ({ day }) => [day],
+      Every: ({ day }) => [day],
+    }),
+  );
+  return Array.isReadonlyArrayNonEmpty(days) ? Array.min(days, Order.String) : null;
+});
+
 /** A project of the account. Tickets are only named to whoever may read them. */
 export const ownView = Effect.fn("Projects.ownView")(function* (id: ProjectId, session: CustomerSession) {
   const { read } = yield* Database;
@@ -1437,6 +1458,7 @@ export const ownView = Effect.fn("Projects.ownView")(function* (id: ProjectId, s
   const shows = (part: ProjectPart) => Array.contains(parts, part);
   return {
     ...(yield* ownEntries([id]))(project),
+    invoicedOn: yield* invoicedNext(id),
     draft: project.draft,
     tasks: shows("tasks")
       ? Array.map(project.tasks, (task) => ({
