@@ -82,5 +82,8 @@ export const document: Messages["document"] = {
     title: "订单信息",
     referrer: "推广来源",
     notes: "订单留言",
+    transferCode: "转移码",
+    given: "已提供",
+    missing: "尚未提供",
   },
 };

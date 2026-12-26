@@ -35,6 +35,11 @@ export const QuotedOrder = Schema.Struct({
   domains: Schema.Array(
     Schema.Struct({
       ...Struct.pick(CartDomain.fields, ["kind", "language", "name"]),
+      /**
+       * Whether its transfer code is held with the order. Nobody is shown which one, as it would let them move the domain.
+       * Nothing if the domain is registered.
+       */
+      hasTransferCode: Schema.NullOr(Schema.Boolean),
       /** The name servers that it gets, if they are other ones than the usual. */
       nameservers: Nameservers,
       /** What is answered to its registry. */

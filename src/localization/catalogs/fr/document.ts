@@ -84,5 +84,8 @@ export const document: Messages["document"] = {
     title: "Détails de la commande",
     referrer: "Recommandé par",
     notes: "Message joint à la commande",
+    transferCode: "Code de transfert",
+    given: "Fourni",
+    missing: "Pas encore fourni",
   },
 };
