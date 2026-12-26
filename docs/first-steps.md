@@ -118,7 +118,8 @@ Without a server, staff set up services by hand and note it in wsctl. With a **D
      **Read again** asks the servers which ones they have.
    - **Time of setup**: **When ordered**, **When paid**, **When the order is accepted** or **By staff**. **When paid**
      is right for most. With **When ordered**, people get the account before you have their money.
-   - **Domain required**. Panels of hosting accounts cannot make one without it.
+   - **Domain required**. Panels of hosting accounts cannot make one without it. Whoever has none can be given a
+     [temporary address](billing.md#temporary-addresses).
 
    **Test setup**, on the page **Setup**, [has the panel set up an account](billing.md#testing-the-setup-of-a-product) as the
    product says, before a customer orders one.
@@ -131,7 +132,7 @@ Without a server, staff set up services by hand and note it in wsctl. With a **D
    customers choose about it, such as the place of its data or some more storage. An option can change a setting at the
    panel: give it the **Name at the panel** that [its panel expects](integrations.md#options-that-change-a-setting).
 5. Under **Order fields** of the product you say what else to [ask of those who order it](fields.md#fields-of-products). A
-   product of the kind **Server** asks for its host name and root password by itself.
+   product of the kind **Server** asks for its host name and an SSH key by itself.
 6. [Add-ons](billing.md#add-ons) are on the same page as the options: products that are sold with others. Choose the
    products, and whether the add-on has an account of its own or changes that of the service.
 

@@ -160,13 +160,14 @@ export const maintenance = Effect.fn("Feeds.maintenance")(function* (reader: Rea
   const found = yield* Network.maintenance(reader, only);
   return yield* ICalendar.write(
     catalogs[reader.language].feed.maintenance(settings.companyName),
-    yield* Effect.forEach(found, ({ body, server, title, ...event }) =>
+    yield* Effect.forEach(found, ({ body, endsAt, server, startsAt, title, ...event }) =>
       Effect.map(issuePage(event.id), (page) => ({
         ...event,
         page,
         title: title.text,
         description: beginningOf(body, longest),
         location: server,
+        time: { _tag: "Moments", from: startsAt, until: endsAt } as const,
       })),
     ),
   );

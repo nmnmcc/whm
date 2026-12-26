@@ -254,6 +254,28 @@ layer(database())("A machine of Hetzner Cloud", (it) => {
     }),
   );
 
+  it.effect("lets in the key of whoever ordered it", () =>
+    Effect.gen(function* () {
+      const sshKey = Domain.SshKey.make(
+        "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOGSoZ9yfH3ocwFo+pdEe1YkNDDSP9xn9oGQeLhmWQhH jo@example.com",
+      );
+      const { hypervisor, received } = yield* converse([lookup(), creation({ status: 409, data: null })]);
+      yield* Effect.flip(hypervisor.create({ ...fresh, sshKey }));
+      const last = Array.last(yield* received);
+      const { user_data: told } = yield* Schema.decodeEffect(
+        Schema.fromJsonString(Schema.Struct({ user_data: Schema.String })),
+      )(Option.getOrThrow(last).body);
+      assert.isTrue(String.startsWith(userData)(told));
+      const command = Option.getOrThrow(Array.findFirst(String.split(told, "\n"), String.includes("authorized_keys")));
+      const said = yield* Schema.decodeEffect(Schema.fromJsonString(Schema.Array(Schema.String)))(
+        String.replace(/^- /, "")(command),
+      );
+      // The key is an argument, which the shell does not read.
+      assert.deepStrictEqual(Array.drop(said, 3), ["wsctl", sshKey]);
+      assert.notInclude(said[2], sshKey);
+    }),
+  );
+
   it.effect("is not made if Hetzner refuses, or the making fails", () =>
     Effect.gen(function* () {
       const { assertHeard, hypervisor } = yield* converse([

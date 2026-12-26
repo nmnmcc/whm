@@ -38,7 +38,8 @@ const received = (id: CustomerId, amount: number, invoices: ReadonlyArray<Invoic
     Transactions.receive({
       amount: positive(amount),
       asCredit: true,
-      invoices,
+      notify: false,
+      invoices: World.sharing(invoices),
       reference,
       paidOn: World.begin,
       gateway: "Bank",

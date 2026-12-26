@@ -97,6 +97,22 @@ layer(World.layer, { buildPerTest: true })("Hosted domains", (test) => {
     }),
   );
 
+  test.effect("tells no customer an address of the network in which wsctl runs", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const product = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const service = yield* hosting(id, product, "inside.example");
+      const addresses = ["10.0.0.5", "198.51.100.7", "fd00::5"];
+      yield* elsewhere({ "inside.example": { addresses, shows: null } });
+      yield* looked;
+      const own = yield* inquiry(ofAccount(id)(Hosted.ofService(service.id)));
+      assert.deepStrictEqual(own?.addresses, ["198.51.100.7"]);
+      // Staff run that network, and see what there is.
+      const seen = yield* inquiry(Hosted.staffOfService(service.id));
+      assert.deepStrictEqual(seen?.addresses, addresses);
+    }),
+  );
+
   test.effect("shows staff the certificates that need care", () =>
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer();

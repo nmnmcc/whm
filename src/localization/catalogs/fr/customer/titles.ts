@@ -69,5 +69,6 @@ export const titles: CustomerTexts["titles"] = {
   Announcement: "Actualité",
   Status: "État du réseau",
   ConfirmFollowing: "Notifications",
+  ConfirmWait: "Liste d’attente",
   NetworkIssue: "Incident réseau",
 };

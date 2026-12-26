@@ -751,7 +751,6 @@ export const setup: StaffTexts["setup"] = {
     builtIn: (kind) => `内置，${kind}`,
     domain: "域名",
     hostname: "主机名",
-    rootPassword: "root 密码",
     removeQuestion: (name) => `删除字段“${name}”`,
     removeConsequence: (values) => `已填写的 ${values.text} 份数据会一并删除`,
   },
@@ -1083,6 +1082,10 @@ export const setup: StaffTexts["setup"] = {
     usualAddress: "邮件账户的地址",
   },
   admins: {
+    asked: "权限申请",
+    asks: "申请内容",
+    askedAt: "申请时间",
+    decline: "拒绝",
     add: "新建管理员",
     edit: "编辑管理员",
     email: "电子邮箱",

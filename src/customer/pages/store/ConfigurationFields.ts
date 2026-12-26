@@ -1,5 +1,5 @@
 /** What there is to choose for a product, part by part, with what each choice costs and what all of them come to. */
-import { Array, Option, pipe, Result, Schema } from "effect";
+import { Array, Option, pipe, Result, Schema, String } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
@@ -20,11 +20,15 @@ import * as Amount from "#domain/Amount";
 import type { KeptDomain } from "#domain/Cart";
 import * as Cycle from "#domain/Cycle";
 import { WantedDomain } from "#domain/DomainIdeas";
+import type { StockWaitId } from "#domain/Ids";
 import type { Currency } from "#domain/Money";
 import type { FoundDomain, Look, Offer, StoreProduct } from "#domain/Store";
+import { chosenOf, longestAddress, shortestAddress } from "#domain/TemporaryAddress";
+import type { HostName } from "#domain/Text";
 
 import { Availability } from "./Availability.ts";
-import { inCycle, pricedOf, type Written } from "./Configuration.ts";
+import { inCycle, mostServers, pricedOf, type Written } from "./Configuration.ts";
+import { Directions } from "./Directions.ts";
 import { canOrder, Extensions, extraFields, Finds, TermFields } from "./Domains.ts";
 import { FirstYear } from "./FirstYear.ts";
 import { linesOf } from "./Lines.ts";
@@ -35,13 +39,19 @@ import { refusalOf, wholePrice } from "./Quoted.ts";
 import { priceOf, type StoreTexts } from "./Shelf.ts";
 import { isStuck, RegistryRecord, TransferChecks } from "./TransferChecks.ts";
 
-interface Context<M> {
+/** What every part of a configuration is made from. */
+interface Context {
   readonly words: Wording;
   readonly texts: StoreTexts;
   readonly look: Look;
   readonly product: StoreProduct;
   /** The domains that are in the cart already. */
   readonly domains: ReadonlyArray<KeptDomain>;
+}
+
+interface OrderedContext<M> extends Context {
+  /** The wait at whose end the product was kept, if it was sold out. */
+  readonly waitId: StockWaitId | null;
   readonly referral: Parameters<typeof OrderSum<M, []>>[3]["referral"];
   /** Whether the costs of the first year are told in front of the page, and where they are. */
   readonly year: { readonly isOpen: boolean; readonly href: string };
@@ -63,28 +73,34 @@ type OptionOf = StoreProduct["options"][number];
 /** So many are seen all at once. Of more there is a list. */
 const seen = 8;
 
-/** What an option adds to the price in a cycle, if anything. */
-const addedBy = <M>(
-  { product: { currency }, texts, words }: Context<M>,
+/** What an option adds to the price in a cycle, if anything. What is paid again and again is told by the month. */
+const addedBy = (
+  { product: { currency }, texts, words }: Context,
   cycle: Cycle.Cycle,
   { offers }: Pick<OptionOf["values"][number], "offers">,
 ): string =>
   pipe(
     Array.findFirst(offers, (offer) => offer.cycle === cycle),
+    Option.map((offer) =>
+      Cycle.isRecurring(cycle)
+        ? { ...offer, cycle: "monthly" as const, price: Amount.scale(offer.price, 1, Cycle.monthsOf(cycle)) }
+        : offer,
+    ),
     Option.match({ onNone: () => [], onSome: (offer) => costOf(words, texts, currency, offer) }),
     words.format.list,
   );
 
 /** What there are few of, such as systems, all of which are seen. */
-const OptionPart = <M>(
+const OptionPart = <M, Whole extends object>(
   h: Html.H<M>,
-  context: Context<M>,
-  fields: Fields.Fields<M, Written>,
-  cycle: Cycle.Cycle,
+  context: Context,
+  fields: Fields.Fields<M, Whole>,
+  written: Form.Cell<Written, Whole>,
   { id, name, values }: OptionOf,
 ) => {
   const { words } = context;
-  const cell = Form.at(Form.at(fields.cell("options"), id), "value");
+  const { cycle } = written.value;
+  const cell = Form.at(Form.at(Form.at(written, "options"), id), "value");
   return OrderPart(
     h,
     { title: name.text, lang: foreign(words, name) },
@@ -106,14 +122,15 @@ const OptionPart = <M>(
   );
 };
 
-const OptionField = <M>(
-  context: Context<M>,
-  fields: Fields.Fields<M, Written>,
-  cycle: Cycle.Cycle,
+const OptionField = <M, Whole extends object>(
+  context: Context,
+  fields: Fields.Fields<M, Whole>,
+  written: Form.Cell<Written, Whole>,
   { id, kind, name, unit, values, ...range }: OptionOf,
 ) => {
   const { texts, words } = context;
-  const setting = Form.at(fields.cell("options"), id);
+  const { cycle } = written.value;
+  const setting = Form.at(Form.at(written, "options"), id);
   const labelled = ({ text }: OptionOf["name"], value: OptionOf["values"][number]): string => {
     const added = addedBy(context, cycle, value);
     return added === "" ? text : texts.plus(text, added);
@@ -148,14 +165,16 @@ const from = (domain: DomainWritten, source: DomainWritten["source"]): DomainWri
   ...domain,
   source,
   ...(source === "register" ? { name: "", wanted: domain.wanted === "" ? domain.name : domain.wanted } : {}),
+  // What is below a name of the operator is nothing that anybody could bring along.
+  ...(source === "temporary" || domain.source === "temporary" ? { name: "" } : {}),
 });
 
 /** What was found for a name, one of which is taken for the product. One that somebody has may be theirs. */
-const Found = <M>(
+const Found = <M, Whole extends object>(
   h: Html.H<M>,
-  { look, product: { sources }, texts, words }: Context<M>,
-  form: Fields.Parts<Written>,
-  cell: Form.Cell<DomainWritten, Written>,
+  { look, product: { sources }, texts, words }: Context,
+  form: Fields.Parts<Whole>,
+  cell: Form.Cell<DomainWritten, Whole>,
 ) => {
   const { domain } = texts;
   const { format } = words;
@@ -175,23 +194,51 @@ const Found = <M>(
   });
 };
 
-const DomainPart = <M>(
+/** An address below a name of the operator, of which only the beginning is chosen. */
+const AddressField = <M, Whole extends object>(
+  { texts: { domain }, words: { format } }: Context,
+  fields: Fields.Fields<M, Whole>,
+  { path, set, value }: Form.Cell<string, Whole>,
+  under: HostName,
+) =>
+  fields.text(
+    {
+      path,
+      value: chosenOf(value, under),
+      set: (part) => set(part === "" ? "" : `${String.toLowerCase(part)}.${under}`),
+    },
+    {
+      label: domain.sources.temporary,
+      hint: domain.temporaryHint(format.number(shortestAddress), format.number(longestAddress)),
+      unit: `.${under}`,
+    },
+  );
+
+const DomainPart = <M, Whole extends object>(
   h: Html.H<M>,
-  context: Context<M>,
-  fields: Fields.Fields<M, Written>,
-  form: Fields.Parts<Written>,
-  cell: Form.Cell<DomainWritten, Written>,
+  context: Context,
+  fields: Fields.Fields<M, Whole>,
+  form: Fields.Parts<Whole>,
+  cell: Form.Cell<DomainWritten, Whole>,
 ) => {
   const { domains, look, product, texts, words } = context;
   const { domain } = texts;
   const { source } = cell.value;
-  const { sources } = product;
+  const { sources, temporaryUnder } = product;
   const way = Form.at(cell, "source");
+  const isOnly = Array.isReadonlyArrayEmpty(Array.drop(sources, 1));
+  const address =
+    source === "temporary" && temporaryUnder !== null
+      ? AddressField(context, fields, Form.at(cell, "name"), temporaryUnder)
+      : null;
+  if (isOnly && address !== null) {
+    return OrderPart(h, { title: domain.sources.temporary }, h.div.class("unlabelled").children(address));
+  }
   return OrderPart(
     h,
     { title: domain.title },
     // Where there is only one way to come by it, there is nothing to choose.
-    Array.isReadonlyArrayEmpty(Array.drop(sources, 1))
+    isOnly
       ? h.p(domain.sources[source])
       : fields.drawn(way, (within, tell) =>
           Segments(within, {
@@ -219,8 +266,12 @@ const DomainPart = <M>(
           // What is ordered is one of those that were found.
           wrong: form.problem(Form.at(cell, "name").path),
         })
-      : fields.text(Form.at(cell, "name"), { label: domain.name, hint: domain.nameHint }),
+      : (address ?? fields.text(Form.at(cell, "name"), { label: domain.name, hint: domain.nameHint })),
     source === "register" && isWanted(cell.value.wanted) && Found(h, context, form, cell),
+    source === "own" &&
+      // One that is ordered as well leads to the product by itself.
+      !Array.some(domains, ({ name }) => name === cell.value.name) &&
+      Directions(h, { key: "directions", props: { productId: product.id, name: cell.value.name } }),
     source === "transfer" &&
       RegistryRecord(h, {
         key: "checks",
@@ -230,7 +281,7 @@ const DomainPart = <M>(
             .attr("aria-live", "polite")
             .children(found.waiting ? Arriving(h, words) : TransferChecks(h, words, texts, found, cell.value.years)),
       }),
-    source !== "own" &&
+    (source === "register" || source === "transfer") &&
       TermFields(h, words, texts, fields, look, {
         kind: source,
         name: cell.value.name,
@@ -241,23 +292,86 @@ const DomainPart = <M>(
   );
 };
 
-/** How often it is paid, with what a month of it comes to. */
-const TermPart = <M>(
+/** What the servers are called. Each line is one of them, unless only one can be ordered at a time. */
+const HostPart = <M, Whole extends object>(
   h: Html.H<M>,
-  { product, texts, words }: Context<M>,
-  fields: Fields.Fields<M, Written>,
-  { value: written }: Form.Cell<Written, Written>,
+  { product: { quantities }, texts: { domain }, words: { format } }: Context,
+  fields: Fields.Fields<M, Whole>,
+  { path, set, value }: Form.Cell<ReadonlyArray<string>, Whole>,
+) =>
+  OrderPart(
+    h,
+    { title: domain.hostname },
+    h.div
+      .class("unlabelled", "code")
+      .children(
+        quantities === "several"
+          ? fields.lines(
+              { path, set, value },
+              { label: domain.hostname, hint: domain.hostnamesHint(format.number(mostServers)) },
+            )
+          : fields.text(
+              { path: `${path}.0`, value: value[0] ?? "", set: (host) => set([host]) },
+              { label: domain.hostname, hint: domain.hostnameHint },
+            ),
+      ),
+  );
+
+/** How they get into a server. The password is made by wsctl, and stands on the page of the service. */
+const SignInPart = <M, Whole extends object>(
+  h: Html.H<M>,
+  { texts: { signIn: own }, words }: Context,
+  form: Fields.Parts<Whole>,
+  { path, set, value }: Form.Cell<string | null, Whole>,
 ) => {
+  const { messages } = words;
+  return OrderPart(
+    h,
+    { title: own.title },
+    Fields.of(h, words, form).drawn({ path: `${path}-way`, value, set }, (within, tell) =>
+      RadioBoxes(within, {
+        label: own.title,
+        name: `${path}-way`,
+        options: [
+          {
+            value: "key",
+            label: messages.machine.sshKey,
+            needs: within.div
+              .class("code")
+              .children(
+                Fields.of(within, words, form).text(
+                  { path, value: value ?? "", set },
+                  { label: own.publicKey, hint: own.publicKeyHint },
+                ),
+              ),
+          },
+          { value: "password", label: own.password },
+        ],
+        value: value === null ? "password" : "key",
+        onPick: (way) => tell(set(way === "key" ? "" : null)),
+      }),
+    ),
+  );
+};
+
+/** How often it is paid, with what a month of it comes to. */
+const TermPart = <M, Whole extends object>(
+  h: Html.H<M>,
+  { product, texts, words }: Context,
+  fields: Fields.Fields<M, Whole>,
+  whole: Form.Cell<Written, Whole>,
+) => {
+  const { value: written } = whole;
   const { currency, offers } = product;
   const { format, messages } = words;
   const money = (amount: Amount.Amount) => format.money({ amount, currency });
   return OrderPart(
     h,
     { title: texts.billed },
-    fields.drawn({ ...fields.cell("cycle"), path: "cycle" }, (within, tell) =>
+    fields.drawn(Form.at(whole, "cycle"), (within, tell) =>
       RadioBoxes(within, {
         label: texts.billed,
-        name: "cycle",
+        name: Form.at(whole, "cycle").path,
         options: Array.map(offers, ({ cycle, price, setupFee }) => ({
           value: cycle,
           label: messages.vocabulary.cycle[cycle],
@@ -270,7 +384,7 @@ const TermPart = <M>(
           end: money(price),
         })),
         value: written.cycle,
-        onPick: (picked) => tell(inCycle(written, product, picked)),
+        onPick: (picked) => tell(whole.set(inCycle(written, product, picked))),
       }),
     ),
   );
@@ -278,13 +392,14 @@ const TermPart = <M>(
 
 type AddonOf = StoreProduct["addons"][number];
 
-const AddonField = <M>(
-  { product: { currency }, texts, words }: Context<M>,
-  fields: Fields.Fields<M, Written>,
+const AddonField = <M, Whole extends object>(
+  { product: { currency }, texts, words }: Context,
+  fields: Fields.Fields<M, Whole>,
+  written: Form.Cell<Written, Whole>,
   { description, id, name, quantities }: AddonOf,
   offer: Offer,
 ) => {
-  const count = Form.at(fields.cell("addons"), id);
+  const count = Form.at(Form.at(written, "addons"), id);
   const cost = costOf(words, texts, currency, offer);
   const price = Array.isReadonlyArrayEmpty(cost)
     ? priceOf(words, texts, currency, { cycle: "free", price: offer.price })
@@ -312,12 +427,12 @@ const otherOf = (offers: ReadonlyArray<Offer>, chosen: Cycle.Cycle): Option.Opti
 /** What the configuration comes to, and what leads on with it. */
 const Coming = <M>(
   h: Html.H<M>,
-  { look, product, referral, texts, words, year }: Context<M>,
+  { look, product, referral, texts, waitId, words, year }: OrderedContext<M>,
   form: Fields.Parts<Written>,
 ) => {
   const { value: written } = form.whole;
   const { domain } = written;
-  const priced = (one: Written) => Option.getOrNull(pricedOf(one, product.id));
+  const priced = (one: Written) => Option.getOrNull(pricedOf(one, { productId: product.id, waitId }));
   return Price(h, {
     props: { cart: priced(written), look },
     view: (quoted) => {
@@ -376,12 +491,17 @@ const Coming = <M>(
   });
 };
 
-export const ConfigurationFields = <M>(h: Html.H<M>, context: Context<M>, form: Fields.Parts<Written>) => {
+/** Everything that can be chosen, part by part. A form that asks for more than that has it in one of its cells. */
+export const ChoiceParts = <M, Whole extends object>(
+  h: Html.H<M>,
+  context: Context,
+  form: Fields.Parts<Whole>,
+  written: Form.Cell<Written, Whole>,
+) => {
   const { look, product, texts, words } = context;
   const { addons, currency, offers, options, quantities, usage } = product;
   const fields = Fields.of(h, words, form);
-  const { value: written } = form.whole;
-  const { cycle } = written;
+  const { cycle } = written.value;
 
   const [others, few] = Array.partition(options, (option) =>
     option.kind === "select" && option.values.length <= seen ? Result.fail(option) : Result.succeed(option),
@@ -389,14 +509,17 @@ export const ConfigurationFields = <M>(h: Html.H<M>, context: Context<M>, form: 
   const [filled, switched] = Array.partition(others, (option) =>
     option.kind === "toggle" ? Result.succeed(option) : Result.fail(option),
   );
-  const hasCount = quantities !== "one";
+  const hosts = Form.at(written, "hosts");
+  const sshKey = Form.at(written, "sshKey");
+  // As many servers are ordered as names are given.
+  const hasCount = quantities === "scaling" || (quantities === "several" && hosts.value === null);
   const offered = Array.flatMap(addons, (addon) =>
     Option.match(
       Array.findFirst(addon.offers, (offer) => offer.with === cycle),
       { onNone: () => [], onSome: (offer) => [{ addon, offer }] },
     ),
   );
-  const domainCell = fields.cell("domain");
+  const domainCell = Form.at(written, "domain");
   const { value: domain } = domainCell;
   const naming = domain === null ? null : { ...domainCell, value: domain };
   const Addons = <T extends View.Content<M, any>>(ticks: ReadonlyArray<T>) =>
@@ -409,66 +532,64 @@ export const ConfigurationFields = <M>(h: Html.H<M>, context: Context<M>, form: 
             .class("order-ticks")
             .children(
               ...Array.map(offered, ({ addon, offer }) =>
-                h.div.key(addon.id).children(AddonField(context, fields, addon, offer)),
+                h.div.key(addon.id).children(AddonField(context, fields, written, addon, offer)),
               ),
               ...ticks,
             ),
         );
-  return fields.beside(
-    h.div.class("stack stack-l").children(
-      naming !== null && product.naming === "domain" && DomainPart(h, context, fields, form, naming),
-      ...Array.map(few, (option) =>
-        h.div
-          .key(option.id)
-          .class("as-is")
-          .children(OptionPart(h, context, fields, cycle, option)),
-      ),
-      (hasCount || Array.isReadonlyArrayNonEmpty(others)) &&
-        OrderPart(
-          h,
-          { title: texts.specifications },
-          (hasCount || Array.isReadonlyArrayNonEmpty(filled)) &&
-            h.div
-              .class("columns columns-s")
-              .children(
-                hasCount && fields.integer(fields.cell("quantity"), { label: words.messages.document.quantity }),
-                ...Array.map(filled, (option) =>
-                  h.div.key(option.id).children(OptionField(context, fields, cycle, option)),
-                ),
-              ),
-          Array.isReadonlyArrayNonEmpty(switched) &&
-            h.div
-              .class("order-ticks")
-              .children(
-                ...Array.map(switched, (option) =>
-                  h.div.key(option.id).children(OptionField(context, fields, cycle, option)),
-                ),
-              ),
-        ),
-      naming !== null &&
-        product.naming === "hostname" &&
-        OrderPart(
-          h,
-          { title: texts.domain.hostname },
-          fields.text(Form.at(naming, "name"), { label: texts.domain.hostname, hint: texts.domain.hostnameHint }),
-        ),
-      // Where there is only one way to pay, there is nothing to choose.
-      Array.isReadonlyArrayNonEmpty(Array.drop(offers, 1)) && TermPart(h, context, fields, form.whole),
-      naming !== null && naming.value.source !== "own"
-        ? Extensions(h, {
-            key: "extras",
-            props: { look },
-            view: (list) =>
-              Addons(
-                extraFields(h, words, texts, fields, list, {
-                  name: naming.value.name,
-                  extras: Form.at(naming, "extras"),
-                }),
-              ),
-          })
-        : Addons([]),
-      Array.isReadonlyArrayNonEmpty(usage) && OfferedUse(h, words, currency, usage),
+  return [
+    naming !== null && DomainPart(h, context, fields, form, naming),
+    ...Array.map(few, (option) =>
+      h.div
+        .key(option.id)
+        .class("as-is")
+        .children(OptionPart(h, context, fields, written, option)),
     ),
+    (hasCount || Array.isReadonlyArrayNonEmpty(others)) &&
+      OrderPart(
+        h,
+        { title: texts.specifications },
+        (hasCount || Array.isReadonlyArrayNonEmpty(filled)) &&
+          h.div
+            .class("columns columns-s")
+            .children(
+              hasCount && fields.integer(Form.at(written, "quantity"), { label: words.messages.document.quantity }),
+              ...Array.map(filled, (option) =>
+                h.div.key(option.id).children(OptionField(context, fields, written, option)),
+              ),
+            ),
+        Array.isReadonlyArrayNonEmpty(switched) &&
+          h.div
+            .class("order-ticks")
+            .children(
+              ...Array.map(switched, (option) =>
+                h.div.key(option.id).children(OptionField(context, fields, written, option)),
+              ),
+            ),
+      ),
+    hosts.value !== null && HostPart(h, context, fields, { ...hosts, value: hosts.value }),
+    product.takesKey && SignInPart(h, context, form, sshKey),
+    // Where there is only one way to pay, there is nothing to choose.
+    Array.isReadonlyArrayNonEmpty(Array.drop(offers, 1)) && TermPart(h, context, fields, written),
+    naming !== null && (naming.value.source === "register" || naming.value.source === "transfer")
+      ? Extensions(h, {
+          key: "extras",
+          props: { look },
+          view: (list) =>
+            Addons(
+              extraFields(h, words, texts, fields, list, {
+                name: naming.value.name,
+                extras: Form.at(naming, "extras"),
+              }),
+            ),
+        })
+      : Addons([]),
+    Array.isReadonlyArrayNonEmpty(usage) && OfferedUse(h, words, currency, usage),
+  ] as const;
+};
+
+export const ConfigurationFields = <M>(h: Html.H<M>, context: OrderedContext<M>, form: Fields.Parts<Written>) =>
+  Fields.of(h, context.words, form).beside(
+    h.div.class("stack stack-l").children(...ChoiceParts(h, context, form, form.whole)),
     Coming(h, context, form),
   );
-};

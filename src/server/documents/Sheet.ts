@@ -71,8 +71,10 @@ export const Sheet = Schema.Struct({
   /** Another table below the sums, such as the payments, or the steps of the work. */
   further: Schema.NullOr(Schema.Struct({ title: Schema.String, table: Table })),
   notes: Schema.NullOr(Titled),
-  /** Where somebody agrees to it: how to do it on the pages, and what is written on the lines for a pen. */
-  signing: Schema.NullOr(Schema.Struct({ address: Schema.String, place: Schema.String, name: Schema.String })),
+  /** Where somebody can agree to it on the pages. */
+  acceptAt: Schema.String,
+  /** What is written on the lines where they can do that with a pen. */
+  signing: Schema.NullOr(Schema.Struct({ place: Schema.String, name: Schema.String })),
   /** What was said to each other, the first before the rest. */
   talk: Schema.Array(Said),
 });

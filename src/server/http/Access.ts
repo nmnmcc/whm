@@ -166,7 +166,7 @@ export const admitted = (session: CustomerSession, need: CustomerNeed) =>
       ? new Forbidden({ why: "in_person" })
       : need === "owner"
         ? new Forbidden({ why: "owner" })
-        : new Forbidden({ why: "permission", needs: [need] });
+        : new Forbidden({ why: "permission", ...(need === "whole" ? {} : { needs: [need] }) });
 
 /** How far somebody gets, if that is not all of the account. */
 const limitOf = ({ as, website }: CustomerSession) =>

@@ -195,7 +195,7 @@ export const ProductFields = <M, Whole extends object>(
             options: cyclesOf(words, found, fees.value !== null),
           }),
         found.quantities !== "one" && fields.integer(Form.at(item, "quantity"), { label: document.quantity }),
-        fields.optionalText(Form.at(item, "domain"), { label: titles.Domain, isDemanded: found.requireDomain }),
+        fields.optionalText(Form.at(item, "domain"), { label: titles.Domain, isDemanded: found.needsName }),
         ...(found.payType === "free"
           ? []
           : FeesFields(scene, fields, {
@@ -286,7 +286,7 @@ export const SoldDomainFields = <M, Whole extends object>(
     Option.exists(Schema.decodeOption(HostName)(domain.value.name), isInternational) &&
       domain.value.kind === "register" &&
       fields.optionalSelect(Form.at(domain, "language"), {
-        label: sales.domain.language,
+        label: messages.registry.nameLanguage,
         none: sales.domain.noLanguage,
         options: nameLanguages(words),
       }),

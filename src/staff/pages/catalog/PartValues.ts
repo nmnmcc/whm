@@ -130,6 +130,7 @@ const tellingIn = (words: Wording, texts: StaffTexts, around: Around): Telling =
           ],
     kind: named(vocabulary.productKind),
     requireDomain: onOff,
+    temporaryUnder: perhaps(format.host),
     suspendsParent: onOff,
     taxable: onOff,
     quantities: named(vocabulary.quantities),

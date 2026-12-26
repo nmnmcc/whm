@@ -99,6 +99,7 @@ export const ServerGroups = Html.component({
                 more: Option.getOrNull(
                   Option.map(group, ({ filling }) =>
                     FillButton(h, {
+                      key: name,
                       props: {
                         subject: { name, filling: otherThan[filling] },
                         label: own.fillAs[otherThan[filling]],

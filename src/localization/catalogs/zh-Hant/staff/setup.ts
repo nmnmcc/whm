@@ -751,7 +751,6 @@ export const setup: StaffTexts["setup"] = {
     builtIn: (kind) => `內建，${kind}`,
     domain: "網域",
     hostname: "主機名稱",
-    rootPassword: "root 密碼",
     removeQuestion: (name) => `刪除欄位「${name}」`,
     removeConsequence: (values) => `已填寫的 ${values.text} 份資料會一併刪除`,
   },
@@ -1083,6 +1082,10 @@ export const setup: StaffTexts["setup"] = {
     usualAddress: "郵件帳戶的地址",
   },
   admins: {
+    asked: "權限申請",
+    asks: "申請內容",
+    askedAt: "申請時間",
+    decline: "拒絕",
     add: "新增管理員",
     edit: "編輯管理員",
     email: "電子郵件地址",

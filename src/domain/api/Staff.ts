@@ -3,6 +3,9 @@ import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import { StaffSession } from "../Access.ts";
+import { AccessFilter, AccessInput, AccessView } from "../AccessRequests.ts";
+import { CalendarAddress, CalendarSharing } from "../Calendar.ts";
+import { AnsweredRequest } from "../ContactRights.ts";
 import { NotFound, Refused, TooMany } from "../Errors.ts";
 import { AdminId, ApiKeyId, DepartmentId, LetInId, PortraitId, RoleId, SessionId } from "../Ids.ts";
 import { ColleagueLetIn, LetInAnswer, LetInVerdict } from "../LettingIn.ts";
@@ -67,6 +70,27 @@ export class StaffSignInApi extends HttpApiGroup.make("staffSignIn")
   .add(...signInEndpoints)
   .annotateEndpoints(NeedsOfStaff, "self")
   .add(
+    /** Whether the administrator has made an address for calendar programs. */
+    HttpApiEndpoint.get("calendarSharing", "/calendar-address", { success: CalendarSharing, error }),
+    /**
+     * The address at which calendar programs get the calendar of the administrator: its events, the planned work and what
+     * is due. If there is none, it is made. Programs need nothing but the address to read it, so it is to be kept secret.
+     */
+    HttpApiEndpoint.post("shareCalendar", "/calendar-address", { success: CalendarAddress, error })
+      .annotate(NeedsOfStaff, "any")
+      .middleware(Confirmed),
+    /** Ends the address for calendar programs. The next one is another. */
+    HttpApiEndpoint.delete("unshareCalendar", "/calendar-address", { error }).annotate(NeedsOfStaff, "any"),
+    /** Which role the administrator has, and which colleagues could let them do something that needs these permissions. */
+    HttpApiEndpoint.get("access", "/access", { query: AccessFilter, success: AccessView, error }).annotate(
+      NeedsOfStaff,
+      "any",
+    ),
+    /**
+     * Asks for permissions that the role of the administrator lacks. It waits in the queue of those who may see
+     * administrators until the role has them or somebody declines. What was asked for before is still asked for.
+     */
+    HttpApiEndpoint.post("requestAccess", "/access", { payload: AccessInput, error }).annotate(NeedsOfStaff, "any"),
     /** The keys of the administrator, without the secret part. */
     HttpApiEndpoint.get("keys", "/keys", { success: Schema.Array(ApiKeyView), error }).annotate(NeedsOfStaff, "any"),
     /** Makes a key for a program. This answer is the only one that has it. */
@@ -154,6 +178,12 @@ export class AdminsApi extends HttpApiGroup.make("admins")
     })
       .annotate(NeedsOfStaff, "admins.change")
       .middleware(Confirmed),
+    /** Declines what an administrator asked for at the given moment. They may ask again. */
+    HttpApiEndpoint.delete("declineAccess", "/admins/:id/access", {
+      params: admin,
+      query: AnsweredRequest,
+      error,
+    }).annotate(NeedsOfStaff, "admins.change"),
     /** Sends an administrator a link to choose a new password. */
     HttpApiEndpoint.post("sendReset", "/admins/:id/password", { params: admin, error: limited })
       .annotate(NeedsOfStaff, "admins.change")

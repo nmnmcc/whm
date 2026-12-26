@@ -374,6 +374,10 @@ export const activity: Messages["activity"] = (format) => ({
   CommissionReversed: ({ amount }) => `撤銷佣金 ${format.money(amount)}`,
   CommissionSettled: ({ amount, reference }) => `登記佣金 ${format.money(amount)} 的支付（${reference}）`,
   QuoteDelivered: ({ quote }) => `寄送報價單 ${quote}`,
+  QuoteMade: ({ quote, recipient, until }) =>
+    recipient === null
+      ? `為帳戶擁有者產生了報價單 ${quote}，有效期限至 ${format.day(until)}`
+      : `已將報價單 ${quote} 寄送至 ${recipient}，有效期限至 ${format.day(until)}`,
   QuoteMessaged: ({ quote }) => `就報價單 ${quote} 留言`,
   QuoteChangeRequested: ({ quote }) => `申請修改報價單 ${quote}`,
   QuoteRenewalRequested: ({ quote }) => `重新申請報價單 ${quote}`,
@@ -516,10 +520,14 @@ export const activity: Messages["activity"] = (format) => ({
   ApiKeyReplaced: ({ name, until }) => `更換 API 金鑰 ${name}，舊金鑰有效期限至 ${format.day(until)}`,
   SecretReplaced: ({ name, secret }) => `更換 ${name} 的「${secret}」`,
   SigningKeyReplaced: () => "更換應用程式簽章密鑰",
+  CalendarShared: () => "建立行事曆的 iCal 網址",
+  CalendarUnshared: () => "撤銷行事曆的 iCal 網址",
   ColleagueLeft: ({ name }) => `停用管理員 ${name}`,
   ColleagueLeaving: ({ at, name }) => `計劃於 ${format.instant(at)}停用管理員 ${name}`,
   ColleagueStays: ({ name }) => `取消停用管理員 ${name}的計劃`,
   ColleagueReturned: ({ name }) => `啟用管理員 ${name}`,
+  AccessRequested: () => "申請更多權限",
+  AccessDeclined: ({ name }) => `拒絕管理員 ${name}的權限申請`,
   LookedAsRole: ({ name }) => `以角色 ${name}檢視後台`,
   PhonePinCompared: ({ isRight }) => (isRight ? "電話 PIN 碼正確" : "電話 PIN 碼錯誤"),
   PhoneCodeSent: () => "已寄出通話驗證碼",
@@ -551,6 +559,11 @@ export const activity: Messages["activity"] = (format) => ({
   NameWatched: ({ domain }) => `開啟網域 ${format.host(domain)} 的可註冊通知`,
   NameUnwatched: ({ domain }) => `關閉網域 ${format.host(domain)} 的可註冊通知`,
   WatchedNameFree: ({ domain }) => `關注的網域 ${format.host(domain)} 可註冊`,
+  StockAwaited: ({ name, quantity }) => `登記到貨通知：${format.number(quantity)} × ${name}`,
+  StockForgone: ({ name }) => `取消到貨登記：${name}`,
+  StockKept: ({ name, quantity, until }) =>
+    `為登記者保留至 ${format.instant(until)}：${format.number(quantity)} × ${name}`,
+  StockReleased: ({ name, quantity }) => `為登記者的保留已到期：${format.number(quantity)} × ${name}`,
   IssueFollowed: ({ name }) => `訂閱網路事件「${name}」`,
   IssueUnfollowed: ({ name }) => `取消訂閱網路事件「${name}」`,
   FollowerAdded: () => "訪客已訂閱網路狀態",

@@ -8,6 +8,7 @@ import { DownloadButton, LinkButton } from "#components/Button";
 import { Front } from "#components/Front";
 import { LoadedPage } from "#components/Loaded";
 import * as More from "#components/More";
+import { OrderedWith } from "#components/OrderedWith";
 import { Page } from "#components/Page";
 import { PartyLines } from "#components/PartyLines";
 import { Prose } from "#components/Prose";
@@ -17,6 +18,7 @@ import { QuoteSteps } from "#components/QuoteSteps";
 import { Detail, Figures, Part } from "#components/Record";
 import { Day, Facts, Status } from "#components/Show";
 import { Words } from "#components/Words";
+import { mayAccess } from "#domain/Access";
 import { InvoiceId, QuoteId } from "#domain/Ids";
 import type { QuoteView } from "#domain/Quotes";
 import { addressIn } from "#domain/Site";
@@ -85,17 +87,22 @@ export const Quote = Html.component({
       const { invoice, quotes: own } = texts.billing;
       const { form } = h.props.route.search;
 
+      /** Whether whoever looks may accept it, which places an order if it was made of a cart. */
+      const mayAccept = (order: QuoteView["order"]) =>
+        order === null || (visit.session !== null && mayAccess(visit.session, "orders"));
+
       /** What the customer can still do about it. */
-      const answers = ({ id, isAsked, isExpired, stage }: QuoteView) =>
+      const answers = ({ id, isAsked, isExpired, order, stage }: QuoteView) =>
         stage === "accepted"
           ? []
           : stage === "delivered" && !isExpired
             ? ([
-                LinkButton(h, {
-                  label: own.accept,
-                  look: "main",
-                  href: CustomerRoute.Quote.href({ params: { id }, search: { form: "accept" } }),
-                }),
+                mayAccept(order) &&
+                  LinkButton(h, {
+                    label: own.accept,
+                    look: "main",
+                    href: CustomerRoute.Quote.href({ params: { id }, search: { form: "accept" } }),
+                  }),
                 DeclineButton(h, {
                   props: {
                     subject: id,
@@ -104,7 +111,8 @@ export const Quote = Html.component({
                   },
                 }),
               ] as const)
-            : isAsked
+            : // Nobody makes a new version of what a customer put together. They order it again.
+              isAsked || order !== null
               ? []
               : ([AskAgainButton(h, { props: { subject: id, label: own.askAgain, look: "main" } })] as const);
 
@@ -119,8 +127,9 @@ export const Quote = Html.component({
       return LoadedPage(h, words, h.queries.quote, (quote) => {
         const { currency, id, introduction, isExpired, notes, number, stage, subject, total, validUntil } = quote;
         const isOpen = stage === "delivered" && !isExpired;
-        const isAccepting = isOpen && form === "accept";
-        const isChanging = isOpen && form === "change";
+        const isAccepting = isOpen && mayAccept(quote.order) && form === "accept";
+        const mayChange = isOpen && quote.order === null;
+        const isChanging = mayChange && form === "change";
         const back = CustomerRoute.Quote.href({ params: { id } });
         return Page(h, {
           props: { title: subject, isPrivate: true },
@@ -140,7 +149,7 @@ export const Quote = Html.component({
                     props: {
                       subject: id,
                       entries: [
-                        isOpen && {
+                        mayChange && {
                           label: own.change,
                           icon: "edit",
                           href: CustomerRoute.Quote.href({ params: { id }, search: { form: "change" } }),
@@ -217,6 +226,7 @@ export const Quote = Html.component({
               },
               introduction !== "" && Part(h, { title: own.about }, Prose(h, introduction)),
               Part(h, { title: own.items }, QuoteLines(h, words, quote)),
+              OrderedWith(h, words, quote),
               Array.isReadonlyArrayNonEmpty(quote.steps) &&
                 Part(h, { title: document.steps }, QuoteSteps(h, words, quote.steps)),
               notes !== "" && Part(h, { title: document.notes }, h.p.class("written").children(notes)),

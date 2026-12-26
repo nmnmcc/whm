@@ -143,6 +143,19 @@ export const agreedEndOf = Effect.fnUntraced(function* ({ endsOn, parentId }: Pi
   return Predicate.isNull(parentId) ? endsOn : earliest([endsOn, (yield* serviceFrom(parentId)).endsOn]);
 });
 
+/** Until when a service ends so soon that its customer is reminded of it, or nothing if they never are. */
+export const reminding = Effect.map(Office, ({ settings, today }) =>
+  Predicate.isNull(settings.remindLastDay) ? null : CalendarDate.addDays(today, settings.remindLastDay),
+);
+
+/** The days of a service that lasts only so many of them. Who gets it for less than a reminder needs is told now, and not again. */
+export const lasting = Effect.fnUntraced(function* (from: CalendarDate.CalendarDate, days: number | null) {
+  if (Predicate.isNull(days)) return { endsOn: null };
+  const endsOn = CalendarDate.addDays(from, days);
+  const until = yield* reminding;
+  return { endsOn, remindedOf: Predicate.isNotNull(until) && endsOn <= until ? endsOn : null };
+});
+
 /** The day on which a service ends, by itself or because that was asked for. */
 export const lastDayOf = Effect.fnUntraced(function* (service: Pick<Service, "endsOn" | "id" | "parentId">) {
   const { read } = yield* Database;
@@ -708,7 +721,7 @@ export const remove = Effect.fn("Services.remove")(function* (id: ServiceId) {
   yield* auditAccount({ _tag: "RecordDeleted", record: "service", name: service });
 });
 
-/** The password of a service at its panel, for staff who help with it. The log keeps that it was shown. */
+/** The password of a service at its panel. The log keeps that it was shown. */
 export const password = Effect.fn("Services.password")(function* (id: ServiceId) {
   const vault = yield* Vault;
   const service = yield* serviceOf(id);
@@ -832,6 +845,7 @@ const details = Effect.fnUntraced(function* (id: ServiceId, customerId?: Custome
       "completesOn",
       "endsOn",
       "username",
+      "sshKey",
       "ip",
       "server",
       "suspension",

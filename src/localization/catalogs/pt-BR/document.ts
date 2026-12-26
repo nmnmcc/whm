@@ -82,4 +82,12 @@ export const document: Messages["document"] = {
   closedAt: "Encerrado em",
   files: (names) => `Anexos: ${names}`,
   numbered: (kind, number) => `${kind} ${number}`,
+  ordered: {
+    title: "Dados do pedido",
+    referrer: "Indicado por",
+    notes: "Mensagem do pedido",
+    transferCode: "Código de transferência",
+    given: "Informado",
+    missing: "Ainda não informado",
+  },
 };

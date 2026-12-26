@@ -16,6 +16,7 @@ import { type Wording, Words } from "#components/Words";
 import { type AskedField, FieldKey, questionOf } from "#domain/CustomFields";
 import { FieldId } from "#domain/Ids";
 import type { ProductView } from "#domain/Products";
+import { needsName } from "#domain/TemporaryAddress";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { StaffRoute } from "../../routes.ts";
@@ -41,7 +42,7 @@ import { frameLayers, frameQueries, ProductPage } from "./Frame.ts";
 const builtIn = (
   words: Wording,
   { setup: { customFields: own } }: StaffTexts,
-  { kind, place, requireDomain }: ProductView,
+  product: ProductView,
 ): ReadonlyArray<AskedField> => {
   const asking = (key: string, name: string, rest: Pick<AskedField, "required" | "shape">): AskedField => ({
     key: FieldKey.make(key),
@@ -50,17 +51,11 @@ const builtIn = (
     ...rest,
   });
   const line = { _tag: "Line", most: 253, pattern: null } as const;
-  const isServer = kind === "server";
   // An add-on is ordered with something else, which asks all that is needed.
-  if (place === null) return [];
-  return [
-    ...(requireDomain
-      ? [asking("domain", isServer ? own.hostname : own.domain, { shape: line, required: "always" })]
-      : []),
-    ...(isServer
-      ? [asking("root_password", own.rootPassword, { shape: { _tag: "Password", pattern: null }, required: "never" })]
-      : []),
-  ];
+  if (product.place === null) return [];
+  return needsName(product)
+    ? [asking("domain", product.kind === "server" ? own.hostname : own.domain, { shape: line, required: "always" })]
+    : [];
 };
 
 /** The form of a field, and below it how the order looks with what the form holds now. */

@@ -23,36 +23,37 @@ Once a day, from the **Hour of the daily tasks** on, wsctl does this, in this or
 12. reminds of quotes that [end soon](billing.md#quotes),
 13. adds late fees,
 14. cancels invoices on which nothing was paid for long, if you have set that,
-15. ends the services whose cancellation is due,
-16. ends the services whose [last day](billing.md#a-last-day) has come,
-17. lets suspended services run again whose [day](billing.md#suspension-by-staff) has come,
-18. suspends services,
-19. deletes services, if you have set that,
-20. cancels unpaid orders, if you have set that,
-21. marks domains as in their grace period, in redemption or expired, and ends their extras that were cancelled,
-22. sends the notices about domains that expire or have expired,
-23. orders renewals of domains again that were paid and did not happen,
-24. tells staff where registrars knew something else of domains,
-25. has the domains looked at, those of hosting services and those that are registered: where their names lead, and which
+15. reminds of services that [end by themselves](billing.md#a-last-day) soon,
+16. ends the services whose cancellation is due,
+17. ends the services whose [last day](billing.md#a-last-day) has come,
+18. lets suspended services run again whose [day](billing.md#suspension-by-staff) has come,
+19. suspends services,
+20. deletes services, if you have set that,
+21. cancels unpaid orders, if you have set that,
+22. marks domains as in their grace period, in redemption or expired, and ends their extras that were cancelled,
+23. sends the notices about domains that expire or have expired,
+24. orders renewals of domains again that were paid and did not happen,
+25. tells staff where registrars knew something else of domains,
+26. has the domains looked at, those of hosting services and those that are registered: where their names lead, and which
     certificates their websites show, unless **Check domains every day** in **Settings → Automation** is off,
-26. asks whether names are free that [customers wait for](billing.md#what-the-search-shows),
-27. marks customers as inactive who have nothing running and have not been here for long, if you have set that,
-28. has the [tax authorities](billing.md#reverse-charge) asked about the numbers whose last answer is old,
-29. asks each server what its running services [use](integrations.md#panels), if **Check servers every minute** in
+27. asks whether names are free that [customers wait for](billing.md#what-the-search-shows),
+28. marks customers as inactive who have nothing running and have not been here for long, if you have set that,
+29. has the [tax authorities](billing.md#reverse-charge) asked about the numbers whose last answer is old,
+30. asks each server what its running services [use](integrations.md#panels), if **Check servers every minute** in
     **Settings → Automation** is on,
-30. compares the [accounts of each server](first-steps.md#customers-you-already-have) with the services here, if its panel can list them,
-31. [tests the connections](integrations.md#whether-a-connection-works) that are on,
-32. looks whether the [files to download](content.md#files-to-download) are where they should be,
-33. tells of [planned work](content.md#mails-about-the-network) that begins in seven days or tomorrow,
-34. sends the [follow-ups](mail.md#follow-ups) that are due,
-35. tells [affiliates](billing.md#affiliates) once a month what the last one has brought,
-36. writes down the [figures of the month](billing.md#reports) that nobody can tell later,
-37. deletes old entries of the log of calls, old deliveries of notifications, old sessions, the mails that came in long
+31. compares the [accounts of each server](first-steps.md#customers-you-already-have) with the services here, if its panel can list them,
+32. [tests the connections](integrations.md#whether-a-connection-works) that are on,
+33. looks whether the [files to download](content.md#files-to-download) are where they should be,
+34. tells of [planned work](content.md#mails-about-the-network) that begins in seven days or tomorrow,
+35. sends the [follow-ups](mail.md#follow-ups) that are due,
+36. tells [affiliates](billing.md#affiliates) once a month what the last one has brought,
+37. writes down the [figures of the month](billing.md#reports) that nobody can tell later,
+38. deletes old entries of the log of calls, old deliveries of notifications, old sessions, the mails that came in long
     ago, and what you have set an age for,
-38. [erases](security.md#erasing-a-customer) inactive and closed accounts in which nobody has paid for long, if you have set that,
-39. removes files that belong to nothing, in every [bucket](#where-files-are-kept) as well,
-40. takes up moves of files that stopped,
-41. makes a [backup](#backups-by-wsctl), if you have set where they go.
+39. [erases](security.md#erasing-a-customer) inactive and closed accounts in which nobody has paid for long, if you have set that,
+40. removes files that belong to nothing, in every [bucket](#where-files-are-kept) as well,
+41. takes up moves of files that stopped,
+42. makes a [backup](#backups-by-wsctl), if you have set where they go.
 
 There is no cron job to set up. Every process looks once a minute whether the hour has come, and the work is still done
 only once. In the same way it orders the questions to registrars about domains whose turn it is, at any hour. If wsctl
@@ -185,12 +186,13 @@ of and that [could not be booked](integrations.md#payment-providers) stays until
 - services whose order is accepted and that have to be set up by hand,
 - payouts to their bank account and cancellations that customers ask for, and disputes that the bank wants to have answered,
 - quotes about which a customer has written, as long as nobody has answered,
+- [permissions that a colleague asks for](security.md#asking-for-a-permission),
 - invoices that are late, as one entry for each colleague who looks after some,
 - domains of which the registrar says something else, to-dos that are not done, and [work that has failed](#work-in-the-background).
 
 What is due first comes first, and then what waits longest. An entry comes by itself, and goes once the thing is done, so
 nobody has to put anything into the list. It leads to the page on which it is done. Above the list each kind has a view of its
-own with how many there are, and disputes, failed work and what registrars say have one only while there are some. The list
+own with how many there are, and disputes, requests of colleagues, failed work and what registrars say have one only while there are some. The list
 renews itself while it is open, and the number beside **Workbench** is what waits for you.
 
 In a window that has room for it, **List with preview** at the top of the page puts the page of an entry beside the list, so that
@@ -296,6 +298,10 @@ events and notes. Below stands what is there already and is only entered: a paym
 pages of a customer all of it is for that customer. Elsewhere you are asked for whom it is. The keys beside the names lead there too,
 one after the other, such as `N` and then `T` for a ticket. `Ctrl+/`, or `⌘/` on a Mac, lists all keys.
 
+In every list `J` and `K` lead to the next row and the one before, `X` selects a row, and with the shift key all rows from the one that you
+selected last. `A` gives what is selected to a colleague, in **To do** and in the table of tickets. What was done and can be undone tells so
+for some seconds, and `Z` undoes it.
+
 ## Changing the settings
 
 What you **Save** on a page of rules, such as **Settings → Invoices**, waits in the **Draft**, which all administrators share.
@@ -329,11 +335,36 @@ ask for, and what [another program](api.md) saves, which makes a version as well
 
 The other pages of **Workbench** are for the staff themselves. Everyone who can sign in as staff has them:
 
-- **Calendar** shows a month, a week or a day: the events that you write down, the [to-dos](#to-dos) with a day, and the services, add-ons
-  and domains whose next period begins then. Whoever may not see services does not see these. An event takes a day or several,
-  with times or without, and can come again from every day to every year. What begins on the 31st begins on the last day of a
-  shorter month. The times are on the clocks of the operator, and all staff see and change the same events.
+- **[Calendar](#calendar)** has the events that you write down, and what else happens or has to be done on a day.
 - **[Notes](#notes)** are what you write down for yourself, for a role or for everyone.
+
+### Calendar
+
+**Workbench → Calendar** shows a month or a week. Beside the month stands everything that the chosen day has. What is
+shown is up to you, by the ticks beside it:
+
+- **Events** that the staff write down, and [planned work](content.md#network-status) at the servers.
+- **To-dos and deadlines**: what [waits for you](#what-waits) and has to be done by a day. Invoices that are late are not
+  there, as they are in the queue by customer.
+- **Automatic tasks**: what the [daily work](#the-daily-work) has done on a day, and what it will do in the next 14 days. That is
+  told by what is known now, so it changes as customers pay and order.
+- **Renewals and expiry** of services and domains. They are only there once you tick them, and only for who may see services.
+
+An **event** takes a day or several, with times or without, and can come again from every day to every year. What begins on the 31st
+begins on the last day of a shorter month. The times are on the clocks of the operator, and all staff see and change the same
+events. In a week you drag an event to another day or time, and can take that back for a moment. One that comes again is changed
+in its form, with all of its repetitions.
+
+An event at a server can be **published under "Network status"**, if you may change issues. It is planned work from then on: customers
+read of it, get a mail if you say so, and it is changed on its page under **Operations → Network issues**. In the calendar it stays where it
+was.
+
+Other calendar programs, on a phone say, get the calendar at your **iCal address**, which **Show** makes under **Subscribe**
+beside the month. It has the events, the planned work and what waits for you by a day, from a month ago to a year ahead. Whoever has the
+address reads that without signing in, so give it to nobody. **Revoke address** ends it, and the next one is another.
+
+The address answers only in the [networks from which staff get in](security.md#how-long-and-where). If you have entered some, a
+calendar service that fetches it from its own servers gets nothing. A program on a computer or phone in one of these networks does.
 
 ### Notes
 

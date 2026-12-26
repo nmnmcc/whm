@@ -22,6 +22,18 @@ export class ShowSection extends UiHttpApi.QueryService<ShowSection>()("customer
   ...from,
   endpoint: "section",
 }) {}
+/** What the account waits for of a product, or what is kept for it. */
+export class ShowWait extends UiHttpApi.QueryService<ShowWait>()("customer/ShowWait", {
+  ...queries,
+  group: "orders",
+  endpoint: "stockWait",
+}) {}
+/** What is kept of a product for whoever has waited for it. */
+export class ShowKept extends UiHttpApi.QueryService<ShowKept>()("customer/ShowKept", {
+  ...queries,
+  group: "store",
+  endpoint: "keptStock",
+}) {}
 export class ShowProduct extends UiHttpApi.QueryService<ShowProduct>()("customer/ShowProduct", {
   ...from,
   endpoint: "product",
@@ -83,6 +95,12 @@ export class SuggestDomains extends UiHttpApi.QueryService<SuggestDomains>()("cu
   ...outside,
   group: "store",
   endpoint: "suggestDomains",
+}) {}
+/** Where a domain leads now, which is not in the database of wsctl. */
+export class FindDirections extends UiHttpApi.QueryService<FindDirections>()("customer/FindDirections", {
+  ...outside,
+  group: "store",
+  endpoint: "directions",
 }) {}
 export class LookUpDomain extends UiHttpApi.QueryService<LookUpDomain>()("customer/LookUpDomain", {
   ...outside,

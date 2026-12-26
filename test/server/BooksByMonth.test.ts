@@ -104,8 +104,9 @@ layer(World.layer, { buildPerTest: true })("The books by month", (test) => {
           amount: Amount.Positive.make(500),
           fee: Amount.zero,
           note: "",
-          invoices: [late.id],
+          invoices: World.sharing([late.id]),
           asCredit: false,
+          notify: false,
         }),
       ).pipe(Desk.asAdmin(ada));
       assert.deepStrictEqual(yield* listed(), ["late", "pi_1", number]);

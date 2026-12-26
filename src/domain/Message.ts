@@ -38,6 +38,7 @@ import {
   PayMethodId,
   PayableId,
   PriceChangeId,
+  ProductId,
   ProjectId,
   ProjectMessageId,
   ProjectTaskId,
@@ -46,6 +47,7 @@ import {
   SavedViewId,
   ServerId,
   ServiceId,
+  StockWaitId,
   TaxIdCheckId,
   TemplateId,
   TicketFeeId,
@@ -208,6 +210,9 @@ export const Message = Schema.TaggedUnion({
   /** A payment went back, or became credit, with the credit note if there had to be one. */
   PaymentRefunded: Returned.fields,
   PaymentCredited: Returned.fields,
+  /** Staff have entered money that has arrived, or that was paid to the customer. */
+  PaymentRecorded: { transactionId: TransactionId },
+  PayoutRecorded: { transactionId: TransactionId },
   /** Staff gave credit, or took some of it if the amount is negative. */
   CreditChanged: { customerId: CustomerId, amount: Money, reason: Schema.String },
   CreditNoteIssued: { correctionId: CorrectionId },
@@ -229,6 +234,8 @@ export const Message = Schema.TaggedUnion({
   CancellationReceived: { requestId: CancelRequestId },
   /** Staff have decided on the end, and nobody has asked for it. */
   ServiceEnding: { requestId: CancelRequestId },
+  /** A service ends by itself soon, such as a trial. */
+  LastDayAhead: { serviceId: ServiceId },
   ServiceEnded: { serviceId: ServiceId },
   /** Another customer has taken over what is named, and those who have it now hear of it too. */
   HoldingsGiven: { ...Holdings, named: Schema.Array(GivenService) },
@@ -265,9 +272,15 @@ export const Message = Schema.TaggedUnion({
   WorkAhead: { issueId: NetworkIssueId },
   /** What was learned from an outage or from work. */
   IssueSummary: { issueId: NetworkIssueId },
+  /** Asks whether an address belongs to whoever wants to wait for a product that is sold out, without having an account. */
+  StockWaitInvited: { productId: ProductId, validUntil: Schema.DateTimeUtc, link: Link },
+  /** What somebody has waited for is kept for them now. */
+  StockArrived: { waitId: StockWaitId },
   /** Asks whether an address belongs to whoever wants mails about the network without having an account. */
   FollowerInvited: { language: Language, validUntil: Schema.DateTimeUtc, link: Link },
   QuoteDelivered: { quoteId: QuoteId },
+  /** What a customer would order, for whoever they have chosen to decide about it. */
+  QuoteShared: { quoteId: QuoteId },
   /** It can be accepted for a few more days. */
   QuoteEnding: { quoteId: QuoteId },
   /** Says what was agreed on, and when which part of it is to be paid. */
@@ -493,6 +506,8 @@ const mails = {
   SharedPaid: ["invoice", "billing"],
   PaymentRefunded: ["invoice", "billing"],
   PaymentCredited: ["invoice", "billing"],
+  PaymentRecorded: ["invoice", "billing"],
+  PayoutRecorded: ["invoice", "billing"],
   CreditChanged: ["invoice", "billing"],
   CreditNoteIssued: ["invoice", "billing"],
   DebitNoteIssued: ["invoice", "billing"],
@@ -507,6 +522,7 @@ const mails = {
   UsageLimitReached: ["product", "services"],
   CancellationReceived: ["product", "services"],
   ServiceEnding: ["product", "services"],
+  LastDayAhead: ["product", "services"],
   ServiceEnded: ["product", "services"],
   HoldingsGiven: ["product", "services"],
   HoldingsTaken: ["product", "services"],
@@ -530,8 +546,11 @@ const mails = {
   IssueTold: ["network", "content"],
   WorkAhead: ["network", "content"],
   IssueSummary: ["network", "content"],
+  StockWaitInvited: ["product", "services"],
+  StockArrived: ["product", "services"],
   FollowerInvited: ["network", "content"],
   QuoteDelivered: ["invoice", "billing"],
+  QuoteShared: ["invoice", "billing"],
   QuoteEnding: ["invoice", "billing"],
   QuoteAccepted: ["invoice", "billing"],
   QuoteMessage: ["invoice", "billing"],

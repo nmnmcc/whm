@@ -78,4 +78,12 @@ export const document: Messages["document"] = {
   closedAt: "終了日時",
   files: (names) => `添付ファイル：${names}`,
   numbered: (kind, number) => `${kind} ${number}`,
+  ordered: {
+    title: "注文時の入力内容",
+    referrer: "紹介元",
+    notes: "ご注文時のメッセージ",
+    transferCode: "認証コード（AuthCode）",
+    given: "入力済み",
+    missing: "未入力",
+  },
 };

@@ -4,7 +4,7 @@ import { Array, Boolean, Effect, Option, Order, Predicate, Schema } from "effect
 import { noticeNeeds } from "#domain/Access";
 import { kindsOfAccount } from "#domain/Accounts";
 import { isOver, mayRead } from "#domain/ContactRights";
-import type { AdminId, ContactId, CustomerId, DispatchId, DomainId, JointPaymentId, QuoteId } from "#domain/Ids";
+import type { AdminId, ContactId, CustomerId, DispatchId, DomainId, QuoteId } from "#domain/Ids";
 import { Recipient } from "#domain/Job";
 import type { Language } from "#domain/Language";
 import { AccountMatter } from "#domain/Matter";
@@ -323,21 +323,10 @@ const ofProspect = Effect.fnUntraced(function* (id: QuoteId) {
   ] satisfies ReadonlyArray<Reader>;
 });
 
-/** Whoever makes an account at an address, of whom nothing else is known yet. */
-const ofNewcomer = (address: Email, language: Language): ReadonlyArray<Reader> => [
+/** Whoever makes an account at an address, or pays for a customer, of whom nothing else is known. */
+const ofStranger = (address: Email, language: Language): ReadonlyArray<Reader> => [
   { address, name: null, reads: { language, region: null, timeZone: null }, customerId: null, getsIn: false },
 ];
-
-/** Whoever pays with a link of a customer, as long as there is one. */
-const ofPayer = Effect.fnUntraced(function* (id: JointPaymentId, address: Email) {
-  const { read } = yield* Database;
-  const { language } = yield* asked(
-    read.query.paymentLinks.findFirst({ where: { jointPaymentId: id }, columns: { language: true } }),
-  );
-  return [
-    { address, name: null, reads: { language, region: null, timeZone: null }, customerId: null, getsIn: false },
-  ] satisfies ReadonlyArray<Reader>;
-});
 
 /** Whoever follows the network without an account, and an address that is asked whether somebody there wants to. */
 const ofFollower = Effect.fnUntraced(function* (address: Email, message: Message) {
@@ -491,10 +480,10 @@ export const readersOf = Effect.fn("Mail.readersOf")(function* (
         ofPerson(person),
         Array.map((reader) => ({ ...reader, address })),
       ),
-    Newcomer: ({ email, language }) => Effect.succeed(ofNewcomer(email, language)),
+    Newcomer: ({ email, language }) => Effect.succeed(ofStranger(email, language)),
     Contact: ({ id }) => ofContact(id),
     Addresses: ({ customerId, to }) => ofAddresses(to, customerId, subject),
-    Payer: ({ linkId, to }) => ofPayer(linkId, to),
+    Payer: ({ language, to }) => Effect.succeed(ofStranger(to, language)),
     Prospect: ({ quoteId }) => ofProspect(quoteId),
     Follower: ({ email }) => ofFollower(email, message),
     Subscribers: ({ dispatchId }) => ofSubscribers(dispatchId),

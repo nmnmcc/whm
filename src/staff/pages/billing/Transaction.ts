@@ -120,7 +120,7 @@ export const Transaction = Html.component({
                         fee: fields.cell("fee"),
                         note: fields.cell("note"),
                       },
-                      currency,
+                      { currency, direction: kind === "payout" ? "out" : "in" },
                     ),
                 fields.finish(common.save, back),
               );

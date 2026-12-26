@@ -1,8 +1,8 @@
 /** How customers pay, and how money goes back to them. */
-import { Schema, String, Struct } from "effect";
+import { Array, Schema, String, Struct } from "effect";
 
 import { Address } from "./Address.ts";
-import { Amount, Positive, Price } from "./Amount.ts";
+import { Amount, max, min, Positive, Price, subtract, sumAll, zero } from "./Amount.ts";
 import { CalendarDate } from "./CalendarDate.ts";
 import { ActivityId, CorrectionId, CustomerGroupId, CustomerId, InvoiceId, PayMethodId, TransactionId } from "./Ids.ts";
 import { GatewayName, Words } from "./Modules.ts";
@@ -457,13 +457,39 @@ const received = { ...noted, amount: Positive };
 export const ReceivedPayment = Schema.Struct(received);
 export type ReceivedPayment = typeof ReceivedPayment.Type;
 
+/** What an invoice gets of some money. */
+export const MoneyShare = Schema.Struct({
+  id: InvoiceId,
+  /** Without an amount, it gets what is left to pay of it, as far as the money goes that is named for no other one. */
+  amount: Schema.NullOr(Positive),
+});
+export type MoneyShare = typeof MoneyShare.Type;
+
+/**
+ * What is left of some money, and how much of it each invoice gets. Where no amount is named, one gets what it needs
+ * after the other. Less than nothing is left if more is named than there is.
+ */
+export const sharedOut = (
+  money: Amount,
+  shares: ReadonlyArray<{ readonly amount: Amount | null; readonly balance: Amount }>,
+): readonly [Amount, ReadonlyArray<Amount>] => {
+  const named = sumAll(Array.map(shares, ({ amount }) => amount ?? zero));
+  return Array.mapAccum(shares, subtract(money, named), (left, { amount, balance }) => {
+    if (amount !== null) return [left, amount];
+    const part = max(min(left, balance), zero);
+    return [subtract(left, part), part];
+  });
+};
+
 /** Money that has arrived from a customer. */
 export const MoneyIn = Schema.Struct({
   ...received,
-  /** The unpaid invoices that it pays, one after the other until it is used up. */
-  invoices: Schema.Array(InvoiceId).check(Schema.isUnique()),
+  /** The unpaid invoices that it pays. */
+  invoices: Schema.Array(MoneyShare),
   /** Whether what is left becomes credit of the customer. Otherwise it is only noted. */
   asCredit: Schema.Boolean,
+  /** Whether the customer gets a mail that says what has arrived and what it has paid. */
+  notify: Schema.Boolean,
 });
 export type MoneyIn = typeof MoneyIn.Type;
 
@@ -472,6 +498,8 @@ export const MoneyOut = Schema.Struct({
   ...received,
   /** Whether it is taken from the credit of the customer. Otherwise it is only noted. */
   fromCredit: Schema.Boolean,
+  /** Whether the customer gets a mail about it. */
+  notify: Schema.Boolean,
 });
 export type MoneyOut = typeof MoneyOut.Type;
 

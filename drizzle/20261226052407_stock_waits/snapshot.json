@@ -1,0 +1,477 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "5dabce03-9ee5-4a6f-ac60-33619eab81bb",
+  "prevIds": [
+    "164ce3bc-8139-4d64-aed5-a0f5c736b828",
+    "ef747331-48fc-4814-a348-065d1e4bde69"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "stock_waits"
+      ],
+      "writes": [
+        "s|tbl|public.stock_waits",
+        "n|tbl|public.stock_waits",
+        "e|tbl|public.stock_waits",
+        "n|rel|public.stock_waits",
+        "n|type|public.stock_waits",
+        "n|rel|public.stock_waits_pkey",
+        "n|rel|public.stock_waits_product_id_customer_id_unique",
+        "n|rel|public.stock_waits_product_id_email_unique"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "products",
+        "arrives_on"
+      ],
+      "writes": [
+        "s|col|public.products.arrives_on",
+        "n|col|public.products.arrives_on",
+        "e|col|public.products.arrives_on"
+      ],
+      "reads": [
+        "n|tbl|public.products",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "stock_waits",
+        "stock_waits_customer_id_index"
+      ],
+      "writes": [
+        "s|idx|public.stock_waits_customer_id_index",
+        "n|idx|public.stock_waits_customer_id_index",
+        "e|idx|public.stock_waits_customer_id_index",
+        "n|rel|public.stock_waits_customer_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.stock_waits",
+        "n|sch|public",
+        "n|col|public.stock_waits.customer_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "stock_waits",
+        "stock_waits_kept_until_index"
+      ],
+      "writes": [
+        "s|idx|public.stock_waits_kept_until_index",
+        "n|idx|public.stock_waits_kept_until_index",
+        "e|idx|public.stock_waits_kept_until_index",
+        "n|rel|public.stock_waits_kept_until_index"
+      ],
+      "reads": [
+        "n|tbl|public.stock_waits",
+        "n|sch|public",
+        "n|col|public.stock_waits.kept_until"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "stock_waits"
+      ],
+      "writes": [
+        "s|fk|public.stock_waits.stock_waits_product_id_products_id_fkey",
+        "n|fk|public.stock_waits.stock_waits_product_id_products_id_fkey",
+        "e|fk|public.stock_waits.stock_waits_product_id_products_id_fkey",
+        "n|con|public.stock_waits.stock_waits_product_id_products_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.stock_waits",
+        "n|sch|public",
+        "n|tbl|public.products",
+        "n|sch|public",
+        "n|col|public.stock_waits.product_id",
+        "n|col|public.products.id",
+        "e|uniqueness|public.products.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "stock_waits"
+      ],
+      "writes": [
+        "s|fk|public.stock_waits.stock_waits_customer_id_customers_id_fkey",
+        "n|fk|public.stock_waits.stock_waits_customer_id_customers_id_fkey",
+        "e|fk|public.stock_waits.stock_waits_customer_id_customers_id_fkey",
+        "n|con|public.stock_waits.stock_waits_customer_id_customers_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.stock_waits",
+        "n|sch|public",
+        "n|tbl|public.customers",
+        "n|sch|public",
+        "n|col|public.stock_waits.customer_id",
+        "n|col|public.customers.id",
+        "e|uniqueness|public.customers.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "stock_waits",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "products",
+        "name": "arrives_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_waits",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_waits",
+        "name": "product_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_waits",
+        "name": "customer_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_waits",
+        "name": "email",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_waits",
+        "name": "language",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_waits",
+        "name": "quantity",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_waits",
+        "name": "choices",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_waits",
+        "name": "since",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_waits",
+        "name": "kept_until",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_waits",
+        "name": "stock_waits_customer_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "customer_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_waits",
+        "name": "stock_waits_kept_until_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "kept_until",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_waits",
+        "name": "stock_waits_product_id_products_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "product_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "products",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_waits",
+        "name": "stock_waits_customer_id_customers_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "customer_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "customers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_waits",
+        "name": "stock_waits_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_waits",
+        "name": "stock_waits_product_id_customer_id_unique",
+        "nameExplicit": false,
+        "columns": [
+          "product_id",
+          "customer_id"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_waits",
+        "name": "stock_waits_product_id_email_unique",
+        "nameExplicit": false,
+        "columns": [
+          "product_id",
+          "email"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_waits",
+        "name": "stock_waits_whose",
+        "value": "num_nonnulls(\"customer_id\", \"email\") = 1",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_waits",
+        "name": "stock_waits_language",
+        "value": "(\"email\" is null) = (\"language\" is null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_waits",
+        "name": "stock_waits_email_lower",
+        "value": "\"email\" = lower(\"email\")",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_waits",
+        "name": "stock_waits_quantity",
+        "value": "\"quantity\" >= 1",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

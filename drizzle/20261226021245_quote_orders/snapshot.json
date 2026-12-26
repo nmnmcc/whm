@@ -1,0 +1,146 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "ef747331-48fc-4814-a348-065d1e4bde69",
+  "prevIds": [
+    "eb7ad288-3e20-428d-b7c8-e7ccb52d0e75",
+    "d4a7644c-4b19-4a3b-aff3-3e76e5f3efb0"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "quote_orders"
+      ],
+      "writes": [
+        "s|tbl|public.quote_orders",
+        "n|tbl|public.quote_orders",
+        "e|tbl|public.quote_orders",
+        "n|rel|public.quote_orders",
+        "n|type|public.quote_orders",
+        "n|rel|public.quote_orders_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "quote_orders"
+      ],
+      "writes": [
+        "s|fk|public.quote_orders.quote_orders_quote_id_quotes_id_fkey",
+        "n|fk|public.quote_orders.quote_orders_quote_id_quotes_id_fkey",
+        "e|fk|public.quote_orders.quote_orders_quote_id_quotes_id_fkey",
+        "n|con|public.quote_orders.quote_orders_quote_id_quotes_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.quote_orders",
+        "n|sch|public",
+        "n|tbl|public.quotes",
+        "n|sch|public",
+        "n|col|public.quote_orders.quote_id",
+        "n|col|public.quotes.id",
+        "e|uniqueness|public.quotes.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "quote_orders",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_orders",
+        "name": "quote_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_orders",
+        "name": "held",
+        "type": "bytea",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_orders",
+        "name": "registers",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_orders",
+        "name": "quote_orders_quote_id_quotes_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "quote_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "quotes",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_orders",
+        "name": "quote_orders_pkey",
+        "columns": [
+          "quote_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

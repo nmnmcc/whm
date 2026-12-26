@@ -1,0 +1,48 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "49254285-9af3-46b6-aa0e-993cb3e14be0",
+  "prevIds": [
+    "7a079472-4391-4e1a-ab9d-0279486582ea",
+    "37cba6c1-93d9-4caf-9113-bf15cb75addd"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "services",
+        "ssh_key"
+      ],
+      "writes": [
+        "s|col|public.services.ssh_key",
+        "n|col|public.services.ssh_key",
+        "e|col|public.services.ssh_key"
+      ],
+      "reads": [
+        "n|tbl|public.services",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "services",
+        "name": "ssh_key",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

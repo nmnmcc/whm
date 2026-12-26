@@ -311,67 +311,308 @@
   font-weight: 700;
 }
 
-/* The days of a month. In a small window only those with something are there. */
-.calendar {
-  inline-size: calc(100% + 2rem);
+/* What each kind of the calendar looks like: events, what has to be done, what is done by itself, and renewals. */
+.calendar-entry,
+.calendar-mark,
+.calendar-event {
+  --hue: light-dark(#1d4fd8, #8ab4ff);
+
+  &[data-kind="due"] {
+    --hue: light-dark(#7a5a14, #e0bd6a);
+  }
+  &[data-kind="automatic"] {
+    --hue: var(--dim);
+  }
+  &[data-kind="renewal"] {
+    --hue: light-dark(#1c6b45, #7fd0a5);
+  }
+}
+.calendar-mark {
+  inline-size: 0.75rem;
+  block-size: 0.75rem;
+  background: var(--hue);
+}
+.calendar-entry {
+  max-inline-size: none;
+  padding: 0.125rem 0.375rem;
+  background: color-mix(in srgb, var(--hue) 6%, transparent);
+  color: var(--hue);
+  font: 400 var(--size-12) var(--face);
+  text-decoration: none;
+
+  &.late {
+    --hue: var(--bad);
+  }
+  &:hover {
+    background: color-mix(in srgb, var(--hue) 14%, transparent);
+  }
+}
+
+.calendar-steps {
+  gap: 0.5rem;
+  margin-inline-end: 0.5rem;
+}
+/* A month needs more room beside what the chosen day has than most pages do. */
+@media (width >= 1200px) {
+  .beside:has(> * > .calendar) {
+    grid-template-columns: minmax(0, 1fr) 17.25rem;
+  }
+}
+.calendar > table {
+  inline-size: 100%;
   border-collapse: collapse;
   table-layout: fixed;
-
+}
+/* The days of a month. */
+.calendar-month {
   & th {
-    padding: 0.5rem;
+    padding: 0 0 0.5rem;
     font-weight: 700;
     text-align: start;
   }
   & td {
+    position: relative;
     block-size: 7rem;
     padding: 0.5rem;
     border: 1px solid var(--line);
-    font: 400 var(--size-14) var(--face);
-    overflow-wrap: anywhere;
     vertical-align: top;
   }
-  & td:first-child {
+  & tr > :first-child {
     border-inline-start: 0;
   }
-  & td:last-child {
+  & tr > :last-child {
     border-inline-end: 0;
   }
-  & :is(th, td):first-child {
-    padding-inline-start: 1rem;
+  & tbody tr:last-child > * {
+    border-block-end: 0;
   }
-  & td[data-beyond] {
-    color: var(--dim);
+  & [data-chosen] {
+    box-shadow: inset 0 0 0 2px var(--ink);
   }
-  & td[aria-current] .calendar-day {
-    background: var(--red);
-    color: #fff;
-    font-weight: 700;
+  & .calendar-entry {
+    position: relative;
+    margin-block-start: 0.25rem;
   }
 }
+.calendar-marks {
+  display: none;
+}
+.calendar-beyond {
+  background: var(--next);
+}
+/* The number of a day. A press anywhere beside its entries chooses the day. */
 .calendar-day {
   display: inline-block;
   min-inline-size: 1.5rem;
-  margin-block-end: 0.25rem;
   padding-inline: 0.25rem;
+  color: inherit;
+  font-weight: 700;
   text-align: center;
+  text-decoration: none;
+
+  &[aria-current],
+  [aria-current] > a > & {
+    background: var(--red);
+    color: #fff;
+  }
+  .calendar-month &::after {
+    position: absolute;
+    inset: 0;
+    content: "";
+  }
 }
-.calendar-list {
+.calendar-more {
+  display: block;
+  position: relative;
+  margin-block-start: 0.25rem;
+  padding-inline: 0.375rem;
+  font: 400 var(--size-12) var(--face);
+}
+
+/* What a day has, with the time before it. */
+.agenda > li {
   display: grid;
-  gap: 0.25rem;
+  grid-template-columns: 4rem minmax(0, 1fr);
+  gap: 0.5rem;
+  padding-block: 0.625rem;
+  border-block-end: 1px solid var(--line);
+  overflow-wrap: anywhere;
+
+  &:last-child {
+    border-block-end: 0;
+  }
+  & a {
+    color: inherit;
+    text-decoration: none;
+
+    &.late {
+      color: var(--bad);
+    }
+    &:hover {
+      text-decoration: underline;
+    }
+  }
 }
+.agenda-at {
+  color: var(--dim);
+  font: 400 var(--size-14) var(--face);
+  line-height: 1.5rem;
+}
+
+/* The hours of a week. */
+.calendar-week {
+  & th,
+  & td {
+    padding: 0.25rem;
+    border-block-end: 1px solid var(--line);
+    font-weight: 400;
+    text-align: start;
+    vertical-align: top;
+  }
+  & td {
+    border-inline-start: 1px solid var(--line);
+  }
+  & thead :is(th, td) {
+    padding-block-end: 0.75rem;
+    border: 0;
+
+    & a {
+      color: inherit;
+      text-decoration: none;
+    }
+    &[aria-current] {
+      font-weight: 700;
+    }
+  }
+  & thead .calendar-day {
+    font-weight: inherit;
+  }
+  & tr > :first-child {
+    inline-size: 4rem;
+    padding-inline-start: 0;
+    border-inline-start: 0;
+  }
+  & tbody th {
+    color: var(--dim);
+    font: 400 var(--size-12) var(--face);
+  }
+  & .calendar-entry + .calendar-entry {
+    margin-block-start: 0.25rem;
+  }
+  & [data-over] {
+    background: var(--next);
+  }
+}
+.calendar-hours {
+  --hour: 3.25rem;
+
+  & > th,
+  & > td {
+    position: relative;
+    block-size: calc(var(--hours) * var(--hour));
+    padding: 0;
+    background: repeating-linear-gradient(
+      to bottom,
+      transparent 0 calc(var(--hour) - 1px),
+      var(--line) calc(var(--hour) - 1px) var(--hour)
+    );
+  }
+  & > th > span {
+    display: block;
+    block-size: var(--hour);
+    padding-block-start: 0.25rem;
+  }
+}
+.calendar-event,
+.calendar-over,
+.calendar-now {
+  position: absolute;
+  inset-block-start: var(--from);
+}
+.calendar-event {
+  inset-inline-start: calc(100% * var(--lane) / var(--lanes));
+  inline-size: calc(100% / var(--lanes) - 2px);
+  block-size: calc(var(--part) - 2px);
+  border-inline-start: 4px solid var(--hue);
+  background: var(--surface);
+
+  & > .calendar-entry {
+    block-size: 100%;
+    font-weight: 700;
+
+    & > span {
+      font-weight: 400;
+    }
+  }
+  & > [draggable] {
+    cursor: grab;
+  }
+}
+/* Where an event that is dragged would begin, and how late it is. */
+.calendar-over {
+  inset-inline: 0;
+  border-block-start: 2px solid var(--ink);
+  font: 700 var(--size-12) var(--face);
+  pointer-events: none;
+}
+.calendar-now {
+  inset-inline: 0;
+  border-block-start: 2px solid var(--red);
+  pointer-events: none;
+
+  &::before {
+    position: absolute;
+    inset-block-start: -0.375rem;
+    inset-inline-start: -0.3125rem;
+    inline-size: 0.625rem;
+    block-size: 0.625rem;
+    border-radius: 50%;
+    background: var(--red);
+    content: "";
+  }
+}
+.calendar-days {
+  display: none;
+}
+@media (width < 840px) {
+  .calendar:has(.calendar-week) {
+    display: none;
+  }
+  .calendar-days {
+    display: grid;
+    gap: 1rem;
+  }
+}
+/* A day has no room for words there. A mark for each of its first entries is enough, as the chosen day tells the rest. */
 @media (width < 600px) {
-  .calendar {
-    & thead,
-    & td[data-empty] {
+  .calendar-steps {
+    margin: 0;
+
+    & > :nth-child(2) {
       display: none;
     }
-    & :is(tbody, tr, td) {
-      display: block;
-      block-size: auto;
-    }
+  }
+  .calendar-month {
     & td {
-      padding-inline: 0;
-      border-inline: 0;
+      block-size: 2.625rem;
+      padding: 0.25rem;
+    }
+    & .calendar-day {
+      display: block;
+      inline-size: max-content;
+      font: 700 var(--size-14) var(--face);
+    }
+    & :is(.calendar-entry, .calendar-more) {
+      display: none;
+    }
+    & .calendar-marks {
+      display: flex;
+      gap: 0.25rem;
+      padding: 0.25rem 0.125rem;
+    }
+    & .calendar-mark {
+      inline-size: 0.375rem;
+      block-size: 0.375rem;
     }
   }
 }
@@ -1362,11 +1603,11 @@
   & .figures {
     grid-column: 1 / -1;
   }
-  /* An amount is short, and the names beside it are not. */
-  & .cell-field {
-    max-inline-size: 9rem;
-    margin-inline-start: auto;
-  }
+}
+/* What an invoice gets of some money. An amount is short, and the names beside it are not. */
+.cell-share {
+  max-inline-size: 9rem;
+  margin-inline-start: auto;
 }
 
 /* Pictures beside each other. What each is and what can be done with it stand below it, at the same height in a row. */

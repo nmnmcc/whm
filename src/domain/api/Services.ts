@@ -29,6 +29,7 @@ import { HostName } from "../Text.ts";
 import { AddonOffer, ChangeQuote, PlanOffer, ServiceChange } from "../Upgrades.ts";
 import {
   AreaOfCustomer,
+  Confirmed,
   CustomerAccess,
   NeedsOfCustomer,
   VisitorAccess,
@@ -185,6 +186,14 @@ export class ServicesApi extends HttpApiGroup.make("services")
       payload: Restoring,
       error: limited,
     }).annotate(NeedsOfCustomer, "services.access"),
+    /** The password that the service has at its panel, as wsctl keeps it. The log says that it was looked at. */
+    HttpApiEndpoint.post("showPassword", "/services/:id/shown-password", {
+      params,
+      success: ShownPassword,
+      error,
+    })
+      .annotate(NeedsOfCustomer, "services.access")
+      .middleware(Confirmed),
     /** Chooses the password of the service at its panel. */
     HttpApiEndpoint.put("setPassword", "/services/:id/password", {
       params,

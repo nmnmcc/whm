@@ -108,6 +108,8 @@ export const ServicesLive = HttpApiBuilder.group(Api, "services", (handlers) =>
       wished((customerId) => SiteBackups.restore({ customerId, id }, backup, payload)),
     signIn: ({ params: { id }, query }) =>
       wished((customerId) => Provisioning.login({ customerId, id }, query.to ?? null)),
+    showPassword: ({ params: { id } }) =>
+      Effect.map(changeOwn(Provisioning.password(id)), (password) => ({ password })),
     setPassword: ({ params: { id }, payload }) =>
       wished((customerId) =>
         Effect.asVoid(Provisioning.setPassword({ customerId, id }, { ...payload, isMailed: false })),

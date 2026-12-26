@@ -12,7 +12,8 @@ import { and, inArray, sql } from "drizzle-orm";
 import { Array, Effect, HashMap, HashSet, Option, Order, pipe, Predicate, Record, Stream, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
-import type { Cart } from "#domain/Cart";
+import * as CalendarDate from "#domain/CalendarDate";
+import type { Cart, CartDomain } from "#domain/Cart";
 import type { PremiumCosts } from "#domain/Costs";
 import * as Cycle from "#domain/Cycle";
 import { charged, type Fees, type Taxable } from "#domain/Discount";
@@ -44,6 +45,7 @@ import {
 } from "#domain/Store";
 import * as Tax from "#domain/Tax";
 import type { Taxed } from "#domain/TaxRules";
+import { givenUnder, needsName } from "#domain/TemporaryAddress";
 import {
   type CurrencyCode,
   type Extension,
@@ -64,10 +66,12 @@ import * as tables from "./database/schema/index.ts";
 import * as Limits from "./Limits.ts";
 import type { Finding } from "./modules/Authority.ts";
 import { asked, first, inquiry, known, ofAccount, Office } from "./Operation.ts";
+import * as PanelChoices from "./PanelChoices.ts";
 import * as Premiums from "./Premiums.ts";
 import * as Pricing from "./Pricing.ts";
 import * as Registration from "./Registration.ts";
 import * as Renewals from "./Renewals.ts";
+import * as StockWaits from "./StockWaits.ts";
 import * as Taxes from "./Taxes.ts";
 import * as TaxIdStates from "./TaxIdStates.ts";
 import * as Traits from "./Traits.ts";
@@ -474,9 +478,22 @@ const standing = Effect.fn("Store.standing")(function* (slug: Slug) {
   );
 });
 
+/** When something would end that somebody orders today, as far as it begins without anybody looking at it. */
+const termOf = Effect.fnUntraced(function* ({ setup, termDays }: Pricing.Product, isNewcomer: boolean) {
+  const { settings, today } = yield* Office;
+  const { acceptPaidOrders, checkNewCustomers, remindLastDay } = settings;
+  const isLeftToStaff =
+    setup === "never" || (setup === "accept" && !acceptPaidOrders) || (isNewcomer && checkNewCustomers);
+  if (Predicate.isNull(termDays) || isLeftToStaff) return null;
+  const endsOn = CalendarDate.addDays(today, termDays);
+  const remindedOn = Predicate.isNull(remindLastDay) ? null : CalendarDate.addDays(endsOn, -remindLastDay);
+  return { endsOn, remindedOn: remindedOn !== null && CalendarDate.isAfter(remindedOn, today) ? remindedOn : null };
+});
+
 /** A product by its address, also one that is not listed, with everything that can be chosen for it. */
 export const product = Effect.fn("Store.product")(function* (slug: Slug, visitor: Visitor) {
   const { buyer, currency } = yield* shopperOf(visitor);
+  const { today } = yield* Office;
   const textOf = textsFor(buyer);
   const { id } = yield* asked(standing(slug));
   const found = yield* known(Pricing.findProduct(id, buyer.currency));
@@ -486,7 +503,8 @@ export const product = Effect.fn("Store.product")(function* (slug: Slug, visitor
   const extensions = yield* extensionsFor(buyer);
   const sells = (kind: "register" | "transfer") =>
     Array.some(extensions, ({ prices }) => Array.some(prices, (price) => price[kind] !== null));
-  const naming = found.requireDomain ? (found.kind === "server" ? "hostname" : "domain") : null;
+  const temporaryUnder = givenUnder(found);
+  const naming = needsName(found) ? (found.kind === "server" ? "hostname" : "domain") : null;
   return {
     ...entry,
     currency,
@@ -499,12 +517,23 @@ export const product = Effect.fn("Store.product")(function* (slug: Slug, visitor
     group: { slug: group.slug, name: textOf(group.name) },
     searchTexts: searchTextsFor(buyer, found.searchTexts),
     naming,
+    arrival: !entry.isSoldOut
+      ? null
+      : {
+          on: found.arrivesOn === null || CalendarDate.isBefore(found.arrivesOn, today) ? null : found.arrivesOn,
+          waiting: (yield* StockWaits.countsFor(id)).waiting,
+        },
     sources: {
-      domain: [...Array.filter(["register", "transfer"] as const, sells), "own" as const],
-      // The host name of a server is under a domain that is there already.
-      hostname: ["own" as const],
+      domain: [
+        ...(found.requireDomain ? [...Array.filter(["register", "transfer"] as const, sells), "own" as const] : []),
+        ...(temporaryUnder === null ? [] : ["temporary" as const]),
+      ],
+      hostname: [],
       none: [],
     }[naming ?? "none"],
+    takesKey: yield* PanelChoices.takesKey(found),
+    temporaryUnder,
+    term: yield* termOf(found, Predicate.isNull(buyer.id)),
     options: pipe(
       optionsOf(found),
       Array.map((option) => optionOf(option, entry.offers, found, buyer)),
@@ -768,7 +797,11 @@ export const suggestDomains = Effect.fn("Store.suggestDomains")(function* (
  * that somebody else has, or for another price than was shown. Nobody knows
  * what the transfer of a premium name costs, so staff agree on that.
  */
-export const confirm = Effect.fn("Store.confirm")(function* ({ domains }: Pick<Cart, "domains">) {
+export const confirm = Effect.fn("Store.confirm")(function* ({
+  domains,
+}: {
+  readonly domains: ReadonlyArray<Pick<CartDomain, "kind" | "name">>;
+}) {
   if (domains.length === 0) return;
   yield* countSearch;
   const sellsPremium = yield* inquiry(

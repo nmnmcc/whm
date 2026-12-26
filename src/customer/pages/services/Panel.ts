@@ -17,7 +17,7 @@ import { OwnServiceView } from "#domain/Services";
 import { commands } from "../../Client.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { Access } from "./Access.ts";
+import { Access, ShowPassword } from "./Access.ts";
 import { Tabs, titleOf } from "./Frame.ts";
 import { OpenPanel } from "./OpenPanel.ts";
 import { rightsOf } from "./Rights.ts";
@@ -100,7 +100,7 @@ export const Panel = Html.component({
               Part(
                 h,
                 { title: own.access },
-                Access(h, words, texts, service),
+                Access(h, words, texts, service, rights.seesPassword),
                 rights.password === "reader" &&
                   PasswordForm(h, {
                     props: { success: own.passwordDone, subject: id, initial: { password: Redacted.make("") } },
@@ -130,4 +130,4 @@ export const Panel = Html.component({
       });
     },
   })
-  .pipe(Component.provide([SetPanelPassword.layer, NewPanelPassword.layer]));
+  .pipe(Component.provide([SetPanelPassword.layer, NewPanelPassword.layer, ShowPassword.layer]));

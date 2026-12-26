@@ -209,6 +209,7 @@ export const Queue = Html.component({
               List(h, words, {
                 label: titles.Queue,
                 rows: entries,
+                assign: "assign",
                 name: nameOf,
                 href: (entry) =>
                   hasBeside

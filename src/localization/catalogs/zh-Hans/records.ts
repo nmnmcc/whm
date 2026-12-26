@@ -374,6 +374,10 @@ export const activity: Messages["activity"] = (format) => ({
   CommissionReversed: ({ amount }) => `撤销佣金 ${format.money(amount)}`,
   CommissionSettled: ({ amount, reference }) => `登记佣金 ${format.money(amount)} 的支付（${reference}）`,
   QuoteDelivered: ({ quote }) => `发送报价单 ${quote}`,
+  QuoteMade: ({ quote, recipient, until }) =>
+    recipient === null
+      ? `为账户所有者生成了报价单 ${quote}，有效期至 ${format.day(until)}`
+      : `已将报价单 ${quote} 发送至 ${recipient}，有效期至 ${format.day(until)}`,
   QuoteMessaged: ({ quote }) => `就报价单 ${quote} 留言`,
   QuoteChangeRequested: ({ quote }) => `申请修改报价单 ${quote}`,
   QuoteRenewalRequested: ({ quote }) => `重新申请报价单 ${quote}`,
@@ -516,10 +520,14 @@ export const activity: Messages["activity"] = (format) => ({
   ApiKeyReplaced: ({ name, until }) => `更换 API 密钥 ${name}，旧密钥有效期至 ${format.day(until)}`,
   SecretReplaced: ({ name, secret }) => `更换 ${name} 的“${secret}”`,
   SigningKeyReplaced: () => "更换应用签名密钥",
+  CalendarShared: () => "创建日历的 iCal 地址",
+  CalendarUnshared: () => "撤销日历的 iCal 地址",
   ColleagueLeft: ({ name }) => `禁用管理员 ${name}`,
   ColleagueLeaving: ({ at, name }) => `计划于 ${format.instant(at)}禁用管理员 ${name}`,
   ColleagueStays: ({ name }) => `取消禁用管理员 ${name}的计划`,
   ColleagueReturned: ({ name }) => `启用管理员 ${name}`,
+  AccessRequested: () => "申请更多权限",
+  AccessDeclined: ({ name }) => `拒绝管理员 ${name}的权限申请`,
   LookedAsRole: ({ name }) => `以角色 ${name}查看后台`,
   PhonePinCompared: ({ isRight }) => (isRight ? "电话 PIN 码正确" : "电话 PIN 码错误"),
   PhoneCodeSent: () => "已发送通话验证码",
@@ -550,6 +558,11 @@ export const activity: Messages["activity"] = (format) => ({
   NameWatched: ({ domain }) => `开启域名 ${format.host(domain)} 的可注册通知`,
   NameUnwatched: ({ domain }) => `关闭域名 ${format.host(domain)} 的可注册通知`,
   WatchedNameFree: ({ domain }) => `关注的域名 ${format.host(domain)} 可注册`,
+  StockAwaited: ({ name, quantity }) => `登记到货通知：${format.number(quantity)} × ${name}`,
+  StockForgone: ({ name }) => `取消到货登记：${name}`,
+  StockKept: ({ name, quantity, until }) =>
+    `为登记者保留至 ${format.instant(until)}：${format.number(quantity)} × ${name}`,
+  StockReleased: ({ name, quantity }) => `为登记者的保留已到期：${format.number(quantity)} × ${name}`,
   IssueFollowed: ({ name }) => `订阅网络事件“${name}”`,
   IssueUnfollowed: ({ name }) => `退订网络事件“${name}”`,
   FollowerAdded: () => "访客已订阅网络状态",

@@ -9,7 +9,7 @@ import { Close, Front } from "#components/Front";
 import { Opening } from "#components/Opening";
 import { type Wording, Words } from "#components/Words";
 import { ProductId } from "#domain/Ids";
-import { Stock } from "#domain/Products";
+import { type ProductView, Supply } from "#domain/Products";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { commands } from "../../Client.ts";
@@ -22,10 +22,8 @@ class SetProductStock extends UiHttpApi.CommandService<SetProductStock>()("staff
   endpoint: "setProductStock",
 }) {}
 
-const Left = Schema.NullOr(Stock);
-
 const StockForm = Form.about("StockForm", ProductId, {
-  input: Schema.Struct({ stock: Left }),
+  input: Supply,
   command: SetProductStock,
   args: (payload, id) => ({ params: { id }, payload }),
 });
@@ -36,12 +34,13 @@ export const StockLine = <M>(
   { format }: Wording,
   { catalog: { products: own } }: StaffTexts,
   params: { readonly id: ProductId },
-  stock: typeof Left.Type,
+  { stock, waits: { kept, waiting } }: Pick<ProductView, "stock" | "waits">,
 ) =>
   h.div.class("field").children(
     h.div.class("field-label").children(own.left),
     h.div.class("row").children(
       h.span(stock === null ? own.unlimited : format.number(stock)),
+      waiting + kept > 0 && h.span.class("faint").children(own.awaited(format.number(waiting), format.number(kept))),
       Opening(h, {
         key: "stock",
         props: {
@@ -60,7 +59,7 @@ export const SettingStock = Html.component({
   name: "SettingStock",
   props: Schema.Struct({
     id: ProductId,
-    stock: Left,
+    supply: Schema.toType(Supply),
     isOpen: Schema.Boolean,
     /** Where the page is without this form. */
     back: Schema.String,
@@ -74,7 +73,7 @@ export const SettingStock = Html.component({
     update: { Saved: ($) => $.run(Close.make({ name: "do" }).pipe(Command.asNoop)) },
     view: (h) => {
       const { texts, words } = h.reads;
-      const { back, id, isOpen, stock } = h.props;
+      const { back, id, isOpen, supply } = h.props;
       const { products: own } = texts.catalog;
       return Front(h, {
         props: { title: isOpen ? own.stock : null, name: "do" },
@@ -82,7 +81,7 @@ export const SettingStock = Html.component({
           form: !isOpen
             ? null
             : StockForm(h, {
-                props: { subject: id, initial: { stock } },
+                props: { subject: id, initial: supply },
                 onEmit: { Sent: () => Message.Saved() },
                 view: (form) => {
                   const fields = Fields.of(h, words, form);
@@ -91,6 +90,10 @@ export const SettingStock = Html.component({
                       label: own.left,
                       hint: own.stockHint,
                       none: own.unlimited,
+                    }),
+                    fields.optionalDay(fields.cell("arrivesOn"), {
+                      label: own.arrivesOn,
+                      hint: own.arrivesHint,
                     }),
                     fields.finish(words.messages.common.save, back),
                   );

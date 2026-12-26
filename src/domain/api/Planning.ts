@@ -2,7 +2,14 @@
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
-import { CalendarEventInput, CalendarEventView, CalendarWindow, DayEntries } from "../Calendar.ts";
+import {
+  CalendarEventInput,
+  CalendarEventView,
+  CalendarWindow,
+  DayEntries,
+  EventTime,
+  PlacedEvent,
+} from "../Calendar.ts";
 import { Forbidden, NotFound, Refused } from "../Errors.ts";
 import {
   ActivityId,
@@ -44,6 +51,7 @@ import {
   QueueRefusals,
 } from "../Workbench.ts";
 import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
+import { Calendar } from "./Files.ts";
 
 const error = [Refused, NotFound];
 const todo = { id: TodoId };
@@ -88,9 +96,10 @@ export class PlanningApi extends HttpApiGroup.make("planning")
     /** Deletes a to-do. */
     HttpApiEndpoint.delete("removeTodo", "/todos/:id", { params: todo, error }).annotate(NeedsOfStaff, "any"),
     /**
-     * What each day has, from one day to another: events, to-dos, and the
-     * services, add-ons and domains whose next period begins. Days that have
-     * nothing are left out.
+     * What each day has, from one day to another: events and planned work,
+     * what the staff have to do by then, what the daily work does, and the
+     * services and domains that are renewed or expire. Days that have nothing
+     * are left out.
      */
     HttpApiEndpoint.get("calendar", "/calendar", {
       query: CalendarWindow,
@@ -99,16 +108,23 @@ export class PlanningApi extends HttpApiGroup.make("planning")
     }),
     /** An event of the calendar. */
     HttpApiEndpoint.get("event", "/calendar-events/:id", { params: event, success: CalendarEventView, error }),
-    /** Adds an event to the calendar. */
+    /** Adds an event to the calendar, or publishes it as planned work instead. */
     HttpApiEndpoint.post("addEvent", "/calendar-events", {
       payload: CalendarEventInput,
-      success: CalendarEventId,
+      success: PlacedEvent,
       error,
     }).annotate(NeedsOfStaff, "any"),
-    /** Changes an event of the calendar. */
+    /** Changes an event of the calendar, or publishes it as planned work, which takes its place. */
     HttpApiEndpoint.put("editEvent", "/calendar-events/:id", {
       params: event,
       payload: CalendarEventInput,
+      success: PlacedEvent,
+      error,
+    }).annotate(NeedsOfStaff, "any"),
+    /** Moves an event to another time. One that comes again is moved with all of its repetitions. */
+    HttpApiEndpoint.put("moveEvent", "/calendar-events/:id/time", {
+      params: event,
+      payload: EventTime,
       error,
     }).annotate(NeedsOfStaff, "any"),
     /** Deletes an event of the calendar. */
@@ -242,3 +258,13 @@ export class PlanningApi extends HttpApiGroup.make("planning")
   .middleware(StaffAccess)
   .middleware(StaffIdentity)
   .prefix("/staff") {}
+
+/** The calendar of an administrator for calendar programs, which are signed in nowhere. */
+export class CalendarProgramsApi extends HttpApiGroup.make("calendarPrograms").add(
+  /** The calendar as iCalendar, with the last month and the next year. */
+  HttpApiEndpoint.get("calendar", "/calendars/staff/:token", {
+    params: { token: Schema.Redacted(Schema.String) },
+    success: Calendar,
+    error,
+  }),
+) {}

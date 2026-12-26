@@ -127,6 +127,9 @@ cloud-init, from their next start. Virtualizor changes neither the plan nor the 
 Hetzner Cloud choose a new password themselves: staff and customers ask for one instead of typing it, wsctl keeps it as
 the password of the service, and the customer who asked sees it once.
 
+Hetzner Cloud, containers of Proxmox VE and its virtual machines with cloud-init are made with the [SSH key](fields.md#servers) of
+whoever orders them. At the others customers sign in with the password.
+
 At cPanel & WHM, Enhance and HestiaCP customers [restore backups](#the-backups-of-a-website) themselves.
 
 Only cPanel & WHM puts [links back to wsctl](#links-back-to-wsctl) into its accounts.
@@ -159,7 +162,7 @@ all of that.
 
 The page of a service begins with how its customer gets in: **Control panel** signs them in, with links to parts of the
 panel beside it, such as webmail and files. Below are the user name, the server, its address and the name servers, each
-with a button that copies it, and the way to another password. If the panel does not answer, the page says so and shows
+with a button that copies it, the password behind **Show**, and the way to another one. If the panel does not answer, the page says so and shows
 the rest.
 
 **A product without a panel** is set up by staff. What they do on its page changes the status and tells the customer,
@@ -361,9 +364,10 @@ not be the user of wsctl.
 Make an API token, such as `root@pam!billing`, and enter this as its name. If the token has its own permissions, it needs
 those to make, change, start, stop and delete guests, on the storage as well.
 
-- A **Container (LXC)** is made from a **Container template**, with an address from DHCP. Its user is `root`.
+- A **Container (LXC)** is made from a **Container template**, with an address from DHCP. Its user is `root`, who also gets
+  the SSH key of the customer.
 - A **Virtual machine (QEMU)** is a full clone of a template. It keeps the disk and the network of that. With **Use
-  cloud-init** it gets a user and a password.
+  cloud-init** it gets a user, a password and, if the customer has given one, an SSH key.
 - wsctl marks each guest with the tag `wsctl-` and the ID of the service. Leave the tag there. wsctl does nothing to a
   guest that does not have it, as Proxmox gives the ID of a deleted guest to the next one.
 - To suspend means to stop the guest, hard.
@@ -469,7 +473,7 @@ as `nbg1`.
 - Hetzner takes no root password. wsctl gives the machine cloud-init user data that sets the password of the service for
   `root` as it starts for the first time, and again when it is reinstalled. So the image needs cloud-init. Hetzner keeps
   the user data with the machine, and every program on the machine can read it there, so it has only a hash of the
-  password.
+  password. The SSH key of the customer comes in the same way, and does not appear among the keys of the project.
 - A new password of root is one that Hetzner chooses. It can set it only on a machine that runs, with the QEMU guest
   agent.
 - To suspend means to turn the machine off, hard, and to reactivate to turn it on. Hetzner has nothing in between.

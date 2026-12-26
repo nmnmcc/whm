@@ -29,8 +29,10 @@ import { Jobs } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
 import { Certificates, missing } from "./modules/Certificates.ts";
+import { withoutDot } from "./modules/NameServers.ts";
 import { Account, asked, audit, inquiry, Office, operation } from "./Operation.ts";
 import { ofPayer, payerFrom } from "./Reference.ts";
+import { isOfOwnNetwork } from "./security/Reach.ts";
 import * as Taxes from "./Taxes.ts";
 
 /** How many names a job looks at. A job that fails is tried again with no more than these. */
@@ -129,17 +131,34 @@ export const recordsOf = <T extends Dns.RecordType>(name: string, type: T) =>
     ),
   );
 
+/** Those of its records of a type that say an address. */
+const addressesIn = (name: HostName, type: "A" | "AAAA") =>
+  Effect.map(
+    recordsOf(name, type),
+    Array.map(({ address }) => NetAddress.formatIp(address)),
+  );
+
 /** The addresses of a name, those of IPv4 first. Nothing if nobody could tell. */
 export const addressesOf = (name: HostName) =>
-  Effect.all([recordsOf(name, "A"), recordsOf(name, "AAAA")], { concurrency: 2 }).pipe(
-    Effect.map(([v4, v6]) => Array.map([...v4, ...v6], ({ address }) => NetAddress.formatIp(address))),
+  Effect.all([addressesIn(name, "A"), addressesIn(name, "AAAA")], { concurrency: 2 }).pipe(
+    Effect.map(Array.flatten),
     Effect.option,
   );
 
+/**
+ * What anyone may be told of some addresses. The resolver of the operator may know names of the network in which wsctl
+ * runs, and whoever does not run that network learns nothing of it.
+ */
+const forStrangers = (addresses: ReadonlyArray<string>) =>
+  Array.filter(addresses, (address) => !isOfOwnNetwork(address));
+
+/** Its addresses of IPv4 alone, as anyone may be told them. */
+export const ipv4Of = (name: HostName) => Effect.option(Effect.map(addressesIn(name, "A"), forStrangers));
+
 /** The name servers of a name. Nothing if nobody could tell. */
-const nameserversOf = (name: HostName) =>
+export const nameserversOf = (name: HostName) =>
   recordsOf(name, "NS").pipe(
-    Effect.map((records) => Array.filterMap(records, ({ host }) => Schema.decodeResult(HostName)(host))),
+    Effect.map((records) => Array.filterMap(records, ({ host }) => Schema.decodeResult(HostName)(withoutDot(host)))),
     Effect.option,
   );
 
@@ -235,7 +254,7 @@ export const ofService = Effect.fn("Hosted.ofService")(function* (serviceId: Ser
     read.query.services.findFirst({ where: { id: serviceId, customerId: customer.id }, columns: { domain: true } }),
   );
   const seen = yield* lookOfService(serviceId);
-  return seen?.domain === domain ? seen : null;
+  return seen?.domain === domain ? { ...seen, addresses: forStrangers(seen.addresses) } : null;
 });
 
 /** Looks at the domain of a running service at once, for a customer who has just changed where it leads. */
@@ -283,7 +302,8 @@ const lookOfDomain = Effect.fnUntraced(function* (id: DomainId, customer?: Custo
 /** What was seen of a domain of the account, if it was looked at. */
 export const ofDomain = Effect.fn("Hosted.ofDomain")(function* (id: DomainId) {
   const { customer } = yield* Account;
-  return yield* lookOfDomain(id, customer.id);
+  const seen = yield* lookOfDomain(id, customer.id);
+  return seen === null ? null : { ...seen, addresses: forStrangers(seen.addresses) };
 });
 
 /** What was seen of any domain, for staff. */

@@ -123,9 +123,9 @@ export const includesAll = <P extends string>(permissions: ReadonlyArray<P>, nee
 
 /**
  * What is needed to do something in an account. Nobody but its owner does
- * what needs `owner`, and for `self` no account is needed at all.
+ * what needs `owner`, nobody who gets to one website only does what needs `whole`, and for `self` no account is needed.
  */
-export type CustomerNeed = ContactPermission | "any" | "owner" | "self";
+export type CustomerNeed = ContactPermission | "any" | "owner" | "self" | "whole";
 
 /** Whether staff are in an account in the place of its customer. */
 export const isOnErrand = (session: CustomerSession | null): boolean => session !== null && session.errand !== null;
@@ -135,7 +135,8 @@ export const isOwner = (session: CustomerSession | null): boolean =>
   session !== null && session.as._tag === "Owner" && session.errand === null;
 
 /** Whether someone in an account may do what needs `needed`. Staff see it as somebody else does, but are not that person. */
-export const mayAccess = ({ as, errand, permissions }: CustomerSession, needed: CustomerNeed): boolean =>
-  needed === "self"
-    ? errand === null
-    : needed === "any" || as._tag === "Owner" || (needed !== "owner" && includes(permissions, needed));
+export const mayAccess = ({ as, errand, permissions, website }: CustomerSession, needed: CustomerNeed): boolean => {
+  if (needed === "self") return errand === null;
+  if (needed === "any" || as._tag === "Owner") return true;
+  return needed === "whole" ? website === null : needed !== "owner" && includes(permissions, needed);
+};

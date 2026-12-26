@@ -126,7 +126,6 @@ export const sales: StaffTexts["sales"] = {
   order: {
     source: "Herkunft",
     title: (number: string) => `Bestellung ${number}`,
-    notes: "Nachricht zur Bestellung",
     accept: "Bestellung annehmen",
     welcome: "Begrüßungs-E-Mail senden",
     choose: "Mit Vorgaben annehmen",
@@ -594,7 +593,6 @@ export const sales: StaffTexts["sales"] = {
     mailed: "Per E-Mail an den Domaininhaber gesendet",
     editHint: "Beim Registrar ändern sich nur die Zusatzleistungen",
     byHand: "Keiner, von Hand",
-    language: "Sprache des Namens",
     noLanguage: "Keine Angabe",
     registry: {
       title: "Registrierungsstelle",

@@ -23,6 +23,7 @@ import { fitting } from "./Problem.ts";
 import { CustomerName, InvoiceName, OrderName, ProductName, ServiceName } from "./Reference.ts";
 import { OutlookEntry } from "./Renewals.ts";
 import { some } from "./Several.ts";
+import { SshKey } from "./SshKey.ts";
 import { Suspension } from "./Suspension.ts";
 import { HostName, Line, Notes, OptionalLine } from "./Text.ts";
 import { MaybeLine, TranslatedLine } from "./Translated.ts";
@@ -392,6 +393,8 @@ export const ServiceView = Schema.Struct({
   /** The day on which it ends by itself. */
   endsOn: Schema.NullOr(CalendarDate),
   username: Schema.String,
+  /** The key that gets into a server since it was made. Nothing if none was named. */
+  sshKey: Schema.NullOr(SshKey),
   ip: Schema.String,
   /** Where it is, with the address of shared accounts, and the name servers that a domain needs that leads there. */
   server: Schema.NullOr(Schema.Struct({ hostname: HostName, ip: Schema.String, nameservers: Schema.Array(HostName) })),
@@ -424,6 +427,8 @@ export const OwnServiceView = Schema.Struct({
   ...Struct.omit(ServiceView.fields, ["cancellation", "registration"]),
   ...Struct.pick(OwnServiceEntry.fields, ["isWebsite", "site", "prices", "paidOnce", "space"]),
   abilities: PanelAbilities,
+  /** Whether wsctl keeps its password and tells it to whoever asks, if they may get into its panel. */
+  hasPassword: Schema.Boolean,
   /** Whether something of what it uses is paid for by how much that is. */
   isMetered: Schema.Boolean,
   /** What is paid for it next, together with the add-ons that are due on the same day. Nothing if it is never due again. */

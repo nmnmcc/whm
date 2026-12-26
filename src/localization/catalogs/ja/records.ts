@@ -382,6 +382,10 @@ export const activity: Messages["activity"] = (format) => ({
   CommissionReversed: ({ amount }) => `報酬 ${format.money(amount)} を取消`,
   CommissionSettled: ({ amount, reference }) => `報酬 ${format.money(amount)} の支払いを記録（${reference}）`,
   QuoteDelivered: ({ quote }) => `見積書 ${quote} を送付`,
+  QuoteMade: ({ quote, recipient, until }) =>
+    recipient === null
+      ? `アカウントの所有者宛ての見積書 ${quote} を作成（${format.day(until)}まで有効）`
+      : `見積書 ${quote} を ${recipient} に送信（${format.day(until)}まで有効）`,
   QuoteMessaged: ({ quote }) => `見積書 ${quote} についてメッセージを送信`,
   QuoteChangeRequested: ({ quote }) => `見積書 ${quote} の変更を依頼`,
   QuoteRenewalRequested: ({ quote }) => `見積書 ${quote} を再依頼`,
@@ -527,10 +531,14 @@ export const activity: Messages["activity"] = (format) => ({
   ApiKeyReplaced: ({ name, until }) => `API キー ${name} を交換、これまでのキーは ${format.day(until)}まで有効`,
   SecretReplaced: ({ name, secret }) => `${name} の「${secret}」を変更`,
   SigningKeyReplaced: () => "アプリケーション向けの署名鍵を交換",
+  CalendarShared: () => "カレンダーの iCal アドレスを作成",
+  CalendarUnshared: () => "カレンダーの iCal アドレスを無効化",
   ColleagueLeft: ({ name }) => `管理者 ${name} をログイン不可に変更`,
   ColleagueLeaving: ({ at, name }) => `管理者 ${name} を ${format.instant(at)} にログイン不可にする予定を設定`,
   ColleagueStays: ({ name }) => `管理者 ${name} をログイン不可にする予定を取り消し`,
   ColleagueReturned: ({ name }) => `管理者 ${name} のログインを再開`,
+  AccessRequested: () => "権限の追加を申請",
+  AccessDeclined: ({ name }) => `管理者 ${name} の権限の申請を却下`,
   LookedAsRole: ({ name }) => `役割 ${name} として管理画面を表示`,
   PhonePinCompared: ({ isRight }) => (isRight ? "電話用 PIN が一致" : "電話用 PIN が不一致"),
   PhoneCodeSent: () => "お電話用のコードを送信",
@@ -563,6 +571,11 @@ export const activity: Messages["activity"] = (format) => ({
   NameWatched: ({ domain }) => `ドメイン ${format.host(domain)} の空き通知を設定`,
   NameUnwatched: ({ domain }) => `ドメイン ${format.host(domain)} の空き通知を解除`,
   WatchedNameFree: ({ domain }) => `通知設定中のドメイン ${format.host(domain)} が登録可能に`,
+  StockAwaited: ({ name, quantity }) => `入荷通知に登録：${format.number(quantity)} × ${name}`,
+  StockForgone: ({ name }) => `入荷通知の登録を取り消し：${name}`,
+  StockKept: ({ name, quantity, until }) =>
+    `入荷通知の登録者に ${format.instant(until)} まで取り置き：${format.number(quantity)} × ${name}`,
+  StockReleased: ({ name, quantity }) => `入荷通知の登録者への取り置きが終了：${format.number(quantity)} × ${name}`,
   IssueFollowed: ({ name }) => `ネットワーク障害情報「${name}」を購読`,
   IssueUnfollowed: ({ name }) => `ネットワーク障害情報「${name}」の購読を解除`,
   FollowerAdded: () => "ゲストによるネットワーク状況の購読",

@@ -130,13 +130,38 @@ provider. Then they are on the page of their order, which shows what is left to 
 - **Once it is paid**, it has the receipt, how each thing in the order is getting on, and when what is paid next.
   Somebody new, who has neither a password nor a passkey yet, finds there how to get one.
 
-Somebody else can pay an order as well, such as the accounts department of the customer. **Payment link** at the checkout
-asks for their address, and they get a mail with [a link](#when-somebody-else-pays) once the order is placed. The invoice is
+Somebody else can pay an order as well, such as the accounts department of the customer. **Payment link or quote** at the
+checkout asks for their address, and they get a mail with [a link](#when-somebody-else-pays) once the order is placed. The invoice is
 then due on the last day of the link, so what they pay stays as it was ordered until then. Whoever is new, or has
 [not confirmed their address](security.md#whose-an-address-is), makes the link on the page of their order instead, and passes it
-on themselves. If they have chosen a transfer, they press **Change payment method** there first.
+on themselves. If they have chosen a transfer, they press **Change payment method** there first. If somebody has to decide
+first, the same form makes [a quote](#a-quote-that-a-customer-makes) instead, and nothing is ordered yet.
 
 **Mail the first invoice** says whether the invoice of an order also comes by mail.
+
+### What costs nothing
+
+A product that costs nothing, and has nothing to choose that does, is ordered on its own page, without the cart and the
+checkout. Somebody new writes an e-mail address, a name and a country there, and gets the account with the order. If the
+product [ends by itself](#a-last-day), the page names that day, and the one on which a mail reminds of it, unless staff have to do
+something before the days begin.
+
+Some still take the way through the cart: whoever has to confirm an address first or may not order for the account, and whoever
+can register or transfer a domain along with the product.
+
+### Temporary addresses
+
+Whoever has no domain yet can choose an address below a name of yours, such as `camille.tokyo1.example.net`. Enter that name in
+**Temporary addresses below** on the page **Setup** of the product, and have every name below it lead to the server, with a DNS
+record for `*.tokyo1.example.net`.
+
+- With **Domain required** on, customers choose between such an address and a domain. With it off, the product is ordered
+  with such an address only, as it suits a trial.
+- What a customer chooses has 3 to 63 characters. An address belongs to one service, and is free again once that has ended. Those
+  that people would take for yours, such as `www` or `login`, nobody gets.
+- Nothing else can be ordered for a name below yours, so nobody comes by the address of somebody else with another product.
+- Take a domain that you use for nothing else. Browsers let websites below one domain set cookies for each other, and what
+  one customer does there falls back on the name.
 
 ### What staff do with an order
 
@@ -416,10 +441,15 @@ counted from the day on which it is set up. Nothing is billed for the time from 
 the store says, and a later one that would go beyond the last day costs its share by days. The customer gets a mail,
 with the text that you choose at the product under **Farewell mail**.
 
+Some days before, a mail reminds the customer of the last day: as many as **Remind of the last day of a service** in
+**Settings → Orders and services** says, 3 at first. It leads to the other plans, if customers can change to one. Nobody is reminded of what
+they have cancelled, or of what lasted no longer than that from the beginning.
+
 That makes a trial:
 
-- For a trial of a product that costs nothing, make a free product that ends after 14 days. With **Possible changes**
-  your customers can go on with one that costs something. Then the last day is gone.
+- For a trial of a product that costs nothing, make a free product that ends after 14 days. Customers [order it on its own
+  page](#what-costs-nothing), and whoever has no domain chooses a [temporary address](#temporary-addresses). With **Possible
+  changes** your customers can go on with one that costs something. Then the last day is gone.
 - For a first period without charge, give a [promotion](#promotions) of 100 %. The order asks for a payment method then,
   because the next period has its price.
 
@@ -588,14 +618,18 @@ beside the button has the kept payment methods of the customer, to charge one of
 on which the money arrived, which may be before today, and reports count it there.
 
 For everything else, **Record payment** is on the page of a customer, and in **Billing → Payments**, where you first
-choose the customer:
+choose the customer. **Direction** says which way the money went:
 
-- **One transfer for several invoices.** They are listed with the oldest debt first. Choose them in the order in which they are
-  to be paid. Each gets what there is left to pay for it, until the money is used up. What is left over becomes credit, if you
-  leave that on.
-- **A payment without an invoice**, such as one in advance. It becomes credit, or is only noted.
-- **Money paid out**, when you have paid a customer something that belongs to no invoice. It is taken from the credit, or only
-  noted.
+- **Received.** Beside the amount are the unpaid invoices of the customer, those due first at the top. Each gets what there
+  is left to pay for it, until the money is used up. Untick what it does not pay, or write how much an invoice gets: the
+  others share what remains. What is left over becomes credit if **Customer credit** is ticked, and is only noted if not.
+  The last line says how much of the money is allocated.
+- **Paid out**, for what you have paid a customer that belongs to no invoice. wsctl notes it and sends no money. It is taken
+  from the credit, which has to be enough for it, or only noted.
+
+With **Send mail to**, the customer gets one mail for all of it, which names the amount, the invoices and the credit that
+there is now, and has the documents of the invoices that are paid. Otherwise nobody is told, nor of an invoice that is
+paid with it.
 
 **Billing → Payments** has all of it. It can be narrowed down to a period, a payment method, and money that came in or
 went out, and searched for a reference, a customer or the number of an invoice. Below the list stands what all of it
@@ -1118,10 +1152,17 @@ file. An address can look up 20 lists in an hour, as each of them asks registrar
 
 ### Domains from other providers
 
-Whoever configures a product with a domain that they have elsewhere, or presses **Transfer** in the search, sees at once whether
-it can move. wsctl asks the registry whether the domain is locked, when it was registered and transferred last, and when it
-expires. Generic extensions keep a domain where it is for 60 days after either of the two. As long as something is in the way,
-the page says what, and the order cannot go on. Where the registry does not tell, it goes on without the table.
+A domain can also stay where it is. Whoever configures a product with **Existing domain** reads which name servers and which
+address the domain has now, and which it needs for the product, each with a button that copies it. The name servers are those of
+the servers on which the product can be set up, or else those in **Settings → Domains**, and the address is that of the server.
+Either is left out if it is known only once the product is set up: where the servers of the group differ in it, and for the
+address also where each account gets one of its own. A name below a domain, such as `shop.example.com`, needs only an address.
+From one IP address, 60 domains can be looked at in a minute.
+
+Whoever chooses **Transfer** instead, or presses it in the search, sees at once whether the domain can move. wsctl asks the
+registry whether it is locked, when it was registered and transferred last, and when it expires. Generic extensions keep a
+domain where it is for 60 days after either of the two. As long as something is in the way, the page says what, and the order
+cannot go on. Where the registry does not tell, it goes on without the table.
 
 Most registries want a **transfer code**, also called auth code or EPP code, which the present provider gives. The order does
 not wait for it. If it is missing once everything else is settled, the customer gets a mail, and their order and the page of the domain
@@ -1715,6 +1756,24 @@ A product says in **Quantity** what it means to order several:
 
 Each unit is taken off the **Stock**. What is ordered and never delivered is put back.
 
+### Products that are sold out
+
+A product of which nothing is left stays in the store, with its prices and what it has. Its page says how many wait for it
+and from when on there will be more, if you enter that day under **Change stock** on the page **Setup**.
+
+Whoever wants it leaves an address there, and chooses how many they want, up to 10, and with which options. Customers who
+are signed in need no address, as the mail goes to the people of the account. An address of somebody without an account
+counts [once it is confirmed](mail.md#what-is-sent-and-to-whom) with the link that is sent there.
+
+Once there is some of the product again, because you have changed the stock or an order was cancelled, it is kept for those
+who have waited longest, for 24 hours each. They get a mail with a link, with which they order it like any other product:
+with other options, for another term, or fewer of it. What is kept is off the stock, so that nobody else can order it. What
+somebody has not ordered by then goes to the next. Whoever wants more than there is waits on, and those behind them get what
+is there.
+
+The page **Setup** says how many wait and for how many something is kept. If you count your stock again, count what is kept as
+gone.
+
 ## Paying by use
 
 A product can also cost something for how much of its server a service uses. That comes on top of the price of the product,
@@ -2215,6 +2274,31 @@ before you send it. Nothing is ordered before the quote is accepted, and the ser
   the same reason nobody can accept it once the service has another plan, quantity, price or due date than on the day of the
   quote. Write a new one then.
 - It stays with the customer of the service, has no deposit, and cannot be duplicated.
+
+### A quote that a customer makes
+
+A customer who has filled the cart can have a quote made of it at the [checkout](#what-customers-see-after-ordering), for a
+supervisor or a client who decides. They name an address and for how many days it holds, and can add a message, which
+stands in the mail and below the quote. The mail has the PDF, and no link, as the quote is accepted in the account. A member of
+the account who may not order can send the quote to nobody but its owner, who gets a link to it. Members who get to
+[one website only](security.md#how-far-a-member-gets) make no quote, as it is about the whole account.
+
+Accepting it places the order, with everything as it was filled in, which is kept sealed until then. Only somebody accepts it
+who may order, and they can read all of it before. Besides the lines the page of the quote says, below **Order details**, for
+whom the domains are registered, the name servers that they get, what was answered to registries and to the
+[fields of your products](fields.md), the message for you, and the code of the affiliate who gets a commission. Of a domain that
+moves here it says whether the transfer code is there already, but not which one it is. The mail and the PDF say no more than the
+lines, as they can go to somebody outside. So the PDF has no lines for a signature either, only the address of the page.
+
+- The prices hold as long as the quote, whatever the products and domains cost by then. So do the discount of the
+  customer's group and a promotion code that ends meanwhile. If the code was withdrawn or used up, the quote cannot be accepted.
+- Nothing is reserved. If a product is sold out by then, if somebody else has registered a domain or its registry wants more
+  for it, nothing is ordered, and whoever accepts reads why. Whether the domains are free, the page says before that.
+- What costs something else on another day cannot be in such a quote: products and add-ons that are paid until a fixed day of the
+  month, add-ons of a service that runs already, and premium domains.
+- It carries no passwords, as nobody could read them before they accept. A product with a password among its required fields
+  cannot be in such a quote. The SSH key of a server is on the page of the quote.
+- Neither you nor the customer can change or duplicate it. You can withdraw it, send it again and accept it.
 
 ## Affiliates
 

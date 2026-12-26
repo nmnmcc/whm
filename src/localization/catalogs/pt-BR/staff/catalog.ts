@@ -203,6 +203,9 @@ export const catalog: StaffTexts["catalog"] = {
     left: "Unidades restantes",
     stockHint: "Vale na hora; cada pedido retira uma unidade",
     changeStock: "Alterar estoque",
+    arrivesOn: "Disponível de novo em",
+    arrivesHint: "Aparece na loja enquanto o produto está esgotado",
+    awaited: (waiting: string, kept: string): string => `${waiting} em espera, ${kept} com reserva`,
     usage: {
       hint: "Além do preço, por mês civil; as alterações valem a partir do mês seguinte",
       scheme: "Cálculo",
@@ -248,6 +251,8 @@ export const catalog: StaffTexts["catalog"] = {
     anyServer: "Qualquer servidor",
     when: "Momento da ativação",
     requireDomain: "Domínio obrigatório",
+    temporaryUnder: "Endereços temporários abaixo de",
+    temporaryUnderHint: "Como tokyo1.example.net",
     requireHostname: "Nome do host obrigatório",
     termDays: "Exclusão após (dias)",
     termDaysHint: "A partir da ativação, independentemente de pagamentos",

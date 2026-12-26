@@ -12,7 +12,6 @@ import {
   HookDeliveryId,
   DomainId,
   InvoiceId,
-  JointPaymentId,
   MailAccountId,
   MailId,
   PayMethodId,
@@ -93,13 +92,13 @@ export const Recipient = Schema.TaggedUnion({
   Person: { person: Person },
   /** Someone at an address with which they do not sign in any more, or not yet. */
   PersonAt: { person: Person, address: Email },
-  /** Someone who wants an account and is nobody here yet. */
+  /** Someone who wants an account, or something that is sold out, and is nobody here yet. */
   Newcomer: { email: Email, language: Language },
   /** Someone who is invited into an account. */
   Contact: { id: ContactId },
   Addresses: { customerId: Schema.NullOr(CustomerId), to: Schema.Array(Email) },
-  /** Whoever pays invoices of a customer with a link. */
-  Payer: { customerId: CustomerId, linkId: JointPaymentId, to: Email },
+  /** Whoever a customer names to pay for them, who is nobody here. */
+  Payer: { customerId: CustomerId, to: Email, language: Language },
   /** Whoever a quote is for, without being a customer. */
   Prospect: { quoteId: QuoteId },
   /** Whoever gets some reports, as long as they may see them. */

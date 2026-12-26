@@ -3,7 +3,7 @@ import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 
 import { NotFound, Refused, TooMany } from "../Errors.ts";
-import { OrderId } from "../Ids.ts";
+import { OrderId, ProductId } from "../Ids.ts";
 import {
   OrderEntry,
   OrderFilter,
@@ -17,11 +17,13 @@ import {
 } from "../Orders.ts";
 import { PaidOrder } from "../Others.ts";
 import { Page } from "../Page.ts";
+import { Awaited, OwnWait } from "../StockWaits.ts";
 import { AreaOfCustomer, CustomerAccess, HumanCheck, NeedsOfCustomer, ProvenHuman } from "./Access.ts";
 
 const error = [Refused, NotFound];
 const limited = [...error, TooMany];
 const params = { id: OrderId };
+const product = { id: ProductId };
 const csv = HttpApiSchema.StreamUint8Array({ contentType: "text/csv" });
 
 export class OrdersApi extends HttpApiGroup.make("orders")
@@ -42,6 +44,25 @@ export class OrdersApi extends HttpApiGroup.make("orders")
      * to pay. A renewal of a domain that is invoiced already is billed by the order instead.
      */
     HttpApiEndpoint.post("renew", "/renewals", { payload: RenewalOrder, success: Placed, error: limited }).annotate(
+      NeedsOfCustomer,
+      "orders",
+    ),
+    /** What the account waits for of a product that is sold out, or what is kept for it. `null` if it does not wait. */
+    HttpApiEndpoint.get("stockWait", "/stock-waits/:id", {
+      params: product,
+      success: Schema.NullOr(OwnWait),
+      error,
+    }).annotate(NeedsOfCustomer, "orders"),
+    /**
+     * Has the account wait for a product that is sold out. Once there is enough of it, it is kept for a day for those who
+     * have waited longest, who are told by mail. Whoever waits already keeps the place.
+     */
+    HttpApiEndpoint.put("awaitStock", "/stock-waits/:id", { params: product, payload: Awaited, error }).annotate(
+      NeedsOfCustomer,
+      "orders",
+    ),
+    /** Has the account wait no longer. What was kept for it is there for others. */
+    HttpApiEndpoint.delete("forgoStock", "/stock-waits/:id", { params: product, error }).annotate(
       NeedsOfCustomer,
       "orders",
     ),

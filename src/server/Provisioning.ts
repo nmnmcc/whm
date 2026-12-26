@@ -25,7 +25,7 @@ import {
 } from "effect";
 
 import { HandAction, type ServiceAction } from "#domain/Activity";
-import * as CalendarDate from "#domain/CalendarDate";
+import { NotFound } from "#domain/Errors";
 import { waitsUntil } from "#domain/Hold";
 import type { CustomerId, ServerId, ServiceId } from "#domain/Ids";
 import type { MachineAction, PanelName, Shortcut } from "#domain/Modules";
@@ -218,6 +218,7 @@ const accountOf = Effect.fnUntraced(function* (service: Services.Service, switch
       country: customer.address?.country ?? null,
     },
     password: Predicate.isNull(service.password) ? Redacted.make("") : yield* vault.open("service", service.password),
+    sshKey: service.sshKey,
     quantity: service.quantity,
     options: {
       ...(yield* unchosenOf(service)),
@@ -425,6 +426,17 @@ const open = (module: PanelName, group: string) =>
     group === "" ? undefined : eq(tables.servers.groupName, group),
   );
 
+/** The servers one of which gets the services of a product. A product that staff set up has none. */
+export const serversFor = Effect.fn("Provisioning.serversFor")(function* ({
+  module,
+  serverGroup,
+}: Pick<typeof tables.products.$inferSelect, "module" | "serverGroup">) {
+  if (Predicate.isNull(module)) return [];
+  const { read } = yield* Database;
+  const { ip, nameservers } = tables.servers;
+  return yield* read.select({ ip, nameservers }).from(tables.servers).where(open(module, serverGroup));
+});
+
 /** The preferred server if it has room, or else the one of the product's group that is next by the rule of the group. */
 export const nextServer = Effect.fn("Provisioning.nextServer")(function* (
   module: PanelName,
@@ -520,7 +532,7 @@ const begins = Effect.fnUntraced(function* (
   yield* Services.update(service.id, {
     status: Services.runningStatus(service),
     // The days that it lasts are counted from when the customer can use it.
-    endsOn: service.endsOn ?? (product?.termDays ? CalendarDate.addDays(today, product.termDays) : null),
+    ...(service.endsOn === null ? yield* Services.lasting(today, product?.termDays ?? null) : {}),
   });
   yield* Metering.fromZero(service.id);
   if (Array.isReadonlyArrayNonEmpty(settings.panelLinks)) yield* provision(service.id, "links");
@@ -983,6 +995,21 @@ export const hasOneUser = Effect.fn("Provisioning.hasOneUser")(function* (servic
   const product = yield* Services.productOf(service);
   if (Predicate.isNull(service.serverId) || Predicate.isNullish(product?.module)) return false;
   return (yield* Registry.panelOf(product.module)).nature.oneUser;
+});
+
+/**
+ * Whether whoever acts is told the password that is kept of a service. Where a customer is one user it opens all that is
+ * theirs, so whoever gets to one website only is not.
+ */
+export const tellsPassword = Effect.fn("Provisioning.tellsPassword")(function* (service: Services.Service) {
+  if (Predicate.isNull(service.password) || !isRunningService(service.status)) return false;
+  return Predicate.isNull(yield* Reach.OnlyWebsite) || !(yield* hasOneUser(service));
+});
+
+/** The password of a service, for its customer. */
+export const password = Effect.fn("Provisioning.password")(function* (id: ServiceId) {
+  const service = yield* Services.serviceOf(id);
+  return (yield* tellsPassword(service)) ? yield* Services.password(id) : yield* new NotFound();
 });
 
 /** What can be done with the panel of a service, by whoever asks. Of one that does not run, nothing. */

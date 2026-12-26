@@ -87,7 +87,7 @@ export const share = Effect.fn("PaymentLinks.share")(function* ({ isEnclosed, ..
   const link = yield* make(terms, actor._tag === "User" ? actor.id : null);
   if (Predicate.isNotNull(recipient)) {
     yield* mail(
-      { _tag: "Payer", customerId: customer.id, linkId: link.id, to: recipient },
+      { _tag: "Payer", customerId: customer.id, language: terms.language, to: recipient },
       { _tag: "PaymentShared", linkId: link.id, link: Redacted.make(link.url), isEnclosed },
     );
   }
@@ -275,15 +275,15 @@ export const settled = Effect.fn("PaymentLinks.settled")(function* (invoiceId: I
   const { read } = yield* Database;
   const writer = yield* Writer;
   const found = yield* read.query.paymentLinks.findMany({
-    columns: { jointPaymentId: true, receiptTo: true },
+    columns: { jointPaymentId: true, receiptTo: true, language: true },
     where: { receiptTo: { isNotNull: true }, jointPayment: { invoices: { id: invoiceId } } },
     with: { jointPayment: { with: { invoices: { columns: { status: true } } } } },
   });
-  for (const { jointPayment, jointPaymentId: linkId, receiptTo } of found) {
+  for (const { jointPayment, jointPaymentId: linkId, language, receiptTo } of found) {
     const isOpen = Array.some(jointPayment.invoices, ({ status }) => status === "unpaid");
     if (isOpen || receiptTo === null) continue;
     const { customerId } = jointPayment;
-    yield* mail({ _tag: "Payer", customerId, linkId, to: receiptTo }, { _tag: "SharedPaid", linkId });
+    yield* mail({ _tag: "Payer", customerId, language, to: receiptTo }, { _tag: "SharedPaid", linkId });
     yield* writer.update(paymentLinks).set({ receiptTo: null }).where(eq(paymentLinks.jointPaymentId, linkId));
   }
 });

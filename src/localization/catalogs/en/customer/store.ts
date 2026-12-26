@@ -7,6 +7,22 @@ export const store = {
   about: (company: string) => `Products and prices of ${company}`,
   nothing: "No products",
   soldOut: "Sold out",
+  /** What stands on the page of a product that is sold out, for whoever waits for it. */
+  wait: {
+    stock: "In stock",
+    arrival: "Available from",
+    waiting: "Waiting",
+    keeping: "Reservation",
+    title: "Notification when available",
+    join: "Join waiting list",
+    atMost: (count: string): string => `At most ${count}`,
+    sent: (email: string): string => `Confirmation link sent to ${email}`,
+    joined: "On the waiting list",
+    place: "Place",
+    leave: "Leave waiting list",
+    kept: (until: string): string => `Reserved until ${until}`,
+    over: "Reservation ended",
+  },
   order: "Order",
   orderOne: (name: string): string => `Order ${name}`,
   all: "All",
@@ -32,7 +48,11 @@ export const store = {
   setup: (price: string): string => `${price} setup fee`,
   plus: (name: string, added: string): string => `${name} (+ ${added})`,
   billed: "Term",
+  /** How one gets into a server. */
+  signIn: { title: "Sign-in", publicKey: "Public key", publicKeyHint: "ED25519 or RSA", password: "Password" },
   lasts: "Duration",
+  /** What happens to something that lasts some days only. */
+  term: { begin: "Setup", reminder: "Reminder", end: "Deletion" },
   payments: (n: Count): string =>
     plural(n, {
       one: `${n.text} payment, then paid in full`,
@@ -75,11 +95,16 @@ export const store = {
       register: "Registration",
       transfer: "Transfer",
       own: "Existing domain",
+      temporary: "Temporary address",
     },
     name: "Domain name",
     nameHint: "Such as example.com",
+    /** What the records of a domain say that somebody has elsewhere, and what they have to say. */
+    records: { type: "Record", now: "Current", target: "Target" },
     hostname: "Host name",
     hostnameHint: "Such as server1.example.com",
+    hostnamesHint: (most: string): string => `One server per line, ${most} at most`,
+    temporaryHint: (least: string, most: string): string => `${least} to ${most} characters: a–z, 0–9 and hyphens`,
     wanted: "Name or words",
     state: "Status",
     /** While its registry has not answered yet. */
@@ -194,7 +219,6 @@ export const store = {
       until: "Transferred by",
       expiry: "New expiry",
     },
-    language: "Language of the name",
     noLanguage: "Not given",
     years: "Term",
     yearsOf: (name: string): string => `Term of ${name}`,
@@ -222,8 +246,6 @@ export const store = {
   },
   checkout: {
     toCart: "Edit cart",
-    rootPassword: "Root password",
-    rootPasswordHint: "Empty for a random one",
     details: "Details",
     invoice: "Invoice",
     buyer: { title: "Buyer", person: "Individual", company: "Company" },
@@ -239,7 +261,6 @@ export const store = {
     replaceBy: (name: string): string => `Replace by ${name}`,
     confirmedOnly: "Only with a confirmed e-mail address",
     noAccount: "No account selected",
-    notAllowed: "No permission to order for this account",
     registrant: {
       title: "Registrant of the domains",
       above: "As above",
@@ -250,5 +271,8 @@ export const store = {
     orderFree: "Order",
     pay: (amount: string): string => `Order and pay ${amount}`,
     sendLink: "Order and send payment link",
+    handOn: "Payment link or quote",
+    sendQuote: "Send quote",
+    quoteSent: "Quote sent",
   },
 };

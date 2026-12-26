@@ -67,7 +67,7 @@ export const DomainFields = <M, Whole extends object>(
       name !== null &&
       isInternational(name) &&
       fields.optionalSelect(Form.at(record, "language"), {
-        label: own.language,
+        label: words.messages.registry.nameLanguage,
         none: own.noLanguage,
         options: nameLanguages(words),
       }),

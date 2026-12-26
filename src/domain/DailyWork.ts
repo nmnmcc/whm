@@ -29,6 +29,7 @@ export const DailyTask = Schema.Literals([
   "remind_quote",
   "late_fee",
   "give_up",
+  "remind_last_day",
   "end",
   "last_day",
   "resume",

@@ -7,7 +7,7 @@ import { Array, type DateTime, Effect, Option, Predicate, Record, Redacted, Stru
 
 import { Activity } from "#domain/Activity";
 import * as Amount from "#domain/Amount";
-import { addDays, CalendarDate, daysUntil } from "#domain/CalendarDate";
+import { addDays, CalendarDate, daysUntil, startOfMonth } from "#domain/CalendarDate";
 import type { DailyCount } from "#domain/DailyWork";
 import type { Taxable } from "#domain/Discount";
 import { NotFound } from "#domain/Errors";
@@ -27,10 +27,11 @@ import type {
   QuoteId,
   QuoteMessageId,
   ServiceId,
+  TemplateId,
   TicketFeeId,
   TicketId,
-  TemplateId,
   TicketReplyId,
+  TransactionId,
 } from "#domain/Ids";
 import { IssuedStatus } from "#domain/Invoices";
 import { Language } from "#domain/Language";
@@ -260,6 +261,7 @@ const aboutOpenQuote = Effect.fnUntraced(function* ({ quoteId: id }: { readonly 
   if (quote.stage !== "delivered") return yield* new NotFound();
   const { href } = yield* Site.quotePage(id);
   return {
+    quote,
     facts: (wording: Wording, { customerId }: Reader) => ({
       ...termsOf(quote, wording),
       validUntil: wording.format.day(quote.validUntil),
@@ -344,6 +346,33 @@ const holdingsOn = Effect.fnUntraced(function* (
     services: idsOf(Array.map(items, Struct.get("serviceId"))),
     domains: idsOf(Array.map(items, Struct.get("domainId"))),
   }).pipe(Effect.catchTag("NotFound", () => Effect.succeed(() => "")));
+});
+
+/** Money that staff have entered, and what became of it. What was struck out again is no news. */
+const aboutMoney = Effect.fnUntraced(function* ({ transactionId: id }: { readonly transactionId: TransactionId }) {
+  const { read } = yield* Database;
+  const found = yield* asked(
+    read.query.transactions.findFirst({
+      where: { id, isStruck: false },
+      with: {
+        customer: { columns: { credit: true }, with: { money: true } },
+        credit: { columns: { id: true } },
+        allocations: { with: { invoice: { columns: { id: true, number: true } } }, orderBy: { invoiceId: "asc" } },
+      },
+    }),
+  );
+  const { allocations, amount, credit: changes, customer, paidOn, reference } = found;
+  const { href: link } = yield* Site.statementPage({ from: startOfMonth(paidOn), until: paidOn });
+  return {
+    facts: ({ format }: Wording) => ({
+      amount: format.money(money(amount < 0 ? Amount.negate(amount) : amount, customer.money)),
+      day: format.day(paidOn),
+      reference,
+      invoice: format.list(Array.map(allocations, ({ invoice }) => nameOf(invoice))),
+      credit: Array.isReadonlyArrayEmpty(changes) ? "" : format.money(money(customer.credit, customer.money)),
+      link,
+    }),
+  };
 });
 
 const aboutPayable = Effect.fnUntraced(function* ({ payableId: id }: { readonly payableId: PayableId }) {
@@ -812,7 +841,7 @@ const aboutIssue = Effect.fnUntraced(function* (
 });
 
 /** What a quote says that its reader accepts or has accepted. */
-const termsOf = (quote: QuoteView, wording: Wording) => {
+const termsOf = (quote: Omit<QuoteView, "order">, wording: Wording) => {
   const lines = Array.map(quote.lines, ({ amount, description, quantity }) => ({
     description: counted(wording, description, quantity),
     amount,
@@ -1159,6 +1188,8 @@ const abouts = {
   }),
   PaymentRefunded: aboutReturn,
   PaymentCredited: aboutReturn,
+  PaymentRecorded: aboutMoney,
+  PayoutRecorded: aboutMoney,
   CreditChanged: Effect.fnUntraced(function* ({ amount, customerId: id, reason }) {
     const { read } = yield* Database;
     const { credit, money: currency } = yield* asked(
@@ -1287,6 +1318,19 @@ const abouts = {
     if (!isAhead) return yield* new NotFound();
     return { facts };
   }),
+  LastDayAhead: Effect.fnUntraced(function* ({ serviceId }) {
+    const { read } = yield* Database;
+    const { service, factsOf } = yield* aboutService(...LiveServiceStatus.literals)(serviceId);
+    const { endsOn, productId } = service;
+    // Staff may have taken the day away meanwhile.
+    if (endsOn === null) return yield* new NotFound();
+    const other =
+      productId === null
+        ? undefined
+        : yield* read.query.productUpgrades.findFirst({ where: { productId, by: "customer" }, columns: { by: true } });
+    const change = other === undefined ? "" : (yield* Site.planPage(serviceId)).href;
+    return { facts: (wording) => ({ ...factsOf(wording), endsOn: wording.format.day(endsOn), change }) };
+  }),
   // A product can have a farewell of its own, which is written with the same words as its welcome.
   ServiceEnded: Effect.fnUntraced(function* ({ serviceId }) {
     const { service, facts } = yield* aboutAccess("terminated", "cancelled")(serviceId);
@@ -1373,12 +1417,49 @@ const abouts = {
     );
     return yield* aboutIssue(issue, body);
   }),
+  StockWaitInvited: Effect.fnUntraced(function* ({ link, productId, validUntil }) {
+    const { read } = yield* Database;
+    const { name } = yield* asked(read.query.products.findFirst({ where: { id: productId } }));
+    return {
+      facts: ({ format, translate }) => ({
+        product: translate(name),
+        validUntil: format.instantWithZone(validUntil),
+        link,
+      }),
+    };
+  }),
+  StockArrived: Effect.fnUntraced(function* ({ waitId }) {
+    const { read } = yield* Database;
+    const { keptUntil, product, quantity } = yield* asked(
+      read.query.stockWaits.findFirst({ where: { id: waitId }, with: { product: { with: { group: true } } } }),
+    );
+    // By now it may be ordered already.
+    if (keptUntil === null || product.group === null || product.slug === null) return yield* new NotFound();
+    const { href } = yield* Site.keptStockPage({ group: product.group.slug, product: product.slug }, waitId);
+    return {
+      facts: (wording) => ({
+        product: counted(wording, wording.translate(product.name), quantity),
+        until: wording.format.instantWithZone(keptUntil),
+        link: href,
+      }),
+    };
+  }),
   FollowerInvited: ({ language, link, validUntil }) =>
     Effect.succeed({
       language,
       facts: ({ format }) => ({ validUntil: format.instantWithZone(validUntil), link }),
     }),
   QuoteDelivered: aboutOpenQuote,
+  QuoteShared: Effect.fnUntraced(function* (which) {
+    const { facts, quote } = yield* aboutOpenQuote(which);
+    return {
+      facts: (wording, reader) => ({
+        ...facts(wording, reader),
+        customer: quote.buyer.name,
+        message: quote.notes,
+      }),
+    };
+  }),
   QuoteEnding: aboutOpenQuote,
   QuoteAccepted: Effect.fnUntraced(function* ({ quoteId: id }) {
     const { read } = yield* Database;

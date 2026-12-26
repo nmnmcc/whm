@@ -265,7 +265,10 @@ export const Domain = Html.component({
                         ? null
                         : h.div(...Array.map(domain.nameservers, (host) => h.div.key(host).children(host))),
                     ],
-                    [own.language, domain.language === null ? null : format.language(domain.language)],
+                    [
+                      messages.registry.nameLanguage,
+                      domain.language === null ? null : format.language(domain.language),
+                    ],
                     [own.syncedAt, domain.syncedAt === null ? null : Moment(h, words, domain.syncedAt)],
                   ]),
                 ),

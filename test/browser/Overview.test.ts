@@ -2,10 +2,22 @@
 import { assert, layer } from "@effect/vitest";
 import { Array, Effect, String } from "effect";
 import { HttpClient } from "effect/http";
+import type { BrowserContext } from "playwright-core";
 
 import { Installation } from "./installation.ts";
 import { asked, browsers, listenTo, narrow, obstacles, opened, settled, signIn, visitor, wide } from "./person.ts";
 import { at, boxOf, Office, services } from "./walk.ts";
+
+/** Writes a to-do down that nobody has yet. */
+const addTodo = Effect.fnUntraced(function* (office: BrowserContext, title: string, dueOn: string | null = null) {
+  const added = yield* asked(() =>
+    office.request.post(at("/api/staff/todos"), {
+      headers: { "sec-fetch-site": "same-origin" },
+      data: { title, text: "", dueOn, assigneeId: null, about: null, steps: [] },
+    }),
+  );
+  assert.isTrue(added.ok());
+});
 
 layer(services, {
   timeout: "2 minutes",
@@ -80,6 +92,61 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("let staff choose what waits and give it to a colleague with the keys alone", () =>
+    Effect.gen(function* () {
+      const office = yield* Office;
+      const page = yield* opened(office);
+      const problems = listenTo(page);
+      for (const title of ["Check the first rack", "Check the second rack", "Check the third rack"]) {
+        yield* addTodo(office, title);
+      }
+      const boxes = page.locator(".records tbody").getByRole("checkbox");
+      const ticked = asked(() => page.locator(".records tbody :checked").count());
+      const inFront = page.locator("dialog[open]");
+      const press = (key: string) => asked(() => page.keyboard.press(key));
+      /** Presses a key that leads to another row, and waits until they are there. */
+      const go = Effect.fnUntraced(function* (key: string, row: number) {
+        yield* press(key);
+        yield* asked(() => page.locator(".records tbody tr").nth(row).locator("a:focus").waitFor());
+      });
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => page.goto(at("/admin?search=rack"), { waitUntil: "networkidle" }));
+      // Keys are heard once the page listens to them. The first leads into the list, wherever they are on the page.
+      yield* settled(page);
+      yield* go("j", 0);
+      yield* press("x");
+      yield* asked(() => boxes.first().and(page.locator(":checked")).waitFor());
+      assert.strictEqual(yield* ticked, 1);
+      yield* go("j", 1);
+      yield* go("j", 2);
+      yield* press("Shift+X");
+      yield* asked(() => boxes.nth(2).and(page.locator(":checked")).waitFor());
+      assert.strictEqual(yield* ticked, 3);
+      yield* press("a");
+      yield* asked(() => inFront.getByLabel("Assigned to").waitFor());
+      yield* press("Escape");
+      yield* asked(() => inFront.waitFor({ state: "detached" }));
+
+      // A row that was ticked with the mouse counts as the last one as well.
+      yield* asked(() => page.goto(at("/admin?search=rack"), { waitUntil: "networkidle" }));
+      yield* asked(() => boxes.nth(1).click());
+      yield* go("k", 0);
+      yield* press("Shift+X");
+      yield* asked(() => boxes.first().and(page.locator(":checked")).waitFor());
+      assert.strictEqual(yield* ticked, 2);
+
+      // Without a box ticked it is about the row with the focus.
+      yield* asked(() => page.goto(at("/admin?search=rack"), { waitUntil: "networkidle" }));
+      assert.strictEqual(yield* ticked, 0);
+      yield* settled(page);
+      yield* go("j", 0);
+      yield* press("a");
+      yield* asked(() => inFront.getByLabel("Assigned to").waitFor());
+      assert.strictEqual(yield* ticked, 1);
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("go through what waits with each of it beside the list", () =>
     Effect.gen(function* () {
       const office = yield* Office;
@@ -91,13 +158,7 @@ layer(services, {
         [title, "2026-12-01"],
         [other, null],
       ] as const) {
-        const added = yield* asked(() =>
-          office.request.post(at("/api/staff/todos"), {
-            headers: { "sec-fetch-site": "same-origin" },
-            data: { title: name, text: "", dueOn, assigneeId: null, about: null, steps: [] },
-          }),
-        );
-        assert.isTrue(added.ok());
+        yield* addTodo(office, name, dueOn);
       }
       const looks = page.getByRole("group", { name: "View" });
       const rows = page.locator(".pane-list tbody tr");
@@ -120,6 +181,7 @@ layer(services, {
       // They find it like that again, and go through it with the keys.
       yield* asked(() => page.goto(at("/admin"), { waitUntil: "networkidle" }));
       yield* showing(first);
+      yield* settled(page);
       yield* asked(() => page.keyboard.press("j"));
       const second = yield* asked(() => rows.nth(1).getByRole("link").innerText());
       yield* showing(second);
@@ -353,6 +415,7 @@ layer(services, {
       const rows = page.locator("main table tbody tr");
       yield* asked(() => page.setViewportSize(wide));
       yield* asked(() => page.goto(at("/admin"), { waitUntil: "networkidle" }));
+      yield* settled(page);
       yield* asked(() => page.keyboard.press("Control+k"));
       yield* asked(() => page.keyboard.type("schmidt"));
       yield* asked(() =>
@@ -460,6 +523,7 @@ layer(services, {
           const problems = listenTo(page);
           yield* asked(() => page.setViewportSize(wide));
           yield* asked(() => page.goto(at("/admin"), { waitUntil: "networkidle" }));
+          yield* settled(page);
           yield* asked(() => page.keyboard.press("Control+k"));
           yield* asked(() => page.locator("dialog[open]").getByRole("combobox").fill("Lena"));
           yield* asked(() => page.getByRole("button", { name: /^Show all results/u }).waitFor());
@@ -475,6 +539,49 @@ layer(services, {
       // The search names two, the list of the keys three, and the menu of the account one.
       assert.lengthOf(String.split("⌘")(mac), 7);
       assert.lengthOf(String.split("Ctrl")(other), 7);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("let a colleague ask for a page that is not for them", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
+      yield* signIn(context, url, "staff", "grace@example.com");
+      const theirs = yield* opened(context);
+      yield* asked(() => theirs.goto(at("/admin/disputes"), { waitUntil: "networkidle" }));
+      yield* asked(() => theirs.getByRole("heading", { level: 1, name: "No access" }).waitFor());
+      assert.deepStrictEqual(yield* asked(() => theirs.locator("main .crumbs li").allInnerTexts()), [
+        "Billing",
+        "Disputes",
+      ]);
+      yield* asked(() => theirs.locator("main .figures").getByText("Ada", { exact: false }).waitFor());
+      assert.deepStrictEqual(yield* obstacles(theirs), []);
+      yield* asked(() => theirs.getByRole("button", { name: "Request permission" }).click());
+      yield* asked(() => theirs.getByText("Permission requested").waitFor());
+
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      const request = page
+        .locator("section")
+        .filter({ has: page.getByRole("heading", { name: "Permission request", exact: true }) })
+        .last();
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => page.goto(at("/admin"), { waitUntil: "networkidle" }));
+      yield* asked(() =>
+        page
+          .locator("main .views")
+          .first()
+          .getByRole("link", { name: /^Permission requests/u })
+          .click(),
+      );
+      yield* asked(() => page.locator(".records tbody").getByRole("link", { name: "Grace Hopper" }).click());
+      yield* asked(() => request.getByText("Billing", { exact: false }).waitFor());
+      yield* asked(() => request.getByRole("button", { name: "Decline" }).click());
+      yield* asked(() => request.waitFor({ state: "detached" }));
+      assert.deepStrictEqual(problems, []);
+
+      yield* asked(() => theirs.reload({ waitUntil: "networkidle" }));
+      yield* asked(() => theirs.getByRole("button", { name: "Request permission" }).waitFor());
     }).pipe(Effect.scoped),
   );
 

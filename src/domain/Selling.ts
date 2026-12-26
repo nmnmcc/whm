@@ -96,7 +96,8 @@ export const SellableProduct = Schema.Struct({
   isHidden: Schema.Boolean,
   payType: PayType,
   quantities: Quantities,
-  requireDomain: Schema.Boolean,
+  /** Whether it is only ordered for a domain, a host name or a temporary address. */
+  needsName: Schema.Boolean,
   /** The cycles that it has a price for, with what the customer pays for it. */
   offers: Schema.Array(Schema.Struct({ cycle: Cycle, price: Money, setup: Money })),
 });

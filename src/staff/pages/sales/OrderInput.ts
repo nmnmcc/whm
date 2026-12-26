@@ -78,9 +78,9 @@ const isCart = Schema.is(SoldCart);
 
 /** Whether something would be set up under a domain, and nobody has entered which one. It has a price all the same. */
 export const lacksDomain =
-  (offered: ReadonlyArray<Pick<SellableProduct, "id" | "requireDomain">>) =>
+  (offered: ReadonlyArray<Pick<SellableProduct, "id" | "needsName">>) =>
   ({ domain, productId }: Pick<SoldProduct, "domain" | "productId">): boolean =>
-    domain === null && Array.some(offered, ({ id, requireDomain }) => id === productId && requireDomain);
+    domain === null && Array.some(offered, ({ id, needsName }) => id === productId && needsName);
 
 /** What of an order is filled in completely, as far as it can have a price, and what is not. */
 export const soFar = ({ domains, products, reduction }: Written) => {

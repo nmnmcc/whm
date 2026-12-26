@@ -325,6 +325,10 @@ catalogs:
       specifier: ^5.1.2
       version: 5.1.2
 
+overrides:
+  '@effect/docgen>typescript:peer': '7'
+  zod:optional: '-'
+
 patchedDependencies:
   pdfkit@0.21.0: 16acecac1e3344454fd6e27689a00d8dd1f9570200033acf27a0eb1a032576df
 
@@ -1043,7 +1047,7 @@ packages:
     hasBin: true
     peerDependencies:
       tsx: '>=4.19.3 <5.0.0'
-      typescript: '>=5.8.2 <7.0.0'
+      typescript: '7'
 
   '@effect/markdown-toc@0.1.0':
     resolution: {integrity: sha512-IRfvvwqQLabVTIw9hhIj4scOGIYPfa13QuEFv+dBWE6p47R+RR0J8jQvfDINFf0Vn80XXVjNRtZxkZpkKXLx2A==}
@@ -3110,9 +3114,6 @@ packages:
 
   zwitch@2.0.4:
     resolution: {integrity: sha512-bXE4cR/kVZhKZX/RjPEflHaKVhUVl85noU3v6b8apfQEc1x4A+zBxjZ4lN8LqGd6WZ3dl98pY4o717VFmoPp+A==}
-
-ignoredOptionalDependencies:
-  - zod
 
 snapshots:
 

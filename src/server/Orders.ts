@@ -19,7 +19,7 @@ import {
 import type { CustomerSession } from "#domain/Access";
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
-import type { CartDomain, CartProduct, saidLast } from "#domain/Cart";
+import type { CartDomain, CartProduct } from "#domain/Cart";
 import { type Cycle, after as daysAfter, isRecurring } from "#domain/Cycle";
 import * as Discount from "#domain/Discount";
 import { Refused } from "#domain/Errors";
@@ -52,6 +52,7 @@ import * as Rate from "#domain/Rate";
 import { ownRegistrant, type Registrant } from "#domain/Registrant";
 import type { Cell } from "#domain/Reports";
 import * as Tax from "#domain/Tax";
+import { needsName } from "#domain/TemporaryAddress";
 import { resolve, type Translated } from "#domain/Translated";
 import {
   type DomainStatus,
@@ -154,16 +155,14 @@ const addService = Effect.fnUntraced(function* (
   { asking, isPaid, record }: Ordered,
   priced: Pricing.PricedService,
   parentId: ServiceId | null,
-  { answers = {}, rootPassword }: Pick<CartProduct, (typeof saidLast)[number]> = {},
+  { answers = {}, sshKey }: Pick<CartProduct, "answers" | "sshKey"> = {},
 ) {
   const writer = yield* Writer;
   const { customer } = yield* Account;
   const { today } = yield* Office;
-  const vault = yield* Vault;
   const { anchorDay, cycle, lines, period, product } = priced;
-  // Only a server has a root user, whose password is that of the service.
-  if (rootPassword !== undefined && product.kind !== "server") {
-    return yield* new Refused({ rule: "field_unknown", part: "rootPassword" });
+  if (sshKey !== undefined && !(yield* PanelChoices.takesKey(product))) {
+    return yield* new Refused({ rule: "field_unknown", part: "sshKey" });
   }
   // An add-on for a service that is due today begins with the next invoice of that.
   const billedFrom = period?.end ?? today;
@@ -196,7 +195,7 @@ const addService = Effect.fnUntraced(function* (
           ...record,
           parentId,
           productId: product.id,
-          password: rootPassword === undefined ? null : yield* vault.seal("service", rootPassword),
+          sshKey,
           registeredOn: today,
           ...billed,
         })
@@ -220,12 +219,12 @@ const addItem = Effect.fnUntraced(function* (ordered: Ordered, item: Pricing.Pri
   return Array.flatten(services);
 });
 
-/** Makes sure that what is set up under a domain has one. No price depends on it, so a cart may lack it until now. */
+/** Makes sure that what is set up under a name has one. No price depends on it, so a cart may lack it until now. */
 const areNamed = (items: ReadonlyArray<Pricing.PricedItem>) =>
   Effect.forEach(
     items,
     ({ domain, parentId, product }, index) =>
-      product.requireDomain && Predicate.isNull(parentId) && Predicate.isNull(domain)
+      needsName(product) && Predicate.isNull(parentId) && Predicate.isNull(domain)
         ? Ledger.refuse("domain_required").pipe(Pricing.about(`products.${index}`))
         : Effect.void,
     { discard: true },
@@ -318,7 +317,8 @@ export const book = Effect.fn("Orders.book")(function* (
   const { settings } = yield* Office;
   if (customer.status === "closed") return yield* Ledger.refuse("account_closed");
   yield* areNamed(products);
-  yield* Stock.take(countedIn(products));
+  const waits = Array.flatMap(products, ({ waitId }) => Array.fromNullishOr(waitId));
+  yield* Stock.takeKept(countedIn(products), waits);
   const order = yield* Ordering.enter({
     total: totals.total,
     promotionId: promotion?.id ?? null,
@@ -349,19 +349,60 @@ export const book = Effect.fn("Orders.book")(function* (
   };
 });
 
+/** Makes sure that whoever orders can do so now. */
+export const admit = Effect.gen(function* () {
+  const actor = yield* Actor;
+  const { customer } = yield* Account;
+  const { settings } = yield* Office;
+  yield* Blocks.admitOrder(customer.id);
+  if (actor._tag === "User" && settings.verifyEmail && !(yield* isVerified(actor.id))) {
+    return yield* Ledger.refuse("email_not_verified");
+  }
+  return undefined;
+});
+
+/** What is said of an order that a customer pays for afterwards. */
+interface Entering extends Pick<Placement, "gateway" | "notes" | "referrer" | "registrant"> {
+  /** Whether the customer gets the mail that confirms the order. */
+  readonly isConfirmed: boolean;
+  readonly bill: Omit<Invoices.Bill, "gateway" | "lines" | "orderId">;
+}
+
+/** Records an order at the prices that were found for it, and raises its invoice. */
+export const enter = Effect.fnUntraced(function* (
+  priced: Renewals.PricedCart,
+  { bill, gateway, isConfirmed, notes, referrer, registrant }: Entering,
+) {
+  const { customer } = yield* Account;
+  const { lines, order, services } = yield* book(priced, {
+    gateway,
+    notes,
+    registrant,
+    isPaid: false,
+    asking: "first",
+  });
+  const affiliate = yield* Affiliates.referrerOf(referrer);
+  if (affiliate !== undefined) {
+    // An add-on earns nothing by itself.
+    const referred = Array.filter(services, ({ parentId }) => parentId === null);
+    yield* Affiliates.refer(affiliate.id, Array.map(referred, Struct.get("id")));
+  }
+  if (isConfirmed) yield* mailCustomer(customer.id, { _tag: "OrderConfirmation", orderId: order.id });
+  yield* mailStaff({ _tag: "StaffNewOrder", orderId: order.id });
+  const invoice = yield* Invoices.raise({ ...bill, lines, orderId: order.id, gateway: gateway ?? undefined });
+  return { order, invoice };
+});
+
 /**
  * Turns a cart into services and domains that wait to be set up, and raises
  * the invoice for them.
  */
 export const place = Effect.fn("Orders.place")(function* (placement: Placement) {
-  const { cart, gateway, payer, referrer } = placement;
+  const { cart, gateway, payer } = placement;
   const actor = yield* Actor;
   const { customer } = yield* Account;
   const { settings, today } = yield* Office;
-  yield* Blocks.admitOrder(customer.id);
-  if (actor._tag === "User" && settings.verifyEmail && !(yield* isVerified(actor.id))) {
-    return yield* Ledger.refuse("email_not_verified");
-  }
+  yield* admit;
   if (Predicate.isNotNull(cart.promotion)) yield* Pricing.lockPromotion(cart.promotion);
   const priced = yield* Renewals.cart(cart, yield* Pricing.buyerOf(customer));
   const { total } = priced.totals;
@@ -369,28 +410,20 @@ export const place = Effect.fn("Orders.place")(function* (placement: Placement) 
   const isAgreed = actor._tag === "Admin" && !asCustomer(actor);
   const ways = yield* Payments.forOrder(customer, total, isAgreed);
   if (gateway !== null && !Array.contains(ways, gateway)) return yield* Ledger.refuse("way_not_offered");
-  const { lines, order, services } = yield* book(priced, { ...placement, isPaid: false, asking: "first" });
-  const affiliate = yield* Affiliates.referrerOf(referrer);
-  if (affiliate !== undefined) {
-    // An add-on earns nothing by itself.
-    const referred = Array.filter(services, ({ parentId }) => parentId === null);
-    yield* Affiliates.refer(affiliate.id, Array.map(referred, Struct.get("id")));
-  }
-  yield* mailCustomer(customer.id, { _tag: "OrderConfirmation", orderId: order.id });
-  yield* mailStaff({ _tag: "StaffNewOrder", orderId: order.id });
-  const invoice = yield* Invoices.raise({
-    lines,
-    // Whoever pays for them has as long as their link says.
-    due: CalendarDate.addDays(today, Number.max(settings.firstInvoiceDays, payer?.days ?? 0)),
-    orderId: order.id,
-    // It takes the place of a bill that would have been charged.
-    owed:
-      payer === undefined &&
-      priced.products.length + priced.domains.length + priced.renewedServices.length === 0 &&
-      Array.every(priced.renewals, ({ domain }) => domain.autoRenew),
-    gateway: gateway ?? undefined,
-    purchaseOrder: placement.purchaseOrder,
-    announce: settings.mailFirstInvoice,
+  const { invoice, order } = yield* enter(priced, {
+    ...placement,
+    isConfirmed: true,
+    bill: {
+      // Whoever pays for them has as long as their link says.
+      due: CalendarDate.addDays(today, Number.max(settings.firstInvoiceDays, payer?.days ?? 0)),
+      // It takes the place of a bill that would have been charged.
+      owed:
+        payer === undefined &&
+        priced.products.length + priced.domains.length + priced.renewedServices.length === 0 &&
+        Array.every(priced.renewals, ({ domain }) => domain.autoRenew),
+      purchaseOrder: placement.purchaseOrder,
+      announce: settings.mailFirstInvoice,
+    },
   });
   if (payer !== undefined && invoice.status === "unpaid") {
     yield* PaymentLinks.share({ ...payer, invoices: [invoice.id] });
