@@ -3,7 +3,7 @@
  * speaking to a panel. A job offered in a transaction exists if, and only if,
  * that commits.
  */
-import { Array, Context, type DateTime, Duration, Effect, Layer, Record, Schedule, Schema } from "effect";
+import { Array, Context, type DateTime, Duration, Effect, Layer, Option, Record, Schedule, Schema } from "effect";
 import { SecureRandom } from "effect/crypto";
 import { Base64Url } from "effect/encoding";
 import { PersistedQueue } from "effect/persistence";
@@ -148,6 +148,51 @@ const redirecting = Effect.map(SqlClient.SqlClient, (sql) =>
   }, Effect.orDie),
 );
 
+const encodeIds = Schema.encodeEffect(Schema.fromJsonString(Schema.Array(Schema.String)));
+
+/** A job whose turn is still to come. */
+interface Due {
+  readonly id: string;
+  readonly at: DateTime.Utc;
+}
+const Dues = Schema.Array(Schema.Struct({ id: Schema.String, at: Schema.DateTimeUtcFromMillis }));
+
+const looking = Effect.map(
+  SqlClient.SqlClient,
+  (sql) => (ids: ReadonlyArray<string>) =>
+    encodeIds(ids).pipe(
+      Effect.flatMap(
+        (wanted) => sql`
+          select id, floor(extract(epoch from visible_at at time zone current_setting('TimeZone')) * 1000)::float8 as at
+          from jobs where state = 'pending' and visible_at > now() and id in (select json_array_elements_text(${wanted}::json))
+        `,
+      ),
+      Effect.flatMap(Schema.decodeUnknownEffect(Dues)),
+      Effect.orDie,
+    ),
+);
+
+/**
+ * They have had their turn one after the other until now, as two with the same moment could come in any order, and one
+ * whose moment is still to come would wait until the queue looks again.
+ */
+const hurrying = Effect.map(
+  SqlClient.SqlClient,
+  (sql) => (ids: ReadonlyArray<string>) =>
+    encodeIds(ids).pipe(
+      Effect.flatMap(
+        (wanted) => sql`
+          update jobs
+          set visible_at = clock_timestamp() - (json_array_length(${wanted}::json) - place) * interval '1 millisecond'
+          from json_array_elements_text(${wanted}::json) with ordinality as wanted (name, place)
+          where id = name and state = 'pending' and acquired_at is null
+        `,
+      ),
+      Effect.asVoid,
+      Effect.orDie,
+    ),
+);
+
 /** Which job of the queue it is, how often that was taken up, this time included, and on which occasion it was ordered. */
 export interface Turn {
   readonly id: string;
@@ -169,6 +214,10 @@ export class Jobs extends Context.Service<
     readonly mail: (recipient: Recipient, message: Message) => Effect.Effect<MailId>;
     /** What is still to be done. */
     readonly backlog: Effect.Effect<Backlog>;
+    /** When it is the turn of some jobs. One that is under way or done is left out. */
+    readonly due: (ids: ReadonlyArray<string>) => Effect.Effect<ReadonlyArray<Due>>;
+    /** Has some jobs done now that wait for their next try, in the order in which they are named. */
+    readonly hurry: (ids: ReadonlyArray<string>) => Effect.Effect<void>;
     /** Forgets every job that names one of some keys, such as IDs of records or addresses. */
     readonly drop: (keys: ReadonlyArray<string>) => Effect.Effect<void>;
     /**
@@ -209,6 +258,8 @@ export class Jobs extends Context.Service<
           );
         }),
         backlog: yield* backlog,
+        due: yield* looking,
+        hurry: yield* hurrying,
         drop: yield* dropping,
         redirect: (from, to, beside) => Effect.provideService(redirect(from, to, beside), Vault, vault),
         take: (lane) => (does) =>
@@ -249,8 +300,28 @@ export const alignPlan = (serviceId: ServiceId) =>
 export const registrar = (domainId: DomainId, work: DomainJob) =>
   Jobs.use((jobs) => jobs.offer({ _tag: "Registrar", domainId, work }, { id: `${work}:${domainId}` }));
 
+const telling = (deliveryId: HookDeliveryId) => `tell:${deliveryId}`;
+
 export const tell = (deliveryId: HookDeliveryId) =>
-  Jobs.use((jobs) => jobs.offer({ _tag: "Tell", deliveryId }, { id: `tell:${deliveryId}` }));
+  Jobs.use((jobs) => jobs.offer({ _tag: "Tell", deliveryId }, { id: telling(deliveryId) }));
+
+/** Sends some events now, one after the other, also those that wait for their next try. */
+export const tellNow = Effect.fnUntraced(function* (deliveries: ReadonlyArray<HookDeliveryId>) {
+  yield* Effect.forEach(deliveries, tell, { discard: true });
+  const { hurry } = yield* Jobs;
+  yield* hurry(Array.map(deliveries, telling));
+});
+
+/** When it is tried the next time to send some events. */
+export const nextTries = Effect.fnUntraced(function* (deliveries: ReadonlyArray<HookDeliveryId>) {
+  const { due } = yield* Jobs;
+  const found = yield* due(Array.map(deliveries, telling));
+  return (delivery: HookDeliveryId): DateTime.Utc | null =>
+    Option.match(
+      Array.findFirst(found, ({ id }) => id === telling(delivery)),
+      { onNone: () => null, onSome: ({ at }) => at },
+    );
+});
 
 /** Has a plugin hear of an activity. */
 export const hear = (plugin: ModuleName, activityId: ActivityId, customerId: CustomerId | null) =>

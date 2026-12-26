@@ -1,3 +1,7 @@
+import { type Count, pluralOf } from "../../../Plural.ts";
+
+const plural = pluralOf("en");
+
 /** Those who are told of what happens, and what they are told of. */
 export const hooks = {
   manual: "Webhook reference",
@@ -50,16 +54,30 @@ export const hooks = {
   event: "Event",
   customer: "Customer",
   state: "Status",
-  status: { waiting: "Pending", delivered: "Delivered", failed: "Failed" },
-  resendAll: "Send failed ones again",
+  status: { waiting: "Pending", delivered: "Delivered", failed: "Given up" },
+  /** One that waits, and was tried already. */
+  retrying: "Retrying",
+  undelivered: "Undelivered",
+  allDelivered: "Everything delivered",
+  next: "Next attempt",
+  resendAll: (count: Count) => `Send ${count.text} again`,
   resent: "Sent again",
   resend: "Send again",
   attempts: "Attempts",
   noAttempts: "No attempts",
+  number: "No.",
+  took: "Duration",
+  curl: "Copy as curl",
   answer: "Answer",
   noAnswer: "No answer",
   content: "Event as JSON",
   off: "Off",
+  /** Before how many events are chosen. */
+  chosen: "Selected",
+  count: (count: Count) => plural(count, { one: `${count.text} event`, other: `${count.text} events` }),
+  /** What people read when it happens. */
+  preview: "Preview",
+  never: (count: Count) => plural(count, { one: `None in ${count.text} day`, other: `None in ${count.text} days` }),
   /** The events that somebody should hear of nearly everywhere. */
   usual: "Usual events",
   everything: "All events",

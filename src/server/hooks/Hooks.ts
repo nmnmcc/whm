@@ -4,8 +4,8 @@
  * must be allowed to see all that it sends, for they could have it sent to
  * themselves.
  */
-import { and, eq, notInArray, or, sql } from "drizzle-orm";
-import { Array, Effect, Iterable, Option, pipe, Redacted, Schema, Struct } from "effect";
+import { and, eq, ne, notInArray, or, sql } from "drizzle-orm";
+import { Array, DateTime, Effect, Iterable, Option, Order, pipe, Predicate, Redacted, Schema, Struct } from "effect";
 import { SecureRandom } from "effect/crypto";
 import { Base64 } from "effect/encoding";
 
@@ -25,10 +25,11 @@ import { pageOf, size } from "#domain/Page";
 import type { Replacement } from "#domain/Secrets";
 
 import { standard } from "../Currencies.ts";
+import { beyond } from "../database/Changes.ts";
 import { Database, Writer } from "../database/Database.ts";
 import * as tables from "../database/schema/index.ts";
 import { after, given } from "../database/Search.ts";
-import { tell } from "../Jobs.ts";
+import { nextTries, tellNow } from "../Jobs.ts";
 import { refuse } from "../Ledger.ts";
 import { secretPrefix } from "../modules/Channels.ts";
 import { asked, audit, first, known } from "../Operation.ts";
@@ -37,6 +38,7 @@ import { Reach } from "../security/Reach.ts";
 import { Vault } from "../security/Vault.ts";
 import { requireOwn } from "../Staff.ts";
 import * as TicketStatuses from "../TicketStatuses.ts";
+import { counts } from "./Counts.ts";
 
 const { hookDeliveries, hooks } = tables;
 
@@ -80,15 +82,10 @@ export const secretsOf = Effect.fnUntraced(function* (hookId: HookId) {
 });
 
 const viewOf = Effect.fnUntraced(function* (hook: typeof hooks.$inferSelect) {
-  const { read } = yield* Database;
   return {
     ...Struct.omit(hook, ["destination"]),
     place: placeOf(yield* destinationOf(hook)),
     secrets: yield* Secrets.list({ hookId: hook.id }),
-    failed: yield* read.$count(
-      hookDeliveries,
-      and(eq(hookDeliveries.hookId, hook.id), eq(hookDeliveries.status, "failed")),
-    ),
   } satisfies HookView;
 });
 
@@ -112,6 +109,7 @@ export const choices = Effect.gen(function* () {
     products: yield* read.query.products.findMany({ columns, orderBy: { position: "asc", id: "asc" } }),
     ticketStatuses: yield* TicketStatuses.list,
     currency: { code, decimals },
+    counts: yield* counts,
   } satisfies HookChoices;
 }).pipe(Effect.withSpan("Hooks.choices"));
 
@@ -243,6 +241,23 @@ export const test = Effect.fn("Hooks.test")(function* (id: HookId) {
   yield* audit({ _tag: "HookTested", hook: name }, null, id);
 });
 
+/** What has not arrived through a hook. */
+export const undelivered = Effect.fn("Hooks.undelivered")(function* (hookId: HookId) {
+  const { read } = yield* Database;
+  const found = yield* read.query.hookDeliveries.findMany({
+    where: { hookId, status: { ne: "delivered" } },
+    columns: { id: true, status: true },
+  });
+  const waiting = Array.flatMap(found, ({ id, status }) => (status === "waiting" ? [id] : []));
+  const next = yield* nextTries(waiting);
+  const moments = Array.filter(Array.map(waiting, next), Predicate.isNotNull);
+  return {
+    waiting: waiting.length,
+    failed: found.length - waiting.length,
+    nextAt: Array.isReadonlyArrayNonEmpty(moments) ? Array.min(moments, DateTime.Order) : null,
+  };
+});
+
 /** What went through a hook, the latest first. */
 export const deliveryList = Effect.fn("Hooks.deliveryList")(function* (
   hookId: HookId,
@@ -255,14 +270,19 @@ export const deliveryList = Effect.fn("Hooks.deliveryList")(function* (
     ),
   );
   const found = yield* read.query.hookDeliveries.findMany({
-    where: { hookId, id: after(before), status: given(status) },
-    columns: { id: true, event: true, status: true, createdAt: true },
+    where: { hookId, id: after(before), status: status === "undelivered" ? { ne: "delivered" } : given(status) },
+    columns: { id: true, event: true, status: true, createdAt: true, attempts: true },
     orderBy: { id: "desc" },
     limit: size + 1,
   });
+  // The queue goes on without the database noticing.
+  yield* beyond;
+  const next = yield* nextTries(Array.map(found, ({ id }) => id));
   return pageOf(
-    Array.map(found, ({ event: { activity, customer }, ...delivery }) => ({
+    Array.map(found, ({ attempts, event: { activity, customer }, ...delivery }) => ({
       ...delivery,
+      attempts: attempts.length,
+      nextAt: next(delivery.id),
       event: activity,
       customer: customer === null ? null : { id: customer.id, name: customer.name },
     })),
@@ -276,11 +296,17 @@ export const deliveryView = Effect.fn("Hooks.deliveryView")(function* (id: HookD
     read.query.hookDeliveries.findFirst({
       where: { id },
       columns: { id: true, status: true, createdAt: true, attempts: true, event: true },
-      with: { hook: { columns: { id: true, name: true, events: true, withContact: true } } },
+      with: { hook: true },
     }),
   );
   yield* requireOwn(needsOfHook(hook));
-  return { ...delivery, hook: Struct.pick(hook, ["id", "name"]) };
+  yield* beyond;
+  const next = yield* nextTries([id]);
+  return {
+    ...delivery,
+    hook: { ...Struct.pick(hook, ["id", "name"]), place: placeOf(yield* destinationOf(hook)) },
+    nextAt: next(id),
+  };
 });
 
 /** Sends an event again, whether or not it has arrived before. */
@@ -296,17 +322,22 @@ export const sendAgain = Effect.fn("Hooks.sendAgain")(function* (id: HookDeliver
     ),
   );
   yield* handled(hookId);
-  yield* tell(id);
+  yield* tellNow([id]);
 });
 
-/** Sends everything again that was given up. */
-export const sendFailed = Effect.fn("Hooks.sendFailed")(function* (id: HookId) {
+/** Sends everything now that has not arrived. Their IDs have the order in which it happened. */
+export const sendUndelivered = Effect.fn("Hooks.sendUndelivered")(function* (id: HookId) {
   const writer = yield* Writer;
   yield* handled(id);
   const found = yield* writer
     .update(hookDeliveries)
     .set({ status: "waiting" })
-    .where(and(eq(hookDeliveries.hookId, id), eq(hookDeliveries.status, "failed")))
+    .where(and(eq(hookDeliveries.hookId, id), ne(hookDeliveries.status, "delivered")))
     .returning({ id: hookDeliveries.id });
-  yield* Effect.forEach(found, (delivery) => tell(delivery.id), { discard: true });
+  yield* tellNow(
+    Array.sort(
+      Array.map(found, (delivery) => delivery.id),
+      Order.String,
+    ),
+  );
 });

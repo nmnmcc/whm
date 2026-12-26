@@ -562,13 +562,18 @@ export const unconditional: HookConditions = {
   atLeast: null,
 };
 
-/** What the conditions can name. */
+/** How often each event has happened within the last 30 days. One that is not named has not. */
+export const EventCounts = Schema.Array(Schema.Struct({ event: EventName, count: Schema.Int }));
+export type EventCounts = typeof EventCounts.Type;
+
+/** What the conditions can name, and how often events happen. */
 export const HookChoices = Schema.Struct({
   groups: Schema.Array(Schema.Struct({ id: CustomerGroupId, name: Schema.String })),
   departments: Schema.Array(Schema.Struct({ id: DepartmentId, name: TranslatedLine })),
   products: Schema.Array(ProductName),
   ticketStatuses: Schema.Array(TicketStatus),
   currency: Currency,
+  counts: EventCounts,
 });
 export type HookChoices = typeof HookChoices.Type;
 
@@ -700,8 +705,6 @@ export const HookView = Schema.Struct({
   secrets: Schema.Array(SecretView),
   /** Since when nothing has arrived, after the last event was given up. */
   failingSince: Schema.NullOr(Schema.DateTimeUtc),
-  /** How many events were given up and can be sent again. */
-  failed: Schema.Int,
 });
 export type HookView = typeof HookView.Type;
 
@@ -711,6 +714,8 @@ export type DeliveryStatus = typeof DeliveryStatus.Type;
 /** One try to send an event. */
 export const Attempt = Schema.Struct({
   at: Schema.DateTimeUtc,
+  /** How many milliseconds it took. */
+  took: Schema.Int,
   /** Missing if there was no answer at all. */
   status: Schema.NullOr(Schema.Int),
   /** The beginning of what came back, or why nothing did. */
@@ -724,20 +729,38 @@ export const DeliveryEntry = Schema.Struct({
   customer: Schema.NullOr(Schema.Struct({ id: CustomerId, name: Schema.String })),
   status: DeliveryStatus,
   createdAt: Schema.DateTimeUtc,
+  /** How often it was tried to send it. */
+  attempts: Schema.Int,
+  /** When it is tried the next time. Missing if it is under way, and once it has arrived or was given up. */
+  nextAt: Schema.NullOr(Schema.DateTimeUtc),
 });
 export type DeliveryEntry = typeof DeliveryEntry.Type;
 
 export const DeliveryFilter = Schema.Struct({
-  status: Schema.optionalKey(DeliveryStatus),
+  /** How it stands with them. Those that are `undelivered` wait or were given up. */
+  status: Schema.optionalKey(Schema.Literals(["undelivered", ...DeliveryStatus.literals])),
   before: Schema.optionalKey(HookDeliveryId),
 });
 export type DeliveryFilter = typeof DeliveryFilter.Type;
 
+/** What a message about an event says, by the last one that has happened. */
+export const EventPreview = Schema.Struct({
+  at: Schema.DateTimeUtc,
+  /** Who did what. */
+  title: Schema.String,
+  facts: Schema.Array(Schema.Struct({ name: Schema.String, value: Schema.String })),
+  /** What the link says that leads to wsctl. */
+  link: Schema.NullOr(Schema.String),
+});
+export type EventPreview = typeof EventPreview.Type;
+
 export const DeliveryView = Schema.Struct({
   id: HookDeliveryId,
-  hook: Schema.Struct({ id: HookId, name: Schema.String }),
+  hook: Schema.Struct({ id: HookId, name: Schema.String, place: Place }),
   status: DeliveryStatus,
   createdAt: Schema.DateTimeUtc,
+  /** When it is tried the next time. Missing if it is under way, and once it has arrived or was given up. */
+  nextAt: Schema.NullOr(Schema.DateTimeUtc),
   attempts: Schema.Array(Attempt),
   event: Event,
 });

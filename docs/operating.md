@@ -422,7 +422,8 @@ answers the same for a `Customer`, `Domain`, `Invoice`, `Order`, `Quote`, `Ticke
 `?only=deeds` it leaves out what other systems were asked, as the page of a service does.
 `GET /api/staff/timeline` has everything of everyone, by days or by words, and `GET /api/staff/timeline/<ID>` one entry
 with all that it says, such as what a panel has answered, and what else has the same cause. Whoever may not read the logs
-gets from a history only what was done, as far as they may see such things.
+gets from a history only what was done, as far as they may see such things. That a mail was sent, with its subject, is
+there only for whoever may read that mail.
 
 **A code** such as `4f2a1b3c` is what people see when wsctl itself fails. Enter it in the search at the top of the pages: it
 leads to the page of that error, which says at which page or call it was, for which customer, with which browser and in

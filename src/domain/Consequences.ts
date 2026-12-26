@@ -29,6 +29,8 @@ export const Consequence = Schema.TaggedUnion({
   Bill: { customer: CustomerName, of: Money },
   /** So much is taken back of an invoice that was paid, with a credit note. */
   CreditNote: { number: Schema.String, of: Money },
+  /** So many changes to invoices, for whoever may not see what customers owe: without numbers and sums. */
+  Invoices: { count: Schema.Int },
   /** Somebody becomes a customer. */
   Customer: { name: Schema.String, email: Email },
   /** A service is billed from a day on, first with so much. */

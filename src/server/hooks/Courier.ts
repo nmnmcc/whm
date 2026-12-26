@@ -4,23 +4,20 @@
  * with each event that is given up.
  */
 import { and, eq, isNull } from "drizzle-orm";
-import { Array, DateTime, Effect, pipe, Result, Schema, String } from "effect";
+import { Array, DateTime, Duration, Effect, pipe, Result, Schema, String } from "effect";
 
 import type { NotFound, Refused } from "#domain/Errors";
 import { type Attempt, Event } from "#domain/Hooks";
 import { type HookDeliveryId, MailId } from "#domain/Ids";
-import { companyCountry } from "#domain/Settings";
 
 import { Database, Writer } from "../database/Database.ts";
 import * as tables from "../database/schema/index.ts";
-import * as Modules from "../Modules.ts";
 import * as Channels from "../modules/Channels.ts";
 import type { ModuleError } from "../modules/ModuleError.ts";
 import { asked, inquiry, Office, operation } from "../Operation.ts";
 import { Postman } from "../Postman.ts";
-import { wordingFor } from "../Wording.ts";
 import { destinationOf, secretsOf } from "./Hooks.ts";
-import { tellingOf } from "./Telling.ts";
+import { tellingIn } from "./Telling.ts";
 
 const { hookDeliveries, hooks } = tables;
 
@@ -64,14 +61,12 @@ const send = Effect.fnUntraced(function* ({ event, hook, id }: Found) {
       verdict: yield* Effect.result(postman.deliver({ id: MailId.make(id), recipient, message })),
     });
   }
-  const { settings } = yield* Office;
-  const wording = wordingFor({ language: hook.language, region: companyCountry(settings), timeZone: null }, settings);
   const result = yield* Effect.result(
     Channels.send(destination, {
       id: event.id,
       json: yield* Effect.orDie(jsonOf(event)),
       secrets: yield* secretsOf(hook.id),
-      telling: tellingOf(event, wording, yield* Modules.named),
+      telling: yield* tellingIn(event, hook.language),
     }),
   );
   if (Result.isFailure(result)) return unanswered({ verdict: Result.fail(result.failure) });
@@ -89,8 +84,8 @@ export const deliver = Effect.fn("Courier.deliver")(function* (id: HookDeliveryI
   const delivery = yield* inquiry(find(id));
   if (delivery.status === "delivered") return;
   const at = yield* DateTime.now;
-  const { answer, status, verdict } = yield* inquiry(send(delivery));
-  const attempt: Attempt = { at, status, answer: readable(answer) };
+  const [took, { answer, status, verdict }] = yield* Effect.timed(inquiry(send(delivery)));
+  const attempt: Attempt = { at, took: Math.round(Duration.toMillis(took)), status, answer: readable(answer) };
   yield* operation(
     Effect.gen(function* () {
       const writer = yield* Writer;

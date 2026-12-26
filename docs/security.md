@@ -658,7 +658,8 @@ is a permission to **See** it, and others go further and include that one, so ti
 
 **See** of customers shows who they are and how to reach them. What they owe and have paid ahead is there only with **See** of
 billing as well, their products and domains with that of services, and how many tickets they have with that of support. So it is in the
-list of customers and its file too: by what somebody may not see, it finds nobody and has no order.
+list of customers and its file too: by what somebody may not see, it finds nobody and has no order. And so it is where a
+form says beforehand what comes of it: without **See** of billing it counts the changes to invoices, and names none of them.
 
 A role also decides [which kinds of work wait](operating.md#what-waits) for those who have it. That shows nobody what they may
 not see, and hides nothing on its own page.

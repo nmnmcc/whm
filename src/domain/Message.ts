@@ -425,7 +425,11 @@ export const canWait = (name: MessageName): boolean => name !== "StaffReplyDue";
 export type WordedName = Exclude<MessageName, "Custom">;
 
 /** What words are for: a message of wsctl, or whatever staff write about a topic. */
-export type Purpose = WordedName | Topic;
+export const Purpose = Schema.Literals([
+  ...Array.filter(MessageName.literals, (name): name is WordedName => name !== "Custom"),
+  ...Topic.literals,
+]);
+export type Purpose = typeof Purpose.Type;
 
 export const purposeOf = (message: Message): Purpose => (message._tag === "Custom" ? message.about._tag : message._tag);
 
