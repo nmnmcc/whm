@@ -50,7 +50,7 @@ import { ListFields } from "./FieldForm.ts";
 import { chosenIn, lookFields } from "./LookFields.ts";
 import { LookFiles } from "./LookFiles.ts";
 import { MailSending } from "./MailSending.ts";
-import { GetSettings, GetSettingsDraft } from "./Parts.ts";
+import { GetSettings, GetSettingsDraft, GetSetupState } from "./Parts.ts";
 import { RetentionFigures, RetentionTable } from "./RetentionTable.ts";
 import {
   filled,
@@ -153,6 +153,7 @@ export const Settings = Html.component({
   queries: {
     settings: { query: GetSettings, args: () => ({}) },
     draft: { query: GetSettingsDraft, args: () => ({}) },
+    state: { query: GetSetupState, args: ({ props }) => (props.section === "features" ? {} : undefined) },
     custom: {
       query: ListFields,
       args: ({ props }) => (props.section === "accounts" ? { query: {} } : undefined),
@@ -174,6 +175,13 @@ export const Settings = Html.component({
       const needed = AsyncResult.all({ draft: h.queries.draft, settings: h.queries.settings });
       const departments = Option.getOrElse(AsyncResult.value(h.queries.departments), () => []);
       const kept = AsyncResult.value(h.queries.retention);
+      const used = Option.match(AsyncResult.value(h.queries.state), {
+        onNone: () => ({ affiliates: null, projects: null }),
+        onSome: ({ affiliates, projects }) => ({
+          affiliates: own.use.affiliates(words.format.count(affiliates)),
+          projects: own.use.projects(words.format.count(projects)),
+        }),
+      });
       /** How many have a second step before it is demanded of all. */
       const having = (whose: keyof SecondStepShares) =>
         Option.getOrUndefined(
@@ -209,6 +217,27 @@ export const Settings = Html.component({
             .key(name);
         const { affiliates, companyAddress, companyEmail, companyName, projects, renewAhead, untaxedCategory } =
           form.whole.value;
+
+        /** Something that can be done without: its name, how much it is used, and its switch. What it needs stands below. */
+        const feature = (name: "affiliates" | "projects", use: string | null) => {
+          const { path, set, value } = cell(name);
+          const { label } = said(name);
+          return h.section
+            .class("card stack")
+            .key(name)
+            .children(
+              h.div
+                .class("row-apart")
+                .children(
+                  h.h2(label),
+                  fields.rowSwitch(
+                    { path, value: value ? true : null, set: (isOn) => set(isOn !== null) },
+                    { label, start: true },
+                  ),
+                ),
+              use !== null && h.p.class("faint").children(use),
+            );
+        };
 
         /** A number of days or hours, and from when they are counted. */
         const counted = (
@@ -539,8 +568,8 @@ export const Settings = Html.component({
               fields.translated(cell("consentText"), said("consentText")),
             ),
           ],
-          affiliates: () => [
-            fields.checkbox(cell("affiliates"), said("affiliates")),
+          features: () => [
+            feature("affiliates", used.affiliates),
             ...(affiliates
               ? [
                   fields.group(
@@ -553,6 +582,24 @@ export const Settings = Html.component({
                     counted(cell("commissionMaturesAfter"), "days", said("commissionMaturesAfter")),
                     fields.amount(cell("minimumPayout"), currency, said("minimumPayout")),
                     fields.checkbox(cell("commissionToBank"), said("commissionToBank")),
+                  ),
+                ]
+              : []),
+            feature("projects", used.projects),
+            ...(projects
+              ? [
+                  group(
+                    "projectWork",
+                    fields.optionalAmount(cell("projectRate"), currency, said("projectRate")),
+                    fields.switched(cell("projectsShown"), { ...said("projectsShown"), start: [] }, (parts) =>
+                      fields.checks(parts, {
+                        label: own.projectParts,
+                        options: Array.map(ProjectPart.literals, (value) => ({
+                          value,
+                          label: words.messages.vocabulary.projectPart[value],
+                        })),
+                      }),
+                    ),
                   ),
                 ]
               : []),
@@ -580,23 +627,6 @@ export const Settings = Html.component({
               ),
               fields.integer(cell("attachmentMegabytes"), { ...said("attachmentMegabytes"), unit: own.megabytes }),
             ),
-          ],
-          projects: () => [
-            fields.checkbox(cell("projects"), said("projects")),
-            ...(projects
-              ? [
-                  fields.optionalAmount(cell("projectRate"), currency, said("projectRate")),
-                  fields.switched(cell("projectsShown"), { ...said("projectsShown"), start: [] }, (parts) =>
-                    fields.checks(parts, {
-                      label: own.projectParts,
-                      options: Array.map(ProjectPart.literals, (value) => ({
-                        value,
-                        label: words.messages.vocabulary.projectPart[value],
-                      })),
-                    }),
-                  ),
-                ]
-              : []),
           ],
           content: () => [
             group(
@@ -848,6 +878,7 @@ export const Settings = Html.component({
       GetSettings.layer,
       GetSettingsDraft.layer,
       GetRetention.layer,
+      GetSetupState.layer,
       GetSecondSteps.layer,
       ListFields.layer,
       DraftSettings.layer,

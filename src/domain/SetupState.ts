@@ -39,6 +39,9 @@ export const SetupState = Schema.Struct({
   taxRules: Schema.Int,
   projectStatuses: Schema.Int,
   taskLists: Schema.Int,
+  /** How many customers recommend the operator, and how many projects are not done. */
+  affiliates: Schema.Int,
+  projects: Schema.Int,
   blocks: Schema.Int,
   captcha: CaptchaKind,
   /** How many plugins are on, and how many there are. */

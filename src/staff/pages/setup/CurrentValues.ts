@@ -79,6 +79,10 @@ export const currentValues = (
 
     look: together(rules.brandColor, own.look.corners[rules.brandCorners]),
     SitePages: now.parts(format.count(Array.filter(rules.startParts, ({ isShown }) => isShown).length)),
+    features: together(
+      rules.affiliates ? setting.affiliates.label : null,
+      rules.projects ? setting.projects.label : null,
+    ),
     SiteClosing: state.isClosed ? now.closed : now.open,
     OwnWords: number(state.ownWords),
     documents: own.documents.paper[rules.documentPaper],
@@ -97,7 +101,6 @@ export const currentValues = (
       now.entries(format.count(state.taxRules)),
     ),
     einvoicing: vocabulary.einvoiceFormat[rules.invoiceFormat],
-    affiliates: onOff(rules.affiliates),
     books: onOff(rules.bookAccounts !== null),
 
     services: rules.checkNewCustomers
@@ -107,7 +110,6 @@ export const currentValues = (
         : "",
     domains: Array.isReadonlyArrayEmpty(noticeDays) ? "" : now.notices(list(noticeDays)),
     automation: format.hour(rules.dailyHour),
-    projects: onOff(rules.projects),
     TaskLists: number(state.taskLists),
 
     security: rules.staffSecondStep ? now.required : now.optional,

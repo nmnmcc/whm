@@ -162,6 +162,7 @@ export const setup = {
       news: "News and offers",
       panel: "Links in control panels",
       payout: "Payout",
+      projectWork: "Rate and visibility",
       colors: "Colours",
       sheet: "Style sheet",
       found: "Search engines",
@@ -223,6 +224,13 @@ export const setup = {
     letterhead: "Invoice preview",
     /** How many have a second step for signing in. */
     secondSteps: (some: string, all: string) => `${some} of ${all} set up`,
+    /** How much the optional features are used. */
+    use: {
+      affiliates: (count: Count) =>
+        plural(count, { one: `${count.text} affiliate`, other: `${count.text} affiliates` }),
+      projects: (count: Count) =>
+        plural(count, { one: `${count.text} open project`, other: `${count.text} open projects` }),
+    },
     /** The days around the expiry of a domain. */
     domains: {
       notice: "Notice of expiry",

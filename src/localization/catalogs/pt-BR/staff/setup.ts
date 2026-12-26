@@ -175,6 +175,7 @@ export const setup: StaffTexts["setup"] = {
       news: "Novidades e ofertas",
       panel: "Links nos painéis de controle",
       payout: "Pagamento",
+      projectWork: "Valor e visibilidade",
       colors: "Cores",
       sheet: "Folha de estilo",
       found: "Mecanismos de busca",
@@ -238,6 +239,21 @@ export const setup: StaffTexts["setup"] = {
     letterhead: "Prévia da fatura",
     /** How many have a second step for signing in. */
     secondSteps: (some: string, all: string) => `${some} de ${all} configurados`,
+    /** How much the optional features are used. */
+    use: {
+      affiliates: (count) =>
+        plural(count, {
+          one: `${count.text} afiliado`,
+          many: `${count.text} de afiliados`,
+          other: `${count.text} afiliados`,
+        }),
+      projects: (count) =>
+        plural(count, {
+          one: `${count.text} projeto aberto`,
+          many: `${count.text} de projetos abertos`,
+          other: `${count.text} projetos abertos`,
+        }),
+    },
     /** The days around the expiry of a domain. */
     domains: {
       notice: "Aviso de vencimento",

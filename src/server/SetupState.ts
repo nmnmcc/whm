@@ -1,5 +1,5 @@
 /** What is set up besides the rules of the operator, counted for the first page of the settings. */
-import { and, eq, isNotNull, isNull, ne, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
 import { Array, Effect, Record, Struct } from "effect";
 
 import { Language } from "#domain/Language";
@@ -56,6 +56,17 @@ export const view = Effect.gen(function* () {
         taxRules: read.$count(tables.taxRules),
         projectStatuses: read.$count(tables.projectStatuses),
         taskLists: read.$count(tables.taskLists),
+        affiliates: read.$count(tables.affiliates),
+        projects: read.$count(
+          tables.projects,
+          inArray(
+            tables.projects.status,
+            read
+              .select({ id: tables.projectStatuses.id })
+              .from(tables.projectStatuses)
+              .where(ne(tables.projectStatuses.meaning, "done")),
+          ),
+        ),
         blocks: read.$count(tables.blocks),
         departments: read.$count(tables.departments),
         ticketStatuses: read.$count(tables.ticketStatuses),

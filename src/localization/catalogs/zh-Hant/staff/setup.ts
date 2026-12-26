@@ -148,6 +148,7 @@ export const setup: StaffTexts["setup"] = {
       news: "新聞與優惠",
       panel: "控制台中的連結",
       payout: "提取",
+      projectWork: "費率和顯示",
       colors: "顏色",
       sheet: "樣式表",
       found: "搜尋引擎",
@@ -208,6 +209,11 @@ export const setup: StaffTexts["setup"] = {
     letterhead: "帳單預覽",
     /** How many have a second step for signing in. */
     secondSteps: (some: string, all: string) => `${all} 人中有 ${some} 人已設定`,
+    /** How much the optional features are used. */
+    use: {
+      affiliates: (count) => plural(count, { other: `${count.text} 位推廣夥伴` }),
+      projects: (count) => plural(count, { other: `${count.text} 個進行中的專案` }),
+    },
     /** The days around the expiry of a domain. */
     domains: {
       notice: "到期通知",

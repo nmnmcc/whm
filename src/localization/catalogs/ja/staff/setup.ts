@@ -148,6 +148,7 @@ export const setup: StaffTexts["setup"] = {
       news: "お知らせとキャンペーン",
       panel: "コントロールパネル内のリンク",
       payout: "支払い",
+      projectWork: "料金と表示",
       colors: "色",
       sheet: "スタイルシート",
       found: "検索エンジン",
@@ -208,6 +209,11 @@ export const setup: StaffTexts["setup"] = {
     letterhead: "請求書のプレビュー",
     /** How many have a second step for signing in. */
     secondSteps: (some: string, all: string) => `${all} 人中 ${some} 人が設定済み`,
+    /** How much the optional features are used. */
+    use: {
+      affiliates: (count) => plural(count, { other: `アフィリエイト ${count.text} 件` }),
+      projects: (count) => plural(count, { other: `進行中のプロジェクト ${count.text} 件` }),
+    },
     /** The days around the expiry of a domain. */
     domains: {
       notice: "期限の通知",
