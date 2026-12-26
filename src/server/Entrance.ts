@@ -48,6 +48,7 @@ import type { Held, Login } from "./Logins.ts";
 import * as Logins from "./Logins.ts";
 import * as MailAccounts from "./MailAccounts.ts";
 import * as NewPasswords from "./NewPasswords.ts";
+import * as Offered from "./Offered.ts";
 import { auditPerson, first, inquiry, known, Office, office, operation } from "./Operation.ts";
 import * as SecondSteps from "./SecondSteps.ts";
 import { Passwords } from "./security/Passwords.ts";
@@ -604,8 +605,10 @@ export const resetPassword = Effect.fn("Entrance.resetPassword")(function* (
         const codes = yield* "passkey" in chosen
           ? replaceByPasskey(current, chosen.passkey)
           : replaceByPassword(current, chosen.passwordHash);
-        yield* Credentials.voidLinks(person);
+        yield* SignIns.voidLinks(person);
+        // Whoever knew the password until now may have given something away with it, wherever they are.
         if (endsOthers) yield* Sessions.endAll(person);
+        else yield* Offered.takeBack(person);
         return { realm, codes, ...(yield* pass(current, "mail", email)) };
       }),
     );

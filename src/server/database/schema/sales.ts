@@ -966,6 +966,11 @@ export const domainOffers = snakeCase.table(
       .$type<DomainId>()
       .primaryKey()
       .references(() => domains.id, { onDelete: "cascade" }),
+    /** Who offers it. It goes with them, as it stands only while they could offer it. */
+    offererId: uuid()
+      .$type<UserId>()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
     email: text().$type<Email>().notNull(),
     until: day().notNull(),
   },

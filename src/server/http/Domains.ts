@@ -10,6 +10,7 @@ import type { Refused } from "#domain/Errors";
 import type { DomainId } from "#domain/Ids";
 import type { OwnDomainView } from "#domain/OwnDomains";
 import type { ContactsInput } from "#domain/Registrant";
+import type { SigningInput } from "#domain/Signing";
 import type {
   ForwardsChange,
   ForwardsInput,
@@ -34,6 +35,7 @@ import * as OwnDomains from "../OwnDomains.ts";
 import type { Subject } from "../Registrars.ts";
 import * as Registration from "../Registration.ts";
 import * as Renewals from "../Renewals.ts";
+import * as Signing from "../Signing.ts";
 import * as WatchedNames from "../WatchedNames.ts";
 import * as Whois from "../Whois.ts";
 import { admitted } from "./Access.ts";
@@ -90,6 +92,9 @@ const atRegistrar = <E2, R2>(
     }: {
       readonly params: { readonly id: DomainId; readonly label: HostLabel };
     }) => at(id, (subject) => Management.removeHost(subject, label)),
+    signing: ({ params: { id } }: Asked) => at(id, Signing.signing),
+    sign: ({ params: { id }, payload }: Told<SigningInput>) => at(id, (subject) => Signing.sign(subject, payload)),
+    unsign: ({ params: { id } }: Asked) => at(id, Signing.unsign),
     release: ({ params: { id }, payload }: Told<{ readonly tag: RegistryTag }>) =>
       at(id, (subject) => Management.release(subject, payload.tag)),
     remove: ({ params: { id } }: Asked) => at(id, Management.remove),
@@ -137,7 +142,10 @@ export const DomainsLive = HttpApiBuilder.group(Api, "domains", (handlers) =>
       ),
     declineOffer: ({ params }) =>
       Effect.flatMap(CurrentCustomer, ({ session }) => operation(DomainOffers.decline(personIn(session), params.id))),
-    offer: ({ params, payload }) => changeOwn(DomainOffers.offer(params.id, payload)),
+    offer: ({ params, payload }) =>
+      Effect.flatMap(CurrentCustomer, ({ session }) =>
+        changeOwn(DomainOffers.offer(personIn(session), params.id, payload)),
+      ),
     withdrawOffer: ({ params }) => changeOwn(DomainOffers.withdraw(params.id)),
     ...atRegistrar((id) => Effect.map(wisher, (customerId) => ({ customerId, id })), summarized),
     changeMany: ({ payload }) =>

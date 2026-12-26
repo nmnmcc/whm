@@ -103,6 +103,8 @@ export const DomainAction = Schema.Literals([
   "forwards",
   "idProtection",
   "hosts",
+  "sign",
+  "unsign",
   "release",
   "removal",
 ]);

@@ -2044,6 +2044,8 @@ stays, and its customer gets a mail.
 - It takes the permission to give domains away, a [confirmed address](security.md#whose-an-address-is), and that somebody
   [shows once more who they are](security.md#before-what-weighs-much). Staff who
   [act for a customer](security.md#staff-in-the-account-of-a-customer) neither offer nor take over a domain there.
+- The offer ends sooner if whoever made it leaves the account or may give no domains away any more, and once they
+  [choose a new password or sign out everywhere else](security.md#how-long-and-where).
 - Within a day an address gets ten such mails at most, and an account can send 20 an hour.
 
 ### What staff move

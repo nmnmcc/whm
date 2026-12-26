@@ -355,6 +355,8 @@ export const activity: Messages["activity"] = (format) => ({
       forwards: `變更網域 ${format.host(domain)} 的郵件轉寄`,
       idProtection: `設定網域 ${format.host(domain)} 的註冊資訊保護`,
       hosts: `更改網域 ${format.host(domain)} 之下的名稱伺服器`,
+      sign: `開啟 ${format.host(domain)} 的 DNSSEC`,
+      unsign: `關閉 ${format.host(domain)} 的 DNSSEC`,
       release: `將網域 ${format.host(domain)} 移交給其他註冊商`,
       removal: `申請刪除網域 ${format.host(domain)}`,
     })[action],

@@ -4,6 +4,7 @@ import { AsyncResult } from "effect/reactivity";
 import { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { GetSigning, signingLine } from "#components/domain/Signing";
 import { SettingLines } from "#components/Lines";
 import { Part } from "#components/Record";
 import { Words } from "#components/Words";
@@ -39,6 +40,11 @@ export const Settings = Html.component({
       args: ({ props: { domain }, reads: { visit } }) =>
         rightsOf(visit, domain).can("verification") ? { params: { id: domain.id } } : undefined,
     },
+    signing: {
+      query: GetSigning,
+      args: ({ props: { domain, isWhole }, reads: { visit } }) =>
+        !isWhole && rightsOf(visit, domain).can("sign") ? { params: { id: domain.id } } : undefined,
+    },
     offers: {
       query: ListExtraOffers,
       args: ({ props: { domain }, reads: { visit } }) =>
@@ -63,7 +69,8 @@ export const Settings = Html.component({
       const lock = can("lock") && {
         key: "lock",
         name: own.lock,
-        about: isLocked === null && AsyncResult.isFailure(h.queries.information) ? own.unknown : "",
+        about:
+          isLocked === null && AsyncResult.isFailure(h.queries.information) ? words.messages.registry.unanswered : "",
         end:
           isLocked !== null &&
           LockSwitch(h, {
@@ -111,6 +118,8 @@ export const Settings = Html.component({
             },
           }),
       };
+
+      const signing = !isWhole && can("sign") && signingLine(h, words, domain, h.queries.signing);
 
       const { isChanging, isVerified } = Option.getOrElse(AsyncResult.value(h.queries.verification), () => ({
         isChanging: false,
@@ -164,8 +173,8 @@ export const Settings = Html.component({
       return Part(
         h,
         { title: isWhole ? own.title : own.protection },
-        SettingLines(h, [renewal, lock, protection, email, servers]),
+        SettingLines(h, [renewal, lock, protection, signing, email, servers]),
       );
     },
   })
-  .pipe(Component.provide([GetInformation.layer, GetVerification.layer, ListExtraOffers.layer]));
+  .pipe(Component.provide([GetInformation.layer, GetVerification.layer, GetSigning.layer, ListExtraOffers.layer]));

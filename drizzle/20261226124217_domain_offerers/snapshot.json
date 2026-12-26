@@ -1,0 +1,90 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "c54f8edd-0506-4c27-855d-ff219bc6d531",
+  "prevIds": [
+    "0528e43c-181f-4baa-a3ed-78202c6b3def"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "domain_offers",
+        "offerer_id"
+      ],
+      "writes": [
+        "s|col|public.domain_offers.offerer_id",
+        "n|col|public.domain_offers.offerer_id",
+        "e|col|public.domain_offers.offerer_id"
+      ],
+      "reads": [
+        "n|tbl|public.domain_offers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "domain_offers"
+      ],
+      "writes": [
+        "s|fk|public.domain_offers.domain_offers_offerer_id_users_id_fkey",
+        "n|fk|public.domain_offers.domain_offers_offerer_id_users_id_fkey",
+        "e|fk|public.domain_offers.domain_offers_offerer_id_users_id_fkey",
+        "n|con|public.domain_offers.domain_offers_offerer_id_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.domain_offers",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.domain_offers.offerer_id",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "domain_offers",
+        "name": "offerer_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "domain_offers",
+        "name": "domain_offers_offerer_id_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "offerer_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    }
+  ]
+}

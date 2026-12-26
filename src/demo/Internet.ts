@@ -10,6 +10,8 @@ import * as Dns from "effect/net/Dns";
 import * as Host from "effect/net/Host";
 import * as NetAddress from "effect/net/NetAddress";
 
+import { SigningKey } from "#domain/Signing";
+import type { HostName } from "#domain/Text";
 import { Certificates, missing } from "#server/modules/Certificates";
 import { Links } from "#server/modules/Links";
 import { unreachable } from "#server/modules/ModuleError";
@@ -23,6 +25,8 @@ export interface Website {
   /** Its name has none, unless it says some. */
   readonly nameservers?: ReadonlyArray<string>;
   readonly shows: Shows;
+  /** With which it signs the domains that it answers for, if it is a name server. */
+  readonly keys?: ReadonlyArray<SigningKey>;
   /** The status with which it answers for whatever it is asked. */
   readonly status?: number;
 }
@@ -30,9 +34,18 @@ export interface Website {
 /** Websites by their names. */
 export type Websites = Record.ReadonlyRecord<string, Website>;
 
+/** A key with which name servers sign. */
+export const key = SigningKey.make({
+  keyTag: 41_702,
+  algorithm: 13,
+  digestType: 2,
+  digest: "3A7F91C40E5BD28644AF17E9B0C358D16E02B7D9F4138CA5570B2E61C98D4AF3",
+});
+
 const usual: Website = {
   addresses: ["203.0.113.10"],
   nameservers: ["ns1.example.net", "ns2.example.net"],
+  keys: [key],
   shows: { issuer: "Let's Encrypt", days: 60, problem: null },
 };
 
@@ -104,14 +117,18 @@ export const layer = (websites: Effect.Effect<Websites>) => {
         }));
       }),
   });
+  const answering = (names: ReadonlyArray<HostName>) =>
+    Effect.map(
+      Effect.forEach(names, websiteOf),
+      Array.filter(({ addresses }) => Array.isReadonlyArrayNonEmpty(addresses)),
+    );
   /** Whatever name servers are asked, they know what all others do, as long as they are anywhere themselves. */
   const nameServers = NameServers.of({
     among: (names) =>
-      Effect.map(Effect.forEach(names, websiteOf), (found) =>
-        Array.some(found, ({ addresses }) => Array.isReadonlyArrayNonEmpty(addresses))
-          ? Option.some(dns)
-          : Option.none(),
+      Effect.map(answering(names), (found) =>
+        Array.isReadonlyArrayNonEmpty(found) ? Option.some(dns) : Option.none(),
       ),
+    keysOf: (names) => Effect.map(answering(names), (found) => Option.map(Array.head(found), ({ keys = [] }) => keys)),
   });
   const links = Links.of({
     ask: ({ hostname }) =>

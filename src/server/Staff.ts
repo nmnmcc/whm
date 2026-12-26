@@ -272,20 +272,6 @@ const inviteAgain = Effect.fnUntraced(function* (person: Person) {
   return isInvited;
 });
 
-/** Voids what lets those join whom a colleague has invited, as they may have invited themselves. Others can invite them again. */
-export const voidInvitations = Effect.fnUntraced(function* (madeById: AdminId) {
-  const { read } = yield* Database;
-  const made = yield* read.query.admins.findMany({ columns: { id: true }, where: { madeById } });
-  yield* Effect.forEach(
-    made,
-    Effect.fnUntraced(function* ({ id }) {
-      const person = personOf(id);
-      if (Logins.isInvited(yield* Logins.byPerson(person))) yield* Credentials.voidLinks(person);
-    }),
-    { discard: true },
-  );
-});
-
 export const edit = Effect.fn("Staff.edit")(function* (id: AdminId, { departments, ...values }: AdminInput) {
   const writer = yield* Writer;
   const before = yield* managed(id);
@@ -297,7 +283,13 @@ export const edit = Effect.fn("Staff.edit")(function* (id: AdminId, { department
   const person = personOf(id);
   const hasMoved = values.email !== before.email;
   if (hasMoved) yield* Credentials.moved(person, before.email, values.email);
-  if (hasMoved && !before.disabled) yield* inviteAgain(person);
+  if (hasMoved && !before.disabled && (yield* inviteAgain(person))) {
+    // Whoever says to which address an invitation goes answers for it from then on, as whoever has made the account did.
+    yield* writer
+      .update(admins)
+      .set({ madeById: yield* actingAdmin })
+      .where(eq(admins.id, id));
+  }
 });
 
 /** Lets a colleague in again who was shut out. */

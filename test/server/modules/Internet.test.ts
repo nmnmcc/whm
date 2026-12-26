@@ -3,8 +3,9 @@ import { createSocket } from "node:dgram";
 import { createServer as createHttpServer } from "node:http";
 import { createServer } from "node:net";
 
-import { NodeDns } from "@effect/platform-node";
+import { NodeCrypto, NodeDns } from "@effect/platform-node";
 import { assert, layer } from "@effect/vitest";
+import { type Answer, type DnskeyData, streamDecode, streamEncode } from "dns-packet";
 import { Array, Effect, Layer, Option } from "effect";
 import type { DnsRecord } from "effect/net/Dns";
 import * as NetAddress from "effect/net/NetAddress";
@@ -68,7 +69,10 @@ const sending = Effect.acquireRelease(
   ({ close }) => Effect.sync(close),
 );
 
-layer(Layer.provide(internet, NodeDns.layer), { excludeTestServices: true })("Registries on the internet", (test) => {
+/** The real ones, with what this machine has for them. */
+const real = Layer.provide(internet, [NodeCrypto.layer, NodeDns.layer]);
+
+layer(real, { excludeTestServices: true })("Registries on the internet", (test) => {
   test.effect("are only those with addresses on the internet", () =>
     Effect.sync(() => {
       const inward = ["127.0.0.1", "10.1.2.3", "172.16.0.1", "192.168.1.1", "169.254.169.254", "100.64.0.1", "0.0.0.0"];
@@ -207,7 +211,7 @@ const offering = Effect.acquireRelease(
   ({ close }) => Effect.sync(close),
 );
 
-layer(Layer.provide(internet, NodeDns.layer), { excludeTestServices: true })("Links to files elsewhere", (test) => {
+layer(real, { excludeTestServices: true })("Links to files elsewhere", (test) => {
   test.effect("are asked for their state, and what is there is not loaded", () =>
     Effect.scoped(
       Effect.gen(function* () {
@@ -270,9 +274,47 @@ const placed = Played.layer(
 );
 const [first, second] = [HostName.make("ns1.example.net"), HostName.make("ns2.example.net")];
 
+/** What a signature says that is valid as long as such numbers can say. The number is that of the key in the tests. */
+const lasting = {
+  typeCovered: "DNSKEY",
+  labels: 2,
+  originalTTL: 60,
+  inception: 0,
+  expiration: 4_294_967_295,
+  keyTag: 58_606,
+  signersName: "example.com",
+  signature: Buffer.from("signed"),
+};
+
+/** A name server on this machine that says of every domain that it signs it with some keys, and does so in pieces. */
+const signedWith = (...keys: ReadonlyArray<DnskeyData>) =>
+  Effect.acquireRelease(
+    Effect.callback<{ readonly port: number; readonly close: () => void }>((resume) => {
+      const server = createServer((socket) => {
+        socket.once("data", (query: Buffer) => {
+          const { questions = [] } = streamDecode(query);
+          const [asked] = questions;
+          const said = Array.flatMap(keys, (data): ReadonlyArray<Answer> => [
+            { type: "DNSKEY", name: asked?.name ?? "", ttl: 60, data },
+            { type: "RRSIG", name: asked?.name ?? "", ttl: 60, data: { ...lasting, algorithm: data.algorithm } },
+          ]);
+          const answer = streamEncode({ type: "response", questions, answers: [...said] });
+          socket.write(answer.subarray(0, 40));
+          socket.end(answer.subarray(40));
+        });
+      });
+      server.listen(0, "127.0.0.1", () => {
+        const address = server.address();
+        const port = typeof address === "object" && address !== null ? address.port : 0;
+        resume(Effect.succeed({ port, close: () => server.close() }));
+      });
+    }),
+    ({ close }) => Effect.sync(close),
+  );
+
 const addressOf = (record: DnsRecord) => (record._tag === "A" ? NetAddress.formatIp(record.address) : record._tag);
 
-layer(placed, { excludeTestServices: true })("Name servers that are named", (test) => {
+layer(Layer.merge(placed, NodeCrypto.layer), { excludeTestServices: true })("Name servers that are named", (test) => {
   test.effect("are asked themselves", () =>
     Effect.gen(function* () {
       const { asked, port } = yield* naming;
@@ -291,6 +333,26 @@ layer(placed, { excludeTestServices: true })("Name servers that are named", (tes
       const { among } = yield* nameServersWithin({ admits: isPublic, port });
       assert.isTrue(Option.isNone(yield* among([first, second])));
       assert.strictEqual(asked(), 0);
+    }).pipe(Effect.scoped),
+  );
+
+  test.effect("tell the keys with which they sign a domain", () =>
+    Effect.gen(function* () {
+      const { port } = yield* signedWith({ flags: 257, algorithm: 13, key: Buffer.alloc(64, 7) });
+      const { keysOf } = yield* nameServersWithin({ admits: () => true, port });
+      const [found, ...more] = yield* Effect.fromOption(yield* keysOf([first, second], name));
+      assert.deepStrictEqual([found?.keyTag, found?.algorithm, more.length], [lasting.keyTag, 13, 0]);
+      assert.isTrue(Option.isNone(yield* keysOf([second], name)));
+      const elsewhere = yield* nameServersWithin({ admits: isPublic, port });
+      assert.isTrue(Option.isNone(yield* elsewhere.keysOf([first], name)));
+    }).pipe(Effect.scoped),
+  );
+
+  test.effect("sign with nothing if one of them does not", () =>
+    Effect.gen(function* () {
+      const { port } = yield* signedWith();
+      const { keysOf } = yield* nameServersWithin({ admits: () => true, port });
+      assert.deepStrictEqual(yield* keysOf([first], name), Option.some([]));
     }).pipe(Effect.scoped),
   );
 });

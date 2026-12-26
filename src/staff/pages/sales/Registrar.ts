@@ -6,6 +6,8 @@ import { Html } from "effect/ui/html";
 import * as Action from "#components/Action";
 import { LinkButton } from "#components/Button";
 import { Leaving } from "#components/domain/Leaving";
+import { GetSigning, signingLine } from "#components/domain/Signing";
+import { SettingLines } from "#components/Lines";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import * as Revealed from "#components/Revealed";
@@ -69,6 +71,10 @@ export const Registrar = Html.component({
     information: {
       query: GetInformation,
       args: ({ props: { actions, id } }) => (Array.contains(actions, "sync") ? { params: { id } } : undefined),
+    },
+    signing: {
+      query: GetSigning,
+      args: ({ props: { actions, id } }) => (Array.contains(actions, "sign") ? { params: { id } } : undefined),
     },
   },
 })
@@ -159,10 +165,19 @@ export const Registrar = Html.component({
               ]),
             ),
           ),
+        may.has("sign") && SettingLines(h, [signingLine(h, words, h.props, h.queries.signing)]),
         may.has("authCode") &&
           Facts(h, [[own.authCode, TransferCode(h, { props: { id, label: own.showAuthCode, nothing: own.mailed } })]]),
         (may.has("release") || may.has("removal")) && Leaving(h, { props: { id, name: h.props.name, actions } }),
       );
     },
   })
-  .pipe(Component.provide([WorkAtRegistrar.layer, GetInformation.layer, SetLock.layer, ShowAuthCode.layer]));
+  .pipe(
+    Component.provide([
+      WorkAtRegistrar.layer,
+      GetInformation.layer,
+      GetSigning.layer,
+      SetLock.layer,
+      ShowAuthCode.layer,
+    ]),
+  );

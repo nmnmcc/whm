@@ -144,6 +144,8 @@ export const ProgramRule = Schema.Literals([
   "domain_extra_not_offered",
   "domain_not_available",
   "domain_not_in_state",
+  "domain_key_unseen",
+  "domain_signed",
   "domain_not_offered",
   "domain_misfit",
   "domain_ascii_only",

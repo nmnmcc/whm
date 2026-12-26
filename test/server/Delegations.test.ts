@@ -70,7 +70,7 @@ layer(World.layer, { buildPerTest: true })("A domain that shall be led to other 
         Dns.makeStatic({ records: { "example.com": [Dns.makeRecordUnsafe("MX", { exchange, priority: 10 })] } }),
       );
       const lines = yield* Delegations.compare(domain, servers).pipe(
-        Effect.provideService(NameServers, NameServers.of({ among: () => Effect.succeedSome(zone) })),
+        Effect.updateService(NameServers, (known) => ({ ...known, among: () => Effect.succeedSome(zone) })),
       );
       const [last] = Array.takeRight(lines, 1);
       assert.deepStrictEqual<unknown>(last?.found, [last?.record]);

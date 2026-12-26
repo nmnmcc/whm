@@ -334,6 +334,8 @@ export const activity: Messages["activity"] = (format) => ({
       forwards: `Changed the e-mail forwarding of ${format.host(domain)}`,
       idProtection: `Set the ID protection of ${format.host(domain)}`,
       hosts: `Changed the name servers below ${format.host(domain)}`,
+      sign: `Switched on DNSSEC for ${format.host(domain)}`,
+      unsign: `Switched off DNSSEC for ${format.host(domain)}`,
       release: `Handed ${format.host(domain)} over to another registrar`,
       removal: `Requested the deletion of ${format.host(domain)}`,
     })[action],

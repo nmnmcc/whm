@@ -355,6 +355,8 @@ export const activity: Messages["activity"] = (format) => ({
       forwards: `修改域名 ${format.host(domain)} 的邮件转发`,
       idProtection: `设置域名 ${format.host(domain)} 的注册信息保护`,
       hosts: `更改域名 ${format.host(domain)} 下的域名服务器`,
+      sign: `开启 ${format.host(domain)} 的 DNSSEC`,
+      unsign: `关闭 ${format.host(domain)} 的 DNSSEC`,
       release: `将域名 ${format.host(domain)} 移交给其他注册商`,
       removal: `申请删除域名 ${format.host(domain)}`,
     })[action],

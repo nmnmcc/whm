@@ -1,10 +1,12 @@
 /** How somebody new comes in for whom a colleague has made an account. */
 import { assert, layer } from "@effect/vitest";
-import { Effect, Option, Redacted, Schema } from "effect";
+import { Effect, Option, Redacted, Schema, Struct } from "effect";
 
 import { Refused } from "#domain/Errors";
+import type { AdminId } from "#domain/Ids";
 import { Email } from "#domain/Text";
 import { Actor, type ActorKind, inPerson } from "#server/Actor";
+import * as Credentials from "#server/Credentials";
 import { Database } from "#server/database/Database";
 import * as Departures from "#server/Departures";
 import * as Entrance from "#server/Entrance";
@@ -16,6 +18,7 @@ import * as Device from "../support/device.ts";
 import * as World from "../support/world.ts";
 
 const password = Redacted.make("correct horse battery staple");
+const nextPassword = Redacted.make("staple battery horse correct");
 const grace = Email.make("grace@example.com");
 
 const as = (actor: ActorKind) => Effect.provideService(Actor, actor);
@@ -41,6 +44,20 @@ const invited = Effect.fnUntraced(function* ({ id: madeBy }: Effect.Success<type
 
 const accountOf = (email: Email) =>
   Database.use(({ read }) => known(read.query.admins.findFirst({ where: { email }, with: { passkeys: true } })));
+
+/** The ways in which a colleague keeps others out who may be in their place. */
+const ways = {
+  "another password": (id: AdminId, token: Redacted.Redacted) =>
+    Credentials.changePassword({ _tag: "Admin", id }, nextPassword, token),
+  "a new password by mail": (id: AdminId) =>
+    Effect.gen(function* () {
+      yield* operation(Credentials.sendReset({ _tag: "Admin", id }));
+      const reset = { token: yield* World.lastLink, key: { password: nextPassword }, endsOthers: false };
+      yield* Entrance.resetPassword(reset, Redacted.make(""));
+    }),
+  "signing out everywhere else": (id: AdminId, token: Redacted.Redacted) =>
+    operation(Sessions.endOthers({ _tag: "Admin", id }, token)),
+};
 
 layer(World.layer, { buildPerTest: true })("Somebody new among the staff", (test) => {
   test.effect("reads who has made the account, and accepts it with a password", () =>
@@ -89,6 +106,33 @@ layer(World.layer, { buildPerTest: true })("Somebody new among the staff", (test
       assert.strictEqual(yield* joining(another.link), "link_expired");
       assert.strictEqual(yield* joining(byAda.link), "done");
     }).pipe(here),
+  );
+
+  test.effect.each(Struct.keys(ways))(
+    "cannot join any more once whoever has invited them keeps others out with %s",
+    (way) =>
+      Effect.gen(function* () {
+        const ada = yield* boss;
+        const { link } = yield* invited(ada);
+        const { token } = yield* Entrance.join({ token: link, name: "Grace Hopper", key: { password } });
+        const graces = yield* accountOf(grace);
+        const byGrace = yield* invited({ _tag: "Admin", id: graces.id }, Email.make("grace@example.org"));
+        const byAda = yield* invited(ada, Email.make("ida@example.com"));
+        // Whoever has another one's invitation go elsewhere may have it go to themselves.
+        yield* invited(ada, Email.make("alan@example.com"));
+        const { id, language, name, notices, roleId, timeZone } = yield* accountOf(Email.make("alan@example.com"));
+        const email = Email.make("alan@example.org");
+        const led = Staff.edit(id, { departments: [], email, language, name, notices, roleId, timeZone });
+        yield* operation(led).pipe(as(inPerson(graces.id, ip)));
+        const byBoth = yield* World.lastLink;
+
+        yield* ways[way](graces.id, token);
+        const joining = (another: Redacted.Redacted) =>
+          outcome(Entrance.join({ token: another, name: "Somebody", key: { password } }));
+        assert.strictEqual(yield* joining(byGrace.link), "link_expired");
+        assert.strictEqual(yield* joining(byBoth), "link_expired");
+        assert.strictEqual(yield* joining(byAda.link), "done");
+      }).pipe(here),
   );
 
   test.effect("gets recovery codes for a passkey, which nobody else can have made", () =>
