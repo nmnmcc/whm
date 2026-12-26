@@ -1,6 +1,6 @@
 import { assert, layer } from "@effect/vitest";
-import { type Answer, streamEncode } from "dns-packet";
-import { Array, DateTime, Effect } from "effect";
+import { type Answer, encode, type Packet, streamEncode } from "dns-packet";
+import { Array, DateTime, Effect, Stream } from "effect";
 
 import { HostName } from "#domain/Text";
 import * as DnsKeys from "#server/modules/DnsKeys";
@@ -52,8 +52,9 @@ const signature = (values: {
 });
 const keyed = (data: typeof root): Answer => ({ type: "DNSKEY", name, ttl: 60, data });
 
-const answer = (...answers: ReadonlyArray<Answer>) =>
-  streamEncode({ type: "response", questions: [{ type: "DNSKEY", name }], answers: [...answers] });
+const saying = (...answers: ReadonlyArray<Answer>) =>
+  ({ type: "response", questions: [{ type: "DNSKEY", name }], answers: [...answers] }) satisfies Packet;
+const answer = (...answers: ReadonlyArray<Answer>) => encode(saying(...answers));
 
 const tagsIn = (message: Uint8Array) =>
   Effect.map(
@@ -109,14 +110,33 @@ layer(World.layer)("The keys of a domain", (test) => {
     Effect.gen(function* () {
       const refused = Buffer.from(answer());
       // The status of the answer: refused.
-      refused.writeUInt8(5, 5);
-      const failures = yield* Effect.forEach([refused, Buffer.from([0, 3, 1, 2, 3])], (message) =>
+      refused.writeUInt8(5, 3);
+      const failures = yield* Effect.forEach([refused, Buffer.from([1, 2, 3])], (message) =>
         Effect.flip(DnsKeys.keysIn(name, message)),
       );
       assert.deepStrictEqual(
         Array.map(failures, ({ detail }) => detail),
         ["The answer of the name server is refused.", "The answer of the name server is unreadable."],
       );
+    }),
+  );
+
+  test.effect("are read from an answer in pieces, and nothing after it", () =>
+    Effect.gen(function* () {
+      const said = saying(keyed(root));
+      const pieces = Stream.fromIterable(streamEncode(said)).pipe(Stream.rechunk(1), Stream.concat(Stream.never));
+      assert.deepStrictEqual(yield* Stream.run(pieces, DnsKeys.answer), Uint8Array.from(encode(said)));
+    }),
+  );
+
+  test.effect("are not waited for in an answer without an end, or one that ends too early", () =>
+    Effect.gen(function* () {
+      const announced = Stream.make(255, 255);
+      const answers = [Stream.concat(announced, Stream.forever(Stream.make(0))), announced, Stream.make(255)];
+      const failures = yield* Effect.forEach(answers, (said) => Effect.flip(Stream.run(said, DnsKeys.answer)));
+      assert.deepStrictEqual(Array.dedupe(Array.map(failures, ({ detail }) => detail)), [
+        "The answer of the name server is too long or ends too early.",
+      ]);
     }),
   );
 });
