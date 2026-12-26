@@ -115,10 +115,9 @@ layer(World.layer, { buildPerTest: true })("An invoice without taxes because of 
         TaxRules.add({
           name: { en: "VAT" },
           level: 1,
-          rate: Rate.Rate.make(20_000),
           country: CountryCode.make("AT"),
           area: null,
-          follows: false,
+          source: { _tag: "Fixed", rate: Rate.Rate.make(20_000) },
         }),
       );
       yield* Modules.saveAuthority({ name: "vies", enabled: true, settings: {} });
