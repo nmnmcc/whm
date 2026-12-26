@@ -295,7 +295,10 @@ layer(World.layer, { buildPerTest: true })("Reports of what is to come and what 
       const { id: dan } = yield* World.addCustomer("Dan", { address: address("FR") });
       yield* World.running(dan, product);
       yield* writing((writer) =>
-        writer.update(tables.customers).set({ status: "closed" }).where(eq(tables.customers.id, dan)),
+        writer
+          .update(tables.customers)
+          .set({ status: "closed", closing: World.closed })
+          .where(eq(tables.customers.id, dan)),
       );
       // Nor is one that was erased, of which no place is known.
       const { id: gus } = yield* World.addCustomer("Gus", { address: address("FR") });

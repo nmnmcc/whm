@@ -440,7 +440,7 @@ const bookTransfers = Effect.fnUntraced(function* (office: Browser) {
 });
 
 /** Makes one account of two that are the same person's, and erases that of who left. The books keep what was paid. */
-const tidyUp = Effect.fnUntraced(function* ({ staff: { customers } }: Browser) {
+const tidyUp = Effect.fnUntraced(function* ({ staff: { customers, staffServices } }: Browser) {
   const accountOf = (email: string) =>
     Effect.flatMap(customers.list({ query: { search: email } }), ({ entries: [found] }) =>
       Effect.orDie(Effect.fromNullishOr(found)),
@@ -450,14 +450,19 @@ const tidyUp = Effect.fnUntraced(function* ({ staff: { customers } }: Browser) {
     params: { id: first.id },
     payload: { otherId: again.id, remains: "this", facts: {}, answers: {} },
   });
+  const today = yield* DateTime.withCurrentZoneOffset(CalendarDate.today, 0);
+  const { entries: running } = yield* staffServices.list({ query: { customerId: left.id } });
+  yield* Effect.forEach(running, ({ id }) =>
+    staffServices.cancel({
+      params: { id },
+      payload: { endsOn: today, cause: "wish", reason: "", isRefunded: false, stopDomain: true, isMailed: true },
+    }),
+  );
+  // An account closes at once only when its services are gone from their servers.
+  yield* settled;
   yield* customers.close({
     params: { id: left.id },
-    payload: {
-      closesOn: yield* DateTime.withCurrentZoneOffset(CalendarDate.today, 0),
-      erasesOn: null,
-      cause: "wish",
-      isMailed: false,
-    },
+    payload: { closesOn: today, erasesOn: null, cause: "wish", isMailed: false },
   });
   yield* customers.erase({ params: { id: left.id }, payload: { name: left.name, withUsers: true } });
   yield* settled;
