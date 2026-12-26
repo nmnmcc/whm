@@ -21,6 +21,26 @@ export const FileNamePattern = Line.check(
   Schema.isPattern(/^(?=.*\{\{number\}\})(?:[^{}]|\{\{(?:title|number|date|company)\}\})+$/, expects("document_name")),
 );
 
+/** The first page of a document as a picture. Lengths are in points, from the upper left corner. */
+export const PagePicture = Schema.Struct({
+  width: Schema.Finite,
+  height: Schema.Finite,
+  /** Where the logo is, if there is one. */
+  logo: Schema.NullOr(
+    Schema.Struct({
+      x: Schema.Finite,
+      y: Schema.Finite,
+      width: Schema.Finite,
+      height: Schema.Finite,
+    }),
+  ),
+  /** Everything else, as outlines in the notation of SVG that are filled, and drawn around as thick as `stroke` says. */
+  marks: Schema.Array(
+    Schema.Struct({ color: Schema.String, stroke: Schema.NullOr(Schema.Finite), outlines: Schema.String }),
+  ),
+});
+export type PagePicture = typeof PagePicture.Type;
+
 /** How many documents one file can have. Whoever wants more takes them month by month. */
 export const mostInFile = 500;
 

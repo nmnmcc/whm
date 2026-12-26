@@ -7,6 +7,7 @@ import * as Blocks from "../Blocks.ts";
 import * as Captcha from "../Captcha.ts";
 import * as Connections from "../Connections.ts";
 import * as Currencies from "../Currencies.ts";
+import * as EinvoiceFormats from "../EinvoiceFormats.ts";
 import * as Failures from "../Failures.ts";
 import { keeperOf } from "../mail/Keeper.ts";
 import * as MailAccounts from "../MailAccounts.ts";
@@ -22,6 +23,7 @@ import * as Servers from "../Servers.ts";
 import * as ServerServices from "../ServerServices.ts";
 import * as Settings from "../Settings.ts";
 import * as SetupState from "../SetupState.ts";
+import * as SiteClosings from "../SiteClosings.ts";
 import * as Systems from "../Systems.ts";
 import * as TaxRules from "../TaxRules.ts";
 import * as Ways from "../Ways.ts";
@@ -31,6 +33,10 @@ export const SetupLive = HttpApiBuilder.group(Api, "setup", (handlers) =>
   handlers.handleAll({
     state: () => inquiry(SetupState.view),
     settings: () => inquiry(Settings.view),
+    siteClosings: () => inquiry(SiteClosings.view),
+    saveSiteClosing: ({ payload }) => operation(SiteClosings.save(payload)),
+    openSite: () => operation(SiteClosings.end()),
+    einvoiceFormats: () => inquiry(EinvoiceFormats.list),
     saveSettings: ({ payload }) => operation(Settings.save(payload)),
     saveSafeguards: ({ payload }) => operation(Settings.save(payload)),
     settingsDraft: () => inquiry(Settings.drafted),

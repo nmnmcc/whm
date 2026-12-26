@@ -23,7 +23,6 @@ import { Registrant } from "#domain/Registrant";
 import { companyCountry, setting, Settings } from "#domain/Settings";
 import type { Email } from "#domain/Text";
 import type { CustomerStatus } from "#domain/Vocabulary";
-import { inEachLanguage } from "#localization/Catalogs";
 
 import { Actor, type ActorKind, columns } from "./Actor.ts";
 import { apart, remembering } from "./database/Changes.ts";
@@ -54,12 +53,6 @@ export class Office extends Context.Service<
 /** Where the rules of the operator are stored. */
 export const settingsKey = "settings";
 
-/** Until somebody has set it up, visitors only read what is to be done. */
-const beforeInstallation: Partial<typeof Settings.Encoded> = {
-  maintenance: true,
-  maintenanceText: inEachLanguage(({ installation }) => installation.notSetUp),
-};
-
 /** The rules as `decodeSettings` reads them. */
 export const storedSettings = { text: sql<string>`${tables.settings.value}::text` };
 
@@ -73,9 +66,7 @@ export const decodeSettings = Effect.fnUntraced(function* (stored: ReadonlyArray
   const before = MutableRef.get(decoded);
   if (before !== null && before.text === text) return before.settings;
   const settings =
-    text === null
-      ? yield* Schema.decodeEffect(KeptSettings)(beforeInstallation)
-      : yield* Schema.decodeEffect(SettingsText)(text);
+    text === null ? yield* Schema.decodeEffect(KeptSettings)({}) : yield* Schema.decodeEffect(SettingsText)(text);
   MutableRef.set(decoded, { text, settings });
   return settings;
 }, Effect.orDie);

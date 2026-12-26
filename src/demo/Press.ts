@@ -1,9 +1,10 @@
 /** Prints the documents of the demo in the browser, with the fonts that each of them needs. */
-import { Array, Cache, Cause, Duration, Effect, Layer, Predicate, Schema, Stream } from "effect";
+import { Array, Cache, Cause, Duration, Effect, Layer, Option, Predicate, Schema, Stream } from "effect";
 import { HttpClient } from "effect/http";
 
 import { type Font, traitsOf } from "#server/documents/Fonts";
-import { print } from "#server/documents/Layout";
+import { drawing } from "#server/documents/Picture";
+import { print } from "#server/documents/Print";
 import { Printer } from "#server/documents/Printer";
 import { Printable } from "#server/documents/Sheet";
 
@@ -29,20 +30,31 @@ export const layer = (files: URL) =>
             Effect.map((source): Font => ({ name: file, source, ...traitsOf(source) })),
           ),
       });
+      /** The fonts that a document needs. */
+      const libraryFor = Effect.fnUntraced(function* (printable: Printable) {
+        const text = yield* Schema.encodeEffect(Schema.fromJsonString(Printable))(printable);
+        const base = yield* Cache.get(fonts, fontFiles.base);
+        const isEnough = Array.every(Array.fromIterable(text), base.has);
+        return {
+          base,
+          eastAsian: isEnough ? base : yield* Cache.get(fonts, fontFiles.eastAsian),
+          others: [],
+        };
+      });
+      const draw = yield* drawing(({ source }) =>
+        Effect.orDie(Effect.fromOption(Option.liftPredicate(source, Predicate.isUint8Array))),
+      );
       return Printer.of({
         print: Effect.fn("Printer.print")(function* (printable) {
-          const text = yield* Schema.encodeEffect(Schema.fromJsonString(Printable))(printable);
-          const base = yield* Cache.get(fonts, fontFiles.base);
-          const isEnough = Array.every(Array.fromIterable(text), base.has);
-          const library = {
-            base,
-            eastAsian: isEnough ? base : yield* Cache.get(fonts, fontFiles.eastAsian),
-            others: [],
-          };
+          const library = yield* libraryFor(printable);
           return yield* Stream.orDie(
             Stream.fromAsyncIterable(print(printable, library), (cause) => new Cause.UnknownError(cause)),
           ).pipe(Stream.filter(Predicate.isUint8Array), Stream.mkUint8Array);
         }, Effect.orDie),
+        draw: Effect.fn("Printer.draw")(
+          (printable) => Effect.flatMap(libraryFor(printable), (library) => draw(printable, library)),
+          Effect.orDie,
+        ),
       });
     }),
   );

@@ -1,5 +1,5 @@
 /** What the rules of a form lead to, as they stand there at the moment. */
-import { Option, Schema } from "effect";
+import { Array, Option, Schema, String } from "effect";
 import type { Html } from "effect/ui/html";
 
 import { WrittenAddress } from "#components/Address";
@@ -13,7 +13,7 @@ type Values = typeof SettingsForm.Encoded;
 export const Letterhead = <M>(
   h: Html.H<M>,
   { setup }: StaffTexts,
-  { companyAddress, companyName, companyTaxId }: Values,
+  { companyAddress, companyEmail, companyName, companyRegistration, companyTaxId }: Values,
 ) =>
   h.aside.class("card stack stays").children(
     h.h2(setup.settings.letterhead),
@@ -25,6 +25,13 @@ export const Letterhead = <M>(
           onNone: () => null,
           onSome: (address) => WrittenAddress(h, { props: { address } }),
         }),
-      companyTaxId !== "" && h.p(companyTaxId),
+      h.div
+        .class("value-lines")
+        .children(
+          ...Array.map(
+            Array.filter([companyEmail ?? "", companyTaxId, companyRegistration], String.isNonEmpty),
+            (line, index) => h.div.key(`${index}`).children(line),
+          ),
+        ),
     ),
   );

@@ -84,6 +84,7 @@
     "dns-packet": "catalog:",
     "drizzle-orm": "catalog:",
     "effect": "catalog:",
+    "fontkit": "catalog:",
     "imapflow": "catalog:",
     "lib-address": "catalog:",
     "libphonenumber-js": "catalog:",

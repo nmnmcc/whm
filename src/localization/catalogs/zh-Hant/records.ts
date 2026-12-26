@@ -550,6 +550,12 @@ export const activity: Messages["activity"] = (format) => ({
   CalendarShared: () => "建立行事曆的 iCal 網址",
   CalendarUnshared: () => "撤銷行事曆的 iCal 網址",
   ColleagueLeft: ({ name }) => `停用管理員 ${name}`,
+  SiteClosingPlanned: ({ endsAt, startsAt }) =>
+    endsAt === null
+      ? `計劃自 ${format.instant(startsAt)} 起關閉頁面`
+      : `計劃關閉頁面：${format.instants({ from: startsAt, until: endsAt })}`,
+  SiteClosingDropped: ({ startsAt }) => `取消原定 ${format.instant(startsAt)} 的頁面關閉`,
+  SiteOpened: () => "向客戶開放頁面",
   ColleagueLeaving: ({ at, name }) => `計劃於 ${format.instant(at)}停用管理員 ${name}`,
   ColleagueStays: ({ name }) => `取消停用管理員 ${name}的計劃`,
   ColleagueReturned: ({ name }) => `啟用管理員 ${name}`,

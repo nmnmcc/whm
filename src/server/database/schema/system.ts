@@ -31,6 +31,7 @@ import {
   type ApiKeyId,
   type BackupRunId,
   type BlockId,
+  type SiteClosingId,
   type DispatchId,
   type ExportId,
   type FailureId,
@@ -60,7 +61,8 @@ import type { RuleName } from "#domain/SettingsVersions";
 import { AccessRequest, Departure } from "#domain/Staff";
 import { FileKind } from "#domain/Stores";
 import { Delivery, type TemplateName, usualDelivery } from "#domain/Templates";
-import { Email, type HostName } from "#domain/Text";
+import { Email, type HostName, WebAddress } from "#domain/Text";
+import { TranslatedNotes } from "#domain/Translated";
 import { Trouble } from "#domain/Trouble";
 import {
   type AfterAnswer,
@@ -375,6 +377,31 @@ export const blocks = snakeCase.table(
       "blocks_subject",
       sql`num_nonnulls(${t.network}, ${t.domain}) = 1 and (${t.network} is null) = (${t.areas} is null)`,
     ),
+  ],
+);
+
+/** When the pages for customers were closed, are, and will be. SiteClosings do not overlap. */
+export const siteClosings = snakeCase.table(
+  "site_closings",
+  {
+    id: id<SiteClosingId>(),
+    startsAt: instant().notNull(),
+    /** Without an end it lasts until somebody opens the pages. */
+    endsAt: instant(),
+    announcedFor: integer().notNull(),
+    text: json(TranslatedNotes).notNull(),
+    url: json(WebAddress),
+    adminId: uuid()
+      .$type<AdminId>()
+      .references(() => admins.id, { onDelete: "set null" }),
+    createdAt: instant()
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [
+    index().on(t.startsAt),
+    index().on(t.adminId),
+    check("site_closings_end", sql`${t.endsAt} is null or ${t.endsAt} >= ${t.startsAt}`),
   ],
 );
 

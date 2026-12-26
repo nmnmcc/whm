@@ -567,6 +567,12 @@ export const activity: Messages["activity"] = (format) => ({
   CalendarShared: () => "カレンダーの iCal アドレスを作成",
   CalendarUnshared: () => "カレンダーの iCal アドレスを無効化",
   ColleagueLeft: ({ name }) => `管理者 ${name} をログイン不可に変更`,
+  SiteClosingPlanned: ({ endsAt, startsAt }) =>
+    endsAt === null
+      ? `ページの閉鎖を ${format.instant(startsAt)} から予定`
+      : `ページの閉鎖を予定: ${format.instants({ from: startsAt, until: endsAt })}`,
+  SiteClosingDropped: ({ startsAt }) => `${format.instant(startsAt)} に予定していたページの閉鎖を取り消し`,
+  SiteOpened: () => "顧客向けページを公開",
   ColleagueLeaving: ({ at, name }) => `管理者 ${name} を ${format.instant(at)} にログイン不可にする予定を設定`,
   ColleagueStays: ({ name }) => `管理者 ${name} をログイン不可にする予定を取り消し`,
   ColleagueReturned: ({ name }) => `管理者 ${name} のログインを再開`,

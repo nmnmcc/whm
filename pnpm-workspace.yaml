@@ -33,6 +33,7 @@ catalog:
   effect: ^4.2.2
   country-to-currency: ^3.0.2
   dns-packet: ^5.6.1
+  fontkit: ^3.1.1
   imapflow: ^2.15.1
   lib-address: ^0.7.0
   libphonenumber-js: ^1.13.19

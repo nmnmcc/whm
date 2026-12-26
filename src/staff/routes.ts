@@ -639,6 +639,7 @@ export const StaffRoute = Route.union({
   }),
   CannedReplies: Route.make("/admin/canned-replies", { search: { edit: editing(CannedReplyId) } }),
   Website: Route.make("/admin/website"),
+  SiteClosing: Route.make("/admin/maintenance"),
   OwnWords: Route.make("/admin/texts", {
     search: {
       language: Schema.optionalKey(Language),
@@ -1229,6 +1230,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   ProjectLog: "projects",
   TaskLists: "projects.edit",
   CannedReplies: "support",
+  SiteClosing: "settings",
   OwnWords: "settings",
   Website: "settings",
   MailFilters: "support",

@@ -14,6 +14,7 @@ import { Backend } from "#server/http/Backend";
 import { operation } from "#server/Operation";
 import * as Sessions from "#server/Sessions";
 import * as Settings from "#server/Settings";
+import * as SiteClosings from "#server/SiteClosings";
 import { schemeOf, sheetOf } from "#style/Colors";
 
 import { addAdmin, addClerk, asAdmin } from "../support/desk.ts";
@@ -115,18 +116,16 @@ layer(services, { buildPerTest: true })("A preview", (test) => {
     }),
   );
 
-  test.effect("is open before the site is, and closed where the text for that is shown", () =>
+  test.effect("is open while the site is closed", () =>
     Effect.gen(function* () {
-      yield* World.setRules({ maintenance: true, startHeadline: { en: "Hosting in Berlin" } });
+      yield* World.setRules({ startHeadline: { en: "Hosting in Berlin" } });
       const root = yield* addAdmin("Root");
-      yield* draft(root, { maintenanceText: { en: "Back at nine." } });
-      const open = yield* browser;
-      const home = yield* open(asked(), root);
+      const closing = { startsAt: null, endsAt: null, announcedFor: 0, text: { en: "Back at nine." }, url: null };
+      yield* operation(SiteClosings.save(closing)).pipe(asAdmin(root));
+      const home = yield* (yield* browser)(asked(), root);
+      assert.strictEqual(home.status, 200);
       assert.include(home.text, "Hosting in Berlin");
       assert.notInclude(home.text, "Back at nine.");
-      const closed = yield* open(asked({ page: "closed" }), root);
-      assert.include(closed.text, "Back at nine.");
-      assert.strictEqual(closed.status, 200);
     }),
   );
 

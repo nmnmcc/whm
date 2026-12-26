@@ -12,6 +12,13 @@ import { vocabulary } from "./vocabulary.ts";
 
 export const shared: SharedMessages = {
   activity,
+  siteClosing: {
+    title: "Manutenção",
+    start: "Início",
+    end: "Fim",
+    planned: (when) => `Manutenção: ${when}`,
+    from: (moment) => `Manutenção a partir de ${moment}`,
+  },
   common,
   credit,
   denial,

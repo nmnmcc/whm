@@ -540,6 +540,56 @@ layer(services, {
     }),
   );
 
+  it.effect("close the pages for visitors with the text that stands there, until somebody opens them", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      const press = (name: string) => asked(() => page.getByRole("button", { name, exact: true }).click());
+      yield* asked(() => page.goto(at("/admin/maintenance"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.locator("textarea").first().fill("Back at **nine**"));
+      yield* asked(() => page.locator("aside strong", { hasText: "nine" }).waitFor());
+      yield* press("Close now");
+      yield* asked(() => page.locator("dialog[open]").getByRole("button", { name: "Close now" }).click());
+      const open = page.getByRole("button", { name: "Open the pages" });
+      yield* asked(() => open.waitFor());
+      assert.deepStrictEqual(yield* obstacles(page), []);
+
+      const { url } = yield* Installation;
+      const outside = yield* opened(yield* visitor(yield* browsers, { baseURL: url, locale: "en" }));
+      const answer = yield* asked(() => outside.goto(at("/store")));
+      assert.strictEqual(answer?.status(), 503);
+      yield* asked(() => outside.locator("strong", { hasText: "nine" }).waitFor());
+
+      yield* asked(() => open.click());
+      yield* asked(() => page.getByRole("button", { name: "Close now" }).waitFor());
+      assert.strictEqual((yield* asked(() => outside.goto(at("/store"))))?.status(), 200);
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("say what e-invoices lack, and show documents on paper before they wait", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      const paper = page.locator("svg.paper");
+      const named = (name: RegExp) => asked(() => page.getByRole("img", { name }).waitFor());
+      yield* asked(() => page.goto(at("/admin/settings/einvoicing"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.getByRole("link", { name: "Contact for invoices" }).click());
+      yield* asked(() => page.getByLabel("Account holder").waitFor());
+
+      yield* asked(() => page.goto(at("/admin/settings/documents"), { waitUntil: "networkidle" }));
+      yield* named(/^Rechnung /);
+      const before = yield* asked(() => paper.getAttribute("viewBox"));
+      yield* asked(() => page.getByLabel("Paper", { exact: true }).selectOption("Letter"));
+      yield* asked(() => page.locator('svg.paper[viewBox="0 0 612 792"]').waitFor());
+      assert.notStrictEqual(before, "0 0 612 792");
+      yield* asked(() => page.getByRole("button", { name: "Quote", exact: true }).click());
+      yield* named(/^Angebot /);
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("of the pages are changed part by part beside a picture of them", () =>
     Effect.gen(function* () {
       const page = yield* opened(yield* Office);

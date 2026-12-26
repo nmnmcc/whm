@@ -17,6 +17,7 @@ export const document: Messages["document"] = {
     registration: "登记号码",
     other: "税号",
   },
+  register: "商业登记号",
   invoicedOn: "账单日期",
   dueOn: "付款期限",
   supplied: "供应期间",
