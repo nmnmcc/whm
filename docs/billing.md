@@ -2019,7 +2019,8 @@ nothing of the other account stays. Whoever came in with the other account gets 
 mail. A payment method that was added meanwhile goes to the account of whoever added it. It is deleted if nobody can say
 who pays with it: because staff added it, or because whoever did is in both accounts and owns neither. Somebody who
 was in both accounts and was removed meanwhile gets into neither, and a payment method that both had and that was removed
-is in neither.
+is in neither. If something was taken from such a person meanwhile, they get back into the account that returns with no
+more than they may still do in the other one, and not at all if that is nothing.
 
 Until then everything can be done with the account that could be done before, and wsctl itself keeps the two apart: each
 has renewal invoices of its own, which take only its own credit and are charged only to its own payment methods, or to those

@@ -22,8 +22,9 @@ import { SqlClient, type SqlError } from "effect/sql";
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import { anyCustomer } from "#domain/Conditions";
+import type { Rights } from "#domain/ContactRights";
 import { FieldKey } from "#domain/CustomFields";
-import { type CustomerId, type InvoiceId, MailId, type ProductId } from "#domain/Ids";
+import { type ContactId, type CustomerId, type InvoiceId, MailId, type ProductId } from "#domain/Ids";
 import type { AccountMerger } from "#domain/Mergers";
 import { Email } from "#domain/Text";
 import * as Affiliates from "#server/Affiliates";
@@ -319,6 +320,40 @@ layer(World.layer, { buildPerTest: true })("Two accounts that are split again", 
       yield* World.onAccount(id, Contacts.remove(place));
       yield* split(id);
       assert.deepStrictEqual(yield* read.query.contacts.findMany({ where: { userId } }), []);
+    }),
+  );
+
+  test.effect("give nobody back what was taken from them in the one that both were", () =>
+    Effect.gen(function* () {
+      const { id, otherId } = yield* two;
+      const { read } = yield* Database;
+      const joinedAt = yield* DateTime.now;
+      /** Has a place in both, with rights of its own in each. */
+      const inBoth = Effect.fnUntraced(function* (email: Email, there: Rights) {
+        const here = yield* Desk.addMember(id, { email, rights: World.rightsTo("billing", "support") });
+        const theirs = yield* Desk.addContact(otherId, {
+          userId: here.userId,
+          email,
+          name: "Mia",
+          rights: there,
+          joinedAt,
+        });
+        return { here: here.id, there: theirs.id };
+      });
+      const wide = World.rightsTo("services", "billing", "support");
+      const mia = yield* inBoth(Email.make("mia@example.org"), wide);
+      const cas = yield* inBoth(Email.make("cas@example.org"), World.rightsTo("billing"));
+      const ben = yield* inBoth(Email.make("ben@example.org"), wide);
+      yield* merge(id, otherId);
+      for (const { here } of [mia, cas])
+        yield* World.onAccount(id, Contacts.editRights(here, World.rightsTo("support")));
+      yield* split(id);
+      const rightsOf = (contactId: ContactId) =>
+        Effect.map(read.query.contacts.findFirst({ where: { id: contactId } }), (contact) => contact?.rights);
+      assert.deepStrictEqual(yield* rightsOf(mia.there), World.rightsTo("support"));
+      // Nothing of what Cas had there is left to them.
+      assert.isUndefined(yield* rightsOf(cas.there));
+      assert.deepStrictEqual(yield* rightsOf(ben.there), wide);
     }),
   );
 
