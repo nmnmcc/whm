@@ -67,6 +67,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     HoldingsGiven: "移管（これまでの顧客宛て）",
     HoldingsTaken: "移管（新しい顧客宛て）",
     DomainRegistered: "ドメイン登録の完了",
+    TransferCodeMissing: "認証コードの不足",
     DomainTransferBegun: "ドメイン移管の開始",
     DomainTransferred: "ドメイン移管の完了",
     DomainTransferFailed: "ドメイン移管の失敗",

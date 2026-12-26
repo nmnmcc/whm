@@ -29,6 +29,18 @@ describe("Prose", () => {
     }),
   );
 
+  it.effect("draws a table and boxes as every page does", () =>
+    Effect.gen(function* () {
+      const table = yield* drawn("| Who | When |\n| --- | --: |\n| **Ada** | 9 |");
+      // In a narrow window the first cell names its row, and each other one is called as its column.
+      assert.match(table, /<th[^>]*scope="row"[^>]*data-name="Who"[^>]*><strong>Ada<\/strong><\/th>/);
+      assert.match(table, /<td[^>]*class="cell-beside"[^>]*data-name="When"[^>]*>9<\/td>/);
+      const boxes = yield* drawn("- [x] Order **disks**\n- [ ] Call");
+      assert.match(boxes, /^<ul>(?:<li class="with-box">.*?<\/li>){2}<\/ul>$/);
+      assert.match(boxes, /<input[^>]*aria-label="Order disks"[^>]*>/);
+    }),
+  );
+
   it.effect("never makes markup of a text", () =>
     Effect.gen(function* () {
       const texts = [

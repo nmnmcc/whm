@@ -129,6 +129,7 @@ export const content: StaffTexts["content"] = {
       project: (count) => plural(count, { one: `${count.text} Projekt`, other: `${count.text} Projekte` }),
       customer: (count) =>
         plural(count, { one: `Notizen zu ${count.text} Kundenkonto`, other: `Notizen zu ${count.text} Kundenkonten` }),
+      note: (count) => plural(count, { one: `${count.text} Notiz`, other: `${count.text} Notizen` }),
       settings: (count) => plural(count, { one: `${count.text} Einstellung`, other: `${count.text} Einstellungen` }),
     },
   },

@@ -23,6 +23,7 @@ import type {
 import * as Delegations from "../Delegations.ts";
 import * as DomainExtras from "../DomainExtras.ts";
 import * as Domains from "../Domains.ts";
+import * as DomainTransfers from "../DomainTransfers.ts";
 import * as Findings from "../Findings.ts";
 import * as Hosted from "../Hosted.ts";
 import * as Management from "../Management.ts";
@@ -130,6 +131,7 @@ export const DomainsLive = HttpApiBuilder.group(Api, "domains", (handlers) =>
         return yield* Management.changeMany(domains, payload.change, summarized);
       }),
     setAutoRenew: ({ params, payload }) => changeOwn(Domains.setAutoRenew(params.id, payload.isAutomatic)),
+    beginTransfer: ({ params, payload }) => changeOwn(DomainTransfers.begin(params.id, payload.authCode)),
     extras: ({ params }) => readOwn(DomainExtras.offers(params.id)),
     orderExtra: ({ params, payload }) =>
       Effect.map(changeOwn(DomainExtras.order(params.id, payload.extra)), (invoice) => invoice ?? null),

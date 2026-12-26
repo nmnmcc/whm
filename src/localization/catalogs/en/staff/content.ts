@@ -135,6 +135,7 @@ export const content = {
       project: (count: Count) => plural(count, { one: `${count.text} project`, other: `${count.text} projects` }),
       customer: (count: Count) =>
         plural(count, { one: `${count.text} customer note`, other: `${count.text} customer notes` }),
+      note: (count: Count) => plural(count, { one: `${count.text} note`, other: `${count.text} notes` }),
       settings: (count: Count) => plural(count, { one: `${count.text} setting`, other: `${count.text} settings` }),
     } satisfies Readonly<Record<PictureUse, (count: Count) => string>>,
   },

@@ -32,6 +32,7 @@ import { commands } from "../../Client.ts";
 import { CustomerBeside } from "../../CustomerBar.ts";
 import { History } from "../../History.ts";
 import { CustomerLink, DomainLink, InvoiceLink, OrderLink, ServiceLink } from "../../Links.ts";
+import { NotesAbout } from "../../NotesAbout.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -390,6 +391,7 @@ export const Service = Html.component({
                       service.notes === "" ? h.p(none) : h.p.class("written").children(service.notes),
                     ),
                     CustomerBeside(h, { props: { customer } }),
+                    NotesAbout(h, { props: { about: { _tag: "Service", id } } }),
                     isInTrouble && history,
                   ],
                 },

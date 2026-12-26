@@ -14,18 +14,13 @@ import { Facts } from "#components/Show";
 import { Views } from "#components/Views";
 import { Words, type Wording } from "#components/Words";
 import { SavedViewId } from "#domain/Ids";
-import {
-  mostInView,
-  type SavedViewEntry,
-  SavedViewInput,
-  ViewConditions,
-  ViewedList,
-  ViewReader,
-} from "#domain/SavedViews";
+import { ReaderKind } from "#domain/Reader";
+import { mostInView, type SavedViewEntry, SavedViewInput, ViewConditions, ViewedList } from "#domain/SavedViews";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { commands, queries } from "./Client.ts";
 import { going } from "./Going.ts";
+import { readerCells } from "./Readers.ts";
 import { ListRoleNames } from "./Roles.ts";
 import { Texts } from "./Texts.ts";
 import { addressOf } from "./Viewed.ts";
@@ -258,7 +253,7 @@ export const SavedViews = Html.component({
       const inputs = (form: Fields.Parts<Typed>, back: string) => {
         const fields = Fields.of(h, words, form, "rows");
         const conditions = fields.cell("conditions");
-        const reader = fields.cell("reader");
+        const { kind, role } = readerCells(fields.cell("reader"), roles);
         const rows: Form.Cell<ReadonlyArray<Row>, Typed> = {
           path: `${conditions.path}.filter`,
           value: rowsIn(conditions.value, possible),
@@ -317,26 +312,15 @@ export const SavedViews = Html.component({
           Matches(h, { props: { conditions: Option.getOrNull(decode(conditions.value)) } }),
           mayShare &&
             h.div.class("stack").children(
-              fields.radios(
-                {
-                  path: `${reader.path}._tag`,
-                  value: reader.value._tag,
-                  set: (_tag) => reader.set(_tag === "Role" ? { _tag, roleId: roles[0]?.id ?? "" } : { _tag }),
-                },
-                {
-                  label: own.readers,
-                  options: Array.map(Struct.keys(ViewReader.cases), (value) => ({ value, label: own.reader[value] })),
-                },
-              ),
-              reader.value._tag === "Role" &&
-                fields.select(
-                  {
-                    path: `${reader.path}.roleId`,
-                    value: reader.value.roleId,
-                    set: (roleId) => reader.set({ _tag: "Role", roleId }),
-                  },
-                  { label: own.role, options: Array.map(roles, ({ id, name }) => ({ value: id, label: name })) },
-                ),
+              fields.radios(kind, {
+                label: own.readers,
+                options: Array.map(ReaderKind.literals, (value) => ({ value, label: own.reader[value] })),
+              }),
+              Option.isSome(role) &&
+                fields.select(role.value, {
+                  label: own.role,
+                  options: Array.map(roles, ({ id, name }) => ({ value: id, label: name })),
+                }),
             ),
           fields.checkbox(fields.cell("isWatched"), { label: own.watch, hint: own.watchHint }),
           fields.finish(words.messages.common.save, back),

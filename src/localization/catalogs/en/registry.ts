@@ -152,6 +152,7 @@ export const registry = {
     hidden: "Not shown",
     registeredOn: "Registered on",
     changedOn: "Last changed on",
+    transferredOn: "Last transferred on",
     expiresOn: "Expires on",
     statuses: "Status at the registry",
     nameservers: "Name servers",

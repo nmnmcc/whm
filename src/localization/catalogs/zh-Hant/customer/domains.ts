@@ -88,6 +88,9 @@ export const domains: CustomerTexts["domains"] = {
       register: (domain) => `註冊 ${domain}`,
       transfer: (domain) => `轉入 ${domain}`,
     },
+    begin: "開始轉入",
+    failed: "轉入失敗",
+    codeSaved: "轉移碼已儲存",
   },
   dns: {
     kind: "類型",

@@ -25,10 +25,10 @@ const thingsIn = ({ change, domains, renewals, renewedServices, services }: Orde
     of: { _tag: "Service", id, domain, cycle, status } as const,
     billed,
   })),
-  ...Array.map(domains, ({ billed, id, kind, name, status, years }) => ({
+  ...Array.map(domains, ({ billed, id, kind, lacksCode, name, status, years }) => ({
     id,
     content: { _tag: "Domain", kind, years } satisfies OrderContent,
-    of: { _tag: "Domain", id, name, status } as const,
+    of: { _tag: "Domain", id, name, status, lacksCode } as const,
     billed,
   })),
   ...(change === null
@@ -50,7 +50,7 @@ const thingsIn = ({ change, domains, renewals, renewedServices, services }: Orde
   ...Array.map(renewals, ({ billed, id, name }) => ({
     id,
     content: { _tag: "DomainRenewal" } satisfies OrderContent,
-    of: { _tag: "Domain", id, name, status: null } as const,
+    of: { _tag: "Domain", id, name, status: null, lacksCode: false } as const,
     billed,
   })),
 ];
@@ -111,7 +111,10 @@ export const OrderContents = <M>(
               return Status(h, of.isMade ? "good" : "quiet", of.isMade ? own.made : own.unmade);
             }
             if (of.status === null) return null;
-            return of._tag === "Domain" ? DomainBadge(h, words, of.status) : ServiceBadge(h, words, of.status);
+            if (of._tag !== "Domain") return ServiceBadge(h, words, of.status);
+            return of.lacksCode
+              ? Status(h, "warn", words.messages.rule.auth_code_required)
+              : DomainBadge(h, words, of.status);
           },
         },
         {

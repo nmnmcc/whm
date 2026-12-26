@@ -24,6 +24,7 @@ import { CancelButton, GetOrder } from "../orders/GetOrder.ts";
 import { Progress, stageOf } from "../orders/Progress.ts";
 import { RenewalSwitch } from "../renewals/AutoRenewal.ts";
 import { rightsOf } from "./Rights.ts";
+import { BeginTransfer, isAsked, TransferCode } from "./TransferCode.ts";
 
 export const Incoming = Html.component({
   name: "Incoming",
@@ -109,11 +110,16 @@ export const Incoming = Html.component({
                   : texts.products.perYears(format.money(recurring), format.number(years)),
               ],
             ]),
+            domain.transfer !== null &&
+              isAsked(domain.transfer) &&
+              rightsOf(visit, domain).may("domains.change") &&
+              TransferCode(h, words, texts, { id, isUrgent: !isUnpaid, transfer: domain.transfer }),
             Progress(h, words, texts, {
               order,
               operator: visit.site.companyName,
               last: messages.vocabulary.domainKind[kind],
               what: own.task[kind](host),
+              missing: domain.transfer?.lacksCode === true ? texts.store.domain.authCode : null,
             }),
             h.div.class("columns columns-l").children(
               Part(
@@ -152,4 +158,4 @@ export const Incoming = Html.component({
       });
     },
   })
-  .pipe(Component.provide(GetOrder.layer));
+  .pipe(Component.provide([GetOrder.layer, BeginTransfer.layer]));

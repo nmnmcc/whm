@@ -91,6 +91,9 @@ export const domains = {
       register: (domain: string) => `Registration of ${domain}`,
       transfer: (domain: string) => `Transfer of ${domain}`,
     },
+    begin: "Start transfer",
+    failed: "The transfer has failed",
+    codeSaved: "Transfer code saved",
   },
   dns: {
     kind: "Type",

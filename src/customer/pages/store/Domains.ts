@@ -344,7 +344,6 @@ export const TermFields = <M, Whole extends object>(
                       fields.optionalText(authCode, {
                         label: domain.authCode,
                         hint: domain.authCodeHint,
-                        isDemanded: true,
                       }),
                     isInternationalName &&
                       Option.isSome(host) &&

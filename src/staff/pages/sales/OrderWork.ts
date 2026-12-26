@@ -31,6 +31,7 @@ import { commands, outside, queries } from "../../Client.ts";
 import { CustomerBeside } from "../../CustomerBar.ts";
 import { History } from "../../History.ts";
 import { CustomerLink, InvoiceNumber } from "../../Links.ts";
+import { NotesAbout } from "../../NotesAbout.ts";
 import { OrderForm, StaffRoute } from "../../routes.ts";
 import { taken } from "../../Taken.ts";
 import { Texts } from "../../Texts.ts";
@@ -389,7 +390,12 @@ export const OrderWork = Html.component({
 
       /** What else is known of it, for which the queue has no room. */
       const aside = (order: StaffOrderView) =>
-        [source(order), notesOf(order), CustomerBeside(h, { props: { customer: order.customer } })] as const;
+        [
+          source(order),
+          notesOf(order),
+          CustomerBeside(h, { props: { customer: order.customer } }),
+          NotesAbout(h, { props: { about: { _tag: "Order", id: order.id } } }),
+        ] as const;
 
       /** Has all of it done again that a server or a registrar did not do. */
       const again = ({ failures, status }: StaffOrderView) => {

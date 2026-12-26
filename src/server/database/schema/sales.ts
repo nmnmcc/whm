@@ -787,6 +787,10 @@ export const domains = snakeCase.table(
       .$type<GatewayName>()
       .references(() => gateways.name),
     authCode: bytes(),
+    /** When its customer was asked for that, as its transfer waits for nothing else since then. */
+    codeAskedAt: instant(),
+    /** Why its transfer came to nothing, in the words of its registrar, until it begins anew. */
+    transferFailure: text(),
     /** What the registrar asks if the registry wants more for this name than for others, as it was accepted. */
     premium: json(PremiumCosts),
     registrant: json(Registrant).$type<PlacedRegistrant>().notNull(),

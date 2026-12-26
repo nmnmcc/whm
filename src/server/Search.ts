@@ -370,6 +370,14 @@ export const record = Effect.fn("Search.record")(function* (kind: RelatedKind, i
 /** The same for what something else says that it is about. */
 export const see = ({ _tag, id }: Related) => record(_tag, id);
 
+/** What something is about once somebody says so. Whoever does not see what it was about takes nothing of that away. */
+export const aboutOf = Effect.fnUntraced(function* (now: Related | null, wanted: Related | null) {
+  if (now?.id === wanted?.id) return now;
+  if (wanted !== null) return yield* Effect.as(see(wanted), wanted);
+  const isSeen = now !== null && !HashMap.isEmpty(yield* shownAll([now]));
+  return isSeen ? null : now;
+});
+
 const Candidate = Schema.Struct({ kind: HitKind, id: Schema.String, closeness: Closeness });
 type Candidate = typeof Candidate.Type;
 

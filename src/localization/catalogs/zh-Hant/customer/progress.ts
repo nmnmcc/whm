@@ -8,6 +8,7 @@ export const progress: CustomerTexts["progress"] = {
   payment: (amount) => `付款 ${amount}`,
   review: (order) => `審核訂單 ${order}`,
   waiting: "未開始",
+  missing: "未填寫",
   underWay: "進行中",
   done: "完成",
 };

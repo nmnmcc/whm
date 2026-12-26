@@ -150,6 +150,7 @@ export const registry: RegistryWords = {
     hidden: "Non affiché",
     registeredOn: "Enregistré le",
     changedOn: "Dernière modification le",
+    transferredOn: "Dernier transfert le",
     expiresOn: "Expire le",
     statuses: "Statut au registre",
     nameservers: "Serveurs de noms",

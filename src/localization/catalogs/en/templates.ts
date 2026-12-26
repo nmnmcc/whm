@@ -67,6 +67,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     HoldingsGiven: "Moved to another customer, to the old one",
     HoldingsTaken: "Moved to another customer, to the new one",
     DomainRegistered: "Domain registered",
+    TransferCodeMissing: "Transfer code missing",
     DomainTransferBegun: "Domain transfer begun",
     DomainTransferred: "Domain transferred",
     DomainTransferFailed: "Domain transfer failed",

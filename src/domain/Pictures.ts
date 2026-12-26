@@ -25,6 +25,7 @@ export const PictureUse = Schema.Literals([
   "ticket_rule",
   "project",
   "customer",
+  "note",
   "settings",
 ]);
 export type PictureUse = typeof PictureUse.Type;

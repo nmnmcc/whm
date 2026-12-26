@@ -510,6 +510,13 @@ export const mail: Messages["mail"] = {
         "Você pode gerenciá-lo aqui:\n{{link}}",
       ),
     },
+    TransferCodeMissing: {
+      subject: "Falta o código de transferência de {{domain}}",
+      body: letter(
+        "A transferência do domínio {{domain}} para nós pode começar assim que tivermos o código de transferência. Você o obtém no registrador atual, que talvez o chame de código de autorização ou código EPP. O domínio não pode estar bloqueado lá.",
+        "Você pode informar o código aqui:\n{{link}}",
+      ),
+    },
     DomainTransferBegun: {
       subject: "A transferência de {{domain}} começou",
       body: letter(
@@ -528,8 +535,8 @@ export const mail: Messages["mail"] = {
       subject: "A transferência de {{domain}} falhou",
       body: letter(
         "Não foi possível transferir o domínio {{domain}} para nós.{{#reason}} O registrador informa este motivo:\n{{reason}}{{/reason}}",
-        "Muitas vezes o domínio ainda está bloqueado no registrador atual ou o código de transferência perdeu a validade. Avise-nos quando isso estiver resolvido, e iniciaremos a transferência novamente.",
-        "Você encontra o domínio aqui:\n{{link}}",
+        "Muitas vezes o domínio ainda está bloqueado no registrador atual ou o código de transferência perdeu a validade. Quando isso estiver resolvido, você pode iniciar a transferência novamente com um novo código.",
+        "Você pode fazer isso aqui:\n{{link}}",
       ),
     },
     DomainRenewed: {

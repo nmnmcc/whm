@@ -274,6 +274,7 @@ layer(World.layer, { buildPerTest: true })("The record of a name", (test) => {
         registrant: null,
         registeredOn: CalendarDate.make("1995-08-14"),
         changedOn: CalendarDate.make("2025-08-14"),
+        transferredOn: null,
         expiresOn: CalendarDate.make("2026-08-13"),
         statuses: ["client delete prohibited", "client transfer prohibited", "client update prohibited"],
         nameservers: [HostName.make("a.iana-servers.net"), HostName.make("b.iana-servers.net")],

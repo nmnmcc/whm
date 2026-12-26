@@ -35,8 +35,10 @@ export type BlockId = typeof BlockId.Type;
 export const TrustedNetworkId = id().pipe(Schema.brand("TrustedNetworkId"));
 export type TrustedNetworkId = typeof TrustedNetworkId.Type;
 
-export const BoardNoteId = id().pipe(Schema.brand("BoardNoteId"));
-export type BoardNoteId = typeof BoardNoteId.Type;
+export const StaffNoteId = id().pipe(Schema.brand("StaffNoteId"));
+export type StaffNoteId = typeof StaffNoteId.Type;
+export const StaffNoteVersionId = id().pipe(Schema.brand("StaffNoteVersionId"));
+export type StaffNoteVersionId = typeof StaffNoteVersionId.Type;
 
 export const CalendarEventId = id().pipe(Schema.brand("CalendarEventId"));
 export type CalendarEventId = typeof CalendarEventId.Type;

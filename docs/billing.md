@@ -134,7 +134,7 @@ Somebody else can pay an order as well, such as the accounts department of the c
 asks for their address, and they get a mail with [a link](#when-somebody-else-pays) once the order is placed. The invoice is
 then due on the last day of the link, so what they pay stays as it was ordered until then. Whoever is new, or has
 [not confirmed their address](security.md#whose-an-address-is), makes the link on the page of their order instead, and passes it
-on themselves.
+on themselves. If they have chosen a transfer, they press **Change payment method** there first.
 
 **Mail the first invoice** says whether the invoice of an order also comes by mail.
 
@@ -1090,6 +1090,18 @@ rates](#several-currencies).
 **Shortest name** and **Longest name** say how many characters a new name may have before the extension, counted as people
 write them: `bücher` has six. The search marks names that are shorter or longer, and they cannot be ordered. Transfers bring
 names that their registry has already, of any length.
+
+### Domains from other providers
+
+Whoever configures a product with a domain that they have elsewhere sees at once whether it can move. wsctl asks the registry
+whether the domain is locked, when it was registered and transferred last, and when it expires. Generic extensions keep a
+domain where it is for 60 days after either of the two. As long as something is in the way, the page says what, and the order
+cannot go on. Where the registry does not tell, it goes on without the table.
+
+Most registries want a **transfer code**, also called auth code or EPP code, which the present provider gives. The order does
+not wait for it. If it is missing once everything else is settled, the customer gets a mail, and their order and the page of the domain
+say so. They enter the code there, and the transfer begins at once. If a transfer comes to nothing, that page has the reason
+in the words of the registrar, and they begin it again with another code. An account can do so 20 times in a day.
 
 A **label** (popular, new, sale) draws attention to an extension in the store. **Categories**, such as countries, let
 customers narrow the list down. You name them in every language in **Extension categories**, say which extensions are in each,

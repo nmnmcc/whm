@@ -3,7 +3,7 @@ import { Schema } from "effect";
 import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { Button } from "./Button.ts";
+import { Button, type Look } from "./Button.ts";
 import { SearchInput } from "./Control.ts";
 import type { Wording } from "./Words.ts";
 
@@ -34,6 +34,7 @@ export const Find = <M>(
     action = common.search,
     address,
     label,
+    look = "main",
     name = "search",
     sought,
   }: {
@@ -44,6 +45,8 @@ export const Find = <M>(
     readonly name?: string;
     /** What its button says, if that is not to search. */
     readonly action?: string;
+    /** How that looks, on a page that is there for something else. */
+    readonly look?: Look;
   },
 ) =>
   h.form
@@ -51,5 +54,5 @@ export const Find = <M>(
     .attrs({ method: "get", action: address, role: "search" })
     .children(
       SearchField(h, { key: sought, props: { label, name, asked: sought } }),
-      Button(h, { label: action, type: "submit", look: "main" }),
+      Button(h, { label: action, type: "submit", look }),
     );

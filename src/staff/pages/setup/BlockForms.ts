@@ -1,5 +1,5 @@
 /** The forms in front of the block list: who is kept out and from what, and who never is. */
-import { Array, Option, pipe, Schema, String } from "effect";
+import { Array, Option, Schema, String } from "effect";
 import { IpNetwork, NetAddress } from "effect/net";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -67,22 +67,12 @@ type Values = typeof BlockInput.Encoded;
 /** Whoever came from a network lately, before something is closed to them. */
 const SignedInThere = Html.component({
   name: "SignedInThere",
-  props: Schema.Struct({ network: Schema.String }),
+  props: Schema.Struct({ network: Network }),
   model: Schema.Null,
   message: Schema.Never,
-  reads: { words: Words, texts: Texts, visit: Visit },
+  reads: { words: Words, texts: Texts },
   queries: {
-    found: {
-      query: ListSignedInFrom,
-      args: ({ props, reads: { visit } }) =>
-        pipe(
-          Schema.decodeOption(Network)(props.network),
-          Option.filter(() => visit.may("customers")),
-          Option.map((network) => ({ query: { network } })),
-          Option.getOrUndefined,
-        ),
-      debounce: "400 millis",
-    },
+    found: { query: ListSignedInFrom, args: ({ props }) => ({ query: props }), debounce: "400 millis" },
   },
 })
   .make({
@@ -134,19 +124,10 @@ const whom = ({ path, set, value }: Form.Cell<Values["subject"], Values>): Form.
 };
 
 /** From where to where a network goes, unless it is a single address. */
-const spanOf = (text: string): readonly [first: string, last: string] | null =>
-  pipe(
-    Schema.decodeOption(Network)(text),
-    Option.filter((network) => IpNetwork.addressCount(network) > 1n),
-    Option.map(
-      (network) =>
-        [
-          NetAddress.formatIp(IpNetwork.firstAddress(network)),
-          NetAddress.formatIp(IpNetwork.lastAddress(network)),
-        ] as const,
-    ),
-    Option.getOrNull,
-  );
+const spanOf = (network: typeof Network.Type): readonly [first: string, last: string] | null =>
+  IpNetwork.addressCount(network) > 1n
+    ? [NetAddress.formatIp(IpNetwork.firstAddress(network)), NetAddress.formatIp(IpNetwork.lastAddress(network))]
+    : null;
 
 const { Blocks: address } = Router.navigable(StaffRoute);
 
@@ -160,13 +141,13 @@ export const BlockForms = Html.component({
   }),
   model: Schema.Null,
   message: Message,
-  reads: { words: Words, texts: Texts },
+  reads: { words: Words, texts: Texts, visit: Visit },
 })
   .make({
     init: () => null,
     update: { Saved: ($) => $.run(address.push().pipe(Command.asNoop)) },
     view: (h) => {
-      const { texts, words } = h.reads;
+      const { texts, visit, words } = h.reads;
       const { setup } = texts;
       const own = setup.blocks;
       const { common } = words.messages;
@@ -177,7 +158,10 @@ export const BlockForms = Html.component({
       const inputs = (form: Fields.Parts<Values>) => {
         const fields = Fields.of(h, words, form);
         const subject = fields.cell("subject");
-        const span = subject.value._tag === "Network" ? spanOf(subject.value.at) : null;
+        // As long as it is typed it may be none yet.
+        const network =
+          subject.value._tag === "Network" ? Option.getOrNull(Schema.decodeOption(Network)(subject.value.at)) : null;
+        const span = network === null ? null : spanOf(network);
         return fields.form(
           fields.text(whom(subject), { label: own.whom, hint: span === null ? own.whomHint : own.span(...span) }),
           subject.value._tag === "Network" &&
@@ -187,12 +171,12 @@ export const BlockForms = Html.component({
             }),
           fields.optionalMoment(fields.cell("until"), { label: own.until, hint: own.untilHint }),
           fields.text(fields.cell("reason"), { label: own.reason }),
-          subject.value._tag === "Network" && SignedInThere(h, { props: { network: subject.value.at } }),
+          network !== null && visit.may("customers") && SignedInThere(h, { props: { network } }),
           fields.finish(common.save, back),
         );
       };
       return h.div.children(
-        Editing(h, search.edit, blocks, {
+        Editing(h, search.edit === "trust" ? undefined : search.edit, blocks, {
           adding: {
             title: own.add,
             form: () =>
@@ -227,10 +211,11 @@ export const BlockForms = Html.component({
           },
         }),
         Front(h, {
-          props: { name: "form", title: search.form === undefined ? null : own.trust },
+          key: "trust",
+          props: { name: "edit", title: search.edit === "trust" ? own.trust : null },
           slots: {
             form:
-              search.form === undefined
+              search.edit !== "trust"
                 ? null
                 : TrustForm(h, {
                     props: { subject: null, initial: { network: search.address ?? "", name: "" } },

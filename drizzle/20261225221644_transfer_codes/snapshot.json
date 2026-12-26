@@ -1,0 +1,84 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "114dac30-430b-4567-9993-ad3df049bcf6",
+  "prevIds": [
+    "60c613ce-e17d-45ea-a2c3-72043fc5b94c",
+    "a9cc6865-4dee-48be-96cf-b5a8807ae3ad",
+    "fee1b5e9-3325-4d63-9322-1bb0067a5444",
+    "efe841e4-94b2-41fc-bc42-a301e295f534"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "domains",
+        "code_asked_at"
+      ],
+      "writes": [
+        "s|col|public.domains.code_asked_at",
+        "n|col|public.domains.code_asked_at",
+        "e|col|public.domains.code_asked_at"
+      ],
+      "reads": [
+        "n|tbl|public.domains",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "domains",
+        "transfer_failure"
+      ],
+      "writes": [
+        "s|col|public.domains.transfer_failure",
+        "n|col|public.domains.transfer_failure",
+        "e|col|public.domains.transfer_failure"
+      ],
+      "reads": [
+        "n|tbl|public.domains",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "domains",
+        "name": "code_asked_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "domains",
+        "name": "transfer_failure",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}
