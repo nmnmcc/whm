@@ -76,6 +76,15 @@ export const entrance: CustomerTexts["entrance"] = {
     once: (time: string) => `僅可查看一次，有效期至 ${time}`,
     show: "查看密碼",
   },
+  forwardConsent: {
+    from: "來源地址",
+    to: "目標",
+    by: "回覆期限",
+    agree: "同意",
+    decline: "拒絕",
+    agreed: "已同意，此後郵件會轉寄到此",
+    declined: "已拒絕，不轉寄任何郵件",
+  },
   unsubscribe: {
     others: "其他郵件",
     billing: "帳單、付款",

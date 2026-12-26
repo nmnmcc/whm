@@ -59,6 +59,7 @@ export const templates: Pick<Messages["mail"], "title"> = {
     DebitNoteIssued: "借项通知单",
     ServiceWelcome: "服务已开通",
     ServicePassword: "服务的密码",
+    ForwardRequested: "邮件转发的同意",
     PassGiven: "网站的临时登录",
     MailboxSettings: "邮箱的设置",
     ServiceSuspended: "服务已暂停",

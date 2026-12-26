@@ -38,6 +38,7 @@ import { Certificate, CertificateState, Leading } from "#domain/Hosted";
 import type {
   AdminId,
   AffiliateId,
+  AwaitedForwardId,
   BillableId,
   CancelRequestId,
   CommissionId,
@@ -52,18 +53,19 @@ import type {
   DomainFindingId,
   DomainId,
   DomainNoticeId,
+  ForwardConsentId,
   InvoiceId,
   InvoiceItemId,
   JointPaymentId,
-  MethodLinkId,
   MailId,
   MeterId,
+  MethodLinkId,
   OrderId,
   OrderLabelId,
+  PassId,
   PayableId,
   PayoutId,
   PayoutRequestId,
-  PassId,
   ProductId,
   PromotionId,
   QuoteFileId,
@@ -979,6 +981,52 @@ export const domainOffers = snakeCase.table(
     until: day().notNull(),
   },
   (t) => [index().on(t.email)],
+);
+
+/**
+ * Whether whoever reads at an address has agreed that mail of a customer goes there, or is asked. Only the digest of what
+ * is in the link of the mail is kept.
+ */
+export const forwardConsents = snakeCase.table(
+  "forward_consents",
+  {
+    id: id<ForwardConsentId>(),
+    customerId: uuid()
+      .$type<CustomerId>()
+      .notNull()
+      .references(() => customers.id, { onDelete: "cascade" }),
+    email: text().$type<Email>().notNull(),
+    digest: bytes().notNull(),
+    askedAt: instant().notNull(),
+    until: instant().notNull(),
+    agreedAt: instant(),
+  },
+  (t) => [unique().on(t.customerId, t.email), uniqueIndex().on(t.digest), index().on(t.email), index().on(t.until)],
+);
+
+/** A forward of a domain or of a website that begins once its reader has agreed. */
+export const awaitedForwards = snakeCase.table(
+  "awaited_forwards",
+  {
+    id: id<AwaitedForwardId>(),
+    consentId: uuid()
+      .$type<ForwardConsentId>()
+      .notNull()
+      .references(() => forwardConsents.id, { onDelete: "cascade" }),
+    domainId: uuid()
+      .$type<DomainId>()
+      .references(() => domains.id, { onDelete: "cascade" }),
+    serviceId: uuid()
+      .$type<ServiceId>()
+      .references(() => services.id, { onDelete: "cascade" }),
+    mailbox: text().notNull(),
+  },
+  (t) => [
+    unique().on(t.consentId, t.domainId, t.serviceId, t.mailbox).nullsNotDistinct(),
+    index().on(t.domainId),
+    index().on(t.serviceId),
+    check("awaited_forwards_where", sql`num_nonnulls(${t.domainId}, ${t.serviceId}) = 1`),
+  ],
 );
 
 /**

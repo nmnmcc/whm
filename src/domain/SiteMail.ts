@@ -1,6 +1,7 @@
 /** The mail of a service at its panel: its mailboxes, what is forwarded, and what becomes of mail to any other address. */
 import { Array, Schema, String, Struct } from "effect";
 
+import { awaiting } from "./ForwardConsents.ts";
 import { NewPassword } from "./Password.ts";
 import { expects } from "./Problem.ts";
 import { Email, HostName } from "./Text.ts";
@@ -90,6 +91,10 @@ export const SiteMail = Schema.Struct({
   unmatched: Schema.NullOr(Unmatched),
 });
 export type SiteMail = typeof SiteMail.Type;
+
+/** The same with what waits for whoever would read it. */
+export const SiteMailView = Schema.Struct({ ...SiteMail.fields, ...awaiting });
+export type SiteMailView = typeof SiteMailView.Type;
 
 /** What stands before the @ of every address at the domain of a service that has a mailbox there or is forwarded. */
 export const namesAt = (domain: HostName, { forwards, mailboxes }: Pick<SiteMail, "forwards" | "mailboxes">) =>

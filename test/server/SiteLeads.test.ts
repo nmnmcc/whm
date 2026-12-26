@@ -12,6 +12,7 @@ import type { DomainExtra } from "#domain/Vocabulary";
 import { Forward, shortly, valueOf, ZoneRecord } from "#domain/Zone";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
+import * as Hosted from "#server/Hosted";
 import * as Modules from "#server/Modules";
 import { inquiry, ofAccount, operation } from "#server/Operation";
 import * as Orders from "#server/Orders";
@@ -39,6 +40,8 @@ const setting = (registrar: RegistrarName = "namecheap") =>
     yield* World.charge({ records: Amount.make(0), forwards: Amount.make(0) });
     const { id: customerId } = yield* World.addCustomer();
     const service = yield* World.running(customerId, yield* World.addProduct({ prices: { monthly: 1000 } }));
+    // The name of the website leads to its server, so its mail is the customer's.
+    yield* Hosted.look([HostName.make("example.com")]);
     return { customerId, service };
   });
 

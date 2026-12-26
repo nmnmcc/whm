@@ -76,6 +76,15 @@ export const entrance: CustomerTexts["entrance"] = {
     once: (time: string) => `Visible une seule fois, jusqu’au ${time}`,
     show: "Afficher le mot de passe",
   },
+  forwardConsent: {
+    from: "E-mails à",
+    to: "Redirigés vers",
+    by: "Réponse jusqu’au",
+    agree: "Accepter",
+    decline: "Refuser",
+    agreed: "Accepté ; les e-mails arrivent désormais",
+    declined: "Refusé ; aucun e-mail n’est redirigé",
+  },
   unsubscribe: {
     others: "Autres e-mails",
     billing: "Factures et paiements",

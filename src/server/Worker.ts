@@ -51,6 +51,7 @@ import * as SavedViews from "./SavedViews.ts";
 import * as Sendings from "./Sendings.ts";
 import * as Services from "./Services.ts";
 import * as SiteBackups from "./SiteBackups.ts";
+import * as SiteMail from "./SiteMail.ts";
 import * as Staff from "./Staff.ts";
 import * as StockWaits from "./StockWaits.ts";
 import * as Stores from "./stores/Stores.ts";
@@ -93,6 +94,7 @@ const onService = {
   alignStatus: Provisioning.alignStatus,
   rekey: (subject) => Provisioning.setPassword(subject, { password: null, isMailed: false }),
   links: Provisioning.links,
+  agreedMail: SiteMail.passAgreed,
 } satisfies Record<ServiceJob, (subject: Provisioning.Subject) => unknown>;
 
 const perform = Job.match({

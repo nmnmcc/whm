@@ -62,6 +62,7 @@ export const letters: LetterWords = {
     DebitNoteIssued: "追加請求書 {{note}}（請求書 {{invoice}}）、{{total}}",
     ServiceWelcome: `ご利用開始：${service}`,
     ServicePassword: `パスワード：${service}`,
+    ForwardRequested: "{{customer}} 様からのメール転送の確認",
     PassGiven: `{{customer}} 様からの一時アクセス：${service}`,
     MailboxSettings: "メールボックス {{mailbox}}",
     ServiceSuspended: `サービスの停止：${service}`,
@@ -217,6 +218,7 @@ export const letters: LetterWords = {
     key: "API キー",
     lastUsed: "最終使用",
     limit: "上限",
+    forwarded: "転送元のアドレス",
     linkUntil: "リンクの有効期限",
     lockedUntil: "ロックの期限",
     mailUser: "ユーザー名",
@@ -295,6 +297,7 @@ export const letters: LetterWords = {
     first_come: "ドメインは先着順です。このお知らせは一度だけお送りします。",
     follow:
       "ネットワークに関するお知らせの送信先として、このアドレスが指定されました。確認されない限り、以後のお知らせは届きません。",
+    forward_consent: "同意いただくまでメールは転送されません。何もしなければ、何も届きません。",
     former_links: "以前のリンクは使えません。",
     former_methods:
       "前の所有者のお支払い方法は削除されました。新しいお支払い方法が登録されるまで、自動決済は行われません。",

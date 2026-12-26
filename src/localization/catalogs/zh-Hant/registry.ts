@@ -82,6 +82,8 @@ export const registry: RegistryWords = {
     saved: "記錄已儲存；數小時內生效",
   },
   forwards: {
+    active: "啟用",
+    waits: (until) => `等待同意，截止 ${until}`,
     label: "地址",
     mailbox: (domain: string) => `@${domain} 前面的部分`,
     mailboxHint: "* 表示清單外的所有名稱",

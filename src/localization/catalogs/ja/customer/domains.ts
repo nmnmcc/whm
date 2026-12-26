@@ -177,6 +177,7 @@ export const domains: CustomerTexts["domains"] = {
     rule: "ルール",
     result: "結果",
     noRule: "このアドレスの転送なし",
+    asks: "メールで同意を確認",
   },
   transfer: {
     locked: "ロック中",

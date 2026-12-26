@@ -110,6 +110,7 @@ export const rule: Messages["rule"] = {
   task_not_skippable: "無法略過，只能延後",
   task_without_rule: "沒有可恢復的規則；需在設定中指定",
   zone_changed: "DNS 記錄在此期間已變更",
+  too_many_asked: "等待同意的地址過多",
   zone_hindered: "無法與其他記錄並存：相同的記錄只能有一筆，同一名稱下 CNAME 只能單獨存在",
   time_free: "其中有不收費的工時",
   time_in_future: "工時在未來",

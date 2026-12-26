@@ -83,6 +83,7 @@ import type * as tables from "../database/schema/index.ts";
 import * as Dispatches from "../Dispatches.ts";
 import * as Domains from "../Domains.ts";
 import * as Fees from "../Fees.ts";
+import * as ForwardConsents from "../ForwardConsents.ts";
 import * as GuestKeys from "../GuestKeys.ts";
 import { tellingOf } from "../hooks/Telling.ts";
 import * as Invoices from "../Invoices.ts";
@@ -1259,6 +1260,28 @@ const abouts = {
     const { factsOf } = yield* aboutService(...LiveServiceStatus.literals)(serviceId);
     return {
       facts: (wording) => ({ ...factsOf(wording), until: wording.format.instantWithZone(until), link }),
+    };
+  }),
+  ForwardRequested: Effect.fnUntraced(function* ({ consentId, link }) {
+    const { read } = yield* Database;
+    const { now } = yield* Office;
+    // What was asked for may be taken back before the mail is written.
+    const { customer, forwards, until } = yield* asked(
+      read.query.forwardConsents.findFirst({
+        where: { id: consentId, until: { gt: now }, agreedAt: { isNull: true }, forwards: true },
+        with: {
+          customer: { columns: { name: true } },
+          forwards: { with: { domain: { columns: { name: true } }, service: { columns: { domain: true } } } },
+        },
+      }),
+    );
+    return {
+      facts: ({ format }) => ({
+        customer: customer.name,
+        mailbox: format.list(ForwardConsents.addressesOf(forwards)),
+        validUntil: format.instantWithZone(until),
+        link,
+      }),
     };
   }),
   PassGiven: Effect.fnUntraced(function* ({ link, passId }) {

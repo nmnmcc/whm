@@ -82,6 +82,8 @@ export const registry: RegistryWords = {
     saved: "レコードを保存しました。数時間以内に有効",
   },
   forwards: {
+    active: "有効",
+    waits: (until) => `${until} まで同意待ち`,
     label: "アドレス",
     mailbox: (domain: string) => `@${domain} の前の部分`,
     mailboxHint: "* は一覧にないすべての名前",

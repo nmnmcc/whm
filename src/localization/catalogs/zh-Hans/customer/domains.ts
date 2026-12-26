@@ -177,6 +177,7 @@ export const domains: CustomerTexts["domains"] = {
     rule: "规则",
     result: "结果",
     noRule: "此地址没有转发",
+    asks: "通过邮件征求同意",
   },
   transfer: {
     locked: "已锁定",

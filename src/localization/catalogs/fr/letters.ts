@@ -62,6 +62,7 @@ export const letters: LetterWords = {
     DebitNoteIssued: "Note de débit {{note}} sur la facture {{invoice}}, {{total}}",
     ServiceWelcome: `Service disponible : ${service}`,
     ServicePassword: `Mot de passe : ${service}`,
+    ForwardRequested: "{{customer}} souhaite rediriger des e-mails vers vous",
     PassGiven: `{{customer}} donne accès à ${service}`,
     MailboxSettings: "Boîte aux lettres {{mailbox}}",
     ServiceSuspended: `Service suspendu : ${service}`,
@@ -216,6 +217,7 @@ export const letters: LetterWords = {
     key: "Clé d’API",
     lastUsed: "Dernière utilisation",
     limit: "Limite",
+    forwarded: "E-mails à",
     linkUntil: "Lien valable jusqu’au",
     lockedUntil: "Blocage jusqu’au",
     mailUser: "Nom d’utilisateur",
@@ -294,6 +296,7 @@ export const letters: LetterWords = {
     first_come: "Le domaine revient à la première commande. C’est le seul message à son sujet.",
     follow:
       "Quelqu’un a demandé l’envoi des nouvelles du réseau à cette adresse. Sans confirmation, aucun autre message n’arrive.",
+    forward_consent: "Rien n’est redirigé sans votre accord. Si vous ne faites rien, rien n’arrive.",
     former_links: "Les liens précédents ne fonctionnent plus.",
     former_methods:
       "Les moyens de paiement de l’ancien titulaire sont supprimés. Rien n’est prélevé automatiquement tant qu’il n’y en a pas de nouveau.",

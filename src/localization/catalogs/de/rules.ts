@@ -111,6 +111,7 @@ export const rule: Messages["rule"] = {
   task_not_skippable: "Auslassen nicht möglich; nur verschieben",
   task_without_rule: "Keine frühere Regel vorhanden; in den Einstellungen festzulegen",
   zone_changed: "DNS-Einträge inzwischen geändert",
+  too_many_asked: "Zu viele Adressen warten auf Zustimmung",
   zone_hindered: "Neben einem anderen Eintrag nicht möglich: Jeder steht nur einmal, ein CNAME allein bei seinem Namen",
   time_free: "Ein Teil dieser Zeit wird nicht berechnet",
   time_in_future: "Zeit liegt in der Zukunft",

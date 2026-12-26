@@ -167,6 +167,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
 
   it.effect("make a mailbox and a forward, delete one of them, and say what becomes of mail to unknown addresses", () =>
     Effect.gen(function* () {
+      const { forwardTo } = yield* Installation;
       const { page, problems } = yield* arriving(lena);
       const inFront = page.locator("dialog[open]");
       const main = page.locator("main");
@@ -190,10 +191,22 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
       yield* asked(() => inFront.getByRole("link", { name: "Forward" }).click());
       yield* asked(() => typed(/^Address/u).fill("team"));
       yield* asked(() => typed(/^Targets/u).fill("lena@example.com\nkim@example.com"));
+      // Kim is nobody of the account, and is asked before anything comes.
+      yield* asked(() => inFront.getByRole("listitem").getByText("kim@example.com").waitFor());
+      assert.strictEqual(yield* asked(() => inFront.getByRole("listitem").count()), 1);
       yield* looksRight;
       yield* asked(() => inFront.getByRole("button", { name: "Add" }).click());
       yield* asked(() => edits("team@toechter.example").waitFor());
       yield* asked(() => main.getByRole("cell", { name: /lena@example\.com\s*kim@example\.com/u }).waitFor());
+      yield* asked(() => main.getByText("Waits for consent until").waitFor());
+      const { page: guest, problems: theirs } = yield* arriving(null);
+      const link = yield* forwardTo("kim@example.com");
+      yield* asked(() => guest.goto(link));
+      yield* asked(() => guest.getByText("team@toechter.example").waitFor());
+      yield* looksRightOn(guest, theirs);
+      yield* press(guest, "Agree");
+      yield* asked(() => guest.getByText("Agreed; the mail comes from now on").waitFor());
+      assert.deepStrictEqual(theirs, []);
       yield* asked(() => inFront.waitFor({ state: "detached" }));
       yield* asked(() => edits("orders@toechter.example").click());
       yield* asked(() => inFront.getByRole("button", { name: "Delete" }).click());
@@ -525,6 +538,8 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
       const sent = yield* Deferred.make<unknown>();
       yield* asked(() =>
         page.route("**/api/services/*/reinstallation", (route) => {
+          // The page may ask there at the same time what can be chosen.
+          if (route.request().method() !== "POST") return route.fallback();
           Deferred.doneUnsafe(sent, Effect.succeed(route.request().postDataJSON()));
           return route.fulfill({ status: 204 });
         }),

@@ -338,6 +338,10 @@ export const Activity = Schema.TaggedUnion({
   /** Staff looked up a password that was filled in for a custom field of a service, a ticket or, further below, an account. */
   ServiceFieldPasswordShown: { ...Service, field: Text },
   ServiceActed: { ...Service, action: ServiceAction },
+  /** Somebody outside the account is asked whether its mail may be forwarded to them, and what they said. */
+  ForwardConsentAsked: { to: Text },
+  ForwardConsentGiven: { by: Text },
+  ForwardConsentDeclined: { by: Text },
   /** Somebody else gets into the panel of a website for a while, by a link that was mailed to them. */
   PassGiven: { ...Service, to: Text, until: Schema.DateTimeUtc },
   PassWithdrawn: { ...Service, to: Text },

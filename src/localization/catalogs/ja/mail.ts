@@ -53,6 +53,7 @@ export const mail: Messages["mail"] = {
     see_ticket: "お問い合わせを開く",
     see_todo: "タスクを開く",
     see_view: "ビューを開く",
+    answer_request: "回答する",
     sign_in: "ログイン",
     see_sign_ins: "ログイン状況を確認する",
   },

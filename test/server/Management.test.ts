@@ -147,7 +147,7 @@ describe("Domains at their registrar", () => {
         const zone = yield* Management.records(domain).pipe(asCustomer(domain));
         World.isWith(zone, { isServed: true, records, kinds: ["A", "AAAA", "CNAME", "MX", "TXT"] });
 
-        const forwards = [{ mailbox: "info", target: Email.make("ada@example.org") }];
+        const forwards = [{ mailbox: "info", target: Email.make("ada@example.com") }];
         assert.strictEqual(yield* ruleOf(Management.setForwards(domain, { forwards })), "domain_extra_missing");
         assert.strictEqual(yield* ruleOf(Management.forwards(domain)), "domain_extra_missing");
         yield* World.onAccount(
@@ -155,7 +155,7 @@ describe("Domains at their registrar", () => {
           DomainExtras.settle(domain.id, [{ extra: "forwards", agreed: Agreed.make(0) }]),
         );
         yield* Management.setForwards(domain, { forwards }).pipe(asCustomer(domain));
-        assert.deepStrictEqual(yield* Management.forwards(domain), { isServed: true, forwards });
+        World.isWith(yield* Management.forwards(domain), { isServed: true, forwards, awaited: [] });
 
         // The records stay at the registrar, so that a website stays where it is.
         assert.strictEqual(yield* ruleOf(Management.records(domain)), "domain_extra_missing");

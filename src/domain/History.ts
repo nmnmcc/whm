@@ -57,6 +57,9 @@ export const needsOfHistory = {
   QuoteMade: "quotes",
 
   ServiceActed: "services",
+  ForwardConsentAsked: "domains",
+  ForwardConsentGiven: "domains",
+  ForwardConsentDeclined: "domains",
   PassGiven: "services",
   PassWithdrawn: "services",
   PassUsed: "services",

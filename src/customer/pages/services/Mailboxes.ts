@@ -1,5 +1,5 @@
 /** The mail of a website: its mailboxes, what it forwards, and what programs for mail have to be told. */
-import { Array, Number, Option, Record, Schema, Struct } from "effect";
+import { Array, Number, Option, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -15,11 +15,12 @@ import { Table } from "#components/Table";
 import { Views } from "#components/Views";
 import { Words } from "#components/Words";
 import { OwnServiceView } from "#domain/Services";
-import type { SiteMail } from "#domain/SiteMail";
+import type { SiteMailView } from "#domain/SiteMail";
 
 import { ServicePartSearch } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { byAddress, type Forwarded, States, Targets } from "../domains/Awaited.ts";
 import { hrefOf } from "./Address.ts";
 import { Tabs, titleOf } from "./Frame.ts";
 import { MailboxForm, SiteForwardForm, UnmatchedForm } from "./MailForms.ts";
@@ -39,24 +40,25 @@ interface Row {
   readonly address: string;
   /** What the address of the page calls it, which is the name alone where the domain is always the same. */
   readonly named: string;
-  readonly targets: ReadonlyArray<string>;
-  readonly mailbox: SiteMail["mailboxes"][number] | null;
+  /** Where its mail goes, or will go. */
+  readonly forwarded: Forwarded | null;
+  readonly mailbox: SiteMailView["mailboxes"][number] | null;
 }
 
 /** The mailboxes, then what is forwarded, with all targets of an address in one row. */
-const rowsOf = ({ forwards, mailboxes }: SiteMail, host: string): ReadonlyArray<Row> => [
+const rowsOf = ({ awaited, forwards, mailboxes }: SiteMailView, host: string): ReadonlyArray<Row> => [
   ...Array.map(mailboxes, (mailbox): Row => ({
     kind: "mailbox",
     address: mailbox.address,
     named: mailbox.address,
-    targets: [],
+    forwarded: null,
     mailbox,
   })),
-  ...Array.map(Record.toEntries(Array.groupBy(forwards, ({ mailbox }) => mailbox)), ([name, same]): Row => ({
+  ...Array.map(byAddress(forwards, awaited), (forwarded): Row => ({
     kind: "forward",
-    address: `${name}@${host}`,
-    named: name,
-    targets: Array.map(same, ({ target }) => target),
+    address: `${forwarded.mailbox}@${host}`,
+    named: forwarded.mailbox,
+    forwarded,
     mailbox: null,
   })),
 ];
@@ -94,10 +96,7 @@ export const Mailboxes = Html.component({
           ? null
           : Option.getOrNull(Array.findFirst(rows, (row) => row.kind === form && row.named === address));
       const isNew = address === undefined && (form === "mailbox" || form === "forward");
-      const replaced = Array.filter(
-        mail?.forwards ?? [],
-        ({ mailbox }) => edited?.kind === "forward" && mailbox === edited.named,
-      );
+      const replaced = Array.map(edited?.forwarded?.targets ?? [], ({ mailbox, target }) => ({ mailbox, target }));
 
       const shown = (kind: Row["kind"] | undefined) => ({
         label: kind === undefined ? common.all : own.several[kind],
@@ -156,11 +155,11 @@ export const Mailboxes = Html.component({
                             { name: own.kind, cell: ({ kind }) => own.kinds[kind] },
                             {
                               name: own.target,
-                              cell: ({ targets }) =>
-                                Array.isReadonlyArrayNonEmpty(targets) &&
-                                h.div.children(
-                                  ...Array.map(targets, (target) => h.div.key(target).children(Breaking(h, target))),
-                                ),
+                              cell: ({ forwarded }) => forwarded !== null && Targets(h, forwarded),
+                            },
+                            {
+                              name: common.payMethods.state,
+                              cell: ({ forwarded }) => forwarded !== null && States(h, words, forwarded),
                             },
                             {
                               name: own.used,
@@ -234,7 +233,7 @@ export const Mailboxes = Html.component({
                     MailboxForm(h, { props: { service, mailbox: edited?.mailbox ?? null } }),
                   form === "forward" &&
                     (isNew || edited !== null) &&
-                    SiteForwardForm(h, { props: { service, replaced } }),
+                    SiteForwardForm(h, { props: { service, replaced, familiar: mail?.familiar ?? null } }),
                 ),
               },
             }),

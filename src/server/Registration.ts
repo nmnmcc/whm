@@ -338,6 +338,7 @@ const jobs = {
     ),
   idProtection: Management.applyProtection,
   forwards: Management.applyForwards,
+  agreedForwards: Management.passAgreed,
   leads: SiteLeads.follow,
 } satisfies Record<DomainJob, (subject: Subject) => unknown>;
 

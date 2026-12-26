@@ -236,6 +236,8 @@ describe("The contract", () => {
       "store.quote",
       "passes.view",
       "passes.signIn",
+      "forwardConsents.view",
+      "forwardConsents.answer",
       "passwordLinks.view",
       "passwordLinks.follow",
       "elsewhere.setOut",

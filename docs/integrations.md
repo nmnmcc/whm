@@ -924,6 +924,23 @@ For customers, the page of the records has more:
 
 **Forwarding** has the redirects and the mail forwards together, and says of any address where it goes.
 
+#### Mail to somebody else
+
+What a customer forwards to somebody outside the account, at a domain or at a website, waits until whoever reads there has
+agreed. They get a mail with a link, on whose page they see who wants it and the mail of which addresses would come, and agree or
+decline. Until then nothing goes to them. Without an answer, it is over after seven days. The lists show what waits, and it can be
+taken back there like any other forward.
+
+- Nobody is asked for targets at a domain of the account, at a website of the account whose name leads to its server, or for
+  the confirmed address of whoever enters it. The name of a website alone proves nothing: anybody can order one under a domain
+  that is not theirs. So with **Check domains every day** switched off, targets at domains registered elsewhere are asked.
+- Whoever has agreed is not asked again for the same account, and neither is whoever gets mail from the same domain or
+  website already.
+- An address is asked once a day at most, however many forwards lead to it, and an account asks up to 20 at once.
+  Customers have to have [confirmed their own address](security.md#whose-an-address-is).
+- What staff enter goes on at once.
+- The log of the account says who was asked, and what they said.
+
 #### Another domain for a website
 
 **New domain** in the menu of a website looks for a name and orders it there, without the cart. The domain is registered,

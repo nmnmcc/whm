@@ -59,6 +59,7 @@ export const templates: Pick<Messages["mail"], "title"> = {
     DebitNoteIssued: "Nota de débito",
     ServiceWelcome: "Serviço pronto",
     ServicePassword: "Senha de um serviço",
+    ForwardRequested: "Consentimento para encaminhar e-mails",
     PassGiven: "Acesso temporário a um site",
     MailboxSettings: "Configurações de uma caixa de e-mail",
     ServiceSuspended: "Serviço suspenso",

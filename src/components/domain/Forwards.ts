@@ -1,5 +1,5 @@
 /** The addresses of a domain whose mail goes on to others, which are all sent together. */
-import { Schema } from "effect";
+import { Array, Schema } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -11,6 +11,7 @@ import * as Fields from "../Fields.ts";
 import * as Form from "../Form.ts";
 import { Loaded } from "../Loaded.ts";
 import { asked, told } from "../RegistrarClient.ts";
+import { Breaking, Status } from "../Show.ts";
 import { Words } from "../Words.ts";
 import { OwnServers } from "./OwnServers.ts";
 
@@ -49,9 +50,22 @@ export const Forwards = Html.component({
       const own = registry.forwards;
 
       return h.div.class("stack stack-l").children(
-        Loaded(h, words, h.queries.forwards, ({ forwards, isServed }) =>
+        Loaded(h, words, h.queries.forwards, ({ awaited, forwards, isServed }) =>
           h.div.class("stack stack-l").children(
             !isServed && OwnServers(h, { props: { id, name } }),
+            // These come from the customer, and are not sent with the others.
+            Array.isReadonlyArrayNonEmpty(awaited) &&
+              h.ul.class("lines").children(
+                ...Array.map(awaited, ({ mailbox, target, until }) =>
+                  h.li
+                    .key(`${mailbox} ${target}`)
+                    .class("row-apart")
+                    .children(
+                      Breaking(h, `${mailbox}@${words.format.host(name)} → ${target}`),
+                      Status(h, "warn", own.waits(words.format.instant(until))),
+                    ),
+                ),
+              ),
             forwards !== null &&
               ForwardsForm(h, {
                 props: { subject: id, initial: filled({ forwards }), success: own.saved },

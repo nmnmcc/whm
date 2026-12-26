@@ -26,7 +26,7 @@ import {
   UsageHistory,
 } from "../Services.ts";
 import { Restoring, SiteBackups } from "../SiteBackups.ts";
-import { MailboxEdit, NewMailbox, OwnMailbox, SiteForwardsChange, SiteMail, Unmatched } from "../SiteMail.ts";
+import { MailboxEdit, NewMailbox, OwnMailbox, SiteForwardsChange, SiteMailView, Unmatched } from "../SiteMail.ts";
 import { HostName } from "../Text.ts";
 import { AddonOffer, ChangeQuote, PlanOffer, ServiceChange } from "../Upgrades.ts";
 import {
@@ -160,7 +160,7 @@ export class ServicesApi extends HttpApiGroup.make("services")
       .annotate(NeedsOfCustomer, "services.access")
       .middleware(CustomerInPerson),
     /** The mailboxes of the service, what is forwarded, and what becomes of the rest. It is as much as being in the panel. */
-    HttpApiEndpoint.get("mail", "/services/:id/mail", { params, success: SiteMail, error: limited }).annotate(
+    HttpApiEndpoint.get("mail", "/services/:id/mail", { params, success: SiteMailView, error: limited }).annotate(
       NeedsOfCustomer,
       "services.access",
     ),

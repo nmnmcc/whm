@@ -194,6 +194,7 @@ export const domains: CustomerTexts["domains"] = {
     rule: "Regra",
     result: "Resultado",
     noRule: "Nenhum encaminhamento para este endereço",
+    asks: "Consentimento por e-mail",
   },
   transfer: {
     locked: "Bloqueado",

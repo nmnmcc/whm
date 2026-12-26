@@ -18,6 +18,7 @@ export const titles: CustomerTexts["titles"] = {
   ChoosePassword: "新しいパスワード",
   ServicePassword: "新しいパスワード",
   GuestPanel: "コントロールパネル",
+  ForwardConsent: "メール転送",
   VerifyEmail: "メールアドレスの確認",
   RestoreEmail: "メールアドレスの変更を取り消す",
   Invitation: "アカウントへの参加",

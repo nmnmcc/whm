@@ -1,6 +1,7 @@
 /** Where the names below a domain lead, as far as its registrar answers for them. */
 import { Array, Equal, Option, Schema, SchemaTransformation, String, Struct } from "effect";
 
+import { awaiting } from "./ForwardConsents.ts";
 import { expects } from "./Problem.ts";
 import { Email, HostName, Line, WebAddress } from "./Text.ts";
 import { normalized } from "./Unicode.ts";
@@ -226,6 +227,10 @@ export const Forwarding = Schema.Struct({
   forwards: Schema.NullOr(Schema.Array(Forward)),
 });
 export type Forwarding = typeof Forwarding.Type;
+
+/** The same with what waits for whoever would read it. */
+export const ForwardingView = Schema.Struct({ ...Forwarding.fields, ...awaiting });
+export type ForwardingView = typeof ForwardingView.Type;
 
 /** The addresses whose mail goes on to others. Each has as many forwards as it has targets. */
 export const forwardedBy = (forwards: ReadonlyArray<Forward>): ReadonlyArray<string> =>

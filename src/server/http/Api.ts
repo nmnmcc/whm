@@ -25,6 +25,7 @@ import { DomainsLive, StaffDomainsLive, StaffHostedLive } from "./Domains.ts";
 import { EntranceLive } from "./Entrance.ts";
 import { FieldsLive } from "./Fields.ts";
 import * as Files from "./Files.ts";
+import { ForwardConsentsLive } from "./ForwardConsents.ts";
 import { HoldingsLive } from "./Holdings.ts";
 import { HooksLive } from "./Hooks.ts";
 import { ElsewhereLive, IdentityProvidersLive, OwnIdentitiesLive } from "./Identities.ts";
@@ -105,6 +106,7 @@ export const layer = HttpApiBuilder.layer(Api).pipe(
     StaffOrdersLive,
     ServicesLive,
     PassesLive,
+    ForwardConsentsLive,
     PasswordLinksLive,
     StaffServicesLive,
     DomainsLive,

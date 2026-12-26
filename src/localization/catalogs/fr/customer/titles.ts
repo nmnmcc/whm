@@ -18,6 +18,7 @@ export const titles: CustomerTexts["titles"] = {
   ChoosePassword: "Nouveau mot de passe",
   ServicePassword: "Nouveau mot de passe",
   GuestPanel: "Panneau de contrôle",
+  ForwardConsent: "Redirection d’e-mails",
   VerifyEmail: "Confirmer l’adresse e-mail",
   RestoreEmail: "Reprendre l’adresse e-mail",
   Invitation: "Rejoindre un compte",

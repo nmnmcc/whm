@@ -277,6 +277,9 @@ export const activity: Messages["activity"] = (format) => ({
       reboot: `Restarted the machine of service ${service}`,
       reinstall: `Reinstalled the machine of service ${service}`,
     })[action],
+  ForwardConsentAsked: ({ to }) => `Asked ${to} to agree to forwarded mail`,
+  ForwardConsentGiven: ({ by }) => `${by} agreed to forwarded mail`,
+  ForwardConsentDeclined: ({ by }) => `${by} declined forwarded mail`,
   PassGiven: ({ service, to, until }) =>
     `Sent ${to} a link to the control panel of ${service}, valid until ${format.moment(until)}`,
   PassWithdrawn: ({ service, to }) => `Ended the access of ${to} to the control panel of ${service}`,
