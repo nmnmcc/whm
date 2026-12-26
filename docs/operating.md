@@ -360,6 +360,9 @@ Other calendar programs, on a phone say, get the calendar at your **iCal address
 beside the month. It has the events, the planned work and what waits for you by a day, from a month ago to a year ahead. Whoever has the
 address reads that without signing in, so give it to nobody. **Revoke address** ends it, and the next one is another.
 
+The address answers only in the [networks from which staff get in](security.md#how-long-and-where). If you have entered some, a
+calendar service that fetches it from its own servers gets nothing. A program on a computer or phone in one of these networks does.
+
 ### Notes
 
 **New note** in **Workbench → Notes** takes a title and a text in Markdown, with lists and tables. Under **Readable by** you

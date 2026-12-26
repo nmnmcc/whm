@@ -8,6 +8,7 @@ import { CalendarDate } from "#domain/CalendarDate";
 import { ClockTime } from "#domain/ClockTime";
 import type { AdminId } from "#domain/Ids";
 import * as Calendar from "#server/Calendar";
+import * as Credentials from "#server/Credentials";
 import { Database } from "#server/database/Database";
 import * as Departures from "#server/Departures";
 import { Backend } from "#server/http/Backend";
@@ -64,6 +65,9 @@ layer(Backend.layer.pipe(Layer.provide(HttpServer.layerServices), Layer.provideM
       const ben = yield* Desk.addAdmin("Ben", [], { roleId });
       yield* Effect.gen(function* () {
         yield* operation(Calendar.add(event("Holidays, all of us", "2025-02-03", { endsOn: day("2025-02-04") })));
+        // The first day that the address has is 15 December.
+        yield* operation(Calendar.add(event("Fair", "2024-12-13", { endsOn: day("2024-12-16") })));
+        yield* operation(Calendar.add(event("Inventory", "2024-12-12", { endsOn: day("2024-12-14") })));
         yield* operation(
           Calendar.add(
             event("Standup", "2025-01-20", {
@@ -86,6 +90,9 @@ layer(Backend.layer.pipe(Layer.provide(HttpServer.layerServices), Layer.provideM
         );
       }).pipe(Desk.asAdmin(ada));
       assert.deepStrictEqual(yield* read(yield* addressOf(ben)), [
+        "DTSTART;VALUE=DATE:20241213",
+        "DTEND;VALUE=DATE:20241217",
+        "SUMMARY:Fair",
         "DTSTART:20250120T100000Z",
         "DTEND:20250120T103000Z",
         "SUMMARY:Standup",
@@ -125,11 +132,16 @@ layer(Backend.layer.pipe(Layer.provide(HttpServer.layerServices), Layer.provideM
       yield* World.setRules({ staffNetworks: [] });
       assert.strictEqual(yield* statusOf(after), 200);
 
+      yield* operation(Credentials.shutOut({ _tag: "Admin", id: ben })).pipe(Desk.asAdmin(ada));
+      assert.strictEqual(yield* statusOf(after), 404);
+      const last = yield* addressOf(ben);
+      assert.strictEqual(yield* statusOf(last), 200);
+
       const heirs = { tickets: null, todos: null, projects: null, waiting: null };
       yield* operation(Departures.leave(ben, { at: null, heirs, removesKeys: false })).pipe(Desk.asAdmin(ada));
-      assert.strictEqual(yield* statusOf(after), 404);
+      assert.strictEqual(yield* statusOf(last), 404);
       yield* operation(Staff.comeBack(ben)).pipe(Desk.asAdmin(ada));
-      assert.strictEqual(yield* statusOf(after), 404);
+      assert.strictEqual(yield* statusOf(last), 404);
 
       const activities = yield* Database.use(({ read: from }) =>
         from.query.activities.findMany({ orderBy: { id: "asc" } }),
@@ -139,7 +151,7 @@ layer(Backend.layer.pipe(Layer.provide(HttpServer.layerServices), Layer.provideM
           Array.map(activities, ({ activity }) => activity._tag),
           (tag) => /^Calendar(Uns|S)hared$/u.test(tag),
         ),
-        ["CalendarShared", "CalendarUnshared", "CalendarShared"],
+        ["CalendarShared", "CalendarUnshared", "CalendarShared", "CalendarShared"],
       );
     }),
   );

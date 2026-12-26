@@ -86,13 +86,11 @@ const events = Effect.fnUntraced(function* ({ from, to }: Span) {
   );
 });
 
-/** All events of some days and the planned work, each time that they take place once. */
+/** All events of some days and the planned work, each time that they take place once: on the first of its days among these. */
 export const occurrences = (days: Span) =>
-  Effect.map(events(days), (found) =>
-    Array.dedupeWith(
-      Array.flatMap(found, ({ entries }) => entries),
-      (one: Placed, other: Placed) => one.id === other.id && one.startsOn === other.startsOn,
-    ),
+  Effect.map(
+    events(days),
+    Array.flatMap(({ day, entries }) => Array.filter(entries, ({ startsOn }) => startsOn === day || day === days.from)),
   );
 
 const midnight = ClockTime.make("00:00");
