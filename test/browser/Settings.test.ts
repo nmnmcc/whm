@@ -1,6 +1,6 @@
 /** The rules of the operator on the pages: they wait in a draft, are published as a version, and can be restored. */
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Option, Schedule, Schema } from "effect";
+import { Array, Effect, Option, Schema } from "effect";
 import type { Page } from "playwright-core";
 
 import { password } from "#demo/Browser";
@@ -127,26 +127,26 @@ layer(services, {
       yield* asked(() => page.goto(at("/admin/settings/look"), { waitUntil: "networkidle" }));
       const colour = page.locator("[name=brandColor]");
       const corners = (shape: string) => page.getByRole("radio", { name: shape }).check();
-      /** The colour of the button for the search on the first page, and how round it is where no field joins it. */
-      const button = (mode: "Dark" | "Light") =>
-        asked(() =>
-          page
-            .frameLocator(`iframe[title="Preview · Home · ${mode}"]`)
-            .getByRole("button", { name: "Search", includeHidden: true })
-            .first()
-            .evaluate((shown) => {
-              const { backgroundColor, borderEndEndRadius } = getComputedStyle(shown);
-              return `${backgroundColor} ${borderEndEndRadius}`;
-            }),
-        );
-      assert.strictEqual(yield* button("Light"), "rgb(10, 10, 10) 0px");
-      assert.strictEqual(yield* button("Dark"), "rgb(255, 255, 255) 0px");
-
+      /**
+       * The colour of the button for the search on the first page, and how round it is where no field joins it. Another
+       * frame may come in the place of one at any moment, so the page around them is asked, which stays.
+       */
       const becomes = (mode: "Dark" | "Light", look: string) =>
-        button(mode).pipe(
-          Effect.repeat({ while: (shown) => shown !== look, times: 40, schedule: Schedule.spaced("250 millis") }),
-          Effect.map((shown) => assert.strictEqual(shown, look)),
+        asked(() =>
+          page.waitForFunction(
+            ([title, wanted]) => {
+              const frame = document.querySelector<HTMLIFrameElement>(`iframe[title="${title}"]`);
+              const button = frame?.contentDocument?.querySelector("main form button");
+              if (button === null || button === undefined) return false;
+              const { backgroundColor, borderEndEndRadius } = getComputedStyle(button);
+              return `${backgroundColor} ${borderEndEndRadius}` === wanted;
+            },
+            [`Preview · Home · ${mode}`, look] as const,
+          ),
         );
+      yield* becomes("Light", "rgb(10, 10, 10) 0px");
+      yield* becomes("Dark", "rgb(255, 255, 255) 0px");
+
       yield* asked(() => colour.fill("#0a6549"));
       yield* asked(() => corners("Slightly rounded"));
       yield* becomes("Light", "rgb(10, 101, 73) 5px");
