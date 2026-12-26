@@ -396,6 +396,7 @@ const invoiceSheet = Effect.fn("Documents.invoiceSheet")(function* (id: InvoiceI
           },
         },
     notes: titled(document.notes, notes),
+    acceptAt: "",
     signing: null,
     talk: [],
   } satisfies Sheet;
@@ -511,6 +512,7 @@ export const samplePdf = Effect.fn("Documents.samplePdf")(function* (language: L
     schedule: null,
     further: null,
     notes: null,
+    acceptAt: "",
     signing: null,
     talk: [],
   });
@@ -610,6 +612,7 @@ const correctionSheet = Effect.fn("Documents.correctionSheet")(function* (id: Co
       },
     },
     notes: null,
+    acceptAt: "",
     signing: null,
     talk: [],
   } satisfies Sheet;
@@ -640,7 +643,7 @@ export const correctionXml = Effect.fn("Documents.correctionXml")(function* (
 /** The document of a quote, in the language of its reader. Customers do not see what was not sent yet. */
 export const quotePdf = Effect.fn("Documents.quotePdf")(function* (id: QuoteId, customerId?: CustomerId) {
   const { settings } = yield* Office;
-  const { buyer, own, side, wording } = yield* Quotes.find(id, customerId);
+  const { buyer, held, own, side, wording } = yield* Quotes.find(id, customerId);
   const { format, messages } = wording;
   const { document } = messages;
   const money = (amount: Amount.Amount) => format.money({ amount, currency: own.currency });
@@ -705,13 +708,9 @@ export const quotePdf = Effect.fn("Documents.quotePdf")(function* (id: QuoteId, 
           },
         },
     notes: titled(document.notes, own.notes),
-    signing: isOpen
-      ? {
-          address: page === null ? "" : document.field(document.acceptOnline, `${page.host}${page.pathname}`),
-          place: document.signedAt,
-          name: document.signature,
-        }
-      : null,
+    acceptAt: page === null ? "" : document.field(document.acceptOnline, `${page.host}${page.pathname}`),
+    // Whoever accepts an order reads on its page what the lines do not say of it, so nobody signs only these.
+    signing: isOpen && held === null ? { place: document.signedAt, name: document.signature } : null,
     talk: [],
   });
 });
@@ -788,6 +787,7 @@ export const statementPdf = Effect.fn("Documents.statementPdf")(function* (filte
     schedule: null,
     further: null,
     notes: null,
+    acceptAt: "",
     signing: null,
     talk: [],
   });
@@ -840,6 +840,7 @@ export const ticketPdf = Effect.fn("Documents.ticketPdf")(function* (id: TicketI
         schedule: null,
         further: null,
         notes: null,
+        acceptAt: "",
         signing: null,
         talk: Array.map(said, ({ attachments, author, createdAt: at, message, name, notation }) => ({
           name: name ?? (author === "staff" ? seller.name : asks.name),
