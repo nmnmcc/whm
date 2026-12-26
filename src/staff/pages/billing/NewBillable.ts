@@ -5,7 +5,7 @@ import { Html } from "effect/ui/html";
 
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
-import { LoadedPage } from "#components/Loaded";
+import { Loaded, LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Facts } from "#components/Show";
 import { Words } from "#components/Words";
@@ -21,6 +21,7 @@ import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { BillableFields } from "./BillableFields.ts";
+import { GetBillablePayer } from "./BillablePayer.ts";
 
 class AddBillable extends UiHttpApi.CommandService<AddBillable>()("staff/AddBillable", {
   ...commands,
@@ -34,6 +35,14 @@ const BillableForm = Form.about("NewBillableForm", CustomerId, {
   args: (payload, id) => ({ params: { id }, payload }),
 });
 
+const blank: typeof BillableInput.Encoded = {
+  description: "",
+  worth: { _tag: "Fixed", amount: noNumber },
+  taxable: true,
+  plan: { _tag: "Held" },
+  note: "",
+};
+
 const Message = UiSchema.TaggedEnum({ Added: { id: BillableId } });
 
 const { Billable: address } = Router.navigable(StaffRoute);
@@ -44,6 +53,7 @@ export const NewBillable = Html.component({
   model: Schema.Null,
   message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
+  queries: { payer: { query: GetBillablePayer, args: ({ props: { route } }) => ({ params: route.params }) } },
 })
   .make({
     init: () => null,
@@ -62,49 +72,43 @@ export const NewBillable = Html.component({
                 h.section.class("stack").children(
                   page.title(h.h1),
                   Facts(h, [[titles.Customer, CustomerLink(h, words, visit, customer)]]),
-                  BillableForm(h, {
-                    props: {
-                      subject: id,
-                      initial: {
-                        description: "",
-                        worth: { _tag: "Fixed", amount: noNumber },
-                        taxable: true,
-                        plan: { _tag: "Held" },
+                  Loaded(h, words, h.queries.payer, (payer) =>
+                    BillableForm(h, {
+                      props: { subject: id, initial: blank },
+                      onEmit: { Sent: ({ result }) => Message.Added({ id: result }) },
+                      view: (form) => {
+                        const fields = Fields.of(h, words, form);
+                        const plan = fields.cell("plan");
+                        return fields.form(
+                          BillableFields(
+                            h,
+                            { texts, words },
+                            form,
+                            {
+                              description: fields.cell("description"),
+                              worth: fields.cell("worth"),
+                              taxable: fields.cell("taxable"),
+                              plan: { ...plan, set: (next) => plan.set(next ?? plan.value) },
+                              note: fields.cell("note"),
+                            },
+                            {
+                              payer,
+                              kinds: ["Held", "NextInvoice", "On", "Every"],
+                              take: (values) => ({ ...form.whole.value, ...values }),
+                            },
+                          ),
+                          fields.finish(
+                            words.messages.common.save,
+                            StaffRoute.Billables.href({ search: { customerId: id } }),
+                          ),
+                        );
                       },
-                    },
-                    onEmit: { Sent: ({ result }) => Message.Added({ id: result }) },
-                    view: (form) => {
-                      const fields = Fields.of(h, words, form);
-                      const plan = fields.cell("plan");
-                      return fields.form(
-                        BillableFields(
-                          h,
-                          { texts, words },
-                          form,
-                          {
-                            description: fields.cell("description"),
-                            worth: fields.cell("worth"),
-                            taxable: fields.cell("taxable"),
-                            plan: { ...plan, set: (next) => plan.set(next ?? plan.value) },
-                          },
-                          {
-                            currency: customer.currency,
-                            language: customer.language,
-                            kinds: ["Held", "NextInvoice", "On", "Every"],
-                            take: (values) => ({ ...form.whole.value, ...values }),
-                          },
-                        ),
-                        fields.finish(
-                          words.messages.common.save,
-                          StaffRoute.Billables.href({ search: { customerId: id } }),
-                        ),
-                      );
-                    },
-                  }),
+                    }),
+                  ),
                 ),
             }),
           ),
       });
     },
   })
-  .pipe(Component.provide([customerQueries, ListProductOffers.layer, AddBillable.layer]));
+  .pipe(Component.provide([customerQueries, GetBillablePayer.layer, ListProductOffers.layer, AddBillable.layer]));

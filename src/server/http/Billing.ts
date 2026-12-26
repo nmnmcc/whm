@@ -8,6 +8,7 @@ import type { InvoiceId, PayableId } from "#domain/Ids";
 
 import * as Balances from "../Balances.ts";
 import * as BankTransfers from "../BankTransfers.ts";
+import * as BillableList from "../BillableList.ts";
 import * as Billables from "../Billables.ts";
 import * as Billing from "../Billing.ts";
 import * as Charging from "../Charging.ts";
@@ -21,7 +22,7 @@ import * as Holds from "../Holds.ts";
 import * as InvoiceList from "../InvoiceList.ts";
 import * as Invoices from "../Invoices.ts";
 import * as Objections from "../Objections.ts";
-import { inquiry, operation } from "../Operation.ts";
+import { inquiry, ofAccount, operation } from "../Operation.ts";
 import * as OwnCharges from "../OwnCharges.ts";
 import * as OwnCorrections from "../OwnCorrections.ts";
 import * as OwnCredit from "../OwnCredit.ts";
@@ -162,15 +163,20 @@ export const StaffBillingLive = HttpApiBuilder.group(Api, "staffBilling", (handl
       operation(Billing.withOwnerOf(params.id)(Rewriting.split(params.id, payload))),
     mergeInvoices: (request) => change(Rewriting.merge(request.payload))(request),
     gatherInvoices: (request) => change(PaymentLinks.request(request.payload))(request),
-    billables: ({ query }) => inquiry(Billables.list(query)),
+    billables: ({ query }) => inquiry(BillableList.list(query)),
+    billableSums: ({ query }) => inquiry(BillableList.sums(query)),
+    payer: ({ params }) => inquiry(ofAccount(params.id)(BillableList.payer)),
     addBillable: (request) => change(Billables.add(request.payload))(request),
-    billable: ({ params }) => inquiry(Billables.view(params.id)),
+    billable: ({ params }) => inquiry(BillableList.view(params.id)),
     editBillable: ({ params, payload }) =>
       operation(Billables.withOwnerOf(params.id)(Billables.edit(params.id, payload))),
     removeBillable: ({ params }) => operation(Billables.withOwnerOf(params.id)(Billables.remove(params.id))),
     invoiceBillables: ({ payload }) => Renewals.invoiceBillables(payload.billables),
-    queueBillables: ({ payload }) =>
-      Several.each(payload.billables, (id) => operation(Billables.withOwnerOf(id)(Billables.queue(id)))),
+    stopBillable: ({ params }) => operation(Billables.withOwnerOf(params.id)(Billables.stop(params.id))),
+    removeBillables: ({ payload }) =>
+      Several.each(payload.billables, (id) => operation(Billables.withOwnerOf(id)(Billables.remove(id)))),
+    planBillables: ({ payload: { billables, plan } }) =>
+      Several.each(billables, (id) => operation(Billables.withOwnerOf(id)(Billables.plan(id, plan)))),
     productOffers: ({ query }) => inquiry(Billables.offers(query.currency)),
     renewals: read(Renewals.upcoming),
     invoiceAhead: (request) => change(Renewals.invoiceAhead(request.payload))(request),

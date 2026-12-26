@@ -287,6 +287,7 @@ layer(World.layer, { buildPerTest: true })("The search", (test) => {
         "tickets_searchable",
         "projects_searchable",
         "transactions_searchable",
+        "billables_searchable",
         "disputes_searchable",
         "pay_methods_searchable",
         "mistakes_searchable",

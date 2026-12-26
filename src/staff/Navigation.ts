@@ -490,6 +490,12 @@ const entered: ReadonlyArray<Making> = [
     href: forCustomer(StaffRoute.NewTransaction, StaffRoute.Transactions),
   },
   {
+    tag: "NewBillable",
+    page: "NewBillable",
+    icon: "file",
+    href: forCustomer(StaffRoute.NewBillable, StaffRoute.Billables),
+  },
+  {
     tag: "NewService",
     page: "NewService",
     icon: "server",
@@ -509,6 +515,8 @@ export const nounOf = ({ frame, titles }: StaffTexts, tag: Making["tag"]): strin
       return titles.Invoice;
     case "NewQuote":
       return titles.Quote;
+    case "NewBillable":
+      return titles.Billable;
     case "NewTicket":
       return titles.Ticket;
     case "NewTodo":

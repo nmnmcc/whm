@@ -161,7 +161,7 @@ export const Billing = Html.component({
                 ),
               ),
               fields.radios(way, {
-                label: billables.invoicing,
+                label: billables.plan,
                 options: [
                   ...Array.map(["next", "now", "held"] as const, (value) => ({
                     value,

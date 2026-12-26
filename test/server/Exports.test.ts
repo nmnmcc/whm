@@ -224,7 +224,7 @@ layer(World.layer, { buildPerTest: true })("Exports", (test) => {
   test.effect("have what customers pay for work and what quotes come to, as their pages say it", () =>
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer("Ann");
-      const item = { taxable: true, plan: { _tag: "Held" } } as const;
+      const item = { taxable: true, plan: { _tag: "Held" }, note: "" } as const;
       const rate = Amount.Amount.make(8005);
       yield* World.onAccount(
         id,

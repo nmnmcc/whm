@@ -8,7 +8,12 @@ import {
   BillableEntry,
   BillableFilter,
   BillableInput,
+  BillableOrder,
+  BillablePlanning,
+  BillableSums,
+  BillableSumsFilter,
   BillableView,
+  Payer,
   ProductOffer,
   ProductOfferFilter,
 } from "../Billables.ts";
@@ -104,6 +109,8 @@ const invoices = some(InvoiceId);
 /** What is done to each of several invoices. Those that were refused are left as they were. */
 const several = { success: Refusals(InvoiceId), error };
 const billables = Schema.Struct({ billables: some(BillableId) });
+/** The same for billable items. */
+const severalItems = { success: Refusals(BillableId), error };
 const customer = { id: CustomerId };
 const billable = { id: BillableId };
 const payMethod = { id: CustomerId, method: PayMethodId };
@@ -212,8 +219,16 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
       success: PaymentLink,
       error,
     }).annotate(NeedsOfStaff, "billing.change"),
-    /** The work that goes on invoices, also what was on one already, the newest first. */
-    HttpApiEndpoint.get("billables", "/billables", { query: BillableFilter, success: Page(BillableEntry), error }),
+    /** The work that goes on invoices, also what was on one already. What nobody has decided on comes first. */
+    HttpApiEndpoint.get("billables", "/billables", {
+      query: BillableFilter,
+      success: BillableOrder.Part(BillableEntry),
+      error,
+    }),
+    /** How much of such work is not planned, planned or invoiced, what it comes to, and who noted any of it. */
+    HttpApiEndpoint.get("billableSums", "/billable-sums", { query: BillableSumsFilter, success: BillableSums, error }),
+    /** Who pays for work that is about to be noted: in which currency, with which taxes, and when they get an invoice. */
+    HttpApiEndpoint.get("payer", "/customers/:id/payer", { params: customer, success: Payer, error }),
     /** Notes work that is to be on an invoice of the customer. */
     HttpApiEndpoint.post("addBillable", "/customers/:id/billables", {
       params: customer,
@@ -221,10 +236,15 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
       success: BillableId,
       error,
     }).annotate(NeedsOfStaff, "billing.change"),
-    /** Work that will be on an invoice, or is. */
+    /** Work that will be on an invoice, or is: its next days, and the invoices that it was on. */
     HttpApiEndpoint.get("billable", "/billables/:id", { params: billable, success: BillableView, error }),
     /** Changes work for the invoices that follow. Those that it was on stay as they are. */
     HttpApiEndpoint.put("editBillable", "/billables/:id", { params: billable, payload: BillableEdit, error }).annotate(
+      NeedsOfStaff,
+      "billing.change",
+    ),
+    /** Has work not be invoiced any more. The invoices that it was on stay as they are, and it can be planned again. */
+    HttpApiEndpoint.delete("stopBillable", "/billables/:id/plan", { params: billable, error }).annotate(
       NeedsOfStaff,
       "billing.change",
     ),
@@ -233,18 +253,21 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
       NeedsOfStaff,
       "billing.delete",
     ),
+    /** Deletes several billable items that are on no invoice yet. */
+    HttpApiEndpoint.post("removeBillables", "/billable-removals", { payload: billables, ...severalItems }).annotate(
+      NeedsOfStaff,
+      "billing.delete",
+    ),
     /** Invoices several billable items at once, whatever is planned, with one invoice for each customer. */
-    HttpApiEndpoint.post("invoiceBillables", "/billable-invoices", {
-      payload: billables,
-      success: Refusals(BillableId),
-      error,
-    }).annotate(NeedsOfStaff, "billing.change"),
-    /** Has several billable items wait for the next invoice of their customers. */
-    HttpApiEndpoint.post("queueBillables", "/billable-queue", {
-      payload: billables,
-      success: Refusals(BillableId),
-      error,
-    }).annotate(NeedsOfStaff, "billing.change"),
+    HttpApiEndpoint.post("invoiceBillables", "/billable-invoices", { payload: billables, ...severalItems }).annotate(
+      NeedsOfStaff,
+      "billing.change",
+    ),
+    /** Has several billable items be invoiced on a day, or with the next invoice of their customers. */
+    HttpApiEndpoint.post("planBillables", "/billable-plans", { payload: BillablePlanning, ...severalItems }).annotate(
+      NeedsOfStaff,
+      "billing.change",
+    ),
     /** What each product costs, to write it on an invoice or a quote by hand. */
     HttpApiEndpoint.get("productOffers", "/product-offers", {
       query: ProductOfferFilter,

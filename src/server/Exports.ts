@@ -29,6 +29,7 @@ import type { ServicesInFile } from "#domain/Services";
 import { companyCountry } from "#domain/Settings";
 
 import * as Accounts from "./Accounts.ts";
+import * as Billables from "./Billables.ts";
 import * as CorrectionList from "./CorrectionList.ts";
 import { encode } from "./Csv.ts";
 import { Database, Writer } from "./database/Database.ts";
@@ -91,7 +92,6 @@ const zoned = (zone: string): { readonly [Kind in ExportKind]: Query<Kind> } => 
   // Of a prospect who has no account yet, the quote itself says who it is.
   const reader = (what: "email" | "name") =>
     sql`coalesce(${customers[what]}, ${quotes.prospect} ->> ${sql.raw(`'${what}'`)})`;
-  const worth = sql`${billables.worth}`;
   const full = sql`(${quoteItems.quantity}::numeric * ${quoteItems.unitPrice})`;
   return {
     customers: {
@@ -241,7 +241,7 @@ const zoned = (zone: string): { readonly [Kind in ExportKind]: Query<Kind> } => 
         ...customer,
         description: billables.description,
         writtenOn: day(billables.createdAt),
-        hours: sql`(${worth} ->> 'hours')::float8`,
+        hours: sql`(${billables.worth} ->> 'hours')::float8`,
         taxed: billables.taxable,
         // What recurs is on one after the other.
         invoice: sql`(
@@ -249,10 +249,7 @@ const zoned = (zone: string): { readonly [Kind in ExportKind]: Query<Kind> } => 
           join ${invoices} on ${invoices.id} = ${invoiceItems.invoiceId}
           where ${invoiceItems.billableId} = ${billables.id} and ${invoiceItems.standing} <> 'withdrawn'
         )`,
-        amount: money(sql`coalesce(
-          (${worth} ->> 'amount')::numeric,
-          round((${worth} ->> 'hours')::numeric * (${worth} ->> 'rate')::numeric)
-        )`),
+        amount: money(Billables.costIn(billables)),
       },
       from: owned(billables, billables.customerId),
       order: sql`${billables.createdAt}, ${billables.id}`,
