@@ -79,7 +79,9 @@ const consequences: ReadonlyArray<Consequence<[Ledger.Invoice]>> = [
   {
     bring: Effect.fnUntraced(function* (invoice) {
       yield* auditAccount({ _tag: "InvoicePaid", ...Ledger.reference(invoice) });
-      if (invoice.payable > 0) yield* mailCustomer(invoice.customerId, { _tag: "InvoicePaid", invoiceId: invoice.id });
+      if (invoice.payable > 0 && (yield* Ledger.TellsOfPaid)) {
+        yield* mailCustomer(invoice.customerId, { _tag: "InvoicePaid", invoiceId: invoice.id });
+      }
       yield* PaymentLinks.settled(invoice.id);
     }),
     // The ledger says itself which payment it has lost, and what is owed again is reminded of as before.

@@ -155,6 +155,7 @@ export const pay = Effect.fn("PayoutRequests.pay")(function* (
         fee: Amount.zero,
         note: "",
         fromCredit: false,
+        notify: false,
       })
     : Affiliates.note({ amount, paidOn, reference });
   return yield* Effect.asVoid(

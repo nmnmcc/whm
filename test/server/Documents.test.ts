@@ -38,6 +38,7 @@ import * as Invoices from "#server/Invoices";
 import { Enclosures } from "#server/mail/Enclosures";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Quotes from "#server/Quotes";
+import * as Transactions from "#server/Transactions";
 
 import * as Desk from "../support/desk.ts";
 import { addressIn } from "../support/places.ts";
@@ -591,6 +592,33 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
       const reminder = { _tag: "PaymentReminder", invoices, payableId: null } as const;
       assert.lengthOf(yield* enclosuresOf({ ...reminder, isEnclosed: true }), 2);
       assert.deepStrictEqual(yield* enclosuresOf({ ...reminder, isEnclosed: false }), []);
+    }),
+  );
+
+  test.effect("each invoice that some money has paid goes along with the mail about it", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const raised = Effect.map(
+        World.onAccount(id, Invoices.raise({ lines: [line("Work", 100)], due: World.begin })),
+        Struct.get("id"),
+      );
+      const invoices = World.sharing([yield* raised, yield* raised]);
+      const transactionId = yield* World.onAccount(
+        id,
+        Transactions.receive({
+          paidOn: World.begin,
+          gateway: "Cash",
+          reference: "",
+          amount: Amount.Positive.make(150),
+          fee: Amount.zero,
+          note: "",
+          invoices,
+          asCredit: true,
+          notify: true,
+        }),
+      );
+      const enclosuresOf = yield* Enclosures;
+      assert.lengthOf(yield* enclosuresOf({ _tag: "PaymentRecorded", transactionId }), 1);
     }),
   );
 

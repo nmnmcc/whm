@@ -50,6 +50,8 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     SharedPaid: "リンクで支払った方への領収のお知らせ",
     PaymentRefunded: "返金のお知らせ",
     PaymentCredited: "残高への振替のお知らせ",
+    PaymentRecorded: "入金の登録",
+    PayoutRecorded: "出金の登録",
     CreditChanged: "残高の変更",
     CreditNoteIssued: "返還請求書",
     DebitNoteIssued: "追加請求書",

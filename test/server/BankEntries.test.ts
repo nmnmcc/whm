@@ -359,7 +359,13 @@ layer(World.layer, { buildPerTest: true })("Money at a bank", (test) => {
       const note = { paidOn: World.begin, gateway: "Bank", reference: "B-3", fee: Amount.zero, note: "" };
       yield* World.onAccount(
         ada,
-        Transactions.receive({ ...note, amount: Amount.Positive.make(300), invoices: [], asCredit: true }),
+        Transactions.receive({
+          ...note,
+          amount: Amount.Positive.make(300),
+          invoices: [],
+          asCredit: true,
+          notify: false,
+        }),
       ).pipe(asStaff);
       assert.strictEqual(yield* answerOf(match(ada, [yield* from("Three")])), "transactions_reference_taken");
     }),

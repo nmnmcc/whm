@@ -204,6 +204,9 @@ export const Message = Schema.TaggedUnion({
   /** A payment went back, or became credit, with the credit note if there had to be one. */
   PaymentRefunded: Returned.fields,
   PaymentCredited: Returned.fields,
+  /** Staff have entered money that has arrived, or that was paid to the customer. */
+  PaymentRecorded: { transactionId: TransactionId },
+  PayoutRecorded: { transactionId: TransactionId },
   /** Staff gave credit, or took some of it if the amount is negative. */
   CreditChanged: { customerId: CustomerId, amount: Money, reason: Schema.String },
   CreditNoteIssued: { correctionId: CorrectionId },
@@ -497,6 +500,8 @@ const mails = {
   SharedPaid: ["invoice", "billing"],
   PaymentRefunded: ["invoice", "billing"],
   PaymentCredited: ["invoice", "billing"],
+  PaymentRecorded: ["invoice", "billing"],
+  PayoutRecorded: ["invoice", "billing"],
   CreditChanged: ["invoice", "billing"],
   CreditNoteIssued: ["invoice", "billing"],
   DebitNoteIssued: ["invoice", "billing"],

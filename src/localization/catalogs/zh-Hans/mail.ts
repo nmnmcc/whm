@@ -365,6 +365,22 @@ export const mail: Messages["mail"] = {
         "您可以在此查看账单：\n{{link}}",
       ),
     },
+    PaymentRecorded: {
+      subject: "已收到付款：{{amount}}{{#invoice}}（账单 {{invoice}}）{{/invoice}}",
+      body: letter(
+        "感谢您的付款。我们已收到 {{amount}}。",
+        "日期：{{day}}\n交易号：{{reference}}{{#invoice}}\n账单：{{invoice}}{{/invoice}}{{#credit}}\n当前余额：{{credit}}{{/credit}}",
+        "您可以在此查看当月的全部收支：\n{{link}}",
+      ),
+    },
+    PayoutRecorded: {
+      subject: "已向您付款：{{amount}}",
+      body: letter(
+        "我们已向您支付 {{amount}}。",
+        "日期：{{day}}\n交易号：{{reference}}{{#credit}}\n当前余额：{{credit}}{{/credit}}",
+        "您可以在此查看当月的全部收支：\n{{link}}",
+      ),
+    },
     CreditChanged: {
       subject: "您的余额有变动：{{amount}}",
       body: letter(
