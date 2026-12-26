@@ -122,7 +122,6 @@ const records: Readonly<Record<RecordKind, string>> = {
   staffNote: "便箋",
   calendarEvent: "行程",
   campaign: "郵件活動",
-  billable: "待計費項目",
   cannedReply: "預設回覆",
   category: "分類",
   contact: "聯絡人",
@@ -380,6 +379,13 @@ export const activity: Messages["activity"] = (format) => ({
   CommissionApproved: ({ amount }) => `核准佣金 ${format.money(amount)}`,
   CommissionReversed: ({ amount }) => `撤銷佣金 ${format.money(amount)}`,
   CommissionSettled: ({ amount, reference }) => `登記佣金 ${format.money(amount)} 的支付（${reference}）`,
+  BillableAdded: ({ billable }) => `新增待計費項目「${billable}」`,
+  BillableEdited: ({ billable, cost }) =>
+    cost === null
+      ? `修改待計費項目「${billable}」`
+      : `修改待計費項目「${billable}」：${format.money(cost.before)} → ${format.money(cost.after)}`,
+  BillableStopped: ({ billable }) => `停止待計費項目「${billable}」`,
+  BillableDeleted: ({ billable }) => `刪除待計費項目「${billable}」`,
   QuoteDelivered: ({ quote }) => `寄送報價單 ${quote}`,
   QuoteMade: ({ quote, recipient, until }) =>
     recipient === null

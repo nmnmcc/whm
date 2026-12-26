@@ -17,6 +17,7 @@ import {
 
 import * as Accounts from "./Accounts.ts";
 import { Actor, inPerson } from "./Actor.ts";
+import * as BillableList from "./BillableList.ts";
 import * as CorrectionList from "./CorrectionList.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -44,7 +45,7 @@ interface Match {
 }
 
 const being =
-  <Kind extends "Customer" | "Invoice" | "Order" | "Project" | "Service" | "Ticket">(_tag: Kind) =>
+  <Kind extends "Billable" | "Customer" | "Invoice" | "Order" | "Project" | "Service" | "Ticket">(_tag: Kind) =>
   <Id extends string>(rows: ReadonlyArray<{ readonly id: Id }>) =>
     Array.map(rows, ({ id }) => ({ id, about: { _tag, id }, title: null }));
 
@@ -64,6 +65,7 @@ const matches = (conditions: ViewConditions, most: number) =>
         })),
       ),
     Invoices: ({ filter }) => Effect.map(InvoiceList.idsOf(filter, most), being("Invoice")),
+    Billables: ({ filter }) => Effect.map(BillableList.newest(filter, most), being("Billable")),
     Corrections: ({ filter }) =>
       Effect.map(CorrectionList.newest(filter, most), (found) =>
         Array.map(found, ({ id, invoiceId, number }) => ({

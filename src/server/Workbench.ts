@@ -493,6 +493,7 @@ export const nameOf = Effect.fnUntraced(function* (record: Hit) {
     Project: ({ title }) => title,
     Server: ({ name }) => name,
     Payment: ({ reference }) => reference,
+    Billable: ({ description }) => description,
     Dispute: ({ reference }) => reference,
     Card: ({ label }) => label,
     Mistake: ({ trace }) => trace,

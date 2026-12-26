@@ -8,7 +8,7 @@ import type { AdminId, CustomerId, ProjectId, TicketFeeId, TicketId } from "#dom
 import type { TicketNumber } from "#domain/Support";
 import * as Tax from "#domain/Tax";
 import { ContactPermission, type Invoicing } from "#domain/Vocabulary";
-import * as Billables from "#server/Billables";
+import * as BillableList from "#server/BillableList";
 import { Database } from "#server/database/Database";
 import * as Filing from "#server/Filing";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
@@ -48,9 +48,9 @@ const propose = (
   values: Partial<TicketBill["offer"]> = {},
 ) => charge(admin, ticket, { terms, offer: { details: "The first page and the shop.", dueOn: null, ...values } });
 
-/** What was billed in a ticket, the latest first. */
+/** What was billed in a ticket: first what is not planned, and at last what is over. */
 const billedIn = (ticketId: TicketId) =>
-  Effect.map(inquiry(Billables.list({ ticketId })), ({ entries }) => Array.map(entries, Struct.get("description")));
+  Effect.map(inquiry(BillableList.list({ ticketId })), ({ entries }) => Array.map(entries, Struct.get("description")));
 
 type Answer = typeof TicketBills.accept | typeof TicketBills.decline;
 
@@ -96,7 +96,7 @@ layer(World.layer, { buildPerTest: true })("Paid work in a ticket", (test) => {
   test.effect("is billed once the customer has accepted it, and only then", () =>
     Effect.gen(function* () {
       const { ada, id, ticket } = yield* office;
-      const billed = Effect.map(inquiry(Billables.list({ customerId: id })), ({ entries }) =>
+      const billed = Effect.map(inquiry(BillableList.list({ customerId: id })), ({ entries }) =>
         Array.map(entries, ({ description, plan }) => [description, plan?._tag ?? null]),
       );
       const told = yield* Desk.telling(propose(ada, ticket.id, byAmount(4000)));
@@ -223,7 +223,7 @@ layer(World.layer, { buildPerTest: true })("Paid work in a ticket", (test) => {
       yield* World.setDay("2026-03-17");
       assert.deepStrictEqual(yield* standings(id, ticket.number), ["declined", "withdrawn", "expired"]);
       assert.strictEqual(yield* Desk.answerOf(respond(id, ticket.number, TicketBills.accept)), "fee_closed");
-      assert.deepStrictEqual((yield* inquiry(Billables.list({ customerId: id }))).entries, []);
+      assert.deepStrictEqual((yield* inquiry(BillableList.list({ customerId: id }))).entries, []);
     }),
   );
 
@@ -274,17 +274,17 @@ layer(World.layer, { buildPerTest: true })("Billing from a ticket", (test) => {
       yield* bill(ada, ticket.id, "held", "Later");
       yield* bill(ada, ticket.id, "now", "At once");
       yield* bill(ada, ticket.id, "next", "Next time");
-      const { entries } = yield* inquiry(Billables.list({ customerId: id }));
+      const { entries } = yield* inquiry(BillableList.list({ customerId: id }));
       assert.deepStrictEqual(
         Array.map(entries, ({ description, plan }) => [description, plan?._tag ?? null]),
         [
+          ["Later", "Held"],
           ["Next time", "NextInvoice"],
           ["At once", null],
-          ["Later", "Held"],
         ],
       );
       // The ticket names them, and one that takes it in as well. Whoever gets it next has nothing to do with them.
-      const all = ["Next time", "At once", "Later"];
+      const all = ["Later", "Next time", "At once"];
       assert.deepStrictEqual(yield* billedIn(ticket.id), all);
       const other = yield* Desk.open(id, desk);
       assert.deepStrictEqual(yield* billedIn(other.id), []);
@@ -360,7 +360,7 @@ layer(World.layer, { buildPerTest: true })("Billing from a ticket", (test) => {
       const { id } = yield* World.addCustomer();
       const ticket = yield* Desk.open(id, desk);
       assert.strictEqual(yield* Desk.answerOf(bill(grace, ticket.id, "next")), "NotFound");
-      assert.deepStrictEqual((yield* inquiry(Billables.list({ customerId: id }))).entries, []);
+      assert.deepStrictEqual((yield* inquiry(BillableList.list({ customerId: id }))).entries, []);
     }),
   );
 });

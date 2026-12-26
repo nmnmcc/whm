@@ -54,6 +54,8 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   count: [1, 1200],
   domains: [1, 7],
   prefix: ["SPRING"],
+  billable: ["Security check"],
+  cost: [null, { before: money, after: { ...money, amount: 200_000 } }],
   backup: ["wsctl-20261221T030000Z"],
   before: [24_000],
   at: ["2026-03-31T16:00:00.000Z"],

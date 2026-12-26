@@ -158,23 +158,19 @@ export const billing: StaffTexts["billing"] = {
     other: (what, price) => `${what}: ${price}`,
   },
   billables: {
-    edit: "Editar item faturável",
-    invoicing: "Faturamento",
+    edit: "Editar item a faturar",
     worth: "Preço",
     fixed: "Valor fixo",
     byHours: "Por hora",
     hours: "Horas",
     rate: "Preço por hora",
-    cost: "Valor a cada vez",
     plan: "Faturamento",
-    held: "Ainda não",
     nextInvoice: "Com a próxima fatura",
     onDay: "Em uma data",
     again: "Repetidamente",
     over: "Nunca",
     day: "Dia",
-    nextDay: "Próxima vez em",
-    every: "Intervalo",
+    period: "Intervalo",
     step: "Unidade",
     left: "Vezes restantes",
     endless: "sem fim",
@@ -182,22 +178,13 @@ export const billing: StaffTexts["billing"] = {
     fromProduct: "Usar um produto",
     interval: (step, n) =>
       ({
-        day: plural(n, { one: `Todo dia`, many: `A cada ${n.text} dias`, other: `A cada ${n.text} dias` }),
-        week: plural(n, { one: `Toda semana`, many: `A cada ${n.text} semanas`, other: `A cada ${n.text} semanas` }),
-        month: plural(n, { one: `Todo mês`, many: `A cada ${n.text} meses`, other: `A cada ${n.text} meses` }),
-        year: plural(n, { one: `Todo ano`, many: `A cada ${n.text} anos`, other: `A cada ${n.text} anos` }),
+        day: plural(n, { one: `todo dia`, many: `a cada ${n.text} dias`, other: `a cada ${n.text} dias` }),
+        week: plural(n, { one: `toda semana`, many: `a cada ${n.text} semanas`, other: `a cada ${n.text} semanas` }),
+        month: plural(n, { one: `todo mês`, many: `a cada ${n.text} meses`, other: `a cada ${n.text} meses` }),
+        year: plural(n, { one: `todo ano`, many: `a cada ${n.text} anos`, other: `a cada ${n.text} anos` }),
       })[step],
-    repeated: (every, day, left) =>
-      left === null
-        ? `${every}, próxima vez em ${day}`
-        : plural(left, {
-            one: `${every}, mais uma vez em ${day}`,
-            many: `${every}, próxima vez em ${day}, mais ${left.text} vezes`,
-            other: `${every}, próxima vez em ${day}, mais ${left.text} vezes`,
-          }),
     steps: { day: "Dias", week: "Semanas", month: "Meses", year: "Anos" },
-    states: { planned: "Planejado", held: "Não planejado", over: "Concluído" },
-    on: (day) => `Em ${day}`,
+    states: { open: "Não faturado", held: "Não planejado", planned: "Planejado", over: "Faturado" },
     offer: (name, cycle, price) => `${name}, ${cycle}: ${price}`,
     invoiceQuestion: (n: Count) =>
       plural(n, {
@@ -206,6 +193,21 @@ export const billing: StaffTexts["billing"] = {
         other: `Faturar ${n.text} itens`,
       }),
     invoiceConsequence: "Uma fatura por cliente, emitida na hora",
+    search: "Descrição ou cliente",
+    recorded: "Registrado",
+    nextOn: "Próxima fatura",
+    worked: (n) => plural(n, { one: `${n.text} hora`, many: `${n.text} de horas`, other: `${n.text} horas` }),
+    daysToPay: "Prazo de pagamento",
+    stop: "Encerrar",
+    stopQuestion: (name) => `Encerrar “${name}”`,
+    stopConsequence: "Não é mais faturado e pode ser planejado de novo",
+    removeQuestion: (n) =>
+      plural(n, {
+        one: `Excluir ${n.text} item`,
+        many: `Excluir ${n.text} de itens`,
+        other: `Excluir ${n.text} itens`,
+      }),
+    joined: (one, other) => `${one}, ${other}`,
   },
   refunding: {
     title: "Reembolsar",
