@@ -13,6 +13,7 @@ import { Party } from "./Party.ts";
 import * as Rate from "./Rate.ts";
 import { CustomerName, InvoiceName, ServiceName } from "./Reference.ts";
 import { Registrant } from "./Registrant.ts";
+import { SshKey } from "./SshKey.ts";
 import * as Tax from "./Tax.ts";
 import { Body, CurrencyCode, Email, Line, Notes, OptionalCode, OptionalLine } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
@@ -28,6 +29,8 @@ export const QuotedOrder = Schema.Struct({
     Schema.Struct({
       ...Struct.pick(CartProduct.fields, ["domain"]),
       name: TranslatedLine,
+      /** The key that gets into it, if it is a server and one was named. */
+      sshKey: Schema.NullOr(SshKey),
       /** What was answered to its custom fields. */
       answers: Schema.Array(Printed),
     }),

@@ -2280,8 +2280,8 @@ lines, as they can go to somebody outside. So the PDF has no lines for a signatu
   for it, nothing is ordered, and whoever accepts reads why. Whether the domains are free, the page says before that.
 - What costs something else on another day cannot be in such a quote: products and add-ons that are paid until a fixed day of the
   month, add-ons of a service that runs already, and premium domains.
-- It carries no passwords, as nobody could read them before they accept. The checkout does not ask for that of a server, and wsctl
-  chooses it. A product with a password among its required fields cannot be in such a quote.
+- It carries no passwords, as nobody could read them before they accept. A product with a password among its required fields
+  cannot be in such a quote. The SSH key of a server is on the page of the quote.
 - Neither you nor the customer can change or duplicate it. You can withdraw it, send it again and accept it.
 
 ## Affiliates

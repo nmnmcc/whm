@@ -177,7 +177,9 @@ export const FreeOrder = Html.component({
             const newcomer = fields.cell("newcomer");
             const { value: whoever } = newcomer;
             const asked = Option.getOrNull(
-              Option.map(productIn(priced, id), (one) => ItemPart(h, words, texts, fields, order, { id, name }, one)),
+              Option.map(productIn(priced, id), (one) =>
+                ItemPart(h, words, fields, order, { id, name, address: null }, one),
+              ),
             );
             const whose = () => {
               if (session !== null) {

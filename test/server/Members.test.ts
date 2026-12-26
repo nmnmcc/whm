@@ -36,6 +36,7 @@ import * as Joining from "#server/Joining";
 import { addressesOf } from "#server/mail/Readers";
 import { first, inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Projects from "#server/Projects";
+import * as Provisioning from "#server/Provisioning";
 import * as Reach from "#server/Reach";
 import * as SecondSteps from "#server/SecondSteps";
 import * as Totp from "#server/security/Totp";
@@ -94,6 +95,7 @@ const asMember =
 const Reaches = Schema.fromJsonString(
   Schema.Struct({
     abilities: Schema.Struct({ login: Schema.Boolean, password: Schema.NullOr(Schema.String) }),
+    hasPassword: Schema.Boolean,
   }),
 );
 
@@ -364,17 +366,23 @@ layer(services, { buildPerTest: true })("Somebody who gets to one website only",
       const reachOf = Effect.fnUntraced(function* (id: UserId) {
         const headers = { cookie: cookieOf("customer", yield* enter(id)) };
         const answer = yield* send(`/api/services/${theirs.service}`, { headers });
-        const { abilities } = yield* Effect.flatMap(
+        const { abilities, hasPassword } = yield* Effect.flatMap(
           Effect.promise(() => answer.text()),
           Schema.decodeEffect(Reaches),
         );
-        return { headers, abilities };
+        return { headers, abilities, hasPassword };
       });
 
       const owner = yield* reachOf(yield* Effect.fromNullishOr(ownerId));
       assert.deepStrictEqual(owner.abilities, { login: true, password: "reader" });
+      assert.isTrue(owner.hasPassword);
       const limited = yield* reachOf(member.userId);
       assert.deepStrictEqual(limited.abilities, { login: false, password: null });
+      assert.isFalse(limited.hasPassword);
+      const telling = outcome(World.onAccount(customerId, Provisioning.password(theirs.service)));
+      assert.strictEqual(yield* telling, "done");
+      const limit = { website: one, contactId: member.id };
+      assert.strictEqual(yield* Effect.provideService(telling, Reach.OnlyWebsite, limit), "NotFound");
       const calls = [
         ["POST", "sign-ins"],
         ["PUT", "password"],

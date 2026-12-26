@@ -89,6 +89,7 @@ import { Registrant } from "#domain/Registrant";
 import { RegistryValues } from "#domain/RegistryFields";
 import { CustomItem } from "#domain/Services";
 import { type BackupStep, Restoration } from "#domain/SiteBackups";
+import type { SshKey } from "#domain/SshKey";
 import { Suspension } from "#domain/Suspension";
 import {
   type CountryCode,
@@ -411,6 +412,8 @@ export const services = snakeCase.table(
     isTemporaryDomain: boolean().notNull().default(false),
     username: text().notNull().default(""),
     password: bytes(),
+    /** The public key that gets into a machine since it was made. */
+    sshKey: text().$type<SshKey>(),
     ip: text().notNull().default(""),
     cycle: cycle().notNull(),
     firstAmount: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),

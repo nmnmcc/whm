@@ -19,7 +19,7 @@ import {
 import type { CustomerSession } from "#domain/Access";
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
-import type { CartDomain, CartProduct, saidLast } from "#domain/Cart";
+import type { CartDomain, CartProduct } from "#domain/Cart";
 import { type Cycle, after as daysAfter, isRecurring } from "#domain/Cycle";
 import * as Discount from "#domain/Discount";
 import { Refused } from "#domain/Errors";
@@ -155,16 +155,14 @@ const addService = Effect.fnUntraced(function* (
   { asking, isPaid, record }: Ordered,
   priced: Pricing.PricedService,
   parentId: ServiceId | null,
-  { answers = {}, rootPassword }: Pick<CartProduct, (typeof saidLast)[number]> = {},
+  { answers = {}, sshKey }: Pick<CartProduct, "answers" | "sshKey"> = {},
 ) {
   const writer = yield* Writer;
   const { customer } = yield* Account;
   const { today } = yield* Office;
-  const vault = yield* Vault;
   const { anchorDay, cycle, lines, period, product } = priced;
-  // Only a server has a root user, whose password is that of the service.
-  if (rootPassword !== undefined && product.kind !== "server") {
-    return yield* new Refused({ rule: "field_unknown", part: "rootPassword" });
+  if (sshKey !== undefined && !(yield* PanelChoices.takesKey(product))) {
+    return yield* new Refused({ rule: "field_unknown", part: "sshKey" });
   }
   // An add-on for a service that is due today begins with the next invoice of that.
   const billedFrom = period?.end ?? today;
@@ -197,7 +195,7 @@ const addService = Effect.fnUntraced(function* (
           ...record,
           parentId,
           productId: product.id,
-          password: rootPassword === undefined ? null : yield* vault.seal("service", rootPassword),
+          sshKey,
           registeredOn: today,
           ...billed,
         })

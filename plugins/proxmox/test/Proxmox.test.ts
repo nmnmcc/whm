@@ -1,5 +1,5 @@
 import { assert, layer } from "@effect/vitest";
-import type { Panel } from "@nmnmcc/wsctl/plugin";
+import { Domain, type Panel } from "@nmnmcc/wsctl/plugin";
 import { database, failureOf, Panels, type Received, type Reply } from "@nmnmcc/wsctl/plugin/testing";
 import { Array, Effect, Fiber, Option, Record, Redacted, Schema, String, Struct } from "effect";
 import { TestClock } from "effect/testing";
@@ -13,6 +13,10 @@ const server: Panel.Server = { ...other, username: "root@pam!billing", secret: R
 const tag = `wsctl-${shop.id}`;
 const fresh: Panel.Account = { ...shop, username: "jo" };
 const account: Panel.Account = { ...fresh, data: { vmid: "101" } };
+
+const sshKey = Domain.SshKey.make(
+  "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOGSoZ9yfH3ocwFo+pdEe1YkNDDSP9xn9oGQeLhmWQhH jo@example.com",
+);
 
 const container = {
   node: "pve1",
@@ -108,7 +112,7 @@ const createContainer = (reply: Reply, parameters: Turn["parameters"] = {}) =>
 const clone = (reply: Reply) =>
   turn("POST /nodes/pve1/qemu/9000/clone", reply, { newid: "101", name: tag, full: "1", storage: "ceph" });
 
-const configureMachine = (reply: Reply) =>
+const configureMachine = (reply: Reply, parameters: Turn["parameters"] = {}) =>
   turn("PUT /nodes/pve1/qemu/101/config", reply, {
     name: "example.com",
     tags: tag,
@@ -117,6 +121,7 @@ const configureMachine = (reply: Reply) =>
     ciuser: "jo",
     cipassword: "s3cret&=x",
     ipconfig0: "ip=dhcp",
+    ...parameters,
   });
 
 const startOf = (guest: string, kind: string) => [
@@ -229,6 +234,22 @@ layer(database())("A container", (it) => {
           backups: "weekly",
         },
       });
+      yield* assertHeard;
+    }),
+  );
+
+  it.effect("gets the key of whoever ordered it beside the password", () =>
+    Effect.gen(function* () {
+      const { assertHeard, hypervisor } = yield* converse(
+        [
+          ...lookup("lxc"),
+          nextId(),
+          createContainer(yes(`"${task("vzcreate")}"`), { "ssh-public-keys": sshKey }),
+          ending("vzcreate"),
+        ],
+        { ...container, start: false },
+      );
+      yield* hypervisor.create({ ...fresh, sshKey });
       yield* assertHeard;
     }),
   );
@@ -651,6 +672,22 @@ layer(database())("A virtual machine", (it) => {
       );
       yield* hypervisor.change(account);
       yield* assertHeard;
+    }),
+  );
+
+  it.effect("gets a key through cloud-init, encoded as Proxmox wants it, and none without that", () =>
+    Effect.gen(function* () {
+      const { assertHeard, hypervisor } = yield* converse(
+        [
+          ...lookup("qemu", `[{"vmid":"101","name":"b","tags":"${tag}"}]`),
+          configureMachine(yes(), { sshkeys: encodeURIComponent(sshKey) }),
+        ],
+        { ...machine, start: false },
+      );
+      yield* hypervisor.create({ ...fresh, sshKey });
+      yield* assertHeard;
+      const { hypervisor: bare } = yield* converse([], { ...machine, cloudInit: false });
+      assert.strictEqual((yield* failureOf(bare.create({ ...fresh, sshKey }))).reason, "Unsupported");
     }),
   );
 

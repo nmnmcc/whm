@@ -29,6 +29,7 @@ import type { Browser, BrowserContext, Locator, Page } from "playwright-core";
 import { CustomerRoute } from "#customer/routes";
 import { lena, staffEmail } from "#demo/Sample";
 import { CustomerId } from "#domain/Ids";
+import { ServiceEdit, StaffServiceView } from "#domain/Services";
 import { Email } from "#domain/Text";
 import { tokenOf } from "#server/mail/Subscribers";
 import { Vault } from "#server/security/Vault";
@@ -269,16 +270,25 @@ export const newsOf = Effect.fn("newsOf")(function* (address: string) {
   return at(`/unsubscribe/${yield* Effect.provideContext(tokenOf(subscriber), vault)}`);
 });
 
-/** The page of the server that the sample customer has ordered, which staff set up first. */
+/**
+ * The page of the server that the sample customer has ordered. No panel of machines answers here, so staff say that they
+ * have made it by hand.
+ */
 export const serverOf = Effect.fn("serverOf")(function* () {
   const staff = yield* Office;
   const { id } = yield* firstOf(staff, "services?search=vps1.toechter.example");
-  yield* asked(() =>
-    staff.request.post(at(`/api/staff/services/${id}/work`), {
-      headers: { "sec-fetch-site": "same-origin" },
-      data: { _tag: "Create" },
-    }),
+  const address = at(`/api/staff/services/${id}`);
+  const found = yield* asked(() => staff.request.get(address));
+  const service = yield* Schema.decodeUnknownEffect(Schema.toCodecJson(StaffServiceView))(
+    yield* asked(() => found.json()),
   );
+  const data = yield* Schema.encodeEffect(Schema.toCodecJson(ServiceEdit))({
+    ...service,
+    firstAmount: service.first.amount,
+    status: "active",
+  });
+  const made = yield* asked(() => staff.request.put(address, { headers: { "sec-fetch-site": "same-origin" }, data }));
+  assert.strictEqual(made.status(), 204, yield* asked(() => made.text()));
   return at(`/services/${id}`);
 });
 

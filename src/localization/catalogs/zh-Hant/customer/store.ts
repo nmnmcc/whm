@@ -45,6 +45,8 @@ export const store: CustomerTexts["store"] = {
   setup: (price: string): string => `開通費 ${price}`,
   plus: (name: string, added: string): string => `${name}（+ ${added}）`,
   billed: "付款週期",
+  /** How one gets into a server. */
+  signIn: { title: "登入方式", publicKey: "公開金鑰", publicKeyHint: "ED25519 或 RSA", password: "密碼" },
   lasts: "期限",
   term: { begin: "開通", reminder: "提醒", end: "刪除" },
   payments: (n: Count): string => `付款 ${n.text} 次後付清`,
@@ -90,6 +92,7 @@ export const store: CustomerTexts["store"] = {
     nameHint: "如 example.com",
     hostname: "主機名稱",
     hostnameHint: "如 server1.example.com",
+    hostnamesHint: (most: string): string => `每行一台，最多 ${most} 台`,
     temporaryHint: (least: string, most: string): string => `${least} 至 ${most} 個字元：a–z、0–9、-`,
     wanted: "名稱或關鍵字",
     state: "狀態",
@@ -216,8 +219,6 @@ export const store: CustomerTexts["store"] = {
   },
   checkout: {
     toCart: "編輯購物車",
-    rootPassword: "root 密碼",
-    rootPasswordHint: "留空則隨機產生",
     details: "資料",
     invoice: "帳單",
     buyer: { title: "購買方", person: "個人", company: "公司" },

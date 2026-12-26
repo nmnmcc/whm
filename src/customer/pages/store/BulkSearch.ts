@@ -159,6 +159,7 @@ const linesFor = (
           key,
           name: store.domain.many.kinds[first.kind](format.count(all.length)),
           lang: undefined,
+          address: null,
           details: [store.cart.years(format.count(first.years))],
           cycle: "",
           amount:

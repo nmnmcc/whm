@@ -23,6 +23,7 @@ export const shared: SharedMessages = {
     title: "マシン",
     reinstallQuestion: (name) => `${name} を再インストール`,
     reinstallConsequence: "ディスク上のデータをすべて削除。アドレスは維持",
+    sshKey: "SSH 鍵",
   },
   metering,
   network: {

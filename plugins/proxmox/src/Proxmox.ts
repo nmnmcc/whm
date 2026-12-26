@@ -155,6 +155,7 @@ const creation = (
           hostname: hostNameOf(account, vmid),
           tags: tagOf(account.id),
           password: account.password,
+          ...(account.sshKey === null ? {} : { "ssh-public-keys": account.sshKey }),
           cores,
           memory: memoryMegabytes,
           rootfs: `${storage}:${diskGigabytes}`,
@@ -166,6 +167,9 @@ const creation = (
     : post(pathOf("nodes", node, guest, source, "clone")).pipe(
         bodyUrlParams({ newid: vmid, name: tagOf(account.id), full: 1, storage }),
       );
+
+/** A container gets its key as it is made, and a virtual machine from cloud-init. */
+const takesKey = ({ cloudInit, guest }: Settings): boolean => guest === "lxc" || cloudInit;
 
 /** Backups, snapshots and the like lock a guest for a while. What they prevent may be possible later. */
 const deny = (detail: string): Effect.Effect<never, Failure.ModuleError> =>
@@ -349,6 +353,7 @@ export const proxmox = Panel.make({
     "start",
   ],
   actions: ["start", "shutdown", "reboot", "reinstall"],
+  takesKey,
   driver: Effect.map(Http.Http, (http) => ({
     test: (server) => Effect.asVoid(connect(http, server).ask(get("/version"), Version)),
     open: (server, settings) => {
@@ -364,7 +369,13 @@ export const proxmox = Panel.make({
             cores: wanted.cores,
             memory: wanted.memoryMegabytes,
             ...(wanted.cloudInit
-              ? { ciuser: account.username, cipassword: account.password, ipconfig0: "ip=dhcp" }
+              ? {
+                  ciuser: account.username,
+                  cipassword: account.password,
+                  // Proxmox wants it encoded, although the whole request is so once more.
+                  ...(account.sshKey === null ? {} : { sshkeys: encodeURIComponent(account.sshKey) }),
+                  ipconfig0: "ip=dhcp",
+                }
               : {}),
           });
         }
@@ -409,6 +420,9 @@ export const proxmox = Panel.make({
         create: Effect.fn("Proxmox.create")(function* (account) {
           const wanted = yield* settingsFor(account, settings);
           const { guest: type, node } = wanted;
+          if (account.sshKey !== null && !takesKey(wanted)) {
+            return yield* Failure.unsupported("Proxmox can give a virtual machine an SSH key only through cloud-init.");
+          }
           const source = yield* sourceOf(wanted);
           const made = yield* findMade(account.id, wanted);
           const vmid = Option.isSome(made) ? made.value : yield* make(account, wanted, source);

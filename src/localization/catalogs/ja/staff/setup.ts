@@ -751,7 +751,6 @@ export const setup: StaffTexts["setup"] = {
     builtIn: (kind) => `標準項目、${kind}`,
     domain: "ドメイン",
     hostname: "ホスト名",
-    rootPassword: "root パスワード",
     removeQuestion: (name) => `項目「${name}」の削除`,
     removeConsequence: (values) => `入力された ${values.text} 件の値が削除されます`,
   },

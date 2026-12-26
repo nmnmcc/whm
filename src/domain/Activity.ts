@@ -316,7 +316,7 @@ export const Activity = Schema.TaggedUnion({
   OrderCredited: { ...Invoice, order: Text, amount: Money },
 
   ServiceEdited: Service,
-  /** Staff looked up its password. */
+  /** Somebody looked up its password: staff, or whoever has it. */
   ServicePasswordShown: Service,
   /** Staff looked up a password that was filled in for a custom field of a service, a ticket or, further below, an account. */
   ServiceFieldPasswordShown: { ...Service, field: Text },

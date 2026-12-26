@@ -89,9 +89,10 @@ export const ServiceAccount = Html.component({
       const { catalog, sales, titles } = texts;
       const own = sales.service;
       const { abilities, service } = h.props;
-      const { account, hasPassword, id, ip, panel, server, serverId, username } = service;
+      const { account, hasPassword, id, ip, panel, server, serverId, sshKey, username } = service;
       const look = Option.getOrNull(AsyncResult.value(h.queries.look));
-      const isEmpty = server === null && ip === "" && username === "" && !hasPassword && look === null;
+      const isEmpty =
+        server === null && ip === "" && username === "" && !hasPassword && sshKey === null && look === null;
 
       const isApplicable =
         panel !== null && visit.may("services.commands") && Array.contains(service.actions, "change");
@@ -135,6 +136,7 @@ export const ServiceAccount = Html.component({
             [catalog.packages.package, account === null ? null : (account.packageName ?? account.usualPackage) || null],
             [sales.username, username === "" ? null : h.code(username)],
             [own.storedPassword, hasPassword ? StoredPassword(h, { props: { id, label: own.showPassword } }) : null],
+            [words.messages.machine.sshKey, sshKey === null ? null : h.code(sshKey)],
             [sales.ip, ip === "" ? null : h.code(ip)],
           ]),
           look !== null && Facts(h, lookFacts(h, words, look)),

@@ -23,6 +23,7 @@ export const shared: SharedMessages = {
     title: "机器",
     reinstallQuestion: (name) => `重装 ${name}`,
     reinstallConsequence: "删除磁盘上的全部数据，保留地址",
+    sshKey: "SSH 密钥",
   },
   metering,
   network: {

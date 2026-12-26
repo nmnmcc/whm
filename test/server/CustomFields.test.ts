@@ -429,18 +429,6 @@ layer(Post.layer, { buildPerTest: true })("Custom fields of products", (test) =>
     }),
   );
 
-  test.effect("let whoever orders a server choose the password of its root user", () =>
-    Effect.gen(function* () {
-      const { id } = yield* World.addCustomer();
-      const rootPassword = Redacted.make("Correct-Horse-9");
-      const hosting = yield* World.addProduct({ prices: { monthly: 1000 } });
-      assert.strictEqual(yield* Desk.answerOf(ordered(id, hosting, { rootPassword })), "field_unknown");
-      const server = yield* World.addProduct({ prices: { monthly: 1000 }, values: { kind: "server" } });
-      const service = yield* ordered(id, server, { rootPassword });
-      assert.strictEqual((yield* accountOf(service.username)).password, "Correct-Horse-9");
-    }),
-  );
-
   test.effect("cannot be named by a template that lacks them", () =>
     Effect.gen(function* () {
       const ada = yield* Desk.addAdmin("Ada");

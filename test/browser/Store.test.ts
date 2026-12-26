@@ -6,6 +6,7 @@ import type { Locator } from "playwright-core";
 import { password } from "#demo/Browser";
 import { lena, staffEmail } from "#demo/Sample";
 
+import { edKey } from "../support/keys.ts";
 import { Installation, path } from "./installation.ts";
 import { asked, browsers, isInSight, listenTo, opened, settled, signIn, visitor, wide } from "./person.ts";
 import { at, affiliateOf, checkOut, fillCart, looks, send, services } from "./walk.ts";
@@ -179,12 +180,13 @@ layer(services, {
       yield* asked(() => page.goto(at("/store")));
       yield* fillCart(page);
       yield* asked(() => page.goto(at("/store/virtual-servers/vps-s"), { waitUntil: "networkidle" }));
-      yield* asked(() => page.locator("main [name='domain.name']").fill("box.flow.example"));
+      yield* asked(() => page.locator("main [name=hosts]").fill("box.flow.example\nmail.flow.example"));
+      yield* asked(() => page.locator("main [name=sshKey]").fill("ssh-ed25519 AAAA"));
+      yield* asked(() => page.locator("main .order-ways button[type=button]").click());
+      yield* looks(page, problems);
+      yield* asked(() => page.locator("main [name=sshKey]").fill(edKey));
       yield* asked(() => page.locator("main .order-ways button[type=button]").click());
       yield* checkOut(page);
-      // They begin to choose a password, which whoever decides about a quote could not read.
-      const root = page.locator("main [name$=rootPassword]");
-      yield* asked(() => root.fill("short"));
       yield* asked(() => page.locator("[name='order.notes']").fill("Vor Montag, bitte."));
       yield* asked(() => sum.locator("a[href*='form=handOn']").click());
       yield* asked(() => inFront.getByRole("radio", { name: "Angebot" }).check());
@@ -194,11 +196,11 @@ layer(services, {
       yield* asked(() => page.locator("main").getByText("books@example.net").waitFor());
       // Whoever accepts it says what number the order has with them.
       assert.strictEqual(yield* asked(() => page.locator("[name='order.purchaseOrder']").count()), 0);
-      assert.strictEqual(yield* asked(() => root.count()), 0);
       yield* looks(page, problems);
       yield* asked(() => sum.getByRole("button", { name: "Angebot senden" }).click());
       yield* asked(() => page.waitForURL("**/quotes/*"));
       yield* asked(() => page.locator("main").getByText("Vor Montag, bitte.").waitFor());
+      assert.strictEqual(yield* asked(() => page.locator("main").getByText(edKey).count()), 2);
       yield* looks(page, problems);
       yield* asked(() => page.getByRole("link", { name: "Annehmen" }).click());
       yield* asked(() => inFront.locator("[name=purchaseOrder]").fill("PO-7"));
@@ -279,8 +281,11 @@ layer(services, {
         asked(() => page.getByText("Reserviert bis").isVisible()),
       );
       yield* Effect.repeat(isKept, { until: (is) => is, schedule: Schedule.spaced("1 second"), times: 20 });
-      assert.strictEqual(yield* asked(() => page.locator("main [name=quantity]").inputValue()), "2");
-      yield* asked(() => page.locator("main [name='domain.name']").fill("shop.example.com"));
+      // Every one of them has a name of its own.
+      const names = page.locator("main [name=hosts]");
+      assert.strictEqual(yield* asked(() => names.inputValue()), "\n");
+      yield* asked(() => names.fill("shop.example.com\nmail.example.com"));
+      yield* asked(() => page.getByRole("radio", { name: "Passwort" }).check());
       yield* looks(page, problems);
       yield* asked(() => page.locator("main .order-ways button[type=button]").click());
       yield* asked(() => page.getByRole("dialog", { name: "Warenkorb" }).getByText("VPS S").first().waitFor());

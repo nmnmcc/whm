@@ -180,6 +180,7 @@ export interface PanelAccount {
   /** What was chosen, and what add-ons set. */
   readonly options: Panel.Account["options"];
   readonly password: string;
+  readonly sshKey?: string | null;
   readonly language?: Language;
   /** What was filled into the custom fields of the service. */
   readonly fields?: Readonly<Record<string, string>>;
@@ -388,6 +389,7 @@ const played = (outside: Outer, plan: string): Panel.Panel => ({
         domain: account.domain,
         ...limitsOf(account, plan),
         password: Redacted.value(account.password),
+        sshKey: account.sshKey,
         language: account.owner.language,
         fields: Record.map(account.fields, Redacted.value),
         isSuspended: false,

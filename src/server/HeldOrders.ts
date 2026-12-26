@@ -34,7 +34,7 @@ import * as Renewals from "./Renewals.ts";
 import { Vault } from "./security/Vault.ts";
 
 const HeldOrder = Schema.Struct({
-  products: Schema.Array(Schema.Struct(Struct.omit(SoldProduct.fields, ["rootPassword"]))),
+  products: Schema.Array(SoldProduct),
   domains: Schema.Array(
     Schema.Struct({
       ...SoldDomain.fields,
@@ -232,12 +232,13 @@ export const tell = Effect.fn("HeldOrders.tell")(function* ({
   const fields = yield* fieldsOf(products);
   const sold = yield* Registration.soldAmong(Array.getSomes(Array.map(domains, ({ name }) => extensionOf(name))));
   return {
-    products: Array.zipWith(products, fields, ({ answers, domain, productId }, asked) => ({
+    products: Array.zipWith(products, fields, ({ answers, domain, productId, sshKey = null }, asked) => ({
       name: Option.match(
         Array.findFirst(named, ({ id }) => id === productId),
         { onNone: () => ({}), onSome: Struct.get("name") },
       ),
       domain,
+      sshKey,
       answers: answersIn(asked, answers),
     })),
     domains: yield* Effect.forEach(

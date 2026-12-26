@@ -14,7 +14,7 @@
  *
  * @since 0.1.0
  */
-import { Effect } from "effect";
+import { Effect, Function, Option, Schema } from "effect";
 
 import type { Language } from "#domain/Language";
 import type { addonPrefix, Limit, MachineAction, Shortcut } from "#domain/Modules";
@@ -108,6 +108,7 @@ export const make = <
   reservedPrefixes = [],
   settings,
   shortcuts = [],
+  takesKey = Function.constFalse,
   ...nature
 }: {
   /** What a product tells the panel about the accounts of its services. It is no place for secrets. */
@@ -126,6 +127,11 @@ export const make = <
    * A driver that takes somebody again whom it knows, with `personFor`, is of such a panel.
    */
   readonly oneUser?: boolean;
+  /**
+   * Whether a machine of a product with these settings can be made with an SSH key, which `create` finds in
+   * `account.sshKey`. Whoever orders one is only asked for a key where it can.
+   */
+  readonly takesKey?: (settings: S["Type"]) => boolean;
   /** The setting that names the plan of an account, if the operator sets up plans at the panel. */
   readonly plan?: keyof S["fields"] & string;
   /**
@@ -156,6 +162,7 @@ export const make = <
     reservedPrefixes,
     settings,
     shortcuts,
+    takesKey: (stored) => Option.exists(Schema.decodeOption(Schema.toCodecJson(settings))(stored), takesKey),
     driver: Effect.map(driver, ({ accounts, nameservers, open, packages, signIn, test }) =>
       discreet<PanelDriver>({
         test: (server) => visiting(server)(test(reached(server))),

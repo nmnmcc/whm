@@ -353,7 +353,8 @@ staff name another, how long the name of an account may be, which of the setting
 account can have there, and what `options` of a product may set besides. Staff who accept an order choose among these
 languages, and `create` finds the choice in `account.owner.language`. Nobody has to choose, and then it is the language of
 the customer, which can also be one that the panel does not have. If a customer is one user at the panel, who gets into all that is theirs, it says
-`oneUser: true`, and wsctl gives no service there to another customer. The `driver` does the rest:
+`oneUser: true`, and wsctl gives no service there to another customer. If it makes machines that take an SSH key, `takesKey` says
+with which settings: only then customers are asked for one, and `create` finds it in `account.sshKey`. The `driver` does the rest:
 
 | Function                        | What it does                                                                                                                                                                                                            |
 | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

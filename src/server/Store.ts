@@ -66,6 +66,7 @@ import * as tables from "./database/schema/index.ts";
 import * as Limits from "./Limits.ts";
 import type { Finding } from "./modules/Authority.ts";
 import { asked, first, inquiry, known, ofAccount, Office } from "./Operation.ts";
+import * as PanelChoices from "./PanelChoices.ts";
 import * as Premiums from "./Premiums.ts";
 import * as Pricing from "./Pricing.ts";
 import * as Registration from "./Registration.ts";
@@ -527,10 +528,10 @@ export const product = Effect.fn("Store.product")(function* (slug: Slug, visitor
         ...(found.requireDomain ? [...Array.filter(["register", "transfer"] as const, sells), "own" as const] : []),
         ...(temporaryUnder === null ? [] : ["temporary" as const]),
       ],
-      // The host name of a server is under a domain that is there already.
-      hostname: ["own" as const],
+      hostname: [],
       none: [],
     }[naming ?? "none"],
+    takesKey: yield* PanelChoices.takesKey(found),
     temporaryUnder,
     term: yield* termOf(found, Predicate.isNull(buyer.id)),
     options: pipe(

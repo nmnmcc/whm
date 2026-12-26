@@ -25,6 +25,7 @@ import {
 } from "effect";
 
 import { HandAction, type ServiceAction } from "#domain/Activity";
+import { NotFound } from "#domain/Errors";
 import { waitsUntil } from "#domain/Hold";
 import type { CustomerId, ServerId, ServiceId } from "#domain/Ids";
 import type { MachineAction, PanelName, Shortcut } from "#domain/Modules";
@@ -217,6 +218,7 @@ const accountOf = Effect.fnUntraced(function* (service: Services.Service, switch
       country: customer.address?.country ?? null,
     },
     password: Predicate.isNull(service.password) ? Redacted.make("") : yield* vault.open("service", service.password),
+    sshKey: service.sshKey,
     quantity: service.quantity,
     options: {
       ...(yield* unchosenOf(service)),
@@ -980,6 +982,21 @@ export const hasOneUser = Effect.fn("Provisioning.hasOneUser")(function* (servic
   const product = yield* Services.productOf(service);
   if (Predicate.isNull(service.serverId) || Predicate.isNullish(product?.module)) return false;
   return (yield* Registry.panelOf(product.module)).nature.oneUser;
+});
+
+/**
+ * Whether whoever acts is told the password that is kept of a service. Where a customer is one user it opens all that is
+ * theirs, so whoever gets to one website only is not.
+ */
+export const tellsPassword = Effect.fn("Provisioning.tellsPassword")(function* (service: Services.Service) {
+  if (Predicate.isNull(service.password) || !isRunningService(service.status)) return false;
+  return Predicate.isNull(yield* Reach.OnlyWebsite) || !(yield* hasOneUser(service));
+});
+
+/** The password of a service, for its customer. */
+export const password = Effect.fn("Provisioning.password")(function* (id: ServiceId) {
+  const service = yield* Services.serviceOf(id);
+  return (yield* tellsPassword(service)) ? yield* Services.password(id) : yield* new NotFound();
 });
 
 /** What can be done with the panel of a service, by whoever asks. Of one that does not run, nothing. */

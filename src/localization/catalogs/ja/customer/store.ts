@@ -45,6 +45,8 @@ export const store: CustomerTexts["store"] = {
   setup: (price: string): string => `初期費用 ${price}`,
   plus: (name: string, added: string): string => `${name}（+ ${added}）`,
   billed: "期間",
+  /** How one gets into a server. */
+  signIn: { title: "ログイン方法", publicKey: "公開鍵", publicKeyHint: "ED25519 または RSA", password: "パスワード" },
   lasts: "利用期間",
   term: { begin: "開設", reminder: "お知らせ", end: "削除" },
   payments: (n: Count): string => `支払い ${n.text} 回で完了`,
@@ -90,6 +92,7 @@ export const store: CustomerTexts["store"] = {
     nameHint: "例：example.com",
     hostname: "ホスト名",
     hostnameHint: "例：server1.example.com",
+    hostnamesHint: (most: string): string => `1 行に 1 台、最大 ${most} 台`,
     temporaryHint: (least: string, most: string): string => `${least}〜${most} 文字：a〜z、0〜9、ハイフン`,
     wanted: "名前またはキーワード",
     state: "状態",
@@ -216,8 +219,6 @@ export const store: CustomerTexts["store"] = {
   },
   checkout: {
     toCart: "カートを編集",
-    rootPassword: "root パスワード",
-    rootPasswordHint: "空欄の場合は自動生成",
     details: "お客様情報",
     invoice: "請求書",
     buyer: { title: "購入者", person: "個人", company: "法人" },
