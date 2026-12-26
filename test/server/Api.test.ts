@@ -235,6 +235,14 @@ describe("The contract", () => {
     ]);
   });
 
+  it("gives files with whole numbers of bank accounts only to whoever may pay to them", () => {
+    const files = Array.filter(forStaff, ({ name }) => String.startsWith("staffAffiliates.transfers")(name));
+    assert.deepStrictEqual(Array.map(files, Function.flow(needed, Option.getOrUndefined)), [
+      ["billing.change"],
+      ["billing.change"],
+    ]);
+  });
+
   it("guesses of nothing that staff change what it needs", () => {
     const area = Context.make(AreaOfStaff, "customers");
     const needs = Array.map(["GET", "POST", "PUT", "PATCH", "DELETE"], (method) => needOfStaff(method, area));
