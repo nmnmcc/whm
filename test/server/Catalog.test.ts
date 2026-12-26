@@ -6,6 +6,7 @@ import * as CalendarDate from "#domain/CalendarDate";
 import type { OptionGroupId, ProductGroupId } from "#domain/Ids";
 import { ProductId } from "#domain/Ids";
 import type { OptionGroupInput, OptionInput } from "#domain/Options";
+import { OwnAmount } from "#domain/OwnAmount";
 import type { PaidCycle } from "#domain/Prices";
 import { type ProductGroupInput, ProductGroupView } from "#domain/ProductGroups";
 import { type ProductInput, type ProductStart, ProductView } from "#domain/Products";
@@ -30,6 +31,7 @@ import * as Servers from "#server/Servers";
 import * as TaxRules from "#server/TaxRules";
 import * as Templates from "#server/Templates";
 
+import * as Desk from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
 const cents = (amount: number) => Amount.make(amount);
@@ -466,19 +468,12 @@ layer(World.layer, { buildPerTest: true })("The catalogue", (test) => {
 
   test.effect("has one tax of each level for a place", () =>
     Effect.gen(function* () {
-      const rule = {
-        level: 1,
-        name: { en: "VAT" },
-        country: CountryCode.make("DE"),
-        area: null,
-        rate: Rate.make(19_000),
-        follows: false,
-      };
-      const input = { ...rule, level: 1 } as const;
-      const id = yield* operation(TaxRules.add(input));
-      assert.strictEqual(yield* refusalOf(TaxRules.add(input)), "tax_rules_region_taken");
-      yield* operation(TaxRules.add({ ...input, level: 2 }));
-      yield* operation(TaxRules.edit(id, { ...input, rate: Rate.make(16_000) }));
+      const germany = { name: { en: "VAT" }, country: CountryCode.make("DE"), area: null };
+      const input = { ...germany, level: 1, source: { _tag: "Fixed", rate: Rate.make(19_000) } } as const;
+      const id = yield* TaxRules.add(input);
+      assert.strictEqual(yield* Desk.answerOf(TaxRules.add(input)), "tax_rules_region_taken");
+      yield* TaxRules.add({ ...input, level: 2 });
+      yield* TaxRules.edit(id, { ...input, source: { ...input.source, rate: Rate.make(16_000) } });
       assert.deepStrictEqual(Array.map(yield* inquiry(TaxRules.list), Struct.get("rate")), [16_000, 19_000]);
     }),
   );
@@ -746,7 +741,12 @@ layer(World.layer, { buildPerTest: true })("Currencies", (test) => {
         minimumPayout: 5000,
         lateFee: { after: 5, fee: { _tag: "Fixed", amount: 200 }, minimum: 20 },
         commission: { _tag: "Share", rate: 10_000 },
+        projectRate: 4000,
+        creditSteps: [1, 1000, 1001],
       });
+      yield* operation(
+        Writer.use((writer) => writer.update(tables.servers).set({ monthlyCost: OwnAmount.make(3000) })),
+      );
       yield* operation(Currencies.makeStandard(jpy));
       assert.deepStrictEqual(
         Array.map(yield* inquiry(Currencies.list), ({ code, isDefault }) => [code, isDefault]),
@@ -761,8 +761,14 @@ layer(World.layer, { buildPerTest: true })("Currencies", (test) => {
         minimumPayout: 7500,
         lateFee: { after: 5, fee: { _tag: "Fixed", amount: 300 }, minimum: 30 },
         commission: { _tag: "Share", rate: 10_000 },
+        projectRate: 6000,
+        creditSteps: [2, 1500, 1502],
       });
       const { read } = yield* Database;
+      assert.deepStrictEqual(
+        Array.map(yield* read.query.servers.findMany(), ({ monthlyCost }) => monthlyCost),
+        [OwnAmount.make(4500)],
+      );
       const euro = yield* known(read.query.currencies.findFirst({ where: { code: eur } }));
       assert.strictEqual(yield* Currencies.local(settings.minimumPayout, euro), 3750);
 

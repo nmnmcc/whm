@@ -327,9 +327,7 @@ export const pages = {
   Imports: Component.lazy("Imports", () => import("./pages/setup/Imports.ts").then((file) => file.Imports)),
   NewImport: Component.lazy("NewImport", () => import("./pages/setup/NewImport.ts").then((file) => file.NewImport)),
   Numbers: Component.lazy("Numbers", () => import("./pages/setup/Numbers.ts").then((file) => file.Numbers)),
-  UnionTaxRules: Component.lazy("UnionTaxRules", () =>
-    import("./pages/setup/UnionTaxRules.ts").then((file) => file.UnionTaxRules),
-  ),
+
   TaxRules: Component.lazy("TaxRules", () => import("./pages/setup/TaxRules.ts").then((file) => file.TaxRules)),
   Blocks: Component.lazy("Blocks", () => import("./pages/setup/Blocks.ts").then((file) => file.Blocks)),
   Captcha: Component.lazy("Captcha", () => import("./pages/setup/Captcha.ts").then((file) => file.Captcha)),
@@ -583,7 +581,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     NewApplication: (route) => pages.NewApplication(h, of(route)),
     Application: (route) => pages.Application(h, of(route)),
     Plugins: (route) => pages.Plugins(h, of(route)),
-    UnionTaxRules: (route) => pages.UnionTaxRules(h, of(route)),
+
     MailTemplates: (route) => pages.MailTemplates(h, of(route)),
     MailTemplate: (route) => pages.MailTemplate(h, of(route)),
     Notifications: (route) => pages.Notifications(h, of(route)),

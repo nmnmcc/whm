@@ -9,7 +9,7 @@ import type { StaffSession } from "#domain/Access";
 import { ConnectionKind } from "#domain/Connections";
 import type { CustomerId } from "#domain/Ids";
 import { grants } from "#domain/Permission";
-import { Section as Rules } from "#domain/Settings";
+import { type Section as Rules, RulesPage } from "#domain/Settings";
 import type { SiteView, StaffVisit } from "#domain/Site";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import type { SharedMessages } from "#localization/Messages";
@@ -64,15 +64,17 @@ interface Linked extends Entry {
 export type Session = Pick<StaffSession, "permissions" | "needsSecondStep">;
 type Hub = StaffTexts["setup"]["hub"];
 
-/** A page on which something is set up. The rules of the operator are one page for each of their sections, and the connections one list for each kind. */
+/** A page on which something is set up. Most sections of the rules have a page of their own, and the connections one list for each kind. */
 export interface Place extends Linked {
-  readonly name: Rules | ConnectionKind | Entry["tag"];
+  readonly name: RulesPage | ConnectionKind | Entry["tag"];
+  /** The section of the rules that stands there. */
+  readonly rules?: Rules;
 }
 
 /** Keys that are pressed one after the other. */
 type Keys = Array.NonEmptyReadonlyArray<string>;
 
-const isRules = Schema.is(Rules);
+const isRules = Schema.is(RulesPage);
 const isKind = Schema.is(ConnectionKind);
 
 export const placeName = (
@@ -80,9 +82,10 @@ export const placeName = (
   { name, tag }: Pick<Place, "name" | "tag">,
 ): string => (isRules(name) ? settings.section[name] : isKind(name) ? connections.kinds[name] : titles[tag]);
 
-const rules = (name: Rules, icon: IconName): Place => ({
+const rules = (name: RulesPage, icon: IconName): Place => ({
   tag: "Settings",
   name,
+  rules: name,
   icon,
   href: () => StaffRoute.Settings.href({ params: { section: name } }),
 });
@@ -97,6 +100,8 @@ const place = (tag: Entry["tag"], route: { readonly href: () => string }, icon: 
   name: tag,
   icon,
 });
+/** A page of records with the rules for them. */
+const withRules = (section: Rules, at: Place): Place => ({ ...at, rules: section });
 
 export interface SetupGroup {
   readonly group: keyof Hub["groups"];
@@ -148,10 +153,9 @@ const setup: ReadonlyArray<SetupGroup> = [
       rules("flow", "schedule"),
       rules("invoices", "invoice"),
       place("Ways", StaffRoute.Ways, "payment"),
-      place("Numbers", StaffRoute.Numbers, "order"),
-      place("Currencies", StaffRoute.Currencies, "currency"),
-      rules("taxes", "percent"),
-      place("TaxRules", StaffRoute.TaxRules, "percent"),
+      withRules("numbers", place("Numbers", StaffRoute.Numbers, "order")),
+      withRules("currencies", place("Currencies", StaffRoute.Currencies, "currency")),
+      withRules("taxes", place("TaxRules", StaffRoute.TaxRules, "percent")),
       rules("einvoicing", "send"),
       rules("affiliates", "handshake"),
       rules("books", "book"),
@@ -579,7 +583,15 @@ const placesOfSetup = Array.flatMap(setup, ({ group, places }) => Array.map(plac
 const placeCalled = (called: Place["name"]) => Array.findFirst(placesOfSetup, ({ place: { name } }) => name === called);
 
 /** Where a section of the rules is among the places of the setup. */
-export const placeOfRules = (section: Rules) => placeCalled(section);
+export const placeOfRules = (section: Rules) =>
+  Array.findFirst(placesOfSetup, ({ place: { rules: held } }) => held === section);
+
+/** The page on which a section of the rules is edited. */
+export const addressOfRules = (section: Rules): string =>
+  Option.match(placeOfRules(section), {
+    onNone: () => StaffRoute.Setup.href(),
+    onSome: ({ place: { href } }) => href(),
+  });
 
 /** Of which kind the connections are that a page is about, if it is about one kind. */
 const kindOn = (route: StaffRoute): ConnectionKind | undefined => {

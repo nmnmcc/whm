@@ -19,6 +19,7 @@ import { sectionOf } from "#domain/Settings";
 
 import { outside, queries } from "../../Client.ts";
 import { CustomerLink, InvoiceNumber } from "../../Links.ts";
+import { addressOfRules } from "../../Navigation.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -259,7 +260,7 @@ export const DailyTask = Html.component({
                           LinkButton(h, {
                             label: texts.titles.Settings,
                             icon: "settings",
-                            href: StaffRoute.Settings.href({ params: { section: sectionOf[decidedBy] } }),
+                            href: addressOfRules(sectionOf[decidedBy]),
                           }),
                       ],
                     }),

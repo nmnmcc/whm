@@ -5,7 +5,6 @@
 import { Array, Effect, Predicate, Record, Schema, Struct } from "effect";
 
 import { Address } from "./Address.ts";
-import * as Amount from "./Amount.ts";
 import { Nameservers } from "./Cart.ts";
 import { Charge } from "./Charge.ts";
 import { completed } from "./Completed.ts";
@@ -22,6 +21,7 @@ import { GatewayName, MachineAction } from "./Modules.ts";
 import { Network } from "./Network.ts";
 import { areDistinct, Series } from "./Numbering.ts";
 import { OwnScript, Statistics } from "./Others.ts";
+import { OwnAmount, PositiveOwnAmount } from "./OwnAmount.ts";
 import { OwnWords } from "./OwnWords.ts";
 import { PanelLinks } from "./PanelLinks.ts";
 import { minimumLength } from "./Password.ts";
@@ -61,7 +61,7 @@ export const counts = "wsctl/counts";
 const counting = (unit: RuleUnit, minimum: number, maximum: number) =>
   Schema.Int.check(Schema.isBetween({ minimum, maximum })).annotate({ [counts]: unit });
 
-const Money = Amount.Price.annotate({ [counts]: "money" satisfies RuleUnit });
+const Money = OwnAmount.annotate({ [counts]: "money" satisfies RuleUnit });
 
 const Days = counting("days", 0, 3650);
 /** For how long something is kept. A slip must not empty a log in the next night. */
@@ -349,7 +349,7 @@ const usual = {
   creditMaximum: setting(Schema.NullOr(Money), null),
   creditLimit: setting(Schema.NullOr(Money), null),
   /** The amounts that are proposed to customers who buy credit. */
-  creditSteps: setting(Schema.Array(Amount.Positive).check(Schema.isMaxLength(6), Schema.isUnique()), []),
+  creditSteps: setting(Schema.Array(PositiveOwnAmount).check(Schema.isMaxLength(6), Schema.isUnique()), []),
   creditNeedsOrder: setting(Schema.Boolean, false),
   /** Whether customers can have their credit sent to a bank account. */
   creditToBank: setting(Schema.Boolean, false),
@@ -389,7 +389,7 @@ const usual = {
   keepExpiredMethods: setting(Schema.Boolean, true),
   lateFee: setting(
     /** The minimum is in the currency of the operator, as a fixed fee is. */
-    Schema.NullOr(Schema.Struct({ after: Days, fee: Charge, minimum: Schema.NullOr(Amount.Price) })),
+    Schema.NullOr(Schema.Struct({ after: Days, fee: Charge, minimum: Schema.NullOr(OwnAmount) })),
     null,
   ),
   /** Nothing was paid for them, and they are for nothing that goes on. */
@@ -446,7 +446,7 @@ const usual = {
   affiliates: setting(Schema.Boolean, false),
   commission: setting(Charge, { _tag: "Share", rate: Rate.Rate.make(10_000) }),
   commissionMaturesAfter: setting(Days, 30),
-  minimumPayout: setting(Money, Amount.Amount.make(2500)),
+  minimumPayout: setting(Money, OwnAmount.make(2500)),
   /** Whether affiliates can have their commission sent to a bank account, and not only have it as credit. */
   commissionToBank: setting(Schema.Boolean, false),
 
@@ -629,6 +629,8 @@ export const Section = Schema.Literals([
   "maintenance",
   "flow",
   "invoices",
+  "numbers",
+  "currencies",
   "services",
   "domains",
   "taxes",
@@ -645,6 +647,17 @@ export const Section = Schema.Literals([
   "einvoicing",
 ]);
 export type Section = typeof Section.Type;
+
+/** Sections whose rules stand on the page of the records that they are about. */
+const Embedded = Section.pick(["numbers", "currencies", "taxes"]);
+/** Sections with a page of rules and nothing else. */
+export const RulesPage = Schema.Literals(
+  Array.filter(
+    Section.literals,
+    (section): section is Exclude<Section, typeof Embedded.Type> => !Schema.is(Embedded)(section),
+  ),
+);
+export type RulesPage = typeof RulesPage.Type;
 
 const Guarded = Section.pick(["security", "web", "retention"]);
 type Guarded = typeof Guarded.Type;
@@ -691,10 +704,10 @@ export const sectionOf: Readonly<
   payTo: "documents",
   documentFileName: "documents",
   mailsCarryDocuments: "documents",
-  invoiceNumbers: "invoices",
-  proformaNumbers: "invoices",
-  creditNoteNumbers: "invoices",
-  debitNoteNumbers: "invoices",
+  invoiceNumbers: "numbers",
+  proformaNumbers: "numbers",
+  creditNoteNumbers: "numbers",
+  debitNoteNumbers: "numbers",
   invoiceDaysBefore: "flow",
   billOnRegistrationDay: "invoices",
   renewAhead: "invoices",
@@ -814,8 +827,8 @@ export const sectionOf: Readonly<
   mailFooter: "mails",
   dailyHour: "automation",
   taskLimits: "automation",
-  ratesDaily: "automation",
-  pricesFollowRates: "automation",
+  ratesDaily: "currencies",
+  pricesFollowRates: "currencies",
   keepModuleLogs: "automation",
   deleteActivitiesAfter: "retention",
   deleteMailsAfter: "retention",

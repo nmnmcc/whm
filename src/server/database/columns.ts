@@ -3,13 +3,14 @@
  * that a row needs no conversion and a value of another meaning does not
  * compile.
  */
-import { sql } from "drizzle-orm";
+import { type Column, sql } from "drizzle-orm";
 import { customType, uuid } from "drizzle-orm/pg-core";
-import { DateTime, Schema } from "effect";
+import { DateTime, Option, Schema, type SchemaAST } from "effect";
 import { IpNetwork } from "effect/net";
 
 import type { CalendarDate } from "#domain/CalendarDate";
 import type { OccasionId } from "#domain/Ids";
+import { OwnAmount } from "#domain/OwnAmount";
 
 /** The identity of a record, which the database gives it. */
 export const id = <Id extends string>() =>
@@ -53,16 +54,33 @@ export const network = customType<{ data: IpNetwork.IpNetwork; driverData: strin
   fromDriver: Schema.decodeUnknownSync(Schema.IpNetworkFromString),
 });
 
+/** What the values of a column are, by how it reads them. So those of a kind are found wherever they are. */
+const kinds = new WeakMap<WeakKey, SchemaAST.AST>();
+export const kindOf = ({ mapFromDriverValue }: Column): Option.Option<SchemaAST.AST> =>
+  Option.fromNullishOr(kinds.get(mapFromDriverValue));
+
+const readOwn = (amount: number) => OwnAmount.make(amount);
+kinds.set(readOwn, OwnAmount.ast);
+
+/** An amount in the default currency. `OwnAmounts.ts` finds it when that is another one. */
+export const ownAmount = customType<{ data: OwnAmount; driverData: number }>({
+  dataType: () => "bigint",
+  codec: "bigint:number",
+  fromDriver: readOwn,
+});
+
 /** A value of a schema, stored as JSON and checked whenever it is read. */
 export const json = <S extends Schema.ConstraintCodec<unknown, unknown>>(schema: S) => {
   const codec = Schema.toCodecJson(schema);
+  // oxlint-disable-next-line effecttsgo/schema-sync -- Drizzle maps values synchronously.
+  const read = Schema.decodeUnknownSync(codec);
+  kinds.set(read, Schema.toType(schema).ast);
   return customType<{ data: S["Type"]; driverData: unknown }>({
     dataType: () => "jsonb",
     codec: "jsonb",
     // oxlint-disable-next-line effecttsgo/schema-sync -- Drizzle maps values synchronously.
     toDriver: Schema.encodeSync(codec),
-    // oxlint-disable-next-line effecttsgo/schema-sync -- Drizzle maps values synchronously.
-    fromDriver: Schema.decodeUnknownSync(codec),
+    fromDriver: read,
   })();
 };
 

@@ -193,6 +193,7 @@ export const rule: Messages["rule"] = {
   first_invoice_unpaid: "First invoice of the order unpaid",
   dispute_not_answerable: "Dispute only with the payment provider",
   currency_not_published: "No rate of the European Central Bank for the default currency",
+  tax_rate_not_published: "No rate published for this country",
   invoice_on_hold: "Invoice on hold",
   invoice_renewal_exists: "Unpaid invoice already exists",
   invoice_sells_credit: "Invoice for credit; no other lines",

@@ -7,19 +7,12 @@ import * as Rate from "#domain/Rate";
 import { taxation, type Taxed, TaxRuleInput } from "#domain/TaxRules";
 import { CountryCode } from "#domain/Text";
 
-const rule = (
-  name: string,
-  percent: number,
-  country: string | null,
-  area: string | null = null,
-  level: 1 | 2 = 1,
-): TaxRuleInput => ({
+const rule = (name: string, percent: number, country: string | null, area: string | null = null, level: 1 | 2 = 1) => ({
   level,
   name: { en: name },
   country: country === null ? null : CountryCode.make(country),
   area,
   rate: Rate.Rate.make(percent * 1000),
-  follows: false,
 });
 
 const rules = [
@@ -160,23 +153,24 @@ describe("A price that contains the tax of the operator's country", () => {
   });
 });
 
-const follows = (place: Pick<TaxRuleInput, "area" | "country">) =>
-  Option.isSome(Schema.decodeOption(TaxRuleInput)({ level: 1, name: { en: "VAT" }, rate: 0, follows: true, ...place }));
+const isAccepted = (place: Pick<TaxRuleInput, "area" | "country">, state = "ES") =>
+  Option.isSome(
+    Schema.decodeOption(TaxRuleInput)({
+      level: 1,
+      name: { en: "VAT" },
+      source: { _tag: "Published", country: state },
+      ...place,
+    }),
+  );
 
-describe("A rule that follows the published rate", () => {
-  it("is for a whole member state of the European Union", () => {
+describe("A rule that follows a published rate", () => {
+  it("is for everything but a part of a country, with the rate of any member state of the European Union", () => {
     const spain = CountryCode.make("ES");
-    assert.deepStrictEqual(
-      Array.map(
-        [
-          { country: spain, area: null },
-          { country: spain, area: "GC" },
-          { country: CountryCode.make("JP"), area: null },
-          { country: null, area: null },
-        ],
-        follows,
-      ),
-      [true, false, false, false],
-    );
+    const whole = { country: spain, area: null };
+    assert.isTrue(isAccepted(whole));
+    assert.isTrue(isAccepted(whole, "DE"));
+    assert.isTrue(isAccepted({ country: null, area: null }));
+    assert.isFalse(isAccepted({ country: spain, area: "GC" }));
+    assert.isFalse(isAccepted(whole, "JP"));
   });
 });

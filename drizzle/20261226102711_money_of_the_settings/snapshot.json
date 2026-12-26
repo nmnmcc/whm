@@ -1,0 +1,197 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "9742fa68-0406-44e4-b9b6-d920b78a2b17",
+  "prevIds": [
+    "164ce3bc-8139-4d64-aed5-a0f5c736b828"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "currencies",
+        "published"
+      ],
+      "writes": [
+        "s|col|public.currencies.published",
+        "n|col|public.currencies.published",
+        "e|col|public.currencies.published"
+      ],
+      "reads": [
+        "n|tbl|public.currencies",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "currencies",
+        "published_on"
+      ],
+      "writes": [
+        "s|col|public.currencies.published_on",
+        "n|col|public.currencies.published_on",
+        "e|col|public.currencies.published_on"
+      ],
+      "reads": [
+        "n|tbl|public.currencies",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "tax_rules",
+        "follows"
+      ],
+      "writes": [
+        "s|colprop|public.tax_rules.follows.notNull",
+        "s|colprop|public.tax_rules.follows.default",
+        "s|colprop|public.tax_rules.follows.type"
+      ],
+      "reads": [
+        "n|tbl|public.tax_rules",
+        "n|sch|public",
+        "n|col|public.tax_rules.follows"
+      ],
+      "sqlHash": "c6cc5122eb8da6cd"
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "currencies"
+      ],
+      "writes": [
+        "s|ck|public.currencies.currencies_published",
+        "n|ck|public.currencies.currencies_published",
+        "e|ck|public.currencies.currencies_published",
+        "n|con|public.currencies.currencies_published"
+      ],
+      "reads": [
+        "n|tbl|public.currencies",
+        "n|sch|public",
+        "n|col|public.currencies.published"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "currencies"
+      ],
+      "writes": [
+        "s|ck|public.currencies.currencies_published_whole",
+        "n|ck|public.currencies.currencies_published_whole",
+        "e|ck|public.currencies.currencies_published_whole",
+        "n|con|public.currencies.currencies_published_whole"
+      ],
+      "reads": [
+        "n|tbl|public.currencies",
+        "n|sch|public",
+        "n|col|public.currencies.published",
+        "n|col|public.currencies.published_on"
+      ]
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "tax_rules"
+      ],
+      "writes": [
+        "s|ck|public.tax_rules.tax_rules_follows_state"
+      ],
+      "reads": [
+        "n|tbl|public.tax_rules",
+        "n|sch|public",
+        "n|col|public.tax_rules.follows",
+        "n|col|public.tax_rules.area",
+        "e|col|public.tax_rules.follows",
+        "e|col|public.tax_rules.country",
+        "e|col|public.tax_rules.area"
+      ],
+      "sqlHash": "3d33aa96d006e465"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "currencies",
+        "name": "published",
+        "type": "double precision",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "currencies",
+        "name": "published_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "currencies",
+        "name": "currencies_published",
+        "value": "\"published\" > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "currencies",
+        "name": "currencies_published_whole",
+        "value": "num_nulls(\"published\", \"published_on\") in (0, 2)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"tax_rules\",\"follows\"]",
+      "set": {
+        "type": "text",
+        "notNull": false,
+        "default": null
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"tax_rules\",\"tax_rules_follows_state\"]",
+      "set": {
+        "value": "\"follows\" is null or \"area\" is null"
+      }
+    }
+  ]
+}

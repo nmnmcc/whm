@@ -22,9 +22,9 @@
  */
 import { Array, Schema, type SchemaAST, SchemaIssue } from "effect";
 
+import { isMarked } from "#domain/Marks";
 import {
   fieldsOf,
-  isMarked,
   type Occasion,
   occasionally,
   place,

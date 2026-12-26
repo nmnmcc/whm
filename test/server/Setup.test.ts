@@ -1,8 +1,8 @@
 import { assert, layer } from "@effect/vitest";
 import { Array, Effect, Option, Redacted, Ref, Schema, Struct } from "effect";
 
-import { Price } from "#domain/Amount";
 import { GatewayView, ModuleView } from "#domain/Modules";
+import { OwnAmount } from "#domain/OwnAmount";
 import { Fingerprint, type ServerInput, type ServerTrial, ServerView } from "#domain/Servers";
 import { type Settings as Rules } from "#domain/Settings";
 import { CurrencyCode, HostName } from "#domain/Text";
@@ -34,7 +34,7 @@ const server: ServerInput = {
   disabled: false,
   groupName: "",
   location: "",
-  monthlyCost: Price.make(4500),
+  monthlyCost: OwnAmount.make(4500),
   publicName: "",
   checks: [],
   statusUrl: null,

@@ -193,6 +193,7 @@ export const rule: Messages["rule"] = {
   first_invoice_unpaid: "Erste Rechnung der Bestellung unbezahlt",
   dispute_not_answerable: "Rückbuchung nur beim Zahlungsanbieter zu bearbeiten",
   currency_not_published: "Kein Kurs der Europäischen Zentralbank für die Standardwährung",
+  tax_rate_not_published: "Für diesen Staat ist kein Satz veröffentlicht",
   invoice_on_hold: "Rechnung zurückgestellt",
   invoice_renewal_exists: "Unbezahlte Rechnung bereits vorhanden",
   invoice_sells_credit: "Rechnung über Guthaben; keine weiteren Posten möglich",

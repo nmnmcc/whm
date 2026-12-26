@@ -51,6 +51,7 @@ const meant: Readonly<Record<string, ReadonlyArray<Json>>> = {
   "field.input": [{ _tag: "Secret", lines: false }],
   "field.label": [{ en: "Secret key" }],
   "field.name": ["secretKey"],
+  format: ["INV-{NUMBER}"],
   gateway: ["banktransfer"],
   givenName: ["Kim"],
   "group.name": ["Resellers"],

@@ -15,7 +15,7 @@ import { type RuleUnit, sectionOf, SettingsForm } from "#domain/Settings";
 import { RuleName } from "#domain/SettingsVersions";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
-import { StaffRoute } from "../../routes.ts";
+import { addressOfRules } from "../../Navigation.ts";
 import { Texts } from "../../Texts.ts";
 import { type Line, ValueLines } from "../../Values.ts";
 import { Visit } from "../../Visit.ts";
@@ -146,10 +146,7 @@ export const RulesFound = Html.component({
                   columns: [
                     {
                       name: versions.rule,
-                      cell: (rule) =>
-                        h.a
-                          .attr("href", StaffRoute.Settings.href({ params: { section: sectionOf[rule] } }))
-                          .children(labelOf(rule)),
+                      cell: (rule) => h.a.attr("href", addressOfRules(sectionOf[rule])).children(labelOf(rule)),
                     },
                     { name: hub.value, cell: (rule) => controlOf(fields, rule) },
                     { name: versions.place, isBeside: true, cell: (rule) => placeOf(texts, rule) },

@@ -87,6 +87,7 @@ import type { Settings } from "#domain/Settings";
 import type { SiteBackup } from "#domain/SiteBackups";
 import type { SiteMail } from "#domain/SiteMail";
 import { CountryCode, CurrencyCode, Email, Extension, HostName, Slug } from "#domain/Text";
+import type { Translated } from "#domain/Translated";
 import type { ContactPermission, ExchangeBy } from "#domain/Vocabulary";
 import type { Plugin } from "#plugin/Plugin";
 import * as Accounts from "#server/Accounts";
@@ -152,6 +153,7 @@ import * as Ssh from "#server/stores/Ssh";
 import { Storage } from "#server/stores/Storage";
 import { Tallies } from "#server/Tallies";
 import * as TaxIds from "#server/TaxIds";
+import * as TaxRules from "#server/TaxRules";
 import * as UsagePricing from "#server/UsagePrices";
 import * as Users from "#server/Users";
 import * as Worker from "#server/Worker";
@@ -1296,6 +1298,16 @@ const pricesOf = (prices: Plan["prices"]) =>
       ? Result.failVoid
       : Result.succeed({ currency: usd, cycle, price: Amount.Amount.make(prices[cycle]), setupFee: Amount.zero }),
   );
+
+/** A tax on what people in a country pay, or everywhere. */
+export const addTax = (country: string | null, rate: number, name: Translated = { en: "VAT" }) =>
+  TaxRules.add({
+    level: 1,
+    name,
+    country: country === null ? null : CountryCode.make(country),
+    area: null,
+    source: { _tag: "Fixed", rate: Rate.Rate.make(rate) },
+  });
 
 /** Puts a product on sale that the panel sets up when it is paid. */
 export const addProduct = ({ prices, setup = "payment", package: plan = "starter", values = {} }: Plan) =>

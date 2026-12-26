@@ -122,7 +122,7 @@ import {
 } from "#domain/Vocabulary";
 
 import type { Placed, PlacedRegistrant } from "../../Places.ts";
-import { bytes, day, id, instant, json } from "../columns.ts";
+import { bytes, day, id, instant, json, ownAmount } from "../columns.ts";
 import { searchable } from "../Search.ts";
 import { currencies, customerGroups, cycle, metric, products, promotions, servers, setup, tlds } from "./catalog.ts";
 import { actorKind, contacts, customers, users } from "./customers.ts";
@@ -1337,9 +1337,9 @@ export const ways = snakeCase.table(
     convertsTo: text()
       .$type<CurrencyCode>()
       .references(() => currencies.code),
-    /** The least and the most that it takes, in the default currency. */
-    minimum: bigint({ mode: "number" }).$type<Amount.Amount>(),
-    maximum: bigint({ mode: "number" }).$type<Amount.Amount>(),
+    /** The least and the most that it takes. */
+    minimum: ownAmount(),
+    maximum: ownAmount(),
   },
   (t) => [check("ways_range", sql`${t.minimum} > 0 and ${t.maximum} >= coalesce(${t.minimum}, 1)`)],
 );

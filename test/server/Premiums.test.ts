@@ -1,8 +1,8 @@
 import { assert, layer } from "@effect/vitest";
 import { Array, Effect, Option, Ref, Schema, Struct } from "effect";
 
-import { Amount } from "#domain/Amount";
 import type { Markup, PremiumPricing } from "#domain/Costs";
+import { OwnAmount } from "#domain/OwnAmount";
 import { Rate } from "#domain/Rate";
 import { FoundDomains } from "#domain/Store";
 import { CurrencyCode, Extension, HostName } from "#domain/Text";
@@ -24,8 +24,8 @@ const share = (rate: number): Markup => ({ _tag: "Share", rate: Rate.make(rate) 
 /** Half as much again for the cheapest, twenty dollars for others, and a tenth for the dearest. */
 const pricing: PremiumPricing = {
   ranges: [
-    { below: Amount.make(20_000), markup: { _tag: "Fixed", amount: Amount.make(2000) } },
-    { below: Amount.make(10_000), markup: share(50_000) },
+    { below: OwnAmount.make(20_000), markup: { _tag: "Fixed", amount: OwnAmount.make(2000) } },
+    { below: OwnAmount.make(10_000), markup: share(50_000) },
   ],
   beyond: share(10_000),
 };
@@ -155,6 +155,18 @@ layer(World.layer, { buildPerTest: true })("Names for which the registry wants m
       yield* World.setRules({ premiumDomains: null });
       yield* World.liveThrough("2027-01-02");
       World.isWith((yield* World.unpaid(customer.id))[0], { total: 27_000 });
+    }),
+  );
+
+  test.effect("cost what was agreed, and their renewals as much as before, once another currency is the default", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ premiumDomains: pricing, invoiceDaysBefore: { months: 14, years: 14, domains: 14 } });
+      yield* search("premium.com");
+      const { customer, domain } = yield* World.holding({ name: "premium.com" });
+      yield* operation(Currencies.makeStandard(jpy));
+      World.isWith(yield* World.domainNow(domain.id), { firstAmount: 26_400, recurringAmount: 20_000 });
+      yield* World.liveThrough("2026-01-02");
+      World.isWith((yield* World.unpaid(customer.id))[0], { total: 20_000 });
     }),
   );
 

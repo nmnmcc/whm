@@ -8,6 +8,7 @@ import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import type { CustomerId, InvoiceId } from "#domain/Ids";
 import type { Money } from "#domain/Money";
+import { OwnAmount } from "#domain/OwnAmount";
 import { usualWay, WaySettings } from "#domain/Payments";
 import { CurrencyCode } from "#domain/Text";
 import { computer } from "#plugin/Testing";
@@ -225,7 +226,7 @@ layer(World.layer, { buildPerTest: true })("A way that does not take the money o
   test.effect("takes amounts between two limits, at the rate of the moment, also from what is kept", () =>
     Effect.gen(function* () {
       yield* operation(Currencies.add({ code: eur, decimals: 2, rate: 0.9 }));
-      const limits = { minimum: Amount.Positive.make(1000), maximum: Amount.Positive.make(2000) };
+      const limits = { minimum: OwnAmount.make(1000), maximum: OwnAmount.make(2000) };
       yield* operation(Ways.save("stripe", { ...usualWay, ...limits }));
       const taking = Effect.fnUntraced(function* (currency: CurrencyCode, amount: number) {
         const payer = { currency, groupId: null };
@@ -242,7 +243,7 @@ layer(World.layer, { buildPerTest: true })("A way that does not take the money o
       assert.deepStrictEqual(yield* offeredFor(customerId, id), ["stripe"]);
       assert.deepStrictEqual(yield* chargedBy(customerId, 1000), ["stripe"]);
       assert.deepStrictEqual(yield* chargedBy(customerId, 2001), []);
-      yield* operation(Ways.save("stripe", { ...usualWay, minimum: Amount.Positive.make(1001) }));
+      yield* operation(Ways.save("stripe", { ...usualWay, minimum: OwnAmount.make(1001) }));
       assert.deepStrictEqual(yield* offeredFor(customerId, id), []);
       const begin = Payments.checkout({ customerId, id }, "stripe", computer);
       World.isWith(yield* Effect.flip(begin), { _tag: "Refused", rule: "way_not_offered" });
@@ -270,7 +271,7 @@ layer(World.layer, { buildPerTest: true })("A way that does not take the money o
       const { customerId, id } = yield* invoiced;
       yield* World.onAccount(customerId, Invoices.chooseWay(id, "stripe"));
       assert.deepStrictEqual(yield* offeredFor(customerId, id), ["stripe"]);
-      yield* operation(Ways.save("stripe", { ...usualWay, minimum: Amount.Positive.make(5000) }));
+      yield* operation(Ways.save("stripe", { ...usualWay, minimum: OwnAmount.make(5000) }));
       assert.deepStrictEqual(yield* offeredFor(customerId, id), ["banktransfer"]);
     }),
   );
@@ -345,7 +346,7 @@ layer(World.layer, { buildPerTest: true })("A way that takes another currency", 
       yield* Payments.returned({ id }, "stripe", { session: "pay-1" });
       const payment = yield* paymentOf(customerId);
       yield* Payments.refund(payment.id, {
-        amount: Amount.Positive.make(500),
+        amount: Amount.Amount.make(500),
         way: { _tag: "Gateway" },
         reason: "",
         notify: false,

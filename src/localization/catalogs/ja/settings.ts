@@ -11,6 +11,8 @@ export const settings: Messages["settings"] = {
     maintenance: "メンテナンス",
     flow: "請求の流れ",
     invoices: "請求書",
+    numbers: "文書の番号",
+    currencies: "通貨",
     services: "注文とサービス",
     domains: "ドメイン",
     taxes: "税金",

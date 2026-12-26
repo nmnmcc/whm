@@ -9,7 +9,7 @@ import type { Amount } from "#domain/Amount";
 import { NotFound } from "#domain/Errors";
 import type { CustomerGroupId } from "#domain/Ids";
 import type { GatewayName } from "#domain/Modules";
-import { convert } from "#domain/Money";
+import { type OwnAmount, worth } from "#domain/OwnAmount";
 import { usualWay, type WayHindrance, type WaySettings, type WaysTried, type WayView } from "#domain/Payments";
 import type { CurrencyCode } from "#domain/Text";
 
@@ -85,12 +85,11 @@ export const inUse = remembering<ReadonlyArray<WayInUse>>()(
     const offered = yield* Modules.offeredGateways;
     const all = yield* Currencies.list;
     const standard = Array.findFirst(all, Struct.get("isDefault"));
-    /** What an amount in the default currency is worth in another. */
-    const worth = (limit: Amount | null, code: CurrencyCode) =>
+    const limitIn = (limit: OwnAmount | null, code: CurrencyCode) =>
       Option.zipWith(
         Option.all([Option.fromNullOr(limit), standard]),
         Array.findFirst(all, (each) => each.code === code),
-        ([amount, from], to) => convert(amount, from, to),
+        ([own, from], to) => worth(own, from, to),
       );
     return yield* Effect.filterMapEffect(yield* list, (way) => {
       const { convertsTo, currencies, gateway, groups, maximum, minimum } = way;
@@ -108,8 +107,8 @@ export const inUse = remembering<ReadonlyArray<WayInUse>>()(
                 hindrance: ({ currency, groupId }) => (isIn(currency) ? (isFor(groupId) ? null : "group") : "currency"),
                 takes: (amount, currency) =>
                   amount <= 0 ||
-                  (!Option.exists(worth(minimum, currency), (least) => amount < least) &&
-                    !Option.exists(worth(maximum, currency), (most) => amount > most)),
+                  (!Option.exists(limitIn(minimum, currency), (least) => amount < least) &&
+                    !Option.exists(limitIn(maximum, currency), (most) => amount > most)),
               } satisfies WayInUse);
             }),
             Effect.orElseSucceed(() => Result.failVoid),

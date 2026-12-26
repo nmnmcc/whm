@@ -1,56 +1,122 @@
 /** The taxes of countries and their parts: what staff see and change of them. `Taxes.ts` applies them. */
-import { eq } from "drizzle-orm";
-import { Array, Effect, HashMap, Option, pipe, Predicate, Record } from "effect";
+import { count, eq, sql } from "drizzle-orm";
+import { Array, Effect, HashMap, Number, Option, Predicate, Record } from "effect";
 
+import { Refused } from "#domain/Errors";
 import { database, memberStates, untaxedAreas } from "#domain/EuropeanUnion";
 import type { TaxRuleId } from "#domain/Ids";
 import { type Rate, zero } from "#domain/Rate";
-import type { TaxRuleInput } from "#domain/TaxRules";
+import { type RateSource, ruleAt, type TaxRuleInput, type TaxRuleView, type UnionRules } from "#domain/TaxRules";
 import type { CountryCode } from "#domain/Text";
-import type { Translated } from "#domain/Translated";
 import { catalogs } from "#localization/Catalogs";
 
 import { logged } from "./Catalog.ts";
 import { Database, Writer } from "./database/Database.ts";
-import { taxRules } from "./database/schema/index.ts";
-import { askTaxRates } from "./Jobs.ts";
+import { customers, taxRules } from "./database/schema/index.ts";
 import * as Modules from "./Modules.ts";
 import { refused } from "./modules/ModuleError.ts";
 import { StandardRates } from "./modules/StandardRates.ts";
 import { asked, audit, first, inquiry, known, office, operation } from "./Operation.ts";
 import { verifyArea } from "./Places.ts";
 
-/** All rules, those of a country together. */
-export const list = Database.use(({ read }) =>
-  read.query.taxRules.findMany({ orderBy: { country: "asc", area: "asc", level: "asc" } }),
-).pipe(Effect.withSpan("TaxRules.list"));
+/** Where a rule has its rate from. */
+const sourceOf = ({ follows, rate }: Pick<typeof taxRules.$inferSelect, "follows" | "rate">): RateSource =>
+  follows === null ? { _tag: "Fixed", rate } : { _tag: "Published", country: follows };
 
-/** A rule that follows the published rate does not keep another one that was typed in. */
-const followSoon = ({ follows }: TaxRuleInput) => (follows ? askTaxRates : Effect.void);
-
-/** A rule as it is kept, with its country checked with its area, as that of an address is. */
-const placed = Effect.fnUntraced(function* (input: TaxRuleInput) {
-  // A rule for everywhere has no area either.
-  if (input.country === null) return { ...input, country: null, area: null };
-  const { area, country } = yield* verifyArea({ country: input.country, area: input.area ?? "" });
-  return { ...input, country, area: input.area === null ? null : area };
+/** How many accounts are at each place. Those without an address count where the operator is. */
+const residents = Database.use(({ read }) => {
+  const country = sql<CountryCode | null>`${customers.address} ->> 'country'`;
+  const area = sql<string | null>`${customers.address} ->> 'area'`;
+  return read.select({ country, area, count: count() }).from(customers).groupBy(country, area);
 });
 
-export const add = Effect.fn("TaxRules.add")(function* (input: TaxRuleInput) {
+/** All rules, those of a country together, with how many accounts each applies to. */
+export const list = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const { settings } = yield* office;
+  const [rules, regions] = yield* Effect.all(
+    [read.query.taxRules.findMany({ orderBy: { country: "asc", area: "asc", level: "asc" } }), residents],
+    { concurrency: "unbounded" },
+  );
+  const home = settings.companyAddress ?? { country: null, area: "" };
+  return Array.map(rules, ({ follows, ...rule }): TaxRuleView => ({
+    ...rule,
+    source: sourceOf({ follows, rate: rule.rate }),
+    customers: Number.sumAll(
+      Array.map(regions, ({ area, count: accounts, country }) =>
+        Option.exists(
+          ruleAt(rules, country === null ? home : { country, area: area ?? "" }, rule.level),
+          ({ id }) => id === rule.id,
+        )
+          ? accounts
+          : 0,
+      ),
+    ),
+  }));
+}).pipe(Effect.withSpan("TaxRules.list"));
+
+/** The rates that the member states of the European Union have today. */
+const published = Effect.gen(function* () {
+  const { on } = yield* StandardRates;
+  const { today } = yield* office;
+  return yield* on(today).pipe(Modules.logged(database, "rates", today, Modules.nothing));
+});
+
+/** The rate that a state has published for today. */
+const rateOf = Effect.fnUntraced(function* (country: CountryCode) {
+  const found = HashMap.get(yield* published, country);
+  return yield* Effect.mapError(Effect.fromOption(found), () => new Refused({ rule: "tax_rate_not_published" }));
+});
+
+/** A rule as it is kept, with its country checked with its area, as that of an address is. */
+const placed = Effect.fnUntraced(function* ({ source, ...input }: TaxRuleInput) {
+  const kept = { ...input, follows: source._tag === "Fixed" ? null : source.country };
+  // A rule for everywhere has no area either.
+  if (input.country === null) return { ...kept, country: null, area: null };
+  const { area, country } = yield* verifyArea({ country: input.country, area: input.area ?? "" });
+  return { ...kept, country, area: input.area === null ? null : area };
+});
+
+const insert = Effect.fnUntraced(function* (input: TaxRuleInput, rate: Rate) {
   const writer = yield* Writer;
   const rule = yield* placed(input);
-  const { id } = yield* known(first(writer.insert(taxRules).values(rule).returning({ id: taxRules.id })));
+  const { id } = yield* known(
+    first(
+      writer
+        .insert(taxRules)
+        .values({ ...rule, rate })
+        .returning({ id: taxRules.id }),
+    ),
+  );
   yield* logged("RecordSaved", "taxRule", input.name);
-  yield* followSoon(input);
   return id;
 });
 
+/** Adds a rule. The rate of one that follows a state is asked for before. */
+export const add = Effect.fn("TaxRules.add")(function* (input: TaxRuleInput) {
+  const { source } = input;
+  const rate = source._tag === "Fixed" ? source.rate : yield* rateOf(source.country);
+  return yield* operation(insert(input, rate));
+});
+
 export const edit = Effect.fn("TaxRules.edit")(function* (id: TaxRuleId, input: TaxRuleInput) {
-  const writer = yield* Writer;
-  const rule = yield* placed(input);
-  yield* asked(first(writer.update(taxRules).set(rule).where(eq(taxRules.id, id)).returning({ id: taxRules.id })));
-  yield* logged("RecordSaved", "taxRule", input.name);
-  yield* followSoon(input);
+  const { source } = input;
+  const before = yield* inquiry(Database.use(({ read }) => asked(read.query.taxRules.findFirst({ where: { id } }))));
+  const given =
+    source._tag === "Fixed"
+      ? { rate: source.rate }
+      : // The rate of a state that it follows already is left to the daily work.
+        before.follows === source.country
+        ? {}
+        : { rate: yield* rateOf(source.country) };
+  yield* operation(
+    Effect.gen(function* () {
+      const writer = yield* Writer;
+      const rule = { ...(yield* placed(input)), ...given };
+      yield* asked(first(writer.update(taxRules).set(rule).where(eq(taxRules.id, id)).returning({ id: taxRules.id })));
+      yield* logged("RecordSaved", "taxRule", input.name);
+    }),
+  );
 });
 
 export const remove = Effect.fn("TaxRules.remove")(function* (id: TaxRuleId) {
@@ -59,13 +125,6 @@ export const remove = Effect.fn("TaxRules.remove")(function* (id: TaxRuleId) {
     first(writer.delete(taxRules).where(eq(taxRules.id, id)).returning({ name: taxRules.name })),
   );
   yield* logged("RecordDeleted", "taxRule", name);
-});
-
-/** The rates that the member states of the European Union have today. */
-const published = Effect.gen(function* () {
-  const { on } = yield* StandardRates;
-  const { today } = yield* office;
-  return yield* on(today).pipe(Modules.logged(database, "rates", today, Modules.nothing));
 });
 
 /** What the European Union lacks: the states without a rule for their first tax, and the same for its untaxed areas. */
@@ -87,15 +146,17 @@ const valueAddedTax = Record.map(catalogs, ({ document }) => document.valueAdded
 
 /** Adds the value added tax of the country in which the operator is. */
 export const addOwn = (country: CountryCode, rate: Rate) =>
-  add({ level: 1, name: valueAddedTax, country, area: null, rate, follows: false });
+  insert({ level: 1, name: valueAddedTax, country, area: null, source: { _tag: "Fixed", rate } }, rate);
 
-export const unionProposal = Effect.map(missing, ({ countries }) => ({
-  name: valueAddedTax,
-  countries,
-})).pipe(Effect.withSpan("TaxRules.unionProposal"));
+export const unionProposal = Effect.map(missing, (places) => ({ name: valueAddedTax, ...places })).pipe(
+  Effect.withSpan("TaxRules.unionProposal"),
+);
 
-/** Adds a rule for every member state of the European Union that has none. Those that are there stay as they are. */
-export const addUnion = Effect.fn("TaxRules.addUnion")(function* (name: Translated) {
+/**
+ * Adds a rule for every member state of the European Union that has none, with its own rate or for all of them that of
+ * one state. Those that are there stay as they are.
+ */
+export const addUnion = Effect.fn("TaxRules.addUnion")(function* ({ name, rateOf: state }: UnionRules) {
   const rates = yield* published;
   yield* operation(
     Effect.gen(function* () {
@@ -105,11 +166,12 @@ export const addUnion = Effect.fn("TaxRules.addUnion")(function* (name: Translat
       const untaxed = yield* Effect.forEach(areas, (place) => verifyArea(place));
       const rules = [
         ...Array.getSomes(
-          Array.map(states, ({ country }) =>
-            Option.map(HashMap.get(rates, country), (rate) => ({ country, area: null, rate, follows: true })),
-          ),
+          Array.map(states, ({ country }) => {
+            const follows = state ?? country;
+            return Option.map(HashMap.get(rates, follows), (rate) => ({ country, area: null, rate, follows }));
+          }),
         ),
-        ...Array.map(untaxed, (place) => ({ ...place, rate: zero, follows: false })),
+        ...Array.map(untaxed, (place) => ({ ...place, rate: zero, follows: null })),
       ];
       if (!Array.isReadonlyArrayNonEmpty(rules)) return;
       yield* writer.insert(taxRules).values(Array.map(rules, (rule) => ({ ...rule, name, level: 1 as const })));
@@ -119,7 +181,9 @@ export const addUnion = Effect.fn("TaxRules.addUnion")(function* (name: Translat
 });
 
 /** The rules that follow the published rates. */
-export const followers = Database.use(({ read }) => read.query.taxRules.findMany({ where: { follows: true } }));
+export const followers = Database.use(({ read }) =>
+  read.query.taxRules.findMany({ where: { follows: { isNotNull: true } }, orderBy: { id: "asc" } }),
+);
 
 /**
  * Gives the rules that follow the published rates those of today, and answers how many these are. Nobody is asked if
@@ -133,20 +197,18 @@ export const follow = Effect.gen(function* () {
     Effect.gen(function* () {
       const writer = yield* Writer;
       const all = yield* followers;
-      const left = yield* Effect.forEach(
-        Array.filter(all, (rule): rule is typeof rule & { country: CountryCode } => Predicate.isNotNull(rule.country)),
-        ({ country, id, rate: before }) =>
-          Option.match(HashMap.get(rates, country), {
-            onNone: () => Effect.succeedSome(country),
-            onSome: (rate) =>
-              rate === before
-                ? Effect.succeedNone
-                : pipe(
-                    writer.update(taxRules).set({ rate }).where(eq(taxRules.id, id)),
-                    Effect.andThen(audit({ _tag: "TaxRateChanged", country, before, rate })),
-                    Effect.as(Option.none()),
-                  ),
+      const states = Array.dedupe(Array.getSomes(Array.map(all, ({ follows }) => Option.fromNullOr(follows))));
+      const left = yield* Effect.forEach(states, (country) =>
+        Option.match(HashMap.get(rates, country), {
+          onNone: () => Effect.succeedSome(country),
+          onSome: Effect.fnUntraced(function* (rate) {
+            const late = Array.findFirst(all, (rule) => rule.follows === country && rule.rate !== rate);
+            if (Option.isNone(late)) return Option.none();
+            yield* writer.update(taxRules).set({ rate }).where(eq(taxRules.follows, country));
+            yield* audit({ _tag: "TaxRateChanged", country, before: late.value.rate, rate });
+            return Option.none();
           }),
+        }),
       );
       return Array.getSomes(left);
     }),

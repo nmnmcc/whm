@@ -4,26 +4,13 @@ import { Array, Effect } from "effect";
 import { Price } from "#domain/Amount";
 import type { ProductId } from "#domain/Ids";
 import { Rate } from "#domain/Rate";
-import { CountryCode, CurrencyCode } from "#domain/Text";
+import { CurrencyCode } from "#domain/Text";
 import { inquiry, operation } from "#server/Operation";
 import * as ProductCharges from "#server/ProductCharges";
 import * as Products from "#server/Products";
-import * as TaxRules from "#server/TaxRules";
 
 import { addressIn } from "../support/places.ts";
 import * as World from "../support/world.ts";
-
-const addRule = (country: string, rate: number) =>
-  operation(
-    TaxRules.add({
-      level: 1,
-      name: { en: "VAT" },
-      country: CountryCode.make(country),
-      area: null,
-      rate: Rate.make(rate),
-      follows: false,
-    }),
-  );
 
 /** Whoever pays, where they are, the rates of their taxes, and how much it is in all. */
 const paid = Effect.fnUntraced(function* (id: ProductId) {
@@ -42,8 +29,8 @@ layer(World.layer, { buildPerTest: true })("What customers pay for a product", (
   test.effect("has the taxes of their country and the discount of their group", () =>
     Effect.gen(function* () {
       yield* World.setRules({ companyAddress: addressIn("DE"), taxes: true });
-      yield* addRule("DE", 19_000);
-      yield* addRule("FR", 20_000);
+      yield* World.addTax("DE", 19_000);
+      yield* World.addTax("FR", 20_000);
       yield* World.addGroup("Friends", { discount: Rate.make(10_000) });
       yield* World.addGroup("Others", {});
       const id = yield* World.addProduct({ prices: { monthly: 1000, annually: 10_000 } });
@@ -71,7 +58,7 @@ layer(World.layer, { buildPerTest: true })("What customers pay for a product", (
   test.effect("is less without the tax that prices contain", () =>
     Effect.gen(function* () {
       yield* World.setRules({ companyAddress: addressIn("DE"), taxes: true, taxInclusive: true });
-      yield* addRule("DE", 19_000);
+      yield* World.addTax("DE", 19_000);
       const id = yield* World.addProduct({ prices: { monthly: 1190 } });
       assert.deepStrictEqual(yield* paid(id), [
         [

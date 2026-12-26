@@ -139,7 +139,7 @@ layer(api, { buildPerTest: true })("A request in which something interrupts itse
       const logger = Logger.make(({ fiber, logLevel }) => {
         if (logLevel === "Error") logged.push(fiber.getRef(References.CurrentLogAnnotations)["code"]);
       });
-      const answer = yield* send("/api/staff/currencies/rates", {
+      const answer = yield* send("/api/staff/currencies/rates/latest", {
         method: "POST",
         headers: { cookie: cookieOf("staff", token) },
       }).pipe(Effect.provideService(Logger.CurrentLoggers, new Set([logger])));
