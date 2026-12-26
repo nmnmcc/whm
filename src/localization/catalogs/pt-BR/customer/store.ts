@@ -249,7 +249,6 @@ export const store: CustomerTexts["store"] = {
     replaceBy: (name: string): string => `Substituir por ${name}`,
     confirmedOnly: "Somente com e-mail confirmado",
     noAccount: "Nenhuma conta selecionada",
-    notAllowed: "Sem permissão para pedidos nesta conta",
     registrant: {
       title: "Titular dos domínios",
       above: "Como acima",
@@ -260,5 +259,8 @@ export const store: CustomerTexts["store"] = {
     orderFree: "Fazer pedido",
     pay: (amount: string): string => `Fazer pedido e pagar ${amount}`,
     sendLink: "Fazer pedido e enviar link de pagamento",
+    handOn: "Link de pagamento ou orçamento",
+    sendQuote: "Enviar orçamento",
+    quoteSent: "Orçamento enviado",
   },
 };

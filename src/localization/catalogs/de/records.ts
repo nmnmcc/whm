@@ -428,6 +428,10 @@ export const activity: Messages["activity"] = (format) => ({
   CommissionSettled: ({ amount, reference }) =>
     `Auszahlung von ${format.money(amount)} Provision vermerkt (${reference})`,
   QuoteDelivered: ({ quote }) => `Angebot ${quote} versandt`,
+  QuoteMade: ({ quote, recipient, until }) =>
+    recipient === null
+      ? `Angebot ${quote} für die Person erstellt, der das Konto gehört, gültig bis ${format.day(until)}`
+      : `Angebot ${quote} an ${recipient} gesendet, gültig bis ${format.day(until)}`,
   QuoteMessaged: ({ quote }) => `Nachricht zu Angebot ${quote} geschrieben`,
   QuoteChangeRequested: ({ quote }) => `Änderung von Angebot ${quote} gewünscht`,
   QuoteRenewalRequested: ({ quote }) => `Angebot ${quote} erneut angefragt`,

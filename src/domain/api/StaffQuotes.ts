@@ -1,7 +1,7 @@
 /** Quotes, for the staff who write them. */
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
-import { NotFound, Refused } from "../Errors.ts";
+import { NotFound, Refused, TooMany } from "../Errors.ts";
 import { InvoiceId, QuoteFileId, QuoteId } from "../Ids.ts";
 import { Page } from "../Page.ts";
 import {
@@ -58,7 +58,7 @@ export class StaffQuotesApi extends HttpApiGroup.make("staffQuotes")
       params,
       payload: QuoteAcceptance,
       success: InvoiceId,
-      error,
+      error: [...error, TooMany],
     }).annotate(NeedsOfStaff, "billing.change"),
     /** Answers the customer about a quote. What they have asked waits no longer then. */
     HttpApiEndpoint.post("answer", "/quotes/:id/messages", { params, payload: QuoteMessageInput, error }).annotate(

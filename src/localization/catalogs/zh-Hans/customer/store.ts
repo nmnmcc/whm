@@ -212,7 +212,6 @@ export const store: CustomerTexts["store"] = {
     replaceBy: (name: string): string => `更换为 ${name}`,
     confirmedOnly: "仅限已验证电子邮箱的账户",
     noAccount: "未选择账户",
-    notAllowed: "没有为此账户下单的权限",
     registrant: {
       title: "域名注册人",
       above: "同上",
@@ -223,5 +222,8 @@ export const store: CustomerTexts["store"] = {
     orderFree: "提交订单",
     pay: (amount: string): string => `付款 ${amount}`,
     sendLink: "提交订单并发送付款链接",
+    handOn: "付款链接和报价单",
+    sendQuote: "发送报价单",
+    quoteSent: "报价单已发送",
   },
 };

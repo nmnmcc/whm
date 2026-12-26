@@ -372,22 +372,25 @@ export const lockPromotion = Effect.fn("Pricing.lockPromotion")(function* (code:
 });
 
 /**
- * The promotion with a code, if the buyer can use it today. Whoever has a code
- * is told why they cannot. One that was used often enough is as good as one
- * that does not exist.
+ * The promotion with a code, if the buyer can use it with what they want since a
+ * day. Whoever has a code is told why they cannot. One that was used often enough
+ * is as good as one that does not exist.
  */
-const usablePromotion = Effect.fn("Pricing.usablePromotion")(function* (code: PromotionCode, buyer: Buyer) {
+const usablePromotion = Effect.fn("Pricing.usablePromotion")(function* (
+  code: PromotionCode,
+  buyer: Buyer,
+  on: CalendarDate.CalendarDate,
+) {
   const { read } = yield* Database;
-  const { today } = yield* Office;
   const promotion = yield* findPromotion({ code });
   if (promotion === undefined || !Discount.isIn(promotion.discount, buyer.currency)) {
     return yield* refuse("promotion_not_valid");
   }
   const { endsOn, startsOn } = promotion;
-  if (Predicate.isNotNull(startsOn) && CalendarDate.isBefore(today, startsOn)) {
+  if (Predicate.isNotNull(startsOn) && CalendarDate.isBefore(on, startsOn)) {
     return yield* refuse("promotion_not_begun");
   }
-  if (promotion.isStopped || (Predicate.isNotNull(endsOn) && CalendarDate.isAfter(today, endsOn))) {
+  if (promotion.isStopped || (Predicate.isNotNull(endsOn) && CalendarDate.isAfter(on, endsOn))) {
     return yield* refuse("promotion_over");
   }
   const { orders } = tables;
@@ -722,6 +725,13 @@ const premiumsOf = Effect.fnUntraced(function* (items: ReadonlyArray<CartDomain>
 /** A domain in a cart, perhaps at another price than the one of the catalogue. */
 interface WantedDomain extends CartDomain {
   readonly fees?: OwnDomainFees | null;
+  /** What a year of its extras costs in place of the catalogue's prices, before the discount of the customer's group. */
+  readonly extraFees?: ReadonlyArray<ExtraFee>;
+}
+
+interface ExtraFee {
+  readonly extra: DomainExtra;
+  readonly price: Amount.Amount;
 }
 
 const pricedDomain = Effect.fn("Pricing.domain")(function* (
@@ -780,21 +790,25 @@ const pricedDomain = Effect.fn("Pricing.domain")(function* (
       Array.findFirst(offeredExtras, (one) => one.extra === extra),
       {
         onNone: () => refuse("domain_extra_not_offered"),
-        onSome: ({ price: yearly }) =>
-          Effect.map(
+        onSome: (usual) => {
+          const own = Array.findFirst(item.extraFees ?? [], (one) => one.extra === extra);
+          const { price: yearly } = Option.getOrElse(own, () => usual);
+          return Effect.map(
             extraLine(
               buyer.wording,
               { extra, name: item.name, period },
               Amount.times(Discount.charged(yearly, buyer.terms, what), item.years),
             ),
-            (line) => ({ extra, recurringAmount: Discount.agree(yearly), line }),
-          ),
+            (line) => ({ extra, price: yearly, recurringAmount: Discount.agree(yearly), line }),
+          );
+        },
       },
     ),
   );
   return {
     item,
     tld,
+    fees,
     extras,
     premium: premium?.costs ?? null,
     firstAmount: amount,
@@ -959,6 +973,8 @@ export interface WantedCart {
   readonly domains: ReadonlyArray<WantedDomain>;
   /** A code, or a promotion for nobody else. */
   readonly promotion: Promotion | PromotionCode | null;
+  /** Since when they want it, if that was before today. A code that has ended since is still good. */
+  readonly since?: CalendarDate.CalendarDate;
 }
 
 /**
@@ -970,8 +986,9 @@ export const quoted = Effect.fn("Pricing.quoted")(function* (
   buyer: Buyer,
   renewed: ReadonlyArray<Tax.Line>,
 ) {
+  const { today } = yield* Office;
   const usable = Predicate.isString(given.promotion)
-    ? yield* usablePromotion(given.promotion, buyer).pipe(judged("promotion"))
+    ? yield* usablePromotion(given.promotion, buyer, given.since ?? today).pipe(judged("promotion"))
     : Result.succeed(given.promotion ?? undefined);
   const promotion = Result.getOrUndefined(usable);
   const all = Array.flatMap(given.products, (item) => [item, ...item.addons]);

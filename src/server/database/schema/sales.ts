@@ -1684,6 +1684,18 @@ export const quoteChanges = snakeCase.table(
   (t) => [index().on(t.serviceId)],
 );
 
+/** What a customer orders with a quote that they have made of their cart. It is gone as soon as it is ordered. */
+export const quoteOrders = snakeCase.table("quote_orders", {
+  quoteId: uuid()
+    .$type<QuoteId>()
+    .primaryKey()
+    .references(() => quotes.id, { onDelete: "cascade" }),
+  /** The order with its prices. It is sealed, as passwords of servers and codes for transfers can be in it. */
+  held: bytes().notNull(),
+  /** The domains that it registers, which somebody else can take until then. */
+  registers: json(Schema.Array(HostName)).notNull(),
+});
+
 /** What a customer and staff write to each other about a quote. */
 export const quoteMessages = snakeCase.table(
   "quote_messages",

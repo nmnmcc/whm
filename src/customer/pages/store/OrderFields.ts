@@ -38,7 +38,7 @@ export const OrderFields = <
   {
     contents,
     domains,
-    payer,
+    handedOn,
     priced,
     ways,
   }: {
@@ -47,8 +47,8 @@ export const OrderFields = <
     /** The part about the domains, if there are any. */
     readonly domains: C;
     readonly ways: ReadonlyArray<OrderWay>;
-    /** Who pays instead, if somebody does. */
-    readonly payer: P | null;
+    /** To whom the order goes on, if it does. */
+    readonly handedOn: P | null;
   },
 ) => {
   const { cart, checkout: own } = store;
@@ -98,7 +98,7 @@ export const OrderFields = <
       { title: cart.code },
       h.div.class("unlabelled").children(Promotion(h, { props: { quote: priced.quote } })),
     ).key("promotion"),
-    payer ??
+    handedOn ??
       (way.value !== null &&
         OrderPart(
           h,

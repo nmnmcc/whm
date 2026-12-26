@@ -88,6 +88,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     IssueSummary: "網路事件的總結",
     FollowerInvited: "確認接收網路狀態的地址",
     QuoteDelivered: "報價單",
+    QuoteShared: "客戶根據訂單產生的報價單",
     QuoteEnding: "報價單即將到期",
     QuoteAccepted: "報價單已接受",
     QuoteMessage: "報價單的回覆",

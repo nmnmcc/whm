@@ -12,7 +12,7 @@ import { and, inArray, sql } from "drizzle-orm";
 import { Array, Effect, HashMap, HashSet, Option, Order, pipe, Predicate, Record, Stream, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
-import type { Cart } from "#domain/Cart";
+import type { Cart, CartDomain } from "#domain/Cart";
 import type { PremiumCosts } from "#domain/Costs";
 import * as Cycle from "#domain/Cycle";
 import { charged, type Fees, type Taxable } from "#domain/Discount";
@@ -768,7 +768,11 @@ export const suggestDomains = Effect.fn("Store.suggestDomains")(function* (
  * that somebody else has, or for another price than was shown. Nobody knows
  * what the transfer of a premium name costs, so staff agree on that.
  */
-export const confirm = Effect.fn("Store.confirm")(function* ({ domains }: Pick<Cart, "domains">) {
+export const confirm = Effect.fn("Store.confirm")(function* ({
+  domains,
+}: {
+  readonly domains: ReadonlyArray<Pick<CartDomain, "kind" | "name">>;
+}) {
   if (domains.length === 0) return;
   yield* countSearch;
   const sellsPremium = yield* inquiry(

@@ -374,6 +374,10 @@ export const activity: Messages["activity"] = (format) => ({
   CommissionReversed: ({ amount }) => `撤銷佣金 ${format.money(amount)}`,
   CommissionSettled: ({ amount, reference }) => `登記佣金 ${format.money(amount)} 的支付（${reference}）`,
   QuoteDelivered: ({ quote }) => `寄送報價單 ${quote}`,
+  QuoteMade: ({ quote, recipient, until }) =>
+    recipient === null
+      ? `為帳戶擁有者產生了報價單 ${quote}，有效期限至 ${format.day(until)}`
+      : `已將報價單 ${quote} 寄送至 ${recipient}，有效期限至 ${format.day(until)}`,
   QuoteMessaged: ({ quote }) => `就報價單 ${quote} 留言`,
   QuoteChangeRequested: ({ quote }) => `申請修改報價單 ${quote}`,
   QuoteRenewalRequested: ({ quote }) => `重新申請報價單 ${quote}`,

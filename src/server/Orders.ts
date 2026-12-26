@@ -349,19 +349,60 @@ export const book = Effect.fn("Orders.book")(function* (
   };
 });
 
+/** Makes sure that whoever orders can do so now. */
+export const admit = Effect.gen(function* () {
+  const actor = yield* Actor;
+  const { customer } = yield* Account;
+  const { settings } = yield* Office;
+  yield* Blocks.admitOrder(customer.id);
+  if (actor._tag === "User" && settings.verifyEmail && !(yield* isVerified(actor.id))) {
+    return yield* Ledger.refuse("email_not_verified");
+  }
+  return undefined;
+});
+
+/** What is said of an order that a customer pays for afterwards. */
+interface Entering extends Pick<Placement, "gateway" | "notes" | "referrer" | "registrant"> {
+  /** Whether the customer gets the mail that confirms the order. */
+  readonly isConfirmed: boolean;
+  readonly bill: Omit<Invoices.Bill, "gateway" | "lines" | "orderId">;
+}
+
+/** Records an order at the prices that were found for it, and raises its invoice. */
+export const enter = Effect.fnUntraced(function* (
+  priced: Renewals.PricedCart,
+  { bill, gateway, isConfirmed, notes, referrer, registrant }: Entering,
+) {
+  const { customer } = yield* Account;
+  const { lines, order, services } = yield* book(priced, {
+    gateway,
+    notes,
+    registrant,
+    isPaid: false,
+    asking: "first",
+  });
+  const affiliate = yield* Affiliates.referrerOf(referrer);
+  if (affiliate !== undefined) {
+    // An add-on earns nothing by itself.
+    const referred = Array.filter(services, ({ parentId }) => parentId === null);
+    yield* Affiliates.refer(affiliate.id, Array.map(referred, Struct.get("id")));
+  }
+  if (isConfirmed) yield* mailCustomer(customer.id, { _tag: "OrderConfirmation", orderId: order.id });
+  yield* mailStaff({ _tag: "StaffNewOrder", orderId: order.id });
+  const invoice = yield* Invoices.raise({ ...bill, lines, orderId: order.id, gateway: gateway ?? undefined });
+  return { order, invoice };
+});
+
 /**
  * Turns a cart into services and domains that wait to be set up, and raises
  * the invoice for them.
  */
 export const place = Effect.fn("Orders.place")(function* (placement: Placement) {
-  const { cart, gateway, payer, referrer } = placement;
+  const { cart, gateway, payer } = placement;
   const actor = yield* Actor;
   const { customer } = yield* Account;
   const { settings, today } = yield* Office;
-  yield* Blocks.admitOrder(customer.id);
-  if (actor._tag === "User" && settings.verifyEmail && !(yield* isVerified(actor.id))) {
-    return yield* Ledger.refuse("email_not_verified");
-  }
+  yield* admit;
   if (Predicate.isNotNull(cart.promotion)) yield* Pricing.lockPromotion(cart.promotion);
   const priced = yield* Renewals.cart(cart, yield* Pricing.buyerOf(customer));
   const { total } = priced.totals;
@@ -369,28 +410,20 @@ export const place = Effect.fn("Orders.place")(function* (placement: Placement) 
   const isAgreed = actor._tag === "Admin" && !asCustomer(actor);
   const ways = yield* Payments.forOrder(customer, total, isAgreed);
   if (gateway !== null && !Array.contains(ways, gateway)) return yield* Ledger.refuse("way_not_offered");
-  const { lines, order, services } = yield* book(priced, { ...placement, isPaid: false, asking: "first" });
-  const affiliate = yield* Affiliates.referrerOf(referrer);
-  if (affiliate !== undefined) {
-    // An add-on earns nothing by itself.
-    const referred = Array.filter(services, ({ parentId }) => parentId === null);
-    yield* Affiliates.refer(affiliate.id, Array.map(referred, Struct.get("id")));
-  }
-  yield* mailCustomer(customer.id, { _tag: "OrderConfirmation", orderId: order.id });
-  yield* mailStaff({ _tag: "StaffNewOrder", orderId: order.id });
-  const invoice = yield* Invoices.raise({
-    lines,
-    // Whoever pays for them has as long as their link says.
-    due: CalendarDate.addDays(today, Number.max(settings.firstInvoiceDays, payer?.days ?? 0)),
-    orderId: order.id,
-    // It takes the place of a bill that would have been charged.
-    owed:
-      payer === undefined &&
-      priced.products.length + priced.domains.length + priced.renewedServices.length === 0 &&
-      Array.every(priced.renewals, ({ domain }) => domain.autoRenew),
-    gateway: gateway ?? undefined,
-    purchaseOrder: placement.purchaseOrder,
-    announce: settings.mailFirstInvoice,
+  const { invoice, order } = yield* enter(priced, {
+    ...placement,
+    isConfirmed: true,
+    bill: {
+      // Whoever pays for them has as long as their link says.
+      due: CalendarDate.addDays(today, Number.max(settings.firstInvoiceDays, payer?.days ?? 0)),
+      // It takes the place of a bill that would have been charged.
+      owed:
+        payer === undefined &&
+        priced.products.length + priced.domains.length + priced.renewedServices.length === 0 &&
+        Array.every(priced.renewals, ({ domain }) => domain.autoRenew),
+      purchaseOrder: placement.purchaseOrder,
+      announce: settings.mailFirstInvoice,
+    },
   });
   if (payer !== undefined && invoice.status === "unpaid") {
     yield* PaymentLinks.share({ ...payer, invoices: [invoice.id] });

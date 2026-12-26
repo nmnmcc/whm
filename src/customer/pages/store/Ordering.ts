@@ -118,7 +118,16 @@ export const isPaidFor = ({ later, total }: CartQuote): boolean => total > 0 || 
 export const beginningOrder = (
   { ids, quote }: Priced,
   ways: ReadonlyArray<OrderWay>,
-  { gateway = null, site }: { readonly gateway?: GatewayName | null | undefined; readonly site: SiteView },
+  {
+    gateway = null,
+    isForQuote = false,
+    site,
+  }: {
+    readonly gateway?: GatewayName | null | undefined;
+    /** The rules are accepted with the quote then, and not when it is made. */
+    readonly isForQuote?: boolean;
+    readonly site: SiteView;
+  },
 ): OrderWritten => ({
   way: isPaidFor(quote)
     ? Array.findFirst(ways, (way) => way.gateway === gateway).pipe(
@@ -140,5 +149,5 @@ export const beginningOrder = (
       { questions: Array.map(fields, (field) => questionOf(field)) },
     ]),
   ),
-  isAgreed: site.termsUrl === null,
+  isAgreed: isForQuote || site.termsUrl === null,
 });

@@ -48,6 +48,7 @@ const {
   projectTasks,
   quoteFiles,
   quoteChanges,
+  quoteOrders,
   quoteItems,
   quoteMessages,
   quotes,
@@ -119,6 +120,8 @@ const sourcesOf = (id: CustomerId): Readonly<Record<DataPart, Readonly<Record<st
       quotes: own(quotes, quotes.customerId),
       quoteItems: of(quoteItems, quoteItems.quoteId, quotesOf),
       quoteChanges: of(quoteChanges, quoteChanges.quoteId, quotesOf),
+      // The names that it registers. What else it orders is sealed, and stays out.
+      quoteOrders: of(quoteOrders, quoteOrders.quoteId, quotesOf),
       quoteMessages: of(quoteMessages, quoteMessages.quoteId, quotesOf),
       quoteFiles: of(
         quoteFiles,

@@ -646,6 +646,16 @@ export const mail: Messages["mail"] = {
         given("link", "您可以在此查看并接受报价单：\n{{link}}"),
       ),
     },
+    QuoteShared: {
+      subject: "{{customer}} 的报价单 {{quote}}：{{subject}}",
+      body: letter(
+        "{{customer}} 有一份订单等待决定：{{subject}}",
+        given("message", "{{message}}"),
+        "{{items}}",
+        "合计：{{total}}\n有效期至：{{validUntil}}",
+        given("link", "您可以在此查看并接受报价单：\n{{link}}"),
+      ),
+    },
     QuoteEnding: {
       subject: "报价单 {{quote}} 有效期至 {{validUntil}}：{{subject}}",
       body: letter(

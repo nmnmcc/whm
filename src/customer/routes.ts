@@ -145,7 +145,7 @@ export const CustomerRoute = Route.union({
   Checkout: Route.make("/checkout", {
     search: {
       /** What stands in front of the order. */
-      form: Schema.optionalKey(Schema.Literals(["signIn", "registrant", "payer"])),
+      form: Schema.optionalKey(Schema.Literals(["signIn", "registrant", "handOn"])),
       /** The domain of which there is more to choose, also in front of it. */
       domain: Schema.optionalKey(HostName),
       /** Whoever comes back from another service makes their account with it. */

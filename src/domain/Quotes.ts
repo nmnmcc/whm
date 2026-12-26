@@ -11,7 +11,7 @@ import { Party } from "./Party.ts";
 import * as Rate from "./Rate.ts";
 import { CustomerName, InvoiceName, ServiceName } from "./Reference.ts";
 import * as Tax from "./Tax.ts";
-import { Body, CurrencyCode, Email, Line, Notes, OptionalCode, OptionalLine } from "./Text.ts";
+import { Body, CurrencyCode, Email, HostName, Line, Notes, OptionalCode, OptionalLine } from "./Text.ts";
 import { ServiceChange } from "./Upgrades.ts";
 import { QuoteStage } from "./Vocabulary.ts";
 
@@ -205,7 +205,16 @@ export const QuoteView = Schema.Struct({
   introduction: Schema.String,
   notes: Schema.String,
   currency: Currency,
-  lines: Schema.Array(Schema.Struct({ ...QuoteLine.fields, amount: Amount.Amount })),
+  lines: Schema.Array(
+    Schema.Struct({
+      ...QuoteLine.fields,
+      description: Schema.String,
+      details: Schema.String,
+      /** Is negative where a promotion takes something off. */
+      unitPrice: Amount.Amount,
+      amount: Amount.Amount,
+    }),
+  ),
   /** Less the taxes, if the prices contain them. */
   subtotal: Amount.Amount,
   taxes: Schema.Array(Tax.Charged),
@@ -216,6 +225,13 @@ export const QuoteView = Schema.Struct({
   steps: Schema.Array(QuoteStep),
   /** What it has become, the one that is due first before the other. */
   invoices: Schema.Array(InvoiceName),
+  /** What is ordered once it is accepted, if the customer has made it of a cart. */
+  order: Schema.NullOr(
+    Schema.Struct({
+      /** The domains that it registers, as long as nobody else does. */
+      registers: Schema.Array(HostName),
+    }),
+  ),
   /** What both sides have written about it, the first one first. */
   messages: Schema.Array(QuoteMessageView),
 });

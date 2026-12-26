@@ -435,6 +435,10 @@ export const activity: Messages["activity"] = (format) => ({
   CommissionSettled: ({ amount, reference }) =>
     `Versement de ${format.money(amount)} de commission consigné (${reference})`,
   QuoteDelivered: ({ quote }) => `Envoi du devis ${quote}`,
+  QuoteMade: ({ quote, recipient, until }) =>
+    recipient === null
+      ? `Devis ${quote} établi pour le titulaire du compte, valable jusqu’au ${format.day(until)}`
+      : `Devis ${quote} envoyé à ${recipient}, valable jusqu’au ${format.day(until)}`,
   QuoteMessaged: ({ quote }) => `Message au sujet du devis ${quote}`,
   QuoteChangeRequested: ({ quote }) => `Demande de modification du devis ${quote}`,
   QuoteRenewalRequested: ({ quote }) => `Nouvelle demande du devis ${quote}`,

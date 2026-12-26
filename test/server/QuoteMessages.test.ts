@@ -117,7 +117,7 @@ layer(World.layer, { buildPerTest: true })("What is written about a quote", (tes
 
       assert.strictEqual(yield* Desk.answerOf(ask({ line: 2 })), "NotFound");
       assert.strictEqual(yield* Desk.answerOf(ask({ version: 2 })), "quote_changed");
-      yield* World.onAccount(customerId, Quotes.accept(id, { version: 1, purchaseOrder: "" }));
+      yield* World.onAccount(customerId, Quotes.accept(id, { version: 1, purchaseOrder: "" }, Effect.void));
       assert.strictEqual(yield* Desk.answerOf(ask({})), "quote_not_open");
     }),
   );
@@ -134,7 +134,7 @@ layer(World.layer, { buildPerTest: true })("What is written about a quote", (tes
       yield* operation(Quotes.edit(id, input(customerId, { validUntil: CalendarDate.make("2025-03-15") })));
       yield* operation(Quotes.send(id));
       World.isWith(yield* view(customerId, id), { isAsked: false, isExpired: false, sentOn: "2025-02-15" });
-      yield* World.onAccount(customerId, Quotes.accept(id, { version: 2, purchaseOrder: "" }));
+      yield* World.onAccount(customerId, Quotes.accept(id, { version: 2, purchaseOrder: "" }, Effect.void));
       assert.strictEqual(yield* Desk.answerOf(askAgain(customerId, id)), "quote_accepted");
     }),
   );
@@ -180,7 +180,7 @@ layer(World.layer, { buildPerTest: true })("The quotes of a customer", (test) =>
     Effect.gen(function* () {
       const { id: customerId } = yield* World.addCustomer();
       const id = yield* delivered(customerId, { deposit: { share: Rate.Rate.make(40_000), restAfter: 30 } });
-      yield* World.onAccount(customerId, Quotes.accept(id, { version: 1, purchaseOrder: "KA-31" }));
+      yield* World.onAccount(customerId, Quotes.accept(id, { version: 1, purchaseOrder: "KA-31" }, Effect.void));
       const { invoices } = yield* view(customerId, id);
       const orders = yield* Effect.forEach(invoices, ({ id: invoice }) => World.invoiceNow(invoice));
       assert.deepStrictEqual(Array.map(orders, Struct.get("purchaseOrder")), ["KA-31", "KA-31"]);

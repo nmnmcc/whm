@@ -133,6 +133,7 @@ export const hooks = {
     DraftEdited: "Draft of an invoice edited",
     DraftCancelled: "Draft of an invoice cancelled",
     QuoteDelivered: "Quote sent",
+    QuoteMade: "Quote made by a customer",
     QuoteMessaged: "Message about a quote",
     QuoteChangeRequested: "Change of a quote requested",
     QuoteRenewalRequested: "Quote requested again",

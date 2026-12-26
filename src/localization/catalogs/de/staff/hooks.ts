@@ -131,6 +131,7 @@ export const hooks: StaffTexts["hooks"] = {
     DraftEdited: "Rechnungsentwurf bearbeitet",
     DraftCancelled: "Rechnungsentwurf storniert",
     QuoteDelivered: "Angebot versandt",
+    QuoteMade: "Angebot von Kunden erstellt",
     QuoteMessaged: "Nachricht zu einem Angebot",
     QuoteChangeRequested: "Änderung eines Angebots gewünscht",
     QuoteRenewalRequested: "Angebot erneut angefragt",

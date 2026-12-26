@@ -382,6 +382,10 @@ export const activity: Messages["activity"] = (format) => ({
   CommissionReversed: ({ amount }) => `報酬 ${format.money(amount)} を取消`,
   CommissionSettled: ({ amount, reference }) => `報酬 ${format.money(amount)} の支払いを記録（${reference}）`,
   QuoteDelivered: ({ quote }) => `見積書 ${quote} を送付`,
+  QuoteMade: ({ quote, recipient, until }) =>
+    recipient === null
+      ? `アカウントの所有者宛ての見積書 ${quote} を作成（${format.day(until)}まで有効）`
+      : `見積書 ${quote} を ${recipient} に送信（${format.day(until)}まで有効）`,
   QuoteMessaged: ({ quote }) => `見積書 ${quote} についてメッセージを送信`,
   QuoteChangeRequested: ({ quote }) => `見積書 ${quote} の変更を依頼`,
   QuoteRenewalRequested: ({ quote }) => `見積書 ${quote} を再依頼`,

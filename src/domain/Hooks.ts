@@ -133,6 +133,7 @@ export const needsOfEvent = {
   DraftEdited: "billing",
   DraftCancelled: "billing",
   QuoteDelivered: "billing",
+  QuoteMade: "billing",
   QuoteMessaged: "billing",
   QuoteChangeRequested: "billing",
   QuoteRenewalRequested: "billing",

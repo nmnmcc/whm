@@ -37,7 +37,7 @@ import { sets } from "#domain/ContactRights";
 import { Forbidden } from "#domain/Errors";
 import type { AdminId, RoleId, UserId } from "#domain/Ids";
 import { consentPath } from "#domain/MailAccounts";
-import { Placement } from "#domain/Orders";
+import { OrderToQuote, Placement } from "#domain/Orders";
 import { grants, includes, Permission } from "#domain/Permission";
 import type { Person } from "#domain/Person";
 import { SessionView } from "#domain/Sessions";
@@ -573,6 +573,71 @@ layer(services, { buildPerTest: true })("The API", (test) => {
           }
         }),
       );
+    }),
+  );
+
+  test.effect("lets nobody without the right to order send a quote to others, or order with one", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const { userId } = yield* Desk.addMember(customerId, {
+        name: "Reader",
+        email: Email.make("reader@example.org"),
+        rights: World.rightsTo("quotes"),
+      });
+      const headers = yield* ofUser(userId);
+      const wanted: OrderToQuote = {
+        cart: { products: [World.cartProduct(plan)], domains: [], promotion: null },
+        registrant: null,
+        notes: "",
+        referrer: null,
+        note: "",
+        days: 14,
+        language: "en",
+        recipient: null,
+      };
+      const quote = (recipient: OrderToQuote["recipient"]) =>
+        Effect.flatMap(Schema.encodeEffect(Schema.toCodecJson(OrderToQuote))({ ...wanted, recipient }), (body) =>
+          send("/api/quotes", { method: "POST", headers, body }),
+        );
+      assert.strictEqual((yield* quote(Email.make("reader@example.org"))).status, 403);
+      const made = yield* quote(null);
+      assert.strictEqual(made.status, 200);
+      const id = yield* bodyOf(made, Schema.String);
+      const answer = yield* send(`/api/quotes/${id}/acceptance`, {
+        method: "POST",
+        headers,
+        body: { version: 1, purchaseOrder: "" },
+      });
+      assert.strictEqual(answer.status, 403);
+    }),
+  );
+
+  test.effect("asks the registries before a quote is made of a name, and again before it is accepted", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      const headers = yield* Effect.flatMap(World.ownerOf(customerId), ({ id }) => ofUser(id));
+      const quote = (name: string) =>
+        Effect.flatMap(
+          Schema.encodeEffect(Schema.toCodecJson(OrderToQuote))({
+            cart: { products: [], domains: [World.cartDomain(name)], promotion: null },
+            registrant: World.registrant,
+            notes: "",
+            referrer: null,
+            recipient: null,
+            note: "",
+            days: 14,
+            language: "en",
+          }),
+          (body) => send("/api/quotes", { method: "POST", headers, body }),
+        );
+      const id = yield* Effect.flatMap(quote("example.com"), (made) => bodyOf(made, Schema.String));
+      yield* World.holding({ name: "example.com" });
+      const rule = Schema.Struct({ rule: Schema.String });
+      const acceptance = { method: "POST", headers, body: { version: 1, purchaseOrder: "" } } as const;
+      const late = yield* send(`/api/quotes/${id}/acceptance`, acceptance);
+      assert.deepStrictEqual(yield* bodyOf(late, rule), { rule: "domain_not_available" });
+      assert.deepStrictEqual(yield* bodyOf(yield* quote("example.com"), rule), { rule: "domain_not_available" });
     }),
   );
 
