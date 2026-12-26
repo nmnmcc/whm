@@ -19,6 +19,7 @@ export const mail: Messages["mail"] = {
     confirm_address: "メールアドレスを確認",
     open: "開く",
     pay: "支払う",
+    add_pay_method: "お支払い方法を追加",
     rate: "対応を評価",
     see_account: "アカウントを開く",
     see_issue: "詳細を見る",

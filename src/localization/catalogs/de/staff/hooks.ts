@@ -306,6 +306,8 @@ export const hooks: StaffTexts["hooks"] = {
     InvoicesGathered: "Mehrere Rechnungen für eine Zahlung zusammengefasst",
     PaymentLinkMade: "Zahlungslink erstellt",
     PaymentLinkWithdrawn: "Zahlungslink zurückgezogen",
+    MethodLinkSent: "Link für ein Zahlungsmittel gesendet",
+    MethodLinkWithdrawn: "Link für ein Zahlungsmittel zurückgezogen",
     StatementSent: "Kontoauszug versandt",
     StatementSendingChosen: "Regelmäßige Kontoauszüge gewählt",
     DueDayMoved: "Fälligkeit eines Dienstes verschoben",

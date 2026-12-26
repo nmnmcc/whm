@@ -155,6 +155,8 @@ export const billing: CustomerTexts["billing"] = {
     empty: "Keine Änderungen",
   },
   payMethods: {
+    left: "Zahlungsmittel gespeichert",
+    chargedNow: "Sofort abgebucht",
     perInvoice: "Wahl bei jeder Rechnung",
     empty: "Keine Zahlungsmittel",
     settings: "Einstellungen",

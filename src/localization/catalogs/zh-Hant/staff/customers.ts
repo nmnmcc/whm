@@ -394,6 +394,17 @@ export const customers: StaffTexts["customers"] = {
   },
   payMethods: {
     empty: "沒有付款方式",
+    entry: "填寫方式",
+    byLink: "寄送連結",
+    here: (provider: string) => `在此開啟 ${provider} 表單`,
+    lasting: "有效期限",
+    charged: "立即扣款",
+    first: "設為預設",
+    automatic: "自動扣款",
+    sent: "連結已寄送",
+    open: (address: string, day: string) => `連結已寄送至 ${address}，有效期限至 ${day}`,
+    withdraw: "撤銷",
+    withdrawn: "連結已撤銷",
   },
   credit: {
     change: "調整餘額",

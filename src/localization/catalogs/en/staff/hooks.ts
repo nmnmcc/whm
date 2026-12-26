@@ -308,6 +308,8 @@ export const hooks = {
     InvoicesGathered: "Several invoices gathered for one payment",
     PaymentLinkMade: "Payment link created",
     PaymentLinkWithdrawn: "Payment link withdrawn",
+    MethodLinkSent: "Link for a payment method sent",
+    MethodLinkWithdrawn: "Link for a payment method withdrawn",
     StatementSent: "Statement of account sent",
     StatementSendingChosen: "Regular statements chosen",
     DueDayMoved: "Due date of a service moved",

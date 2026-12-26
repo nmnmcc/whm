@@ -101,6 +101,8 @@ import { Vault } from "./security/Vault.ts";
 import {
   forwardPage,
   keptPage,
+  methodLinkPage,
+  methodReturnPage,
   notificationsPage,
   payMethodsPage,
   orderReturnPage,
@@ -1491,6 +1493,20 @@ export const waysForOthers = remembering<ReadonlyArray<GatewayName>>()(
   ).pipe(Effect.withSpan("Payments.waysForOthers")),
 );
 
+/** The processors that keep a payment method for the account, whether its holder gives it or somebody for them. */
+const keepersOf = Effect.fnUntraced(function* (byHolder: boolean) {
+  const { customer } = yield* Account;
+  const taking = Array.map(Ways.taking(yield* Ways.inUse, customer, Amount.zero), Struct.get("gateway"));
+  const offered = Array.filter(
+    yield* keepingWays,
+    ({ fromHolder, name }) => Array.contains(taking, name) && (byHolder || !fromHolder),
+  );
+  return Array.map(offered, Struct.get("name"));
+});
+
+/** Those with which the holder has one kept, whoever asks. */
+export const keepersOfHolder = keepersOf(true).pipe(Effect.withSpan("Payments.keepersOfHolder"));
+
 /**
  * What someone on a side can do to the kept payment methods of the account.
  * Staff can remove them in any case, and add only those that the holder
@@ -1498,15 +1514,8 @@ export const waysForOthers = remembering<ReadonlyArray<GatewayName>>()(
  */
 export const keepersFor = Effect.fn("Payments.keepersFor")(function* (side: Side) {
   const { settings } = yield* Office;
-  const { customer } = yield* Account;
-  const byHolder = yield* isHolder;
-  const taking = Array.map(Ways.taking(yield* Ways.inUse, customer, Amount.zero), Struct.get("gateway"));
-  const offered = Array.filter(
-    yield* keepingWays,
-    ({ fromHolder, name }) => Array.contains(taking, name) && (byHolder || !fromHolder),
-  );
   return {
-    gateways: Array.map(offered, Struct.get("name")),
+    gateways: yield* keepersOf(yield* isHolder),
     canRemove: side === "staff" || settings.payMethodsRemovable,
   } satisfies Keepers;
 });
@@ -1540,8 +1549,17 @@ export const formHosts = remembering<ReadonlyArray<string>>()(
   ).pipe(Effect.map(Array.flatten), Effect.map(Array.dedupe), Effect.withSpan("Payments.formHosts")),
 );
 
-/** Who has a payment method kept, as a processor sees them, and where they come back to on which side. */
-const keepingOf = Effect.fnUntraced(function* (gateway: GatewayName, side: Side) {
+/** From where somebody has a payment method kept, and what they want of it. */
+interface Origin {
+  /** On whose pages they are, and come back to. */
+  readonly side: Side;
+  /** With which link, if they need not sign in. */
+  readonly link?: Redacted.Redacted;
+  readonly wishes?: KeepingWishes;
+}
+
+/** Who has a payment method kept, as a processor sees them, and where they come back to. */
+const keepingOf = Effect.fnUntraced(function* (gateway: GatewayName, { link, side }: Origin) {
   const { currency, customer } = yield* Account;
   const { settings } = yield* Office;
   const { messages } = yield* accountWording;
@@ -1550,8 +1568,8 @@ const keepingOf = Effect.fnUntraced(function* (gateway: GatewayName, side: Side)
     onPage: side === "customer",
     currency: currency.code,
     description: messages.invoice.keeping(settings.companyName),
-    returnUrl: yield* keptPage(side, customer.id, gateway),
-    cancelUrl: yield* payMethodsPage(side, customer.id),
+    returnUrl: yield* link === undefined ? keptPage(side, customer.id, gateway) : methodReturnPage(link, gateway),
+    cancelUrl: yield* link === undefined ? payMethodsPage(side, customer.id) : methodLinkPage(link),
     notifyUrl: yield* notificationsPage(gateway),
   } satisfies Keeping;
 });
@@ -1605,16 +1623,16 @@ const heldIn = Effect.fnUntraced(function* (note: string | null, gateway: Gatewa
 export const beginKeeping = Effect.fn("Payments.beginKeeping")(function* (
   customerId: CustomerId,
   gateway: GatewayName,
-  side: Side,
-  wishes: KeepingWishes | null = null,
+  origin: Origin,
 ) {
+  const { side, wishes = null } = origin;
   yield* allow(customerId);
   const { gateways } = yield* keepersFor(side).pipe(ofAccount(customerId), inquiry);
   const opened = yield* Modules.gateway(gateway);
   if (opened.keep === undefined || !Array.contains(gateways, gateway)) return yield* Ledger.refuse("gateway_disabled");
   // Nobody is sent to a processor with an address that would be refused afterwards.
   const wanted = wishes === null ? null : { ...wishes, address: yield* verifyArea(wishes.address) };
-  const keeping = yield* keepingOf(gateway, side).pipe(ofAccount(customerId), inquiry);
+  const keeping = yield* keepingOf(gateway, origin).pipe(ofAccount(customerId), inquiry);
   const { held = null, ...way } = yield* opened
     .keep(keeping)
     .pipe(Modules.logged(gateway, "keep", customerId, { customerId, matters: [] }));
@@ -1648,17 +1666,12 @@ const attribute = Effect.fnUntraced(function* (
   );
 });
 
-/** Gives a payment method that was just kept the name, the address and the place that somebody wanted for it. */
-const fulfil = Effect.fnUntraced(function* (
-  customerId: CustomerId,
-  gateway: GatewayName,
-  { token }: Kept,
-  { address, name, position }: KeepingWishes,
-) {
+/** A payment method that was just kept, as it is known here. */
+const keptAs = Effect.fnUntraced(function* (customerId: CustomerId, gateway: GatewayName, { token }: Kept) {
   const digest = yield* PaymentTokens.digestOf(token);
   const { read } = yield* Database;
   const { payMethods } = tables;
-  const { expires, id } = yield* inquiry(
+  return yield* inquiry(
     asked(
       first(
         read
@@ -1670,6 +1683,13 @@ const fulfil = Effect.fnUntraced(function* (
       ),
     ),
   );
+});
+
+/** Gives it the name, the address and the place that somebody wanted for it. */
+const fulfil = Effect.fnUntraced(function* (
+  { customerId, expires, id }: Method,
+  { address, name, position }: KeepingWishes,
+) {
   if (name !== "" || address !== null) yield* edit(customerId, id, { name, address, expires });
   const kept = Array.map(yield* inquiry(keptBy(customerId)), Struct.get("id"));
   const others = Array.filter(kept, (each) => each !== id);
@@ -1682,7 +1702,8 @@ const fulfil = Effect.fnUntraced(function* (
 /**
  * Finishes keeping a payment method when someone comes back from the
  * processor, whoever it is: it counts only what the processor says, about what
- * the note of the visit holds, if any.
+ * the note of the visit holds, if any. Answers also what was kept for whoever
+ * has begun it in this browser and wanted something of it.
  */
 export const finishKeeping = Effect.fn("Payments.finishKeeping")(function* (
   customerId: CustomerId,
@@ -1692,7 +1713,7 @@ export const finishKeeping = Effect.fn("Payments.finishKeeping")(function* (
 ) {
   yield* allow(customerId);
   const opened = yield* Modules.formerGateway(gateway);
-  if (opened.kept === undefined) return "pending" satisfies KeptOutcome;
+  if (opened.kept === undefined) return { outcome: "pending" as const, methods: [] };
   const customer = yield* holder.pipe(ofAccount(customerId), inquiry);
   const { by, held, wishes } = yield* heldIn(note, gateway, customerId);
   const events = yield* opened
@@ -1701,15 +1722,16 @@ export const finishKeeping = Effect.fn("Payments.finishKeeping")(function* (
   yield* book(gateway, events);
   const added = Array.flatMap(events, (event) => (event._tag === "Kept" ? [event.kept] : []));
   if (by._tag === "User") yield* Effect.forEach(added, (kept) => attribute(customerId, gateway, kept, by.id));
+  const wanted = wishes === null ? [] : yield* Effect.forEach(added, (kept) => keptAs(customerId, gateway, kept));
   if (wishes !== null) {
     // It is kept in any case. If the processor does not take the address, the page shows what is missing.
-    yield* Effect.forEach(added, (kept) => fulfil(customerId, gateway, kept, wishes), { discard: true }).pipe(
+    yield* Effect.forEach(wanted, (method) => fulfil(method, wishes), { discard: true }).pipe(
       Effect.catchTag("ModuleError", () => Effect.void),
       Effect.provideService(Actor, by),
     );
   }
   const outcome: KeptOutcome = Array.isReadonlyArrayEmpty(added) ? "pending" : "kept";
-  return outcome;
+  return { outcome, methods: Array.map(wanted, Struct.get("id")) };
 });
 
 const sameAddress = Schema.toEquivalence(Schema.NullOr(Address));

@@ -190,7 +190,7 @@ layer(World.layer, { buildPerTest: true })("A way that does not take the money o
       const refused = { _tag: "Refused", rule: "way_not_offered" };
       World.isWith(yield* Effect.flip(Payments.checkout(subject, "stripe", computer)), refused);
       World.isWith(yield* Effect.flip(Payments.pay(subject, kept)), refused);
-      const keep = Payments.beginKeeping(customerId, "stripe", "customer");
+      const keep = Payments.beginKeeping(customerId, "stripe", { side: "customer" });
       World.isWith(yield* Effect.flip(keep), { _tag: "Refused", rule: "gateway_disabled" });
 
       yield* operation(

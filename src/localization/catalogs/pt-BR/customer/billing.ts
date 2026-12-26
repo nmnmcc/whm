@@ -160,6 +160,8 @@ export const billing: CustomerTexts["billing"] = {
     empty: "Nenhuma alteração",
   },
   payMethods: {
+    left: "Forma de pagamento salva",
+    chargedNow: "Cobrança imediata",
     perInvoice: "Escolha em cada fatura",
     empty: "Nenhuma forma de pagamento",
     settings: "Configurações",

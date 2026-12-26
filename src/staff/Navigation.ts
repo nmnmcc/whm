@@ -139,8 +139,7 @@ const setup: ReadonlyArray<SetupGroup> = [
     group: "look",
     places: [
       rules("look", "image"),
-      rules("front", "board"),
-      rules("frame", "menu"),
+      withRules("pages", place("SitePages", StaffRoute.SitePages, "board")),
       place("OwnWords", StaffRoute.OwnWords, "book"),
       rules("documents", "file"),
       rules("web", "report"),

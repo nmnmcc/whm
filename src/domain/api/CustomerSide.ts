@@ -12,6 +12,7 @@ import { DomainsApi } from "./Domains.ts";
 import { EntranceApi } from "./Entrance.ts";
 import { ElsewhereApi, OwnIdentitiesApi } from "./Identities.ts";
 import { FollowingApi, NewsApi, OwnMailsApi } from "./Mails.ts";
+import { MethodLinksApi } from "./MethodLinks.ts";
 import { OrdersApi } from "./Orders.ts";
 import { PaymentLinksApi } from "./PaymentLinks.ts";
 import { PlacesApi } from "./Places.ts";
@@ -42,6 +43,7 @@ const customer = HttpApi.make("customer")
     ContentApi,
     BillingApi,
     PaymentLinksApi,
+    MethodLinksApi,
     AffiliateApi,
     AffiliateLinksApi,
   )

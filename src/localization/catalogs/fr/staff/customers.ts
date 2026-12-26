@@ -407,6 +407,17 @@ export const customers: StaffTexts["customers"] = {
   },
   payMethods: {
     empty: "Aucun moyen de paiement",
+    entry: "Saisie",
+    byLink: "Envoyer un lien",
+    here: (provider: string) => `Ouvrir ici le formulaire de ${provider}`,
+    lasting: "Validité",
+    charged: "Prélever immédiatement",
+    first: "Moyen de paiement par défaut",
+    automatic: "Prélèvement automatique",
+    sent: "Lien envoyé",
+    open: (address: string, day: string) => `Lien envoyé à ${address}, valable jusqu’au ${day}`,
+    withdraw: "Retirer",
+    withdrawn: "Lien retiré",
   },
   credit: {
     change: "Ajuster le crédit",

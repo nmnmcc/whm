@@ -5,6 +5,7 @@
 import { Array, Effect, Predicate, Record, Schema, Struct } from "effect";
 
 import { Address } from "./Address.ts";
+import { CalendarDate } from "./CalendarDate.ts";
 import { Nameservers } from "./Cart.ts";
 import { Charge } from "./Charge.ts";
 import { completed } from "./Completed.ts";
@@ -13,7 +14,7 @@ import { monthsOf, type Recurring } from "./Cycle.ts";
 import { LimitedTask } from "./DailyWork.ts";
 import { FileNamePattern, PaperChoice } from "./Documents.ts";
 import { BankAccount, Bic, Format, Untaxed } from "./Electronic.ts";
-import { Menu, OwnLink, SocialAccount, StartPanel, StartPart } from "./Front.ts";
+import { FrameParts, Menu, OwnLink, SocialAccount, StartPanel, StartParts } from "./Front.ts";
 import { DepartmentId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { Color, Corners, LookFile, Palette, usualColor } from "./Look.ts";
@@ -302,13 +303,23 @@ const usual = {
   maintenanceText: setting(TranslatedNotes, {}),
   maintenanceUrl: setting(Schema.NullOr(WebAddress), null),
 
-  /** What visitors read first. Without a text of the operator, there is one of wsctl. */
+  /** What visitors read on the first page, where its part `headline` is. */
   startHeadline: setting(MaybeLine, {}),
   startText: setting(TranslatedNotes, {}),
-  /** What is on the first page, from top to bottom. */
-  startParts: setting(Schema.UniqueArray(StartPart), ["panels", "domains", "products", "status", "news"]),
+  /** What is on the first page, from top to bottom, and what of it is shown. */
+  startParts: setting(StartParts, [
+    { part: "headline", isShown: true },
+    { part: "panels", isShown: true },
+    { part: "domains", isShown: true },
+    { part: "products", isShown: true },
+    { part: "status", isShown: true },
+    { part: "news", isShown: true },
+    { part: "help", isShown: false },
+  ]),
   startPanels: setting(Schema.Array(StartPanel).check(Schema.isMaxLength(24)), []),
 
+  /** What stands around every page: the texts above and below it, the menu, the links and the accounts. */
+  frameParts: setting(FrameParts, { header: true, menu: true, links: true, accounts: true, footer: true }),
   menu: setting(Menu, [
     { _tag: "Page", page: "Store" },
     { _tag: "Page", page: "DomainSearch" },
@@ -319,8 +330,10 @@ const usual = {
   /** Links at the foot of each page, such as a legal notice where the law demands one. */
   footerLinks: setting(Schema.Array(OwnLink).check(Schema.isMaxLength(20)), []),
   socialAccounts: setting(Schema.Array(SocialAccount).check(Schema.isMaxLength(24)), []),
-  /** Texts above and below every page for customers. */
+  /** An announcement above every page for customers, and the last day on which it is there. */
   pageHeader: setting(TranslatedNotes, {}),
+  pageHeaderUntil: setting(Schema.NullOr(CalendarDate), null),
+  /** A text below every page for customers. */
   pageFooter: setting(TranslatedNotes, {}),
 
   documentPaper: setting(PaperChoice, "reader"),
@@ -624,8 +637,7 @@ export type SafeguardsChange = typeof SafeguardsChange.Type;
 export const Section = Schema.Literals([
   "company",
   "look",
-  "front",
-  "frame",
+  "pages",
   "web",
   "documents",
   "maintenance",
@@ -650,8 +662,8 @@ export const Section = Schema.Literals([
 ]);
 export type Section = typeof Section.Type;
 
-/** Sections whose rules stand on the page of the records that they are about. */
-const Embedded = Section.pick(["numbers", "currencies", "taxes"]);
+/** Sections whose rules stand on a page of another kind, such as that of the records that they are about. */
+const Embedded = Section.pick(["pages", "numbers", "currencies", "taxes"]);
 /** Sections with a page of rules and nothing else. */
 export const RulesPage = Schema.Literals(
   Array.filter(
@@ -676,8 +688,8 @@ export const sectionOf: Readonly<
   companyTaxId: "company",
   language: "company",
   timeZone: "company",
-  termsUrl: "company",
-  privacyUrl: "company",
+  termsUrl: "pages",
+  privacyUrl: "pages",
   brandColor: "look",
   brandPalette: "look",
   brandCorners: "look",
@@ -690,15 +702,17 @@ export const sectionOf: Readonly<
   maintenance: "maintenance",
   maintenanceText: "maintenance",
   maintenanceUrl: "maintenance",
-  startHeadline: "front",
-  startText: "front",
-  startParts: "front",
-  startPanels: "front",
-  menu: "frame",
-  footerLinks: "frame",
-  socialAccounts: "frame",
-  pageHeader: "frame",
-  pageFooter: "frame",
+  startHeadline: "pages",
+  startText: "pages",
+  startParts: "pages",
+  startPanels: "pages",
+  frameParts: "pages",
+  menu: "pages",
+  footerLinks: "pages",
+  socialAccounts: "pages",
+  pageHeader: "pages",
+  pageHeaderUntil: "pages",
+  pageFooter: "pages",
   indexed: "web",
   statistics: "web",
   statisticsAsks: "web",

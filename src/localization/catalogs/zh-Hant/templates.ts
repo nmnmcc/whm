@@ -49,6 +49,7 @@ export const templates: Pick<Messages["mail"], "title"> = {
     PaymentRequested: "多張帳單合併付款",
     PaymentShared: "透過連結代客戶付款",
     SharedPaid: "給透過連結付款者的收據",
+    MethodRequested: "請求新增付款方式",
     PaymentRefunded: "付款已退還",
     PaymentCredited: "付款已轉為餘額",
     PaymentRecorded: "已登記付款",

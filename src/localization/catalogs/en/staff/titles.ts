@@ -179,6 +179,7 @@ export const titles = {
   Admin: "Administrator",
   LettingIn: "Let in",
   FlowSimulation: "Simulation",
+  SitePages: "Pages and menus",
   SettingsDraft: "Draft",
   SettingsVersions: "Versions",
   Roles: "Roles",

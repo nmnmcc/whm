@@ -49,6 +49,7 @@ export const templates: Pick<Messages["mail"], "title"> = {
     PaymentRequested: "Várias faturas para pagar juntas",
     PaymentShared: "Pagar por um cliente com um link",
     SharedPaid: "Recibo para quem pagou com um link",
+    MethodRequested: "Pedido de forma de pagamento",
     PaymentRefunded: "Pagamento reembolsado",
     PaymentCredited: "Pagamento convertido em crédito",
     PaymentRecorded: "Pagamento registrado",

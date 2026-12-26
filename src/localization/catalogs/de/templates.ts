@@ -49,6 +49,7 @@ export const templates: Pick<Messages["mail"], "title"> = {
     PaymentRequested: "Mehrere Rechnungen gemeinsam bezahlen",
     PaymentShared: "Mit einem Link für andere bezahlen",
     SharedPaid: "Zahlungsbestätigung an zahlende Dritte",
+    MethodRequested: "Bitte um ein Zahlungsmittel",
     PaymentRefunded: "Zahlung erstattet",
     PaymentCredited: "Zahlung in Guthaben umgewandelt",
     PaymentRecorded: "Zahlung eingetragen",

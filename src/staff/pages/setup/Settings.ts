@@ -38,7 +38,6 @@ import { ListDepartments } from "../support/Desk.ts";
 import { ChargeFields } from "./ChargeFields.ts";
 import { Letterhead } from "./Consequences.ts";
 import { documentFields, SampleDocument } from "./DocumentFields.ts";
-import { frameFields, frontFields } from "./FrontFields.ts";
 import { chosenIn, lookFields } from "./LookFields.ts";
 import { LookFiles } from "./LookFiles.ts";
 import { MailSending } from "./MailSending.ts";
@@ -99,8 +98,7 @@ const Listed = Schema.Literals(Array.filter(RulesPage.literals, (section) => sec
 const written: ReadonlyArray<RulesPage> = [
   "company",
   "look",
-  "front",
-  "frame",
+
   "web",
   "documents",
   "maintenance",
@@ -112,8 +110,7 @@ const written: ReadonlyArray<RulesPage> = [
 /** What is shown of the pages for customers beside the rules about them. */
 const shownBeside: { readonly [Page in RulesPage]?: Array.NonEmptyReadonlyArray<PreviewPage> } = {
   look: ["home", "store", "signIn", "mail"],
-  front: ["home"],
-  frame: ["home", "store"],
+
   maintenance: ["closed"],
 };
 
@@ -218,15 +215,9 @@ export const Settings = Html.component({
               OwnZoneField(h, words, fields, cell("timeZone"), said("timeZone")),
               fields.select(cell("language"), { ...said("language"), options: languages }),
             ),
-            group(
-              "pages",
-              fields.optionalText(cell("termsUrl"), { ...said("termsUrl"), type: "url" }),
-              fields.optionalText(cell("privacyUrl"), { ...said("privacyUrl"), type: "url" }),
-            ),
           ],
           look: () => lookFields(h, words, texts, fields, form, said, published.brandColor),
-          front: () => frontFields(h, texts, fields, said),
-          frame: () => frameFields(h, texts, fields, said),
+
           maintenance: () => [
             fields.checkbox(cell("maintenance"), said("maintenance")),
             group(

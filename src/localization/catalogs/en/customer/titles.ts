@@ -55,6 +55,7 @@ export const titles = {
   BankTransfer: "Bank transfer",
   SharedPayment: "Payment",
   SharedTransfer: "Bank transfer",
+  MethodLink: "Add payment method",
   PayMethods: "Payment methods",
   Quotes: "Quotes",
   Quote: "Quote",

@@ -52,6 +52,7 @@ export const letters: LetterWords = {
     PaymentRequested: "{{invoice}}, {{balance}}, in one payment",
     PaymentShared: "{{invoice}} of {{customer}}, {{balance}}",
     SharedPaid: "{{invoice}} of {{customer}}, {{total}}, paid",
+    MethodRequested: "Payment method for {{customer}}{{#invoice}}, {{invoice}}{{/invoice}}",
     PaymentRefunded: "Refund for invoice {{invoice}}, {{amount}}",
     PaymentCredited: "Credit from invoice {{invoice}}, {{amount}}",
     PaymentRecorded: "{{amount}} received{{#invoice}}, {{invoice}}{{/invoice}}",
@@ -180,6 +181,7 @@ export const letters: LetterWords = {
     changedBy: "Change",
     chargeOn: "Charged automatically on",
     chargedOn: "Charged automatically on",
+    chargedNow: "Charged right away",
     closing: "Balance at the end",
     credit: "Credit now",
     customer: "Customer",
@@ -323,6 +325,7 @@ export const letters: LetterWords = {
     reopen: "An answer to this mail opens the ticket again.",
     returned: "Others that come back from this address within a month are not reported.",
     shared: "{{customer}} asks you for this payment. No account is needed for it.",
+    unseen: "You do not have to sign in. Only the payment provider sees what you enter there.",
     sign_out: "If that was not you, choose a new password at once and sign out everywhere else.",
     split: "Services, domains, invoices, tickets and access of the two accounts are separate again.",
     step_ending:

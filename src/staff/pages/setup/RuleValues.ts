@@ -6,6 +6,7 @@ import type { Wording } from "#components/Words";
 import { Charge } from "#domain/Charge";
 import { Recurring } from "#domain/Cycle";
 import { LimitedTask } from "#domain/DailyWork";
+import { FramePart } from "#domain/Front";
 import type { DepartmentId } from "#domain/Ids";
 import { endonyms } from "#domain/Language";
 import type { LookFile } from "#domain/Look";
@@ -98,12 +99,15 @@ const tellingIn = (words: Wording, texts: StaffTexts, { currencies, departments 
 
     startHeadline: translated,
     startText: translated,
-    startParts: allNamed(setup.front.parts),
+    startParts: Array.flatMap(({ isShown, part }) => (isShown ? [{ text: setup.front.parts[part] }] : [])),
+    frameParts: (shown) =>
+      Array.flatMap(FramePart.literals, (part) => (shown[part] ? [{ text: setup.front.parts[part] }] : [])),
     startPanels: each(({ title }) => translate(title)),
     menu: Array.map((entry) => (entry._tag === "Page" ? { text: setup.pages[entry.page] } : link(entry))),
     footerLinks: Array.map(link),
     socialAccounts: Array.map(({ network, url }) => ({ about: nameOfNetwork(network), text: url.href })),
     pageHeader: translated,
+    pageHeaderUntil: perhaps(format.day),
     pageFooter: translated,
 
     documentPaper: named(setup.documents.paper),

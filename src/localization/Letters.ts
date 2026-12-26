@@ -21,6 +21,7 @@ const others = {
   answer: "event",
   atMost: "total",
   begin: "at",
+  chargedNow: "invoice",
   changedBy: "amount",
   chargedOn: "day",
   closesOn: "day",
@@ -185,6 +186,7 @@ export type Said =
   | "transfer_consent"
   | "unknown"
   | "unread"
+  | "unseen"
   | "waiting";
 
 /** The mails that stand in a conversation, which mail programs know by its subject. They have a title besides. */
@@ -327,6 +329,7 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
   PaymentRequested: [rows("invoice", "balance", "firstDue"), link],
   PaymentShared: [say("shared"), message, rows("invoice", "balance", "dueOn", "linkUntil"), link],
   SharedPaid: [rows("customer", "invoice", "total")],
+  MethodRequested: [rows("account", maybe("chargedNow"), maybe("balance"), "linkUntil"), say("unseen"), link],
   PaymentRefunded: [rows("amount", "invoice"), link],
   PaymentCredited: [rows("amount", "invoice"), link],
   PaymentRecorded: [rows("amount", "dated", maybe("transaction"), maybe("invoice"), maybe("credit")), link],

@@ -395,6 +395,17 @@ export const customers: StaffTexts["customers"] = {
   },
   payMethods: {
     empty: "Keine Zahlungsmittel",
+    entry: "Eingabe",
+    byLink: "Link senden",
+    here: (provider: string) => `Formular von ${provider} hier öffnen`,
+    lasting: "Gültigkeit",
+    charged: "Sofort abbuchen",
+    first: "Standardzahlungsmittel",
+    automatic: "Automatische Abbuchung",
+    sent: "Link gesendet",
+    open: (address: string, day: string) => `Link an ${address} gesendet, gültig bis ${day}`,
+    withdraw: "Zurückziehen",
+    withdrawn: "Link zurückgezogen",
   },
   credit: {
     change: "Guthaben anpassen",

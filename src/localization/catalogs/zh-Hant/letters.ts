@@ -52,6 +52,7 @@ export const letters: LetterWords = {
     PaymentRequested: "{{invoice}}，{{balance}}，合併付款",
     PaymentShared: "{{customer}} 的 {{invoice}}，{{balance}}",
     SharedPaid: "{{customer}} 的 {{invoice}}，{{total}}，已付款",
+    MethodRequested: "{{customer}} 的付款方式{{#invoice}}，{{invoice}}{{/invoice}}",
     PaymentRefunded: "帳單 {{invoice}} 的退款，{{amount}}",
     PaymentCredited: "帳單 {{invoice}} 轉為餘額，{{amount}}",
     PaymentRecorded: "已收到 {{amount}}{{#invoice}}，{{invoice}}{{/invoice}}",
@@ -180,6 +181,7 @@ export const letters: LetterWords = {
     changedBy: "變動",
     chargeOn: "自動扣款日期",
     chargedOn: "自動扣款日期",
+    chargedNow: "立即扣款的帳單",
     closing: "期末應付",
     credit: "目前餘額",
     customer: "客戶",
@@ -312,6 +314,7 @@ export const letters: LetterWords = {
     reopen: "回覆此郵件會重新開啟工單。",
     returned: "一個月內來自該地址的其他退信不再通知。",
     shared: "{{customer}} 請您支付此筆款項。無需帳戶。",
+    unseen: "無需登入。您填寫的內容只有付款平台能看到。",
     sign_out: "如果不是您本人操作，請立即設定新密碼，並登出所有其他裝置。",
     split: "兩個帳戶的服務、網域、帳單、工單和存取權限已重新分開。",
     step_ending:

@@ -329,6 +329,10 @@ export const relations = defineRelations(schema, (r) => ({
     }),
     sender: r.one.users({ from: r.paymentLinks.senderId, to: r.users.id }),
   },
+  methodLinks: {
+    customer: r.one.customers({ from: r.methodLinks.customerId, to: r.customers.id, optional: false }),
+    jointPayment: r.one.jointPayments({ from: r.methodLinks.jointPaymentId, to: r.jointPayments.id }),
+  },
   corrections: {
     invoice: r.one.invoices({ from: r.corrections.invoiceId, to: r.invoices.id, optional: false }),
     admin: r.one.admins({ from: r.corrections.adminId, to: r.admins.id }),

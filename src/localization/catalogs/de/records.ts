@@ -265,6 +265,9 @@ export const activity: Messages["activity"] = (format) => ({
     recipient === null
       ? `Zahlungslink für ${invoices} zurückgezogen`
       : `Zahlungslink für ${invoices} an ${recipient} zurückgezogen`,
+  MethodLinkSent: ({ recipient, until }) =>
+    `Link für ein Zahlungsmittel an ${recipient} gesendet, gültig bis ${format.day(until)}`,
+  MethodLinkWithdrawn: ({ recipient }) => `Link für ein Zahlungsmittel an ${recipient} zurückgezogen`,
   PaymentReminded: ({ amount, invoices }) => `An ${invoices} erinnert: ${format.money(amount)} offen`,
   PaymentMissing: ({ invoice: number }) => `Erwartete Zahlung für Rechnung ${number} nicht eingetroffen`,
   CreditAdjusted: ({ amount, note }) => `Guthaben um ${format.money(amount)} geändert: ${note}`,

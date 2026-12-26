@@ -135,6 +135,7 @@ const home: Readonly<Record<Tag, { readonly area: Area; readonly of: Tag } | nul
   Referral: null,
   SharedPayment: null,
   SharedTransfer: null,
+  MethodLink: null,
   SignIn: null,
   SignInWith: null,
   Enter: null,
