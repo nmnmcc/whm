@@ -22,6 +22,7 @@ import { Activity } from "#domain/Activity";
 import { Address, Whereabouts } from "#domain/Address";
 import * as Amount from "#domain/Amount";
 import { Scope } from "#domain/Applications";
+import { Closure } from "#domain/Closing";
 import { KeptRequest, PermissionGrant, Rights } from "#domain/ContactRights";
 import { Receiving, receivesAsUsual } from "#domain/Electronic";
 import { NetworkNews, usualNews } from "#domain/Following";
@@ -163,6 +164,8 @@ export const customers = snakeCase.table(
       .notNull()
       .references(() => currencies.code),
     status: customerStatus().notNull().default("active"),
+    /** When it closes or has closed. Until that day somebody can still think better of it. */
+    closing: json(Closure),
     /** Where everything about the account is sent. Its owner may sign in with another address. */
     email: text().$type<Email>(),
     /** The whole name, written as its bearer writes it. */
@@ -243,12 +246,13 @@ export const customers = snakeCase.table(
     check("customers_charge_limit", sql`${t.chargeLimit} > 0`),
     check("customers_charge_notice", sql`${t.chargeNoticeDays} > 0`),
     check("customers_statement", sql`(${t.statementEvery} is null) = (${t.statementUntil} is null)`),
+    check("customers_closed", sql`${t.status} <> 'closed' or ${t.closing} is not null`),
     // What the books refer to stays, and nothing that tells who the customer was.
     check(
       "customers_erased",
       sql`(${t.status} = 'erased') = (${t.ownerId} is null) and (${t.status} = 'erased') = (${t.email} is null)
         and (${t.status} = 'erased') = (${t.name} = '')
-        and (${t.status} <> 'erased' or ${t.company} = '' and ${t.address} is null
+        and (${t.status} <> 'erased' or ${t.company} = '' and ${t.address} is null and ${t.closing} is null
           and ${t.phone} is null and ${t.taxId} = '' and ${t.confirmedTaxId} is null and ${t.timeZone} is null
           and ${t.payerId} is null and ${t.gateway} is null and ${t.marketing} = 'none' and ${t.newsOn} is null and ${t.lastLoginAt} is null
           and ${t.receiving} ->> 'leitwegId' is null and ${t.receiving} ->> 'reference' = ''

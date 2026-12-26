@@ -1,6 +1,6 @@
 /**
- * How owners close their account themselves: once nothing runs in it and nobody owes anybody anything. Staff close one at
- * any time.
+ * How owners close their account themselves: once nothing runs in it and nobody owes anybody anything. How staff close
+ * one is in `Closure.ts`.
  */
 import { Array, Effect, Predicate, Struct } from "effect";
 
@@ -10,7 +10,6 @@ import { OpenDomainStatus, OpenServiceStatus } from "#domain/Vocabulary";
 import * as Accounts from "./Accounts.ts";
 import { Database } from "./database/Database.ts";
 import * as Erasure from "./Erasure.ts";
-import { mailCustomer } from "./Jobs.ts";
 import { balanceOf, refuse } from "./Ledger.ts";
 import { requireProvenActor } from "./Logins.ts";
 import { Account, accountMoney } from "./Operation.ts";
@@ -76,9 +75,7 @@ export const view = Effect.gen(function* () {
 /** Closes the account, and tells whoever owns it. */
 export const close = Effect.gen(function* () {
   yield* requireProvenActor;
-  const { customer } = yield* Account;
   const obstacle = obstacleOf(yield* view);
   if (Predicate.isNotNull(obstacle)) return yield* refuse(obstacle);
-  yield* mailCustomer(customer.id, { _tag: "AccountClosed", customerId: customer.id });
-  return yield* Erasure.close();
+  return yield* Erasure.close(Erasure.wished);
 }).pipe(Effect.withSpan("Closing.close"));

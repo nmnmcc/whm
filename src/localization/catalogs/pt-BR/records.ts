@@ -525,6 +525,13 @@ export const activity: Messages["activity"] = (format) => ({
   TicketReopened: ({ ticket }) => `Chamado ${ticket} reaberto`,
   AccountCreated: () => "Conta criada",
   AccountClosed: () => "Conta encerrada",
+  ClosurePlanned: ({ closesOn, erasesOn }) =>
+    erasesOn === null
+      ? `Encerramento da conta marcado para ${format.day(closesOn)}`
+      : `Encerramento da conta marcado para ${format.day(closesOn)}; dados eliminados em ${format.day(erasesOn)}`,
+  ClosureWithdrawn: () => "Encerramento da conta desmarcado",
+  ErasurePlanned: ({ day }) =>
+    day === null ? "Data de eliminação do cliente retirada" : `Eliminação do cliente marcada para ${format.day(day)}`,
   CustomerErased: () => "Dados do cliente excluídos; registros contábeis mantidos",
   CustomersMerged: ({ from }) => `Conta ${from} unida a esta`,
   CustomersSplit: ({ from }) => `Conta separada novamente de ${from}`,

@@ -1,0 +1,207 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "aa570bd3-28e1-402d-b228-f16178b5f863",
+  "prevIds": [
+    "2b034288-0e65-4e94-8fc9-ad3261e6d3f3",
+    "d77a37ad-a28e-49a9-866f-382a321402c7",
+    "9742fa68-0406-44e4-b9b6-d920b78a2b17"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "daily_task"
+      ],
+      "writes": [
+        "s|enum|public.daily_task"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "customers",
+        "closing"
+      ],
+      "writes": [
+        "s|col|public.customers.closing",
+        "n|col|public.customers.closing",
+        "e|col|public.customers.closing"
+      ],
+      "reads": [
+        "n|tbl|public.customers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "customers"
+      ],
+      "writes": [
+        "s|ck|public.customers.customers_closed",
+        "n|ck|public.customers.customers_closed",
+        "e|ck|public.customers.customers_closed",
+        "n|con|public.customers.customers_closed"
+      ],
+      "reads": [
+        "n|tbl|public.customers",
+        "n|sch|public",
+        "n|col|public.customers.status",
+        "n|col|public.customers.closing"
+      ]
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "customers"
+      ],
+      "writes": [
+        "s|ck|public.customers.customers_erased"
+      ],
+      "reads": [
+        "n|tbl|public.customers",
+        "n|sch|public",
+        "n|col|public.customers.status",
+        "n|col|public.customers.owner_id",
+        "n|col|public.customers.email",
+        "n|col|public.customers.name",
+        "n|col|public.customers.company",
+        "n|col|public.customers.address",
+        "n|col|public.customers.closing",
+        "n|col|public.customers.phone",
+        "n|col|public.customers.tax_id",
+        "n|col|public.customers.confirmed_tax_id",
+        "n|col|public.customers.time_zone",
+        "n|col|public.customers.payer_id",
+        "n|col|public.customers.gateway",
+        "n|col|public.customers.marketing",
+        "n|col|public.customers.news_on",
+        "n|col|public.customers.last_login_at",
+        "n|col|public.customers.receiving",
+        "e|col|public.customers.status",
+        "e|col|public.customers.owner_id",
+        "e|col|public.customers.email",
+        "e|col|public.customers.name",
+        "e|col|public.customers.company",
+        "e|col|public.customers.address",
+        "e|col|public.customers.phone",
+        "e|col|public.customers.tax_id",
+        "e|col|public.customers.confirmed_tax_id",
+        "e|col|public.customers.time_zone",
+        "e|col|public.customers.payer_id",
+        "e|col|public.customers.gateway",
+        "e|col|public.customers.marketing",
+        "e|col|public.customers.news_on",
+        "e|col|public.customers.last_login_at",
+        "e|col|public.customers.receiving"
+      ],
+      "sqlHash": "bb43c40691b6354e"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customers",
+        "name": "closing",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customers",
+        "name": "customers_closed",
+        "value": "\"status\" <> 'closed' or \"closing\" is not null",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"daily_task\"]",
+      "set": {
+        "values": [
+          "tax_rates",
+          "exchange_rates",
+          "costs",
+          "settlements",
+          "reprice",
+          "price_change",
+          "change_plan",
+          "merge",
+          "meter",
+          "invoice",
+          "lapse",
+          "charge",
+          "tell_charge",
+          "warn_card",
+          "forget_card",
+          "remind",
+          "remind_quote",
+          "late_fee",
+          "give_up",
+          "remind_last_day",
+          "end",
+          "last_day",
+          "resume",
+          "suspend",
+          "terminate",
+          "withdraw",
+          "expire",
+          "extra_end",
+          "notice",
+          "renew",
+          "findings",
+          "look",
+          "free_names",
+          "rest",
+          "tax_ids",
+          "usage",
+          "compare",
+          "test",
+          "check_files",
+          "announce_work",
+          "follow_up",
+          "affiliate_month",
+          "statement",
+          "figures",
+          "delete",
+          "close",
+          "erase",
+          "sweep",
+          "move",
+          "backup"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"customers\",\"customers_erased\"]",
+      "set": {
+        "value": "(\"status\" = 'erased') = (\"owner_id\" is null) and (\"status\" = 'erased') = (\"email\" is null)\n        and (\"status\" = 'erased') = (\"name\" = '')\n        and (\"status\" <> 'erased' or \"company\" = '' and \"address\" is null and \"closing\" is null\n          and \"phone\" is null and \"tax_id\" = '' and \"confirmed_tax_id\" is null and \"time_zone\" is null\n          and \"payer_id\" is null and \"gateway\" is null and \"marketing\" = 'none' and \"news_on\" is null and \"last_login_at\" is null\n          and \"receiving\" ->> 'leitwegId' is null and \"receiving\" ->> 'reference' = ''\n          and \"receiving\" ->> 'peppolId' is null)"
+      }
+    }
+  ]
+}

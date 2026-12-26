@@ -446,6 +446,13 @@ export const activity: Messages["activity"] = (format) => ({
   TicketReopened: ({ ticket }) => `Reopened ticket ${ticket}`,
   AccountCreated: () => "Created the account",
   AccountClosed: () => "Closed the account",
+  ClosurePlanned: ({ closesOn, erasesOn }) =>
+    erasesOn === null
+      ? `Set the account to close on ${format.day(closesOn)}`
+      : `Set the account to close on ${format.day(closesOn)}; data erased on ${format.day(erasesOn)}`,
+  ClosureWithdrawn: () => "Kept the account open that was to close",
+  ErasurePlanned: ({ day }) =>
+    day === null ? "Left it open when the customer is erased" : `Set the customer to be erased on ${format.day(day)}`,
   CustomerErased: () => "Erased the customer; accounting records kept",
   CustomersMerged: ({ from }) => `Merged account ${from} into this one`,
   CustomersSplit: ({ from }) => `Split from account ${from} again`,

@@ -14,6 +14,7 @@ const shape: Readonly<Record<Shape, string>> = {
   whole_account: "アカウント全体に関わる権限があるため、すべてのみ選択可",
   whole_member_state: "税率の公表は欧州連合の加盟国単位のみ",
   cart_filled: "注文するものがありません",
+  erased_after: "アカウントの閉鎖より前の日付です",
   cart_small: "1 回の注文の上限を超えています",
   clock_time: "形式：14:30",
   confirmed: "確認が必要です",

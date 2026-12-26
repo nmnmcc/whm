@@ -258,6 +258,9 @@ export const needsOfEvent = {
 
   AccountCreated: "customers",
   AccountClosed: "customers",
+  ClosurePlanned: "customers",
+  ClosureWithdrawn: "customers",
+  ErasurePlanned: "customers",
   CustomerErased: "customers",
   CustomersMerged: "customers",
   CustomersSplit: "customers",

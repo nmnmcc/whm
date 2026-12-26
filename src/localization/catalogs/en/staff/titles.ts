@@ -23,6 +23,7 @@ export const titles = {
   CustomerStatement: "Statement",
   CustomerData: "Data",
   MergeCustomers: "Merge customers",
+  EndCustomer: "Close account",
   CustomerTaxId: "VAT number",
   CustomerMails: "Mails",
   CustomerNotes: "Notes",

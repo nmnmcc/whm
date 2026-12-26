@@ -7,6 +7,7 @@ import { mostWatched } from "#domain/Whois";
 import { Actor } from "#server/Actor";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
+import * as Erasure from "#server/Erasure";
 import { inquiry, ofAccount, operation } from "#server/Operation";
 import * as WatchedNames from "#server/WatchedNames";
 
@@ -119,7 +120,7 @@ layer(World.layer, { buildPerTest: true })("A name that somebody else has", (tes
         discard: true,
       });
       assert.strictEqual(yield* answerOf(watch(id, wanted)), "watched_too_many");
-      yield* operation(Writer.use((writer) => writer.update(tables.customers).set({ status: "closed" })));
+      yield* World.onAccount(id, Erasure.close({ ...Erasure.wished, isMailed: false }));
       yield* aDay;
       assert.deepStrictEqual(yield* told, []);
       const { read } = yield* Database;

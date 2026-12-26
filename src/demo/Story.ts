@@ -450,7 +450,16 @@ const tidyUp = Effect.fnUntraced(function* ({ staff: { customers } }: Browser) {
     params: { id: first.id },
     payload: { otherId: again.id, remains: "this", facts: {}, answers: {} },
   });
-  yield* customers.erase({ params: { id: left.id }, payload: { withUsers: true } });
+  yield* customers.close({
+    params: { id: left.id },
+    payload: {
+      closesOn: yield* DateTime.withCurrentZoneOffset(CalendarDate.today, 0),
+      erasesOn: null,
+      cause: "wish",
+      isMailed: false,
+    },
+  });
+  yield* customers.erase({ params: { id: left.id }, payload: { name: left.name, withUsers: true } });
   yield* settled;
 });
 

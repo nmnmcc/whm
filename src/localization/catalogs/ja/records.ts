@@ -472,6 +472,13 @@ export const activity: Messages["activity"] = (format) => ({
   TicketReopened: ({ ticket }) => `お問い合わせ ${ticket} を再開`,
   AccountCreated: () => "アカウントを作成",
   AccountClosed: () => "アカウントを閉鎖",
+  ClosurePlanned: ({ closesOn, erasesOn }) =>
+    erasesOn === null
+      ? `アカウントの閉鎖日を ${format.day(closesOn)} に設定`
+      : `アカウントの閉鎖日を ${format.day(closesOn)}、データの消去日を ${format.day(erasesOn)} に設定`,
+  ClosureWithdrawn: () => "アカウントの閉鎖予定を取消し",
+  ErasurePlanned: ({ day }) =>
+    day === null ? "顧客情報の消去日を解除" : `顧客情報の消去日を ${format.day(day)} に設定`,
   CustomerErased: () => "顧客情報を消去（会計記録は保持）",
   CustomersMerged: ({ from }) => `アカウント ${from} をこのアカウントに統合`,
   CustomersSplit: ({ from }) => `アカウント ${from} との統合を解除`,

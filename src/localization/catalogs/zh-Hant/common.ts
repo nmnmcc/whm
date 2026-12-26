@@ -14,6 +14,7 @@ const shape: Readonly<Record<Shape, string>> = {
   whole_account: "只能選擇全部，部分權限涉及整個帳戶",
   whole_member_state: "歐盟僅公布整個成員國的稅率",
   cart_filled: "沒有可訂購的內容",
+  erased_after: "早於帳戶的關閉日期",
   cart_small: "超出單個訂單的上限",
   clock_time: "格式：14:30",
   confirmed: "需要確認",
