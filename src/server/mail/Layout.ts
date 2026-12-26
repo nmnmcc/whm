@@ -10,6 +10,7 @@
  */
 import { Array, Data, Option, pipe, Predicate, String } from "effect";
 
+import { type NamedLine, namedLine } from "#domain/MailText";
 import { beginningOf, lineOf } from "#domain/Markdown";
 import type { Draft } from "#domain/Message";
 import { accesses, pages } from "#domain/Templates";
@@ -65,13 +66,7 @@ const lookOf = (name: string): Look => {
   return variable === "suspendOn" ? "bad" : variable === "total" ? "total" : "plain";
 };
 
-/** The name in front of a value, which ends with a colon. A sentence that has ended before is no part of a name. */
-const nameIn = (before: string): Option.Option<string> =>
-  pipe(
-    String.match(/^\s*(\S(?:.{0,58}\S)?)\s*[:：]\s*$/u)(before),
-    Option.flatMapNullishOr(([, name]) => name),
-    Option.filter((name) => !/[.!?。！？]\s|[。！？]/u.test(name)),
-  );
+const factIn = new RegExp(`${mark}[^${mark}]*${mark}`, "gu");
 
 /** What a line shows that has nothing but a fact. */
 const aloneOf = (name: string, fact: Fact): Block => {
@@ -95,44 +90,38 @@ const aloneOf = (name: string, fact: Fact): Block => {
   return name === "code" ? Block.Code({ text }) : Block.Words({ text });
 };
 
-const read =
-  (facts: Readonly<Record<string, Fact>>) =>
-  (line: string): Block => {
-    // Every second part is the name of a fact.
-    const parts = String.split(line, mark);
-    const shown = Array.map(parts, (part, index) => {
+type ByName = Readonly<Record<string, Fact>>;
+
+/** The parts of a line. Every second one is the name of a fact. */
+const partsIn = String.split(mark);
+
+const shownIn = (facts: ByName, line: string): string =>
+  Array.join(
+    Array.map(partsIn(line), (part, index) => {
       const fact = index % 2 === 0 ? undefined : facts[part];
       return fact === undefined ? part : textOf(fact);
-    });
-    const text = Array.join(shown, "");
-    const [before, name = "", ...rest] = parts;
-    const fact = facts[name];
-    if (fact === undefined) return Block.Words({ text });
-    if (String.trim(before) === "" && String.trim(Array.join(rest, "")) === "") return aloneOf(name, fact);
-    // Between the facts of one value there may be a comma or the like, but no words.
-    const isValue = Array.every(rest, (part, index) => index % 2 === 1 || !/[\p{L}\p{N}]/u.test(part));
-    return Option.match(isValue ? nameIn(before) : Option.none(), {
-      onNone: () => Block.Words({ text }),
-      onSome: (label) =>
-        Block.Values({
-          text,
-          rows: [{ label, value: String.trim(Array.join(Array.drop(shown, 1), "")), text, look: lookOf(name) }],
-        }),
-    });
-  };
-
-/** A value that is the same for everybody belongs to a record if there are facts in that as well. */
-const fixedIn = (line: string): Option.Option<Block> => {
-  const [, before = "", value = ""] = Option.getOrElse(
-    String.match(/^([^:：]*[:：])(?!\/\/)\s*(\S.*)$/u)(line),
-    () => [],
+    }),
+    "",
   );
-  return String.includes(mark)(line) || value === ""
-    ? Option.none()
-    : Option.map(nameIn(before), (label) =>
-        Block.Values({ text: line, rows: [{ label, value, text: line, look: "plain" }] }),
-      );
+
+const named = (facts: ByName, line: string, { name: label, value }: NamedLine): Block => {
+  const [, first] = partsIn(value);
+  const text = shownIn(facts, line);
+  const look = first === undefined ? "plain" : lookOf(first);
+  return Block.Values({ text, rows: [{ label, value: String.trim(shownIn(facts, value)), text, look }] });
 };
+
+const read =
+  (facts: ByName) =>
+  (line: string): Block => {
+    const [before, name = "", after, ...rest] = partsIn(String.trim(line));
+    const fact = facts[name];
+    if (fact !== undefined && before === "" && after === "" && rest.length === 0) return aloneOf(name, fact);
+    return Option.match(
+      Option.filter(namedLine(line, factIn), ({ isSure }) => isSure),
+      { onNone: () => Block.Words({ text: shownIn(facts, line) }), onSome: (found) => named(facts, line, found) },
+    );
+  };
 
 /** Puts a line to the one above it if both are of one kind. */
 const together = (blocks: ReadonlyArray<Block>, next: Block): ReadonlyArray<Block> => {
@@ -149,16 +138,21 @@ const together = (blocks: ReadonlyArray<Block>, next: Block): ReadonlyArray<Bloc
     : [...blocks, next];
 };
 
-/** The parts of a paragraph, from top to bottom. */
-const partsOf =
-  (readLine: (line: string) => Block) =>
+/** The parts of a paragraph, from top to bottom. What names a value among others that do is one of them. */
+const blocksOf =
+  (facts: ByName) =>
   (paragraph: string): ReadonlyArray<Block> => {
     const lines = String.split(paragraph, "\n");
-    const known = Array.map(lines, readLine);
+    const known = Array.map(lines, read(facts));
     const isRecord = Array.some(known, Block.$is("Values"));
     const blocks = Array.reduce(
       Array.zipWith(lines, known, (line, block) =>
-        isRecord && block._tag === "Words" ? Option.getOrElse(fixedIn(line), () => block) : block,
+        isRecord && block._tag === "Words"
+          ? Option.match(namedLine(line, factIn), {
+              onNone: () => block,
+              onSome: (found) => named(facts, line, found),
+            })
+          : block,
       ),
       Array.empty<Block>(),
       together,
@@ -171,7 +165,7 @@ const partsOf =
 
 /** The parts of each paragraph of a filled template. */
 const paragraphsIn = (body: string, facts: Facts): ReadonlyArray<ReadonlyArray<Block>> =>
-  Array.map(String.split(body, "\n\n"), partsOf(read(byName(facts))));
+  Array.map(String.split(body, "\n\n"), blocksOf(byName(facts)));
 
 /** What a template says with a mark for every fact that there is. */
 const marked = (draft: Draft, facts: Facts): string =>

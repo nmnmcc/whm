@@ -13,7 +13,7 @@ import type { Job } from "#domain/Job";
 import type { Language } from "#domain/Language";
 import type { MailPreview } from "#domain/Mailings";
 import type { AccountMatter } from "#domain/Matter";
-import { canWait, isAnswerable, isOpen, kinds, type Message, purposeOf } from "#domain/Message";
+import { canWait, type Drafts, isAnswerable, isOpen, kinds, type Message, purposeOf } from "#domain/Message";
 import type { Settings } from "#domain/Settings";
 import { type Delivery, usualDelivery } from "#domain/Templates";
 import type { Email } from "#domain/Text";
@@ -213,18 +213,21 @@ const placeOf = Effect.fnUntraced(function* (
   return { ...none, ticketId };
 });
 
-/**
- * What a reader gets to read, or somebody else who gets a copy of it. That
- * lacks what only the reader may know, and what only they can do.
- */
-const written = Effect.fnUntraced(function* (work: Written, reader: Reader, isCopy: boolean) {
+/** For whom a mail is written: for its reader, for somebody else who gets a copy, or for staff who only look at it. */
+type Whose = "copy" | "look" | "reader";
+
+/** What somebody gets to read. Whoever is not the reader does not learn what only that one may know or do. */
+const written = Effect.fnUntraced(function* (work: Written, reader: Reader, whose: Whose) {
   const { settings } = yield* Office;
   const { url } = yield* Site;
   const { mail, subject } = work;
   const { language, text: draft } = yield* draftFor(work, reader);
   const wording = wordingFor({ ...reader.reads, language }, settings);
-  // What stands there is for the reader alone.
-  const { pages, unsubscribe } = isCopy ? { pages: [], unsubscribe: null } : yield* footOf(mail, reader);
+  // A link to end some mails is for the reader alone.
+  const { pages, unsubscribe } =
+    whose === "reader"
+      ? yield* footOf(mail, reader)
+      : { pages: whose === "look" ? yield* usualPages({ isCustomer: true, isOwner: true }) : [], unsubscribe: null };
   const fields =
     reader.customerId === null
       ? {}
@@ -234,17 +237,17 @@ const written = Effect.fnUntraced(function* (work: Written, reader: Reader, isCo
     {
       purpose: purposeOf(mail.message),
       draft,
-      facts: isCopy ? concealed(facts) : facts,
+      facts: whose === "reader" ? facts : concealed(facts),
       reader: reader.name,
       ticket: subject.ticket?.number,
-      isAnswerable: !isCopy && reachesTicket(mail, subject),
+      isAnswerable: whose !== "copy" && reachesTicket(mail, subject),
       foot: pages,
     },
     wording,
     settings,
     url,
   );
-  return { ...composed, language, facts, unsubscribe };
+  return { ...composed, language, unsubscribe };
 });
 
 /**
@@ -260,7 +263,7 @@ const sendTo = Effect.fn("Postman.sendTo")(function* (work: Work, reader: Reader
   const { ticket } = subject;
   const { delivery } = template;
   const isCopy = address !== reader.address;
-  const { facts, language, record, rendition, unsubscribe } = yield* written(work, reader, isCopy);
+  const { facts, language, record, rendition, unsubscribe } = yield* written(work, reader, isCopy ? "copy" : "reader");
   // What a copy says others read at once.
   if (reader.gatheredFor !== undefined && !isCopy && canWait(message._tag)) {
     const { link } = facts;
@@ -382,7 +385,7 @@ export const preview = Effect.fn("Postman.preview")(function* (mail: Draft) {
   const { readers, ...work } = found.value;
   const [reader] = readers;
   if (reader === undefined) return Option.none();
-  const { language, record } = yield* written(work, reader, false);
+  const { language, record } = yield* written(work, reader, "reader");
   const files = yield* enclosuresOf(mail.message, work.subject, work.template);
   return Option.some<MailPreview>({
     recipient: reader.address,
@@ -391,6 +394,18 @@ export const preview = Effect.fn("Postman.preview")(function* (mail: Draft) {
     body: record.text,
     files: Array.map(files, ({ name }) => name),
   });
+});
+
+/** What the first who gets a message would read if it was said in other words, without what is secret in it. */
+export const inOtherWords = Effect.fn("Postman.inOtherWords")(function* (mail: Draft, drafts: Drafts) {
+  const { message, recipient } = mail;
+  const account = "customerId" in recipient ? recipient.customerId : null;
+  const subject: Subject = yield* Effect.provideService(subjectOf(message), Within, account);
+  const template: Template = { ...unchanged, drafts };
+  const [reader] = yield* readersOf(recipient, message, subject);
+  return reader === undefined
+    ? Option.none()
+    : Option.some(yield* written({ mail, subject: { ...subject, template }, template }, reader, "look"));
 });
 
 const deliver = Effect.fn("Postman.deliver")(function* (mail: Mail) {

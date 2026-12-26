@@ -84,7 +84,8 @@ export const MailTemplate = Html.component({
       const at = (next: typeof search) => StaffRoute.MailTemplate.href({ params, search: { language, ...next } });
       const all = AsyncResult.all({ template: h.queries.template, versions: h.queries.versions });
       return LoadedPage(h, words, all, ({ template, versions }) => {
-        const { behind, delivery, disabled, drafts, files, kind, lately, message, originals, replaced } = template;
+        const { behind, buttons, delivery, disabled, drafts, files, kind, lately, message, originals, replaced } =
+          template;
         const isReplaced = Array.contains(replaced, language);
         const compared = form === "compare";
         const former = Array.findFirst(versions, ({ id }) => id === wanted);
@@ -178,7 +179,11 @@ export const MailTemplate = Html.component({
                         view: (draft) => {
                           const fields = Fields.of(h, words, draft);
                           return fields.sections(
-                            DraftFields(h, texts, fields, draft.whole, { language, purpose: message }),
+                            DraftFields(h, texts, words, fields, draft.whole, {
+                              language,
+                              purpose: message,
+                              record: { button: buttons?.[language] ?? null },
+                            }),
                             fields.save(),
                           );
                         },

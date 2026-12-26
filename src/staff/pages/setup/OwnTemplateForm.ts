@@ -58,6 +58,7 @@ export const TextFields = <M>(
         DraftFields(
           h,
           texts,
+          words,
           fields,
           {
             path: `${drafts.path}.${language}`,

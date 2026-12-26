@@ -59,6 +59,7 @@ export const Writing = <M, Whole extends object>(
       DraftFields(
         h,
         texts,
+        words,
         fields,
         {
           path: `${draft.path}.${language}`,

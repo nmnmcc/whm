@@ -1,3 +1,5 @@
+import { naming } from "#domain/Language";
+
 import type { LetterWords } from "../../Letters.ts";
 
 const service = "{{product}}{{#domain}}, {{domain}}{{/domain}}";
@@ -320,5 +322,5 @@ export const letters: LetterWords = {
     unknown: "Si vous n’êtes pas au courant, contactez immédiatement {{company}}.",
     unread: "Personne n’a lu le message.",
   },
-  item: (name, value) => `${name} : ${value}`,
+  item: naming("fr"),
 };

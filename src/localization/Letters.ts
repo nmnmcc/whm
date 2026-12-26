@@ -11,6 +11,7 @@
  */
 import { Array, Option, Predicate, Record } from "effect";
 
+import { given } from "#domain/MailText";
 import type { Draft, WordedName } from "#domain/Message";
 import type { Variable } from "#domain/Templates";
 
@@ -206,9 +207,6 @@ export interface LetterWords {
 /** A part of a mail, which stands by itself between two empty lines. */
 type Part = (words: LetterWords) => string;
 
-/** Says something only if there is a fact for it. */
-const given = (variable: Variable, text: string): string => `{{#${variable}}}\n${text}\n{{/${variable}}}`;
-
 const lines = (...texts: ReadonlyArray<string>): string => Array.join(texts, "\n");
 
 const isJoined = (label: Label): label is keyof typeof joined => label in joined;
@@ -251,8 +249,6 @@ const plain =
     text;
 
 const link = plain("{{link}}");
-/** Not everybody who gets the mail can open the page. */
-const maybeLink = plain(given("link", "{{link}}"));
 const code = plain("{{code}}");
 const message = plain("{{message}}");
 const details = plain(given("details", "{{details}}"));
@@ -303,7 +299,7 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
   OfferDeclined: [rows("invited", "account")],
   AccountClosed: [rows("account"), say("closed"), say("unknown")],
   SignatureWanted: [rows("file", maybe("dueOn")), link],
-  OrderConfirmation: [cost, maybeLink],
+  OrderConfirmation: [cost, link],
   OrderCancelled: [message, link],
   InvoiceCreated: [cost, rows("issuedOn", "dueOn", "balance", maybe("chargeOn"), maybe("payMethod")), link],
   InvoiceReminder: [rows("balance", "dueOn", maybe("chargeOn"), maybe("payMethod")), link],
@@ -317,7 +313,7 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
   ChargeAhead: [rows("balance", "chargedOn", "payMethod"), link],
   ChargeImpossible: [rows("balance", "dueOn"), link],
   PayMethodEnding: [rows("payMethod", "validUntil"), link],
-  PaymentReminder: [rows("invoice", "balance", "dueOn", maybe("daysLate"), maybe("awaitedUntil")), maybeLink],
+  PaymentReminder: [rows("invoice", "balance", "dueOn", maybe("daysLate"), maybe("awaitedUntil")), link],
   PaymentRequested: [rows("invoice", "balance", "firstDue"), link],
   PaymentShared: [say("shared"), message, rows("invoice", "balance", "dueOn", "linkUntil"), link],
   SharedPaid: [rows("customer", "invoice", "total")],
@@ -360,27 +356,27 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
   DomainFree: [rows("domain"), say("first_come"), link],
   DomainExpiring: [
     rows("domain", "expiresOn", "renewal", maybe("invoice"), maybe("balance"), maybe("dueOn"), "renewableUntil"),
-    maybeLink,
+    link,
   ],
   DomainExpired: [
     rows("domain", "expiresOn", "renewableUntil", "renewal", maybe("invoice"), maybe("balance")),
     say("domain_expired"),
-    maybeLink,
+    link,
   ],
   DomainEnded: [rows("domain", "expiresOn"), say("domain_ended")],
-  TicketOpened: [rows("subject"), maybeLink],
-  TicketReplied: [saidBy("actor"), maybeLink],
-  TicketLink: [rows("subject", "validUntil"), say("former_links"), maybeLink],
-  TicketFee: [rows("work", "atMost", "validUntil"), maybeLink],
-  TicketClosed: [rows("subject", maybe("opinion")), say("reopen"), maybeLink],
-  TicketOpinion: [rows("subject"), maybeLink],
+  TicketOpened: [rows("subject"), link],
+  TicketReplied: [saidBy("actor"), link],
+  TicketLink: [rows("subject", "validUntil"), say("former_links"), link],
+  TicketFee: [rows("work", "atMost", "validUntil"), link],
+  TicketClosed: [rows("subject", maybe("opinion")), say("reopen"), link],
+  TicketOpinion: [rows("subject"), link],
   MailRefused: [rows(maybe("subject"), "reason"), say("unread")],
-  IssueTold: [message, rows("status", maybe("expectedEnd")), maybeLink],
-  WorkAhead: [rows("begin", maybe("expectedEnd")), message, maybeLink],
-  IssueSummary: [message, maybeLink],
+  IssueTold: [message, rows("status", maybe("expectedEnd")), link],
+  WorkAhead: [rows("begin", maybe("expectedEnd")), message, link],
+  IssueSummary: [message, link],
   FollowerInvited: [say("follow"), rows("validUntil"), link],
-  QuoteDelivered: [rows("subject"), cost, rows("validUntil"), maybeLink],
-  QuoteEnding: [rows("subject"), cost, rows("validUntil"), maybeLink],
+  QuoteDelivered: [rows("subject"), cost, rows("validUntil"), link],
+  QuoteEnding: [rows("subject"), cost, rows("validUntil"), link],
   QuoteAccepted: [rows("subject"), cost, rows(maybe("deposit"), "dueOn", maybe("rest"), maybe("restOn")), link],
   QuoteMessage: [rows("subject"), by("actor"), link],
   ProjectMessage: [by("actor"), link],
@@ -391,7 +387,7 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
   PayoutSent: [rows("amount", "holder", "ending", "reference")],
   PayoutDeclined: [rows("amount", "reason"), say("credit_back")],
   AffiliateMonthly: [rows("referred", "earned", "paidOut"), rows("payable", "maturing"), link],
-  Statement: [rows("period", "closing"), maybeLink],
+  Statement: [rows("period", "closing"), link],
   TaxIdUnknown: [rows("taxId"), say("taxed"), link],
   StaffNewOrder: [rows("customer"), cost, link],
   StaffTicket: [by("customer"), link],
@@ -426,7 +422,7 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
     ({ label }) => given("heldBack", lines(label.heldBack, "{{heldBack}}")),
     link,
   ],
-  StaffEvent: [plain("{{details}}"), maybeLink],
+  StaffEvent: [plain("{{details}}"), link],
   StaffDispute: [rows("customer", "amount", "payment", "provider", "reason", maybe("dueBy")), link],
   StaffDisputeDecided: [rows("customer", "amount", "payment", "provider"), plain("{{event}}"), link],
   StaffRefundFailed: [rows("customer"), plain("{{event}}"), say("refund_booked"), link],

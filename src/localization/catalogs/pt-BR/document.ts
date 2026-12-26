@@ -1,3 +1,5 @@
+import { naming } from "#domain/Language";
+
 import type { Messages } from "../../Messages.ts";
 import { pluralOf } from "../../Plural.ts";
 
@@ -70,7 +72,7 @@ export const document: Messages["document"] = {
   method: "Forma de pagamento",
   moved: (kind, way) => `${kind} (${way})`,
   ticked: "Sim",
-  field: (name, value) => `${name}: ${value}`,
+  field: naming("pt-BR"),
   reference: "Referência",
   notes: "Observações",
   payTo: "Pagar a",
