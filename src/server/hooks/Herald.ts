@@ -5,22 +5,24 @@
  * done after it: nobody is told of what was undone, nothing is lost that was
  * done, and whoever is told cannot stop it.
  */
-import { Array, Effect, Layer, Predicate, Struct } from "effect";
+import { sql } from "drizzle-orm";
+import { Array, DateTime, Effect, Layer, Predicate, Struct } from "effect";
 
 import type { Activity } from "#domain/Activity";
 import type * as Amount from "#domain/Amount";
-import { amountOf, type Event, fits } from "#domain/Hooks";
+import { amountOf, type Event, type EventName, fits } from "#domain/Hooks";
 import type { DomainId, InvoiceId, OrderId, QuoteId, ServiceId, TicketId } from "#domain/Ids";
 import { convert, type Currency, type Money } from "#domain/Money";
+import { countedDays } from "#domain/Notifications";
 import { statusName } from "#localization/Statuses";
 
 import { ActorKind, columns } from "../Actor.ts";
 import * as Currencies from "../Currencies.ts";
-import { type Database, Writer } from "../database/Database.ts";
+import { Database, Writer } from "../database/Database.ts";
 import * as tables from "../database/schema/index.ts";
 import { hear, type Jobs, tell } from "../Jobs.ts";
 import { balanceOf } from "../Ledger.ts";
-import { Herald, known, type News, officeWording } from "../Operation.ts";
+import { Herald, known, type News, Office, officeWording } from "../Operation.ts";
 import { Listeners } from "../plugins/Loader.ts";
 import { itemName } from "../Reference.ts";
 import { type Site, staffFailurePage, staffFindingsPage, staffPage } from "../Site.ts";
@@ -41,13 +43,15 @@ const nameOf = ActorKind.match({
 const named = <Id extends string, A, E, R>(id: Id | false, find: (id: Id) => Effect.Effect<A | undefined, E, R>) =>
   id === false ? Effect.undefined : find(id);
 
+/** Where the records are looked up: in the transaction in which something happens, or later. */
+type Reader = Pick<Writer["Service"], "query">;
+
 /** The records that an event names, as they are now. One that is gone is left out. */
-const recordsOf = Effect.fnUntraced(function* (activity: Activity) {
-  const writer = yield* Writer;
+const recordsOf = Effect.fnUntraced(function* (reader: Reader, activity: Activity) {
   const wording = yield* officeWording;
   const { translate } = wording;
   const order = yield* named("orderId" in activity && activity.orderId, (id: OrderId) =>
-    writer.query.orders.findFirst({
+    reader.query.orders.findFirst({
       where: { id },
       columns: { id: true, number: true, status: true, total: true },
       with: {
@@ -58,7 +62,7 @@ const recordsOf = Effect.fnUntraced(function* (activity: Activity) {
     }),
   );
   const invoice = yield* named("invoiceId" in activity && activity.invoiceId, (id: InvoiceId) =>
-    writer.query.invoices.findFirst({
+    reader.query.invoices.findFirst({
       where: { id },
       columns: {
         id: true,
@@ -74,26 +78,26 @@ const recordsOf = Effect.fnUntraced(function* (activity: Activity) {
     }),
   );
   const quote = yield* named("quoteId" in activity && activity.quoteId, (id: QuoteId) =>
-    writer.query.quotes.findFirst({
+    reader.query.quotes.findFirst({
       where: { id },
       columns: { id: true, number: true, subject: true, stage: true },
     }),
   );
   const service = yield* named("serviceId" in activity && activity.serviceId, (id: ServiceId) =>
-    writer.query.services.findFirst({
+    reader.query.services.findFirst({
       where: { id },
       columns: { id: true, parentId: true, custom: true, domain: true, status: true, nextDue: true },
       with: { product: { columns: { id: true, name: true } } },
     }),
   );
   const domain = yield* named("domainId" in activity && activity.domainId, (id: DomainId) =>
-    writer.query.domains.findFirst({
+    reader.query.domains.findFirst({
       where: { id },
       columns: { id: true, name: true, status: true, expiresOn: true },
     }),
   );
   const ticket = yield* named("ticketId" in activity && activity.ticketId, (id: TicketId) =>
-    writer.query.tickets.findFirst({
+    reader.query.tickets.findFirst({
       where: { id },
       columns: { id: true, number: true, subject: true, priority: true },
       with: {
@@ -171,20 +175,19 @@ const pageFor = Effect.fnUntraced(function* (activity: Activity, about: Paramete
 });
 
 /** What happened, with everything that a hook can be told of it. */
-const eventOf = Effect.fnUntraced(function* ({ activity, actor, customerId, id }: News) {
-  const writer = yield* Writer;
-  const { createdAt: at } = yield* known(
-    writer.query.activities.findFirst({ where: { id }, columns: { createdAt: true } }),
-  );
+const eventOf = Effect.fnUntraced(function* (
+  reader: Reader,
+  { activity, customerId, ...said }: Pick<Event, "activity" | "at" | "by" | "id"> & Pick<News, "customerId">,
+) {
   const customer = Predicate.isNull(customerId)
     ? undefined
-    : yield* writer.query.customers.findFirst({
+    : yield* reader.query.customers.findFirst({
         where: { id: customerId },
         columns: { id: true, name: true, company: true, email: true, language: true, address: true, marketing: true },
         with: { group: { columns: { id: true, name: true } } },
       });
   const about = {
-    ...(yield* recordsOf(activity)),
+    ...(yield* recordsOf(reader, activity)),
     customer:
       customer === undefined
         ? null
@@ -208,9 +211,7 @@ const eventOf = Effect.fnUntraced(function* ({ activity, actor, customerId, id }
   };
   return {
     version: 1,
-    id,
-    at,
-    by: { kind: columns(actor).actor, name: (yield* nameOf(actor))?.name ?? null },
+    ...said,
     activity,
     ...about,
     link: yield* pageFor(activity, about),
@@ -223,6 +224,25 @@ const withoutContact = ({ customer, ...event }: Event): Event => {
   const { contact: _, ...rest } = customer;
   return { ...event, customer: rest };
 };
+
+/** What a hook would tell of the last time that something has happened within some days, if it has. */
+export const last = Effect.fnUntraced(function* (name: EventName) {
+  const { read } = yield* Database;
+  const { now } = yield* Office;
+  const found = yield* read.query.activities.findFirst({
+    where: {
+      createdAt: { gte: DateTime.subtract(now, { days: countedDays }) },
+      RAW: (table) => sql`${table.activity} ->> '_tag' = ${name}`,
+    },
+    columns: { id: true, activity: true, actor: true, createdAt: true, customerId: true },
+    with: { admin: { columns: { name: true } }, user: { columns: { name: true } } },
+    orderBy: { id: "desc" },
+  });
+  if (found === undefined) return null;
+  const { activity, actor: kind, admin, createdAt: at, customerId, id, user } = found;
+  const by = { kind, name: (admin ?? user)?.name ?? null };
+  return withoutContact(yield* eventOf(read, { id, at, by, activity, customerId }));
+});
 
 /** What something is worth in the currency of the operator. */
 const worthOf = Effect.fnUntraced(function* (event: Event) {
@@ -253,7 +273,12 @@ export const layer = Layer.effect(
         columns: { id: true, conditions: true, withContact: true },
         orderBy: { id: "asc" },
       });
-      const event = yield* eventOf(news);
+      const { activity, actor, customerId } = news;
+      const { createdAt: at } = yield* known(
+        writer.query.activities.findFirst({ where: { id: news.id }, columns: { createdAt: true } }),
+      );
+      const by = { kind: columns(actor).actor, name: (yield* nameOf(actor))?.name ?? null };
+      const event = yield* eventOf(writer, { id: news.id, at, by, activity, customerId });
       const worth = yield* worthOf(event);
       const fitting = Array.filter(
         hooks,

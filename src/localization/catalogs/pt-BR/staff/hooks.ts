@@ -1,4 +1,7 @@
+import { pluralOf } from "../../../Plural.ts";
 import type { StaffTexts } from "../../en/staff/index.ts";
+
+const plural = pluralOf("pt-BR");
 
 export const hooks: StaffTexts["hooks"] = {
   manual: "Referência dos webhooks",
@@ -56,16 +59,38 @@ export const hooks: StaffTexts["hooks"] = {
   event: "Evento",
   customer: "Cliente",
   state: "Status",
-  status: { waiting: "Pendente", delivered: "Entregue", failed: "Falhou" },
-  resendAll: "Reenviar as que falharam",
+  status: { waiting: "Pendente", delivered: "Entregue", failed: "Abandonada" },
+  retrying: "Nova tentativa prevista",
+  undelivered: "Não entregues",
+  allDelivered: "Tudo foi entregue",
+  next: "Próxima tentativa",
+  resendAll: (count) =>
+    plural(count, {
+      one: `Reenviar ${count.text} evento`,
+      many: `Reenviar ${count.text} de eventos`,
+      other: `Reenviar ${count.text} eventos`,
+    }),
   resent: "Reenviado",
   resend: "Reenviar",
   attempts: "Tentativas",
   noAttempts: "Nenhuma tentativa",
+  number: "Nº",
+  took: "Duração",
+  curl: "Copiar como curl",
   answer: "Resposta",
   noAnswer: "Sem resposta",
   content: "Evento em JSON",
   off: "Desativado",
+  chosen: "Selecionados",
+  count: (count) =>
+    plural(count, { one: `${count.text} evento`, many: `${count.text} de eventos`, other: `${count.text} eventos` }),
+  preview: "Prévia",
+  never: (count) =>
+    plural(count, {
+      one: `Nenhum em ${count.text} dia`,
+      many: `Nenhum em ${count.text} de dias`,
+      other: `Nenhum em ${count.text} dias`,
+    }),
   usual: "Eventos usuais",
   everything: "Todos os eventos",
   destinations: "Destinos",

@@ -1,5 +1,4 @@
 import { assert, layer } from "@effect/vitest";
-import { eq } from "drizzle-orm";
 import { Array, DateTime, Duration, Effect, Exit, Layer, Record, Redacted, Ref, Schema, String, Struct } from "effect";
 import { Base64, Base64Url } from "effect/encoding";
 import { HttpRouter, HttpServer, HttpServerRequest, HttpServerResponse } from "effect/http";
@@ -17,8 +16,6 @@ import type { SignInChange } from "#domain/Vocabulary";
 import { asThemselves } from "#server/Actor";
 import * as Applications from "#server/Applications";
 import * as Connections from "#server/Connections";
-import { Writer } from "#server/database/Database";
-import * as tables from "#server/database/schema/index";
 import * as Provider from "#server/http/Provider";
 import { inquiry, operation } from "#server/Operation";
 import * as Secrets from "#server/Secrets";
@@ -26,7 +23,7 @@ import * as Sessions from "#server/Sessions";
 import * as SigningKeys from "#server/SigningKeys";
 import { Tallies } from "#server/Tallies";
 
-import { addAdmin, asAdmin } from "../support/desk.ts";
+import { addAdmin, addColleague, asAdmin } from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
 const issuer = "https://my.example";
@@ -268,15 +265,7 @@ layer(Layer.merge(World.layer, HttpServer.layerServices), { buildPerTest: true }
         assert.deepStrictEqual(signIns.lately, [{ id: person.id, name: "Ada Lovelace", at: now }]);
         World.isWith(standing, { succeededAt: now, trouble: null });
         // Who may not see customers learns only how often.
-        const without = asAdmin(yield* addAdmin("Technician"));
-        yield* operation(
-          Writer.use((writer) =>
-            writer
-              .update(tables.roles)
-              .set({ permissions: ["settings"] })
-              .where(eq(tables.roles.name, "Technician")),
-          ),
-        );
+        const without = asAdmin(yield* addColleague("Technician", ["settings"]));
         assert.isNull((yield* inquiry(Connections.application(clientId)).pipe(without)).signIns.lately);
         World.isWith(standing.days.at(-1), { worked: 1, failed: 5 });
       }),

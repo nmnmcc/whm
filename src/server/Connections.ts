@@ -1,7 +1,7 @@
 /** All connections as one list, and the tests of them. */
-import { and, avg, eq, gte, max, ne, type SQL, sql } from "drizzle-orm";
+import { and, avg, desc, eq, gte, max, ne, type SQL, sql } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
-import { Array, DateTime, Effect, Option, Order, Result, Schema, Struct } from "effect";
+import { Array, DateTime, Effect, Option, Order, pipe, Result, Schema, Struct } from "effect";
 
 import * as CalendarDate from "#domain/CalendarDate";
 import {
@@ -13,10 +13,11 @@ import {
   type ConnectionTrial,
   type ConnectionView,
   daysShown,
+  type HookConnection,
   keyOf,
   needsSomebody,
 } from "#domain/Connections";
-import type { ApplicationId } from "#domain/Ids";
+import type { ApplicationId, HookId } from "#domain/Ids";
 import type { AccountKind, ModuleInput, ModuleName, ModuleView } from "#domain/Modules";
 
 import * as Applications from "./Applications.ts";
@@ -162,8 +163,29 @@ const mails = (tested: Tested) =>
     }),
   );
 
+/** What came back the last time that wsctl tried to send something, for the hooks for which that did not arrive. */
+const lastTroubles = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const { attempts, hookId, status } = hookDeliveries;
+  const found = yield* read
+    .selectDistinctOn([hookId], { of: hookId, attempts, status })
+    .from(hookDeliveries)
+    .where(ne(attempts, []))
+    .orderBy(hookId, desc(sql`${attempts} -> -1 ->> 'at'`));
+  return (hook: HookId): string | null =>
+    pipe(
+      Array.findFirst(found, ({ of, status: ended }) => of === hook && ended !== "delivered"),
+      Option.flatMap(({ attempts: all }) => Array.last(all)),
+      Option.match({
+        onNone: () => null,
+        onSome: ({ answer, status: code }) => (code === null ? answer : `HTTP ${code}`),
+      }),
+    );
+});
+
 const hooks = Effect.gen(function* () {
   const { read } = yield* Database;
+  const troubleOf = yield* lastTroubles;
   const delivered = yield* read
     .select({ of: hookDeliveries.hookId, at: max(hookDeliveries.createdAt) })
     .from(hookDeliveries)
@@ -178,13 +200,17 @@ const hooks = Effect.gen(function* () {
     const at = momentOf(sent, id);
     return at === null ? null : { at, took: null };
   };
-  return Array.map(yield* Hooks.list, ({ enabled, failingSince, id, name, place }): Standing => ({
-    what: { _tag: "Hook", id, name, channel: place.channel },
-    state: enabled ? (failingSince === null ? "good" : "failing") : "off",
-    trouble: null,
-    answered: answeredAt(id),
-    succeededAt: momentOf(delivered, id),
-  }));
+  return Array.map(yield* Hooks.list, ({ enabled, failingSince, id, name, place }): Standing => {
+    const trouble = troubleOf(id);
+    return {
+      what: { _tag: "Hook", id, name, channel: place.channel },
+      // What was given up is known for longer than the attempts are kept.
+      state: enabled ? (trouble === null && failingSince === null ? "good" : "failing") : "off",
+      trouble,
+      answered: answeredAt(id),
+      succeededAt: momentOf(delivered, id),
+    };
+  });
 });
 
 const signIns = Effect.fnUntraced(function* (tested: Tested) {
@@ -410,6 +436,28 @@ export const account = Effect.fn("Connections.account")(function* (kind: Account
   } satisfies AccountConnection;
 });
 
+/** How one of some connections is. */
+const standingAt = <E, R>(connection: Connection, all: Effect.Effect<ReadonlyArray<Standing>, E, R>) =>
+  asked(
+    Effect.map(all, (some) =>
+      Option.getOrUndefined(Array.findFirst(some, ({ what }) => keyOf(what) === keyOf(connection))),
+    ),
+  );
+
+/** Who is told of what happens, and what of that has not arrived. */
+export const hook = Effect.fn("Connections.hook")(function* (id: HookId) {
+  // The days that are shown go on by themselves, and so does the queue.
+  yield* beyond;
+  const connection = { _tag: "Hook", id } as const;
+  const daysOf = yield* counted(daysShown.onPage);
+  const { state, succeededAt, trouble } = yield* standingAt(connection, hooks);
+  return {
+    hook: yield* Hooks.view(id),
+    standing: { state, trouble, succeededAt, days: daysOf(connection) },
+    undelivered: yield* Hooks.undelivered(id),
+  } satisfies HookConnection;
+});
+
 /** A program in which people sign in from here. */
 export const application = Effect.fn("Connections.application")(function* (id: ApplicationId) {
   // The days that are shown go on by themselves.
@@ -418,11 +466,7 @@ export const application = Effect.fn("Connections.application")(function* (id: A
   const tested = yield* tests;
   const daysOf = yield* counted(daysShown.onPage);
   const { test } = tested(connection);
-  const { state, succeededAt, trouble } = yield* asked(
-    Effect.map(applications(tested), (all) =>
-      Option.getOrUndefined(Array.findFirst(all, ({ what }) => keyOf(what) === keyOf(connection))),
-    ),
-  );
+  const { state, succeededAt, trouble } = yield* standingAt(connection, applications(tested));
   return {
     application: yield* Applications.view(id),
     standing: {

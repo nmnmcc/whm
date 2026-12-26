@@ -1,44 +1,16 @@
 /** Who is told of which event: the hooks of the operator, and the administrators by mail. */
-import { count, gte, sql } from "drizzle-orm";
-import { Array, DateTime, Effect, Option, Order, pipe, Struct } from "effect";
+import { Array, Effect, Order, Struct } from "effect";
 
 import { noticeNeeds } from "#domain/Access";
-import { EventName, needsOfEvent } from "#domain/Hooks";
 import type { AdminId } from "#domain/Ids";
-import {
-  countedDays,
-  type NotificationChanges,
-  type Notifications,
-  type NotifiedColleague,
-  Turn,
-} from "#domain/Notifications";
+import { type NotificationChanges, type Notifications, type NotifiedColleague, Turn } from "#domain/Notifications";
 import { covers, grants } from "#domain/Permission";
 import { type NoticeWays, StaffNotice } from "#domain/Vocabulary";
 
 import { Database } from "../database/Database.ts";
-import { activities } from "../database/schema/index.ts";
-import { Office } from "../Operation.ts";
 import * as Staff from "../Staff.ts";
+import { counts } from "./Counts.ts";
 import * as Hooks from "./Hooks.ts";
-
-/** How often the events have happened lately that whoever asks may see. */
-const counts = Effect.gen(function* () {
-  const { read } = yield* Database;
-  const { now } = yield* Office;
-  const { permissions } = yield* Staff.self;
-  const tag = sql<string>`${activities.activity} ->> '_tag'`;
-  const found = yield* read
-    .select({ tag, count: count() })
-    .from(activities)
-    .where(gte(activities.createdAt, DateTime.subtract(now, { days: countedDays })))
-    .groupBy(tag);
-  return Array.flatMap(found, (one) =>
-    pipe(
-      Array.findFirst(EventName.literals, (event) => event === one.tag && grants(permissions, needsOfEvent[event])),
-      Option.match({ onNone: () => [], onSome: (event) => [{ event, count: one.count }] }),
-    ),
-  );
-});
 
 /** Whoever asks comes first, and the others only for those who may see who works here. */
 const colleagues = Effect.gen(function* () {

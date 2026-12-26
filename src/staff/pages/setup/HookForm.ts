@@ -1,5 +1,5 @@
 /** What the pages about hooks share: the forms for them, and the secret that is shown once. */
-import { Array, Redacted } from "effect";
+import { Array, Number, Redacted } from "effect";
 import { UiHttpApi } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
@@ -11,8 +11,8 @@ import { Unfold } from "#components/Unfold";
 import type { Wording } from "#components/Words";
 import {
   Channel,
+  type DeliveryEntry,
   Destination,
-  type DeliveryStatus,
   EventArea,
   EventName,
   type HookChoices,
@@ -28,12 +28,14 @@ import {
 } from "#domain/Hooks";
 import { HookId } from "#domain/Ids";
 import { endonyms, Language } from "#domain/Language";
+import { countedDays } from "#domain/Notifications";
 import type { Permission } from "#domain/Permission";
 import { DomainStatus, InvoiceStatus, OrderStatus, Priority, ServiceStatus } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { statusName } from "#localization/Statuses";
 
 import { commands, queries } from "../../Client.ts";
+import { HookPreview } from "./HookPreview.ts";
 
 const group = "hooks";
 
@@ -199,7 +201,7 @@ export const HookInputs = <M, Whole extends object>(
   hook: Form.Cell<Values, Whole>,
   {
     channel,
-    choices: { currency, departments, groups, products, ticketStatuses },
+    choices: { counts, currency, departments, groups, products, ticketStatuses },
     may,
   }: {
     readonly channel: Channel;
@@ -215,6 +217,12 @@ export const HookInputs = <M, Whole extends object>(
 
   const translated = (options: HookChoices["departments"] | HookChoices["products"]) =>
     Array.map(options, ({ id, name }) => ({ value: id, label: translate(name) }));
+
+  /** The one that was chosen last is shown. */
+  const latest = events.value.at(-1);
+  /** How often some events have happened lately. */
+  const often = (names: ReadonlyArray<EventName>) =>
+    Number.sumAll(Array.map(counts, ({ count, event }) => (Array.contains(names, event) ? count : 0)));
 
   /** Any of some things. Nothing is asked for if there are none. */
   const any = (
@@ -247,10 +255,24 @@ export const HookInputs = <M, Whole extends object>(
           h.span(areas[area], count > 0 && ` · ${format.count(count).text}`),
           fields.checks(
             { ...events, path: `${events.path}.${area}` },
-            { label: areas[area], options: literal(names, own.name) },
+            {
+              label: areas[area],
+              options: Array.map(names, (value) => ({
+                value,
+                label: own.name[value],
+                end: format.number(often([value])),
+              })),
+            },
           ),
         ).key(area);
       }),
+      h.div
+        .key("chosen")
+        .class("row-apart")
+        .children(
+          h.span(own.chosen, " · ", format.number(events.value.length)),
+          h.span(own.lately(format.number(countedDays)), " · ", format.number(often(events.value))),
+        ),
     ),
     fields.group(
       conditions.path,
@@ -284,11 +306,20 @@ export const HookInputs = <M, Whole extends object>(
           options: literal(Language.literals, endonyms),
         }),
     fields.checkbox(Form.at(hook, "enabled"), { label: own.enabled }),
+    channel !== "Program" &&
+      latest !== undefined &&
+      HookPreview(h, { props: { event: latest, language: hook.value.language } }),
   ] as const;
 };
 
-export const DeliveryBadge = <M>(h: Html.H<M>, { hooks: own }: StaffTexts, status: DeliveryStatus) =>
-  Status(h, ({ waiting: "quiet", delivered: "good", failed: "bad" } as const)[status], own.status[status]);
+export const DeliveryBadge = <M>(
+  h: Html.H<M>,
+  { hooks: own }: StaffTexts,
+  { attempts, status }: Pick<DeliveryEntry, "attempts" | "status">,
+) =>
+  status === "waiting" && attempts > 0
+    ? Status(h, "warn", own.retrying)
+    : Status(h, ({ waiting: "quiet", delivered: "good", failed: "bad" } as const)[status], own.status[status]);
 
 /** Whether a hook tells anything, and whether that arrives. */
 export const HookState = <M>(
