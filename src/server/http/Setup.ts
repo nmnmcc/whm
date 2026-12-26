@@ -18,6 +18,7 @@ import { inquiry, operation } from "../Operation.ts";
 import * as OwnAmounts from "../OwnAmounts.ts";
 import * as Plugins from "../Plugins.ts";
 import * as Provisioning from "../Provisioning.ts";
+import * as Retention from "../Retention.ts";
 import * as Sequences from "../Sequences.ts";
 import * as Servers from "../Servers.ts";
 import * as ServerServices from "../ServerServices.ts";
@@ -33,6 +34,7 @@ export const SetupLive = HttpApiBuilder.group(Api, "setup", (handlers) =>
   handlers.handleAll({
     state: () => inquiry(SetupState.view),
     settings: () => inquiry(Settings.view),
+    retention: () => inquiry(Retention.view),
     siteClosings: () => inquiry(SiteClosings.view),
     saveSiteClosing: ({ payload }) => operation(SiteClosings.save(payload)),
     openSite: () => operation(SiteClosings.end()),

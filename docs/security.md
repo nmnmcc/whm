@@ -971,9 +971,10 @@ If a customer asks for their data or for its deletion, you have to know this:
   goes and what stays.
 - The activity log, the sent mails, the tickets and their attachments are kept until you say otherwise: **Settings →
   Data retention** has an age for each, at which the daily work deletes it. Tickets and attachments go only when the
-  ticket is closed. Nothing is deleted before 30 days, so that a slip costs no log in the next night. Calls to other
-  systems are deleted after **Keep the module log for**, and the log of the mails that came in after **Keep received
-  mails for**.
+  ticket is closed. The calls to other systems and the log of the mails that came in go after 90 days, or after as many as you say
+  there. The page counts the records of each kind, and says how many of them the next daily work deletes, and how many it
+  would delete by your draft. A shorter time than before holds only 24 hours after it was published, so that a slip can be
+  taken back before anything is gone.
 - What somebody has [looked for in the help and not found](content.md#the-search) is kept for 30 days, without who it was. People
   type names and addresses there too, so only staff who may see the articles see it.
 
@@ -1024,7 +1025,7 @@ The activity log then has one entry: that the customer was erased, when and by w
 Two things have to be settled first, and wsctl refuses to erase until then. Credit that the account holds is the money of the
 customer, so pay it out. A dispute that is open needs what is known of the payment, as evidence (paragraph 3 (e)).
 
-**Settings → Data retention** can do it by itself for every account: **Erase inactive and closed accounts** erases those in which no
+**Settings → Data retention** can do it by itself for every account: **Unused accounts** erases those in which no
 invoice was paid and no payment was made for as many months as you choose. An account in which nobody ever paid goes in
 the next night. One that holds credit, or in which something runs or is unpaid, stays. It is off until you choose a
 number, and **Erase people who are in no other account** is off as well. The latter also counts for accounts that you gave a

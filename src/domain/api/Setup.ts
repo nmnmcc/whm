@@ -24,6 +24,7 @@ import { Optional as NumberingOptional, SeriesInput, SeriesView } from "../Numbe
 import { Page } from "../Page.ts";
 import { WaySettings, WayView } from "../Payments.ts";
 import { PluginsView, Remains } from "../Plugins.ts";
+import { Retention } from "../Retention.ts";
 import {
   Fingerprint,
   ServerAccess,
@@ -140,6 +141,12 @@ export class SetupApi extends HttpApiGroup.make("setup")
      * wait in the draft.
      */
     HttpApiEndpoint.get("einvoiceFormats", "/setup/e-invoices", { success: Schema.Array(FormatState), error }),
+
+    /**
+     * How many records there are of each kind that is deleted at some age, how many of them the next daily work deletes, and
+     * how many it would delete by the draft.
+     */
+    HttpApiEndpoint.get("retention", "/setup/retention", { success: Retention, error }),
 
     /** How each kind of document is numbered, and how it goes on. */
     HttpApiEndpoint.get("numbers", "/numbers", { success: Schema.Array(SeriesView), error }),

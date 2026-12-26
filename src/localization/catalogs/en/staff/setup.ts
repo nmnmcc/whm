@@ -153,8 +153,7 @@ export const setup = {
       around: "Header and footer of every mail",
       daily: "Daily",
       limits: "Limit per run",
-      logs: "Logs",
-      deleting: "Deletion of old records",
+      deleting: "Accounts",
       outside: "Outgoing requests",
       signUp: "Sign-up",
       signIn: "Sign-in",
@@ -402,6 +401,38 @@ export const setup = {
     noProforma: "No pro forma invoices",
     /** Stands in place of a number for corrections without numbers of their own. */
     withInvoices: "Counted with the invoices",
+  },
+  retention: {
+    records: "Records",
+    /** What is kept, by the rule that says for how long. */
+    of: {
+      deleteActivitiesAfter: "Entries of the log",
+      deleteMailsAfter: "Sent mails",
+      keepIncomingMails: "Received mails",
+      keepModuleLogs: "Calls of other systems",
+      deleteAttachmentsAfter: "Attachments of tickets",
+      deleteTicketsAfter: "Closed tickets",
+      eraseAccountsAfter: "Unused accounts",
+      booked: "Invoices, corrections and payments",
+    },
+    keep: "Kept for",
+    from: "Counted from",
+    /** What the time begins with. */
+    since: {
+      deleteActivitiesAfter: "Entry",
+      deleteMailsAfter: "Sending",
+      keepIncomingMails: "Arrival",
+      keepModuleLogs: "Call",
+      deleteAttachmentsAfter: "Last reply",
+      deleteTicketsAfter: "Last reply",
+      eraseAccountsAfter: "Last payment",
+    },
+    count: "Present",
+    due: "Next deletion",
+    drafted: (count: string) => `${count} by the draft`,
+    forever: "No limit",
+    deleted: "Last deletion",
+    hint: "A shorter time holds 24 hours after it is published",
   },
   siteClosing: {
     title: "Closing",
