@@ -634,8 +634,9 @@ went out, and searched for a reference, a customer or the number of an invoice. 
 comes to, for each currency by itself: what was received, what was paid out, and the fees.
 
 The page of a payment says who started it: the customer, your staff, or wsctl with an automatic charge. **Settlement** is
-the way of the money: what the customer paid, in which currency if it was another one, what the payment provider kept, and
-the day on which it arrived at your bank, if you [match what your bank tells of](#transfers-that-your-bank-tells-of).
+the way of the money: what the customer paid, in which currency if it was another one, what the payment provider kept, with
+which payout Stripe or GoCardless sent it to your bank, and the day on which it arrived there, if you [read in what your bank
+tells of](#transfers-that-your-bank-tells-of). A payout has the money of many payments, so its amount is that of all of them.
 **For** has the invoices that got something of it, with what is on them, and what became credit. **Receipt** is a PDF for
 the customer, in their language, which says the same without the fee. The note beside it is for your staff alone, and is
 saved where it stands. Below it is all that was done with the payment, and the mails that told of it.
@@ -1003,6 +1004,12 @@ account is from this customer, whatever the name of the account is. Several paym
 
 Money that is from no customer, such as a refund from the tax office, is out of the way with **Ignore**, and comes back with
 **Reopen**. A matched payment leads to its page. If it is taken out of the books there, the money waits here again.
+
+Stripe and GoCardless send you the money of many payments at once, and wsctl asks them every day what they have sent. With
+automatic matching, such a payout is recognized when it arrives: the amount is the same, the day is near the one that the
+provider told, and the text has what the provider lets the bank write. It is then no payment of a customer, stands under **Matched**
+with its number, and is on the page of each of its payments. If two could be meant, it waits for you as any other. If it was
+recognized wrongly, tick it and choose **Reopen**. Mollie tells of its payouts only to whoever signs in there, and PayPal sends nothing by itself.
 
 ### What is owed at a glance
 

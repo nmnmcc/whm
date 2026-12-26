@@ -1,0 +1,715 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "8068bdb2-1f14-4b4b-a6e9-95ce877f29a6",
+  "prevIds": [
+    "f7b16d71-dc0f-4e78-8f5a-863c23419c76",
+    "49254285-9af3-46b6-aa0e-993cb3e14be0"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "daily_task"
+      ],
+      "writes": [
+        "s|enum|public.daily_task"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "settled_payments"
+      ],
+      "writes": [
+        "s|tbl|public.settled_payments",
+        "n|tbl|public.settled_payments",
+        "e|tbl|public.settled_payments",
+        "n|rel|public.settled_payments",
+        "n|type|public.settled_payments",
+        "n|rel|public.settled_payments_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "settlements"
+      ],
+      "writes": [
+        "s|tbl|public.settlements",
+        "n|tbl|public.settlements",
+        "e|tbl|public.settlements",
+        "n|rel|public.settlements",
+        "n|type|public.settlements",
+        "n|rel|public.settlements_pkey",
+        "n|rel|public.settlements_gateway_reference_unique"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "bank_entries"
+      ],
+      "writes": [
+        "s|ck|public.bank_entries.bank_entries_ignored",
+        "n|ck|public.bank_entries.bank_entries_ignored",
+        "e|ck|public.bank_entries.bank_entries_ignored",
+        "n|con|public.bank_entries.bank_entries_ignored"
+      ],
+      "reads": [
+        "n|tbl|public.bank_entries",
+        "n|sch|public",
+        "e|col|public.bank_entries.is_ignored",
+        "e|col|public.bank_entries.transaction_id"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "bank_entries",
+        "settlement_id"
+      ],
+      "writes": [
+        "s|col|public.bank_entries.settlement_id",
+        "n|col|public.bank_entries.settlement_id",
+        "e|col|public.bank_entries.settlement_id"
+      ],
+      "reads": [
+        "n|tbl|public.bank_entries",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "bank_entries"
+      ],
+      "writes": [
+        "s|uq|public.bank_entries.bank_entries_settlement_id_key",
+        "n|uq|public.bank_entries.bank_entries_settlement_id_key",
+        "e|uq|public.bank_entries.bank_entries_settlement_id_key",
+        "n|con|public.bank_entries.bank_entries_settlement_id_key",
+        "n|rel|public.bank_entries_settlement_id_key"
+      ],
+      "reads": [
+        "n|tbl|public.bank_entries",
+        "n|sch|public",
+        "n|col|public.bank_entries.settlement_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "settled_payments",
+        "settled_payments_settlement_id_index"
+      ],
+      "writes": [
+        "s|idx|public.settled_payments_settlement_id_index",
+        "n|idx|public.settled_payments_settlement_id_index",
+        "e|idx|public.settled_payments_settlement_id_index",
+        "n|rel|public.settled_payments_settlement_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.settled_payments",
+        "n|sch|public",
+        "n|col|public.settled_payments.settlement_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "settlements",
+        "settlements_currency_amount_index"
+      ],
+      "writes": [
+        "s|idx|public.settlements_currency_amount_index",
+        "n|idx|public.settlements_currency_amount_index",
+        "e|idx|public.settlements_currency_amount_index",
+        "n|rel|public.settlements_currency_amount_index"
+      ],
+      "reads": [
+        "n|tbl|public.settlements",
+        "n|sch|public",
+        "n|col|public.settlements.currency",
+        "n|col|public.settlements.amount"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "bank_entries"
+      ],
+      "writes": [
+        "s|fk|public.bank_entries.bank_entries_settlement_id_settlements_id_fkey",
+        "n|fk|public.bank_entries.bank_entries_settlement_id_settlements_id_fkey",
+        "e|fk|public.bank_entries.bank_entries_settlement_id_settlements_id_fkey",
+        "n|con|public.bank_entries.bank_entries_settlement_id_settlements_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.bank_entries",
+        "n|sch|public",
+        "n|tbl|public.settlements",
+        "n|sch|public",
+        "n|col|public.bank_entries.settlement_id",
+        "n|col|public.settlements.id",
+        "e|uniqueness|public.settlements.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "settled_payments"
+      ],
+      "writes": [
+        "s|fk|public.settled_payments.settled_payments_transaction_id_transactions_id_fkey",
+        "n|fk|public.settled_payments.settled_payments_transaction_id_transactions_id_fkey",
+        "e|fk|public.settled_payments.settled_payments_transaction_id_transactions_id_fkey",
+        "n|con|public.settled_payments.settled_payments_transaction_id_transactions_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.settled_payments",
+        "n|sch|public",
+        "n|tbl|public.transactions",
+        "n|sch|public",
+        "n|col|public.settled_payments.transaction_id",
+        "n|col|public.transactions.id",
+        "e|uniqueness|public.transactions.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "settled_payments"
+      ],
+      "writes": [
+        "s|fk|public.settled_payments.settled_payments_settlement_id_settlements_id_fkey",
+        "n|fk|public.settled_payments.settled_payments_settlement_id_settlements_id_fkey",
+        "e|fk|public.settled_payments.settled_payments_settlement_id_settlements_id_fkey",
+        "n|con|public.settled_payments.settled_payments_settlement_id_settlements_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.settled_payments",
+        "n|sch|public",
+        "n|tbl|public.settlements",
+        "n|sch|public",
+        "n|col|public.settled_payments.settlement_id",
+        "n|col|public.settlements.id",
+        "e|uniqueness|public.settlements.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "settlements"
+      ],
+      "writes": [
+        "s|fk|public.settlements.settlements_currency_currencies_code_fkey",
+        "n|fk|public.settlements.settlements_currency_currencies_code_fkey",
+        "e|fk|public.settlements.settlements_currency_currencies_code_fkey",
+        "n|con|public.settlements.settlements_currency_currencies_code_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.settlements",
+        "n|sch|public",
+        "n|tbl|public.currencies",
+        "n|sch|public",
+        "n|col|public.settlements.currency",
+        "n|col|public.currencies.code",
+        "e|uniqueness|public.currencies.code"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "bank_entries"
+      ],
+      "writes": [
+        "s|ck|public.bank_entries.bank_entries_meaning",
+        "n|ck|public.bank_entries.bank_entries_meaning",
+        "e|ck|public.bank_entries.bank_entries_meaning",
+        "n|con|public.bank_entries.bank_entries_meaning"
+      ],
+      "reads": [
+        "n|tbl|public.bank_entries",
+        "n|sch|public",
+        "n|col|public.bank_entries.transaction_id",
+        "n|col|public.bank_entries.settlement_id",
+        "n|col|public.bank_entries.is_ignored"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "settled_payments",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "settlements",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bank_entries",
+        "name": "settlement_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "settled_payments",
+        "name": "transaction_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "settled_payments",
+        "name": "settlement_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "settlements",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "settlements",
+        "name": "gateway",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "settlements",
+        "name": "reference",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "settlements",
+        "name": "day",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "settlements",
+        "name": "amount",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "settlements",
+        "name": "currency",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "settlements",
+        "name": "statement",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "settled_payments",
+        "name": "settled_payments_settlement_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "settlement_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "settlements",
+        "name": "settlements_currency_amount_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "currency",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "amount",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bank_entries",
+        "name": "bank_entries_settlement_id_settlements_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "settlement_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "settlements",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "settled_payments",
+        "name": "settled_payments_transaction_id_transactions_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "transaction_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "transactions",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "settled_payments",
+        "name": "settled_payments_settlement_id_settlements_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "settlement_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "settlements",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "settlements",
+        "name": "settlements_currency_currencies_code_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "currency"
+        ],
+        "schemaTo": "public",
+        "tableTo": "currencies",
+        "columnsTo": [
+          "code"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "settled_payments",
+        "name": "settled_payments_pkey",
+        "columns": [
+          "transaction_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "settlements",
+        "name": "settlements_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "settlements",
+        "name": "settlements_gateway_reference_unique",
+        "nameExplicit": false,
+        "columns": [
+          "gateway",
+          "reference"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bank_entries",
+        "name": "bank_entries_settlement_id_key",
+        "nameExplicit": false,
+        "columns": [
+          "settlement_id"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bank_entries",
+        "name": "bank_entries_meaning",
+        "value": "num_nonnulls(\"transaction_id\", \"settlement_id\", nullif(\"is_ignored\", false)) <= 1",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"bank_entries\",\"bank_entries_ignored\"]"
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"daily_task\"]",
+      "set": {
+        "values": [
+          "tax_rates",
+          "exchange_rates",
+          "costs",
+          "settlements",
+          "reprice",
+          "price_change",
+          "change_plan",
+          "merge",
+          "meter",
+          "invoice",
+          "lapse",
+          "charge",
+          "tell_charge",
+          "warn_card",
+          "forget_card",
+          "remind",
+          "remind_quote",
+          "late_fee",
+          "give_up",
+          "remind_last_day",
+          "end",
+          "last_day",
+          "resume",
+          "suspend",
+          "terminate",
+          "withdraw",
+          "expire",
+          "extra_end",
+          "notice",
+          "renew",
+          "findings",
+          "look",
+          "free_names",
+          "rest",
+          "tax_ids",
+          "usage",
+          "compare",
+          "test",
+          "check_files",
+          "announce_work",
+          "follow_up",
+          "affiliate_month",
+          "figures",
+          "delete",
+          "erase",
+          "sweep",
+          "move",
+          "backup"
+        ]
+      }
+    }
+  ]
+}

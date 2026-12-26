@@ -435,6 +435,7 @@ if customers pay by themselves and staff enter what arrives, `instructions`. Wha
 | `keep`, `kept`, `charge`, `change`, `forget` | keeps payment methods, and charges them later                                                                                                                                                                                                 |
 | `paysFromKept`                               | says that it takes money only from what is kept for the customer. Somebody who pays with a link is then not offered it                                                                                                                        |
 | `answer`, `accept`, `balance`                | answers disputes, and tells what the provider holds                                                                                                                                                                                           |
+| `settlements`                                | tells what the provider has sent to the bank of the operator since a day: its name, the day, the amount, what the bank writes beside it, and which payments are in it. wsctl asks once a day, and shows it to staff alone                     |
 
 Whoever pays is the `payer` of the payment. That can be somebody to whom the customer has sent a link, and then `holder`
 is `null`: nothing of theirs is kept, neither here nor at the provider.

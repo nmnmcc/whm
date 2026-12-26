@@ -511,6 +511,7 @@ export const vocabulary: Messages["vocabulary"] = {
     tax_rates: "公表された税率の反映",
     exchange_rates: "欧州中央銀行の為替レートの取得",
     costs: "レジストラからのドメイン拡張子の原価の取得",
+    settlements: "決済サービスからの入金情報の取得",
     reprice: "プレミアムドメインの価格の更新",
     price_change: "新しい料金の通知とストアへの反映",
     change_plan: "更新時のプラン変更",

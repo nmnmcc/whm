@@ -115,6 +115,7 @@ import * as PriceChanges from "./PriceChanges.ts";
 import * as Quotes from "./Quotes.ts";
 import * as Renewals from "./Renewals.ts";
 import * as Services from "./Services.ts";
+import * as Settlements from "./Settlements.ts";
 import * as Standing from "./Standing.ts";
 import * as Stores from "./stores/Stores.ts";
 import * as TaxIds from "./TaxIds.ts";
@@ -307,6 +308,23 @@ const costs = atOnce({
         { discard: true },
       ),
       registrars.length,
+    ),
+  ),
+});
+
+/** What the payment providers have sent to the bank. One that does not answer is asked again on the next day. */
+const sentToBank = atOnce({
+  due: Effect.map(Settlements.tellers, ({ length }) => onlyCounted(length)),
+  act: Effect.flatMap(inquiry(Settlements.tellers), (gateways) =>
+    Effect.as(
+      Effect.forEach(
+        gateways,
+        (gateway) => Effect.catchTag(Settlements.follow(gateway), "ModuleError", () => Effect.void),
+        {
+          discard: true,
+        },
+      ),
+      gateways.length,
     ),
   ),
 });
@@ -1321,6 +1339,7 @@ const parts = {
   tax_rates: taxRates,
   exchange_rates: exchangeRates,
   costs,
+  settlements: sentToBank,
   reprice: premiumPrices,
   price_change: priceChanges,
   change_plan: plannedChanges,

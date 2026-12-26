@@ -505,6 +505,7 @@ export const vocabulary: Messages["vocabulary"] = {
     tax_rates: "採用公布的稅率",
     exchange_rates: "採用歐洲中央銀行的匯率",
     costs: "從註冊商讀取網域後綴的成本",
+    settlements: "從付款平台讀取結算紀錄",
     reprice: "更新溢價網域的價格",
     price_change: "通知新價格並在商店生效",
     change_plan: "續約時變更方案",

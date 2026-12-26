@@ -8,6 +8,7 @@ import { DayOrder, DecimalMark } from "./Imports.ts";
 import { Money } from "./Money.ts";
 import { expects, fitting } from "./Problem.ts";
 import { CustomerName, InvoiceName } from "./Reference.ts";
+import { SettlementName } from "./Settlements.ts";
 import { some } from "./Several.ts";
 import { CurrencyCode, Line, OptionalLine } from "./Text.ts";
 
@@ -198,6 +199,8 @@ export const BankEntryView = Schema.Struct({
       invoices: Schema.Array(InvoiceName),
     }),
   ),
+  /** What a payment provider sent with it, for payments that are in the books already. */
+  settlement: Schema.NullOr(SettlementName),
 });
 export type BankEntryView = typeof BankEntryView.Type;
 

@@ -527,6 +527,7 @@ export const vocabulary: Messages["vocabulary"] = {
     tax_rates: "Veröffentlichte Steuersätze übernommen",
     exchange_rates: "Wechselkurse von der Europäischen Zentralbank übernommen",
     costs: "Kosten der Domainendungen bei den Registraren abgefragt",
+    settlements: "Auszahlungen der Zahlungsanbieter abgefragt",
     reprice: "Preise von Premium-Domains aktualisiert",
     price_change: "Neue Preise angekündigt und in den Shop übernommen",
     change_plan: "Tarife mit der Verlängerung gewechselt",
