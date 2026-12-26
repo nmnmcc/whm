@@ -27,6 +27,21 @@ export const billing: CustomerTexts["billing"] = {
     suspension: "暂停日期",
     late: (days: Count): string => `逾期 ${days.text} 天`,
   },
+  amounts: {
+    title: "金额明细",
+    price: "单价",
+    days: "天数",
+    rate: "税率",
+    tax: "税",
+    net: "净额",
+  },
+  taxIdCheck: {
+    number: "号码",
+    valid: "有效",
+    unknown: "税务机关查无此号",
+    checked: "核对",
+    name: "登记名称",
+  },
   invoice: {
     title: (number: string) => `账单 ${number}`,
     pdf: "下载 PDF",

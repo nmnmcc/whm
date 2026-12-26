@@ -312,6 +312,8 @@ export const CustomerRoute = Route.union({
     search: {
       payment: Schema.optional(Unpaid),
       form: Schema.optionalKey(Schema.Literals(["pay", "later", "objection", "share"])),
+      /** How its amounts come about, instead of the invoice itself. */
+      view: Schema.optionalKey(Schema.Literal("amounts")),
     },
   }),
   JointPayment: Route.make("/joint-payments/:id", {

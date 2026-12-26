@@ -24,6 +24,7 @@ export const invoice: Messages["invoice"] = {
   projectTask: (project, task) => `${project}：${task}`,
   option: (name, choice) => `${name}：${choice}`,
   setupFee: (name) => `${name}　初期費用`,
+  unused: (name) => `${name}（未使用の日数）`,
   promotion: (code, name) => `プロモーション ${code}　${name}`,
   registration: (domain, n) => `ドメイン登録 ${domain}（${n.text}年）`,
   transfer: (domain, n) => `ドメイン移管 ${domain}（${n.text}年延長）`,

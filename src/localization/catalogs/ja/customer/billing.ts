@@ -27,6 +27,21 @@ export const billing: CustomerTexts["billing"] = {
     suspension: "停止日",
     late: (days: Count): string => `${days.text} 日延滞`,
   },
+  amounts: {
+    title: "金額の内訳",
+    price: "単価",
+    days: "日数",
+    rate: "税率",
+    tax: "税金",
+    net: "税抜金額",
+  },
+  taxIdCheck: {
+    number: "番号",
+    valid: "有効",
+    unknown: "税務当局に登録なし",
+    checked: "確認日時",
+    name: "登録名",
+  },
   invoice: {
     title: (number: string) => `請求書 ${number}`,
     pdf: "PDF をダウンロード",

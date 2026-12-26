@@ -32,6 +32,7 @@ import * as tables from "./database/schema/index.ts";
 import { after, given, naming } from "./database/Search.ts";
 import * as DomainExtras from "./DomainExtras.ts";
 import * as Domains from "./Domains.ts";
+import * as Electronic from "./Electronic.ts";
 import * as Invoices from "./Invoices.ts";
 import { mailCustomer } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
@@ -213,7 +214,12 @@ const viewOf = Effect.fnUntraced(function* (invoice: Found) {
       "purchaseOrder",
     ]),
     ...Struct.pick(invoice, ["replacedBy", "replaces"]),
-    lines: Array.map(shown(invoice, items, wording), Struct.pick(["id", "description", "amount", "fields"])),
+    lines: Array.map(shown(invoice, items, wording), (item) => ({
+      ...Struct.pick(item, ["id", "description", "amount", "fields", "taxable"]),
+      period: Electronic.periodOf(item),
+      // What several lines come to that are written as one is not explained by those of the first.
+      parts: Amount.sumAll(Array.map(item.parts, Struct.get("amount"))) === item.amount ? item.parts : [],
+    })),
     taxes: Tax.charges(Corrections.policyOf(invoice), items, translate, invoice),
     corrections: Array.map(invoice.corrections, ({ electronic, ...correction }) => ({
       ...Struct.pick(correction, ["id", "kind", "number", "issuedOn", "reason", "total"]),
@@ -304,7 +310,18 @@ export const staffView = Effect.fn("Billing.staffView")(function* (id: InvoiceId
     orders: invoice.orders,
     objection: invoice.objection,
     lines: Array.map(invoice.items, (item) => ({
-      ...Struct.pick(item, ["id", "kind", "description", "fields", "amount", "taxable", "standing", "credited"]),
+      ...Struct.pick(item, [
+        "id",
+        "kind",
+        "description",
+        "fields",
+        "amount",
+        "taxable",
+        "parts",
+        "standing",
+        "credited",
+      ]),
+      period: Electronic.periodOf(item),
       ...Struct.pick(item, ["serviceId", "domainId", "correctionId"]),
       coversTime: coversTime(item),
     })),

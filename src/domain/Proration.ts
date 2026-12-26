@@ -79,6 +79,34 @@ export const sum = (all: ReadonlyArray<Share>): Amount.Amount => Amount.sumAll(A
 /** What the time from `today` to `due` costs at `price` for each cycle. */
 export const remaining = (...time: Parameters<typeof shares>): Amount.Amount => sum(shares(...time));
 
+/** The same shares at what a buyer is charged, which is `amount` for all of them. */
+export const charged = (
+  all: ReadonlyArray<Share>,
+  amount: Amount.Amount,
+  charge: (price: Amount.Amount) => Amount.Amount,
+): ReadonlyArray<Share> => {
+  const listed = sum(all);
+  return listed === 0
+    ? []
+    : Array.zipWith(all, Amount.shares(amount, Array.map(all, Struct.get("amount")), listed), (one, part) => ({
+        ...one,
+        price: charge(one.price),
+        amount: part,
+      }));
+};
+
+interface Named extends Share {
+  /** What the days are for. */
+  readonly name: string;
+}
+
+export const named = (name: string, all: ReadonlyArray<Share>): ReadonlyArray<Named> =>
+  Array.map(all, (one) => ({ name, ...one }));
+
+/** What a line of an invoice says of how its amount comes about. The price of one whole cycle explains itself. */
+export const explained = (parts: ReadonlyArray<Named>): ReadonlyArray<Named> =>
+  parts.length === 1 && Array.every(parts, ({ days, of }) => days === of) ? [] : parts;
+
 /** A period, what it costs, and how that comes about. */
 export interface Part {
   readonly amount: Amount.Amount;

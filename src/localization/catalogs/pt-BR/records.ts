@@ -28,6 +28,7 @@ export const invoice: Messages["invoice"] = {
   projectTask: (project, task) => `${project}: ${task}`,
   option: (name, choice) => `${name}: ${choice}`,
   setupFee: (name) => `${name} – taxa de instalação`,
+  unused: (name) => `${name}, dias não utilizados`,
   promotion: (code, name) => `Promoção ${code} – ${name}`,
   registration: (domain, n) => `Registro de ${domain} por ${years(n)}`,
   transfer: (domain, n) => `Transferência de ${domain}, com extensão de ${years(n)}`,

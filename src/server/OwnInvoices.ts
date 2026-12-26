@@ -21,6 +21,7 @@ import { pageOf, size } from "#domain/Page";
 import { hasEnded } from "#domain/Payments";
 import { chargeDays } from "#domain/Pursuit";
 import type { Cell } from "#domain/Reports";
+import * as TaxId from "#domain/TaxId";
 import type { HostName } from "#domain/Text";
 import { paidWith } from "#localization/Cells";
 import { purchasesName } from "#localization/Purchases";
@@ -43,6 +44,7 @@ import * as PaymentLinks from "./PaymentLinks.ts";
 import * as Payments from "./Payments.ts";
 import { ofPurchase, purchasesIn } from "./Purchases.ts";
 import { ofOrder } from "./Reference.ts";
+import * as TaxIdStates from "./TaxIdStates.ts";
 
 /** What is still for something of the account that is called like this. */
 const isAbout = (customerId: CustomerId, site: HostName) => {
@@ -175,6 +177,18 @@ const failuresOf = Effect.fnUntraced(function* (id: InvoiceId) {
   });
 });
 
+/** What an authority said of the number for which a buyer owes the taxes themselves. */
+const taxIdCheckOf = Effect.fnUntraced(function* ({
+  buyer,
+  reverseCharge,
+}: Pick<Ledger.Invoice, "buyer" | "reverseCharge">) {
+  const { customer } = yield* Account;
+  const number = TaxId.read(buyer.taxId);
+  if (!reverseCharge || Option.isNone(number)) return null;
+  const last = yield* TaxIdStates.lastAnswer(customer.id, number.value.text);
+  return last === undefined ? null : Struct.pick(last, ["number", "isValid", "name", "checkedAt"]);
+});
+
 /** An invoice of the account with everything that its customer is told of it. */
 export const view = Effect.fn("OwnInvoices.view")(function* (id: InvoiceId) {
   const { read } = yield* Database;
@@ -182,6 +196,7 @@ export const view = Effect.fn("OwnInvoices.view")(function* (id: InvoiceId) {
   const { orders, ...invoice } = yield* asked(
     read.query.invoices.findFirst({
       ...ofOwn,
+      columns: { ...ofOwn.columns, buyer: true, reverseCharge: true },
       where: { id, customerId: customer.id, ...Billing.issued },
       with: { ...ofOwn.with, orders: { ...ofOrder, orderBy: { id: "asc" } } },
     }),
@@ -193,6 +208,7 @@ export const view = Effect.fn("OwnInvoices.view")(function* (id: InvoiceId) {
     awaited: awaitedOf(invoice.hold),
     movable: yield* Ahead.chargeSpan(id),
     objecting: yield* Objections.view(invoice),
+    taxIdCheck: yield* taxIdCheckOf(invoice),
     links: yield* PaymentLinks.openFor(id),
     failures: yield* failuresOf(id),
     steps: yield* Ahead.stepsOf(id),

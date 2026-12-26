@@ -585,7 +585,8 @@ the sum with taxes, and that is what they are charged. The answer is kept with t
 
 Each answer is kept, with the name and address that the authority has for the number, and with a reference that proves
 your question if your own VAT number is in **Settings → Company**. You find them at the customer, under **VAT number**,
-where you can ask again as well. Nobody can change them.
+where you can ask again as well. Nobody can change them. The customer reads on each invoice without tax for this reason
+what the authority has last said about the number that is on it: whether it is valid, when that was checked, and the registered name.
 
 What was charged only because the authority had not answered yet is given back. As soon as it confirms the number, a credit
 note takes back each invoice that was written while wsctl was waiting, and a new one without the tax takes its place. What
@@ -706,6 +707,12 @@ stands. Above them is what is unpaid, when the next payment is due, and what the
 something is overdue, how many invoices are, and the day on which the first service is suspended for one. The list can be
 narrowed down by status, website and year, searched by number, contents and amount, and kept as a CSV file. Invoices that are
 ticked are downloaded as one PDF.
+
+An invoice says how its amounts come about: **Calculation** beside its contents has the period of each line, and where a line
+is for a part of a billing period only, the full price and the days of it. That is so for a first period that ends on a fixed
+day of the month, for a change of plan, where the unused days of the old plan stand below the new one, for a last period
+before a service ends, and for a due date that was moved. Below the lines are the net amount and the sum of each tax. A line
+that stands [for several alike](#customer-groups) has only its amount.
 
 **Scheduled** below the list says what comes next by itself: the day on which each renewal is invoiced, the day on which its
 [payment method is charged](#kept-payment-methods) or, without one, on which it is due, and the same for what is unpaid now.

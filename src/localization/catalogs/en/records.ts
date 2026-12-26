@@ -27,6 +27,7 @@ export const invoice: Messages["invoice"] = {
   projectTask: (project, task) => `${project}: ${task}`,
   option: (name, choice) => `${name}: ${choice}`,
   setupFee: (name) => `${name} – setup fee`,
+  unused: (name) => `${name}, unused days`,
   promotion: (code, name) => `Promotion ${code} – ${name}`,
   registration: (domain, n) =>
     `Registration of ${domain} for ${plural(n, { one: `${n.text} year`, other: `${n.text} years` })}`,

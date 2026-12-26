@@ -243,6 +243,10 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
       yield* looksRight;
       yield* asked(() => pay.click());
       yield* asked(() => page.waitForURL("**/invoices/*"));
+      yield* follow(page, "Calculation");
+      // Lena's invoices are written in German, whatever language she reads the page in.
+      yield* asked(() => main.getByRole("row", { name: /^Starter, ungenutzte Tage/u }).waitFor());
+      yield* looksRight;
 
       yield* go(page, "/sites/toechter.example");
       yield* press(page, "More actions");

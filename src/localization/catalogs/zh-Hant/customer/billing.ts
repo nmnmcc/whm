@@ -27,6 +27,21 @@ export const billing: CustomerTexts["billing"] = {
     suspension: "暫停日期",
     late: (days: Count): string => `逾期 ${days.text} 天`,
   },
+  amounts: {
+    title: "金額明細",
+    price: "單價",
+    days: "天數",
+    rate: "稅率",
+    tax: "稅",
+    net: "淨額",
+  },
+  taxIdCheck: {
+    number: "號碼",
+    valid: "有效",
+    unknown: "稅務機關查無此號",
+    checked: "核對",
+    name: "登記名稱",
+  },
   invoice: {
     title: (number: string) => `帳單 ${number}`,
     pdf: "下載 PDF",

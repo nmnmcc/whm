@@ -34,6 +34,21 @@ export const billing: CustomerTexts["billing"] = {
         other: `En retard de ${days.text} jours`,
       }),
   },
+  amounts: {
+    title: "Calcul",
+    price: "Prix",
+    days: "Jours",
+    rate: "Taux",
+    tax: "Taxe",
+    net: "Montant net",
+  },
+  taxIdCheck: {
+    number: "Numéro",
+    valid: "Valide",
+    unknown: "Inconnu de l’administration fiscale",
+    checked: "Vérifié",
+    name: "Nom enregistré",
+  },
   invoice: {
     title: (number: string) => `Facture ${number}`,
     pdf: "Télécharger le PDF",

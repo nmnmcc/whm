@@ -30,6 +30,23 @@ export const billing = {
     late: (days: Count): string =>
       plural(days, { one: `Overdue by ${days.text} day`, other: `Overdue by ${days.text} days` }),
   },
+  /** How an amount comes about. */
+  amounts: {
+    title: "Calculation",
+    price: "Price",
+    days: "Days",
+    rate: "Tax rate",
+    tax: "Tax",
+    net: "Net amount",
+  },
+  /** What an authority said of the tax ID of the buyer. */
+  taxIdCheck: {
+    number: "Number",
+    valid: "Valid",
+    unknown: "Unknown to the tax authority",
+    checked: "Checked",
+    name: "Registered name",
+  },
   invoice: {
     title: (number: string) => `Invoice ${number}`,
     pdf: "Download PDF",
