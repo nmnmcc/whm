@@ -125,6 +125,37 @@ export const services: CustomerTexts["services"] = {
     atMonthsEnd: "No fim de cada mês",
     inEachMonth: "Em cada mês",
   },
+  /** What only machines have on their page. */
+  machine: {
+    off: "Desligado",
+    changePassword: "Alterar",
+    processor: (n: Count) =>
+      plural(n, {
+        one: `Processador, ${n.text} núcleo`,
+        many: `Processador, ${n.text} núcleos`,
+        other: `Processador, ${n.text} núcleos`,
+      }),
+    memory: "Memória",
+    disk: "Disco",
+    system: "Sistema",
+    specs: (n: Count, memory: string, disk: string) =>
+      plural(n, {
+        one: `${n.text} núcleo, ${memory} de memória, ${disk} de disco`,
+        many: `${n.text} núcleos, ${memory} de memória, ${disk} de disco`,
+        other: `${n.text} núcleos, ${memory} de memória, ${disk} de disco`,
+      }),
+    reverse: "DNS reverso",
+    /** What tells SSH keys apart. */
+    key: { name: "Nome", type: "Tipo", fingerprint: "Impressão digital" },
+    /** What is asked when a machine is made anew, and what becomes of it. */
+    reinstall: {
+      otherKey: "Outra chave",
+      confirm: "Nome do host para confirmar",
+      erased: "Conteúdo do disco excluído",
+    },
+    /** That a name need not be given for an address. */
+    usualName: "Vazio: nome padrão",
+  },
   backups: {
     make: "Fazer backup agora",
     ordered: "Backup solicitado",

@@ -10,8 +10,22 @@
  * waited for, as only their end tells whether something was done.
  */
 import { type Domain, Failure, Http, Panel, Setting } from "@nmnmcc/wsctl/plugin";
-import { Array, Effect, Option, Record, Redacted, Schedule, Schema, String, Struct } from "effect";
+import {
+  Array,
+  Effect,
+  Option,
+  Order,
+  pipe,
+  Predicate,
+  Record,
+  Redacted,
+  Schedule,
+  Schema,
+  String,
+  Struct,
+} from "effect";
 import { HttpClientRequest, type UrlParams } from "effect/http";
+import * as NetAddress from "effect/net/NetAddress";
 
 const Whole = Setting.Number.check(Schema.isBetween({ minimum: 1, maximum: 1_000_000_000 }));
 
@@ -70,6 +84,30 @@ const Condition = Schema.Struct({ status: Schema.String });
 
 /** In bytes. */
 const Disk = Schema.Struct({ disk: Schema.Finite, maxdisk: Schema.Finite });
+
+/** What a guest does, with sizes in bytes. Of the disk of a virtual machine Proxmox only knows how large it is. */
+const Doing = Schema.Struct({
+  status: Schema.String,
+  /** How much of its processors is in use, of which 1 is all. */
+  cpu: Schema.optionalKey(Schema.Finite),
+  cpus: Schema.optionalKey(Schema.Finite),
+  mem: Schema.optionalKey(Schema.Finite),
+  maxmem: Schema.optionalKey(Schema.Finite),
+  disk: Schema.optionalKey(Schema.Finite),
+  maxdisk: Schema.optionalKey(Schema.Finite),
+});
+
+/** What the system of a guest says of a network card. Older versions tell one address of each kind of a container. */
+const Card = Schema.Struct({
+  "hardware-address": Schema.optionalKey(Schema.String),
+  hwaddr: Schema.optionalKey(Schema.String),
+  "ip-addresses": Schema.optionalKey(Schema.Array(Schema.Struct({ "ip-address": Schema.optionalKey(Schema.String) }))),
+  inet: Schema.optionalKey(Schema.String),
+  inet6: Schema.optionalKey(Schema.String),
+});
+
+/** Everything that is set of a guest. Its network cards are in `net0` and so on. */
+const Configured = Schema.Record(Schema.String, Schema.Unknown);
 
 const Volumes = Schema.Struct({ rootfs: Schema.String });
 
@@ -180,6 +218,39 @@ const sizeOf = (gigabytes: number): string => (gigabytes % 1024 === 0 ? `${gigab
 
 const megabytes = (bytes: number): number => Math.round(bytes / 1024 ** 2);
 
+const megabytesIn = (bytes: number | undefined): number | null => (bytes === undefined ? null : megabytes(bytes));
+
+/**
+ * The network cards that Proxmox has given to a guest, by their hardware addresses. Its system may have others of its
+ * own, such as those of containers in it, whose addresses lead nobody to it.
+ */
+const cardsIn = (configured: typeof Configured.Type): ReadonlyArray<string> =>
+  Array.flatMap(Record.toEntries(configured), ([name, value]) =>
+    /^net\d+$/u.test(name) && Predicate.isString(value)
+      ? Array.map(Option.toArray(String.match(/[\da-f]{2}(?::[\da-f]{2}){5}/iu)(value)), ([address]) =>
+          String.toUpperCase(address),
+        )
+      : [],
+  );
+
+/** The addresses that others can use, among those that the system of a guest has on some of its cards. */
+const addressesOn = (given: ReadonlyArray<string>, cards: ReadonlyArray<typeof Card.Type>) =>
+  pipe(
+    Array.filter(cards, ({ "hardware-address": address, hwaddr }) =>
+      Array.contains(given, String.toUpperCase(address ?? hwaddr ?? "")),
+    ),
+    Array.flatMap(({ inet, inet6, "ip-addresses": several = [] }) => [
+      ...Array.map(several, ({ "ip-address": address }) => address),
+      inet,
+      inet6,
+    ]),
+    Array.filterMap((text = "") => NetAddress.ipFromString(String.replace(/\/.*$/u, "")(text))),
+    Array.filter((address) => !NetAddress.isLinkLocal(address) && !NetAddress.isLoopback(address)),
+    Array.sortWith(NetAddress.width, Order.Number),
+    Array.map((address): Panel.MachineAddress => ({ address: NetAddress.formatIp(address), reverse: null })),
+    Array.dedupeWith((one, other) => one.address === other.address),
+  );
+
 const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
   const { base, client } = Panel.endpoint(http, server);
 
@@ -262,6 +333,24 @@ const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
     yield* perform(guest.node, put(pathTo(guest, "resize")).pipe(bodyUrlParams({ disk: "rootfs", size })));
   });
 
+  /**
+   * What the system of a guest says of its network cards. That of a virtual machine says it only if the agent of QEMU
+   * runs there.
+   */
+  const cardsOf = (guest: Guest) =>
+    guest.type === "lxc"
+      ? ask(get(pathTo(guest, "interfaces")), Schema.Array(Card))
+      : ask(get(pathTo(guest, "agent", "network-get-interfaces")), Schema.Struct({ result: Schema.Array(Card) })).pipe(
+          Effect.map(Struct.get("result")),
+          Effect.catchIf(Failure.isRefusal, () => Effect.succeed([])),
+        );
+
+  /** The addresses of a guest that runs. */
+  const addressesOf = Effect.fn("Proxmox.addressesOf")(function* (guest: Guest) {
+    const given = cardsIn(yield* ask(get(pathTo(guest, "config")), Configured));
+    return addressesOn(given, yield* cardsOf(guest));
+  });
+
   /** Whether an ID can be given to a guest. */
   const isFree = (vmid: number | string) =>
     ask(get("/cluster/nextid", { urlParams: { vmid } }), GuestId).pipe(
@@ -321,7 +410,22 @@ const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
     return vmid;
   });
 
-  return { ask, configure, existing, find, findMade, make, perform, reboot, remove, resize, shutdown, start, stop };
+  return {
+    addressesOf,
+    ask,
+    configure,
+    existing,
+    find,
+    findMade,
+    make,
+    perform,
+    reboot,
+    remove,
+    resize,
+    shutdown,
+    start,
+    stop,
+  };
 };
 
 /** What the product says the guests are made from, if it says it for this type of guest. */
@@ -352,13 +456,28 @@ export const proxmox = Panel.make({
     "cloudInit",
     "start",
   ],
+  systems: ["template", "clone"],
   actions: ["start", "shutdown", "reboot", "reinstall"],
   takesKey,
   driver: Effect.map(Http.Http, (http) => ({
     test: (server) => Effect.asVoid(connect(http, server).ask(get("/version"), Version)),
     open: (server, settings) => {
-      const { ask, configure, existing, find, findMade, make, perform, reboot, remove, resize, shutdown, start, stop } =
-        connect(http, server);
+      const {
+        addressesOf,
+        ask,
+        configure,
+        existing,
+        find,
+        findMade,
+        make,
+        perform,
+        reboot,
+        remove,
+        resize,
+        shutdown,
+        start,
+        stop,
+      } = connect(http, server);
 
       /** Gives a virtual machine what it cannot have while it is cloned, and starts a guest if it is to. */
       const finish = Effect.fn("Proxmox.finish")(function* (account: Panel.Account, wanted: Settings, guest: Guest) {
@@ -452,6 +571,21 @@ export const proxmox = Panel.make({
             return yield* Failure.unsupported("Proxmox can set the password of a guest only through cloud-init.");
           }
           return yield* configure(yield* existing(account), { cipassword: account.password });
+        }),
+        machine: Effect.fn("Proxmox.machine")(function* (account) {
+          const guest = yield* existing(account);
+          const doing = yield* ask(get(pathTo(guest, "status", "current")), Doing);
+          const isRunning = doing.status !== "stopped";
+          return {
+            isRunning,
+            cores: doing.cpus ?? null,
+            load: isRunning ? (doing.cpu ?? null) : null,
+            memoryMegabytes: isRunning ? megabytesIn(doing.mem) : null,
+            memoryLimit: megabytesIn(doing.maxmem),
+            diskMegabytes: guest.type === "lxc" && isRunning ? megabytesIn(doing.disk) : null,
+            diskLimit: megabytesIn(doing.maxdisk),
+            addresses: isRunning ? yield* addressesOf(guest) : [],
+          };
         }),
         // Proxmox does not know how much of its disk a virtual machine uses.
         ...(settings.guest === "lxc" ? { usage } : {}),

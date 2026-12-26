@@ -6,6 +6,7 @@ export const progress = {
   steps: { payment: "Payment", review: "Review", done: "Done" },
   payment: (amount: string) => `Payment of ${amount}`,
   review: (order: string) => `Review of order ${order}`,
+  domain: (target: string) => `Pointing the domain to ${target}`,
   waiting: "Not begun",
   /** What the customer still has to say. */
   missing: "Missing",

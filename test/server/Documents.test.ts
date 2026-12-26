@@ -25,6 +25,7 @@ import {
   ownInvoicePdf,
   ownQuotePdf,
   quotePdf,
+  receiptPdf,
   samplePdf,
   ticketPdf,
 } from "#server/documents/Documents";
@@ -37,6 +38,7 @@ import { type Line, typeset, wrap } from "#server/documents/Typesetting";
 import * as Invoices from "#server/Invoices";
 import { Enclosures } from "#server/mail/Enclosures";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
+import * as Payments from "#server/Payments";
 import * as Quotes from "#server/Quotes";
 import * as Transactions from "#server/Transactions";
 
@@ -257,6 +259,61 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
       const invoice = yield* World.onAccount(id, Invoices.raise({ lines: [line("Work", 100)], due: World.begin }));
       const { buyer } = yield* sheetOf(invoicePdf(invoice.id));
       assert.deepStrictEqual(buyer, { name: "Ada", lines: ["France"] });
+    }),
+  );
+
+  test.effect("a receipt says what a payment was for, what became credit, and what went back", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer("Ada", { address: address("DE"), language: "de" });
+      const { id: invoiceId, number } = yield* World.onAccount(
+        id,
+        Invoices.raise({ lines: [line("Work", 1000, false)], due: World.begin }),
+      );
+      const grace = Desk.asAdmin(yield* Desk.addAdmin("Grace"));
+      const payment = yield* World.onAccount(
+        id,
+        Transactions.receive({
+          paidOn: World.begin,
+          gateway: "banktransfer",
+          reference: "T-1",
+          amount: Amount.Positive.make(1500),
+          fee: Amount.zero,
+          invoices: World.sharing([invoiceId]),
+          asCredit: true,
+          note: "",
+          notify: false,
+        }),
+      ).pipe(grace);
+      const receipt = yield* sheetOf(receiptPdf(payment));
+      World.isWith(receipt, { title: "Zahlungsbestätigung", number: "T-1" });
+      assert.strictEqual(factsOf(receipt)["Referenz"], "T-1");
+      assert.deepStrictEqual(receipt.items?.rows, [
+        [`Rechnung ${number}`, "10,00\u00a0$"],
+        ["Dem Guthaben gutgeschrieben", "5,00\u00a0$"],
+      ]);
+      assert.deepStrictEqual(Array.map(receipt.sums, Struct.pick(["label", "value"])), [
+        { label: "Gesamtbetrag", value: "15,00\u00a0$" },
+      ]);
+
+      yield* World.onAccount(
+        id,
+        Payments.refund(payment, {
+          amount: Amount.Positive.make(200),
+          way: { _tag: "External", reference: "back" },
+          reason: "",
+          notify: false,
+        }),
+      ).pipe(grace);
+      const after = yield* sheetOf(receiptPdf(payment));
+      assert.deepStrictEqual(Array.map(after.sums, Struct.get("value")), [
+        "15,00\u00a0$",
+        "-2,00\u00a0$",
+        "13,00\u00a0$",
+      ]);
+      // What went back is no payment of a customer, and has none of its own.
+      const [back] = (yield* inquiry(Transactions.list({ customerId: id, direction: "out" }))).entries;
+      assert(back !== undefined);
+      World.isWith(yield* Effect.flip(inquiry(receiptPdf(back.id))), { _tag: "NotFound" });
     }),
   );
 

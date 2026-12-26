@@ -127,6 +127,27 @@ export const services = {
     atMonthsEnd: "At the end of each month",
     inEachMonth: "In each month",
   },
+  /** What only machines have on their page. */
+  machine: {
+    off: "Off",
+    changePassword: "Change",
+    processor: (n: Count) => plural(n, { one: `Processor, ${n.text} core`, other: `Processor, ${n.text} cores` }),
+    memory: "Memory",
+    disk: "Disk",
+    system: "System",
+    specs: (n: Count, memory: string, disk: string) =>
+      plural(n, {
+        one: `${n.text} core, ${memory} of memory, ${disk} of disk space`,
+        other: `${n.text} cores, ${memory} of memory, ${disk} of disk space`,
+      }),
+    reverse: "Reverse DNS",
+    /** What tells SSH keys apart. */
+    key: { name: "Name", type: "Type", fingerprint: "Fingerprint" },
+    /** What is asked when a machine is made anew, and what becomes of it. */
+    reinstall: { otherKey: "Another key", confirm: "Host name to confirm", erased: "Disk contents deleted" },
+    /** That a name need not be given for an address. */
+    usualName: "Empty: default name",
+  },
   /** The backups of a website at its panel. */
   backups: {
     make: "Back up now",

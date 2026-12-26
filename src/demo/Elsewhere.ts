@@ -62,6 +62,8 @@ import { dollars, play, priceList, RegisteredDomain, registrarsOf, registriesOf,
 const PanelAccount = Schema.Struct({
   plan: Schema.String,
   isSuspended: Schema.Boolean,
+  /** Machines can be off. */
+  isOff: Schema.optionalKey(Schema.Boolean),
   domain: Schema.NullOr(HostName),
   email: Schema.optionalKey(Email),
   since: Schema.optionalKey(CalendarDate.CalendarDate),
@@ -159,7 +161,6 @@ const panel = Effect.map(
       Effect.flatMap(known(accounts.get(username)), (account) =>
         Effect.orDie(accounts.set(username, { ...account, ...values })),
       );
-    // A machine here does nothing that one could see, so it only has to be there.
     const exists = ({ username }: Panel.Account) => Effect.asVoid(known(accounts.get(username)));
     const panelOf = (plan: string): Panel.Panel => ({
       create: ({ domain, options, username }) =>
@@ -187,6 +188,32 @@ const panel = Effect.map(
       newPassword: (account: Panel.Account) =>
         Effect.andThen(exists(account), Effect.provideContext(panelPassword(16, false), random)),
     });
+    /** A machine does a little of everything, which differs between machines and changes with the hour. */
+    const machine = ({ username }: Panel.Held) =>
+      Effect.gen(function* () {
+        const { isOff = false } = yield* known(accounts.get(username));
+        const { hour } = DateTime.toPartsUtc(yield* DateTime.now);
+        const some = (most: number, what: string) => Math.abs(Hash.string(`${what} ${username}`)) % most;
+        const last = 20 + some(200, "address");
+        return {
+          isRunning: !isOff,
+          cores: 2,
+          load: isOff ? null : (2 + some(20, `hour ${hour}`)) / 100,
+          memoryMegabytes: isOff ? null : 700 + some(1800, "memory"),
+          memoryLimit: 4096,
+          diskMegabytes: 2100 + some(9000, "disk"),
+          diskLimit: 40_960,
+          addresses: [
+            { address: `203.0.113.${last}`, reverse: null },
+            { address: `2001:db8::${last}`, reverse: null },
+          ],
+        };
+      });
+    const turnedOff =
+      (isOff: boolean) =>
+      ({ username }: Panel.Account) =>
+        change(username, { isOff });
+    const acts = { start: turnedOff(false), shutdown: turnedOff(true), reboot: turnedOff(false), reinstall: exists };
     const lists = {
       accounts: () =>
         Effect.gen(function* () {
@@ -244,7 +271,8 @@ const panel = Effect.map(
           ...(Array.contains(choosing, name) ? newPasswords(played) : played),
           ...(name === "cpanel" && mailing),
           ...(Array.isReadonlyArrayNonEmpty(nature.actions) && {
-            act: Record.fromEntries(Array.map(nature.actions, (action) => [action, exists] as const)),
+            ...(Array.contains(watching, name) && { machine }),
+            act: Struct.pick(acts, nature.actions),
           }),
         });
       },
@@ -254,6 +282,8 @@ const panel = Effect.map(
 
 /** The panels that choose passwords themselves, a new one each time. */
 const choosing = ["hetzner", "solusvm2"];
+/** Those that tell what a machine does at the moment. */
+const watching = ["hetzner", "proxmox"];
 
 /** For how many days a domain is on its way from another registrar. */
 const journey = 5;

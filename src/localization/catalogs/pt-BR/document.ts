@@ -10,6 +10,7 @@ export const document: Messages["document"] = {
   invoices: "Faturas",
   quote: "Orçamento",
   proforma: "Fatura pro forma",
+  receipt: "Recibo",
   billTo: "Cobrança para",
   quoteFor: "Orçamento para",
   addressed: (name) => name,

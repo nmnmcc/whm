@@ -152,6 +152,7 @@ export const hooks: StaffTexts["hooks"] = {
     SiteRestored: "已从备份恢复服务",
     SiteRestoreFailed: "从备份恢复服务失败",
     UnmatchedMailChanged: "已更改服务未匹配地址邮件的处理方式",
+    AddressNamed: "已更改服务器的反向解析",
     ServiceEdited: "员工修改了服务",
     ServiceEntered: "已手动录入服务",
     ServiceHandedOver: "服务已转移至另一位客户",

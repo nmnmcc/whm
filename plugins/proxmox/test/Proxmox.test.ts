@@ -492,6 +492,65 @@ layer(database())("A container", (it) => {
       });
     }),
   );
+
+  it.effect("tells what it does, with its addresses on the network cards that Proxmox gave it", () =>
+    Effect.gen(function* () {
+      const guest = "/nodes/pve1/lxc/101";
+      const { assertHeard, hypervisor } = yield* converse([
+        listing(guestIn("pve1", "lxc")),
+        turn(
+          `GET ${guest}/status/current`,
+          yes(
+            '{"status":"running","cpu":0.034,"cpus":2,"mem":429916160,"maxmem":2147483648,"disk":1073741824,"maxdisk":21474836480}',
+          ),
+        ),
+        turn(
+          `GET ${guest}/config`,
+          yes('{"cores":2,"net0":"name=eth0,bridge=vmbr1,hwaddr=BC:24:11:0A:0B:0C,ip=dhcp,type=veth"}'),
+        ),
+        turn(
+          `GET ${guest}/interfaces`,
+          yes(
+            Array.join(
+              [
+                '[{"name":"lo","hwaddr":"00:00:00:00:00:00","inet":"127.0.0.1/8","inet6":"::1/128"}',
+                '{"name":"eth0","hwaddr":"bc:24:11:0a:0b:0c","inet":"203.0.113.24/24","inet6":"fe80::be24:11ff:fe0a:b0c/64","ip-addresses":[{"ip-address":"2001:db8::24","ip-address-type":"inet6","prefix":64},{"ip-address":"203.0.113.24","ip-address-type":"inet","prefix":24}]}',
+                '{"name":"docker0","hwaddr":"02:42:ac:11:00:01","inet":"172.17.0.1/16"}]',
+              ],
+              ",",
+            ),
+          ),
+        ),
+        listing(guestIn("pve1", "lxc")),
+        turn(`GET ${guest}/status/current`, yes('{"status":"stopped","cpu":0,"cpus":2,"mem":0,"maxmem":2147483648}')),
+      ]);
+      const doing = hypervisor.machine ?? (() => Effect.die("Proxmox tells what a guest does."));
+      assert.deepStrictEqual(yield* doing(account), {
+        isRunning: true,
+        cores: 2,
+        load: 0.034,
+        memoryMegabytes: 410,
+        memoryLimit: 2048,
+        diskMegabytes: 1024,
+        diskLimit: 20_480,
+        addresses: [
+          { address: "203.0.113.24", reverse: null },
+          { address: "2001:db8::24", reverse: null },
+        ],
+      });
+      assert.deepStrictEqual(yield* doing(account), {
+        isRunning: false,
+        cores: 2,
+        load: null,
+        memoryMegabytes: null,
+        memoryLimit: 2048,
+        diskMegabytes: null,
+        diskLimit: null,
+        addresses: [],
+      });
+      yield* assertHeard;
+    }),
+  );
 });
 
 layer(database())("A virtual machine", (it) => {
@@ -688,6 +747,42 @@ layer(database())("A virtual machine", (it) => {
       yield* assertHeard;
       const { hypervisor: bare } = yield* converse([], { ...machine, cloudInit: false });
       assert.strictEqual((yield* failureOf(bare.create({ ...fresh, sshKey }))).reason, "Unsupported");
+    }),
+  );
+
+  it.effect("tells what it does, and its addresses only through the agent in its system", () =>
+    Effect.gen(function* () {
+      const doing = [
+        listing(guestIn("pve1", "qemu")),
+        turn(
+          `GET ${guest}/status/current`,
+          yes(
+            '{"status":"running","cpu":0.5,"cpus":4,"mem":1073741824,"maxmem":4294967296,"disk":0,"maxdisk":85899345920}',
+          ),
+        ),
+        turn(`GET ${guest}/config`, yes('{"net0":"virtio=BC:24:11:0A:0B:0C,bridge=vmbr1"}')),
+      ];
+      const cards = `GET ${guest}/agent/network-get-interfaces`;
+      const told =
+        '{"result":[{"name":"ens18","hardware-address":"bc:24:11:0a:0b:0c","ip-addresses":[{"ip-address":"198.51.100.7","ip-address-type":"ipv4","prefix":24},{"ip-address":"fe80::1","ip-address-type":"ipv6","prefix":64},{"ip-address":"$(reboot)"}]}]}';
+      const { assertHeard, hypervisor } = yield* converse(
+        [...doing, turn(cards, yes(told)), ...doing, turn(cards, no("QEMU guest agent is not running"))],
+        machine,
+      );
+      const asked = hypervisor.machine ?? (() => Effect.die("Proxmox tells what a guest does."));
+      const running = {
+        isRunning: true,
+        cores: 4,
+        load: 0.5,
+        memoryMegabytes: 1024,
+        memoryLimit: 4096,
+        diskMegabytes: null,
+        diskLimit: 81_920,
+        addresses: [{ address: "198.51.100.7", reverse: null }],
+      };
+      assert.deepStrictEqual(yield* asked(account), running);
+      assert.deepStrictEqual(yield* asked(account), { ...running, addresses: [] });
+      yield* assertHeard;
     }),
   );
 

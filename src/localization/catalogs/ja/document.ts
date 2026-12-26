@@ -7,6 +7,7 @@ export const document: Messages["document"] = {
   invoices: "請求書",
   quote: "見積書",
   proforma: "仮請求書",
+  receipt: "領収書",
   billTo: "ご請求先",
   quoteFor: "お見積先",
   addressed: (name, kind) => (kind === "company" ? `${name}　御中` : `${name}　様`),

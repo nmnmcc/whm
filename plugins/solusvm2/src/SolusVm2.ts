@@ -154,6 +154,7 @@ export const solusvm2 = Panel.make({
   // Customers have no user there.
   usernameLength: 32,
   options: ["planId", "locationId", "osId"],
+  systems: ["osId"],
   actions: ["start", "shutdown", "reboot", "reinstall"],
   driver: Effect.map(Http.Http, (http) => ({
     test: (server) => Effect.asVoid(connect(http, server).send(get("/auth"))),

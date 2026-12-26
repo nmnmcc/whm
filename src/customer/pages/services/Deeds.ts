@@ -4,7 +4,6 @@ import { Component, UiHttpApi } from "effect/ui";
 import * as Action from "#components/Action";
 import * as More from "#components/More";
 import { ServiceId } from "#domain/Ids";
-import type { MachineAction } from "#domain/Modules";
 
 import { commands } from "../../Client.ts";
 import { KeepService } from "./Ending.ts";
@@ -20,7 +19,7 @@ class LookAtDomain extends UiHttpApi.CommandService<LookAtDomain>()("customer/Lo
   endpoint: "look",
 }) {}
 
-const acting = (action: MachineAction) =>
+const acting = (action: "reboot" | "shutdown" | "start") =>
   More.doing({ command: ActOnMachine, args: (id: ServiceId) => ({ params: { id, action } }) });
 
 /** What can be done with a service, the first of which stands beside the menu. */
@@ -28,7 +27,6 @@ export const ServiceMenu = More.make("ServiceMenu", ServiceId, {
   start: acting("start"),
   shutdown: acting("shutdown"),
   reboot: acting("reboot"),
-  reinstall: acting("reinstall"),
 }).pipe(Component.provide(ActOnMachine.layer));
 
 export const LookButton = Action.make("LookButton", ServiceId, {

@@ -241,6 +241,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       creditLimit: 25_000,
       creditSteps: [2000, 5000, 10_000],
       renewAhead: true,
+      customerActions: ["start", "shutdown", "reboot", "reinstall"],
       taxes: true,
       nameservers: ["ns1.example.net", "ns2.example.net"],
       projects: true,
@@ -797,6 +798,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
           hidden: false,
           values: [
             { id: null, name: { en: "Debian 13" }, moduleValue: "9013", hidden: false, prices: [] },
+            { id: null, name: { en: "Ubuntu 24.04" }, moduleValue: "9024", hidden: false, prices: [] },
             {
               id: null,
               name: { en: "Windows Server" },

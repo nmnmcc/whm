@@ -1,24 +1,29 @@
 import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, DateTime, Effect, Schema, Struct } from "effect";
+import { Array, DateTime, Effect, Ref, Schema, Struct } from "effect";
 
+import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import { type CustomerId, type ServiceId, TransactionId } from "#domain/Ids";
 import { type HistoryFilter, TimelineEntry, type TimelineFilter } from "#domain/Logs";
 import { RecordId, type RelatedKind } from "#domain/Matter";
 import { Network } from "#domain/Network";
+import { Email } from "#domain/Text";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Failures from "#server/Failures";
+import * as Invoices from "#server/Invoices";
 import * as Ledger from "#server/Ledger";
 import * as Logs from "#server/Logs";
 import * as Modules from "#server/Modules";
 import { refused } from "#server/modules/ModuleError";
 import { auditAccount, inquiry, known, operation } from "#server/Operation";
 import * as Timeline from "#server/Timeline";
+import * as Transactions from "#server/Transactions";
 
 import * as Desk from "../support/desk.ts";
 import * as World from "../support/world.ts";
+import { logMail } from "../support/zenobia.ts";
 
 /** What an entry of any log says, in one word. */
 const wordOf = TimelineEntry.match({
@@ -75,6 +80,37 @@ layer(World.layer, { buildPerTest: true })("What happened", (test) => {
       yield* Desk.addAdmin("Grete");
       const seller = yield* Desk.addClerk("Seller", ["services"]);
       assert.notInclude(yield* history("Service", service.id).pipe(Desk.asAdmin(seller)), "InvoiceDeferred");
+    }),
+  );
+
+  test.effect("to a payment is all that was done with it, and the mail that told of it", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const paid = Effect.fnUntraced(function* (reference: string) {
+        const lines = [
+          { kind: "manual", description: "Work", amount: Amount.Amount.make(1000), taxable: false },
+        ] as const;
+        const { id: invoiceId } = yield* World.onAccount(id, Invoices.raise({ lines, due: World.begin }));
+        yield* World.pay(yield* World.invoiceNow(invoiceId), reference);
+        yield* World.work;
+      });
+      yield* paid("T-1");
+      yield* paid("T-2");
+      const [, first] = (yield* inquiry(Transactions.list({ customerId: id }))).entries;
+      assert(first !== undefined);
+      const { gateway, paidOn, reference } = first;
+      const { mails } = yield* World.Outside;
+      const told = Array.filter(yield* Ref.get(mails), ({ _tag }) => _tag === "InvoicePaid");
+      assert.lengthOf(told, 2);
+      yield* Effect.forEach(told, (message) => logMail(id, Email.make("ada@example.com"), message));
+      const grete = Desk.asAdmin(yield* Desk.addAdmin("Grete"));
+      const noted = { paidOn, gateway, reference, fee: Amount.zero, note: "Paid at the desk" };
+      yield* World.onAccount(id, Transactions.edit(first.id, noted)).pipe(grete);
+      assert.sameMembers(yield* history("Payment", first.id).pipe(grete), [
+        "TransactionEdited",
+        "InvoicePaid",
+        "PaymentReceived",
+      ]);
     }),
   );
 

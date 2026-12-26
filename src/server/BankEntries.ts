@@ -51,7 +51,7 @@ import {
   operation,
   withAccount,
 } from "./Operation.ts";
-import { ofCustomer, ofInvoice, ofName } from "./Reference.ts";
+import { bankAccountOf, ofCustomer, ofInvoice, ofName } from "./Reference.ts";
 
 const { bankAccounts, bankEntries, bankLayouts, bankPayers, customers, transactions } = tables;
 
@@ -267,7 +267,7 @@ export const list = Effect.fn("BankEntries.list")(function* ({ accountId, before
       const booked = payment === null || payment.isStruck ? null : payment;
       return {
         ...Struct.pick(entry, ["id", "bookedOn", "party", "partyAccount", "text"]),
-        account: { id: account.id, name: account.name === "" ? account.number : account.name },
+        account: bankAccountOf(account),
         amount: { amount, currency: Struct.pick(account.money, ["code", "decimals"]) },
         state: isIgnored ? "ignored" : booked === null ? "open" : "matched",
         payment:

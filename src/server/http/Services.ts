@@ -15,6 +15,7 @@ import * as Downloads from "../Downloads.ts";
 import * as Endings from "../Endings.ts";
 import * as Exports from "../Exports.ts";
 import * as Hosted from "../Hosted.ts";
+import * as Machines from "../Machines.ts";
 import * as Metering from "../Metering.ts";
 import * as Network from "../Network.ts";
 import { Account, inquiry, ofAccount, Office, operation, withAccount } from "../Operation.ts";
@@ -22,6 +23,7 @@ import * as OwnServices from "../OwnServices.ts";
 import * as PasswordLinks from "../PasswordLinks.ts";
 import * as Provisioning from "../Provisioning.ts";
 import * as Reach from "../Reach.ts";
+import * as Reinstalling from "../Reinstalling.ts";
 import * as Renewals from "../Renewals.ts";
 import * as ServiceCourse from "../ServiceCourse.ts";
 import * as ServiceList from "../ServiceList.ts";
@@ -119,7 +121,13 @@ export const ServicesLive = HttpApiBuilder.group(Api, "services", (handlers) =>
         wished((customerId) => Provisioning.setPassword({ customerId, id }, { password: null, isMailed: false })),
         (password) => ({ password }),
       ),
-    act: ({ params: { action, id } }) => wished((customerId) => Provisioning.act({ customerId, id }, action)),
+    machine: ({ params: { id } }) => own((customerId) => Machines.view({ customerId, id })),
+    act: ({ params: { action, id } }) => wished((customerId) => Machines.act({ customerId, id }, action)),
+    reinstallation: ({ params: { id } }) => readOwn(Effect.flatMap(Services.serviceOf(id), Reinstalling.offer)),
+    reinstall: ({ params: { id }, payload }) =>
+      wished((customerId) => Reinstalling.reinstall({ customerId, id }, payload)),
+    nameAddress: ({ params: { id }, payload }) =>
+      wished((customerId) => Machines.nameAddress({ customerId, id }, payload)),
 
     plans: ({ params }) => readOwn(Upgrades.plans(params.id)),
     quoteChange: ({ params, payload }) => readOwn(Upgrades.quote(params.id, payload)),
@@ -189,7 +197,7 @@ export const StaffServicesLive = HttpApiBuilder.group(Api, "staffServices", (han
       explained(Effect.flatMap(placing(id, payload), (service) => Provisioning.createdByHand(service, payload))),
     abilities: ({ params }) => Effect.flatMap(subjectOf(params.id), Provisioning.abilities),
     act: ({ params }) =>
-      explained(Effect.flatMap(subjectOf(params.id), (subject) => Provisioning.act(subject, params.action))),
+      explained(Effect.flatMap(subjectOf(params.id), (subject) => Machines.act(subject, params.action))),
     account: ({ params }) => explained(Comparison.accountOf(params.id)),
     usage: ({ params }) => explained(Effect.flatMap(subjectOf(params.id), Provisioning.usage)),
     usageDays: ({ params }) => inquiry(Usage.lately(params.id)),

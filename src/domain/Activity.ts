@@ -28,6 +28,7 @@ import {
   ServiceId,
   TicketId,
   TodoId,
+  TransactionId,
 } from "./Ids.ts";
 import { Task } from "./Job.ts";
 import { Language } from "./Language.ts";
@@ -173,6 +174,12 @@ const Text = Schema.String;
 const Invoice = { invoiceId: InvoiceId, invoice: Text };
 /** Some invoices at once, each of which has the entry in its history. */
 const Several = { matters: Schema.Array(Related), invoices: Text };
+/** Some money, as the books name it. */
+const Movement = { transactionId: TransactionId, reference: Text };
+/** Money that goes back or is taken out of the books, and the entry that does it. */
+const Returning = { ...Movement, byId: TransactionId };
+/** A dispute, and the payment that it is about. */
+const Dispute = { transactionId: TransactionId, reference: Text };
 const Order = { orderId: OrderId, order: Text };
 const Service = { serviceId: ServiceId, service: Text };
 const Domain = { domainId: DomainId, domain: HostName };
@@ -232,17 +239,17 @@ export const Activity = Schema.TaggedUnion({
   DebitNoteIssued: { ...Invoice, note: Text, total: Money },
   InvoicePaid: Invoice,
   LateFeeAdded: { ...Invoice, fee: Money },
-  PaymentReceived: { ...Invoice, amount: Money, gateway: Text, reference: Text },
-  PaymentRefunded: { ...Invoice, amount: Money, reference: Text },
+  PaymentReceived: { ...Invoice, ...Movement, amount: Money, gateway: Text },
+  PaymentRefunded: { ...Invoice, ...Returning, amount: Money },
   /** It was taken out of the books, as it never was one. */
-  PaymentStruck: { ...Invoice, amount: Money, reference: Text },
-  PaymentCredited: { ...Invoice, amount: Money, reference: Text },
+  PaymentStruck: { ...Invoice, ...Returning, amount: Money },
+  PaymentCredited: { ...Invoice, ...Movement, amount: Money },
   /** Money that no invoice got. */
-  MoneyReceived: { amount: Money, gateway: Text, reference: Text },
-  MoneyPaidOut: { amount: Money, gateway: Text, reference: Text },
-  MoneyReturned: { amount: Money, reference: Text },
-  MoneyStruck: { amount: Money, reference: Text },
-  TransactionEdited: { reference: Text },
+  MoneyReceived: { ...Movement, amount: Money, gateway: Text },
+  MoneyPaidOut: { ...Movement, amount: Money, gateway: Text },
+  MoneyReturned: { ...Returning, amount: Money },
+  MoneyStruck: { ...Returning, amount: Money },
+  TransactionEdited: Movement,
   /** A file of a bank was read in, and so many payments in it were not known yet. */
   BankStatementRead: { account: Text, count: Schema.Int },
   /** Payments at a bank are from no customer. */
@@ -272,7 +279,7 @@ export const Activity = Schema.TaggedUnion({
    * A refund that the provider took has failed after all. What was booked for it stays. The provider's reference of the
    * refund tells one failure that it repeats from another.
    */
-  RefundFailed: { gateway: Text, payment: Text, refund: Text, reason: Text },
+  RefundFailed: { transactionId: TransactionId, gateway: Text, payment: Text, refund: Text, reason: Text },
   /** It was waited for, and did not arrive in time. */
   PaymentMissing: Invoice,
   CreditAdjusted: { amount: Money, note: Text },
@@ -289,8 +296,8 @@ export const Activity = Schema.TaggedUnion({
   PayMethodChanged: { label: Text },
   /** Its processor can charge it no more, such as a bank account whose mandate was revoked. */
   PayMethodLapsed: { label: Text },
-  DisputeOpened: { reference: Text, payment: Text, amount: Money },
-  DisputeChanged: { reference: Text, state: DisputeState },
+  DisputeOpened: { ...Dispute, payment: Text, amount: Money },
+  DisputeChanged: { ...Dispute, state: DisputeState },
   /** The invoice, or one of its credit and debit notes, went on through Peppol. */
   DeliveryChanged: {
     ...Invoice,
@@ -298,8 +305,8 @@ export const Activity = Schema.TaggedUnion({
     state: DeliveryState,
   },
   /** Evidence was written down. Until it is submitted, it can still change. */
-  DisputeAnswered: { reference: Text, isSubmitted: Schema.Boolean },
-  DisputeAccepted: { reference: Text },
+  DisputeAnswered: { ...Dispute, isSubmitted: Schema.Boolean },
+  DisputeAccepted: Dispute,
 
   OrderPlaced: Order,
   OrderAccepted: Order,
@@ -337,6 +344,8 @@ export const Activity = Schema.TaggedUnion({
   SiteRestoreFailed: { ...Service, madeAt: BackupTime },
   /** Something else becomes of mail to an address of the domain of a service that nobody has. */
   UnmatchedMailChanged: Service,
+  /** An address of a machine leads back to another name. Without one, it is the name that it had at first. */
+  AddressNamed: { ...Service, address: Text, name: Schema.NullOr(Text) },
   CancellationRequested: { ...Service, endsOn: CalendarDate },
   CancellationDismissed: Service,
   /** Without a limit it was lifted. */

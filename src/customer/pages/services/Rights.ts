@@ -32,6 +32,7 @@ export const rightsOf = (
     password: opens ? abilities.password : null,
     seesPassword: opens && hasPassword,
     actions: may("services.change") ? abilities.actions : [],
+    names: may("services.change") && abilities.naming,
     /** Only the domains of services that run are looked at. */
     isLooked: status === "active" && site.looksAtDomains,
     isAstray:
@@ -54,7 +55,7 @@ export const partsOf = (
     mail,
     backups,
     usage: abilities.usage || space !== null || isMetered,
-    access: isLive && server !== null,
+    access: isLive && (server !== null || abilities.login || abilities.password !== null),
     plan: changesPlan,
     cancel: ends && cancellation === null,
   };

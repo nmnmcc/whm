@@ -96,9 +96,9 @@ const sendOn = ({ from, login }: Route, letter: Letter) =>
     Effect.asVoid,
   );
 
-/** Only says what it would send. Links in letters let people in, so the log has them only if it is to have details. */
+/** Only says what it would send. Links and codes in letters let people in, so the log has them only with the details. */
 const toLog = ({ recipient, subject, text }: Letter) =>
-  Effect.andThen(Effect.logInfo("A mail", { to: recipient, subject }), Effect.logDebug(text));
+  Effect.andThen(Effect.logInfo("A mail", { to: recipient }), Effect.logDebug(`${subject}\n\n${text}`));
 
 /** The way to the mail server that the environment names, if it names one. */
 export const routeOfEnvironment = Effect.gen(function* () {

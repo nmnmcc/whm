@@ -38,6 +38,7 @@ import {
   type KeptMethod,
   kindOf,
   type KeptOutcome,
+  type PaymentStarter,
   type PayMethodEdit,
   type PayMethodOrder,
   type PayMethodView,
@@ -262,7 +263,9 @@ const payerOf = Effect.fnUntraced(function* (ids: ReadonlyArray<InvoiceId>, gate
 
 const bookPayment = Effect.fnUntraced(function* (gateway: GatewayName, event: Extract<Event, { _tag: "Paid" }>) {
   const { payableId, reference } = event;
-  const { currency } = yield* Account;
+  const { currency, customer } = yield* Account;
+  const invoices = yield* Payables.invoicesOf(payableId, customer.id);
+  const [{ startedBy }] = invoices;
   const { amount, taken } =
     event.amount.currency.code === currency.code
       ? { amount: yield* Ledger.inAccountCurrency(event.amount), taken: undefined }
@@ -277,8 +280,9 @@ const bookPayment = Effect.fnUntraced(function* (gateway: GatewayName, event: Ex
     taken,
     fee: yield* Ledger.feeIn(event.fee, reference, inBooks),
     cardCountry: event.cardCountry,
+    startedBy,
   };
-  const ids = yield* aboutOf(payableId);
+  const ids = Array.map(invoices, Struct.get("id"));
   const only = Array.findFirst(ids, (id) => id === payableId);
   yield* Option.isSome(only)
     ? Ledger.receive(yield* Ledger.invoiceOf(only.value), payment)
@@ -397,6 +401,7 @@ const refundFailed = Effect.fnUntraced(function* (
         if (Array.isReadonlyArrayNonEmpty(told)) return;
         yield* auditAccount({
           _tag: "RefundFailed",
+          transactionId: found.id,
           gateway,
           payment: found.reference ?? payment,
           refund: reference,
@@ -741,12 +746,23 @@ const beginning = (subject: Subject, gateway: GatewayName) =>
     Effect.flatMap((payable) => quoted(subject, gateway, payable)),
   );
 
+/** Keeps who has a provider take what is owed, as it may tell of the payment days later. Answers what is paid. */
+const noteStarter = Effect.fnUntraced(function* (id: PayableId) {
+  const writer = yield* Writer;
+  const { _tag: who } = yield* Actor;
+  const invoices = yield* Payables.openOf(id);
+  const startedBy: PaymentStarter = who === "System" ? "wsctl" : who === "Admin" ? "staff" : "customer";
+  const ids = Array.map(invoices, Struct.get("id"));
+  yield* writer.update(tables.invoices).set({ startedBy }).where(inArray(tables.invoices.id, ids));
+  return invoices;
+});
+
 /** Writes into the log that the customer went on to pay at a provider. */
 const noteBegun = ({ customerId, id }: Subject, gateway: GatewayName) =>
   operation(
     withAccount(customerId)(
       Effect.flatMap(
-        Payables.openOf(id),
+        noteStarter(id),
         Effect.forEach(
           Effect.fnUntraced(function* (invoice) {
             const amount = yield* accountMoney(Ledger.balanceOf(invoice));
@@ -1092,13 +1108,14 @@ const methodOf = (customerId: CustomerId, id: PayMethodId) =>
   Database.use(({ read }) => read.query.payMethods.findFirst({ where: { customerId, id } }));
 
 /** Charges a payment method. Answers whether the payment is booked already. */
-const chargeBy = Effect.fnUntraced(function* (subject: Subject, { gateway, label, token }: Method, started: Started) {
+const chargeBy = Effect.fnUntraced(function* (subject: Subject, { gateway, label, token }: Method, reason: Started) {
   const opened = yield* Modules.gateway(gateway);
   if (opened.charge === undefined) return yield* Ledger.refuse("gateway_disabled");
   const payable = yield* beginning(subject, gateway);
   const secret = yield* PaymentTokens.open(token);
+  yield* operation(withAccount(subject.customerId)(noteStarter(subject.id)));
   const events = yield* opened
-    .charge(payable, secret, started)
+    .charge(payable, secret, reason)
     .pipe(Modules.logged(gateway, "charge", payable.number, yield* Payables.concernOf(subject.id)));
   return yield* book(
     gateway,

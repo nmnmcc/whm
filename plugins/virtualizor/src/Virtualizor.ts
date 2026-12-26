@@ -305,6 +305,7 @@ export const virtualizor = Panel.make({
   usernameLength: 32,
   oneUser: true,
   options: ["planId", "osId", "serverId", "ips", "cores", "memoryMegabytes", "disk", "traffic"],
+  systems: ["osId"],
   actions: ["start", "shutdown", "reboot", "reinstall"],
   driver: Effect.gen(function* () {
     const http = yield* Http.Http;

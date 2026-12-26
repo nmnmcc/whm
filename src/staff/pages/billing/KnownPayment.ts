@@ -68,7 +68,7 @@ export const KnownPayment = Html.component({
                   h.div.children(
                     h.a
                       .attr("href", StaffRoute.Transaction.href({ params: { id: known.value.id } }))
-                      .children(document.moved(vocabulary.transactionKind[known.value.kind], known.value.reference)),
+                      .children(document.numbered(vocabulary.transactionKind[known.value.kind], known.value.reference)),
                     h.div
                       .class("row faint small")
                       .children(h.span(known.value.customer.name), h.span(format.day(known.value.paidOn))),

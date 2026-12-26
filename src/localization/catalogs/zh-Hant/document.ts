@@ -8,6 +8,7 @@ export const document: Messages["document"] = {
   invoices: "帳單",
   quote: "報價單",
   proforma: "形式帳單",
+  receipt: "收據",
   billTo: "付款方",
   quoteFor: "報價對象",
   addressed: (name) => name,
