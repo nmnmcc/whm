@@ -508,6 +508,9 @@ export const relations = defineRelations(schema, (r) => ({
       alias: "planned_domain",
     }),
   },
+  domainOffers: {
+    domain: r.one.domains({ from: r.domainOffers.domainId, to: r.domains.id, optional: false }),
+  },
   domainFindings: {
     domain: r.one.domains({ from: r.domainFindings.domainId, to: r.domains.id, optional: false }),
   },

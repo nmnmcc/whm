@@ -8,7 +8,11 @@ import { CustomerRoute } from "../../routes.ts";
 export const ListRoute = CustomerRoute.subset(["Products", "Sites", "Services", "Domains"]);
 export type ListRoute = typeof ListRoute.Type;
 
-type Narrowing = Omit<ListRoute["search"], "part">;
+type Narrowing = Omit<ListRoute["search"], "offer" | "part">;
+
+/** What narrows a list down, without what stands in front of it. */
+export const narrowingOf = (route: ListRoute) =>
+  route._tag === "Domains" ? Struct.omit(route.search, ["form", "offer"]) : Struct.omit(route.search, ["form"]);
 
 /** Another place in the same list. */
 export const listAt = (route: ListRoute, search: Narrowing): string =>
@@ -30,5 +34,5 @@ export const partAt = (route: ListRoute): OwnProductPart | undefined =>
 
 export const filterAt = (route: ListRoute): OwnProductFilter => {
   const part = partAt(route);
-  return { ...Struct.omit(route.search, ["form"]), ...(part === undefined ? {} : { part }) };
+  return { ...narrowingOf(route), ...(part === undefined ? {} : { part }) };
 };

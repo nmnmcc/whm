@@ -24,9 +24,10 @@ import { addresses, queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { OfferedDomains } from "../domains/OfferedDomains.ts";
 import { nameOf } from "../renewals/Name.ts";
 import { Prices, spaceIn } from "./Cells.ts";
-import { filterAt, listAt, ListRoute, partAt } from "./Lists.ts";
+import { filterAt, listAt, ListRoute, narrowingOf, partAt } from "./Lists.ts";
 import { OwnDeeds } from "./OwnDeeds.ts";
 import { renewalOf } from "./Renewal.ts";
 
@@ -61,7 +62,7 @@ export const Products = Html.component({
       const { common, vocabulary } = words.messages;
       const { products: own, titles } = texts;
       const { route } = h.props;
-      const search = Struct.omit(route.search, ["before", "form"]);
+      const search = Struct.omit(narrowingOf(route), ["before"]);
       const { session } = visit;
       const may = (needed: Parameters<typeof mayAccess>[1]) => session !== null && mayAccess(session, needed);
 
@@ -155,6 +156,7 @@ export const Products = Html.component({
                 })),
               }),
             ),
+            route._tag === "Domains" && OfferedDomains(h, { props: { offer: route.search.offer ?? null } }),
             Loaded(h, words, h.queries.products, (found) =>
               Array.isReadonlyArrayEmpty(found.entries)
                 ? Empty(

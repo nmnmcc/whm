@@ -80,6 +80,8 @@ export const letters: LetterWords = {
     DomainTransferFailed: "{{domain}} の移管の失敗",
     DomainRenewed: "{{domain}} の更新完了{{#expiresOn}}（{{expiresOn}} まで）{{/expiresOn}}",
     DomainFree: "{{domain}} は登録可能です",
+    DomainOffered: "{{customer}} 様からのドメイン {{domain}} の譲渡",
+    DomainOfferDeclined: "{{invited}} 様が {{domain}} の譲受を辞退されました",
     DomainExpiring: "{{domain}} の有効期限：{{expiresOn}}",
     DomainExpired: "{{domain}} の期限切れ（{{expiresOn}}）",
     DomainEnded: "{{domain}} は更新できなくなりました",

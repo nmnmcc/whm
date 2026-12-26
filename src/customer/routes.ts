@@ -281,7 +281,13 @@ export const CustomerRoute = Route.union({
   Renewals: Route.make("/renewals", {
     search: { renew: Schema.optionalKey(Schema.Array(Schema.Union([ServiceId, DomainId]))) },
   }),
-  Domains: Route.make("/domains", { search: productSearch }),
+  Domains: Route.make("/domains", {
+    search: {
+      ...productSearch,
+      /** The domain of another customer that somebody can take over, in front of the list. */
+      offer: Schema.optionalKey(DomainId),
+    },
+  }),
   /** A domain is found by its name. */
   Domain: Route.make("/domains/:name", { params: { name: HostName } }),
   DomainPart: Route.make("/domains/:name/:part", {

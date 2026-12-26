@@ -459,6 +459,33 @@ const termFrom = ({ nextDue: start }: Domains.Domain, { amount, years }: Pick<Te
   period: { start, end: CalendarDate.addYears(start, years) },
 });
 
+/** What the next term of a domain costs a buyer, with all that is renewed together with it. */
+const nextLines = Effect.fnUntraced(function* (
+  domain: Billed & { readonly planned: Planned | null },
+  extension: Pricing.OfferedExtension,
+  buyer: Pricing.Buyer,
+) {
+  const { settings } = yield* Office;
+  const { nextDue, planned, recurringAmount, years } = domain;
+  const agreed = agreedFor(recurringAmount, planned, nextDue);
+  const amount = due(agreed, buyer.terms, { taxable: settings.taxDomains });
+  return yield* domainLines(domain, extension, buyer, termFrom(domain, { amount, years }));
+});
+
+const totalFor = ({ taxes }: Pricing.Buyer, lines: ReadonlyArray<Invoices.Line>) => Tax.compute(taxes, lines).total;
+
+/** What the next term of a domain would cost the customer of the account if it were theirs, taxes included. */
+export const costOfNext = Effect.fn("Renewals.costOfNext")(function* (id: DomainId) {
+  const { read } = yield* Database;
+  const { customer } = yield* Account;
+  const domain = yield* asked(
+    read.query.domains.findFirst({ where: { id }, with: { ...withBilled("paid"), ...withPlanned } }),
+  );
+  const buyer = yield* Pricing.buyerOf(customer);
+  const extension = yield* Pricing.findExtension(buyer, domain.extension);
+  return yield* accountMoney(totalFor(buyer, yield* nextLines(domain, extension, buyer)));
+});
+
 /**
  * What a domain of the account goes through after its expiry, and what a renewal costs in each stage. The first begins
  * with the day of the expiry itself.
@@ -466,22 +493,18 @@ const termFrom = ({ nextDue: start }: Domains.Domain, { amount, years }: Pick<Te
 export const phases = Effect.fn("Renewals.phases")(function* (id: DomainId) {
   const { read } = yield* Database;
   const { customer } = yield* Account;
-  const { settings } = yield* Office;
   const domain = yield* asked(
-    read.query.domains.findFirst({ where: { id, customerId: customer.id }, with: withBilled("paid") }),
+    read.query.domains.findFirst({
+      where: { id, customerId: customer.id },
+      with: { ...withBilled("paid"), ...withPlanned },
+    }),
   );
-  const { expiresOn, recurringAmount, status, years } = domain;
+  const { expiresOn, status } = domain;
   if (!isLiveDomain(status) || Predicate.isNull(expiresOn)) return [];
   const buyer = yield* Pricing.buyerOf(customer);
   const extension = yield* Pricing.findExtension(buyer, domain.extension);
-  const amount = due(recurringAmount, buyer.terms, { taxable: settings.taxDomains });
-  const usual = yield* domainLines(
-    { ...domain, status: "active" },
-    extension,
-    buyer,
-    termFrom(domain, { amount, years }),
-  );
-  const costs = (lines: ReadonlyArray<Invoices.Line>) => Tax.compute(buyer.taxes, lines).total;
+  const usual = yield* nextLines({ ...domain, status: "active" }, extension, buyer);
+  const costs = (lines: ReadonlyArray<Invoices.Line>) => totalFor(buyer, lines);
   const late = Array.filter(yield* Domains.lateTerms(domain, extension), ({ days }) => days > 0);
   return yield* Effect.forEach(
     late,

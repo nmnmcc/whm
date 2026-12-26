@@ -2,6 +2,7 @@
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
+import { DomainOfferInput, DomainTerms, OfferedDomain } from "../DomainOffers.ts";
 import {
   DomainEntry,
   DomainFilter,
@@ -19,7 +20,14 @@ import { InvoiceName } from "../Reference.ts";
 import { HostName } from "../Text.ts";
 import { DomainExtra } from "../Vocabulary.ts";
 import { WatchedName } from "../Whois.ts";
-import { AreaOfCustomer, Confirmed, CustomerAccess, NeedsOfCustomer, WithinWebsite } from "./Access.ts";
+import {
+  AreaOfCustomer,
+  Confirmed,
+  CustomerAccess,
+  CustomerInPerson,
+  NeedsOfCustomer,
+  WithinWebsite,
+} from "./Access.ts";
 import { lookOfDomain } from "./Hosted.ts";
 import {
   changeMany,
@@ -79,6 +87,37 @@ export class DomainsApi extends HttpApiGroup.make("domains")
     HttpApiEndpoint.delete("forget", "/domains/watched/:name", { params: { name: HostName }, error }).annotate(
       NeedsOfCustomer,
       "orders",
+    ),
+    /**
+     * The domains of other customers that whoever is signed in can take over into the account, as they were offered to
+     * the address with which they sign in.
+     */
+    HttpApiEndpoint.get("offered", "/domains/offers", { success: Schema.Array(OfferedDomain), error }).annotate(
+      NeedsOfCustomer,
+      "orders",
+    ),
+    /**
+     * Takes one of them over with all that belongs to it. What was paid for stays paid, and from then on the account pays
+     * what is sent with this, as it was read before. If that has changed since, nothing happens.
+     */
+    HttpApiEndpoint.post("takeOver", "/domains/offers/:id/acceptance", { params, payload: DomainTerms, error })
+      .annotate(NeedsOfCustomer, "orders")
+      .middleware(CustomerInPerson),
+    /** Declines one of them. The customer who has it is told. */
+    HttpApiEndpoint.delete("declineOffer", "/domains/offers/:id", { params, error })
+      .annotate(NeedsOfCustomer, "orders")
+      .middleware(CustomerInPerson),
+    /**
+     * Offers a domain for 14 days to whoever reads the mails of an address, in the place of an offer from before. Nothing
+     * changes before they accept, and nothing tells whether they have an account yet.
+     */
+    HttpApiEndpoint.put("offer", "/domains/:id/offer", { params, payload: DomainOfferInput, error: limited })
+      .annotate(NeedsOfCustomer, "domains.transfer")
+      .middleware(Confirmed),
+    /** Takes the offer back. */
+    HttpApiEndpoint.delete("withdrawOffer", "/domains/:id/offer", { params, error }).annotate(
+      NeedsOfCustomer,
+      "domains.transfer",
     ),
     lookOfDomain,
     ...registrarViews,
