@@ -6,7 +6,7 @@ import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 import { NotFound, Refused } from "../Errors.ts";
 import { StartContents } from "../Front.ts";
 import { LookFile, LookFileKind } from "../Look.ts";
-import { OwnTextInput, TextSearch, UsualText } from "../OwnWords.ts";
+import { OwnTextInput, TextSearch, TextsFound } from "../OwnWords.ts";
 import { DocumentPreview, DocumentTrial } from "../Preview.ts";
 import { expects } from "../Problem.ts";
 import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity, WhileLooking } from "./Access.ts";
@@ -47,13 +47,16 @@ export class LookApi extends HttpApiGroup.make("look")
     })
       .annotate(NeedsOfStaff, "settings")
       .annotate(WhileLooking, true),
-    /** The texts of wsctl in one language, with what is said instead. */
+    /**
+     * The texts of wsctl in some languages beside each other, with what is said instead: those of a view, up to 100. Without
+     * a view they are those that are said differently.
+     */
     HttpApiEndpoint.get("texts", "/look/texts", {
       query: TextSearch,
-      success: Schema.Struct({ texts: Schema.Array(UsualText), count: Schema.Int }),
+      success: TextsFound,
       error,
     }),
-    /** Says something on the pages in the words of the operator, in one language. */
+    /** Says a text on the pages in the words of the operator, in one language or in several at once. */
     HttpApiEndpoint.put("saveText", "/look/texts", { payload: OwnTextInput, error }).annotate(
       NeedsOfStaff,
       "settings.change",

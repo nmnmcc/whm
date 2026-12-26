@@ -169,12 +169,13 @@ export const setup: StaffTexts["setup"] = {
       deleting: "Contas",
       outside: "Consultas externas",
       signUp: "Cadastro",
-      signIn: "Acesso",
+      staffAccess: "Equipe",
+      customerAccess: "Clientes",
       passwords: "Senhas",
-      pauses: "Pausas após entradas malsucedidas",
       news: "Novidades e ofertas",
       panel: "Links nos painéis de controle",
       payout: "Pagamento",
+      projectWork: "Valor e visibilidade",
       colors: "Cores",
       sheet: "Folha de estilo",
       found: "Mecanismos de busca",
@@ -235,6 +236,30 @@ export const setup: StaffTexts["setup"] = {
     },
     also: "Mais sobre impostos",
     letterhead: "Prévia da fatura",
+    /** How many have a second step for signing in. */
+    secondSteps: (some: string, all: string) => `${some} de ${all} configurados`,
+    /** How much the optional features are used. */
+    use: {
+      affiliates: (count) =>
+        plural(count, {
+          one: `${count.text} afiliado`,
+          many: `${count.text} de afiliados`,
+          other: `${count.text} afiliados`,
+        }),
+      projects: (count) =>
+        plural(count, {
+          one: `${count.text} projeto aberto`,
+          many: `${count.text} de projetos abertos`,
+          other: `${count.text} projetos abertos`,
+        }),
+    },
+    /** The days around the expiry of a domain. */
+    domains: {
+      notice: "Aviso de vencimento",
+      expiry: "Vencimento",
+      enough: "Avisos conforme a ICANN exige",
+      lacking: "Menos avisos do que a ICANN exige",
+    },
     flow: {
       steps: "Etapas",
       action: "Ação",
@@ -382,13 +407,28 @@ export const setup: StaffTexts["setup"] = {
   ownWords: {
     search: "Buscar textos",
     edit: "Editar texto",
-    usually: "Padrão:",
-    text: "Texto próprio",
     textHint: "Com {{1}}; vazio: texto padrão",
-    usual: "Texto padrão",
-    yours: "Texto próprio",
-    key: "Chave",
     more: (count) => `Outros resultados: ${count}`,
+    views: {
+      own: "Próprios",
+      missing: "Tradução ausente",
+      outdated: "Padrão alterado",
+      wrong: "Erros",
+      all: "Todos",
+    },
+    area: "Área",
+    areas: {
+      start: "Início e moldura",
+      store: "Loja e pedido",
+      services: "Serviços e projetos",
+      domains: "Domínios",
+      billing: "Faturamento",
+      support: "Ajuda e chamados",
+      account: "Conta e acesso",
+      everywhere: "Em toda parte",
+    },
+    outdated: "Texto padrão alterado desde então",
+    wrong: "Marcadores não correspondem",
   },
   pages: {
     Store: titles.Store,

@@ -188,7 +188,7 @@ export const Affiliates = Html.component({
                   LinkButton(h, {
                     label: titles.Settings,
                     icon: "settings",
-                    href: StaffRoute.Settings.href({ params: { section: "affiliates" } }),
+                    href: StaffRoute.Settings.href({ params: { section: "features" } }),
                   }),
               ],
             }),

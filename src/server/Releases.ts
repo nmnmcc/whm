@@ -8,6 +8,7 @@
 import { Context, Duration, Effect, Layer, Option, Ref, Schedule, Schema } from "effect";
 import { HttpClientRequest } from "effect/http";
 
+import * as Outgoing from "#domain/Outgoing";
 import { isNewer, type NewRelease, versionOf } from "#domain/Releases";
 
 import packageJson from "../../package.json" with { type: "json" };
@@ -25,7 +26,7 @@ export const asked = Effect.gen(function* () {
   const { verifying } = yield* Http;
   const answer = yield* exchange(
     verifying,
-    HttpClientRequest.get(new URL(`/repos${ownSource.pathname}/releases/latest`, "https://api.github.com")).pipe(
+    HttpClientRequest.get(new URL(`/repos${ownSource.pathname}/releases/latest`, Outgoing.releases)).pipe(
       HttpClientRequest.acceptJson,
       HttpClientRequest.setHeaders({ "user-agent": "wsctl", "x-github-api-version": "2022-11-28" }),
     ),

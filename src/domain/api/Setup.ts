@@ -25,6 +25,7 @@ import { Page } from "../Page.ts";
 import { WaySettings, WayView } from "../Payments.ts";
 import { PluginsView, Remains } from "../Plugins.ts";
 import { Retention } from "../Retention.ts";
+import { SecondStepShares } from "../SecondSteps.ts";
 import {
   Fingerprint,
   ServerAccess,
@@ -148,6 +149,9 @@ export class SetupApi extends HttpApiGroup.make("setup")
      * how many it would delete by the draft.
      */
     HttpApiEndpoint.get("retention", "/setup/retention", { success: Retention, error }),
+
+    /** How many administrators and how many customers have set up a second step for signing in. */
+    HttpApiEndpoint.get("secondSteps", "/setup/second-steps", { success: SecondStepShares, error }),
 
     /** The own websites whose pages may ask the store, and whether they do. */
     HttpApiEndpoint.get("websites", "/websites", { success: Schema.Array(WebsiteView), error }),

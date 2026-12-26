@@ -52,7 +52,7 @@ export const ProjectShown = Html.component({
                 " ",
                 visit.sees("Settings") &&
                   h.a
-                    .attr("href", StaffRoute.Settings.href({ params: { section: "projects" } }))
+                    .attr("href", StaffRoute.Settings.href({ params: { section: "features" } }))
                     .children(texts.titles.Settings),
               )
           : h.div.class("stack stack-s").children(

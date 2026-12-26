@@ -75,8 +75,8 @@ const atOnce: SiteClosingInput = { startsAt: null, endsAt: null, announcedFor: 0
 
 const close = (closing: Partial<SiteClosingInput>) => operation(SiteClosings.save({ ...atOnce, ...closing }));
 
-const save = (id: string, text: string) => operation(OwnWords.save({ language: "en", id, text }));
-const found = (search: string) => inquiry(OwnWords.list({ language: "en", search }));
+const save = (id: string, text: string) => operation(OwnWords.save({ id, words: { en: text } }));
+const found = (search: string) => inquiry(OwnWords.list({ languages: ["en"], search }));
 
 layer(services)("What visitors find", (test) => {
   test.effect("is what the operator has written, in the language of whoever reads it", () =>
@@ -204,7 +204,11 @@ layer(services)("What visitors find", (test) => {
       assert.include(yield* asked("/store"), "Our offers</h1>");
       assert.notInclude(yield* asked("/store", "de"), "Our offers");
       assert.deepStrictEqual((yield* found("our OFFERS")).texts, [
-        { id: "pages.titles.ProductGroup", usual: "Products", own: "Our offers" },
+        {
+          id: "pages.titles.ProductGroup",
+          area: "start",
+          words: [{ language: "en", usual: "Products", own: "Our offers", state: "own" }],
+        },
       ]);
 
       const about = "pages.home.about";

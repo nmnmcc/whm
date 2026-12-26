@@ -145,12 +145,13 @@ export const setup: StaffTexts["setup"] = {
       deleting: "Konten",
       outside: "Ausgehende Abfragen",
       signUp: "Registrierung",
-      signIn: "Anmeldung",
+      staffAccess: "Team",
+      customerAccess: "Kundschaft",
       passwords: "Passwörter",
-      pauses: "Pausen nach fehlgeschlagenen Anmeldungen",
       news: "Neuigkeiten und Angebote",
       panel: "Links in Control Panels",
       payout: "Auszahlung",
+      projectWork: "Abrechnung und Anzeige",
       colors: "Farben",
       sheet: "Stylesheet",
       found: "Suchmaschinen",
@@ -208,6 +209,21 @@ export const setup: StaffTexts["setup"] = {
     },
     also: "Mehr zu Steuern",
     letterhead: "Vorschau der Rechnung",
+    /** How many have a second step for signing in. */
+    secondSteps: (some: string, all: string) => `${some} von ${all} eingerichtet`,
+    /** How much the optional features are used. */
+    use: {
+      affiliates: (count) => plural(count, { one: `${count.text} Partnerkonto`, other: `${count.text} Partnerkonten` }),
+      projects: (count) =>
+        plural(count, { one: `${count.text} offenes Projekt`, other: `${count.text} offene Projekte` }),
+    },
+    /** The days around the expiry of a domain. */
+    domains: {
+      notice: "Hinweis zum Ablauf",
+      expiry: "Ablauf",
+      enough: "Hinweise wie von der ICANN verlangt",
+      lacking: "Weniger Hinweise, als die ICANN verlangt",
+    },
     flow: {
       steps: "Schritte",
       action: "Aktion",
@@ -341,13 +357,28 @@ export const setup: StaffTexts["setup"] = {
   ownWords: {
     search: "Texte durchsuchen",
     edit: "Text bearbeiten",
-    usually: "Standard:",
-    text: "Eigener Text",
     textHint: "Mit {{1}}; leer: Standardtext",
-    usual: "Standardtext",
-    yours: "Eigener Text",
-    key: "Schlüssel",
     more: (count) => `Weitere Treffer: ${count}`,
+    views: {
+      own: "Eigene",
+      missing: "Übersetzung fehlt",
+      outdated: "Standard geändert",
+      wrong: "Fehler",
+      all: "Alle",
+    },
+    area: "Bereich",
+    areas: {
+      start: "Startseite und Rahmen",
+      store: "Shop und Bestellung",
+      services: "Dienste und Projekte",
+      domains: "Domains",
+      billing: "Rechnungen",
+      support: "Hilfe und Anfragen",
+      account: "Konto und Anmeldung",
+      everywhere: "Überall",
+    },
+    outdated: "Standardtext seither geändert",
+    wrong: "Platzhalter passen nicht",
   },
   pages: {
     Store: titles.Store,

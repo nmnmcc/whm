@@ -173,12 +173,13 @@ export const setup: StaffTexts["setup"] = {
       deleting: "Comptes",
       outside: "Requêtes sortantes",
       signUp: "Inscription",
-      signIn: "Connexion",
+      staffAccess: "Équipe",
+      customerAccess: "Clients",
       passwords: "Mots de passe",
-      pauses: "Pauses après des connexions échouées",
       news: "Nouveautés et offres",
       panel: "Liens dans les panneaux de contrôle",
       payout: "Versement",
+      projectWork: "Tarif et affichage",
       colors: "Couleurs",
       sheet: "Feuille de style",
       found: "Moteurs de recherche",
@@ -239,6 +240,30 @@ export const setup: StaffTexts["setup"] = {
     },
     also: "À propos des taxes",
     letterhead: "Aperçu de la facture",
+    /** How many have a second step for signing in. */
+    secondSteps: (some: string, all: string) => `${some} sur ${all} configurés`,
+    /** How much the optional features are used. */
+    use: {
+      affiliates: (count) =>
+        plural(count, {
+          one: `${count.text} partenaire`,
+          many: `${count.text} de partenaires`,
+          other: `${count.text} partenaires`,
+        }),
+      projects: (count) =>
+        plural(count, {
+          one: `${count.text} projet ouvert`,
+          many: `${count.text} de projets ouverts`,
+          other: `${count.text} projets ouverts`,
+        }),
+    },
+    /** The days around the expiry of a domain. */
+    domains: {
+      notice: "Avis d’expiration",
+      expiry: "Expiration",
+      enough: "Avis conformes aux exigences de l’ICANN",
+      lacking: "Moins d’avis que l’ICANN n’en exige",
+    },
     flow: {
       steps: "Étapes",
       action: "Action",
@@ -390,13 +415,28 @@ export const setup: StaffTexts["setup"] = {
   ownWords: {
     search: "Rechercher un texte",
     edit: "Modifier le texte",
-    usually: "Par défaut :",
-    text: "Texte personnalisé",
     textHint: "Avec {{1}} ; vide : texte par défaut",
-    usual: "Texte par défaut",
-    yours: "Texte personnalisé",
-    key: "Clé",
     more: (count) => `Autres résultats : ${count}`,
+    views: {
+      own: "Personnalisés",
+      missing: "Traduction manquante",
+      outdated: "Texte par défaut modifié",
+      wrong: "Erreurs",
+      all: "Tous",
+    },
+    area: "Section",
+    areas: {
+      start: "Accueil et cadre",
+      store: "Boutique et commande",
+      services: "Services et projets",
+      domains: "Domaines",
+      billing: "Facturation",
+      support: "Aide et demandes",
+      account: "Compte et connexion",
+      everywhere: "Partout",
+    },
+    outdated: "Texte par défaut modifié depuis",
+    wrong: "Variables non conformes",
   },
   pages: {
     Store: titles.Store,
