@@ -78,8 +78,12 @@ export class Storage extends Context.Service<
           ),
         read: (name) =>
           files.stream(pathOf(name)).pipe(
-            Stream.catchReason("PlatformError", "NotFound", () => Stream.fromEffect(missing(name))),
-            Stream.orDie,
+            Stream.catchReason(
+              "PlatformError",
+              "NotFound",
+              () => Stream.fromEffect(missing(name)),
+              (_, error) => Stream.die(error),
+            ),
           ),
         remove: (name) => Effect.orDie(files.remove(pathOf(name), { force: true })),
         list: files.readDirectory(place).pipe(

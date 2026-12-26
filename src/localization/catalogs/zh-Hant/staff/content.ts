@@ -1,4 +1,7 @@
+import { pluralOf } from "../../../Plural.ts";
 import type { StaffTexts } from "../../en/staff/index.ts";
+
+const plural = pluralOf("zh-Hant");
 
 export const content: StaffTexts["content"] = {
   announcements: {
@@ -82,15 +85,50 @@ export const content: StaffTexts["content"] = {
     elsewhere: "外部",
     url: "外部網址",
     downloads: "下載次數",
-    replace: "取代目前的檔案",
+    replace: (days) => `舊檔案保留 ${days} 天`,
+    services: (count) => plural(count, { other: `${count.text} 項服務` }),
+    add: "上傳檔案",
+    edit: "編輯檔案",
+    place: "存放",
+    here: "已上傳",
+    link: "連結",
+    fine: "正常",
+    broken: "失效",
+    silent: "無回應",
+    missing: "檔案遺失",
+    versions: "版本",
+    keptUntil: "保留至",
   },
   pictures: {
-    add: "新增圖片",
-    picture: "圖片",
-    mark: "Markdown",
+    add: "上傳圖片",
     size: "大小",
     added: "新增時間",
     consequence: "內文中只保留名稱；無法復原",
+    edit: "編輯圖片",
+    replace: "取代",
+    replaceTitle: "取代圖片",
+    name: "名稱",
+    nameHint: "替代文字，既有內文中不變",
+    format: "格式",
+    use: "使用處",
+    unused: "未使用",
+    facts: (type, width, height, size) => `${type}，${width} × ${height}，${size}`,
+    removeMany: (count) => plural(count, { other: `刪除 ${count.text} 張圖片` }),
+    uses: {
+      article: (count) => plural(count, { other: `${count.text} 篇文章` }),
+      announcement: (count) => plural(count, { other: `${count.text} 則最新消息` }),
+      network_issue: (count) => plural(count, { other: `${count.text} 個網路事件` }),
+      product: (count) => plural(count, { other: `${count.text} 個產品` }),
+      mail: (count) => plural(count, { other: `${count.text} 份郵件文字` }),
+      ready_text: (count) => plural(count, { other: `${count.text} 則預設回覆` }),
+      quote: (count) => plural(count, { other: `${count.text} 份報價單` }),
+      ticket: (count) => plural(count, { other: `${count.text} 個工單` }),
+      ticket_rule: (count) => plural(count, { other: `${count.text} 條工單規則` }),
+      project: (count) => plural(count, { other: `${count.text} 個專案` }),
+      customer: (count) => plural(count, { other: `${count.text} 位客戶的備註` }),
+      note: (count) => plural(count, { other: `${count.text} 則便箋` }),
+      settings: (count) => plural(count, { other: `${count.text} 項設定` }),
+    },
   },
   networkIssues: {
     edit: "編輯事件",

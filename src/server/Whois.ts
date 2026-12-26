@@ -66,6 +66,7 @@ const recordOf = (name: HostName, domain: RdapDomain): DomainRecord => ({
   registrant: nameIn(domain, "registrant"),
   registeredOn: dayOf(domain, "registration"),
   changedOn: dayOf(domain, "last changed"),
+  transferredOn: dayOf(domain, "transfer"),
   expiresOn: dayOf(domain, "expiration"),
   statuses: Array.take(Array.map(domain.status ?? [], said), 40),
   nameservers: pipe(

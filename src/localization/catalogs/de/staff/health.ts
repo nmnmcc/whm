@@ -17,6 +17,7 @@ export const health: StaffTexts["health"] = {
       WorkFailed: "Abschluss der Aufgaben",
       SystemSilent: "Verbundene Systeme",
       UseUnknown: "Verbrauch der Dienste",
+      FilesUnavailable: "Dateien zum Herunterladen",
       HookFailing: "Benachrichtigungen",
       KeyEnding: "API-Schlüssel",
       TestMode: "Zahlungsanbieter und Registrare",
@@ -63,6 +64,11 @@ export const health: StaffTexts["health"] = {
       plural(services, {
         one: `Verbrauch von ${services.text} Dienst seit zwei Tagen unbekannt, ohne Angabe des Servers nicht berechnet`,
         other: `Verbrauch von ${services.text} Diensten seit zwei Tagen unbekannt, ohne Angabe der Server nicht berechnet`,
+      }),
+    FilesUnavailable: (files: Count) =>
+      plural(files, {
+        one: `${files.text} Datei lässt sich nicht herunterladen`,
+        other: `${files.text} Dateien lassen sich nicht herunterladen`,
       }),
     HookFailing: (name: string, moment: string) => `Benachrichtigung „${name}“ seit ${moment} nicht zugestellt`,
     KeyEnding: {

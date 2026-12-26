@@ -20,6 +20,7 @@ import * as Network from "../Network.ts";
 import { inquiry, office, operation } from "../Operation.ts";
 import * as Pictures from "../Pictures.ts";
 import type { Reader } from "../Readers.ts";
+import * as Several from "../Several.ts";
 import { download, keeping, picture, uploadsOf } from "./Files.ts";
 
 /** Does something for whoever reads, in the language that they want. */
@@ -68,7 +69,7 @@ export const ContentLive = HttpApiBuilder.group(Api, "content", (handlers) =>
             : HttpServerResponse.redirect(found.url, { status: 303, headers: { "cache-control": "no-store" } });
         }),
       ),
-    picture: ({ params }) => Effect.map(inquiry(Pictures.sending(params.id)), (shown) => picture(shown, true)),
+    picture: ({ params }) => Effect.flatMap(inquiry(Pictures.sending(params.id)), picture),
     networkIssues: ({ query }) => forReader(query.language, (reader) => inquiry(Network.openIssues(reader))),
     pastNetworkIssues: ({ query }) =>
       forReader(query.language, (reader) => inquiry(Network.pastIssues(reader, query.before))),
@@ -114,15 +115,24 @@ export const StaffContentLive = HttpApiBuilder.group(Api, "staffContent", (handl
     downloads: ({ query }) => inquiry(Downloads.records(query)),
     addDownload: ({ payload }) =>
       keeping(payload, (input, [file]) => operation(Downloads.add(input, file)), "downloads"),
+    downloadFigures: () => inquiry(Downloads.figures),
     download: ({ params }) => inquiry(Downloads.record(params.id)),
+    downloadFile: ({ params, query }) => Effect.map(inquiry(Downloads.sendingOwn(params.id, query.former)), download),
     editDownload: ({ params, payload }) =>
       keeping(payload, (input, [file]) => operation(Downloads.edit(params.id, input, file)), "downloads"),
     removeDownload: ({ params }) => operation(Downloads.remove(params.id)),
-    pictures: ({ query }) => inquiry(Pictures.list(query.before)),
+    pictures: ({ query }) => inquiry(Pictures.list(query)),
+    pictureFigures: () => inquiry(Pictures.figures),
     addPictures: ({ payload }) =>
       Effect.flatMap(uploadsOf(payload), (uploads) =>
         withFiles(uploads, (files) => operation(Effect.forEach(files, Pictures.add)), "pictures"),
       ),
+    editPicture: ({ params, payload }) => operation(Pictures.rename(params.id, payload)),
+    replacePicture: ({ params, payload }) =>
+      Effect.flatMap(uploadsOf(payload), (uploads) =>
+        withFiles(uploads, ([file]) => operation(Pictures.replace(params.id, file)), "pictures"),
+      ),
+    removePictures: ({ payload }) => Several.each(payload.pictures, (id) => operation(Pictures.removeUnused(id))),
     removePicture: ({ params }) => operation(Pictures.remove(params.id)),
     networkIssues: ({ query }) => inquiry(Network.issueRecords(query)),
     networkIssueCounts: () => inquiry(Network.issueCounts),

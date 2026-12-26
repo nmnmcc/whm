@@ -1,5 +1,4 @@
 import { BrowserCrypto, BrowserRuntime, BrowserWorkerRunner } from "@effect/platform-browser";
-import { PgliteClient } from "@effect/sql-pglite";
 /** The thread of the demo: a world, and a visitor who is signed in on both sides of it. */
 import postgresFiles from "@electric-sql/pglite/pglite.data?url";
 import {
@@ -26,7 +25,7 @@ import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import { usualDecimals } from "#domain/Money";
 import { CurrencyCode, Email } from "#domain/Text";
-import { extensions } from "#server/database/Pglite";
+import * as Pglite from "#server/database/Pglite";
 import { Assets, fromBuild, Manifest } from "#server/http/Assets";
 import { type Letter as Sent, Mailer } from "#server/mail/Mailer";
 
@@ -82,7 +81,7 @@ const stored = Layer.unwrap(
       { concurrency: "unbounded" },
     );
     yield* next("database");
-    return PgliteClient.layer({ extensions, loadDataDir, fsBundle });
+    return Pglite.layer({ loadDataDir, fsBundle });
   }),
 );
 

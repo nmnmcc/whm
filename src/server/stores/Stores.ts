@@ -60,6 +60,7 @@ const {
   customerFiles,
   downloads,
   fileHomes,
+  formerFiles,
   pictures,
   portraits,
   projectFiles,
@@ -78,13 +79,14 @@ type Table =
   | typeof sendingFiles
   | typeof templateFiles
   | typeof downloads
+  | typeof formerFiles
   | typeof pictures
   | typeof customerFiles
   | typeof portraits;
 const records: { readonly [kind in Recorded]: ReadonlyArray<Table> } = {
   attachments: [attachments, sendingFiles, projectFiles, quoteFiles],
   mails: [templateFiles],
-  downloads: [downloads],
+  downloads: [downloads, formerFiles],
   pictures: [pictures],
   accounts: [customerFiles],
   portraits: [portraits],
@@ -161,6 +163,12 @@ export const opened = (file: Kept) =>
   Effect.map(Effect.context<Database | Storage | Vault>(), (services) =>
     Stream.provideContext(contentOf(file), services),
   );
+
+/** Looks whether a file is in its store, as its record says. */
+export const check = Effect.fn("Stores.check")(function* ({ storeId, storedAs }: Kept) {
+  const place = yield* placeOf(storeId);
+  yield* Stream.runHead(place.read(storedAs));
+});
 
 /** Removes a file, if it is there. */
 export const discard = ({ storeId, storedAs }: Kept) =>

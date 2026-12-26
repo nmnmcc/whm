@@ -35,7 +35,7 @@ type Note = typeof staffNotes.$inferSelect;
 type Version = typeof staffNoteVersions.$inferSelect;
 
 /** Whether a version is the one that holds. */
-const isLatest = sql`not exists (select from ${staffNoteVersions} as later
+export const isLatest = sql`not exists (select from ${staffNoteVersions} as later
   where later.note_id = ${staffNoteVersions.noteId} and later.id > ${staffNoteVersions.id})`;
 
 /** Which notes the one who asks may read, and what they may do with one of these. */

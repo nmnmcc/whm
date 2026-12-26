@@ -1,4 +1,7 @@
+import { pluralOf } from "../../../Plural.ts";
 import type { StaffTexts } from "../../en/staff/index.ts";
+
+const plural = pluralOf("de");
 
 export const content: StaffTexts["content"] = {
   announcements: {
@@ -82,15 +85,53 @@ export const content: StaffTexts["content"] = {
     elsewhere: "Extern",
     url: "Externe Adresse",
     downloads: "Downloads",
-    replace: "Ersetzt die aktuelle Datei",
+    replace: (days) => `Alte Datei wird ${days} Tage aufbewahrt`,
+    services: (count) => plural(count, { one: `${count.text} Dienst`, other: `${count.text} Dienste` }),
+    add: "Datei hochladen",
+    edit: "Datei bearbeiten",
+    place: "Speicherort",
+    here: "Hochgeladen",
+    link: "Link",
+    fine: "In Ordnung",
+    broken: "Defekt",
+    silent: "Keine Antwort",
+    missing: "Datei fehlt",
+    versions: "Versionen",
+    keptUntil: "Aufbewahrt bis",
   },
   pictures: {
-    add: "Bilder hinzufügen",
-    picture: "Bild",
-    mark: "Markdown",
+    add: "Bilder hochladen",
     size: "Größe",
     added: "Hinzugefügt",
     consequence: "In Texten bleibt nur der Name; nicht rückgängig zu machen",
+    edit: "Bild bearbeiten",
+    replace: "Ersetzen",
+    replaceTitle: "Bild ersetzen",
+    name: "Name",
+    nameHint: "Alternativtext; vorhandene Texte behalten ihren",
+    format: "Format",
+    use: "Verwendet in",
+    unused: "Nicht verwendet",
+    facts: (type, width, height, size) => `${type}, ${width} × ${height}, ${size}`,
+    removeMany: (count) => plural(count, { one: `${count.text} Bild löschen`, other: `${count.text} Bilder löschen` }),
+    uses: {
+      article: (count) => plural(count, { one: `${count.text} Hilfeartikel`, other: `${count.text} Hilfeartikel` }),
+      announcement: (count) => plural(count, { one: `${count.text} Neuigkeit`, other: `${count.text} Neuigkeiten` }),
+      network_issue: (count) =>
+        plural(count, { one: `${count.text} Störung oder Wartung`, other: `${count.text} Störungen oder Wartungen` }),
+      product: (count) => plural(count, { one: `${count.text} Produkt`, other: `${count.text} Produkte` }),
+      mail: (count) => plural(count, { one: `${count.text} E-Mail-Text`, other: `${count.text} E-Mail-Texte` }),
+      ready_text: (count) => plural(count, { one: `${count.text} Textbaustein`, other: `${count.text} Textbausteine` }),
+      quote: (count) => plural(count, { one: `${count.text} Angebot`, other: `${count.text} Angebote` }),
+      ticket: (count) => plural(count, { one: `${count.text} Anfrage`, other: `${count.text} Anfragen` }),
+      ticket_rule: (count) =>
+        plural(count, { one: `${count.text} Regel für Anfragen`, other: `${count.text} Regeln für Anfragen` }),
+      project: (count) => plural(count, { one: `${count.text} Projekt`, other: `${count.text} Projekte` }),
+      customer: (count) =>
+        plural(count, { one: `Notizen zu ${count.text} Kundenkonto`, other: `Notizen zu ${count.text} Kundenkonten` }),
+      note: (count) => plural(count, { one: `${count.text} Notiz`, other: `${count.text} Notizen` }),
+      settings: (count) => plural(count, { one: `${count.text} Einstellung`, other: `${count.text} Einstellungen` }),
+    },
   },
   networkIssues: {
     edit: "Angaben bearbeiten",

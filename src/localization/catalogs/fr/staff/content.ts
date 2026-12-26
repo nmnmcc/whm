@@ -1,4 +1,7 @@
+import { pluralOf } from "../../../Plural.ts";
 import type { StaffTexts } from "../../en/staff/index.ts";
+
+const plural = pluralOf("fr");
 
 export const content: StaffTexts["content"] = {
   announcements: {
@@ -82,15 +85,121 @@ export const content: StaffTexts["content"] = {
     elsewhere: "Externe",
     url: "Adresse externe",
     downloads: "Téléchargements",
-    replace: "Remplace le fichier actuel",
+    replace: (days) => `Ancien fichier conservé ${days} jours`,
+    services: (count) =>
+      plural(count, {
+        one: `${count.text} service`,
+        many: `${count.text} de services`,
+        other: `${count.text} services`,
+      }),
+    add: "Envoyer un fichier",
+    edit: "Modifier le fichier",
+    place: "Emplacement",
+    here: "Envoyé",
+    link: "Lien",
+    fine: "OK",
+    broken: "Rompu",
+    silent: "Aucune réponse",
+    missing: "Fichier absent",
+    versions: "Versions",
+    keptUntil: "Conservé jusqu’au",
   },
   pictures: {
-    add: "Ajouter des images",
-    picture: "Image",
-    mark: "Markdown",
+    add: "Envoyer des images",
     size: "Taille",
     added: "Ajoutée",
     consequence: "Seul son nom reste dans les textes ; action définitive",
+    edit: "Modifier l’image",
+    replace: "Remplacer",
+    replaceTitle: "Remplacer l’image",
+    name: "Nom",
+    nameHint: "Texte de remplacement ; inchangé dans les textes existants",
+    format: "Format",
+    use: "Utilisée dans",
+    unused: "Inutilisées",
+    facts: (type, width, height, size) => `${type}, ${width} × ${height}, ${size}`,
+    removeMany: (count) =>
+      plural(count, {
+        one: `Supprimer ${count.text} image`,
+        many: `Supprimer ${count.text} d’images`,
+        other: `Supprimer ${count.text} images`,
+      }),
+    uses: {
+      article: (count) =>
+        plural(count, {
+          one: `${count.text} article`,
+          many: `${count.text} d’articles`,
+          other: `${count.text} articles`,
+        }),
+      announcement: (count) =>
+        plural(count, {
+          one: `${count.text} actualité`,
+          many: `${count.text} d’actualités`,
+          other: `${count.text} actualités`,
+        }),
+      network_issue: (count) =>
+        plural(count, {
+          one: `${count.text} incident réseau`,
+          many: `${count.text} d’incidents réseau`,
+          other: `${count.text} incidents réseau`,
+        }),
+      product: (count) =>
+        plural(count, {
+          one: `${count.text} produit`,
+          many: `${count.text} de produits`,
+          other: `${count.text} produits`,
+        }),
+      mail: (count) =>
+        plural(count, {
+          one: `${count.text} texte d’e-mail`,
+          many: `${count.text} de textes d’e-mails`,
+          other: `${count.text} textes d’e-mails`,
+        }),
+      ready_text: (count) =>
+        plural(count, {
+          one: `${count.text} réponse type`,
+          many: `${count.text} de réponses types`,
+          other: `${count.text} réponses types`,
+        }),
+      quote: (count) =>
+        plural(count, { one: `${count.text} devis`, many: `${count.text} de devis`, other: `${count.text} devis` }),
+      ticket: (count) =>
+        plural(count, {
+          one: `${count.text} demande`,
+          many: `${count.text} de demandes`,
+          other: `${count.text} demandes`,
+        }),
+      ticket_rule: (count) =>
+        plural(count, {
+          one: `${count.text} règle pour les demandes`,
+          many: `${count.text} de règles pour les demandes`,
+          other: `${count.text} règles pour les demandes`,
+        }),
+      project: (count) =>
+        plural(count, {
+          one: `${count.text} projet`,
+          many: `${count.text} de projets`,
+          other: `${count.text} projets`,
+        }),
+      customer: (count) =>
+        plural(count, {
+          one: `notes sur ${count.text} client`,
+          many: `notes sur ${count.text} de clients`,
+          other: `notes sur ${count.text} clients`,
+        }),
+      note: (count) =>
+        plural(count, {
+          one: `${count.text} note`,
+          many: `${count.text} de notes`,
+          other: `${count.text} notes`,
+        }),
+      settings: (count) =>
+        plural(count, {
+          one: `${count.text} paramètre`,
+          many: `${count.text} de paramètres`,
+          other: `${count.text} paramètres`,
+        }),
+    },
   },
   networkIssues: {
     edit: "Modifier l’incident",

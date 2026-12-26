@@ -7,7 +7,7 @@ import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { DownloadButton } from "#components/Button";
+import { DownloadButton, LinkButton } from "#components/Button";
 import { Front } from "#components/Front";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
@@ -25,8 +25,10 @@ import { History } from "../../History.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { OpenLinks } from "../billing/OpenLinks.ts";
 import { canBePaid } from "../billing/OwnInvoice.ts";
 import { Payment } from "../billing/Payment.ts";
+import { ShareForm } from "../billing/ShareForm.ts";
 import { GetTransfer, Payee, Remarks, TransferCode, Withdraw, WithdrawTransfer } from "../billing/Transferring.ts";
 import { Ask } from "../support/Ask.ts";
 import { FirstKeys, GetKeys, hasNoKey } from "./FirstKeys.ts";
@@ -125,6 +127,7 @@ export const Order = Html.component({
         // Whoever waits for a payment shall not pay twice. The ways to pay are back without it in the address.
         const isPayable =
           isUnpaid && invoice !== null && hold === null && canBePaid(invoice) && search.payment !== "pending";
+        const isSharing = isPayable && search.edit === "share";
         const failure = isPayable ? Array.head(invoice.failures) : Option.none();
         const hasFailed = isPayable && (search.payment === "failed" || Option.isSome(failure));
         const way = invoice === null ? null : wayOf(invoice);
@@ -157,6 +160,12 @@ export const Order = Html.component({
                         label: own.otherWay,
                       },
                     }),
+                  isPayable &&
+                    LinkButton(h, {
+                      label: billing.share.title,
+                      icon: "link",
+                      href: CustomerRoute.Order.href({ params, search: { edit: "share" } }),
+                    }),
                   isCancellable &&
                     may("orders") &&
                     CancelButton(h, {
@@ -177,8 +186,21 @@ export const Order = Html.component({
                 notices: [
                   h.div.attr("role", "status").children(notice()),
                   Front(h, {
-                    props: { title: search.edit === "notes" ? own.notes : null, name: "edit" },
-                    slots: { form: NotesForm(h, { props: { id: params.id, notes } }) },
+                    props: {
+                      title: isSharing ? billing.share.title : search.edit === "notes" ? own.notes : null,
+                      name: "edit",
+                    },
+                    slots: {
+                      form: isSharing
+                        ? ShareForm(h, {
+                            props: {
+                              invoices: [{ id: invoice.id, number: invoice.number ?? "" }],
+                              balance: invoice.balance,
+                              back: CustomerRoute.Order.href({ params }),
+                            },
+                          })
+                        : NotesForm(h, { props: { id: params.id, notes } }),
+                    },
                   }),
                 ],
                 figures: Figures(h, [
@@ -235,6 +257,10 @@ export const Order = Html.component({
               transfer !== null &&
                 Part(h, { title: moduleName(transfer.way.gateway, naming) }, Payee(h, words, texts, transfer)),
               transfer !== null && Remarks(h, words, transfer),
+              isUnpaid &&
+                invoice !== null &&
+                Array.isReadonlyArrayNonEmpty(invoice.links) &&
+                OpenLinks(h, { props: { links: invoice.links } }),
               isPayable &&
                 invoice.ways !== null &&
                 Part(

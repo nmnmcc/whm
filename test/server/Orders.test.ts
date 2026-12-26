@@ -2,6 +2,7 @@ import { assert, layer } from "@effect/vitest";
 import { Array, Effect, HashMap, Ref, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
+import { usualWay } from "#domain/Payments";
 import { PromotionCode } from "#domain/Promotions";
 import * as Rate from "#domain/Rate";
 import { CurrencyCode } from "#domain/Text";
@@ -11,10 +12,10 @@ import * as Invoices from "#server/Invoices";
 import * as Ledger from "#server/Ledger";
 import { inquiry, operation } from "#server/Operation";
 import * as Orders from "#server/Orders";
-import * as Payments from "#server/Payments";
 import * as Store from "#server/Store";
 import * as Ways from "#server/Ways";
 
+import * as Desk from "../support/desk.ts";
 import { wholeCountry } from "../support/places.ts";
 import * as World from "../support/world.ts";
 
@@ -226,13 +227,12 @@ layer(World.layer, { buildPerTest: true })("Orders and payments", (test) => {
             referrer: null,
           }),
         );
-      assert.deepStrictEqual(yield* inquiry(Payments.orderable), ["stripe"]);
-      World.isWith(yield* Effect.flip(orderThrough("gocardless")), { _tag: "Refused", rule: "gateway_disabled" });
-      const usual = { name: {}, position: 0, convertsTo: null };
-      yield* operation(Ways.save("stripe", { ...usual, atOrder: false }));
-      assert.deepStrictEqual(yield* inquiry(Payments.orderable), []);
-      World.isWith(yield* Effect.flip(orderThrough("stripe")), { _tag: "Refused", rule: "gateway_disabled" });
-      yield* operation(Ways.save("stripe", { ...usual, atOrder: true }));
+      World.isWith(yield* Effect.flip(orderThrough("gocardless")), { _tag: "Refused", rule: "way_not_offered" });
+      yield* operation(Ways.save("stripe", { ...usualWay, atOrder: false }));
+      World.isWith(yield* Effect.flip(orderThrough("stripe")), { _tag: "Refused", rule: "way_not_offered" });
+      const agreed = yield* orderThrough("stripe").pipe(Desk.asAdmin(yield* Desk.addAdmin("Grace")));
+      World.isWith(agreed.invoice, { gateway: "stripe" });
+      yield* operation(Ways.save("stripe", usualWay));
       World.isWith((yield* orderThrough("stripe")).invoice, { gateway: "stripe" });
     }),
   );

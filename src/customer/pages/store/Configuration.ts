@@ -132,9 +132,6 @@ export const wantedOf = (configuration: Configuration, { name: called, productId
   domains: domainsOf(configuration.domain),
 });
 
-/** Stands for the code of a transfer that is not written yet. No price depends on it. */
-const anyCode = "code";
-
 /** As much of a configuration as a price can be asked for while it is written. */
 export const pricedOf = (written: Written, productId: CartProduct["productId"]): Option.Option<Cart> =>
   pipe(
@@ -143,7 +140,7 @@ export const pricedOf = (written: Written, productId: CartProduct["productId"]):
       const domain = Option.getOrNull(Schema.decodeUnknownOption(Domain)(written.domain));
       return {
         products: [productOf(configuration, productId, domain?.name ?? null)],
-        domains: Array.map(domainsOf(domain), (one) => ({ ...one, authCode: one.authCode ?? anyCode })),
+        domains: domainsOf(domain),
         renewals: [],
         renewedServices: [],
         promotion: null,

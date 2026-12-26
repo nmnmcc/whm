@@ -42,6 +42,7 @@ import { commands, queries } from "../../Client.ts";
 import { Elsewhere, GetNewcomer } from "../../Elsewhere.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
+import { hasUnconfirmedAddress } from "../../UnconfirmedAddress.ts";
 import { Visit } from "../../Visit.ts";
 import { ListPayMethods, usableIn } from "../billing/Way.ts";
 import { Begun, begunOf, goingOn, PassOn, TakeOver } from "./Begun.ts";
@@ -55,6 +56,7 @@ import { OrderFields, PurchaseOrder } from "./OrderFields.ts";
 import { beginningOrder, Ordering, OrderInput, OrderWay, orderWays, placementOf, wayIn } from "./Ordering.ts";
 import { OrderPart, OrderStages } from "./OrderPart.ts";
 import { OrderSum } from "./OrderSum.ts";
+import { OtherPayerForm, PayerNamed, PayerPart } from "./OtherPayer.ts";
 import { asking, beginningWith, domainIn, inquiryOf, PriceBasket, type Priced, strangerOf } from "./Priced.ts";
 import { ListExtensions, lookOf } from "./Queries.ts";
 import { cartOf } from "./Quoted.ts";
@@ -65,11 +67,6 @@ class GetBuyer extends UiHttpApi.QueryService<GetBuyer>()("customer/GetBuyer", {
   ...queries,
   group: "account",
   endpoint: "get",
-}) {}
-class ListGateways extends UiHttpApi.QueryService<ListGateways>()("customer/ListGateways", {
-  ...queries,
-  group: "gateways",
-  endpoint: "list",
 }) {}
 class PlaceOrder extends UiHttpApi.CommandService<PlaceOrder>()("customer/PlaceOrder", {
   ...commands,
@@ -85,11 +82,22 @@ class NameRegistrant extends Command.Service<NameRegistrant>()("customer/NameReg
   static readonly layer = this.toLayer(() => Effect.void);
 }
 
-const OrderForm = Form.about("OrderForm", Ordering, {
-  input: Schema.Struct({ order: OrderInput }),
-  command: PlaceOrder,
-  args: ({ order }, ordering) => ({ payload: placementOf(order, ordering) }),
-});
+const OrderForm = Form.about(
+  "OrderForm",
+  Schema.Struct({
+    ...Ordering.fields,
+    /** Who pays instead of them, if somebody does. */
+    payer: Schema.NullOr(PayerNamed),
+  }),
+  {
+    input: Schema.Struct({ order: OrderInput }),
+    command: PlaceOrder,
+    args: ({ order }, { payer, ...ordering }) => {
+      const placement = placementOf(order, ordering);
+      return { payload: payer === null ? placement : { ...placement, gateway: null, payer } };
+    },
+  },
+);
 
 const RegistrantForm = Form.make("RegistrantForm", {
   input: Registrant,
@@ -130,6 +138,8 @@ const Message = UiSchema.TaggedEnum({
   Replaced: { domain: KeptDomain, by: HostName },
   Picked: { who: Schema.Literals(["usual", "other", "another"]) },
   Named: { registrant: RegistrantWritten },
+  PayerNamed: { payer: PayerNamed },
+  PaysThemselves: {},
   Ordered: { placed: Placed, way: Schema.NullOr(OrderWay) },
   Led: { placed: Placed, onward: Onward },
   Turned: { isByCode: Schema.Boolean },
@@ -186,6 +196,8 @@ export const Checkout = Html.component({
     before: Schema.NullOr(Amount),
     /** For whom the domains are, if that is somebody else. */
     registrant: Schema.NullOr(RegistrantWritten),
+    /** Who is to pay, if that is somebody else. */
+    payer: Schema.NullOr(PayerNamed),
     removed: Schema.NullOr(Removal),
     /** What was filled in before they signed in here. */
     begun: Schema.NullOr(Begun),
@@ -214,7 +226,6 @@ export const Checkout = Html.component({
           : inquiryOf(visit, orderable(basket.contents, declined), said.stranger),
       debounce: "300 millis",
     },
-    gateways: { query: ListGateways, args: () => ({}) },
     methods: {
       query: ListPayMethods,
       args: ({ reads: { visit } }) => (visit.session !== null && mayAccess(visit.session, "billing") ? {} : undefined),
@@ -246,6 +257,7 @@ export const Checkout = Html.component({
         declined: null,
         before: null,
         registrant: null,
+        payer: null,
         removed: null,
         begun: null,
         isByCode: false,
@@ -295,6 +307,8 @@ export const Checkout = Html.component({
             ? { ...$.model, registrant: null }
             : $.model,
       Named: ($, { registrant }) => $.set({ ...$.model, registrant }).run(back),
+      PayerNamed: ($, { payer }) => $.set({ ...$.model, payer }).run(back),
+      PaysThemselves: ($) => ({ ...$.model, payer: null }),
       Ordered: ($, { placed, way }) => {
         const { visit } = $.reads;
         const { session } = visit;
@@ -318,7 +332,7 @@ export const Checkout = Html.component({
       PassedOn: ($) => $.run(...again),
       TakenOver: ($, { begun }) => ({ ...$.model, begun, registrant: begun?.registrant ?? $.model.registrant }),
     },
-    view: (h, { before, begun, declined, isByCode, isLeft, registrant, said }) => {
+    view: (h, { before, begun, declined, isByCode, isLeft, payer, registrant, said }) => {
       const { basket, texts, visit, words } = h.reads;
       const { profile } = texts.account;
       const { store, titles } = texts;
@@ -375,8 +389,27 @@ export const Checkout = Html.component({
           ...above,
           remedy === null && Outcome(h, words, submission),
           Submit(h, label, submission, "main", isRefused || isWaiting || quote === null),
+          mayName &&
+            named === null &&
+            LinkButton(h, {
+              label: texts.billing.share.title,
+              href: CustomerRoute.Checkout.href({ search: { form: "payer" } }),
+            }),
         );
-      const payLabel = quote === null || quote.total === 0 ? own.orderFree : own.pay(money(quote.total));
+      /** Whether somebody else can be asked to pay. They read what is billed, and get a mail from the operator. */
+      const mayName =
+        quote !== null &&
+        quote.total > 0 &&
+        session !== null &&
+        mayAccess(session, "billing") &&
+        !hasUnconfirmedAddress(visit);
+      const named = mayName ? payer : null;
+      const payLabel =
+        quote === null || quote.total === 0
+          ? own.orderFree
+          : named === null
+            ? own.pay(money(quote.total))
+            : own.sendLink;
 
       /** What keeps the order from being placed, with what can take its place. */
       const changes =
@@ -466,14 +499,10 @@ export const Checkout = Html.component({
       const ordering = <C extends View.Content<typeof Message.Type, any>>(
         view: (parts: { readonly priced: Priced; readonly ways: ReadonlyArray<OrderWay> }) => C,
       ) =>
-        Loaded(h, words, h.queries.priced, (first) =>
-          Loaded(h, words, h.queries.gateways, (gateways) =>
-            view({
-              priced: Option.getOrElse(known, () => first),
-              ways: orderWays(words, usableIn(h.queries.methods), gateways),
-            }),
-          ),
-        );
+        Loaded(h, words, h.queries.priced, (first) => {
+          const priced = Option.getOrElse(known, () => first);
+          return view({ priced, ways: orderWays(words, usableIn(h.queries.methods), priced.quote.ways) });
+        });
 
       const ofCustomer = (reader: CustomerSession, buyer: Known) => {
         const mayKnow = mayAccess(reader, "profile");
@@ -482,11 +511,12 @@ export const Checkout = Html.component({
           OrderForm(h, {
             props: {
               success: null,
-              subject: subjectOf(priced, ways),
+              subject: { ...subjectOf(priced, ways), payer: named },
               initial: { order: goingOn(beginningOrder(priced, ways, { gateway: reader.gateway, site }), begun) },
             },
             onEmit: {
-              Sent: ({ result, values }) => Message.Ordered({ placed: result, way: wayIn(ways, values.order.way) }),
+              Sent: ({ result, values }) =>
+                Message.Ordered({ placed: result, way: named === null ? wayIn(ways, values.order.way) : null }),
             },
             view: (form) => {
               const fields = Fields.of(h, words, form);
@@ -515,6 +545,7 @@ export const Checkout = Html.component({
                   ...OrderFields(h, words, texts, fields, order, {
                     contents,
                     priced,
+                    payer: named === null ? null : PayerPart(h, words, texts, named, Message.PaysThemselves()),
                     domains: domainPart({ usual }),
                     ways,
                   }),
@@ -579,6 +610,7 @@ export const Checkout = Html.component({
                   ...OrderFields(h, words, texts, fields, order, {
                     contents,
                     priced,
+                    payer: null,
                     domains: domainPart({ usual: String.trim(account.value.name) || own.registrant.above }),
                     ways,
                   }),
@@ -772,6 +804,16 @@ export const Checkout = Html.component({
         });
       };
 
+      const payerForm = () =>
+        OtherPayerForm(h, {
+          props: {
+            payer,
+            total: quote === null ? "" : money(quote.total),
+            back: here,
+          },
+          onEmit: { Named: (chosen) => Message.PayerNamed(chosen) },
+        });
+
       const domainForm = (domain: KeptDomain) =>
         DomainForm(h, {
           key: domain.name,
@@ -810,8 +852,12 @@ export const Checkout = Html.component({
             !isEmpty && !isLeft && notice,
             content(),
             Front(h, {
-              props: { title: front === "registrant" ? own.registrant.title : null, name: "form" },
-              slots: { form: front === "registrant" ? registrantForm() : null },
+              props: {
+                title:
+                  front === "payer" ? texts.billing.share.title : front === "registrant" ? own.registrant.title : null,
+                name: "form",
+              },
+              slots: { form: front === "payer" ? payerForm() : front === "registrant" ? registrantForm() : null },
             }),
             Front(h, {
               props: {
@@ -830,7 +876,6 @@ export const Checkout = Html.component({
       ListExtensions.layer,
       Trial.layer,
       GetBuyer.layer,
-      ListGateways.layer,
       ListPayMethods.layer,
       GetNewcomer.layer,
       GetBegun.layer,

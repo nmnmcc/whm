@@ -100,6 +100,9 @@ export const domains: CustomerTexts["domains"] = {
       register: (domain) => `Registro de ${domain}`,
       transfer: (domain) => `Transferência de ${domain}`,
     },
+    begin: "Iniciar transferência",
+    failed: "A transferência falhou",
+    codeSaved: "Código de transferência salvo",
   },
   dns: {
     kind: "Tipo",

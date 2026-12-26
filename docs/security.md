@@ -183,7 +183,9 @@ order before. Without the confirmation
 - the services that the address has at a server are not taken for theirs when you [compare](integrations.md#accounts-that-wsctl-did-not-make),
 - they set up nothing that would let anybody in later or have mails go elsewhere: no passkey and no authenticator, no other service
   and no application, no PIN for the phone, no contact and no other owner, and no other address for the account. They
-  follow no invitation that went to another address either. Codes from mails and the mails about their sign-in stay on.
+  follow no invitation that went to another address either. Codes from mails and the mails about their sign-in stay on,
+- wsctl writes to nobody else for them: no [payment link](billing.md#when-somebody-else-pays) and no settings of a mailbox go to an
+  address that they name. Otherwise anybody could have you ask strangers for money. They can copy a link and pass it on themselves.
 
 If the holder of the mailbox comes later, with a [code from a mail](#signing-in) or a link for a new password, the account is
 theirs from that moment on: everybody else is signed out, whether or not the holder goes on, links and codes from before are void,
@@ -789,8 +791,9 @@ in it. If you do not want that, take `{{password}}` out of its [text](mail.md#ch
 wsctl connects to the systems that you set up: panels, registrars, payment providers, the mail server. Others are chosen
 by someone else: [notifications](notifications.md#who-may-do-this), whose addresses staff type in freely, the servers of
 registries that a [lookup](integrations.md#domains-without-a-registrar) is sent to, the websites of hosted domains whose
-certificates wsctl reads, and whatever [plugins](plugins.md#what-a-plugin-may-use) connect to. These go to the internet
-only, and with encryption unless a registry speaks WHOIS. Notifications and plugins can also go to a network of your own
+certificates wsctl reads, the servers of [files that lie elsewhere](content.md#files-to-download), and whatever
+[plugins](plugins.md#what-a-plugin-may-use) connect to. These go to the internet
+only, and with encryption unless a registry speaks WHOIS or the address of a file has none. Notifications and plugins can also go to a network of your own
 that you open with [`WSCTL_REACHABLE_NETWORKS`](configuration.md#where-notifications-and-plugins-may-go). A server that you
 have set up is reached wherever it is, but only by its panel and only during the calls about it. The address that a connection is made to is
 checked, whether it was written as a number, found for a name, or reached by a redirect.

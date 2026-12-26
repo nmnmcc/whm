@@ -13,6 +13,7 @@ import { Agreed } from "#domain/Discount";
 import { AccountInput } from "#domain/Modules";
 import { IssueSummaryInput, IssueUpdateInput, NetworkIssueInput } from "#domain/NetworkIssues";
 import { Placement } from "#domain/Orders";
+import { usualWay } from "#domain/Payments";
 import { Cancellation } from "#domain/Services";
 import { CurrencyCode, type HostName, Slug } from "#domain/Text";
 import type { ChangeStart } from "#domain/Vocabulary";
@@ -273,7 +274,7 @@ const connect = Effect.fnUntraced(function* ({ staff: { catalog, connections, se
         yield* connections.saveAccount({ params: { kind: "gateway", name }, payload });
         yield* setup.saveWay({
           params: { gateway: name },
-          payload: { name: {}, position: 0, atOrder: true, convertsTo: CurrencyCode.make("USD") },
+          payload: { ...usualWay, convertsTo: CurrencyCode.make("USD") },
         });
       }),
   );

@@ -352,6 +352,8 @@ export const GatewayView = Schema.Struct({
   notifications: Schema.NullOr(Told),
   /** What the account takes, where it does not take any currency. Only one that opens says. */
   currencies: Schema.NullOr(Schema.Array(CurrencyCode)),
+  /** Whether customers can keep payment methods with the account, which are charged by themselves. */
+  keeps: Schema.Boolean,
 });
 export type GatewayView = typeof GatewayView.Type;
 

@@ -273,7 +273,8 @@ export const registriesOf = ({ get, isTaken }: Pick<Play, "get" | "isTaken">) =>
               ? Option.some(
                   described(name, "Another Registrar", {
                     expiresOn: CalendarDate.addYears(day, 1),
-                    isLocked: true,
+                    // So that it can be moved here.
+                    isLocked: false,
                     nameservers: [HostName.make("ns1.elsewhere.example"), HostName.make("ns2.elsewhere.example")],
                   }),
                 )

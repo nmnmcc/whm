@@ -156,7 +156,7 @@ layer(World.layer, { buildPerTest: true })("Several invoices", (test) => {
       );
 
       yield* World.addPayMethod(customerId);
-      const [method] = yield* inquiry(Payments.methodsOf(customerId));
+      const [method] = yield* inquiry(ofAccount(customerId)(Payments.methods));
       const pay = Payments.pay({ customerId, id }, (yield* known(Effect.succeed(method))).id);
       yield* Effect.all([Effect.exit(pay), Effect.exit(pay)], { concurrency: "unbounded" });
       World.isWith(yield* World.invoiceNow(late), { status: "paid", paid: 1500 });

@@ -8,7 +8,6 @@ import { ReceivingFields } from "#components/Electronic";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
-import { shared } from "#components/SharedClient";
 import { Words } from "#components/Words";
 import { CustomerFacts, CustomerView } from "#domain/Accounts";
 import { EmailChange } from "#domain/Credentials";
@@ -16,21 +15,15 @@ import { questionsOf } from "#domain/CustomFields";
 import { CustomerId } from "#domain/Ids";
 import { reachable } from "#domain/Phone";
 import { withAnswers, withQuestions } from "#domain/Questions";
-import { moduleName } from "#localization/Cells";
+import { gatewayChoices } from "#localization/Cells";
 
-import { commands, queries } from "../../Client.ts";
+import { commands } from "../../Client.ts";
 import { ProfilePart, StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { ListGroups } from "./Groups.ts";
 import { AddressInputs, BillingInputs, CommunicationInputs, ContactInputs } from "./ProfileInputs.ts";
 
-class ListGateways extends UiHttpApi.QueryService<ListGateways>()("staff/ListOpenGateways", {
-  ...queries,
-  ...shared,
-  group: "gateways",
-  endpoint: "list",
-}) {}
 class EditCustomer extends UiHttpApi.CommandService<EditCustomer>()("staff/EditCustomer", {
   ...commands,
   group: "customers",
@@ -105,7 +98,6 @@ export const ProfileForm = Html.component({
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     groups: { query: ListGroups, args: ({ props }) => (props.part === "billing" ? {} : undefined) },
-    gateways: { query: ListGateways, args: ({ props }) => (props.part === "billing" ? {} : undefined) },
   },
 })
   .make({
@@ -116,7 +108,7 @@ export const ProfileForm = Html.component({
       const { common, entrance } = words.messages;
       const own = texts.customers.fields;
       const { customer, part } = h.props;
-      const { gateways, groups } = h.queries;
+      const { groups } = h.queries;
       const about = { subject: customer.id };
       const back = StaffRoute.CustomerProfile.href({ params: { id: customer.id } });
       const saved = { Sent: () => Events.Saved() };
@@ -171,15 +163,10 @@ export const ProfileForm = Html.component({
                     options: Array.map(all, ({ id, name }) => ({ value: id, label: name })),
                   }),
                 ),
-                Loaded(h, words, gateways, (open) =>
-                  fields.optionalSelect(fields.cell("gateway"), {
-                    label: own.gateway,
-                    options: Array.map(open, ({ gateway }) => ({
-                      value: gateway,
-                      label: moduleName(gateway, words.naming),
-                    })),
-                  }),
-                ),
+                fields.optionalSelect(fields.cell("gateway"), {
+                  label: own.gateway,
+                  options: gatewayChoices(words.naming),
+                }),
                 fields.finish(common.save, back),
               );
             },
@@ -234,4 +221,4 @@ export const ProfileForm = Html.component({
       return forms[part]();
     },
   })
-  .pipe(Component.provide([ListGroups.layer, ListGateways.layer, EditCustomer.layer, ChangeEmail.layer]));
+  .pipe(Component.provide([ListGroups.layer, EditCustomer.layer, ChangeEmail.layer]));

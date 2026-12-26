@@ -7,7 +7,7 @@ import { Cart, CartProduct } from "#domain/Cart";
 import { answersOf, questionOf } from "#domain/CustomFields";
 import { PayMethodId } from "#domain/Ids";
 import { GatewayName } from "#domain/Modules";
-import { Placement } from "#domain/Orders";
+import { type FirstOrder, Placement } from "#domain/Orders";
 import type { PayMethodView, WayToPay } from "#domain/Payments";
 import { Questions } from "#domain/Questions";
 import type { SiteView } from "#domain/Site";
@@ -54,19 +54,22 @@ export const Ordering = Schema.Struct({
   ways: Schema.Array(OrderWay),
 });
 
-/** What is kept comes first, as it takes the least work. */
+/** The ways that take the order, and what is kept with any of them, which comes first, as it takes the least work. */
 export const orderWays = (
   words: Wording,
   methods: ReadonlyArray<PayMethodView>,
-  gateways: ReadonlyArray<WayToPay>,
+  ways: ReadonlyArray<WayToPay>,
 ): ReadonlyArray<OrderWay> => [
-  ...Array.map(methods, (method) => ({
-    value: method.id,
-    label: methodName(method),
-    gateway: method.gateway,
-    payMethodId: method.id,
-  })),
-  ...Array.map(gateways, (way) => ({
+  ...Array.map(
+    Array.filter(methods, (method) => Array.some(ways, ({ gateway }) => gateway === method.gateway)),
+    (method) => ({
+      value: method.id,
+      label: methodName(method),
+      gateway: method.gateway,
+      payMethodId: method.id,
+    }),
+  ),
+  ...Array.map(ways, (way) => ({
     value: way.gateway,
     label: ownWayName(way, words) ?? moduleName(way.gateway, words.naming),
     gateway: way.gateway,
@@ -84,7 +87,7 @@ const saidOf = <A>(all: Readonly<Record<string, A>>, key: string | undefined): O
 export const placementOf = (
   { domains, notes, products, purchaseOrder, way }: typeof OrderInput.Type,
   { cart, ids, referrer, registrant, total, ways }: typeof Ordering.Type,
-): Placement => ({
+): FirstOrder["order"] => ({
   registrant,
   gateway: wayIn(ways, way)?.gateway ?? null,
   notes,

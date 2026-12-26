@@ -33,6 +33,10 @@ const placeOf = Finding.match({
   WorkFailed: () => ({ tag: "Health" as const, href: StaffRoute.Health.href() }),
   SystemSilent: () => ({ tag: "Log" as const, href: StaffRoute.Log.href({ search: { kind: "Call" } }) }),
   UseUnknown: () => ({ tag: "Servers" as const, href: StaffRoute.Servers.href() }),
+  FilesUnavailable: () => ({
+    tag: "Downloads" as const,
+    href: StaffRoute.Downloads.href({ search: { link: "broken" } }),
+  }),
   HookFailing: ({ id }) => ({ tag: "Hook" as const, href: StaffRoute.Hook.href({ params: { id } }) }),
   KeyEnding: () => ({ tag: "ApiKeys" as const, href: StaffRoute.ApiKeys.href() }),
   ProxyUnknown: () => null,

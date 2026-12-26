@@ -1,3 +1,9 @@
+import type { PictureUse } from "#domain/Pictures";
+
+import { type Count, pluralOf } from "../../../Plural.ts";
+
+const plural = pluralOf("en");
+
 export const content = {
   announcements: {
     title: "Title",
@@ -80,15 +86,58 @@ export const content = {
     elsewhere: "External",
     url: "External address",
     downloads: "Downloads",
-    replace: "Replaces the current file",
+    /** After how many days the file is gone that another one takes the place of. */
+    replace: (days: string) => `Old file kept for ${days} days`,
+    /** For how many running services customers can have it. */
+    services: (count: Count) => plural(count, { one: `${count.text} service`, other: `${count.text} services` }),
+    add: "Upload file",
+    edit: "Edit file",
+    place: "Storage",
+    here: "Uploaded",
+    link: "Link",
+    fine: "OK",
+    broken: "Broken",
+    silent: "No answer",
+    missing: "File missing",
+    versions: "Versions",
+    keptUntil: "Kept until",
   },
   pictures: {
-    add: "Add pictures",
-    picture: "Picture",
-    mark: "Markdown",
+    add: "Upload pictures",
     size: "Size",
     added: "Added",
     consequence: "Texts keep only its name; cannot be undone",
+    edit: "Edit picture",
+    replace: "Replace",
+    replaceTitle: "Replace picture",
+    name: "Name",
+    nameHint: "Alternative text; existing texts keep theirs",
+    format: "Format",
+    use: "Used in",
+    unused: "Unused",
+    facts: (type: string, width: string, height: string, size: string) => `${type}, ${width} × ${height}, ${size}`,
+    removeMany: (count: Count) =>
+      plural(count, { one: `Delete ${count.text} picture`, other: `Delete ${count.text} pictures` }),
+    uses: {
+      article: (count: Count) => plural(count, { one: `${count.text} article`, other: `${count.text} articles` }),
+      announcement: (count: Count) =>
+        plural(count, { one: `${count.text} announcement`, other: `${count.text} announcements` }),
+      network_issue: (count: Count) =>
+        plural(count, { one: `${count.text} network issue`, other: `${count.text} network issues` }),
+      product: (count: Count) => plural(count, { one: `${count.text} product`, other: `${count.text} products` }),
+      mail: (count: Count) => plural(count, { one: `${count.text} message`, other: `${count.text} messages` }),
+      ready_text: (count: Count) =>
+        plural(count, { one: `${count.text} canned reply`, other: `${count.text} canned replies` }),
+      quote: (count: Count) => plural(count, { one: `${count.text} quote`, other: `${count.text} quotes` }),
+      ticket: (count: Count) => plural(count, { one: `${count.text} ticket`, other: `${count.text} tickets` }),
+      ticket_rule: (count: Count) =>
+        plural(count, { one: `${count.text} ticket rule`, other: `${count.text} ticket rules` }),
+      project: (count: Count) => plural(count, { one: `${count.text} project`, other: `${count.text} projects` }),
+      customer: (count: Count) =>
+        plural(count, { one: `${count.text} customer note`, other: `${count.text} customer notes` }),
+      note: (count: Count) => plural(count, { one: `${count.text} note`, other: `${count.text} notes` }),
+      settings: (count: Count) => plural(count, { one: `${count.text} setting`, other: `${count.text} settings` }),
+    } satisfies Readonly<Record<PictureUse, (count: Count) => string>>,
   },
   networkIssues: {
     edit: "Edit issue",

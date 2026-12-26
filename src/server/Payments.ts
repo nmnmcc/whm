@@ -45,8 +45,9 @@ import {
   type Side,
   type Unpaid,
   type WayToPay,
+  type WayView,
 } from "#domain/Payments";
-import type { CurrencyCode, Email } from "#domain/Text";
+import type { Email } from "#domain/Text";
 
 import { Actor, ActorKind, system } from "./Actor.ts";
 import * as Currencies from "./Currencies.ts";
@@ -84,6 +85,7 @@ import {
   auditAccount,
   first,
   inquiry,
+  known,
   ofAccount,
   Office,
   office,
@@ -631,24 +633,41 @@ const payableOf = Effect.fnUntraced(function* ({ id, link, order }: Subject, gat
 });
 
 /**
- * The way in which invoices are to be paid, if the operator holds customers
- * to the one that was chosen for them and the invoices agree on one.
+ * The ways that are offered for some invoices, of which so much is owed. If the operator holds customers to the one that
+ * was chosen for them, it is that one, unless it takes the money no more: then it binds nobody.
  */
-export const fixedWayOf = Effect.fnUntraced(function* (
+export const offeredFor = Effect.fnUntraced(function* (
+  payer: Ways.Payer,
   invoices: ReadonlyArray<{ readonly gateway: GatewayName | null }>,
+  owed: Amount.Amount,
 ) {
   const { settings } = yield* Office;
-  if (settings.gatewayChoice) return null;
-  const ways = Array.dedupe(Array.map(invoices, Struct.get("gateway")));
-  const [way = null] = ways;
-  // A way that was switched off since binds nobody: then the customer chooses among the others.
-  return ways.length === 1 && way !== null && Array.contains(yield* available, way) ? way : null;
+  const taking = Ways.taking(yield* Ways.inUse, payer, owed);
+  const chosen = Array.dedupe(Array.map(invoices, Struct.get("gateway")));
+  const isChosen = ({ gateway }: WayView) => Array.contains(chosen, gateway);
+  const fixed = settings.gatewayChoice || chosen.length > 1 ? [] : Array.filter(taking, isChosen);
+  const offered = Array.isReadonlyArrayNonEmpty(fixed)
+    ? fixed
+    : Array.filter(taking, (way) => way.atInvoice || isChosen(way));
+  return Array.map(offered, Struct.get("gateway"));
 });
 
-/** Refuses a way to pay that the customer may not choose. */
+/** Refuses a way to pay that is not offered for what the customer pays. */
 export const holdTo = Effect.fnUntraced(function* ({ customerId, id }: Subject, gateway: GatewayName) {
-  const fixed = yield* fixedWayOf(yield* Payables.invoicesOf(id, customerId));
-  return fixed === null || fixed === gateway ? undefined : yield* Ledger.refuse("gateway_not_chosen");
+  const { read } = yield* Database;
+  const payer = yield* known(
+    read.query.customers.findFirst({ where: { id: customerId }, columns: { currency: true, groupId: true } }),
+  );
+  const invoices = yield* Payables.invoicesOf(id, customerId);
+  const owed = Payables.balanceOf(Array.filter(invoices, Payables.isOpen));
+  if (Array.contains(yield* offeredFor(payer, invoices, owed), gateway)) return undefined;
+  const found = Array.findFirst(yield* Ways.inUse, ({ way }) => way.gateway === gateway);
+  return yield* Ledger.refuse(
+    Option.match(found, {
+      onNone: () => "gateway_disabled",
+      onSome: ({ hindrance }) => (hindrance(payer) === "currency" ? "gateway_currency" : "way_not_offered"),
+    }),
+  );
 });
 
 /** How long a rate holds for the same amount, so that what the customer was shown in the morning is what is taken. */
@@ -760,9 +779,6 @@ export const checkout = Effect.fn("Payments.checkout")(function* (
   if (subject.link !== undefined && opened.paysFromKept === true) return yield* new NotFound();
   const payable = yield* beginning(subject, gateway);
   const { amount } = payable;
-  if (opened.currencies !== undefined && !Array.contains(opened.currencies, amount.currency.code)) {
-    return yield* Ledger.refuse("gateway_currency");
-  }
   if ("instructions" in opened) return { _tag: "Transfer" } satisfies Checkout;
   const begun = yield* opened
     .checkout(payable, visitor)
@@ -778,19 +794,6 @@ export const checkout = Effect.fn("Payments.checkout")(function* (
     default:
       return begun satisfies Checkout;
   }
-});
-
-/**
- * Whether a way takes what is owed in a currency: its provider takes any, or
- * that one, or the one into which the way converts.
- */
-const takes = Effect.fnUntraced(function* (gateway: GatewayName, currency: CurrencyCode) {
-  const opened = yield* Effect.option(Modules.gateway(gateway));
-  if (Option.isNone(opened)) return false;
-  const { currencies } = opened.value;
-  if (currencies === undefined) return true;
-  const { convertsTo } = yield* Ways.of(gateway);
-  return Array.contains(currencies, convertsTo ?? currency);
 });
 
 /**
@@ -813,10 +816,6 @@ export const saveGateway = (input: ModuleInput) =>
         : yield* new Refused({ rule: "gateway_currencies", detail: Array.join(currencies, ", ") });
     }),
   );
-
-/** The ways of those that take what is owed in a currency. */
-export const takingIn = (names: ReadonlyArray<GatewayName>, currency: CurrencyCode) =>
-  Effect.filter(names, (name) => takes(name, currency));
 
 /** A form that the browser posts to a processor, and the language of the page that it is posted from. */
 const Forwarded = Schema.fromJsonString(
@@ -1010,31 +1009,43 @@ const keptBy = (customerId: CustomerId) =>
   Database.use(({ read }) => read.query.payMethods.findMany({ ...inTurn, where: { customerId } }));
 
 /** The payment methods of a customer in the order in which they are charged. */
-export const methodsOf = Effect.fn("Payments.methodsOf")(function* (customerId: CustomerId) {
-  const usable = yield* available;
-  return Array.map(yield* keptBy(customerId), ({ createdAt: keptAt, ...method }): PayMethodView => ({
+export const methodsOf = Effect.fn("Payments.methodsOf")(function* (
+  customer: Ways.Payer & { readonly id: CustomerId },
+) {
+  const taking = Ways.taking(yield* Ways.inUse, customer, Amount.zero);
+  return Array.map(yield* keptBy(customer.id), ({ createdAt: keptAt, ...method }): PayMethodView => ({
     ...Struct.pick(method, ["id", "gateway", "label", "name", "expires", "address"]),
     keptAt,
-    isUsable: Array.contains(usable, method.gateway),
+    isUsable: Array.some(taking, ({ gateway }) => gateway === method.gateway),
   }));
 });
 
 /** The payment methods of the account. */
-export const methods = Effect.flatMap(Account, ({ customer }) => methodsOf(customer.id));
+export const methods = Effect.flatMap(Account, ({ customer }) => methodsOf(customer));
+
+/** What is to be paid with a payment method that is kept: by whom, in which way if one was chosen, and how much. */
+interface Due {
+  readonly payer: Ways.Payer;
+  readonly gateway: GatewayName | null;
+  /** Nothing if it is not known yet. */
+  readonly amount: Amount.Amount;
+}
 
 /**
- * Which of the payment methods that a customer has left, in their order, pay in a way. In no particular way, any of
- * them does. A card that has ended is tried only after the others.
+ * Which of the payment methods that a customer has left, in their order, are charged for something by themselves. If no
+ * way was chosen for it, any can be. A card that has ended is tried only after the others.
  */
 export const methodsAmong = <A extends Pick<typeof tables.payMethods.$inferSelect, "expires" | "gateway">>(
   kept: ReadonlyArray<A>,
-  gateway: GatewayName | null,
-  usable: ReadonlyArray<GatewayName>,
+  { amount, gateway, payer }: Due,
+  inUse: ReadonlyArray<Ways.WayInUse>,
   today: CalendarDate,
 ): ReadonlyArray<A> => {
-  // A way that was switched off is as if none was chosen, and nothing kept with it can be charged.
-  const ways = gateway !== null && Array.contains(usable, gateway) ? [gateway] : usable;
-  const fit = Array.filter(kept, (method) => Array.contains(ways, method.gateway));
+  const taking = Ways.taking(inUse, payer, amount);
+  // A way that is off, or that does not take it, is as if none was chosen, and nothing kept with it can be charged.
+  const chosen = Array.filter(taking, (way) => way.gateway === gateway);
+  const ways = Array.filter(Array.isReadonlyArrayNonEmpty(chosen) ? chosen : taking, Struct.get("atRenewal"));
+  const fit = Array.filter(kept, (method) => Array.some(ways, (way) => way.gateway === method.gateway));
   return [
     ...Array.filter(fit, (method) => !hasEnded(method, today)),
     ...Array.filter(fit, (method) => hasEnded(method, today)),
@@ -1054,13 +1065,16 @@ export const isCharged = (
 export const charged = Effect.gen(function* () {
   const { customer } = yield* Account;
   const { today } = yield* Office;
-  const usable = yield* available;
+  const inUse = yield* Ways.inUse;
   const kept = yield* keptBy(customer.id);
   const pays = yield* Mergers.payingFor(customer.id);
   return (gateway: GatewayName | null, amount: Amount.Amount, about: string | null): ReadonlyArray<KeptMethod> => {
     const meant = Array.filter(kept, ({ id }) => pays(id, about));
     return isCharged(customer, amount)
-      ? Array.map(methodsAmong(meant, gateway, usable, today), Struct.pick(["id", "label", "name", "expires"]))
+      ? Array.map(
+          methodsAmong(meant, { payer: customer, gateway, amount }, inUse, today),
+          Struct.pick(["id", "label", "name", "expires"]),
+        )
       : [];
   };
 }).pipe(Effect.withSpan("Payments.charged"));
@@ -1129,16 +1143,16 @@ const declined = <E, R>(
     ),
   );
 
-/** The payment methods of a customer with which an invoice is paid by itself, in the order in which they are charged. */
-export const methodsFor = Effect.fnUntraced(function* ({
-  customerId,
-  gateway,
-  id,
-}: Pick<Ledger.Invoice, "customerId" | "gateway" | "id">) {
+/** The payment methods with which an invoice of the account is paid by itself, in the order in which they are charged. */
+export const methodsFor = Effect.fnUntraced(function* (
+  invoice: Pick<Ledger.Invoice, "credit" | "gateway" | "id" | "paid" | "payable">,
+) {
+  const { customer } = yield* Account;
   const { today } = yield* Office;
-  const pays = yield* Mergers.payingFor(customerId);
-  const meant = Array.filter(yield* keptBy(customerId), (method) => pays(method.id, id));
-  return methodsAmong(meant, gateway, yield* available, today);
+  const pays = yield* Mergers.payingFor(customer.id);
+  const meant = Array.filter(yield* keptBy(customer.id), (method) => pays(method.id, invoice.id));
+  const due = { payer: customer, gateway: invoice.gateway, amount: Ledger.balanceOf(invoice) };
+  return methodsAmong(meant, due, yield* Ways.inUse, today);
 });
 
 /**
@@ -1398,12 +1412,14 @@ export const seen = (names: ReadonlyArray<GatewayName>) =>
     }),
   );
 
-/** The ways that are offered when ordering. */
-export const orderable = Effect.gen(function* () {
-  const usable = yield* available;
-  const all = yield* Ways.list;
-  return Array.filter(usable, (name) => Array.some(all, ({ atOrder, gateway }) => atOrder && gateway === name));
-}).pipe(Effect.withSpan("Payments.orderable"));
+/** The ways in which someone can pay for an order that costs so much now. Staff can agree on more than the form offers. */
+export const forOrder = Effect.fnUntraced(function* (payer: Ways.Payer, total: Amount.Amount, isAgreed = false) {
+  const taking = Ways.taking(yield* Ways.inUse, payer, total);
+  return Array.map(
+    Array.filter(taking, ({ atOrder }) => atOrder || isAgreed),
+    Struct.get("gateway"),
+  );
+});
 
 /** The processors with which customers can have a payment method kept without paying. */
 const keepingWays = remembering<ReadonlyArray<{ readonly name: GatewayName; readonly fromHolder: boolean }>>()(
@@ -1423,6 +1439,11 @@ const keepingWays = remembering<ReadonlyArray<{ readonly name: GatewayName; read
 );
 
 export const keepers = Effect.map(keepingWays, Array.map(Struct.get("name")));
+
+/** Those of them with which what is kept is charged by itself. */
+export const renewers = Effect.map(Effect.all([keepers, Ways.inUse]), ([names, inUse]) =>
+  Array.filter(names, (name) => Array.some(inUse, ({ way }) => way.gateway === name && way.atRenewal)),
+);
 
 /**
  * The ways whose kept payment methods their holder can pay with on a page of
@@ -1454,14 +1475,19 @@ export const waysForOthers = remembering<ReadonlyArray<GatewayName>>()(
 );
 
 /**
- * What someone on a side can do to the kept payment methods of a customer.
+ * What someone on a side can do to the kept payment methods of the account.
  * Staff can remove them in any case, and add only those that the holder
  * need not give themselves.
  */
 export const keepersFor = Effect.fn("Payments.keepersFor")(function* (side: Side) {
-  const { settings } = yield* office;
+  const { settings } = yield* Office;
+  const { customer } = yield* Account;
   const byHolder = yield* isHolder;
-  const offered = Array.filter(yield* keepingWays, ({ fromHolder }) => byHolder || !fromHolder);
+  const taking = Array.map(Ways.taking(yield* Ways.inUse, customer, Amount.zero), Struct.get("gateway"));
+  const offered = Array.filter(
+    yield* keepingWays,
+    ({ fromHolder, name }) => Array.contains(taking, name) && (byHolder || !fromHolder),
+  );
   return {
     gateways: Array.map(offered, Struct.get("name")),
     canRemove: side === "staff" || settings.payMethodsRemovable,
@@ -1566,9 +1592,9 @@ export const beginKeeping = Effect.fn("Payments.beginKeeping")(function* (
   wishes: KeepingWishes | null = null,
 ) {
   yield* allow(customerId);
+  const { gateways } = yield* keepersFor(side).pipe(ofAccount(customerId), inquiry);
   const opened = yield* Modules.gateway(gateway);
-  if (opened.keep === undefined || (opened.keepsFromHolder === true && !(yield* isHolder)))
-    return yield* Ledger.refuse("gateway_disabled");
+  if (opened.keep === undefined || !Array.contains(gateways, gateway)) return yield* Ledger.refuse("gateway_disabled");
   // Nobody is sent to a processor with an address that would be refused afterwards.
   const wanted = wishes === null ? null : { ...wishes, address: yield* verifyArea(wishes.address) };
   const keeping = yield* keepingOf(gateway, side).pipe(ofAccount(customerId), inquiry);

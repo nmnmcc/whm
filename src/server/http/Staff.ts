@@ -13,7 +13,7 @@ import * as Portraits from "../Portraits.ts";
 import * as Sessions from "../Sessions.ts";
 import * as Staff from "../Staff.ts";
 import * as Surroundings from "../Surroundings.ts";
-import { picture, uploadsOf } from "./Files.ts";
+import { portrait, uploadsOf } from "./Files.ts";
 import { signIn } from "./SignIn.ts";
 
 const own = <A, E, R>(run: (id: AdminId) => Effect.Effect<A, E, R>) =>
@@ -35,7 +35,7 @@ export const StaffSelfLive = HttpApiBuilder.group(Api, "staffSelf", (handlers) =
         ),
       ),
     removePicture: () => own((id) => operation(Portraits.remove(id))),
-    picture: ({ params }) => Effect.map(inquiry(Portraits.sending(params.id)), (shown) => picture(shown, false)),
+    picture: ({ params }) => Effect.map(inquiry(Portraits.sending(params.id)), portrait),
   }),
 );
 

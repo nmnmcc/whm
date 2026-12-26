@@ -16,6 +16,7 @@ import { GatewayName, PanelName, RegistrarName, Secret } from "./Modules.ts";
 import { Money } from "./Money.ts";
 import { Network } from "./Network.ts";
 import { ordering } from "./Page.ts";
+import { OtherPayer } from "./PaymentLinks.ts";
 import { PaidBy } from "./Payments.ts";
 import { Purchase, Purchases } from "./Purchases.ts";
 import { CustomerName, InvoiceName, OrderName, ServiceName } from "./Reference.ts";
@@ -48,6 +49,8 @@ export const Placement = Schema.Struct({
   referrer: Schema.NullOr(Line),
   /** What the customer was told that it costs. Nothing is ordered if that is not true any more. */
   total: Schema.optionalKey(Amount),
+  /** Who is to pay it, if that is somebody else. What it costs stays as it is until the last day of their link. */
+  payer: Schema.optionalKey(OtherPayer),
 });
 export type Placement = typeof Placement.Type;
 
@@ -58,8 +61,14 @@ export const RenewalOrder = Schema.Struct({
 });
 export type RenewalOrder = typeof RenewalOrder.Type;
 
-/** An order of somebody who has no account yet. The account is made with it, and there is none without the order. */
-export const FirstOrder = Schema.Struct({ account: FirstAccount, order: Placement });
+/**
+ * An order of somebody who has no account yet. The account is made with it, and there is none without the order. As
+ * nobody knows them, wsctl writes to nobody else for them: they get a link for whoever is to pay once they have ordered.
+ */
+export const FirstOrder = Schema.Struct({
+  account: FirstAccount,
+  order: Schema.Struct(Struct.omit(Placement.fields, ["payer"])),
+});
 export type FirstOrder = typeof FirstOrder.Type;
 
 /** What came of placing an order. The invoice of one that costs nothing is already paid. */
@@ -267,6 +276,8 @@ const OrderedDomain = Schema.Struct({
   kind: DomainKind,
   years: Schema.Int,
   status: DomainStatus,
+  /** Whether its transfer waits for somebody to say the code of it. */
+  lacksCode: Schema.Boolean,
   ...billing,
 });
 

@@ -4,7 +4,7 @@
  */
 import { Effect } from "effect";
 
-import type { FirstOrder, Placement } from "#domain/Orders";
+import type { FirstOrder } from "#domain/Orders";
 import type { SignInWay } from "#domain/Vocabulary";
 
 import * as Accounts from "./Accounts.ts";
@@ -26,7 +26,7 @@ const prepare = Effect.fnUntraced(function* ({ account: { address, email, taxId 
 /** Orders for whoever is welcomed with it, and signs them in with what they have shown. Answers the token of the session as well. */
 const orderFor = <E, R>(
   welcomed: Effect.Effect<Effect.Success<ReturnType<typeof Accounts.welcome>>, E, R>,
-  order: Placement,
+  order: FirstOrder["order"],
   ways: ReadonlyArray<SignInWay>,
 ) =>
   operation(

@@ -1380,13 +1380,14 @@ div.empty {
   }
   & li {
     display: grid;
-    grid-template-columns: 1.25rem minmax(min-content, 1fr) minmax(0, auto);
+    grid-template-columns: 1.25rem minmax(min-content, 1fr) fit-content(60%);
     gap: 0.75rem;
     align-items: center;
     padding-block: 0.5rem;
   }
-  /* Several amounts may need more than one line on a narrow screen. */
+  /* Several amounts, or a long address, may need more than one line on a narrow screen. */
   & .number {
+    overflow-wrap: anywhere;
     white-space: normal;
   }
 }

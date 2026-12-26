@@ -15,6 +15,7 @@ import { given } from "./database/Search.ts";
 import { mail as send } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
+import { requireProvenActor } from "./Logins.ts";
 import * as MailProfile from "./MailProfile.ts";
 import { logged } from "./Modules.ts";
 import { asked, auditAccount, inquiry, operation, withAccount } from "./Operation.ts";
@@ -105,7 +106,11 @@ export const addMailbox = Effect.fn("SiteMail.addMailbox")(function* (subject: S
   const { domain, held, keeping, mail, service } = yield* mailOf(subject);
   const { customerId, id: serviceId } = subject;
   const { tells } = made;
-  if (Predicate.isNotNull(tells)) yield* Limits.allow(["mailbox settings", customerId], letters);
+  if (Predicate.isNotNull(tells)) {
+    // Otherwise wsctl would write to anybody, for somebody who has come with any address.
+    yield* operation(requireProvenActor);
+    yield* Limits.allow(["mailbox settings", customerId], letters);
+  }
   const address = `${made.name}@${domain}`;
   yield* mail.addMailbox(held, made).pipe(keeping("mailbox", address));
   yield* note(subject, service, (reference) => ({ _tag: "MailboxMade", ...reference, address }));

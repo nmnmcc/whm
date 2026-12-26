@@ -189,7 +189,7 @@ of the account says who did it.
 - With the servers and ports for mail programs there is a picture that a telephone reads, and a profile with which Mail on
   iPhone, iPad and Mac sets itself up. Neither holds the password.
 - Whoever makes a mailbox can have these settings sent to an address. The mail is the template **Settings of a mailbox**.
-  A customer can have ten of them sent in an hour.
+  A customer can have ten of them sent in an hour, once they have [confirmed their own address](security.md#whose-an-address-is).
 
 wsctl changes only mailboxes and forwards that cPanel lists for the account of the very service, although the token of WHM
 could change others.
@@ -693,7 +693,8 @@ when it can still be renewed and what that costs in each stage. Further pages ha
 forwarding, its contacts, what protects it, and its transfer to another provider. Each is only there if the registrar can do
 what it is for, and changes need the [permission](security.md#people-and-accounts) for that.
 
-While a registration or a transfer is under way, there is one page, with what is done and what comes next.
+While a registration or a transfer is under way, there is one page, with what is done and what comes next. A [transfer code
+that is missing](billing.md#domains-from-other-providers) is entered there.
 
 ### What registrars know
 

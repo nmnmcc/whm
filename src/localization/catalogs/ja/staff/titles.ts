@@ -112,8 +112,6 @@ export const titles: StaffTexts["titles"] = {
   NewArticle: "ヘルプ記事の作成",
   Article: "ヘルプ記事",
   Downloads: "ダウンロード",
-  Download: "ダウンロード",
-  NewDownload: "ダウンロードの追加",
   Pictures: "画像",
   NetworkIssues: "障害・メンテナンス",
   NewNetworkIssue: "障害・メンテナンスの追加",

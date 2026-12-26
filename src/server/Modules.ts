@@ -444,6 +444,7 @@ const gatewayView = Effect.fnUntraced(function* (module: GatewayModule) {
     ...view,
     notifications: module.nature.notifications,
     currencies: Option.getOrNull(Option.flatMapNullishOr(set, ({ currencies }) => currencies)),
+    keeps: Option.exists(set, ({ charge }) => charge !== undefined),
     isTest: Option.getOrNull(Option.flatMapNullishOr(set, ({ isTest }) => isTest)),
   } satisfies AccountView;
 });
@@ -463,7 +464,7 @@ export const account = Effect.fn("Modules.account")(function* (kind: AccountKind
     gateway: gateways,
     registrar: registrars,
   } = yield* Registry;
-  const plain = { notifications: null, currencies: null, isTest: null };
+  const plain = { notifications: null, currencies: null, keeps: false, isTest: null };
   const views = {
     gateway: () => Effect.flatMap(moduleIn(gateways, name), gatewayView),
     registrar: Effect.fnUntraced(function* () {

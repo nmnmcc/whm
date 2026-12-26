@@ -1,18 +1,35 @@
 import { assert, describe, layer } from "@effect/vitest";
 import { eq, sql as raw } from "drizzle-orm";
-import { Array, Cause, Effect, Struct } from "effect";
+import { Array, Cause, DateTime, Effect, Struct } from "effect";
 import { SqlClient } from "effect/sql";
 
 import * as Amount from "#domain/Amount";
 import { StoredRule } from "#domain/Errors";
 import { CurrencyCode, Email } from "#domain/Text";
 import { Database, extensions, Writer } from "#server/database/Database";
+import * as Pglite from "#server/database/Pglite";
 import { creditEntries, currencies, customers, users } from "#server/database/schema/index";
 
 import * as TestDatabase from "../support/database.ts";
 
+/** Takes something from a moment that is a parameter, whose type PostgreSQL has to be told. */
+const tellsMoments = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient;
+  const moment = DateTime.toDateUtc(DateTime.makeUnsafe("2100-01-01"));
+  const rows = yield* sql`select ${moment} - interval '1 day' > now() as "isToCome"`;
+  assert.deepStrictEqual(rows, [{ isToCome: true }]);
+});
+
+describe("PostgreSQL within the process", () => {
+  layer(Pglite.layer())((it) => {
+    it.effect("takes a moment for one, as the server does", () => tellsMoments);
+  });
+});
+
 describe("Database", () => {
   layer(TestDatabase.layer)((it) => {
+    it.effect("takes a moment for one", () => tellsMoments);
+
     it.effect("enforces every stored rule it is said to", () =>
       Effect.gen(function* () {
         const sql = yield* SqlClient.SqlClient;

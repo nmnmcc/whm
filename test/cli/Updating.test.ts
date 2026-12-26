@@ -222,7 +222,7 @@ layer(settled, { excludeTestServices: true })("An update", (it) => {
           env,
           (sql) => sql`insert into settings (key, value) values ('registrar:names', '{"enabled":true,"sealed":""}')`,
         );
-        yield* meddle(env, (sql) => sql`insert into ways (gateway) values ('till')`);
+        yield* meddle(env, (sql) => sql`insert into ways (gateway, position) values ('till', 1)`);
         const ways = meddle(env, (sql) => sql`select gateway from ways`);
         const lost =
           "Plugins are gone, and what is kept of their modules would be lost for good:\n" +

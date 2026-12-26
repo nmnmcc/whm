@@ -120,7 +120,9 @@ export const ProjectStatuses = Html.component({
             back: StaffRoute.Statuses.href(),
             statuses: found.statuses,
             table: ProjectStatusTable(h, {
-              props: { statuses: found.statuses, counts: Array.map(found.statuses, ({ id }) => countOf(id)) },
+              props: {
+                rows: Array.map(found.statuses, (status) => ({ id: status.id, status, count: countOf(status.id) })),
+              },
             }),
             edit: project,
             remove: removeProject,

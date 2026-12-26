@@ -130,6 +130,12 @@ provider. Then they are on the page of their order, which shows what is left to 
 - **Once it is paid**, it has the receipt, how each thing in the order is getting on, and when what is paid next.
   Somebody new, who has neither a password nor a passkey yet, finds there how to get one.
 
+Somebody else can pay an order as well, such as the accounts department of the customer. **Payment link** at the checkout
+asks for their address, and they get a mail with [a link](#when-somebody-else-pays) once the order is placed. The invoice is
+then due on the last day of the link, so what they pay stays as it was ordered until then. Whoever is new, or has
+[not confirmed their address](security.md#whose-an-address-is), makes the link on the page of their order instead, and passes it
+on themselves. If they have chosen a transfer, they press **Change payment method** there first.
+
 **Mail the first invoice** says whether the invoice of an order also comes by mail.
 
 ### What staff do with an order
@@ -686,7 +692,8 @@ that is good for 14 days, and asks the customer by mail to pay if you want. You 
 **Payment link** on the page of an invoice, or of several that are paid at once, makes a link with which somebody pays them
 without an account, such as the accountant of the customer. The customer chooses for how long it is good, 14 days at first, and
 copies it or has wsctl send it by mail, with a few words of their own and with the invoices as files. Whoever may pay the
-invoices of an account can do this.
+invoices of an account can do this. wsctl sends it only for those who have [confirmed their own
+address](security.md#whose-an-address-is). Others copy the link.
 
 Whoever has the link sees who the customer is, the invoices that it is for, their files and what is left to pay, and nothing else
 of the account. They pay in any way that you offer, and get the receipt at the address that they enter. Nothing of what they pay
@@ -843,15 +850,35 @@ and what is kept with it is charged no more, but another kept payment method is.
 
 ### How customers see the ways to pay
 
-**Settings → Payment methods** has the providers that are set up, in the order in which customers see them. Choose one to
-change how it looks to them:
+**Settings → Payment methods** has the providers that are set up, in the order in which customers see them. Drag them into
+another order, or move them with the arrow keys. The boxes in the table say what each way is for, and both hold at once:
 
-- **Position**: the ways are offered in this order, on the invoice and in the order form.
+- **Orders**: the order form offers it.
+- **Invoices**: invoices that are paid by hand offer it. A way that was already chosen for an invoice still pays it.
+- **Renewals**: wsctl charges what the customer left with this provider when an invoice falls due. If it is off, the
+  customer can still pay with it by hand.
+
+Choose a way to change more about it:
+
 - **Name for customers**, in each language that you want. The button then says "Pay with" and the name, and the order form
   lists the name. In a language without one, customers read the usual text, such as "Pay with PayPal", which is one of the
   [texts of the pages](customizing.md#say-it-in-your-words).
-- **Offer for orders**: if it is off, the order form does not offer it, but invoices can be paid that way.
+- **Currencies of the invoices**: it is only for invoices in these currencies. None chosen means all that the provider takes.
 - **Payment currency**: a currency that the provider takes instead of the currency of the invoice.
+- **Customer groups**: it is only for customers in these groups. None chosen means everybody. Visitors who are not signed
+  in are in no group, so the order form does not show them such a way.
+- **Minimum amount** and **Maximum amount**, in your default currency. In another currency they are converted at the
+  [exchange rate](#several-currencies) of the moment. They hold for what is paid at once, so for several invoices together
+  their sum counts.
+
+What a way is not for, it neither offers nor charges by itself, whatever the customer left with it. As long as a way is only
+for a currency or a group, that currency or group cannot be deleted, as the way would then be for everybody.
+
+The boxes are for customers. Staff who enter an order can also agree on a way that the order form does not offer, and staff
+can choose any for an invoice, but none takes what it is not for.
+
+**Preview** shows what a customer is offered: choose one, and each way says whether it is available, or whether the currency
+or the group is in the way.
 
 ### Payments in another currency
 
@@ -1063,6 +1090,18 @@ rates](#several-currencies).
 **Shortest name** and **Longest name** say how many characters a new name may have before the extension, counted as people
 write them: `bücher` has six. The search marks names that are shorter or longer, and they cannot be ordered. Transfers bring
 names that their registry has already, of any length.
+
+### Domains from other providers
+
+Whoever configures a product with a domain that they have elsewhere sees at once whether it can move. wsctl asks the registry
+whether the domain is locked, when it was registered and transferred last, and when it expires. Generic extensions keep a
+domain where it is for 60 days after either of the two. As long as something is in the way, the page says what, and the order
+cannot go on. Where the registry does not tell, it goes on without the table.
+
+Most registries want a **transfer code**, also called auth code or EPP code, which the present provider gives. The order does
+not wait for it. If it is missing once everything else is settled, the customer gets a mail, and their order and the page of the domain
+say so. They enter the code there, and the transfer begins at once. If a transfer comes to nothing, that page has the reason
+in the words of the registrar, and they begin it again with another code. An account can do so 20 times in a day.
 
 A **label** (popular, new, sale) draws attention to an extension in the store. **Categories**, such as countries, let
 customers narrow the list down. You name them in every language in **Extension categories**, say which extensions are in each,
@@ -2144,9 +2183,9 @@ With **Affiliate program** on, customers can get a link of their own, or staff m
 in **Customers → Affiliates**. When someone orders through it, they earn a **Commission**: a share of the price without
 taxes or a fixed amount, for the first payment of each service, or for renewals too if you allow it. What you agree with an
 affiliate with **Edit** on their page holds for all that they bring from the next payment on, and the code of their link can
-be changed there as well. For all others, a product can have a commission of its own or none, as there is less left of a
-certificate than of a server. The [API](api.md) sets it, and the page has no field for it yet. What the settings say is for
-the rest, and changes for all of them at once. Nobody earns by their own orders, whichever of their accounts they are for.
+be changed there as well. For all others, a product can have a **Commission** of its own or none, as there is less left of a
+certificate than of a server: it stands on the **Prices** page of the product, and holds from the next payment on. What the
+settings say is for the rest, and changes for all of them at once. Nobody earns by their own orders, whichever of their accounts they are for.
 
 A commission can be paid out after the **Waiting period**, from the **Minimum payout** on. Affiliates turn it into credit or
 [have it sent to their bank account](#payouts-to-a-bank-account), or [staff pay it](#paying-commissions). At the beginning of

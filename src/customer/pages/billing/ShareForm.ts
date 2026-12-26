@@ -1,5 +1,5 @@
 /** The form in front of what is to be paid that makes a link with which somebody else pays it. */
-import { Array, Option, Schema } from "effect";
+import { Array, Schema } from "effect";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -7,17 +7,18 @@ import { Copyable } from "#components/Copyable";
 import { Effects } from "#components/Effects";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
-import { languages } from "#components/Profile";
 import { Day, Facts } from "#components/Show";
 import { Finish } from "#components/Submission";
 import { Words } from "#components/Words";
-import { addDays } from "#domain/CalendarDate";
 import { InvoiceId } from "#domain/Ids";
 import { Money } from "#domain/Money";
-import { LinkDays, PaymentLink, PaymentLinkInput, usualDays } from "#domain/PaymentLinks";
+import { PaymentLink, PaymentLinkInput } from "#domain/PaymentLinks";
 
 import { commands } from "../../Client.ts";
 import { Texts } from "../../Texts.ts";
+import { hasUnconfirmedAddress } from "../../UnconfirmedAddress.ts";
+import { Visit } from "../../Visit.ts";
+import { linkTerms, NoteField, TermsFields, usualTerms } from "./LinkFields.ts";
 
 class SharePayment extends UiHttpApi.CommandService<SharePayment>()("customer/SharePayment", {
   ...commands,
@@ -25,11 +26,8 @@ class SharePayment extends UiHttpApi.CommandService<SharePayment>()("customer/Sh
   endpoint: "sharePayment",
 }) {}
 
-const { isEnclosed, language, note, recipient } = PaymentLinkInput.fields;
-/** A choice in a form is a text. */
-const days = Schema.FiniteFromString.pipe(Schema.decodeTo(LinkDays));
 const Body = Form.about("ShareForm", PaymentLinkInput.fields.invoices, {
-  input: Schema.Struct({ recipient, note, days, language, isEnclosed }),
+  input: Schema.Struct({ recipient: PaymentLinkInput.fields.recipient, ...linkTerms }),
   command: SharePayment,
   args: (input, invoices) => ({ payload: { ...input, invoices } }),
   isOnceOnly: true,
@@ -51,15 +49,15 @@ export const ShareForm = Html.component({
   }),
   model: Schema.Struct({ made: Schema.NullOr(Made) }),
   message: Message,
-  reads: { words: Words, texts: Texts },
+  reads: { words: Words, texts: Texts, visit: Visit },
 })
   .make({
     init: () => ({ made: null }),
     update: { Shared: (_, { made }) => ({ made }) },
     view: (h, { made }) => {
-      const { texts, words } = h.reads;
-      const { format, messages, today } = words;
-      const { common, document } = messages;
+      const { texts, visit, words } = h.reads;
+      const { format, messages } = words;
+      const { document } = messages;
       const { back, balance, invoices } = h.props;
       const own = texts.billing.share;
 
@@ -82,31 +80,20 @@ export const ShareForm = Html.component({
         props: {
           success: null,
           subject: Array.map(invoices, ({ id }) => id),
-          initial: { recipient: null, note: "", days: `${usualDays}`, language: words.language, isEnclosed: true },
+          initial: { recipient: null, ...usualTerms(words) },
         },
         onEmit: {
           Sent: ({ result, values }) => Message.Shared({ made: { link: result, recipient: values.recipient } }),
         },
         view: (form) => {
           const fields = Fields.of(h, words, form);
-          const { days: chosen, recipient: to } = form.whole.value;
-          const lasting = Array.findFirst(LinkDays.literals, (value) => `${value}` === chosen);
+          const { recipient: to } = form.whole.value;
           return fields.form(
-            fields.optionalText(fields.cell("recipient"), { label: own.recipient, type: "email" }),
-            fields.area(fields.cell("note"), { label: own.note, hint: own.longest(format.number(500)) }),
-            h.div.class("form-pairs").children(
-              h.div.class("stack").children(
-                fields.select(fields.cell("days"), {
-                  label: own.lasting,
-                  ...Option.match(lasting, {
-                    onNone: () => ({}),
-                    onSome: (value) => ({ hint: own.until(format.day(addDays(today, value))) }),
-                  }),
-                  options: Array.map(LinkDays.literals, (value) => ({ value: `${value}`, label: format.days(value) })),
-                }),
-                fields.select(fields.cell("language"), { label: common.language, options: languages }),
-              ),
-            ),
+            // Until it is known whose address they have, they pass the link on themselves.
+            !hasUnconfirmedAddress(visit) &&
+              fields.optionalText(fields.cell("recipient"), { label: own.recipient, type: "email" }),
+            NoteField(words, texts, fields, fields.cell("note")),
+            TermsFields(h, words, texts, fields, { days: fields.cell("days"), language: fields.cell("language") }),
             to !== null && fields.checkbox(fields.cell("isEnclosed"), { label: own.enclose }),
             Effects(h, words, [
               ...(to === null ? [] : [{ icon: "mail" as const, name: own.mail, end: to }]),

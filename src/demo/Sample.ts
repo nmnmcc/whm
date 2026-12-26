@@ -44,6 +44,7 @@ import { StaffNoteInput } from "#domain/Notes";
 import { OptionGroupInput } from "#domain/Options";
 import { Placement } from "#domain/Orders";
 import { PayoutWish } from "#domain/Payouts";
+import { markOf, PictureInput } from "#domain/Pictures";
 import { PriceChangeTerms } from "#domain/PriceChanges";
 import { ProductGroupInput } from "#domain/ProductGroups";
 import { ProductChange, ProductInput, ProductStart } from "#domain/Products";
@@ -79,6 +80,7 @@ import { type ExtensionLabel, NewsPlace } from "#domain/Vocabulary";
 
 import * as Bank from "./Bank.ts";
 import { type Browser, given, open, password, signIn } from "./Browser.ts";
+import * as Drawings from "./Drawings.ts";
 
 export const staffEmail = "ada@example.com";
 export const colleagueEmail = "grace@example.com";
@@ -1093,6 +1095,18 @@ const articles = [
 
 const publications = Effect.fn("Sample.publications")(function* (baseUrl: string, { staff }: Browser, shop: ProductId) {
   const { desk, setup, staffContent } = staff;
+  /** Adds a picture, and answers what shows it in a text. */
+  const drawn = Effect.fnUntraced(function* (file: File, name: string) {
+    const payload = new FormData();
+    payload.append("files", file);
+    const [id] = yield* staffContent.addPictures({ payload });
+    if (id === undefined) return "";
+    yield* staffContent.editPicture({ params: { id }, payload: yield* given(PictureInput, { name }) });
+    return markOf({ id, name });
+  });
+  yield* drawn(Drawings.fewRacks, "Our two racks in Tokyo");
+  const racks = yield* drawn(Drawings.racks, "Four racks in Osaka");
+  const way = yield* drawn(Drawings.way, "From the registrar to the name servers, and from there to the server");
   yield* Effect.forEach(
     [
       {
@@ -1120,9 +1134,9 @@ const publications = Effect.fn("Sample.publications")(function* (baseUrl: string
       {
         title: { en: "A second data centre", de: "Ein zweites Rechenzentrum", ja: "新しいデータセンターのお知らせ" },
         body: {
-          en: "From today, new servers can also be placed in Osaka.\n\nNothing changes for yours.",
-          de: "Ab heute können neue Server auch in Osaka stehen.\n\nFür bestehende Server ändert sich nichts.",
-          ja: "本日より、新しいサーバーを大阪にも設置できます。\n\nご利用中のサーバーに変更はありません。",
+          en: `From today, new servers can also be placed in Osaka.\n\n${racks}\n\nNothing changes for yours.`,
+          de: `Ab heute können neue Server auch in Osaka stehen.\n\n${racks}\n\nFür bestehende Server ändert sich nichts.`,
+          ja: `本日より、新しいサーバーを大阪にも設置できます。\n\n${racks}\n\nご利用中のサーバーに変更はありません。`,
         },
         publishedAt: DateTime.makeUnsafe("2026-01-12T09:00:00Z"),
       },
@@ -1160,7 +1174,7 @@ const publications = Effect.fn("Sample.publications")(function* (baseUrl: string
     params: { id: pointing, language: "en" },
     payload: yield* given(ArticleTextInput, {
       title: "How to point a domain to us",
-      body: "Sign in at your registrar, and open the settings of the domain.\n\nEnter our two name servers there. You find them at your service, under **Domain**.\n\nIt can take a day until everyone sees the change.",
+      body: `Sign in at your registrar, and open the settings of the domain.\n\nEnter our two name servers there. You find them at your service, under **Domain**.\n\n${way}\n\nIt can take a day until everyone sees the change.`,
     }),
   });
   yield* staffContent.publishArticle({ params: { id: pointing } });

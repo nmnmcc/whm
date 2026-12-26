@@ -5,6 +5,7 @@ import {
   Effect,
   Equal,
   HashMap,
+  Number,
   Option,
   Order,
   pipe,
@@ -64,7 +65,7 @@ import {
 import { contentsName } from "#localization/Ordered";
 import { placesName } from "#localization/Purchases";
 
-import { Actor } from "./Actor.ts";
+import { Actor, asCustomer } from "./Actor.ts";
 import * as Affiliates from "./Affiliates.ts";
 import * as Corrections from "./Corrections.ts";
 import { isVerified } from "./Credentials.ts";
@@ -85,6 +86,7 @@ import * as Ordering from "./Ordering.ts";
 import { stateOf } from "./OrderStates.ts";
 import * as OwnFiles from "./OwnFiles.ts";
 import * as PanelChoices from "./PanelChoices.ts";
+import * as PaymentLinks from "./PaymentLinks.ts";
 import * as Payments from "./Payments.ts";
 import { type PlacedRegistrant, verifyRegistrant } from "./Places.ts";
 import * as Pricing from "./Pricing.ts";
@@ -352,14 +354,11 @@ export const book = Effect.fn("Orders.book")(function* (
  * the invoice for them.
  */
 export const place = Effect.fn("Orders.place")(function* (placement: Placement) {
-  const { cart, gateway, referrer } = placement;
+  const { cart, gateway, payer, referrer } = placement;
   const actor = yield* Actor;
   const { customer } = yield* Account;
   const { settings, today } = yield* Office;
   yield* Limits.allowOrder(customer.id);
-  if (gateway !== null && !Array.contains(yield* Payments.orderable, gateway)) {
-    return yield* Ledger.refuse("gateway_disabled");
-  }
   if (actor._tag === "User" && settings.verifyEmail && !(yield* isVerified(actor.id))) {
     return yield* Ledger.refuse("email_not_verified");
   }
@@ -367,6 +366,9 @@ export const place = Effect.fn("Orders.place")(function* (placement: Placement) 
   const priced = yield* Renewals.cart(cart, yield* Pricing.buyerOf(customer));
   const { total } = priced.totals;
   if (placement.total !== undefined && placement.total !== total) return yield* Ledger.refuse("price_changed");
+  const isAgreed = actor._tag === "Admin" && !asCustomer(actor);
+  const ways = yield* Payments.forOrder(customer, total, isAgreed);
+  if (gateway !== null && !Array.contains(ways, gateway)) return yield* Ledger.refuse("way_not_offered");
   const { lines, order, services } = yield* book(priced, { ...placement, isPaid: false, asking: "first" });
   const affiliate = yield* Affiliates.referrerOf(referrer);
   if (affiliate !== undefined) {
@@ -378,16 +380,21 @@ export const place = Effect.fn("Orders.place")(function* (placement: Placement) 
   yield* mailStaff({ _tag: "StaffNewOrder", orderId: order.id });
   const invoice = yield* Invoices.raise({
     lines,
-    due: CalendarDate.addDays(today, settings.firstInvoiceDays),
+    // Whoever pays for them has as long as their link says.
+    due: CalendarDate.addDays(today, Number.max(settings.firstInvoiceDays, payer?.days ?? 0)),
     orderId: order.id,
     // It takes the place of a bill that would have been charged.
     owed:
+      payer === undefined &&
       priced.products.length + priced.domains.length + priced.renewedServices.length === 0 &&
       Array.every(priced.renewals, ({ domain }) => domain.autoRenew),
     gateway: gateway ?? undefined,
     purchaseOrder: placement.purchaseOrder,
     announce: settings.mailFirstInvoice,
   });
+  if (payer !== undefined && invoice.status === "unpaid") {
+    yield* PaymentLinks.share({ ...payer, invoices: [invoice.id] });
+  }
   return { order, invoice };
 });
 
@@ -832,8 +839,12 @@ const details = Effect.fnUntraced(function* (id: OrderId, customerId?: CustomerI
             recurringAmount: true,
             nextDue: true,
             autoRenew: true,
+            authCode: true,
           },
-          with: { extras: { where: { endsOn: { isNull: true } }, columns: { recurringAmount: true } } },
+          with: {
+            extras: { where: { endsOn: { isNull: true } }, columns: { recurringAmount: true } },
+            tld: { columns: { authCodeRequired: true } },
+          },
           orderBy: { id: "asc" },
         },
         upgrade: ofChange,
@@ -936,7 +947,12 @@ const told = (order: Details) => {
     services: Array.map(services, (service) =>
       billed({ ...serviceName(service), ...Struct.pick(service, ["parentId", "status", "quantity", "cycle"]) }),
     ),
-    domains: Array.map(domains, (domain) => billed(Struct.pick(domain, ["id", "name", "kind", "years", "status"]))),
+    domains: Array.map(domains, (domain) =>
+      billed({
+        ...Struct.pick(domain, ["id", "name", "kind", "years", "status"]),
+        lacksCode: Domains.lacksCode(domain),
+      }),
+    ),
     change:
       upgrade === null || !isOwn(upgrade.service)
         ? null

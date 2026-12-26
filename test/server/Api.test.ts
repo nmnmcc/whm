@@ -37,6 +37,7 @@ import { sets } from "#domain/ContactRights";
 import { Forbidden } from "#domain/Errors";
 import type { AdminId, RoleId, UserId } from "#domain/Ids";
 import { consentPath } from "#domain/MailAccounts";
+import { Placement } from "#domain/Orders";
 import { grants, includes, Permission } from "#domain/Permission";
 import type { Person } from "#domain/Person";
 import { SessionView } from "#domain/Sessions";
@@ -206,7 +207,6 @@ describe("The contract", () => {
       "content.networkServers",
       "content.networkFeed",
       "content.maintenanceCalendar",
-      "gateways.list",
       "paymentLinks.view",
       "paymentLinks.checkOut",
       "paymentLinks.scanned",
@@ -469,6 +469,35 @@ layer(services, { buildPerTest: true })("The API", (test) => {
           );
         }),
       );
+    }),
+  );
+
+  test.effect("has a member who may order name somebody else who pays only if they may see what is billed", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const products = [World.cartProduct(plan)];
+      const order: Placement = {
+        cart: { products, domains: [], renewals: [], renewedServices: [], promotion: null },
+        registrant: null,
+        gateway: null,
+        notes: "",
+        referrer: null,
+      };
+      const recipient = Email.make("books@example.net");
+      const payer = { recipient, note: "", days: 14, language: "en", isEnclosed: true } as const;
+      const answered = Effect.fnUntraced(function* (email: string, ...permissions: ReadonlyArray<ContactPermission>) {
+        const member = yield* Desk.addMember(id, { email: Email.make(email), rights: World.rightsTo(...permissions) });
+        const headers = yield* ofUser(member.userId);
+        return yield* Effect.forEach([order, { ...order, payer }], (wanted) =>
+          Schema.encodeEffect(Schema.toCodecJson(Placement))(wanted).pipe(
+            Effect.flatMap((body) => send("/api/orders", { method: "POST", headers, body })),
+            Effect.map(({ status }) => status),
+          ),
+        );
+      });
+      assert.deepStrictEqual(yield* answered("one@example.com", "orders"), [200, 403]);
+      assert.deepStrictEqual(yield* answered("two@example.com", "orders", "billing"), [200, 200]);
     }),
   );
 

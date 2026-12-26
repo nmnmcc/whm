@@ -2,7 +2,8 @@
  * The internet as the demo plays it: the names of websites lead to the
  * addresses that are said here, and their servers show the certificates that
  * are said here. Names that are not said lead to the one server of the sample,
- * which shows a certificate that is valid for two more months.
+ * which shows a certificate that is valid for two more months. Everything that
+ * a website is asked for is there, unless it says otherwise.
  */
 import { Array, DateTime, Effect, Layer, Option, Record, Result } from "effect";
 import * as Dns from "effect/net/Dns";
@@ -10,6 +11,8 @@ import * as Host from "effect/net/Host";
 import * as NetAddress from "effect/net/NetAddress";
 
 import { Certificates, missing } from "#server/modules/Certificates";
+import { Links } from "#server/modules/Links";
+import { unreachable } from "#server/modules/ModuleError";
 import { NameServers } from "#server/modules/NameServers";
 
 /** What the server at an address shows: a certificate valid for some days from the moment it is read, or none. */
@@ -20,6 +23,8 @@ export interface Website {
   /** Its name has none, unless it says some. */
   readonly nameservers?: ReadonlyArray<string>;
   readonly shows: Shows;
+  /** The status with which it answers for whatever it is asked. */
+  readonly status?: number;
 }
 
 /** Websites by their names. */
@@ -107,8 +112,15 @@ export const layer = (websites: Effect.Effect<Websites>) => {
           : Option.none(),
       ),
   });
+  const links = Links.of({
+    ask: ({ hostname }) =>
+      Effect.flatMap(websiteOf(hostname), ({ addresses, status = 200 }) =>
+        Array.isReadonlyArrayEmpty(addresses) ? unreachable("The name leads nowhere.") : Effect.succeed(status),
+      ),
+  });
   return Layer.mergeAll(
     Layer.succeed(Dns.Dns, dns),
+    Layer.succeed(Links, links),
     Layer.succeed(Certificates, certificates),
     Layer.succeed(NameServers, nameServers),
   );

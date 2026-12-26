@@ -10,6 +10,21 @@ import { Installation, path } from "./installation.ts";
 import { asked, browsers, isInSight, listenTo, opened, settled, signIn, visitor, wide } from "./person.ts";
 import { at, affiliateOf, checkOut, fillCart, send, services } from "./walk.ts";
 
+/** What a registry says of a name that another registrar has. */
+const registered = (name: string, ...statuses: ReadonlyArray<string>) => ({
+  _tag: "Registered",
+  name,
+  registrar: "Another Registrar",
+  registrant: null,
+  registeredOn: "2019-04-02",
+  changedOn: null,
+  transferredOn: null,
+  expiresOn: "2099-04-02",
+  statuses,
+  nameservers: [],
+  isSigned: false,
+});
+
 layer(services, {
   timeout: "2 minutes",
   excludeTestServices: true,
@@ -105,6 +120,8 @@ layer(services, {
       yield* checkOut(page);
       const kept = asked(() => page.evaluate(() => localStorage.getItem("wsctl-cart")));
       const cart = yield* kept;
+      // Nobody else is asked to pay for somebody whom nobody knows.
+      assert.strictEqual(yield* asked(() => page.locator("main a[href*='form=payer']").count()), 0);
       // Whoever has an account and forgot about it signs in where they are, with the address that they typed.
       yield* send(
         page,
@@ -121,6 +138,21 @@ layer(services, {
       assert.strictEqual(new URL(page.url()).pathname, at("/checkout"));
       assert.strictEqual(yield* kept, cart);
       const notes = page.locator('main form [name="order.notes"]');
+      assert.strictEqual(yield* asked(() => notes.inputValue()), "As before, please.");
+
+      // Somebody else is asked to pay, and then not. What was filled in stays all the while.
+      const sum = page.locator("main .order-sum");
+      const usual = yield* asked(() => sum.locator(".button-main").innerText());
+      yield* asked(() => sum.locator("a[href*='form=payer']").click());
+      const payer = page.getByRole("dialog");
+      yield* asked(() => payer.locator("[name=recipient]").fill("books@example.net"));
+      yield* asked(() => payer.locator("button[type=submit]").click());
+      const named = page.locator("main section", { has: page.getByText("books@example.net") });
+      yield* asked(() => named.last().waitFor());
+      assert.notStrictEqual(yield* asked(() => sum.locator(".button-main").innerText()), usual);
+      yield* asked(() => named.last().getByRole("button").click());
+      yield* asked(() => page.locator("main input[name=way]").first().waitFor());
+      assert.strictEqual(yield* asked(() => sum.locator(".button-main").innerText()), usual);
       assert.strictEqual(yield* asked(() => notes.inputValue()), "As before, please.");
       yield* send(page, {}, "**/orders/*");
       yield* asked(() => page.getByText("flow.example").first().waitFor());
@@ -216,6 +248,8 @@ layer(services, {
       yield* asked(() => field("account.address.country").selectOption("BE"));
       yield* settled(page);
       assert.deepStrictEqual(yield* Effect.forEach(["company", "address.lines"], holds), ["Camille Cuisine SARL", ""]);
+      // What is still on its way would be asked of a browser that is closed.
+      yield* asked(() => page.unrouteAll({ behavior: "wait" }));
     }).pipe(Effect.scoped),
   );
 
@@ -366,6 +400,51 @@ layer(services, {
       yield* asked(() => checkout.click());
       yield* asked(() => page.waitForURL("**/checkout"));
       yield* asked(() => page.getByText("camille-cuisine.com").first().waitFor());
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("say what keeps a domain from moving here, and take its transfer code after the order", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en-GB", viewport: wide });
+      yield* signIn(context, url, "customer", lena);
+      const page = yield* opened(context);
+      const problems = listenTo(page);
+      // No test asks a registry, so what one says is put in here.
+      const say = (name: string, json: unknown) =>
+        asked(() => page.route(`**/api/store/whois/${name}*`, (route) => route.fulfill({ json })));
+      yield* say("sold-by-nobody.com", { _tag: "Unregistered", name: "sold-by-nobody.com" });
+      yield* say("held-tight.com", registered("held-tight.com", "client transfer prohibited"));
+      yield* say("good-bread.com", registered("good-bread.com"));
+
+      const order = page.locator("main .order-sum .button-main");
+      const name = page.locator('main form [name="domain.name"]');
+      yield* asked(() => page.goto(at("/store/web-hosting/business?domain=transfer"), { waitUntil: "networkidle" }));
+      yield* asked(() => name.fill("sold-by-nobody.com"));
+      yield* asked(() => page.getByText("Nicht registriert", { exact: true }).waitFor());
+      assert.isTrue(yield* asked(() => order.isDisabled()));
+      yield* asked(() => name.fill("held-tight.com"));
+      yield* asked(() =>
+        page.getByRole("row", { name: /^Transfersperre client transfer prohibited Nicht/u }).waitFor(),
+      );
+      assert.isTrue(yield* asked(() => order.isDisabled()));
+
+      yield* asked(() => name.fill("good-bread.com"));
+      yield* asked(() => page.getByRole("row", { name: /^Transfersperre Keine Bestanden/u }).waitFor());
+      yield* asked(() => order.click());
+      yield* asked(() => page.waitForURL("**/checkout"));
+      yield* asked(() => order.click());
+      yield* asked(() => page.waitForURL("**/orders/**"));
+      const ordered = page.getByRole("row", { name: /good-bread\.com Transfer/u });
+      yield* asked(() => ordered.getByText("Transfercode fehlt").waitFor());
+      yield* asked(() => ordered.getByRole("link", { name: "good-bread.com" }).click());
+
+      const code = page.locator('main [name="authCode"]');
+      yield* asked(() => code.fill("EPP-1234"));
+      yield* asked(() => page.locator("main form").getByRole("button", { name: "Speichern" }).click());
+      yield* asked(() => code.waitFor({ state: "detached" }));
+      yield* asked(() => page.getByText("Transfercode gespeichert").waitFor());
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );

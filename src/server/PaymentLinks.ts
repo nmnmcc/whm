@@ -30,6 +30,7 @@ import * as tables from "./database/schema/index.ts";
 import { mail, mailCustomer } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
+import { requireProvenActor } from "./Logins.ts";
 import type { Visitor } from "./modules/Gateway.ts";
 import {
   Account,
@@ -77,11 +78,13 @@ export const share = Effect.fn("PaymentLinks.share")(function* ({ isEnclosed, ..
   const { customer } = yield* Account;
   const { settings } = yield* Office;
   const actor = yield* Actor;
+  const { recipient } = terms;
+  // Otherwise wsctl would ask anybody for money, for somebody who has come with any address.
+  if (Predicate.isNotNull(recipient)) yield* requireProvenActor;
   if (terms.invoices.length > 1 && !settings.jointPayments) return yield* Ledger.refuse("joint_payments_disabled");
   // Each can send words of the customer to any address, so there are fewer of them than of anything else.
   yield* Limits.allow(["payment link", customer.id], { limit: 20, window: "1 day" });
   const link = yield* make(terms, actor._tag === "User" ? actor.id : null);
-  const { recipient } = terms;
   if (Predicate.isNotNull(recipient)) {
     yield* mail(
       { _tag: "Payer", customerId: customer.id, linkId: link.id, to: recipient },
