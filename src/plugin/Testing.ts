@@ -20,7 +20,7 @@ import type { Money } from "#domain/Money";
 import { read, type VatNumber } from "#domain/TaxId";
 import { CurrencyCode, Email } from "#domain/Text";
 import { Database, Queries, Writer } from "#server/database/Database";
-import { extensions } from "#server/database/Pglite";
+import * as Pglite from "#server/database/Pglite";
 import * as PgliteMigrations from "#server/database/PgliteMigrations";
 import { currencies } from "#server/database/schema/catalog";
 import { customers, users } from "#server/database/schema/customers";
@@ -38,7 +38,7 @@ export * as Registrars from "./PlayedRegistrars.ts";
 export * from "./Systems.ts";
 
 const migrated = Layer.effectDiscard(PgliteMigrations.migrations).pipe(
-  Layer.provideMerge(PgliteClient.layer({ extensions })),
+  Layer.provideMerge(Pglite.layer()),
   Layer.provide(NodeServices.layer),
 );
 
@@ -62,7 +62,7 @@ const tables = Layer.build(migrated).pipe(
 export const database = (migrations?: URL): Layer.Layer<Database> => {
   const added =
     migrations === undefined ? Effect.void : PgliteMigrations.migrate({ migrationsFolder: fileURLToPath(migrations) });
-  const copied = Effect.map(tables, (loadDataDir) => PgliteClient.layer({ extensions, loadDataDir }));
+  const copied = Effect.map(tables, (loadDataDir) => Pglite.layer({ loadDataDir }));
   return Database.layer.pipe(
     Layer.provide(Layer.merge(Layer.effect(Queries, PgliteMigrations.drizzle), Layer.effectDiscard(added))),
     Layer.provide(Layer.merge(Layer.unwrap(copied), NodeServices.layer)),
