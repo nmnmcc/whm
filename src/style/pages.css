@@ -142,7 +142,7 @@
   }
   @media (width < 600px) {
     gap: var(--gap-s);
-    font-size: var(--size-14);
+    font: 400 var(--size-14) var(--face);
   }
 }
 /* How far one gets: a square for each step there is. */

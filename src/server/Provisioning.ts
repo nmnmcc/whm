@@ -1132,7 +1132,7 @@ export const nameAddress = Effect.fn("Provisioning.nameAddress")(function* (
   yield* panel
     .nameAddress(heldOf(service), address, name)
     .pipe(logged(module, "nameAddress", service.username, about(subject.customerId, subject.id, serverId)));
-  yield* operation(
+  return yield* operation(
     withAccount(subject.customerId)(
       Effect.flatMap(Services.reference(service), (reference) =>
         auditAccount({ _tag: "AddressNamed", ...reference, address, name }),
