@@ -44,6 +44,7 @@ const {
   invoices,
   looks,
   meters,
+  monthlyFigures,
   orders,
   payMethods,
   payouts,
@@ -116,6 +117,8 @@ const named = (kind: RelatedKind, id: SQLWrapper, name: SQLWrapper) =>
   ) end`;
 
 const theCustomer = named("Customer", customers.id, customers.name);
+/** Whoever has written a ticket, who may be nobody that has an account. */
+const theWriter = named("Customer", customers.id, sql`coalesce(${customers.name}, ${tickets.guestName})`);
 
 /** What an amount of the row is worth, by the rates of the operator, so that amounts can be put in an order. */
 export const worth = (amount: SQL) => sql`${amount} / (10::float8 ^ ${currencies.decimals} * ${currencies.rate})`;
@@ -176,12 +179,15 @@ const entries = (question: Question) => {
 
 const currency = currencies.code;
 
-/** What was used, as a rate of its limit. A limit of nothing, or none at all, has no share. */
-const shareOfLimit = (used: SQLWrapper, limit: SQLWrapper) =>
-  sql`round(${used} * 100000.0 / nullif(${limit}, 0))::bigint`;
+/**
+ * A part, as a rate of the whole, to a tenth of a percent. Of nothing, or of what nobody knows, there is no share, and
+ * a loss is none.
+ */
+const shareOf = (part: SQLWrapper, whole: SQLWrapper) =>
+  sql`case when ${part} >= 0 and ${whole} > 0 then round((${part} * ${Rate.whole}::float8 / ${whole})::numeric, -2)::bigint end`;
 
 /** What a customer pays of what was agreed, after the discount of their group and without taxes that they do not pay. */
-const due = (agreed: AnyColumn, taxable: SQLWrapper, { customers: ids, share }: Relieved) =>
+const due = (agreed: SQLWrapper, taxable: SQLWrapper, { customers: ids, share }: Relieved) =>
   sql`(${agreed} - round(${agreed}::numeric * coalesce(${customerGroups.discount}, 0) / ${Rate.whole}::int))
     * case when ${taxable} and ${customers.id} = any(${sql.param(ids)}::uuid[]) then ${share}::float8 else 1 end`;
 
@@ -241,7 +247,7 @@ const theirGroup = sql`left join ${customerGroups} on ${customerGroups.id} = ${c
 
 /** What something that recurs costs in a month. */
 export const monthly = (
-  { cycle, recurringAmount }: Readonly<Record<"cycle" | "recurringAmount", AnyColumn>>,
+  { cycle, recurringAmount }: Readonly<Record<"cycle" | "recurringAmount", SQLWrapper>>,
   taxable: SQLWrapper,
   { relieved }: Pick<Question, "relieved">,
 ) =>
@@ -249,6 +255,10 @@ export const monthly = (
     Array.map(Recurring.literals, (each) => sql`when ${each} then ${monthsOf(each)}::int`),
     sql` `,
   )} end`;
+
+/** Whether a service is a product by itself or belongs to another one. */
+const sourceOf = ({ parentId }: Readonly<Record<"parentId", AnyColumn>>) =>
+  sql`case when ${parentId} is null then 'product' else 'addon' end`;
 
 /** What a service is called, and whether it is taxed: after its product, or as staff have written it. */
 export const itemName = sql`coalesce(${products.name}, ${services.custom} -> 'name')`;
@@ -312,10 +322,10 @@ const originOf = (shape: SQL, value: AnyColumn) => {
 };
 
 /** What is still to be paid of an invoice. */
-const outstanding = sql`${invoices.payable} - ${invoices.paid} - ${invoices.credit}`;
+export const outstanding = sql`${invoices.payable} - ${invoices.paid} - ${invoices.credit}`;
 
 /** By how many days an invoice is overdue. */
-const lateBy = (today: CalendarDate.CalendarDate) => sql`${today}::date - ${invoices.dueOn}`;
+export const lateBy = (today: CalendarDate.CalendarDate) => sql`${today}::date - ${invoices.dueOn}`;
 
 /**
  * What ended in the period, and what will end, as that was asked for. The end
@@ -330,7 +340,7 @@ const leaves = (question: Question) => {
       : sql`${ending} >= ${question.from}`;
   return sql`leaves as (
     select ${services.customerId} as customer_id, ${named("Service", services.id, itemName)} as item,
-      ${services.registeredOn} as started, asked.day as requested,
+      ${sourceOf(services)} as source, ${itemName} as product, ${services.registeredOn} as started, asked.day as requested,
       coalesce(${services.terminatedOn}, asked.ends_on) as ending,
       coalesce(asked.cause::text, case when ${services.nextDue} < ${services.terminatedOn} then 'unpaid' else 'other' end) as cause,
       nullif(asked.reason, '') as reason, ${services.terminatedOn} is not null as is_ended,
@@ -351,7 +361,8 @@ const leaves = (question: Question) => {
         and ${services.terminatedOn} between ${question.from} and ${question.until}
       or ${inArray(services.status, LiveServiceStatus.literals)} and ${isMeant(sql`asked.ends_on`)}
     union all
-    select ${domains.customerId}, ${named("Domain", domains.id, domains.name)}, ${domains.registeredOn}, null,
+    select ${domains.customerId}, ${named("Domain", domains.id, domains.name)}, 'domain', to_jsonb(${domains.extension}),
+      ${domains.registeredOn}, null,
       ${domains.endedOn}, ${domains.status}::text, null, true,
       ${due(domains.recurringAmount, sql`${question.areDomainsTaxed}::boolean`, question.relieved)} / (12 * ${domains.years})
     from ${domains}
@@ -361,6 +372,41 @@ const leaves = (question: Question) => {
       and ${domains.endedOn} between ${question.from} and ${question.until}
   )`;
 };
+
+/** The months of the period of which figures were kept. */
+const isKeptIn = ({ from, until }: Question) =>
+  sql`${monthlyFigures.month} between date_trunc('month', ${from}::date)::date and ${until}`;
+const keptOf = (question: Question) =>
+  sql`from ${monthlyFigures}
+    join ${currencies} on ${currencies.code} = ${monthlyFigures.currency}
+    where ${isKeptIn(question)}`;
+
+/** By how much another plan makes what a service costs in a month more, or less. */
+const changeOf = (question: Question) => {
+  const { cycle, previousAmount, previousCycle, recurringAmount } = upgrades;
+  const before = monthly({ cycle: previousCycle, recurringAmount: previousAmount }, itemTaxable, question);
+  return sql`coalesce(${monthly({ cycle, recurringAmount }, itemTaxable, question)}, 0) - coalesce(${before}, 0)`;
+};
+
+/**
+ * What is on each server, and what it brings in a month, if it runs. An add-on
+ * in the account of its service counts for the server of that service.
+ */
+const hosted = (question: Question) =>
+  sql`hosted as (
+    select coalesce(
+        ${services.serverId},
+        (select parent.server_id from ${services} as parent where parent.id = ${services.parentId})
+      ) as server_id,
+      ${itemName} as product, ${services.status} as status,
+      case when ${isRecurring(services)} then ${worth(monthly(services, itemTaxable, question))} end as worth
+    from ${services}
+    left join ${products} on ${products.id} = ${services.productId}
+    join ${customers} on ${customers.id} = ${services.customerId}
+    ${theirGroup}
+    join ${currencies} on ${currencies.code} = ${customers.currency}
+    where ${inArray(services.status, LiveServiceStatus.literals)}
+  )`;
 
 export const queries: { readonly [Name in ReportName]: (question: Question) => Query<Name> } = {
   income: (question) => ({
@@ -446,7 +492,7 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
   }),
   recurring: (question) => ({
     given: sql`lines as (
-      select case when ${services.parentId} is null then 'product' else 'addon' end as source, ${itemName} as name,
+      select ${sourceOf(services)} as source, ${itemName} as name,
         ${customers.currency} as currency, ${monthly(services, itemTaxable, question)} as amount
       from ${services}
       left join ${products} on ${products.id} = ${services.productId}
@@ -471,11 +517,127 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
       currency,
       active: sql`count(*)`,
       monthly: money(sql`round(sum(lines.amount))`),
+      share: shareOf(sql`sum(lines.amount)`, sql`sum(sum(lines.amount)) over (partition by ${currencies.code})`),
     },
     from: sql`from lines
       join ${currencies} on ${currencies.code} = lines.currency
       group by lines.source, lines.name, ${currencies.code}
       order by ${currencies.code}, sum(lines.amount) desc, lines.name`,
+  }),
+  recurring_months: (question) => ({
+    columns: { month: monthlyFigures.month, currency, monthly: money(sql`${monthlyFigures.recurring}`) },
+    from: sql`${keptOf(question)} and ${monthlyFigures.recurring} is not null
+      order by ${monthlyFigures.month}, ${currencies.code}`,
+  }),
+  recurring_changes: (question) => {
+    const isInPeriod = (day: AnyColumn) => sql`${day} between ${question.from} and ${question.until}`;
+    const begun = {
+      cycle: sql`coalesce(first.cycle, ${services.cycle})`,
+      recurringAmount: sql`coalesce(first.amount, ${services.recurringAmount})`,
+    };
+    return {
+      given: sql`${leaves(question)},
+        moves (movement, source, name, currency, amount) as (
+          select 'new', ${sourceOf(services)}, ${itemName}, ${customers.currency}, ${monthly(begun, itemTaxable, question)}
+          from ${services}
+          -- What it has become since is told by the changes of its plan.
+          left join lateral (
+            select ${upgrades.previousProductId} as product_id, ${upgrades.previousCycle} as cycle, ${upgrades.previousAmount} as amount
+            from ${upgrades}
+            where ${upgrades.serviceId} = ${services.id} and ${upgrades.appliedOn} is not null
+            order by ${upgrades.appliedOn}, ${upgrades.id}
+            limit 1
+          ) as first on true
+          left join ${products} on ${products.id} = coalesce(first.product_id, ${services.productId})
+          join ${customers} on ${customers.id} = ${services.customerId}
+          ${theirGroup}
+          where ${isInPeriod(services.registeredOn)}
+            and (${inArray(services.status, LiveServiceStatus.literals)} or ${services.terminatedOn} is not null)
+          union all
+          select 'new', 'domain', to_jsonb(${domains.extension}), ${customers.currency},
+            ${due(domains.recurringAmount, sql`${question.areDomainsTaxed}::boolean`, question.relieved)} / (12 * ${domains.years})
+          from ${domains}
+          join ${customers} on ${customers.id} = ${domains.customerId}
+          ${theirGroup}
+          where ${isInPeriod(domains.registeredOn)}
+            and (${inArray(domains.status, LiveDomainStatus.literals)} and ${domains.autoRenew} or ${domains.endedOn} is not null)
+          union all
+          select 'changed', ${sourceOf(services)}, ${products.name}, ${customers.currency}, ${changeOf(question)}
+          from ${upgrades}
+          join ${services} on ${services.id} = ${upgrades.serviceId}
+          join ${products} on ${products.id} = ${upgrades.productId}
+          join ${customers} on ${customers.id} = ${services.customerId}
+          ${theirGroup}
+          where ${isInPeriod(upgrades.appliedOn)}
+          union all
+          select 'ended', leaves.source, leaves.product, ${customers.currency}, -leaves.amount
+          from leaves
+          join ${customers} on ${customers.id} = leaves.customer_id
+          where leaves.is_ended
+        )`,
+      columns: {
+        movement: sql`moves.movement`,
+        source: sql`moves.source`,
+        product: sql`moves.name`,
+        currency,
+        items: sql`count(*)`,
+        difference: money(sql`round(sum(moves.amount))`),
+      },
+      from: sql`from moves
+        join ${currencies} on ${currencies.code} = moves.currency
+        -- What is paid once changes nothing.
+        where moves.amount is not null
+        group by moves.movement, moves.source, moves.name, ${currencies.code}
+        order by ${currencies.code}, array_position(array['new', 'changed', 'ended'], moves.movement),
+          abs(sum(moves.amount)) desc, moves.name`,
+    };
+  },
+  recurring_planned: (question) => ({
+    given: sql`${leaves(question)},
+      planned (customer_id, item, awaited, day, amount) as (
+        select ${services.customerId}, ${named("Service", services.id, itemName)},
+          case when ${invoices.status} = 'unpaid' then 'payment' when ${orders.status} = 'pending' then 'review' else 'setup' end,
+          null::date, ${monthly(services, itemTaxable, question)}
+        from ${services}
+        left join ${products} on ${products.id} = ${services.productId}
+        join ${customers} on ${customers.id} = ${services.customerId}
+        ${theirGroup}
+        left join ${orders} on ${orders.id} = ${services.orderId}
+        left join ${invoices} on ${invoices.id} = ${orders.invoiceId}
+        where ${services.status} = 'pending' and ${inArray(services.cycle, Recurring.literals)}
+        union all
+        select ${services.customerId}, ${named("Service", services.id, products.name)},
+          case ${upgrades.starts} when 'renewal' then 'renewal' else 'payment' end, ${upgrades.startsOn}, ${changeOf(question)}
+        from ${upgrades}
+        join ${services} on ${services.id} = ${upgrades.serviceId}
+        join ${products} on ${products.id} = ${upgrades.productId}
+        join ${customers} on ${customers.id} = ${services.customerId}
+        ${theirGroup}
+        where ${upgrades.appliedOn} is null and ${upgrades.withdrawnOn} is null
+          and ${inArray(services.status, LiveServiceStatus.literals)}
+          -- One whose invoice was cancelled comes no more.
+          and (${upgrades.starts} = 'renewal' or exists (
+            select from ${invoiceItems}
+            join ${invoices} on ${invoices.id} = ${invoiceItems.invoiceId}
+            where ${invoiceItems.upgradeId} = ${upgrades.id} and ${invoiceItems.standing} = 'billed' and ${invoices.status} = 'unpaid'
+          ))
+        union all
+        select leaves.customer_id, leaves.item, 'end', leaves.ending, -leaves.amount
+        from leaves
+        where not leaves.is_ended and leaves.amount is not null
+      )`,
+    columns: {
+      customer: theCustomer,
+      item: sql`planned.item`,
+      awaited: sql`planned.awaited`,
+      ending: sql`planned.day`,
+      currency,
+      difference: money(sql`round(planned.amount)`),
+    },
+    from: sql`from planned
+      join ${customers} on ${customers.id} = planned.customer_id
+      join ${currencies} on ${currencies.code} = ${customers.currency}
+      order by planned.day nulls first, ${customers.id}, planned.item -> 'about' ->> 'id'`,
   }),
   forecast: (question) => {
     const start = sql`date_trunc('month', ${question.today}::date)::date`;
@@ -517,6 +679,33 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
         order by renewals.month, ${currencies.code}`,
     };
   },
+  renewals_received: (question) => ({
+    // A renewal is billed from the day on which it is due. What an order has begun with is none.
+    given: sql`paid as (
+      select date_trunc('month', ${invoiceItems.periodStart})::date as month, ${customers.currency} as currency,
+        sum(${invoiceItems.amount} - ${invoiceItems.credited}) as amount
+      from ${invoiceItems}
+      join ${invoices} on ${invoices.id} = ${invoiceItems.invoiceId}
+      join ${customers} on ${customers.id} = ${invoices.customerId}
+      where ${invoices.paidOn} is not null and ${invoiceItems.standing} = 'billed' and not ${invoiceItems.moves}
+        and ${inArray(invoiceItems.kind, ["service", "promo", "domain_renew", "domain_extra"])}
+        and ${invoiceItems.periodStart} >= date_trunc('month', ${question.from}::date)
+        and not exists (select from ${orders} where ${orders.invoiceId} = ${invoices.id})
+      group by 1, 2
+    )`,
+    columns: {
+      month: monthlyFigures.month,
+      currency,
+      expected: money(sql`${monthlyFigures.expected}`),
+      received: money(sql`paid.amount`),
+      share: shareOf(sql`coalesce(paid.amount, 0)`, monthlyFigures.expected),
+    },
+    from: sql`from ${monthlyFigures}
+      join ${currencies} on ${currencies.code} = ${monthlyFigures.currency}
+      left join paid on paid.month = ${monthlyFigures.month} and paid.currency = ${currencies.code}
+      where ${isKeptIn(question)} and ${monthlyFigures.expected} is not null
+      order by ${monthlyFigures.month}, ${currencies.code}`,
+  }),
   year_on_year: (question) => {
     const before = yearBefore(question);
     const paidMonth = sql`date_trunc('month', ${transactions.paidOn})::date`;
@@ -644,13 +833,19 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
         order by ${worth(sql`sum(${outstanding})`)} desc, ${customers.id}`,
     };
   },
-  unpaid_invoices: ({ today }) => ({
+  unpaid_invoices: ({ today, zone }) => ({
     columns: {
       invoice: named("Invoice", invoices.id, sql`coalesce(${invoices.number}, ${invoices.proforma})`),
       customer: theCustomer,
       dueOn: invoices.dueOn,
       daysLate: sql`case when ${lateBy(today)} > 0 then ${lateBy(today)} end`,
       notices: invoices.overdueNotices,
+      remindedOn: sql`(
+        select ${dayOf(sql`max(${emailLogs.sentAt})`, { zone })} from ${emailLogs}
+        where ${emailLogs.customerId} = ${invoices.customerId}
+          and ${inArray(emailLogs.message, ["InvoiceReminder", "PaymentReminder", "InvoiceOverdue"])}
+          and ${emailLogs.names} ? ${invoices.id}::text
+      )`,
       currency,
       outstanding: money(outstanding),
     },
@@ -686,6 +881,11 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
       left join unpaid using (place, currency)
       group by place, ages.age, ${currencies.code}
       order by place, ${currencies.code}`,
+  }),
+  overdue_months: (question) => ({
+    columns: { month: monthlyFigures.month, currency, overdue: money(sql`${monthlyFigures.overdue}`) },
+    from: sql`${keptOf(question)} and ${monthlyFigures.overdue} is not null
+      order by ${monthlyFigures.month}, ${currencies.code}`,
   }),
   customers: (question) => ({
     given: sql`${months(question)},
@@ -748,7 +948,7 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
   }),
   lifetimes: () => ({
     given: sql`lives (source, name, cycle, is_live, began, ended) as (
-      select case when ${services.parentId} is null then 'product' else 'addon' end, ${itemName},
+      select ${sourceOf(services)}, ${itemName},
         to_jsonb(${services.cycle}), ${inArray(services.status, LiveServiceStatus.literals)},
         ${services.registeredOn}, ${services.terminatedOn}
       from ${services}
@@ -928,7 +1128,7 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
         month: sql`months.month`,
         atStart: sql`count(lives.began)`,
         ended: sql`count(*) filter (where ${isInMonth})`,
-        share: sql`round(count(*) filter (where ${isInMonth}) * ${Rate.whole}::numeric / nullif(count(lives.began), 0))::bigint`,
+        share: shareOf(sql`count(*) filter (where ${isInMonth})`, sql`count(lives.began)`),
       },
       from: sql`from months
         left join lives on lives.began < months.month and (lives.ended is null or lives.ended >= months.month)
@@ -1059,43 +1259,56 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
   }),
   /**
    * The services of each server, and what they bring in a month against what
-   * it costs, in the currency of the operator. An add-on in the account of its
-   * service counts for the server of that service.
+   * it costs, in the currency of the operator. How many it needs to earn that
+   * is told by what each brings on average, as it has them now.
    */
-  servers: (question) => ({
-    given: sql`income as (
-      select coalesce(
-          ${services.serverId},
-          (select parent.server_id from ${services} as parent where parent.id = ${services.parentId})
-        ) as server_id,
-        sum(${worth(monthly(services, itemTaxable, question))}) as worth
-      from ${services}
-      left join ${products} on ${products.id} = ${services.productId}
-      join ${customers} on ${customers.id} = ${services.customerId}
-      ${theirGroup}
-      join ${currencies} on ${currencies.code} = ${customers.currency}
-      where ${isRecurring(services)}
-      group by 1
-    )`,
+  servers: (question) => {
+    const running = sql`count(*) filter (where ${inArray(services.status, RunningServiceStatus.literals)})`;
+    const income = sql`(coalesce(income.worth, 0) * 10::float8 ^ ${currencies.decimals})`;
+    const cost = servers.monthlyCost;
+    const margin = sql`(round(${income}) - ${cost})`;
+    const ifCostly = (value: SQL) => sql`case when ${cost} is not null then ${value} end`;
+    return {
+      given: sql`${hosted(question)},
+        income as (select server_id, sum(worth) as worth from hosted group by server_id)`,
+      columns: {
+        server: named("Server", servers.id, servers.name),
+        module: servers.module,
+        active: running,
+        suspended: sql`count(*) filter (where ${services.status} = 'suspended')`,
+        pending: sql`count(*) filter (where ${services.status} = 'pending')`,
+        limit: servers.maxAccounts,
+        income: money(sql`round(${income})`),
+        cost: ifCostly(money(sql`${cost}`)),
+        margin: ifCostly(money(margin)),
+        marginShare: shareOf(margin, income),
+        breakEven: sql`ceil((${cost} * ${running} / nullif(${income}, 0))::numeric)`,
+        marginFull: sql`case when ${servers.maxAccounts} is not null and ${running} > 0 then ${ifCostly(
+          money(sql`round(${income} / nullif(${running}, 0) * ${servers.maxAccounts}) - ${cost}`),
+        )} end`,
+      },
+      from: sql`from ${servers}
+        join ${currencies} on ${currencies.isDefault}
+        left join ${services} on ${services.serverId} = ${servers.id}
+        left join income on income.server_id = ${servers.id}
+        group by ${servers.id}, ${currencies.code}, income.worth
+        order by ${servers.name}, ${servers.id}`,
+    };
+  },
+  server_products: (question) => ({
+    given: hosted(question),
     columns: {
       server: named("Server", servers.id, servers.name),
-      module: servers.module,
-      active: sql`count(*) filter (where ${inArray(services.status, RunningServiceStatus.literals)})`,
-      suspended: sql`count(*) filter (where ${services.status} = 'suspended')`,
-      pending: sql`count(*) filter (where ${services.status} = 'pending')`,
-      limit: servers.maxAccounts,
-      income: money(sql`round(income.worth * 10::float8 ^ ${currencies.decimals})`),
-      cost: sql`case when ${servers.monthlyCost} is not null then ${money(sql`${servers.monthlyCost}`)} end`,
-      margin: sql`case when ${servers.monthlyCost} is not null then ${money(
-        sql`round(coalesce(income.worth, 0) * 10::float8 ^ ${currencies.decimals}) - ${servers.monthlyCost}`,
-      )} end`,
+      product: sql`hosted.product`,
+      active: sql`count(*) filter (where hosted.status in ${RunningServiceStatus.literals})`,
+      suspended: sql`count(*) filter (where hosted.status = 'suspended')`,
+      income: money(sql`round(sum(hosted.worth) * 10::float8 ^ ${currencies.decimals})`),
     },
-    from: sql`from ${servers}
+    from: sql`from hosted
+      join ${servers} on ${servers.id} = hosted.server_id
       join ${currencies} on ${currencies.isDefault}
-      left join ${services} on ${services.serverId} = ${servers.id}
-      left join income on income.server_id = ${servers.id}
-      group by ${servers.id}, ${currencies.code}, income.worth
-      order by ${servers.name}, ${servers.id}`,
+      group by ${servers.id}, hosted.product, ${currencies.code}
+      order by ${servers.name}, ${servers.id}, sum(hosted.worth) desc nulls last, hosted.product`,
   }),
   /** What each running service used when it was last asked, in the last week, the fullest first. */
   usage: ({ today }) => ({
@@ -1117,9 +1330,9 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
       server: named("Server", servers.id, servers.name),
       day: sql`latest.day`,
       disk: sql`latest.disk_megabytes`,
-      diskShare: shareOfLimit(sql`latest.disk_megabytes`, sql`latest.disk_limit`),
+      diskShare: shareOf(sql`latest.disk_megabytes`, sql`latest.disk_limit`),
       traffic: sql`latest.traffic_megabytes`,
-      trafficShare: shareOfLimit(sql`latest.traffic_megabytes`, sql`latest.traffic_limit`),
+      trafficShare: shareOf(sql`latest.traffic_megabytes`, sql`latest.traffic_limit`),
     },
     from: sql`from latest
       join ${services} on ${services.id} = latest.service_id
@@ -1128,8 +1341,8 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
       left join ${servers} on ${servers.id} = ${services.serverId}
       where ${inArray(services.status, RunningServiceStatus.literals)}
       order by greatest(
-        ${shareOfLimit(sql`latest.disk_megabytes`, sql`latest.disk_limit`)},
-        ${shareOfLimit(sql`latest.traffic_megabytes`, sql`latest.traffic_limit`)}
+        ${shareOf(sql`latest.disk_megabytes`, sql`latest.disk_limit`)},
+        ${shareOf(sql`latest.traffic_megabytes`, sql`latest.traffic_limit`)}
       ) desc nulls last, latest.disk_megabytes desc nulls last, ${services.id}`,
   }),
   support: (question) => ({
@@ -1141,7 +1354,8 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
       firstReplyHours: sql`round((percentile_cont(0.5) within group (
         order by extract(epoch from answers.first_at - ${tickets.createdAt})
       ) / 3600)::numeric, 1)`,
-      useful: sql`round(sum(answers.useful) * 100000.0 / nullif(sum(answers.judged), 0))::bigint`,
+      useful: shareOf(sql`sum(answers.useful)`, sql`sum(answers.judged)`),
+      rating: sql`round(sum(opinion.points)::numeric / nullif(sum(opinion.scores), 0), 1)`,
     },
     from: sql`from ${tickets}
       join ${departments} on ${departments.id} = ${tickets.departmentId}
@@ -1153,6 +1367,11 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
         where ${ticketReplies.ticketId} = ${tickets.id}
           and ${ticketReplies.author} = 'staff' and not ${ticketReplies.internal}
       ) as answers
+      cross join lateral (
+        select sum(${ticketScores.score}) as points, count(*) as scores
+        from ${ticketScores}
+        where ${ticketScores.ticketId} = ${tickets.id}
+      ) as opinion
       where ${within(tickets.createdAt, question)}
       group by ${departments.id}
       order by ${departments.position}, ${departments.id}`,
@@ -1219,7 +1438,7 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
     columns: {
       givenOn: dayOf(ticketOpinions.createdAt, question),
       ticket: named("Ticket", tickets.id, tickets.number),
-      customer: named("Customer", customers.id, sql`coalesce(${customers.name}, ${tickets.guestName})`),
+      customer: theWriter,
       rating: sql`(select round(avg(${ticketScores.score}), 1) from ${ticketScores}
         where ${ticketScores.ticketId} = ${tickets.id})`,
       comment: ticketOpinions.comment,
@@ -1234,6 +1453,7 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
     columns: {
       givenOn: dayOf(ticketOpinions.createdAt, question),
       ticket: named("Ticket", tickets.id, tickets.number),
+      customer: theWriter,
       administrator: admins.name,
       score: ticketScores.score,
       comment: ticketOpinions.comment,
@@ -1242,6 +1462,7 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
     from: sql`from ${ticketScores}
       join ${ticketOpinions} on ${ticketOpinions.ticketId} = ${ticketScores.ticketId}
       join ${tickets} on ${tickets.id} = ${ticketScores.ticketId}
+      left join ${customers} on ${customers.id} = ${tickets.customerId}
       join ${admins} on ${admins.id} = ${ticketScores.adminId}
       left join lateral (
         select ${ticketReplies.message} as message

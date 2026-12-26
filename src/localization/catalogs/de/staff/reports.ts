@@ -177,7 +177,7 @@ export const reports: StaffTexts["reports"] = {
     inCurrency: (what: string, currency: string) => `${what} (${currency})`,
     largest: (value: string) => `Die ${value} größten; alle in der Tabelle`,
   },
-  empty: "Keine Daten in diesem Zeitraum",
+  empty: "Keine Daten",
   change: {
     against: (period: string) => `verglichen mit ${period}`,
     more: (share: string) => `${share} mehr`,

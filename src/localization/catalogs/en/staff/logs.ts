@@ -179,6 +179,7 @@ export const logs = {
       announce_work: "Announce planned work",
       follow_up: "Send follow-ups",
       affiliate_month: "Tell affiliates what they earned in the month",
+      figures: "Record the figures of the month",
       merge: "Make account mergers final",
       delete: "Delete old records",
       erase: "Erase inactive accounts",

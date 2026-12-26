@@ -41,9 +41,17 @@ const shapes: Readonly<Partial<Record<ReportName, Shape>>> = {
   },
   recurring: {
     picture: { by: "product", values: ["monthly"] },
+    more: [[drawn("recurring_months")], [listed("recurring_changes")], [listed("recurring_planned")]],
+  },
+  recurring_months: {
+    picture: { by: "month", values: ["monthly"] },
   },
   forecast: {
     picture: { by: "month", values: ["expected"] },
+    more: [[listed("renewals_received")], [listed("recurring_planned")]],
+  },
+  renewals_received: {
+    picture: { by: "month", values: ["expected", "received"] },
   },
   year_on_year: {
     picture: { by: "month", values: ["net", "netYearBefore"] },
@@ -61,7 +69,10 @@ const shapes: Readonly<Partial<Record<ReportName, Shape>>> = {
   aging: {
     isSummed: true,
     picture: { by: "age", values: ["outstanding"] },
-    more: [[listed("debtors")], [listed("unpaid_invoices")]],
+    more: [[listed("debtors")], [listed("unpaid_invoices")], [drawn("overdue_months")]],
+  },
+  overdue_months: {
+    picture: { by: "month", values: ["overdue"] },
   },
   customers: {
     isSummed: true,
@@ -94,6 +105,10 @@ const shapes: Readonly<Partial<Record<ReportName, Shape>>> = {
   },
   servers: {
     picture: { by: "server", values: ["income"] },
+    more: [[listed("server_products")]],
+  },
+  server_products: {
+    picture: { by: "product", values: ["income"] },
   },
   support: {
     more: [[drawn("reply_days"), drawn("tags")], [listed("answers"), listed("scores")], [listed("low_scores")]],

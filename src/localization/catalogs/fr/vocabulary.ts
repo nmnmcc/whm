@@ -562,6 +562,7 @@ export const vocabulary: Messages["vocabulary"] = {
     announce_work: "Travaux planifiés annoncés",
     follow_up: "Messages de suivi envoyés",
     affiliate_month: "Bilans mensuels envoyés aux affiliés",
+    figures: "Chiffres du mois enregistrés",
     merge: "Fusions de comptes rendues définitives",
     delete: "Anciennes données supprimées",
     erase: "Comptes inactifs effacés",

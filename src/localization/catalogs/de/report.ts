@@ -9,6 +9,28 @@ export const report: Messages["report"] = {
       title: "Erwartete Verlängerungen",
       about: "Verlängerungen der nächsten zwölf Monate nach Fälligkeitsmonat, abzüglich Gruppenrabatten",
     },
+    recurring_months: {
+      title: "Wiederkehrender Umsatz nach Monat",
+      about: "Wiederkehrender Umsatz am Ende jedes Monats",
+    },
+    recurring_changes: {
+      title: "Änderungen des wiederkehrenden Umsatzes",
+      about: "Neue Dienste, Tarifwechsel und beendete Dienste im Zeitraum, auf den Monat umgerechnet",
+    },
+    recurring_planned: {
+      title: "Geplante Änderungen des wiederkehrenden Umsatzes",
+      about:
+        "Noch nicht eingerichtete Bestellungen, Tarifwechsel und beantragte Kündigungen, auf den Monat umgerechnet",
+    },
+    renewals_received: {
+      title: "Erwartete und bezahlte Verlängerungen",
+      about: "Zu Beginn jedes Monats erwartete Verlängerungen und die bis heute bezahlten",
+    },
+    overdue_months: { title: "Überfällige Beträge nach Monat", about: "Überfällige Beträge am Ende jedes Monats" },
+    server_products: {
+      title: "Produkte nach Server",
+      about: "Dienste und Einnahmen im Monat nach Server und Produkt, in der Standardwährung",
+    },
     year_on_year: {
       title: "Vergleich mit dem Vorjahr",
       about: "Nettoeinnahmen, neue Kundenkonten und Bestellungen nach Monat, neben dem Vorjahr",
@@ -287,6 +309,14 @@ export const report: Messages["report"] = {
     hours: "Stunden",
     billedHours: "Abgerechnete Stunden",
     firstReplyHours: "Zeit bis zur ersten Antwort (Median, Stunden)",
+    movement: "Änderung",
+    difference: "Unterschied pro Monat",
+    awaited: "Wartet auf",
+    remindedOn: "Letzte Erinnerung",
+    overdue: "Überfällig",
+    marginShare: "Anteil an den Einnahmen",
+    breakEven: "Dienste bis zur Kostendeckung",
+    marginFull: "Marge bei voller Belegung",
     rating: "Durchschnittliche Bewertung",
     useful: "Hilfreiche Antworten",
     company: "Firma",
@@ -354,6 +384,14 @@ export const report: Messages["report"] = {
   },
   source: { product: "Produkt", addon: "Zusatzleistung", domain: "Domain" },
   expiring: { domain: "Domain", card: "Karte" },
+  movement: { new: "Neu", changed: "Tarifwechsel", ended: "Beendet" },
+  awaited: {
+    payment: "Zahlung",
+    review: "Prüfung",
+    setup: "Einrichtung",
+    renewal: "Nächste Verlängerung",
+    end: "Beantragtes Ende",
+  },
   answer: { yes: "Ja", no: "Nein" },
   unanswered: "Keine Antwort",
   everyYears: (years) => plural(years, { one: "Jährlich", other: `Alle ${years.text} Jahre` }),
