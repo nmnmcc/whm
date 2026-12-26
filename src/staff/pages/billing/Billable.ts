@@ -5,54 +5,48 @@ import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
 import { LinkButton } from "#components/Button";
-import * as Fields from "#components/Fields";
-import * as Form from "#components/Form";
 import { Front } from "#components/Front";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Detail, Figures } from "#components/Record";
-import { Day } from "#components/Show";
+import { Detail, Figures, Part } from "#components/Record";
+import { Day, type Mood, Status } from "#components/Show";
+import { InvoiceBadge } from "#components/Status";
 import { Table } from "#components/Table";
+import { Course, type Step } from "#components/Timeline";
 import { Words } from "#components/Words";
-import { BillableEdit } from "#domain/Billables";
+import type { CalendarDate } from "#domain/CalendarDate";
 import { BillableId, CustomerId } from "#domain/Ids";
+import type { Money } from "#domain/Money";
 
 import { commands, queries } from "../../Client.ts";
 import { CustomerBeside } from "../../CustomerBar.ts";
-import { CustomerLink, InvoiceLink } from "../../Links.ts";
-import { ListProductOffers } from "../../ProductField.ts";
+import { History } from "../../History.ts";
+import { CustomerLink, InvoiceNumber } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { BillableFields, planText } from "./BillableFields.ts";
+import { EditBillable } from "./EditBillable.ts";
 
 class GetBillable extends UiHttpApi.QueryService<GetBillable>()("staff/GetBillable", {
   ...queries,
   group: "staffBilling",
   endpoint: "billable",
 }) {}
-class EditBillable extends UiHttpApi.CommandService<EditBillable>()("staff/EditBillable", {
-  ...commands,
-  group: "staffBilling",
-  endpoint: "editBillable",
-}) {}
 class InvoiceBillable extends UiHttpApi.CommandService<InvoiceBillable>()("staff/InvoiceBillable", {
   ...commands,
   group: "staffBilling",
   endpoint: "invoiceAhead",
+}) {}
+class StopBillable extends UiHttpApi.CommandService<StopBillable>()("staff/StopBillable", {
+  ...commands,
+  group: "staffBilling",
+  endpoint: "stopBillable",
 }) {}
 class RemoveBillable extends UiHttpApi.CommandService<RemoveBillable>()("staff/RemoveBillable", {
   ...commands,
   group: "staffBilling",
   endpoint: "removeBillable",
 }) {}
-
-const EditForm = Form.about("BillableForm", BillableId, {
-  input: BillableEdit,
-  command: EditBillable,
-  args: (payload, id) => ({ params: { id }, payload }),
-});
-const filled = Form.filled(BillableEdit);
 
 const InvoiceButton = Action.make("InvoiceBillableButton", Schema.Struct({ id: BillableId, customerId: CustomerId }), {
   command: InvoiceBillable,
@@ -61,11 +55,20 @@ const InvoiceButton = Action.make("InvoiceBillableButton", Schema.Struct({ id: B
     payload: { services: [], addons: [], domains: [], billables: [id] },
   }),
 });
+const StopButton = Action.make("StopBillableButton", BillableId, {
+  command: StopBillable,
+  args: (id) => ({ params: { id } }),
+});
 const RemoveButton = Action.make("RemoveBillableButton", BillableId, {
   command: RemoveBillable,
   args: (id) => ({ params: { id } }),
   backTo: () => StaffRoute.Billables.href(),
 });
+
+/** So many of the invoices before are enough to see what is usual. */
+const mostBefore = 2;
+
+const moods = { held: "quiet", planned: "info", over: "good" } as const satisfies Readonly<Record<string, Mood>>;
 
 const Message = UiSchema.TaggedEnum({ Finished: {} });
 
@@ -86,44 +89,35 @@ export const Billable = Html.component({
     },
     view: (h) => {
       const { texts, visit, words } = h.reads;
-      const { format, messages } = words;
+      const { format, messages, today } = words;
       const { common, document } = messages;
-      const { billing, catalog, titles } = texts;
+      const { billing, catalog, sales, titles } = texts;
       const own = billing.billables;
       const { params, search } = h.props.route;
 
       return LoadedPage(h, words, h.queries.billable, (billable) => {
-        const { cost, customer, description, id, invoices, language, plan, taxable, worth } = billable;
-        const { currency } = cost;
+        const { ahead, cost, customer, description, id, invoices, nextOn, note, plan, taxable, worth } = billable;
+        const mayChange = visit.may("billing.change");
+        const wasInvoiced = Array.isReadonlyArrayNonEmpty(invoices);
+        const state = plan === null ? "over" : plan._tag === "Held" ? "held" : "planned";
+        const standing = own.states[state];
 
-        const editing = () =>
-          EditForm(h, {
-            props: { subject: id, initial: filled({ description, plan, taxable, worth }) },
-            onEmit: { Sent: () => Message.Finished() },
-            view: (form) => {
-              const fields = Fields.of(h, words, form);
-              return fields.form(
-                BillableFields(
-                  h,
-                  { texts, words },
-                  form,
-                  {
-                    description: fields.cell("description"),
-                    worth: fields.cell("worth"),
-                    taxable: fields.cell("taxable"),
-                    plan: fields.cell("plan"),
-                  },
-                  {
-                    currency,
-                    language,
-                    kinds: ["Held", "NextInvoice", "On", "Every", "Over"],
-                    take: (values) => ({ ...form.whole.value, ...values }),
-                  },
-                ),
-                fields.finish(common.save, StaffRoute.Billable.href({ params })),
-              );
-            },
-          });
+        const at = (when: "next" | "past", day: CalendarDate, amount: Money): Step => ({
+          when,
+          name: format.money(amount),
+          at: day,
+          time: format.day(day),
+        });
+        // What was cancelled is not paid for, and says nothing of what comes.
+        const billed = Array.take(
+          Array.filter(invoices, ({ status }) => status !== "cancelled"),
+          mostBefore,
+        );
+        const steps: ReadonlyArray<Step> = [
+          ...Array.map(Array.reverse(billed), ({ amount, issuedOn }) => at("past", issuedOn, amount)),
+          { when: "now", name: standing, at: today, time: format.day(today) },
+          ...Array.map(ahead, (day) => at("next", day, cost)),
+        ];
 
         return Page(h, {
           props: { title: description },
@@ -133,64 +127,89 @@ export const Billable = Html.component({
                 h,
                 {
                   title: page.title(h.h1),
-                  actions: [
-                    plan !== null &&
-                      InvoiceButton(h, {
-                        props: { subject: { id, customerId: customer.id }, label: own.invoiceNow, look: "main" },
-                      }),
-                    LinkButton(h, {
-                      label: common.edit,
-                      href: StaffRoute.Billable.href({ params, search: { form: "edit" } }),
-                    }),
-                    Array.isReadonlyArrayEmpty(invoices) &&
-                      RemoveButton(h, {
-                        props: {
-                          subject: id,
-                          label: common.remove,
-                          look: "bad",
-                          doubt: { question: catalog.question(description), consequence: catalog.consequence },
-                        },
-                      }),
-                  ],
+                  state: Status(h, moods[state], standing),
+                  actions: mayChange
+                    ? [
+                        plan !== null &&
+                          InvoiceButton(h, {
+                            props: { subject: { id, customerId: customer.id }, label: own.invoiceNow, look: "main" },
+                          }),
+                        LinkButton(h, {
+                          label: common.edit,
+                          href: StaffRoute.Billable.href({ params, search: { form: "edit" } }),
+                        }),
+                        // What was on an invoice stays with the books.
+                        wasInvoiced
+                          ? plan !== null &&
+                            StopButton(h, {
+                              props: {
+                                subject: id,
+                                label: own.stop,
+                                doubt: { question: own.stopQuestion(description), consequence: own.stopConsequence },
+                              },
+                            })
+                          : RemoveButton(h, {
+                              props: {
+                                subject: id,
+                                label: common.remove,
+                                look: "bad",
+                                doubt: { question: catalog.question(description), consequence: catalog.consequence },
+                              },
+                            }),
+                      ]
+                    : [],
                   figures: Figures(h, [
                     [titles.Customer, CustomerLink(h, words, visit, customer)],
-                    [own.cost, format.money(cost)],
+                    [document.amount, format.money(cost)],
                     [own.hours, worth._tag === "Hours" ? format.decimal(worth.hours) : null],
-                    [own.rate, worth._tag === "Hours" ? format.money({ amount: worth.rate, currency }) : null],
-                    [billing.lines.taxable, taxable ? common.yes : common.no],
-                    [own.plan, planText({ texts, words }, plan)],
+                    [
+                      own.rate,
+                      worth._tag === "Hours" ? format.money({ amount: worth.rate, currency: cost.currency }) : null,
+                    ],
+                    [own.period, plan?._tag === "Every" ? own.interval(plan.step, format.count(plan.every)) : null],
+                    [own.nextOn, nextOn === null ? null : Day(h, words, nextOn)],
+                    [
+                      own.left,
+                      plan?._tag === "Every" ? (plan.left === null ? own.endless : format.number(plan.left)) : null,
+                    ],
+                    [billing.lines.taxable, taxable ? null : common.no],
                   ]),
-                  aside: [CustomerBeside(h, { props: { customer } })],
+                  timeline: steps.length > 1 && Course(h, steps),
+                  aside: [
+                    History(h, { props: { kind: "Billable", id } }),
+                    note !== "" && Part(h, { title: billing.internalNote }, h.p(note)),
+                    CustomerBeside(h, { props: { customer } }),
+                  ],
                 },
-                Array.isReadonlyArrayNonEmpty(invoices) &&
-                  h.section.class("stack").children(
-                    h.h2(titles.Invoices),
+                wasInvoiced &&
+                  Part(
+                    h,
+                    { title: titles.Invoices },
                     Table(h, words, {
                       rows: invoices,
                       key: (invoice) => invoice.id,
                       empty: { add: null },
                       columns: [
-                        { name: titles.Invoice, cell: (invoice) => InvoiceLink(h, words, visit, invoice) },
+                        { name: titles.Invoice, cell: (invoice) => InvoiceNumber(h, words, visit, invoice) },
                         { name: document.invoicedOn, cell: ({ issuedOn }) => Day(h, words, issuedOn) },
+                        { name: sales.state, cell: ({ status }) => InvoiceBadge(h, words, status) },
+                        { name: document.amount, isNumber: true, cell: ({ amount }) => format.money(amount) },
                       ],
                     }),
                   ),
               ),
               Front(h, {
                 props: { name: "form", title: search.form === "edit" ? own.edit : null },
-                slots: { form: search.form === "edit" ? editing() : null },
+                slots: {
+                  form:
+                    search.form === "edit"
+                      ? EditBillable(h, { props: { billable }, onEmit: { Saved: () => Message.Finished() } })
+                      : null,
+                },
               }),
             ),
         });
       });
     },
   })
-  .pipe(
-    Component.provide([
-      GetBillable.layer,
-      EditBillable.layer,
-      InvoiceBillable.layer,
-      RemoveBillable.layer,
-      ListProductOffers.layer,
-    ]),
-  );
+  .pipe(Component.provide([GetBillable.layer, InvoiceBillable.layer, StopBillable.layer, RemoveBillable.layer]));

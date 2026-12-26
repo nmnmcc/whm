@@ -5,7 +5,7 @@ import { Route } from "effect/ui";
 import { CustomerFilter } from "#domain/Accounts";
 import { AffiliateFilter } from "#domain/Affiliates";
 import { BankEntryFilter } from "#domain/BankEntries";
-import { BillableFilter } from "#domain/Billables";
+import { BillableFilter, BillableShelf } from "#domain/Billables";
 import { BooksEntryFilter, BooksYearFilter } from "#domain/Books";
 import { CalendarKind } from "#domain/Calendar";
 import { CalendarDate, Month } from "#domain/CalendarDate";
@@ -473,7 +473,17 @@ export const StaffRoute = Route.union({
   }),
   InvoicesFile: Route.make("/admin/invoices/file", { search: InvoicesInFile.fields }),
   NewInvoice: Route.make("/admin/customers/:id/new-invoice", { params: { id: CustomerId } }),
-  Billables: Route.make("/admin/billables", { search: BillableFilter.fields }),
+  Billables: Route.make("/admin/billables", {
+    search: {
+      ...BillableFilter.fields,
+      /** Without one it has what is not invoiced yet. */
+      state: Schema.optionalKey(Schema.Union([Schema.Literal("any"), BillableShelf])),
+      saving,
+      edit: asked,
+      /** What is said of those that were chosen. */
+      form: Schema.optionalKey(Schema.Literal("day")),
+    },
+  }),
   NewBillable: Route.make("/admin/customers/:id/new-billable", { params: { id: CustomerId } }),
   Billable: Route.make("/admin/billables/:id", {
     params: { id: BillableId },

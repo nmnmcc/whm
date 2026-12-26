@@ -5,10 +5,9 @@ import * as Amount from "./Amount.ts";
 import { costOf, Worth } from "./Billables.ts";
 import * as CalendarDate from "./CalendarDate.ts";
 import { TicketFeeId } from "./Ids.ts";
-import { Language } from "./Language.ts";
 import { Currency, Money } from "./Money.ts";
 import { QuoteLine } from "./Quotes.ts";
-import { Charged, Policy } from "./Tax.ts";
+import { Charged } from "./Tax.ts";
 import { Line, Notes } from "./Text.ts";
 import { Invoicing } from "./Vocabulary.ts";
 
@@ -52,17 +51,6 @@ export const amountOf: (terms: TicketBill["terms"]) => Amount.Amount = TicketBil
   Fixed: ({ quantity, unitPrice }) => Amount.times(unitPrice, quantity),
   Hours: (hours) => costOf(hours),
 });
-
-/** Who pays for what is billed in a ticket, for staff who are about to bill it. */
-export const TicketPayer = Schema.Struct({
-  currency: Currency,
-  /** The language in which they read what it is. */
-  language: Language,
-  taxes: Policy,
-  /** The day on which their next invoice is issued by itself, if there will be one. */
-  nextInvoiceOn: Schema.NullOr(CalendarDate.CalendarDate),
-});
-export type TicketPayer = typeof TicketPayer.Type;
 
 /** What was said of it: nothing yet, yes or no, or that staff have taken it back. */
 export const FeeState = Schema.Literals(["offered", "accepted", "declined", "withdrawn"]);

@@ -68,15 +68,10 @@ export const CustomerProducts = Html.component({
         query: Struct.omit(filterOf(route.search), ["before", "part"]),
       }),
     },
-    held: {
+    billables: {
       query: ListCustomerBillables,
       args: ({ props: { route }, reads: { visit } }) =>
-        visit.sees("Billables") ? { query: { customerId: route.params.id, state: "held" as const } } : undefined,
-    },
-    planned: {
-      query: ListCustomerBillables,
-      args: ({ props: { route }, reads: { visit } }) =>
-        visit.sees("Billables") ? { query: { customerId: route.params.id, state: "planned" as const } } : undefined,
+        visit.sees("Billables") ? { query: { customerId: route.params.id, state: "open" as const } } : undefined,
     },
   },
 })
@@ -117,24 +112,26 @@ export const CustomerProducts = Html.component({
             more: h.div
               .class("row")
               .children(
-                h.a.attr("href", StaffRoute.Billables.href({ search: { customerId: params.id } })).children(common.all),
+                h.a
+                  .attr("href", StaffRoute.Billables.href({ search: { customerId: params.id, state: "open" } }))
+                  .children(common.all),
                 visit.sees("NewBillable") &&
                   h.a.attr("href", StaffRoute.NewBillable.href({ params })).children(titles.NewBillable),
               ),
           },
-          Loaded(h, words, AsyncResult.all({ held: h.queries.held, planned: h.queries.planned }), ({ held, planned }) =>
-            Array.isReadonlyArrayEmpty([...held.entries, ...planned.entries])
+          Loaded(h, words, h.queries.billables, ({ entries }) =>
+            Array.isReadonlyArrayEmpty(entries)
               ? h.p.class("faint").children(common.nothing)
               : h.ul
                   .class("brief")
                   .children(
-                    ...Array.map([...held.entries, ...planned.entries], ({ cost, description, id, plan }) =>
+                    ...Array.map(entries, ({ cost, description, id, nextOn, plan }) =>
                       h.li
                         .key(id)
                         .children(
                           h.div.children(
                             h.a.attr("href", StaffRoute.Billable.href({ params: { id } })).children(description),
-                            h.div.class("faint small").children(planText({ texts, words }, plan)),
+                            h.div.class("faint small").children(planText({ texts, words }, { nextOn, plan })),
                           ),
                           h.span.class("number").children(format.money(cost)),
                         ),

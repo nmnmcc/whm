@@ -52,6 +52,7 @@ import {
   withAccount,
 } from "./Operation.ts";
 import { bankAccountOf, ofCustomer, ofInvoice, ofName } from "./Reference.ts";
+import * as Settlements from "./Settlements.ts";
 
 const { bankAccounts, bankEntries, bankLayouts, bankPayers, customers, transactions } = tables;
 
@@ -221,10 +222,17 @@ const keep = Effect.fn("BankEntries.keep")(function* (statement: Statement, read
   return ids;
 });
 
-/** Money that is neither a payment in the books nor from no customer. A payment that was taken out of them is none. */
+/**
+ * Money that is neither a payment in the books, nor what a payment provider sent, nor from no customer. A payment that was
+ * taken out of the books is none.
+ */
 const states = {
-  open: { isIgnored: false, OR: [{ transactionId: { isNull: true as const } }, { payment: { isStruck: true } }] },
-  matched: { payment: { isStruck: false } },
+  open: {
+    isIgnored: false,
+    settlementId: { isNull: true as const },
+    OR: [{ transactionId: { isNull: true as const } }, { payment: { isStruck: true } }],
+  },
+  matched: { OR: [{ payment: { isStruck: false } }, { settlementId: { isNotNull: true as const } }] },
   ignored: { isIgnored: true },
 };
 
@@ -258,18 +266,20 @@ export const list = Effect.fn("BankEntries.list")(function* ({ accountId, before
     with: {
       account: { with: { money: true } },
       payment: { with: { customer: ofName, allocations: { with: { invoice: ofInvoice } } } },
+      settlement: { columns: { gateway: true, reference: true, day: true } },
     },
     orderBy: { id: "desc" },
     limit: size + 1,
   });
   return pageOf(
-    Array.map(found, ({ account, amount, isIgnored, payment, ...entry }): BankEntryView => {
+    Array.map(found, ({ account, amount, isIgnored, payment, settlement, ...entry }): BankEntryView => {
       const booked = payment === null || payment.isStruck ? null : payment;
       return {
         ...Struct.pick(entry, ["id", "bookedOn", "party", "partyAccount", "text"]),
         account: bankAccountOf(account),
         amount: { amount, currency: Struct.pick(account.money, ["code", "decimals"]) },
-        state: isIgnored ? "ignored" : booked === null ? "open" : "matched",
+        state: isIgnored ? "ignored" : booked === null && settlement === null ? "open" : "matched",
+        settlement,
         payment:
           booked === null
             ? null
@@ -290,7 +300,7 @@ const count = (condition: SQL) => sql<number>`count(*) filter (where ${condition
 
 export const counts = Effect.gen(function* () {
   const { read } = yield* Database;
-  const isMatched = sql`${transactions.id} is not null and not ${transactions.isStruck}`;
+  const isMatched = sql`${bankEntries.settlementId} is not null or (${transactions.id} is not null and not ${transactions.isStruck})`;
   const [found = { open: 0, matched: 0, ignored: 0 }] = yield* read
     .select({
       open: count(sql`not ${bankEntries.isIgnored} and not (${isMatched})`),
@@ -580,21 +590,21 @@ export const enter = Effect.fn("BankEntries.enter")(function* (
   file: Uint8Array,
   { layout, ...reading }: StatementInput,
 ) {
-  const kept = operation(
-    Effect.flatMap(
-      statementsIn(file, layout),
-      Effect.forEach((statement) => keep(statement, reading)),
-    ),
+  const { ids, sent } = yield* operation(
+    Effect.gen(function* () {
+      const kept = yield* Effect.forEach(yield* statementsIn(file, layout), (statement) => keep(statement, reading));
+      const all = Array.flatten(kept);
+      return { ids: all, sent: yield* Settlements.recognise(inArray(bankEntries.id, all)) };
+    }),
   );
-  const ids = Array.flatten(yield* kept);
   const matched = reading.isAutomatic
-    ? yield* Effect.forEach(ids, (id) =>
+    ? yield* Effect.forEach(Array.difference(ids, sent), (id) =>
         matchAlone(id).pipe(Effect.catchTag(["NotFound", "Refused"], () => Effect.succeed(false))),
       )
     : [];
   return {
     entered: ids.length,
-    matched: Array.filter(matched, Boolean).length,
+    matched: Array.intersection(ids, sent).length + Array.filter(matched, Boolean).length,
   } satisfies StatementOutcome;
 });
 
@@ -604,7 +614,7 @@ export const setAside = Effect.fn("BankEntries.setAside")(function* ({ entries, 
   const booked = writer.select({ id: transactions.id }).from(transactions).where(eq(transactions.isStruck, false));
   const changed = yield* writer
     .update(bankEntries)
-    .set({ isIgnored, transactionId: null })
+    .set({ isIgnored, transactionId: null, settlementId: null })
     .where(
       and(
         inArray(bankEntries.id, [...entries]),

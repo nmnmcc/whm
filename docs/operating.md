@@ -12,48 +12,50 @@ Once a day, from the **Hour of the daily tasks** on, wsctl does this, in this or
 2. takes the [exchange rates](billing.md#several-currencies) of the European Central Bank, if **Take the exchange rates
    of the European Central Bank every day** in **Settings → Currencies** is on,
 3. asks the registrars what [extensions cost](billing.md#costs-and-margins), and sets the prices whose rule says so,
-4. brings the prices of premium names of domains up to date,
-5. tells customers of [new prices](billing.md#new-prices-for-what-runs), and puts them into the store on their day,
-6. gives services the [plan](billing.md#changing-a-plan) that comes with their renewal, on its first day,
-7. adds up what services [have used](billing.md#paying-by-use) in the month that is over, on its first day,
-8. issues the invoices for renewals,
-9. stops waiting for payments that were promised and did not come,
-10. charges kept payment methods, tells whose card ends this month, and removes those that have ended,
-11. sends reminders and overdue notices,
-12. reminds of quotes that [end soon](billing.md#quotes),
-13. adds late fees,
-14. cancels invoices on which nothing was paid for long, if you have set that,
-15. reminds of services that [end by themselves](billing.md#a-last-day) soon,
-16. ends the services whose cancellation is due,
-17. ends the services whose [last day](billing.md#a-last-day) has come,
-18. lets suspended services run again whose [day](billing.md#suspension-by-staff) has come,
-19. suspends services,
-20. deletes services, if you have set that,
-21. cancels unpaid orders, if you have set that,
-22. marks domains as in their grace period, in redemption or expired, and ends their extras that were cancelled,
-23. sends the notices about domains that expire or have expired,
-24. orders renewals of domains again that were paid and did not happen,
-25. tells staff where registrars knew something else of domains,
-26. has the domains looked at, those of hosting services and those that are registered: where their names lead, and which
+4. asks the payment providers what they have [sent to your bank](billing.md#transfers-that-your-bank-tells-of),
+5. brings the prices of premium names of domains up to date,
+6. tells customers of [new prices](billing.md#new-prices-for-what-runs), and puts them into the store on their day,
+7. gives services the [plan](billing.md#changing-a-plan) that comes with their renewal, on its first day,
+8. adds up what services [have used](billing.md#paying-by-use) in the month that is over, on its first day,
+9. issues the invoices for renewals,
+10. stops waiting for payments that were promised and did not come,
+11. charges kept payment methods, tells whose card ends this month, and removes those that have ended,
+12. sends reminders and overdue notices,
+13. reminds of quotes that [end soon](billing.md#quotes),
+14. adds late fees,
+15. cancels invoices on which nothing was paid for long, if you have set that,
+16. reminds of services that [end by themselves](billing.md#a-last-day) soon,
+17. ends the services whose cancellation is due,
+18. ends the services whose [last day](billing.md#a-last-day) has come,
+19. lets suspended services run again whose [day](billing.md#suspension-by-staff) has come,
+20. suspends services,
+21. deletes services, if you have set that,
+22. cancels unpaid orders, if you have set that,
+23. marks domains as in their grace period, in redemption or expired, and ends their extras that were cancelled,
+24. sends the notices about domains that expire or have expired,
+25. orders renewals of domains again that were paid and did not happen,
+26. tells staff where registrars knew something else of domains,
+27. has the domains looked at, those of hosting services and those that are registered: where their names lead, and which
     certificates their websites show, unless **Check domains every day** in **Settings → Automation** is off,
-27. asks whether names are free that [customers wait for](billing.md#what-the-search-shows),
-28. marks customers as inactive who have nothing running and have not been here for long, if you have set that,
-29. has the [tax authorities](billing.md#reverse-charge) asked about the numbers whose last answer is old,
-30. asks each server what its running services [use](integrations.md#panels), if **Check servers every minute** in
+28. asks whether names are free that [customers wait for](billing.md#what-the-search-shows),
+29. marks customers as inactive who have nothing running and have not been here for long, if you have set that,
+30. has the [tax authorities](billing.md#reverse-charge) asked about the numbers whose last answer is old,
+31. asks each server what its running services [use](integrations.md#panels), if **Check servers every minute** in
     **Settings → Automation** is on,
-31. compares the [accounts of each server](first-steps.md#customers-you-already-have) with the services here, if its panel can list them,
-32. [tests the connections](integrations.md#whether-a-connection-works) that are on,
-33. looks whether the [files to download](content.md#files-to-download) are where they should be,
-34. tells of [planned work](content.md#mails-about-the-network) that begins in seven days or tomorrow,
-35. sends the [follow-ups](mail.md#follow-ups) that are due,
-36. tells [affiliates](billing.md#affiliates) once a month what the last one has brought,
-37. writes down the [figures of the month](billing.md#reports) that nobody can tell later,
-38. deletes old entries of the log of calls, old deliveries of notifications, old sessions, the mails that came in long
+32. compares the [accounts of each server](first-steps.md#customers-you-already-have) with the services here, if its panel can list them,
+33. [tests the connections](integrations.md#whether-a-connection-works) that are on,
+34. looks whether the [files to download](content.md#files-to-download) are where they should be,
+35. tells of [planned work](content.md#mails-about-the-network) that begins in seven days or tomorrow,
+36. sends the [follow-ups](mail.md#follow-ups) that are due,
+37. tells [affiliates](billing.md#affiliates) once a month what the last one has brought,
+38. sends the [statements](billing.md#statement-of-account) that customers want for each month or quarter,
+39. writes down the [figures of the month](billing.md#reports) that nobody can tell later,
+40. deletes old entries of the log of calls, old deliveries of notifications, old sessions, the mails that came in long
     ago, and what you have set an age for,
-39. [erases](security.md#erasing-a-customer) inactive and closed accounts in which nobody has paid for long, if you have set that,
-40. removes files that belong to nothing, in every [bucket](#where-files-are-kept) as well,
-41. takes up moves of files that stopped,
-42. makes a [backup](#backups-by-wsctl), if you have set where they go.
+41. [erases](security.md#erasing-a-customer) inactive and closed accounts in which nobody has paid for long, if you have set that,
+42. removes files that belong to nothing, in every [bucket](#where-files-are-kept) as well,
+43. takes up moves of files that stopped,
+44. makes a [backup](#backups-by-wsctl), if you have set where they go.
 
 There is no cron job to set up. Every process looks once a minute whether the hour has come, and the work is still done
 only once. In the same way it orders the questions to registrars about domains whose turn it is, at any hour. If wsctl
@@ -294,7 +296,8 @@ has a view of its own with the number of results, of which no more than 1,000 ar
 ## Making something
 
 **New** in the bar at the top leads from every page to what you make every day: customers, orders, invoices, quotes, tickets, to-dos,
-events and notes. Below stands what is there already and is only entered: a payment that came in, a service, or a domain. On the
+events and notes. Below stands what is there already and is only entered: a payment that came in, work or anything else to be billed, a service,
+or a domain. On the
 pages of a customer all of it is for that customer. Elsewhere you are asked for whom it is. The keys beside the names lead there too,
 one after the other, such as `N` and then `T` for a ticket. `Ctrl+/`, or `⌘/` on a Mac, lists all keys.
 

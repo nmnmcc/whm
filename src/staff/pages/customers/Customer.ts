@@ -338,7 +338,7 @@ export const Customer = Html.component({
                   cell: ({ description, id }) =>
                     h.a.attr("href", StaffRoute.Billable.href({ params: { id } })).children(description),
                 },
-                { name: texts.billing.billables.plan, cell: ({ plan }) => planText({ texts, words }, plan) },
+                { name: texts.billing.billables.plan, cell: (entry) => planText({ texts, words }, entry) },
                 { name: messages.document.amount, isNumber: true, cell: ({ cost }) => format.money(cost) },
               ],
             }),

@@ -36,6 +36,7 @@ export const kindNames = ({ logs, search, titles }: StaffTexts): Readonly<Record
   Project: titles.Projects,
   Server: titles.Servers,
   Payment: titles.Transactions,
+  Billable: titles.Billables,
   Card: search.cards,
   Dispute: titles.Disputes,
   Mistake: logs.kinds.Mistake,
@@ -54,6 +55,7 @@ export const nounOfHit = ({ search: { nouns }, titles }: StaffTexts): Readonly<R
   Project: titles.Project,
   Server: titles.Server,
   Payment: nouns.payment,
+  Billable: titles.Billable,
   Card: nouns.card,
   Dispute: titles.Dispute,
   Mistake: nouns.mistake,
@@ -72,6 +74,7 @@ export const iconOfHit: Readonly<Record<HitKind, IconName>> = {
   Project: "board",
   Server: "server",
   Payment: "payment",
+  Billable: "file",
   Dispute: "warning",
   Card: "payment",
   Mistake: "bug",
@@ -143,6 +146,11 @@ export const shown = ({ format, messages, translate }: Wording): ((hit: Hit) => 
       name: reference,
       about: "",
     }),
+    Billable: ({ description, id }) => ({
+      href: StaffRoute.Billable.href({ params: { id } }),
+      name: description,
+      about: "",
+    }),
     Dispute: ({ id, reference }) => ({
       href: StaffRoute.Dispute.href({ params: { id } }),
       name: reference,
@@ -173,6 +181,7 @@ export const relatedOf: (hit: Hit) => Related | null = Hit.match({
   Project: ({ id }) => Related.cases.Project.make({ id }),
   Server: ({ id }) => Related.cases.Server.make({ id }),
   Payment: ({ id }) => Related.cases.Payment.make({ id }),
+  Billable: ({ id }) => Related.cases.Billable.make({ id }),
   Dispute: () => null,
   Card: () => null,
   Mistake: () => null,
@@ -191,6 +200,7 @@ export const holderOf: (hit: Hit) => string | null = Hit.match({
   Project: ({ customer }) => customer?.name ?? null,
   Server: () => null,
   Payment: ({ customer }) => customer.name,
+  Billable: ({ customer }) => customer.name,
   Dispute: ({ customer }) => customer.name,
   Card: ({ customer }) => customer.name,
   Mistake: () => null,
@@ -216,6 +226,7 @@ export const amountOf = <M>(h: Html.H<M>, { texts, words }: Reads, hit: Hit) => 
     Project: () => null,
     Server: () => null,
     Payment: ({ amount }) => format.money(amount),
+    Billable: ({ amount }) => format.money(amount),
     Dispute: ({ amount }) => format.money(amount),
     Card: () => null,
     Mistake: () => null,
@@ -229,7 +240,7 @@ export const summaryOf = (words: Wording, hit: Hit): string =>
     holderOf(hit) ?? "",
     Hit.isAnyOf(["Invoice", "Order"])(hit)
       ? words.format.money(hit.total)
-      : Hit.isAnyOf(["Payment", "Dispute"])(hit)
+      : Hit.isAnyOf(["Payment", "Billable", "Dispute"])(hit)
         ? words.format.money(hit.amount)
         : "",
   );
@@ -254,6 +265,7 @@ export const HitBadge = <M>(h: Html.H<M>, words: Wording, hit: Hit) =>
     Project: ({ status }) => ProjectBadge(h, words, status),
     Server: () => null,
     Payment: () => null,
+    Billable: () => null,
     Dispute: ({ state }) => DisputeBadge(h, words, state),
     Card: () => null,
     Mistake: () => null,

@@ -28,6 +28,7 @@ export const invoice: Messages["invoice"] = {
   projectTask: (project, task) => `${project}: ${task}`,
   option: (name, choice) => `${name}: ${choice}`,
   setupFee: (name) => `${name} – Einrichtungsgebühr`,
+  unused: (name) => `${name}, ungenutzte Tage`,
   promotion: (code, name) => `Aktion ${code} – ${name}`,
   registration: (domain, n) => `Registrierung von ${domain} für ${years(n)}`,
   transfer: (domain, n) => `Transfer von ${domain}, verlängert um ${years(n)}`,
@@ -126,7 +127,6 @@ const records: Readonly<Record<RecordKind, string>> = {
   staffNote: "Notiz",
   calendarEvent: "Termin",
   campaign: "Kampagne",
-  billable: "Abrechnungsposten",
   cannedReply: "Textbaustein",
   category: "Kategorie",
   contact: "Kontakt",
@@ -269,6 +269,12 @@ export const activity: Messages["activity"] = (format) => ({
   PaymentMissing: ({ invoice: number }) => `Erwartete Zahlung für Rechnung ${number} nicht eingetroffen`,
   CreditAdjusted: ({ amount, note }) => `Guthaben um ${format.money(amount)} geändert: ${note}`,
   StatementSent: ({ span }) => `Kontoauszug für ${format.span(span)} gesendet`,
+  StatementSendingChosen: ({ every }) =>
+    every === null
+      ? "Kontoauszüge werden nicht mehr versandt"
+      : every === "monthly"
+        ? "Kontoauszüge werden jeden Monat versandt"
+        : "Kontoauszüge werden jedes Quartal versandt",
   CustomerDataExported: ({ parts }) =>
     `Kontodaten exportiert: ${format.list(Array.map(parts, (part) => vocabulary.dataPart[part]))}`,
   PayMethodKept: ({ label }) => `Zahlungsmittel ${label} gespeichert`,
@@ -431,6 +437,13 @@ export const activity: Messages["activity"] = (format) => ({
   CommissionReversed: ({ amount }) => `${format.money(amount)} Provision zurückgenommen`,
   CommissionSettled: ({ amount, reference }) =>
     `Auszahlung von ${format.money(amount)} Provision vermerkt (${reference})`,
+  BillableAdded: ({ billable }) => `Abrechnungsposten „${billable}“ hinzugefügt`,
+  BillableEdited: ({ billable, cost }) =>
+    cost === null
+      ? `Abrechnungsposten „${billable}“ geändert`
+      : `Abrechnungsposten „${billable}“ geändert: ${format.money(cost.before)} → ${format.money(cost.after)}`,
+  BillableStopped: ({ billable }) => `Abrechnungsposten „${billable}“ beendet`,
+  BillableDeleted: ({ billable }) => `Abrechnungsposten „${billable}“ gelöscht`,
   QuoteDelivered: ({ quote }) => `Angebot ${quote} versandt`,
   QuoteMade: ({ quote, recipient, until }) =>
     recipient === null

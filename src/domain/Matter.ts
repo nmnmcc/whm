@@ -3,6 +3,7 @@ import { Schema, Struct } from "effect";
 
 import { CalendarDate } from "./CalendarDate.ts";
 import {
+  BillableId,
   CustomerId,
   DomainId,
   InvoiceId,
@@ -29,6 +30,8 @@ export const matters = {
   Ticket: { id: TicketId },
   Project: { id: ProjectId },
   Payment: { id: TransactionId },
+  /** Work or anything else that staff want to be paid for. */
+  Billable: { id: BillableId },
   Server: { id: ServerId },
   MailAccount: { id: MailAccountId },
 };

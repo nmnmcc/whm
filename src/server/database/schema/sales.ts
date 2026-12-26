@@ -76,6 +76,7 @@ import type {
   UpgradeId,
   UserId,
 } from "#domain/Ids";
+import { LinePart } from "#domain/Invoices";
 import type { Language } from "#domain/Language";
 import type { ExpiryMessage } from "#domain/Message";
 import { Statement, Tariff, UsageLimit, type Warning } from "#domain/Metering";
@@ -1127,6 +1128,12 @@ export const billables = snakeCase.table(
     taxable: boolean().notNull(),
     /** When it is invoiced next. Nothing is left to invoice if there is none. */
     plan: json(Plan),
+    /** What only staff read. */
+    note: text().notNull().default(""),
+    /** Who noted it, unless wsctl or another program did. */
+    adminId: uuid()
+      .$type<AdminId>()
+      .references(() => admins.id),
     createdAt: instant()
       .notNull()
       .default(sql`now()`),
@@ -1178,6 +1185,8 @@ export const invoiceItems = snakeCase.table(
     taxable: boolean().notNull(),
     periodStart: day(),
     periodEnd: day(),
+    /** How the amount comes about if that is not the price of one cycle. */
+    parts: json(Schema.Array(LinePart)).notNull().default([]),
     /** Whether it pays for the days until another due day that was wanted. That is no renewal. */
     moves: boolean().notNull().default(false),
     standing: standing().notNull().default("billed"),

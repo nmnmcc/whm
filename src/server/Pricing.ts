@@ -521,7 +521,7 @@ const priced = Effect.fn("Pricing.product")(function* (
   const listed = yield* list(product, buyer, wanted);
   const { cycle, fees } = listed;
   const { anchorDay, first: firstOf } = beginning(cycle);
-  const { amount, period } = firstOf(fees.price);
+  const { amount, period, shares = [] } = firstOf(fees.price);
   const applied = promotion !== undefined && covers(promotion, product, cycle) ? promotion : undefined;
   const off = applied === undefined ? free : offAll(applied.discount, listed, buyer.currency);
   // What is off a full cycle is off the first period in the same proportion.
@@ -532,6 +532,7 @@ const priced = Effect.fn("Pricing.product")(function* (
   const lowered = applied?.recurring === true && off.price > 0;
   const { taxable } = product;
   const name = wording.translate(product.name);
+  const charge = (price: Amount.Amount) => charged({ price, setup: Amount.zero }, buyer, product).price;
   const lines: ReadonlyArray<Content & { readonly kind: "promo" | "service" | "setup" }> = [
     {
       kind: "service",
@@ -539,6 +540,9 @@ const priced = Effect.fn("Pricing.product")(function* (
       amount: begun.price,
       taxable,
       period,
+      parts: Proration.explained(
+        Proration.named(named(wording, name, wanted), Proration.charged(shares, begun.price, charge)),
+      ),
     },
     ...(begun.setup === 0
       ? []

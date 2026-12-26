@@ -370,6 +370,10 @@ export const relations = defineRelations(schema, (r) => ({
     refunds: r.many.transactions({ from: r.transactions.id, to: r.transactions.refundOf }),
     refunded: r.one.transactions({ from: r.transactions.refundOf, to: r.transactions.id }),
     bankEntry: r.one.bankEntries({ from: r.transactions.id, to: r.bankEntries.transactionId }),
+    settlement: r.one.settlements({
+      from: r.transactions.id.through(r.settledPayments.transactionId),
+      to: r.settlements.id.through(r.settledPayments.settlementId),
+    }),
     strikes: r.many.transactions({ from: r.transactions.id, to: r.transactions.strikeOf }),
     struck: r.one.transactions({ from: r.transactions.strikeOf, to: r.transactions.id }),
     restores: r.many.transactions({ from: r.transactions.id, to: r.transactions.restoreOf }),
@@ -379,6 +383,12 @@ export const relations = defineRelations(schema, (r) => ({
   bankEntries: {
     account: r.one.bankAccounts({ from: r.bankEntries.accountId, to: r.bankAccounts.id, optional: false }),
     payment: r.one.transactions({ from: r.bankEntries.transactionId, to: r.transactions.id }),
+    settlement: r.one.settlements({ from: r.bankEntries.settlementId, to: r.settlements.id }),
+  },
+  settlements: {
+    bankEntry: r.one.bankEntries({ from: r.settlements.id, to: r.bankEntries.settlementId }),
+    money: r.one.currencies({ from: r.settlements.currency, to: r.currencies.code, optional: false }),
+    payments: r.many.settledPayments({ from: r.settlements.id, to: r.settledPayments.settlementId }),
   },
   bankAccounts: {
     money: r.one.currencies({ from: r.bankAccounts.currency, to: r.currencies.code, optional: false }),
@@ -515,6 +525,7 @@ export const relations = defineRelations(schema, (r) => ({
   },
   billables: {
     customer: r.one.customers({ from: r.billables.customerId, to: r.customers.id, optional: false }),
+    admin: r.one.admins({ from: r.billables.adminId, to: r.admins.id }),
     lines: r.many.invoiceItems(),
     ticket: r.one.tickets({
       from: r.billables.id.through(r.ticketBillables.billableId),

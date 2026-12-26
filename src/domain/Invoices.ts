@@ -5,6 +5,7 @@ import { Amount } from "./Amount.ts";
 import { CalendarDate, Year } from "./CalendarDate.ts";
 import { CorrectionView, TimeLeft } from "./Corrections.ts";
 import { Printed } from "./CustomFields.ts";
+import { Period } from "./Cycle.ts";
 import { Format } from "./Electronic.ts";
 import { Hold, HoldKind } from "./Hold.ts";
 import {
@@ -76,13 +77,33 @@ export const OwnInvoiceEntry = Schema.Struct({
 });
 export type OwnInvoiceEntry = typeof OwnInvoiceEntry.Type;
 
+/** Some days of a cycle that an amount pays for, or that are paid back with it. */
+export const LinePart = Schema.Struct({
+  /** What the days are for, in the language of the invoice. */
+  name: Schema.String,
+  /** What the whole cycle costs. */
+  price: Amount,
+  days: Schema.Int,
+  /** How many days the cycle has. What is paid once is for one day of one. */
+  of: Schema.Int,
+  /** What the days cost. It is negative if they are paid back. */
+  amount: Amount,
+});
+export type LinePart = typeof LinePart.Type;
+
 export const InvoiceLine = Schema.Struct({
   id: InvoiceItemId,
   description: Schema.String,
   amount: Amount,
+  taxable: Schema.Boolean,
+  /** The time that it pays for. */
+  period: Schema.NullOr(Period),
+  /** How the amount comes about if that is not the price of one cycle. They add up to it. */
+  parts: Schema.Array(LinePart),
   /** The custom fields of the service that it is for, if they are printed, as they were when it was issued. */
   fields: Schema.Array(Printed),
 });
+export type InvoiceLine = typeof InvoiceLine.Type;
 
 /** An attempt to pay that failed. What the provider said about it is for staff. */
 const FailedPayment = Schema.Struct({
@@ -154,6 +175,18 @@ export const OwnInvoiceView = Schema.Struct({
   movable: Schema.NullOr(ChargeSpan),
   /** Whether the customer has said that it is wrong, or could. Null if the operator takes that as any other ticket. */
   objecting: Schema.NullOr(Objecting),
+  /**
+   * What an authority said last of the tax ID of the buyer, if the invoice has no taxes because of it. Nothing if none was
+   * asked.
+   */
+  taxIdCheck: Schema.NullOr(
+    Schema.Struct({
+      number: Schema.String,
+      isValid: Schema.Boolean,
+      name: Schema.String,
+      checkedAt: Schema.DateTimeUtc,
+    }),
+  ),
   /** The links with which somebody else can pay it still. */
   links: Schema.Array(OpenLink),
   /** The attempts to pay it that failed, the latest first. */
@@ -214,7 +247,6 @@ export const StaffInvoiceView = Schema.Struct({
       /** The debit note that added it. The others are on the invoice itself. */
       correctionId: Schema.NullOr(CorrectionId),
       kind: InvoiceItemKind,
-      taxable: Schema.Boolean,
       standing: Standing,
       /** How much of it credit notes took back. */
       credited: Amount,

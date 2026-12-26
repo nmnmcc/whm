@@ -481,22 +481,38 @@ page has a button for what the daily work would invoice today, for example after
 
 ### Work by the hour, and whatever else you are paid for
 
-**Billing → Billable items** holds what is no service: an amount, or hours at a rate. You add one from the page of the customer,
-in words of your own or with the name and price of a product. The time worked on [projects](projects.md#time) becomes
-such items when it is billed, and so does an amount that staff [bill from a ticket](support.md#billing-from-a-ticket). Each
-has a plan:
+**Billing → Billable items** holds what is no service: an amount, or hours at a rate. You add one there, on the page of the
+customer, or with **New** in the bar at the top, in words of your own or with the name and price of a product. The time worked on
+[projects](projects.md#time) becomes such items when it is billed, and so does an amount that staff
+[bill from a ticket](support.md#billing-from-a-ticket). The internal note is only for staff. Each item has a plan:
 
-- **Not yet** keeps it until you decide.
-- **With the next invoice** puts it on what the daily work invoices next for that customer, such as a renewal.
+- **Not planned** keeps it until you decide.
+- **Next invoice** puts it on what the daily work invoices next for that customer, such as a renewal. The form shows the day on
+  which that is.
 - **On a day** has the daily work invoice it on that day. Today means with the next daily work.
 - **Repeatedly** has it invoiced again every so many days, weeks, months or years, without an end or as often as you
   say.
 
-**Invoice now** does it at once and once, whatever the plan says, and **Renewals** on the page of the customer does so together
-with services and domains. Tick several items in the list to do it for all of them: each customer gets one invoice for what
-you chose. **With the next invoice** changes the plan of several at once. What recurs keeps its days, and is refused. An invoice
-that has only such items on it is due after 14 days. The page of an item lists all invoices that it was on. If it is taken off
-an invoice, or the invoice is cancelled, it is back at **Not yet**, unless its plan goes on.
+With a day of its own you also say how many days the customer has to pay, and whether they get a mail about the invoice. What
+is invoiced on the same day comes on one invoice: it is due on the earliest of these days, and is mailed if anything on it is to
+be. Anything else is due after 14 days.
+
+The list opens with all that is not invoiced yet, first what nobody has planned. The other views have what is planned, what was
+invoiced for the last time, and everything. Each row says how many hours it is, who recorded it and when, and when it is
+invoiced. Below stands what all of it comes to, for each currency.
+
+Tick several items to deal with all of them:
+
+- **Invoice now** gives each customer one invoice for what you chose, at once and once, whatever the plan says. The page of an
+  item has the same button, and **Renewals** on the page of the customer does it together with services and domains.
+- **With the next invoice** and **On a day** plan them. What repeats keeps its days, so these are not there as long as such an item
+  is ticked.
+- **Delete** removes what was never on an invoice.
+
+The page of an item shows the last invoices and the next days in a line, all invoices that it was on with what it came to there,
+and what was changed and by whom. **Edit** shows below each field that you change what it was before. It changes only the
+invoices that follow. What was on an invoice stays with the books: **Stop** has it not be invoiced any more, and you can plan it
+again. If it is taken off an invoice, or the invoice is cancelled, it is back at **Not planned**, unless its plan goes on.
 
 ### Another due date
 
@@ -592,7 +608,8 @@ the sum with taxes, and that is what they are charged. The answer is kept with t
 
 Each answer is kept, with the name and address that the authority has for the number, and with a reference that proves
 your question if your own VAT number is in **Settings → Company**. You find them at the customer, under **VAT number**,
-where you can ask again as well. Nobody can change them.
+where you can ask again as well. Nobody can change them. The customer reads on each invoice without tax for this reason
+what the authority has last said about the number that is on it: whether it is valid, when that was checked, and the registered name.
 
 What was charged only because the authority had not answered yet is given back. As soon as it confirms the number, a credit
 note takes back each invoice that was written while wsctl was waiting, and a new one without the tax takes its place. What
@@ -645,8 +662,9 @@ went out, and searched for a reference, a customer or the number of an invoice. 
 comes to, for each currency by itself: what was received, what was paid out, and the fees.
 
 The page of a payment says who started it: the customer, your staff, or wsctl with an automatic charge. **Settlement** is
-the way of the money: what the customer paid, in which currency if it was another one, what the payment provider kept, and
-the day on which it arrived at your bank, if you [match what your bank tells of](#transfers-that-your-bank-tells-of).
+the way of the money: what the customer paid, in which currency if it was another one, what the payment provider kept, with
+which payout Stripe or GoCardless sent it to your bank, and the day on which it arrived there, if you [read in what your bank
+tells of](#transfers-that-your-bank-tells-of). A payout has the money of many payments, so its amount is that of all of them.
 **For** has the invoices that got something of it, with what is on them, and what became credit. **Receipt** is a PDF for
 the customer, in their language, which says the same without the fee. The note beside it is for your staff alone, and is
 saved where it stands. Below it is all that was done with the payment, and the mails that told of it.
@@ -730,6 +748,12 @@ stands. Above them is what is unpaid, when the next payment is due, and what the
 something is overdue, how many invoices are, and the day on which the first service is suspended for one. The list can be
 narrowed down by status, website and year, searched by number, contents and amount, and kept as a CSV file. Invoices that are
 ticked are downloaded as one PDF.
+
+An invoice says how its amounts come about: **Calculation** beside its contents has the period of each line, and where a line
+is for a part of a billing period only, the full price and the days of it. That is so for a first period that ends on a fixed
+day of the month, for a change of plan, where the unused days of the old plan stand below the new one, for a last period
+before a service ends, and for a due date that was moved. Below the lines are the net amount and the sum of each tax. A line
+that stands [for several alike](#customer-groups) has only its amount.
 
 **Scheduled** below the list says what comes next by itself: the day on which each renewal is invoiced, the day on which its
 [payment method is charged](#kept-payment-methods) or, without one, on which it is due, and the same for what is unpaid now.
@@ -1014,6 +1038,12 @@ account is from this customer, whatever the name of the account is. Several paym
 
 Money that is from no customer, such as a refund from the tax office, is out of the way with **Ignore**, and comes back with
 **Reopen**. A matched payment leads to its page. If it is taken out of the books there, the money waits here again.
+
+Stripe and GoCardless send you the money of many payments at once, and wsctl asks them every day what they have sent. With
+automatic matching, such a payout is recognized when it arrives: the amount is the same, the day is near the one that the
+provider told, and the text has what the provider lets the bank write. It is then no payment of a customer, stands under **Matched**
+with its number, and is on the page of each of its payments. If two could be meant, it waits for you as any other. If it was
+recognized wrongly, tick it and choose **Reopen**. Mollie tells of its payouts only to whoever signs in there, and PayPal sends nothing by itself.
 
 ### What is owed at a glance
 
@@ -1453,6 +1483,10 @@ A statement shows what a customer owed when a period began, every change in it w
 owe at its end. What is negative, they have in credit. Customers find it as **Statement** beside their invoices, for the
 last twelve months or for the days that they choose, and keep it as a PDF or as a CSV file. Staff find it on the page of the customer, where **Send by mail** sends it to the customer with the PDF
 in their language.
+
+With **Regular sending** customers get the statement by themselves, for each month or for each quarter of a year: the daily
+work mails it with the PDF on the first day after that. The page names the day of the next one. A month or quarter in which
+nothing changed and nothing is owed is left out, and so is what was over before they chose it.
 
 It is written from the same entries as the invoices, the payments and the credit, so it always agrees with them:
 

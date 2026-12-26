@@ -280,14 +280,16 @@ describe("The contract", () => {
   });
 
   it("asks again who somebody is before they let others in", () => {
-    const opening = ["all", "admins.change", "customers.access", "settings.panels"] as const;
+    const opening = ["all", "admins.change", "customers.access", "services.passwords", "settings.panels"] as const;
     const unguarded = Array.filter(forStaff, (called) => {
       const need = Option.getOrThrow(needed(called));
       const isOpening = need !== "any" && need !== "self" && Array.some(opening, (one) => Array.contains(need, one));
       return called.method !== "GET" && isOpening && !called.isGuarded;
     });
     // What takes access away or declines it opens nothing, and neither does what tells only whether something heard is
-    // right, what sends somebody a code to say, or what waits in a draft until somebody publishes it, who is asked then.
+    // right or what would follow, what sends somebody a code to say, or what waits in a draft until somebody publishes
+    // it, who is asked then.
+    // A panel is opened for whoever asks, many times a day, and no password of it is told or changed by that.
     assert.deepStrictEqual(Array.map(unguarded, Struct.get("name")), [
       "admins.declineAccess",
       "admins.endSessions",
@@ -297,8 +299,77 @@ describe("The contract", () => {
       "users.endSession",
       "users.sendPhoneCode",
       "users.comparePhonePin",
+      "staffServices.signIn",
       "setup.draftSafeguards",
+      "holdings.foreseeHandover",
       "backups.makeCopy",
+    ]);
+  });
+
+  it("asks customers again who they are before they let others in, or do what cannot be taken back", () => {
+    const opening = [
+      "services.change",
+      "services.access",
+      "domains.change",
+      "domains.transfer",
+      "contacts",
+      "owner",
+      "self",
+    ] as const;
+    const unguarded = Array.filter(
+      forCustomers,
+      (called) =>
+        called.method !== "GET" &&
+        Option.exists(ofCustomer(called), (need) => Array.contains(opening, need)) &&
+        !called.isGuarded,
+    );
+    assert.deepStrictEqual(Array.map(unguarded, Struct.get("name")), [
+      // What takes access away, declines it, or takes an offer back opens nothing.
+      "account.removeContact",
+      "account.declineRequest",
+      "account.endGrants",
+      "ownership.withdraw",
+      "self.endOtherSessions",
+      "self.endSession",
+      // Whoever has lost the second step is let in by a browser where they cannot show it again either.
+      "self.letIn",
+      "self.keepSecondStep",
+      // These concern nobody else, and open nothing that was closed to whoever does them.
+      "self.edit",
+      "self.requestVerification",
+      "self.verifyEmail",
+      "self.renewPhonePin",
+      "self.openAccount",
+      "self.choose",
+      "self.leave",
+      "self.accept",
+      "self.acceptOwn",
+      "self.declineOwn",
+      "following.choose",
+      "following.followIssue",
+      // A service or a domain is as it was before, once the same is done the other way round.
+      "services.look",
+      "services.withdrawCancellation",
+      "services.act",
+      "services.nameAddress",
+      "services.readUsage",
+      "services.limitUsage",
+      // It is what customers do most, and tells or changes no password. Staff who are there for them do not get in.
+      "services.signIn",
+      "services.makeBackup",
+      "services.quoteChange",
+      "services.change",
+      // Without its code no other registrar gets an unlocked domain.
+      "domains.setLock",
+      "domains.resendVerification",
+      "domains.setAutoRenew",
+      "domains.beginTransfer",
+      "domains.endExtra",
+      "identities.disconnect",
+      // An application learns who somebody is, and nothing that it could change.
+      "consents.withdraw",
+      "consents.allow",
+      "consents.deny",
     ]);
   });
 
@@ -313,7 +384,6 @@ describe("The contract", () => {
       "invitations.answer",
       "tickets.open",
       "guestTickets.open",
-      "services.newPassword",
       "passwordLinks.follow",
     ]);
   });

@@ -28,6 +28,7 @@ export const invoice: Messages["invoice"] = {
   projectTask: (project, task) => `${project}: ${task}`,
   option: (name, choice) => `${name}: ${choice}`,
   setupFee: (name) => `${name} – taxa de instalação`,
+  unused: (name) => `${name}, dias não utilizados`,
   promotion: (code, name) => `Promoção ${code} – ${name}`,
   registration: (domain, n) => `Registro de ${domain} por ${years(n)}`,
   transfer: (domain, n) => `Transferência de ${domain}, com extensão de ${years(n)}`,
@@ -125,7 +126,6 @@ const records: Readonly<Record<RecordKind, string>> = {
   staffNote: "nota",
   calendarEvent: "evento",
   campaign: "campanha",
-  billable: "item a faturar",
   cannedReply: "resposta pronta",
   category: "categoria",
   contact: "contato",
@@ -272,6 +272,12 @@ export const activity: Messages["activity"] = (format) => ({
   PaymentMissing: ({ invoice: number }) => `Pagamento esperado da fatura ${number} não recebido a tempo`,
   CreditAdjusted: ({ amount, note }) => `Crédito ajustado em ${format.money(amount)}: ${note}`,
   StatementSent: ({ span }) => `Extrato de ${format.span(span)} enviado`,
+  StatementSendingChosen: ({ every }) =>
+    every === null
+      ? "Extratos da conta não são mais enviados"
+      : every === "monthly"
+        ? "Extratos da conta enviados todo mês"
+        : "Extratos da conta enviados todo trimestre",
   CustomerDataExported: ({ parts }) =>
     `Dados da conta exportados: ${format.list(Array.map(parts, (part) => vocabulary.dataPart[part]))}`,
   PayMethodKept: ({ label }) => `Forma de pagamento ${label} salva`,
@@ -433,6 +439,13 @@ export const activity: Messages["activity"] = (format) => ({
   CommissionReversed: ({ amount }) => `Comissão de ${format.money(amount)} estornada`,
   CommissionSettled: ({ amount, reference }) =>
     `Pagamento de ${format.money(amount)} de comissão registrado (${reference})`,
+  BillableAdded: ({ billable }) => `Item a faturar “${billable}” adicionado`,
+  BillableEdited: ({ billable, cost }) =>
+    cost === null
+      ? `Item a faturar “${billable}” alterado`
+      : `Item a faturar “${billable}” alterado: ${format.money(cost.before)} → ${format.money(cost.after)}`,
+  BillableStopped: ({ billable }) => `Item a faturar “${billable}” encerrado`,
+  BillableDeleted: ({ billable }) => `Item a faturar “${billable}” excluído`,
   QuoteDelivered: ({ quote }) => `Orçamento ${quote} enviado`,
   QuoteMade: ({ quote, recipient, until }) =>
     recipient === null

@@ -3,10 +3,11 @@ import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 
 import { TicketPlanInput } from "../Automation.ts";
+import { Payer } from "../Billables.ts";
 import { Consequences } from "../Consequences.ts";
 import { DraftInput, DraftOwner, Drafts, DraftView, Present, PresentInTicket, Sending } from "../Drafts.ts";
 import { Forbidden, NotFound, Refused, TooMany } from "../Errors.ts";
-import { TicketBill, TicketPayer } from "../Fees.ts";
+import { TicketBill } from "../Fees.ts";
 import {
   AttachmentId,
   CannedReplyId,
@@ -303,7 +304,7 @@ export class StaffTicketsApi extends HttpApiGroup.make("staffTickets")
       error,
     }).annotate(NeedsOfStaff, "support.delete"),
     /** Who pays for work in the ticket: their taxes, and the day of their next invoice. */
-    HttpApiEndpoint.get("payer", "/tickets/:id/payer", { params, success: TicketPayer, error }).annotate(
+    HttpApiEndpoint.get("payer", "/tickets/:id/payer", { params, success: Payer, error }).annotate(
       NeedsOfStaff,
       "billing.change",
     ),

@@ -18,6 +18,25 @@ export type SpanFilter = typeof SpanFilter.Type;
 const monthOf = (day: CalendarDate): number =>
   12 * Number(String.slice(0, 4)(day)) + Number(String.slice(5, 7)(day)) - 1;
 
+/**
+ * The last month that is over, or the last quarter of a year with 3 months.
+ *
+ * **Example** (The quarter before the running one)
+ *
+ * ```ts
+ * import { deepStrictEqual } from "node:assert/strict";
+ *
+ * import { CalendarDate } from "#domain/CalendarDate";
+ * import { lastOver } from "#domain/Spans";
+ *
+ * deepStrictEqual(lastOver(3, CalendarDate.make("2026-02-10")), { from: "2025-10-01", until: "2025-12-31" });
+ * ```
+ */
+export const lastOver = (months: number, today: CalendarDate): Span => {
+  const running = addMonths(today, -(monthOf(today) % months), 1);
+  return { from: addMonths(running, -months, 1), until: addDays(running, -1) };
+};
+
 export const SpanName = Schema.Literals(["this_month", "last_month", "this_quarter", "this_year", "twelve_months"]);
 export type SpanName = typeof SpanName.Type;
 
@@ -27,7 +46,7 @@ export const usualSpans = (today: CalendarDate): Readonly<Record<SpanName, Span>
   const since = (months: number): Span => ({ from: addMonths(today, -months, 1), until: today });
   return {
     this_month: since(0),
-    last_month: { from: addMonths(today, -1, 1), until: addDays(addMonths(today, 0, 1), -1) },
+    last_month: lastOver(1, today),
     this_quarter: since(month % 3),
     this_year: since(month % 12),
     twelve_months: since(11),

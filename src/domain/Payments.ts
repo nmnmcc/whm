@@ -20,6 +20,7 @@ import { Currency, Money } from "./Money.ts";
 import { PositiveOwnAmount } from "./OwnAmount.ts";
 import { expects, fitting } from "./Problem.ts";
 import { CustomerName, InvoiceName } from "./Reference.ts";
+import { SettlementOfPayment } from "./Settlements.ts";
 import { CurrencyCode, Line, OptionalLine } from "./Text.ts";
 import { TranslatedNotes } from "./Translated.ts";
 import { TransactionKind } from "./Vocabulary.ts";
@@ -445,6 +446,8 @@ export const TransactionView = Schema.Struct({
   related: Schema.Array(PaymentView),
   /** What the processor took, if it was another currency. */
   taken: Schema.NullOr(Taken),
+  /** With what the payment provider has sent the money to the bank, if it has told of it. */
+  settlement: Schema.NullOr(SettlementOfPayment),
   /** Where it is in the statements of a bank, once it was found there. */
   arrival: Schema.NullOr(BankArrival),
 });

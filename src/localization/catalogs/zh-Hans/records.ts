@@ -24,6 +24,7 @@ export const invoice: Messages["invoice"] = {
   projectTask: (project, task) => `${project}：${task}`,
   option: (name, choice) => `${name}：${choice}`,
   setupFee: (name) => `${name} – 开通费`,
+  unused: (name) => `${name}，未使用的天数`,
   promotion: (code, name) => `优惠码 ${code} – ${name}`,
   registration: (domain, n) => `注册域名 ${domain}，${n.text} 年`,
   transfer: (domain, n) => `转入域名 ${domain}，延长 ${n.text} 年`,
@@ -121,7 +122,6 @@ const records: Readonly<Record<RecordKind, string>> = {
   staffNote: "便笺",
   calendarEvent: "日程",
   campaign: "邮件活动",
-  billable: "待计费项目",
   cannedReply: "预设回复",
   category: "分类",
   contact: "联系人",
@@ -246,6 +246,8 @@ export const activity: Messages["activity"] = (format) => ({
   PaymentMissing: ({ invoice: number }) => `账单 ${number} 的付款未按时到账`,
   CreditAdjusted: ({ amount, note }) => `调整余额 ${format.money(amount)}：${note}`,
   StatementSent: ({ span }) => `发送 ${format.span(span)} 的对账单`,
+  StatementSendingChosen: ({ every }) =>
+    every === null ? "停止定期寄送对账单" : every === "monthly" ? "对账单改为每月寄送" : "对账单改为每季度寄送",
   CustomerDataExported: ({ parts }) =>
     `导出账户数据：${format.list(Array.map(parts, (part) => vocabulary.dataPart[part]))}`,
   PayMethodKept: ({ label }) => `保存付款方式 ${label}`,
@@ -377,6 +379,13 @@ export const activity: Messages["activity"] = (format) => ({
   CommissionApproved: ({ amount }) => `批准佣金 ${format.money(amount)}`,
   CommissionReversed: ({ amount }) => `撤销佣金 ${format.money(amount)}`,
   CommissionSettled: ({ amount, reference }) => `登记佣金 ${format.money(amount)} 的支付（${reference}）`,
+  BillableAdded: ({ billable }) => `添加待计费项目“${billable}”`,
+  BillableEdited: ({ billable, cost }) =>
+    cost === null
+      ? `修改待计费项目“${billable}”`
+      : `修改待计费项目“${billable}”：${format.money(cost.before)} → ${format.money(cost.after)}`,
+  BillableStopped: ({ billable }) => `停止待计费项目“${billable}”`,
+  BillableDeleted: ({ billable }) => `删除待计费项目“${billable}”`,
   QuoteDelivered: ({ quote }) => `发送报价单 ${quote}`,
   QuoteMade: ({ quote, recipient, until }) =>
     recipient === null

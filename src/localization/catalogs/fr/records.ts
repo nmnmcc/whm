@@ -28,6 +28,7 @@ export const invoice: Messages["invoice"] = {
   projectTask: (project, task) => `${project} : ${task}`,
   option: (name, choice) => `${name} : ${choice}`,
   setupFee: (name) => `${name} – frais d’installation`,
+  unused: (name) => `${name}, jours non utilisés`,
   promotion: (code, name) => `Promotion ${code} – ${name}`,
   registration: (domain, n) => `Enregistrement de ${domain} pour ${years(n)}`,
   transfer: (domain, n) => `Transfert de ${domain}, prolongé de ${years(n)}`,
@@ -125,7 +126,6 @@ const records: Readonly<Record<RecordKind, string>> = {
   staffNote: "note",
   calendarEvent: "événement",
   campaign: "campagne",
-  billable: "élément à facturer",
   cannedReply: "réponse type",
   category: "catégorie",
   contact: "contact",
@@ -270,6 +270,12 @@ export const activity: Messages["activity"] = (format) => ({
   PaymentMissing: ({ invoice: number }) => `Paiement attendu pour la facture ${number} non reçu à temps`,
   CreditAdjusted: ({ amount, note }) => `Ajustement du crédit de ${format.money(amount)} : ${note}`,
   StatementSent: ({ span }) => `Envoi du relevé de compte pour ${format.span(span)}`,
+  StatementSendingChosen: ({ every }) =>
+    every === null
+      ? "Fin de l’envoi régulier des relevés de compte"
+      : every === "monthly"
+        ? "Envoi d’un relevé de compte chaque mois"
+        : "Envoi d’un relevé de compte chaque trimestre",
   CustomerDataExported: ({ parts }) =>
     `Export des données du compte : ${format.list(Array.map(parts, (part) => vocabulary.dataPart[part]))}`,
   PayMethodKept: ({ label }) => `Enregistrement du moyen de paiement ${label}`,
@@ -438,6 +444,13 @@ export const activity: Messages["activity"] = (format) => ({
   CommissionReversed: ({ amount }) => `Reprise de ${format.money(amount)} de commission`,
   CommissionSettled: ({ amount, reference }) =>
     `Versement de ${format.money(amount)} de commission consigné (${reference})`,
+  BillableAdded: ({ billable }) => `Ajout de l’élément à facturer « ${billable} »`,
+  BillableEdited: ({ billable, cost }) =>
+    cost === null
+      ? `Modification de l’élément à facturer « ${billable} »`
+      : `Modification de l’élément à facturer « ${billable} » : ${format.money(cost.before)} → ${format.money(cost.after)}`,
+  BillableStopped: ({ billable }) => `Arrêt de l’élément à facturer « ${billable} »`,
+  BillableDeleted: ({ billable }) => `Suppression de l’élément à facturer « ${billable} »`,
   QuoteDelivered: ({ quote }) => `Envoi du devis ${quote}`,
   QuoteMade: ({ quote, recipient, until }) =>
     recipient === null

@@ -63,6 +63,7 @@ import type { Month } from "#domain/Payments";
 import { PayoutAccount } from "#domain/Payouts";
 import type { Phone } from "#domain/Phone";
 import type { Device } from "#domain/Sessions";
+import type { StatementRhythm } from "#domain/Statements";
 import type { CurrencyCode, Email, Slug } from "#domain/Text";
 import {
   AccountMailKind,
@@ -196,6 +197,10 @@ export const customers = snakeCase.table(
     chargeNoticeDays: integer(),
     /** Whether the next payment method is charged on the same day if one is declined. */
     chargesNext: boolean().notNull().default(true),
+    /** How often a statement of the account is sent by itself. */
+    statementEvery: text().$type<StatementRhythm>(),
+    /** The last day that is behind the customer: of the last statement, or of what was over before they wanted any. */
+    statementUntil: day(),
     /** Never marked as inactive by itself. */
     staysActive: boolean().notNull().default(false),
     /** What is proposed first for paying, unless an order has asked for something else. */
@@ -237,6 +242,7 @@ export const customers = snakeCase.table(
     check("customers_credit_covers", sql`${t.credit} >= 0`),
     check("customers_charge_limit", sql`${t.chargeLimit} > 0`),
     check("customers_charge_notice", sql`${t.chargeNoticeDays} > 0`),
+    check("customers_statement", sql`(${t.statementEvery} is null) = (${t.statementUntil} is null)`),
     // What the books refer to stays, and nothing that tells who the customer was.
     check(
       "customers_erased",

@@ -360,6 +360,8 @@ export type BankAccountId = typeof BankAccountId.Type;
 
 export const BankEntryId = id().pipe(Schema.brand("BankEntryId"));
 export type BankEntryId = typeof BankEntryId.Type;
+export const SettlementId = id().pipe(Schema.brand("SettlementId"));
+export type SettlementId = typeof SettlementId.Type;
 
 export const TransactionId = id().pipe(Schema.brand("TransactionId"));
 export type TransactionId = typeof TransactionId.Type;
