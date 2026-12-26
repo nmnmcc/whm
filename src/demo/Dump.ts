@@ -19,6 +19,7 @@ import * as Installed from "#server/plugins/Installed";
 import * as Tables from "#server/plugins/Tables";
 
 import { given, password } from "./Browser.ts";
+import { timeZone } from "./Company.ts";
 import { staffEmail } from "./Sample.ts";
 import * as Story from "./Story.ts";
 import * as Time from "./Time.ts";
@@ -45,7 +46,7 @@ const furnished = Effect.gen(function* () {
       companyName: "Aoi Hosting",
       companyTaxId: "",
       language: "en",
-      timeZone: "Asia/Tokyo",
+      timeZone,
       currency: "EUR",
       administrator: { name: "Ada", email: staffEmail, language: "en", password: Redacted.make(password) },
     }),
