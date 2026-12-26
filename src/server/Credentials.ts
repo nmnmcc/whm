@@ -2,7 +2,7 @@
  * With what people come in, and what they change about that: their password,
  * their address, and the links that are sent to them.
  */
-import { and, eq, gt, gte, inArray, isNull, lte, ne, or, sql } from "drizzle-orm";
+import { and, eq, gt, gte, isNull, lte, ne, sql } from "drizzle-orm";
 import { Array, DateTime, Duration, Effect, Option, Predicate, Redacted } from "effect";
 
 import type { AddressProof } from "#domain/Credentials";
@@ -58,27 +58,13 @@ export const view = (person: Person) =>
   });
 
 /**
- * Voids the links that were made for someone, and what they or others have begun to sign in as them. One into an account
- * that was used says with what somebody came in, and lets nobody in any more.
- */
-export const voidLinks = Effect.fnUntraced(function* (person: Person) {
-  const writer = yield* Writer;
-  const letsIn = or(
-    inArray(tokens.purpose, ["phone", "reset", "verify"]),
-    and(eq(tokens.purpose, "enter"), isNull(tokens.usedAt)),
-  );
-  yield* writer.delete(tokens).where(and(Logins.isOf(tokens, person), letsIn));
-  yield* SignIns.endAll(person);
-});
-
-/**
  * Shuts someone out: ends their sessions, voids the links that would let them
  * in again, and ends the address at which calendar programs read as them.
  */
 export const shutOut = Effect.fn("Credentials.shutOut")(function* (person: Person) {
   const writer = yield* Writer;
   yield* Sessions.endAll(person);
-  yield* voidLinks(person);
+  yield* SignIns.voidLinks(person);
   if (person._tag === "Admin") yield* writer.update(admins).set({ calendarId: null }).where(eq(admins.id, person.id));
 });
 
@@ -95,7 +81,7 @@ export const changePassword = Effect.fn("Credentials.changePassword")(function* 
       // Hashing took long, and somebody else may have shown meanwhile that the address is theirs.
       yield* Logins.holdOwn(person);
       yield* NewPasswords.replace(yield* Logins.holdSame(login, "password_wrong"), passwordHash);
-      yield* voidLinks(person);
+      yield* SignIns.voidLinks(person);
       yield* Sessions.endAll(person, here);
       yield* auditPerson(person, { _tag: "PasswordChanged" });
       return yield* SecondSteps.tell(person, "password");
@@ -112,7 +98,7 @@ export const removePassword = Effect.fn("Credentials.removePassword")(function* 
   if (Predicate.isNull(login.passwordHash)) return;
   yield* Logins.requireOther(login, "password");
   yield* NewPasswords.replace(login, null);
-  yield* voidLinks(person);
+  yield* SignIns.voidLinks(person);
   yield* Sessions.endAll(person, here);
   yield* auditPerson(person, { _tag: "PasswordRemoved" });
   yield* SecondSteps.tell(person, "password_removed");
@@ -130,7 +116,7 @@ export const allowMailCodes = Effect.fn("Credentials.allowMailCodes")(function* 
   if (login.mailCodes === allowed) return;
   if (!allowed) yield* Logins.requireOther(login, "mail");
   yield* writer.update(users).set({ mailCodes: allowed }).where(eq(users.id, id));
-  yield* voidLinks(person);
+  yield* SignIns.voidLinks(person);
   yield* auditPerson(person, { _tag: allowed ? "MailCodesAllowed" : "MailCodesForbidden" });
   yield* SecondSteps.tell(person, allowed ? "mail_codes_on" : "mail_codes_off");
 });
@@ -280,7 +266,7 @@ export const prove = Effect.fn("Credentials.prove")(function* (
     yield* writer.delete(consents).where(eq(consents.userId, id));
   }
   yield* GuestTickets.claim(id);
-  yield* voidLinks(person);
+  yield* SignIns.voidLinks(person);
   yield* Sessions.endAll(person, here ?? undefined);
 });
 
@@ -369,7 +355,7 @@ const replaceEmail = Effect.fnUntraced(function* (id: UserId, { email: from, per
   const { now } = yield* Office;
   yield* writer.update(users).set({ email: to, verifiedAt: now }).where(eq(users.id, id));
   yield* moveContacts(id, from, to);
-  yield* voidLinks(person);
+  yield* SignIns.voidLinks(person);
   // They may be back at an address from which they came.
   yield* writer.delete(tokens).where(and(isReturn(person), eq(tokens.email, to)));
   yield* GuestTickets.claim(id);
@@ -453,7 +439,7 @@ export const restoreEmail = Effect.fn("Credentials.restoreEmail")(function* (tok
  */
 export const moved = Effect.fn("Credentials.moved")(function* (person: Person, from: Email, to: Email) {
   const writer = yield* Writer;
-  yield* voidLinks(person);
+  yield* SignIns.voidLinks(person);
   yield* writer.delete(tokens).where(isReturn(person));
   yield* tellOfMove(person, from, to);
   yield* auditPerson(person, { _tag: "EmailChanged", email: to });

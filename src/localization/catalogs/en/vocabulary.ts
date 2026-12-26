@@ -517,6 +517,7 @@ export const vocabulary: Messages["vocabulary"] = {
     notice: "Send an expiry notice",
     renew: "Order the renewal again",
     follow_up: "Send a follow-up",
+    close: "Close the account",
     erase: "Erase the account",
   },
   dailyTask: {
@@ -565,7 +566,8 @@ export const vocabulary: Messages["vocabulary"] = {
     figures: "Figures of the month recorded",
     merge: "Account mergers made final",
     delete: "Old records deleted",
-    erase: "Inactive accounts erased",
+    close: "Accounts closed",
+    erase: "Accounts erased",
     sweep: "Unused files deleted",
     move: "File moves resumed",
     backup: "Backups ordered",

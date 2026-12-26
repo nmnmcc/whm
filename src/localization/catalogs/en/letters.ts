@@ -35,6 +35,7 @@ export const letters: LetterWords = {
     AccountOffered: "{{owner}} hands over the account of {{customer}}",
     OfferDeclined: "{{invited}} does not take over the account of {{customer}}",
     AccountClosed: "Account of {{customer}} closed",
+    AccountCloses: "Account of {{customer}} closes on {{day}}",
     SignatureWanted: "To be signed: {{file}}",
     OrderConfirmation: "Order {{order}}, {{total}}",
     OrderCancelled: "Order {{order}} cancelled",
@@ -165,6 +166,8 @@ export const letters: LetterWords = {
   },
   label: {
     account: "Account",
+    closesOn: "Closes on",
+    erasedOn: "Data erased on",
     actor: "By",
     amount: "Amount",
     answer: "Answer",
@@ -276,6 +279,8 @@ export const letters: LetterWords = {
     blocked:
       "Nobody can sign in from there with a password until then. If that was neither you nor a colleague, block the network for longer.",
     closed: "Nobody can sign in to the account, and nothing is charged. {{company}} can open it again.",
+    closes:
+      "Until then you can sign in and download your invoices and files. After that, nobody can sign in to the account.",
     code_by_mail: "The account stays as it is. A code for signing in comes by mail to this address.",
     credit_back: "The amount is available in the account again.",
     deleted: "At its end, the service is deleted with all its data.",

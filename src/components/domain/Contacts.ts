@@ -184,27 +184,26 @@ export const Contacts = Html.component({
                     )
                   );
                 }),
-                fields.save(),
               ),
-              h.aside
-                .class("stack stack-l")
-                .children(
-                  h.div.attr("role", "status").children(outcomes.length > 0 && Outcomes(h, words, outcomes)),
-                  Differences(h, words, before, registrant),
-                  beside.length > 0 &&
-                    h.div
-                      .class("card")
-                      .children(
-                        fields.group(
-                          "also",
-                          { label: own.also },
-                          ...Array.map(beside, (other) =>
-                            fields.member(fields.cell("also"), other.id, { label: words.format.host(other.name) }),
-                          ),
+              h.aside.class("stack stack-l sum").children(
+                h.div.attr("role", "status").children(outcomes.length > 0 && Outcomes(h, words, outcomes)),
+                Differences(h, words, before, registrant),
+                beside.length > 0 &&
+                  h.div
+                    .class("card")
+                    .children(
+                      fields.group(
+                        "also",
+                        { label: own.also },
+                        ...Array.map(beside, (other) =>
+                          fields.member(fields.cell("also"), other.id, { label: words.format.host(other.name) }),
                         ),
                       ),
-                  Array.isReadonlyArrayNonEmpty(effects) && Effects(h, words, effects),
-                ),
+                    ),
+                Array.isReadonlyArrayNonEmpty(effects) && Effects(h, words, effects),
+                // In a narrow window all of this stands below the fields, and is to be read before.
+                fields.save(),
+              ),
             );
           },
         }),

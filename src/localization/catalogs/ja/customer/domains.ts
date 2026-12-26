@@ -52,7 +52,6 @@ export const domains: CustomerTexts["domains"] = {
     title: "設定",
     protection: "保護",
     lock: "移管ロック",
-    unknown: "レジストラが応答しません",
     locked: (domain) => `${domain} をロックしました`,
     unlocked: (domain) => `${domain} のロックを解除しました`,
     isProtected: (domain) => `${domain} の登録者を非公開にしました`,

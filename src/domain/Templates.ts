@@ -224,7 +224,8 @@ const ofMessages = {
   AccountsSplit: ["customer", "other", "email"],
   AccountOffered: ["customer", "owner", "until", "link"],
   OfferDeclined: ["customer", "invited"],
-  AccountClosed: ["customer"],
+  AccountCloses: ["customer", "day", "until", "link"],
+  AccountClosed: ["customer", "until"],
   SignatureWanted: ["file", "dueOn", "link"],
   OrderConfirmation: ["order", "items", "lines", "total", "link"],
   OrderCancelled: ["order", "message", "link"],
@@ -353,6 +354,7 @@ const isMessage = Schema.is(TemplateName);
 
 /** The messages that tell people if somebody else gets in as them. */
 const warnings: ReadonlyArray<TemplateName> = [
+  "AccountCloses",
   "AccountClosed",
   "AccountsMerged",
   "AccountsSplit",
@@ -405,6 +407,7 @@ const actions = {
   PermissionsRequested: "see_members",
   PermissionsGranted: "see_account",
   AccountOffered: "see_accounts",
+  AccountCloses: "see_account",
   OrderConfirmation: "see_invoice",
   OrderCancelled: "see_order",
   InvoiceCreated: "see_invoice",

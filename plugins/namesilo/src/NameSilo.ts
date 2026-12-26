@@ -140,6 +140,14 @@ const ForwardGroup = Schema.Struct({
   lists: Schema.Struct({ forwards_to: Schema.Array(Schema.String) }),
 });
 const ListedHost = Schema.Struct({ host: Schema.String, lists: Schema.Struct({ ip: Schema.Array(Schema.String) }) });
+const ListedKeys = Schema.Array(
+  Schema.Struct({
+    digest: Schema.String,
+    digest_type: Schema.FiniteFromString,
+    algorithm: Schema.FiniteFromString,
+    key_tag: Schema.FiniteFromString,
+  }),
+);
 const Price = Schema.Struct({
   name: Registrar.Extension,
   registration: Schema.optionalKey(Schema.String),
@@ -547,6 +555,22 @@ const connect = (http: Http.Http["Service"], settings: typeof Settings.Type) => 
       ),
     );
 
+  /** None is left out: a domain with a key that nobody can read is signed all the same. */
+  const keysOf = (domain: Domain.HostName) =>
+    Effect.flatMap(run("dnsSecListRecords", { domain }), elements(["ds_record"])).pipe(
+      Effect.flatMap(Schema.decodeUnknownEffect(ListedKeys)),
+      Effect.map(
+        Array.map(({ algorithm, digest, digest_type: digestType, key_tag: keyTag }) => ({
+          keyTag,
+          algorithm,
+          digestType,
+          digest: String.toUpperCase(digest),
+        })),
+      ),
+      Effect.flatMap(Schema.decodeEffect(Schema.Array(Registrar.SigningKey))),
+      Effect.catchTag("SchemaError", () => Failure.unreachable("The list of keys makes no sense.")),
+    );
+
   return {
     run,
     details,
@@ -559,18 +583,37 @@ const connect = (http: Http.Http["Service"], settings: typeof Settings.Type) => 
     recordsOf,
     forwardsOf,
     hostsOf,
+    keysOf,
   };
 };
 
+/** How a key is named when it is added or removed. */
+const toldOf = ({ algorithm, digest, digestType, keyTag }: Registrar.SigningKey) => ({
+  digest,
+  keyTag,
+  digestType,
+  alg: algorithm,
+});
+
 export const namesilo = Registrar.make({
   settings: Settings,
-  abilities: ["authCode", "contacts", "verification", "forwards", "idProtection", "hosts", "restore", "prices"],
+  abilities: [
+    "authCode",
+    "contacts",
+    "verification",
+    "forwards",
+    "idProtection",
+    "hosts",
+    "signing",
+    "restore",
+    "prices",
+  ],
   recordKinds: ["A", "AAAA", "CNAME", "MX", "TXT"],
   fields: Registrar.Attributes.askedIn(attributes),
   open: (settings) =>
     Effect.map(Http.Http, (http) => {
       const account = connect(http, settings);
-      const { details, find, forwardsOf, hostsOf, order, recordsOf, run } = account;
+      const { details, find, forwardsOf, hostsOf, keysOf, order, recordsOf, run } = account;
       const registrantOf = (domain: Domain.HostName) =>
         Effect.flatMap(account.contactIdsOf(domain), ({ registrant }) => account.profile(registrant));
 
@@ -776,6 +819,11 @@ export const namesilo = Registrar.make({
             if (!Array.some(present, ({ name }) => name === host)) return;
             yield* run("deleteRegisteredNameServer", { domain, current_host: before(domain, host) });
           }),
+        },
+        signing: {
+          list: keysOf,
+          add: (domain, key) => Effect.asVoid(run("dnsSecAddRecord", { domain, ...toldOf(key) })),
+          remove: (domain, key) => Effect.asVoid(run("dnsSecDeleteRecord", { domain, ...toldOf(key) })),
         },
         prices: Effect.map(Effect.flatMap(run("getPrices", {}), several(Price, ["*"])), (prices) =>
           pipe(

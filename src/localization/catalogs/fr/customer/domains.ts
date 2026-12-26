@@ -64,7 +64,6 @@ export const domains: CustomerTexts["domains"] = {
     title: "Paramètres",
     protection: "Protection",
     lock: "Verrou de transfert",
-    unknown: "Le bureau d’enregistrement ne répond pas",
     locked: (domain) => `${domain} est verrouillé`,
     unlocked: (domain) => `${domain} est déverrouillé`,
     isProtected: (domain) => `Titulaire de ${domain} masqué`,

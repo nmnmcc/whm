@@ -27,7 +27,7 @@ export const partsOf = (
     dns: can("records") || can("nameservers"),
     forwarding: can("forwards") || can("records"),
     contacts: can("contacts"),
-    security: can("lock") || Array.some(extras, ({ extra }) => extra === "idProtection"),
+    security: can("lock") || can("sign") || Array.some(extras, ({ extra }) => extra === "idProtection"),
     transfer: can("authCode") || can("release") || can("removal") || handover !== null,
   };
   return Array.filter(["dns", "forwarding", "contacts", "security", "transfer"] as const, (part) => there[part]);

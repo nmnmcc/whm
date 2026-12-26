@@ -355,6 +355,8 @@ export const activity: Messages["activity"] = (format) => ({
       forwards: `修改域名 ${format.host(domain)} 的邮件转发`,
       idProtection: `设置域名 ${format.host(domain)} 的注册信息保护`,
       hosts: `更改域名 ${format.host(domain)} 下的域名服务器`,
+      sign: `开启 ${format.host(domain)} 的 DNSSEC`,
+      unsign: `关闭 ${format.host(domain)} 的 DNSSEC`,
       release: `将域名 ${format.host(domain)} 移交给其他注册商`,
       removal: `申请删除域名 ${format.host(domain)}`,
     })[action],
@@ -461,6 +463,12 @@ export const activity: Messages["activity"] = (format) => ({
   TicketReopened: ({ ticket }) => `重新打开工单 ${ticket}`,
   AccountCreated: () => "创建账户",
   AccountClosed: () => "关闭账户",
+  ClosurePlanned: ({ closesOn, erasesOn }) =>
+    erasesOn === null
+      ? `定于 ${format.day(closesOn)} 关闭账户`
+      : `定于 ${format.day(closesOn)} 关闭账户，${format.day(erasesOn)} 清除资料`,
+  ClosureWithdrawn: () => "取消关闭账户的安排",
+  ErasurePlanned: ({ day }) => (day === null ? "取消清除客户资料的日期" : `定于 ${format.day(day)} 清除客户资料`),
   CustomerErased: () => "清除客户资料；保留账务记录",
   CustomersMerged: ({ from }) => `将账户 ${from} 合并到此账户`,
   CustomersSplit: ({ from }) => `已与账户 ${from} 重新拆分`,

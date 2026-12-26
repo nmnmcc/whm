@@ -367,6 +367,8 @@ export const activity: Messages["activity"] = (format) => ({
       forwards: `ドメイン ${format.host(domain)} のメール転送を変更`,
       idProtection: `ドメイン ${format.host(domain)} の登録者情報の非公開を設定`,
       hosts: `ドメイン ${format.host(domain)} のネームサーバー名の登録を変更`,
+      sign: `${format.host(domain)} の DNSSEC を有効化`,
+      unsign: `${format.host(domain)} の DNSSEC を無効化`,
       release: `ドメイン ${format.host(domain)} をほかのレジストラに引き渡し`,
       removal: `ドメイン ${format.host(domain)} の削除を依頼`,
     })[action],
@@ -476,6 +478,13 @@ export const activity: Messages["activity"] = (format) => ({
   TicketReopened: ({ ticket }) => `お問い合わせ ${ticket} を再開`,
   AccountCreated: () => "アカウントを作成",
   AccountClosed: () => "アカウントを閉鎖",
+  ClosurePlanned: ({ closesOn, erasesOn }) =>
+    erasesOn === null
+      ? `アカウントの閉鎖日を ${format.day(closesOn)} に設定`
+      : `アカウントの閉鎖日を ${format.day(closesOn)}、データの消去日を ${format.day(erasesOn)} に設定`,
+  ClosureWithdrawn: () => "アカウントの閉鎖予定を取消し",
+  ErasurePlanned: ({ day }) =>
+    day === null ? "顧客情報の消去日を解除" : `顧客情報の消去日を ${format.day(day)} に設定`,
   CustomerErased: () => "顧客情報を消去（会計記録は保持）",
   CustomersMerged: ({ from }) => `アカウント ${from} をこのアカウントに統合`,
   CustomersSplit: ({ from }) => `アカウント ${from} との統合を解除`,

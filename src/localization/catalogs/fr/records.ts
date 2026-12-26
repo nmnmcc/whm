@@ -417,6 +417,8 @@ export const activity: Messages["activity"] = (format) => ({
       forwards: `Modification de la redirection d’e-mails du domaine ${format.host(domain)}`,
       idProtection: `Réglage de la protection des données du titulaire du domaine ${format.host(domain)}`,
       hosts: `Modification des serveurs de noms sous le domaine ${format.host(domain)}`,
+      sign: `Activation de DNSSEC pour ${format.host(domain)}`,
+      unsign: `Désactivation de DNSSEC pour ${format.host(domain)}`,
       release: `Remise du domaine ${format.host(domain)} à un autre bureau d’enregistrement`,
       removal: `Suppression du domaine ${format.host(domain)} demandée`,
     })[action],
@@ -539,6 +541,13 @@ export const activity: Messages["activity"] = (format) => ({
   TicketReopened: ({ ticket }) => `Réouverture de la demande ${ticket}`,
   AccountCreated: () => "Création du compte",
   AccountClosed: () => "Fermeture du compte",
+  ClosurePlanned: ({ closesOn, erasesOn }) =>
+    erasesOn === null
+      ? `Fermeture du compte prévue le ${format.day(closesOn)}`
+      : `Fermeture du compte prévue le ${format.day(closesOn)} ; effacement des données le ${format.day(erasesOn)}`,
+  ClosureWithdrawn: () => "Abandon de la fermeture du compte",
+  ErasurePlanned: ({ day }) =>
+    day === null ? "Date d’effacement du client retirée" : `Effacement du client prévu le ${format.day(day)}`,
   CustomerErased: () => "Effacement du client ; comptabilité conservée",
   CustomersMerged: ({ from }) => `Fusion du compte ${from} dans celui-ci`,
   CustomersSplit: ({ from }) => `Compte de nouveau séparé de ${from}`,

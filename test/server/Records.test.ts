@@ -103,7 +103,17 @@ layer(World.layer, { buildPerTest: true })("Services, domains and orders", (test
       yield* Schema.decodeEffect(Schema.toType(DomainView), exact)(views.domain);
       yield* Schema.decodeEffect(Schema.toType(OrderView), exact)(views.order);
       World.isWith(views.service, { status: "active", recurring: World.dollars(1000), cancellation: null });
-      const atRegistrar = ["nameservers", "lock", "unlock", "authCode", "contacts", "verification", "hosts"];
+      const atRegistrar = [
+        "nameservers",
+        "lock",
+        "unlock",
+        "authCode",
+        "contacts",
+        "verification",
+        "hosts",
+        "sign",
+        "unsign",
+      ];
       assert.deepStrictEqual<ReadonlyArray<string>>(views.domain.actions, atRegistrar);
       World.isWith(views.order, { total: World.dollars(2200), promotion: null });
 

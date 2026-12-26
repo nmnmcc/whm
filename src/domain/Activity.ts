@@ -103,6 +103,8 @@ export const DomainAction = Schema.Literals([
   "forwards",
   "idProtection",
   "hosts",
+  "sign",
+  "unsign",
   "release",
   "removal",
 ]);
@@ -510,8 +512,14 @@ export const Activity = Schema.TaggedUnion({
   CampaignMoved: { name: Text, status: CampaignStatus },
 
   AccountCreated: {},
-  /** Its unpaid invoices were cancelled, and its services and domains ended here without telling any panel or registrar. */
+  /** Its unpaid invoices and pending orders were cancelled. */
   AccountClosed: {},
+  /** Staff have said when it closes and when its customer is erased. What goes on in it by itself has got an end by that. */
+  ClosurePlanned: { closesOn: CalendarDate, erasesOn: Schema.NullOr(CalendarDate) },
+  /** It does not close on the day that was told before. */
+  ClosureWithdrawn: {},
+  /** The day on which the customer of an account that has closed is erased is another one, or there is none any more. */
+  ErasurePlanned: { day: Schema.NullOr(CalendarDate) },
   /** Everything that told of its customer is gone. What the books keep stays with the account, which nobody sees as a customer. */
   CustomerErased: {},
   /** Another account became part of this one, and is no more. Programs know it by its ID. */

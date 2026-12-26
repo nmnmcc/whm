@@ -7,6 +7,7 @@ import type { Information, Verification } from "#domain/Domains";
 import type { Ability } from "#domain/Modules";
 import type { RecordedContacts, Role } from "#domain/Registrant";
 import type { RegistryField, RegistryValues } from "#domain/RegistryFields";
+import type { SigningKey } from "#domain/Signing";
 import type { Extension, HostName, NameLanguage } from "#domain/Text";
 import type { Forward, Forwarding, Host, RecordKind, Zone, ZoneRecord } from "#domain/Zone";
 
@@ -128,6 +129,12 @@ export interface Extras {
     /** Registers a name server below the domain, or gives it these addresses instead of those that it has. */
     readonly put: (name: HostName, host: Host) => Effect.Effect<void, ModuleError>;
     readonly remove: (name: HostName, host: HostName) => Effect.Effect<void, ModuleError>;
+  };
+  readonly signing: {
+    /** The keys that the registry has of the domain. */
+    readonly list: (name: HostName) => Effect.Effect<ReadonlyArray<SigningKey>, ModuleError>;
+    readonly add: (name: HostName, key: SigningKey) => Effect.Effect<void, ModuleError>;
+    readonly remove: (name: HostName, key: SigningKey) => Effect.Effect<void, ModuleError>;
   };
   /** Gives the domain to the registrar with this tag at the registry of the United Kingdom. */
   readonly release: (name: HostName, tag: string) => Effect.Effect<void, ModuleError>;

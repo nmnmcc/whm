@@ -110,6 +110,8 @@ export const Ability = Schema.Literals([
   "idProtection",
   /** Registers name servers below a domain. */
   "hosts",
+  /** Has the registry know the keys with which a domain is signed (DNSSEC). */
+  "signing",
   /** Gives a domain of the United Kingdom to another registrar. */
   "release",
   /** Deletes a domain before it expires. */

@@ -55,6 +55,7 @@ import * as tables from "./database/schema/index.ts";
 import { mail } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import * as Logins from "./Logins.ts";
+import * as Offered from "./Offered.ts";
 import { asked, auditPerson, first, known, Office, office } from "./Operation.ts";
 import * as Tokens from "./security/Tokens.ts";
 import * as SignIns from "./SignIns.ts";
@@ -448,7 +449,10 @@ export const confirm = Effect.fn("Sessions.confirm")(function* (token: Redacted.
     .where(eq(sessions.digest, yield* Tokens.digestOf(token)));
 });
 
-/** Signs someone out everywhere, except where they are now, also where they are only half in. Answers in how many places. */
+/**
+ * Signs someone out everywhere, except where they are now, also where they are only half in, and takes back what was
+ * given to others from there. Answers in how many places.
+ */
 export const endAll = Effect.fn("Sessions.endAll")(function* (person: Person, here?: Redacted.Redacted) {
   const writer = yield* Writer;
   const { now: knownSince } = yield* Office;
@@ -456,6 +460,7 @@ export const endAll = Effect.fn("Sessions.endAll")(function* (person: Person, he
   // Somebody else may have been in one of the browsers, which would count as theirs otherwise.
   if (person._tag === "Admin") yield* writer.update(admins).set({ knownSince }).where(eq(admins.id, person.id));
   else yield* writer.update(users).set({ knownSince }).where(eq(users.id, person.id));
+  yield* Offered.takeBack(person);
   const kept = here === undefined ? undefined : ne(sessions.digest, yield* Tokens.digestOf(here));
   const ended = yield* writer
     .delete(sessions)

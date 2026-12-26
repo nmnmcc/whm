@@ -56,6 +56,7 @@ export const DailyTask = Schema.Literals([
   "statement",
   "figures",
   "delete",
+  "close",
   "erase",
   "sweep",
   "move",

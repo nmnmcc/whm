@@ -174,7 +174,9 @@ export const Message = Schema.TaggedUnion({
   AccountOffered: { customerId: CustomerId, until: CalendarDate },
   /** A member does not want to own the account. */
   OfferDeclined: { customerId: CustomerId, name: Schema.String },
-  /** The owner has closed the account. */
+  /** Staff have said on which day the account closes. */
+  AccountCloses: { customerId: CustomerId },
+  /** The account has closed: its owner wanted that, or its day has come. */
   AccountClosed: { customerId: CustomerId },
   /** Staff want the customer to sign a file. */
   SignatureWanted: { fileId: CustomerFileId },
@@ -490,6 +492,7 @@ const mails = {
   OwnerChanged: ["general", "customers"],
   AccountsMerged: ["general", "customers"],
   AccountsSplit: ["general", "customers"],
+  AccountCloses: ["general", "customers"],
   AccountClosed: ["general", "customers"],
   SignatureWanted: ["general", "customers"],
   AccountOffered: ["general", "customers"],

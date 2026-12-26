@@ -109,7 +109,7 @@ layer(World.layer, { buildPerTest: true })("People who sign in", (test) => {
       yield* operation(Users.leave(id, ada.id)).pipe(asUser(id));
       assert.strictEqual(yield* choose(ada.id), "NotFound");
       assert.strictEqual(yield* outcome(operation(Users.leave(id, own)).pipe(asUser(id))), "NotFound");
-      yield* World.onAccount(own, Erasure.close());
+      yield* World.onAccount(own, Erasure.close(Erasure.wished));
       assert.isNull(yield* place(token));
       assert.deepStrictEqual(yield* accountsOf(id), []);
     }),

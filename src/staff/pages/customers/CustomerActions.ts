@@ -1,6 +1,6 @@
 /** What can be done for a customer: an order at once, acting for them beside it, and everything else in one menu. */
 import { Schema } from "effect";
-import { Component, UiHttpApi } from "effect/ui";
+import { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { LinkButton } from "#components/Button";
@@ -9,19 +9,12 @@ import { Words } from "#components/Words";
 import { CustomerView } from "#domain/Accounts";
 import { CustomerId } from "#domain/Ids";
 
-import { commands } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { ListWatched, watchEntryOf, watching, WatchRecord } from "../../Watch.ts";
 import { mayCheckCallers } from "./PinCheck.ts";
-import { MarkCustomer } from "./Standing.ts";
-
-class CloseCustomer extends UiHttpApi.CommandService<CloseCustomer>()("staff/CloseCustomer", {
-  ...commands,
-  group: "customers",
-  endpoint: "close",
-}) {}
+import { MarkCustomer, ReturnButton } from "./Standing.ts";
 
 const CustomerMenu = More.make("CustomerMenu", CustomerId, {
   ...watching((id: CustomerId) => ({ _tag: "Customer", id })),
@@ -29,16 +22,11 @@ const CustomerMenu = More.make("CustomerMenu", CustomerId, {
     command: MarkCustomer,
     args: (id: CustomerId) => ({ params: { id }, payload: { status: "inactive" as const } }),
   }),
-  close: More.doing({
-    command: CloseCustomer,
-    needs: "customers.close",
-    args: (id: CustomerId) => ({ params: { id } }),
-  }),
 });
 
 export const CustomerActions = Html.component({
   name: "CustomerActions",
-  props: CustomerView.mapFields(({ id, name, status }) => ({ id, name, status })),
+  props: CustomerView.mapFields(({ id, status }) => ({ id, status })),
   model: Schema.Null,
   message: Schema.Never,
   reads: { words: Words, texts: Texts, visit: Visit },
@@ -49,7 +37,7 @@ export const CustomerActions = Html.component({
     update: ($) => $.model,
     view: (h) => {
       const { texts, visit } = h.reads;
-      const { id, name, status } = h.props;
+      const { id, status } = h.props;
       const { billing, titles } = texts;
       const { call, credit, customer: own, erase, merge, state } = texts.customers;
       const { account, bill, sell, support } = own.groups;
@@ -163,21 +151,29 @@ export const CustomerActions = Html.component({
             icon: "link",
             group: account,
           },
-        isOpen && {
-          name: "close",
+        page({
+          href: StaffRoute.EndCustomer.href({ params }),
           label: state.close,
           icon: "lock",
           isBad: true,
           group: account,
-          doubt: { question: state.closeQuestion(name), consequence: state.closeConsequence },
-        },
-        ends && {
-          href: StaffRoute.Customer.href({ params, search: { form: "erase" } }),
-          label: erase.open,
-          icon: "delete",
-          isBad: true,
-          group: account,
-        },
+        }),
+        ends &&
+          !isOpen && {
+            href: StaffRoute.Customer.href({ params, search: { form: "erasing" } }),
+            label: erase.day,
+            icon: "calendar",
+            group: account,
+          },
+        // Nothing of whoever is still a customer is erased.
+        ends &&
+          !isOpen && {
+            href: StaffRoute.Customer.href({ params, search: { form: "erase" } }),
+            label: erase.open,
+            icon: "delete",
+            isBad: true,
+            group: account,
+          },
       ];
 
       return h.div
@@ -186,8 +182,12 @@ export const CustomerActions = Html.component({
           isOpen &&
             visit.sees("NewOrder") &&
             LinkButton(h, { label: titles.NewOrder, href: StaffRoute.NewOrder.href({ params }), look: "main" }),
+          !isOpen && ReturnButton(h, { props: { subject: id, label: state.open, look: "main" } }),
+          !isOpen &&
+            visit.sees("CustomerData") &&
+            LinkButton(h, { label: titles.CustomerData, href: StaffRoute.CustomerData.href({ params }) }),
           CustomerMenu(h, { props: { subject: id, entries, shown: canAct ? 1 : 0 } }),
         );
     },
   })
-  .pipe(Component.provide([ListWatched.layer, WatchRecord.layer, MarkCustomer.layer, CloseCustomer.layer]));
+  .pipe(Component.provide([ListWatched.layer, WatchRecord.layer, MarkCustomer.layer]));
