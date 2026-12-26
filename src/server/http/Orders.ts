@@ -38,6 +38,10 @@ export const OrdersLive = HttpApiBuilder.group(Api, "orders", (handlers) =>
     place: Effect.fnUntraced(function* ({ payload }) {
       // Whoever pays sees what is billed to the account.
       if (payload.payer !== undefined) yield* admitted((yield* CurrentCustomer).session, "billing");
+      if (payload.leadsTo !== undefined) {
+        // Where the mail of a website goes says which names it has.
+        yield* admitted((yield* CurrentCustomer).session, payload.leadsTo.mail ? "services.access" : "services");
+      }
       yield* Store.confirm(payload.cart);
       return told(yield* changeOwn(Orders.place(payload)));
     }),

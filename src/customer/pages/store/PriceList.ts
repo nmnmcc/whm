@@ -83,6 +83,7 @@ export const PriceList = <M>(
   return Rows(h, words, {
     rows,
     key: ({ id }) => id,
+    isBroad: true,
     columns: [
       {
         name: home.product,
@@ -90,7 +91,7 @@ export const PriceList = <M>(
       },
       {
         name: store.category,
-        cell: ({ group }) => h.span.attr("lang", foreign(words, group.name)).children(group.name.text),
+        cell: ({ group }) => h.span.class("words").attr("lang", foreign(words, group.name)).children(group.name.text),
       },
       { name: store.specifications, cell: (row) => inShort(words, store, row) },
       {

@@ -60,6 +60,7 @@ export const titles = {
   Quote: "Quote",
   Affiliate: "Affiliate programme",
   Tickets: "Tickets",
+  NewSiteDomain: "New domain",
   NewTicket: "New ticket",
   Ticket: "Ticket",
   Help: "Help",

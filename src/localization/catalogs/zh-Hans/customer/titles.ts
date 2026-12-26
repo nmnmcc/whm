@@ -61,6 +61,7 @@ export const titles: CustomerTexts["titles"] = {
   Quote: "报价单",
   Affiliate: "推广计划",
   Tickets: "工单",
+  NewSiteDomain: "新建域名",
   NewTicket: "新建工单",
   Ticket: "工单",
   Help: "帮助",

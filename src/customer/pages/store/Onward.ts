@@ -3,6 +3,7 @@ import { Effect, Schema } from "effect";
 import { Command, Router } from "effect/ui";
 
 import { Leave } from "#components/Leave";
+import { mayAccess } from "#domain/Access";
 import { GatewayName } from "#domain/Modules";
 import { Placed } from "#domain/Orders";
 import type { CustomerVisit } from "#domain/Site";
@@ -43,6 +44,10 @@ export const arriving = ({ session }: CustomerVisit, { id, invoice }: Placed, on
   const away = onward._tag === "Processor" ? onward.url : session === null ? address : null;
   return [Command.asNoop(shown), ...(away === null ? [] : [Leave.make({ to: away }).pipe(Command.asNoop)])] as const;
 };
+
+/** Whether there is something to pay for an order at once, and somebody who may do that has chosen how. */
+export const isPaidAtOnce = ({ session }: CustomerVisit, { invoice }: Placed, way: OrderWay | null): way is OrderWay =>
+  way !== null && invoice.status === "unpaid" && (session === null || mayAccess(session, "billing"));
 
 /** Pays for an order. It stays placed whatever comes of that, and then they can pay on its page. */
 export class PayOrder extends Command.Service<PayOrder>()("customer/PayOrder", {

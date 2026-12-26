@@ -55,6 +55,16 @@ export const services = {
     domainRenews: (amount: string) => `Domain renewal, ${amount}`,
     domainEnds: "Domain expires",
   },
+  /** Another domain for a website, and where it leads. */
+  newDomain: {
+    source: "Source",
+    /** How visitors get to the website, with the number that a browser is told. */
+    web: { permanent: "Web forwarding, 301", temporary: "Web forwarding, 302" },
+    none: "No forwarding",
+    mail: "To the same names",
+    done: "Leads to the website",
+    unable: "Not possible with this domain",
+  },
   /** What a website is made of, one in each row. */
   pieces: {
     title: "Parts",

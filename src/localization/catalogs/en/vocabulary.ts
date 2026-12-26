@@ -599,6 +599,7 @@ export const vocabulary: Messages["vocabulary"] = {
     contacts: "Set the contacts of a domain",
     idProtection: "Set the ID protection of a domain",
     forwards: "End the e-mail forwarding of a domain",
+    leads: "Lead a domain on to a website",
     charge: "Charge an invoice",
     book: "Book a payment reported by a provider",
     forget: "Delete a payment method at the provider",

@@ -245,12 +245,44 @@ const cuts = Effect.fnUntraced(function* (page: Page) {
   );
 });
 
-/** What is cut off on a small screen, where `obstacles` leaves a page, and on a wide one. */
+/** The words of buttons that go on in another line. Chinese and Japanese may do that after nearly every letter. */
+export const brokenWords = (page: Page) =>
+  asked(() =>
+    page.locator(".button:visible").evaluateAll((buttons) =>
+      // oxlint-disable-next-line effecttsgo/prefer-effect-array -- This runs in the page, which does not have it.
+      buttons.flatMap((button) => {
+        const texts = document.createTreeWalker(button, NodeFilter.SHOW_TEXT);
+        const broken: Array<string> = [];
+        for (let text = texts.nextNode(); text !== null; text = texts.nextNode()) {
+          // oxlint-disable-next-line effecttsgo/prefer-effect-string -- Nor this.
+          for (const { 0: word, index } of (text.textContent ?? "").matchAll(/[\p{Script=Latin}\d]+/gu)) {
+            const range = document.createRange();
+            range.setStart(text, index);
+            range.setEnd(text, index + word.length);
+            if (range.getClientRects().length > 1) broken.push(word);
+          }
+        }
+        return broken;
+      }),
+    ),
+  );
+
+/** What people cannot read as it is meant at the width that a page has now. */
+const unreadable = Effect.fnUntraced(function* (page: Page) {
+  const { width } = page.viewportSize() ?? wide;
+  const broken = Array.map(
+    yield* brokenWords(page),
+    (word) => `breaks a word of a button at a width of ${width}: ${word}`,
+  );
+  return [...(yield* cuts(page)), ...broken];
+});
+
+/** What is cut off or broken on a small screen, where `obstacles` leaves a page, and on a wide one. */
 export const cutOff = Effect.fn("cutOff")(function* (page: Page) {
-  const narrowly = yield* cuts(page);
+  const narrowly = yield* unreadable(page);
   yield* asked(() => page.setViewportSize(wide));
   yield* settled(page);
-  return [...narrowly, ...(yield* cuts(page))];
+  return [...narrowly, ...(yield* unreadable(page))];
 });
 
 /** Has the browser of a page keep passkeys, as a laptop does whose owner has just shown a finger. */

@@ -17,6 +17,7 @@ import {
   onlyRegistrant,
   Registrant,
 } from "#domain/Registrant";
+import { passingOn, redirecting, type WebLead } from "#domain/SiteLeads";
 import type { HostName } from "#domain/Text";
 import type { DomainExtra } from "#domain/Vocabulary";
 import {
@@ -263,6 +264,10 @@ export const changeRecords = (subject: Subject, change: ZoneChange) =>
     }),
   );
 
+/** Has whoever visits a domain come to a website, wherever its records led before. */
+export const sendOn = (subject: Subject, site: HostName, web: WebLead) =>
+  writeRecords(subject, (now) => Effect.succeed(changed(now, redirecting(now, site, web))));
+
 /** To whom the mail of a domain goes on. */
 export const forwards = (subject: Subject) =>
   consult(subject, "get forwards", allowOwned("forwards"), (registrar, { name }) =>
@@ -292,13 +297,23 @@ export const setForwards = (subject: Subject, { forwards: wanted }: ForwardsInpu
 
 const isAmong = (all: ReadonlyArray<Forward>, one: Forward) => Array.some(all, (other) => Equal.equals(other, one));
 
+/** What forwards are after a change. */
+const redirected = (now: ReadonlyArray<Forward>, { added, removed }: ForwardsChange) => {
+  const kept = Array.filter(now, (forward) => !isAmong(removed, forward));
+  return [...kept, ...Array.filter(added, (forward) => !isAmong(kept, forward))];
+};
+
 /** Puts forwards in the place of others, as with records. */
-export const changeForwards = (subject: Subject, { added, removed }: ForwardsChange) =>
-  writeForwards(subject, (now) => {
-    if (!Array.every(removed, (forward) => isAmong(now, forward))) return refuse("zone_changed");
-    const kept = Array.filter(now, (forward) => !isAmong(removed, forward));
-    return Effect.succeed([...kept, ...Array.filter(added, (forward) => !isAmong(kept, forward))]);
-  });
+export const changeForwards = (subject: Subject, change: ForwardsChange) =>
+  writeForwards(subject, (now) =>
+    Array.every(change.removed, (forward) => isAmong(now, forward))
+      ? Effect.succeed(redirected(now, change))
+      : refuse("zone_changed"),
+  );
+
+/** Has the mail to some names at a domain go on to the same names at a website, wherever it went before. */
+export const passOn = (subject: Subject, site: HostName, names: ReadonlyArray<string>) =>
+  writeForwards(subject, (now) => Effect.succeed(redirected(now, passingOn(now, site, names))));
 
 /** Has the registrar hide the registrant of a domain that has this as an extra, and show whoever else has one. */
 export const applyProtection = (subject: Subject) =>

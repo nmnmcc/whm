@@ -92,6 +92,7 @@ import { Registrant } from "#domain/Registrant";
 import { RegistryValues } from "#domain/RegistryFields";
 import { CustomItem } from "#domain/Services";
 import { type BackupStep, Restoration } from "#domain/SiteBackups";
+import { WebLead } from "#domain/SiteLeads";
 import type { SshKey } from "#domain/SshKey";
 import { Suspension } from "#domain/Suspension";
 import {
@@ -135,6 +136,7 @@ export const endCause = pgEnum("end_cause", EndCause.literals);
 export const changeStart = pgEnum("change_start", ChangeStart.literals);
 export const domainExtra = pgEnum("domain_extra", DomainExtra.literals);
 export const domainKind = pgEnum("domain_kind", DomainKind.literals);
+export const webLead = pgEnum("web_lead", WebLead.literals);
 export const domainStatus = pgEnum("domain_status", DomainStatus.literals);
 export const extraStatus = pgEnum("extra_status", ExtraStatus.literals);
 export const paymentStarter = pgEnum("payment_starter", PaymentStarter.literals);
@@ -976,6 +978,24 @@ export const domainOffers = snakeCase.table(
     until: day().notNull(),
   },
   (t) => [index().on(t.email)],
+);
+
+/** To which website a domain goes on that was ordered for that, until it is there and does so. */
+export const siteLeads = snakeCase.table(
+  "site_leads",
+  {
+    domainId: uuid()
+      .$type<DomainId>()
+      .primaryKey()
+      .references(() => domains.id, { onDelete: "cascade" }),
+    serviceId: uuid()
+      .$type<ServiceId>()
+      .notNull()
+      .references(() => services.id, { onDelete: "cascade" }),
+    web: webLead(),
+    mail: boolean().notNull(),
+  },
+  (t) => [index().on(t.serviceId), check("site_leads_somewhere", sql`${t.mail} or ${t.web} is not null`)],
 );
 
 /** What was seen of the name of a domain or of a hosting service when it was looked at last. */

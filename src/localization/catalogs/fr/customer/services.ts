@@ -52,6 +52,14 @@ export const services: CustomerTexts["services"] = {
     domainRenews: (amount: string) => `Renouvellement du domaine, ${amount}`,
     domainEnds: "Expiration du domaine",
   },
+  newDomain: {
+    source: "Origine",
+    web: { permanent: "Redirection web, 301", temporary: "Redirection web, 302" },
+    none: "Aucune redirection",
+    mail: "Vers les mêmes noms",
+    done: "Mène au site",
+    unable: "Impossible avec ce domaine",
+  },
   pieces: {
     title: "Éléments",
     piece: "Élément",

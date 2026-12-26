@@ -43,6 +43,14 @@ export const services: CustomerTexts["services"] = {
     domainRenews: (amount: string) => `網域續費 ${amount}`,
     domainEnds: "網域到期",
   },
+  newDomain: {
+    source: "來源",
+    web: { permanent: "網址轉址，301", temporary: "網址轉址，302" },
+    none: "不轉送",
+    mail: "同名轉寄",
+    done: "已指向網站",
+    unable: "此網域不支援",
+  },
   pieces: {
     title: "組成",
     piece: "項目",

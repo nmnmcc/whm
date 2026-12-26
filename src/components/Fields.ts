@@ -1121,6 +1121,8 @@ export const of = <M, Whole extends object>(
     sheet: around(`form form-sheet form-${sheetLook}`),
     /** A form with something beside its fields, or below them in a narrow window, such as what it comes to. */
     beside: around("form-beside"),
+    /** The rest of a page that has something beside it, where what comes first is no part of the form, such as a search. */
+    rest: around("form-rest"),
     /** Sends the form, and says what went wrong. */
     submit: (label: string, look?: Look) => h.div.class("stack").children(outcome, sending(label, look)),
     /** The end of a form that changes what is there: it says how much is not saved yet, and stays in view as long as something is. */

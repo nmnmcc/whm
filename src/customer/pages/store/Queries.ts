@@ -42,6 +42,12 @@ export class ListExtensions extends UiHttpApi.QueryService<ListExtensions>()("cu
   ...from,
   endpoint: "extensions",
 }) {}
+/** Domains are registered for someone, who is most likely the customer. */
+export class GetBuyer extends UiHttpApi.QueryService<GetBuyer>()("customer/GetBuyer", {
+  ...queries,
+  group: "account",
+  endpoint: "get",
+}) {}
 /** Each question goes to the registrars, so that it is not asked again for a while. */
 const answers = {
   success: FoundSoFar,

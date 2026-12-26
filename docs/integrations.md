@@ -902,6 +902,20 @@ For customers, the page of the records has more:
 
 **Forwarding** has the redirects and the mail forwards together, and says of any address where it goes.
 
+#### Another domain for a website
+
+**New domain** in the menu of a website looks for a name and orders it there, without the cart. The domain is registered,
+comes from another registrar, or is one of the account. Whoever visits it, or `www` below it, is sent on to the website, and
+mail goes on to the same names there: to each mailbox and each forward that the website has on that day. Names that it gets
+later are not among them.
+
+- Both need their extra, which the order then has with its price. Visitors are only sent on at Namecheap, as wsctl
+  knows no redirects of the others.
+- wsctl sets it up once the domain is there. A domain that comes from elsewhere then uses the name servers of the registrar, so
+  what the old ones said of it has no effect any more. The page says so, and proposes neither for such a domain.
+- Of a domain of the account, the page first says which records and forwards go for that.
+- If the website has ended by the day on which the domain is there, the domain stays as its registrar made it.
+
 The activity log has every change of records with what they were before and after. Through [the API](api.md), a call can put
 single records or forwards in the place of others and leaves the rest alone. If one of those that shall go is not there any
 more as it was, wsctl refuses the call and changes nothing.

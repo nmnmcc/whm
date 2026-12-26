@@ -70,6 +70,7 @@ export const DomainJob = Schema.Literals([
   "contacts",
   "idProtection",
   "forwards",
+  "leads",
 ]);
 export type DomainJob = typeof DomainJob.Type;
 

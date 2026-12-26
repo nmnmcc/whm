@@ -52,6 +52,14 @@ export const services: CustomerTexts["services"] = {
     domainRenews: (amount: string) => `Verlängerung der Domain, ${amount}`,
     domainEnds: "Domain läuft aus",
   },
+  newDomain: {
+    source: "Herkunft",
+    web: { permanent: "Web-Weiterleitung, 301", temporary: "Web-Weiterleitung, 302" },
+    none: "Keine Weiterleitung",
+    mail: "An die gleichen Namen",
+    done: "Führt zur Website",
+    unable: "Mit dieser Domain nicht möglich",
+  },
   pieces: {
     title: "Bestandteile",
     piece: "Bestandteil",
