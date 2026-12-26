@@ -67,8 +67,8 @@ checkboxes are those of the browser. The floor is Baseline 2025, and what a late
 does as well without it. `components/Record.ts`, `Editing.ts`, `Front.ts`, `More.ts` and `Filter.ts` are how pages about
 one thing, short lists, forms in front of a page, menus and filters are made; `Table.ts`, `Menu.ts` and `Dialog.ts` have
 lists and what opens over a page. Use what is there before you draw something new. `style/Colors.ts` makes the colours of
-the pages for customers, of mails and of documents from the one of the operator; the pages for staff always look like
-wsctl. Icons are drawn in `components/Icon.ts`.
+the pages for customers and of mails from the one of the operator; the pages for staff always look like wsctl, and
+documents are black on white. Icons are drawn in `components/Icon.ts`.
 
 Start from a page that is like yours:
 `customer/pages/account/{Mails,Mail,Account,Contacts}.ts`, `staff/pages/content/Announcements.ts`.

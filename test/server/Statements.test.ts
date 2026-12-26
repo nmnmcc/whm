@@ -299,11 +299,16 @@ layer(world, { buildPerTest: true })("The statement of an account", (test) => {
       World.isWith(sheet, { title: "Kontoauszug", language: "de" });
       assert.deepStrictEqual(
         Array.map(sheet.items?.rows ?? [], (row) => Array.map(row, String.replace(/\u00A0/g, " "))),
-        [["15.01.2025", "Rechnung INV-1", "100,00 $", "", "100,00 $"]],
+        [
+          ["01.01.2025", "Anfangssaldo", "", "", "0,00 $"],
+          ["15.01.2025", "Rechnung INV-1", "100,00 $", "", "100,00 $"],
+        ],
       );
       assert.deepStrictEqual(
         Array.map(sheet.sums, ({ isTotal, value }) => [String.replace(/\u00A0/g, " ")(value), isTotal]),
         [
+          ["0,00 $", false],
+          ["100,00 $", false],
           ["0,00 $", false],
           ["100,00 $", true],
         ],

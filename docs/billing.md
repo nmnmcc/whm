@@ -1423,6 +1423,9 @@ documents correct it, with numbers, a reason, lines, taxes and a PDF, and they a
 - A **debit note** adds lines. If the invoice was paid already, it is unpaid again for the difference, until the day that you
   choose.
 
+The PDF of either names the invoice and the reason, and below its sums it says what the invoice comes to with everything
+that corrects it, what was paid of it, and what is left.
+
 Staff issue both from the invoice, and find all of them under **Billing → Credit and corrections → Credit and debit
 notes**. That list says who issued each, and what became of it: whether it was deducted from the invoice, became credit, was
 paid back, or cancelled the invoice, which another one may have replaced, and whether a debit note is paid. It can be
@@ -2168,7 +2171,8 @@ nobody else. The quote goes out as a mail with the PDF. If nobody has answered i
 **Remind of open quotes** in **Settings → Invoices** says, unless it was sent only then. After its last day nobody can accept it.
 
 **Schedule** says in which steps the work is done, what each begins with and how long it takes. It stands below the sums,
-on the page and in the PDF.
+on the page and in the PDF. At the end of the PDF are the address of the page on which the customer can accept the quote,
+and lines for a signature, for those who send it back on paper.
 
 When it is accepted, by the customer or by staff, it becomes an invoice that is due on the same day. For that the
 recipient needs an account. The customer gets a mail that says what was agreed on and when it is to be paid, unless

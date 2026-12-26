@@ -60,7 +60,7 @@ export const settings: Messages["settings"] = {
     documentLogoWidth: { label: "Largura do logotipo", help: "10–120 mm" },
     documentHeader: { label: "Texto no topo" },
     documentFooter: { label: "Texto no rodapé", help: "No máximo 8 linhas" },
-    payTo: { label: "Pagar a" },
+    payTo: { label: "Pagar a", help: "No máximo 8 linhas" },
     documentFileName: { label: "Nome do arquivo", help: "Com {{number}}; {{title}}, {{date}} e {{company}} opcionais" },
     mailsCarryDocuments: { label: "PDF anexado aos e-mails" },
 

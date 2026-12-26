@@ -60,7 +60,7 @@ export const settings: Messages["settings"] = {
     documentLogoWidth: { label: "Largeur du logo", help: "10–120 mm" },
     documentHeader: { label: "Texte en haut" },
     documentFooter: { label: "Texte en bas", help: "8 lignes au maximum" },
-    payTo: { label: "À régler à" },
+    payTo: { label: "À régler à", help: "8 lignes au maximum" },
     documentFileName: {
       label: "Nom du fichier",
       help: "Avec {{number}} ; {{title}}, {{date}} et {{company}} facultatifs",
