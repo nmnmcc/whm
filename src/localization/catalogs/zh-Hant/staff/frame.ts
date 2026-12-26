@@ -13,6 +13,8 @@ export const frame: StaffTexts["frame"] = {
     reduced: (number: string) => `帳單 ${number} 減少`,
     settled: (number: string) => `帳單 ${number}，未付`,
     settledOn: (number: string, day: string) => `帳單 ${number}，${day}用餘額支付`,
+    owed: (number: string) => `帳單 ${number}，重新變為未付`,
+    uncharged: "取消自動扣款",
     splittable: "可拆分至",
     bill: (customer: string) => `新帳單，${customer}`,
     creditNote: (number: string) => `貸項通知單 ${number}`,

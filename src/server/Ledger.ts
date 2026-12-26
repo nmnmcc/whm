@@ -645,7 +645,7 @@ const writeOff = Effect.fnUntraced(function* (amount: Amount.Amount, { reference
 });
 
 /** Whether what no invoice got of some money has become credit, or was taken from it. */
-const isCredited = ({ id }: Transaction) =>
+export const isCredited = ({ id }: Transaction) =>
   Writer.use((writer) =>
     Effect.map(writer.$count(tables.creditEntries, eq(tables.creditEntries.transactionId, id)), (count) => count > 0),
   );

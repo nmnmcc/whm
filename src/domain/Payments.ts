@@ -404,6 +404,10 @@ export const TransactionView = Schema.Struct({
    * The note can always change.
    */
   isEditable: Schema.Boolean,
+  /**
+   * Whether its amount can be put right, and what it is for. Staff have noted it then, and nothing of it was paid back.
+   */
+  isCorrectable: Schema.Boolean,
   createdAt: Schema.DateTimeUtc,
   /** What was paid back of it, what took it out of the books or put it back, or what it is about itself. */
   related: Schema.Array(PaymentView),
@@ -425,6 +429,8 @@ export const TransactionSumsFilter = Schema.Struct({
   until: Schema.optionalKey(CalendarDate),
   /** One of the processors, or another way in the words of the staff. */
   gateway: Schema.optionalKey(Line),
+  /** What it is called there, and not only a part of it. */
+  reference: Schema.optionalKey(Line),
   direction: Schema.optionalKey(Direction),
   customerId: Schema.optionalKey(CustomerId),
   invoiceId: Schema.optionalKey(InvoiceId),
@@ -453,8 +459,12 @@ const noted = {
 
 const received = { ...noted, amount: Positive };
 
-/** Money that has arrived for an invoice. */
-export const ReceivedPayment = Schema.Struct(received);
+/** Money that has arrived for an invoice. What is more than is left to pay becomes credit of the customer. */
+export const ReceivedPayment = Schema.Struct({
+  ...received,
+  /** Whether the customer gets a mail that says what has arrived and what it has paid. */
+  notify: Schema.Boolean,
+});
 export type ReceivedPayment = typeof ReceivedPayment.Type;
 
 /** What an invoice gets of some money. */
@@ -503,9 +513,24 @@ export const MoneyOut = Schema.Struct({
 });
 export type MoneyOut = typeof MoneyOut.Type;
 
-/** What staff can put right about money that moved. The amount is final: what is wrong is taken out and noted again. */
+/** What staff can put right about money that moved, which stays the same money for the same invoices. */
 export const TransactionEdit = Schema.Struct(noted);
 export type TransactionEdit = typeof TransactionEdit.Type;
+
+/** How money really moved that staff have noted in another way. */
+export const TransactionCorrection = Schema.Struct({
+  ...received,
+  /**
+   * The invoices that a payment is for, one after the other. Each gets what is left to pay of it, until the money is used
+   * up. What was paid to the customer is for none.
+   */
+  invoices: Schema.UniqueArray(InvoiceId),
+  /** Whether what no invoice gets becomes credit of the customer, or is taken from it if it was paid to them. */
+  asCredit: Schema.Boolean,
+  /** Whether the customer gets a mail that says what is noted now. */
+  notify: Schema.Boolean,
+});
+export type TransactionCorrection = typeof TransactionCorrection.Type;
 
 /** How money goes back to a customer. */
 export const Way = Schema.TaggedUnion({

@@ -62,13 +62,14 @@ const grant = (customerId: CustomerId, amount: number) =>
 const note = (id: InvoiceId, amount: number, reference: string) =>
   operation(
     Billing.withOwnerOf(id)(
-      Billing.notePayment(id, {
+      Transactions.pay(id, {
         gateway: "Cheque",
         reference,
         amount: positive(amount),
         fee: Amount.make(0),
         note: "Came by post",
         paidOn: World.begin,
+        notify: false,
       }),
     ),
   );
@@ -384,7 +385,7 @@ layer(World.layer, { buildPerTest: true })("Customers pay", (test) => {
         { concurrency: "unbounded" },
       );
       assert.sameMembers(answers, ["done", "done", "transactions_reference_taken"]);
-      World.isWith(yield* staffView(id), { status: "paid", paid: 2000 });
+      World.isWith(yield* staffView(id), { status: "paid", paid: 1000 });
       assert.strictEqual(yield* World.creditOf(customerId), 1000);
     }),
   );

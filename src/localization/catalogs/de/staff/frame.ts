@@ -13,6 +13,8 @@ export const frame: StaffTexts["frame"] = {
     reduced: (number: string) => `Rechnung ${number} verringert`,
     settled: (number: string) => `Rechnung ${number}, unbezahlt`,
     settledOn: (number: string, day: string) => `Rechnung ${number}, am ${day} aus Guthaben bezahlt`,
+    owed: (number: string) => `Rechnung ${number}, wieder unbezahlt`,
+    uncharged: "Automatische Abbuchung entfällt",
     splittable: "Wieder trennbar bis",
     bill: (customer: string) => `Neue Rechnung an ${customer}`,
     creditNote: (number: string) => `Rechnungskorrektur ${number}`,
