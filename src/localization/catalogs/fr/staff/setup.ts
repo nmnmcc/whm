@@ -173,9 +173,9 @@ export const setup: StaffTexts["setup"] = {
       deleting: "Comptes",
       outside: "Requêtes sortantes",
       signUp: "Inscription",
-      signIn: "Connexion",
+      staffAccess: "Équipe",
+      customerAccess: "Clients",
       passwords: "Mots de passe",
-      pauses: "Pauses après des connexions échouées",
       news: "Nouveautés et offres",
       panel: "Liens dans les panneaux de contrôle",
       payout: "Versement",
@@ -240,6 +240,15 @@ export const setup: StaffTexts["setup"] = {
     },
     also: "À propos des taxes",
     letterhead: "Aperçu de la facture",
+    /** How many have a second step for signing in. */
+    secondSteps: (some: string, all: string) => `${some} sur ${all} configurés`,
+    /** The days around the expiry of a domain. */
+    domains: {
+      notice: "Avis d’expiration",
+      expiry: "Expiration",
+      enough: "Avis conformes aux exigences de l’ICANN",
+      lacking: "Moins d’avis que l’ICANN n’en exige",
+    },
     flow: {
       steps: "Étapes",
       action: "Action",

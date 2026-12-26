@@ -142,9 +142,9 @@ export const setup: StaffTexts["setup"] = {
       deleting: "帳戶",
       outside: "對外查詢",
       signUp: "註冊",
-      signIn: "登入",
+      staffAccess: "員工",
+      customerAccess: "客戶",
       passwords: "密碼",
-      pauses: "登入失敗後的暫停",
       news: "新聞與優惠",
       panel: "控制台中的連結",
       payout: "提取",
@@ -206,6 +206,15 @@ export const setup: StaffTexts["setup"] = {
     },
     also: "更多稅務設定",
     letterhead: "帳單預覽",
+    /** How many have a second step for signing in. */
+    secondSteps: (some: string, all: string) => `${all} 人中有 ${some} 人已設定`,
+    /** The days around the expiry of a domain. */
+    domains: {
+      notice: "到期通知",
+      expiry: "到期日",
+      enough: "通知符合 ICANN 要求",
+      lacking: "通知少於 ICANN 的要求",
+    },
     flow: {
       steps: "步驟",
       action: "操作",

@@ -156,9 +156,9 @@ export const setup = {
       deleting: "Accounts",
       outside: "Outgoing requests",
       signUp: "Sign-up",
-      signIn: "Sign-in",
+      staffAccess: "Staff",
+      customerAccess: "Customers",
       passwords: "Passwords",
-      pauses: "Pauses after failed sign-ins",
       news: "News and offers",
       panel: "Links in control panels",
       payout: "Payout",
@@ -221,6 +221,15 @@ export const setup = {
     },
     also: "More about taxes",
     letterhead: "Invoice preview",
+    /** How many have a second step for signing in. */
+    secondSteps: (some: string, all: string) => `${some} of ${all} set up`,
+    /** The days around the expiry of a domain. */
+    domains: {
+      notice: "Notice of expiry",
+      expiry: "Expiry",
+      enough: "Notices as ICANN demands",
+      lacking: "Fewer notices than ICANN demands",
+    },
     flow: {
       steps: "Steps",
       action: "Action",

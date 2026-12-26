@@ -101,6 +101,21 @@ const withAuthenticator = (person: Person) =>
   });
 
 layer(World.layer, { buildPerTest: true })("Two-step sign-in", (test) => {
+  test.effect("is counted among those who would have to have it if it were demanded", () =>
+    Effect.gen(function* () {
+      const admin = yield* install;
+      yield* withAuthenticator(yield* register());
+      yield* adding(yield* register(Email.make("grace@example.com")), Device.make("laptop"));
+      yield* register(Email.make("lena@example.com"));
+      assert.deepStrictEqual(yield* inquiry(SecondSteps.shares), {
+        staff: { some: 0, all: 1 },
+        customers: { some: 2, all: 3 },
+      });
+      yield* withAuthenticator(admin);
+      World.isWith((yield* inquiry(SecondSteps.shares)).staff, { some: 1, all: 1 });
+    }),
+  );
+
   test.effect("asks for the code of an authenticator, which works once", () =>
     Effect.gen(function* () {
       const person = yield* register();

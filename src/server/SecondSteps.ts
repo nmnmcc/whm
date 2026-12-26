@@ -4,7 +4,7 @@
  * both. A passkey that has made sure by itself who holds it also does without
  * the password, as it is two things at once.
  */
-import { and, count, eq, gte, isNotNull } from "drizzle-orm";
+import { and, count, eq, gte, inArray, isNotNull, or } from "drizzle-orm";
 import { Array, DateTime, Duration, Effect, Option, Predicate, Redacted, Result, Schema, String } from "effect";
 import { Base64Url } from "effect/encoding";
 
@@ -21,6 +21,7 @@ import {
 } from "#domain/Passkeys";
 import { codesEach } from "#domain/Password";
 import type { Person } from "#domain/Person";
+import type { SecondStepShares } from "#domain/SecondSteps";
 import type { Settings } from "#domain/Settings";
 import type { SignInChange, SignInWay } from "#domain/Vocabulary";
 
@@ -519,3 +520,18 @@ export const view = Effect.fn("SecondSteps.view")(function* (person: Person) {
     isDemanded: isDemanded(settings, Logins.realmOf(person)),
   };
 });
+
+/** How many have a second step, as `Logins.isTwoStep` says it of one of them. */
+export const shares = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const { admins } = tables;
+  const holding = (whose: typeof passkeys.adminId | typeof passkeys.userId) =>
+    read.select({ id: whose }).from(passkeys).where(isNotNull(whose));
+  const isThere = eq(admins.disabled, false);
+  const ofStaff = or(isNotNull(admins.totpSecret), inArray(admins.id, holding(passkeys.adminId)));
+  const ofCustomers = or(isNotNull(users.totpSecret), inArray(users.id, holding(passkeys.userId)));
+  return {
+    staff: { some: yield* read.$count(admins, and(isThere, ofStaff)), all: yield* read.$count(admins, isThere) },
+    customers: { some: yield* read.$count(users, ofCustomers), all: yield* read.$count(users) },
+  } satisfies SecondStepShares;
+}).pipe(Effect.withSpan("SecondSteps.shares"));

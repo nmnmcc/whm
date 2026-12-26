@@ -142,9 +142,9 @@ export const setup: StaffTexts["setup"] = {
       deleting: "アカウント",
       outside: "外部への問い合わせ",
       signUp: "登録",
-      signIn: "ログイン",
+      staffAccess: "スタッフ",
+      customerAccess: "顧客",
       passwords: "パスワード",
-      pauses: "ログイン失敗後の一時停止",
       news: "お知らせとキャンペーン",
       panel: "コントロールパネル内のリンク",
       payout: "支払い",
@@ -206,6 +206,15 @@ export const setup: StaffTexts["setup"] = {
     },
     also: "税に関する設定",
     letterhead: "請求書のプレビュー",
+    /** How many have a second step for signing in. */
+    secondSteps: (some: string, all: string) => `${all} 人中 ${some} 人が設定済み`,
+    /** The days around the expiry of a domain. */
+    domains: {
+      notice: "期限の通知",
+      expiry: "有効期限",
+      enough: "ICANN の要件を満たす通知",
+      lacking: "ICANN の要件に足りない通知",
+    },
     flow: {
       steps: "手順",
       action: "操作",

@@ -15,6 +15,7 @@ import { languages, OwnZoneField } from "#components/Profile";
 import { RegistrantFields } from "#components/Registrant";
 import { Words } from "#components/Words";
 import { LimitedTask } from "#domain/DailyWork";
+import { DomainRules } from "#domain/DomainDays";
 import { Format, Untaxed } from "#domain/Electronic";
 import { MachineAction } from "#domain/Modules";
 import type { Currency } from "#domain/Money";
@@ -22,6 +23,7 @@ import { nameOfNetwork } from "#domain/Networks";
 import { PanelPage } from "#domain/PanelLinks";
 import { DocumentTrial, type PreviewPage } from "#domain/Preview";
 import { noNumber } from "#domain/Problem";
+import type { SecondStepShares } from "#domain/SecondSteps";
 import { AccountNames, isGuarded, RulesPage } from "#domain/Settings";
 import { ShareNetwork } from "#domain/Sharing";
 import { OutdatedText, ProjectPart, RegistrationMode } from "#domain/Vocabulary";
@@ -40,6 +42,7 @@ import { ChargeFields } from "./ChargeFields.ts";
 import { Letterhead } from "./Consequences.ts";
 import { documentFields } from "./DocumentFields.ts";
 import { DocumentPreview } from "./DocumentPreview.ts";
+import { DomainTimeline } from "./DomainTimeline.ts";
 import { EinvoiceFormats } from "./EinvoiceFormats.ts";
 import { ListFields } from "./FieldForm.ts";
 import { chosenIn, lookFields } from "./LookFields.ts";
@@ -62,6 +65,11 @@ import { SignUpTable } from "./SignUpTable.ts";
 import { SitePreview } from "./SitePreview.ts";
 import { webFields } from "./WebFields.ts";
 
+class GetSecondSteps extends UiHttpApi.QueryService<GetSecondSteps>()("staff/GetSecondSteps", {
+  ...queries,
+  group: "setup",
+  endpoint: "secondSteps",
+}) {}
 class GetRetention extends UiHttpApi.QueryService<GetRetention>()("staff/GetRetention", {
   ...queries,
   group: "setup",
@@ -118,6 +126,9 @@ const shownBeside: { readonly [Page in RulesPage]?: Array.NonEmptyReadonlyArray<
 /** How documents look by what a form says, if it can be read. */
 const triedIn = Schema.decodeOption(DocumentTrial.fields.rules);
 
+/** The rules for the days around the expiry of a domain, by what a form says. */
+const daysIn = Schema.decodeOption(DomainRules);
+
 /** A section with more groups than these says first which ones it has. */
 const few = 3;
 
@@ -142,6 +153,7 @@ export const Settings = Html.component({
       query: ListFields,
       args: ({ props }) => (props.section === "accounts" ? { query: {} } : undefined),
     },
+    secondSteps: { query: GetSecondSteps, args: ({ props }) => (props.section === "security" ? {} : undefined) },
     retention: { query: GetRetention, args: ({ props }) => (props.section === "retention" ? {} : undefined) },
     departments: { query: ListDepartments, args: () => ({}) },
   },
@@ -151,13 +163,20 @@ export const Settings = Html.component({
     update: ($) => $.model,
     view: (h) => {
       const { texts, visit, words } = h.reads;
-      const { settings: labels, setup, titles } = texts;
+      const { settings: labels, setup } = texts;
       const own = setup.settings;
       const { vocabulary } = words.messages;
       const { section } = h.props;
       const needed = AsyncResult.all({ draft: h.queries.draft, settings: h.queries.settings });
       const departments = Option.getOrElse(AsyncResult.value(h.queries.departments), () => []);
       const kept = AsyncResult.value(h.queries.retention);
+      /** How many have a second step before it is demanded of all. */
+      const having = (whose: keyof SecondStepShares) =>
+        Option.getOrUndefined(
+          Option.map(AsyncResult.value(h.queries.secondSteps), ({ [whose]: { all, some } }) =>
+            own.secondSteps(words.format.number(some), words.format.number(all)),
+          ),
+        );
       const custom = Array.filter(
         Option.getOrElse(AsyncResult.value(h.queries.custom), () => []),
         ({ enabled, owner }) => enabled && owner._tag === "Customers",
@@ -461,15 +480,20 @@ export const Settings = Html.component({
           ],
           security: () => [
             group(
-              "signIn",
-              fields.checkbox(cell("staffSecondStep"), said("staffSecondStep")),
-              fields.checkbox(cell("customerSecondStep"), said("customerSecondStep")),
-              fields.checkbox(cell("entryLinks"), said("entryLinks")),
-              fields.checkbox(cell("phonePin"), said("phonePin")),
+              "staffAccess",
+              fields.checkbox(cell("staffSecondStep"), { ...said("staffSecondStep"), hint: having("staff") }),
               fields.checkbox(cell("staffReset"), said("staffReset")),
               fields.lines(cell("staffNetworks"), said("staffNetworks")),
+              fields.optionalInteger(cell("blockStaffAfter"), { ...said("blockStaffAfter"), none: setup.never }),
+              fields.integer(cell("blockStaffFor"), said("blockStaffFor")),
               fields.integer(cell("staffIdleMinutes"), said("staffIdleMinutes")),
               fields.integer(cell("staffSessionHours"), said("staffSessionHours")),
+            ),
+            group(
+              "customerAccess",
+              fields.checkbox(cell("customerSecondStep"), { ...said("customerSecondStep"), hint: having("customers") }),
+              fields.checkbox(cell("phonePin"), said("phonePin")),
+              fields.checkbox(cell("entryLinks"), said("entryLinks")),
               fields.integer(cell("customerIdleHours"), said("customerIdleHours")),
               fields.integer(cell("customerSessionDays"), said("customerSessionDays")),
             ),
@@ -479,13 +503,6 @@ export const Settings = Html.component({
               fields.integer(cell("passwordHistory"), said("passwordHistory")),
               fields.checkbox(cell("askForLeaks"), said("askForLeaks")),
             ),
-            group(
-              "pauses",
-              fields.optionalInteger(cell("blockStaffAfter"), { ...said("blockStaffAfter"), none: setup.never }),
-              fields.integer(cell("blockStaffFor"), said("blockStaffFor")),
-            ),
-            h.p(h.a.attr("href", StaffRoute.Blocks.href()).children(titles.Blocks)),
-            h.p(h.a.attr("href", StaffRoute.Captcha.href()).children(titles.Captcha)),
           ],
           accounts: () => [
             group(
@@ -780,6 +797,12 @@ export const Settings = Html.component({
                         const sheet = fields.sheet(...parts, fields.save());
 
                         return h.div.class("stack").children(
+                          section === "domains" &&
+                            DomainTimeline(h, words, texts, {
+                              now: settings,
+                              // As long as something is no value, it stands there as it was.
+                              next: Option.getOrElse(daysIn(form.whole.value), () => now),
+                            }),
                           groups.length > few &&
                             h.nav
                               .class("views")
@@ -820,6 +843,7 @@ export const Settings = Html.component({
       GetSettings.layer,
       GetSettingsDraft.layer,
       GetRetention.layer,
+      GetSecondSteps.layer,
       ListFields.layer,
       DraftSettings.layer,
       DraftSafeguards.layer,
