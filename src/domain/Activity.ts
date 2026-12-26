@@ -44,6 +44,7 @@ import { Rate } from "./Rate.ts";
 import { Device } from "./Sessions.ts";
 import { BackupTime } from "./SiteBackups.ts";
 import { Span } from "./Spans.ts";
+import { StatementRhythm } from "./Statements.ts";
 import { FileKind } from "./Stores.ts";
 import { Term } from "./Terms.ts";
 import { CountryCode, HostName } from "./Text.ts";
@@ -284,6 +285,8 @@ export const Activity = Schema.TaggedUnion({
   PaymentMissing: Invoice,
   CreditAdjusted: { amount: Money, note: Text },
   StatementSent: { span: Span },
+  /** The customer gets statements for each month or quarter from now on, or none any more. */
+  StatementSendingChosen: { every: Schema.NullOr(StatementRhythm) },
   /** Staff took what is kept about the customer as a file. */
   CustomerDataExported: { parts: Schema.Array(DataPart) },
   PayMethodKept: { label: Text },

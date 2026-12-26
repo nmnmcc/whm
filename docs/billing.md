@@ -592,7 +592,8 @@ the sum with taxes, and that is what they are charged. The answer is kept with t
 
 Each answer is kept, with the name and address that the authority has for the number, and with a reference that proves
 your question if your own VAT number is in **Settings → Company**. You find them at the customer, under **VAT number**,
-where you can ask again as well. Nobody can change them.
+where you can ask again as well. Nobody can change them. The customer reads on each invoice without tax for this reason
+what the authority has last said about the number that is on it: whether it is valid, when that was checked, and the registered name.
 
 What was charged only because the authority had not answered yet is given back. As soon as it confirms the number, a credit
 note takes back each invoice that was written while wsctl was waiting, and a new one without the tax takes its place. What
@@ -645,8 +646,9 @@ went out, and searched for a reference, a customer or the number of an invoice. 
 comes to, for each currency by itself: what was received, what was paid out, and the fees.
 
 The page of a payment says who started it: the customer, your staff, or wsctl with an automatic charge. **Settlement** is
-the way of the money: what the customer paid, in which currency if it was another one, what the payment provider kept, and
-the day on which it arrived at your bank, if you [match what your bank tells of](#transfers-that-your-bank-tells-of).
+the way of the money: what the customer paid, in which currency if it was another one, what the payment provider kept, with
+which payout Stripe or GoCardless sent it to your bank, and the day on which it arrived there, if you [read in what your bank
+tells of](#transfers-that-your-bank-tells-of). A payout has the money of many payments, so its amount is that of all of them.
 **For** has the invoices that got something of it, with what is on them, and what became credit. **Receipt** is a PDF for
 the customer, in their language, which says the same without the fee. The note beside it is for your staff alone, and is
 saved where it stands. Below it is all that was done with the payment, and the mails that told of it.
@@ -730,6 +732,12 @@ stands. Above them is what is unpaid, when the next payment is due, and what the
 something is overdue, how many invoices are, and the day on which the first service is suspended for one. The list can be
 narrowed down by status, website and year, searched by number, contents and amount, and kept as a CSV file. Invoices that are
 ticked are downloaded as one PDF.
+
+An invoice says how its amounts come about: **Calculation** beside its contents has the period of each line, and where a line
+is for a part of a billing period only, the full price and the days of it. That is so for a first period that ends on a fixed
+day of the month, for a change of plan, where the unused days of the old plan stand below the new one, for a last period
+before a service ends, and for a due date that was moved. Below the lines are the net amount and the sum of each tax. A line
+that stands [for several alike](#customer-groups) has only its amount.
 
 **Scheduled** below the list says what comes next by itself: the day on which each renewal is invoiced, the day on which its
 [payment method is charged](#kept-payment-methods) or, without one, on which it is due, and the same for what is unpaid now.
@@ -1014,6 +1022,12 @@ account is from this customer, whatever the name of the account is. Several paym
 
 Money that is from no customer, such as a refund from the tax office, is out of the way with **Ignore**, and comes back with
 **Reopen**. A matched payment leads to its page. If it is taken out of the books there, the money waits here again.
+
+Stripe and GoCardless send you the money of many payments at once, and wsctl asks them every day what they have sent. With
+automatic matching, such a payout is recognized when it arrives: the amount is the same, the day is near the one that the
+provider told, and the text has what the provider lets the bank write. It is then no payment of a customer, stands under **Matched**
+with its number, and is on the page of each of its payments. If two could be meant, it waits for you as any other. If it was
+recognized wrongly, tick it and choose **Reopen**. Mollie tells of its payouts only to whoever signs in there, and PayPal sends nothing by itself.
 
 ### What is owed at a glance
 
@@ -1453,6 +1467,10 @@ A statement shows what a customer owed when a period began, every change in it w
 owe at its end. What is negative, they have in credit. Customers find it as **Statement** beside their invoices, for the
 last twelve months or for the days that they choose, and keep it as a PDF or as a CSV file. Staff find it on the page of the customer, where **Send by mail** sends it to the customer with the PDF
 in their language.
+
+With **Regular sending** customers get the statement by themselves, for each month or for each quarter of a year: the daily
+work mails it with the PDF on the first day after that. The page names the day of the next one. A month or quarter in which
+nothing changed and nothing is owed is left out, and so is what was over before they chose it.
 
 It is written from the same entries as the invoices, the payments and the credit, so it always agrees with them:
 

@@ -655,11 +655,12 @@ const nameOf = (wording: Effect.Success<typeof accountWording>, { product: old, 
 /** The order for a change that is to be paid, and what its invoice says of it. */
 const billed = Effect.fnUntraced(function* (
   situation: Situation,
-  { period }: Priced,
+  { due: asked, period, product, shares }: Priced,
   upgradeId: UpgradeId,
   line: Pick<Tax.Line, "amount" | "taxable"> & { readonly description: string },
 ) {
   const wording = yield* accountWording;
+  const { messages, translate } = wording;
   const { due: total } = yield* invoiced(situation, line.amount, line);
   const placed = yield* Ordering.enter({ upgradeId, total: total.amount });
   return {
@@ -669,6 +670,17 @@ const billed = Effect.fnUntraced(function* (
       upgradeId,
       description: during(wording, line.description, period),
       period,
+      // What was agreed otherwise does not come about by days.
+      parts:
+        line.amount === asked
+          ? Proration.explained([
+              ...Proration.named(translate(product.name), shares.charge),
+              ...Array.map(
+                Proration.named(messages.invoice.unused(translate(situation.product.name)), shares.credit),
+                (share) => ({ ...share, amount: Amount.negate(share.amount) }),
+              ),
+            ])
+          : [],
     } as const,
     orderId: placed.id,
     gateway: situation.service.gateway ?? undefined,

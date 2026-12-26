@@ -294,6 +294,7 @@ export const hooks: StaffTexts["hooks"] = {
     PaymentLinkMade: "Zahlungslink erstellt",
     PaymentLinkWithdrawn: "Zahlungslink zurückgezogen",
     StatementSent: "Kontoauszug versandt",
+    StatementSendingChosen: "Regelmäßige Kontoauszüge gewählt",
     DueDayMoved: "Fälligkeit eines Dienstes verschoben",
     DomainExtraOrdered: "Zusatzleistung einer Domain bestellt",
     DomainExtraEnded: "Zusatzleistung einer Domain beendet",

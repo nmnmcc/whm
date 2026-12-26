@@ -13,6 +13,7 @@ import type { Headers } from "effect/http";
 import type { Address } from "#domain/Address";
 import type { Holdings } from "#domain/Balances";
 import type { Payee } from "#domain/BankTransfers";
+import type { CalendarDate } from "#domain/CalendarDate";
 import type { Evidence } from "#domain/Disputes";
 import type { CustomerId, PayableId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
@@ -210,6 +211,20 @@ export interface Notification {
   readonly body: string;
 }
 
+/** Money that a provider has sent to the bank of the operator. */
+export interface Settlement {
+  /** What the provider calls it. */
+  readonly reference: string;
+  /** The day on which it is to arrive. */
+  readonly day: CalendarDate;
+  /** What arrives, in the currency of the bank account. */
+  readonly amount: Money;
+  /** What the bank writes beside it, such as a number or the name of the provider. */
+  readonly statement: string;
+  /** The payments whose money is in it, by the names that the provider gave them. */
+  readonly payments: ReadonlyArray<string>;
+}
+
 /** What an account at a provider can do besides having the customer pay now. */
 export interface Abilities {
   /** The form of the provider that it shows on the pages, if it does. wsctl knows what each loads. */
@@ -283,6 +298,11 @@ export interface Abilities {
   readonly disputesPage?: URL;
   /** What it holds for the operator now, in each currency, and what of it is not ready to be paid out. */
   readonly balance?: Effect.Effect<Holdings, ModuleError>;
+  /**
+   * What it has sent to the bank of the operator, all that arrives on a day or later. What the bank did not take is not
+   * among it. Only staff see it.
+   */
+  readonly settlements?: (since: CalendarDate) => Effect.Effect<ReadonlyArray<Settlement>, ModuleError>;
 }
 
 /** A processor, opened with the account of the operator. */

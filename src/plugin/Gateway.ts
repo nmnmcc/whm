@@ -43,6 +43,7 @@ export type {
   Processor,
   Redirect,
   Scan,
+  Settlement,
   Started,
   Taken,
   Visitor,

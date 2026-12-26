@@ -1,5 +1,5 @@
 import { assert, layer } from "@effect/vitest";
-import type { Gateway } from "@nmnmcc/wsctl/plugin";
+import { Domain, type Gateway } from "@nmnmcc/wsctl/plugin";
 import {
   computer,
   database,
@@ -68,6 +68,15 @@ const refund = (status: string) =>
     `{"refunds":{"id":"RF123","created_at":"2026-11-12T10:00:00.000Z","amount":1000,"currency":"USD",` +
       `"status":"${status}","metadata":{"wsctl":"back-1"},"links":{"payment":"PM123","mandate":"MD123"}}}`,
   );
+
+/** What GoCardless sent to a bank account, which was to arrive on a day. */
+const payoutOf = (id: string, day: string) =>
+  `{"id":"${id}","amount":9500,"arrival_date":${day},"created_at":"2026-11-10T10:00:00.000Z","currency":"GBP",` +
+  '"deducted_fees":500,"payout_type":"merchant","reference":"GC-7KX2","status":"paid","links":{"creditor":"CR123"}}';
+
+/** Some of what it sent, and where the rest is. */
+const payouts = (after: string, ...all: ReadonlyArray<string>) =>
+  ok(`{"payouts":[${Array.join(all, ",")}],"meta":{"cursors":{"before":null,"after":${after}},"limit":500}}`);
 
 /** GoCardless refuses to make something twice for the same key, and says what it made. */
 const madeAlready: Reply = {
@@ -405,6 +414,43 @@ layer(database())("GoCardless", (it) => {
         "GET /mandates/MD123",
         "POST /mandates/MD123/actions/cancel",
         "GET /mandates/MD123",
+      ]);
+    }),
+  );
+
+  it.effect("tells what it sends to the bank, with the payments that are in it", () =>
+    Effect.gen(function* () {
+      const { calls, gateway } = yield* play(gocardless, settings, {
+        "GET /payouts": [
+          payouts('"PO0"', payoutOf("PO123", '"2026-11-12"')),
+          payouts("null", payoutOf("PO122", '"2026-10-30"')),
+        ],
+        "GET /payout_items": ok(
+          '{"payout_items":[{"amount":"10000.0","type":"payment_paid_out","taxes":[],"links":{"payment":"PM123"}},' +
+            '{"amount":"-500.0","type":"gocardless_fee","taxes":[],"links":{"payment":"PM123"}},' +
+            '{"amount":"-100.0","type":"payment_refunded","taxes":[],"links":{"payment":"PM100"}}],' +
+            '"meta":{"cursors":{"before":null,"after":null},"limit":500}}',
+        ),
+      });
+      assert.deepStrictEqual(yield* gateway.settlements(Domain.CalendarDate.make("2026-11-01")), [
+        {
+          reference: "PO123",
+          day: Domain.CalendarDate.make("2026-11-12"),
+          amount: money(95_00, "GBP", 2),
+          statement: "GC-7KX2",
+          payments: ["PM123"],
+        },
+      ]);
+      const list = {
+        "created_at[gte]": "2026-10-18T00:00:00.000Z",
+        payout_type: "merchant",
+        status: "paid",
+        limit: "500",
+      };
+      assert.deepStrictEqual(yield* calls, [
+        ["GET /payouts", list],
+        ["GET /payouts", { ...list, after: "PO0" }],
+        ["GET /payout_items", { payout: "PO123", limit: "500" }],
       ]);
     }),
   );

@@ -30,6 +30,28 @@ export const billing: CustomerTexts["billing"] = {
     late: (days: Count): string =>
       plural(days, { one: `${days.text} Tag überfällig`, other: `${days.text} Tage überfällig` }),
   },
+  amounts: {
+    title: "Berechnung",
+    price: "Preis",
+    days: "Tage",
+    rate: "Steuersatz",
+    tax: "Steuer",
+    net: "Nettobetrag",
+  },
+  sending: {
+    title: "Regelmäßiger Versand",
+    every: "Kontoauszug",
+    never: "Kein Versand",
+    about: "Per E-Mail mit PDF, sobald der Monat oder das Quartal vorbei ist",
+    next: (day) => `Nächster Kontoauszug per E-Mail am ${day}`,
+  },
+  taxIdCheck: {
+    number: "Nummer",
+    valid: "Gültig",
+    unknown: "Der Steuerbehörde unbekannt",
+    checked: "Geprüft",
+    name: "Eingetragener Name",
+  },
   invoice: {
     title: (number: string) => `Rechnung ${number}`,
     pdf: "PDF herunterladen",

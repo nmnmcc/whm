@@ -256,22 +256,10 @@ const extrasBack = Effect.fnUntraced(function* (domains: ReadonlyArray<DomainId>
 });
 
 /** An extra of a domain is billed again as it was ordered. */
-const extraAgain = ({ amount, description, domainExtraId, periodEnd, periodStart, taxable }: Invoices.Item) =>
-  Predicate.isNull(domainExtraId)
+const extraAgain = (item: Invoices.Item): ReadonlyArray<Invoices.Line> =>
+  Predicate.isNull(item.domainExtraId)
     ? []
-    : [
-        {
-          kind: "domain_extra",
-          domainExtraId,
-          amount,
-          description,
-          taxable,
-          period:
-            Predicate.isNull(periodStart) || Predicate.isNull(periodEnd)
-              ? undefined
-              : { start: periodStart, end: periodEnd },
-        } satisfies Invoices.Line,
-      ];
+    : [{ kind: "domain_extra", domainExtraId: item.domainExtraId, ...Invoices.contentOf(item) }];
 
 /** Whether nothing is to be paid for an order any more, as its invoice was withdrawn or taken back. */
 const isBillOver = ({ invoice }: Found) => invoice?.status === "cancelled" || invoice?.status === "refunded";

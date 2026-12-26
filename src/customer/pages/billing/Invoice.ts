@@ -12,7 +12,6 @@ import { Page } from "#components/Page";
 import { FieldLines, PartyLines } from "#components/PartyLines";
 import { Detail, Figures, Part } from "#components/Record";
 import { Day, Facts, Moment, Status } from "#components/Show";
-import { HoldBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import { type Event, Timeline } from "#components/Timeline";
 import { Words } from "#components/Words";
@@ -31,8 +30,10 @@ import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { Ask } from "../support/Ask.ts";
-import { Charged, methodName } from "./Charged.ts";
+import { Amounts } from "./Amounts.ts";
+import { Charged } from "./Charged.ts";
 import { ChargeDay } from "./ChargeDay.ts";
+import { Moves } from "./Moves.ts";
 import { ObjectionForm } from "./Objection.ts";
 import { OpenLinks } from "./OpenLinks.ts";
 import { isLate, StandingOf } from "./Owed.ts";
@@ -77,8 +78,15 @@ export const Invoice = Html.component({
       const { texts, visit, words } = h.reads;
       const { format, messages, naming, today } = words;
       const { document, vocabulary } = messages;
-      const { corrections: ofNotes, invoice: own, invoices: list, owed, share: ofLinks } = texts.billing;
-      const { form, payment } = h.props.route.search;
+      const {
+        corrections: ofNotes,
+        invoice: own,
+        invoices: list,
+        owed,
+        share: ofLinks,
+        taxIdCheck: ofCheck,
+      } = texts.billing;
+      const { form, payment, view } = h.props.route.search;
 
       /** What became of the last attempt, and what stands in the way of the next one. */
       const notice = (invoice: OwnInvoiceView) => {
@@ -103,9 +111,10 @@ export const Invoice = Html.component({
         method === "" ? moduleName(gateway, naming) : method;
 
       return LoadedPage(h, words, payment === "pending" ? h.queries.awaited : h.queries.invoice, (invoice) => {
-        const { awaited, charge, corrections, dueOn, failures, id, lines, number, orders, payments, status } = invoice;
-        const { movable, objecting, together, ways } = invoice;
+        const { awaited, charge, corrections, dueOn, failures, id, lines, number, orders, status } = invoice;
+        const { movable, objecting, taxIdCheck, together, ways } = invoice;
         const { amount: total, currency } = invoice.total;
+        if (view === "amounts") return Amounts(h, words, texts, visit.site, invoice);
         const isUnpaid = status === "unpaid";
         const isCancelled = status === "cancelled";
         const late = isLate(words, invoice);
@@ -137,40 +146,6 @@ export const Invoice = Html.component({
             : []),
           ...(awaited === null ? [] : [[own.transfer.until, awaited.until] as const]),
           ...Array.map(invoice.steps, ({ on, step }): Event => [vocabulary.pursuitStep[step], on]),
-        ];
-        const moves = [
-          ...(awaited === null
-            ? []
-            : [
-                {
-                  key: "awaited",
-                  day: null,
-                  way: awaited.gateway === null ? "" : moduleName(awaited.gateway, naming),
-                  state: HoldBadge(h, words, invoice.hold === "Transfer" ? "Transfer" : "Payment"),
-                  reference: awaited.reference ?? "",
-                  amount: invoice.balance.amount,
-                },
-              ]),
-          ...(charge === null
-            ? []
-            : [
-                {
-                  key: "charge",
-                  day: charge.day,
-                  way: methodName(charge.method),
-                  state: Status(h, "quiet", list.scheduled),
-                  reference: "",
-                  amount: invoice.balance.amount,
-                },
-              ]),
-          ...Array.map(payments, (moved) => ({
-            key: moved.id,
-            day: moved.paidOn,
-            way: moved.method === "" ? moduleName(moved.gateway, naming) : moved.method,
-            state: h.span(vocabulary.transactionKind[moved.kind]),
-            reference: moved.reference,
-            amount: moved.amount,
-          })),
         ];
         return Page(h, {
           props: { title, isPrivate: true },
@@ -368,6 +343,24 @@ export const Invoice = Html.component({
                       ],
                     ]),
                   ),
+                  taxIdCheck !== null &&
+                    Part(
+                      h,
+                      { title: texts.account.profile.taxId },
+                      Facts(h, [
+                        [ofCheck.number, taxIdCheck.number],
+                        [
+                          list.status,
+                          Status(
+                            h,
+                            taxIdCheck.isValid ? "good" : "bad",
+                            taxIdCheck.isValid ? ofCheck.valid : ofCheck.unknown,
+                          ),
+                        ],
+                        [ofCheck.checked, Moment(h, words, taxIdCheck.checkedAt)],
+                        [ofCheck.name, taxIdCheck.name === "" ? null : taxIdCheck.name],
+                      ]),
+                    ),
                   Array.isReadonlyArrayNonEmpty(invoice.links) && OpenLinks(h, { props: { links: invoice.links } }),
                   History(h, { props: { about: id } }),
                   Ask(h, { props: { about: { subject: title } } }),
@@ -401,7 +394,12 @@ export const Invoice = Html.component({
                 ),
               Part(
                 h,
-                { title: owed.contents },
+                {
+                  title: owed.contents,
+                  more: h.a
+                    .attr("href", CustomerRoute.Invoice.href({ params: { id }, search: { view: "amounts" } }))
+                    .children(texts.billing.amounts.title),
+                },
                 Table(h, words, {
                   rows: lines,
                   key: (line) => line.id,
@@ -456,27 +454,7 @@ export const Invoice = Html.component({
                     ],
                   }),
                 ),
-              Array.isReadonlyArrayNonEmpty(moves) &&
-                Part(
-                  h,
-                  { title: document.payments },
-                  Table(h, words, {
-                    rows: moves,
-                    key: (one) => one.key,
-                    empty: { add: null },
-                    columns: [
-                      { name: document.day, cell: ({ day }) => day !== null && Day(h, words, day) },
-                      { name: document.method, cell: ({ way }) => way },
-                      { name: list.status, cell: ({ state }) => state },
-                      { name: document.reference, cell: ({ reference }) => reference },
-                      {
-                        name: document.amount,
-                        cell: ({ amount }) => format.money({ amount, currency }),
-                        isNumber: true,
-                      },
-                    ],
-                  }),
-                ),
+              Moves(h, words, texts, invoice),
               invoice.notes !== "" && Part(h, { title: document.notes }, h.p.class("written").children(invoice.notes)),
             ),
         });

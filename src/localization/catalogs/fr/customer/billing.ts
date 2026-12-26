@@ -34,6 +34,28 @@ export const billing: CustomerTexts["billing"] = {
         other: `En retard de ${days.text} jours`,
       }),
   },
+  amounts: {
+    title: "Calcul",
+    price: "Prix",
+    days: "Jours",
+    rate: "Taux",
+    tax: "Taxe",
+    net: "Montant net",
+  },
+  sending: {
+    title: "Envoi régulier",
+    every: "Relevé de compte",
+    never: "Aucun envoi",
+    about: "Par e-mail avec le PDF, dès la fin du mois ou du trimestre",
+    next: (day) => `Prochain relevé par e-mail le ${day}`,
+  },
+  taxIdCheck: {
+    number: "Numéro",
+    valid: "Valide",
+    unknown: "Inconnu de l’administration fiscale",
+    checked: "Vérifié",
+    name: "Nom enregistré",
+  },
   invoice: {
     title: (number: string) => `Facture ${number}`,
     pdf: "Télécharger le PDF",

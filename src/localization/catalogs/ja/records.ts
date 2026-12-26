@@ -24,6 +24,7 @@ export const invoice: Messages["invoice"] = {
   projectTask: (project, task) => `${project}：${task}`,
   option: (name, choice) => `${name}：${choice}`,
   setupFee: (name) => `${name}　初期費用`,
+  unused: (name) => `${name}（未使用の日数）`,
   promotion: (code, name) => `プロモーション ${code}　${name}`,
   registration: (domain, n) => `ドメイン登録 ${domain}（${n.text}年）`,
   transfer: (domain, n) => `ドメイン移管 ${domain}（${n.text}年延長）`,
@@ -251,6 +252,12 @@ export const activity: Messages["activity"] = (format) => ({
   PaymentMissing: ({ invoice: number }) => `請求書 ${number} の入金が期日までに未着`,
   CreditAdjusted: ({ amount, note }) => `残高を ${format.money(amount)} 調整：${note}`,
   StatementSent: ({ span }) => `${format.span(span)} の取引明細書を送信`,
+  StatementSendingChosen: ({ every }) =>
+    every === null
+      ? "取引明細書の定期送信を停止"
+      : every === "monthly"
+        ? "取引明細書の送信を毎月に設定"
+        : "取引明細書の送信を四半期ごとに設定",
   CustomerDataExported: ({ parts }) =>
     `アカウントのデータを書き出し：${format.list(Array.map(parts, (part) => vocabulary.dataPart[part]))}`,
   PayMethodKept: ({ label }) => `お支払い方法 ${label} を保存`,

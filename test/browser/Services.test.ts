@@ -243,6 +243,10 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
       yield* looksRight;
       yield* asked(() => pay.click());
       yield* asked(() => page.waitForURL("**/invoices/*"));
+      yield* follow(page, "Calculation");
+      // Lena's invoices are written in German, whatever language she reads the page in.
+      yield* asked(() => main.getByRole("row", { name: /^Starter, ungenutzte Tage/u }).waitFor());
+      yield* looksRight;
 
       yield* go(page, "/sites/toechter.example");
       yield* press(page, "More actions");
@@ -257,6 +261,28 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
       yield* asked(() => keep.click());
       yield* asked(() => main.getByRole("button", { name: "Control panel" }).waitFor());
       assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("have their statement sent by itself, and read on which day the next one comes", () =>
+    Effect.gen(function* () {
+      const { page, problems } = yield* arriving(lena);
+      const next = page.getByText(/^Next statement by e-mail on /u);
+      const choose = Effect.fnUntraced(function* (rhythm: string) {
+        yield* follow(page, "Regular sending");
+        const chosen = page.locator("dialog").getByLabel("Statement");
+        yield* asked(() => chosen.waitFor());
+        yield* looksRightOn(page, problems);
+        yield* asked(() => chosen.selectOption({ label: rhythm }));
+        yield* press(page, "Save");
+        yield* asked(() => chosen.waitFor({ state: "hidden" }));
+      });
+      yield* go(page, "/statement");
+      yield* choose("Every 3 months");
+      yield* asked(() => next.waitFor());
+      yield* looksRightOn(page, problems);
+      yield* choose("Not sent");
+      yield* asked(() => next.waitFor({ state: "detached" }));
     }).pipe(Effect.scoped),
   );
 

@@ -1,7 +1,7 @@
 import { assert, describe, it } from "@effect/vitest";
 
 import { CalendarDate } from "#domain/CalendarDate";
-import { before, usualSpans } from "#domain/Spans";
+import { before, lastOver, usualSpans } from "#domain/Spans";
 
 const span = (from: string, until: string) => ({ from: CalendarDate.make(from), until: CalendarDate.make(until) });
 
@@ -15,6 +15,16 @@ describe("The usual spans", () => {
       twelve_months: span("2025-03-01", "2026-02-28"),
     });
     assert.deepStrictEqual(usualSpans(CalendarDate.make("2026-01-05")).last_month, span("2025-12-01", "2025-12-31"));
+  });
+});
+
+const over = (day: string) => lastOver(3, CalendarDate.make(day));
+
+describe("The quarter that is over", () => {
+  it("ends with a month that 3 divides, whatever day it is in the one after it", () => {
+    assert.deepStrictEqual(over("2026-03-31"), span("2025-10-01", "2025-12-31"));
+    assert.deepStrictEqual(over("2026-04-01"), span("2026-01-01", "2026-03-31"));
+    assert.deepStrictEqual(over("2026-06-30"), span("2026-01-01", "2026-03-31"));
   });
 });
 

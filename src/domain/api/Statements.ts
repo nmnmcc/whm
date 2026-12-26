@@ -4,8 +4,16 @@ import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 import { NotFound, Refused } from "../Errors.ts";
 import { CustomerId } from "../Ids.ts";
 import { Span, SpanFilter } from "../Spans.ts";
-import { Statement } from "../Statements.ts";
-import { AreaOfCustomer, AreaOfStaff, CustomerAccess, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
+import { OwnStatementSending, Statement, StatementSending } from "../Statements.ts";
+import {
+  AreaOfCustomer,
+  AreaOfStaff,
+  CustomerAccess,
+  NeedsOfCustomer,
+  NeedsOfStaff,
+  StaffAccess,
+  StaffIdentity,
+} from "./Access.ts";
 
 const error = [Refused, NotFound];
 const document = HttpApiSchema.StreamUint8Array({ contentType: "application/pdf" });
@@ -24,6 +32,13 @@ export class StatementsApi extends HttpApiGroup.make("statements")
       success: HttpApiSchema.StreamUint8Array({ contentType: "text/csv" }),
       error,
     }),
+    /** Whether statements are sent by themselves, how often, and when the next one is. */
+    HttpApiEndpoint.get("sending", "/statement/sending", { success: OwnStatementSending, error }),
+    /** Has a statement sent by itself for each month or quarter, as soon as it is over, or none any more. */
+    HttpApiEndpoint.put("chooseSending", "/statement/sending", { payload: StatementSending, error }).annotate(
+      NeedsOfCustomer,
+      "billing",
+    ),
   )
   .annotate(AreaOfCustomer, "billing")
   .middleware(CustomerAccess) {}

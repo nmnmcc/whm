@@ -115,7 +115,9 @@ import * as PriceChanges from "./PriceChanges.ts";
 import * as Quotes from "./Quotes.ts";
 import * as Renewals from "./Renewals.ts";
 import * as Services from "./Services.ts";
+import * as Settlements from "./Settlements.ts";
 import * as Standing from "./Standing.ts";
+import * as StatementSending from "./StatementSending.ts";
 import * as Stores from "./stores/Stores.ts";
 import * as TaxIds from "./TaxIds.ts";
 import * as TaxRules from "./TaxRules.ts";
@@ -307,6 +309,23 @@ const costs = atOnce({
         { discard: true },
       ),
       registrars.length,
+    ),
+  ),
+});
+
+/** What the payment providers have sent to the bank. One that does not answer is asked again on the next day. */
+const sentToBank = atOnce({
+  due: Effect.map(Settlements.tellers, ({ length }) => onlyCounted(length)),
+  act: Effect.flatMap(inquiry(Settlements.tellers), (gateways) =>
+    Effect.as(
+      Effect.forEach(
+        gateways,
+        (gateway) => Effect.catchTag(Settlements.follow(gateway), "ModuleError", () => Effect.void),
+        {
+          discard: true,
+        },
+      ),
+      gateways.length,
     ),
   ),
 });
@@ -1135,6 +1154,15 @@ const affiliateMonths = part({
   act: ({ customerId, id }) => withAccount(customerId)(Affiliates.tellMonth(id)),
 });
 
+/** Statements of accounts whose customers want them for each month or quarter. */
+const statements = part({
+  find: StatementSending.waiting,
+  about: ({ id }) => ({ customerId: id }),
+  act: ({ id }) =>
+    Effect.map(withAccount(id)(StatementSending.sendNext), (isSent) => (isSent ? [{ customerId: id }] : [])),
+  made: (sent) => sent,
+});
+
 /** Those of one month, whatever they are. */
 const monthlyFigures = atOnce({ due: Effect.succeed(onlyCounted(1)), act: Effect.as(MonthlyFigures.keep, 1) });
 
@@ -1323,6 +1351,7 @@ const parts = {
   tax_rates: taxRates,
   exchange_rates: exchangeRates,
   costs,
+  settlements: sentToBank,
   reprice: premiumPrices,
   price_change: priceChanges,
   change_plan: plannedChanges,
@@ -1361,6 +1390,7 @@ const parts = {
   announce_work: workAhead,
   follow_up: followUps,
   affiliate_month: affiliateMonths,
+  statement: statements,
   figures: monthlyFigures,
   delete: leftovers,
   erase: erasures,
