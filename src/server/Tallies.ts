@@ -1,7 +1,8 @@
 /**
  * How often somebody was turned away by a block, how often people were asked to show that they are there, how it ended
- * that other programs sent them here to sign in, and how other services did with which they sign in. Programs bring this about by the thousand, so it is counted here
- * and written down together every few seconds: being refused makes the database work for nobody.
+ * that other programs sent them here to sign in, how other services did with which they sign in, and how often own
+ * websites asked the store. Programs bring this about by the thousand, so it is counted here and written down together
+ * every few seconds: being refused makes the database work for nobody.
  */
 import { inArray, lt, sql } from "drizzle-orm";
 import { Array, Context, Data, DateTime, Effect, Layer, MutableHashMap, Option, Schedule } from "effect";
@@ -18,6 +19,7 @@ import { office, onItsOwn } from "./Operation.ts";
 
 const { applicationDays, applications, blockDays, blocks, captchaDays, identityProviderDays, identityProviders } =
   tables;
+const { websiteDays } = tables;
 
 interface Hits {
   readonly hits: number;
@@ -162,6 +164,26 @@ const writeAnswers = Effect.fnUntraced(function* (counted: ReadonlyArray<readonl
     });
 });
 
+const writeAskings = Effect.fnUntraced(function* (counted: ReadonlyArray<readonly [string, Hits]>) {
+  if (!Array.isReadonlyArrayNonEmpty(counted)) return;
+  const writer = yield* Writer;
+  const { settings } = yield* office;
+  yield* writer
+    .insert(websiteDays)
+    .values(
+      Array.map(counted, ([website, { hits, lastAt }]) => ({
+        website,
+        day: ofInstant(DateTime.setZone(lastAt, settings.timeZone)),
+        hits,
+        lastAt,
+      })),
+    )
+    .onConflictDoUpdate({
+      target: [websiteDays.website, websiteDays.day],
+      set: { hits: sql`${websiteDays.hits} + excluded.hits`, lastAt: sql`excluded.last_at` },
+    });
+});
+
 /** Older days are not shown. */
 const forgetOld = Effect.gen(function* () {
   const writer = yield* Writer;
@@ -171,6 +193,7 @@ const forgetOld = Effect.gen(function* () {
   yield* writer.delete(captchaDays).where(lt(captchaDays.day, first));
   yield* writer.delete(applicationDays).where(lt(applicationDays.day, first));
   yield* writer.delete(identityProviderDays).where(lt(identityProviderDays.day, first));
+  yield* writer.delete(websiteDays).where(lt(websiteDays.day, first));
 });
 
 export class Tallies extends Context.Service<
@@ -184,6 +207,8 @@ export class Tallies extends Context.Service<
     readonly signIn: (applicationId: ApplicationId, end: SignInEnd) => Effect.Effect<void>;
     /** Counts that a service with which people sign in has said who somebody is, with `null`, or what it said instead. */
     readonly answer: (providerId: IdentityProviderId, trouble: string | null) => Effect.Effect<void>;
+    /** Counts that a page of an own website has asked the store for something. */
+    readonly ask: (website: string) => Effect.Effect<void>;
     /** Writes down what was counted. */
     readonly write: Effect.Effect<void>;
   }
@@ -196,18 +221,30 @@ export class Tallies extends Context.Service<
       const checked = MutableHashMap.empty<CaptchaPlace, Checks>();
       const sent = MutableHashMap.empty<SignIns, Hits>();
       const answered = MutableHashMap.empty<IdentityProviderId, Answers>();
+      const asking = MutableHashMap.empty<string, Hits>();
 
       const write = Effect.gen(function* () {
         const hits = yield* taken(blocked);
         const checks = yield* taken(checked);
         const signIns = yield* taken(sent);
         const answers = yield* taken(answered);
-        if (hits.length + checks.length + signIns.length + answers.length === 0) return;
+        const askings = yield* taken(asking);
+        if (hits.length + checks.length + signIns.length + answers.length + askings.length === 0) return;
         const { transaction } = yield* Database;
         yield* transaction(
-          Effect.all([writeHits(hits), writeChecks(checks), writeSignIns(signIns), writeAnswers(answers), forgetOld], {
-            discard: true,
-          }),
+          Effect.all(
+            [
+              writeHits(hits),
+              writeChecks(checks),
+              writeSignIns(signIns),
+              writeAnswers(answers),
+              writeAskings(askings),
+              forgetOld,
+            ],
+            {
+              discard: true,
+            },
+          ),
         );
       }).pipe(
         (effect) => onItsOwn(effect, "How often somebody was turned away was not written down"),
@@ -217,6 +254,7 @@ export class Tallies extends Context.Service<
 
       return Tallies.of({
         hit: (id) => oneMore(blocked, id),
+        ask: (website) => oneMore(asking, website),
         signIn: (applicationId, end) => oneMore(sent, new SignIns({ applicationId, end })),
         check: (place, how) =>
           another(checked, place, { asked: 0, passed: 0 }, (before) => ({ ...before, [how]: before[how] + 1 })),

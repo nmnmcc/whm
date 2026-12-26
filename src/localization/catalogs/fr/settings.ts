@@ -6,6 +6,7 @@ export const settings: Messages["settings"] = {
     look: "Apparence",
     pages: "Pages et menus",
     web: "Recherche, statistiques, scripts",
+    website: "Éléments de site web",
     documents: "Documents",
     flow: "Cycle de facturation",
     invoices: "Factures",

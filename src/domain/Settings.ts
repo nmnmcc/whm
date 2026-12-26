@@ -646,6 +646,7 @@ export const Section = Schema.Literals([
   "look",
   "pages",
   "web",
+  "website",
   "documents",
   "flow",
   "invoices",
@@ -669,7 +670,7 @@ export const Section = Schema.Literals([
 export type Section = typeof Section.Type;
 
 /** Sections whose rules stand on a page of another kind, such as that of the records that they are about. */
-const Embedded = Section.pick(["pages", "numbers", "currencies", "taxes"]);
+const Embedded = Section.pick(["pages", "website", "numbers", "currencies", "taxes"]);
 /** Sections with a page of rules and nothing else. */
 export const RulesPage = Schema.Literals(
   Array.filter(
@@ -679,7 +680,7 @@ export const RulesPage = Schema.Literals(
 );
 export type RulesPage = typeof RulesPage.Type;
 
-const Guarded = Section.pick(["security", "web", "retention"]);
+const Guarded = Section.pick(["security", "web", "website", "retention"]);
 type Guarded = typeof Guarded.Type;
 /** Whether a part has rules that only those may change who can do everything. */
 export const isGuarded = Schema.is(Guarded);
@@ -720,7 +721,7 @@ export const sectionOf: Readonly<
   statistics: "web",
   statisticsAsks: "web",
   ownScript: "web",
-  websites: "web",
+  websites: "website",
   documentPaper: "documents",
   documentLogoWidth: "documents",
   documentHeader: "documents",

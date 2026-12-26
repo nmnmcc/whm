@@ -89,10 +89,5 @@ export const webFields = <M>(
       ),
       ...(script.value === null ? [] : scriptFields(fields, own, { ...script, value: script.value })),
     ),
-    fields.group(
-      "websites",
-      { label: groups.websites },
-      fields.lines(cell("websites"), { ...said("websites"), rows: 2 }),
-    ),
   ];
 };
