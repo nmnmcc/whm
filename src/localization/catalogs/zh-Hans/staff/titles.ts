@@ -99,6 +99,7 @@ export const titles: StaffTexts["titles"] = {
   NewTicketRule: "新建规则",
   TicketRule: "规则",
   MailFilters: "不想收到的邮件",
+  SiteClosing: "维护",
   OwnWords: "页面文字",
   Website: "网站组件",
   Departments: "部门",

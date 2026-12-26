@@ -630,6 +630,12 @@ export const activity: Messages["activity"] = (format) => ({
   CalendarShared: () => "Création de l’adresse iCal du calendrier",
   CalendarUnshared: () => "Révocation de l’adresse iCal du calendrier",
   ColleagueLeft: ({ name }) => `Blocage du compte d’administration ${name}`,
+  SiteClosingPlanned: ({ endsAt, startsAt }) =>
+    endsAt === null
+      ? `Fermeture des pages planifiée à partir du ${format.instant(startsAt)}`
+      : `Fermeture des pages planifiée : ${format.instants({ from: startsAt, until: endsAt })}`,
+  SiteClosingDropped: ({ startsAt }) => `Fermeture des pages prévue le ${format.instant(startsAt)} annulée`,
+  SiteOpened: () => "Pages ouvertes aux clients",
   ColleagueLeaving: ({ at, name }) => `Blocage du compte d’administration ${name} prévu le ${format.instant(at)}`,
   ColleagueStays: ({ name }) => `Annulation du blocage prévu du compte d’administration ${name}`,
   ColleagueReturned: ({ name }) => `Déblocage du compte d’administration ${name}`,

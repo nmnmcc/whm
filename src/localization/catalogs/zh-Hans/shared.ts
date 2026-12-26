@@ -12,6 +12,13 @@ import { vocabulary } from "./vocabulary.ts";
 
 export const shared: SharedMessages = {
   activity,
+  siteClosing: {
+    title: "维护",
+    start: "开始",
+    end: "结束",
+    planned: (when) => `维护：${when}`,
+    from: (moment) => `维护将于 ${moment} 开始`,
+  },
   common,
   credit,
   denial,

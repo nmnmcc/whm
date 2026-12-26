@@ -670,6 +670,15 @@ export interface SharedMessages extends Pick<
 > {
   readonly common: Common;
   readonly entrance: Entrance;
+  /** While the pages for customers are closed, and before that. */
+  readonly siteClosing: {
+    readonly title: string;
+    readonly start: string;
+    readonly end: string;
+    readonly planned: (when: string) => string;
+    /** For one whose end nobody knows. */
+    readonly from: (moment: string) => string;
+  };
   /** What can be done to a virtual machine. */
   readonly machine: {
     readonly title: string;

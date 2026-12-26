@@ -20,10 +20,7 @@ export const frame: CustomerTexts["frame"] = {
     decline: "拒否する",
     choose: "プライバシー設定",
   },
-  closed: {
-    title: "メンテナンス中",
-    toOthers: "スタッフのみに表示",
-  },
+  closedToOthers: "スタッフのみに表示",
   issues: {
     since: (moment: string): string => `${moment} から`,
     planned: (moment: string): string => `${moment} から予定`,

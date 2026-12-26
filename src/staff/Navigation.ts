@@ -132,7 +132,7 @@ const setup: ReadonlyArray<SetupGroup> = [
       place("CustomFields", StaffRoute.CustomFields, "edit"),
       place("Admins", StaffRoute.Admins, "team"),
       place("Roles", StaffRoute.Roles, "shield"),
-      rules("maintenance", "suspend"),
+      place("SiteClosing", StaffRoute.SiteClosing, "suspend"),
     ],
   },
   {

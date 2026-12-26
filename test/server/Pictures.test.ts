@@ -132,7 +132,7 @@ layer(World.layer, { buildPerTest: true })("The pictures of the operator", (test
       const id = yield* operation(Articles.add(article));
       yield* operation(Articles.write(id, "fr", { title: "Serveurs", body: mark }));
       yield* operation(Articles.add(article));
-      yield* World.setRules({ maintenanceText: { en: mark } });
+      yield* World.setRules({ startText: { en: mark } });
 
       const used = Effect.map(inquiry(Pictures.list({ use: "article" })), ({ entries }) =>
         Array.map(entries, Struct.pick(["id", "uses"])),

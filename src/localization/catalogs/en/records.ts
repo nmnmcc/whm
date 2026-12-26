@@ -534,6 +534,12 @@ export const activity: Messages["activity"] = (format) => ({
   CalendarShared: () => "Made an iCal address for the calendar",
   CalendarUnshared: () => "Revoked the iCal address of the calendar",
   ColleagueLeft: ({ name }) => `Locked the account of ${name}`,
+  SiteClosingPlanned: ({ endsAt, startsAt }) =>
+    endsAt === null
+      ? `Planned to close the pages from ${format.instant(startsAt)}`
+      : `Planned to close the pages: ${format.instants({ from: startsAt, until: endsAt })}`,
+  SiteClosingDropped: ({ startsAt }) => `Cancelled the closing of the pages planned for ${format.instant(startsAt)}`,
+  SiteOpened: () => "Opened the pages for customers",
   ColleagueLeaving: ({ at, name }) => `Planned to lock the account of ${name} on ${format.instant(at)}`,
   ColleagueStays: ({ name }) => `Called off locking the account of ${name}`,
   ColleagueReturned: ({ name }) => `Unlocked the account of ${name}`,

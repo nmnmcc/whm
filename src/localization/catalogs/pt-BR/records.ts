@@ -614,6 +614,12 @@ export const activity: Messages["activity"] = (format) => ({
   CalendarShared: () => "Endereço iCal do calendário criado",
   CalendarUnshared: () => "Endereço iCal do calendário revogado",
   ColleagueLeft: ({ name }) => `Conta de administrador ${name} bloqueada`,
+  SiteClosingPlanned: ({ endsAt, startsAt }) =>
+    endsAt === null
+      ? `Fechamento das páginas planejado a partir de ${format.instant(startsAt)}`
+      : `Fechamento das páginas planejado: ${format.instants({ from: startsAt, until: endsAt })}`,
+  SiteClosingDropped: ({ startsAt }) => `Fechamento das páginas previsto para ${format.instant(startsAt)} cancelado`,
+  SiteOpened: () => "Páginas abertas aos clientes",
   ColleagueLeaving: ({ at, name }) => `Bloqueio da conta de administrador ${name} previsto para ${format.instant(at)}`,
   ColleagueStays: ({ name }) => `Bloqueio previsto da conta de administrador ${name} cancelado`,
   ColleagueReturned: ({ name }) => `Conta de administrador ${name} desbloqueada`,

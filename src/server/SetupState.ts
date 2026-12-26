@@ -16,6 +16,7 @@ import * as Numbers from "./Numbers.ts";
 import { Office } from "./Operation.ts";
 import { Plugins } from "./plugins/Loader.ts";
 import * as Settings from "./Settings.ts";
+import * as SiteClosings from "./SiteClosings.ts";
 import { self } from "./Staff.ts";
 import * as Stores from "./stores/Stores.ts";
 
@@ -63,6 +64,7 @@ export const view = Effect.gen(function* () {
       },
       { concurrency: 3 },
     )),
+    isClosed: (yield* SiteClosings.view).isClosed,
     mailboxes: yield* Effect.all({
       read: read.$count(mailAccounts, isNotNull(mailAccounts.departmentId)),
       sending: read.$count(mailAccounts, eq(mailAccounts.sends, true)),

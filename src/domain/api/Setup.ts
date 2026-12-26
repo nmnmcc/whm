@@ -49,6 +49,7 @@ import {
   VersionNumber,
 } from "../SettingsVersions.ts";
 import { SetupState } from "../SetupState.ts";
+import { SiteClosingInput, SiteClosings } from "../SiteClosings.ts";
 import { ServerState } from "../Systems.ts";
 import { TaxRuleInput, TaxRuleView, UnionProposal, UnionRules } from "../TaxRules.ts";
 import { CurrencyCode, Email } from "../Text.ts";
@@ -119,6 +120,19 @@ export class SetupApi extends HttpApiGroup.make("setup")
       success: SettingsVersionView,
       error,
     }),
+
+    /** Whether customers find the pages closed, when they will, and when they did. */
+    HttpApiEndpoint.get("siteClosings", "/site-closing", { success: SiteClosings, error }),
+    /**
+     * Closes the pages for customers, at once or by plan, or changes the closing that has not ended. It holds as soon as it
+     * is saved. Staff, the API, mails, payments and jobs go on.
+     */
+    HttpApiEndpoint.put("saveSiteClosing", "/site-closing", { payload: SiteClosingInput, error }).annotate(
+      NeedsOfStaff,
+      "settings.change",
+    ),
+    /** Opens the pages again, or takes back a closing that has not begun. */
+    HttpApiEndpoint.delete("openSite", "/site-closing", { error }).annotate(NeedsOfStaff, "settings.change"),
 
     /** How each kind of document is numbered, and how it goes on. */
     HttpApiEndpoint.get("numbers", "/numbers", { success: Schema.Array(SeriesView), error }),

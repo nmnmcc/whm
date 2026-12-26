@@ -54,7 +54,7 @@ import * as StaffTexts from "#staff/Texts";
 
 import * as Blocks from "../Blocks.ts";
 import * as Captcha from "../Captcha.ts";
-import { closedIn, frameOf } from "../Front.ts";
+import { frameOf } from "../Front.ts";
 import { shownAlways } from "../mail/Frame.ts";
 import { escaped } from "../Markup.ts";
 import * as Modules from "../Modules.ts";
@@ -65,6 +65,7 @@ import * as Previews from "../Previews.ts";
 import * as Sessions from "../Sessions.ts";
 import * as Rules from "../Settings.ts";
 import { Site } from "../Site.ts";
+import * as SiteClosings from "../SiteClosings.ts";
 import { siteView } from "../Surroundings.ts";
 import { Assets, type Wanted } from "./Assets.ts";
 import * as Backend from "./Backend.ts";
@@ -116,8 +117,8 @@ interface Side<A extends { readonly _tag: string }, Viewer, Clients, R, Admittin
   readonly unwelcome: (viewer: Viewer, here: string) => string | null;
   /** The names of modules that whoever looks may know. */
   readonly names: (viewer: Viewer) => typeof Modules.named;
-  /** Whether whoever asks finds the pages closed. */
-  readonly isClosed: (viewer: Viewer, settings: Settings) => boolean;
+  /** Whether whoever asks finds the pages closed while they are. */
+  readonly isShutOut: (viewer: Viewer) => boolean;
   /** What of other makers may run on a page. Staff are never at the mercy of any of them. */
   readonly admitted: (viewer: Viewer, route: A, settings: Settings) => Effect.Effect<Admitted, never, Admitting>;
   /** The name of the page that they see there, of which more is loaded than of the others. */
@@ -130,6 +131,7 @@ interface Side<A extends { readonly _tag: string }, Viewer, Clients, R, Admittin
     visit: Viewer & Visit,
     settings: Settings,
     route: A,
+    standing: SiteClosings.Standing,
   ) => Effect.Effect<Page, never, Clients | KeyValueStore.KeyValueStore | Router.Services>;
 }
 
@@ -257,6 +259,7 @@ const seenBy = <A extends { readonly _tag: string }, Viewer, Clients, R, Admitti
     request,
     route,
     settings,
+    standing,
     viewer,
   }: {
     readonly here: string;
@@ -264,18 +267,22 @@ const seenBy = <A extends { readonly _tag: string }, Viewer, Clients, R, Admitti
     readonly request: HttpServerRequest.HttpServerRequest;
     readonly route: A;
     readonly settings: Settings;
+    readonly standing: SiteClosings.Standing;
     readonly viewer: Viewer;
   },
 ) =>
   Effect.gen(function* () {
     const visit = {
       ...viewer,
-      site: yield* siteView(settings, yield* side.names(viewer)),
+      site: yield* siteView(settings, yield* side.names(viewer), standing.closed !== null),
       reading,
       openedAt: yield* DateTime.now,
     };
     const services = Context.merge(clients, yield* Layer.build(own(side.routes, here)));
-    return yield* Backend.inTheNameOf(request, Effect.provideContext(side.render(visit, settings, route), services));
+    return yield* Backend.inTheNameOf(
+      request,
+      Effect.provideContext(side.render(visit, settings, route, standing), services),
+    );
   });
 
 /** Answers requests for the pages of a side. */
@@ -297,10 +304,11 @@ const answerOf = <A extends { readonly _tag: string }, Viewer, Clients, R, Admit
     if (detour !== null) return elsewhere(detour, 303);
 
     const { settings } = yield* office;
-    const isClosed = side.isClosed(viewer, settings);
-    if (isClosed && settings.maintenanceUrl !== null) return elsewhere(settings.maintenanceUrl.href, 302);
+    const standing = yield* SiteClosings.standing;
+    const closed = side.isShutOut(viewer) ? standing.closed : null;
+    if (closed !== null && closed.url !== null) return elsewhere(closed.url.href, 302);
     const reading = readingOf(request, settings, side.preferences(viewer));
-    const { made: shown, status } = yield* seenBy(whole, { here, reading, request, route, settings, viewer });
+    const { made: shown, status } = yield* seenBy(whole, { here, reading, request, route, settings, standing, viewer });
     // Some of what strangers see is only for customers, which the page finds out when it asks for it.
     const unwelcome = status === 401 ? side.unwelcome(viewer, here) : null;
     if (unwelcome !== null) return elsewhere(unwelcome, 303);
@@ -320,14 +328,14 @@ const answerOf = <A extends { readonly _tag: string }, Viewer, Clients, R, Admit
       side.head(url, settings),
     ];
     const response = HttpServerResponse.text(documentOf(shown, Array.join(head, ""), lively(shown)), {
-      status: isClosed ? 503 : isKnown ? status : 404,
+      status: closed !== null ? 503 : isKnown ? status : 404,
       contentType: "text/html; charset=utf-8",
       headers: {
         "cache-control": "no-store",
         "content-language": reading.language,
         vary: "accept-language, cookie",
-        // Search engines come back, and do not forget the page. Nobody knows how long it takes.
-        ...(isClosed ? { "retry-after": "3600" } : {}),
+        // Search engines come back, and do not forget the page.
+        ...(closed === null ? {} : { "retry-after": `${yield* SiteClosings.secondsLeft(closed)}` }),
         ...(side.folder === "staff" || !settings.indexed ? { "x-robots-tag": "noindex" } : {}),
         // Everywhere is the service that the operator has chosen to tell people from programs.
         "content-security-policy": policy(vite, alongside(yield* side.admitted(viewer, route, settings), captcha)),
@@ -371,8 +379,6 @@ interface CustomerViewer extends Pick<CustomerVisit, "closedIssues" | "person" |
   /** Whether somebody is signed in as staff in the same browser. */
   readonly isStaff: boolean;
 }
-
-const isClosedTo = ({ isStaff }: CustomerViewer, { maintenance }: Settings) => maintenance && !isStaff;
 
 /**
  * Whether other makers run something on a page. A script of theirs can do there
@@ -425,7 +431,7 @@ const customers = Effect.flatMap(Effect.tap(inMemory(CustomerTexts.load), preloa
           ? CustomerRoute.SignIn.href({ search: { next: here } })
           : CustomerRoute.Accounts.href({ search: { next: here } }),
     names: () => Modules.namedOpenly,
-    isClosed: isClosedTo,
+    isShutOut: ({ isStaff }) => !isStaff,
     // The form of a payment provider may come on any page, as the pages change without loading anew.
     admitted: (viewer, route, settings) =>
       Effect.map(Payments.formHosts, (hosts) =>
@@ -434,12 +440,12 @@ const customers = Effect.flatMap(Effect.tap(inMemory(CustomerTexts.load), preloa
     page: ({ session }, route) => (lacking(session, route) === null ? route._tag : "Denied"),
     folder: "customer",
     head: (url, settings) => `${Look.tags(url, settings)}${Look.ownSheet(url, settings)}`,
-    render: (seen: CustomerViewer & Visit, settings, route) =>
+    render: (seen: CustomerViewer & Visit, settings, route, standing) =>
       Effect.gen(function* () {
         const { language } = seen.reading;
         const visit: CustomerVisit = {
           ...seen,
-          closed: isClosedTo(seen, settings) ? closedIn(settings, language) : null,
+          ...SiteClosings.noticesOf(seen.isStaff ? { ...standing, closed: null } : standing, settings, language),
           frame: frameOf(settings, language, ofInstant(DateTime.setZone(yield* DateTime.now, settings.timeZone))),
           others: isShared(seen, route) ? yield* othersOf(seen.site.url, settings) : { scripts: [] },
           words: settings.ownWords[language] ?? {},
@@ -486,7 +492,7 @@ const staff = Effect.flatMap(Effect.tap(inMemory(StaffTexts.load), preloaded(sta
             : null,
     unwelcome: ({ session }, here) => (session === null ? StaffRoute.SignIn.href({ search: { next: here } }) : null),
     names: ({ session }) => (session === null ? Modules.namedOpenly : Modules.named),
-    isClosed: () => false,
+    isShutOut: () => false,
     admitted: () => Effect.succeed(nobody),
     page: (_, { _tag }) => _tag,
     folder: "staff",
@@ -507,12 +513,11 @@ const staff = Effect.flatMap(Effect.tap(inMemory(StaffTexts.load), preloaded(sta
   }),
 );
 
-/** Where on the site a page is that a preview shows. Whoever finds it closed has asked for the first one. */
+/** Where on the site a page is that a preview shows. */
 const previewed: Readonly<Record<Exclude<PreviewPage, "mail">, Customer.CustomerRoute>> = {
   home: CustomerRoute.Home(),
   store: CustomerRoute.Store({ search: {} }),
   signIn: CustomerRoute.SignIn({ search: {} }),
-  closed: CustomerRoute.Home(),
 };
 
 /**
@@ -532,8 +537,7 @@ const previewOf = (whole: Effect.Success<typeof customers>) =>
     if (!mayLook || Option.isNone(wanted)) return notFound;
 
     const { language, mode, page, ...chosen } = wanted.value;
-    // Before the site opens its pages are as they will be, but for the one that says that it is closed.
-    const settings = { ...(yield* inquiry(Rules.proposed)), ...chosen, maintenance: page === "closed" };
+    const settings = { ...(yield* inquiry(Rules.proposed)), ...chosen };
     const { url } = yield* Site;
     const { styles, vite } = yield* Assets;
     const pictured = Effect.gen(function* () {
@@ -550,7 +554,9 @@ const previewOf = (whole: Effect.Success<typeof customers>) =>
         request: visitor,
         route,
         settings,
-        viewer: { person: null, session: null, closedIssues: [], isStaff: page !== "closed" },
+        // While the site is closed its pages are as they will be.
+        standing: { closed: null, announced: null },
+        viewer: { person: null, session: null, closedIssues: [], isStaff: true },
       });
       const head = `${styles({ side: "customer", page: route._tag, language })}${Look.sheetsWithin(url, settings)}`;
       return documentOf(made, head, `<div id="app" inert>${made.rendered.html}</div>`);

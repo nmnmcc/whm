@@ -187,6 +187,9 @@ export const pages = {
   CannedReplies: Component.lazy("CannedReplies", () =>
     import("./pages/support/CannedReplies.ts").then((file) => file.CannedReplies),
   ),
+  SiteClosing: Component.lazy("SiteClosing", () =>
+    import("./pages/setup/SiteClosing.ts").then((file) => file.SiteClosing),
+  ),
   OwnWords: Component.lazy("OwnWords", () => import("./pages/setup/OwnWords.ts").then((file) => file.OwnWords)),
   Website: Component.lazy("Website", () => import("./pages/setup/Website.ts").then((file) => file.Website)),
   MailFilters: Component.lazy("MailFilters", () =>
@@ -503,6 +506,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     Ticket: (route) => pages.Ticket(h, of(route)),
     SplitTicket: (route) => pages.SplitTicket(h, of(route)),
     CannedReplies: (route) => pages.CannedReplies(h, of(route)),
+    SiteClosing: () => pages.SiteClosing(h, {}),
     OwnWords: (route) => pages.OwnWords(h, of(route)),
     Website: (route) => pages.Website(h, of(route)),
     MailFilters: (route) => pages.MailFilters(h, of(route)),

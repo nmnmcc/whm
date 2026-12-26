@@ -93,10 +93,6 @@ const tellingIn = (words: Wording, texts: StaffTexts, { currencies, departments 
     typeface: file,
     ownStyles: text,
 
-    maintenance: onOff,
-    maintenanceText: translated,
-    maintenanceUrl: address,
-
     startHeadline: translated,
     startText: translated,
     startParts: Array.flatMap(({ isShown, part }) => (isShown ? [{ text: setup.front.parts[part] }] : [])),

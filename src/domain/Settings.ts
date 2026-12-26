@@ -298,11 +298,6 @@ const usual = {
   /** A style sheet for the pages for customers. Staff never get it, so that nobody loses the way back. */
   ownStyles: setting(Notes, ""),
 
-  /** Whether the pages for customers are closed, and what they say then, or where they send everyone. */
-  maintenance: setting(Schema.Boolean, false),
-  maintenanceText: setting(TranslatedNotes, {}),
-  maintenanceUrl: setting(Schema.NullOr(WebAddress), null),
-
   /** What visitors read on the first page, where its part `headline` is. */
   startHeadline: setting(MaybeLine, {}),
   startText: setting(TranslatedNotes, {}),
@@ -640,7 +635,6 @@ export const Section = Schema.Literals([
   "pages",
   "web",
   "documents",
-  "maintenance",
   "flow",
   "invoices",
   "numbers",
@@ -699,9 +693,6 @@ export const sectionOf: Readonly<
   icon: "look",
   typeface: "look",
   ownStyles: "look",
-  maintenance: "maintenance",
-  maintenanceText: "maintenance",
-  maintenanceUrl: "maintenance",
   startHeadline: "pages",
   startText: "pages",
   startParts: "pages",

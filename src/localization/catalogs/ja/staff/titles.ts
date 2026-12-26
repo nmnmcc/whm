@@ -99,6 +99,7 @@ export const titles: StaffTexts["titles"] = {
   NewTicketRule: "新しいルール",
   TicketRule: "ルール",
   MailFilters: "迷惑メール",
+  SiteClosing: "メンテナンス",
   OwnWords: "ページの文言",
   Website: "サイト用パーツ",
   Departments: "部署",

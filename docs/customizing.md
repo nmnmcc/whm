@@ -146,12 +146,17 @@ What forms say about a field that is filled in wrongly cannot be changed. The te
 
 ## Close the pages for a while
 
-**Settings → Maintenance** closes the pages for customers. Visitors read your text, or that of wsctl, in their language,
-or are sent to an address that you name. Programs and search engines are told that it is for a while (status 503), so
-nothing gets lost there.
+**Settings → Maintenance** closes the pages for customers from a **Start** to an **End**. Without a start they close as soon
+as you save, and without an end they stay closed until you press **Open the pages**. What you save there holds at once and
+does not wait in the draft. **Close now** closes them until you open them, with the text that stands in the form.
+
+As many hours before the start as **Announcement** says, all pages for customers say when they will be closed, with your
+text. With 0 they do not. In the meantime visitors read the start, the end, your text in their language and your
+e-mail address, or are sent to the address in **Forward to**. Programs and search engines are told that it is for a while
+(status 503) and when to come back, so nothing gets lost there.
 
 Staff who are signed in see all pages as before, with a note that others do not. So you can try out what you have changed. The
-API, jobs, mails, payments and the health check go on.
+API, jobs, mails, payments and the health check go on. **Past closings** has the last 20, with how long each took.
 
 ## Search engines
 

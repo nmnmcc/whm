@@ -101,7 +101,6 @@ const written: ReadonlyArray<RulesPage> = [
 
   "web",
   "documents",
-  "maintenance",
   "mails",
   "books",
   "einvoicing",
@@ -110,8 +109,6 @@ const written: ReadonlyArray<RulesPage> = [
 /** What is shown of the pages for customers beside the rules about them. */
 const shownBeside: { readonly [Page in RulesPage]?: Array.NonEmptyReadonlyArray<PreviewPage> } = {
   look: ["home", "store", "signIn", "mail"],
-
-  maintenance: ["closed"],
 };
 
 /** A section with more groups than these says first which ones it has. */
@@ -218,14 +215,6 @@ export const Settings = Html.component({
           ],
           look: () => lookFields(h, words, texts, fields, form, said, published.brandColor),
 
-          maintenance: () => [
-            fields.checkbox(cell("maintenance"), said("maintenance")),
-            group(
-              "meanwhile",
-              fields.translated(cell("maintenanceText"), { ...said("maintenanceText"), rows: 3 }),
-              fields.optionalText(cell("maintenanceUrl"), { ...said("maintenanceUrl"), type: "url" }),
-            ),
-          ],
           web: () => webFields(texts, fields, said),
           documents: () => documentFields(texts, fields, said),
           invoices: () => [
