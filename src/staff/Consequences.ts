@@ -52,6 +52,7 @@ export const Consequences = <M>(
       name: own.creditNote(number),
       end: format.money({ ...of, amount: Amount.negate(of.amount) }),
     }),
+    Invoices: ({ count }): Effect => ({ icon: "invoice", name: own.invoices, end: format.number(count) }),
     Tickets: ({ count }): Effect => ({ icon: "ticket", name: own.tickets, end: format.number(count) }),
     Messages: ({ count }): Effect => ({ icon: "note", name: own.messages, end: format.number(count) }),
     Copies: ({ count }): Effect => ({ icon: "mail", name: own.copies, end: format.number(count) }),

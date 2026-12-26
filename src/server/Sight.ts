@@ -1,8 +1,9 @@
 /** Who may read what the logs keep of the mails that went out and came in: whoever may see what they tell of. */
-import { and, type AnyColumn, eq, inArray, isNotNull, isNull, or, sql, type SQL } from "drizzle-orm";
+import { and, type AnyColumn, eq, inArray, isNotNull, isNull, ne, or, sql, type SQL } from "drizzle-orm";
 import { Array, Effect, Option } from "effect";
 
-import { kinds, MessageName, needsOfMail, type Purpose, Topic } from "#domain/Message";
+import { EventName, needsOfEvent } from "#domain/Hooks";
+import { kinds, MessageName, needsOfMail, Purpose, Topic } from "#domain/Message";
 import type { Permission } from "#domain/Permission";
 
 import { Actor } from "./Actor.ts";
@@ -61,6 +62,19 @@ export const ofMails = Effect.gen(function* () {
         or(inArray(message, messages), and(eq(message, "Custom"), inArray(kind, written))),
       ),
     );
+});
+
+/**
+ * What was done that whoever acts is told of where the whole log is not theirs to read: the kinds of events that they may
+ * see, and of the mails that somebody sent those whose words they may read, as the subject tells what is in them.
+ */
+export const ofDeeds = Effect.map(permitted, (may) => {
+  const events = Array.filter(EventName.literals, (event) => may(needsOfEvent[event]));
+  const purposes = Array.filter(Purpose.literals, (purpose) => may(needsOfMail[purpose]));
+  return (activity: AnyColumn): SQL | undefined => {
+    const tag = sql`${activity} ->> '_tag'`;
+    return and(inArray(tag, events), or(ne(tag, "MessageSent"), inArray(sql`${activity} ->> 'purpose'`, purposes)));
+  };
 });
 
 /** What a log says of a mail that came in. */

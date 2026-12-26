@@ -15,6 +15,7 @@ export const frame = {
     splittable: "Can be split again until",
     bill: (customer: string) => `New invoice for ${customer}`,
     creditNote: (number: string) => `Credit note ${number}`,
+    invoices: "Changes to invoices",
     proposals: "Proposed paid work deleted",
     customer: (name: string) => `New customer ${name}`,
     renewal: (service: string, day: string) => `Invoice for ${service}, ${day}`,

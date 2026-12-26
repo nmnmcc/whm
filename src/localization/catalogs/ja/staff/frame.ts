@@ -16,6 +16,7 @@ export const frame: StaffTexts["frame"] = {
     splittable: "統合を解除できる期限",
     bill: (customer: string) => `新しい請求書、${customer}`,
     creditNote: (number: string) => `返還請求書 ${number}`,
+    invoices: "請求書の変更",
     proposals: "提案済みの有償作業を削除",
     customer: (name: string) => `新しい顧客 ${name}`,
     renewal: (service: string, day: string) => `${service} の請求書、${day}`,

@@ -32,6 +32,7 @@ import {
 import { Task } from "./Job.ts";
 import { Language } from "./Language.ts";
 import { Matter, Related } from "./Matter.ts";
+import { Purpose } from "./Message.ts";
 import { MachineAction } from "./Modules.ts";
 import { Money } from "./Money.ts";
 import { FailureCause } from "./Payments.ts";
@@ -469,7 +470,8 @@ export const Activity = Schema.TaggedUnion({
   ProjectInvoiceUnlinked: { ...Project, invoice: Text },
 
   /** What staff wrote to one customer or to several. */
-  MessageSent: { subject: Text, customers: Schema.Int },
+  /** `purpose` is the message of wsctl that was sent, or what a mail that somebody wrote is about. */
+  MessageSent: { subject: Text, purpose: Purpose, customers: Schema.Int },
   /** A campaign begins, rests, goes on or ends. */
   CampaignMoved: { name: Text, status: CampaignStatus },
 

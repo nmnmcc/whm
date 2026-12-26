@@ -1,5 +1,16 @@
 /** What staff look up about the past: who did what, and what other systems were asked. */
-import { and, count, countDistinct, eq, inArray, or, type SQL, sql, type SQLWrapper } from "drizzle-orm";
+import {
+  and,
+  type AnyColumn,
+  count,
+  countDistinct,
+  eq,
+  inArray,
+  or,
+  type SQL,
+  sql,
+  type SQLWrapper,
+} from "drizzle-orm";
 import { Array, DateTime, Effect, Struct } from "effect";
 
 import { EventName, isOf } from "#domain/Hooks";
@@ -91,7 +102,8 @@ type ActivityFilter = LogFilter &
 /** What was done, the latest first: anything, or only what is of some kinds. */
 export const activities = Effect.fn("Logs.activities")(function* (
   filter: ActivityFilter,
-  kinds?: ReadonlyArray<EventName>,
+  /** What of the log the reader is told, if not all of it. */
+  told?: (activity: AnyColumn) => SQL | undefined,
 ) {
   const { read } = yield* Database;
   const { actor, adminId, area, before, event, network, program } = filter;
@@ -109,7 +121,7 @@ export const activities = Effect.fn("Logs.activities")(function* (
           and(
             isMeant(logged, searchable.activity(logged)),
             events === undefined ? undefined : inArray(sql`${logged.activity} ->> '_tag'`, events),
-            kinds === undefined ? undefined : inArray(sql`${logged.activity} ->> '_tag'`, kinds),
+            told?.(logged.activity),
             event === undefined ? undefined : sql`${logged.activity} ->> '_tag' = ${event}`,
             network === undefined ? undefined : isFrom(sql`nullif(${logged.ip}, '')::inet`, network),
           ),
