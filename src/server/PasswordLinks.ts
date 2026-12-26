@@ -14,7 +14,8 @@ import { mail } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import { inUse, says } from "./mail/Template.ts";
 import { asked, first, inquiry, Office, operation, withAccount } from "./Operation.ts";
-import { ofService, serviceName } from "./Reference.ts";
+import { wayIn } from "./PanelChoices.ts";
+import { ofProduct, ofService, serviceName } from "./Reference.ts";
 import * as Tokens from "./security/Tokens.ts";
 import * as Services from "./Services.ts";
 import { servicePasswordPage } from "./Site.ts";
@@ -91,12 +92,16 @@ export const view = Effect.fn("PasswordLinks.view")(function* (token: Redacted.R
     read.query.services.findFirst({
       where: { id: found.id },
       columns: { ...ofService.columns, username: true },
-      with: { ...ofService.with, server: { columns: { hostname: true } } },
+      with: {
+        product: { columns: { ...ofProduct.columns, module: true, moduleSettings: true } },
+        server: { columns: { hostname: true } },
+      },
     }),
   );
+  const server = yield* wayIn(service);
   return {
     service: serviceName(service),
-    hostname: service.server?.hostname ?? null,
+    hostname: server?.hostname ?? null,
     username: service.username,
     until: found.until,
   } satisfies PasswordLink;

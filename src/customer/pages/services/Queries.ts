@@ -21,6 +21,19 @@ export class GetUsage extends UiHttpApi.QueryService<GetUsage>()("customer/GetUs
   group: "services",
   endpoint: "usage",
 }) {}
+/** A machine does something else every minute. */
+export class GetMachine extends UiHttpApi.QueryService<GetMachine>()("customer/GetMachine", {
+  ...outside,
+  group: "services",
+  endpoint: "machine",
+  staleTime: "50 seconds",
+  refetchInterval: "1 minute",
+}) {}
+export class GetReinstallation extends UiHttpApi.QueryService<GetReinstallation>()("customer/GetReinstallation", {
+  ...queries,
+  group: "services",
+  endpoint: "reinstallation",
+}) {}
 export class GetMetering extends UiHttpApi.QueryService<GetMetering>()("customer/GetMetering", {
   ...queries,
   group: "services",

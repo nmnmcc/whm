@@ -7,7 +7,7 @@ import type { Usage } from "#domain/Services";
 import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
 
 /** What is used up is red from here on. */
-const nearlyAll = 0.9;
+export const nearlyAll = 0.9;
 
 export const sizeOf = ({ format }: Pick<Wording, "format">, megabytes: number): string =>
   format.fileSize(megabytes * 2 ** 20);

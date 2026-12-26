@@ -8,7 +8,7 @@ import { concealed, type Facts, itemsOf } from "#server/mail/Facts";
 import { compose } from "#server/mail/Letter";
 import { answerIn } from "#server/mail/Quoted";
 import { inquiry, Office, officeWording } from "#server/Operation";
-import * as Templates from "#server/Templates";
+import * as Previews from "#server/Previews";
 import type { Wording } from "#server/Wording";
 
 import * as Post from "../support/mail.ts";
@@ -16,11 +16,18 @@ import * as World from "../support/world.ts";
 
 /** How a mail of wsctl arrives with facts that are made up. */
 const seen = (purpose: TemplateName, language: "de" | "en" | "ja" = "en") =>
-  inquiry(Templates.preview({ purpose, language, draft: catalogs[language].mail.draft[purpose] }));
+  inquiry(Previews.preview({ purpose, language, specimen: null, draft: catalogs[language].mail.draft[purpose] }));
 
 /** The same for words of the operator. */
 const written = (purpose: TemplateName | Topic, ...body: ReadonlyArray<string>) =>
-  inquiry(Templates.preview({ purpose, language: "en", draft: { subject: "News", body: Array.join(body, "\n") } }));
+  inquiry(
+    Previews.preview({
+      purpose,
+      language: "en",
+      specimen: null,
+      draft: { subject: "News", body: Array.join(body, "\n") },
+    }),
+  );
 
 /** Words of the operator with facts that somebody else has made. */
 const composed = (purpose: Purpose, body: string, factsOf: (wording: Wording) => Facts) =>

@@ -48,3 +48,25 @@ export const SshKey = Code.check(
   Schema.makeFilter(isKey, expects("ssh_key")),
 ).pipe(Schema.brand("SshKey"));
 export type SshKey = typeof SshKey.Type;
+
+/** A key with all by which people tell keys apart. */
+export const NamedKey = Schema.Struct({
+  key: SshKey,
+  /** What it was called where it was made, often a person and a computer. It may be empty. */
+  name: Schema.String,
+  /** What it is made with, such as `ED25519`. */
+  type: Schema.String,
+  /** What `ssh-keygen -l` shows of it, such as `SHA256:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU`. */
+  fingerprint: Schema.String,
+});
+export type NamedKey = typeof NamedKey.Type;
+
+/** What is written in a key: what it is made with, what it is, and its name. */
+export const readIn = (key: SshKey) => {
+  const [kind, body = "", ...name] = String.split(key, " ");
+  return {
+    type: String.toUpperCase(String.replace("ssh-", "")(kind)),
+    bytes: Option.getOrElse(Result.getSuccess(Base64.decode(body)), () => new Uint8Array()),
+    name: Array.join(name, " "),
+  };
+};

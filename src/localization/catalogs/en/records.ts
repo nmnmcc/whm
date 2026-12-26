@@ -249,6 +249,10 @@ export const activity: Messages["activity"] = (format) => ({
   SiteRestoreFailed: ({ madeAt, service }) =>
     `Service ${service} was not restored from the backup of ${format.moment(madeAt)}`,
   UnmatchedMailChanged: ({ service }) => `Changed what becomes of mail to unknown addresses of service ${service}`,
+  AddressNamed: ({ address, name, service }) =>
+    name === null
+      ? `Reset the reverse DNS of ${address} of service ${service}`
+      : `Set the reverse DNS of ${address} of service ${service} to ${name}`,
   ServiceActed: ({ service, action }) =>
     ({
       create: `Set up service ${service}`,

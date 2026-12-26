@@ -28,3 +28,19 @@ export const monograms: Record<Language, string> = {
   fr: "FR",
   "pt-BR": "PT",
 };
+
+const colons: Record<Language, string> = {
+  en: ": ",
+  "zh-Hans": "：",
+  "zh-Hant": "：",
+  ja: "：",
+  de: ": ",
+  fr: "\u202f: ",
+  "pt-BR": ": ",
+};
+
+/** Puts a name in front of a value, with the colon of a language. */
+export const naming =
+  (language: Language) =>
+  (name: string, value: string): string =>
+    `${name}${colons[language]}${value}`;

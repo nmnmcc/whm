@@ -1,3 +1,5 @@
+import { naming } from "#domain/Language";
+
 import type { LetterWords } from "../../Letters.ts";
 
 const service = "{{product}}{{#domain}}（{{domain}}）{{/domain}}";
@@ -316,5 +318,5 @@ export const letters: LetterWords = {
     unread: "沒有人閱讀該郵件。",
     waiting: "有人申請在產品到貨時通知此地址。未經確認，不會再收到任何郵件。",
   },
-  item: (name, value) => `${name}：${value}`,
+  item: naming("zh-Hant"),
 };

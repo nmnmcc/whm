@@ -1,3 +1,5 @@
+import { naming } from "#domain/Language";
+
 import type { Messages } from "../../Messages.ts";
 
 export const document: Messages["document"] = {
@@ -69,7 +71,7 @@ export const document: Messages["document"] = {
   method: "付款方式",
   moved: (kind, way) => `${kind}（${way}）`,
   ticked: "是",
-  field: (name, value) => `${name}：${value}`,
+  field: naming("zh-Hans"),
   reference: "交易号",
   notes: "备注",
   payTo: "收款信息",

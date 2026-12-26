@@ -163,6 +163,7 @@ export const hooks = {
     SiteRestored: "Service restored from a backup",
     SiteRestoreFailed: "Service not restored from a backup",
     UnmatchedMailChanged: "Mail to unknown addresses of a service changed",
+    AddressNamed: "Reverse DNS of a machine changed",
     ServiceEdited: "Service edited by staff",
     ServiceEntered: "Service entered by hand",
     ServiceHandedOver: "Service moved to another customer",

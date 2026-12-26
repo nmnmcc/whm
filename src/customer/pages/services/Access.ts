@@ -21,7 +21,7 @@ export class ShowPassword extends UiHttpApi.CommandService<ShowPassword>()("cust
   invalidates: () => [],
 }) {}
 
-const AccountPassword = Revealed.make("AccountPassword", ServiceId, {
+export const AccountPassword = Revealed.make("AccountPassword", ServiceId, {
   command: ShowPassword,
   args: (id) => ({ params: { id } }),
   secretOf: ({ password }) => password,
@@ -39,12 +39,11 @@ export const Access = <M>(
   /** Whether whoever looks may see its password. */
   seesPassword: boolean,
 ) => {
-  const { id, server, sshKey, username } = service;
+  const { id, server, username } = service;
   const copied = (key: string, text: string) => (text === "" ? null : Copyable(h, { key, props: { text } }));
   return Facts(h, [
     [own.username, copied("username", username)],
     [own.password, seesPassword ? AccountPassword(h, { props: { id, label: pieces.show } }) : null],
-    [words.messages.machine.sshKey, copied("sshKey", sshKey ?? "")],
     [
       own.server,
       server === null

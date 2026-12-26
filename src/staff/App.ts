@@ -279,8 +279,15 @@ const Frame = Html.component({
       );
     const failures = countOf([{ tag: "Health" }]);
     const isOpenToThem = Navigation.maySee(session, route._tag) && Navigation.isThere(site, route._tag);
-    /** The first page of the setup has all its places already, and what is about all of them needs the room. */
-    const hasColumn = here?.area === "setup" && Option.isSome(Navigation.setupOf(route));
+    /**
+     * The first page of the setup has all its places already, and what is about all of them needs the room. So does a mail
+     * beside what is written for it.
+     */
+    const hasColumn =
+      here?.area === "setup" &&
+      Option.isSome(Navigation.setupOf(route)) &&
+      route._tag !== "MailTemplate" &&
+      route._tag !== "OwnTemplate";
 
     const office = () =>
       h.div.class("office").children(

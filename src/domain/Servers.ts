@@ -42,7 +42,10 @@ const server = {
   location: OptionalLine,
   /** What it costs a month, in the currency of the operator, to be set against what its services bring. */
   monthlyCost: Schema.NullOr(Price),
-  /** By which customers know it on the page with the state of the network. Without one it is not there. */
+  /**
+   * By which customers know it: on the page with the state of the network, where it is missing without one, and on the
+   * pages of their machines, of which they do not learn the host name or the address of what they run on.
+   */
   publicName: OptionalLine,
   /** What is asked every minute whether it answers. */
   checks: Schema.UniqueArray(ServerCheck),

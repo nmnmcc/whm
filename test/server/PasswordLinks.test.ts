@@ -39,7 +39,8 @@ layer(World.layer, { buildPerTest: true })("A link to the password of a service"
       const { username } = yield* World.serviceNow(machine.id);
       const seen = yield* view(link);
       assert.strictEqual(seen?.service.id, machine.id);
-      World.isWith(seen ?? undefined, { hostname: "pve.example.net", username });
+      // What a machine runs on leads nobody to it, and is nothing that its customer learns.
+      World.isWith(seen ?? undefined, { hostname: null, username });
       // To look at the page uses nothing up, as programs that check the links in mails do that too.
       assert.isNotNull(yield* view(link));
       assert.strictEqual(Redacted.value(yield* PasswordLinks.follow(link)), chosen);
