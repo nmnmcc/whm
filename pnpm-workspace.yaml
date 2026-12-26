@@ -59,14 +59,11 @@ catalog:
   "@peculiar/asn1-x509": ^3.1.1
   bcryptjs: ^3.0.3
 
-# Its parser brings a compiler of its own.
-peerDependencyRules:
-  allowedVersions:
-    "@effect/docgen>typescript": "7"
-
-# For validators of addresses that wsctl does not use.
-ignoredOptionalDependencies:
-  - zod
+overrides:
+  # Its parser brings a compiler of its own.
+  "@effect/docgen>typescript:peer": "7"
+  # For validators of addresses that wsctl does not use.
+  "zod:optional": "-"
 
 minimumReleaseAgeExclude:
   - nodemailer@10.6.8
