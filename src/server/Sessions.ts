@@ -147,6 +147,8 @@ const start = Effect.fnUntraced(function* (
   ways: ReadonlyArray<SignInWay>,
   endsAt: DateTime.Utc | null = null,
 ) {
+  // Whatever way led here. Staff on an errand have signed in where they may already.
+  if (endsAt === null) yield* Blocks.admit(realmOf(seat) === "customer" ? "customers" : "staff");
   const writer = yield* Writer;
   const { now, settings } = yield* Office;
   const isByLink = Array.contains(ways, "link");
@@ -587,13 +589,21 @@ export const staffColumns = {
 /** The role as which somebody looks. */
 const looked = alias(roles, "looked");
 
-/** Has an administrator look at everything as a role does, wherever the session is used, or as they do themselves. */
+/**
+ * Has an administrator look at everything as a role does, wherever the session is used, or as they do themselves. Looking
+ * is all that one does as another role, so the errand that was begun here is over then.
+ */
 export const lookAs = Effect.fn("Sessions.lookAs")(function* (token: Redacted.Redacted, looksAsId: RoleId | null) {
   const writer = yield* Writer;
-  yield* writer
-    .update(sessions)
-    .set({ looksAsId })
-    .where(eq(sessions.digest, yield* Tokens.digestOf(token)));
+  const here = yield* first(
+    writer
+      .update(sessions)
+      .set({ looksAsId })
+      .where(eq(sessions.digest, yield* Tokens.digestOf(token)))
+      .returning({ id: sessions.id }),
+  );
+  if (looksAsId === null || here === undefined) return;
+  yield* writer.delete(sessions).where(eq(sessions.fromId, here.id));
 });
 
 const findStaff = Effect.fn("Sessions.staffOf")(function* (digest: Uint8Array) {

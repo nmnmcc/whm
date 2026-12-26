@@ -12,9 +12,10 @@ import { type AdminId, type CustomerId, RoleId } from "#domain/Ids";
 import type { Permission } from "#domain/Permission";
 import type { Person } from "#domain/Person";
 import type { AdminInput } from "#domain/Staff";
-import { CountryCode, Email, HostName } from "#domain/Text";
+import { CountryCode, Email } from "#domain/Text";
 import * as Accounts from "#server/Accounts";
 import { Actor, type ActorKind, inPerson } from "#server/Actor";
+import * as Blocks from "#server/Blocks";
 import * as Credentials from "#server/Credentials";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
@@ -23,12 +24,12 @@ import * as Entrance from "#server/Entrance";
 import * as Erasure from "#server/Erasure";
 import * as Installations from "#server/Installations";
 import * as Logs from "#server/Logs";
-import * as MailDomains from "#server/MailDomains";
 import { inquiry, known, ofAccount, operation, present } from "#server/Operation";
 import { Passwords } from "#server/security/Passwords";
 import * as Sessions from "#server/Sessions";
 import * as Staff from "#server/Staff";
 import * as Standing from "#server/Standing";
+import { Tallies } from "#server/Tallies";
 import * as Users from "#server/Users";
 
 import * as Desk from "../support/desk.ts";
@@ -224,14 +225,15 @@ layer(World.layer, { buildPerTest: true })("Customers", (test) => {
 
   test.effect("cannot register with an address at a domain that the operator refuses, nor move there", () =>
     Effect.gen(function* () {
-      yield* operation(MailDomains.add({ domain: HostName.make("throwaway.example") }));
+      yield* World.refuseMailsAt("throwaway.example");
       assert.strictEqual(yield* answer(register({}, at("throwaway.example"))), "email_domain_refused");
       assert.strictEqual(yield* answer(register({}, at("mail.throwaway.example"))), "email_domain_refused");
       assert.strictEqual(yield* answer(register({}, at("not-throwaway.example"))), "done");
       const { ownerId: id } = yield* customer;
       const move = Credentials.changeEmail(id, at("throwaway.example"));
       assert.strictEqual(yield* answer(move), "email_domain_refused");
-      World.isWith((yield* inquiry(MailDomains.list))[0], { domain: "throwaway.example", attempts: 3 });
+      yield* Tallies.use(({ write }) => write);
+      World.isWith((yield* inquiry(Blocks.list))[0], { hits: 3 });
     }),
   );
 

@@ -4,6 +4,7 @@ import { HttpRouter } from "effect/http";
 
 import { KeyUses } from "../KeyUses.ts";
 import { Site } from "../Site.ts";
+import { Tallies } from "../Tallies.ts";
 import * as Attending from "./Attending.ts";
 import { Backend } from "./Backend.ts";
 import * as Blocking from "./Blocking.ts";
@@ -33,6 +34,7 @@ export const layer = Layer.mergeAll(
   Look.layer,
   Others.layer,
   Websites.layer,
+  Tallies.writing,
 ).pipe(Layer.provide([Attending.layer, KeyUses.layer, Naming.layer]));
 
 /** Puts routes below the path that the installation has on its host. */

@@ -8,7 +8,6 @@ import * as Captcha from "../Captcha.ts";
 import * as Currencies from "../Currencies.ts";
 import * as Failures from "../Failures.ts";
 import * as MailAccounts from "../MailAccounts.ts";
-import * as MailDomains from "../MailDomains.ts";
 import * as MailSending from "../MailSending.ts";
 import * as Modules from "../Modules.ts";
 import * as Network from "../Network.ts";
@@ -105,10 +104,13 @@ export const SetupLive = HttpApiBuilder.group(Api, "setup", (handlers) =>
     addBlock: ({ payload }) => operation(Blocks.add(payload)),
     editBlock: ({ params, payload }) => operation(Blocks.edit(params.id, payload)),
     removeBlock: ({ params }) => operation(Blocks.remove(params.id)),
-    mailDomains: () => inquiry(MailDomains.list),
-    addMailDomain: ({ payload }) => operation(MailDomains.add(payload)),
-    removeMailDomain: ({ params }) => operation(MailDomains.remove(params.domain)),
+    tryAddress: ({ query }) => inquiry(Blocks.trial(query.address)),
+    signedInFrom: ({ query }) => inquiry(Blocks.signedInFrom(query.network)),
+    trustedNetworks: () => inquiry(Blocks.trustedList),
+    addTrustedNetwork: ({ payload }) => operation(Blocks.trust(payload)),
+    removeTrustedNetwork: ({ params }) => operation(Blocks.distrust(params.id)),
     captcha: () => inquiry(Captcha.view),
+    captchaFigures: () => inquiry(Captcha.figures),
     saveCaptcha: ({ payload }) => operation(Captcha.save(payload)),
     unionTaxRules: () => inquiry(TaxRules.unionProposal),
     addUnionTaxRules: ({ payload }) => explained(TaxRules.addUnion(payload.name)),

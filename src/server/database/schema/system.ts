@@ -13,12 +13,15 @@ import {
   snakeCase,
   text,
   unique,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 import { Schema } from "effect";
 import { Jwk } from "effect/jose";
 
 import { type CopyName, SftpTarget, StepTaken } from "#domain/Backups";
+import { BlockedArea } from "#domain/Blocks";
+import type { CaptchaPlace } from "#domain/Captcha";
 import { type Period, Rhythm } from "#domain/Dispatches";
 import { ExportColumn, type ExportKind, Filter } from "#domain/Exports";
 import { Attempt, DeliveryStatus, Event, EventName, HookConditions } from "#domain/Hooks";
@@ -28,17 +31,18 @@ import {
   type BackupRunId,
   type BlockId,
   type DispatchId,
-  type HookDeliveryId,
   type ExportId,
   type FailureId,
+  type HookDeliveryId,
   type HookId,
   type MailId,
   type PortraitId,
   type RoleId,
   type StoreId,
   type TemplateFileId,
-  type TemplateVersionId,
   type TemplateId,
+  type TemplateVersionId,
+  type TrustedNetworkId,
   type VersionId,
 } from "#domain/Ids";
 import { Names, Task } from "#domain/Job";
@@ -329,28 +333,83 @@ export const signingKeys = snakeCase.table("signing_keys", {
   createdAt: instant().notNull(),
 });
 
-/** Nobody makes an account with an address at such a domain or below it. */
-export const mailDomains = snakeCase.table("mail_domains", {
-  domain: text().$type<HostName>().primaryKey(),
-  attempts: integer().notNull().default(0),
-  lastAttemptAt: instant(),
-});
-
-/** Networks that are kept out, or only from signing in as staff if wsctl found out by itself that it should. */
+/**
+ * Networks to which something is closed, and domains with whose addresses nobody makes an account. One that wsctl made by
+ * itself stands beside that of staff, as it ends soon and leaves passkeys alone.
+ */
 export const blocks = snakeCase.table(
   "blocks",
   {
     id: id<BlockId>(),
-    network: network().notNull(),
+    network: network(),
+    /** What is closed to the network. */
+    areas: json(Schema.Array(BlockedArea)),
+    domain: text().$type<HostName>(),
     reason: text().notNull(),
     isAutomatic: boolean().notNull(),
+    adminId: uuid()
+      .$type<AdminId>()
+      .references(() => admins.id, { onDelete: "set null" }),
     /** Without an end it lasts until it is removed. */
     until: instant(),
     createdAt: instant()
       .notNull()
       .default(sql`now()`),
   },
-  (t) => [unique("blocks_network_taken").on(t.network)],
+  (t) => [
+    uniqueIndex("blocks_network_taken")
+      .on(t.network)
+      .where(sql`not ${t.isAutomatic}`),
+    uniqueIndex("blocks_network_paused")
+      .on(t.network)
+      .where(sql`${t.isAutomatic}`),
+    unique("blocks_domain_taken").on(t.domain),
+    check(
+      "blocks_subject",
+      sql`num_nonnulls(${t.network}, ${t.domain}) = 1 and (${t.network} is null) = (${t.areas} is null)`,
+    ),
+  ],
+);
+
+/**
+ * How often a block turned somebody away on a day. This is written every few seconds while programs try, so it stands
+ * apart from the blocks, on which every answer depends.
+ */
+export const blockDays = snakeCase.table(
+  "block_days",
+  {
+    blockId: uuid()
+      .$type<BlockId>()
+      .notNull()
+      .references(() => blocks.id, { onDelete: "cascade" }),
+    day: day().notNull(),
+    hits: integer().notNull(),
+    lastAt: instant().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.blockId, t.day] })],
+);
+
+/** Networks that are never blocked, such as that of the office. */
+export const trustedNetworks = snakeCase.table(
+  "trusted_networks",
+  {
+    id: id<TrustedNetworkId>(),
+    network: network().notNull(),
+    name: text().notNull(),
+  },
+  (t) => [unique("trusted_networks_network_taken").on(t.network)],
+);
+
+/** How often people were asked on a day to show that they are there, and how often they did. */
+export const captchaDays = snakeCase.table(
+  "captcha_days",
+  {
+    day: day().notNull(),
+    place: text().$type<CaptchaPlace>().notNull(),
+    asked: integer().notNull(),
+    passed: integer().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.day, t.place] })],
 );
 
 /**

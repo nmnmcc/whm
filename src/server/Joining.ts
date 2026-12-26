@@ -12,6 +12,7 @@ import type { ContactId, CustomerId, UserId } from "#domain/Ids";
 import type { InvitationAnswer, OwnInvitation } from "#domain/Users";
 
 import { Actor, asThemselves, columns } from "./Actor.ts";
+import * as Blocks from "./Blocks.ts";
 import * as Credentials from "./Credentials.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -19,7 +20,6 @@ import * as FirstKeys from "./FirstKeys.ts";
 import * as Handovers from "./Handovers.ts";
 import * as Invitations from "./Invitations.ts";
 import * as Logins from "./Logins.ts";
-import * as MailDomains from "./MailDomains.ts";
 import { asked, auditAccount, auditPerson, inquiry, Office, operation, withAccount } from "./Operation.ts";
 import * as Sessions from "./Sessions.ts";
 import * as SignIns from "./SignIns.ts";
@@ -156,12 +156,13 @@ export const answer = Effect.fn("Joining.answer")(function* (
   { key, token, ...profile }: InvitationAnswer,
 ) {
   const { ip } = columns(yield* Actor);
+  yield* Blocks.admit("accounts");
   yield* Invitations.admit;
   // Strangers do not make wsctl hash passwords without a link.
   yield* inquiry(Invitations.open(token));
   const newcomer = yield* inquiry(SignIns.newcomer(begun));
   // An invitation makes nobody whom the operator would not let make an account.
-  yield* MailDomains.admit(newcomer.email);
+  yield* Blocks.admitMail(newcomer.email);
   const passwordHash = yield* FirstKeys.hashOf(key);
   return yield* operation(
     Effect.gen(function* () {

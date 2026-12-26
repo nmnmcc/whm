@@ -111,7 +111,6 @@ export const currentValues = (
 
     security: rules.staffSecondStep ? now.required : now.optional,
     Blocks: number(state.blocks),
-    MailDomains: number(state.mailDomains),
     Captcha: vocabulary.captchaKind[state.captcha],
     Applications: number(state.applications),
     Plugins: now.plugins(number(state.plugins.on), number(state.plugins.all)),

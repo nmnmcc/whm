@@ -10,7 +10,19 @@ import { SettingsForm } from "#domain/Settings";
 import { SettingsDraft, SettingsVersion } from "#domain/SettingsVersions";
 
 import { Installation } from "./installation.ts";
-import { asked, browsers, giveDevice, listenTo, obstacles, opened, signIn, visitor, wide } from "./person.ts";
+import {
+  asked,
+  browsers,
+  cutOff,
+  giveDevice,
+  listenTo,
+  narrow,
+  obstacles,
+  opened,
+  signIn,
+  visitor,
+  wide,
+} from "./person.ts";
 import { at, Office, services } from "./walk.ts";
 
 /** Gives somebody who is signed in a passkey on the computer whose page that is. */
@@ -317,5 +329,54 @@ layer(services, {
       yield* asked(() => without.waitFor());
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
+  );
+
+  it.effect("keep out networks and mail domains, and say what is closed to an address", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      yield* asked(() => page.setViewportSize(wide));
+      const problems = listenTo(page);
+      const list = page.locator("section table").last();
+      const form = page.locator("dialog[open]");
+      const whom = form.getByLabel("Network or mail domain");
+      const save = asked(() => form.getByRole("button", { name: "Save" }).click());
+
+      // One field takes both, letter by letter, and only a network has something closed to it.
+      yield* asked(() => page.goto(at("/admin/block-list?edit=new"), { waitUntil: "networkidle" }));
+      yield* asked(() => whom.pressSequentially("spam.example"));
+      assert.strictEqual(yield* asked(() => form.getByRole("checkbox").count()), 0);
+      yield* save;
+      yield* asked(() => page.getByRole("link", { name: "spam.example" }).waitFor());
+
+      yield* asked(() => page.getByRole("link", { name: "New rule" }).click());
+      yield* asked(() => whom.pressSequentially("192.0.2.64/27"));
+      yield* asked(() => form.getByText("192.0.2.64 to 192.0.2.95").waitFor());
+      yield* asked(() => form.getByLabel("Staff sign-in").check());
+      yield* save;
+      yield* asked(() => page.getByRole("link", { name: "192.0.2.64/27" }).waitFor());
+
+      yield* asked(() => page.getByRole("searchbox", { name: /IP address/ }).fill("192.0.2.70"));
+      yield* asked(() => page.getByRole("button", { name: "Test", exact: true }).click());
+      yield* asked(() => page.getByRole("columnheader", { name: "Result" }).waitFor());
+      const results = page.locator("table").first().getByRole("row");
+      assert.deepStrictEqual(
+        yield* asked(() => results.filter({ hasText: "192.0.2.64/27" }).getByRole("rowheader").allInnerTexts()),
+        ["Registration and orders", "Staff sign-in"],
+      );
+
+      // What is on the allow list is never closed to.
+      yield* asked(() => page.getByRole("link", { name: "Allow network" }).first().click());
+      assert.strictEqual(yield* asked(() => form.getByLabel("Address or network").inputValue()), "192.0.2.70");
+      yield* asked(() => form.getByLabel("Name", { exact: true }).fill("Branch"));
+      yield* save;
+      yield* asked(() => list.getByText("Branch").waitFor());
+      yield* asked(() => page.goto(at("/admin/block-list?address=192.0.2.70"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.getByText("On the allow list").waitFor());
+      assert.strictEqual(yield* asked(() => results.filter({ hasText: "Blocked" }).count()), 0);
+
+      yield* asked(() => page.setViewportSize(narrow));
+      assert.deepStrictEqual(yield* cutOff(page), []);
+      assert.deepStrictEqual(problems, []);
+    }),
   );
 });

@@ -7,6 +7,7 @@
  */
 import { Schema } from "effect";
 
+import { CalendarDate } from "./CalendarDate.ts";
 import { Secret } from "./Modules.ts";
 import { OptionalLine } from "./Text.ts";
 
@@ -54,6 +55,24 @@ export const CaptchaInput = Schema.Struct({ ...captcha, secret: Schema.optionalK
   ),
 );
 export type CaptchaInput = typeof CaptchaInput.Type;
+
+const checks = {
+  /** How often somebody was asked. */
+  asked: Schema.Int,
+  /** How often they showed it. Whoever did not was turned away, or went. */
+  passed: Schema.Int,
+};
+
+/** For how many days it is told how often people were asked. */
+export const figuredDays = 7;
+
+export const CaptchaFigures = Schema.Struct({
+  /** One for each day, the oldest first. */
+  days: Schema.Array(Schema.Struct({ day: CalendarDate, ...checks })),
+  /** Those where nobody was asked are not there. */
+  places: Schema.Array(Schema.Struct({ place: CaptchaPlace, ...checks })),
+});
+export type CaptchaFigures = typeof CaptchaFigures.Type;
 
 /** What the browser has to solve. */
 export const Puzzle = Schema.TaggedUnion({
