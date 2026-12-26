@@ -3,7 +3,8 @@ import { Array, Effect, Record, String, Struct } from "effect";
 
 import { load } from "#customer/Texts";
 import { Language } from "#domain/Language";
-import { inOwnWords, placesIn, textsIn } from "#localization/OwnWords";
+import { placesIn } from "#domain/OwnWords";
+import { inOwnWords, textsIn } from "#localization/OwnWords";
 import { categories } from "#localization/Plural";
 
 const catalog = {

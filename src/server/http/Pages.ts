@@ -40,6 +40,7 @@ import type { Realm, StaffSession } from "#domain/Access";
 import { customerCookie, staffCookie } from "#domain/api/Access";
 import { ofInstant } from "#domain/CalendarDate";
 import { Language } from "#domain/Language";
+import { inUse } from "#domain/OwnWords";
 import { grants } from "#domain/Permission";
 import { Preview, type PreviewPage, previewPath } from "#domain/Preview";
 import { letsIn, secretParam } from "#domain/SecretAddress";
@@ -450,7 +451,7 @@ const customers = Effect.flatMap(Effect.tap(inMemory(CustomerTexts.load), preloa
           ...SiteClosings.noticesOf(seen.isStaff ? { ...standing, closed: null } : standing, settings, language),
           frame: frameOf(settings, language, ofInstant(DateTime.setZone(yield* DateTime.now, settings.timeZone))),
           others: isShared(seen, route) ? yield* othersOf(seen.site.url, settings) : { scripts: [] },
-          words: settings.ownWords[language] ?? {},
+          words: inUse(settings.ownWords[language]),
         };
         const catalog = CustomerTexts.reworded(visit, catalogs[language]);
         return yield* Effect.all({

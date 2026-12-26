@@ -26,7 +26,7 @@ import { Language } from "./Language.ts";
 import { UsageOffer } from "./Metering.ts";
 import { Currency } from "./Money.ts";
 import { Range } from "./Options.ts";
-import { OwnWords } from "./OwnWords.ts";
+import { WordsInUse } from "./OwnWords.ts";
 import { WayToPay } from "./Payments.ts";
 import { PromotionCode } from "./Promotions.ts";
 import { Rate } from "./Rate.ts";
@@ -171,7 +171,7 @@ export type StoreSection = typeof StoreSection.Type;
 export const ProductPreview = Schema.Struct({
   ...StoreSection.fields,
   /** What the pages for customers say otherwise than usual in the language. */
-  words: OwnWords,
+  words: WordsInUse,
 });
 export type ProductPreview = typeof ProductPreview.Type;
 

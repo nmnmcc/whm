@@ -134,12 +134,17 @@ all of it can be ordered. A promotion code that is not valid keeps nobody from o
 ## Say it in your words
 
 Every text on the pages for customers and on invoices can be yours, from the label of a button to the note below a
-field. Under **Settings → Page texts**, choose the language, search for the text, and write your own. It shows
+field. Under **Settings → Page texts**, search for the text under **All**, and write your own. It shows
 at once, and the language keeps the text of wsctl wherever you have none. Clear the field to go back.
 
 Some texts have places like `{{1}}`, where wsctl puts a name, a number or an amount. Yours needs the same ones, in any
 order, and wsctl turns it down otherwise. A text that depends on a number is there once for each form that the language
 has, such as "1 year" and "2 years".
+
+The page has two languages beside each other: the default one of your company and another. Whoever changes a text writes it in
+all languages at once, and an empty field keeps the default text. Besides **Own** there are views for texts that lack your words in one
+of the two languages, for those whose default text has changed since you wrote yours, as an update of wsctl can do, and
+for those whose places no longer match.
 
 What forms say about a field that is filled in wrongly cannot be changed. The texts of mails have pages of their own, which
 [Mail](mail.md#change-a-text) describes.

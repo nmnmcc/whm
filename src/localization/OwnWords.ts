@@ -9,20 +9,13 @@
 import { Array, Option, Predicate, Record, String } from "effect";
 
 import type { Language } from "#domain/Language";
-import type { OwnWords } from "#domain/OwnWords";
+import type { WordsInUse } from "#domain/OwnWords";
 
 import { categories, type Count } from "./Plural.ts";
 
 const other = "other";
 
 const place = /\{\{(\d+)\}\}/g;
-
-/** The places in a text, each once. */
-export const placesIn = (text: string): ReadonlyArray<string> =>
-  Array.sort(
-    Array.dedupe(Array.map(Array.fromIterable(String.matchAll(place)(text)), ([found]) => found)),
-    String.Order,
-  );
 
 /** A number of each form that a language can have. */
 const numbers = [1, 2, 1_000_000];
@@ -80,7 +73,7 @@ const filled = (text: string, told: ReadonlyArray<unknown>): string =>
   );
 
 /** One text as the operator says it, in those of its forms for which there is something. */
-const saidAs = (language: Language, own: OwnWords, path: string, text: unknown): unknown => {
+const saidAs = (language: Language, own: WordsInUse, path: string, text: unknown): unknown => {
   const usual = formsOf(language, text);
   if (Record.isEmptyReadonlyRecord(usual)) return text;
   if (!Predicate.isFunction(text)) return own[path] ?? text;
@@ -98,7 +91,7 @@ const saidAs = (language: Language, own: OwnWords, path: string, text: unknown):
 /** A catalog in which the operator has the last word. */
 export const inOwnWords = <A extends object>(
   language: Language,
-  own: OwnWords | undefined,
+  own: WordsInUse | undefined,
   catalog: A,
   path = "",
 ): A => {

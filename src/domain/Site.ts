@@ -13,7 +13,7 @@ import { Corners, Shown } from "./Look.ts";
 import { NamedModules } from "./Modules.ts";
 import { Currency } from "./Money.ts";
 import { OthersView } from "./Others.ts";
-import { OwnWords } from "./OwnWords.ts";
+import { WordsInUse } from "./OwnWords.ts";
 import { ShareNetwork } from "./Sharing.ts";
 import { SiteClosedNotice, SiteClosingNotice } from "./SiteClosings.ts";
 import { PricesListed } from "./Store.ts";
@@ -124,7 +124,7 @@ const visit = {
 export const CustomerVisit = Schema.Struct({
   ...visit,
   frame: FrameView,
-  words: OwnWords,
+  words: WordsInUse,
   /** Who it is, unless it is a stranger or an administrator who acts for a customer. */
   person: Schema.NullOr(UserSession),
   /** The account that they have chosen, if they have. */

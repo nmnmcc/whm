@@ -120,6 +120,7 @@ import { RecordId, RelatedKind } from "#domain/Matter";
 import { AccountKind, GatewayName, ModuleName, RegistrarName } from "#domain/Modules";
 import { StaffNoteFilter } from "#domain/Notes";
 import { StaffOrderFilter } from "#domain/Orders";
+import { TextArea, TextView } from "#domain/OwnWords";
 import { PayMethodsSearch, TransactionFilter } from "#domain/Payments";
 import { type Need, neededTo, Permission, PermissionArea } from "#domain/Permission";
 import { PictureFilter } from "#domain/Pictures";
@@ -642,7 +643,10 @@ export const StaffRoute = Route.union({
   SiteClosing: Route.make("/admin/maintenance"),
   OwnWords: Route.make("/admin/texts", {
     search: {
+      /** The one beside that of the house. */
       language: Schema.optionalKey(Language),
+      view: Schema.optionalKey(TextView),
+      area: Schema.optionalKey(TextArea),
       search: Schema.optionalKey(Schema.String),
       edit: Schema.optionalKey(Schema.String),
     },

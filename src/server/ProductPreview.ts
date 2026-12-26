@@ -2,6 +2,7 @@
 import { Array, Effect, Struct } from "effect";
 
 import type { ProductId } from "#domain/Ids";
+import { inUse } from "#domain/OwnWords";
 import { pricesOf } from "#domain/Products";
 import type { Look, ProductPreview } from "#domain/Store";
 
@@ -30,5 +31,5 @@ export const view = Effect.fn("ProductPreview.view")(function* (id: ProductId, l
     }),
     look,
   );
-  return { ...section, words: settings.ownWords[look.language] ?? {} } satisfies ProductPreview;
+  return { ...section, words: inUse(settings.ownWords[look.language]) } satisfies ProductPreview;
 });
