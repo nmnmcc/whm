@@ -152,6 +152,8 @@ export const billing: CustomerTexts["billing"] = {
     empty: "沒有變動",
   },
   payMethods: {
+    left: "付款方式已儲存",
+    chargedNow: "立即扣款的帳單",
     perInvoice: "每張帳單單獨選擇",
     empty: "沒有付款方式",
     settings: "設定",

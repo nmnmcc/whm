@@ -48,3 +48,7 @@ export const choose = Effect.fn("Charging.choose")(function* ({ usesCredit, ...r
   if (usesCredit !== usedCredit) yield* auditAccount({ _tag: "CreditUseChosen", isAutomatic: usesCredit });
   if (!Equal.equals(rules, before)) yield* auditAccount({ _tag: "ChargingChosen" });
 });
+
+/** Has them paid by themselves, or no more, and leaves the rest as the customer has it. */
+export const setAutomatic = (isAutomatic: boolean) =>
+  Effect.flatMap(now, (rules) => choose({ ...rules, isAutomatic })).pipe(Effect.withSpan("Charging.setAutomatic"));

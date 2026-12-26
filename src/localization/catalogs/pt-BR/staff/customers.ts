@@ -407,6 +407,17 @@ export const customers: StaffTexts["customers"] = {
   },
   payMethods: {
     empty: "Nenhuma forma de pagamento",
+    entry: "Preenchimento",
+    byLink: "Enviar link",
+    here: (provider: string) => `Abrir aqui o formulário de ${provider}`,
+    lasting: "Validade",
+    charged: "Cobrar imediatamente",
+    first: "Forma de pagamento padrão",
+    automatic: "Cobrança automática",
+    sent: "Link enviado",
+    open: (address: string, day: string) => `Link enviado a ${address}, válido até ${day}`,
+    withdraw: "Cancelar link",
+    withdrawn: "Link cancelado",
   },
   credit: {
     change: "Ajustar crédito",

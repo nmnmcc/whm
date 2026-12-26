@@ -19,6 +19,7 @@ export const mail: Messages["mail"] = {
     confirm_address: "Confirmar endereço",
     open: "Abrir",
     pay: "Pagar agora",
+    add_pay_method: "Adicionar forma de pagamento",
     rate: "Avaliar o atendimento",
     see_account: "Abrir sua conta",
     see_issue: "Ver detalhes",

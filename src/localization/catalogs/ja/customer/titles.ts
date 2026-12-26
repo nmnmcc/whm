@@ -55,6 +55,7 @@ export const titles: CustomerTexts["titles"] = {
   BankTransfer: "銀行振込",
   SharedPayment: "お支払い",
   SharedTransfer: "銀行振込",
+  MethodLink: "お支払い方法の追加",
   PayMethods: "お支払い方法",
   Quotes: "見積書",
   Quote: "見積書",

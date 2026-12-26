@@ -395,6 +395,17 @@ export const customers: StaffTexts["customers"] = {
   },
   payMethods: {
     empty: "お支払い方法なし",
+    entry: "入力方法",
+    byLink: "リンクを送信",
+    here: (provider: string) => `この画面で ${provider} のフォームを開く`,
+    lasting: "有効期間",
+    charged: "すぐに決済",
+    first: "既定のお支払い方法",
+    automatic: "自動決済",
+    sent: "リンクを送信しました",
+    open: (address: string, day: string) => `${address} にリンクを送信済み、${day}まで有効`,
+    withdraw: "取り消す",
+    withdrawn: "リンクを取り消しました",
   },
   credit: {
     change: "残高を調整する",

@@ -1,0 +1,447 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "7f970b05-1967-4fab-9e9c-67685fd963ed",
+  "prevIds": [
+    "c54f8edd-0506-4c27-855d-ff219bc6d531",
+    "aa570bd3-28e1-402d-b228-f16178b5f863",
+    "f3f2b64e-7edf-4275-85ef-04e6b2ebc59c"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "method_links"
+      ],
+      "writes": [
+        "s|tbl|public.method_links",
+        "n|tbl|public.method_links",
+        "e|tbl|public.method_links",
+        "n|rel|public.method_links",
+        "n|type|public.method_links",
+        "n|rel|public.method_links_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "method_links",
+        "method_links_digest_index"
+      ],
+      "writes": [
+        "s|idx|public.method_links_digest_index",
+        "n|idx|public.method_links_digest_index",
+        "e|idx|public.method_links_digest_index",
+        "n|rel|public.method_links_digest_index"
+      ],
+      "reads": [
+        "n|tbl|public.method_links",
+        "n|sch|public",
+        "n|col|public.method_links.digest"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "method_links",
+        "method_links_customer_id_index"
+      ],
+      "writes": [
+        "s|idx|public.method_links_customer_id_index",
+        "n|idx|public.method_links_customer_id_index",
+        "e|idx|public.method_links_customer_id_index",
+        "n|rel|public.method_links_customer_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.method_links",
+        "n|sch|public",
+        "n|col|public.method_links.customer_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "method_links",
+        "method_links_joint_payment_id_index"
+      ],
+      "writes": [
+        "s|idx|public.method_links_joint_payment_id_index",
+        "n|idx|public.method_links_joint_payment_id_index",
+        "e|idx|public.method_links_joint_payment_id_index",
+        "n|rel|public.method_links_joint_payment_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.method_links",
+        "n|sch|public",
+        "n|col|public.method_links.joint_payment_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "method_links"
+      ],
+      "writes": [
+        "s|fk|public.method_links.method_links_customer_id_customers_id_fkey",
+        "n|fk|public.method_links.method_links_customer_id_customers_id_fkey",
+        "e|fk|public.method_links.method_links_customer_id_customers_id_fkey",
+        "n|con|public.method_links.method_links_customer_id_customers_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.method_links",
+        "n|sch|public",
+        "n|tbl|public.customers",
+        "n|sch|public",
+        "n|col|public.method_links.customer_id",
+        "n|col|public.customers.id",
+        "e|uniqueness|public.customers.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "method_links"
+      ],
+      "writes": [
+        "s|fk|public.method_links.method_links_joint_payment_id_joint_payments_id_fkey",
+        "n|fk|public.method_links.method_links_joint_payment_id_joint_payments_id_fkey",
+        "e|fk|public.method_links.method_links_joint_payment_id_joint_payments_id_fkey",
+        "n|con|public.method_links.method_links_joint_payment_id_joint_payments_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.method_links",
+        "n|sch|public",
+        "n|tbl|public.joint_payments",
+        "n|sch|public",
+        "n|col|public.method_links.joint_payment_id",
+        "n|col|public.joint_payments.id",
+        "e|uniqueness|public.joint_payments.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "method_links",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "method_links",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "method_links",
+        "name": "customer_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "method_links",
+        "name": "digest",
+        "type": "bytea",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "method_links",
+        "name": "recipient",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "method_links",
+        "name": "until",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "method_links",
+        "name": "gateways",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "method_links",
+        "name": "joint_payment_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "method_links",
+        "name": "is_first",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "method_links",
+        "name": "is_automatic",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "method_links",
+        "name": "kept_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "method_links",
+        "name": "created_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "method_links",
+        "name": "method_links_digest_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "digest",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "method_links",
+        "name": "method_links_customer_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "customer_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "method_links",
+        "name": "method_links_joint_payment_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "joint_payment_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "method_links",
+        "name": "method_links_customer_id_customers_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "customer_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "customers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "method_links",
+        "name": "method_links_joint_payment_id_joint_payments_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "joint_payment_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "joint_payments",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "method_links",
+        "name": "method_links_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

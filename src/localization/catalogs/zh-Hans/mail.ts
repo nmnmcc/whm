@@ -19,6 +19,7 @@ export const mail: Messages["mail"] = {
     confirm_address: "确认邮箱",
     open: "打开",
     pay: "立即付款",
+    add_pay_method: "添加付款方式",
     rate: "评价服务",
     see_account: "打开账户",
     see_issue: "查看详情",

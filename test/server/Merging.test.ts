@@ -21,7 +21,7 @@ import * as Subscribers from "#server/mail/Subscribers";
 import * as Mails from "#server/Mails";
 import * as Merging from "#server/Merging";
 import * as News from "#server/News";
-import { inquiry, ofAccount, operation } from "#server/Operation";
+import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Sessions from "#server/Sessions";
 
 import * as Desk from "../support/desk.ts";
@@ -189,6 +189,18 @@ layer(World.layer, { buildPerTest: true })("Two accounts of one customer", (test
       assert.deepStrictEqual(yield* recipients(id), [lena]);
       yield* World.onAccount(id, Merging.split());
       assert.deepStrictEqual(yield* recipients(otherId), [office]);
+    }),
+  );
+
+  test.effect("are what they were once they are split, also if one of them had closed", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer("Lena Schmidt", { email: lena });
+      const { id: otherId } = yield* World.addCustomer("Schmidt & Co.", { email: office, status: "closed" });
+      yield* operation(Merging.mergeAs(id, mergerWith(otherId)));
+      yield* World.onAccount(id, Merging.split());
+      const { read } = yield* Database;
+      const other = yield* known(read.query.customers.findFirst({ where: { id: otherId } }));
+      World.isWith(other, { status: "closed", closing: World.closed });
     }),
   );
 
