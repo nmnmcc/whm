@@ -27,7 +27,7 @@ import { ValueLines } from "../../Values.ts";
 import { Visit } from "../../Visit.ts";
 import { ListDepartments } from "../support/Desk.ts";
 import { GetSettings, GetSettingsDraft, GetSetupState } from "./Parts.ts";
-import { isGuardedRule, isLook, needOf, placeOf, publishButton, published } from "./Publishing.ts";
+import { isGuardedRule, isLook, needOf, placeOf, publishButton, publishedAs } from "./Publishing.ts";
 import { comparisonIn } from "./RuleValues.ts";
 import { SaveSafeguards, SaveSettings } from "./SectionForm.ts";
 
@@ -79,9 +79,9 @@ export const SettingsDraft = Html.component({
         const { texts, words } = $.reads;
         return Array.some(rules, isLook)
           ? $.run(Leave.make({ to: StaffRoute.SettingsVersions.href() }).pipe(Command.asNoop))
-          : $.run(versions.push().pipe(Command.asNoop)).send(
+          : $.run(versions.push({ search: { number } }).pipe(Command.asNoop)).send(
               ToastProvider,
-              undoable(words, published, texts.setup.versions.published(words.format.number(number))),
+              undoable(words, publishedAs(number), texts.setup.versions.published(words.format.number(number))),
             );
       },
     },

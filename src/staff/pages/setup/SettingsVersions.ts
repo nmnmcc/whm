@@ -18,16 +18,16 @@ import { told } from "#components/Toasts";
 import { undoable, undone } from "#components/Undo";
 import { Words } from "#components/Words";
 import type { SettingsForm } from "#domain/Settings";
-import { RuleName, type SettingsVersion, VersionNumber } from "#domain/SettingsVersions";
+import { RuleName, type SettingsVersion, SettingsVersionView, VersionNumber } from "#domain/SettingsVersions";
 
-import { queries } from "../../Client.ts";
+import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { ValueLines } from "../../Values.ts";
 import { Visit } from "../../Visit.ts";
 import { ListDepartments } from "../support/Desk.ts";
 import { GetSettings, GetSetupState } from "./Parts.ts";
-import { isLook, needOf, publish, publishButton, published } from "./Publishing.ts";
+import { isLook, needOf, publish, publishButton, publishedAs } from "./Publishing.ts";
 import { comparisonIn } from "./RuleValues.ts";
 import { filled, SaveSafeguards, SaveSettings } from "./SectionForm.ts";
 
@@ -42,6 +42,14 @@ class GetVersion extends UiHttpApi.QueryService<GetVersion>()("staff/GetSettings
   endpoint: "settingsVersion",
 }) {}
 
+/** The same, for what is taken back before the page may know it. */
+class FindVersion extends UiHttpApi.CommandService<FindVersion>()("staff/FindSettingsVersion", {
+  ...commands,
+  group: "setup",
+  endpoint: "settingsVersion",
+  invalidates: () => [],
+}) {}
+
 const { SettingsVersions: address } = Router.navigable(StaffRoute);
 
 /** So many changes are named in the list. */
@@ -52,20 +60,16 @@ const differing = (one: SettingsForm, other: SettingsForm): ReadonlyArray<RuleNa
   return Array.filter(RuleName.literals, (rule) => !Equal.equals(first[rule], second[rule]));
 };
 
-const Message = UiSchema.TaggedEnum({
-  Chose: { rules: Schema.Array(RuleName) },
-  Restored: { rules: Schema.Array(RuleName), number: VersionNumber },
-  /** The version that was just published is not to hold after all. */
-  TookBack: {},
-  Failed: { failure: Failure },
-});
+const Restored = { rules: Schema.Array(RuleName), number: VersionNumber };
+const Events = UiSchema.TaggedEnum({ Restored });
 
 /** One version, with what is different now. */
 const Version = Html.component({
   name: "SettingsVersion",
   props: Schema.Struct({ number: VersionNumber, current: VersionNumber }),
   model: Schema.Struct({ chosen: Schema.Array(RuleName) }),
-  message: Message,
+  message: UiSchema.TaggedEnum({ Chose: { rules: Schema.Array(RuleName) }, Restored }),
+  events: Events,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     version: { query: GetVersion, args: ({ props: { number } }) => ({ params: { number } }) },
@@ -75,39 +79,9 @@ const Version = Html.component({
 })
   .make({
     init: () => ({ chosen: [] }),
-    subscriptions: ({ props: { current, number } }) => [
-      number === current && undone(published, () => Message.TookBack()),
-    ],
     update: {
       Chose: (_, { rules }) => ({ chosen: rules }),
-      Restored: ($, { number, rules }) => {
-        const { texts, words } = $.reads;
-        // The page is still drawn with the style sheet from before.
-        return Array.some(rules, isLook)
-          ? $.run(Leave.make({ to: StaffRoute.SettingsVersions.href() }).pipe(Command.asNoop))
-          : $.run(address.push().pipe(Command.asNoop)).send(
-              ToastProvider,
-              undoable(words, published, texts.setup.versions.published(words.format.number(number))),
-            );
-      },
-      TookBack: ($) =>
-        Option.match(AsyncResult.value($.queries.version), {
-          onNone: () => $.model,
-          onSome: ({ before, number, rules }) => {
-            const { texts, words } = $.reads;
-            const note = texts.setup.versions.restored(words.format.number(number - 1));
-            return $.run(
-              publish<typeof Message.Type>(
-                { rules: before, note },
-                {
-                  onSuccess: (next) => Message.Restored({ rules, number: next }),
-                  onFailure: (failure) => Message.Failed({ failure }),
-                },
-              ),
-            );
-          },
-        }),
-      Failed: ($, { failure }) => $.set($.model).send(ToastProvider, told(explain(failure, $.reads.words))),
+      Restored: ($, restored) => $.emit(Events.Restored(restored)),
     },
     view: (h, { chosen }) => {
       const { texts, visit, words } = h.reads;
@@ -139,7 +113,7 @@ const Version = Html.component({
                   label: own.restore(format.count(ready.length)),
                   look: "main",
                 },
-                onEmit: { Done: ({ result }) => Message.Restored({ rules: ready, number: result }) },
+                onEmit: { Done: ({ result }) => ({ _tag: "Restored" as const, rules: ready, number: result }) },
               }),
           ),
           note !== "" && h.p(note),
@@ -165,7 +139,7 @@ const Version = Html.component({
                   chosen,
                   name: (rule) => settings.setting[rule].label,
                   isOff,
-                  onChosen: (some) => Message.Chose({ rules: some }),
+                  onChosen: (some) => ({ _tag: "Chose" as const, rules: some }),
                 },
                 columns: [
                   { name: own.rule, cell: (rule) => settings.setting[rule].label },
@@ -214,11 +188,19 @@ const Version = Html.component({
     ]),
   );
 
+const Message = UiSchema.TaggedEnum({
+  Restored,
+  /** The version that was just published is not to hold after all. */
+  TookBack: { number: VersionNumber },
+  Found: { version: SettingsVersionView },
+  Failed: { failure: Failure },
+});
+
 export const SettingsVersions = Html.component({
   name: "SettingsVersions",
   props: Schema.Struct({ route: StaffRoute.subset(["SettingsVersions"]) }),
   model: Schema.Null,
-  message: Schema.Never,
+  message: Message,
   reads: { words: Words, texts: Texts },
   queries: {
     versions: {
@@ -230,7 +212,46 @@ export const SettingsVersions = Html.component({
 })
   .make({
     init: () => null,
-    update: ($) => $.model,
+    // The page hears of the button as soon as it is there, whatever of the version has arrived by then.
+    subscriptions: ({ props: { route } }) => {
+      const { number } = route.search;
+      return [number !== undefined && undone(publishedAs(number), () => Message.TookBack({ number }))];
+    },
+    update: {
+      Restored: ($, { number, rules }) => {
+        const { texts, words } = $.reads;
+        // The page is still drawn with the style sheet from before.
+        return Array.some(rules, isLook)
+          ? $.run(Leave.make({ to: StaffRoute.SettingsVersions.href() }).pipe(Command.asNoop))
+          : $.run(address.push({ search: { number } }).pipe(Command.asNoop)).send(
+              ToastProvider,
+              undoable(words, publishedAs(number), texts.setup.versions.published(words.format.number(number))),
+            );
+      },
+      TookBack: ($, { number }) =>
+        $.run(
+          FindVersion.make({ params: { number } }).pipe(
+            Command.match({
+              onSuccess: (version) => Message.Found({ version }),
+              onFailure: (failure) => Message.Failed({ failure }),
+            }),
+          ),
+        ),
+      Found: ($, { version: { before, number, rules } }) => {
+        const { texts, words } = $.reads;
+        const note = texts.setup.versions.restored(words.format.number(number - 1));
+        return $.run(
+          publish<typeof Message.Type>(
+            { rules: before, note },
+            {
+              onSuccess: (next) => Message.Restored({ rules, number: next }),
+              onFailure: (failure) => Message.Failed({ failure }),
+            },
+          ),
+        );
+      },
+      Failed: ($, { failure }) => $.set($.model).send(ToastProvider, told(explain(failure, $.reads.words))),
+    },
     view: (h) => {
       const { texts, words } = h.reads;
       const { titles } = texts;
@@ -292,6 +313,7 @@ export const SettingsVersions = Html.component({
                     entry: Version(h, {
                       key: `${shown}`,
                       props: { number: shown, current: state.version.number },
+                      onEmit: { Restored: (restored) => Message.Restored(restored) },
                     }),
                   }),
             ),
@@ -299,4 +321,12 @@ export const SettingsVersions = Html.component({
       });
     },
   })
-  .pipe(Component.provide([ListVersions.layer, GetSetupState.layer]));
+  .pipe(
+    Component.provide([
+      ListVersions.layer,
+      GetSetupState.layer,
+      FindVersion.layer,
+      SaveSettings.layer,
+      SaveSafeguards.layer,
+    ]),
+  );
