@@ -149,6 +149,23 @@ layer(services, { buildPerTest: true })("A preview", (test) => {
     }),
   );
 
+  test.effect("shows what a new account is asked, as the draft has it, and nobody else comes that far", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ registration: "open" });
+      const root = yield* addAdmin("Root");
+      const open = yield* browser;
+      const phone = "account.phone";
+      assert.notInclude((yield* open(asked({ page: "signUp" }), root)).text, phone);
+      yield* draft(root, { requiredFields: ["phone"] });
+      const { text } = yield* open(asked({ page: "signUp" }), root);
+      assert.include(text, "reader@example.com");
+      assert.include(text, phone);
+      const { text: theirs } = yield* open("/register");
+      assert.notInclude(theirs, "reader@example.com");
+      assert.notInclude(theirs, phone);
+    }),
+  );
+
   test.effect("has one address, in whatever order its parts come", () =>
     Effect.sync(() => {
       assert.strictEqual(

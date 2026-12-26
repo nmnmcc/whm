@@ -9,7 +9,7 @@ import { Color, Corners, Palette } from "./Look.ts";
 import { Settings } from "./Settings.ts";
 
 /** What is shown: a page as visitors find it, the one that they find while the pages are closed, or a mail. */
-export const PreviewPage = Schema.Literals(["home", "store", "signIn", "mail"]);
+export const PreviewPage = Schema.Literals(["home", "store", "signIn", "signUp", "mail"]);
 export type PreviewPage = typeof PreviewPage.Type;
 
 /** What the address of a preview says. */

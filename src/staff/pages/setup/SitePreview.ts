@@ -54,7 +54,13 @@ export const SitePreview = Html.component({
   events: Events,
   reads: { words: Words, texts: Texts, visit: Visit },
 }).make({
-  init: ({ props }) => ({ page: props.pages[0], width: "wide", shown: props.chosen, height: null }),
+  init: ({ props }) => ({
+    page: props.pages[0],
+    // One that stands alone is beside its form, where there is room for a telephone.
+    width: props.pages.length > 1 ? "wide" : "narrow",
+    shown: props.chosen,
+    height: null,
+  }),
   // Only the first page has its parts.
   onPropsChange: ({ marked }, before) =>
     isOfStart(marked?.part) && marked?.part !== before.marked?.part ? Message.ChosePage({ page: "home" }) : undefined,
@@ -108,26 +114,29 @@ export const SitePreview = Html.component({
             })),
           ),
         ),
-        ...Array.map(marked === undefined ? (["light", "dark"] as const) : (["light"] as const), (mode) => {
-          const address = addressIn(visit.site, previewOf({ page, language, mode, ...shown }));
-          const picture = h.iframe
-            // Another one comes in its place, so that the way back does not lead through all that was tried.
-            .key(Array.join([address, ...waiting], "\n"))
-            .attrs({
-              src: address,
-              sandbox: "allow-same-origin",
-              title: Array.join([own.title, own.pages[page], modes[mode]], " · "),
-            });
-          return h.div
-            .key(mode)
-            .class("preview-window", width === "narrow" && "preview-narrow", marked !== undefined && "preview-whole")
-            .style(marked === undefined || height === null ? {} : { "--high": `${height}px` })
-            .children(
-              marked === undefined
-                ? picture
-                : picture.onMount(MarkedPage({ marked }).pipe(Mount.map((told) => Message.Told({ told })))),
-            );
-        }),
+        ...Array.map(
+          marked === undefined && pages.length > 1 ? (["light", "dark"] as const) : (["light"] as const),
+          (mode) => {
+            const address = addressIn(visit.site, previewOf({ page, language, mode, ...shown }));
+            const picture = h.iframe
+              // Another one comes in its place, so that the way back does not lead through all that was tried.
+              .key(Array.join([address, ...waiting], "\n"))
+              .attrs({
+                src: address,
+                sandbox: "allow-same-origin",
+                title: Array.join([own.title, own.pages[page], modes[mode]], " · "),
+              });
+            return h.div
+              .key(mode)
+              .class("preview-window", width === "narrow" && "preview-narrow", marked !== undefined && "preview-whole")
+              .style(marked === undefined || height === null ? {} : { "--high": `${height}px` })
+              .children(
+                marked === undefined
+                  ? picture
+                  : picture.onMount(MarkedPage({ marked }).pipe(Mount.map((told) => Message.Told({ told })))),
+              );
+          },
+        ),
       );
   },
 });

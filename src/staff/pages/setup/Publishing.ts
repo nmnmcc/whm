@@ -37,8 +37,8 @@ export const publish = <M>(
     ? SaveSafeguards.make(said(saying)).pipe(Command.match(then))
     : SaveSettings.make(said(saying)).pipe(Command.match(then));
 
-/** What is told about a new version is taken back by a button in it. */
-export const published = "published";
+/** What is told about a new version is taken back by a button in it. The button is about this version and no later one. */
+export const publishedAs = (version: number): string => `published ${version}`;
 
 export const needOf = (rule: RuleName): Need => (isGuardedRule(rule) ? "all" : "settings.change");
 

@@ -44,6 +44,7 @@ import { Preview, type PreviewPage, previewPath } from "#domain/Preview";
 import { letsIn, secretParam } from "#domain/SecretAddress";
 import type { Settings } from "#domain/Settings";
 import { addressIn, CustomerVisit, type Reading, type SiteView, StaffVisit } from "#domain/Site";
+import { Email } from "#domain/Text";
 import { codeOf, scriptOf, WidgetPreview, widgetPreviewPath } from "#domain/Widgets";
 import type { SharedMessages } from "#localization/Messages";
 import { App as StaffApp } from "#staff/App";
@@ -54,6 +55,7 @@ import * as StaffTexts from "#staff/Texts";
 
 import * as Blocks from "../Blocks.ts";
 import * as Captcha from "../Captcha.ts";
+import * as Entrance from "../Entrance.ts";
 import { frameOf } from "../Front.ts";
 import { shownAlways } from "../mail/Frame.ts";
 import { escaped } from "../Markup.ts";
@@ -514,11 +516,12 @@ const staff = Effect.flatMap(Effect.tap(inMemory(StaffTexts.load), preloaded(sta
   }),
 );
 
-/** Where on the site a page is that a preview shows. */
+/** Where on the site a page is that a preview shows. That for a new account is seen where it asks for the details. */
 const previewed: Readonly<Record<Exclude<PreviewPage, "mail">, Customer.CustomerRoute>> = {
   home: CustomerRoute.Home(),
   store: CustomerRoute.Store({ search: {} }),
   signIn: CustomerRoute.SignIn({ search: {} }),
+  signUp: CustomerRoute.Register({ search: {} }),
 };
 
 /**
@@ -552,7 +555,13 @@ const previewOf = (whole: Effect.Success<typeof customers>) =>
         // While the site is closed its pages are as they will be.
         standing: { closed: null, announced: null },
         viewer: { person: null, session: null, closedIssues: [], isStaff: true },
-      });
+      }).pipe(
+        Effect.provideService(Entrance.Pictured, {
+          _tag: "NewAccount",
+          email: Email.make("reader@example.com"),
+          expiresAt: yield* DateTime.now,
+        }),
+      );
       const head = `${styles({ side: "customer", page: route._tag, language })}${Look.sheetsWithin(url, settings)}`;
       return documentOf(made, head, `<div id="app" inert>${made.rendered.html}</div>`);
     });
