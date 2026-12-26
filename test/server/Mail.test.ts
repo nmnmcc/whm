@@ -22,9 +22,12 @@ import * as JobStore from "#server/JobStore";
 import * as Logs from "#server/Logs";
 import * as MailAccounts from "#server/MailAccounts";
 import * as Mails from "#server/Mails";
+import { ModuleError } from "#server/modules/ModuleError";
 import { first, inquiry, known, operation } from "#server/Operation";
 import * as Quotes from "#server/Quotes";
 import { Vault } from "#server/security/Vault";
+import * as Services from "#server/Services";
+import * as Templates from "#server/Templates";
 
 import * as Desk from "../support/desk.ts";
 import * as Post from "../support/mail.ts";
@@ -141,14 +144,12 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       assert.sameMembers([...(yield* Post.addressesWritten)], [owner, "buchhaltung@example.com"]);
       const own = yield* Post.letterTo(owner);
       assert.strictEqual(own.language, "en");
-      assert.include(own.text, "Hello Asha Rao,");
       assert.include(own.text, "Due date: 15 Jan 2025");
       assert.include(own.text, "$12.50");
       assert.include(own.text, `https://my.example/invoices/${invoice.id}`);
       const copy = yield* Post.letterTo("buchhaltung@example.com");
       assert.strictEqual(copy.language, "de");
-      assert.strictEqual(copy.subject, `Rechnung ${invoice.number}`);
-      assert.include(copy.text, "Guten Tag Kim,");
+      assert.match(copy.subject, new RegExp(`^Rechnung ${invoice.number}, 12,50\\s\\$, `, "u"));
       assert.include(copy.html, '<html lang="de">');
 
       const logged = yield* entries;
@@ -200,13 +201,13 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       const person = { _tag: "User", id: kim.userId } as const;
       yield* Post.deliver(
         { _tag: "PersonAt", person, address: email("kim@example.com") },
-        { _tag: "ResetPassword", link: Redacted.make(link) },
+        { _tag: "ResetPassword", link: Redacted.make(link), until: World.soon, from: null },
       );
       const letter = yield* Post.onlyLetter;
       assert.strictEqual(letter.to.address, "kim@example.com");
       assert.strictEqual(letter.language, "ja");
       assert.include(letter.text, link);
-      assert.include(letter.html, `<a href="${link}"`);
+      assert.include(letter.html, `href="${link}"`);
       const entry = yield* onlyEntry;
       assert.notInclude(`${entry.subject}${entry.body}`, "secret-token");
       assert.include(entry.body, "••••••••");
@@ -215,7 +216,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       const another = MailId.make("7f0c1d2e-3b4a-7c5d-8e6f-7a8b9c0d1e2f");
       yield* Post.deliver(
         { _tag: "PersonAt", person: owner, address: customer.email },
-        { _tag: "VerifyEmail", link: Redacted.make(link) },
+        { _tag: "VerifyEmail", link: Redacted.make(link), until: World.soon },
         another,
       );
       assert.deepStrictEqual([...(yield* Post.addressesWritten)], ["kim@example.com", customer.email]);
@@ -225,7 +226,11 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
   test.effect("with such a link never go to anyone else", () =>
     Effect.gen(function* () {
       const { email: address, id, ownerId } = yield* World.addCustomer();
-      const message = { _tag: "Invitation", link: Redacted.make("https://my.example/password/token") } as const;
+      const message = {
+        _tag: "Invitation",
+        link: Redacted.make("https://my.example/password/token"),
+        until: World.soon,
+      } as const;
       const recipients: ReadonlyArray<Recipient> = [
         toCustomer(id),
         { _tag: "Addresses", customerId: id, to: [address] },
@@ -242,7 +247,12 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
 
   test.effect("do not let in who may not sign in any more", () =>
     Effect.gen(function* () {
-      const message = { _tag: "ResetPassword", link: Redacted.make("https://my.example/password/token") } as const;
+      const message = {
+        _tag: "ResetPassword",
+        link: Redacted.make("https://my.example/password/token"),
+        until: World.soon,
+        from: null,
+      } as const;
       const gone = UserId.make("01948a3e-0000-7000-8000-000000000000");
       const other = yield* Post.addAdmin({ email: email("joan@example.com"), name: "Joan", language: "zh-Hans" });
       const admin = yield* Post.addAdmin({ email: email("grace@example.com"), disabled: true });
@@ -259,7 +269,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       yield* Post.deliver({ _tag: "PersonAt", person, address: email("joan@example.com") }, message);
       const letter = yield* Post.onlyLetter;
       assert.strictEqual(letter.language, "zh-Hans");
-      assert.include(letter.text, "Joan，您好！");
+      assert.include(letter.text, "joan@example.com");
       World.isWith(yield* onlyEntry, { customerId: null, isOwn: false });
     }),
   );
@@ -378,6 +388,40 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
     }),
   );
 
+  test.effect("about a payment say how it was made, or why it failed and what happens next", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ suspendAfter: 4 });
+      const { trouble } = yield* World.Outside;
+      const { id } = yield* World.addCustomer();
+      yield* World.running(id, yield* World.addProduct({ prices: { monthly: 1000 } }));
+      yield* World.addPayMethod(id);
+      yield* World.liveThrough("2025-02-01");
+      const declined = new ModuleError({ reason: "Refused", detail: "Code 51 from the bank.", cause: "funds" });
+      yield* Ref.set(trouble, declined);
+      yield* World.liveThrough("2025-02-15");
+      yield* World.work;
+      const failed = yield* Effect.map(
+        Post.letters,
+        Array.filter(({ subject }) => String.endsWith("payment failed")(subject)),
+      );
+      assert.lengthOf(failed, 1);
+      const { subject, text } = yield* Effect.orDie(Effect.fromNullishOr(failed[0]));
+      assert.match(subject, /^INV-\d+, US\$10\.00, payment failed$/u);
+      assert.include(text, "Payment method: 4242\nReason: Not enough money or no credit left\n");
+      assert.include(text, "Suspension on: 19 Feb 2025");
+      // What the bank says is for staff.
+      assert.notInclude(text, "Code 51");
+
+      const { invoice } = yield* bill(id);
+      yield* World.pay(invoice, "one");
+      yield* Post.clear;
+      yield* Post.deliver(toCustomer(id), { _tag: "InvoicePaid", invoiceId: invoice.id });
+      const paid = yield* Post.onlyLetter;
+      assert.strictEqual(paid.subject, `Invoice ${invoice.number}, US$12.50, paid`);
+      assert.include(paid.text, "Paid on: 15 Feb 2025\n");
+    }),
+  );
+
   test.effect("show an answer as its page does, and what was written in a mail as it stands", () =>
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer();
@@ -420,7 +464,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       assert.include(letter.text, "{{signature}}");
       yield* Post.deliver(toCustomer(id), { _tag: "Welcome" }, MailId.make("7f0c1d2e-3b4a-7c5d-8e6f-7a8b9c0d1e2f"));
       const welcome = Option.getOrThrow(Array.last(yield* Post.letters));
-      assert.strictEqual(welcome.subject, "Welcome to Ben & Co");
+      assert.include(welcome.text, name);
       assert.include(welcome.html, "Ben &amp; Co");
       assert.notInclude(welcome.html, 'href="https://evil');
     }),
@@ -445,13 +489,12 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
         replyTo: "help@example.com",
         references: [`ticket.${ticketId}`],
       });
-      assert.match(own.text, /^----- Veuillez écrire votre réponse au-dessus de cette ligne -----\n\nBonjour Bo,/);
+      assert.match(own.text, /^----- Veuillez écrire votre réponse au-dessus de cette ligne -----\n\n\S/u);
       assert.include(own.html, "au-dessus de cette ligne");
       assert.include(own.text, "https://my.example/tickets/ABCD2345?key=the+key");
       const copy = yield* Post.letterTo(copied);
       assert.include(copy.text, "It works again.");
-      assert.include(copy.text, "Bonjour,");
-      assert.notInclude(copy.text, "https://");
+      assert.notInclude(copy.text, "https://my.example/tickets");
       for (const { body } of yield* entries) assert.notInclude(body, "the+key");
     }),
   );
@@ -499,8 +542,8 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       const { language, text } = yield* Post.letterTo("grace@example.org");
       assert.strictEqual(language, "de");
       assert.include(text, "3 × Design: 30,00\u00A0$\nLaunch: 10,00\u00A0$\nUSt.: 5,70\u00A0$\n");
-      assert.include(text, "Gesamtbetrag: 45,70\u00A0$\nGültig bis: 14.02.2025\n");
-      assert.notInclude(text, "https://");
+      assert.include(text, "Gesamtbetrag: 45,70\u00A0$\n\nGültig bis: 14.02.2025\n");
+      assert.notInclude(text, "https://my.example/quotes");
 
       const customer = yield* World.addCustomer();
       const id = yield* quoteFor({ _tag: "Customer", id: customer.id });
@@ -522,9 +565,9 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
         { _tag: "Addresses", customerId: customer.id, to: [email("kim@example.com"), email("old@example.com")] },
         { _tag: "EmailChanged", email: "new@example.com" },
       );
-      assert.include((yield* Post.letterTo("kim@example.com")).text, "Kim 様");
+      assert.strictEqual((yield* Post.letterTo("kim@example.com")).language, "ja");
       const old = yield* Post.letterTo("old@example.com");
-      assert.include(old.text, "Guten Tag,");
+      assert.strictEqual(old.language, "de");
       assert.include(old.text, "new@example.com");
       // Staff find both in the account.
       assert.lengthOf((yield* inquiry(Mails.log({}, customer.id))).entries, 2);
@@ -729,8 +772,31 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
     }),
   );
 
-  test.effect("about a new service have its password, and the log does not", () =>
+  test.effect("about a new service say how one gets in, and leave its password to another one", () =>
     Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const { id: serviceId } = yield* World.running(id, yield* World.addProduct({ prices: { monthly: 1000 } }));
+      yield* Post.clear;
+      const password = yield* World.onAccount(id, Services.password(serviceId));
+      yield* Post.deliver(toCustomer(id), { _tag: "ServiceWelcome", serviceId });
+      const letter = yield* Post.onlyLetter;
+      assert.strictEqual(letter.subject, "Plan 1, example.com, ready");
+      assert.include(letter.text, "Server: one.example.net");
+      assert.include(letter.text, "Next renewal: 15 Feb 2025 · US$10.00");
+      assert.include(letter.text, "Password: in a mail of its own");
+      assert.notInclude(letter.text + letter.html, Redacted.value(password));
+      assert.notInclude(letter.text, "Name servers");
+    }),
+  );
+
+  /** What an operator has written who wants to have the password in the mail itself. */
+  const withPassword = operation(
+    Templates.save("ServiceWelcome", "en", { subject: "Welcome", body: "Server: {{server}}\nPassword: {{password}}" }),
+  );
+
+  test.effect("about a new service have its password if the operator says it there, and the log does not", () =>
+    Effect.gen(function* () {
+      yield* withPassword;
       const { id } = yield* World.addCustomer();
       const productId = yield* World.addProduct({ prices: { monthly: 1000 } });
       const { id: serviceId } = yield* World.running(id, productId);
@@ -741,16 +807,15 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       assert.isAbove(password.length, 10);
       yield* Post.deliver(toCustomer(id), { _tag: "ServiceWelcome", serviceId });
       const letter = yield* Post.onlyLetter;
-      assert.strictEqual(letter.subject, "Your service is ready: Plan 1 for example.com");
-      assert.include(letter.text, "Server: one.example.net");
-      assert.include(letter.text, `Password: ${password}`);
-      assert.notInclude(letter.text, "Name servers");
+      assert.strictEqual(letter.subject, "Welcome");
+      assert.include(letter.text, `Server: one.example.net\nPassword: ${password}`);
       assert.notInclude((yield* onlyEntry).body, password);
     }),
   );
 
   test.effect("about a new service have its password only for those contacts who get into it", () =>
     Effect.gen(function* () {
+      yield* withPassword;
       const { id } = yield* World.addCustomer();
       const { id: serviceId } = yield* World.running(id, yield* World.addProduct({ prices: { monthly: 1000 } }));
       const [books, desk] = [email("books@example.com"), email("desk@example.com")];
@@ -776,7 +841,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       yield* Post.clear;
       yield* Post.deliver(toCustomer(id), { _tag: "ServiceChanged", serviceId });
       const { text } = yield* Post.onlyLetter;
-      assert.include(text, "You now have Plan 1 for example.com. It costs US$9.00 (Monthly).");
+      assert.include(text, "Service: Plan 1 · example.com\nPrice: US$9.00 · Monthly\n");
     }),
   );
 
@@ -796,10 +861,10 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
           yield* Post.deliver(toCustomer(id), { _tag: "CancellationReceived", requestId: request.id });
           return (yield* Post.onlyLetter).text;
         });
-      assert.include(yield* told("end_of_period"), "runs until 15 Feb 2025");
+      assert.include(yield* told("end_of_period"), "End: 15 Feb 2025");
       const now = yield* told("immediate");
-      assert.include(now, "is being deleted");
-      assert.notInclude(now, "runs until");
+      assert.include(now, "is deleted with all its data");
+      assert.notInclude(now, "End:");
     }),
   );
 

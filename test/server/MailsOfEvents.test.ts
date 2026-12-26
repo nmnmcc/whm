@@ -31,10 +31,10 @@ const onlyAbout = Effect.fnUntraced(function* (words: string) {
   return yield* known(Effect.succeed(found[0]));
 });
 
-/** What the last overdue notice says. */
+/** The last overdue notice. */
 const lastNotice = Effect.gen(function* () {
-  const found = yield* about("verdue");
-  return (yield* known(Effect.succeed(found.at(-1)))).text;
+  const found = yield* about("overdue");
+  return yield* known(Effect.succeed(found.at(-1)));
 });
 
 /** Has a quote accepted by its customer. */
@@ -102,9 +102,8 @@ layer(Post.layer, { buildPerTest: true })("A customer gets a mail", (test) => {
       yield* World.tell(begun);
       yield* World.work;
       const { text } = yield* onlyAbout("under way");
-      assert.include(text, "Amount: US$10.00");
+      assert.include(text, "Still to pay: US$10.00\nExpected by: 29 Jan 2025\n");
       World.isWith(yield* World.invoiceNow(invoice.id), { hold: { ...waiting, until: "2025-01-29" } });
-      assert.include(text, "until 29 Jan 2025");
       assert.include(text, `/invoices/${invoice.id}`);
     }),
   );
@@ -115,10 +114,11 @@ layer(Post.layer, { buildPerTest: true })("A customer gets a mail", (test) => {
       yield* accepted(id, { share: Rate.Rate.make(25_000), restAfter: 14 });
       const subjects = Array.map(yield* Post.letters, ({ subject }) => subject);
       assert.lengthOf(subjects, 3);
-      assert.match(subjects[0] ?? "", /^Quote \S+ accepted: A new shop$/);
+      assert.match(subjects[0] ?? "", /^Quote \S+, US\$40\.00, accepted$/);
       const { text } = yield* onlyAbout("accepted");
-      assert.include(text, "Total: US$40.00\nDeposit: US$10.00\nRest: US$30.00\n");
-      assert.include(text, "the deposit is due on 15 Jan 2025 and the rest on 29 Jan 2025.");
+      assert.include(text, "Subject: A new shop\n");
+      assert.include(text, "Total: US$40.00\n");
+      assert.include(text, "Deposit: US$10.00\nDue date: 15 Jan 2025\nRest: US$30.00\nRest due on: 29 Jan 2025\n");
       const { read } = yield* Database;
       const { depositInvoiceId } = yield* known(read.query.quotes.findFirst());
       assert.include(text, `/invoices/${depositInvoiceId}`);
@@ -130,12 +130,12 @@ layer(Post.layer, { buildPerTest: true })("A customer gets a mail", (test) => {
       const { id } = yield* World.addCustomer();
       yield* accepted(id, null);
       const { text } = yield* onlyAbout("accepted");
-      assert.include(text, "Total: US$40.00\n\nWhat happens next: you get the invoice in a mail of its own.");
-      assert.notInclude(text, "deposit");
+      assert.include(text, "Total: US$40.00\n");
+      assert.notMatch(text, /deposit|rest/iu);
     }),
   );
 
-  test.effect("about an overdue invoice that says how late it is, how often it was said, and what will come", () =>
+  test.effect("about an overdue invoice that says how late it is, what it is for, and what will come", () =>
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer();
       const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
@@ -144,14 +144,11 @@ layer(Post.layer, { buildPerTest: true })("A customer gets a mail", (test) => {
       yield* World.liveThrough("2025-02-01");
       yield* World.liveThrough("2025-02-16");
       const first = yield* lastNotice;
-      assert.include(first, "This is overdue notice number 1.");
-      assert.include(first, "\nOverdue by: 1 day\n");
+      assert.include(first.subject, ", 1 day overdue");
+      assert.include(first.text, "\nServices and domains: Plan 1 – example.com\nSuspension on: 19 Feb 2025\n");
       yield* World.liveThrough("2025-02-17");
       const second = yield* lastNotice;
-      assert.include(second, "This is overdue notice number 2.");
-      assert.include(second, "\nOverdue by: 2 days\n");
-      const threat = "your service is suspended on 19 Feb 2025.";
-      assert.include(second, threat);
+      assert.include(second.subject, ", 2 days overdue");
 
       yield* World.liveThrough("2025-02-18");
       World.isWith(yield* World.serviceNow(service.id), { status: "active" });
@@ -159,8 +156,8 @@ layer(Post.layer, { buildPerTest: true })("A customer gets a mail", (test) => {
       World.isWith(yield* World.serviceNow(service.id), { status: "suspended" });
       yield* World.liveThrough("2025-02-20");
       const third = yield* lastNotice;
-      assert.include(third, "This is overdue notice number 3.");
-      assert.notInclude(third, "suspended on");
+      assert.include(third.subject, ", 5 days overdue");
+      assert.notInclude(third.text, "Suspension on");
     }),
   );
 
@@ -171,7 +168,7 @@ layer(Post.layer, { buildPerTest: true })("A customer gets a mail", (test) => {
       yield* World.setRules({ overdueNoticeDays: [1], suspendAfter: null });
       yield* World.liveThrough("2025-02-01");
       yield* World.liveThrough("2025-02-16");
-      assert.notInclude(yield* lastNotice, "suspended");
+      assert.notInclude((yield* lastNotice).text, "Suspension on");
     }),
   );
 
@@ -183,13 +180,13 @@ layer(Post.layer, { buildPerTest: true })("A customer gets a mail", (test) => {
       const offer = World.onAccount(id, Handovers.offer({ contactId, role: "everything", until }));
       yield* offer;
       yield* World.work;
-      yield* onlyAbout("offers you");
+      yield* onlyAbout("hands over");
 
       yield* offer;
       const { id: other } = yield* World.addCustomer("Grace Hopper");
       yield* operation(Merging.merge(id, other));
       yield* World.work;
-      yield* onlyAbout("offers you");
+      yield* onlyAbout("hands over");
     }),
   );
 
@@ -197,15 +194,15 @@ layer(Post.layer, { buildPerTest: true })("A customer gets a mail", (test) => {
     Effect.gen(function* () {
       yield* affiliate;
       yield* World.liveThrough("2025-01-31");
-      assert.isEmpty(yield* about("affiliate figures"));
+      assert.isEmpty(yield* about("Affiliate programme"));
       yield* World.liveThrough("2025-02-01");
       yield* World.liveThrough("2025-02-02");
-      const { text } = yield* onlyAbout("affiliate figures");
+      const { text } = yield* onlyAbout("Affiliate programme");
       assert.include(text, "Services ordered: 1\nCommission earned: US$1.00\nCommission paid out: US$0.00\n");
       assert.include(text, "Ready to be paid out: US$0.00\nNot confirmed yet: US$1.00\n");
       // Nothing happened in February.
       yield* World.liveThrough("2025-03-01");
-      assert.lengthOf(yield* about("affiliate figures"), 1);
+      assert.lengthOf(yield* about("Affiliate programme"), 1);
     }),
   );
 
@@ -214,7 +211,7 @@ layer(Post.layer, { buildPerTest: true })("A customer gets a mail", (test) => {
       yield* affiliate;
       yield* operation(Writer.use((writer) => writer.update(tables.customers).set({ status: "closed" })));
       yield* World.liveThrough("2025-02-01");
-      assert.isEmpty(yield* about("affiliate figures"));
+      assert.isEmpty(yield* about("Affiliate programme"));
     }),
   );
 
@@ -223,13 +220,13 @@ layer(Post.layer, { buildPerTest: true })("A customer gets a mail", (test) => {
       const seller = yield* affiliate;
       yield* World.setRules({ affiliates: false });
       yield* World.liveThrough("2025-02-01");
-      assert.isEmpty(yield* about("affiliate figures"));
+      assert.isEmpty(yield* about("Affiliate programme"));
       yield* World.setRules(program);
       yield* World.setDay("2025-02-20");
       yield* World.onAccount(seller, Affiliates.payOut());
       yield* datedNow(tables.payouts);
       yield* World.liveThrough("2025-03-01");
-      const { text } = yield* onlyAbout("affiliate figures");
+      const { text } = yield* onlyAbout("Affiliate programme");
       assert.include(text, "Services ordered: 0\nCommission earned: US$0.00\nCommission paid out: US$1.00\n");
     }),
   );

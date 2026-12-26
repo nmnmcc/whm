@@ -349,6 +349,11 @@ once, within 24 hours, so no mail has the password itself. The link goes to the 
 when the password is changed again or the service is given to another customer. With **Not sent** nobody is told. The
 password is kept with the service, and the log says who has looked at it.
 
+The first password of a new service comes the same way: beside the mail that the service is ready, another one has the link,
+which works for seven days. If you want the password in the mail itself, change the text of **Service ready** in **Settings → Mail
+templates** so that it says `{{password}}`. Then there is no second mail. Members of the account whose permissions do not
+reach that far read dots in its place.
+
 **Edit** puts the record right, and changes nothing on the server. Beside each field stands what the server has now, in red
 where it is something else, and **Use this** takes that over into the form. Nothing is kept before you save. wsctl finds the
 account by the same signs as [when it compares a whole server](first-steps.md#customers-you-already-have). Below are the price, the cycle, the due date

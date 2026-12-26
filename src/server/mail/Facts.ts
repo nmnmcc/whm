@@ -1,5 +1,5 @@
 /** What a mail says of what it is about: a fact for each variable of its template. */
-import { Array, Data, Predicate, Record, Redacted } from "effect";
+import { Array, Data, Predicate, Record, Redacted, String } from "effect";
 
 import type { Keyed, List, lists, Variable } from "#domain/Templates";
 import type { Messages } from "#localization/Messages";
@@ -12,21 +12,36 @@ export interface Row {
   readonly value: string;
 }
 
-/** What something costs, line by line, and the same in one text. */
-export class Items extends Data.Class<{ readonly text: string; readonly rows: ReadonlyArray<Row> }> {}
+/** What something costs, line by line, or what there is to know, name by name, and the same in one text. */
+export class Items extends Data.Class<{
+  readonly kind: "costs" | "values";
+  readonly text: string;
+  readonly rows: ReadonlyArray<Row>;
+}> {}
+
+const itemsAs = (kind: Items["kind"], rows: ReadonlyArray<Row>, { mail }: Messages): Items =>
+  new Items({
+    kind,
+    text: Array.join(
+      Array.map(rows, ({ label, value }) => mail.item(label, value)),
+      "\n",
+    ),
+    rows,
+  });
 
 /** The items of what costs something, as a list says them. */
 export const itemsOf = (
   lines: ReadonlyArray<{ readonly description: string; readonly amount: string }>,
-  { mail }: Messages,
+  messages: Messages,
 ): Items =>
-  new Items({
-    text: Array.join(
-      Array.map(lines, ({ amount, description }) => mail.item(description, amount)),
-      "\n",
-    ),
-    rows: Array.map(lines, ({ amount, description }) => ({ label: description, value: amount })),
-  });
+  itemsAs(
+    "costs",
+    Array.map(lines, ({ amount, description }) => ({ label: description, value: amount })),
+    messages,
+  );
+
+/** Values that have names of their own. */
+export const valuesOf = (rows: ReadonlyArray<Row>, messages: Messages): Items => itemsAs("values", rows, messages);
 
 /** What is said for a variable. The log does not repeat what is `Redacted`. */
 export type Fact = string | Redacted.Redacted<Items | string> | Passage | Items;
@@ -46,6 +61,9 @@ export type FactsFor<Name extends Variable> = {
 /** What its reader learns. */
 export const knownFrom = (fact: Fact): Items | Passage | string =>
   Redacted.isRedacted(fact) ? Redacted.value(fact) : fact;
+
+/** What the address of a page looks like. A copy of a mail has none where only its reader may go. */
+export const isAddress = String.startsWith("http");
 
 export const textOf = (fact: Fact): string => {
   const known = knownFrom(fact);

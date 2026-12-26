@@ -90,7 +90,7 @@ layer(World.layer, { buildPerTest: true })("The log", (test) => {
         _tag: "Mail",
         id: MailId.make("01948a3e-0000-7000-8000-000000000002"),
         recipient: { _tag: "Person", person: { _tag: "User", id: ownerId } },
-        message: { _tag: "ResetPassword", link },
+        message: { _tag: "ResetPassword", link, until: World.soon, from: null },
       };
       yield* operation(Failures.record(job, "ResetPassword", { _tag: "Elsewhere", detail: "No such mailbox." }));
       const { read } = yield* Database;

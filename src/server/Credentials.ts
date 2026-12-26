@@ -9,6 +9,7 @@ import type { AddressProof } from "#domain/Credentials";
 import { NotFound } from "#domain/Errors";
 import type { UserId } from "#domain/Ids";
 import type { SecondStepsRemoval } from "#domain/LettingIn";
+import type { Message } from "#domain/Message";
 import type { Person } from "#domain/Person";
 import type { Email } from "#domain/Text";
 import { SignInNotice } from "#domain/Vocabulary";
@@ -148,7 +149,7 @@ export const chooseNotice = Effect.fn("Credentials.chooseNotice")(function* (
 
 type Purpose = "keep" | "reset" | "restore" | "verify";
 
-/** A link that is valid once, for as long as its token is kept. */
+/** A link that is valid once, for as long as its token is kept, and until when that is. */
 const linkWith = Effect.fnUntraced(function* (
   subject: Partial<typeof tokens.$inferInsert>,
   purpose: Purpose,
@@ -157,11 +158,12 @@ const linkWith = Effect.fnUntraced(function* (
   const writer = yield* Writer;
   const { now } = yield* Office;
   const { digest, token } = yield* Tokens.make;
-  yield* writer.insert(tokens).values({ ...subject, digest, purpose, expiresAt: DateTime.addDuration(now, validFor) });
+  const until = DateTime.addDuration(now, validFor);
+  yield* writer.insert(tokens).values({ ...subject, digest, purpose, expiresAt: until });
   // Staff have nothing but their passwords by mail.
   const isOfStaff = Predicate.isNotNullish(subject.adminId);
   const { href } = yield* isOfStaff ? Site.staffPasswordPage(token) : Site.tokenPage(purpose, token);
-  return Redacted.make(href);
+  return { link: Redacted.make(href), until };
 });
 
 /**
@@ -185,15 +187,18 @@ const invitations: Limits.Limit = { limit: 20, window: "1 hour" };
 export const invite = Effect.fn("Credentials.invite")(function* (person: Person, validFor = Duration.days(7)) {
   yield* Limits.allow(["invite", person.id], invitations);
   const { email: address } = yield* Logins.byPerson(person);
-  const link = yield* makeLink(person, "reset", validFor, address);
-  yield* mail({ _tag: "PersonAt", person, address }, { _tag: "Invitation", link });
+  const sent = yield* makeLink(person, "reset", validFor, address);
+  yield* mail({ _tag: "PersonAt", person, address }, { _tag: "Invitation", ...sent });
 });
 
-/** Sends someone a link to choose a new password. */
-export const sendReset = Effect.fn("Credentials.sendReset")(function* (person: Person) {
+/** Sends someone a link to choose a new password, and says from where that was wanted, unless staff do it for them. */
+export const sendReset = Effect.fn("Credentials.sendReset")(function* (
+  person: Person,
+  from: (typeof Message.cases.ResetPassword.Type)["from"] = null,
+) {
   const { email: address } = yield* Logins.byPerson(person);
-  const link = yield* makeLink(person, "reset", Duration.hours(1), address);
-  yield* mail({ _tag: "PersonAt", person, address }, { _tag: "ResetPassword", link });
+  const sent = yield* makeLink(person, "reset", Duration.hours(1), address);
+  yield* mail({ _tag: "PersonAt", person, address }, { _tag: "ResetPassword", from, ...sent });
   yield* auditPerson(person, { _tag: "PasswordResetRequested" });
 });
 
@@ -276,8 +281,8 @@ export const prove = Effect.fn("Credentials.prove")(function* (
 
 /** Asks someone to show that an address is theirs: that with which they sign in, or another with which they want to. */
 export const sendVerification = Effect.fn("Credentials.sendVerification")(function* (person: Person, address: Email) {
-  const link = yield* makeLink(person, "verify", Duration.hours(24), address);
-  yield* mail({ _tag: "PersonAt", person, address }, { _tag: "VerifyEmail", link });
+  const sent = yield* makeLink(person, "verify", Duration.hours(24), address);
+  yield* mail({ _tag: "PersonAt", person, address }, { _tag: "VerifyEmail", ...sent });
 });
 
 /** Whether someone has shown that the address is theirs with which they sign in. */
@@ -366,9 +371,8 @@ const replaceEmail = Effect.fnUntraced(function* (id: UserId, { email: from, per
   yield* auditPerson(person, { _tag: "EmailChanged", email: to });
   // Whoever reads the mails at an address that was never shown to be theirs may be a stranger, who gets no way in.
   if (Predicate.isNull(verifiedAt)) return yield* tellOfMove(person, from, to);
-  const link = yield* linkWith({ userId: id, email: from }, "restore", regret);
-  const until = DateTime.addDuration(now, regret);
-  return yield* mail({ _tag: "PersonAt", person, address: from }, { _tag: "EmailReplaced", email: to, until, link });
+  const sent = yield* linkWith({ userId: id, email: from }, "restore", regret);
+  return yield* mail({ _tag: "PersonAt", person, address: from }, { _tag: "EmailReplaced", email: to, ...sent });
 });
 
 /**
@@ -482,12 +486,10 @@ const grace = Duration.hours(24);
 /** Tells someone that their second steps end, and how they keep them. */
 const endSecondSteps = Effect.fnUntraced(function* (person: UserPerson) {
   const writer = yield* Writer;
-  const { now } = yield* Office;
-  const until = DateTime.addDuration(now, grace);
-  yield* writer.update(users).set({ secondStepsEndAt: until }).where(eq(users.id, person.id));
   const { email: address } = yield* Logins.byPerson(person);
-  const link = yield* makeLink(person, "keep", grace, null);
-  yield* mail({ _tag: "PersonAt", person, address }, { _tag: "SecondStepsEnding", until, link });
+  const sent = yield* makeLink(person, "keep", grace, null);
+  yield* writer.update(users).set({ secondStepsEndAt: sent.until }).where(eq(users.id, person.id));
+  yield* mail({ _tag: "PersonAt", person, address }, { _tag: "SecondStepsEnding", ...sent });
 });
 
 /** Takes them away. Whoever is signed in may not be who has asked for that, and is signed out. */
@@ -571,5 +573,6 @@ export const recover = Effect.fn("Credentials.recover")(function* (email: Email)
     Option.match({ onNone: () => new NotFound(), onSome: Effect.succeed }),
   );
   yield* SecondSteps.removeAll(person);
-  return yield* makeLink(person, "reset", Duration.hours(1), email);
+  const { link } = yield* makeLink(person, "reset", Duration.hours(1), email);
+  return link;
 });
