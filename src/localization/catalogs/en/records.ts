@@ -314,6 +314,10 @@ export const activity: Messages["activity"] = (format) => ({
   TransferPrepared: ({ domain }) => `Added the transfer code of ${format.host(domain)}`,
   DomainEntered: ({ domain }) => `Entered domain ${format.host(domain)} by hand`,
   DomainHandedOver: ({ domain, from, to }) => `Moved domain ${format.host(domain)} from ${from} to ${to}`,
+  DomainOffered: ({ domain, to, until }) =>
+    `Offered the domain ${format.host(domain)} to ${to}, until ${format.day(until)}`,
+  DomainOfferWithdrawn: ({ domain, to }) => `Took back the offer of the domain ${format.host(domain)} to ${to}`,
+  DomainOfferDeclined: ({ domain, to }) => `Offer of the domain ${format.host(domain)} declined: ${to}`,
   DomainActed: ({ domain, action }) =>
     ({
       register: `Registered ${format.host(domain)}`,

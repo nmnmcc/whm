@@ -1215,6 +1215,7 @@ const outdated = Effect.gen(function* () {
   const {
     digestEntries,
     domainFindings: findings,
+    domainOffers,
     fieldValues,
     formerFiles,
     formerSettings,
@@ -1261,6 +1262,7 @@ const outdated = Effect.gen(function* () {
     // What nothing names any more is removed from its store afterwards.
     [formerFiles, lt(formerFiles.keptUntil, now)],
     [postponements, lte(postponements.until, today)],
+    [domainOffers, lt(domainOffers.until, today)],
     [leases, lt(leases.until, sql`now()`)],
     // A payment that began on the last day may take some weeks, and its receipt goes where the link says.
     [paymentLinks, lt(paymentLinks.until, CalendarDate.addDays(today, -60))],

@@ -16,6 +16,7 @@ import type {
   CampaignId,
   ContactId,
   CustomerId,
+  DomainId,
   DailyRunId,
   DisputeId,
   EmailLogId,
@@ -173,6 +174,8 @@ export const servicePage = (id: ServiceId) => linkWithin(() => CustomerRoute.Ser
 export const planPage = (id: ServiceId) =>
   linkWithin(() => CustomerRoute.ServicePart.href({ params: { id, part: "plan" } }));
 export const domainPage = (name: HostName) => linkWithin(() => CustomerRoute.Domain.href({ params: { name } }));
+/** What somebody is offered of a domain of another customer, whichever of their accounts they open for it. */
+export const offeredDomainPage = (id: DomainId) => link(() => CustomerRoute.Domains.href({ search: { offer: id } }));
 /** What the store has of a name, for whoever wants to register it. */
 export const searchPage = (name: HostName) => linkWithin(() => CustomerRoute.DomainSearch.href({ search: { name } }));
 /** What is kept of a product for whoever has waited for it. */

@@ -81,6 +81,8 @@ export const letters: LetterWords = {
     DomainTransferFailed: "{{domain}} 转入失败",
     DomainRenewed: "{{domain}} 已续费{{#expiresOn}}至 {{expiresOn}}{{/expiresOn}}",
     DomainFree: "{{domain}} 可以注册",
+    DomainOffered: "{{customer}} 移交域名 {{domain}}",
+    DomainOfferDeclined: "{{invited}} 不接受 {{domain}} 的移交",
     DomainExpiring: "{{domain}} 将于 {{expiresOn}} 到期",
     DomainExpired: "{{domain}} 已于 {{expiresOn}} 到期",
     DomainEnded: "{{domain}} 已无法续费",

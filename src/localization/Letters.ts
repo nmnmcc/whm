@@ -367,6 +367,8 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
   DomainTransferFailed: [rows("domain", maybe("reason")), say("transfer_again"), link],
   DomainRenewed: [rows("domain", maybe("expiresOn")), link],
   DomainFree: [rows("domain"), say("first_come"), link],
+  DomainOffered: [rows("domain", maybe("expiresOn"), "openUntil"), link],
+  DomainOfferDeclined: [rows("invited", "domain")],
   DomainExpiring: [
     rows("domain", "expiresOn", "renewal", maybe("invoice"), maybe("balance"), maybe("dueOn"), "renewableUntil"),
     link,

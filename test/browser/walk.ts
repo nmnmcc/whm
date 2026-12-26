@@ -258,6 +258,34 @@ export const affiliateOf = Effect.fn("affiliateOf")(function* (browser: Browser,
 
 const Found = Schema.Struct({ entries: Schema.Array(Schema.Struct({ id: Schema.String })) });
 
+/** Somebody who has just made an account and has nothing in it yet. Answers the address to sign in with. */
+export const newcomer = Effect.fnUntraced(function* (name: string) {
+  const { signUp } = yield* Installation;
+  const email = `${String.toLowerCase(name)}@example.com`;
+  yield* signUp({
+    name,
+    company: "",
+    email,
+    phone: null,
+    taxId: "",
+    language: "en",
+    currency: "EUR",
+    timeZone: null,
+    marketing: "none",
+    answers: {},
+    address: {
+      country: "DE",
+      area: "",
+      locality: "Berlin",
+      district: "",
+      postcode: "10115",
+      sortingCode: "",
+      lines: ["Invalidenstraße 1"],
+    },
+  });
+  return email;
+});
+
 /** The first that staff find in a list. */
 export const firstOf = Effect.fn("firstOf")(function* (staff: BrowserContext, list: string) {
   const found = yield* asked(() => staff.request.get(at(`/api/staff/${list}`)));

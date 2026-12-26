@@ -78,6 +78,8 @@ export const templates: Pick<Messages["mail"], "title"> = {
     DomainTransferFailed: "網域轉入失敗",
     DomainRenewed: "網域已續約",
     DomainFree: "關注的網域可註冊",
+    DomainOffered: "向另一位客戶移交網域",
+    DomainOfferDeclined: "網域移交被拒絕",
     DomainExpiring: "網域即將到期",
     DomainExpired: "網域已到期",
     DomainEnded: "網域無法再續約",

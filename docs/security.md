@@ -184,8 +184,8 @@ order before. Without the confirmation
 - they set up nothing that would let anybody in later or have mails go elsewhere: no passkey and no authenticator, no other service
   and no application, no PIN for the phone, no contact and no other owner, and no other address for the account. They
   follow no invitation that went to another address either. Codes from mails and the mails about their sign-in stay on,
-- wsctl writes to nobody else for them: no [payment link](billing.md#when-somebody-else-pays), no [quote](billing.md#a-quote-that-a-customer-makes) and no settings of a mailbox go to an
-  address that they name. Otherwise anybody could have you ask strangers for money. They can copy a link and pass it on themselves,
+- wsctl writes to nobody else for them: no [payment link](billing.md#when-somebody-else-pays), no [quote](billing.md#a-quote-that-a-customer-makes), no settings of a mailbox and no
+  [domain](billing.md#a-domain-that-a-customer-hands-over) go to an address that they name, and they do not see which domains were offered to theirs. Otherwise anybody could have you ask strangers for money. They can copy a link and pass it on themselves,
 - they cannot have a [name watched](billing.md#what-the-search-shows) that somebody else has, as the mail about it would go to an
   address that may be that of a stranger. For the same reason they cannot wait for a
   [product that is sold out](billing.md#products-that-are-sold-out).
@@ -405,7 +405,7 @@ This is so for
 - **customers** who change members and contacts, the address of the account, who gets copies of mails, or the owner, who take an
   account that they are offered, who have money sent to a bank account, or who, at a service, change mailboxes and forwards,
   restore a backup, reinstall a server or cancel,
-- **customers and staff** who see or change the password of a service, who give a domain away, with its registrant, its
+- **customers and staff** who see or change the password of a service, who give a domain away, with an offer to another customer, its registrant, its
   transfer code, its release or its removal, who lead it or its mail elsewhere, with name servers, records and forwards, or
   who change many domains at once,
 - **staff** who have another kept password or their iCal address shown, who change administrators, roles, API keys,

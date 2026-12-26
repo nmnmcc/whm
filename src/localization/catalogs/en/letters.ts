@@ -81,6 +81,8 @@ export const letters: LetterWords = {
     DomainTransferFailed: "Transfer of {{domain}} failed",
     DomainRenewed: "{{domain}}, renewed{{#expiresOn}} until {{expiresOn}}{{/expiresOn}}",
     DomainFree: "{{domain}}, available",
+    DomainOffered: "{{customer}} hands over the domain {{domain}}",
+    DomainOfferDeclined: "{{invited}} does not take over {{domain}}",
     DomainExpiring: "{{domain}}, expires on {{expiresOn}}",
     DomainExpired: "{{domain}}, expired on {{expiresOn}}",
     DomainEnded: "{{domain}}, can no longer be renewed",

@@ -1374,6 +1374,30 @@ const abouts = {
   DomainTransferFailed: ({ domainId, reason }) =>
     Effect.map(aboutDomain({ domainId }), ({ facts }) => ({ facts: (wording) => ({ ...facts(wording), reason }) })),
   DomainRenewed: aboutDomain,
+  DomainOffered: Effect.fnUntraced(function* ({ domainId: id, until }) {
+    const { read } = yield* Database;
+    // It may be taken back before the mail is written.
+    const { domain } = yield* asked(
+      read.query.domainOffers.findFirst({
+        where: { domainId: id, until },
+        with: { domain: { columns: { name: true, expiresOn: true }, with: { customer: { columns: { name: true } } } } },
+      }),
+    );
+    const { href: link } = yield* Site.offeredDomainPage(id);
+    return {
+      facts: ({ format }) => ({
+        domain: format.host(domain.name),
+        customer: domain.customer.name,
+        expiresOn: domain.expiresOn === null ? "" : format.day(domain.expiresOn),
+        until: format.day(until),
+        link,
+      }),
+    };
+  }),
+  DomainOfferDeclined: ({ domainId, invited }) =>
+    Effect.map(aboutDomain({ domainId }), ({ facts }) => ({
+      facts: (wording) => ({ domain: facts(wording).domain, invited }),
+    })),
   DomainFree: ({ name }) =>
     Effect.map(Site.searchPage(name), ({ href: link }) => ({
       facts: ({ format }) => ({ domain: format.host(name), link }),
