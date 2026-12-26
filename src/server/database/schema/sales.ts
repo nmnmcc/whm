@@ -958,6 +958,20 @@ export const watchedNames = snakeCase.table(
   ],
 );
 
+/** A domain that its customer hands over to whoever reads the mails of an address, once they accept. */
+export const domainOffers = snakeCase.table(
+  "domain_offers",
+  {
+    domainId: uuid()
+      .$type<DomainId>()
+      .primaryKey()
+      .references(() => domains.id, { onDelete: "cascade" }),
+    email: text().$type<Email>().notNull(),
+    until: day().notNull(),
+  },
+  (t) => [index().on(t.email)],
+);
+
 /** What was seen of the name of a domain or of a hosting service when it was looked at last. */
 export const looks = snakeCase.table("looks", {
   name: text().$type<HostName>().primaryKey(),

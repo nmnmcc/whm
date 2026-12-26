@@ -77,6 +77,8 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     DomainTransferFailed: "Échec du transfert de domaine",
     DomainRenewed: "Domaine renouvelé",
     DomainFree: "Domaine surveillé disponible",
+    DomainOffered: "Domaine proposé à un autre client",
+    DomainOfferDeclined: "Reprise d’un domaine refusée",
     DomainExpiring: "Domaine bientôt expiré",
     DomainExpired: "Domaine expiré",
     DomainEnded: "Domaine non renouvelable",

@@ -381,6 +381,10 @@ export const Activity = Schema.TaggedUnion({
   TransferPrepared: Domain,
   DomainEntered: Domain,
   DomainHandedOver: { ...Domain, from: Text, to: Text },
+  /** Its customer offers it to an address, takes that back, or hears that nobody there wants it. */
+  DomainOffered: { ...Domain, to: Text, until: CalendarDate },
+  DomainOfferWithdrawn: { ...Domain, to: Text },
+  DomainOfferDeclined: { ...Domain, to: Text },
   AutoRenewChanged: { ...Domain, on: Schema.Boolean },
   DomainExtraOrdered: { ...Domain, extra: DomainExtra },
   DomainExtraEnded: { ...Domain, extra: DomainExtra, endsOn: CalendarDate },

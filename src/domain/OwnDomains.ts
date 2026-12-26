@@ -2,6 +2,7 @@
 import { Schema } from "effect";
 
 import { CalendarDate } from "./CalendarDate.ts";
+import { DomainOffer } from "./DomainOffers.ts";
 import { DomainView } from "./Domains.ts";
 import { LateStage } from "./Extensions.ts";
 import { Money } from "./Money.ts";
@@ -34,5 +35,7 @@ export const OwnDomainView = Schema.Struct({
   late: Schema.Array(LatePhase),
   /** The website that the customer has for it. Nothing if there is none, or if the reader may not see services. */
   website: Schema.NullOr(OwnServiceEntry),
+  /** To whom it is offered, if to anybody. Nothing where the reader does not give it to another customer. */
+  handover: Schema.NullOr(Schema.Struct({ offer: Schema.NullOr(DomainOffer) })),
 });
 export type OwnDomainView = typeof OwnDomainView.Type;

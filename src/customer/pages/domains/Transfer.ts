@@ -22,6 +22,7 @@ import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { SetLock } from "./Deeds.ts";
 import { Tabs } from "./Frame.ts";
+import { HandOver } from "./HandOver.ts";
 import { GetForwards, GetInformation, GetRecords } from "./Queries.ts";
 import { rightsOf } from "./Rights.ts";
 
@@ -74,7 +75,7 @@ export const Transfer = Html.component({
       const { format } = words;
       const { overview, pageOf, parts, transfer: own } = texts.domains;
       const { domain } = h.props;
-      const { actions, autoRenew, expiresOn, id, name, recurring, registrant } = domain;
+      const { actions, autoRenew, expiresOn, handover, id, name, recurring, registrant } = domain;
       const rights = rightsOf(visit, domain);
       const { can } = rights;
       const host = format.host(name);
@@ -84,6 +85,8 @@ export const Transfer = Html.component({
 
       const records = zone !== null && zone.isServed ? (zone.records ?? []) : [];
       const forwards = forwarding !== null && forwarding.isServed ? forwardedBy(forwarding.forwards ?? []) : [];
+      // With another customer here it stays as it is.
+      const isLeaving = can("authCode") || can("release") || can("removal");
       const effects: ReadonlyArray<Effect> = [
         ...(Array.isReadonlyArrayEmpty(records)
           ? []
@@ -155,11 +158,12 @@ export const Transfer = Html.component({
                           props: { id, object: host, label: own.showCode, nothing: own.mailed(registrant.email) },
                         }),
                   ),
+                handover !== null && HandOver(h, { props: { id, offer: handover.offer } }),
                 (can("release") || can("removal")) && Leaving(h, { props: { id, name, actions } }),
               ),
               h.aside
                 .class("stack stack-l")
-                .children(Array.isReadonlyArrayNonEmpty(effects) && Effects(h, words, effects)),
+                .children(isLeaving && Array.isReadonlyArrayNonEmpty(effects) && Effects(h, words, effects)),
             ),
           ),
       });

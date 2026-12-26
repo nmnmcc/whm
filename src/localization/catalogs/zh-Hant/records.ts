@@ -337,6 +337,9 @@ export const activity: Messages["activity"] = (format) => ({
   TransferPrepared: ({ domain }) => `填寫了網域 ${format.host(domain)} 的轉移碼`,
   DomainEntered: ({ domain }) => `手動登錄網域 ${format.host(domain)}`,
   DomainHandedOver: ({ domain, from, to }) => `將網域 ${format.host(domain)} 從 ${from} 轉移至 ${to}`,
+  DomainOffered: ({ domain, to, until }) => `向 ${to} 移交網域 ${format.host(domain)}，接受期限 ${format.day(until)}`,
+  DomainOfferWithdrawn: ({ domain, to }) => `取消向 ${to} 移交網域 ${format.host(domain)}`,
+  DomainOfferDeclined: ({ domain, to }) => `拒絕接受網域 ${format.host(domain)} 的移交：${to}`,
   DomainActed: ({ domain, action }) =>
     ({
       register: `註冊網域 ${format.host(domain)}`,

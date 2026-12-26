@@ -15,38 +15,10 @@ import * as Totp from "#server/security/Totp";
 
 import { Installation } from "./installation.ts";
 import { asked, browsers, listenTo, obstacles, opened, signIn, visitor, wide } from "./person.ts";
-import { at, consentOf, entryOf, firstOf, newsOf, Office, send, services } from "./walk.ts";
+import { at, consentOf, entryOf, firstOf, newcomer, newsOf, Office, send, services } from "./walk.ts";
 
 /** The menu at the end of the bar, which is named after the account that the page shows. */
 const menuOf = (page: Page, account: string) => page.getByRole("button", { name: `Account: ${account}`, exact: true });
-
-/** Somebody who has just made an account and has nothing in it yet. Answers the address to sign in with. */
-const newcomer = Effect.fnUntraced(function* (name: string) {
-  const { signUp } = yield* Installation;
-  const email = `${String.toLowerCase(name)}@example.com`;
-  yield* signUp({
-    name,
-    company: "",
-    email,
-    phone: null,
-    taxId: "",
-    language: "en",
-    currency: "EUR",
-    timeZone: null,
-    marketing: "none",
-    answers: {},
-    address: {
-      country: "DE",
-      area: "",
-      locality: "Berlin",
-      district: "",
-      postcode: "10115",
-      sortingCode: "",
-      lines: ["Invalidenstraße 1"],
-    },
-  });
-  return email;
-});
 
 layer(services, {
   timeout: "2 minutes",
