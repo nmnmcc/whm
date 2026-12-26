@@ -34,7 +34,15 @@ import type {
 } from "#domain/Ids";
 import { IssuedStatus } from "#domain/Invoices";
 import { Language } from "#domain/Language";
-import { About as Matter, Message, needsOfMail, type Purpose, type Returned, type WordedName } from "#domain/Message";
+import {
+  About as Matter,
+  type GivenService,
+  Message,
+  needsOfMail,
+  type Purpose,
+  type Returned,
+  type WordedName,
+} from "#domain/Message";
 import { Quantity } from "#domain/Metering";
 import type { Currency } from "#domain/Money";
 import { WithdrawnStatus } from "#domain/Orders";
@@ -249,6 +257,29 @@ const aboutProjectMessage = Effect.fnUntraced(function* (id: ProjectMessageId) {
 });
 
 /** What some services and domains are called, whosever they are now. */
+/** What was handed over, as one reads it: the services as they are called, and the domains. */
+const handedOver = Effect.fnUntraced(function* (
+  services: ReadonlyArray<typeof GivenService.Type>,
+  ids: ReadonlyArray<DomainId>,
+) {
+  const { read } = yield* Database;
+  const domains = yield* read.query.domains.findMany({
+    where: { id: { in: [...ids] } },
+    columns: { name: true },
+    orderBy: { id: "asc" },
+  });
+  if (services.length + domains.length === 0) return yield* new NotFound();
+  return ({ format, messages, translate }: Wording) =>
+    format.list([
+      ...Array.map(services, ({ domain, product }) => {
+        const name = translate(product);
+        return domain === null ? name : messages.invoice.named(name, format.host(domain));
+      }),
+      ...Array.map(domains, ({ name }) => format.host(name)),
+    ]);
+});
+
+/** What somebody has taken over, as it is now. */
 const namesOf = Effect.fnUntraced(function* (holdings: {
   readonly services: ReadonlyArray<ServiceId>;
   readonly domains: ReadonlyArray<DomainId>;
@@ -259,20 +290,10 @@ const namesOf = Effect.fnUntraced(function* (holdings: {
     where: { id: { in: [...holdings.services] } },
     orderBy: { id: "asc" },
   });
-  const domains = yield* read.query.domains.findMany({
-    where: { id: { in: [...holdings.domains] } },
-    columns: { name: true },
-    orderBy: { id: "asc" },
-  });
-  if (services.length + domains.length === 0) return yield* new NotFound();
-  return ({ format, messages, translate }: Wording) =>
-    format.list([
-      ...Array.map(services, (service) => {
-        const name = translate(itemName(service));
-        return service.domain === null ? name : messages.invoice.named(name, format.host(service.domain));
-      }),
-      ...Array.map(domains, ({ name }) => format.host(name)),
-    ]);
+  return yield* handedOver(
+    Array.map(services, (service) => ({ product: itemName(service), domain: service.domain })),
+    holdings.domains,
+  );
 });
 
 const aboutPayable = Effect.fnUntraced(function* ({ payableId: id }: { readonly payableId: PayableId }) {
@@ -1123,8 +1144,9 @@ const abouts = {
     const { service, facts } = yield* aboutAccess("terminated", "cancelled")(serviceId);
     return { template: service.product?.farewell ?? undefined, facts };
   }),
-  HoldingsGiven: (holdings) =>
-    Effect.map(namesOf(holdings), (names) => ({ facts: (wording) => ({ holdings: names(wording) }) })),
+  // Whoever has given something away hears of it as it was then, also when the mail is sent again.
+  HoldingsGiven: ({ domains, named }) =>
+    Effect.map(handedOver(named, domains), (names) => ({ facts: (wording) => ({ holdings: names(wording) }) })),
   HoldingsTaken: Effect.fnUntraced(function* (holdings) {
     const names = yield* namesOf(holdings);
     const { href: link } = yield* Site.servicesPage;

@@ -121,6 +121,8 @@ In **Mails and files** of their account they read again what was sent to it and 
 with everybody who got it, what it is about and how that stands now. It is found by its subject, by an address, by its kind or
 by its year. **Send again** [makes it anew](#send-a-mail-again), with its invoice or quote, for those who get mails of its kind now, up
 to 20 times a day. It is not there for a mail that would not be true any more, such as a reminder of an invoice that is paid.
+The mail about what [moved to another customer](billing.md#another-customer-takes-over) names it as it was then, whatever
+the other one has made of it since.
 Mails about signing in are there too, for the person who got them and for nobody else, and cannot be sent again. What was
 secret in a mail is not kept.
 

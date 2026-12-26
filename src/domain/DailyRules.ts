@@ -53,6 +53,7 @@ export const topicOf: Readonly<Record<DailyTask, TaskTopic>> = {
   announce_work: "customers",
   follow_up: "customers",
   affiliate_month: "customers",
+  figures: "system",
   delete: "system",
   erase: "customers",
   sweep: "system",
@@ -140,6 +141,7 @@ export const conditionOf: Readonly<Record<DailyTask, (rules: Settings) => TaskCo
     ),
   follow_up: () => ownDay,
   affiliate_month: ({ affiliates }) => (affiliates ? monthly : null),
+  figures: () => daily,
   delete: ({ keepModuleLogs }) => after("entry", keepModuleLogs),
   erase: ({ eraseAccountsAfter }) =>
     eraseAccountsAfter === null ? null : { _tag: "Months", months: eraseAccountsAfter },

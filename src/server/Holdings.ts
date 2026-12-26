@@ -34,7 +34,7 @@ import {
   withAccount,
 } from "./Operation.ts";
 import * as Provisioning from "./Provisioning.ts";
-import { ofCustomer, ofService, serviceName } from "./Reference.ts";
+import { itemName, ofCustomer, ofService, serviceName } from "./Reference.ts";
 import * as Renewals from "./Renewals.ts";
 import * as Services from "./Services.ts";
 import { colleague, seenBy } from "./Support.ts";
@@ -160,7 +160,7 @@ export const give = Effect.fn("Holdings.give")(function* ({
   const from = yield* giverOf({ domains, services: chosen });
   yield* lockAccounts([from, to]);
   const all = yield* withAddons(chosen);
-  yield* withAccount(from)(
+  const named = yield* withAccount(from)(
     Effect.gen(function* () {
       const { read } = yield* Database;
       const { customer } = yield* Account;
@@ -172,6 +172,15 @@ export const give = Effect.fn("Holdings.give")(function* ({
           yield* Filing.move(id, { customerId: to, contactId: null }, Array.map(all, Struct.get("id")));
         }),
         { discard: true },
+      );
+      // Whoever gives them away is told of them as they are now, also when that changes.
+      const theirs = Array.map(
+        yield* read.query.services.findMany({
+          ...ofService,
+          where: { id: { in: [...chosen] } },
+          orderBy: { id: "asc" },
+        }),
+        (service) => ({ product: itemName(service), domain: service.domain }),
       );
       const leaving = {
         services: yield* Effect.forEach(chosen, leavingService),
@@ -194,11 +203,12 @@ export const give = Effect.fn("Holdings.give")(function* ({
       yield* Effect.forEach(given, (noted) => Effect.forEach([from, to], (id) => audit(noted(names), id)), {
         discard: true,
       });
+      return theirs;
     }),
   );
   const holdings = { services: chosen, domains };
   if (isMailed) {
-    yield* mailCustomer(from, { _tag: "HoldingsGiven", ...holdings });
+    yield* mailCustomer(from, { _tag: "HoldingsGiven", ...holdings, named });
     yield* mailCustomer(to, { _tag: "HoldingsTaken", ...holdings });
   }
   yield* withAccount(to)(Renewals.invoiceTaken(holdings, isMailed));

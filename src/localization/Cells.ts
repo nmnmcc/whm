@@ -154,6 +154,8 @@ export const cellText = (
       isEndCause(value) ? messages.vocabulary.endCause[value] : messages.vocabulary.domainStatus[value],
     Source: ({ value }) => messages.report.source[value],
     Expiring: ({ value }) => messages.report.expiring[value],
+    Movement: ({ value }) => messages.report.movement[value],
+    Awaited: ({ value }) => messages.report.awaited[value],
     Answer: ({ value }) => messages.report.answer[value ? "yes" : "no"],
     NewsChoice: ({ value }) => messages.vocabulary.newsChoice[value],
     CustomerStatus: ({ value }) => messages.vocabulary.customerStatus[value],

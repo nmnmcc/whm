@@ -162,7 +162,7 @@ export const reports: StaffTexts["reports"] = {
     inCurrency: (what: string, currency: string) => `${what}（${currency}）`,
     largest: (value: string) => `最大的 ${value} 項；全部見表格`,
   },
-  empty: "此期間內沒有資料",
+  empty: "沒有資料",
   change: {
     against: (period: string) => `對比 ${period}`,
     more: (share: string) => `增加 ${share}`,

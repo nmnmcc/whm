@@ -540,6 +540,7 @@ export const vocabulary: Messages["vocabulary"] = {
     announce_work: "預告計劃維護",
     follow_up: "傳送後續郵件",
     affiliate_month: "傳送推廣月報",
+    figures: "記錄當月數據",
     merge: "完成帳戶合併",
     delete: "刪除舊紀錄",
     erase: "清除不活躍的帳戶",

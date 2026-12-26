@@ -37,9 +37,18 @@ import * as Taxes from "./Taxes.ts";
 import { type Reads, wordingFor } from "./Wording.ts";
 
 /** Reports that say what customers pay again and again. */
-const ofRecurring: ReadonlyArray<ReportName> = ["recurring", "forecast", "leaving"];
+const ofRecurring: ReadonlyArray<ReportName> = [
+  "recurring",
+  "recurring_changes",
+  "recurring_planned",
+  "forecast",
+  "leaving",
+  "servers",
+  "server_products",
+];
 
-const questionOf = Effect.fnUntraced(function* (name: ReportName, filter: SpanFilter) {
+/** What a report is asked: its days, and what they mean here. */
+export const questionOf = Effect.fnUntraced(function* (name: ReportName, filter: SpanFilter) {
   const { settings, today } = yield* Office;
   return {
     ...spanOf(filter, today, reports[name].span ?? undefined),

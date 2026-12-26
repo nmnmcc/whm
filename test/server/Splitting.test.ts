@@ -6,6 +6,7 @@ import {
   Array,
   DateTime,
   Effect,
+  HashMap,
   Number,
   Option,
   Order,
@@ -22,11 +23,13 @@ import { SqlClient, type SqlError } from "effect/sql";
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import { anyCustomer } from "#domain/Conditions";
+import type { Rights } from "#domain/ContactRights";
 import { FieldKey } from "#domain/CustomFields";
-import { type CustomerId, type InvoiceId, MailId, type ProductId } from "#domain/Ids";
+import { type ContactId, type CustomerId, type InvoiceId, MailId, type ProductId } from "#domain/Ids";
 import type { AccountMerger } from "#domain/Mergers";
 import { Email } from "#domain/Text";
 import * as Affiliates from "#server/Affiliates";
+import * as Ahead from "#server/Ahead";
 import * as Billing from "#server/Billing";
 import * as Campaigns from "#server/Campaigns";
 import * as Contacts from "#server/Contacts";
@@ -38,6 +41,7 @@ import * as Endings from "#server/Endings";
 import * as Erasure from "#server/Erasure";
 import * as Handovers from "#server/Handovers";
 import * as Holders from "#server/Holders";
+import * as InvoiceList from "#server/InvoiceList";
 import * as JobStore from "#server/JobStore";
 import * as Ledger from "#server/Ledger";
 import * as Merging from "#server/Merging";
@@ -322,6 +326,40 @@ layer(World.layer, { buildPerTest: true })("Two accounts that are split again", 
     }),
   );
 
+  test.effect("give nobody back what was taken from them in the one that both were", () =>
+    Effect.gen(function* () {
+      const { id, otherId } = yield* two;
+      const { read } = yield* Database;
+      const joinedAt = yield* DateTime.now;
+      /** Has a place in both, with rights of its own in each. */
+      const inBoth = Effect.fnUntraced(function* (email: Email, there: Rights) {
+        const here = yield* Desk.addMember(id, { email, rights: World.rightsTo("billing", "support") });
+        const theirs = yield* Desk.addContact(otherId, {
+          userId: here.userId,
+          email,
+          name: "Mia",
+          rights: there,
+          joinedAt,
+        });
+        return { here: here.id, there: theirs.id };
+      });
+      const wide = World.rightsTo("services", "billing", "support");
+      const mia = yield* inBoth(Email.make("mia@example.org"), wide);
+      const cas = yield* inBoth(Email.make("cas@example.org"), World.rightsTo("billing"));
+      const ben = yield* inBoth(Email.make("ben@example.org"), wide);
+      yield* merge(id, otherId);
+      for (const { here } of [mia, cas])
+        yield* World.onAccount(id, Contacts.editRights(here, World.rightsTo("support")));
+      yield* split(id);
+      const rightsOf = (contactId: ContactId) =>
+        Effect.map(read.query.contacts.findFirst({ where: { id: contactId } }), (contact) => contact?.rights);
+      assert.deepStrictEqual(yield* rightsOf(mia.there), World.rightsTo("support"));
+      // Nothing of what Cas had there is left to them.
+      assert.isUndefined(yield* rightsOf(cas.there));
+      assert.deepStrictEqual(yield* rightsOf(ben.there), wide);
+    }),
+  );
+
   test.effect("are offered to nobody any more, also not to somebody who came from the other one", () =>
     Effect.gen(function* () {
       const { id, otherId } = yield* two;
@@ -421,6 +459,27 @@ layer(World.layer, { buildPerTest: true })("The payment methods of two accounts 
       yield* merge(id, otherId);
       yield* World.liveThrough("2025-02-15");
       assert.deepStrictEqual(yield* paidWith(due), [["Card of Lena"], []]);
+    }),
+  );
+
+  test.effect("are named to staff as they are charged", () =>
+    Effect.gen(function* () {
+      const { id, otherId } = yield* both;
+      // Only the other one has left a card, so only its invoice is charged by itself.
+      yield* keepCard(otherId, "Card of the office");
+      const due = yield* dueOf([id, otherId]);
+      yield* merge(id, otherId);
+      const { entries } = yield* inquiry(InvoiceList.list({ customerId: id }));
+      const wayOf = (invoiceId: InvoiceId) => Array.findFirst(entries, (entry) => entry.id === invoiceId);
+      const named = Array.map(due, (invoiceId) => Option.getOrUndefined(wayOf(invoiceId))?.way?.method?.label);
+      assert.deepStrictEqual(named, [undefined, "Card of the office"]);
+      const nextOf = Effect.fnUntraced(function* (invoiceId: InvoiceId) {
+        const ahead = yield* inquiry(Ahead.of([invoiceId]));
+        return Option.getOrUndefined(HashMap.get(ahead, invoiceId))?.next?.step;
+      });
+      const [mine, theirs] = yield* Effect.forEach(due, nextOf);
+      assert.notStrictEqual(mine, "charge");
+      assert.strictEqual(theirs, "charge");
     }),
   );
 

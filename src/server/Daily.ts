@@ -103,6 +103,7 @@ import * as Lease from "./Lease.ts";
 import * as Ledger from "./Ledger.ts";
 import * as Metering from "./Metering.ts";
 import * as Modules from "./Modules.ts";
+import * as MonthlyFigures from "./MonthlyFigures.ts";
 import * as Network from "./Network.ts";
 import { begun } from "./Occasion.ts";
 import { asked, audit, first, inquiry, known, Office, office, onItsOwn, operation, withAccount } from "./Operation.ts";
@@ -1104,6 +1105,9 @@ const affiliateMonths = part({
   act: ({ customerId, id }) => withAccount(customerId)(Affiliates.tellMonth(id)),
 });
 
+/** Those of one month, whatever they are. */
+const monthlyFigures = atOnce({ due: Effect.succeed(onlyCounted(1)), act: Effect.as(MonthlyFigures.keep, 1) });
+
 /** Accounts that have taken in another one, once the last day is over on which the two can be split. */
 const mergers = part({
   find: Finality.due,
@@ -1326,6 +1330,7 @@ const parts = {
   announce_work: workAhead,
   follow_up: followUps,
   affiliate_month: affiliateMonths,
+  figures: monthlyFigures,
   delete: leftovers,
   erase: erasures,
   sweep: unusedFiles,

@@ -163,7 +163,7 @@ export const reports: StaffTexts["reports"] = {
     inCurrency: (what: string, currency: string) => `${what}（${currency}）`,
     largest: (value: string) => `上位 ${value} 件。全件は表に記載`,
   },
-  empty: "この期間のデータなし",
+  empty: "データなし",
   change: {
     against: (period: string) => `（比較対象：${period}）`,
     more: (share: string) => `${share} 増`,

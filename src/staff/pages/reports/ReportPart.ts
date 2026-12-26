@@ -1,5 +1,5 @@
 /** Another report about the same matter: its first rows, or what is drawn of it, and the way to all of it. */
-import { Array, Option, Schema } from "effect";
+import { Array, Option, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -79,6 +79,13 @@ export const ReportPart = Html.component({
                 ),
           }),
         },
+        // A page about the present says of which days a part is that is about some. In a picture each month has its name.
+        look === "table" &&
+          span === null &&
+          Option.match(Option.flatMapNullishOr(AsyncResult.value(h.queries.report), Struct.get("period")), {
+            onNone: () => null,
+            onSome: (period) => h.p.class("faint").children(format.span(period)),
+          }),
         Loaded(h, words, h.queries.report, ({ isComplete, rows }) => {
           const pictures = look === "picture" && isComplete ? picturesOf(name, rows) : [];
           if ((look === "picture" ? pictures : rows).length === 0) {
