@@ -34,14 +34,14 @@ export interface Look {
 const radii: Readonly<Record<Corners, number>> = { sharp: 0, soft: 5, round: 16 };
 
 export const lookOf = (settings: Settings, url: URL): Look => {
-  const { brandColor, brandCorners, brandPalette, companyName, lookFiles } = settings;
+  const { brandColor, brandCorners, brandPalette, companyName, darkLogo } = settings;
   const brand = { color: brandColor, palette: brandPalette };
-  const logo = paperLogoOf(lookFiles);
+  const logo = paperLogoOf(settings);
   return {
     company: companyName,
     home: url.href,
-    logo: logo === null ? null : shown(url, logo.kind, logo.file),
-    darkLogo: logo !== null && isPicture(lookFiles.darkLogo) ? shown(url, "darkLogo", lookFiles.darkLogo) : null,
+    logo: logo === null ? null : shown(url, logo),
+    darkLogo: logo !== null && isPicture(darkLogo) ? shown(url, darkLogo) : null,
     light: schemeOf(brand, false),
     dark: schemeOf(brand, true),
     radius: radii[brandCorners],
@@ -191,6 +191,8 @@ const previewed = (preview: string): string =>
     ? ""
     : `<div style="display: none; max-height: 0; overflow: hidden; mso-hide: all">${previewMark}${escaped(preview)}${filling}</div>\n`;
 
+const atNight = "@media (prefers-color-scheme: dark)";
+
 /** What a part says of itself comes first unless this is more important. */
 const sheetOf = (dark: Scheme): string =>
   `:root { color-scheme: light dark; supported-color-schemes: light dark }
@@ -202,7 +204,7 @@ const sheetOf = (dark: Scheme): string =>
   .name { width: 118px !important; padding-right: 10px !important }
   .action { width: 100% !important }
 }
-@media (prefers-color-scheme: dark) {
+${atNight} {
   .page { background: ${dark.base} !important; color: ${dark.ink} !important }
   .sheet { background: ${dark.surface} !important }
   .rule { border-color: ${dark.edge} !important }
@@ -217,6 +219,10 @@ const sheetOf = (dark: Scheme): string =>
   .day { display: none !important }
   .night { display: block !important }
 }`;
+
+/** The same mail in a program that is always light or always dark, whatever the system of its reader is. */
+export const shownAlways = (mode: "light" | "dark", html: string): string =>
+  String.replace(atNight, mode === "dark" ? "@media all" : "@media not all")(html);
 
 export const framed = (
   { border, content, footer, header, kind, preview, subject, title }: Parts,

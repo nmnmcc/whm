@@ -41,6 +41,11 @@ export const settings: Messages["settings"] = {
     brandColor: { label: "顏色" },
     brandPalette: { label: "色調" },
     brandCorners: { label: "邊角" },
+    logo: { label: "標誌", help: "SVG、PNG 或 JPEG" },
+    darkLogo: { label: "深色頁面的標誌", help: "SVG、PNG 或 JPEG" },
+    paperLogo: { label: "郵件與單據中的標誌", help: "PNG 或 JPEG" },
+    icon: { label: "圖示", help: "正方形；SVG，或至少 192 像素的 PNG" },
+    typeface: { label: "字型", help: "WOFF2" },
     ownStyles: { label: "自訂樣式表", help: "CSS" },
     startHeadline: { label: "標題" },
     startText: { label: "內文" },
@@ -227,13 +232,6 @@ export const settings: Messages["settings"] = {
     peppolId: { label: "Peppol 識別碼" },
   },
   replyTimes: "回覆時限",
-  lookFile: {
-    logo: { label: "標誌", help: "SVG、PNG 或 JPEG" },
-    darkLogo: { label: "深色頁面的標誌", help: "SVG、PNG 或 JPEG" },
-    paperLogo: { label: "郵件與單據中的標誌", help: "PNG 或 JPEG" },
-    icon: { label: "圖示", help: "正方形；SVG，或至少 192 像素的 PNG" },
-    typeface: { label: "字型", help: "WOFF2" },
-  },
 };
 
 export const modules: Messages["modules"] = {

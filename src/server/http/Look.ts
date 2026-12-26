@@ -3,17 +3,18 @@
  * style sheet, the logos, and what an installed app is called. Each address
  * says which version it is of, so that browsers can keep what is there.
  */
-import { Array, Effect, Hash, Option, Schema, String } from "effect";
+import { Array, Effect, Hash, Schema, String } from "effect";
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 
 import { tabIcon } from "#components/Sign";
-import type { LookFileKind, LookFileType } from "#domain/Look";
+import { LookFileId } from "#domain/Ids";
+import { addressOf, type LookFileType } from "#domain/Look";
 import type { Settings } from "#domain/Settings";
 import { addressIn } from "#domain/Site";
 import { type Brand, black, red, schemeOf, sheetOf, usual, white } from "#style/Colors";
 
 import * as Look from "../Look.ts";
-import { pathOf, shown, versionOf } from "../look/Address.ts";
+import { shown } from "../look/Address.ts";
 import { drawn } from "../look/Monogram.ts";
 import { escaped } from "../Markup.ts";
 import { office } from "../Operation.ts";
@@ -37,8 +38,8 @@ const paths = {
 } as const;
 
 /** What the colours of the pages are made from. */
-const colorsOf = ({ brandColor, brandPalette, lookFiles: { typeface } }: Settings) =>
-  [brandColor, brandPalette, typeface === null ? "" : versionOf(typeface)] as const;
+const colorsOf = ({ brandColor, brandPalette, typeface }: Settings) =>
+  [brandColor, brandPalette, typeface?.id ?? ""] as const;
 
 const digest = (parts: ReadonlyArray<string>): string => (Hash.string(Array.join(parts, "\n")) >>> 0).toString(36);
 
@@ -66,11 +67,11 @@ export const staffTags = (url: URL): string => {
 /** What the head of each page for customers says of the look, which is that of the operator. */
 export const tags = (url: URL, settings: Settings): string => {
   const at = (path: string) => escaped(addressIn({ url: url.href }, path));
-  const { icon } = settings.lookFiles;
+  const { icon } = settings;
   const { surface: day } = schemeOf(brandOf(settings), false);
   const { surface: night } = schemeOf(brandOf(settings), true);
   const iconPath =
-    icon === null ? versioned(paths.icon, [settings.companyName, ...colorsOf(settings)]) : pathOf("icon", icon);
+    icon === null ? versioned(paths.icon, [settings.companyName, ...colorsOf(settings)]) : addressOf(icon);
   const iconType = icon === null || icon.type === "svg" ? "image/svg+xml" : "image/png";
   return Array.join(
     [
@@ -92,9 +93,27 @@ export const ownSheet = (url: URL, { ownStyles }: Settings): string =>
     ? `<link rel="stylesheet" href="${escaped(addressIn({ url: url.href }, versioned(paths.own, [ownStyles])))}">`
     : "";
 
+const colorSheet = (url: URL, settings: Settings): string => {
+  const { typeface } = settings;
+  return sheetOf(brandOf(settings), typeface === null ? null : shown(url, typeface).url);
+};
+
+/** The style sheets of rules that do not hold, in the page itself, as their addresses lead to those that do. */
+export const sheetsWithin = (url: URL, settings: Settings): string =>
+  Array.join(
+    Array.map(
+      [colorSheet(url, settings), settings.ownStyles],
+      // Nothing in it can end it, and it says the same.
+      (sheet) => `<style>${String.replaceAll("</", "<\\/")(sheet)}</style>`,
+    ),
+    "",
+  );
+
+const forever = "public, max-age=31536000, immutable";
+
 /** Something that is asked for with its version stays as it is. Without one, it is what is in use at the moment. */
 const lasting = Effect.map(HttpServerRequest.HttpServerRequest, ({ url }) =>
-  String.includes("?v=")(url) ? "public, max-age=31536000, immutable" : "public, max-age=300",
+  String.includes("?v=")(url) ? forever : "public, max-age=300",
 );
 
 export const answer = (body: string, contentType: string) =>
@@ -110,26 +129,24 @@ const alone = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; san
 const colors = Effect.gen(function* () {
   const { settings } = yield* office;
   const { url } = yield* Site;
-  const { typeface } = settings.lookFiles;
-  const sheet = sheetOf(brandOf(settings), typeface === null ? null : shown(url, "typeface", typeface).url);
-  return yield* answer(sheet, "text/css; charset=utf-8");
+  return yield* answer(colorSheet(url, settings), "text/css; charset=utf-8");
 });
 
 const own = Effect.flatMap(office, ({ settings }) => answer(settings.ownStyles, "text/css; charset=utf-8"));
 
-/** One of the files, or the sign that wsctl draws where the operator has no icon. */
+/** One of the files, which stays as it is for as long as somebody can have its address. */
 const file = Effect.gen(function* () {
+  const { id } = yield* HttpRouter.schemaPathParams(Schema.Struct({ id: LookFileId }));
+  const { content, type } = yield* Look.content(id);
+  return HttpServerResponse.stream(content, {
+    contentType: mediaTypes[type],
+    headers: { "cache-control": forever, "content-security-policy": alone },
+  });
+}).pipe(Effect.catchTags({ NotFound: () => Effect.succeed(notFound), SchemaError: () => Effect.succeed(notFound) }));
+
+/** The sign that wsctl draws where the operator has no icon. */
+const monogram = Effect.gen(function* () {
   const { settings } = yield* office;
-  const { name = "" } = yield* HttpRouter.params;
-  const found = yield* Look.content(settings, name);
-  const control = yield* lasting;
-  if (Option.isSome(found)) {
-    return HttpServerResponse.stream(found.value.content, {
-      contentType: mediaTypes[found.value.file.type],
-      headers: { "cache-control": control, "content-security-policy": alone },
-    });
-  }
-  if (name !== ("icon" satisfies LookFileKind)) return notFound;
   const { main, onMain } = schemeOf(brandOf(settings), false);
   return yield* answer(drawn(settings.companyName, main, onMain), mediaTypes.svg);
 });
@@ -140,7 +157,7 @@ const encodeApp = Schema.encodeEffect(Schema.fromJsonString(Schema.Json));
 const app = Effect.gen(function* () {
   const { settings } = yield* office;
   const { url } = yield* Site;
-  const { icon } = settings.lookFiles;
+  const { icon } = settings;
   const { surface } = schemeOf(brandOf(settings), false);
   const size = icon === null || icon.type === "svg" ? "any" : `${icon.width}x${icon.height}`;
   const text = yield* Effect.orDie(
@@ -155,7 +172,7 @@ const app = Effect.gen(function* () {
       theme_color: surface,
       icons: [
         {
-          src: icon === null ? addressIn({ url: url.href }, paths.icon) : shown(url, "icon", icon).url,
+          src: icon === null ? addressIn({ url: url.href }, paths.icon) : shown(url, icon).url,
           type: icon === null || icon.type === "svg" ? "image/svg+xml" : "image/png",
           sizes: size,
         },
@@ -171,5 +188,6 @@ export const layer = HttpRouter.addAll([
   HttpRouter.route("GET", paths.staffColors, answer(staffSheet, "text/css; charset=utf-8")),
   HttpRouter.route("GET", paths.staffIcon, answer(staffIcon, mediaTypes.svg)),
   HttpRouter.route("GET", paths.app, app),
-  HttpRouter.route("GET", "/look/:name", file),
+  HttpRouter.route("GET", paths.icon, monogram),
+  HttpRouter.route("GET", "/look/files/:id", file),
 ]);

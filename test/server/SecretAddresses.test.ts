@@ -29,7 +29,7 @@ import { StaffRoute } from "#staff/routes";
 
 import * as World from "../support/world.ts";
 
-const services = Layer.merge(Backend.layer, Layer.succeed(Assets, { vite: null, build: null, tags: () => "" })).pipe(
+const services = Layer.merge(Backend.layer, Assets.none).pipe(
   Layer.provideMerge(HttpServer.layerServices),
   Layer.provideMerge(Layer.effectDiscard(World.setRules({}))),
   Layer.provideMerge(World.layer),

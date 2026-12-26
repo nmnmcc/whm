@@ -59,6 +59,7 @@ import { given } from "../database/Search.ts";
 import * as Electronic from "../Electronic.ts";
 import * as Issuing from "../Issuing.ts";
 import { type Invoice, refuse } from "../Ledger.ts";
+import * as Look from "../Look.ts";
 import { type Enclosure, Enclosures } from "../mail/Enclosures.ts";
 import { facts } from "../mail/Samples.ts";
 import { fill } from "../mail/Template.ts";
@@ -70,7 +71,6 @@ import * as Quotes from "../Quotes.ts";
 import type { Vault } from "../security/Vault.ts";
 import * as Site from "../Site.ts";
 import type { Storage } from "../stores/Storage.ts";
-import * as Stores from "../stores/Stores.ts";
 import * as Support from "../Support.ts";
 import { movementFrom } from "../Transactions.ts";
 import { type Wording, wordingFor } from "../Wording.ts";
@@ -164,15 +164,14 @@ const highestLogo = 25;
 /** The logo of the operator. */
 const stationery = Effect.gen(function* () {
   const { settings } = yield* Office;
-  const { documentLogoWidth, lookFiles } = settings;
-  const logo = paperLogoOf(lookFiles);
-  if (logo === null) return { logo };
-  const { file } = logo;
-  const content = yield* Stream.mkUint8Array(Stores.contentOf(file));
-  const width = Math.min(documentLogoWidth, (highestLogo * file.width) / file.height);
+  const file = paperLogoOf(settings);
+  if (file === null) return { logo: null };
+  const { content, type } = yield* Effect.orDie(Look.content(file.id));
+  const picture = yield* Stream.mkUint8Array(content);
+  const width = Math.min(settings.documentLogoWidth, (highestLogo * file.width) / file.height);
   return {
     logo: {
-      picture: `data:image/${file.type};base64,${Base64.encode(content)}`,
+      picture: `data:image/${type};base64,${Base64.encode(picture)}`,
       width: pointsOf(width),
       height: pointsOf((width * file.height) / file.width),
     },

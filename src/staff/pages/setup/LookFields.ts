@@ -1,59 +1,51 @@
-/** The colour of the company and what follows from it, with how that looks by day and by night. */
-import { Array, Option, Schema, String } from "effect";
+/** The colour of the company and what follows from it. */
+import { Array, Number, Option, Schema, String, Struct } from "effect";
 import type { Html } from "effect/ui/html";
 
 import { Button } from "#components/Button";
 import type * as Fields from "#components/Fields";
 import type * as Form from "#components/Form";
+import { Facts } from "#components/Show";
+import type { Wording } from "#components/Words";
 import { Color, Corners, Palette } from "#domain/Look";
 import type { SettingsForm } from "#domain/Settings";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
-import { mainStyle } from "#style/Colors";
+import { black, schemeOf, white } from "#style/Colors";
+import { contrastOf } from "#style/Shade";
 
 type Values = typeof SettingsForm.Encoded;
 
 const colorIn = Schema.decodeUnknownOption(Color);
 
-/** Parts of a page in the colours that are chosen, before anybody else sees them. */
-const Sample = <M>(
-  h: Html.H<M>,
-  { setup }: StaffTexts,
-  company: string,
-  { brandColor, brandCorners, brandPalette }: Values,
-) =>
-  Option.match(colorIn(brandColor), {
-    onNone: () => null,
-    onSome: (color) =>
-      h.div.class("look-samples").children(
-        ...Array.map(["light", "dark"] as const, (mode) =>
-          h.div
-            .key(mode)
-            .class("look-sample")
-            .style({ colorScheme: mode, ...mainStyle({ color, palette: brandPalette }, mode === "dark") })
-            .attrs({ inert: "", "data-corners": brandCorners })
-            .children(
-              h.div.class("look-sample-title").children(company),
-              h.div.class("look-sample-card").children(h.p(setup.look.sampleText), h.p(setup.look.sampleLink)),
-              h.div
-                .class("row")
-                .children(
-                  Button(h, { label: setup.look.sampleButton, look: "main" }),
-                  Button(h, { label: setup.look.sampleOther }),
-                ),
-            ),
-        ),
-      ),
-  });
+/** The brand that the form says, as far as it is one. */
+const brandIn = ({ brandColor, brandPalette }: Values) =>
+  Option.map(colorIn(brandColor), (color) => ({ color, palette: brandPalette }));
+
+/** What of the look is chosen in the form, for a preview. What is still being typed is no colour. */
+export const chosenIn = (values: Values) => ({
+  ...Option.match(colorIn(values.brandColor), { onNone: () => ({}), onSome: (brandColor) => ({ brandColor }) }),
+  ...Struct.pick(values, ["brandCorners", "brandPalette"]),
+});
 
 export const lookFields = <M>(
   h: Html.H<M>,
+  { format, messages }: Wording,
   texts: StaffTexts,
   fields: Fields.Fields<M, Values>,
   form: Fields.Parts<Values>,
   said: (name: keyof Values) => Fields.Labelled,
+  /** The colour of the version that holds. */
+  published: Color,
 ) => {
   const { look, settings } = texts.setup;
   const { path, set, value } = fields.cell("brandColor");
+  const brand = brandIn(form.whole.value);
+  /** How well the main colour can be read on a page, which is drawn with another one at night. */
+  const contrastOn = (ground: Color, isDark: boolean) =>
+    Option.match(brand, {
+      onNone: () => "–",
+      onSome: (some) => `${format.decimal(Number.round(contrastOf(schemeOf(some, isDark).main, ground), 1))} : 1`,
+    });
   const color: Form.Cell<string, Values> = {
     path,
     value,
@@ -73,16 +65,29 @@ export const lookFields = <M>(
           ),
           fields.text(color, said("brandColor")),
         ),
+      value !== published &&
+        h.div.class("row").children(
+          h.span(look.published(published)),
+          form.control(h, "takeColorBack", (within, tell) =>
+            Button(within, { label: messages.common.undo, look: "text", onPress: tell(set(published)) }),
+          ),
+        ),
       fields.select(fields.cell("brandPalette"), {
         ...said("brandPalette"),
         options: Array.map(Palette.literals, (palette) => ({ value: palette, label: look.palette[palette] })),
       }),
-      fields.select(fields.cell("brandCorners"), {
-        ...said("brandCorners"),
-        options: Array.map(Corners.literals, (corners) => ({ value: corners, label: look.corners[corners] })),
-      }),
-      Sample(h, texts, form.whole.value.companyName, form.whole.value),
+      Facts(h, [
+        [look.onWhite, contrastOn(white, false)],
+        [look.onBlack, contrastOn(black, true)],
+      ]),
     ),
+    fields.radios(fields.cell("brandCorners"), {
+      ...said("brandCorners"),
+      options: Array.map(Array.reverse(Corners.literals), (corners) => ({
+        value: corners,
+        label: look.corners[corners],
+      })),
+    }),
     fields.group(
       "sheet",
       { label: settings.groups.sheet },

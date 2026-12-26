@@ -164,7 +164,7 @@ export const setup = {
       inactive: "Inactive customers",
       panel: "Links in control panels",
       payout: "Payout",
-      colors: "Colours and corners",
+      colors: "Colours",
       sheet: "Style sheet",
       top: "Top",
       frameTexts: "Header and footer of every page",
@@ -264,7 +264,6 @@ export const setup = {
     panelNameHint: "Empty: default name",
   },
   look: {
-    files: "Logos and icon",
     choose: "Choose file",
     replace: "Replace",
     palette: {
@@ -278,10 +277,23 @@ export const setup = {
       soft: "Slightly rounded",
       sharp: "Square",
     },
-    sampleText: "Sample text",
-    sampleLink: "A link",
-    sampleButton: "Order",
-    sampleOther: "More",
+    /** The colour that the pages have at the moment, while another one is chosen. */
+    published: (color: string): string => `Published: ${color}`,
+    onWhite: "Contrast on white",
+    onBlack: "Contrast on black",
+  },
+  preview: {
+    title: "Preview",
+    page: "Page",
+    pages: {
+      home: "Home",
+      store: "Products",
+      signIn: "Sign in",
+      closed: "Closed",
+      mail: "Mail",
+    },
+    width: "Screen",
+    widths: { wide: "Desktop", narrow: "Phone" },
   },
   front: {
     addPart: "Add part",

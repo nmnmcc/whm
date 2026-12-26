@@ -28,7 +28,7 @@ import * as World from "./World.ts";
 const unseen = Layer.mergeAll(
   Layer.succeed(Mailer, Mailer.of({ usual: null, send: () => Effect.void, check: () => Effect.void })),
   Layer.succeed(Printer, Printer.of({ print: () => Effect.succeed(new Uint8Array()) })),
-  Layer.succeed(Assets, Assets.of({ vite: null, build: null, tags: () => "" })),
+  Assets.none,
 );
 
 const migrated = Effect.gen(function* () {

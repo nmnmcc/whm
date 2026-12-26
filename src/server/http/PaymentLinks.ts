@@ -7,7 +7,7 @@ import { Api } from "#domain/api/Api";
 import { GatewayName } from "#domain/Modules";
 import { secretParam } from "#domain/SecretAddress";
 
-import { changing } from "../database/Changes.ts";
+import { apart } from "../database/Changes.ts";
 import { sharedInvoicePdf, sharedInvoiceXml, sharedPdf } from "../documents/Documents.ts";
 import { inquiry, operation } from "../Operation.ts";
 import * as PaymentLinks from "../PaymentLinks.ts";
@@ -21,7 +21,7 @@ export const PaymentLinksLive = HttpApiBuilder.group(Api, "paymentLinks", (handl
     view: ({ params }) => inquiry(PaymentLinks.view(params.token)),
     checkOut: ({ params, payload }) =>
       Effect.flatMap(visitor, (who) => summarized(PaymentLinks.checkout(params.token, payload, who))),
-    scanned: ({ params }) => summarized(changing(PaymentLinks.scanned(params.token, params.gateway))),
+    scanned: ({ params }) => summarized(apart(PaymentLinks.scanned(params.token, params.gateway))),
     transfer: ({ params }) => summarized(inquiry(PaymentLinks.transfer(params.token, params.gateway))),
     announceTransfer: ({ params }) =>
       summarized(operation(PaymentLinks.announceTransfer(params.token, params.gateway))),

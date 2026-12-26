@@ -26,7 +26,7 @@ import type { CustomerStatus } from "#domain/Vocabulary";
 import { inEachLanguage } from "#localization/Catalogs";
 
 import { Actor, type ActorKind, columns } from "./Actor.ts";
-import { remembering } from "./database/Changes.ts";
+import { apart, remembering } from "./database/Changes.ts";
 import { Database, explain, type Failure, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { following, Occasion } from "./Occasion.ts";
@@ -96,8 +96,23 @@ const rules = remembering<KeptSettings>()(
   ),
 );
 
+/** Rules that somebody would like to have. */
+const Supposed = Context.Reference<KeptSettings | null>("wsctl/server/Supposed", { defaultValue: () => null });
+
 /** The rules and the day for someone who only reads. */
-export const office = Effect.flatMap(rules, officeOf);
+export const office = Effect.flatMap(
+  Effect.filterOrElse(Supposed, Predicate.isNotNull, () => rules),
+  officeOf,
+);
+
+/**
+ * Has someone who only reads find these rules instead of those that hold. What they see is for nobody else. Operations
+ * go by the rules that hold, whoever begins them.
+ */
+export const supposing =
+  (settings: KeptSettings) =>
+  <A, E, R>(seeing: Effect.Effect<A, E, R>): Effect.Effect<A, E, R> =>
+    apart(Effect.provideService(seeing, Supposed, settings));
 
 /** Something that the log got, with the hooks that wait for such events, if any do. */
 export interface News {
@@ -137,7 +152,7 @@ export const operation = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
         const result = yield* Effect.provideService(effect, Newsdesk, desk);
         yield* Effect.forEach(yield* Ref.get(desk), tell, { discard: true });
         return result;
-      }).pipe(Effect.provideService(Office, yield* office), following(occasion)),
+      }).pipe(Effect.provideService(Office, yield* Effect.flatMap(rules, officeOf)), following(occasion)),
     );
   });
 

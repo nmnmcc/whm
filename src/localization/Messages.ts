@@ -27,7 +27,6 @@ import type { FeeStanding } from "#domain/Fees";
 import type { HoldKind } from "#domain/Hold";
 import type { CertificateState, Leading, Unread } from "#domain/Hosted";
 import type { Task } from "#domain/Job";
-import type { LookFileKind } from "#domain/Look";
 import type { Draft, MessageName } from "#domain/Message";
 import type { Limit, MachineAction } from "#domain/Modules";
 import type { ObjectionKind } from "#domain/Objections";
@@ -590,10 +589,9 @@ export interface Messages {
   readonly settings: {
     readonly section: Names<Section>;
     readonly setting: Readonly<Record<RuleName, Explained>>;
-    /** The files that make the look. */
+
     /** What the log calls the hours of the staff and the times within which they answer. */
     readonly replyTimes: string;
-    readonly lookFile: Readonly<Record<LookFileKind, Required<Explained>>>;
   };
   readonly modules: ModuleWords;
   /** Why credit changed. */

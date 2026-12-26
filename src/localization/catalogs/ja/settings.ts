@@ -41,6 +41,11 @@ export const settings: Messages["settings"] = {
     brandColor: { label: "色" },
     brandPalette: { label: "色合い" },
     brandCorners: { label: "角" },
+    logo: { label: "ロゴ", help: "SVG、PNG、JPEG" },
+    darkLogo: { label: "暗い画面用のロゴ", help: "SVG、PNG、JPEG" },
+    paperLogo: { label: "メールと書類のロゴ", help: "PNG、JPEG" },
+    icon: { label: "アイコン", help: "正方形の SVG、または 192 ピクセル以上の PNG" },
+    typeface: { label: "書体", help: "WOFF2" },
     ownStyles: { label: "独自のスタイルシート", help: "CSS" },
     startHeadline: { label: "見出し" },
     startText: { label: "本文" },
@@ -227,13 +232,6 @@ export const settings: Messages["settings"] = {
     peppolId: { label: "Peppol ID" },
   },
   replyTimes: "回答時間",
-  lookFile: {
-    logo: { label: "ロゴ", help: "SVG、PNG、JPEG" },
-    darkLogo: { label: "暗い画面用のロゴ", help: "SVG、PNG、JPEG" },
-    paperLogo: { label: "メールと書類のロゴ", help: "PNG、JPEG" },
-    icon: { label: "アイコン", help: "正方形の SVG、または 192 ピクセル以上の PNG" },
-    typeface: { label: "書体", help: "WOFF2" },
-  },
 };
 
 export const modules: Messages["modules"] = {

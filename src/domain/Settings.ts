@@ -16,7 +16,7 @@ import { BankAccount, Bic, Format, Untaxed } from "./Electronic.ts";
 import { Menu, OwnLink, SocialAccount, StartPanel, StartPart } from "./Front.ts";
 import { DepartmentId } from "./Ids.ts";
 import { Language } from "./Language.ts";
-import { Color, Corners, forEachFile, LookFile, Palette, usualColor } from "./Look.ts";
+import { Color, Corners, LookFile, Palette, usualColor } from "./Look.ts";
 import { GatewayName, MachineAction } from "./Modules.ts";
 import { Network } from "./Network.ts";
 import { areDistinct, Series } from "./Numbering.ts";
@@ -283,6 +283,16 @@ const usual = {
   brandColor: setting(Color, usualColor),
   brandPalette: setting(Palette, "close"),
   brandCorners: setting(Corners, "sharp"),
+  /** The files of the look, each of which was sent before. Without a logo the name of the company stands there. */
+  logo: setting(Schema.NullOr(LookFile), null),
+  /** The logo on dark pages. */
+  darkLogo: setting(Schema.NullOr(LookFile), null),
+  /** The logo in mails and documents, which show no drawings. */
+  paperLogo: setting(Schema.NullOr(LookFile), null),
+  /** The icon in the tab. Without one wsctl draws it. */
+  icon: setting(Schema.NullOr(LookFile), null),
+  /** The typeface of the pages. */
+  typeface: setting(Schema.NullOr(LookFile), null),
 
   /** A style sheet for the pages for customers. Staff never get it, so that nobody loses the way back. */
   ownStyles: setting(Notes, ""),
@@ -580,14 +590,6 @@ export const Settings = Schema.Struct({
   ownWords: setting(inEach(OwnWords), {}),
   /** Otherwise all mails are only written down. This is switched by itself, so that no form that is saved later undoes it. */
   sendMails: setting(Schema.Boolean, true),
-  /** The files that make the look. They are sent one by one, so that no form has them. */
-  lookFiles: setting(forEachFile(Schema.NullOr(LookFile)), {
-    logo: null,
-    darkLogo: null,
-    paperLogo: null,
-    icon: null,
-    typeface: null,
-  }),
 }).check(...fits);
 export type Settings = typeof Settings.Type;
 
@@ -679,6 +681,11 @@ export const sectionOf: Readonly<
   brandColor: "look",
   brandPalette: "look",
   brandCorners: "look",
+  logo: "look",
+  darkLogo: "look",
+  paperLogo: "look",
+  icon: "look",
+  typeface: "look",
   ownStyles: "look",
   maintenance: "maintenance",
   maintenanceText: "maintenance",

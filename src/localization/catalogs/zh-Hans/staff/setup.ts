@@ -150,7 +150,7 @@ export const setup: StaffTexts["setup"] = {
       inactive: "不活跃的客户",
       panel: "控制面板中的链接",
       payout: "提取",
-      colors: "颜色和圆角",
+      colors: "颜色",
       sheet: "样式表",
       top: "顶部",
       frameTexts: "每个页面的上方和下方",
@@ -245,7 +245,6 @@ export const setup: StaffTexts["setup"] = {
     panelNameHint: "留空：默认名称",
   },
   look: {
-    files: "徽标与图标",
     choose: "选择文件",
     replace: "替换",
     palette: {
@@ -259,10 +258,22 @@ export const setup: StaffTexts["setup"] = {
       soft: "小圆角",
       sharp: "直角",
     },
-    sampleText: "示例文字",
-    sampleLink: "链接",
-    sampleButton: "订购",
-    sampleOther: "更多",
+    published: (color) => `已发布：${color}`,
+    onWhite: "白底对比度",
+    onBlack: "黑底对比度",
+  },
+  preview: {
+    title: "预览",
+    page: "页面",
+    pages: {
+      home: "首页",
+      store: "产品",
+      signIn: "登录",
+      closed: "维护中",
+      mail: "邮件",
+    },
+    width: "屏幕",
+    widths: { wide: "桌面", narrow: "手机" },
   },
   front: {
     addPart: "添加内容",

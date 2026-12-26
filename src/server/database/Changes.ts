@@ -46,8 +46,8 @@ export const beyond: Effect.Effect<void> = Effect.map(Witness, (seen) => {
   if (seen !== null) spoil(seen);
 });
 
-/** Runs what changes the database, which sees its own changes before anyone else does. */
-export const changing = <A, E, R>(effect: Effect.Effect<A, E, R>): Effect.Effect<A, E, R> =>
+/** Runs what sees something else than others do, as whoever changes the database sees their changes before anyone else. */
+export const apart = <A, E, R>(effect: Effect.Effect<A, E, R>): Effect.Effect<A, E, R> =>
   Effect.andThen(beyond, Effect.provideService(effect, Witness, null));
 
 const note = (seen: Seen["relations"], relations: ReadonlyArray<string>) => {

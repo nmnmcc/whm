@@ -13,7 +13,10 @@ dark ones, and with more contrast for people whose system asks for that. So ever
 take. A very light colour becomes darker on a light page for that reason.
 
 **Shades** says how far the others may go from your colour, and **Corners** how round buttons, fields and panels are.
-Beside the form you see what comes out, in the light and in the dark, before you save it.
+Beside the form stand pages of your own installation as visitors would see them, and a mail, in the light and in the dark, on
+a wide screen or on a telephone. They follow the colour while you choose it. All else is in them as soon as you have saved
+it into the draft, and nobody but staff sees any of it before you publish. The start page, the menu and foot, and the page
+for the time of a maintenance stand beside their forms in the same way.
 
 ## Logos, icon and typeface
 
@@ -30,6 +33,10 @@ most one megabyte. The logo is shown up to 40 pixels high, so a PNG should have 
 
 wsctl looks into each file and does not trust its name. An SVG may only have shapes and text: with a script, or with
 something that it fetches from elsewhere, it is turned down.
+
+A file that you choose waits in the draft like any other change, and the preview shows it at once. **Undo** brings back the one
+that visitors see. The files of earlier versions are kept, so whoever goes back to a version has its logo again. A file
+that no version and no draft has is removed after a day.
 
 The files are in the [directory for attachments](configuration.md), and belong into your backup like the others there.
 

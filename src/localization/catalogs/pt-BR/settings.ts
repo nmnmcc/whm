@@ -41,6 +41,11 @@ export const settings: Messages["settings"] = {
     brandColor: { label: "Cor" },
     brandPalette: { label: "Tons" },
     brandCorners: { label: "Cantos" },
+    logo: { label: "Logotipo", help: "SVG, PNG ou JPEG" },
+    darkLogo: { label: "Logotipo em páginas escuras", help: "SVG, PNG ou JPEG" },
+    paperLogo: { label: "Logotipo em e-mails e documentos", help: "PNG ou JPEG" },
+    icon: { label: "Ícone", help: "Quadrado; SVG ou PNG a partir de 192 pixels" },
+    typeface: { label: "Fonte", help: "WOFF2" },
     ownStyles: { label: "Folha de estilos própria", help: "CSS" },
     startHeadline: { label: "Título" },
     startText: { label: "Texto" },
@@ -227,13 +232,6 @@ export const settings: Messages["settings"] = {
     peppolId: { label: "Identificador Peppol" },
   },
   replyTimes: "Prazos de resposta",
-  lookFile: {
-    logo: { label: "Logotipo", help: "SVG, PNG ou JPEG" },
-    darkLogo: { label: "Logotipo em páginas escuras", help: "SVG, PNG ou JPEG" },
-    paperLogo: { label: "Logotipo em e-mails e documentos", help: "PNG ou JPEG" },
-    icon: { label: "Ícone", help: "Quadrado; SVG ou PNG a partir de 192 pixels" },
-    typeface: { label: "Fonte", help: "WOFF2" },
-  },
 };
 
 export const modules: Messages["modules"] = {
