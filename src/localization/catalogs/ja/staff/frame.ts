@@ -48,6 +48,7 @@ export const frame: StaffTexts["frame"] = {
     previous: "前の行",
     open: "開く",
     tick: "選択",
+    range: "ここまで選択",
     ends: "最初、最後の行",
     send: "保存、送信",
     control: "Ctrl",

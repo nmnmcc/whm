@@ -1,7 +1,7 @@
 /** What is told for a moment at the edge of the window, so that nothing on the page moves. */
-import { Array, Duration } from "effect";
-import type { View } from "effect/ui";
-import type { Html } from "effect/ui/html";
+import { Array, Duration, Schema } from "effect";
+import { UiSchema, type View } from "effect/ui";
+import { Html, HtmlSubscription } from "effect/ui/html";
 import { ToastProvider, type ToastRequest } from "effect/ui/kit";
 
 import { IconButton } from "./Button.ts";
@@ -20,6 +20,29 @@ export const offering = (id: string, text: string, action: string, lasts = Durat
     _tag: "RequestedAdd",
     toast: { id, title: text, description: action, timeout: Duration.toMillis(lasts) },
   }) satisfies ToastRequest;
+
+const undo = "undo";
+
+/** Tells what was done, with a button and a key that take it back. */
+export const reversible = (...offered: Parameters<typeof offering>) => {
+  const { _tag, toast } = offering(...offered);
+  return { _tag, toast: { ...toast, type: undo } } satisfies ToastRequest;
+};
+
+const Message = UiSchema.TaggedEnum({ Pressed: {} });
+
+/** The key that takes back what is told, wherever the focus is. */
+const UndoKey = Html.component({
+  name: "UndoKey",
+  model: Schema.Null,
+  message: Message,
+  events: Message,
+}).make({
+  init: () => null,
+  update: { Pressed: ($, pressed) => $.emit(pressed) },
+  subscriptions: () => [HtmlSubscription.keySequences([{ key: "z", message: Message.Pressed() }])],
+  view: (h) => h.kbd.attr("aria-hidden", "true").children("Z"),
+});
 
 /** A page together with what is told on it. */
 export const Telling = <M, C extends View.Children<M>>(
@@ -42,7 +65,10 @@ export const Telling = <M, C extends View.Children<M>>(
                 onAction !== null &&
                 action({ element: h.button.class("toast-action"), toast })
                   .on("click", () => onAction(toast.id))
-                  .children(toast.description),
+                  .children(
+                    toast.description,
+                    toast.type === undo && UndoKey(h, { props: {}, onEmit: { Pressed: () => onAction(toast.id) } }),
+                  ),
               close({ element: IconButton(h, { icon: "close", label: closing, isBare: true }), toast }),
             ),
           ),

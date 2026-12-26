@@ -294,6 +294,10 @@ events and notes. Below stands what is there already and is only entered: a paym
 pages of a customer all of it is for that customer. Elsewhere you are asked for whom it is. The keys beside the names lead there too,
 one after the other, such as `N` and then `T` for a ticket. `Ctrl+/`, or `⌘/` on a Mac, lists all keys.
 
+In every list `J` and `K` lead to the next row and the one before, `X` selects a row, and with the shift key all rows from the one that you
+selected last. `A` gives what is selected to a colleague, in **To do** and in the table of tickets. What was done and can be undone tells so
+for some seconds, and `Z` undoes it.
+
 ## Changing the settings
 
 What you **Save** on a page of rules, such as **Settings → Invoices**, waits in the **Draft**, which all administrators share.

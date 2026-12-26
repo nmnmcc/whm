@@ -53,7 +53,8 @@ layer(services, {
           .getByRole("link", { name: /Swap the disks/ })
           .waitFor(),
       );
-      yield* asked(() => toast.getByRole("button", { name: "Undo" }).click());
+      yield* asked(() => toast.getByRole("button", { name: "Undo" }).waitFor());
+      yield* asked(() => page.keyboard.press("z"));
       yield* asked(() => toast.filter({ hasText: "Undone" }).waitFor());
       yield* asked(() =>
         columns

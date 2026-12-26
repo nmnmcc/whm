@@ -50,6 +50,7 @@ export const frame = {
     previous: "Previous row",
     open: "Open",
     tick: "Select",
+    range: "Select up to here",
     ends: "First, last row",
     send: "Save, send",
     /** What is written on the key for commands, except on the keyboards of Apple. */

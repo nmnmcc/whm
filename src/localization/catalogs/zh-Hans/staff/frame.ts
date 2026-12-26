@@ -48,6 +48,7 @@ export const frame: StaffTexts["frame"] = {
     previous: "上一行",
     open: "打开",
     tick: "勾选",
+    range: "勾选一段",
     ends: "首行、末行",
     send: "保存、发送",
     control: "Ctrl",

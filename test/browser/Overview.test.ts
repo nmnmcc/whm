@@ -2,10 +2,22 @@
 import { assert, layer } from "@effect/vitest";
 import { Array, Effect, String } from "effect";
 import { HttpClient } from "effect/http";
+import type { BrowserContext } from "playwright-core";
 
 import { Installation } from "./installation.ts";
 import { asked, browsers, listenTo, narrow, obstacles, opened, settled, signIn, visitor, wide } from "./person.ts";
 import { at, boxOf, Office, services } from "./walk.ts";
+
+/** Writes a to-do down that nobody has yet. */
+const addTodo = Effect.fnUntraced(function* (office: BrowserContext, title: string, dueOn: string | null = null) {
+  const added = yield* asked(() =>
+    office.request.post(at("/api/staff/todos"), {
+      headers: { "sec-fetch-site": "same-origin" },
+      data: { title, text: "", dueOn, assigneeId: null, about: null, steps: [] },
+    }),
+  );
+  assert.isTrue(added.ok());
+});
 
 layer(services, {
   timeout: "2 minutes",
@@ -80,6 +92,59 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("let staff choose what waits and give it to a colleague with the keys alone", () =>
+    Effect.gen(function* () {
+      const office = yield* Office;
+      const page = yield* opened(office);
+      const problems = listenTo(page);
+      for (const title of ["Check the first rack", "Check the second rack", "Check the third rack"]) {
+        yield* addTodo(office, title);
+      }
+      const boxes = page.locator(".records tbody").getByRole("checkbox");
+      const ticked = asked(() => page.locator(".records tbody :checked").count());
+      const inFront = page.locator("dialog[open]");
+      const press = (key: string) => asked(() => page.keyboard.press(key));
+      /** Presses a key that leads to another row, and waits until they are there. */
+      const go = Effect.fnUntraced(function* (key: string, row: number) {
+        yield* press(key);
+        yield* asked(() => page.locator(".records tbody tr").nth(row).locator("a:focus").waitFor());
+      });
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => page.goto(at("/admin?search=rack"), { waitUntil: "networkidle" }));
+      // The first key leads into the list, wherever they are on the page.
+      yield* go("j", 0);
+      yield* press("x");
+      yield* asked(() => boxes.first().and(page.locator(":checked")).waitFor());
+      assert.strictEqual(yield* ticked, 1);
+      yield* go("j", 1);
+      yield* go("j", 2);
+      yield* press("Shift+X");
+      yield* asked(() => boxes.nth(2).and(page.locator(":checked")).waitFor());
+      assert.strictEqual(yield* ticked, 3);
+      yield* press("a");
+      yield* asked(() => inFront.getByLabel("Assigned to").waitFor());
+      yield* press("Escape");
+      yield* asked(() => inFront.waitFor({ state: "detached" }));
+
+      // A row that was ticked with the mouse counts as the last one as well.
+      yield* asked(() => page.goto(at("/admin?search=rack"), { waitUntil: "networkidle" }));
+      yield* asked(() => boxes.nth(1).click());
+      yield* go("k", 0);
+      yield* press("Shift+X");
+      yield* asked(() => boxes.first().and(page.locator(":checked")).waitFor());
+      assert.strictEqual(yield* ticked, 2);
+
+      // Without a box ticked it is about the row with the focus.
+      yield* asked(() => page.goto(at("/admin?search=rack"), { waitUntil: "networkidle" }));
+      assert.strictEqual(yield* ticked, 0);
+      yield* go("j", 0);
+      yield* press("a");
+      yield* asked(() => inFront.getByLabel("Assigned to").waitFor());
+      assert.strictEqual(yield* ticked, 1);
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("go through what waits with each of it beside the list", () =>
     Effect.gen(function* () {
       const office = yield* Office;
@@ -91,13 +156,7 @@ layer(services, {
         [title, "2026-12-01"],
         [other, null],
       ] as const) {
-        const added = yield* asked(() =>
-          office.request.post(at("/api/staff/todos"), {
-            headers: { "sec-fetch-site": "same-origin" },
-            data: { title: name, text: "", dueOn, assigneeId: null, about: null, steps: [] },
-          }),
-        );
-        assert.isTrue(added.ok());
+        yield* addTodo(office, name, dueOn);
       }
       const looks = page.getByRole("group", { name: "View" });
       const rows = page.locator(".pane-list tbody tr");

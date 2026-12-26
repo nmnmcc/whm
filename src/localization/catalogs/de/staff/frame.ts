@@ -48,6 +48,7 @@ export const frame: StaffTexts["frame"] = {
     previous: "Vorige Zeile",
     open: "Öffnen",
     tick: "Auswählen",
+    range: "Bis hierher auswählen",
     ends: "Erste, letzte Zeile",
     send: "Speichern, senden",
     control: "Strg",
