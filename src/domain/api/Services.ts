@@ -32,6 +32,7 @@ import {
   AreaOfCustomer,
   Confirmed,
   CustomerAccess,
+  CustomerInPerson,
   NeedsOfCustomer,
   VisitorAccess,
   WhileLooking,
@@ -77,10 +78,9 @@ export class ServicesApi extends HttpApiGroup.make("services")
       error,
     }),
     /** Only who may change domains can stop the renewal of one with it. */
-    HttpApiEndpoint.post("cancel", "/services/:id/cancellation", { params, payload: Cancellation, error }).annotate(
-      NeedsOfCustomer,
-      "services.change",
-    ),
+    HttpApiEndpoint.post("cancel", "/services/:id/cancellation", { params, payload: Cancellation, error })
+      .annotate(NeedsOfCustomer, "services.change")
+      .middleware(Confirmed),
     /** Takes back a cancellation whose time has not come. The service goes on, and is billed as before. */
     HttpApiEndpoint.delete("withdrawCancellation", "/services/:id/cancellation", { params, error }).annotate(
       NeedsOfCustomer,
@@ -118,7 +118,9 @@ export class ServicesApi extends HttpApiGroup.make("services")
       params,
       payload: Reinstallation,
       error: limited,
-    }).annotate(NeedsOfCustomer, "services.change"),
+    })
+      .annotate(NeedsOfCustomer, "services.change")
+      .middleware(Confirmed),
     /** Has an address of the machine lead back to a name, where its panel can do that. */
     HttpApiEndpoint.put("nameAddress", "/services/:id/reverse-names", {
       params,
@@ -144,13 +146,18 @@ export class ServicesApi extends HttpApiGroup.make("services")
       payload: Schema.NullOr(UsageLimit),
       error,
     }).annotate(NeedsOfCustomer, "services.change"),
-    /** Answers with a link that signs the customer in to the panel, or a part of it, once. */
+    /**
+     * Answers with a link that signs the customer in to the panel, or a part of it, once. Staff who are there for the
+     * customer get in from their own side, if they may.
+     */
     HttpApiEndpoint.post("signIn", "/services/:id/sign-ins", {
       params,
       query: SignInTo,
       success: Schema.URLFromString,
       error: limited,
-    }).annotate(NeedsOfCustomer, "services.access"),
+    })
+      .annotate(NeedsOfCustomer, "services.access")
+      .middleware(CustomerInPerson),
     /** The mailboxes of the service, what is forwarded, and what becomes of the rest. It is as much as being in the panel. */
     HttpApiEndpoint.get("mail", "/services/:id/mail", { params, success: SiteMail, error: limited }).annotate(
       NeedsOfCustomer,
@@ -165,18 +172,24 @@ export class ServicesApi extends HttpApiGroup.make("services")
       params,
       payload: NewMailbox,
       error: limited,
-    }).annotate(NeedsOfCustomer, "services.access"),
+    })
+      .annotate(NeedsOfCustomer, "services.access")
+      .middleware(Confirmed),
     /** Gives a mailbox another password, or more or less space. */
     HttpApiEndpoint.put("editMailbox", "/services/:id/mailboxes/:mailbox", {
       params: oneMailbox,
       payload: MailboxEdit,
       error: limited,
-    }).annotate(NeedsOfCustomer, "services.access"),
+    })
+      .annotate(NeedsOfCustomer, "services.access")
+      .middleware(Confirmed),
     /** Deletes a mailbox with all that is in it. */
     HttpApiEndpoint.delete("removeMailbox", "/services/:id/mailboxes/:mailbox", {
       params: oneMailbox,
       error: limited,
-    }).annotate(NeedsOfCustomer, "services.access"),
+    })
+      .annotate(NeedsOfCustomer, "services.access")
+      .middleware(Confirmed),
     /** A file from which the mail program of an Apple device sets itself up for a mailbox. The password is not in it. */
     HttpApiEndpoint.get("mailProfile", "/services/:id/mailboxes/:mailbox/profile", {
       params: oneMailbox,
@@ -188,13 +201,17 @@ export class ServicesApi extends HttpApiGroup.make("services")
       params,
       payload: SiteForwardsChange,
       error: limited,
-    }).annotate(NeedsOfCustomer, "services.access"),
+    })
+      .annotate(NeedsOfCustomer, "services.access")
+      .middleware(Confirmed),
     /** Says what becomes of mail to an address of the domain that nobody has. */
     HttpApiEndpoint.put("setUnmatched", "/services/:id/unmatched-mail", {
       params,
       payload: Unmatched,
       error: limited,
-    }).annotate(NeedsOfCustomer, "services.access"),
+    })
+      .annotate(NeedsOfCustomer, "services.access")
+      .middleware(Confirmed),
     /** The backups of the service, as its panel tells, and what was last ordered there. It is as much as being in the panel. */
     HttpApiEndpoint.get("backups", "/services/:id/backups", { params, success: SiteBackups, error: limited }).annotate(
       NeedsOfCustomer,
@@ -213,7 +230,9 @@ export class ServicesApi extends HttpApiGroup.make("services")
       params: { ...params, backup: Schema.String.check(Schema.isMaxLength(500)) },
       payload: Restoring,
       error: limited,
-    }).annotate(NeedsOfCustomer, "services.access"),
+    })
+      .annotate(NeedsOfCustomer, "services.access")
+      .middleware(Confirmed),
     /** The password that the service has at its panel, as wsctl keeps it. The log says that it was looked at. */
     HttpApiEndpoint.post("showPassword", "/services/:id/shown-password", {
       params,
@@ -227,13 +246,17 @@ export class ServicesApi extends HttpApiGroup.make("services")
       params,
       payload: Schema.Struct({ password: NewPassword }),
       error: limited,
-    }).annotate(NeedsOfCustomer, "services.access"),
+    })
+      .annotate(NeedsOfCustomer, "services.access")
+      .middleware(Confirmed),
     /** Gives it a new password, which the panel chooses where it does that itself, and answers with it. */
     HttpApiEndpoint.post("newPassword", "/services/:id/new-password", {
       params,
       success: ShownPassword,
       error: limited,
-    }).annotate(NeedsOfCustomer, "services.access"),
+    })
+      .annotate(NeedsOfCustomer, "services.access")
+      .middleware(Confirmed),
 
     /** The plans that the service has and can have instead, in each of their cycles, with the options of each. */
     HttpApiEndpoint.get("plans", "/services/:id/plans", {

@@ -403,16 +403,21 @@ This is so for
 - **everyone** who changes how they sign in: the password, the address, the second step, and other services, or who has their
   PIN for the phone shown,
 - **customers** who change members and contacts, the address of the account, who gets copies of mails, or the owner, who take an
-  account that they are offered, and who give a domain
-  away: its registrant, its transfer code, its release and its removal, who have the password of a service shown, or have money
-  sent to a bank account,
-- **staff** who have a kept password, the transfer code of a domain or their iCal address shown, who change administrators,
-  roles, API keys,
+  account that they are offered, who have money sent to a bank account, or who, at a service, change mailboxes and forwards,
+  restore a backup, reinstall a server or cancel,
+- **customers and staff** who see or change the password of a service, who give a domain away, with its registrant, its
+  transfer code, its release or its removal, who lead it or its mail elsewhere, with name servers, records and forwards, or
+  who change many domains at once,
+- **staff** who have another kept password or their iCal address shown, who change administrators, roles, API keys,
   applications and web hooks, how a customer gets in, or whose a service or a domain is, who
   [merge](billing.md#two-accounts-of-one-customer) or [erase](#erasing-a-customer) accounts or delete a person, who set
   up what wsctl gets into (servers, registrars, payment, mail and storage), who switch [plugins](plugins.md) on or off
   or have wsctl forget what they left, who publish changes of **Sign-in and security**, **Search, statistics,
   scripts** and **Data retention**, and who take a copy of the database or of all that is kept about a customer.
+
+Whoever leads the mail of a domain elsewhere reads the links in it, and gets with them into every account that has an address
+there. That is why its records are among these. Going to the panel of a service is not, as customers do that all the time:
+what somebody can do there without showing who they are is up to the panel.
 
 The [reference of the API](api.md) says it at each call. A program with a key is not asked, as whoever made the key was. Who
 came in by a [link from a portal](api.md#lead-someone-in-from-a-portal) has shown nothing but the link, and confirms first that it is them.
@@ -500,13 +505,14 @@ Some things are for the customer alone, and staff cannot do them there even if t
 
 - let somebody in, change what a member may do or who gets copies, answer a request for permission, or take the account over,
 - see or change how somebody signs in, or read the mails about that,
-- whatever a customer is [asked for again](#before-what-weighs-much), such as seeing a transfer code or changing where money
-  goes,
+- whatever a customer is [asked for again](#before-what-weighs-much), such as seeing a transfer code, or changing the records
+  of a domain or where money goes,
+- go to the panel of a service, which on their own pages needs **Passwords and transfer codes**,
 - add a way to pay that only its holder can give, such as a bank account into which they sign in.
 
 A charge of a kept way to pay that staff start there is told to the provider as one that the customer did not start.
 
-Staff do the first two on their own pages, with permissions of their own, where they are asked themselves.
+Staff do most of this on their own pages, with permissions of their own, where they are asked themselves.
 
 **Customers see all of it.** Below **Members** is who was there, when and for how long, the reason, and what they changed. The log
 names the administrator for all that is done that way.
