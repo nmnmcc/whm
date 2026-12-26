@@ -29,6 +29,7 @@ import { Currency, Money } from "./Money.ts";
 import type { Permission } from "./Permission.ts";
 import { expects, secretly } from "./Problem.ts";
 import { ProductName } from "./Reference.ts";
+import { SecretView } from "./Secrets.ts";
 import { Code, CountryCode, Email, HostName, Line } from "./Text.ts";
 import { TicketStatus, TicketStatusId } from "./TicketStatus.ts";
 import { TranslatedLine } from "./Translated.ts";
@@ -686,8 +687,8 @@ export const HookView = Schema.Struct({
   ...HookInput.fields,
   id: HookId,
   place: Place,
-  /** Whether events are still signed with the secret before the present one as well. */
-  hasFormerSecret: Schema.Boolean,
+  /** With what events are signed, the present secret first. */
+  secrets: Schema.Array(SecretView),
   /** Since when nothing has arrived, after the last event was given up. */
   failingSince: Schema.NullOr(Schema.DateTimeUtc),
   /** How many events were given up and can be sent again. */

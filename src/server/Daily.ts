@@ -1151,6 +1151,7 @@ const outdated = Effect.gen(function* () {
     postponements,
     premiumNames,
     sessions,
+    sharedSecrets,
     ticketDrafts,
     ticketVisits,
     passwordLinks,
@@ -1179,6 +1180,7 @@ const outdated = Effect.gen(function* () {
     [authorizationCodes, lt(authorizationCodes.expiresAt, now)],
     [accessTokens, lt(accessTokens.expiresAt, now)],
     [formerSettings, lt(formerSettings.until, now)],
+    [sharedSecrets, lt(sharedSecrets.endsAt, now)],
     // What nothing names any more is removed from its store afterwards.
     [formerFiles, lt(formerFiles.keptUntil, now)],
     [postponements, lte(postponements.until, today)],

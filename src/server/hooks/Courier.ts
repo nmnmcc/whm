@@ -70,7 +70,7 @@ const send = Effect.fnUntraced(function* ({ event, hook, id }: Found) {
     Channels.send(destination, {
       id: event.id,
       json: yield* Effect.orDie(jsonOf(event)),
-      secrets: yield* secretsOf(hook),
+      secrets: yield* secretsOf(hook.id),
       telling: tellingOf(event, wording, yield* Modules.named),
     }),
   );

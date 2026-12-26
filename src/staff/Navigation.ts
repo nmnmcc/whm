@@ -174,7 +174,6 @@ const setup: ReadonlyArray<SetupGroup> = [
       place("Blocks", StaffRoute.Blocks, "suspend"),
       place("Captcha", StaffRoute.Captcha, "shield"),
       place("ApiKeys", StaffRoute.ApiKeys, "key"),
-      place("Applications", StaffRoute.Applications, "plan"),
       place("Plugins", StaffRoute.Plugins, "plug"),
     ],
   },
@@ -584,6 +583,8 @@ const kindOn = (route: StaffRoute): ConnectionKind | undefined => {
       return "hook";
     case "IdentityProvider":
     case "NewIdentityProvider":
+    case "Application":
+    case "NewApplication":
       return "signIn";
     default:
       return undefined;

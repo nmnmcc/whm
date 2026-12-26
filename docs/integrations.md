@@ -14,7 +14,7 @@ environment first, with each thing that you will need: set up, suspend, reactiva
 ## Whether a connection works
 
 **Settings → All connections** has everything outside that wsctl works with in one list: payment providers, registrars,
-mail accounts, notifications, services to sign in with, access points and tax authorities. What does not work, or waits for
+mail accounts, notifications, services to sign in with, your own applications, access points and tax authorities. What does not work, or waits for
 somebody's consent, stands at the top, and the number in red beside **Connections** says how much of that there is. Each
 connection has
 

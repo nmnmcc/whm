@@ -149,7 +149,7 @@ layer(World.layer, { buildPerTest: true })("Hooks", (test) => {
     }),
   );
 
-  test.effect("sign with the present secret, and with the former one until it is forgotten", () =>
+  test.effect("sign with the present secret, and with the former one until it ends", () =>
     Effect.gen(function* () {
       const { id, secret } = yield* addHook();
       assert(secret !== null);
@@ -168,14 +168,16 @@ layer(World.layer, { buildPerTest: true })("Hooks", (test) => {
       const before = yield* signedWith;
       assert.strictEqual(before.signatures, yield* signature(secret, before.content));
 
-      const { secret: next } = yield* operation(Hooks.renewSecret(id));
+      const { secret: next } = yield* operation(Hooks.replaceSecret(id, { days: 7 }));
       const between = yield* signedWith;
       assert.strictEqual(
         between.signatures,
         `${yield* signature(next, between.content)} ${yield* signature(secret, between.content)}`,
       );
 
-      yield* operation(Hooks.forgetFormerSecret(id));
+      const former = Array.last((yield* inquiry(Hooks.view(id))).secrets);
+      assert(former._tag === "Some");
+      yield* operation(Hooks.endSecret(id, former.value.id));
       const after = yield* signedWith;
       assert.strictEqual(after.signatures, yield* signature(next, after.content));
     }),
@@ -295,7 +297,7 @@ layer(World.layer, { buildPerTest: true })("Hooks", (test) => {
       const refusals = yield* Effect.all([
         Desk.answerOf(operation(Hooks.redirect(id, elsewhere)).pipe(as)),
         Desk.answerOf(operation(Hooks.edit(id, input({ events: ["TicketOpened"] }))).pipe(as)),
-        Desk.answerOf(operation(Hooks.renewSecret(id)).pipe(as)),
+        Desk.answerOf(operation(Hooks.replaceSecret(id, { days: 0 })).pipe(as)),
         Desk.answerOf(operation(Hooks.copy(id)).pipe(as)),
         Desk.answerOf(operation(Hooks.remove(id)).pipe(as)),
         Desk.answerOf(operation(Hooks.test(id)).pipe(as)),

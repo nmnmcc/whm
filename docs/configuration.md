@@ -170,7 +170,7 @@ WSCTL_SECRET_KEY="new key,old key"
 After a restart, wsctl seals with the first key and opens with all of them. What was sealed before stays as it is until
 it is saved anew: the secret of a server or a mail account when you enter it again in its form, the settings of a
 registrar or a payment provider when you save them, the secret key of a bucket when you enter it again, the key for the
-backups when you make a new one, a notification when you send it elsewhere and make a new secret, the password of a
+backups when you make a new one, a notification when you send it elsewhere and replace its secret, the password of a
 service when it is changed, an authenticator when someone sets it up again. No command does this for everything at once.
 
 So keep the old key in the list for as long as anything is sealed with it. Without it, a job that waits cannot be done, one
@@ -186,8 +186,7 @@ from (
   union all select "grant" from mail_accounts
   union all select password from services
   union all select destination from hooks
-  union all select secret from hooks
-  union all select former_secret from hooks
+  union all select kept from shared_secrets where hook_id is not null
   union all select secret from identity_providers
   union all select auth_code from domains
   union all select totp_secret from admins

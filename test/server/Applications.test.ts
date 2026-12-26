@@ -1,5 +1,6 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, Duration, Effect, Exit, Layer, Redacted, Ref, Schema, String, Struct } from "effect";
+import { eq } from "drizzle-orm";
+import { Array, DateTime, Duration, Effect, Exit, Layer, Record, Redacted, Ref, Schema, String, Struct } from "effect";
 import { Base64, Base64Url } from "effect/encoding";
 import { HttpRouter, HttpServer, HttpServerRequest, HttpServerResponse } from "effect/http";
 import { Jwks, Jwt } from "effect/jose";
@@ -7,17 +8,25 @@ import { TestClock } from "effect/testing";
 
 import { customerCookie } from "#domain/api/Access";
 import { Claims } from "#domain/Applications";
+import type { SecretId } from "#domain/Ids";
 import { Language } from "#domain/Language";
 import type { Person } from "#domain/Person";
+import type { Replacement } from "#domain/Secrets";
 import { Email } from "#domain/Text";
 import type { SignInChange } from "#domain/Vocabulary";
 import { asThemselves } from "#server/Actor";
 import * as Applications from "#server/Applications";
+import * as Connections from "#server/Connections";
+import { Writer } from "#server/database/Database";
+import * as tables from "#server/database/schema/index";
 import * as Provider from "#server/http/Provider";
 import { inquiry, operation } from "#server/Operation";
+import * as Secrets from "#server/Secrets";
 import * as Sessions from "#server/Sessions";
 import * as SigningKeys from "#server/SigningKeys";
+import { Tallies } from "#server/Tallies";
 
+import { addAdmin, asAdmin } from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
 const issuer = "https://my.example";
@@ -174,7 +183,7 @@ layer(Layer.merge(World.layer, HttpServer.layerServices), { buildPerTest: true }
 
     test.effect("gives nothing to whoever shows the wrong things, or comes too late", () =>
       Effect.gen(function* () {
-        const { asked, clientId, exchange, person, secret } = yield* forum;
+        const { asked, exchange, person } = yield* forum;
         const code = yield* allowed(person, yield* asked());
         const wrong = (fields: Readonly<Record<string, string>>, shown?: string) =>
           Effect.flatMap(exchange(fields, shown), errorOf);
@@ -189,13 +198,103 @@ layer(Layer.merge(World.layer, HttpServer.layerServices), { buildPerTest: true }
           yield* wrong({ ...redeemed(elsewhere), redirect_uri: "https://forum.example/" }),
           "invalid_grant",
         );
+      }),
+    );
 
-        // A new secret, and the one from before is of no use.
-        const renewed = yield* operation(Applications.renew(clientId));
-        const fresh = yield* allowed(person, yield* asked({ prompt: "consent" }));
-        assert.strictEqual(yield* wrong(redeemed(fresh)), "invalid_client");
-        assert.strictEqual((yield* exchange(redeemed(fresh), Redacted.value(renewed.secret))).status, 200);
-        assert.notStrictEqual(Redacted.value(renewed.secret), Redacted.value(secret));
+    test.effect("lets the former secret work beside the new one, until it ends or is ended", () =>
+      Effect.gen(function* () {
+        const { asked, clientId, exchange, person, secret } = yield* forum;
+        /** What a program gets for a good code with this secret. */
+        const statusWith = Effect.fnUntraced(function* (shown: Redacted.Redacted) {
+          const code = yield* allowed(person, yield* asked({ prompt: "consent" }));
+          return (yield* exchange(redeemed(code), Redacted.value(shown))).status;
+        });
+        const replace = (days: Replacement["days"]) => operation(Applications.replaceSecret(clientId, { days }));
+        const secrets = inquiry(Secrets.list({ applicationId: clientId }));
+
+        const second = yield* replace(7);
+        assert.notStrictEqual(Redacted.value(second.secret), Redacted.value(secret));
+        assert.deepStrictEqual([yield* statusWith(secret), yield* statusWith(second.secret)], [200, 200]);
+        const [present, former] = yield* secrets;
+        World.isWith(present, { endsAt: null, lastUsedAt: yield* DateTime.now });
+        assert.deepStrictEqual(former?.endsAt, DateTime.add(yield* DateTime.now, { days: 7 }));
+
+        // One that ends already does not end later, because yet another one has come.
+        const third = yield* replace(30);
+        assert.deepStrictEqual((yield* secrets)[2]?.endsAt, former?.endsAt);
+        yield* TestClock.adjust(Duration.days(7));
+        assert.deepStrictEqual(
+          [yield* statusWith(secret), yield* statusWith(second.secret), yield* statusWith(third.secret)],
+          [401, 200, 200],
+        );
+
+        const [last, before] = yield* secrets;
+        assert(last !== undefined && before !== undefined);
+        // Without the present one nobody could sign in there.
+        const ending = (id: SecretId) => Effect.exit(operation(Applications.endSecret(clientId, id)));
+        assert.isTrue(Exit.isFailure(yield* ending(last.id)));
+        assert.isTrue(Exit.isSuccess(yield* ending(before.id)));
+        assert.deepStrictEqual([yield* statusWith(second.secret), yield* statusWith(third.secret)], [401, 200]);
+        // With no day left the former one is of no use at once.
+        const fourth = yield* replace(0);
+        assert.deepStrictEqual([yield* statusWith(third.secret), yield* statusWith(fourth.secret)], [401, 200]);
+        assert.lengthOf(yield* secrets, 1);
+      }),
+    );
+
+    test.effect("tells staff how it went there, and who signed in last", () =>
+      Effect.gen(function* () {
+        const { asked, clientId, exchange, person } = yield* forum;
+        yield* exchange(redeemed(yield* allowed(person, yield* asked())));
+        yield* asked({ redirect_uri: "https://evil.example/back" });
+        yield* asked({ response_type: "token" });
+        yield* asked({ response_type: "token" });
+        yield* exchange(redeemed("none"), "guessed");
+        yield* exchange(redeemed("none"));
+        // That somebody does not want it, or is not signed in yet, is no failure.
+        const request = where(yield* asked({ prompt: "consent" })).searchParams.get("request") ?? "";
+        yield* inquiry(Applications.deny(request));
+        yield* asked({ prompt: "none" }, {});
+        yield* Tallies.use(({ write }) => write);
+
+        const now = yield* DateTime.now;
+        const staff = asAdmin(yield* addAdmin("Root"));
+        const { signIns, standing } = yield* inquiry(Connections.application(clientId)).pipe(staff);
+        assert.deepStrictEqual(signIns.today, { done: 1, failed: 5 });
+        assert.deepStrictEqual(
+          Record.fromEntries(Array.map(signIns.failures, ({ count, why }) => [why, count] as const)),
+          { address: 1, code: 1, request: 2, secret: 1 },
+        );
+        assert.deepStrictEqual(signIns.lately, [{ id: person.id, name: "Ada Lovelace", at: now }]);
+        World.isWith(standing, { succeededAt: now, trouble: null });
+        // Who may not see customers learns only how often.
+        const without = asAdmin(yield* addAdmin("Technician"));
+        yield* operation(
+          Writer.use((writer) =>
+            writer
+              .update(tables.roles)
+              .set({ permissions: ["settings"] })
+              .where(eq(tables.roles.name, "Technician")),
+          ),
+        );
+        assert.isNull((yield* inquiry(Connections.application(clientId)).pipe(without)).signIns.lately);
+        World.isWith(standing.days.at(-1), { worked: 1, failed: 5 });
+      }),
+    );
+
+    test.effect("is tested by looking whether people can be sent back", () =>
+      Effect.gen(function* () {
+        const { websites } = yield* World.Outside;
+        const { clientId } = yield* forum;
+        const trial = Connections.test({ _tag: "Application", id: clientId });
+        yield* Ref.set(websites, { "forum.example": { addresses: [], shows: null } });
+        World.isWith(yield* trial, { _tag: "Fails" });
+        yield* Ref.set(websites, {});
+        assert.deepStrictEqual(yield* trial, { _tag: "Works" });
+        // What runs on the computer of somebody can only be reached there.
+        const own = { name: "Forum", address: new URL("https://forum.example") };
+        yield* operation(Applications.edit(clientId, { ...own, returnAddresses: ["http://localhost:8080/back"] }));
+        assert.deepStrictEqual(yield* trial, { _tag: "Untried" });
       }),
     );
 

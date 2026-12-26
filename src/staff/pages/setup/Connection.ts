@@ -37,7 +37,7 @@ import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { ListTimeline } from "../logs/LogParts.ts";
 import { AccountForm } from "./AccountForm.ts";
-import { LastDays, State } from "./ConnectionParts.ts";
+import { LastDays, LastTest, State } from "./ConnectionParts.ts";
 import { ConnectionTest } from "./ConnectionTest.ts";
 
 class GetAccount extends UiHttpApi.QueryService<GetAccount>()("staff/GetAccount", {
@@ -129,26 +129,6 @@ export const Connection = Html.component({
           [own.averageTime, average === null ? "–" : took(average)],
           [own.mode, isTest === null ? null : isTest ? own.modes.test : own.modes.live],
         ]);
-
-      const lastTest = ({ test }: AccountStanding) =>
-        h.section
-          .class("card stack")
-          .children(
-            h.div
-              .class("row-apart")
-              .children(
-                h.h2(own.lastTest),
-                test !== null && h.span.class("faint small").children(Moment(h, words, test.at)),
-              ),
-            test === null
-              ? h.p.class("faint").children(own.untested)
-              : h.div
-                  .class("row-apart")
-                  .children(
-                    test.trouble === null ? Status(h, "good", own.passed) : Status(h, "bad", test.trouble),
-                    h.span.class("faint small").children(took(test.took)),
-                  ),
-          );
 
       const configuration = ({ fields, notifications, settings }: AccountView) => {
         const told = Array.flatMap(fields, (field) => {
@@ -316,7 +296,9 @@ export const Connection = Html.component({
                     }),
                     figures(account, standing),
                     LastDays(h, words, texts, standing.days),
-                    h.div.class("columns columns-l").children(lastTest(standing), configuration(account)),
+                    h.div
+                      .class("columns columns-l")
+                      .children(LastTest(h, words, texts, standing.test), configuration(account)),
                     credentials(account, standing),
                     visit.sees("Log") && calls(),
                     Front(h, {

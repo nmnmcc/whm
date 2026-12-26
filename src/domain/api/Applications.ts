@@ -11,8 +11,10 @@ import {
   Onward,
   Question,
 } from "../Applications.ts";
+import { ApplicationConnection } from "../Connections.ts";
 import { NotFound, Refused } from "../Errors.ts";
-import { ApplicationId } from "../Ids.ts";
+import { ApplicationId, SecretId } from "../Ids.ts";
+import { Replacement } from "../Secrets.ts";
 import {
   AreaOfStaff,
   Confirmed,
@@ -56,14 +58,26 @@ export class ApplicationsApi extends HttpApiGroup.make("applications")
     })
       .annotate(NeedsOfStaff, "settings.change")
       .middleware(Confirmed),
+    /** An application: whether it can be reached, how sign-ins there went, and which secrets it can show. */
+    HttpApiEndpoint.get("get", "/applications/:id", { params, success: ApplicationConnection, error }),
     /** Changes an application. Its secret stays. */
     HttpApiEndpoint.put("edit", "/applications/:id", { params, payload: ApplicationInput, error })
       .annotate(NeedsOfStaff, "settings.change")
       .middleware(Confirmed),
-    /** The secret from before does not work any more. */
-    HttpApiEndpoint.post("renew", "/applications/:id/secret", { params, success: ApplicationSecret, error })
+    /** Makes a new secret, which is not seen again. The one before works on for as many days as you say. */
+    HttpApiEndpoint.post("replaceSecret", "/applications/:id/secrets", {
+      params,
+      payload: Replacement,
+      success: ApplicationSecret,
+      error,
+    })
       .annotate(NeedsOfStaff, "settings.change")
       .middleware(Confirmed),
+    /** Ends a secret at once that another one has replaced. The present one cannot be ended. */
+    HttpApiEndpoint.delete("endSecret", "/applications/:id/secrets/:secret", {
+      params: { ...params, secret: SecretId },
+      error,
+    }).annotate(NeedsOfStaff, "settings.delete"),
     /**
      * Puts a new key into the place of all with which wsctl signs who somebody is, for when somebody else may have them.
      * Who is signing in at an application right now may have to begin again. Without it, wsctl changes the key every 90 days.
