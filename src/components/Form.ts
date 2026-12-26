@@ -47,6 +47,7 @@ import { done, failed, idle, pending, restsUntil, Submission } from "./Submissio
 import { told } from "./Toasts.ts";
 import { type Holding, Unsaved } from "./Unsaved.ts";
 import { Kept, type Texts, Unsent, unsentMark, wrote } from "./Unsent.ts";
+import { Untouch } from "./Untouched.ts";
 import { Words } from "./Words.ts";
 
 /** A part of what a form holds, and how the whole looks with another value in its place. */
@@ -508,13 +509,14 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
           const { drafts, values } = $.model;
           const { initial, kept, success = $.reads.words.messages.common.saved } = $.props;
           const held = { values: isOnceOnly ? initial : forget(values), known: isOnceOnly ? initial : forget(sent) };
-          const step = $.set({
+          const blank = $.set({
             ...held,
             // Someone may have gone on typing in the meantime.
             drafts: isOnceOnly || Equal.equals(values, sent) ? {} : drafts,
             tried: false,
             submission: done,
           }).emit(Events.Sent({ result, values: sent }));
+          const step = isOnceOnly ? blank.run(Untouch.make({ form: Root })) : blank;
           const next = Predicate.isNullish(kept) ? step : step.send(Unsent, unsentIn(kept, held.values, held.known));
           const said = success === null ? next : next.send(ToastProvider, told(success));
           return backTo === undefined ? said : said.send(GoingOn, goneTo(backTo($.props.subject, result)));
