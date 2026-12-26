@@ -49,16 +49,54 @@ layer(World.layer, { buildPerTest: true })("Notes of staff", (test) => {
       const change = (admin: AdminId, values: Partial<StaffNoteInput>) =>
         Desk.answerOf(operation(Notes.edit(id, note("Restart", { reader, ...values }))).pipe(Desk.asAdmin(admin)));
 
-      World.isWith(yield* see(grace, id), { title: "Restart", mayChange: false, reader });
-      assert.strictEqual(yield* change(grace, { text: "Mail first." }), "note_not_yours");
+      World.isWith(yield* see(grace, id), { title: "Restart", right: "read", reader });
+      const write = (admin: AdminId, text: string) =>
+        Desk.answerOf(operation(Notes.write(id, { title: "Restart", text })).pipe(Desk.asAdmin(admin)));
+      assert.strictEqual(yield* write(grace, "Mail first."), "note_not_yours");
       assert.strictEqual(yield* Desk.answerOf(see(kim, id)), "NotFound");
-      assert.strictEqual(yield* change(kim, {}), "NotFound");
+      assert.strictEqual(yield* write(kim, "Mail first."), "NotFound");
       assert.deepStrictEqual(yield* listed(kim), []);
 
       assert.strictEqual(yield* change(ada, { readersChange: true }), "done");
-      assert.strictEqual(yield* change(grace, { text: "Mail first.", readersChange: true }), "done");
+      assert.strictEqual(yield* write(grace, "Mail first."), "done");
+      World.isWith(yield* see(grace, id), { text: "Mail first.", right: "write", reader, readersChange: true });
       // A role that a note is for stays, as nobody could read the note any more.
       assert.strictEqual(yield* Desk.answerOf(operation(Staff.removeRole(support))), "in_use");
+    }),
+  );
+
+  test.effect("stay with their author, whoever else may write in them", () =>
+    Effect.gen(function* () {
+      const ada = yield* Desk.addAdmin("Ada");
+      const support = yield* addRole("Support");
+      const author = yield* addClerk("Grace", support);
+      const kim = yield* addClerk("Kim", support);
+      const shared = note("Duty", { text: "- [ ] Lock the door", readersChange: true });
+      const box = { box: 0, title: "Lock the door", isTicked: true };
+      const id = yield* operation(Notes.add(shared)).pipe(Desk.asAdmin(author));
+      const answers = (admin: AdminId) => {
+        const answer = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+          Desk.answerOf(operation(effect).pipe(Desk.asAdmin(admin)));
+        return Effect.all([
+          answer(Notes.edit(id, { ...shared, reader: { _tag: "Self" } })),
+          answer(Notes.edit(id, { ...shared, readersChange: false })),
+          answer(Notes.pin(id, true)),
+          answer(Notes.remove(id)),
+        ]);
+      };
+      assert.deepStrictEqual(yield* answers(kim), Array.replicate("note_not_yours", 4));
+      yield* operation(Notes.tick(id, box)).pipe(Desk.asAdmin(kim));
+      World.isWith(yield* see(kim, id), {
+        text: "- [x] Lock the door",
+        right: "write",
+        reader: shared.reader,
+        readersChange: true,
+        pinned: false,
+      });
+      World.isWith(yield* see(ada, id), { right: "all" });
+      assert.deepStrictEqual(yield* answers(author), Array.replicate("done", 4));
+      const other = yield* operation(Notes.add(shared)).pipe(Desk.asAdmin(author));
+      assert.strictEqual(yield* Desk.answerOf(operation(Notes.remove(other)).pipe(Desk.asAdmin(ada))), "done");
     }),
   );
 
