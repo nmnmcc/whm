@@ -11,6 +11,7 @@ import { Consequence, type Consequences } from "#domain/Consequences";
 import type { CustomerId, ServiceId } from "#domain/Ids";
 import type { Job } from "#domain/Job";
 
+import { Actor } from "./Actor.ts";
 import * as Ahead from "./Ahead.ts";
 import { Database } from "./database/Database.ts";
 import { ticketFees, tickets } from "./database/schema/index.ts";
@@ -18,6 +19,7 @@ import * as Jobs from "./Jobs.ts";
 import { balanceOf } from "./Ledger.ts";
 import { Herald, lockAccounts, operation } from "./Operation.ts";
 import { ofCustomer, ofInvoice, ofService, serviceName } from "./Reference.ts";
+import { permitted } from "./Staff.ts";
 
 /** Ends the transaction, so that nothing of it stays. */
 class Undone extends Data.TaggedError("Undone") {}
@@ -113,6 +115,18 @@ const proposedTo = Effect.fnUntraced(function* (customers: ReadonlyArray<Custome
   );
 });
 
+const isOfInvoices = Consequence.isAnyOf(["Relief", "Settled", "Bill", "CreditNote"]);
+
+/** Staff who may not see what customers owe learn how much happens to invoices, and nothing about any of them. */
+const toldTo = Effect.fnUntraced(function* (found: Consequences) {
+  const actor = yield* Actor;
+  if (actor._tag !== "Admin" || (yield* permitted)("billing")) return found;
+  return [
+    ...Array.filter(found, (each) => !isOfInvoices(each)),
+    ...counting("Invoices", Array.length(Array.filter(found, isOfInvoices))),
+  ];
+});
+
 /** What would come of something that is done to the accounts of some customers, with what the work itself says of that. */
 export const foretold = Effect.fn("Consequences.foretold")(function* <E, R>(
   customers: ReadonlyArray<CustomerId>,
@@ -138,13 +152,10 @@ export const foretold = Effect.fn("Consequences.foretold")(function* <E, R>(
       const withdrawn = proposed - (yield* proposedTo(customers));
       yield* Database.use(({ hold }) => hold);
       const count = Array.length(Array.filter(yield* Ref.get(ordered), ({ _tag }) => _tag === "Mail"));
-      yield* Deferred.succeed(found, [
-        ...said,
-        ...money,
-        ...counting("Proposals", withdrawn),
-        ...counting("Mails", count),
-        ...moved,
-      ]);
+      yield* Deferred.succeed(
+        found,
+        yield* toldTo([...said, ...money, ...counting("Proposals", withdrawn), ...counting("Mails", count), ...moved]),
+      );
       return yield* new Undone();
     }),
   ).pipe(
@@ -174,9 +185,11 @@ export const together = (found: ReadonlyArray<Consequences>): Consequences => {
   const suspended = Array.filter(all, Consequence.guards.Suspension);
   const mails = Array.filter(all, Consequence.guards.Mails);
   const proposals = Array.filter(all, Consequence.guards.Proposals);
+  const invoices = Array.filter(all, Consequence.guards.Invoices);
   const others = Array.filter(all, Consequence.isAnyOf(["Customer", "Renewal", "Relief", "Settled", "Bill"]));
   return [
     ...others,
+    ...counting("Invoices", sumOf(invoices)),
     ...counting("Proposals", sumOf(proposals)),
     ...counting("Mails", sumOf(mails)),
     ...Array.sort(suspended, byDay),
