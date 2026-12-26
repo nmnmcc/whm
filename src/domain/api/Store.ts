@@ -1,7 +1,9 @@
 /** The store: what is on sale and what it costs, for everyone. */
+import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 
 import { WantedDomain } from "../DomainIdeas.ts";
+import { ListedNames } from "../DomainList.ts";
 import { NotFound, Refused, TooMany } from "../Errors.ts";
 import {
   CartQuote,
@@ -53,6 +55,19 @@ export class StoreApi extends HttpApiGroup.make("store")
     })
       .middleware(HumanCheck)
       .annotate(ProvenHuman, ["domainSearch"]),
+    /**
+     * Whether each name of a list can be had, and what it costs, for up to 200 of them. The answer comes in lines of JSON
+     * like that for a single name. An hour has room for 20 lists.
+     */
+    HttpApiEndpoint.post("followNames", "/domains/answers", {
+      query: Look.fields,
+      payload: Schema.Struct({ names: ListedNames }),
+      success: HttpApiSchema.StreamNdjson({ schema: FoundSoFar }),
+      error: limited,
+    })
+      .middleware(HumanCheck)
+      .annotate(ProvenHuman, ["domainSearch"])
+      .annotate(WhileLooking, true),
     /** Other names that are free and come near to the wanted one. */
     HttpApiEndpoint.get("suggestDomains", "/suggestions", {
       query: { ...Look.fields, ...Narrowing.fields, wanted: WantedDomain },

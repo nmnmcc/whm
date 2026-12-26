@@ -112,6 +112,25 @@ export const store: CustomerTexts["store"] = {
     bring: "Übertragen",
     bringOne: (name) => `${name} übertragen`,
     bringTitle: "Domain übertragen",
+    many: {
+      title: "Massensuche",
+      names: "Domains",
+      hint: (most: string) => `Eine pro Zeile, höchstens ${most}`,
+      extension: "Endung, wenn keine angegeben ist",
+      deed: "Aktion",
+      remove: "Entfernen",
+      transferable: "Transfer möglich",
+      kinds: {
+        register: (n: Count) =>
+          plural(n, { one: `Registrierung, ${n.text} Domain`, other: `Registrierung, ${n.text} Domains` }),
+        transfer: (n: Count) => plural(n, { one: `Transfer, ${n.text} Domain`, other: `Transfer, ${n.text} Domains` }),
+      },
+      only: {
+        register: (number: string) => `Registrierung ${number}`,
+        transfer: (number: string) => `Transfer ${number}`,
+      },
+      others: (list: string) => `Keine Domainnamen: ${list}`,
+    },
     extension: "Endung",
     register: "Registrierung",
     transfer: "Transfer",

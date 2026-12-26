@@ -801,6 +801,37 @@ layer(World.layer, { buildPerTest: true })("The search for a domain", (test) => 
     }),
   );
 
+  test.effect("tells of a long list as well, and asks for its names in portions", () =>
+    Effect.gen(function* () {
+      yield* sell(".de", null);
+      const names = Array.map(Array.range(1, 120), (index) => HostName.make(`ada${index}.com`));
+      const { domains, questions } = yield* World.Outside;
+      yield* Ref.update(domains, (all) => HashMap.set(all, HostName.make("ada7.com"), World.registered()));
+      const list = [...names, HostName.make("ada.de"), HostName.make("ada.org")];
+      const lines = yield* Store.followNames(list, guest).pipe(Stream.unwrap, Stream.runCollect);
+      const { awaited, domains: found } = Option.getOrThrow(knownFrom(lines));
+      assert.deepStrictEqual(awaited, []);
+      assert.deepStrictEqual(Array.map(found, Struct.get("name")), list);
+      assert.deepStrictEqual(
+        Array.map(["ada1.com", "ada7.com", "ada120.com", "ada.de", "ada.org"], (name) =>
+          Option.getOrNull(
+            Option.map(
+              Array.findFirst(found, (one) => one.name === name),
+              Struct.get("state"),
+            ),
+          ),
+        ),
+        ["available", "taken", "available", "available", "not_offered"],
+      );
+      assert.strictEqual(yield* Effect.map(Ref.get(questions), Array.length), 3, "a registrar has 50 names at once");
+
+      yield* Effect.replicateEffect(Store.followNames(list, guest), 19, { discard: true });
+      const refused = yield* Effect.flip(Store.followNames(list, guest));
+      World.isWith(refused, { _tag: "TooMany", policy: "domain lists", limit: 20, seconds: 3600 });
+      assert.lengthOf(yield* search("ada"), 2, "a search is counted for itself");
+    }),
+  );
+
   test.effect("takes some words for a name, and is narrowed down by an extension or by length", () =>
     Effect.gen(function* () {
       yield* sell(".org", "namesilo");

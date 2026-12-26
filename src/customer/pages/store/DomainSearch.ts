@@ -12,13 +12,10 @@ import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Head, Part } from "#components/Record";
 import { Empty } from "#components/Show";
-import { Wrong } from "#components/Submission";
 import { Views } from "#components/Views";
 import { Words } from "#components/Words";
-import * as Amount from "#domain/Amount";
 import { KeptDomain, languageFor } from "#domain/Cart";
 import { inPlainLetters, labelOf, nameWith, type WantedDomain as Wish, WantedDomain } from "#domain/DomainIdeas";
-import type { Currency } from "#domain/Money";
 import * as Problem from "#domain/Problem";
 import type { DomainState, FoundDomain, FoundSoFar, StoreExtensions } from "#domain/Store";
 import { Extension, HostName, isInternational, likelyLanguage } from "#domain/Text";
@@ -29,12 +26,13 @@ import * as Navigation from "../../Navigation.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { BulkSearch } from "./BulkSearch.ts";
 import { RecordEntry, TakeName, TransferEntry } from "./DomainEntry.ts";
-import { canOrder, Finds, usualDomain } from "./Domains.ts";
+import { canBring, canOrder, Finds, usualDomain } from "./Domains.ts";
 import { ExtensionList } from "./ExtensionList.ts";
 import { linesIn, Removal } from "./Lines.ts";
-import { Due, OrderSum } from "./OrderSum.ts";
-import { inquiryOf, PriceBasket, problemOf } from "./Priced.ts";
+import { OrderCard } from "./OrderCard.ts";
+import { inquiryOf, PriceBasket } from "./Priced.ts";
 import { TaxNote } from "./PriceList.ts";
 import { FollowDomains, ListExtensions, listLookOf, LookUpDomain, lookOf, SuggestDomains } from "./Queries.ts";
 import { SearchForm } from "./SearchForm.ts";
@@ -153,7 +151,9 @@ export const DomainSearch = Html.component({
       const { format, messages } = words;
       const { common } = messages;
       const look = lookOf(visit.reading);
-      const { search } = h.props.route;
+      const { route } = h.props;
+      const { search } = route;
+      if (search.names !== undefined) return BulkSearch(h, { props: { route } });
       const { category, extension: ending, form: front, language, longest, name = "", state, transfer } = search;
 
       const read = decode(name);
@@ -170,7 +170,7 @@ export const DomainSearch = Html.component({
       const wish = Result.getSuccess(read);
 
       const action = (found: FoundDomain) => {
-        const { extension, name: host, state: now } = found;
+        const { name: host, state: now } = found;
         const called = format.host(host);
         if (Array.some(basket.contents.domains, (one) => one.name === host)) {
           return h.a.attr("href", cartHref).children(store.cart.inside);
@@ -188,7 +188,7 @@ export const DomainSearch = Html.component({
             domain.addOne(called),
           );
         }
-        return now === "taken" && extension !== null && Array.some(extension.prices, (price) => price.transfer !== null)
+        return canBring(found)
           ? LinkButton(h, {
               label: domain.bring,
               href: CustomerRoute.DomainSearch.href({ search: { ...search, transfer: host } }),
@@ -264,46 +264,6 @@ export const DomainSearch = Html.component({
         );
       };
 
-      const Coming = (currency: Currency) => {
-        if (Array.isReadonlyArrayEmpty(chosen)) {
-          return h.section
-            .class("order-sum")
-            .attr("aria-label", store.bill.title)
-            .children(
-              h.h2(store.bill.title),
-              Due(h, words, store, { currency, total: Amount.zero }, false),
-              Button(h, { label: store.cart.checkOut, look: "main", isOff: true }),
-            );
-        }
-        const { priced } = h.queries;
-        const known = Option.getOrNull(AsyncResult.value(priced));
-        const contents = { ...empty, domains: chosen };
-        const wrong = problemOf(words, contents, priced);
-        const isOff =
-          wrong !== null || (known !== null && Array.some(known.quote.domains, ({ refusal }) => refusal !== null));
-        return OrderSum(
-          h,
-          words,
-          store,
-          {
-            quote: known?.quote ?? null,
-            lines: linesIn(words, store, contents, known),
-            onRemove: (removal) => Message.Removed({ removal }),
-            isWaiting: priced.waiting,
-          },
-          wrong !== null && Wrong(h, wrong),
-          h.div.class("order-ways").children(
-            Button(h, {
-              label: store.cart.checkOut,
-              look: "main",
-              isOff,
-              onPress: Message.Taken({ leadsTo: "checkout" }),
-            }),
-            Button(h, { label: store.put, isOff, onPress: Message.Taken({ leadsTo: "cart" }) }),
-          ),
-        );
-      };
-
       const Results = (wanted: Wish) =>
         h.div.class("form-beside").children(
           h.div.class("stack stack-l").children(
@@ -330,7 +290,18 @@ export const DomainSearch = Html.component({
                 ),
             }),
           ),
-          Option.getOrNull(Option.map(AsyncResult.value(h.queries.extensions), ({ currency }) => Coming(currency))),
+          Option.getOrNull(
+            Option.map(AsyncResult.value(h.queries.extensions), ({ currency }) =>
+              OrderCard(h, words, store, {
+                currency,
+                domains: chosen,
+                linesOf: (priced) => linesIn(words, store, { ...empty, domains: chosen }, priced),
+                onRemove: (removal) => Message.Removed({ removal }),
+                onTaken: (leadsTo) => Message.Taken({ leadsTo }),
+                priced: h.queries.priced,
+              }),
+            ),
+          ),
         );
 
       const Prices = ({ categories, currency, extensions, taxes }: StoreExtensions) => {
@@ -378,6 +349,10 @@ export const DomainSearch = Html.component({
               ...(Option.isNone(wish)
                 ? {
                     actions: [
+                      LinkButton(h, {
+                        label: domain.many.title,
+                        href: CustomerRoute.DomainSearch.href({ search: { names: "" } }),
+                      }),
                       LinkButton(h, {
                         label: domain.bring,
                         href: CustomerRoute.DomainSearch.href({ search: { ...search, form: "transfer" } }),

@@ -116,6 +116,32 @@ export const store = {
     bring: "Transfer",
     bringOne: (name: string): string => `Transfer ${name}`,
     bringTitle: "Transfer domain",
+    /** Many domains at once, as somebody writes or pastes them. */
+    many: {
+      title: "Bulk search",
+      names: "Domains",
+      hint: (most: string): string => `One per line, at most ${most}`,
+      /** What a name without an extension gets. */
+      extension: "Extension if none is given",
+      deed: "Action",
+      remove: "Remove",
+      /** Of a name that somebody has who could bring it here. */
+      transferable: "Transfer possible",
+      /** In a sum, for all of a kind together. */
+      kinds: {
+        register: (n: Count): string =>
+          plural(n, { one: `Registration, ${n.text} domain`, other: `Registration, ${n.text} domains` }),
+        transfer: (n: Count): string =>
+          plural(n, { one: `Transfer, ${n.text} domain`, other: `Transfer, ${n.text} domains` }),
+      },
+      /** Leaves only those of a kind chosen. */
+      only: {
+        register: (number: string): string => `Registration ${number}`,
+        transfer: (number: string): string => `Transfer ${number}`,
+      },
+      /** What in the list cannot be looked up. */
+      others: (list: string): string => `No domain names: ${list}`,
+    },
     extension: "Extension",
     register: "Registration",
     transfer: "Transfer",

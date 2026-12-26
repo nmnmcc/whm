@@ -38,6 +38,19 @@ const termsOf = (prices: ReadonlyArray<DomainPrices>, kind: DomainKind | "renew"
 export const firstTerm = (prices: ReadonlyArray<DomainPrices>, kind: DomainKind | "renew"): Option.Option<Term> =>
   Array.head(termsOf(prices, kind));
 
+/** The one for so many years, or if there is none, that which comes nearest below it. */
+export const nearestTerm = (
+  prices: ReadonlyArray<DomainPrices>,
+  kind: DomainKind,
+  years: number,
+): Option.Option<Term> => {
+  const terms = termsOf(prices, kind);
+  return Option.orElse(
+    Array.findLast(terms, (term) => term.years <= years),
+    () => Array.head(terms),
+  );
+};
+
 /** Such as "€12.00 for 1 year". */
 const termText = ({ format }: Wording, { domain }: StoreTexts, currency: Currency, { price, years }: Term): string =>
   domain.term(format.money({ amount: price, currency }), format.count(years));
@@ -72,6 +85,10 @@ export const canOrder = ({ extension, premium, state }: FoundDomain): boolean =>
   !isHindered(state) &&
   (state !== "premium" || premium !== null) &&
   Array.some(extension.prices, ({ register }) => register !== null);
+
+/** Whether whoever has a name could bring it here. */
+export const canBring = ({ extension, state }: FoundDomain): boolean =>
+  state === "taken" && extension !== null && Array.some(extension.prices, ({ transfer }) => transfer !== null);
 
 /** What a new domain costs, if somebody can say it. */
 export const newPrice = (
@@ -112,6 +129,33 @@ const priceIn = (
 /** Whether a name can still be had. */
 export const StateOf = <M>(h: Html.H<M>, texts: StoreTexts, state: DomainState) =>
   Status(h, moods[state], texts.domain.states[state]);
+
+/** The same with why nobody can have it, as soon as its registry has answered. */
+export const StateCell = <M>(
+  h: Html.H<M>,
+  words: Wording,
+  texts: StoreTexts,
+  { extension, state }: FoundDomain,
+  isAwaited: boolean,
+) =>
+  isAwaited
+    ? Status(h, "quiet", texts.domain.asking)
+    : h.div(
+        h.span
+          .class("row")
+          .children(
+            StateOf(h, texts, state),
+            state === "available" && extension !== null && LabelBadge(h, words, extension.label),
+          ),
+        state === "misfit" &&
+          extension !== null &&
+          h.div
+            .class("faint small")
+            .children(
+              texts.domain.lengths(words.format.host(extension.extension), extension.shortest, extension.longest),
+            ),
+        state === "ascii_only" && h.div.class("faint small").children(words.messages.rule.domain_ascii_only),
+      );
 
 /** What was found for a name, each with what can be done with it as soon as its registry has answered. */
 export const Finds = <M, C extends View.Children<M>[number]>(
@@ -156,31 +200,7 @@ export const Finds = <M, C extends View.Children<M>[number]>(
         : []),
       {
         name: texts.domain.state,
-        cell: (found) => {
-          const { extension, state } = found;
-          return isAwaited(found)
-            ? Status(h, "quiet", texts.domain.asking)
-            : h.div(
-                h.span
-                  .class("row")
-                  .children(
-                    StateOf(h, texts, state),
-                    state === "available" && extension !== null && LabelBadge(h, words, extension.label),
-                  ),
-                state === "misfit" &&
-                  extension !== null &&
-                  h.div
-                    .class("faint small")
-                    .children(
-                      texts.domain.lengths(
-                        words.format.host(extension.extension),
-                        extension.shortest,
-                        extension.longest,
-                      ),
-                    ),
-                state === "ascii_only" && h.div.class("faint small").children(words.messages.rule.domain_ascii_only),
-              );
-        },
+        cell: (found) => StateCell(h, words, texts, found, isAwaited(found)),
       },
       {
         name: texts.domain.register,
@@ -269,7 +289,8 @@ export const TermChoice = <M>(
       ),
   });
 
-const inText: Form.Notation<number> = {
+/** Years as a list of the browser has them. */
+export const yearsIn: Form.Notation<number> = {
   show: (years) => `${years}`,
   read: (years) => Option.getOrElse(Number.parse(years), () => noNumber),
 };
@@ -326,7 +347,7 @@ export const TermFields = <M, Whole extends object>(
                     isPremium
                       ? null
                       : years !== null &&
-                          fields.select(Form.inNotation(years, inText), {
+                          fields.select(Form.inNotation(years, yearsIn), {
                             label: domain.years,
                             options: termChoices(words, texts, currency, terms),
                           }),

@@ -409,22 +409,25 @@ const soldAmong = Effect.fnUntraced(function* (extensions: ReadonlyArray<Extensi
     .orderBy(asc(tlds.position), asc(tlds.tld));
 });
 
-/**
- * What registrars say of names, as soon as each does. It is asked once about all that it would register. Registries tell
- * where none can.
- */
+/** About how many names a registrar is asked at once, and how many such questions wait for it at the same time. */
+const together = 50;
+const patiently = { concurrency: 4, unordered: true };
+
+/** What registrars say of the names that they would register, as soon as each does. Registries tell where none can. */
 const answersOn = (names: ReadonlyArray<HostName>, sold: Effect.Success<ReturnType<typeof soldAmong>>) => {
   const soldBy = (registrar: RegistrarName | null) =>
     Array.filter(names, (name) =>
       Array.some(sold, (one) => one.registrar === registrar && Option.contains(extensionOf(name), one.tld)),
     );
   const registrars = Array.dedupe(Array.filter(Array.map(sold, Struct.get("registrar")), Predicate.isNotNull));
-  return Stream.fromIterable(registrars).pipe(
-    Stream.map((registrar) => ({ registrar, wanted: soldBy(registrar) })),
-    Stream.filter(({ wanted }) => Array.isReadonlyArrayNonEmpty(wanted)),
-    Stream.mapEffect(({ registrar, wanted }) => ask(registrar, wanted), { concurrency: "unbounded", unordered: true }),
-    Stream.merge(Stream.map(Whois.availability(soldBy(null)), (answer) => [answer])),
-  );
+  return Stream.mergeAll(
+    Array.map(registrars, (registrar) =>
+      Stream.fromIterable(Array.chunksOf(soldBy(registrar), together)).pipe(
+        Stream.mapEffect((some) => ask(registrar, some), patiently),
+      ),
+    ),
+    { concurrency: "unbounded" },
+  ).pipe(Stream.merge(Stream.map(Whois.availability(soldBy(null)), (answer) => [answer])));
 };
 
 /** What is known now of names, whether or not somebody has them here. */

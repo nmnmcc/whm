@@ -122,6 +122,34 @@ export const store: CustomerTexts["store"] = {
     bring: "Transférer",
     bringOne: (name) => `Transférer ${name}`,
     bringTitle: "Transférer un domaine",
+    many: {
+      title: "Recherche groupée",
+      names: "Domaines",
+      hint: (most: string) => `Un par ligne, ${most} au plus`,
+      extension: "Extension par défaut",
+      deed: "Action",
+      remove: "Retirer",
+      transferable: "Transfert possible",
+      kinds: {
+        register: (n: Count) =>
+          plural(n, {
+            one: `Enregistrement, ${n.text} domaine`,
+            many: `Enregistrement, ${n.text} domaines`,
+            other: `Enregistrement, ${n.text} domaines`,
+          }),
+        transfer: (n: Count) =>
+          plural(n, {
+            one: `Transfert, ${n.text} domaine`,
+            many: `Transfert, ${n.text} domaines`,
+            other: `Transfert, ${n.text} domaines`,
+          }),
+      },
+      only: {
+        register: (number: string) => `Enregistrement ${number}`,
+        transfer: (number: string) => `Transfert ${number}`,
+      },
+      others: (list: string) => `Ne sont pas des noms de domaine : ${list}`,
+    },
     extension: "Extension",
     register: "Enregistrement",
     transfer: "Transfert",

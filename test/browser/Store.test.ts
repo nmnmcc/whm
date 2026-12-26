@@ -508,6 +508,76 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("look up a whole list, and order what can be had of it together", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const page = yield* opened(yield* visitor(yield* browsers, { baseURL: url, locale: "en-GB" }));
+      const problems = listenTo(page);
+      const sold = yield* asked(() =>
+        page.request.get(at("/api/store/extensions?language=en")).then((response) => response.json()),
+      );
+      const com = { extension: sold.extensions.find((one: { extension: string }) => one.extension === ".com") };
+      const domains = [
+        { ...com, name: "weber-physio.com", state: "available", premium: null },
+        { ...com, name: "weber-praxis.com", state: "available", premium: null },
+        { ...com, name: "weber-berlin.com", state: "taken", premium: null },
+        { extension: null, name: "ada.example", state: "not_offered", premium: null },
+      ];
+      yield* asked(() =>
+        page.route("**/api/store/domains/answers?*", (route) =>
+          route.fulfill({
+            contentType: "application/x-ndjson",
+            json: {
+              currency: sold.currency,
+              domains: Array.filter(domains, ({ name }) => String.includes(name)(route.request().postData() ?? "")),
+              awaited: [],
+            },
+          }),
+        ),
+      );
+      const order = page.getByRole("region", { name: "Order" });
+      const box = (name: string) => page.getByRole("checkbox", { name: `Select ${name}`, exact: true });
+
+      yield* asked(() => page.goto(at("/domain-search"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.getByRole("link", { name: "Bulk search" }).click());
+      yield* asked(() =>
+        page
+          .getByRole("textbox", { name: "Domains" })
+          .fill("weber-physio\nweber-praxis\nweber-berlin\nada.example\n!?"),
+      );
+      yield* asked(() => page.getByRole("button", { name: "Search", exact: true }).click());
+      yield* asked(() => page.getByText("No domain names: !?").waitFor());
+      yield* asked(() => order.getByText("Registration, 2 domains").waitFor());
+      yield* asked(() => order.getByText("Transfer, 1 domain").waitFor());
+      assert.isTrue(yield* asked(() => box("weber-berlin.com").isChecked()));
+      assert.isTrue(yield* asked(() => box("ada.example").isDisabled()), "nobody can have it here");
+
+      const [file] = yield* asked(() =>
+        Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "CSV" }).click()]),
+      );
+      const stream = yield* asked(() => file.createReadStream());
+      const lines = yield* asked(() => stream.setEncoding("utf8").toArray());
+      assert.match(
+        Array.join(lines, ""),
+        /^\uFEFF?Domain name,Action,Status,Price\r\nweber-physio\.com,Registration,/u,
+      );
+
+      const bar = page.getByRole("group", { name: "Selection" });
+      yield* asked(() => bar.getByRole("button", { name: "Transfer 1" }).click());
+      yield* asked(() => bar.getByText("1 selected").waitFor());
+      yield* asked(() => bar.getByRole("button", { name: "Remove" }).click());
+      yield* asked(() => box("weber-berlin.com").waitFor({ state: "detached" }));
+      yield* asked(() => box("weber-physio.com").check());
+      yield* asked(() => order.getByText("Registration, 1 domain").waitFor());
+      yield* asked(() => order.getByRole("button", { name: "Checkout" }).click());
+      yield* asked(() => page.waitForURL("**/checkout"));
+      yield* asked(() =>
+        page.getByRole("region", { name: "Order" }).getByText("weber-physio.com", { exact: true }).waitFor(),
+      );
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("say of a name that it is being checked until its registry has answered", () =>
     Effect.gen(function* () {
       const { url } = yield* Installation;

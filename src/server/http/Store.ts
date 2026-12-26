@@ -29,6 +29,10 @@ export const StoreLive = HttpApiBuilder.group(Api, "store", (handlers) =>
       const services = yield* Effect.context<Effect.Services<ReturnType<typeof Store.findDomains>>>();
       return Stream.provideContext(yield* Store.followDomains(query, yield* visitorWith(query)), services);
     }),
+    followNames: Effect.fnUntraced(function* ({ payload: { names }, query }) {
+      const services = yield* Effect.context<Effect.Services<ReturnType<typeof Store.findDomains>>>();
+      return Stream.provideContext(yield* Store.followNames(names, yield* visitorWith(query)), services);
+    }),
     suggestDomains: ({ query }) =>
       Effect.flatMap(visitorWith(query), (visitor) => Store.suggestDomains(query, visitor)),
     whois: ({ params }) => Store.whois(params.name),

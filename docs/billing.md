@@ -1086,6 +1086,11 @@ For a name in other letters than a to z, such as `töchter`, the search has the 
 the same name in the letters a to z. What somebody adds is summed up beside the search, and goes to the checkout or into the
 cart from there.
 
+**Bulk search** looks up as many as 200 names at once, such as those of a company that comes to you. There is one in each line, and
+a name without an extension gets the one that is chosen beside the list. What is available is selected for a registration, and what
+somebody has already for a transfer, for as many years as are chosen. Together they are one order. The list can be saved as a CSV
+file. An address can look up 20 lists in an hour, as each of them asks registrars and registries about every name.
+
 ### Domains from other providers
 
 Whoever configures a product with a domain that they have elsewhere, or presses **Transfer** in the search, sees at once whether

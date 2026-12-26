@@ -6,6 +6,7 @@ import { Query, UiHttpApi } from "effect/ui";
 import { known } from "#components/Everything";
 import { Failure } from "#components/Failure";
 import { WantedDomain } from "#domain/DomainIdeas";
+import { ListedNames } from "#domain/DomainList";
 import type { Reading } from "#domain/Site";
 import { FoundSoFar, joined, type ListLook, Look, Narrowing } from "#domain/Store";
 
@@ -29,32 +30,52 @@ export class ListExtensions extends UiHttpApi.QueryService<ListExtensions>()("cu
   ...from,
   endpoint: "extensions",
 }) {}
-/**
- * Whether names can be had, as their registries answer one after the other. Each question goes to the registrars, so that
- * it is not asked again for a while.
- */
-export class FollowDomains extends Query.StreamService<FollowDomains>()("customer/FollowDomains", {
-  args: { ...Look.fields, ...Narrowing.fields, wanted: WantedDomain },
+/** Each question goes to the registrars, so that it is not asked again for a while. */
+const answers = {
   success: FoundSoFar,
   error: Failure,
   tags: known.tags,
   refetchOnVisibility: false,
   refetchOnConnectivity: false,
   server: false,
+} as const;
+
+/** All that is known of some names each time that a registry has answered. */
+const gathered = <E, R>(told: Effect.Effect<Stream.Stream<FoundSoFar, E, R>, E, R>) =>
+  Stream.unwrap(told).pipe(
+    Stream.mapAccum(Option.none<FoundSoFar>, (before, news) => {
+      const all = Option.match(before, { onNone: () => news, onSome: (those) => joined(those, news) });
+      return [Option.some(all), [all]] as const;
+    }),
+    Stream.concat(Stream.drain(Stream.fromEffect(Effect.sleep("1 minute")))),
+    Stream.catch((error) => Stream.fromEffect(HttpApiClientError.wrap(Effect.fail(error)))),
+  );
+
+/** Whether a name can be had with each extension. */
+export class FollowDomains extends Query.StreamService<FollowDomains>()("customer/FollowDomains", {
+  ...answers,
+  args: { ...Look.fields, ...Narrowing.fields, wanted: WantedDomain },
 }) {
   static readonly layer = this.toLayer(
     Effect.map(
       CustomerClient,
       ({ store }) =>
         (query) =>
-          Stream.unwrap(store.followDomains({ query })).pipe(
-            Stream.mapAccum(Option.none<FoundSoFar>, (before, news) => {
-              const all = Option.match(before, { onNone: () => news, onSome: (those) => joined(those, news) });
-              return [Option.some(all), [all]] as const;
-            }),
-            Stream.concat(Stream.drain(Stream.fromEffect(Effect.sleep("1 minute")))),
-            Stream.catch((error) => Stream.fromEffect(HttpApiClientError.wrap(Effect.fail(error)))),
-          ),
+          gathered(store.followDomains({ query })),
+    ),
+  );
+}
+/** The same for each name of a list. */
+export class FollowNames extends Query.StreamService<FollowNames>()("customer/FollowNames", {
+  ...answers,
+  args: { ...Look.fields, names: ListedNames },
+}) {
+  static readonly layer = this.toLayer(
+    Effect.map(
+      CustomerClient,
+      ({ store }) =>
+        ({ names, ...query }) =>
+          gathered(store.followNames({ query, payload: { names } })),
     ),
   );
 }

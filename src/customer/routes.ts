@@ -2,6 +2,7 @@
 import { Array, Option, Schema, Struct } from "effect";
 import { Route } from "effect/ui";
 
+import { Years } from "#domain/Cart";
 import { AnnouncementFilter, FindingKind } from "#domain/Content";
 import { OwnCorrectionFilter } from "#domain/Corrections";
 import { SignInPart } from "#domain/Credentials";
@@ -123,6 +124,10 @@ export const CustomerRoute = Route.union({
       ...Narrowing.fields,
       /** Only names in it are shown. */
       state: Schema.optionalKey(DomainState),
+      /** A whole list of names, one in each line, of which those without an extension get the one that is looked for. */
+      names: Schema.optionalKey(Schema.String),
+      /** For how long the domains of a list shall be had. */
+      years: Schema.optionalKey(Schema.FiniteFromString.pipe(Schema.decodeTo(Years))),
       /** The language of a name in other letters than a to z, if it is not the one that is likely. */
       language: Schema.optionalKey(NameLanguage),
       /** What stands in front of the search. */

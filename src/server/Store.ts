@@ -641,10 +641,11 @@ const counterFor = (visitor: Visitor) =>
 
 const uncertain = { status: "unknown", costs: null } as const;
 
-/** The names that a search is about, and those of them that registrars are asked about. */
+/** The names that a search is about, and what is on sale for whoever looks for them. */
 const searchFor = Effect.fnUntraced(function* ({ wanted, ...narrowing }: Search, visitor: Visitor) {
   yield* countSearch;
-  const { currency, domainOf, misfits, offered, settings } = yield* counterFor(visitor);
+  const counter = yield* counterFor(visitor);
+  const { offered, settings } = counter;
   /** Those that the operator puts first come in their order, and the others as they stand in the store. */
   const rankOf = (extension: Extension) =>
     Option.getOrElse(
@@ -664,14 +665,15 @@ const searchFor = Effect.fnUntraced(function* ({ wanted, ...narrowing }: Search,
     Array.dedupe,
     Array.take(mostNames),
   );
-  // Nobody is asked about names that could not be registered here anyway.
-  return { currency, domainOf, names, asked: Array.filter(names, (name) => !misfits(name)) };
+  return { counter, names };
 });
 
 /** Looks whether a domain can be had, and the same name with other extensions. This asks the registrars. */
 export const findDomains = Effect.fn("Store.findDomains")(function* (search: Search, visitor: Visitor) {
-  const { asked: open, currency, domainOf, names } = yield* searchFor(search, visitor);
-  const answers = yield* Registration.check(open);
+  const { counter, names } = yield* searchFor(search, visitor);
+  const { currency, domainOf, misfits } = counter;
+  // Nobody is asked about names that could not be registered here anyway.
+  const answers = yield* Registration.check(Array.filter(names, (name) => !misfits(name)));
   const found = HashMap.fromIterable(Array.map(answers, (answer) => [answer.name, answer] as const));
   return {
     currency,
@@ -684,13 +686,15 @@ export const findDomains = Effect.fn("Store.findDomains")(function* (search: Sea
   } satisfies FoundDomains;
 });
 
-/** The same as it becomes known. The names stand there at once, before anybody has answered. */
-export const followDomains = Effect.fn("Store.followDomains")(function* (search: Search, visitor: Visitor) {
-  const { asked: open, currency, domainOf, names } = yield* searchFor(search, visitor);
+/** What becomes known of some names. All of them stand there at once, before anybody has answered. */
+const following = (
+  names: ReadonlyArray<HostName>,
+  { currency, domainOf }: Pick<Effect.Success<ReturnType<typeof counterFor>>, "currency" | "domainOf">,
+) => {
   const domains = Array.map(names, (name) => domainOf(name, uncertain));
-  const awaited = Array.intersection(
-    open,
-    Array.flatMap(domains, ({ extension, name }) => (extension === null ? [] : [name])),
+  // Nobody is asked about names that could not be registered here anyway.
+  const awaited = Array.flatMap(domains, ({ extension, name, state }) =>
+    extension !== null && state === uncertain.status ? [name] : [],
   );
   return Stream.concat(
     Stream.succeed<FoundSoFar>({ currency, domains, awaited }),
@@ -704,6 +708,22 @@ export const followDomains = Effect.fn("Store.followDomains")(function* (search:
       ),
     ),
   );
+};
+
+/** The same as it becomes known. */
+export const followDomains = Effect.fn("Store.followDomains")(function* (search: Search, visitor: Visitor) {
+  const { counter, names } = yield* searchFor(search, visitor);
+  return following(names, counter);
+});
+
+/** A list asks as much of the registries as many searches. */
+const lists: Limits.Limit = { limit: 20, window: "1 hour" };
+
+/** Looks whether the domains of a list can be had, as it becomes known. */
+export const followNames = Effect.fn("Store.followNames")(function* (names: ReadonlyArray<HostName>, visitor: Visitor) {
+  const { ip } = columns(yield* Actor);
+  yield* Limits.allow(["domain lists", Limits.visitorOf(ip)], lists);
+  return following(names, yield* counterFor(visitor));
 });
 
 /** What the registry says of a name with an extension that is on sale. This asks the registry. */

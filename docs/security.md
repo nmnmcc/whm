@@ -696,6 +696,7 @@ stays with them. The last administrator who may do everything can neither be loc
 | Orders, and attempts to pay                 | 30 each in an hour for a customer                              |
 | Questions about VAT numbers                 | 10 in an hour for an account, and for a visitor who orders     |
 | Search for domains                          | 60 in a minute for a visitor                                   |
+| Lists of up to 200 domains                  | 20 in an hour for a visitor                                    |
 | Tickets of people without an account        | 10 in an hour for a visitor                                    |
 | New links to such tickets                   | 20 in a day for an address, 10 of them for one stranger        |
 | Messages and files                          | 60 in an hour for a visitor, and for a person who is signed in |
