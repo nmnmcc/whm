@@ -121,6 +121,9 @@ export const pages = {
   ),
   Changes: Component.lazy("Changes", () => import("./pages/sales/Changes.ts").then((file) => file.Changes)),
   Domains: Component.lazy("Domains", () => import("./pages/sales/Domains.ts").then((file) => file.Domains)),
+  EnterHoldings: Component.lazy("EnterHoldings", () =>
+    import("./pages/sales/EnterHoldings.ts").then((file) => file.EnterHoldings),
+  ),
   NewDomain: Component.lazy("NewDomain", () => import("./pages/sales/NewDomain.ts").then((file) => file.NewDomain)),
   DomainFindings: Component.lazy("DomainFindings", () =>
     import("./pages/sales/DomainFindings.ts").then((file) => file.DomainFindings),
@@ -473,6 +476,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     ProductPrice: (route) => pages.ProductPrice(h, of(route)),
     Changes: (route) => pages.Changes(h, of(route)),
     Domains: (route) => pages.Domains(h, of(route)),
+    EnterHoldings: (route) => pages.EnterHoldings(h, of(route)),
     NewDomain: (route) => pages.NewDomain(h, of(route)),
     DomainFindings: (route) => pages.DomainFindings(h, of(route)),
     HostedDomains: (route) => pages.HostedDomains(h, of(route)),

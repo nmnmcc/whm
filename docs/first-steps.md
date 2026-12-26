@@ -216,7 +216,19 @@ the resellers'. Taking an account over changes nothing on the server, and nothin
 says. From then on such a service is like any other: wsctl invoices it before its next due date, and can suspend, change
 and delete its account.
 
-Domains, and whatever else is not on such a server, can be entered by hand, or by a program [through the
+**Enter services and domains** in **Sales → Services** has in one table what no record in wsctl knows: the accounts of every
+server that lists them, and the domains of every registrar. Tick what belongs to a customer, and choose for each whose it is,
+its product with the cycle, the next due date and the price. What you leave empty follows from what is known: without a day,
+an account is due on the day in its cycle on which it was made, and a domain when it expires; without a price, both cost what
+the price list says. For whom a domain is registered comes from the registrar, or else from the address of the customer.
+**Add row** has a service of which no server tells.
+
+Below the table you choose whether the panels set the packages of the products again, whether the customers get the mail with
+which a service begins, and whether everything that you did not tick is hidden, such as the account of your own website. What
+is hidden stands at the end of the page, and can be shown again. What cannot be entered says why, and the others are entered
+all the same. A server or a registrar that does not answer is named with the reason. At most 200 are entered at once.
+
+Domains, and whatever else is not on such a server, can also be entered one by one, or by a program [through the
 API](api.md):
 
 1. Add the customer in **Customers → Customers**. They get a mail with a link to choose a password, so do this when you are

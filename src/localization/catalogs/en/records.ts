@@ -294,6 +294,8 @@ export const activity: Messages["activity"] = (format) => ({
   ChangeWithdrawn: ({ service }) => `Withdrew the change of service ${service}`,
   ServiceTakenOver: ({ service }) => `Took over service ${service} from its server`,
   ServiceLost: ({ service }) => `Ended service ${service}: no account on its server`,
+  UnenteredHidden: ({ names }) => `Hid ${names} from what is still to be entered`,
+  UnenteredShown: ({ names }) => `Showed ${names} again among what is still to be entered`,
   ServiceCorrected: ({ service }) => `Aligned service ${service} with its server`,
   ServiceEntered: ({ service }) => `Entered service ${service} by hand`,
   ServiceHandedOver: ({ service, from, to }) => `Moved service ${service} from ${from} to ${to}`,

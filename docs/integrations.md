@@ -769,6 +769,7 @@ Domain extensions**.
 | Names that the registry wants more for                                         | yes, for US dollars                           | no                                  | yes                                               |
 | [Names in other scripts](billing.md#names-in-other-scripts)                    | yes                                           | no                                  | yes                                               |
 | [What registries ask](#what-registries-ask) beside the contacts                | `.us`, `.ca`, `.eu`, `.uk`, `.au` and others  | `.us`                               | `.us`, `.com.au` and `.net.au`                    |
+| Listing [your domains there](first-steps.md#customers-you-already-have)        | yes, without their locks                      | yes, without their locks            | yes                                               |
 | Proposing other names                                                          | no, wsctl has ideas of its own                | no, wsctl has ideas of its own      | yes                                               |
 | What it charges you, to [make prices from](billing.md#prices-from-a-registrar) | yes                                           | yes, as US dollars                  | yes, for the extensions that its price list names |
 | Transfer code                                                                  | only on its own website                       | mailed to the registrant            | shown in wsctl                                    |

@@ -60,6 +60,7 @@ export const titles = {
   NewOrder: "New order",
   NewService: "Enter service",
   NewDomain: "Enter domain",
+  EnterHoldings: "Enter services and domains",
   MergeInvoices: "Merge invoices",
   GatherInvoices: "One payment for several invoices",
   Renewals: "Renewals",

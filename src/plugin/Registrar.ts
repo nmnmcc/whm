@@ -35,6 +35,7 @@ export type {
   Availability,
   Contacts,
   ExtensionCosts,
+  Holding,
   Premium,
   Registrar,
   Registration,

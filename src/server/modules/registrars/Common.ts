@@ -1,5 +1,5 @@
 /** What the drivers of registrars have in common. */
-import { Array, Effect, Equal, Option, pipe, Predicate, Schema, String } from "effect";
+import { Array, Effect, Equal, HashSet, Option, pipe, Predicate, Schema, Stream, String } from "effect";
 
 import * as CalendarDate from "#domain/CalendarDate";
 import type { Information } from "#domain/Domains";
@@ -11,6 +11,7 @@ import type { ZoneRecord } from "#domain/Zone";
 
 import { linesOf, placeOf } from "../../Places.ts";
 import { isRefusal, type ModuleError } from "../ModuleError.ts";
+import type { Holding } from "../Registrar.ts";
 
 /** The first label of a domain and what follows it: `example` and `co.uk`. */
 export const split = (name: HostName): readonly [label: string, extension: string] => {
@@ -142,6 +143,26 @@ export const isRenewed = (
   expiresOn: CalendarDate.CalendarDate,
   expiresNow: CalendarDate.CalendarDate | null,
 ): boolean => Predicate.isNotNull(expiresNow) && CalendarDate.daysUntil(expiresOn, expiresNow) > 180;
+
+/** One page of what a registrar has, and how many there are on all of them, if it says so. */
+interface Holdings<A> {
+  readonly some: ReadonlyArray<A>;
+  readonly total?: number | undefined;
+}
+
+/**
+ * Everything that a registrar has, which it tells by pages, from the first on. A page with nothing new is the last one,
+ * whatever the registrar says of their number, as some give the same page for any.
+ */
+export const everyPage = <A extends Holding, E, R>(ask: (page: number) => Effect.Effect<Holdings<A>, E, R>) =>
+  Stream.paginate({ page: 1, known: HashSet.empty<HostName>() }, ({ known, page }) =>
+    Effect.map(ask(page), ({ some, total = Infinity }) => {
+      const fresh = Array.filter(some, ({ name }) => !HashSet.has(known, name));
+      const all = HashSet.union(known, HashSet.fromIterable(Array.map(fresh, ({ name }) => name)));
+      const isLast = Array.isReadonlyArrayEmpty(fresh) || HashSet.size(all) >= total;
+      return [fresh, isLast ? Option.none() : Option.some({ page: page + 1, known: all })] as const;
+    }),
+  ).pipe(Stream.runCollect);
 
 const isAlias = ({ _tag }: ZoneRecord): boolean => _tag === "CNAME";
 

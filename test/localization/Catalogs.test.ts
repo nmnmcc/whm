@@ -123,6 +123,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   madeAt: ["2026-03-01", "2026-03-31T16:00:00.000Z"],
   minutes: [1, 105],
   name: ["Example"],
+  names: ["example.com, backup"],
   needs: [["billing", "customers.change"]],
   network: ["203.0.113.0/24"],
   note: ["Goodwill"],

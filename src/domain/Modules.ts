@@ -118,6 +118,8 @@ export const Ability = Schema.Literals([
   "removal",
   /** Gets a domain back that the registry is about to delete. */
   "restore",
+  /** Tells which domains the operator has there. */
+  "inventory",
   /** Tells what the operator pays. */
   "prices",
   /** Sells names for which the registry wants more, and tells how much. */

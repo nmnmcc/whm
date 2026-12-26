@@ -38,6 +38,7 @@ import type { CustomerId, ProductGroupId, ProductId, ServerId, ServiceId } from 
 import { type PanelName, planNamed } from "#domain/Modules";
 import { renewedAs } from "#domain/Settings";
 import { Email } from "#domain/Text";
+import type { AccountEntry, Entries } from "#domain/Unentered";
 import { isLiveService, OpenServiceStatus } from "#domain/Vocabulary";
 
 import * as Accounts from "./Accounts.ts";
@@ -45,7 +46,7 @@ import { foretold } from "./Consequences.ts";
 import * as Currencies from "./Currencies.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
-import { alignPlan, askAccounts, provision } from "./Jobs.ts";
+import { alignPlan, askAccounts, mailCustomer, provision } from "./Jobs.ts";
 import { exclusively } from "./Lease.ts";
 import { refuse } from "./Ledger.ts";
 import { isReached, proof } from "./Logins.ts";
@@ -487,7 +488,16 @@ const enter = Effect.fnUntraced(function* (
   serverId: ServerId,
   account: Listed,
   productId: ProductId,
-  { cycle, due }: { readonly cycle: Cycle.Cycle; readonly due: FirstDue },
+  {
+    cycle,
+    due,
+    price = null,
+  }: {
+    readonly cycle: Cycle.Cycle;
+    readonly due: FirstDue;
+    /** What staff have agreed with the customer. Without it the service costs what the price list says. */
+    readonly price?: Amount.Amount | null;
+  },
 ) {
   const { today } = yield* Office;
   const { customer } = yield* Account;
@@ -514,7 +524,7 @@ const enter = Effect.fnUntraced(function* (
           ip: account.ip,
           cycle: listed.cycle,
           firstAmount: Amount.zero,
-          recurringAmount: agree(Cycle.isRecurring(listed.cycle) ? listed.fees.price : Amount.zero),
+          recurringAmount: agree(Cycle.isRecurring(listed.cycle) ? (price ?? listed.fees.price) : Amount.zero),
           anchorDay: CalendarDate.dayOfMonth(nextDue ?? since),
           registeredOn: since,
           nextDue,
@@ -611,6 +621,45 @@ export const takeOver = Effect.fn("Comparison.takeOver")(function* (id: ServerId
 });
 
 /** Who becomes a customer with the accounts, and when each service is billed for the first time. */
+/**
+ * Makes a service of each account that staff have chosen, with a customer, a product, a day and a price of its own.
+ * Answers for each whether it is one now, or why it is none.
+ */
+export const enterChosen = Effect.fn("Comparison.enterChosen")(function* (
+  id: ServerId,
+  entries: ReadonlyArray<AccountEntry>,
+  { isAligned, isMailed }: Pick<Entries, "isAligned" | "isMailed">,
+) {
+  return yield* anew(id, ({ server, services }, accounts) => {
+    const stray = Array.filter(pair(accounts, services).accounts, ({ reseller }) => reseller === null);
+    return Effect.forEach(entries, ({ account: accountId, customerId, cycle, nextDue, price, productId }) =>
+      Option.match(
+        Array.findFirst(stray, (account) => account.id === accountId),
+        {
+          onNone: () => Effect.succeedSome(new Refused({ rule: "reference_missing" })),
+          onSome: (account) =>
+            operation(
+              withAccount(customerId)(
+                Effect.gen(function* () {
+                  const due: FirstDue = nextDue === null ? { _tag: "Anniversary" } : { _tag: "Day", day: nextDue };
+                  const serviceId = yield* enter(server.id, account, productId, { cycle, due, price });
+                  if (isAligned) yield* alignments.Plan(serviceId);
+                  if (isMailed) yield* mailCustomer(customerId, { _tag: "ServiceWelcome", serviceId });
+                }),
+              ),
+            ).pipe(
+              Effect.as(Option.none<Refused>()),
+              Effect.catchTags({
+                Refused: (refused) => Effect.succeedSome(refused),
+                NotFound: () => Effect.succeedSome(new Refused({ rule: "reference_missing" })),
+              }),
+            ),
+        },
+      ),
+    );
+  });
+});
+
 const consequencesOf = Effect.fnUntraced(function* (taken: ReadonlyArray<Taken>) {
   const found = yield* Effect.forEach(taken, ({ customerId, isNew, serviceId }) =>
     withAccount(customerId)(
@@ -781,17 +830,23 @@ export const check = Effect.fn("Comparison.check")(function* (id: ServerId) {
   );
 });
 
-/** The servers whose panels tell which accounts or packages they have. */
-export const comparable = Effect.gen(function* () {
+const serversWith = Effect.fnUntraced(function* (
+  isMeant: (panel: Effect.Success<typeof Modules.panelList>[number]) => boolean,
+) {
   const { read } = yield* Database;
-  const panels = Array.filter(
-    yield* Modules.panelList,
-    ({ enabled, lists, tellsPackages }) => enabled && (lists || tellsPackages),
-  );
+  const panels = Array.filter(yield* Modules.panelList, (panel) => panel.enabled && isMeant(panel));
   const found = yield* read.query.servers.findMany({
     where: { module: { in: Array.map(panels, Struct.get("name")) } },
     columns: { id: true },
     orderBy: { id: "asc" },
   });
   return Array.map(found, Struct.get("id"));
-}).pipe(Effect.withSpan("Comparison.comparable"));
+});
+
+/** The servers whose panels tell which accounts or packages they have. */
+export const comparable = serversWith(({ lists, tellsPackages }) => lists || tellsPackages).pipe(
+  Effect.withSpan("Comparison.comparable"),
+);
+
+/** The servers whose panels tell which accounts they have. */
+export const listed = serversWith(({ lists }) => lists).pipe(Effect.withSpan("Comparison.listed"));

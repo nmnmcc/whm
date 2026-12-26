@@ -591,6 +591,7 @@ const panel = (outside: Outer): Panel.PanelDriver => ({
 
 const registry = (outside: Outer) => ({
   get: (name: HostName) => Effect.map(Ref.get(outside.domains), HashMap.get(name)),
+  held: Effect.map(Ref.get(outside.domains), HashMap.keys),
   put: (name: HostName, domain: RegisteredDomain) => Ref.update(outside.domains, HashMap.set(name, domain)),
   heard: (call: string) => (call === "check" ? asked : called)(outside, call),
   journey: null,

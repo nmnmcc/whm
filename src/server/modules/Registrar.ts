@@ -71,6 +71,15 @@ export interface ExtensionCosts {
   readonly restore: Cost | null;
 }
 
+/** A domain of the operator, as a list of all of them tells of it. */
+export interface Holding {
+  readonly name: HostName;
+  /** Nothing if the list does not say. */
+  readonly expiresOn: CalendarDate | null;
+  /** Whether it cannot go to another registrar. Nothing if the list does not say. */
+  readonly isLocked: boolean | null;
+}
+
 /** What every registrar can do. */
 export interface Basics {
   /** Whether it is the sandbox of the registrar, in which nothing is registered in truth. */
@@ -145,6 +154,8 @@ export interface Extras {
    * active and reports success. Whether a year is added is for `find` to say.
    */
   readonly restore: (name: HostName, premium: Cost | null) => Effect.Effect<void, ModuleError>;
+  /** Every domain that is there now, also those that wsctl knows nothing of. */
+  readonly inventory: Effect.Effect<ReadonlyArray<Holding>, ModuleError>;
   /** What the operator pays for each extension. */
   readonly prices: Effect.Effect<ReadonlyArray<ExtensionCosts>, ModuleError>;
   /** Names that are free and come near to some words, at most so many, and only below the extensions. */

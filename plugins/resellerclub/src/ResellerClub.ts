@@ -42,6 +42,8 @@ const Settings = Schema.Struct({
 const mostExtensions = 5;
 /** How many records or contacts are told at once. */
 const pageSize = 50;
+/** How many orders a search tells of at once. */
+const mostOrders = 500;
 /** For how many seconds others may remember a record at least. ResellerClub refuses less. */
 const shortestTtl = 7200;
 
@@ -111,6 +113,14 @@ const Order = Schema.StructWithRest(
   [Schema.Record(Schema.TemplateLiteral(["ns", Schema.Int]), Schema.Union([Domain.HostName, Schema.Literal("")]))],
 );
 type Order = typeof Order.Type;
+
+/** An order as a search tells of it. */
+const Found = Schema.Struct({
+  "entity.description": Domain.HostName,
+  "entity.currentstatus": Schema.String,
+  "orders.endtime": Schema.optionalKey(Whole),
+  "orders.transferlock": Schema.optionalKey(Flag),
+});
 
 const Verifiable = Schema.Struct({ orderid: Whole, raaVerificationStatus: Schema.optionalKey(Schema.String) });
 const ChangeOfRegistrant = Schema.Struct({ "task-status": Schema.optionalKey(Schema.String) });
@@ -189,9 +199,9 @@ const over: Readonly<Record<string, Registrar.Information["status"]>> = {
   deleted: "cancelled",
   archived: "cancelled",
 };
-const endOf = ({ currentstatus }: Order) => Record.get(over, String.toLowerCase(currentstatus));
+const endOf = ({ currentstatus }: Pick<Order, "currentstatus">) => Record.get(over, String.toLowerCase(currentstatus));
 
-const dayOf = ({ endtime }: Order): Domain.Days.CalendarDate | null =>
+const dayOf = (endtime: number | undefined): Domain.Days.CalendarDate | null =>
   pipe(
     Option.fromUndefinedOr(endtime),
     Option.flatMap((seconds) => DateTime.makeZoned(seconds * 1000, { timeZone: "UTC" })),
@@ -215,7 +225,7 @@ const informationOf = (order: Order): Registrar.Information => {
   }
   return {
     status: Option.getOrElse(endOf(order), () => "active" as const),
-    expiresOn: dayOf(order),
+    expiresOn: dayOf(order.endtime),
     nameservers: nameserversOf(order),
     isLocked: isLocked(order),
   };
@@ -976,6 +986,7 @@ export const resellerclub = Registrar.make({
     "release",
     "removal",
     "restore",
+    "inventory",
     "prices",
     "premium",
     "suggestions",
@@ -1067,7 +1078,7 @@ export const resellerclub = Registrar.make({
           ),
         renew: Effect.fn("ResellerClub.renew")(function* ({ expiresOn, name, premium, years }) {
           const known = yield* details(name);
-          if (Registrar.isRenewed(expiresOn, dayOf(known))) return;
+          if (Registrar.isRenewed(expiresOn, dayOf(known.endtime))) return;
           const accepted = yield* account.accept(name, "renew", premium);
           yield* act("domains/renew.json", {
             "order-id": known.orderid,
@@ -1254,6 +1265,23 @@ export const resellerclub = Registrar.make({
             ? act("domains/restore.json", { "order-id": known.orderid, "invoice-option": "NoInvoice" })
             : Failure.unsupported("ResellerClub does not say what it costs to get a premium name back.");
         }),
+        inventory: Effect.map(
+          Registrar.everyPage((page) =>
+            Effect.map(
+              get("domains/search.json", { "no-of-records": mostOrders, "page-no": page }, Page),
+              ({ recsindb, ...rows }) => ({
+                some: Array.map(sound(Found)(Record.values(rows)), (found) => ({
+                  name: found["entity.description"],
+                  expiresOn: dayOf(found["orders.endtime"]),
+                  isLocked: found["orders.transferlock"] === undefined ? null : isYes(found["orders.transferlock"]),
+                  isOver: Option.isSome(endOf({ currentstatus: found["entity.currentstatus"] })),
+                })),
+                total: recsindb,
+              }),
+            ),
+          ),
+          (found) => Array.flatMap(found, ({ isOver, ...holding }) => (isOver ? [] : [holding])),
+        ),
         prices: Effect.gen(function* () {
           const charged = yield* account.currency;
           const list = yield* get("products/reseller-cost-price.json", {}, Things);

@@ -99,6 +99,37 @@ export const sales: StaffTexts["sales"] = {
     isInvoiced: "Facturer le premier paiement maintenant",
     isInvoicedHint: "Sinon payé jusqu’à la prochaine échéance",
   },
+  /** One table of what servers and registrars have and no record here knows. */
+  unentered: {
+    object: "Objet",
+    source: "Source",
+    byHand: "À la main",
+    add: "Ajouter une ligne",
+    again: "Relire",
+    submit: (count: Count) =>
+      plural(count, {
+        one: `Saisir ${count.text} élément`,
+        many: `Saisir ${count.text} d’éléments`,
+        other: `Saisir ${count.text} éléments`,
+      }),
+    entered: (count: Count) =>
+      plural(count, {
+        one: `${count.text} élément saisi`,
+        many: `${count.text} d’éléments saisis`,
+        other: `${count.text} éléments saisis`,
+      }),
+    left: "Non saisis",
+    none: "Plus rien à saisir",
+    listed: "Selon le tarif",
+    aligns: "Réappliquer le forfait",
+    mails: "Prévenir les clients par e-mail",
+    hides: "Masquer les autres",
+    hidden: "Masqués",
+    show: "Afficher à nouveau",
+    locked: "Verrouillé",
+    plan: (plan: string) => `Forfait ${plan}`,
+    until: (day: string) => `Domaine, jusqu’au ${day}`,
+  },
   orders: {
     search: "Numéro, client, domaine ou IP",
     deeds: { accept: "Accepter", refuse: "Refuser", remove: "Supprimer" },

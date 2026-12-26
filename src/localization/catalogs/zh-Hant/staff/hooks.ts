@@ -165,6 +165,8 @@ export const hooks: StaffTexts["hooks"] = {
     ServiceHandedOver: "服務已轉移至另一位客戶",
     ServiceTakenOver: "已從伺服器接管服務",
     ServiceLost: "伺服器上不存在，服務已結束",
+    UnenteredHidden: "在待錄入物件中隱藏",
+    UnenteredShown: "在待錄入物件中重新顯示",
     ServiceCorrected: "已依伺服器更新服務",
     PricesChanged: "已為客戶安排新價格",
     PriceChangeWithdrawn: "客戶的新價格已撤回",

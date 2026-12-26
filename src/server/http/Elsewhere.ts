@@ -1,36 +1,28 @@
 /** What panels, registrars and payment processors did not do, as whoever calls the API learns of it. */
-import { Effect, Schema } from "effect";
+import { Effect, Schema, Struct } from "effect";
 
 import { Refused } from "#domain/Errors";
 import type { CustomerId } from "#domain/Ids";
 
 import * as Limits from "../Limits.ts";
-import { ModuleError } from "../modules/ModuleError.ts";
+import { ModuleError, refusalOf, ruleOf } from "../modules/ModuleError.ts";
 import { own } from "./Account.ts";
-
-const rules = {
-  Unsupported: "module_unavailable",
-  Refused: "module_refused",
-  Unreachable: "module_unreachable",
-} as const;
 
 const isFromElsewhere = Schema.is(ModuleError);
 
 /** Tells staff what the other system said, so that they can do something about it. */
 export const explained = <A, E, R>(effect: Effect.Effect<A, E | ModuleError, R>) =>
-  Effect.catchIf(effect, isFromElsewhere, ({ detail, reason }) =>
-    Effect.fail(new Refused({ rule: rules[reason], detail })),
-  );
+  Effect.catchIf(effect, isFromElsewhere, (error) => Effect.fail(refusalOf(error)));
 
 /**
  * Tells customers only whether it is worth trying again. What the other system
  * said is for the staff, and stands in the log.
  */
 export const summarized = <A, E, R>(effect: Effect.Effect<A, E | ModuleError, R>) =>
-  Effect.catchIf(effect, isFromElsewhere, ({ detail, reason }) =>
+  Effect.catchIf(effect, isFromElsewhere, (error) =>
     Effect.andThen(
-      Effect.logWarning("Another system did not do what a customer wanted", { reason, detail }),
-      Effect.fail(new Refused({ rule: rules[reason] })),
+      Effect.logWarning("Another system did not do what a customer wanted", Struct.pick(error, ["reason", "detail"])),
+      Effect.fail(new Refused({ rule: ruleOf(error) })),
     ),
   );
 

@@ -29,6 +29,7 @@ import {
 import type { SecureRandom } from "effect/crypto";
 import { HttpClient, HttpClientError, HttpClientRequest, HttpClientResponse } from "effect/http";
 import { KeyValueStore } from "effect/persistence";
+import { SqlClient } from "effect/sql";
 
 import { Amount } from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
@@ -119,13 +120,22 @@ const Bill = Schema.Struct({
   isPaid: Schema.Boolean,
 });
 
+const Names = Schema.Array(Schema.Struct({ name: HostName }));
+
 const make = Effect.gen(function* () {
   const all = yield* KeyValueStore.KeyValueStore;
+  const sql = yield* SqlClient.SqlClient;
   const named = <S extends Schema.Constraint>(name: string, schema: S) =>
     KeyValueStore.toSchemaStore(KeyValueStore.prefix(all, `${name}:`), schema);
   return {
     accounts: named("account", PanelAccount),
     domains: named("domain", RegisteredDomain),
+    // The store finds what is asked for by its name, and cannot say which names it has.
+    domainNames: sql`SELECT split_part(id, ':', 2) AS name FROM elsewhere WHERE id LIKE 'domain:%' ORDER BY id`.pipe(
+      Effect.flatMap(Schema.decodeUnknownEffect(Names)),
+      Effect.map(Array.map(({ name }) => name)),
+      Effect.orDie,
+    ),
     bills: named("bill", Bill),
   };
 });
@@ -299,7 +309,8 @@ const costs = Effect.map(today, (day) =>
       ),
 );
 
-const registry = Effect.map(Elsewhere, ({ domains }) => ({
+const registry = Effect.map(Elsewhere, ({ domainNames, domains }) => ({
+  held: domainNames,
   get: (name: HostName) => Effect.orDie(domains.get(name)),
   put: (name: HostName, domain: RegisteredDomain) => Effect.orDie(domains.set(name, domain)),
   heard: () => Effect.void,

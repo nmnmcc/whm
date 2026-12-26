@@ -331,6 +331,8 @@ export const activity: Messages["activity"] = (format) => ({
   ChangeWithdrawn: ({ service }) => `撤回服務 ${service} 的變更`,
   ServiceTakenOver: ({ service }) => `從伺服器接管服務 ${service}`,
   ServiceLost: ({ service }) => `結束服務 ${service}：伺服器上沒有其帳戶`,
+  UnenteredHidden: ({ names }) => `在待錄入物件中隱藏了 ${names}`,
+  UnenteredShown: ({ names }) => `在待錄入物件中重新顯示了 ${names}`,
   ServiceCorrected: ({ service }) => `依伺服器資訊更正服務 ${service}`,
   ServiceEntered: ({ service }) => `手動登錄服務 ${service}`,
   ServiceHandedOver: ({ service, from, to }) => `將服務 ${service} 從 ${from} 轉移至 ${to}`,

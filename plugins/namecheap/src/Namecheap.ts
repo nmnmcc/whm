@@ -38,6 +38,8 @@ const Settings = Schema.Struct({
 
 /** How many names may be checked at once. */
 const mostNames = 50;
+/** How many domains are told at once. */
+const mostDomains = 100;
 /** For how many seconds others may remember a record at most. */
 const longestTtl = 60_000;
 
@@ -132,6 +134,8 @@ const Check = Schema.Struct({
 const Transfer = Schema.Tuple([
   Schema.Struct({ transfer: Schema.optionalKey(Flag), statusdescription: Schema.optionalKey(Schema.String) }),
 ]);
+const Owned = Schema.Struct({ name: Domain.HostName, expires: Schema.optionalKey(Day) });
+const Total = Schema.Struct({ text: Schema.FiniteFromString });
 const ListedTransfer = Schema.Struct({
   domainname: Domain.HostName,
   status: Schema.String,
@@ -676,6 +680,7 @@ const connect = (http: Http.Http["Service"], settings: typeof Settings.Type) => 
     );
 
   return {
+    run,
     ask,
     order,
     details,
@@ -694,13 +699,13 @@ const connect = (http: Http.Http["Service"], settings: typeof Settings.Type) => 
 
 export const namecheap = Registrar.make({
   settings: Settings,
-  abilities: ["contacts", "forwards", "idProtection", "hosts", "restore", "prices", "premium", "idn"],
+  abilities: ["contacts", "forwards", "idProtection", "hosts", "restore", "inventory", "prices", "premium", "idn"],
   recordKinds: ["A", "AAAA", "CNAME", "MX", "TXT", "Redirect", "Frame"],
   fields: Registrar.Attributes.askedIn(attributes),
   open: (settings) =>
     Effect.map(Http.Http, (http) => {
       const account = connect(http, settings);
-      const { addressOf, ask, contactsOf, costsOf, details, find, forwardsOf, hostsOf, order } = account;
+      const { addressOf, ask, contactsOf, costsOf, details, find, forwardsOf, hostsOf, order, run } = account;
       return {
         isTest: settings.sandbox,
         check: Effect.fn("Namecheap.check")(function* (names) {
@@ -942,6 +947,25 @@ export const namecheap = Registrar.make({
               order("domains.reactivate", { DomainName: name, ...price }, "DomainReactivateResult", "issuccess"),
             ),
           ),
+        inventory: Registrar.everyPage((page) =>
+          Effect.gen(function* () {
+            const answer = yield* run("domains.getList", { Page: page, PageSize: mostDomains, SortBy: "NAME" });
+            const read = (path: ReadonlyArray<string>) => elements(["CommandResponse", ...path], Any)(answer);
+            const [total] = sound(Total)(yield* read(["Paging", "TotalItems"]));
+            return {
+              some: Array.map(
+                sound(Owned)(yield* read(["DomainGetListResult", "Domain"])),
+                ({ expires = null, name }) => ({
+                  name,
+                  expiresOn: expires,
+                  // What is called locked there is what a registry or a dispute holds, and not what its owner has locked.
+                  isLocked: null,
+                }),
+              ),
+              total: total?.text,
+            };
+          }),
+        ),
         prices: Effect.map(
           Effect.all({
             register: costsOf("REGISTER"),

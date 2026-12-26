@@ -145,6 +145,8 @@ export const Services = Html.component({
                         : StaffRoute.NewService.href({ params: { id: customerId } }),
                   },
                 }),
+                visit.sees("EnterHoldings") &&
+                  LinkButton(h, { label: titles.EnterHoldings, href: StaffRoute.EnterHoldings.href() }),
                 LinkButton(h, {
                   label: texts.reports.exports.export,
                   icon: "download",

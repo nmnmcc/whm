@@ -61,6 +61,7 @@ export const titles: StaffTexts["titles"] = {
   NewOrder: "新增訂單",
   NewService: "錄入服務",
   NewDomain: "錄入網域",
+  EnterHoldings: "錄入服務和網域",
   MergeInvoices: "合併帳單",
   GatherInvoices: "一次支付多張帳單",
   Renewals: "續費",

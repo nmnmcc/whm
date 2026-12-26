@@ -94,6 +94,28 @@ export const sales = {
     isInvoiced: "Invoice first payment now",
     isInvoicedHint: "Otherwise paid until the next due date",
   },
+  /** One table of what servers and registrars have and no record here knows. */
+  unentered: {
+    object: "Object",
+    source: "Source",
+    byHand: "By hand",
+    add: "Add row",
+    again: "Read again",
+    submit: (count: Count) => plural(count, { one: `Enter ${count.text} item`, other: `Enter ${count.text} items` }),
+    entered: (count: Count) =>
+      plural(count, { one: `${count.text} item entered`, other: `${count.text} items entered` }),
+    left: "Not entered",
+    none: "Nothing left to enter",
+    listed: "As listed",
+    aligns: "Set the package again",
+    mails: "Notify customers by e-mail",
+    hides: "Hide the others",
+    hidden: "Hidden",
+    show: "Show again",
+    locked: "Locked",
+    plan: (plan: string) => `Package ${plan}`,
+    until: (day: string) => `Domain, until ${day}`,
+  },
   orders: {
     search: "Number, customer, domain or IP",
     deeds: { accept: "Accept", refuse: "Refuse", remove: "Delete" },

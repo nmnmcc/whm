@@ -99,6 +99,37 @@ export const sales: StaffTexts["sales"] = {
     isInvoiced: "Faturar primeiro pagamento agora",
     isInvoicedHint: "Caso contrário, pago até o próximo vencimento",
   },
+  /** One table of what servers and registrars have and no record here knows. */
+  unentered: {
+    object: "Objeto",
+    source: "Origem",
+    byHand: "Manual",
+    add: "Adicionar linha",
+    again: "Ler novamente",
+    submit: (count: Count) =>
+      plural(count, {
+        one: `Inserir ${count.text} item`,
+        many: `Inserir ${count.text} de itens`,
+        other: `Inserir ${count.text} itens`,
+      }),
+    entered: (count: Count) =>
+      plural(count, {
+        one: `${count.text} item inserido`,
+        many: `${count.text} de itens inseridos`,
+        other: `${count.text} itens inseridos`,
+      }),
+    left: "Não inseridos",
+    none: "Nada mais a inserir",
+    listed: "Conforme a tabela",
+    aligns: "Reaplicar pacote",
+    mails: "Avisar clientes por e-mail",
+    hides: "Ocultar os demais",
+    hidden: "Ocultos",
+    show: "Mostrar novamente",
+    locked: "Bloqueado",
+    plan: (plan: string) => `Pacote ${plan}`,
+    until: (day: string) => `Domínio, até ${day}`,
+  },
   orders: {
     search: "Número, cliente, domínio ou IP",
     deeds: { accept: "Aceitar", refuse: "Recusar", remove: "Excluir" },

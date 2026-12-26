@@ -43,6 +43,8 @@ export type RegisteredDomain = typeof RegisteredDomain.Type;
 interface Play {
   /** Where it keeps the domains. */
   readonly get: (name: HostName) => Effect.Effect<Option.Option<RegisteredDomain>>;
+  /** The names of all of them. */
+  readonly held: Effect.Effect<Iterable<HostName>>;
   readonly put: (name: HostName, domain: RegisteredDomain) => Effect.Effect<void>;
   /** Hears of each call that costs money or changes something, and can have it fail. */
   readonly heard: (call: string) => Effect.Effect<void, ModuleError>;
@@ -99,7 +101,7 @@ const charged = (name: HostName, kind: keyof Registrar.Premium, accepted: Cost |
 
 export const today = DateTime.withCurrentZoneOffset(CalendarDate.today, 0);
 
-export const play = ({ costs, get, heard, isTaken, journey, put }: Play) => {
+export const play = ({ costs, get, heard, isTaken, journey, held, put }: Play) => {
   const find = (name: HostName) =>
     Effect.flatMap(
       get(name),
@@ -224,6 +226,11 @@ export const play = ({ costs, get, heard, isTaken, journey, put }: Play) => {
     release: (name: HostName, tag: string) => change(`release ${tag}`, name, { status: "transferred_away" }),
     removal: (name: HostName) => change("delete", name, { status: "cancelled" }),
     restore: (name: HostName) => change("restore", name, { status: "active" }),
+    inventory: Effect.flatMap(held, (all) =>
+      Effect.forEach(all, (name) =>
+        Effect.map(find(name), ({ expiresOn, isLocked }): Registrar.Holding => ({ name, expiresOn, isLocked })),
+      ),
+    ),
     prices: costs,
     suggestions: (words: string, extensions: ReadonlyArray<Extension>, most: number) =>
       Effect.succeed(

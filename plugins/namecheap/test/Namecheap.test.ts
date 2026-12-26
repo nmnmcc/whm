@@ -972,6 +972,24 @@ layer(database())("Namecheap", (it) => {
     }),
   );
 
+  it.effect("tells which domains the account has, and nothing of their locks, which its list does not know", () =>
+    Effect.gen(function* () {
+      const { calls, registrar } = yield* open({
+        getList: ok(`<DomainGetListResult>
+            <Domain ID="1" Name="example.com" Created="03/01/2020" Expires="03/01/2027" IsExpired="false" IsLocked="true" />
+            <Domain ID="2" Name="example.net" />
+            <Domain ID="3" Name="" />
+          </DomainGetListResult>
+          <Paging><TotalItems>2</TotalItems><CurrentPage>1</CurrentPage><PageSize>100</PageSize></Paging>`),
+      });
+      assert.deepStrictEqual(yield* extra(registrar.inventory), [
+        { name: Registrar.HostName.make("example.com"), expiresOn, isLocked: null },
+        { name: Registrar.HostName.make("example.net"), expiresOn: null, isLocked: null },
+      ]);
+      assert.deepStrictEqual(yield* calls, [["getList", { Page: "1", PageSize: "100", SortBy: "NAME" }]]);
+    }),
+  );
+
   it.effect("tells what a year costs, with the fees", () =>
     Effect.gen(function* () {
       const { calls, registrar } = yield* open({

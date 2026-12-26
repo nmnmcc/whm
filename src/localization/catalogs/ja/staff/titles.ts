@@ -61,6 +61,7 @@ export const titles: StaffTexts["titles"] = {
   NewOrder: "新しい注文",
   NewService: "サービスを入力する",
   NewDomain: "ドメインを入力する",
+  EnterHoldings: "サービスとドメインを入力する",
   MergeInvoices: "請求書をまとめる",
   GatherInvoices: "複数の請求書をまとめて支払う",
   Renewals: "更新",

@@ -170,6 +170,8 @@ export const hooks: StaffTexts["hooks"] = {
     ServiceHandedOver: "Dienst auf einen anderen Kunden übertragen",
     ServiceTakenOver: "Dienst von seinem Server übernommen",
     ServiceLost: "Dienst beendet, auf dem Server nicht vorhanden",
+    UnenteredHidden: "Auf Servern und bei Registraren ausgeblendet",
+    UnenteredShown: "Auf Servern und bei Registraren wieder eingeblendet",
     ServiceCorrected: "Dienst nach Server aktualisiert",
     PricesChanged: "Neue Preise eines Kunden geplant",
     PriceChangeWithdrawn: "Neue Preise eines Kunden zurückgezogen",

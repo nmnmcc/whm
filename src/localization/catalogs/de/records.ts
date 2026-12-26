@@ -370,6 +370,8 @@ export const activity: Messages["activity"] = (format) => ({
   ChangeWithdrawn: ({ service }) => `Änderung des Dienstes ${service} zurückgenommen`,
   ServiceTakenOver: ({ service }) => `Dienst ${service} von seinem Server übernommen`,
   ServiceLost: ({ service }) => `Dienst ${service} beendet: kein Konto auf seinem Server`,
+  UnenteredHidden: ({ names }) => `${names} beim Eintragen ausgeblendet`,
+  UnenteredShown: ({ names }) => `${names} beim Eintragen wieder eingeblendet`,
   ServiceCorrected: ({ service }) => `Dienst ${service} an seinen Server angeglichen`,
   ServiceEntered: ({ service }) => `Dienst ${service} von Hand eingetragen`,
   ServiceHandedOver: ({ service, from, to }) => `Dienst ${service} von ${from} auf ${to} übertragen`,

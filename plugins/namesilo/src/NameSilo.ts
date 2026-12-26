@@ -33,6 +33,8 @@ const Settings = Schema.Struct({ sandbox: Setting.Flag, apiKey: Setting.Secret }
 
 /** How many names may be checked at once. */
 const mostNames = 200;
+/** How many domains are told at once. */
+const mostDomains = 500;
 /** How many contact profiles are told at once. */
 const mostProfiles = 1000;
 /** To how many addresses a mailbox may lead. */
@@ -122,6 +124,8 @@ const Available = Schema.Struct({
   duration: Schema.optionalKey(Schema.String),
 });
 const Details = Schema.Struct({ expires: Domain.CalendarDate, status: Schema.String, locked: Schema.String });
+const Owned = Schema.Struct({ text: Domain.HostName, expires: Schema.optionalKey(Domain.CalendarDate) });
+const Pages = Schema.Struct({ total: Schema.optionalKey(Schema.FiniteFromString) });
 const Nameserver = Schema.Struct({ text: Domain.HostName, position: Schema.FiniteFromString });
 const TransferStatus = Schema.Struct({ status: Schema.String, message: Schema.optionalKey(Schema.String) });
 const Verifiable = Schema.Struct({ email_verification_required: Schema.String });
@@ -606,6 +610,7 @@ export const namesilo = Registrar.make({
     "hosts",
     "signing",
     "restore",
+    "inventory",
     "prices",
   ],
   recordKinds: ["A", "AAAA", "CNAME", "MX", "TXT"],
@@ -825,6 +830,18 @@ export const namesilo = Registrar.make({
           add: (domain, key) => Effect.asVoid(run("dnsSecAddRecord", { domain, ...toldOf(key) })),
           remove: (domain, key) => Effect.asVoid(run("dnsSecDeleteRecord", { domain, ...toldOf(key) })),
         },
+        inventory: Registrar.everyPage((page) =>
+          Effect.gen(function* () {
+            const answer = yield* run("listDomains", { page, pageSize: mostDomains });
+            const some = yield* several(Owned, ["domains", "domain"])(answer);
+            const [pages] = yield* several(Pages, ["pager"])(answer);
+            return {
+              // The list does not say which are locked.
+              some: Array.map(some, ({ expires = null, text }) => ({ name: text, expiresOn: expires, isLocked: null })),
+              total: pages?.total,
+            };
+          }),
+        ),
         prices: Effect.map(Effect.flatMap(run("getPrices", {}), several(Price, ["*"])), (prices) =>
           pipe(
             Array.map(prices, ({ name, registration, renew, transfer }) => ({

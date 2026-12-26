@@ -375,6 +375,9 @@ export const Activity = Schema.TaggedUnion({
   ServiceTakenOver: Service,
   /** It has ended, as its server had no account for it any more. */
   ServiceLost: Service,
+  /** What servers and registrars have and no customer does, by what it is called there. */
+  UnenteredHidden: { names: Text },
+  UnenteredShown: { names: Text },
   /** It says what its server says of its account. */
   ServiceCorrected: Service,
   ServiceEntered: Service,

@@ -241,6 +241,13 @@ const reasonOf = Effect.fnUntraced(function* (reply: Reply) {
   return reason;
 });
 
+/** An order as a search tells of it. */
+const listed = (description: string, status: string, rest: Readonly<Record<string, string>> = {}) => ({
+  "entity.description": description,
+  "entity.currentstatus": status,
+  ...rest,
+});
+
 layer(database())("ResellerClub", (it) => {
   it.effect("asks with the key, over a verified connection", () =>
     Effect.gen(function* () {
@@ -1119,6 +1126,25 @@ layer(database())("ResellerClub", (it) => {
         { extension: Registrar.Extension.make(".net.nz"), ...newZealand },
         { extension: Registrar.Extension.make(".org.nz"), ...newZealand },
       ]);
+    }),
+  );
+
+  it.effect("tells which domains the account has, without those that are deleted", () =>
+    Effect.gen(function* () {
+      const { calls, registrar } = yield* open({
+        "domains/search": told({
+          recsonpage: "3",
+          recsindb: "3",
+          "1": listed("example.com", "Active", { "orders.endtime": "1803895200", "orders.transferlock": "true" }),
+          "2": listed("example.net", "InActive"),
+          "3": listed("example.org", "Deleted", { "orders.endtime": "1803895200" }),
+        }),
+      });
+      assert.deepStrictEqual(yield* extra(registrar.inventory), [
+        { name: Registrar.HostName.make("example.com"), expiresOn, isLocked: true },
+        { name: Registrar.HostName.make("example.net"), expiresOn: null, isLocked: null },
+      ]);
+      assert.deepStrictEqual(yield* calls, [["domains/search", { "no-of-records": "500", "page-no": "1" }]]);
     }),
   );
 

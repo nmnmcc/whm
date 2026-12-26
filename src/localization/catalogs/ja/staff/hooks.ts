@@ -165,6 +165,8 @@ export const hooks: StaffTexts["hooks"] = {
     ServiceHandedOver: "サービスの別の顧客への移管",
     ServiceTakenOver: "サービスのサーバーからの取り込み",
     ServiceLost: "サーバーにないサービスの終了",
+    UnenteredHidden: "未入力の一覧で非表示",
+    UnenteredShown: "未入力の一覧で再表示",
     ServiceCorrected: "サーバーの情報によるサービスの更新",
     PricesChanged: "顧客の新しい料金の予定",
     PriceChangeWithdrawn: "顧客の新しい料金の取り消し",

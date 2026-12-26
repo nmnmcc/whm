@@ -1719,6 +1719,21 @@ fieldset:has([value="sharp"]) > .radios {
     grid-column: 1 / -1;
   }
 }
+/* What is said of each thing that is entered: four fields in a row, of which the price is the shortest. */
+@container list (width >= 40em) {
+  .entering .cell-field {
+    max-inline-size: 9.5rem;
+  }
+  .entering td:last-child .cell-field {
+    max-inline-size: 9rem;
+  }
+}
+@container list (width < 40em) {
+  .entering .cell-field {
+    max-inline-size: none;
+  }
+}
+
 /* What an invoice gets of some money. An amount is short, and the names beside it are not. */
 .cell-share {
   max-inline-size: 9rem;

@@ -955,3 +955,29 @@ export const taxRules = snakeCase.table(
     check("tax_rules_follows_state", sql`${t.follows} is null or ${t.area} is null`),
   ],
 );
+
+/**
+ * What a server or a registrar has and no customer does, such as the account of the operator, so that staff are not asked
+ * again whose it is.
+ */
+export const putAside = snakeCase.table(
+  "put_aside",
+  {
+    id: uuid()
+      .primaryKey()
+      .default(sql`uuidv7()`),
+    serverId: uuid()
+      .$type<ServerId>()
+      .references(() => servers.id, { onDelete: "cascade" }),
+    registrar: text()
+      .$type<RegistrarName>()
+      .references(() => registrars.name, { onDelete: "cascade" }),
+    /** The ID of an account at its server, or the name of a domain. */
+    name: text().notNull(),
+  },
+  (t) => [
+    unique("put_aside_once").on(t.serverId, t.registrar, t.name).nullsNotDistinct(),
+    index().on(t.registrar),
+    check("put_aside_somewhere", sql`num_nonnulls(${t.serverId}, ${t.registrar}) = 1`),
+  ],
+);

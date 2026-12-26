@@ -974,6 +974,25 @@ layer(database())("NameSilo", (it) => {
     }),
   );
 
+  it.effect("tells which domains the account has, and when they end", () =>
+    Effect.gen(function* () {
+      const { calls, registrar } = yield* open({
+        listDomains: ok(`
+          <domains>
+            <domain created="2020-03-01" expires="2027-03-01">example.com</domain>
+            <domain created="2020-03-01">example.net</domain>
+            <domain>no name</domain>
+          </domains>
+          <pager><total>2</total><pageSize>500</pageSize><page>1</page></pager>`),
+      });
+      assert.deepStrictEqual(yield* extra(registrar.inventory), [
+        { name: Registrar.HostName.make("example.com"), expiresOn, isLocked: null },
+        { name: Registrar.HostName.make("example.net"), expiresOn: null, isLocked: null },
+      ]);
+      assert.deepStrictEqual(yield* calls, [["listDomains", { page: "1", pageSize: "500" }]]);
+    }),
+  );
+
   it.effect("tells errors that may pass from those that stay", () =>
     Effect.gen(function* () {
       assert.strictEqual(yield* reasonOf(told(201, "Internal system error")), "Unreachable");

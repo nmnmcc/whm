@@ -343,6 +343,8 @@ export const activity: Messages["activity"] = (format) => ({
   ChangeWithdrawn: ({ service }) => `サービス ${service} の変更を取下げ`,
   ServiceTakenOver: ({ service }) => `サービス ${service} をサーバーから取り込み`,
   ServiceLost: ({ service }) => `サーバーにアカウントがなくなったサービス ${service} を終了`,
+  UnenteredHidden: ({ names }) => `未入力の一覧で ${names} を非表示`,
+  UnenteredShown: ({ names }) => `未入力の一覧で ${names} を再表示`,
   ServiceCorrected: ({ service }) => `サービス ${service} をサーバーの情報に合わせて修正`,
   ServiceEntered: ({ service }) => `サービス ${service} を手動で登録`,
   ServiceHandedOver: ({ service, from, to }) => `サービス ${service} を ${from} から ${to} へ移管`,

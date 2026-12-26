@@ -95,6 +95,29 @@ export const sales: StaffTexts["sales"] = {
     isInvoiced: "Erste Zahlung jetzt berechnen",
     isInvoicedHint: "Sonst bis zur nächsten Fälligkeit bezahlt",
   },
+  /** One table of what servers and registrars have and no record here knows. */
+  unentered: {
+    object: "Objekt",
+    source: "Quelle",
+    byHand: "Von Hand",
+    add: "Zeile hinzufügen",
+    again: "Erneut lesen",
+    submit: (count: Count) =>
+      plural(count, { one: `${count.text} Eintrag übernehmen`, other: `${count.text} Einträge übernehmen` }),
+    entered: (count: Count) =>
+      plural(count, { one: `${count.text} Eintrag übernommen`, other: `${count.text} Einträge übernommen` }),
+    left: "Nicht eingetragen",
+    none: "Nichts mehr einzutragen",
+    listed: "Laut Preisliste",
+    aligns: "Paket erneut anwenden",
+    mails: "Kundschaft per E-Mail benachrichtigen",
+    hides: "Übrige ausblenden",
+    hidden: "Ausgeblendet",
+    show: "Wieder einblenden",
+    locked: "Gesperrt",
+    plan: (plan: string) => `Paket ${plan}`,
+    until: (day: string) => `Domain, bis ${day}`,
+  },
   orders: {
     search: "Nummer, Kunde, Domain oder IP",
     deeds: { accept: "Annehmen", refuse: "Ablehnen", remove: "Löschen" },

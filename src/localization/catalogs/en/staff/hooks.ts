@@ -172,6 +172,8 @@ export const hooks = {
     ServiceHandedOver: "Service moved to another customer",
     ServiceTakenOver: "Service taken over from its server",
     ServiceLost: "Service ended, missing on its server",
+    UnenteredHidden: "Hidden as nobody’s on servers and at registrars",
+    UnenteredShown: "Shown again on servers and at registrars",
     ServiceCorrected: "Service updated from its server",
     PricesChanged: "New prices planned for a customer",
     PriceChangeWithdrawn: "New prices of a customer withdrawn",
