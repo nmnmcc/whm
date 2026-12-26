@@ -22,7 +22,6 @@ import { RpcServer } from "effect/rpc";
 import { SqlClient } from "effect/sql";
 
 import * as Amount from "#domain/Amount";
-import * as CalendarDate from "#domain/CalendarDate";
 import { usualDecimals } from "#domain/Money";
 import { CurrencyCode, Email } from "#domain/Text";
 import * as Pglite from "#server/database/Pglite";
@@ -30,6 +29,7 @@ import { Assets, fromBuild, Manifest } from "#server/http/Assets";
 import { type Letter as Sent, Mailer } from "#server/mail/Mailer";
 
 import * as Browser from "./Browser.ts";
+import * as Company from "./Company.ts";
 import { Channels, scan } from "./Elsewhere.ts";
 import type { Request } from "./Exchange.ts";
 import * as Press from "./Press.ts";
@@ -154,8 +154,6 @@ const world = Layer.unwrap(Effect.map(Visitor, ({ url }) => World.layer(url))).p
   Layer.provideMerge(stored),
 );
 
-const today = DateTime.withCurrentZoneOffset(CalendarDate.today, 0);
-
 const Done = Schema.Tuple([Day.mapFields(Struct.omit(["today"]))]);
 
 /** Lets a day pass, and looks up what was done in it. */
@@ -172,7 +170,7 @@ const passed = Effect.gen(function* () {
     `,
     Schema.decodeUnknownEffect(Done),
   );
-  return { ...done, today: yield* today };
+  return { ...done, today: yield* Company.today };
 });
 
 /** An amount as a channel writes it, in the usual decimals of its currency. */
@@ -268,7 +266,7 @@ const handlers = Stage.toLayer(
     // The page hears from this thread while the world is still being made.
     const scene = yield* Layer.build(Layer.effect(Scene, play).pipe(Layer.provide(world))).pipe(
       Effect.map(Context.get(Scene)),
-      Effect.tap(Effect.flatMap(today, (day) => SubscriptionRef.set(beginning, { _tag: "Open", today: day }))),
+      Effect.tap(Effect.flatMap(Company.today, (day) => SubscriptionRef.set(beginning, { _tag: "Open", today: day }))),
       Effect.orDie,
       Effect.forkScoped,
       Effect.map(Fiber.join),
