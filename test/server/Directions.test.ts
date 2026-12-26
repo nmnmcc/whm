@@ -59,6 +59,18 @@ layer(World.layer, { buildPerTest: true })("Directions of a domain", (test) => {
     }),
   );
 
+  test.effect("tells no stranger an address of the network in which wsctl runs", () =>
+    Effect.gen(function* () {
+      // The resolver of the operator may know names that the internet does not.
+      yield* said({ [name]: { addresses: ["10.0.0.5", "127.0.0.1", "198.51.100.24"], shows: null } });
+      yield* addServer("203.0.113.20", ours);
+      const plan = yield* addPlan();
+      assert.deepStrictEqual(yield* directions(plan, name), [
+        { type: "A", now: ["198.51.100.24"], target: ["203.0.113.20"] },
+      ]);
+    }),
+  );
+
   test.effect("says nothing that depends on the server on which the product will be", () =>
     Effect.gen(function* () {
       yield* elsewhere;
