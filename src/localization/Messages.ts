@@ -199,6 +199,8 @@ export interface DocumentWords {
   readonly quote: string;
   /** What is an invoice once it is paid. */
   readonly proforma: string;
+  /** What says that money has arrived. */
+  readonly receipt: string;
   /** Stands above who gets it. */
   readonly billTo: string;
   readonly quoteFor: string;

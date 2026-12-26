@@ -8,7 +8,6 @@ import {
   type Debtor,
   type DebtorFilter,
   DebtorOrder,
-  type InvoiceContent,
   type LastMail,
   mostOverdue,
   type Reminder,
@@ -24,6 +23,7 @@ import { Database } from "./database/Database.ts";
 import { ordered } from "./database/Ordered.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Holds from "./Holds.ts";
+import { contentsOf } from "./InvoiceContents.ts";
 import * as InvoiceList from "./InvoiceList.ts";
 import { mailCustomer } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
@@ -31,35 +31,10 @@ import * as Mergers from "./Mergers.ts";
 import { Account, accountMoney, auditAccount, customerOf, Office, operation, withAccount } from "./Operation.ts";
 import * as Payables from "./Payables.ts";
 import * as Payments from "./Payments.ts";
-import { itemName, ofProduct } from "./Reference.ts";
 import * as Several from "./Several.ts";
 import * as Ways from "./Ways.ts";
 
 const { currencies, customers, emailLogs, invoices } = tables;
-
-/** What each invoice is for. What several lines are for is told once. */
-const contentsOf = Effect.fnUntraced(function* (ids: ReadonlyArray<InvoiceId>) {
-  const { read } = yield* Database;
-  const items = yield* read.query.invoiceItems.findMany({
-    where: { invoiceId: { in: [...ids] }, standing: "billed" },
-    columns: { invoiceId: true, description: true },
-    with: {
-      service: { columns: { custom: true }, with: { product: ofProduct } },
-      domain: { columns: { name: true } },
-    },
-    orderBy: { id: "asc" },
-  });
-  return Record.map(
-    Array.groupBy(items, ({ invoiceId }) => invoiceId),
-    (lines) =>
-      Array.dedupe(
-        Array.map(lines, ({ description, domain, service }): InvoiceContent => {
-          if (service !== null) return { _tag: "Service", name: itemName(service) };
-          return domain === null ? { _tag: "Other", description } : { _tag: "Domain", name: domain.name };
-        }),
-      ),
-  );
-});
 
 /** The mails that say what is to be paid. */
 const told = {

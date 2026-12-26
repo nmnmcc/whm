@@ -5,7 +5,7 @@ import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 import { InvoicesInFile, OwnInvoicesInFile } from "../Documents.ts";
 import { Syntax } from "../Electronic.ts";
 import { NotFound, Refused } from "../Errors.ts";
-import { CorrectionId, InvoiceId, QuoteId } from "../Ids.ts";
+import { CorrectionId, InvoiceId, QuoteId, TransactionId } from "../Ids.ts";
 import { Language } from "../Language.ts";
 import { AreaOfStaff, CustomerAccess, NeedsOfCustomer, StaffAccess, StaffIdentity } from "./Access.ts";
 
@@ -58,7 +58,7 @@ export class DocumentsApi extends HttpApiGroup.make("documents")
   )
   .middleware(CustomerAccess) {}
 
-/** Invoices, what corrects them, and quotes of all customers as files to keep or to print. */
+/** Invoices, what corrects them, quotes and receipts of all customers as files to keep or to print. */
 export class StaffDocumentsApi extends HttpApiGroup.make("staffDocuments")
   .add(
     ofInvoice,
@@ -66,6 +66,8 @@ export class StaffDocumentsApi extends HttpApiGroup.make("staffDocuments")
     electronicOfInvoice,
     electronicOfCorrection,
     ofQuote,
+    /** The receipt for a payment that has arrived, as PDF. What was paid to the customer, or taken out of the books, has none. */
+    HttpApiEndpoint.get("receipt", "/transactions/:id/receipt", { params: { id: TransactionId }, success, error }),
     /** Many invoices in one file. */
     HttpApiEndpoint.get("invoices", "/documents/invoices", { query: InvoicesInFile, success, error }),
     /** How many that would be. One more than a file can have if there are too many. */

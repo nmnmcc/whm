@@ -296,7 +296,15 @@ export const billing = {
     takenAt: (amount: string, rate: string) => `${amount} at ${rate}`,
     asCreditNow: "As credit",
     notedBy: "Recorded by",
-    notedOn: "Recorded on",
+    /** The way of the money from the customer to the bank of the operator. */
+    settlement: "Settlement",
+    steps: { paid: "Paid by the customer", arrival: "Received at the bank" },
+    /** What a step is known by elsewhere, such as a card or an account. */
+    document: "Document",
+    startedBy: "Started by",
+    automatic: "Automatic charge",
+    refundable: "Refundable",
+    arrived: "Received",
     processor: "Payment provider",
     struck: "Taken out of the books",
     strikeQuestion: (reference: string) => `Take ${reference} out of the books`,

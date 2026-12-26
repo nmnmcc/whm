@@ -3,6 +3,7 @@ import { Struct } from "effect";
 
 import type { Amount } from "#domain/Amount";
 import { type Agreed, due, type Taxable, type Terms } from "#domain/Discount";
+import type { BankAccountId } from "#domain/Ids";
 import type { Currency, Money } from "#domain/Money";
 import * as Rate from "#domain/Rate";
 import type { CustomerName, GroupName, ProductName, ServiceName } from "#domain/Reference";
@@ -84,4 +85,16 @@ export const serviceName = ({
   id,
   domain,
   product: itemName({ custom, product }),
+});
+
+interface BankAccountName {
+  readonly id: BankAccountId;
+  readonly name: string;
+  readonly number: string;
+}
+
+/** An account of the operator at a bank, by its name there or else by its number. */
+export const bankAccountOf = ({ id, name, number }: BankAccountName) => ({
+  id,
+  name: name === "" ? number : name,
 });

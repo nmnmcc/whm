@@ -1,6 +1,6 @@
 /** Money that moved: the list of it, and what staff note of it by hand. */
 import { and, eq, exists, gte, inArray, lte, or, sql } from "drizzle-orm";
-import { Array, Effect, Option, Order, pipe, Predicate, Struct } from "effect";
+import { Array, Effect, Option, Order, pipe, Predicate, Record, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import type { CalendarDate } from "#domain/CalendarDate";
@@ -29,11 +29,12 @@ import * as Consequences from "./Consequences.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { after, given, matching, searchable } from "./database/Search.ts";
+import { contentsOf } from "./InvoiceContents.ts";
 import { mailCustomer } from "./Jobs.ts";
 import { exclusively } from "./Lease.ts";
 import * as Ledger from "./Ledger.ts";
 import { Account, asked, auditAccount, inquiry, Office, operation, withAccount } from "./Operation.ts";
-import { ofCustomer, ofInvoice } from "./Reference.ts";
+import { bankAccountOf, ofCustomer, ofInvoice } from "./Reference.ts";
 
 const isNew = <A>(made: Option.Option<A>) =>
   Option.match(made, {
@@ -155,7 +156,7 @@ export const edit = Effect.fn("Transactions.edit")(function* (id: TransactionId,
     .update(tables.transactions)
     .set(isKept ? { note } : { ...input, reference })
     .where(eq(tables.transactions.id, id));
-  yield* auditAccount({ _tag: "TransactionEdited", reference });
+  yield* auditAccount({ _tag: "TransactionEdited", transactionId: id, reference });
   return paidOn === found.paidOn ? undefined : yield* paidOnAnother(found, paidOn);
 });
 
@@ -378,6 +379,7 @@ export const view = Effect.fn("Transactions.view")(function* (id: TransactionId)
       with: {
         customer: { ...ofCustomer, columns: { ...ofCustomer.columns, credit: true } },
         admin: { columns: { name: true } },
+        bankEntry: { with: { account: { with: { money: { columns: { code: true, decimals: true } } } } } },
         credit: { columns: { amount: true } },
         allocations: {
           with: { invoice: { columns: { ...ofInvoice.columns, paid: true, credit: true } } },
@@ -393,14 +395,25 @@ export const view = Effect.fn("Transactions.view")(function* (id: TransactionId)
       },
     }),
   );
-  const { admin, allocations, amount, credit, customer: payer, fee, refunds, restores, strikes } = found;
+  const { admin, allocations, amount, bankEntry, credit, customer: payer, fee, refunds, restores, strikes } = found;
+  const contents = yield* contentsOf(Array.map(allocations, Struct.get("invoiceId")));
   const { rate, takenAmount, takenIn } = found;
   const { credit: balance, money: currency, ...customer } = payer;
   const kind = kindOf(found);
   const left = Ledger.leftOf(found);
   const credited = Amount.sumAll(Array.map(credit, Struct.get("amount")));
   return {
-    ...Struct.pick(found, ["id", "gateway", "method", "reference", "paidOn", "note", "isStruck", "createdAt"]),
+    ...Struct.pick(found, [
+      "id",
+      "gateway",
+      "method",
+      "reference",
+      "paidOn",
+      "note",
+      "isStruck",
+      "startedBy",
+      "createdAt",
+    ]),
     kind,
     amount: { amount, currency },
     fee: { amount: fee, currency },
@@ -412,6 +425,7 @@ export const view = Effect.fn("Transactions.view")(function* (id: TransactionId)
     refundable: kind === "payment" ? (credited === 0 ? left.rest : Amount.min(left.rest, balance)) : Amount.zero,
     invoices: Array.map(allocations, ({ amount: part, invoice }) => ({
       ...Struct.pick(invoice, ["id", "number", "status"]),
+      contents: Option.getOrElse(Record.get(contents, invoice.id), Array.empty),
       amount: part,
       refundable:
         kind === "payment"
@@ -434,5 +448,13 @@ export const view = Effect.fn("Transactions.view")(function* (id: TransactionId)
       takenAmount === null || takenIn === null || rate === null
         ? null
         : { amount: { amount: takenAmount, currency: Struct.pick(takenIn, ["code", "decimals"]) }, rate },
+    arrival:
+      bankEntry === null
+        ? null
+        : {
+            bookedOn: bankEntry.bookedOn,
+            account: bankAccountOf(bankEntry.account),
+            amount: { amount: bankEntry.amount, currency: bankEntry.account.money },
+          },
   } satisfies TransactionView;
 });

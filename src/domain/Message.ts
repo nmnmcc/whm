@@ -185,7 +185,8 @@ export const Message = Schema.TaggedUnion({
   InvoiceReminder: { invoiceId: InvoiceId },
   /** How many of these there are about the invoice, with this one. */
   InvoiceOverdue: { invoiceId: InvoiceId, notice: Schema.Int },
-  InvoicePaid: { invoiceId: InvoiceId },
+  /** With the last payment for it, if it was not paid from the credit alone. */
+  InvoicePaid: { invoiceId: InvoiceId, transactionId: Schema.optionalKey(TransactionId) },
   /** A payment was begun that takes some days, such as a bank debit. */
   PaymentPending: { payableId: PayableId },
   PaymentFailed: { payableId: PayableId },

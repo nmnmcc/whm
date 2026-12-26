@@ -88,6 +88,23 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("A payment 
       });
 
       yield* asked(() => page.goto(at(`/admin/transactions/${id}`), { waitUntil: "networkidle" }));
+      yield* asked(() => main.getByRole("heading", { name: "Payment T-8001", exact: true }).waitFor());
+      yield* asked(() => main.getByRole("heading", { name: "Settlement" }).waitFor());
+      yield* asked(() => main.getByRole("rowheader", { name: "Paid by the customer" }).waitFor());
+      yield* asked(() => main.getByRole("link", { name: `${one.number}` }).waitFor());
+      yield* asked(() => main.getByText("Added to credit").waitFor());
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => page.setViewportSize(wide));
+      const receipt = yield* asked(() =>
+        Promise.all([page.waitForEvent("download"), main.getByRole("link", { name: "Receipt" }).click()]),
+      );
+      assert.isTrue(String.endsWith(".pdf")(receipt[0].suggestedFilename()));
+      // What staff note is saved where it stands.
+      const note = main.getByLabel("Internal note");
+      yield* asked(() => note.fill("Paid at the desk"));
+      yield* asked(() => main.getByRole("button", { name: "Save" }).click());
+      yield* asked(() => main.getByRole("button", { name: "Save" }).waitFor({ state: "hidden" }));
+      assert.strictEqual((yield* staff.staffBilling.transaction({ params: { id } })).note, "Paid at the desk");
       yield* asked(() => main.getByRole("link", { name: "Edit" }).click());
       yield* asked(() => front.getByLabel("Amount").fill("12"));
       yield* asked(() => front.getByText("Previously €21.00").waitFor());
