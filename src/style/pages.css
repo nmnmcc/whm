@@ -343,7 +343,7 @@
   text-decoration: none;
 
   &.late {
-    --hue: var(--bad);
+    --hue: var(--bad-strong);
   }
   &:hover {
     background: color-mix(in srgb, var(--hue) 14%, transparent);
@@ -448,7 +448,7 @@
     text-decoration: none;
 
     &.late {
-      color: var(--bad);
+      color: var(--bad-strong);
     }
     &:hover {
       text-decoration: underline;
