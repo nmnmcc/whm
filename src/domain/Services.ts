@@ -224,6 +224,8 @@ export type SignInTo = typeof SignInTo.Type;
 /** What can be done at the panel of a service, by whoever asks. */
 export const PanelAbilities = Schema.Struct({
   login: Schema.Boolean,
+  /** Whether somebody else can be let into it for a while, who then gets to this website and to no other. */
+  passes: Schema.Boolean,
   /** Whether its mail can be looked after without the panel. */
   mail: Schema.Boolean,
   /** Whether it can go back to a backup without the panel. */

@@ -580,6 +580,28 @@ Mail servers ask for the name to which an address leads back. At Hetzner Cloud, 
 it on its page. Without a name, an address has that of Hetzner again. wsctl does not look whether the name leads to the
 address, which mail servers want as well. At the other panels, customers ask you for that.
 
+### Somebody else in the control panel
+
+Whoever works on a website for a customer needs no password of theirs. On the page **Access** of a website at cPanel & WHM or
+Virtualmin, the customer enters an address under **Temporary access** and says for how long, from one hour to seven days.
+Whoever gets the mail signs in to the control panel with its link as often as they want until then, without an account.
+The page lists who was let in, until when, and how often they have signed in. **End access** ends it at once.
+
+- It is the whole control panel of that website, as no panel opens only a part of it. What somebody sets up there, such as
+  an FTP user, an SSH key or an API token, stays when the time is over. Whoever is in the panel at that moment stays in until the
+  panel signs them out.
+- Where a customer is one user at the panel, as at Enhance, nobody else can be let in: the link would open all that the
+  customer has there.
+- The same is so while [links back to wsctl](#links-back-to-wsctl) sign customers in: by one of them, whoever is in the panel
+  would come into the account of the customer. A link that is out already does not work as long as that is so.
+- Contacts need the permission **Services: control panel, passwords, mailboxes, backups**, and what they gave ends with it. It also
+  ends [with a new password](security.md#how-long-and-where), and once the service goes to another customer. Staff who are in the
+  account for a customer let nobody in.
+- A customer can let somebody in 20 times a day, and an address gets ten such mails a day at most. With one link, somebody signs in
+  up to 30 times an hour.
+
+The log of the account says who let whom in, and has every sign-in with a link. Entries of the list go 30 days after their end.
+
 ### The backups of a website
 
 Customers go back to a backup themselves where a website runs on cPanel & WHM, Enhance or HestiaCP. The page **Backups**
@@ -902,6 +924,20 @@ For customers, the page of the records has more:
   different. Only name servers on the internet are asked, and up to 20 times an hour for one domain.
 
 **Forwarding** has the redirects and the mail forwards together, and says of any address where it goes.
+
+#### Another domain for a website
+
+**New domain** in the menu of a website looks for a name and orders it there, without the cart. The domain is registered,
+comes from another registrar, or is one of the account. Whoever visits it, or `www` below it, is sent on to the website, and
+mail goes on to the same names there: to each mailbox and each forward that the website has on that day. Names that it gets
+later are not among them.
+
+- Both need their extra, which the order then has with its price. Visitors are only sent on at Namecheap, as wsctl
+  knows no redirects of the others.
+- wsctl sets it up once the domain is there. A domain that comes from elsewhere then uses the name servers of the registrar, so
+  what the old ones said of it has no effect any more. The page says so, and proposes neither for such a domain.
+- Of a domain of the account, the page first says which records and forwards go for that.
+- If the website has ended by the day on which the domain is there, the domain stays as its registrar made it.
 
 The activity log has every change of records with what they were before and after. Through [the API](api.md), a call can put
 single records or forwards in the place of others and leaves the rest alone. If one of those that shall go is not there any

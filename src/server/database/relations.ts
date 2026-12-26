@@ -329,6 +329,10 @@ export const relations = defineRelations(schema, (r) => ({
     }),
     sender: r.one.users({ from: r.paymentLinks.senderId, to: r.users.id }),
   },
+  methodLinks: {
+    customer: r.one.customers({ from: r.methodLinks.customerId, to: r.customers.id, optional: false }),
+    jointPayment: r.one.jointPayments({ from: r.methodLinks.jointPaymentId, to: r.jointPayments.id }),
+  },
   corrections: {
     invoice: r.one.invoices({ from: r.corrections.invoiceId, to: r.invoices.id, optional: false }),
     admin: r.one.admins({ from: r.corrections.adminId, to: r.admins.id }),
@@ -507,6 +511,9 @@ export const relations = defineRelations(schema, (r) => ({
       where: { state: "planned" },
       alias: "planned_domain",
     }),
+  },
+  passes: {
+    service: r.one.services({ from: r.passes.serviceId, to: r.services.id, optional: false }),
   },
   domainOffers: {
     domain: r.one.domains({ from: r.domainOffers.domainId, to: r.domains.id, optional: false }),

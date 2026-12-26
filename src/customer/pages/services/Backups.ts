@@ -84,7 +84,7 @@ export const Backups = Html.component({
         });
       const opening =
         Array.contains(rights.shortcuts, "backups") &&
-        OpenPanel(h, { props: { id, to: "backups", label: own.panel, look: "side" } });
+        OpenPanel(h, { props: { entrance: { id }, to: "backups", label: own.panel, look: "side" } });
 
       return Page(h, {
         props: { title: parts.backups, headTitle: title(parts.backups, name), isPrivate: true },

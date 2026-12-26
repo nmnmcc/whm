@@ -41,8 +41,10 @@ const isWithin = (days: ReadonlyArray<number>, first: number, last: number): boo
   Array.some(days, Number.between({ minimum: first, maximum: last }));
 
 /**
- * Whether the notices are those that ICANN demands for generic domains: one about a month before the expiry, which it takes
- * for 26 to 35 days, one about a week before, for 4 to 10 days, and one within 5 days after it.
+ * Whether the notices are those that ICANN demands for generic domains: one about a month before the expiry, for which 26
+ * to 35 days count, one about a week before, for which 4 to 10 do, and one within 5 days after it.
+ *
+ * @see https://www.icann.org/resources/pages/errp-2013-02-28-en paragraphs 2.1.1 and 2.1.2, and the note on the days
  */
 export const meetsIcann = ({
   domainNoticesAfter: after,

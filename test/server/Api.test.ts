@@ -217,6 +217,8 @@ describe("The contract", () => {
       "paymentLinks.documents",
       "paymentLinks.document",
       "paymentLinks.documentXml",
+      "methodLinks.view",
+      "methodLinks.keep",
       "affiliateLinks.visit",
       "store.front",
       "store.section",
@@ -232,6 +234,8 @@ describe("The contract", () => {
       "store.confirmWait",
       "store.keptStock",
       "store.quote",
+      "passes.view",
+      "passes.signIn",
       "passwordLinks.view",
       "passwordLinks.follow",
       "elsewhere.setOut",
@@ -357,6 +361,8 @@ describe("The contract", () => {
       // It is what customers do most, and tells or changes no password. Staff who are there for them do not get in.
       "services.signIn",
       "services.makeBackup",
+      // Whoever was let into the panel for a while gets in no more.
+      "services.withdrawPass",
       "services.quoteChange",
       "services.change",
       // Without its code no other registrar gets an unlocked domain.

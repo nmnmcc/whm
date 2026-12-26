@@ -247,6 +247,9 @@ export const activity: Messages["activity"] = (format) => ({
     recipient === null
       ? `${invoices} の支払いリンクを取り消し`
       : `${recipient} に送った ${invoices} の支払いリンクを取り消し`,
+  MethodLinkSent: ({ recipient, until }) =>
+    `お支払い方法の登録リンクを ${recipient} に送信、${format.day(until)}まで有効`,
+  MethodLinkWithdrawn: ({ recipient }) => `${recipient} に送ったお支払い方法の登録リンクを取り消し`,
   PaymentReminded: ({ amount, invoices }) => `${invoices} の支払いを依頼：残額 ${format.money(amount)}`,
   PaymentMissing: ({ invoice: number }) => `請求書 ${number} の入金が期日までに未着`,
   CreditAdjusted: ({ amount, note }) => `残高を ${format.money(amount)} 調整：${note}`,
@@ -323,6 +326,10 @@ export const activity: Messages["activity"] = (format) => ({
       reboot: `サービス ${service} のマシンを再起動`,
       reinstall: `サービス ${service} のマシンを再インストール`,
     })[action],
+  PassGiven: ({ service, to, until }) =>
+    `${service} のコントロールパネルへのリンクを ${to} に送信（有効期限 ${format.moment(until)}）`,
+  PassWithdrawn: ({ service, to }) => `${to} による ${service} のコントロールパネルへのアクセスを終了`,
+  PassUsed: ({ by, service }) => `${by} 宛てのリンクで ${service} のコントロールパネルにログイン`,
   CancellationRequested: ({ endsOn, service }) => `サービス ${service} の終了日を ${format.day(endsOn)} に設定`,
   CancellationDismissed: ({ service }) => `サービス ${service} の解約申請を取下げ`,
   UsageLimitSet: ({ limit, service }) =>

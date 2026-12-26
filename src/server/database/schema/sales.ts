@@ -55,6 +55,7 @@ import type {
   InvoiceId,
   InvoiceItemId,
   JointPaymentId,
+  MethodLinkId,
   MailId,
   MeterId,
   OrderId,
@@ -62,6 +63,7 @@ import type {
   PayableId,
   PayoutId,
   PayoutRequestId,
+  PassId,
   ProductId,
   PromotionId,
   QuoteFileId,
@@ -80,7 +82,7 @@ import { LinePart } from "#domain/Invoices";
 import type { Language } from "#domain/Language";
 import type { ExpiryMessage } from "#domain/Message";
 import { Statement, Tariff, UsageLimit, type Warning } from "#domain/Metering";
-import type { GatewayName, RegistrarName } from "#domain/Modules";
+import { GatewayName, type RegistrarName } from "#domain/Modules";
 import type { PanelPage } from "#domain/PanelLinks";
 import { Party } from "#domain/Party";
 import { PaymentStarter } from "#domain/Payments";
@@ -91,6 +93,7 @@ import { Registrant } from "#domain/Registrant";
 import { RegistryValues } from "#domain/RegistryFields";
 import { CustomItem } from "#domain/Services";
 import { type BackupStep, Restoration } from "#domain/SiteBackups";
+import { WebLead } from "#domain/SiteLeads";
 import type { SshKey } from "#domain/SshKey";
 import { Suspension } from "#domain/Suspension";
 import {
@@ -134,6 +137,7 @@ export const endCause = pgEnum("end_cause", EndCause.literals);
 export const changeStart = pgEnum("change_start", ChangeStart.literals);
 export const domainExtra = pgEnum("domain_extra", DomainExtra.literals);
 export const domainKind = pgEnum("domain_kind", DomainKind.literals);
+export const webLead = pgEnum("web_lead", WebLead.literals);
 export const domainStatus = pgEnum("domain_status", DomainStatus.literals);
 export const extraStatus = pgEnum("extra_status", ExtraStatus.literals);
 export const paymentStarter = pgEnum("payment_starter", PaymentStarter.literals);
@@ -977,6 +981,56 @@ export const domainOffers = snakeCase.table(
   (t) => [index().on(t.email)],
 );
 
+/**
+ * A pass with which somebody else gets into the panel of a website for a while. Only the digest of what is in its link is
+ * kept.
+ */
+export const passes = snakeCase.table(
+  "passes",
+  {
+    id: id<PassId>(),
+    serviceId: uuid()
+      .$type<ServiceId>()
+      .notNull()
+      .references(() => services.id, { onDelete: "cascade" }),
+    /** Who gave it. It goes with them, as it lets in only while they could let somebody in. */
+    giverId: uuid()
+      .$type<UserId>()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    email: text().$type<Email>().notNull(),
+    digest: bytes().notNull(),
+    createdAt: instant().notNull(),
+    until: instant().notNull(),
+    uses: integer().notNull().default(0),
+  },
+  (t) => [
+    uniqueIndex().on(t.digest),
+    index().on(t.serviceId),
+    index().on(t.giverId),
+    index().on(t.email),
+    index().on(t.until),
+  ],
+);
+
+/** To which website a domain goes on that was ordered for that, until it is there and does so. */
+export const siteLeads = snakeCase.table(
+  "site_leads",
+  {
+    domainId: uuid()
+      .$type<DomainId>()
+      .primaryKey()
+      .references(() => domains.id, { onDelete: "cascade" }),
+    serviceId: uuid()
+      .$type<ServiceId>()
+      .notNull()
+      .references(() => services.id, { onDelete: "cascade" }),
+    web: webLead(),
+    mail: boolean().notNull(),
+  },
+  (t) => [index().on(t.serviceId), check("site_leads_somewhere", sql`${t.mail} or ${t.web} is not null`)],
+);
+
 /** What was seen of the name of a domain or of a hosting service when it was looked at last. */
 export const looks = snakeCase.table("looks", {
   name: text().$type<HostName>().primaryKey(),
@@ -1577,6 +1631,38 @@ export const paymentLinks = snakeCase.table(
     createdAt: instant().notNull(),
   },
   (t) => [uniqueIndex().on(t.digest), index().on(t.senderId)],
+);
+
+/**
+ * A link with which whoever has it leaves a payment method for a customer without signing in. Only the digest of what is
+ * in it is kept. It is used up by the first method that is kept with it.
+ */
+export const methodLinks = snakeCase.table(
+  "method_links",
+  {
+    id: id<MethodLinkId>(),
+    customerId: uuid()
+      .$type<CustomerId>()
+      .notNull()
+      .references(() => customers.id, { onDelete: "cascade" }),
+    digest: bytes().notNull(),
+    /** Who has got a mail with it. */
+    recipient: text().$type<Email>().notNull(),
+    /** The last day on which it is good. */
+    until: day().notNull(),
+    /** The payment providers of which whoever has it can choose one. */
+    gateways: json(Schema.Array(GatewayName)).notNull(),
+    /** The invoices that are charged to the method, if any. */
+    jointPaymentId: uuid()
+      .$type<JointPaymentId>()
+      .references(() => jointPayments.id, { onDelete: "set null" }),
+    isFirst: boolean().notNull(),
+    isAutomatic: boolean().notNull(),
+    /** When a method was left with it. */
+    keptAt: instant(),
+    createdAt: instant().notNull(),
+  },
+  (t) => [uniqueIndex().on(t.digest), index().on(t.customerId), index().on(t.jointPaymentId)],
 );
 
 /** A link that shows its customer the password of a service once. A new one takes the place of the one before. */

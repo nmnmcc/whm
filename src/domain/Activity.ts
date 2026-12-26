@@ -266,6 +266,8 @@ export const Activity = Schema.TaggedUnion({
   /** Somebody else can pay some invoices with a link, which was sent to nobody if there is no recipient. */
   PaymentLinkMade: { ...Several, amount: Money, recipient: Schema.NullOr(Text), until: CalendarDate },
   PaymentLinkWithdrawn: { ...Several, recipient: Schema.NullOr(Text) },
+  MethodLinkSent: { recipient: Text, until: CalendarDate },
+  MethodLinkWithdrawn: { recipient: Text },
   PaymentReminded: { invoices: Text, amount: Money },
   /** Somebody went on to pay at a provider, which tells later what came of it. */
   PaymentBegun: { ...Invoice, gateway: Text, amount: Money },
@@ -336,6 +338,11 @@ export const Activity = Schema.TaggedUnion({
   /** Staff looked up a password that was filled in for a custom field of a service, a ticket or, further below, an account. */
   ServiceFieldPasswordShown: { ...Service, field: Text },
   ServiceActed: { ...Service, action: ServiceAction },
+  /** Somebody else gets into the panel of a website for a while, by a link that was mailed to them. */
+  PassGiven: { ...Service, to: Text, until: Schema.DateTimeUtc },
+  PassWithdrawn: { ...Service, to: Text },
+  /** Somebody signed in to the panel with the link that was mailed to this address. */
+  PassUsed: { ...Service, by: Text },
   /** A mailbox was made at the panel of a service. */
   MailboxMade: { ...Service, address: Text },
   /** A mailbox got another password, or more or less space. */

@@ -266,6 +266,9 @@ export const activity: Messages["activity"] = (format) => ({
     recipient === null
       ? `Lien de paiement pour ${invoices} retiré`
       : `Lien de paiement pour ${invoices} envoyé à ${recipient} retiré`,
+  MethodLinkSent: ({ recipient, until }) =>
+    `Lien pour un moyen de paiement envoyé à ${recipient}, valable jusqu’au ${format.day(until)}`,
+  MethodLinkWithdrawn: ({ recipient }) => `Lien pour un moyen de paiement envoyé à ${recipient} retiré`,
   PaymentReminded: ({ amount, invoices }) => `Rappel envoyé pour ${invoices} : ${format.money(amount)} à payer`,
   PaymentMissing: ({ invoice: number }) => `Paiement attendu pour la facture ${number} non reçu à temps`,
   CreditAdjusted: ({ amount, note }) => `Ajustement du crédit de ${format.money(amount)} : ${note}`,
@@ -351,6 +354,10 @@ export const activity: Messages["activity"] = (format) => ({
       reboot: `Redémarrage de la machine du service ${service}`,
       reinstall: `Réinstallation de la machine du service ${service}`,
     })[action],
+  PassGiven: ({ service, to, until }) =>
+    `Envoi à ${to} d’un lien vers le panneau de contrôle de ${service}, valable jusqu’au ${format.moment(until)}`,
+  PassWithdrawn: ({ service, to }) => `Fin de l’accès de ${to} au panneau de contrôle de ${service}`,
+  PassUsed: ({ by, service }) => `Connexion au panneau de contrôle de ${service} avec le lien destiné à ${by}`,
   CancellationRequested: ({ endsOn, service }) => `Fin du service ${service} fixée au ${format.day(endsOn)}`,
   CancellationDismissed: ({ service }) => `Annulation de la résiliation du service ${service}`,
   UsageLimitSet: ({ limit, service }) =>

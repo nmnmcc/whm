@@ -80,6 +80,7 @@ const home: Readonly<Record<Tag, { readonly area: Area; readonly of: Tag } | nul
   Services: { area: "products", of: "Services" },
   Site: { area: "products", of: "Sites" },
   SitePart: { area: "products", of: "Sites" },
+  NewSiteDomain: { area: "products", of: "Sites" },
   Service: { area: "products", of: "Services" },
   ServicePart: { area: "products", of: "Services" },
   Domains: { area: "products", of: "Domains" },
@@ -134,6 +135,7 @@ const home: Readonly<Record<Tag, { readonly area: Area; readonly of: Tag } | nul
   Referral: null,
   SharedPayment: null,
   SharedTransfer: null,
+  MethodLink: null,
   SignIn: null,
   SignInWith: null,
   Enter: null,
@@ -144,6 +146,7 @@ const home: Readonly<Record<Tag, { readonly area: Area; readonly of: Tag } | nul
   KeepSecondStep: null,
   RestoreEmail: null,
   ChoosePassword: null,
+  GuestPanel: null,
   ServicePassword: null,
   Invitation: null,
   Consent: null,
@@ -241,7 +244,7 @@ export const placesFor = (session: CustomerSession, site: SiteView, { _tag }: Cu
 
 /** The page of the one thing that a page is a part of. */
 const whole = ({ format }: Wording, { titles }: CustomerTexts, route: CustomerRoute): ReadonlyArray<Step> =>
-  route._tag === "SitePart"
+  route._tag === "SitePart" || route._tag === "NewSiteDomain"
     ? [
         {
           label: format.host(route.params.domain),
@@ -306,6 +309,7 @@ const doors: ReadonlyArray<Tag> = [
   "KeepSecondStep",
   "RestoreEmail",
   "ChoosePassword",
+  "GuestPanel",
   "ServicePassword",
   "VerifyEmail",
   "Invitation",

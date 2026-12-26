@@ -141,7 +141,9 @@ export const Summary = Html.component({
                     look: "main",
                   })
                 : rights.signsIn &&
-                  OpenPanel(h, { props: { id, to: null, label: texts.services.panel.open, look: "main" } });
+                  OpenPanel(h, {
+                    props: { entrance: { id }, to: null, label: texts.services.panel.open, look: "main" },
+                  });
 
       /** What can be done to a machine as it is now, as far as that is known. */
       const actions = Array.filter(
@@ -168,6 +170,12 @@ export const Summary = Html.component({
               isBad: true,
             },
             has("plan") && { label: pieces.changePlan, icon: "plan", href: hrefOf(service, "plan") },
+            domain !== null &&
+              rights.addsDomains && {
+                label: texts.titles.NewSiteDomain,
+                icon: "domain",
+                href: CustomerRoute.NewSiteDomain.href({ params: { domain } }),
+              },
             rights.renews && {
               label: texts.products.renew,
               icon: "renew",

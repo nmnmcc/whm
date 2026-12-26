@@ -29,6 +29,7 @@ import * as SiteClosings from "../SiteClosings.ts";
 import * as Systems from "../Systems.ts";
 import * as TaxRules from "../TaxRules.ts";
 import * as Ways from "../Ways.ts";
+import * as Websites from "../Websites.ts";
 import { explained } from "./Elsewhere.ts";
 
 export const SetupLive = HttpApiBuilder.group(Api, "setup", (handlers) =>
@@ -36,6 +37,7 @@ export const SetupLive = HttpApiBuilder.group(Api, "setup", (handlers) =>
     state: () => inquiry(SetupState.view),
     settings: () => inquiry(Settings.view),
     secondSteps: () => inquiry(SecondSteps.shares),
+    websites: () => inquiry(Websites.list),
     retention: () => inquiry(Retention.view),
     siteClosings: () => inquiry(SiteClosings.view),
     saveSiteClosing: ({ payload }) => operation(SiteClosings.save(payload)),

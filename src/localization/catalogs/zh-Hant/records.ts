@@ -242,6 +242,9 @@ export const activity: Messages["activity"] = (format) => ({
       : `已將 ${invoices} 的付款連結寄送至 ${recipient}：${format.money(amount)}，有效期限至 ${format.day(until)}`,
   PaymentLinkWithdrawn: ({ invoices, recipient }) =>
     recipient === null ? `撤銷了 ${invoices} 的付款連結` : `撤銷了寄送至 ${recipient} 的 ${invoices} 付款連結`,
+  MethodLinkSent: ({ recipient, until }) =>
+    `已將新增付款方式的連結寄送至 ${recipient}，有效期限至 ${format.day(until)}`,
+  MethodLinkWithdrawn: ({ recipient }) => `撤銷了寄送至 ${recipient} 的付款方式連結`,
   PaymentReminded: ({ amount, invoices }) => `已提醒付款 ${invoices}：待付 ${format.money(amount)}`,
   PaymentMissing: ({ invoice: number }) => `帳單 ${number} 的付款未按時入帳`,
   CreditAdjusted: ({ amount, note }) => `調整餘額 ${format.money(amount)}：${note}`,
@@ -312,6 +315,9 @@ export const activity: Messages["activity"] = (format) => ({
       reboot: `重新啟動服務 ${service} 的機器`,
       reinstall: `重新安裝服務 ${service} 的機器`,
     })[action],
+  PassGiven: ({ service, to, until }) => `向 ${to} 傳送 ${service} 控制面板的連結，有效期限至 ${format.moment(until)}`,
+  PassWithdrawn: ({ service, to }) => `取消 ${to} 對 ${service} 控制面板的臨時登入`,
+  PassUsed: ({ by, service }) => `使用傳送給 ${by} 的連結登入 ${service} 的控制面板`,
   CancellationRequested: ({ endsOn, service }) => `將服務 ${service} 的終止日期設為 ${format.day(endsOn)}`,
   CancellationDismissed: ({ service }) => `撤銷服務 ${service} 的取消申請`,
   UsageLimitSet: ({ limit, service }) =>

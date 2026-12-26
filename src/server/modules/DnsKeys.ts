@@ -2,8 +2,8 @@
  * What a name server says of the keys with which it signs a domain, as it
  * goes over a connection (RFC 1035, RFC 4034). Node.js asks for no such records.
  */
-import { type DnskeyData, DNSSEC_OK, type Packet, type RrsigData, streamDecode, streamEncode } from "dns-packet";
-import { Array, DateTime, Effect, Number, Predicate, String } from "effect";
+import { decode, type DnskeyData, DNSSEC_OK, type Packet, type RrsigData, streamEncode } from "dns-packet";
+import { Array, DateTime, Effect, Number, Sink, String } from "effect";
 import * as Digest from "effect/crypto/Digest";
 
 import type { SigningKey } from "#domain/Signing";
@@ -30,11 +30,22 @@ export const question = (domain: HostName): Uint8Array =>
     ],
   });
 
-/** Whether all of an answer has come. Its length is in front of it. */
-export const isWhole = (read: Uint8Array): boolean => {
-  const [high, low] = read;
-  return Predicate.isNotUndefined(high) && Predicate.isNotUndefined(low) && read.length >= high * 256 + low + 2;
-};
+/** In bytes. Answers with several long keys have a quarter of it. The server is the customer's choice, and may say anything. */
+const longest = 16 * 1024;
+
+/** Takes an answer from all that a server says, in pieces of any size. Its length is in front of it. */
+export const answer = Sink.take<number>(2).pipe(
+  Sink.flatMap(([high = 0, low = 0]) => {
+    const length = high * 256 + low;
+    return Sink.take<number>(Math.min(length, longest)).pipe(
+      Sink.mapEffect((bytes) =>
+        bytes.length === length
+          ? Effect.succeed(Uint8Array.from(bytes))
+          : unreachable("The answer of the name server is too long or ends too early."),
+      ),
+    );
+  }),
+);
 
 /** The kind of key that a registry knows: one of a zone that signs the others, and is not withdrawn. */
 const signsOthers = 257;
@@ -83,15 +94,15 @@ const isAt = (now: DateTime.Utc) => {
 /** The status with which a name server answers for what it has, whether that is much or nothing. */
 const isAnswer = ({ flags = 0 }: Packet) => flags % 16 === 0;
 
-const read = (answer: Uint8Array) =>
-  Effect.try({ try: () => streamDecode(Buffer.from(answer)), catch: () => "unreadable" as const }).pipe(
+const read = (message: Uint8Array) =>
+  Effect.try({ try: () => decode(Buffer.from(message)), catch: () => "unreadable" as const }).pipe(
     Effect.filterOrFail(isAnswer, () => "refused" as const),
     Effect.catch((reason) => unreachable(`The answer of the name server is ${reason}.`)),
   );
 
 /** The keys of a domain that an answer has, as far as the server signs with them at this moment. */
-export const keysIn = Effect.fn("DnsKeys.keysIn")(function* (domain: HostName, answer: Uint8Array) {
-  const { answers = [] } = yield* read(answer);
+export const keysIn = Effect.fn("DnsKeys.keysIn")(function* (domain: HostName, message: Uint8Array) {
+  const { answers = [] } = yield* read(message);
   const now = yield* DateTime.now;
   const signatures = Array.flatMap(answers, (one) =>
     one.type === "RRSIG" && one.data.typeCovered === "DNSKEY" && isAt(now)(one.data) ? [one.data] : [],

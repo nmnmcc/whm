@@ -6,6 +6,7 @@ export const settings: Messages["settings"] = {
     look: "外观",
     pages: "页面与菜单",
     web: "搜索、统计与脚本",
+    website: "网站组件",
     documents: "单据",
     flow: "账单流程",
     invoices: "账单",

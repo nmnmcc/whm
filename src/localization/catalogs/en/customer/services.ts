@@ -55,6 +55,16 @@ export const services = {
     domainRenews: (amount: string) => `Domain renewal, ${amount}`,
     domainEnds: "Domain expires",
   },
+  /** Another domain for a website, and where it leads. */
+  newDomain: {
+    source: "Source",
+    /** How visitors get to the website, with the number that a browser is told. */
+    web: { permanent: "Web forwarding, 301", temporary: "Web forwarding, 302" },
+    none: "No forwarding",
+    mail: "To the same names",
+    done: "Leads to the website",
+    unable: "Not possible with this domain",
+  },
   /** What a website is made of, one in each row. */
   pieces: {
     title: "Parts",
@@ -113,6 +123,21 @@ export const services = {
     newPassword: "New password",
     newPasswordQuestion: (name: string) => `New password for ${name}`,
     newPasswordConsequence: "The old one stops working; the new one is shown once",
+  },
+  /** Lets somebody else into the control panel for a while, by a link in a mail. */
+  passes: {
+    title: "Temporary access",
+    email: "E-mail address",
+    hint: "Opens the whole control panel; what is set up there stays",
+    duration: "Duration",
+    send: "Send link",
+    sent: "Link sent",
+    /** How often somebody has signed in with a link. */
+    uses: "Sign-ins",
+    open: "Valid",
+    over: "Ended",
+    withdraw: "End access",
+    withdrawn: "Access ended",
   },
   usage: {
     space: "Space",

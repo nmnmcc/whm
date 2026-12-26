@@ -265,6 +265,9 @@ export const activity: Messages["activity"] = (format) => ({
     recipient === null
       ? `Zahlungslink für ${invoices} zurückgezogen`
       : `Zahlungslink für ${invoices} an ${recipient} zurückgezogen`,
+  MethodLinkSent: ({ recipient, until }) =>
+    `Link für ein Zahlungsmittel an ${recipient} gesendet, gültig bis ${format.day(until)}`,
+  MethodLinkWithdrawn: ({ recipient }) => `Link für ein Zahlungsmittel an ${recipient} zurückgezogen`,
   PaymentReminded: ({ amount, invoices }) => `An ${invoices} erinnert: ${format.money(amount)} offen`,
   PaymentMissing: ({ invoice: number }) => `Erwartete Zahlung für Rechnung ${number} nicht eingetroffen`,
   CreditAdjusted: ({ amount, note }) => `Guthaben um ${format.money(amount)} geändert: ${note}`,
@@ -348,6 +351,10 @@ export const activity: Messages["activity"] = (format) => ({
       reboot: `Maschine des Dienstes ${service} neu gestartet`,
       reinstall: `Maschine des Dienstes ${service} neu installiert`,
     })[action],
+  PassGiven: ({ service, to, until }) =>
+    `Link zur Verwaltungsoberfläche von ${service} an ${to} gesendet, gültig bis ${format.moment(until)}`,
+  PassWithdrawn: ({ service, to }) => `Zugang von ${to} zur Verwaltungsoberfläche von ${service} beendet`,
+  PassUsed: ({ by, service }) => `Mit dem Link für ${by} in der Verwaltungsoberfläche von ${service} angemeldet`,
   CancellationRequested: ({ endsOn, service }) => `Ende des Dienstes ${service} auf ${format.day(endsOn)} festgelegt`,
   CancellationDismissed: ({ service }) => `Kündigung des Dienstes ${service} zurückgenommen`,
   UsageLimitSet: ({ limit, service }) =>

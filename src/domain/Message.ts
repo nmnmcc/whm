@@ -32,9 +32,11 @@ import {
   InvoiceId,
   IssueUpdateId,
   JointPaymentId,
+  MethodLinkId,
   MeterId,
   NetworkIssueId,
   OrderId,
+  PassId,
   PayMethodId,
   PayableId,
   PriceChangeId,
@@ -210,6 +212,8 @@ export const Message = Schema.TaggedUnion({
   PaymentShared: { linkId: JointPaymentId, link: Link, isEnclosed: Schema.Boolean },
   /** The receipt for somebody who has paid with such a link. */
   SharedPaid: { linkId: JointPaymentId },
+  /** Asks a customer for a payment method, with a link that lets whoever has it do nothing else. */
+  MethodRequested: { linkId: MethodLinkId, link: Link },
   /** A payment went back, or became credit, with the credit note if there had to be one. */
   PaymentRefunded: Returned.fields,
   PaymentCredited: Returned.fields,
@@ -222,6 +226,8 @@ export const Message = Schema.TaggedUnion({
   DebitNoteIssued: { correctionId: CorrectionId },
   ServiceWelcome: { serviceId: ServiceId },
   ServicePassword: { serviceId: ServiceId, until: Schema.DateTimeUtc, link: Link },
+  /** A customer lets whoever reads the mails of an address into the panel of a website for a while. */
+  PassGiven: { passId: PassId, link: Link },
   /** What programs for mail have to be told, for whoever gets a new mailbox. */
   MailboxSettings: { serviceId: ServiceId, address: Schema.String },
   ServiceSuspended: { serviceId: ServiceId },
@@ -512,6 +518,7 @@ const mails = {
   PaymentRequested: ["invoice", "billing"],
   PaymentShared: ["invoice", "billing"],
   SharedPaid: ["invoice", "billing"],
+  MethodRequested: ["invoice", "billing"],
   PaymentRefunded: ["invoice", "billing"],
   PaymentCredited: ["invoice", "billing"],
   PaymentRecorded: ["invoice", "billing"],
@@ -521,6 +528,7 @@ const mails = {
   DebitNoteIssued: ["invoice", "billing"],
   ServiceWelcome: ["product", "services"],
   ServicePassword: ["product", "services"],
+  PassGiven: ["product", "services"],
   MailboxSettings: ["product", "services"],
   ServiceSuspended: ["product", "services"],
   ServiceUnsuspended: ["product", "services"],

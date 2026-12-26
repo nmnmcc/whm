@@ -50,6 +50,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The pages"
           at("/password/token"),
           at("/invitation/token"),
           at("/service-password/token"),
+          at("/access/token"),
           at("/unsubscribe/token"),
           yield* newsOf(lena),
           at("/status/follow/token"),
@@ -59,6 +60,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The pages"
           shared,
           `${shared}/transfer/banktransfer`,
           at("/pay/token"),
+          at("/payment-method/token"),
         ]);
         const context = yield* visitor(browser, { baseURL: url, locale: "de" });
         yield* signIn(context, url, "customer", lena);

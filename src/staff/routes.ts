@@ -146,6 +146,7 @@ import { TodoFilter } from "#domain/Todos";
 import { TransitionFilter } from "#domain/Transitions";
 import { UserFilter } from "#domain/Users";
 import { DocumentKind, MailKind, PayType, ProductStatus, ProviderKind, Setup } from "#domain/Vocabulary";
+import { WidgetKind } from "#domain/Widgets";
 import { DoneFilter, ListedKind, QueueFilter } from "#domain/Workbench";
 
 const text = Schema.optional(Schema.String);
@@ -639,7 +640,12 @@ export const StaffRoute = Route.union({
     },
   }),
   CannedReplies: Route.make("/admin/canned-replies", { search: { edit: editing(CannedReplyId) } }),
-  Website: Route.make("/admin/website"),
+  Website: Route.make("/admin/website", {
+    search: {
+      widget: Schema.optionalKey(WidgetKind),
+      edit: Schema.optionalKey(Schema.Literal("websites")),
+    },
+  }),
   SiteClosing: Route.make("/admin/maintenance"),
   OwnWords: Route.make("/admin/texts", {
     search: {

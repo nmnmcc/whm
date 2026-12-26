@@ -1,5 +1,5 @@
 /** A domain of an account with all that its pages tell its customer. */
-import { Effect } from "effect";
+import { Effect, Struct } from "effect";
 
 import { type CustomerSession, mayAccess } from "#domain/Access";
 import type { DomainId } from "#domain/Ids";
@@ -14,15 +14,18 @@ import { Account, asked } from "./Operation.ts";
 import * as Outlook from "./Outlook.ts";
 import * as OwnServices from "./OwnServices.ts";
 import * as Renewals from "./Renewals.ts";
+import * as SiteLeads from "./SiteLeads.ts";
 
 /** A domain of the account, as far as whoever asks may see what belongs to it. */
 export const view = Effect.fn("OwnDomains.view")(function* (session: CustomerSession, id: DomainId) {
   const domain = yield* Domains.view(id);
+  const lead = mayAccess(session, "services") ? yield* SiteLeads.awaited(id) : null;
   return {
     ...domain,
     outlook: yield* Outlook.ofDomain(session, id),
     late: yield* Renewals.phases(id),
     website: mayAccess(session, "services") ? yield* OwnServices.websiteOf(domain.name) : null,
+    goesOnTo: lead === null ? null : Struct.pick(lead, ["mail", "site", "web"]),
     handover:
       isLiveDomain(domain.status) && mayAccess(session, "domains.transfer")
         ? { offer: yield* DomainOffers.ofDomain(id) }

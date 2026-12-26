@@ -97,6 +97,8 @@ interface Shown<M, A, Cells> {
   readonly isFixed?: boolean;
   /** The columns are few and short, so that they stay beside each other in half a page too. */
   readonly isNarrow?: boolean;
+  /** The columns are many, so that a window is too narrow for them sooner than for others. */
+  readonly isBroad?: boolean;
   /**
    * What a table is about that has a column for each of many things. It can be wider than its page, and is moved
    * sideways then, with the keys as well, while the names of its rows stay in sight.
@@ -118,6 +120,7 @@ export const Rows = <M, A, const Cells extends ReadonlyArray<Cell<M>>>(
     choosing,
     columns,
     current,
+    isBroad = false,
     isFixed = false,
     isNarrow = false,
     key,
@@ -141,7 +144,12 @@ export const Rows = <M, A, const Cells extends ReadonlyArray<Cell<M>>>(
     () => all.length - 1,
   );
   const isChosen = (row: A) => choosing !== undefined && Array.contains(choosing.chosen, row);
-  const around = h.div.class("scroll", isNarrow && "scroll-narrow", moved !== undefined && "scroll-moved");
+  const around = h.div.class(
+    "scroll",
+    isNarrow && "scroll-narrow",
+    isBroad && "scroll-broad",
+    moved !== undefined && "scroll-moved",
+  );
   return (moved === undefined ? around : around.attrs({ tabindex: "0", role: "group", "aria-label": moved })).children(
     h.table.class("list", isFixed && "list-fixed").children(
       h.thead(

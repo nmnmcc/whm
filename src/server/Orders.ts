@@ -49,7 +49,7 @@ import type { PaidOrder } from "#domain/Others";
 import { pageOf, size } from "#domain/Page";
 import { givenUpOn } from "#domain/Pursuit";
 import * as Rate from "#domain/Rate";
-import { ownRegistrant, type Registrant } from "#domain/Registrant";
+import { ownRegistrant } from "#domain/Registrant";
 import type { Cell } from "#domain/Reports";
 import * as Tax from "#domain/Tax";
 import { needsName } from "#domain/TemporaryAddress";
@@ -108,6 +108,7 @@ import * as RegistryFields from "./RegistryFields.ts";
 import * as Renewals from "./Renewals.ts";
 import { Vault } from "./security/Vault.ts";
 import * as Services from "./Services.ts";
+import * as SiteLeads from "./SiteLeads.ts";
 import * as Stock from "./Stock.ts";
 import * as Taxes from "./Taxes.ts";
 
@@ -248,6 +249,7 @@ const addDomain = Effect.fnUntraced(function* (
   { isPaid, record }: Ordered,
   priced: Pricing.PricedDomain,
   registrant: PlacedRegistrant,
+  { autoRenew = true, leadsTo }: Pick<Booking, "autoRenew" | "leadsTo">,
 ) {
   const writer = yield* Writer;
   const { customer } = yield* Account;
@@ -271,6 +273,7 @@ const addDomain = Effect.fnUntraced(function* (
           registeredOn: period.start,
           nextDue: isPaid ? period.end : period.start,
           nextInvoice: period.end,
+          autoRenew,
           authCode: yield* sealed(item),
           premium,
           registrant,
@@ -284,13 +287,16 @@ const addDomain = Effect.fnUntraced(function* (
   const extraLines = yield* Effect.forEach(extras, (extra) =>
     Effect.map(Domains.addExtra(id, extra), (domainExtraId) => ({ ...extra.line, domainExtraId })),
   );
+  if (leadsTo !== undefined) {
+    yield* SiteLeads.order({ id, name: item.name, registrar, extras: item.extras }, leadsTo);
+  }
   return { id, lines: [{ ...line, domainId: id }, ...extraLines] satisfies ReadonlyArray<Invoices.Line> };
 });
 
 const addDomains = Effect.fnUntraced(function* (
   ordered: Ordered,
   domains: ReadonlyArray<Pricing.PricedDomain>,
-  registrant: Registrant | null,
+  { registrant, ...wishes }: Pick<Booking, "autoRenew" | "leadsTo" | "registrant">,
 ) {
   if (domains.length === 0) return [];
   const { customer } = yield* Account;
@@ -299,19 +305,20 @@ const addDomains = Effect.fnUntraced(function* (
   if (Option.isNone(whom)) return yield* Ledger.refuse("registrant_required");
   const placed = yield* verifyRegistrant(whom.value);
   return yield* Effect.forEach(domains, (domain, index) =>
-    addDomain(ordered, domain, placed).pipe(Pricing.about(`domains.${index}`)),
+    addDomain(ordered, domain, placed, wishes).pipe(Pricing.about(`domains.${index}`)),
   );
 });
 
 /** How an order is recorded, whoever places it. */
-interface Booking extends Pick<Placement, "gateway" | "notes" | "registrant">, Pick<Ordered, "asking"> {
+interface Booking
+  extends Pick<Placement, "autoRenew" | "gateway" | "leadsTo" | "notes" | "registrant">, Pick<Ordered, "asking"> {
   readonly isPaid: boolean;
 }
 
 /** Records what comes of a cart that is priced: services and domains that wait to be set up, and the lines for them. */
 export const book = Effect.fn("Orders.book")(function* (
   { domains, products, promotion, renewals, renewedServices, totals }: Renewals.PricedCart,
-  { asking, gateway, isPaid, notes, registrant }: Booking,
+  { asking, gateway, isPaid, notes, ...wishes }: Booking,
 ) {
   const { customer } = yield* Account;
   const { settings } = yield* Office;
@@ -327,7 +334,7 @@ export const book = Effect.fn("Orders.book")(function* (
   });
   const ordered: Ordered = { record: { orderId: order.id, gateway }, isPaid, asking };
   const services = Array.flatten(yield* Effect.forEach(products, (item) => addItem(ordered, item)));
-  const registered = yield* addDomains(ordered, domains, registrant);
+  const registered = yield* addDomains(ordered, domains, wishes);
   yield* Renewals.prepare({ renewals, renewedServices });
   if (!(yield* Newcomers.awaitsStaff(order.id))) {
     yield* Effect.forEach(
@@ -362,7 +369,7 @@ export const admit = Effect.gen(function* () {
 });
 
 /** What is said of an order that a customer pays for afterwards. */
-interface Entering extends Pick<Placement, "gateway" | "notes" | "referrer" | "registrant"> {
+interface Entering extends Pick<Placement, "autoRenew" | "gateway" | "leadsTo" | "notes" | "referrer" | "registrant"> {
   /** Whether the customer gets the mail that confirms the order. */
   readonly isConfirmed: boolean;
   readonly bill: Omit<Invoices.Bill, "gateway" | "lines" | "orderId">;
@@ -371,16 +378,11 @@ interface Entering extends Pick<Placement, "gateway" | "notes" | "referrer" | "r
 /** Records an order at the prices that were found for it, and raises its invoice. */
 export const enter = Effect.fnUntraced(function* (
   priced: Renewals.PricedCart,
-  { bill, gateway, isConfirmed, notes, referrer, registrant }: Entering,
+  { bill, isConfirmed, referrer, ...said }: Entering,
 ) {
   const { customer } = yield* Account;
-  const { lines, order, services } = yield* book(priced, {
-    gateway,
-    notes,
-    registrant,
-    isPaid: false,
-    asking: "first",
-  });
+  const { gateway } = said;
+  const { lines, order, services } = yield* book(priced, { ...said, isPaid: false, asking: "first" });
   const affiliate = yield* Affiliates.referrerOf(referrer);
   if (affiliate !== undefined) {
     // An add-on earns nothing by itself.

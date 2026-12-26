@@ -138,6 +138,12 @@ export const sharedPaymentPage = (token: Redacted.Redacted) =>
 export const sharedReturnPage = (token: Redacted.Redacted, gateway: GatewayName) =>
   call(`/api/payment-links/${Redacted.value(token)}/return/${gateway}`);
 
+/** Where somebody leaves a payment method for a customer without signing in, and where they come back to. */
+export const methodLinkPage = (token: Redacted.Redacted) =>
+  link(() => CustomerRoute.MethodLink.href({ params: { token: Redacted.value(token) } }));
+export const methodReturnPage = (token: Redacted.Redacted, gateway: GatewayName) =>
+  call(`/api/method-links/${Redacted.value(token)}/return/${gateway}`);
+
 /** A page that hands the browser on to a page of a payment processor, with a form that it posts there. */
 export const forwardPage = (note: string) => call(`/api/forward?note=${note}`);
 
@@ -308,6 +314,10 @@ export const ownKeyPage = (id: ApiKeyId) => link(() => StaffRoute.OwnKey.href({ 
 /** Where one of the staff accepts their account, or chooses a new password. */
 export const staffPasswordPage = (token: Redacted.Redacted) =>
   link(() => StaffRoute.ChoosePassword.href({ params: { token: Redacted.value(token) } }));
+
+/** Where somebody gets into the control panel of a website who has a pass for it. */
+export const passPage = (token: Redacted.Redacted) =>
+  link(() => CustomerRoute.GuestPanel.href({ params: { token: Redacted.value(token) } }));
 
 /** Where a customer sees the new password of a service once. */
 export const servicePasswordPage = (token: Redacted.Redacted) =>

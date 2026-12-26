@@ -1,5 +1,5 @@
 /** A domain as the pages about it show it to the customer whose it is. */
-import { Schema } from "effect";
+import { Schema, Struct } from "effect";
 
 import { CalendarDate } from "./CalendarDate.ts";
 import { DomainOffer } from "./DomainOffers.ts";
@@ -8,6 +8,8 @@ import { LateStage } from "./Extensions.ts";
 import { Money } from "./Money.ts";
 import { OutlookEntry } from "./Renewals.ts";
 import { OwnServiceEntry } from "./Services.ts";
+import { SiteLead } from "./SiteLeads.ts";
+import { HostName } from "./Text.ts";
 
 /** The pages about a domain beside its first one. */
 export const OwnDomainPart = Schema.Literals(["dns", "forwarding", "contacts", "security", "transfer"]);
@@ -35,6 +37,8 @@ export const OwnDomainView = Schema.Struct({
   late: Schema.Array(LatePhase),
   /** The website that the customer has for it. Nothing if there is none, or if the reader may not see services. */
   website: Schema.NullOr(OwnServiceEntry),
+  /** The website to which it goes on once it is there, if it was ordered for that and the reader may see services. */
+  goesOnTo: Schema.NullOr(Schema.Struct({ site: HostName, ...Struct.pick(SiteLead.fields, ["web", "mail"]) })),
   /** To whom it is offered, if to anybody. Nothing where the reader does not give it to another customer. */
   handover: Schema.NullOr(Schema.Struct({ offer: Schema.NullOr(DomainOffer) })),
 });

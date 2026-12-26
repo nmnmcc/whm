@@ -85,7 +85,7 @@ layer(services, { buildPerTest: true })("Keeping a payment method", (test) => {
     Effect.gen(function* () {
       const { calls } = yield* World.Outside;
       const { id } = yield* World.addCustomer();
-      const { begun } = yield* Payments.beginKeeping(id, "stripe", "customer");
+      const { begun } = yield* Payments.beginKeeping(id, "stripe", { side: "customer" });
       assert.deepStrictEqual(begun, { _tag: "Redirect", url: new URL(`https://pay.example/keep/${id}`) });
       const before = yield* back(id);
       assert.strictEqual(before.status, 303);
@@ -116,7 +116,7 @@ layer(services, { buildPerTest: true })("Keeping a payment method", (test) => {
       const { calls } = yield* World.Outside;
       const ada = yield* World.addCustomer();
       const bob = yield* World.addCustomer("Bob");
-      const { note } = yield* Payments.beginKeeping(ada.id, "stripe", "customer");
+      const { note } = yield* Payments.beginKeeping(ada.id, "stripe", { side: "customer" });
       assert.isString(note);
       const given = note ?? "";
       const returned = yield* back(ada.id, "", "customer", given);
@@ -142,9 +142,10 @@ layer(services, { buildPerTest: true })("Keeping a payment method", (test) => {
       yield* World.addPayMethod(id);
       const owner = yield* Effect.orDie(World.ownerOf(id));
       const begin = (address: Address) =>
-        Payments.beginKeeping(id, "stripe", "customer", { name: "Travel card", address, position: 0 }).pipe(
-          Effect.provideService(Actor, { _tag: "User", id: owner.id, contactId: null, ip: "192.0.2.7" }),
-        );
+        Payments.beginKeeping(id, "stripe", {
+          side: "customer",
+          wishes: { name: "Travel card", address, position: 0 },
+        }).pipe(Effect.provideService(Actor, { _tag: "User", id: owner.id, contactId: null, ip: "192.0.2.7" }));
       const nowhere = { ...tokyo, area: "99" };
       World.isWith(yield* Effect.flip(begin(nowhere)), { _tag: "Refused", rule: "address_area_unknown" });
       const { note } = yield* begin(tokyo);
@@ -169,7 +170,7 @@ layer(services, { buildPerTest: true })("Keeping a payment method", (test) => {
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer();
       const owner = yield* Effect.orDie(World.ownerOf(id));
-      const begin = Payments.beginKeeping(id, "stripe", "customer");
+      const begin = Payments.beginKeeping(id, "stripe", { side: "customer" });
       const { note } = yield* Effect.provideService(begin, Actor, {
         _tag: "User",
         id: owner.id,
@@ -182,7 +183,7 @@ layer(services, { buildPerTest: true })("Keeping a payment method", (test) => {
       assert.deepStrictEqual(yield* holders, [null]);
       yield* back(id, "?session=tok_1", "customer", note);
       assert.deepStrictEqual(yield* holders, [owner.id]);
-      const { note: ofStaff } = yield* Payments.beginKeeping(id, "stripe", "staff");
+      const { note: ofStaff } = yield* Payments.beginKeeping(id, "stripe", { side: "staff" });
       yield* back(id, "?session=tok_2", "staff", ofStaff);
       assert.deepStrictEqual(yield* holders, [owner.id, null]);
     }),
@@ -286,7 +287,7 @@ layer(services, { buildPerTest: true })("Keeping a payment method", (test) => {
       assert.deepStrictEqual(yield* fromHolder(offered), ["stripe"]);
       // Such as staff who are in the account of the customer.
       assert.deepStrictEqual(yield* fromHolder(offered.pipe(Desk.asAdmin(admin))), []);
-      const begun = fromHolder(Payments.beginKeeping(id, "stripe", "customer").pipe(Desk.asAdmin(admin)));
+      const begun = fromHolder(Payments.beginKeeping(id, "stripe", { side: "customer" }).pipe(Desk.asAdmin(admin)));
       assert.deepInclude(yield* Effect.flip(begun), { _tag: "Refused", rule: "gateway_disabled" });
     }),
   );

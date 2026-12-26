@@ -106,6 +106,43 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
     }).pipe(Effect.scoped),
   );
 
+  it.effect("let somebody else into the panel of a website for a while, who needs no account", () =>
+    Effect.gen(function* () {
+      const nora = "nora@example.net";
+      const { passOf, url } = yield* Installation;
+      const { page, problems } = yield* arriving(lena);
+      const main = page.locator("main");
+      yield* go(page, "/sites/toechter.example/access");
+      const given = main.locator("section", { has: page.getByRole("heading", { name: "Temporary access" }) });
+      yield* asked(() => given.getByRole("textbox", { name: /^E-mail address/u }).fill(nora));
+      yield* asked(() => given.getByRole("combobox", { name: "Duration" }).selectOption({ label: "3 days" }));
+      yield* press(page, "Send link");
+      yield* asked(() => page.getByText("Link sent", { exact: true }).waitFor());
+      // The address is blank again, which is nothing that anybody has done wrong.
+      yield* asked(() => given.locator("input:user-invalid").waitFor({ state: "detached" }));
+      const row = given.getByRole("row", { name: nora });
+      yield* asked(() => row.getByText("Valid").waitFor());
+      yield* asked(() => page.locator(".toasts .toast").first().waitFor({ state: "detached" }));
+      yield* looksRightOn(page, problems);
+
+      const link = yield* passOf(nora);
+      const { page: guest, problems: theirs } = yield* arriving(null);
+      yield* asked(() => guest.goto(link));
+      yield* asked(() => guest.getByText("Lena Schmidt").waitFor());
+      yield* looksRightOn(guest, theirs);
+      yield* press(guest, "Control panel");
+      yield* asked(() => guest.waitForURL("https://127.0.0.1:*/cpsess/**"));
+
+      yield* go(page, "/sites/toechter.example/access");
+      yield* asked(() => row.getByRole("cell", { name: "1", exact: true }).waitFor());
+      yield* asked(() => row.getByRole("button", { name: /^End access/u }).click());
+      yield* asked(() => row.getByText("Ended").waitFor());
+      yield* asked(() => guest.goto(new URL(link, url).href));
+      yield* asked(() => guest.getByText("Link expired or already used").waitFor());
+      assert.deepStrictEqual([...problems, ...theirs], []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("see on their first page what they have, what they owe, what they asked and what is paid for next", () =>
     Effect.gen(function* () {
       const { page, problems } = yield* arriving(lena);

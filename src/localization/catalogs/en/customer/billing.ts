@@ -159,6 +159,8 @@ export const billing = {
     empty: "No changes",
   },
   payMethods: {
+    left: "Payment method saved",
+    chargedNow: "Charged right away",
     perInvoice: "Chosen with each invoice",
     empty: "No payment methods",
     settings: "Settings",

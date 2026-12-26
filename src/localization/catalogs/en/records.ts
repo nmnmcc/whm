@@ -196,6 +196,9 @@ export const activity: Messages["activity"] = (format) => ({
     recipient === null
       ? `Withdrew a payment link for ${invoices}`
       : `Withdrew the payment link for ${invoices} to ${recipient}`,
+  MethodLinkSent: ({ recipient, until }) =>
+    `Asked ${recipient} for a payment method with a link, valid until ${format.day(until)}`,
+  MethodLinkWithdrawn: ({ recipient }) => `Withdrew the link for a payment method to ${recipient}`,
   PaymentReminded: ({ amount, invoices }) => `Reminded of ${invoices}: ${format.money(amount)} to pay`,
   PaymentMissing: ({ invoice: number }) => `Payment for invoice ${number} did not arrive in time`,
   CreditAdjusted: ({ amount, note }) => `Changed the credit by ${format.money(amount)}: ${note}`,
@@ -274,6 +277,10 @@ export const activity: Messages["activity"] = (format) => ({
       reboot: `Restarted the machine of service ${service}`,
       reinstall: `Reinstalled the machine of service ${service}`,
     })[action],
+  PassGiven: ({ service, to, until }) =>
+    `Sent ${to} a link to the control panel of ${service}, valid until ${format.moment(until)}`,
+  PassWithdrawn: ({ service, to }) => `Ended the access of ${to} to the control panel of ${service}`,
+  PassUsed: ({ by, service }) => `Signed in to the control panel of ${service} with the link for ${by}`,
   CancellationRequested: ({ endsOn, service }) => `Set the end of service ${service} to ${format.day(endsOn)}`,
   CancellationDismissed: ({ service }) => `Withdrew the cancellation of service ${service}`,
   UsageLimitSet: ({ limit, service }) =>

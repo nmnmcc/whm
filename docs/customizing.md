@@ -203,12 +203,14 @@ again when what runs is something else.
 
 ## Prices on your own website
 
-Your own website can show the prices of the store, search for domains and lead to the sign-in. Under **Settings → Website widgets**, wsctl makes the code to copy into its pages: the script, which belongs once into
-each page, a block for the price of each product, a table of the prices of domains, a form to search for domains, and
-the links to sign in and to create an account.
+Your own website can show the prices of the store, search for domains and lead to the sign-in. Under **Settings → Website
+widgets**, choose a widget: the price, the name or the description of a product, a table of the prices of domains, a form to
+search for domains, or the links to sign in and to create an account. Beside it stand a **Preview** with the prices of
+today and the code to copy into your pages: the script, which belongs once into each page, and the widget itself.
 
-The script asks the store from the browser, so only the addresses that you name under **Settings → Search, statistics,
-scripts → Own websites** get its answers. It writes text only, never markup, in the language of the page as far as wsctl
+The script asks the store from the browser, so only the addresses that you name there under **Own websites** get its
+answers, once that is published. The list says whether their pages have asked yet, how often in the last 30 days, and when
+the last time was. The script writes text only, never markup, in the language of the page as far as wsctl
 has it, and the currency is the usual one unless `data-wsctl-currency` names another. The price is that of the shortest
 period, unless `data-wsctl-cycle` names another, such as `annually`. The block of a product can show its name or its
 description as well, with `data-wsctl-name` or `data-wsctl-description` in place of `data-wsctl-price`. The form and the

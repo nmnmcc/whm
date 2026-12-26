@@ -57,6 +57,7 @@ import { ServerState } from "../Systems.ts";
 import { TaxRuleInput, TaxRuleView, UnionProposal, UnionRules } from "../TaxRules.ts";
 import { CurrencyCode, Email } from "../Text.ts";
 import { DocumentKind } from "../Vocabulary.ts";
+import { WebsiteView } from "../Websites.ts";
 import { AreaOfStaff, Confirmed, NeedsOfStaff, StaffAccess, StaffIdentity, StaffInPerson } from "./Access.ts";
 import { orderOf } from "./Catalog.ts";
 
@@ -151,6 +152,9 @@ export class SetupApi extends HttpApiGroup.make("setup")
 
     /** How many administrators and how many customers have set up a second step for signing in. */
     HttpApiEndpoint.get("secondSteps", "/setup/second-steps", { success: SecondStepShares, error }),
+
+    /** The own websites whose pages may ask the store, and whether they do. */
+    HttpApiEndpoint.get("websites", "/websites", { success: Schema.Array(WebsiteView), error }),
 
     /** How each kind of document is numbered, and how it goes on. */
     HttpApiEndpoint.get("numbers", "/numbers", { success: Schema.Array(SeriesView), error }),

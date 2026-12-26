@@ -13,10 +13,13 @@ export const SearchForm = <M>(
   { messages: { common } }: Wording,
   { store: { domain }, titles }: CustomerTexts,
   {
+    action = CustomerRoute.DomainSearch.href(),
     name = "",
     narrowing = {},
     problem,
   }: {
+    /** The page that says what was found, if that is not the one of the store. */
+    readonly action?: string;
     readonly name?: string | undefined;
     /** What the last search was narrowed down to. */
     readonly narrowing?: Omit<Narrowing, "category">;
@@ -30,7 +33,7 @@ export const SearchForm = <M>(
   return h.form
     .attrs({
       method: "get",
-      action: CustomerRoute.DomainSearch.href(),
+      action,
       role: "search",
       "aria-label": titles.DomainSearch,
     })

@@ -142,15 +142,10 @@ const askedForKeys = (address: string, port: number, domain: HostName) =>
     Effect.flatMap((socket) =>
       Stream.concat(Stream.make(DnsKeys.question(domain)), Stream.never).pipe(
         Stream.pipeThroughChannelOrFail(Socket.toChannel(socket)),
-        Stream.scan(
-          () => new Uint8Array(),
-          (read, piece) => Uint8Array.from([...read, ...piece]),
-        ),
-        Stream.filter(DnsKeys.isWhole),
-        Stream.runHead,
+        Stream.flattenIterable,
+        Stream.run(DnsKeys.answer),
       ),
     ),
-    Effect.flatMap(Effect.fromOption),
     Effect.scoped,
     Effect.timeout("5 seconds"),
     Effect.flatMap((answer) => DnsKeys.keysIn(domain, answer)),

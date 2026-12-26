@@ -259,6 +259,8 @@ export const StoreExtension = Schema.Struct({
   prices: Schema.Array(DomainPrices),
   /** What domains can have beside their name, and what a year of it costs. */
   extras: Schema.Array(Schema.Struct({ extra: DomainExtra, price: Amount })),
+  /** Whether a domain with DNS records can send its visitors on to another address. */
+  redirects: Schema.Boolean,
   /** For how long a domain that has expired can still be renewed, and what that costs beside the renewal. */
   late: Schema.Array(LateTerm),
 });
