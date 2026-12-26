@@ -34,14 +34,14 @@ export interface Look {
 const radii: Readonly<Record<Corners, number>> = { sharp: 0, soft: 5, round: 16 };
 
 export const lookOf = (settings: Settings, url: URL): Look => {
-  const { brandColor, brandCorners, brandPalette, companyName, lookFiles } = settings;
+  const { brandColor, brandCorners, brandPalette, companyName, darkLogo } = settings;
   const brand = { color: brandColor, palette: brandPalette };
-  const logo = paperLogoOf(lookFiles);
+  const logo = paperLogoOf(settings);
   return {
     company: companyName,
     home: url.href,
-    logo: logo === null ? null : shown(url, logo.kind, logo.file),
-    darkLogo: logo !== null && isPicture(lookFiles.darkLogo) ? shown(url, "darkLogo", lookFiles.darkLogo) : null,
+    logo: logo === null ? null : shown(url, logo),
+    darkLogo: logo !== null && isPicture(darkLogo) ? shown(url, darkLogo) : null,
     light: schemeOf(brand, false),
     dark: schemeOf(brand, true),
     radius: radii[brandCorners],

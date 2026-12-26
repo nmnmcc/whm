@@ -275,7 +275,6 @@ export const setup: StaffTexts["setup"] = {
     panelNameHint: "Vazio: nome padrão",
   },
   look: {
-    files: "Arquivos",
     choose: "Escolher um arquivo",
     replace: "Substituir",
     palette: {

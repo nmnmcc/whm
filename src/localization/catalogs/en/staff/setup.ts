@@ -264,7 +264,6 @@ export const setup = {
     panelNameHint: "Empty: default name",
   },
   look: {
-    files: "Files",
     choose: "Choose file",
     replace: "Replace",
     palette: {

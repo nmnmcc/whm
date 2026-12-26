@@ -18,12 +18,12 @@ import { Office } from "./Operation.ts";
 import * as Payments from "./Payments.ts";
 import { Site } from "./Site.ts";
 
-const logoOf = ({ lookFiles: { darkLogo, logo } }: Settings, url: URL): SiteView["logo"] =>
+const logoOf = ({ darkLogo, logo }: Settings, url: URL): SiteView["logo"] =>
   logo === null
     ? null
     : {
-        light: shown(url, "logo", logo),
-        dark: darkLogo === null ? null : shown(url, "darkLogo", darkLogo),
+        light: shown(url, logo),
+        dark: darkLogo === null ? null : shown(url, darkLogo),
       };
 
 /** With the names of modules that whoever reads it may know. */

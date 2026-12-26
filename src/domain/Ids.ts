@@ -25,6 +25,9 @@ export type ArticleId = typeof ArticleId.Type;
 export const AttachmentId = id().pipe(Schema.brand("AttachmentId"));
 export type AttachmentId = typeof AttachmentId.Type;
 
+export const LookFileId = id().pipe(Schema.brand("LookFileId"));
+export type LookFileId = typeof LookFileId.Type;
+
 export const SavedViewId = id().pipe(Schema.brand("SavedViewId"));
 export type SavedViewId = typeof SavedViewId.Type;
 

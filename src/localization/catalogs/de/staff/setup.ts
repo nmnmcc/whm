@@ -248,7 +248,6 @@ export const setup: StaffTexts["setup"] = {
     panelNameHint: "Leer: Standardname",
   },
   look: {
-    files: "Dateien",
     choose: "Datei auswählen",
     replace: "Ersetzen",
     palette: {

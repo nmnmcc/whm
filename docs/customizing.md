@@ -34,6 +34,10 @@ most one megabyte. The logo is shown up to 40 pixels high, so a PNG should have 
 wsctl looks into each file and does not trust its name. An SVG may only have shapes and text: with a script, or with
 something that it fetches from elsewhere, it is turned down.
 
+A file that you choose waits in the draft like any other change, and the preview shows it at once. **Undo** brings back the one
+that visitors see. The files of earlier versions are kept, so whoever goes back to a version has its logo again. A file
+that no version and no draft has is removed after a day.
+
 The files are in the [directory for attachments](configuration.md), and belong into your backup like the others there.
 
 ## A style sheet of your own

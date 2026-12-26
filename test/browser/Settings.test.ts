@@ -34,6 +34,14 @@ const keep = Effect.fnUntraced(function* (own: Page, name: string) {
   yield* asked(() => own.locator("dialog[open] li code").first().waitFor());
 });
 
+const teal = {
+  name: "teal.svg",
+  mimeType: "image/svg+xml",
+  buffer: Buffer.from(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 90 30"><path fill="teal" d="M0 0h90v30H0z"/></svg>',
+  ),
+};
+
 layer(services, {
   timeout: "2 minutes",
   excludeTestServices: true,
@@ -166,6 +174,38 @@ layer(services, {
       assert.deepStrictEqual(yield* cutOff(page), []);
       assert.deepStrictEqual(yield* obstacles(page), []);
       assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("have the files of the look in the draft, where the preview shows them", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      yield* asked(() => page.setViewportSize(wide));
+      const problems = listenTo(page);
+      yield* asked(() => page.goto(at("/admin/settings/look"), { waitUntil: "networkidle" }));
+      const shown = (mode: "Dark" | "Light") =>
+        page.frameLocator(`iframe[title="Preview · Home · ${mode}"]`).locator(".brand-logo").first();
+      yield* asked(() => page.getByLabel("Logo · Choose file", { exact: true }).setInputFiles(teal));
+      yield* asked(() => page.getByRole("link", { name: "teal.svg" }).waitFor());
+      yield* asked(() => shown("Light").waitFor());
+      yield* asked(() => shown("Dark").waitFor());
+      // What is no picture says so beside its name, and leaves the others alone.
+      const wrong = { name: "logo.png", mimeType: "image/png", buffer: Buffer.from("no picture") };
+      yield* asked(() => page.getByLabel("Icon · Choose file", { exact: true }).setInputFiles(wrong));
+      yield* asked(() => page.getByRole("alert").first().waitFor());
+
+      const { url } = yield* Installation;
+      const stranger = yield* opened(yield* visitor(yield* browsers, { baseURL: url, locale: "en" }));
+      yield* asked(() => stranger.goto(at("/"), { waitUntil: "networkidle" }));
+      assert.strictEqual(yield* asked(() => stranger.locator(".brand-logo").count()), 0);
+
+      yield* asked(() => page.getByRole("button", { name: "Logo · Undo" }).click());
+      yield* asked(() => page.getByRole("link", { name: "teal.svg" }).waitFor({ state: "detached" }));
+      yield* asked(() => page.setViewportSize(narrow));
+      assert.deepStrictEqual(yield* cutOff(page), []);
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      // The browser reports what was turned down, and so does whoever listens to it.
+      assert.lengthOf(problems, 2);
     }).pipe(Effect.scoped),
   );
 

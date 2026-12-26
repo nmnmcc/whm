@@ -279,7 +279,6 @@ export const setup: StaffTexts["setup"] = {
     panelNameHint: "Vide : nom par défaut",
   },
   look: {
-    files: "Fichiers",
     choose: "Choisir un fichier",
     replace: "Remplacer",
     palette: {

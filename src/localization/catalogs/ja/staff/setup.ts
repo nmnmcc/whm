@@ -245,7 +245,6 @@ export const setup: StaffTexts["setup"] = {
     panelNameHint: "空欄：標準の名前",
   },
   look: {
-    files: "ファイル",
     choose: "ファイルを選択",
     replace: "置き換える",
     palette: {

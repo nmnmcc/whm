@@ -2,10 +2,11 @@
  * How the pages, the mails and the documents look like the company that runs
  * the installation: one colour from which all others follow, and some files.
  */
-import { Effect, Schema } from "effect";
+import { Schema } from "effect";
 
-import { StoreId } from "./Ids.ts";
+import { LookFileId } from "./Ids.ts";
 import { expects } from "./Problem.ts";
+import { OptionalLine } from "./Text.ts";
 
 /** A colour in the notation of the web, such as `#0a6549`. */
 export const Color = Schema.TemplateLiteral(["#", Schema.String]).check(
@@ -45,36 +46,29 @@ export const acceptedTypes: Readonly<Record<LookFileKind, ReadonlyArray<LookFile
 /** In bytes. Everyone who opens a page waits for them. */
 export const largestLookFile = 1024 * 1024;
 
+/** A file of the look, which waits, holds and is published like any other rule. */
 export const LookFile = Schema.Struct({
+  id: LookFileId,
+  /** As it was called when it was sent. */
+  name: OptionalLine,
   type: LookFileType,
   /** In pixels, or in the units of a drawing. A typeface has none. */
   width: Schema.Finite,
   height: Schema.Finite,
-  /** A random name, by which its store knows it, and another one for each file that is sent. */
-  storedAs: Schema.String,
-  /** Without one, it lies on the machine itself. */
-  storeId: Schema.NullOr(StoreId).pipe(Schema.withDecodingDefaultKey(Effect.succeed(null))),
 });
 export type LookFile = typeof LookFile.Type;
 
-/** Something for each of the files. */
-export const forEachFile = <S extends Schema.Constraint>(schema: S) =>
-  Schema.Struct({ logo: schema, darkLogo: schema, paperLogo: schema, icon: schema, typeface: schema } satisfies Record<
-    LookFileKind,
-    S
-  >);
+/** Where a file of the look is, for as long as there is one. Another file has another address, so that browsers can keep it. */
+export const addressOf = ({ id }: { readonly id: string }): `/${string}` => `/look/files/${id}`;
+
+/** Which file each kind has, if any. */
+export type LookFiles = Readonly<Record<LookFileKind, LookFile | null>>;
 
 export const isPicture = (file: LookFile | null): file is LookFile => file !== null && file.type !== "svg";
 
 /** No mail program and no document shows a drawing. The logo of the pages stands there if it is a picture. */
-export const paperLogoOf = ({
-  logo,
-  paperLogo,
-}: Readonly<Record<"logo" | "paperLogo", LookFile | null>>): {
-  readonly kind: LookFileKind;
-  readonly file: LookFile;
-} | null =>
-  paperLogo !== null ? { kind: "paperLogo", file: paperLogo } : isPicture(logo) ? { kind: "logo", file: logo } : null;
+export const paperLogoOf = ({ logo, paperLogo }: Pick<LookFiles, "logo" | "paperLogo">): LookFile | null =>
+  paperLogo ?? (isPicture(logo) ? logo : null);
 
 /** A file of the look together with its address. */
 export const Shown = Schema.Struct({

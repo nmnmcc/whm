@@ -773,6 +773,7 @@ export const Settings = Html.component({
                         const parts = groupsOf(form, fields, currency, filled(settings));
                         const groups = groupsAmong(Struct.keys(own.groups), parts);
                         const sheet = fields.sheet(...parts, fields.save());
+
                         return h.div.class("stack").children(
                           groups.length > few &&
                             h.nav
@@ -793,7 +794,9 @@ export const Settings = Html.component({
                             )
                             .children(
                               section === "look"
-                                ? h.div.class("stack stack-l").children(sheet, LookFiles(h, {}))
+                                ? h.div
+                                    .class("stack stack-l")
+                                    .children(sheet, LookFiles(h, { props: { published: settings, wanted: now } }))
                                 : sheet,
                               aside,
                             ),

@@ -245,7 +245,6 @@ export const setup: StaffTexts["setup"] = {
     panelNameHint: "留空：預設名稱",
   },
   look: {
-    files: "檔案",
     choose: "選擇檔案",
     replace: "取代",
     palette: {

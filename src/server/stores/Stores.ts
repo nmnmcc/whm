@@ -27,8 +27,6 @@ import {
 } from "effect";
 
 import type { StoreId } from "#domain/Ids";
-import { LookFileKind } from "#domain/Look";
-import type { Settings } from "#domain/Settings";
 import {
   type Bucket,
   FileKind,
@@ -42,11 +40,9 @@ import {
 import { Database, Writer } from "../database/Database.ts";
 import * as tables from "../database/schema/index.ts";
 import { Jobs } from "../Jobs.ts";
-import { refuse } from "../Ledger.ts";
 import { ModuleError, refused, unreachable } from "../modules/ModuleError.ts";
-import { asked, audit, first, known, office, operation } from "../Operation.ts";
+import { asked, audit, first, known, operation } from "../Operation.ts";
 import { Vault } from "../security/Vault.ts";
-import * as SettingsStore from "../Settings.ts";
 import { type Listed, type Place, Storage } from "./Storage.ts";
 
 /** A file as its record knows it: by its name, and by the store in which it lies, or none for the machine itself. */
@@ -61,6 +57,7 @@ const {
   downloads,
   fileHomes,
   formerFiles,
+  lookFiles,
   pictures,
   portraits,
   projectFiles,
@@ -70,8 +67,7 @@ const {
   templateFiles,
 } = tables;
 
-/** The tables whose rows are files of a kind. Projects and quotes keep theirs as the desk does. The files of the look are in the settings. */
-type Recorded = Exclude<FileKind, "look">;
+/** The tables whose rows are files of a kind. Projects and quotes keep theirs as the desk does. */
 type Table =
   | typeof attachments
   | typeof projectFiles
@@ -80,25 +76,19 @@ type Table =
   | typeof templateFiles
   | typeof downloads
   | typeof formerFiles
+  | typeof lookFiles
   | typeof pictures
   | typeof customerFiles
   | typeof portraits;
-const records: { readonly [kind in Recorded]: ReadonlyArray<Table> } = {
+const records: { readonly [kind in FileKind]: ReadonlyArray<Table> } = {
   attachments: [attachments, sendingFiles, projectFiles, quoteFiles],
   mails: [templateFiles],
   downloads: [downloads, formerFiles],
   pictures: [pictures],
   accounts: [customerFiles],
   portraits: [portraits],
+  look: [lookFiles],
 };
-
-const isRecorded = (kind: FileKind): kind is Recorded => kind !== "look";
-
-const lookFilesOf = (settings: Settings): ReadonlyArray<readonly [LookFileKind, Kept]> =>
-  Array.flatMap(LookFileKind.literals, (kind) => {
-    const file = settings.lookFiles[kind];
-    return file === null ? [] : [[kind, file] as const];
-  });
 
 const bucketOf = Effect.fnUntraced(function* (id: StoreId) {
   const { read } = yield* Database;
@@ -201,21 +191,19 @@ interface Counted {
 /** How many files of each kind lie in each store, the machine itself as `null`. */
 const counted = Effect.gen(function* () {
   const { read } = yield* Database;
-  const { settings } = yield* office;
-  const ofTable = (kind: Recorded, table: Table) =>
+  const ofTable = (kind: FileKind, table: Table) =>
     read
       .select({ storeId: table.storeId, files: count() })
       .from(table)
       .where(isNotNull(table.storedAs))
       .groupBy(table.storeId)
       .pipe(Effect.orDie, Effect.map(Array.map(({ files, storeId }): Counted => ({ kind, storeId, files }))));
-  const kinds: ReadonlyArray<Recorded> = Array.filter(FileKind.literals, isRecorded);
+
   const rows = yield* Effect.all(
-    Array.flatMap(kinds, (kind) => Array.map(records[kind], (table) => ofTable(kind, table))),
+    Array.flatMap(FileKind.literals, (kind) => Array.map(records[kind], (table) => ofTable(kind, table))),
     { concurrency: "unbounded" },
   );
-  const look = Array.map(lookFilesOf(settings), ([, { storeId }]): Counted => ({ kind: "look", storeId, files: 1 }));
-  return [...Array.flatten(rows), ...look];
+  return Array.flatten(rows);
 });
 
 /** How many files there are of all kinds. */
@@ -313,8 +301,6 @@ export const edit = Effect.fn("Stores.edit")(function* (id: StoreId, { name, sec
 
 /** Removes a store in which no file lies and into which none goes. */
 export const remove = Effect.fn("Stores.remove")(function* (id: StoreId) {
-  const { settings } = yield* office;
-  if (Array.some(lookFilesOf(settings), ([, file]) => file.storeId === id)) return yield* refuse("in_use");
   const writer = yield* Writer;
   const { name } = yield* asked(first(writer.delete(stores).where(eq(stores.id, id)).returning({ name: stores.name })));
   return yield* audit({ _tag: "RecordDeleted", record: "store", name });
@@ -371,16 +357,6 @@ const batch = 20;
 
 /** Files of a kind that do not lie in a store, but for those that could not be moved before. */
 const astray = Effect.fnUntraced(function* (kind: FileKind, home: StoreId | null, skipped: ReadonlyArray<string>) {
-  if (!isRecorded(kind)) {
-    const { settings } = yield* office;
-    return Array.take(
-      Array.filter(
-        Array.map(lookFilesOf(settings), ([, file]) => file),
-        ({ storeId, storedAs }) => storeId !== home && !Array.contains(skipped, storedAs),
-      ),
-      batch,
-    );
-  }
   const { read } = yield* Database;
   const rows = yield* Effect.forEach(records[kind], (table: Table) =>
     read
@@ -409,15 +385,6 @@ const settle = (kind: FileKind, { storeId, storedAs }: Kept, home: StoreId | nul
   // Nothing that the rules forbid stands against it: the home of a kind is not removed.
   operation(
     Effect.gen(function* () {
-      if (!isRecorded(kind)) {
-        const isIt = (file: Kept | null): file is Kept =>
-          file !== null && file.storedAs === storedAs && file.storeId === storeId;
-        const before = yield* SettingsStore.change((settings) => ({
-          ...settings,
-          lookFiles: Record.map(settings.lookFiles, (file) => (isIt(file) ? { ...file, storeId: home } : file)),
-        }));
-        return Array.some(Record.values(before.lookFiles), isIt);
-      }
       const writer = yield* Writer;
       // A name is in one record only, so at most one of the tables has it.
       const rows = yield* Effect.forEach(records[kind], (table: Table) =>
@@ -481,7 +448,6 @@ const isOwnName = (name: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-
 /** The names among some that a record refers to, in whichever store. */
 const referred = Effect.fnUntraced(function* (names: ReadonlyArray<string>) {
   const { read } = yield* Database;
-  const { settings } = yield* office;
   const found = yield* Effect.forEach(Array.flatten(Record.values(records)), (table: Table) =>
     read
       .select({ storedAs: table.storedAs })
@@ -489,12 +455,11 @@ const referred = Effect.fnUntraced(function* (names: ReadonlyArray<string>) {
       .where(inArray(table.storedAs, [...names]))
       .pipe(Effect.orDie),
   );
-  return HashSet.fromIterable([
-    ...Array.filterMap(Array.flatten(found), ({ storedAs }) =>
+  return HashSet.fromIterable(
+    Array.filterMap(Array.flatten(found), ({ storedAs }) =>
       storedAs === null ? Result.failVoid : Result.succeed(storedAs),
     ),
-    ...Array.map(lookFilesOf(settings), ([, { storedAs }]) => storedAs),
-  ]);
+  );
 });
 
 /**

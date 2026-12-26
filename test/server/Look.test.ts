@@ -1,11 +1,12 @@
 import { deflateSync } from "node:zlib";
 
 import { assert, layer } from "@effect/vitest";
-import { Array, DateTime, Effect, Option, Stream, String } from "effect";
+import { Array, DateTime, Effect, Record, Stream, String, Struct } from "effect";
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 import { TestClock } from "effect/testing";
 
-import type { LookFileKind } from "#domain/Look";
+import { LookFileId } from "#domain/Ids";
+import { addressOf, LookFileKind } from "#domain/Look";
 import * as LookPages from "#server/http/Look";
 import * as Look from "#server/Look";
 import { office, operation } from "#server/Operation";
@@ -16,7 +17,11 @@ import { answerOf, stored } from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
 const encoder = new TextEncoder();
-const save = (kind: LookFileKind, bytes: Uint8Array) => Look.save(kind, Stream.make(bytes));
+const take = (kind: LookFileKind, bytes: Uint8Array, name = "file") =>
+  Look.take(kind, { name, content: Stream.make(bytes) });
+/** Takes in a file and has the rule of its kind name it. */
+const save = (kind: LookFileKind, bytes: Uint8Array, name?: string) =>
+  Effect.tap(take(kind, bytes, name), (file) => operation(Settings.save(Record.singleton(kind, file))));
 const drawing = (content: string, root = 'viewBox="0 0 240 60"') =>
   encoder.encode(`<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg" ${root}>${content}</svg>`);
 
@@ -51,7 +56,8 @@ const jpeg = (width: number, height: number): Uint8Array =>
     ]),
   );
 
-const files = Effect.map(office, ({ settings }) => settings.lookFiles);
+const files = Effect.map(office, ({ settings }) => Struct.pick(settings, LookFileKind.literals));
+const later = TestClock.setTime(DateTime.toEpochMillis(DateTime.makeUnsafe("2100-01-01T00:00:00Z")));
 
 const asked = (path: string) =>
   Effect.gen(function* () {
@@ -118,33 +124,67 @@ layer(World.layer, { buildPerTest: true })("The look", (test) => {
     }),
   );
 
-  test.effect("keeps the files that are in use, and no others", () =>
+  test.effect("has its files in the draft and in the versions like any other rule", () =>
     Effect.gen(function* () {
-      yield* save("logo", png(10, 10));
-      yield* save("logo", png(20, 20));
-      yield* save("icon", png(30, 30));
-      yield* operation(Look.remove("icon"));
-      assert.lengthOf(yield* stored, 3);
-      yield* TestClock.setTime(DateTime.toEpochMillis(DateTime.makeUnsafe("2100-01-01T00:00:00Z")));
-      yield* Stores.sweep;
-      const { icon, logo } = yield* files;
-      assert.isNull(icon);
-      assert.deepStrictEqual(yield* stored, [logo?.storedAs ?? ""]);
+      const first = yield* save("logo", png(10, 10), "C:\\Pictures\\aoi-logo.png");
+      assert.strictEqual(first.name, "aoi-logo.png");
+      const second = yield* take("logo", png(20, 20));
+      yield* operation(Settings.draft({ logo: second }));
+      assert.deepStrictEqual((yield* files).logo, first);
+      assert.deepStrictEqual((yield* Settings.drafted).rules.logo, second);
+      const number = yield* operation(Settings.save({ logo: second }));
+      assert.deepStrictEqual((yield* files).logo, second);
+      const { before, values } = yield* Settings.version(number);
+      assert.deepStrictEqual([before.logo, values.logo], [first, second]);
+      assert.isEmpty((yield* Settings.drafted).changes);
+      yield* operation(Settings.save({ logo: null }));
+      assert.isNull((yield* files).logo);
     }),
   );
 
-  test.effect("is there for everyone, and stays the same under the address of its version", () =>
+  test.effect("believes nothing that is said of a file", () =>
+    Effect.gen(function* () {
+      const logo = yield* take("logo", png(10, 10), "logo.png");
+      yield* operation(Settings.save({ logo: { ...logo, name: "other", type: "svg", width: 9000 } }));
+      assert.deepStrictEqual((yield* files).logo, logo);
+      // What is good for one place may be no good for another, and what is not there for none.
+      const elsewhere = operation(Settings.save({ icon: logo }));
+      assert.strictEqual(yield* answerOf(elsewhere), "reference_missing");
+      const gone = { ...logo, id: LookFileId.make("0190a9b8-1234-7abc-8def-0123456789ab") };
+      assert.strictEqual(yield* answerOf(operation(Settings.draft({ logo: gone }))), "reference_missing");
+    }),
+  );
+
+  test.effect("keeps the files that a version or the draft names, and no others", () =>
+    Effect.gen(function* () {
+      yield* save("logo", png(10, 10));
+      yield* save("logo", png(20, 20));
+      yield* operation(Settings.draft({ icon: yield* take("icon", png(30, 30)) }));
+      yield* take("icon", png(40, 40));
+      yield* operation(Settings.forgetFiles);
+      assert.lengthOf(yield* stored, 4);
+      yield* later;
+      yield* operation(Settings.forgetFiles);
+      yield* Stores.sweep;
+      assert.lengthOf(yield* stored, 3);
+      yield* operation(Settings.undo("icon"));
+      yield* operation(Settings.forgetFiles);
+      yield* Stores.sweep;
+      assert.lengthOf(yield* stored, 2);
+    }),
+  );
+
+  test.effect("is there for everyone, and each file has an address of its own for good", () =>
     Effect.gen(function* () {
       const monogram = yield* asked("/look/icon");
       assert.include(monogram.text, "<svg");
-      assert.strictEqual((yield* asked("/look/logo")).status, 404);
-      assert.strictEqual((yield* asked("/look/constructor")).status, 404);
-      yield* save("logo", drawing("<title>Aoi</title>"));
-      const logo = yield* asked("/look/logo?v=1");
-      assert.include(logo.text, "<title>Aoi</title>");
-      assert.include(logo.header("content-security-policy"), "sandbox");
-      assert.include(logo.header("cache-control"), "immutable");
-      assert.notInclude((yield* asked("/look/logo")).header("cache-control"), "immutable");
+      const logo = yield* save("logo", drawing("<title>Aoi</title>"));
+      const shown = yield* asked(addressOf(logo));
+      assert.include(shown.text, "<title>Aoi</title>");
+      assert.include(shown.header("content-security-policy"), "sandbox");
+      assert.include(shown.header("cache-control"), "immutable");
+      assert.strictEqual((yield* asked("/look/files/logo")).status, 404);
+      assert.strictEqual((yield* asked("/look/files/0190a9b8-1234-7abc-8def-0123456789ab")).status, 404);
       yield* operation(Settings.save({ brandColor: "#ff0000" }));
       const colors = yield* asked("/look/colors.css");
       assert.include(colors.text, "--main:light-dark(");
@@ -161,7 +201,7 @@ layer(World.layer, { buildPerTest: true })("Rules", (test) => {
       yield* operation(Settings.save({ companyName: "Aoi" }));
       const { settings } = yield* office;
       World.isWith(settings, { companyName: "Aoi", suspendAfter: 5, terminateAfter: 10 });
-      assert.isTrue(Option.isSome(Option.fromNullOr(settings.lookFiles.logo)));
+      assert.isNotNull(settings.logo);
       assert.strictEqual(
         yield* answerOf(operation(Settings.save({ suspendAfter: 20 }))),
         "termination_before_suspension",

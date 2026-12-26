@@ -2,8 +2,8 @@
  * The rules of the operator, which are read as a whole and saved in parts. Each time that some of them become others,
  * there is a new version of all. What is not to hold yet waits in a draft, which all administrators share.
  */
-import { desc, eq, inArray, sql } from "drizzle-orm";
-import { Array, Effect, Equal, flow, Option, Record, Schema, Struct } from "effect";
+import { and, desc, eq, inArray, lt, notExists, type SQL, sql } from "drizzle-orm";
+import { Array, DateTime, Duration, Effect, Equal, flow, Option, Record, Schema, Struct } from "effect";
 
 import type { AdminId } from "#domain/Ids";
 import { isWithin } from "#domain/Network";
@@ -23,6 +23,7 @@ import { actingAdmin, Actor, columns } from "./Actor.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { refuse } from "./Ledger.ts";
+import * as Look from "./Look.ts";
 import {
   asked,
   audit,
@@ -45,7 +46,7 @@ const encodeSome = Schema.encodeEffect(RulesChange);
 const decodeSome = Schema.decodeUnknownEffect(RulesChange);
 type Written = Readonly<Partial<Record<RuleName, Schema.Json>>>;
 
-const { departments, settingDrafts, settings, settingVersions } = tables;
+const { departments, lookFiles, settingDrafts, settings, settingVersions } = tables;
 
 /** The rules as they are now. */
 export const view = Effect.map(Office, ({ settings: rules }) => rules);
@@ -96,8 +97,7 @@ const drop = Effect.fnUntraced(function* (some: ReadonlyArray<RuleName>) {
 });
 
 /**
- * Says the rules in another way, and answers how they were: the files of the look have other names, or amounts are in
- * another currency. As that is no choice of an administrator, it makes no version. What waits and what was once said
+ * Says the rules in another way, and answers how they were, as when amounts are in another currency. As that is no choice of an administrator, it makes no version. What waits and what was once said
  * the same means what it did.
  */
 export const restate = Effect.fn("Settings.restate")(function* (
@@ -150,10 +150,11 @@ const staffed = Effect.fnUntraced(function* (before: KeptSettings, next: KeptSet
   return yield* Array.isReadonlyArrayEmpty(gone) ? Effect.void : refuse("reference_missing");
 });
 
-/** A change of the rules, with areas of their countries in its addresses. */
+/** A change of the rules, with areas of their countries in its addresses, and with files of the look that are there. */
 const placed = Effect.fnUntraced(function* ({ companyAddress, domainContact, ...given }: RulesChange) {
   return {
     ...given,
+    ...(yield* Look.named(given)),
     ...(companyAddress === undefined ? {} : { companyAddress: yield* verifyArea(companyAddress) }),
     ...(domainContact === undefined
       ? {}
@@ -271,6 +272,33 @@ export const draft = Effect.fn("Settings.draft")(function* (given: RulesChange) 
       set: { value: sql`excluded.value`, adminId: who, changedAt },
     });
 });
+
+/** Forgets the files of the look that no version and no draft names, but for those that were just sent. */
+export const forgetFiles = Effect.gen(function* () {
+  // Nobody has a rule name one of them meanwhile.
+  yield* locked;
+  const writer = yield* Writer;
+  const { now } = yield* Office;
+  const { createdAt, id, kind } = lookFiles;
+  const names = (file: SQL) => sql`${file} ->> 'id' = ${id}::text`;
+  yield* writer.delete(lookFiles).where(
+    and(
+      lt(createdAt, DateTime.subtractDuration(now, Duration.days(1))),
+      notExists(
+        writer
+          .select()
+          .from(settingVersions)
+          .where(names(sql`${settingVersions.value} -> ${kind}`)),
+      ),
+      notExists(
+        writer
+          .select()
+          .from(settingDrafts)
+          .where(and(eq(settingDrafts.rule, kind), names(sql`${settingDrafts.value}`))),
+      ),
+    ),
+  );
+}).pipe(Effect.withSpan("Settings.forgetFiles"));
 
 /** Takes one rule out of the draft, or all. */
 export const undo = Effect.fn("Settings.undo")(function* (rule: RuleName | null) {
