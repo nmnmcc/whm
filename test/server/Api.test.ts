@@ -779,6 +779,28 @@ layer(services, { buildPerTest: true })("The API", (test) => {
     }),
   );
 
+  test.effect("has no errand go on once its administrator looks as another role", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      const id = yield* makeAdmin("chief", ["admins.change", "customers.act", "support"]);
+      const here = yield* sessionOf({ _tag: "Admin", id });
+      const errand = yield* Desk.goInto(customerId, id, here, { mayChange: true, reason: "They asked" }).pipe(
+        Desk.asAdmin(id),
+      );
+      const account = { cookie: cookieOf("customer", errand) };
+      assert.strictEqual(yield* statusWith("/api/account/errands", account.cookie), 200);
+      const desk = yield* addRole("Desk", ["support"]);
+      const looked = yield* send("/api/staff/self/look", {
+        method: "PUT",
+        body: { roleId: desk },
+        headers: { cookie: cookieOf("staff", here) },
+      });
+      assert.strictEqual(looked.status, 204);
+      // Looking is all that they do as that role, so nothing of theirs can still change an account.
+      assert.strictEqual(yield* statusWith("/api/account/errands", account.cookie), 401);
+    }),
+  );
+
   test.effect("keeps no consent for a mailbox while an administrator looks as another role", () =>
     Effect.gen(function* () {
       const adminId = yield* makeAdmin("chief", ["all"]);
