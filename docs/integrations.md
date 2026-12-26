@@ -130,6 +130,9 @@ the password of the service, and the customer who asked sees it once.
 Hetzner Cloud, containers of Proxmox VE and its virtual machines with cloud-init are made with the [SSH key](fields.md#servers) of
 whoever orders them. At the others customers sign in with the password.
 
+The page of a machine tells its customer how to sign in to it, and at Proxmox VE and Hetzner Cloud also what it does
+[at the moment](#what-a-machine-does). Of the server on which machines run customers see nothing but its **Name for customers**.
+
 At cPanel & WHM, Enhance and HestiaCP customers [restore backups](#the-backups-of-a-website) themselves.
 
 Only cPanel & WHM puts [links back to wsctl](#links-back-to-wsctl) into its accounts.
@@ -362,7 +365,8 @@ not be the user of wsctl.
 ### Proxmox VE
 
 Make an API token, such as `root@pam!billing`, and enter this as its name. If the token has its own permissions, it needs
-those to make, change, start, stop and delete guests, on the storage as well.
+those to make, change, start, stop and delete guests, on the storage as well. For [what a machine
+does](#what-a-machine-does) it needs `VM.Audit`, and for the addresses of virtual machines `VM.GuestAgent.Audit`.
 
 - A **Container (LXC)** is made from a **Container template**, with an address from DHCP. Its user is `root`, who also gets
   the SSH key of the customer.
@@ -536,6 +540,20 @@ times is in the hour before midnight, as most panels begin to count traffic anew
 What a panel tells is in the table above. Hetzner counts traffic by its own billing period, and a new one is noticed as any counter that begins anew. For what
 no panel tells, a program of yours can report what it has measured, with `PUT` to `/api/staff/services/{id}/readings`. It is
 kept in the same way, so report what a counter shows, and not what came since the last time.
+
+### What a machine does
+
+Proxmox VE and Hetzner Cloud tell at any time whether a machine is on, which addresses it has, and how much of its
+processors is in use. Proxmox VE tells that of the memory too, and of the disk of containers. The customer sees it on the
+page of the service, which asks once a minute while it is open. However many people look, wsctl asks for each machine once
+a minute at most, and for each server a thousand times an hour. After that, and as long as the server does not
+answer, the page shows what the machine has used last, without its state.
+
+- The addresses of a virtual machine at Proxmox VE come from the QEMU guest agent in it. Without the agent, the page
+  shows the address that staff have entered at the service. Of what the guest tells, only the network cards that Proxmox gave it count.
+- Hetzner gives each machine a network of IPv6. The page names it, such as `2001:db8::/64`, as the machine chooses its
+  addresses in it.
+- The names to which the addresses lead back are those at Hetzner. Proxmox VE does not know them.
 
 ### The backups of a website
 

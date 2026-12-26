@@ -125,6 +125,29 @@ export const services: CustomerTexts["services"] = {
     atMonthsEnd: "À la fin de chaque mois",
     inEachMonth: "Chaque mois",
   },
+  /** What only machines have on their page. */
+  machine: {
+    off: "Éteint",
+    changePassword: "Modifier",
+    processor: (n: Count) =>
+      plural(n, {
+        one: `Processeur, ${n.text} cœur`,
+        many: `Processeur, ${n.text} cœurs`,
+        other: `Processeur, ${n.text} cœurs`,
+      }),
+    memory: "Mémoire",
+    disk: "Disque",
+    system: "Système",
+    specs: (n: Count, memory: string, disk: string) =>
+      plural(n, {
+        one: `${n.text} cœur, ${memory} de mémoire, ${disk} de disque`,
+        many: `${n.text} cœurs, ${memory} de mémoire, ${disk} de disque`,
+        other: `${n.text} cœurs, ${memory} de mémoire, ${disk} de disque`,
+      }),
+    reverse: "DNS inverse",
+    /** What tells SSH keys apart. */
+    key: { name: "Nom", type: "Type", fingerprint: "Empreinte" },
+  },
   backups: {
     make: "Sauvegarder maintenant",
     ordered: "Sauvegarde demandée",

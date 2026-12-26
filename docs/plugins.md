@@ -372,12 +372,14 @@ before they order. The `driver` does the rest:
 | `change`                        | gives it what the product and the options say now                                                                                                                                                                       |
 | `setPassword` or `newPassword`  | gives it a password, or has the panel choose one                                                                                                                                                                        |
 | `usage`                         | tells how much disk space and traffic it uses, if the panel can. Products [can have a price for that](billing.md#paying-by-use), so traffic is what a counter shows, and never what came since the last call            |
+| `machine`                       | tells what a machine does at the moment, if the panel can: whether it is on, its addresses, and what it uses of its processors, its memory and its disk. What it does not tell is `null`                                |
 | `backups`                       | lists the backups of an account, restores parts of one, and has one made, if the panel can. All of it only begins there: `restored` says later what has become of it                                                    |
 | `login`, `mail`, `links`, `act` | what only some panels can: wsctl offers it where the panel has it                                                                                                                                                       |
 
 The [reference](#reference) says more of each. wsctl calls them again when an answer did not come, so what is done
 already is no failure. Creating needs the most care: an account of the same name may be that of an earlier attempt, or somebody else's.
-`create` returns what the panel calls the account, and wsctl keeps it and gives it back with every later call. `Panel.once`,
+`create` returns what the panel calls the account, and wsctl keeps it and gives it back with every later call. If the account has
+an address of its own and the panel knows it by then, `create` returns that as well, so that the customer reads it in the first mail. `Panel.once`,
 `Panel.limitsOf` and `Panel.personFor` do what most panels need for that.
 
 ## A registrar

@@ -66,6 +66,21 @@ export const hasOwnAddress = ({ module, moduleSettings }: Product) =>
     ({ panel }) => module !== null && (panel.get(module)?.nature.hasOwnAddress(moduleSettings) ?? false),
   );
 
+/**
+ * The server of a service, if whoever wants to get to the service goes there. A machine has an address of its own, and
+ * what it runs on leads nobody to it.
+ */
+export const wayIn = <Server>({
+  product,
+  server,
+}: {
+  readonly product: Product | null;
+  readonly server: Server | null;
+}): Effect.Effect<Server | null, never, Registry> =>
+  Predicate.isNull(product)
+    ? Effect.succeed(server)
+    : Effect.map(hasOwnAddress(product), (isApart) => (isApart ? null : server));
+
 /** What can be chosen of the account of a service, and what was. Without a panel there is nothing. */
 export const view = Effect.fn("PanelChoices.view")(function* (service: Service, product: Product | null) {
   const module = product?.module ?? null;

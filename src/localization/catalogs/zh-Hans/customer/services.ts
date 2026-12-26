@@ -111,6 +111,19 @@ export const services: CustomerTexts["services"] = {
     atMonthsEnd: "各月月末",
     inEachMonth: "各月",
   },
+  /** What only machines have on their page. */
+  machine: {
+    off: "已关机",
+    changePassword: "更改",
+    processor: (n: Count) => `处理器，${n.text} 核`,
+    memory: "内存",
+    disk: "硬盘",
+    system: "系统",
+    specs: (n: Count, memory: string, disk: string) => `${n.text} 核，${memory} 内存，${disk} 硬盘`,
+    reverse: "反向解析",
+    /** What tells SSH keys apart. */
+    key: { name: "名称", type: "类型", fingerprint: "指纹" },
+  },
   backups: {
     make: "立即备份",
     ordered: "已开始备份",

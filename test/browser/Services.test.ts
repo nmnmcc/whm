@@ -22,6 +22,7 @@ import {
   visitor,
   wide,
 } from "./person.ts";
+import { Office, serverOf } from "./walk.ts";
 
 const at = (page: string) => `${path}${page}`;
 const phone = { width: 390, height: 844 };
@@ -80,7 +81,7 @@ const reading = Layer.effectDiscard(
   }),
 );
 
-const services = reading.pipe(
+const services = Layer.merge(reading, Office.layer).pipe(
   Layer.provideMerge(Installation.layer),
   Layer.provideMerge(Layer.merge(NodeHttpClient.layerNodeHttp, Digest.layerWebCrypto)),
 );
@@ -390,6 +391,50 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
         ["/tickets", "/tickets/new"],
       ]);
       assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("see what their server does, how they get into it, and what can be done to it now", () =>
+    Effect.gen(function* () {
+      const { page, problems } = yield* arriving(lena);
+      // Nobody here has a panel of machines, so what one would tell is put into the answer.
+      const running = {
+        readAt: "2026-03-01T12:00:00.000Z",
+        isRunning: true,
+        cores: 2,
+        load: 0.034,
+        memoryMegabytes: 1434,
+        memoryLimit: 4096,
+        diskMegabytes: 38_912,
+        diskLimit: 40_960,
+        addresses: [
+          { address: "203.0.113.24", reverse: "vps1.toechter.example" },
+          { address: "2001:db8:24::/64", reverse: null },
+        ],
+      };
+      const off = { ...running, isRunning: false, load: null, memoryMegabytes: null, diskMegabytes: null };
+      const address = yield* serverOf();
+      const main = page.locator("main");
+      const shown = Effect.fnUntraced(function* (machine: typeof off | typeof running) {
+        yield* asked(() => page.route("**/api/services/*/machine", (route) => route.fulfill({ json: machine })));
+        yield* asked(() => page.goto(address));
+        yield* asked(() => main.getByText("ssh root@203.0.113.24").waitFor());
+      });
+
+      yield* shown(running);
+      const bars = main.locator("progress");
+      assert.strictEqual(yield* asked(() => bars.count()), 3, "the processors, the memory and the disk");
+      yield* asked(() => main.getByText("2001:db8:24::/64").waitFor());
+      yield* asked(() => page.getByRole("button", { name: "Restart", exact: true }).waitFor());
+      assert.strictEqual(yield* asked(() => page.getByRole("button", { name: "Start", exact: true }).count()), 0);
+      yield* looksRightOn(page, problems);
+
+      yield* shown(off);
+      yield* asked(() => main.getByText("Off", { exact: true }).waitFor());
+      yield* asked(() => page.getByRole("button", { name: "Start", exact: true }).waitFor());
+      assert.strictEqual(yield* asked(() => page.getByRole("button", { name: "Restart", exact: true }).count()), 0);
+      assert.strictEqual(yield* asked(() => bars.count()), 0);
+      yield* looksRightOn(page, problems);
     }).pipe(Effect.scoped),
   );
 

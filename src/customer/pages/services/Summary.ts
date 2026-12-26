@@ -16,7 +16,6 @@ import { type Event, Timeline } from "#components/Timeline";
 import { Words } from "#components/Words";
 import type { CalendarDate } from "#domain/CalendarDate";
 import { isPaying } from "#domain/Hold";
-import { MachineAction } from "#domain/Modules";
 import { OwnServiceView } from "#domain/Services";
 import { Suspension } from "#domain/Suspension";
 import { isLiveService } from "#domain/Vocabulary";
@@ -37,9 +36,10 @@ import { hrefOf } from "./Address.ts";
 import { Checks, checksOf } from "./Checks.ts";
 import { KeepButton, LookButton, ServiceMenu } from "./Deeds.ts";
 import { planOf, Tabs, titleOf } from "./Frame.ts";
+import * as Machine from "./Machine.ts";
 import { OpenPanel } from "./OpenPanel.ts";
 import { Pieces } from "./Pieces.ts";
-import { GetMetering, GetUsage } from "./Queries.ts";
+import { GetMachine, GetMetering, GetUsage } from "./Queries.ts";
 import { partsOf, rightsOf } from "./Rights.ts";
 import { ServiceFiles } from "./ServiceFiles.ts";
 import { ServiceIssues } from "./ServiceIssues.ts";
@@ -59,6 +59,10 @@ export const Summary = Html.component({
       args: ({ props: { service } }) =>
         service.abilities.usage || service.space !== null ? { params: { id: service.id } } : undefined,
     },
+    machine: {
+      query: GetMachine,
+      args: ({ props: { service } }) => (service.abilities.machine ? { params: { id: service.id } } : undefined),
+    },
     metering: {
       query: GetMetering,
       args: ({ props: { service } }) => (service.isMetered ? { params: { id: service.id } } : undefined),
@@ -76,18 +80,19 @@ export const Summary = Html.component({
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { format, messages } = words;
-      const { machine, metering, vocabulary } = messages;
+      const { metering, vocabulary } = messages;
       const { list, pieces, service: own, times, usage: usageTexts } = texts.services;
       const { service } = h.props;
       const { addons, cancellation, changes, completesOn, deletedOn, domain, endsOn, id, isWebsite, look } = service;
       const { options, order, outlook, owed, parent, planned, registration, renewsAs, server, status } = service;
-      const { suspendedOn, suspension } = service;
+      const { abilities, sshKey, suspendedOn, suspension } = service;
       const rights = rightsOf(visit, service);
       const { isAstray, may } = rights;
       const parts = partsOf(rights, service);
       const has = (part: (typeof parts)[number]) => Array.contains(parts, part);
       const title = titleOf(words, service);
       const isLive = isLiveService(status);
+      const machine = Option.getOrNull(AsyncResult.value(h.queries.machine));
       const isEnding = isLive && cancellation !== null;
       /** The day of its end, unless that is under way already. */
       const lastDay = cancellation !== null && cancellation.endsOn > words.today ? cancellation.endsOn : null;
@@ -101,7 +106,9 @@ export const Summary = Html.component({
         ? Status(h, "warn", lastDay === null ? own.endsNow : texts.home.endsOn(format.day(lastDay)))
         : isAstray && look !== null
           ? LeadingBadge(h, words, look.leading)
-          : ServiceBadge(h, words, status);
+          : machine !== null && !machine.isRunning
+            ? Status(h, "quiet", texts.services.machine.off)
+            : ServiceBadge(h, words, status);
 
       /** What people come to the page for as it stands now. */
       const first =
@@ -128,30 +135,37 @@ export const Summary = Html.component({
                 : rights.signsIn &&
                   OpenPanel(h, { props: { id, to: null, label: texts.services.panel.open, look: "main" } });
 
+      /** What can be done to a machine as it is now, as far as that is known. */
+      const actions = Array.filter(
+        ["reboot", "shutdown", "start", "reinstall"] as const,
+        (action) =>
+          Array.contains(rights.actions, action) &&
+          (machine === null || action === "reinstall" || (action === "start") !== machine.isRunning),
+      );
       const menu = ServiceMenu(h, {
         props: {
           subject: id,
           // What is done to a machine stands beside the menu, but not what deletes everything on it.
           shown: Math.min(
             2,
-            Array.countBy(rights.actions, (action) => action !== "reinstall"),
+            Array.countBy(actions, (action) => action !== "reinstall"),
           ),
           entries: [
-            ...Array.map(
-              Array.filter(MachineAction.literals, (action) => Array.contains(rights.actions, action)),
-              (action) => ({
-                name: action,
-                label: vocabulary.machineAction[action],
-                icon: icons[action],
-                success: vocabulary.machineActed[action],
-                ...(action === "reinstall"
-                  ? {
-                      isBad: true,
-                      doubt: { question: machine.reinstallQuestion(title), consequence: machine.reinstallConsequence },
-                    }
-                  : {}),
-              }),
-            ),
+            ...Array.map(actions, (action) => ({
+              name: action,
+              label: vocabulary.machineAction[action],
+              icon: icons[action],
+              success: vocabulary.machineActed[action],
+              ...(action === "reinstall"
+                ? {
+                    isBad: true,
+                    doubt: {
+                      question: messages.machine.reinstallQuestion(title),
+                      consequence: messages.machine.reinstallConsequence,
+                    },
+                  }
+                : {}),
+            })),
             has("plan") && { label: pieces.changePlan, icon: "plan", href: hrefOf(service, "plan") },
             rights.renews && {
               label: texts.products.renew,
@@ -212,8 +226,9 @@ export const Summary = Html.component({
                 ])
               : Figures(h, [
                   plan,
-                  [own.server, server === null ? null : format.host(server.hostname)],
-                  [own.ip, addressOf(service)],
+                  [own.server, server === null ? service.location : format.host(server.hostname)],
+                  // What a machine has more of is among the ways into it.
+                  [own.ip, abilities.machine ? null : addressOf(service)],
                   [texts.home.renewal, outlook === null ? null : dayOf(outlook.day)],
                   [
                     messages.common.payMethods.method,
@@ -271,22 +286,33 @@ export const Summary = Html.component({
       ];
 
       const usage =
-        has("usage") &&
+        (has("usage") || machine !== null) &&
         Part(
           h,
           {
             title: texts.services.parts.usage,
-            more: h.a
-              .attrs({
-                href: hrefOf(service, "usage"),
-                "aria-label": messages.common.about(texts.home.allOffers, texts.services.parts.usage),
-              })
-              .children(texts.home.allOffers),
+            more:
+              machine !== null
+                ? Machine.AsOf(h, words, texts, service, machine)
+                : h.a
+                    .attrs({
+                      href: hrefOf(service, "usage"),
+                      "aria-label": messages.common.about(texts.home.allOffers, texts.services.parts.usage),
+                    })
+                    .children(texts.home.allOffers),
           },
-          (service.abilities.usage || service.space !== null) &&
-            Loaded(h, words, h.queries.usage, ({ last }) =>
-              last === null ? h.p.class("faint").children(usageTexts.unknown) : Meters(h, words, texts, last),
-            ),
+          machine !== null
+            ? Machine.Doing(
+                h,
+                words,
+                texts,
+                machine,
+                Option.getOrNull(AsyncResult.value(h.queries.usage))?.last ?? null,
+              )
+            : (abilities.usage || service.space !== null) &&
+                Loaded(h, words, h.queries.usage, ({ last }) =>
+                  last === null ? h.p.class("faint").children(usageTexts.unknown) : Meters(h, words, texts, last),
+                ),
           service.isMetered &&
             Loaded(h, words, h.queries.metering, ({ cost, limit }) =>
               Facts(h, [
@@ -299,11 +325,7 @@ export const Summary = Html.component({
       const access =
         !isWebsite &&
         isLive &&
-        (server !== null ||
-          service.ip !== "" ||
-          service.username !== "" ||
-          service.sshKey !== null ||
-          rights.seesPassword) &&
+        (server !== null || service.ip !== "" || service.username !== "" || rights.seesPassword) &&
         Part(
           h,
           {
@@ -380,11 +402,24 @@ export const Summary = Html.component({
                   Array.isReadonlyArrayNonEmpty(invoices) &&
                   Part(h, { title: texts.billing.owed.title }, OwedTable(h, words, texts, invoices)),
               }),
-            h.div.class("columns columns-l").children(access, usage, History(h, { props: { about: id } }), details),
+            abilities.machine
+              ? h.div
+                  .class("columns columns-l")
+                  .children(Machine.SignIn(h, words, texts, service, machine, rights), usage)
+              : null,
+            isLive && sshKey !== null && Machine.Key(h, words, texts, sshKey),
+            h.div
+              .class("columns columns-l")
+              .children(
+                ...(abilities.machine
+                  ? [Machine.System(h, words, texts, service, machine, has("plan")), details]
+                  : [access, usage, History(h, { props: { about: id } }), details]),
+              ),
+            abilities.machine ? History(h, { props: { about: id } }) : null,
             !isWebsite && parent === null && Addons(h, { props: { id, addons, canAdd: rights.adds } }),
             status === "active" && ServiceFiles(h, { props: { id } }),
           ),
       });
     },
   })
-  .pipe(Component.provide([GetUsage.layer, GetMetering.layer, GetOwed.layer, ShowPassword.layer]));
+  .pipe(Component.provide([GetUsage.layer, GetMachine.layer, GetMetering.layer, GetOwed.layer, ShowPassword.layer]));

@@ -7,6 +7,7 @@ import { DownloadEntry } from "../Downloads.ts";
 import { NotFound, Refused, TooMany } from "../Errors.ts";
 import { ServiceId } from "../Ids.ts";
 import { Language } from "../Language.ts";
+import { MachineRead } from "../Machines.ts";
 import { ServiceUse, UsageLimit } from "../Metering.ts";
 import { MachineAction } from "../Modules.ts";
 import { NetworkIssueView } from "../NetworkIssues.ts";
@@ -92,6 +93,15 @@ export class ServicesApi extends HttpApiGroup.make("services")
       error,
     }).annotate(NeedsOfCustomer, "orders"),
 
+    /**
+     * What the machine does at the moment: whether it is on, how much of it is in use, and what its addresses are. An
+     * answer holds for almost a minute. Nothing while the panel does not tell.
+     */
+    HttpApiEndpoint.get("machine", "/services/:id/machine", {
+      params,
+      success: Schema.NullOr(MachineRead),
+      error,
+    }),
     /** Does to the machine what the operator lets customers do, such as restarting it. */
     HttpApiEndpoint.post("act", "/services/:id/actions/:action", {
       params: { ...params, action: MachineAction },

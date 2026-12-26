@@ -54,7 +54,7 @@ export const partsOf = (
     mail,
     backups,
     usage: abilities.usage || space !== null || isMetered,
-    access: isLive && server !== null,
+    access: isLive && (server !== null || abilities.login || abilities.password !== null),
     plan: changesPlan,
     cancel: ends && cancellation === null,
   };

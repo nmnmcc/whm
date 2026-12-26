@@ -1,0 +1,60 @@
+/** What machines do at the moment. Pages ask that every minute for as long as somebody looks at them. */
+import { Cache, Context, DateTime, Effect, Exit, Layer, Predicate } from "effect";
+
+import type { MachineRead } from "#domain/Machines";
+import type { MachineAction } from "#domain/Modules";
+
+import { beyond } from "./database/Changes.ts";
+import { refuse } from "./Ledger.ts";
+import * as Limits from "./Limits.ts";
+import { inquiry, ofAccount } from "./Operation.ts";
+import * as Provisioning from "./Provisioning.ts";
+import * as Services from "./Services.ts";
+
+/** Some panels answer only so many questions in an hour, and wsctl has more to do there than to look. */
+const often: Limits.Limit = { limit: 1000, window: "1 hour" };
+
+/**
+ * Asks the panel of a machine. That it does not answer is nothing that the log should have for every minute: whether
+ * servers can be reached is looked at elsewhere, and whoever does something to a machine learns why it was not done.
+ */
+const ask = Effect.fn("Machines.ask")(
+  function* (subject: Provisioning.Subject) {
+    const { panel, serverId, service } = yield* Provisioning.running(subject);
+    if (panel.machine === undefined) return yield* refuse("module_unavailable");
+    if (!(yield* Limits.isWithin(["machines", serverId], often))) return null;
+    const state = yield* panel.machine(Provisioning.heldOf(service));
+    return { readAt: yield* DateTime.now, ...state } satisfies MachineRead;
+  },
+  Effect.catchTag("ModuleError", () => Effect.succeed(null)),
+);
+
+/** What was told of machines, for the many who look at one and for whoever comes back to it at once. */
+export class Known extends Context.Service<
+  Known,
+  Cache.Cache<Provisioning.Subject, Effect.Success<ReturnType<typeof ask>>, Effect.Error<ReturnType<typeof ask>>>
+>()("wsctl/server/Machines/Known") {
+  static readonly layer = Layer.effect(
+    this,
+    Cache.makeWith(ask, {
+      capacity: 1000,
+      // A page that asks every minute gets something new each time.
+      timeToLive: (exit) => (Exit.isSuccess(exit) && Predicate.isNotNull(exit.value) ? "50 seconds" : "5 seconds"),
+    }),
+  );
+}
+
+/** What a machine does at the moment. Nothing if its panel does not tell now. */
+export const view = Effect.fn("Machines.view")(function* (subject: Provisioning.Subject) {
+  yield* beyond;
+  // What is known is only for whoever has it now.
+  yield* inquiry(ofAccount(subject.customerId)(Services.serviceOf(subject.id)));
+  return yield* Effect.flatMap(Known, (known) => Cache.get(known, subject));
+});
+
+/** Does something to a machine, which is not as it was before then. */
+export const act = (subject: Provisioning.Subject, action: MachineAction) =>
+  Effect.ensuring(
+    Provisioning.act(subject, action),
+    Known.use((known) => Cache.invalidate(known, subject)),
+  );

@@ -74,6 +74,7 @@ import {
   serviceName,
 } from "./Reference.ts";
 import { Vault } from "./security/Vault.ts";
+import * as SshKeys from "./SshKeys.ts";
 import * as Stock from "./Stock.ts";
 import * as Taxes from "./Taxes.ts";
 
@@ -815,7 +816,7 @@ const details = Effect.fnUntraced(function* (id: ServiceId, customerId?: Custome
         },
         customer: ofPayer,
         order: ofOrder,
-        server: { columns: { hostname: true, ip: true, nameservers: true } },
+        server: { columns: { hostname: true, ip: true, nameservers: true, publicName: true } },
         promotion: { columns: { code: true } },
         ...withPlanned,
         upgrades: {
@@ -845,7 +846,6 @@ const details = Effect.fnUntraced(function* (id: ServiceId, customerId?: Custome
       "completesOn",
       "endsOn",
       "username",
-      "sshKey",
       "ip",
       "server",
       "suspension",
@@ -853,6 +853,7 @@ const details = Effect.fnUntraced(function* (id: ServiceId, customerId?: Custome
       "billingPausedOn",
       "choices",
     ]),
+    sshKey: Predicate.isNull(rest.sshKey) ? null : yield* SshKeys.named(rest.sshKey),
     fields: yield* CustomFields.filledFields({ _tag: "Service", serviceId: id, productId: rest.productId }, "customer"),
     options: (yield* chosenAmong([rest.choices]))(rest.choices),
     parent: Predicate.isNull(parent) ? null : serviceName(parent),

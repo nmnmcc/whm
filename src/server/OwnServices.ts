@@ -22,6 +22,7 @@ import * as Ledger from "./Ledger.ts";
 import * as Metering from "./Metering.ts";
 import { Account, accountMoney, asked, known, Office } from "./Operation.ts";
 import * as Outlook from "./Outlook.ts";
+import * as PanelChoices from "./PanelChoices.ts";
 import * as Provisioning from "./Provisioning.ts";
 import * as Reach from "./Reach.ts";
 import { ofPayer, ofProduct, payerFrom } from "./Reference.ts";
@@ -203,7 +204,7 @@ const deletionOf = Effect.fnUntraced(function* (service: Services.Service, lines
 export const view = Effect.fn("OwnServices.view")(function* (session: CustomerSession, id: ServiceId) {
   const { read } = yield* Database;
   const service = yield* Services.serviceOf(id);
-  const { registration, ...own } = yield* Services.view(id);
+  const { registration, server, ...own } = yield* Services.view(id);
   const [entry] = yield* those([id]);
   const [domain] = yield* Domains.those(registration === null ? [] : [registration.id]);
   const request = yield* read.query.cancelRequests.findFirst({
@@ -219,6 +220,8 @@ export const view = Effect.fn("OwnServices.view")(function* (session: CustomerSe
   const unpaid = yield* Services.unpaidLines(id);
   return {
     ...own,
+    server: yield* PanelChoices.wayIn({ product: (yield* Services.productOf(service)) ?? null, server }),
+    location: server?.publicName ?? "",
     ...Struct.pick(yield* known(Effect.succeed(entry)), ["isWebsite", "site", "prices", "paidOnce", "space"]),
     abilities: yield* Provisioning.abilitiesOf(service),
     hasPassword: yield* Provisioning.tellsPassword(service),

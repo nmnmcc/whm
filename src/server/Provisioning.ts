@@ -525,8 +525,13 @@ const begins = Effect.fnUntraced(function* (
 ) {
   const { settings, today } = yield* Office;
   if (created !== undefined) {
-    const { username, data } = created;
-    yield* Services.update(service.id, { username, moduleData: { ...service.moduleData, ...data } });
+    const { data, ip = "", username } = created;
+    yield* Services.update(service.id, {
+      username,
+      // What staff have entered stays.
+      ip: service.ip === "" ? ip : service.ip,
+      moduleData: { ...service.moduleData, ...data },
+    });
   }
   const product = yield* Services.productOf(service);
   yield* Services.update(service.id, {
@@ -984,6 +989,7 @@ const none: PanelAbilities = {
   backups: false,
   shortcuts: [],
   usage: false,
+  machine: false,
   password: null,
   actions: [],
 };
@@ -1025,6 +1031,7 @@ export const abilitiesOf = Effect.fn("Provisioning.abilitiesOf")(function* (serv
           backups: panel.backups !== undefined,
           shortcuts: panel.login === undefined ? [] : nature.shortcuts,
           usage: panel.usage !== undefined,
+          machine: panel.machine !== undefined,
           password: panel.newPassword !== undefined ? "panel" : panel.setPassword === undefined ? null : "reader",
           actions: yield* Effect.filter(Struct.keys(panel.act ?? {}), mayDo),
         } satisfies PanelAbilities;
