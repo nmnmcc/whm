@@ -15,14 +15,22 @@ import {
   Reader,
   ReaderFilter,
   Readership,
-  Receipt,
-  ReceiptState,
 } from "../Campaigns.ts";
 import { Choices } from "../Conditions.ts";
 import { NotFound, Refused } from "../Errors.ts";
-import { FollowUpEntry, FollowUpInput, FollowUpView } from "../FollowUps.ts";
-import { CampaignId, CustomerId, FollowUpId } from "../Ids.ts";
+import {
+  FollowUpEntry,
+  FollowUpInput,
+  FollowUpMail,
+  FollowUpMailFilter,
+  FollowUpPlan,
+  FollowUpView,
+  Outlook,
+} from "../FollowUps.ts";
+import { CampaignId, CustomerId, FollowUpId, MailId } from "../Ids.ts";
 import { Page } from "../Page.ts";
+import { Receipt, ReceiptFilter } from "../Receipts.ts";
+import { Line } from "../Text.ts";
 import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
 const error = [Refused, NotFound];
@@ -43,7 +51,7 @@ export class CampaignsApi extends HttpApiGroup.make("campaigns")
     /** Whom a campaign is for, and what became of the mail to each. */
     HttpApiEndpoint.get("receipts", "/campaigns/:id/recipients", {
       params: campaign,
-      query: { before: Schema.optionalKey(CustomerId), state: Schema.optionalKey(ReceiptState) },
+      query: ReceiptFilter.fields,
       success: Page(Receipt),
       error,
     }),
@@ -122,8 +130,23 @@ export class FollowUpsApi extends HttpApiGroup.make("followUps")
   .add(
     /** The mails that are sent some days before or after something, such as a renewal or an order. */
     HttpApiEndpoint.get("list", "/follow-ups", { success: Schema.Array(FollowUpEntry), error }),
-    /** A mail that is sent some days before or after something, and to whom. */
+    /** A mail that is sent some days before or after something, to whom, and what became of it so far. */
     HttpApiEndpoint.get("get", "/follow-ups/:id", { params: followUp, success: FollowUpView, error }),
+    /** Who gets the mail in the next 60 days, as far as that is known today. As long as it is off, nobody does. */
+    HttpApiEndpoint.get("plan", "/follow-ups/:id/plan", { params: followUp, success: FollowUpPlan, error }),
+    /** What became of the mails whose day has come, and of those that were left out. The latest come first. */
+    HttpApiEndpoint.get("mails", "/follow-ups/:id/mails", {
+      params: followUp,
+      query: FollowUpMailFilter.fields,
+      success: Page(FollowUpMail),
+      error,
+    }),
+    /** Who would get such a mail in the next 60 days. It changes nothing. */
+    HttpApiEndpoint.post("outlook", "/follow-ups/outlook", {
+      payload: Outlook,
+      success: FollowUpPlan,
+      error,
+    }).annotate(NeedsOfStaff, "customers"),
     /** Adds a mail that is sent some days before or after something. */
     HttpApiEndpoint.post("add", "/follow-ups", { payload: FollowUpInput, success: FollowUpId, error }).annotate(
       NeedsOfStaff,
@@ -134,6 +157,23 @@ export class FollowUpsApi extends HttpApiGroup.make("followUps")
       NeedsOfStaff,
       "customers.change",
     ),
+    /** Switches the mail on or off, without a change of anything else. It begins with the day on which it is switched on. */
+    HttpApiEndpoint.put("turn", "/follow-ups/:id/enabled", {
+      params: followUp,
+      payload: Schema.Struct({ enabled: Schema.Boolean }),
+      error,
+    }).annotate(NeedsOfStaff, "customers.change"),
+    /** Leaves out one mail of the plan, which is named by what it goes out for. */
+    HttpApiEndpoint.post("skip", "/follow-ups/:id/skipped", {
+      params: followUp,
+      payload: Schema.Struct({ event: Line }),
+      error,
+    }).annotate(NeedsOfStaff, "customers.change"),
+    /** Puts a mail back into the plan that staff have left out, unless its day has passed. */
+    HttpApiEndpoint.delete("restore", "/follow-ups/:id/skipped/:mail", {
+      params: { ...followUp, mail: MailId },
+      error,
+    }).annotate(NeedsOfStaff, "customers.change"),
     /** Deletes the mail, so that nobody gets it any more. */
     HttpApiEndpoint.delete("remove", "/follow-ups/:id", { params: followUp, error }).annotate(
       NeedsOfStaff,

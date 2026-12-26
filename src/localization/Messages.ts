@@ -205,14 +205,22 @@ export interface DocumentWords {
   /** Adds what courtesy demands behind the name of the addressee. */
   readonly addressed: (name: string, kind: "company" | "person") => string;
   /** The number under which the tax authority knows someone: for VAT, as a registered issuer in Japan, or any other. */
-  readonly taxId: Readonly<Record<"other" | "registration" | "vat", (id: string) => string>>;
+  readonly taxId: Readonly<Record<"other" | "registration" | "vat", string>>;
   readonly invoicedOn: string;
   readonly dueOn: string;
+  /** The days during which everything on an invoice is supplied. */
+  readonly supplied: string;
+  readonly currency: string;
+  /** The administrator who answers questions about a quote. */
+  readonly contact: string;
   /** The day until which staff gave more time. */
   readonly extendedTo: string;
   /** The day of a credit note or debit note, and the invoice that it is for. */
   readonly issuedOn: string;
   readonly corrects: string;
+  /** Why it was issued, and what the invoice comes to with everything that corrects it. */
+  readonly reason: string;
+  readonly corrected: string;
   /** The invoices whose place one took, and the one that took its place. */
   readonly replaces: string;
   readonly replacedBy: string;
@@ -226,6 +234,12 @@ export interface DocumentWords {
   /** The number of the customer's own order. */
   readonly purchaseOrder: string;
   readonly validUntil: string;
+  /** What of a quote is paid when. */
+  readonly schedule: string;
+  /** Where somebody agrees to a quote: the page for it, and what is written on the lines for a pen. */
+  readonly acceptOnline: string;
+  readonly signedAt: string;
+  readonly signature: string;
   readonly description: string;
   readonly quantity: string;
   readonly unitPrice: string;
@@ -269,7 +283,7 @@ export interface DocumentWords {
   readonly moved: (kind: string, way: string) => string;
   /** The value of a custom field that is a box, if it is ticked. */
   readonly ticked: string;
-  /** A custom field that is printed. */
+  /** Something with its name, such as a custom field that is printed. */
   readonly field: (name: string, value: string) => string;
   readonly reference: string;
   readonly notes: string;
@@ -289,8 +303,6 @@ export interface DocumentWords {
 /** The words of a statement of account, on paper and on the pages. */
 export interface StatementWords {
   readonly title: string;
-  /** Stands above whose account it is. */
-  readonly addressee: string;
   readonly period: string;
   /** What was owed before the period, and at its end. */
   readonly opening: string;

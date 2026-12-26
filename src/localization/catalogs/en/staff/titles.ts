@@ -37,6 +37,7 @@ export const titles = {
   Campaign: "Campaign",
   NewFollowUp: "New follow-up",
   FollowUp: "Follow-up",
+  EditFollowUp: "Edit follow-up",
   Orders: "Orders",
   Order: "Order",
   Services: "Services",

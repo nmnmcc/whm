@@ -76,7 +76,7 @@ const typed = (values: Readonly<Record<string, string | boolean>>) =>
 
 /** What an invoice says of the first custom field of its customer, and in its first line. */
 const saidBy = (invoiceId: InvoiceId) =>
-  Effect.map(sheetOf(invoicePdf(invoiceId)), ({ buyer, items }) => [buyer.lines[3], items?.rows[0]?.[0]]);
+  Effect.map(sheetOf(invoicePdf(invoiceId)), (sheet) => [factsOf(sheet)["Kostenstelle"], sheet.items?.rows[0]?.[0]]);
 
 /** A customer who writes German with three services of a product, and answers to custom fields that invoices print and to some that they do not. */
 const asked = Effect.gen(function* () {
@@ -138,6 +138,12 @@ const asked = Effect.gen(function* () {
 
 const rowsOf = (invoiceId: InvoiceId) =>
   Effect.map(sheetOf(invoicePdf(invoiceId)), ({ items }) => Array.map(items?.rows ?? [], Array.join(": ")));
+
+/** The facts of a sheet by their names. */
+const factsOf = ({ facts }: Pick<Sheet, "facts">) =>
+  Record.fromEntries(Array.map(facts, ({ label, value }) => [label, value] as const));
+
+const inEuro = String.replace(/\u00A0/g, " ");
 
 const missing = <A, E extends object, R>(effect: Effect.Effect<A, E, R>) =>
   Effect.map(Effect.flip(effect), (error) => World.isWith(error, { _tag: "NotFound" }));
@@ -203,10 +209,11 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
       World.isWith(sheet, { language: "de", paper: "A4", title: "Rechnung", number: invoice.number });
       assert.deepStrictEqual(sheet.buyer, {
         name: "Analytical Engines",
-        lines: ["Ada Lovelace", "1 Street", "12345 Town", "USt-IdNr.: DE 987654321"],
+        lines: ["Ada Lovelace", "1 Street", "12345 Town"],
       });
-      assert.deepStrictEqual(sheet.seller.lines, ["Weg 1", "10115 Berlin", "USt-IdNr.: DE123456789"]);
-      const inEuro = String.replace(/\u00A0/g, " ");
+      World.isWith(factsOf(sheet), { "USt-IdNr.": "DE 987654321", Währung: "USD" });
+      assert.deepStrictEqual(sheet.foot, ["Beispiel GmbH\nWeg 1\n10115 Berlin", "USt-IdNr.: DE123456789"]);
+      assert.strictEqual(inEuro(sheet.mark), "Noch zu zahlen: 104,00 $");
       assert.deepStrictEqual(
         Array.map(sheet.sums, ({ isTotal, label, value }) => [inEuro(label), inEuro(value), isTotal]),
         [
@@ -228,16 +235,16 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
       const american = yield* sheetFor("US", "en", "12-3456789");
       World.isWith(american, { paper: "LETTER" });
       assert.include(american.buyer.lines, "United States");
-      assert.include(american.buyer.lines, "Tax ID 12-3456789");
+      World.isWith(factsOf(american), { "Tax ID": "12-3456789" });
       assert.include(american.seller.lines, "Germany");
 
       const japanese = yield* sheetFor("JP", "ja", "T1234567890123");
       World.isWith(japanese, { paper: "A4" });
       World.isWith(japanese.buyer, { name: "Ada　様" });
-      assert.include(japanese.buyer.lines, "登録番号：T1234567890123");
+      World.isWith(factsOf(japanese), { 登録番号: "T1234567890123" });
 
       const brazilian = yield* sheetFor("BR", "en", "12.345.678/0001-95");
-      assert.include(brazilian.buyer.lines, "CNPJ: 12.345.678/0001-95");
+      World.isWith(factsOf(brazilian), { CNPJ: "12.345.678/0001-95" });
     }),
   );
 
@@ -295,16 +302,14 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
       };
       const invoice = yield* World.onAccount(id, Invoices.raise(bill));
       const sheet = yield* sheetOf(invoicePdf(invoice.id));
-      const head = ["1 Street", "12345 Town", "Deutschland"];
-      assert.deepStrictEqual(sheet.buyer.lines, [
-        ...head,
-        "Kostenstelle: 4711",
-        "Rechtsform: GmbH",
-        "Sitz: Österreich",
-        "Wiederverkauf: Ja",
-        "Vermerk: Bitte",
-        "zweifach",
-      ]);
+      assert.deepStrictEqual(sheet.buyer.lines, ["1 Street", "12345 Town", "Deutschland"]);
+      World.isWith(factsOf(sheet), {
+        Kostenstelle: "4711",
+        Rechtsform: "GmbH",
+        Sitz: "Österreich",
+        Wiederverkauf: "Ja",
+        Vermerk: "Bitte\nzweifach",
+      });
       const lines = ["2 × Server\nSystem: Debian", "Server\nSystem: Ubuntu", "Server"];
       assert.deepStrictEqual(
         Array.map(sheet.items?.rows ?? [], ([what]) => what),
@@ -331,20 +336,20 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
       );
       const credited = yield* sheetOf(correctionPdf(note));
       assert.deepStrictEqual(credited.buyer, sheet.buyer);
+      World.isWith(factsOf(credited), { Kostenstelle: "4711", Vermerk: "Bitte\nzweifach" });
       assert.deepStrictEqual(
         Array.map(credited.items?.rows ?? [], ([what]) => what),
         ["Server\nSystem: Debian"],
       );
       const later = yield* World.onAccount(id, Invoices.raise(bill));
-      const { buyer, items } = yield* sheetOf(invoicePdf(later.id));
-      assert.deepStrictEqual(buyer.lines, [
-        ...head,
-        "Renamed: 0815",
-        "Renamed: Österreich",
-        "Renamed: Ja",
-        "Renamed: Bitte",
-        "zweifach",
-      ]);
+      const { facts, items } = yield* sheetOf(invoicePdf(later.id));
+      assert.deepStrictEqual(
+        Array.map(
+          Array.filter(facts, ({ label }) => label === "Renamed"),
+          Struct.get("value"),
+        ),
+        ["0815", "Österreich", "Ja", "Bitte\nzweifach"],
+      );
       assert.deepStrictEqual(
         Array.map(items?.rows ?? [], ([what]) => what),
         ["3 × Server\nRenamed: Windows", "Server"],
@@ -357,17 +362,17 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
       const { answers, id, one } = yield* asked;
       const bill = { lines: [subscribed(one)], due: World.begin };
       const draft = yield* World.onAccount(id, Invoices.raise({ ...bill, draft: true }));
-      assert.deepStrictEqual(yield* saidBy(draft.id), ["Kostenstelle: 4711", "Server\nSystem: Debian"]);
+      assert.deepStrictEqual(yield* saidBy(draft.id), ["4711", "Server\nSystem: Debian"]);
       yield* World.setRules({ proformaNumbers: { format: "PF-{NUMBER}", restarts: "never" } });
       yield* answers({ cost_centre: "0815", system: "Arch" });
       yield* World.onAccount(id, Invoices.publish(draft.id, false));
-      assert.deepStrictEqual(yield* saidBy(draft.id), ["Kostenstelle: 0815", "Server\nSystem: Arch"]);
+      assert.deepStrictEqual(yield* saidBy(draft.id), ["0815", "Server\nSystem: Arch"]);
       yield* answers({ cost_centre: "42", system: "" });
       yield* World.pay(yield* World.invoiceNow(draft.id), "pi_1");
       World.isWith(yield* World.invoiceNow(draft.id), { status: "paid", isFinal: true });
-      assert.deepStrictEqual(yield* saidBy(draft.id), ["Kostenstelle: 42", "Server"]);
+      assert.deepStrictEqual(yield* saidBy(draft.id), ["42", "Server"]);
       yield* answers({ cost_centre: "", system: "Arch" });
-      assert.deepStrictEqual(yield* saidBy(draft.id), ["Kostenstelle: 42", "Server"]);
+      assert.deepStrictEqual(yield* saidBy(draft.id), ["42", "Server"]);
     }),
   );
 
@@ -434,10 +439,13 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
       World.isWith(sheet.buyer, { name: "青木商店　御中" });
       assert.deepStrictEqual(sheet.items?.rows, [["デザイン\n三案まで", "3", "￥10,000", "10%", "￥27,000"]]);
       assert.strictEqual(sheet.introduction, "ご提案いたします。");
-      assert.deepStrictEqual(Array.takeRight(sheet.sums, 2), [
-        { label: "前払い金 30%（承諾時）", value: "￥9,639", isTotal: false },
-        { label: "残金（14 日後）", value: "￥22,491", isTotal: false },
-      ]);
+      assert.deepStrictEqual(sheet.schedule, {
+        title: "お支払いの予定",
+        rows: [
+          { label: "前払い金 30%（承諾時）", value: "￥9,639" },
+          { label: "残金（14 日後）", value: "￥22,491" },
+        ],
+      });
 
       const { id } = yield* World.addCustomer();
       yield* missing(inquiry(ofAccount(id)(ownQuotePdf(quote))));
@@ -450,6 +458,77 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
       assert.deepStrictEqual(Array.map(enclosed, Array.length), [1, 1, 0]);
       yield* World.setRules({ mailsCarryDocuments: false });
       assert.deepStrictEqual(yield* enclosuresOf({ _tag: "QuoteDelivered", quoteId: quote }), []);
+    }),
+  );
+
+  test.effect("a quote that waits for its customer says where to accept it, and has room for a signature", () =>
+    Effect.gen(function* () {
+      yield* office;
+      const { id } = yield* World.addCustomer("Ada");
+      const quote = yield* operation(
+        Quotes.create({
+          recipient: { _tag: "Customer", id },
+          subject: "Moving",
+          validUntil: CalendarDate.make("2025-02-14"),
+          introduction: "",
+          deposit: null,
+          steps: [],
+          notes: "",
+          staffNotes: "",
+          lines: [
+            {
+              description: "Work",
+              details: "",
+              quantity: 1,
+              unitPrice: Amount.Amount.make(10_000),
+              discount: Rate.Rate.make(0),
+              taxable: true,
+            },
+          ],
+        }),
+      );
+      World.isWith(yield* sheetOf(quotePdf(quote)), { mark: "Draft", schedule: null, signing: null });
+      yield* operation(Quotes.send(quote));
+      const { mark, signing } = yield* sheetOf(quotePdf(quote));
+      assert.strictEqual(mark, "");
+      World.isWith(yield* known(Effect.succeed(signing ?? undefined)), { place: "Place, date", name: "Signature" });
+      assert.include(signing?.address, quote);
+    }),
+  );
+
+  test.effect("a credit note says what is left of its invoice, and an invoice that is paid says when", () =>
+    Effect.gen(function* () {
+      yield* office;
+      const { id } = yield* World.addCustomer("Ada");
+      const bill = { lines: [{ ...line("Work", 10_000), taxable: false }], due: World.begin };
+      const invoice = yield* World.onAccount(id, Invoices.raise(bill));
+      const [item] = (yield* World.invoiceNow(invoice.id)).items;
+      const note = yield* operation(
+        Billing.withOwnerOf(invoice.id)(
+          Billing.credit(invoice.id, {
+            lines: [{ id: (yield* known(Effect.succeed(item))).id, amount: Amount.NotZero.make(4_000) }],
+            reason: "Two hours only",
+            time: null,
+            notify: false,
+          }),
+        ),
+      );
+      const sheet = yield* sheetOf(correctionPdf(note));
+      World.isWith(factsOf(sheet), { Reason: "Two hours only" });
+      assert.deepStrictEqual(sheet.further?.table.rows, [
+        ["Total", "US$100.00"],
+        [`Credit note ${sheet.number}`, "-US$40.00"],
+      ]);
+      assert.deepStrictEqual(sheet.further?.table.total, ["Balance due", "US$60.00"]);
+
+      World.isWith(yield* sheetOf(invoicePdf(invoice.id)), { mark: "Balance due: US$60.00" });
+      yield* World.pay(yield* World.invoiceNow(invoice.id), "pi_1");
+      const paid = yield* sheetOf(invoicePdf(invoice.id));
+      World.isWith(paid, { mark: "Paid on: 15 Jan 2025" });
+      // There is nothing left to pay, so the account to pay to is not printed, and the total is what counts.
+      assert.deepStrictEqual(Array.map(Array.filter(paid.sums, Struct.get("isTotal")), Struct.get("value")), [
+        "US$100.00",
+      ]);
     }),
   );
 
@@ -508,9 +587,8 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
       World.isWith(sheet, {
         paper: "LETTER",
         header: "Seit 1999",
-        footer: "Town court 12",
-        payTo: { title: "Zahlbar an", text: "DE00 1234" },
       });
+      assert.deepStrictEqual(Array.takeRight(sheet.foot, 2), ["Town court 12", "Zahlbar an\nDE00 1234"]);
       const { name } = yield* inquiry(invoicePdf(invoice.id));
       assert.strictEqual(name, `Beispiel-GmbH-${sheet.day}-${sheet.number}.pdf`);
       World.isWith(yield* sheetOf(samplePdf("en")), { paper: "LETTER", header: "Since 1999" });
@@ -546,27 +624,28 @@ const sample: Sheet = {
   language: "en",
   paper: "A4",
   header: "",
-  footer: "",
   day: CalendarDate.make("2025-01-15"),
   title: "Invoice",
   number: "INV-1",
-  status: { text: "Unpaid", tone: "urgent" },
+  heading: "Invoice INV-1",
+  mark: "Balance due: $10.00",
   seller: { name: "Example Ltd", lines: ["1 Street"] },
-  addressee: "Bill to",
+  foot: ["Example Ltd\n1 Street", "Tax ID: 12"],
   buyer: { name: "Ada", lines: ["直接門骨"] },
   facts: [{ label: "Date", value: "15 Jan 2025" }],
   subject: "",
   introduction: "",
-  items: { columns, rows: [["Hosting", "$10.00"]] },
+  items: { columns, rows: [["Hosting", "$10.00"]], total: null },
   sums: [{ label: "Total", value: "$10.00", isTotal: true }],
-  payTo: null,
+  schedule: null,
   further: null,
   notes: null,
+  signing: null,
   talk: [],
 };
 
 const alone = (sheet: Sheet): Printable => ({
-  stationery: { accent: "#0a6549", logo: null },
+  stationery: { logo: null },
   sheets: [sheet],
   facturX: null,
 });
@@ -575,7 +654,7 @@ const alone = (sheet: Sheet): Printable => ({
 const pixel =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC";
 
-const withRows = (rows: Table["rows"]): Sheet => ({ ...sample, items: { columns, rows } });
+const withRows = (rows: Table["rows"]): Sheet => ({ ...sample, items: { columns, rows, total: null } });
 
 const pagesOf = (pdf: Uint8Array) =>
   Array.fromIterable(String.matchAll(/\/Type \/Page\b/g)(new TextDecoder("latin1").decode(pdf))).length;
@@ -693,17 +772,23 @@ layer(printer, { timeout: "60 seconds" })("The printer", (test) => {
       yield* print(
         alone({
           ...withRows([]),
-          sums: [],
-          status: null,
+          sums: [{ label: long, value: long, isTotal: true }],
           title: "",
           number: "",
+          heading: long,
+          mark: long,
           header: long,
-          footer: Array.join(
-            Array.makeBy(50, () => long),
-            "\n",
+          foot: Array.replicate(
+            Array.join(
+              Array.makeBy(50, () => long),
+              "\n",
+            ),
+            3,
           ),
           buyer: { name: long, lines: strange },
-          payTo: { title: "", text: long },
+          facts: [{ label: long, value: long }],
+          schedule: { title: long, rows: [{ label: long, value: long }] },
+          signing: { address: long, place: long, name: long },
           notes: { title: long, text: Array.join(strange, "\n") },
         }),
       );
@@ -718,10 +803,9 @@ layer(printer, { timeout: "60 seconds" })("The printer", (test) => {
         ...sample,
         number: `INV-${index}`,
         paper: index === 1 ? "LETTER" : "A4",
-        footer: "Town\nBank",
-        payTo: { title: "Pay to", text: "DE00 0000" },
+        foot: ["Town\nBank", "DE00 0000"],
       }));
-      const pdf = yield* print({ stationery: { accent: "#0a6549", logo }, sheets, facturX: null });
+      const pdf = yield* print({ stationery: { logo }, sheets, facturX: null });
       const text = new TextDecoder("latin1").decode(pdf);
       assert.strictEqual(pagesOf(pdf), 3);
       assert.lengthOf(Array.fromIterable(String.matchAll(/\/Subtype \/Image/g)(text)), 1);

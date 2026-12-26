@@ -8,7 +8,7 @@ import { Copyable } from "#components/Copyable";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Figures, Head, Part } from "#components/Record";
-import { Moment } from "#components/Show";
+import { Moment, Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import * as EuropeanUnion from "#domain/EuropeanUnion";
@@ -124,7 +124,7 @@ export const LogEntry = Html.component({
         },
         Mail: (entry) => Figures(h, [...known(entry), [mails.to, entry.recipient]]),
         Incoming: (entry) => {
-          const { filter, reason, recipient, ticket } = entry;
+          const { answers, filter, reason, recipient, ticket } = entry;
           const place = placeOf(reason);
           return Figures(h, [
             ...known(entry),
@@ -134,6 +134,12 @@ export const LogEntry = Html.component({
               ticket === null
                 ? null
                 : link("Ticket", StaffRoute.Ticket.href({ params: { id: ticket.id } }), ticket.number),
+            ],
+            [
+              incoming.answers,
+              answers === null
+                ? null
+                : h.a.attr("href", StaffRoute.LogEntry.href({ params: { id: answers.id } })).children(answers.subject),
             ],
             [
               incoming.reason,
@@ -160,8 +166,41 @@ export const LogEntry = Html.component({
 
       const content = TimelineView.match({
         Activity: () => null,
-        Call: ({ request, response }) =>
-          h.div.class("columns columns-l").children(text(calls.request, request), text(calls.response, response)),
+        Call: ({ attempts, id: current, request, response }) =>
+          h.div.class("stack stack-l").children(
+            h.div.class("columns columns-l").children(text(calls.request, request), text(calls.response, response)),
+            attempts.length > 1 &&
+              Array.isReadonlyArrayNonEmpty(attempts) &&
+              Part(
+                h,
+                { title: calls.same },
+                Table(h, words, {
+                  rows: attempts,
+                  key: ({ id }) => id,
+                  columns: [
+                    {
+                      name: own.when,
+                      cell: ({ createdAt, id }) =>
+                        h.a
+                          .attr("href", StaffRoute.LogEntry.href({ params: { id } }))
+                          .attr("aria-current", id === current ? "true" : undefined)
+                          .children(Moment(h, words, createdAt)),
+                    },
+                    {
+                      name: calls.result,
+                      isShort: true,
+                      cell: ({ failed }) =>
+                        failed ? Status(h, "bad", calls.failed) : Status(h, "good", calls.succeeded),
+                    },
+                    {
+                      name: calls.took,
+                      isNumber: true,
+                      cell: ({ took }) => (took === null ? null : format.duration(Duration.millis(took))),
+                    },
+                  ],
+                }),
+              ),
+          ),
         Mail: (mail) => h.div.class("stack").children(MailTrouble(h, h.reads, mail), MailText(h, mail)),
         Incoming: ({ message, ...mail }) => {
           const said = message !== "" && h.div.class("card written").children(message);

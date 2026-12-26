@@ -57,6 +57,7 @@ export const logs: StaffTexts["logs"] = {
     succeeded: "成功",
     request: "リクエスト",
     response: "応答",
+    same: "同じ操作",
   },
   mails: {
     withheld: "送信がオフでした。後から送信されません",
@@ -77,6 +78,7 @@ export const logs: StaffTexts["logs"] = {
     reason: "理由",
     filter: "一致したフィルター",
     ticket: "お問い合わせ",
+    answers: "返信元のメール",
     keep: "差出人を連絡先として保存",
     keepHint: "保存しない場合は、このお問い合わせの写しだけが届きます",
     outcomes: {

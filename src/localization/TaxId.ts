@@ -10,15 +10,21 @@ const isOfIssuer = /^T\d{13}$/u;
 const isOfCompany = /^\d{14}$/u;
 const isOfPerson = /^\d{11}$/u;
 
-/** What a tax number is called depends on where it is from. Brazil has names of its own, which are not translated. */
+/** A tax number with its name, which depends on where it is from. Brazil has names of its own, which are not translated. */
 export const taxIdOf = (
   { country, taxId }: Pick<Party, "country" | "taxId">,
   { document }: Pick<Messages, "document">,
-): string => {
+): { readonly label: string; readonly value: string } => {
   const plain = String.replace(/[^\dA-Z]/gu, "")(taxId);
-  if (country === "BR" && isOfCompany.test(plain)) return `CNPJ: ${taxId}`;
-  if (country === "BR" && isOfPerson.test(plain)) return `CPF: ${taxId}`;
+  if (country === "BR" && isOfCompany.test(plain)) return { label: "CNPJ", value: taxId };
+  if (country === "BR" && isOfPerson.test(plain)) return { label: "CPF", value: taxId };
   const kind =
     country === "JP" && isOfIssuer.test(plain) ? "registration" : Option.isSome(read(taxId)) ? "vat" : "other";
-  return document.taxId[kind](taxId);
+  return { label: document.taxId[kind], value: taxId };
+};
+
+/** The same in one line. */
+export const taxIdLine = (party: Pick<Party, "country" | "taxId">, messages: Pick<Messages, "document">): string => {
+  const { label, value } = taxIdOf(party, messages);
+  return messages.document.field(label, value);
 };

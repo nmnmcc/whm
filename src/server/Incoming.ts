@@ -7,6 +7,7 @@ import {
   IncomingMailId,
   type MailAccountId,
   type MailFilterId,
+  type MailId,
   type TicketId,
   type TicketReplyId,
 } from "#domain/Ids";
@@ -39,6 +40,8 @@ export interface Arrival {
   readonly departmentId: DepartmentId | null;
   readonly subject: string;
   readonly message: string;
+  /** The mail of wsctl that it answers, if it answers one. */
+  readonly answers: MailId | null;
 }
 
 /** What became of it. */
@@ -193,17 +196,30 @@ const accountsOf = Effect.fnUntraced(function* (email: Email) {
 export const view = Effect.fn("Incoming.view")(function* (id: RecordId) {
   const { read } = yield* Database;
   const isTheirs = yield* Sight.ofArrivals;
-  const { occasion, ...found } = yield* asked(
+  const maySee = yield* Sight.ofMails;
+  const { answers, occasion, ...found } = yield* asked(
     read.query.incomingMails.findFirst({
       where: { id: IncomingMailId.make(id), RAW: (kept) => given(isTheirs(kept)) },
-      columns: { ...entry, message: true, filter: true, occasion: true },
+      columns: { ...entry, answers: true, message: true, filter: true, occasion: true },
       with: ofTicket,
     }),
   );
+  const answered =
+    answers === null
+      ? undefined
+      : yield* read.query.emailLogs.findFirst({
+          columns: { id: true, subject: true },
+          where: { mailId: answers, RAW: (kept) => given(maySee(kept)) },
+          orderBy: { id: "asc" },
+        });
   const isUnread = Array.contains<MailOutcome>(unread, found.outcome);
   return {
     occasion,
-    entry: { ...entryOf(found), accounts: isUnread && found.sender !== null ? yield* accountsOf(found.sender) : [] },
+    entry: {
+      ...entryOf(found),
+      answers: answered ?? null,
+      accounts: isUnread && found.sender !== null ? yield* accountsOf(found.sender) : [],
+    },
   };
 });
 

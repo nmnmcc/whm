@@ -8,22 +8,28 @@ import * as Form from "#components/Form";
 import type { Wording } from "#components/Words";
 import { Reach } from "#domain/Campaigns";
 import { anyService, type Choices } from "#domain/Conditions";
-import { FollowUpInput, Moment, topics } from "#domain/FollowUps";
+import { FollowUpInput, Moment, Outlook, topics } from "#domain/FollowUps";
 import { FollowUpId } from "#domain/Ids";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
-import { commands } from "../../Client.ts";
+import { commands, queries } from "../../Client.ts";
 import { CustomerInputs, Fit, ServiceInputs } from "./Conditions.ts";
+import { FollowUpOutlook } from "./FollowUpOutlook.ts";
 import { Writing, type Writes } from "./Writing.ts";
 
 const group = "followUps";
 
+export class GetFollowUp extends UiHttpApi.QueryService<GetFollowUp>()("staff/GetFollowUp", {
+  ...queries,
+  group,
+  endpoint: "get",
+}) {}
 export class AddFollowUp extends UiHttpApi.CommandService<AddFollowUp>()("staff/AddFollowUp", {
   ...commands,
   group,
   endpoint: "add",
 }) {}
-export class EditFollowUp extends UiHttpApi.CommandService<EditFollowUp>()("staff/EditFollowUp", {
+export class ChangeFollowUp extends UiHttpApi.CommandService<ChangeFollowUp>()("staff/EditFollowUp", {
   ...commands,
   group,
   endpoint: "edit",
@@ -36,7 +42,7 @@ export const AddForm = Form.make("AddForm", {
 });
 export const EditForm = Form.about("EditForm", FollowUpId, {
   input: FollowUpInput,
-  command: EditFollowUp,
+  command: ChangeFollowUp,
   args: (payload, id) => ({ params: { id }, payload }),
 });
 
@@ -52,6 +58,7 @@ const movedTo = (moment: Typed, kind: Kind): Typed => {
 };
 
 const readReach = Schema.decodeOption(Reach);
+const readOutlook = Schema.decodeOption(Outlook);
 
 export const FollowUpInputs = <M, Whole extends typeof FollowUpInput.Encoded>(
   h: Html.H<M>,
@@ -60,6 +67,8 @@ export const FollowUpInputs = <M, Whole extends typeof FollowUpInput.Encoded>(
   form: Fields.Parts<Whole>,
   choices: Choices,
   writing: Writes<M>,
+  /** The one that is changed, unless it is new. */
+  id: FollowUpId | null,
 ) => {
   const { campaigns, customers } = texts;
   const own = campaigns.followUps;
@@ -105,6 +114,10 @@ export const FollowUpInputs = <M, Whole extends typeof FollowUpInput.Encoded>(
     Option.match(readReach({ conditions: customersMeant.value, isMarketing: isMarketing.value }), {
       onNone: () => null,
       onSome: (reach) => Fit(h, { props: reach }),
+    }),
+    Option.match(readOutlook({ conditions: conditions.value, isMarketing: isMarketing.value, id }), {
+      onNone: () => null,
+      onSome: (outlook) => FollowUpOutlook(h, { props: outlook }),
     }),
     h.h2(campaigns.mail),
     Writing(h, texts, words, form, fields, fields.cell("draft"), { ...writing, purpose: topics[value._tag] }),

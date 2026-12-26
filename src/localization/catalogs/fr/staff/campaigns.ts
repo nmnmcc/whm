@@ -97,6 +97,8 @@ export const campaigns: StaffTexts["campaigns"] = {
     failed: "Échec",
     skipped: "Ignoré",
   },
+  answer: "Réponse",
+  reactions: { answered: "Avec réponse", ended: "Désabonnés sous 14 jours" },
   nobody: "Aucun destinataire",
   customer: "Client",
   error: "Raison",
@@ -146,6 +148,19 @@ export const campaigns: StaffTexts["campaigns"] = {
     },
     sent: "Envoyés",
     last: "Dernier envoi",
+    planned: "Prévu",
+    skip: "Ignorer",
+    next: "Prochain e-mail",
+    day: "Envoi le",
+    since: "Activé depuis",
+    ahead: (count: Count) =>
+      plural(count, {
+        one: `Prochain jour`,
+        many: `${count.text} de prochains jours`,
+        other: `${count.text} prochains jours`,
+      }),
+    further: (count: Count) =>
+      plural(count, { one: `${count.text} de plus`, many: `${count.text} de plus`, other: `${count.text} de plus` }),
     consequence: "Plus aucun envoi ; les e-mails envoyés restent dans le journal",
   },
 };

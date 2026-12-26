@@ -8,7 +8,7 @@ import type { Wording } from "#components/Words";
 import { Address, type Whereabouts } from "#domain/Address";
 import { CountryCode } from "#domain/Text";
 import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
-import { taxIdOf } from "#localization/TaxId";
+import { taxIdLine } from "#localization/TaxId";
 
 import { CustomerRoute } from "../../routes.ts";
 
@@ -53,7 +53,7 @@ export const Letterhead = <M>(
                 onSome: (whole) => WrittenAddress(h, { props: { address: whole } }),
               }),
               country !== null && h.div(words.format.country(country)),
-              taxId !== "" && h.div(taxIdOf({ country, taxId }, words.messages)),
+              taxId !== "" && h.div(taxIdLine({ country, taxId }, words.messages)),
             ),
           ),
         ),

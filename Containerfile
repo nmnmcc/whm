@@ -59,12 +59,15 @@ COPY --from=complete /wsctl /opt/wsctl
 # `wsctl plugins install` has pnpm install what the operator wants besides the plugins that are in there already.
 RUN npm install --global "$(node --print 'JSON.parse(fs.readFileSync("/opt/wsctl/package.json")).packageManager')" \
   && npm cache clean --force
-RUN install --directory --owner=node --group=node --mode=700 /var/lib/wsctl
+RUN install --directory --owner=node --group=node --mode=700 /var/lib/wsctl /var/cache/wsctl
 ENV NODE_ENV=production \
+  NODE_COMPILE_CACHE=/var/cache/wsctl \
   PATH=/usr/lib/postgresql/18/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
   WSCTL_DATA_DIR=/var/lib/wsctl \
   WSCTL_HOST=0.0.0.0
 USER node
+# Node.js keeps what it has compiled, apart for each user. The one who runs wsctl makes it here, for every start to come.
+RUN node /opt/wsctl/src/main.ts --help > /dev/null
 WORKDIR /var/lib/wsctl
 EXPOSE 8080
 HEALTHCHECK --start-period=2m --start-interval=2s CMD node --eval ' \

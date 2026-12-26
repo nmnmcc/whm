@@ -60,7 +60,7 @@ export const settings: Messages["settings"] = {
     documentLogoWidth: { label: "Breite des Logos", help: "10–120 mm" },
     documentHeader: { label: "Text oben" },
     documentFooter: { label: "Text unten", help: "Höchstens 8 Zeilen" },
-    payTo: { label: "Zahlbar an" },
+    payTo: { label: "Zahlbar an", help: "Höchstens 8 Zeilen" },
     documentFileName: { label: "Name der Datei", help: "Mit {{number}}; {{title}}, {{date}} und {{company}} optional" },
     mailsCarryDocuments: { label: "PDF im Anhang von E-Mails" },
 

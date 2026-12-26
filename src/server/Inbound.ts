@@ -230,6 +230,10 @@ const departmentOf = (
     ),
   );
 
+/** The headers that name the mails before a message, where anyone can write anything. */
+const relativesOf = (mail: Mail): ReadonlyArray<string> =>
+  Array.flatMap(["in-reply-to", "references"], (name) => writtenIn(mail, name));
+
 /** What a message says of itself, as far as it says anything. */
 const arrivalOf = Effect.fnUntraced(function* (mail: Mail, department: Option.Option<Department>) {
   const plain = inLines(mail.text ?? "");
@@ -244,6 +248,7 @@ const arrivalOf = Effect.fnUntraced(function* (mail: Mail, department: Option.Op
     departmentId: Option.getOrNull(Option.map(department, Struct.get("id"))),
     subject: inOneLine(mail.subject ?? ""),
     message: plain === "" ? inLines(yield* textOf(mail.html ?? "")) : plain,
+    answers: yield* Returns.answered(relativesOf(mail)),
   } satisfies Incoming.Arrival;
 });
 
@@ -306,7 +311,7 @@ const letterOf = Effect.fnUntraced(function* (
     isPassedOn ? text : Option.getOrElse(answerIn(text, [own.name, ...own.addresses]), () => ""),
     names,
   ]);
-  const relatives = Array.flatMap(["in-reply-to", "references"], (name) => writtenIn(mail, name));
+  const relatives = relativesOf(mail);
   const texts = questionIn(asked, text, answer, names);
   if (Option.isNone(texts)) return yield* refuse("empty");
   return {
@@ -621,7 +626,7 @@ const giveBack = Effect.fnUntraced(function* ({ sender, subject }: Incoming.Arri
   yield* Jobs.mail({ _tag: "Addresses", customerId: null, to: [sender] }, { _tag: "MailRefused", subject, reason });
 });
 
-const nothing = { sender: null, senderName: "", recipient: null, subject: "", message: "" };
+const nothing = { sender: null, senderName: "", recipient: null, subject: "", message: "", answers: null };
 
 /** Reads a message and files it, unless it is of no use. The log has it in any case. */
 const take = Effect.fn("Inbound.take")(function* (bytes: Uint8Array, isWhole: boolean, origin: Origin | null) {
