@@ -936,8 +936,10 @@ taken back there like any other forward.
   that is not theirs. So with **Check domains every day** switched off, targets at domains registered elsewhere are asked.
 - Whoever has agreed is not asked again for the same account, and neither is whoever gets mail from the same domain or
   website already.
-- An address is asked once a day at most, however many forwards lead to it, and an account asks up to 20 at once.
-  Customers have to have [confirmed their own address](security.md#whose-an-address-is).
+- One account writes to an address once a day at most, however many forwards lead to it. Whoever has declined is left alone for
+  as long. All accounts together write to it up to ten times a day, and one account has up to 20 questions open. Customers
+  have to have [confirmed their own address](security.md#whose-an-address-is). A change that goes beyond any of this is refused
+  before the registrar or the panel is told of it.
 - What staff enter goes on at once.
 - The log of the account says who was asked, and what they said.
 

@@ -3,6 +3,7 @@
  * The registrar has the only record of most of it, and is asked each time.
  */
 import { Array, Effect, Equal, Match, Option, Predicate, Record, Schema, Struct } from "effect";
+import { RateLimiter } from "effect/persistence";
 
 import type { Answers } from "#domain/CustomFields";
 import type { Delegation, DomainOutcome, DomainsChange } from "#domain/Domains";
@@ -289,29 +290,33 @@ const writeForwards = (
   subject: Subject,
   asking: Effect.Effect<boolean, never, Actor>,
   wanted: (all: Passages<Forward>) => Effect.Effect<ForwardsChange, Refused>,
-) => {
-  const place = ForwardConsents.atDomain(subject.id);
-  return perform(subject, {
-    name: "forwards",
-    begin: (domain) =>
-      Effect.gen(function* () {
-        yield* owned("forwards")(domain);
-        return { name: domain.name, consents: yield* ForwardConsents.prepare(place, yield* asking) };
-      }),
-    ask: (registrar, { consents, name }) =>
-      Effect.gen(function* () {
-        const { get, set } = yield* offered(registrar.forwards);
-        const now = (yield* get(name)).forwards ?? [];
-        const all = { now, awaited: consents.awaited };
-        const parted = parting(all, yield* wanted(all), consents.familiar);
-        yield* ForwardConsents.requireAsked(consents, parted);
-        const { added, removed } = parted.ready;
-        yield* set(name, [...Array.filter(now, (one) => !isAmong(removed, one)), ...added]);
-        return parted;
-      }),
-    record: (_, parted) => ForwardConsents.record(place, parted),
-  }).pipe(Effect.asVoid);
-};
+) =>
+  Effect.gen(function* () {
+    const place = ForwardConsents.atDomain(subject.id);
+    const limiter = yield* RateLimiter.RateLimiter;
+    yield* perform(subject, {
+      name: "forwards",
+      begin: (domain) =>
+        Effect.gen(function* () {
+          yield* owned("forwards")(domain);
+          return { name: domain.name, consents: yield* ForwardConsents.prepare(place, yield* asking) };
+        }),
+      ask: (registrar, { consents, name }) =>
+        Effect.gen(function* () {
+          const { get, set } = yield* offered(registrar.forwards);
+          const now = (yield* get(name)).forwards ?? [];
+          const all = { now, awaited: consents.awaited };
+          const parted = parting(all, yield* wanted(all), consents.familiar);
+          yield* ForwardConsents.requireAsked(consents, parted).pipe(
+            Effect.provideService(RateLimiter.RateLimiter, limiter),
+          );
+          const { added, removed } = parted.ready;
+          yield* set(name, [...Array.filter(now, (one) => !isAmong(removed, one)), ...added]);
+          return parted;
+        }),
+      record: (_, parted) => ForwardConsents.record(place, parted),
+    });
+  });
 
 /** Has the registrar send the mail of a domain to these addresses, and to no others. What waits for its reader stays. */
 export const setForwards = (subject: Subject, { forwards: wanted }: ForwardsInput) =>

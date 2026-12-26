@@ -8,7 +8,7 @@ import {
   CustomerProductSelection,
   CustomerProductSummary,
 } from "../CustomerProducts.ts";
-import { Forbidden, NotFound, Refused } from "../Errors.ts";
+import { Forbidden, NotFound, Refused, TooMany } from "../Errors.ts";
 import { Belongings, Handover, HoldingsOrder, HoldingsRefusals } from "../Holdings.ts";
 import { CustomerId, DomainId, ServiceId } from "../Ids.ts";
 import { Page } from "../Page.ts";
@@ -39,7 +39,7 @@ export class HoldingsApi extends HttpApiGroup.make("holdings")
     HttpApiEndpoint.post("work", "/holdings/work", {
       payload: HoldingsOrder,
       success: HoldingsRefusals,
-      error: [Refused, NotFound],
+      error: [Refused, NotFound, TooMany],
     }).annotate(NeedsOfStaff, "services.change"),
     /** What goes together with a service: what has the same domain, and the tickets about it for staff who may move them. */
     HttpApiEndpoint.get("withService", "/services/:id/belongings", {

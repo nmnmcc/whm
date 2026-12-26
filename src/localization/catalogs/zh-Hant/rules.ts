@@ -111,6 +111,7 @@ export const rule: Messages["rule"] = {
   task_without_rule: "沒有可恢復的規則；需在設定中指定",
   zone_changed: "DNS 記錄在此期間已變更",
   too_many_asked: "等待同意的地址過多",
+  asked_lately: "24 小時內已向此地址徵求過同意",
   zone_hindered: "無法與其他記錄並存：相同的記錄只能有一筆，同一名稱下 CNAME 只能單獨存在",
   time_free: "其中有不收費的工時",
   time_in_future: "工時在未來",

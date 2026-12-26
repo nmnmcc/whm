@@ -1243,8 +1243,11 @@ const outdated = Effect.gen(function* () {
     [tokens, lt(tokens.expiresAt, now)],
     // Whoever gave one sees for a while who had it, and how often they came.
     [passes, lt(passes.until, ago(30))],
-    // What nobody has agreed to in time is wanted no more. Whoever has agreed is not asked again.
-    [forwardConsents, sql`${forwardConsents.agreedAt} is null and ${forwardConsents.until} < now()`],
+    // What nobody has agreed to in time is wanted no more. Whoever has agreed, or was asked today, is not asked again.
+    [
+      forwardConsents,
+      sql`${forwardConsents.agreedAt} is null and ${lt(forwardConsents.until, now)} and ${lt(forwardConsents.askedAt, ago(1))}`,
+    ],
     [passwordLinks, lt(passwordLinks.expiresAt, now)],
     [blocks, lt(blocks.until, now)],
     [sessions, lt(sessions.expiresAt, now)],

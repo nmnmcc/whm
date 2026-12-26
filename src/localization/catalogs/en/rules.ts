@@ -112,6 +112,7 @@ export const rule: Messages["rule"] = {
   task_without_rule: "No earlier rule to restore; to be set in the settings",
   zone_changed: "DNS records changed in the meantime",
   too_many_asked: "Too many addresses wait for their readers’ consent",
+  asked_lately: "This address was asked within the last day",
   zone_hindered: "Not possible beside another record: each stands once, and a CNAME alone at its name",
   time_free: "Some of this time is not charged",
   time_in_future: "Time in the future",

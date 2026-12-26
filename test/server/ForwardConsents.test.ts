@@ -5,13 +5,14 @@ import { TestClock } from "effect/testing";
 
 import { Amount } from "#domain/Amount";
 import type { CustomerId, DomainId, ServiceId } from "#domain/Ids";
-import { Email } from "#domain/Text";
+import { Email, HostName } from "#domain/Text";
 import { Forward } from "#domain/Zone";
 import { Actor } from "#server/Actor";
 import { Database } from "#server/database/Database";
 import * as ForwardConsents from "#server/ForwardConsents";
 import * as Management from "#server/Management";
 import { inquiry, operation } from "#server/Operation";
+import * as Reach from "#server/Reach";
 import * as SiteMail from "#server/SiteMail";
 
 import * as Desk from "../support/desk.ts";
@@ -96,6 +97,7 @@ layer(World.layer, { buildPerTest: true })("Mail that a customer forwards to som
       yield* World.work;
       assert.deepStrictEqual(yield* standing(subject), { now: [], waits: [] });
 
+      yield* TestClock.adjust(Duration.days(1));
       yield* change(subject, [to("press")]);
       const second = yield* World.lastLink;
       yield* change(subject, [], [to("press")]);
@@ -110,6 +112,88 @@ layer(World.layer, { buildPerTest: true })("Mail that a customer forwards to som
     }),
   );
 
+  test.effect("goes on at once to whoever has agreed, also for a member who is not told who that is", () =>
+    Effect.gen(function* () {
+      const { subject } = yield* setting;
+      yield* change(subject, [to("press")]);
+      assert.strictEqual(yield* answer(yield* World.lastLink, true), "done");
+      yield* World.work;
+
+      const { customerId } = subject;
+      const rights = { ...World.rightsTo("domains", "domains.change"), website: HostName.make("example.com") };
+      const kim = yield* Desk.addMember(customerId, { rights });
+      const asKim = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+        effect.pipe(
+          Effect.provideService(Actor, { _tag: "User", id: kim.userId, contactId: kim.id, ip: "198.51.100.8" }),
+          Effect.provideService(Reach.OnlyWebsite, { website: rights.website, contactId: kim.id }),
+        );
+      // The mail to this name goes nowhere yet, so nobody gets mail from there already.
+      yield* Management.changeForwards(subject, { added: [], removed: [to("press")] }).pipe(asKim);
+      yield* Management.changeForwards(subject, { added: [to("jobs")], removed: [] }).pipe(asKim);
+      const { awaited, familiar, forwards } = yield* Management.forwards(subject).pipe(asKim);
+      assert.deepStrictEqual([forwards, awaited], [[to("jobs")], []]);
+      assert.notInclude(familiar?.addresses ?? [], nora);
+    }),
+  );
+
+  test.effect("does not wait for a word that was given while the registrar was at work", () =>
+    Effect.gen(function* () {
+      const { subject } = yield* setting;
+      yield* change(subject, [to("press")]);
+      assert.strictEqual(yield* answer(yield* World.lastLink, true), "done");
+      yield* World.work;
+      // Another change was parted before they had agreed, and is written down only now.
+      const late = { asked: [to("jobs")], dropped: [] };
+      yield* World.onAccount(
+        subject.customerId,
+        ForwardConsents.record(ForwardConsents.atDomain(subject.id), late),
+      ).pipe(asCustomer(subject.customerId));
+      yield* World.work;
+      assert.deepStrictEqual(yield* standing(subject), { now: [to("press"), to("jobs")], waits: [] });
+    }),
+  );
+
+  test.effect("leaves whoever has declined alone for a day, and changes nothing then", () =>
+    Effect.gen(function* () {
+      const { subject } = yield* setting;
+      yield* change(subject, [to("press")]);
+      assert.strictEqual(yield* answer(yield* World.lastLink, false), "done");
+      const again = change(subject, [own, to("press")]);
+      assert.strictEqual(yield* answerOf(again), "asked_lately");
+      assert.deepStrictEqual(yield* standing(subject), { now: [], waits: [] });
+      // The daily work does not forget that they were asked.
+      assert.strictEqual(yield* World.dailyWork, 0);
+      assert.strictEqual(yield* answerOf(again), "asked_lately");
+      assert.lengthOf(yield* asked, 1);
+      yield* TestClock.adjust(Duration.days(1));
+      assert.strictEqual(yield* answerOf(again), "done");
+      assert.deepStrictEqual(yield* standing(subject), { now: [own], waits: [to("press")] });
+    }),
+  );
+
+  test.effect("reaches one address only so often, however many accounts want that, and changes nothing beyond", () =>
+    Effect.gen(function* () {
+      const { subject } = yield* setting;
+      const product = yield* World.addProduct({ prices: { monthly: 1000 } });
+      yield* Effect.forEach(
+        Array.makeBy(10, (index) => `Customer ${index}`),
+        Effect.fnUntraced(function* (name) {
+          const { id: customerId } = yield* World.addCustomer(name);
+          const { id } = yield* World.running(customerId, product);
+          yield* SiteMail.changeForwards({ customerId, id }, { added: [to("press")], removed: [] }).pipe(
+            asCustomer(customerId),
+          );
+        }),
+        { discard: true },
+      );
+      yield* World.work;
+      assert.lengthOf(yield* asked, 10);
+      const refused = yield* Effect.flip(change(subject, [own, to("press")]));
+      assert.strictEqual(refused._tag, "TooMany");
+      assert.deepStrictEqual(yield* standing(subject), { now: [], waits: [] });
+    }),
+  );
+
   test.effect("does not fill the box of whoever is asked, and asks only so many", () =>
     Effect.gen(function* () {
       const { subject } = yield* setting;
@@ -118,10 +202,11 @@ layer(World.layer, { buildPerTest: true })("Mail that a customer forwards to som
       yield* change(subject, [to("a")]);
       yield* World.work;
       assert.lengthOf(yield* asked, 1);
-      yield* change(
-        subject,
-        Array.makeBy(19, (index) => to("many", Email.make(`${index}@example.net`))),
-      );
+      const strangers = (count: number) =>
+        Array.makeBy(count, (index) => to("many", Email.make(`${index}@example.net`)));
+      // One change counts as many as it asks.
+      assert.strictEqual(yield* answerOf(change(subject, strangers(20))), "too_many_asked");
+      yield* change(subject, strangers(19));
       const more = change(subject, [to("many", Email.make("more@example.net"))]);
       assert.strictEqual(yield* answerOf(more), "too_many_asked");
     }),

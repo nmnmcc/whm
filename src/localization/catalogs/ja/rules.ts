@@ -111,6 +111,7 @@ export const rule: Messages["rule"] = {
   task_without_rule: "戻せる以前のルールなし。設定で指定が必要",
   zone_changed: "DNS レコードはその間に変更されました",
   too_many_asked: "同意待ちのアドレスが多すぎます",
+  asked_lately: "このアドレスには 24 時間以内に確認済みです",
   zone_hindered: "ほかのレコードと併用できません。同じレコードは一つだけで、CNAME は同じ名前に単独でしか置けません",
   time_free: "請求しない作業時間が含まれています",
   time_in_future: "作業時間が未来の日時です",

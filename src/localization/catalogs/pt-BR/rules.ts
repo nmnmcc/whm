@@ -112,6 +112,7 @@ export const rule: Messages["rule"] = {
   task_without_rule: "Nenhuma regra anterior para restaurar; a definir nas configurações",
   zone_changed: "Registros DNS alterados nesse meio-tempo",
   too_many_asked: "Endereços demais aguardam consentimento",
+  asked_lately: "Endereço já consultado nas últimas 24 horas",
   zone_hindered: "Impossível ao lado de outro registro: cada um existe só uma vez, e um CNAME fica sozinho em seu nome",
   time_free: "Parte deste tempo não é cobrada",
   time_in_future: "Tempo no futuro",

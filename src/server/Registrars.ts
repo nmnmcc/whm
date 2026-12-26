@@ -7,7 +7,7 @@
 import { Array, Effect, Predicate } from "effect";
 
 import type { Activity, DomainAction } from "#domain/Activity";
-import type { Refused } from "#domain/Errors";
+import type { Refused, TooMany } from "#domain/Errors";
 import type { CustomerId, DomainId } from "#domain/Ids";
 import type { DomainJob } from "#domain/Job";
 
@@ -63,7 +63,7 @@ interface Action<P, A, E1, R1, E2, R2> {
   readonly name: DomainAction;
   /** Collects what the registrar is told. */
   readonly begin: (domain: Domains.Domain) => Effect.Effect<P, E1, R1>;
-  readonly ask: (registrar: Registrar, prepared: P) => Effect.Effect<A, ModuleError | Refused>;
+  readonly ask: (registrar: Registrar, prepared: P) => Effect.Effect<A, ModuleError | Refused | TooMany>;
   /** Records the answer. The domain may have changed since the action began. */
   readonly record: (domain: Domains.Domain, answer: A) => Effect.Effect<unknown, E2, R2>;
   /** What the log says if that is more than what was done. Nothing if nothing came of it. */

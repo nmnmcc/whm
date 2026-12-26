@@ -383,6 +383,7 @@ export const ProgramRule = Schema.Literals([
   "work_of_others",
   "zone_changed",
   "too_many_asked",
+  "asked_lately",
   "zone_hindered",
   "task_not_skippable",
   "task_without_rule",
