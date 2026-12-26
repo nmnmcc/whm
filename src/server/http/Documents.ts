@@ -21,6 +21,7 @@ import {
   ownInvoiceXml,
   ownQuotePdf,
   quotePdf,
+  receiptPdf,
   samplePdf,
 } from "../documents/Documents.ts";
 import type { Enclosure } from "../mail/Enclosures.ts";
@@ -62,6 +63,7 @@ export const StaffDocumentsLive = HttpApiBuilder.group(Api, "staffDocuments", (h
     invoiceXml: ({ params }) => Effect.flatMap(inquiry(invoiceXml(params.id, params.syntax)), send),
     correctionXml: ({ params }) => Effect.flatMap(inquiry(correctionXml(params.id, params.syntax)), send),
     quote: ({ params }) => Effect.flatMap(inquiry(quotePdf(params.id)), send),
+    receipt: ({ params }) => Effect.flatMap(inquiry(receiptPdf(params.id)), send),
     invoices: ({ query }) => Effect.flatMap(inquiry(invoicesPdf(query)), send),
     invoicesInFile: ({ query }) => inquiry(invoicesInFile(query)),
     sample: ({ query }) => Effect.flatMap(inquiry(samplePdf(query.language)), send),

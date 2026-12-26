@@ -1,13 +1,9 @@
-/**
- * Puts right what the books say of some money: all of it if staff have noted it, and the note alone if a payment provider
- * told of it. What never moved is taken out of the books here.
- */
+/** Puts right what staff have noted of some money. What never moved is taken out of the books here. */
 import { Array, Option, pipe, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import * as Action from "#components/Action";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
@@ -24,6 +20,7 @@ import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { CorrectionEffects, readCorrection } from "./MoneyEffects.ts";
 import { MoneyFields } from "./MoneyFields.ts";
+import { StrikePayment } from "./StrikePayment.ts";
 
 const group = "staffBilling";
 
@@ -42,11 +39,6 @@ class CorrectTransaction extends UiHttpApi.CommandService<CorrectTransaction>()(
   group,
   endpoint: "correctTransaction",
 }) {}
-class StrikeTransaction extends UiHttpApi.CommandService<StrikeTransaction>()("staff/StrikeTransaction", {
-  ...commands,
-  group,
-  endpoint: "strikePayment",
-}) {}
 
 const EditForm = Form.about("TransactionEditForm", TransactionId, {
   input: TransactionEdit,
@@ -58,11 +50,6 @@ const CorrectForm = Form.about("TransactionCorrectForm", TransactionId, {
   command: CorrectTransaction,
   needs: "billing.refunds",
   args: (payload, id) => ({ params: { id }, payload }),
-});
-const StrikeButton = Action.make("StrikeButton", TransactionId, {
-  command: StrikeTransaction,
-  needs: "billing.refunds",
-  args: (id) => ({ params: { id } }),
 });
 
 type Correction = typeof TransactionCorrection.Encoded;
@@ -118,16 +105,7 @@ export const TransactionForm = Html.component({
       const noted = { paidOn, gateway, reference, fee: fee.amount, note };
 
       const striking = () =>
-        StrikeButton(h, {
-          key: "strike",
-          props: {
-            subject: id,
-            label: texts.billing.refunding.strike,
-            look: "text",
-            doubt: { question: own.strikeQuestion(reference), consequence: own.strikeConsequence },
-          },
-          onEmit: { Done: () => Message.Saved({ id }) },
-        });
+        StrikePayment(h, { props: { id, reference }, onEmit: { Struck: () => Message.Saved({ id }) } });
 
       const editing = () =>
         EditForm(h, {
@@ -136,21 +114,19 @@ export const TransactionForm = Html.component({
           view: (form) => {
             const fields = Fields.of(h, words, form);
             return fields.form(
-              transaction.isEditable
-                ? MoneyFields(
-                    h,
-                    about,
-                    fields,
-                    {
-                      paidOn: fields.cell("paidOn"),
-                      gateway: fields.cell("gateway"),
-                      reference: fields.cell("reference"),
-                      fee: fields.cell("fee"),
-                      note: fields.cell("note"),
-                    },
-                    { currency, direction: isPayout ? "out" : "in", itself: id },
-                  )
-                : fields.text(fields.cell("note"), { label: texts.billing.internalNote }),
+              MoneyFields(
+                h,
+                about,
+                fields,
+                {
+                  paidOn: fields.cell("paidOn"),
+                  gateway: fields.cell("gateway"),
+                  reference: fields.cell("reference"),
+                  fee: fields.cell("fee"),
+                  note: fields.cell("note"),
+                },
+                { currency, direction: isPayout ? "out" : "in", itself: id },
+              ),
               fields.finish(common.save, back, undefined, striking()),
             );
           },
@@ -260,12 +236,4 @@ export const TransactionForm = Html.component({
       return h.div.children(transaction.isCorrectable && visit.may("billing.refunds") ? correcting() : editing());
     },
   })
-  .pipe(
-    Component.provide([
-      customerQueries,
-      ListPurposes.layer,
-      EditTransaction.layer,
-      CorrectTransaction.layer,
-      StrikeTransaction.layer,
-    ]),
-  );
+  .pipe(Component.provide([customerQueries, ListPurposes.layer, EditTransaction.layer, CorrectTransaction.layer]));

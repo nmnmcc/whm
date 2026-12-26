@@ -83,6 +83,7 @@ import { Statement, Tariff, UsageLimit, type Warning } from "#domain/Metering";
 import type { GatewayName, RegistrarName } from "#domain/Modules";
 import type { PanelPage } from "#domain/PanelLinks";
 import { Party } from "#domain/Party";
+import { PaymentStarter } from "#domain/Payments";
 import { PayoutAccount, PayoutOutcome, PayoutSource } from "#domain/Payouts";
 import { Prospect, QuoteStep, QuoteWish } from "#domain/Quotes";
 import type { Rate } from "#domain/Rate";
@@ -135,6 +136,7 @@ export const domainExtra = pgEnum("domain_extra", DomainExtra.literals);
 export const domainKind = pgEnum("domain_kind", DomainKind.literals);
 export const domainStatus = pgEnum("domain_status", DomainStatus.literals);
 export const extraStatus = pgEnum("extra_status", ExtraStatus.literals);
+export const paymentStarter = pgEnum("payment_starter", PaymentStarter.literals);
 export const invoiceItemKind = pgEnum("invoice_item_kind", InvoiceItemKind.literals);
 export const standing = pgEnum("standing", Standing.literals);
 export const pastStanding = pgEnum("past_standing", PastStanding.literals);
@@ -263,6 +265,8 @@ export const invoices = snakeCase.table(
      * puts off what comes by announcing another.
      */
     transferUntil: day(),
+    /** Who was the last to have a provider take what is owed. It may tell of the payment days later. */
+    startedBy: paymentStarter(),
     issuedOn: day().notNull(),
     /** Until when it can be paid. Staff can give more time than the invoice says. */
     dueOn: day().notNull(),
@@ -1274,6 +1278,8 @@ export const transactions = snakeCase.table(
     rate: doublePrecision(),
     /** Where the card is from that paid, if the processor tells it. */
     cardCountry: text().$type<CountryCode>(),
+    /** Who had the processor take it, as far as that is known. */
+    startedBy: paymentStarter(),
     /** Whether another system has booked it. */
     isPast: boolean().notNull().default(false),
     createdAt: instant()

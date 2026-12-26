@@ -9,7 +9,8 @@ import { Several } from "#components/Several";
 import { Day, Pager, Status } from "#components/Show";
 import { type Wording, Words } from "#components/Words";
 import { daysUntil } from "#domain/CalendarDate";
-import { type Debtor, DebtorOrder, type InvoiceContent } from "#domain/Debtors";
+import { type Debtor, DebtorOrder } from "#domain/Debtors";
+import type { InvoiceContent } from "#domain/InvoiceContents";
 import { Money } from "#domain/Money";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 

@@ -19,6 +19,7 @@ import type { CreditCause, CreditReason } from "#domain/Credit";
 import { Refused, type Rule } from "#domain/Errors";
 import type { CorrectionId, InvoiceId, TransactionId } from "#domain/Ids";
 import { inDecimals, type Money } from "#domain/Money";
+import type { PaymentStarter } from "#domain/Payments";
 import * as Tax from "#domain/Tax";
 import type { CountryCode, CurrencyCode } from "#domain/Text";
 
@@ -124,6 +125,12 @@ export const creditFor = (invoice: Invoice, credit: Amount.Amount): Amount.Amoun
 export const reference = (invoice: Pick<Invoice, "id" | "number">) => ({
   invoiceId: invoice.id,
   invoice: nameOf(invoice),
+});
+
+/** Money as the log refers to it. */
+const movement = ({ id, reference: name }: Pick<Transaction, "id" | "reference">) => ({
+  transactionId: id,
+  reference: name,
 });
 
 export const withLines = { items: { orderBy: { id: "asc" } }, corrections: { orderBy: { id: "asc" } } } as const;
@@ -323,6 +330,8 @@ export interface Payment {
   readonly taken?: Taking | undefined;
   /** Where the card is from that paid, if the processor tells it. */
   readonly cardCountry?: CountryCode | undefined;
+  /** Who had a processor take it, as far as that is known. */
+  readonly startedBy?: PaymentStarter | null | undefined;
 }
 
 /** Amounts in the books have the decimals that the operator chose for the currency. */
@@ -461,9 +470,9 @@ const give = Effect.fn("Ledger.give")(function* (payment: Transaction, invoice: 
   yield* auditAccount({
     _tag: "PaymentReceived",
     ...reference(invoice),
+    ...movement(payment),
     amount: yield* accountMoney(amount),
     gateway: payment.gateway,
-    reference: payment.reference,
   });
   yield* settle(yield* again(invoice), "Overpaid", payment.paidOn);
 });
@@ -479,7 +488,7 @@ export const receive = Effect.fn("Ledger.receive")(function* (invoice: Invoice, 
 /** Has what no invoice got of some money become credit, or only notes it. */
 const keepRest = Effect.fnUntraced(function* (entered: Transaction, rest: Amount.Amount, asCredit: boolean) {
   const { gateway, reference: name } = entered;
-  yield* auditAccount({ _tag: "MoneyReceived", amount: yield* accountMoney(rest), gateway, reference: name });
+  yield* auditAccount({ _tag: "MoneyReceived", ...movement(entered), amount: yield* accountMoney(rest), gateway });
   if (asCredit) yield* grant(rest, { _tag: "Received", payment: name }, { transactionId: entered.id });
 });
 
@@ -522,7 +531,7 @@ export const payOut = Effect.fn("Ledger.payOut")(function* (payment: Payment, fr
   if (yield* isKnown(payment.gateway, payment.reference)) return Option.none();
   const entered = yield* enter({ ...payment, amount: Amount.negate(payment.amount) });
   const amount = yield* accountMoney(payment.amount);
-  yield* auditAccount({ _tag: "MoneyPaidOut", amount, ...Struct.pick(entered, ["gateway", "reference"]) });
+  yield* auditAccount({ _tag: "MoneyPaidOut", ...movement(entered), amount, gateway: entered.gateway });
   if (fromCredit) {
     yield* grant(
       Amount.negate(payment.amount),
@@ -531,6 +540,17 @@ export const payOut = Effect.fn("Ledger.payOut")(function* (payment: Payment, fr
     );
   }
   return Option.some(entered.id);
+});
+
+/** The mail that says that an invoice is paid. The last payment for it has the mail in its history. */
+export const receiptOf = Effect.fn("Ledger.receiptOf")(function* (invoiceId: InvoiceId) {
+  const writer = yield* Writer;
+  const last = yield* writer.query.allocations.findFirst({
+    where: { invoiceId, amount: { gt: Amount.zero } },
+    columns: { transactionId: true },
+    orderBy: { transactionId: "desc" },
+  });
+  return { _tag: "InvoicePaid", invoiceId, ...last } as const;
 });
 
 /** Pays an unpaid invoice, or a part of it, from the customer's credit. */
@@ -584,8 +604,8 @@ export const refundToCredit = Effect.fn("Ledger.refundToCredit")(function* (
   yield* auditAccount({
     _tag: "PaymentCredited",
     ...reference(invoice),
+    ...movement(payment),
     amount: yield* accountMoney(amount),
-    reference: payment.reference,
   });
   return { correctionId };
 });
@@ -632,8 +652,9 @@ const takeFrom = Effect.fnUntraced(function* (
   yield* auditAccount({
     _tag: "PaymentRefunded",
     ...reference(invoice),
+    ...movement(payment),
+    byId: refund.id,
     amount: yield* accountMoney(amount),
-    reference: payment.reference,
   });
   return correctionId;
 });
@@ -688,8 +709,9 @@ export const payBack = Effect.fn("Ledger.payBack")(function* (
       }
       yield* auditAccount({
         _tag: "MoneyReturned",
+        ...movement(payment),
+        byId: refund.id,
         amount: yield* accountMoney(amount),
-        reference: payment.reference,
       });
       return [];
     }),
@@ -737,8 +759,9 @@ const retake = Effect.fnUntraced(function* (
   yield* auditAccount({
     _tag: "PaymentStruck",
     ...reference(invoice),
+    ...movement(payment),
+    byId: strike.id,
     amount: yield* accountMoney(amount),
-    reference: payment.reference,
   });
   const struck = yield* again(whole);
   const isDelivered = Predicate.isNotNull(struck.paidOn);
@@ -764,7 +787,12 @@ const retakeRest = Effect.fnUntraced(function* (payment: Transaction, strike: Tr
       { transactionId: strike.id },
     );
   }
-  yield* auditAccount({ _tag: "MoneyStruck", amount: yield* accountMoney(rest), reference: payment.reference });
+  yield* auditAccount({
+    _tag: "MoneyStruck",
+    ...movement(payment),
+    byId: strike.id,
+    amount: yield* accountMoney(rest),
+  });
 });
 
 /**

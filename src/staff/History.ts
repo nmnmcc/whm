@@ -57,7 +57,8 @@ export const History = Html.component({
                 Array.map(Array.take(entries, most), (entry) => ({
                   key: entry.id,
                   when: words.format.instant(entry.createdAt),
-                  who: actorOf(h.reads, entry),
+                  // Of a mail it is of more use to know who has it. One that went to several people is there for each.
+                  who: entry._tag === "Mail" ? entry.recipient : actorOf(h.reads, entry),
                   what: h.span
                     .class("row")
                     .children(entry._tag === "Failure" && Status(h, "bad", vocabulary.queueKind.Failure), what(entry)),

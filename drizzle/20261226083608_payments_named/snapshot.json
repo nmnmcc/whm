@@ -1,0 +1,114 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "f7b16d71-dc0f-4e78-8f5a-863c23419c76",
+  "prevIds": [
+    "7a079472-4391-4e1a-ab9d-0279486582ea",
+    "37cba6c1-93d9-4caf-9113-bf15cb75addd"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "payment_starter"
+      ],
+      "writes": [
+        "s|enum|public.payment_starter",
+        "n|enum|public.payment_starter",
+        "e|enum|public.payment_starter",
+        "n|type|public.payment_starter"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "invoices",
+        "started_by"
+      ],
+      "writes": [
+        "s|col|public.invoices.started_by",
+        "n|col|public.invoices.started_by",
+        "e|col|public.invoices.started_by"
+      ],
+      "reads": [
+        "n|tbl|public.invoices",
+        "n|sch|public",
+        "n|enum|public.payment_starter"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "transactions",
+        "started_by"
+      ],
+      "writes": [
+        "s|col|public.transactions.started_by",
+        "n|col|public.transactions.started_by",
+        "e|col|public.transactions.started_by"
+      ],
+      "reads": [
+        "n|tbl|public.transactions",
+        "n|sch|public",
+        "n|enum|public.payment_starter"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "payment_starter",
+        "values": [
+          "customer",
+          "staff",
+          "wsctl"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoices",
+        "name": "started_by",
+        "type": "payment_starter",
+        "typeSchema": "public",
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transactions",
+        "name": "started_by",
+        "type": "payment_starter",
+        "typeSchema": "public",
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

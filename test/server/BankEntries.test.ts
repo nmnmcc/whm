@@ -258,6 +258,24 @@ layer(World.layer, { buildPerTest: true })("Money at a bank", (test) => {
     }),
   );
 
+  test.effect("is told on the page of its payment, with the account where it arrived", () =>
+    Effect.gen(function* () {
+      const { id: ada } = yield* World.addCustomer("Ada Lovelace");
+      const one = yield* invoiceFor(ada, 1000);
+      yield* enter([{ name: "Byron Estate", amount: "10.00", on: "2025-01-13" }]);
+      yield* match(ada, yield* all, { invoices: [share(one.id, 1000)] });
+      const { entries } = yield* inquiry(Transactions.list({ customerId: ada }));
+      const [payment] = entries;
+      assert(payment !== undefined);
+      const { arrival, invoices } = yield* inquiry(Transactions.view(payment.id));
+      assert.strictEqual(arrival?.account.name, "Business account");
+      World.isWith(arrival ?? undefined, { bookedOn: "2025-01-13", amount: World.dollars(1000) });
+      assert.deepStrictEqual(Array.map(invoices, Struct.pick(["id", "contents"])), [
+        { id: one.id, contents: [{ _tag: "Other", description: "Work" }] },
+      ]);
+    }),
+  );
+
   test.effect("that is too little leaves the rest unpaid, or a credit note takes it back", () =>
     Effect.gen(function* () {
       const { id: ada } = yield* World.addCustomer("Ada Lovelace");

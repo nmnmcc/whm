@@ -44,7 +44,7 @@ import type { SpanFilter } from "#domain/Spans";
 import { Change } from "#domain/Statements";
 import * as Tax from "#domain/Tax";
 import type { DocumentKind } from "#domain/Vocabulary";
-import { wayOf } from "#localization/Cells";
+import { paymentName, wayOf } from "#localization/Cells";
 import type { Messages } from "#localization/Messages";
 import { shownText } from "#localization/Shown";
 import { statusName } from "#localization/Statuses";
@@ -791,6 +791,78 @@ export const statementPdf = Effect.fn("Documents.statementPdf")(function* (filte
       { label: own.debit, value: money(debit), isTotal: false },
       { label: own.credit, value: money(Amount.negate(credit)), isTotal: false },
       { label: own.closing, value: format.money(closing), isTotal: true },
+    ],
+    schedule: null,
+    further: null,
+    notes: null,
+    acceptAt: "",
+    signing: null,
+    talk: [],
+  });
+});
+
+/** What says that money has come from a customer, and what it was for. What went out, or never moved, has none. */
+export const receiptPdf = Effect.fn("Documents.receiptPdf")(function* (id: TransactionId) {
+  const { read } = yield* Database;
+  const { settings } = yield* Office;
+  const { allocations, amount, credit, customer, gateway, method, paidOn, reference, refunds } = yield* asked(
+    read.query.transactions.findFirst({
+      where: { id, amount: { gt: Amount.zero }, isStruck: false },
+      with: {
+        customer: { with: { money: { columns: { code: true, decimals: true } } } },
+        allocations: { with: { invoice: { columns: { number: true } } }, orderBy: { invoiceId: "asc" } },
+        credit: { columns: { amount: true } },
+        refunds: { columns: { amount: true } },
+      },
+    }),
+  );
+  const { language, money: currency } = customer;
+  const buyer = Issuing.buyerOf(customer);
+  const wording = wordingFor({ language, region: buyer.country, timeZone: null }, settings);
+  const { format, messages } = wording;
+  const { document, vocabulary } = messages;
+  const naming = { modules: yield* Modules.namedOpenly, translate: wording.translate };
+  const money = (part: Amount.Amount) => format.money({ amount: part, currency });
+  const refunded = Amount.sumAll(Array.map(refunds, Struct.get("amount")));
+  const rest = Amount.subtract(amount, Amount.sumAll(Array.map(allocations, Struct.get("amount"))));
+  const isCredit = Array.isReadonlyArrayNonEmpty(credit);
+  return yield* publish(null, {
+    ...(yield* letterhead({ buyer, seller: Issuing.sellerOf(settings), language, settings, wording })),
+    day: paidOn,
+    title: document.receipt,
+    number: reference,
+    heading: document.receipt,
+    mark: money(Amount.sum(amount, refunded)),
+    facts: [
+      { label: document.day, value: format.day(paidOn) },
+      { label: document.method, value: paymentName({ gateway, method }, naming) },
+      { label: document.reference, value: reference },
+      ...buyerFacts(buyer, wording),
+    ],
+    subject: "",
+    introduction: "",
+    items: {
+      columns: [
+        { title: document.description, kind: "text" },
+        { title: document.amount, kind: "number" },
+      ],
+      rows: [
+        ...Array.map(allocations, ({ amount: part, invoice }) => [
+          headed(messages, document.invoice, invoice.number ?? ""),
+          money(part),
+        ]),
+        ...(rest === 0 ? [] : [[isCredit ? document.toCredit : vocabulary.transactionKind.payment, money(rest)]]),
+      ],
+      total: null,
+    },
+    sums: [
+      ...(refunded === 0
+        ? []
+        : [
+            { label: document.paid, value: money(amount), isTotal: false },
+            { label: document.refunded, value: money(refunded), isTotal: false },
+          ]),
+      { label: document.total, value: money(Amount.sum(amount, refunded)), isTotal: true },
     ],
     schedule: null,
     further: null,
