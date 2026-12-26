@@ -510,6 +510,14 @@ export const mail: Messages["mail"] = {
         "必要なデータは、それまでに保存してください。ご不明な点は、こちらからお問い合わせください。\n{{link}}",
       ),
     },
+    LastDayAhead: {
+      subject: `{{endsOn}}に終了します：${service}`,
+      body: letter(
+        `${service} は{{endsOn}}までご利用いただけます。その後、すべてのデータとともに削除されます。`,
+        given("change", "継続してご利用になる場合は、それまでにプランを変更してください。\n{{change}}"),
+        "必要なデータは、それまでに保存してください。サービスはこちらです。\n{{link}}",
+      ),
+    },
     ServiceEnded: {
       subject: `サービスが終了しました：${service}`,
       body: letter(
@@ -683,6 +691,21 @@ export const mail: Messages["mail"] = {
         "障害は解消しました。原因と今後の対策をお知らせします。",
         "{{message}}",
         given("link", "対策とこれまでの経過はこちらでご確認いただけます。\n{{link}}"),
+      ),
+    },
+    StockWaitInvited: {
+      subject: "ご確認ください：{{product}} の入荷通知",
+      body: letter(
+        "{{product}} が入荷したらこのアドレスにお知らせするよう、お申し込みがありました。お客様ご本人の場合は、{{validUntil}} までに次のリンクを開いてください。\n{{link}}",
+        "お心当たりがない場合は、このメッセージを無視してください。今後お送りすることはありません。",
+      ),
+    },
+    StockArrived: {
+      subject: "{{product}} が入荷しました",
+      body: letter(
+        "{{product}} が入荷しました。{{until}} まで、お客様のために取り置いています。",
+        "ご注文はこちらからお手続きいただけます。\n{{link}}",
+        "期限を過ぎると、次にお待ちの方にご案内します。",
       ),
     },
     FollowerInvited: {
@@ -1092,6 +1115,7 @@ export const mail: Messages["mail"] = {
     see_dispute: "異議申し立てを開く",
     see_domain: "ドメインを表示",
     order_domain: "ドメインを登録",
+    order_product: "注文する",
     see_failures: "失敗した処理を表示",
     see_invoice: "請求書を表示",
     see_credit: "残高を表示",

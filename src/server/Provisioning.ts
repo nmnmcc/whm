@@ -25,7 +25,6 @@ import {
 } from "effect";
 
 import { HandAction, type ServiceAction } from "#domain/Activity";
-import * as CalendarDate from "#domain/CalendarDate";
 import { waitsUntil } from "#domain/Hold";
 import type { CustomerId, ServerId, ServiceId } from "#domain/Ids";
 import type { MachineAction, PanelName, Shortcut } from "#domain/Modules";
@@ -520,7 +519,7 @@ const begins = Effect.fnUntraced(function* (
   yield* Services.update(service.id, {
     status: Services.runningStatus(service),
     // The days that it lasts are counted from when the customer can use it.
-    endsOn: service.endsOn ?? (product?.termDays ? CalendarDate.addDays(today, product.termDays) : null),
+    ...(service.endsOn === null ? yield* Services.lasting(today, product?.termDays ?? null) : {}),
   });
   yield* Metering.fromZero(service.id);
   if (Array.isReadonlyArrayNonEmpty(settings.panelLinks)) yield* provision(service.id, "links");

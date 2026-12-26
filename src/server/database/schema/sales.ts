@@ -71,6 +71,7 @@ import type {
   ReferralId,
   ServerId,
   ServiceId,
+  StockWaitId,
   TransactionId,
   UpgradeId,
   UserId,
@@ -406,6 +407,8 @@ export const services = snakeCase.table(
       .references(() => promotions.id),
     status: serviceStatus().notNull().default("pending"),
     domain: text().$type<HostName>(),
+    /** Whether that is an address below a name of the operator, as the database notes with it. Only one service has it. */
+    isTemporaryDomain: boolean().notNull().default(false),
     username: text().notNull().default(""),
     password: bytes(),
     ip: text().notNull().default(""),
@@ -424,6 +427,8 @@ export const services = snakeCase.table(
     completesOn: day(),
     /** The day on which it ends by itself, whatever was paid. */
     endsOn: day(),
+    /** The day of that kind of which its customer was reminded. If it moves, they are reminded again. */
+    remindedOf: day(),
     /** The day on which it stopped running. One that never ran has none. */
     terminatedOn: day(),
     /** Why it is suspended, if it is, and since when. */
@@ -487,6 +492,9 @@ export const services = snakeCase.table(
       .on(t.nextDue)
       .where(sql`${t.status} in ('active', 'suspended')`),
     index("services_ends_on").on(t.endsOn),
+    uniqueIndex("services_address_taken")
+      .on(t.domain)
+      .where(sql`${t.isTemporaryDomain} and ${t.status} not in ('cancelled', 'terminated')`),
     check("services_item", sql`num_nonnulls(${t.productId}, ${t.custom}) = 1`),
     check("services_quantity", sql`${t.quantity} >= 1`),
     // What belongs to a suspension is gone with it.
@@ -884,6 +892,38 @@ export const domainFindings = snakeCase.table(
       .on(t.id)
       .where(sql`${t.toldOn} is null`),
     index().on(t.toldOn),
+  ],
+);
+
+/** Whoever waits for a product that is sold out: an account, or an address that somebody has shown to be theirs. */
+export const stockWaits = snakeCase.table(
+  "stock_waits",
+  {
+    id: id<StockWaitId>(),
+    productId: uuid()
+      .$type<ProductId>()
+      .notNull()
+      .references(() => products.id, { onDelete: "cascade" }),
+    customerId: uuid()
+      .$type<CustomerId>()
+      .references(() => customers.id, { onDelete: "cascade" }),
+    email: text().$type<Email>(),
+    language: text().$type<Language>(),
+    quantity: integer().notNull(),
+    choices: json(Choices).notNull(),
+    since: instant().notNull(),
+    /** Until when what has arrived is off the stock for them. Before that they wait. */
+    keptUntil: instant(),
+  },
+  (t) => [
+    unique().on(t.productId, t.customerId),
+    unique().on(t.productId, t.email),
+    index().on(t.customerId),
+    index().on(t.keptUntil),
+    check("stock_waits_whose", sql`num_nonnulls(${t.customerId}, ${t.email}) = 1`),
+    check("stock_waits_language", sql`(${t.email} is null) = (${t.language} is null)`),
+    check("stock_waits_email_lower", sql`${t.email} = lower(${t.email})`),
+    check("stock_waits_quantity", sql`${t.quantity} >= 1`),
   ],
 );
 

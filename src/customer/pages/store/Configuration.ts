@@ -4,7 +4,8 @@ import { Array, Option, pipe, Record, Schema } from "effect";
 import { choicesOf, Settings } from "#components/Choices";
 import { type Cart, KeptDomain, CartProduct, languageFor, Quantity } from "#domain/Cart";
 import { Cycle } from "#domain/Cycle";
-import { ProductId } from "#domain/Ids";
+import { ProductId, StockWaitId } from "#domain/Ids";
+import type { KeptStock } from "#domain/StockWaits";
 import { DomainSource, Look, type StoreProduct } from "#domain/Store";
 import type { HostName } from "#domain/Text";
 
@@ -46,6 +47,8 @@ export const Subject = Schema.Struct({
   shelf: NewItem.fields.shelf,
   name: NewItem.fields.name,
   look: Look,
+  /** The wait at whose end it was kept, if it was sold out. */
+  waitId: Schema.NullOr(StockWaitId),
 });
 export type Subject = typeof Subject.Type;
 
@@ -55,9 +58,18 @@ interface Asked {
   readonly domain?: DomainSource;
 }
 
+/** What somebody wanted who has waited for it. */
+type Kept = Pick<KeptStock, "choices" | "quantity">;
+
+const nothing: Kept = { choices: [], quantity: 1 };
+
 /** The product as it is offered at first: as it was asked for or else for the shortest time, with as little as possible. */
-export const usual = ({ addons, offers, options, sources }: StoreProduct, asked: Asked): Written => ({
-  quantity: 1,
+export const usual = (
+  { addons, offers, options, sources }: StoreProduct,
+  asked: Asked,
+  { choices, quantity }: Kept = nothing,
+): Written => ({
+  quantity,
   leadsTo: "checkout",
   cycle: Option.getOrElse(
     Array.findFirst(offers, ({ cycle }) => cycle === asked.cycle),
@@ -66,7 +78,10 @@ export const usual = ({ addons, offers, options, sources }: StoreProduct, asked:
   options: Record.fromEntries(
     Array.map(options, ({ id, kind, minimum, values }) => [
       id,
-      { value: values[0].id, quantity: { select: 1, toggle: 0, quantity: minimum }[kind] },
+      Option.getOrElse(
+        Array.findFirst(choices, ({ value }) => Array.some(values, (offered) => offered.id === value)),
+        () => ({ value: values[0].id, quantity: { select: 1, toggle: 0, quantity: minimum }[kind] }),
+      ),
     ]),
   ),
   addons: Record.fromEntries(Array.map(addons, ({ id }) => [id, 0])),
@@ -101,9 +116,10 @@ export const inCycle = (written: Written, { addons }: StoreProduct, cycle: Cycle
 
 const productOf = (
   { addons, cycle, options, quantity }: Pick<Configuration, "addons" | "cycle" | "options" | "quantity">,
-  productId: CartProduct["productId"],
+  { productId, waitId }: Pick<Subject, "productId" | "waitId">,
   domain: HostName | null,
 ): CartProduct => ({
+  ...(waitId === null ? {} : { waitId }),
   productId,
   parentId: null,
   quantity,
@@ -116,15 +132,17 @@ const productOf = (
 });
 
 const domainsOf = (domain: Configuration["domain"]): ReadonlyArray<KeptDomain> => {
-  if (domain === null || domain.source === "own") return [];
+  if (domain === null) return [];
   const { source: kind, wanted: _, ...terms } = domain;
+  // Any other name is there already, or is one of the operator's.
+  if (kind !== "register" && kind !== "transfer") return [];
   return [{ ...terms, kind, nameservers: [], language: languageFor(kind, terms.name, terms.language) }];
 };
 
-export const wantedOf = (configuration: Configuration, { name: called, productId, shelf }: Subject): Wanted => ({
+export const wantedOf = (configuration: Configuration, { name: called, shelf, ...which }: Subject): Wanted => ({
   items: [
     {
-      product: productOf(configuration, productId, configuration.domain?.name ?? null),
+      product: productOf(configuration, which, configuration.domain?.name ?? null),
       shelf,
       name: called,
     },
@@ -132,18 +150,23 @@ export const wantedOf = (configuration: Configuration, { name: called, productId
   domains: domainsOf(configuration.domain),
 });
 
+/** A cart with what is configured and nothing else. */
+export const cartWith = (configuration: Configuration, which: Pick<Subject, "productId" | "waitId">): Cart => ({
+  products: [productOf(configuration, which, configuration.domain?.name ?? null)],
+  domains: domainsOf(configuration.domain),
+  renewals: [],
+  renewedServices: [],
+  promotion: null,
+});
+
 /** As much of a configuration as a price can be asked for while it is written. */
-export const pricedOf = (written: Written, productId: CartProduct["productId"]): Option.Option<Cart> =>
+export const pricedOf = (written: Written, which: Pick<Subject, "productId" | "waitId">): Option.Option<Cart> =>
   pipe(
     Schema.decodeOption(Configuration)({ ...written, domain: null }),
-    Option.map((configuration) => {
-      const domain = Option.getOrNull(Schema.decodeUnknownOption(Domain)(written.domain));
-      return {
-        products: [productOf(configuration, productId, domain?.name ?? null)],
-        domains: domainsOf(domain),
-        renewals: [],
-        renewedServices: [],
-        promotion: null,
-      };
-    }),
+    Option.map((configuration) =>
+      cartWith(
+        { ...configuration, domain: Option.getOrNull(Schema.decodeUnknownOption(Domain)(written.domain)) },
+        which,
+      ),
+    ),
   );

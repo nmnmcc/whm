@@ -635,6 +635,12 @@ export const activity: Messages["activity"] = (format) => ({
   NameWatched: ({ domain }) => `Beobachtung der Domain ${format.host(domain)} begonnen`,
   NameUnwatched: ({ domain }) => `Beobachtung der Domain ${format.host(domain)} beendet`,
   WatchedNameFree: ({ domain }) => `Beobachtete Domain ${format.host(domain)} verfügbar`,
+  StockAwaited: ({ name, quantity }) => `Auf die Warteliste gesetzt: ${format.number(quantity)} × ${name}`,
+  StockForgone: ({ name }) => `Von der Warteliste genommen: ${name}`,
+  StockKept: ({ name, quantity, until }) =>
+    `Für die Warteliste bis ${format.instant(until)} reserviert: ${format.number(quantity)} × ${name}`,
+  StockReleased: ({ name, quantity }) =>
+    `Reservierung für die Warteliste abgelaufen: ${format.number(quantity)} × ${name}`,
   IssueFollowed: ({ name }) => `Netzwerkmeldung „${name}“ abonniert`,
   IssueUnfollowed: ({ name }) => `Netzwerkmeldung „${name}“ abbestellt`,
   FollowerAdded: () => "Netzwerkstatus ohne Konto abonniert",

@@ -139,6 +139,30 @@ first, the same form makes [a quote](#a-quote-that-a-customer-makes) instead, an
 
 **Mail the first invoice** says whether the invoice of an order also comes by mail.
 
+### What costs nothing
+
+A product that costs nothing, and has nothing to choose that does, is ordered on its own page, without the cart and the
+checkout. Somebody new writes an e-mail address, a name and a country there, and gets the account with the order. If the
+product [ends by itself](#a-last-day), the page names that day, and the one on which a mail reminds of it, unless staff have to do
+something before the days begin.
+
+Some still take the way through the cart: whoever has to confirm an address first or may not order for the account, and whoever
+can register or transfer a domain along with the product.
+
+### Temporary addresses
+
+Whoever has no domain yet can choose an address below a name of yours, such as `camille.tokyo1.example.net`. Enter that name in
+**Temporary addresses below** on the page **Setup** of the product, and have every name below it lead to the server, with a DNS
+record for `*.tokyo1.example.net`.
+
+- With **Domain required** on, customers choose between such an address and a domain. With it off, the product is ordered
+  with such an address only, as it suits a trial.
+- What a customer chooses has 3 to 63 characters. An address belongs to one service, and is free again once that has ended. Those
+  that people would take for yours, such as `www` or `login`, nobody gets.
+- Nothing else can be ordered for a name below yours, so nobody comes by the address of somebody else with another product.
+- Take a domain that you use for nothing else. Browsers let websites below one domain set cookies for each other, and what
+  one customer does there falls back on the name.
+
 ### What staff do with an order
 
 The orders that are **Pending** are a queue. [What waits](operating.md#what-waits) leads to it, and so does its tab in the list
@@ -412,10 +436,15 @@ counted from the day on which it is set up. Nothing is billed for the time from 
 the store says, and a later one that would go beyond the last day costs its share by days. The customer gets a mail,
 with the text that you choose at the product under **Farewell mail**.
 
+Some days before, a mail reminds the customer of the last day: as many as **Remind of the last day of a service** in
+**Settings → Orders and services** says, 3 at first. It leads to the other plans, if customers can change to one. Nobody is reminded of what
+they have cancelled, or of what lasted no longer than that from the beginning.
+
 That makes a trial:
 
-- For a trial of a product that costs nothing, make a free product that ends after 14 days. With **Possible changes**
-  your customers can go on with one that costs something. Then the last day is gone.
+- For a trial of a product that costs nothing, make a free product that ends after 14 days. Customers [order it on its own
+  page](#what-costs-nothing), and whoever has no domain chooses a [temporary address](#temporary-addresses). With **Possible
+  changes** your customers can go on with one that costs something. Then the last day is gone.
 - For a first period without charge, give a [promotion](#promotions) of 100 %. The order asks for a payment method then,
   because the next period has its price.
 
@@ -1715,6 +1744,24 @@ A product says in **Quantity** what it means to order several:
 
 Each unit is taken off the **Stock**. What is ordered and never delivered is put back.
 
+### Products that are sold out
+
+A product of which nothing is left stays in the store, with its prices and what it has. Its page says how many wait for it
+and from when on there will be more, if you enter that day under **Change stock** on the page **Setup**.
+
+Whoever wants it leaves an address there, and chooses how many they want, up to 10, and with which options. Customers who
+are signed in need no address, as the mail goes to the people of the account. An address of somebody without an account
+counts [once it is confirmed](mail.md#what-is-sent-and-to-whom) with the link that is sent there.
+
+Once there is some of the product again, because you have changed the stock or an order was cancelled, it is kept for those
+who have waited longest, for 24 hours each. They get a mail with a link, with which they order it like any other product:
+with other options, for another term, or fewer of it. What is kept is off the stock, so that nobody else can order it. What
+somebody has not ordered by then goes to the next. Whoever wants more than there is waits on, and those behind them get what
+is there.
+
+The page **Setup** says how many wait and for how many something is kept. If you count your stock again, count what is kept as
+gone.
+
 ## Paying by use
 
 A product can also cost something for how much of its server a service uses. That comes on top of the price of the product,
@@ -2227,9 +2274,9 @@ the account who may not order can send the quote to nobody but its owner, who ge
 Accepting it places the order, with everything as it was filled in, which is kept sealed until then. Only somebody accepts it
 who may order, and they can read all of it before. Besides the lines the page of the quote says, below **Order details**, for
 whom the domains are registered, the name servers that they get, what was answered to registries and to the
-[fields of your products](fields.md), the message for you, and the code of the affiliate who gets a commission. The mail and the
-PDF say no more than the lines, as they can go to somebody outside. So the PDF has no lines for a signature either, only the
-address of the page.
+[fields of your products](fields.md), the message for you, and the code of the affiliate who gets a commission. Of a domain that
+moves here it says whether the transfer code is there already, but not which one it is. The mail and the PDF say no more than the
+lines, as they can go to somebody outside. So the PDF has no lines for a signature either, only the address of the page.
 
 - The prices hold as long as the quote, whatever the products and domains cost by then. So do the discount of the
   customer's group and a promotion code that ends meanwhile. If the code was withdrawn or used up, the quote cannot be accepted.

@@ -505,6 +505,14 @@ export const mail: Messages["mail"] = {
         "Salve até lá o que você precisa. Se tiver alguma dúvida, escreva para nós:\n{{link}}",
       ),
     },
+    LastDayAhead: {
+      subject: `Termina em {{endsOn}}: ${service}`,
+      body: letter(
+        `O seu serviço ${service} funciona até {{endsOn}} e depois é excluído com todos os dados.`,
+        given("change", "Para continuar com ele, mude de plano até lá:\n{{change}}"),
+        "Salve até lá o que você precisa. O seu serviço está aqui:\n{{link}}",
+      ),
+    },
     ServiceEnded: {
       subject: `Serviço encerrado: ${service}`,
       body: letter(
@@ -675,6 +683,21 @@ export const mail: Messages["mail"] = {
         "O incidente terminou. Veja o que aconteceu e o que estamos fazendo a respeito:",
         "{{message}}",
         given("link", "As medidas e todo o andamento estão aqui:\n{{link}}"),
+      ),
+    },
+    StockWaitInvited: {
+      subject: "Confirme: lista de espera de {{product}}",
+      body: letter(
+        "Alguém nos pediu para avisar este endereço quando {{product}} estiver disponível de novo. Se foi você, abra este link até {{validUntil}}:\n{{link}}",
+        "Se não foi você, ignore esta mensagem. Não enviaremos outras.",
+      ),
+    },
+    StockArrived: {
+      subject: "{{product}} está disponível",
+      body: letter(
+        "{{product}} está disponível de novo e reservado para você até {{until}}.",
+        "Você pode contratar aqui:\n{{link}}",
+        "Depois disso, a reserva passa para a próxima pessoa da lista de espera.",
       ),
     },
     FollowerInvited: {
@@ -1069,6 +1092,7 @@ export const mail: Messages["mail"] = {
     see_dispute: "Abrir disputa",
     see_domain: "Ver domínio",
     order_domain: "Registrar domínio",
+    order_product: "Contratar agora",
     see_failures: "Ver tarefas com falha",
     see_invoice: "Ver fatura",
     see_credit: "Ver crédito",

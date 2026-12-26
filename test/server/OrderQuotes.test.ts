@@ -1,6 +1,6 @@
 import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, Effect, Layer, Redacted, Struct } from "effect";
+import { Array, Effect, Layer, Redacted, Schema, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
@@ -8,6 +8,7 @@ import type { CustomerId, QuoteId } from "#domain/Ids";
 import type { OrderToQuote } from "#domain/Orders";
 import type { PromotionInput } from "#domain/Promotions";
 import { PromotionCode } from "#domain/Promotions";
+import { QuotedOrder } from "#domain/Quotes";
 import * as Rate from "#domain/Rate";
 import { Email, HostName } from "#domain/Text";
 import { Actor, type ActorKind } from "#server/Actor";
@@ -181,6 +182,24 @@ layer(Layer.provideMerge(Post.layer, Layer.provide(enclosures, World.layer)), { 
         yield* World.work;
         const { text } = yield* Post.letterTo(books);
         for (const said of ["elsewhere.example", "Loom", "Square", "Monday"]) assert.notInclude(text, said);
+      }),
+    );
+
+    test.effect("says of a domain that moves here whether its transfer code is there, and not which one it is", () =>
+      Effect.gen(function* () {
+        const { id: customerId } = yield* World.addCustomer();
+        const moving = { kind: "transfer" } as const;
+        const id = yield* make(customerId, {
+          domains: [
+            World.cartDomain("one.com", { ...moving, authCode: "EPP-4711" }),
+            World.cartDomain("two.com", moving),
+            World.cartDomain("three.com"),
+          ],
+        });
+        const { order } = yield* view(customerId, id);
+        assert.deepStrictEqual(Array.map(order?.domains ?? [], Struct.get("hasTransferCode")), [true, false, null]);
+        // Nothing is in it that its schema does not name.
+        yield* Schema.decodeEffect(Schema.toType(Schema.NullOr(QuotedOrder)), { onExcessProperty: "error" })(order);
       }),
     );
 

@@ -7,6 +7,22 @@ export const store = {
   about: (company: string) => `Products and prices of ${company}`,
   nothing: "No products",
   soldOut: "Sold out",
+  /** What stands on the page of a product that is sold out, for whoever waits for it. */
+  wait: {
+    stock: "In stock",
+    arrival: "Available from",
+    waiting: "Waiting",
+    keeping: "Reservation",
+    title: "Notification when available",
+    join: "Join waiting list",
+    atMost: (count: string): string => `At most ${count}`,
+    sent: (email: string): string => `Confirmation link sent to ${email}`,
+    joined: "On the waiting list",
+    place: "Place",
+    leave: "Leave waiting list",
+    kept: (until: string): string => `Reserved until ${until}`,
+    over: "Reservation ended",
+  },
   order: "Order",
   orderOne: (name: string): string => `Order ${name}`,
   all: "All",
@@ -33,6 +49,8 @@ export const store = {
   plus: (name: string, added: string): string => `${name} (+ ${added})`,
   billed: "Term",
   lasts: "Duration",
+  /** What happens to something that lasts some days only. */
+  term: { begin: "Setup", reminder: "Reminder", end: "Deletion" },
   payments: (n: Count): string =>
     plural(n, {
       one: `${n.text} payment, then paid in full`,
@@ -75,11 +93,13 @@ export const store = {
       register: "Registration",
       transfer: "Transfer",
       own: "Existing domain",
+      temporary: "Temporary address",
     },
     name: "Domain name",
     nameHint: "Such as example.com",
     hostname: "Host name",
     hostnameHint: "Such as server1.example.com",
+    temporaryHint: (least: string, most: string): string => `${least} to ${most} characters: a–z, 0–9 and hyphens`,
     wanted: "Name or words",
     state: "Status",
     /** While its registry has not answered yet. */

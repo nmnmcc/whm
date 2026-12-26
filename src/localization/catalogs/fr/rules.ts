@@ -25,6 +25,7 @@ export const rule: Messages["rule"] = {
   services_panel: "Panneaux du produit et du serveur différents ; panneau définitif dès qu’il y a des services",
   product_upgrades_panel: "Produits avec des panneaux ou des modes de mise en place différents",
   products_in_stock: "Produit épuisé",
+  services_address_taken: "Adresse non disponible",
   quantity_not_offered: "Produit non disponible dans cette quantité",
   options_quantities: "Quantité maximale inférieure à la quantité minimale",
   promotions_code_taken: "Code déjà utilisé par une autre promotion",

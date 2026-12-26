@@ -305,6 +305,10 @@ export interface DocumentWords {
     readonly referrer: string;
     /** What the customer has to say to staff. */
     readonly notes: string;
+    /** Beside a domain that moves here: whether its code is there already. */
+    readonly transferCode: string;
+    readonly given: string;
+    readonly missing: string;
   };
 }
 

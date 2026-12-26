@@ -510,6 +510,14 @@ export const mail: Messages["mail"] = {
         "Bitte sichern Sie bis dahin, was Sie brauchen. Wenn Sie Fragen haben, schreiben Sie uns:\n{{link}}",
       ),
     },
+    LastDayAhead: {
+      subject: `Endet am {{endsOn}}: ${service}`,
+      body: letter(
+        `Ihr Dienst ${service} läuft bis zum {{endsOn}} und wird dann mit allen Daten gelöscht.`,
+        given("change", "Wenn Sie ihn weiter nutzen möchten, wechseln Sie bis dahin den Tarif:\n{{change}}"),
+        "Bitte sichern Sie bis dahin, was Sie brauchen. Hier ist Ihr Dienst:\n{{link}}",
+      ),
+    },
     ServiceEnded: {
       subject: `Dienst beendet: ${service}`,
       body: letter(
@@ -683,6 +691,21 @@ export const mail: Messages["mail"] = {
         "die Störung ist vorbei. Hier lesen Sie, was geschehen war und was wir dagegen tun:",
         "{{message}}",
         given("link", "Die Maßnahmen und den ganzen Verlauf finden Sie hier:\n{{link}}"),
+      ),
+    },
+    StockWaitInvited: {
+      subject: "Bitte bestätigen: Warteliste für {{product}}",
+      body: letter(
+        "jemand hat uns gebeten, dieser Adresse Bescheid zu geben, sobald {{product}} wieder verfügbar ist. Wenn Sie das waren, öffnen Sie bitte bis {{validUntil}} diesen Link:\n{{link}}",
+        "Wenn Sie das nicht waren, ignorieren Sie diese Nachricht. Es kommt dann keine weitere.",
+      ),
+    },
+    StockArrived: {
+      subject: "{{product}} ist verfügbar",
+      body: letter(
+        "{{product}} ist wieder verfügbar und bis {{until}} für Sie reserviert.",
+        "Hier können Sie bestellen:\n{{link}}",
+        "Danach geht die Reservierung an die nächste Person auf der Warteliste.",
       ),
     },
     FollowerInvited: {
@@ -1084,6 +1107,7 @@ export const mail: Messages["mail"] = {
     see_dispute: "Streitfall öffnen",
     see_domain: "Domain ansehen",
     order_domain: "Domain registrieren",
+    order_product: "Jetzt bestellen",
     see_failures: "Fehlgeschlagene Aufgaben ansehen",
     see_invoice: "Rechnung ansehen",
     see_credit: "Guthaben ansehen",

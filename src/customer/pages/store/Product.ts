@@ -1,15 +1,18 @@
 /** A product, with the form that puts it into the cart. */
-import { Array, Schema } from "effect";
+import { Array, Option, Schema } from "effect";
+import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Form from "#components/Form";
-import { LoadedPage } from "#components/Loaded";
+import { Arriving, LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Path } from "#components/Place";
 import { beginningOf, foreign, Prose } from "#components/Prose";
 import { Figures, Head } from "#components/Record";
+import { Status } from "#components/Show";
 import { type Wording, Words } from "#components/Words";
+import { mayAccess } from "#domain/Access";
 import type { StoreProduct } from "#domain/Store";
 
 import * as About from "../../About.ts";
@@ -21,9 +24,20 @@ import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { Configuration, Subject, usual, wantedOf } from "./Configuration.ts";
 import { ConfigurationFields } from "./ConfigurationFields.ts";
+import { FreeOrder, isOrderedAtOnce } from "./FreeOrder.ts";
 import { OrderStages } from "./OrderPart.ts";
-import { FollowDomains, ListExtensions, LookUpDomain, QuoteCart, lookOf, ShowProduct } from "./Queries.ts";
+import {
+  FollowDomains,
+  ListExtensions,
+  LookUpDomain,
+  lookOf,
+  QuoteCart,
+  ShowKept,
+  ShowProduct,
+  ShowWait,
+} from "./Queries.ts";
 import type { StoreTexts } from "./Shelf.ts";
+import { SoldOut } from "./SoldOut.ts";
 import { Trial, Wanted } from "./Trial.ts";
 
 const ConfigurationForm = Form.about("ConfigurationForm", Subject, {
@@ -41,15 +55,20 @@ const Message = UiSchema.TaggedEnum({
 
 const { Checkout } = Router.navigable(CustomerRoute);
 
+/** What the operator has written about a product. */
+const Described = <M>(h: Html.H<M>, words: Wording, { description }: StoreProduct) =>
+  description.text === ""
+    ? null
+    : h.div.class("narrow").attr("lang", foreign(words, description)).children(Prose(h, description.text));
+
 /** What there is to know of a product before one configures it. */
 const Told = <M>(h: Html.H<M>, words: Wording, texts: StoreTexts, product: StoreProduct) => {
-  const { description, periods, termDays, traits } = product;
+  const { periods, termDays, traits } = product;
   const { format } = words;
   return h.div
     .class("stack")
     .children(
-      description.text !== "" &&
-        h.div.class("narrow").attr("lang", foreign(words, description)).children(Prose(h, description.text)),
+      Described(h, words, product),
       Figures(h, [
         ...Array.map(
           traits,
@@ -79,6 +98,25 @@ export const Product = Html.component({
         query: lookOf(reads.visit.reading),
       }),
     },
+    kept: {
+      query: ShowKept,
+      args: ({ props }) => {
+        const { kept: id } = props.route.search;
+        return id === undefined ? undefined : { params: { id } };
+      },
+    },
+    /** What is kept for the account needs no link to it. */
+    own: {
+      query: ShowWait,
+      args: ({ queries: { product }, reads: { visit } }) =>
+        Option.getOrUndefined(
+          Option.flatMap(AsyncResult.value(product), ({ id }) =>
+            visit.session !== null && mayAccess(visit.session, "orders")
+              ? Option.some({ params: { id } })
+              : Option.none(),
+          ),
+        ),
+    },
   },
 })
   .make({
@@ -95,11 +133,24 @@ export const Product = Html.component({
       const { route } = h.props;
       const { store } = texts;
       const { contents } = basket;
+      const { format } = words;
       const look = lookOf(visit.reading);
       return LoadedPage(h, words, h.queries.product, (product) => {
         const { description, group, id, isSoldOut, name, searchTexts, slug } = product;
         const told = searchTexts.description ?? beginningOf(description.text);
         const section = CustomerRoute.ProductGroup.href({ params: { group: group.slug } });
+        const { wait } = store;
+        const { search } = route;
+        const own = Option.getOrNull(AsyncResult.value(h.queries.own));
+        const linked = Option.getOrNull(AsyncResult.value(h.queries.kept));
+        const kept = own?._tag === "Kept" ? own : linked?.productId === id ? linked : null;
+        // Until it is known what is kept, there is nothing to configure.
+        const isAwaited = search.kept !== undefined && AsyncResult.isInitial(h.queries.kept);
+        const isOver = search.kept !== undefined && kept === null && !isAwaited;
+        const canOrder = (!isSoldOut || kept !== null) && !isAwaited;
+        const waitId = kept?.id ?? null;
+        const isAtOnce = isOrderedAtOnce(visit, product);
+        const initial = usual(product, search, kept ?? undefined);
         return Page(h, {
           props: {
             title: name.text,
@@ -116,18 +167,37 @@ export const Product = Html.component({
                 ]),
                 Head(h, {
                   title: page.title(h.h1.attr("lang", foreign(words, name))),
+                  state: canOrder || isAwaited ? null : Status(h, "warn", store.soldOut),
                 }),
-                !isSoldOut && OrderStages(h, store, "configure"),
+                canOrder && !isAtOnce && OrderStages(h, store, "configure"),
               ),
-              isSoldOut && h.p.class("notice").children(store.soldOut),
-              Told(h, words, store, product),
-              !isSoldOut &&
+              kept !== null &&
+                h.p
+                  .class("notice notice-good")
+                  .attr("role", "status")
+                  .children(wait.kept(format.instant(kept.until))),
+              isOver && h.p.class("notice").attr("role", "status").children(wait.over),
+              canOrder ? Told(h, words, store, product) : Described(h, words, product),
+              isAwaited ? Arriving(h, words) : !canOrder && SoldOut(h, words, store, product),
+              canOrder &&
+                isAtOnce &&
+                FreeOrder(h, {
+                  key: waitId ?? id,
+                  props: {
+                    product,
+                    waitId,
+                    configuration: initial,
+                    here: CustomerRoute.Product.href({ params: route.params, search }),
+                  },
+                }),
+              canOrder &&
+                !isAtOnce &&
                 ConfigurationForm(h, {
-                  key: id,
+                  key: waitId ?? id,
                   props: {
                     success: null,
-                    subject: { productId: id, shelf: { group: group.slug, product: slug }, name, look },
-                    initial: usual(product, route.search),
+                    subject: { productId: id, waitId, shelf: { group: group.slug, product: slug }, name, look },
+                    initial,
                   },
                   onEmit: {
                     Sent: ({ result, values }) => Message.Configured({ wanted: result, leadsTo: values.leadsTo }),
@@ -140,16 +210,17 @@ export const Product = Html.component({
                         texts: store,
                         look,
                         product,
+                        waitId,
                         domains: contents.domains,
                         referral:
                           contents.referral === null
                             ? null
                             : { code: contents.referral.code, removed: Message.Unreferred() },
                         year: {
-                          isOpen: route.search.price === "year",
+                          isOpen: search.price === "year",
                           href: CustomerRoute.Product.href({
                             params: route.params,
-                            search: { ...route.search, price: "year" },
+                            search: { ...search, price: "year" },
                           }),
                         },
                       },
@@ -164,6 +235,8 @@ export const Product = Html.component({
   .pipe(
     Component.provide([
       ShowProduct.layer,
+      ShowKept.layer,
+      ShowWait.layer,
       FollowDomains.layer,
       ListExtensions.layer,
       LookUpDomain.layer,

@@ -1169,6 +1169,19 @@ const abouts = {
     if (!isAhead) return yield* new NotFound();
     return { facts };
   }),
+  LastDayAhead: Effect.fnUntraced(function* ({ serviceId }) {
+    const { read } = yield* Database;
+    const { service, factsOf } = yield* aboutService(...LiveServiceStatus.literals)(serviceId);
+    const { endsOn, productId } = service;
+    // Staff may have taken the day away meanwhile.
+    if (endsOn === null) return yield* new NotFound();
+    const other =
+      productId === null
+        ? undefined
+        : yield* read.query.productUpgrades.findFirst({ where: { productId, by: "customer" }, columns: { by: true } });
+    const change = other === undefined ? "" : (yield* Site.planPage(serviceId)).href;
+    return { facts: (wording) => ({ ...factsOf(wording), endsOn: wording.format.day(endsOn), change }) };
+  }),
   // A product can have a farewell of its own, which is written with the same words as its welcome.
   ServiceEnded: Effect.fnUntraced(function* ({ serviceId }) {
     const { service, facts } = yield* aboutAccess("terminated", "cancelled")(serviceId);
@@ -1254,6 +1267,33 @@ const abouts = {
       }),
     );
     return yield* aboutIssue(issue, body);
+  }),
+  StockWaitInvited: Effect.fnUntraced(function* ({ link, productId, validUntil }) {
+    const { read } = yield* Database;
+    const { name } = yield* asked(read.query.products.findFirst({ where: { id: productId } }));
+    return {
+      facts: ({ format, translate }) => ({
+        product: translate(name),
+        validUntil: format.instantWithZone(validUntil),
+        link,
+      }),
+    };
+  }),
+  StockArrived: Effect.fnUntraced(function* ({ waitId }) {
+    const { read } = yield* Database;
+    const { keptUntil, product, quantity } = yield* asked(
+      read.query.stockWaits.findFirst({ where: { id: waitId }, with: { product: { with: { group: true } } } }),
+    );
+    // By now it may be ordered already.
+    if (keptUntil === null || product.group === null || product.slug === null) return yield* new NotFound();
+    const { href } = yield* Site.keptStockPage({ group: product.group.slug, product: product.slug }, waitId);
+    return {
+      facts: (wording) => ({
+        product: counted(wording, wording.translate(product.name), quantity),
+        until: wording.format.instantWithZone(keptUntil),
+        link: href,
+      }),
+    };
   }),
   FollowerInvited: ({ language, link, validUntil }) =>
     Effect.succeed({

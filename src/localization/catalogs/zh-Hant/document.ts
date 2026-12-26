@@ -82,5 +82,8 @@ export const document: Messages["document"] = {
     title: "訂單資訊",
     referrer: "推薦來源",
     notes: "訂單留言",
+    transferCode: "轉移碼",
+    given: "已提供",
+    missing: "尚未提供",
   },
 };

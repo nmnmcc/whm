@@ -136,6 +136,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   project: ["Website relaunch"],
   projectTask: ["Design"],
   purpose: ["Invoice"],
+  quantity: [3],
   quote: ["QUO-3"],
   rate: [25_500],
   reason: ["insufficient funds"],

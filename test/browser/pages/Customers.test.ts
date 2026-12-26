@@ -53,6 +53,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The pages"
           at("/unsubscribe/token"),
           yield* newsOf(lena),
           at("/status/follow/token"),
+          at("/waiting/token"),
           at("/login/with/google?error=server_error"),
           at(`/a/${code}`),
           shared,

@@ -30,6 +30,7 @@ export type Purpose =
   | "keeping"
   | "known"
   | "follower"
+  | "stockWait"
   | "job"
   | "mail"
   | "order"

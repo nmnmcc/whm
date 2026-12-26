@@ -659,17 +659,39 @@ const makeRoom = Effect.fnUntraced(function* (
   taken: ReadonlyArray<FieldKey>,
 ) {
   const writer = yield* Writer;
-  const { ignoredDuplicates } = tables;
+  const {
+    fields,
+    fieldValues,
+    ignoredDuplicates,
+    issueFollowings,
+    payMethods,
+    serverFollowings,
+    sessionAccounts,
+    sessions,
+    stockWaits,
+    tokens,
+  } = tables;
   // Neither was offered to anybody together with the other. That ends for good, as nobody sees it in the meantime.
   yield* writer.delete(handovers).where(inArray(handovers.customerId, [mergedId, remainingId]));
+  // What both wait for is waited for by the one that stays, and what was kept for the other is for whoever comes next.
+  const theirs = alias(stockWaits, "theirs");
+  yield* writer
+    .delete(stockWaits)
+    .where(
+      and(
+        eq(stockWaits.customerId, mergedId),
+        inArray(
+          stockWaits.productId,
+          writer.select({ productId: theirs.productId }).from(theirs).where(eq(theirs.customerId, remainingId)),
+        ),
+      ),
+    );
   // Whom they were not the same as is to be asked anew of the one that they are now.
   yield* putAside(
     mergerId,
     ignoredDuplicates,
     or(eq(ignoredDuplicates.olderId, mergedId), eq(ignoredDuplicates.newerId, mergedId)),
   );
-  const { fields, fieldValues, issueFollowings, payMethods, serverFollowings, sessionAccounts, sessions, tokens } =
-    tables;
   const methods = alias(payMethods, "there");
   // Those of the account that stays are charged before those that come to it.
   const last = writer

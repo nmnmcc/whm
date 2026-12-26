@@ -32,6 +32,7 @@ import type {
   ProjectTaskId,
   QuoteId,
   ServiceId,
+  StockWaitId,
   TicketId,
   TodoId,
   TransactionId,
@@ -167,9 +168,15 @@ export const memberPage = (id: ContactId) => linkWithin(() => CustomerRoute.Memb
 export const homePage = linkWithin(() => CustomerRoute.Home.href());
 export const servicesPage = linkWithin(() => CustomerRoute.Services.href());
 export const servicePage = (id: ServiceId) => linkWithin(() => CustomerRoute.Service.href({ params: { id } }));
+/** Where its customer chooses another plan for a service. */
+export const planPage = (id: ServiceId) =>
+  linkWithin(() => CustomerRoute.ServicePart.href({ params: { id, part: "plan" } }));
 export const domainPage = (name: HostName) => linkWithin(() => CustomerRoute.Domain.href({ params: { name } }));
 /** What the store has of a name, for whoever wants to register it. */
 export const searchPage = (name: HostName) => linkWithin(() => CustomerRoute.DomainSearch.href({ search: { name } }));
+/** What is kept of a product for whoever has waited for it. */
+export const keptStockPage = (params: { readonly group: Slug; readonly product: Slug }, id: StockWaitId) =>
+  linkWithin(() => CustomerRoute.Product.href({ params, search: { kept: id } }));
 export const quotePage = (id: QuoteId) => linkWithin(() => CustomerRoute.Quote.href({ params: { id } }));
 
 /** What customers say about themselves. */
@@ -194,6 +201,8 @@ export const unsubscribePage = (token: string) => link(() => CustomerRoute.Unsub
 /** Where somebody shows that an address is theirs which is to follow the network, what is told of an issue, and where customers choose. */
 export const confirmFollowingPage = (token: string) =>
   link(() => CustomerRoute.ConfirmFollowing.href({ params: { token } }));
+/** Where somebody shows that an address is theirs which is to hear of a product that is sold out. */
+export const confirmWaitPage = (token: string) => link(() => CustomerRoute.ConfirmWait.href({ params: { token } }));
 export const networkIssuePage = (id: NetworkIssueId) => link(() => CustomerRoute.NetworkIssue.href({ params: { id } }));
 export const followingPage = linkWithin(() => CustomerRoute.Status.href({ search: { do: "follow" } }));
 export const unsubscribeCall = (token: string) => call(`/api/unsubscribe/${token}`);

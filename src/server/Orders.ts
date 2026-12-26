@@ -52,6 +52,7 @@ import * as Rate from "#domain/Rate";
 import { ownRegistrant, type Registrant } from "#domain/Registrant";
 import type { Cell } from "#domain/Reports";
 import * as Tax from "#domain/Tax";
+import { needsName } from "#domain/TemporaryAddress";
 import { resolve, type Translated } from "#domain/Translated";
 import {
   type DomainStatus,
@@ -220,12 +221,12 @@ const addItem = Effect.fnUntraced(function* (ordered: Ordered, item: Pricing.Pri
   return Array.flatten(services);
 });
 
-/** Makes sure that what is set up under a domain has one. No price depends on it, so a cart may lack it until now. */
+/** Makes sure that what is set up under a name has one. No price depends on it, so a cart may lack it until now. */
 const areNamed = (items: ReadonlyArray<Pricing.PricedItem>) =>
   Effect.forEach(
     items,
     ({ domain, parentId, product }, index) =>
-      product.requireDomain && Predicate.isNull(parentId) && Predicate.isNull(domain)
+      needsName(product) && Predicate.isNull(parentId) && Predicate.isNull(domain)
         ? Ledger.refuse("domain_required").pipe(Pricing.about(`products.${index}`))
         : Effect.void,
     { discard: true },
@@ -318,7 +319,8 @@ export const book = Effect.fn("Orders.book")(function* (
   const { settings } = yield* Office;
   if (customer.status === "closed") return yield* Ledger.refuse("account_closed");
   yield* areNamed(products);
-  yield* Stock.take(countedIn(products));
+  const waits = Array.flatMap(products, ({ waitId }) => Array.fromNullishOr(waitId));
+  yield* Stock.takeKept(countedIn(products), waits);
   const order = yield* Ordering.enter({
     total: totals.total,
     promotionId: promotion?.id ?? null,

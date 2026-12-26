@@ -80,5 +80,8 @@ export const document: Messages["document"] = {
     title: "注文時の入力内容",
     referrer: "紹介元",
     notes: "ご注文時のメッセージ",
+    transferCode: "認証コード（AuthCode）",
+    given: "入力済み",
+    missing: "未入力",
   },
 };

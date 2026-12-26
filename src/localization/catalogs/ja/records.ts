@@ -571,6 +571,11 @@ export const activity: Messages["activity"] = (format) => ({
   NameWatched: ({ domain }) => `ドメイン ${format.host(domain)} の空き通知を設定`,
   NameUnwatched: ({ domain }) => `ドメイン ${format.host(domain)} の空き通知を解除`,
   WatchedNameFree: ({ domain }) => `通知設定中のドメイン ${format.host(domain)} が登録可能に`,
+  StockAwaited: ({ name, quantity }) => `入荷通知に登録：${format.number(quantity)} × ${name}`,
+  StockForgone: ({ name }) => `入荷通知の登録を取り消し：${name}`,
+  StockKept: ({ name, quantity, until }) =>
+    `入荷通知の登録者に ${format.instant(until)} まで取り置き：${format.number(quantity)} × ${name}`,
+  StockReleased: ({ name, quantity }) => `入荷通知の登録者への取り置きが終了：${format.number(quantity)} × ${name}`,
   IssueFollowed: ({ name }) => `ネットワーク障害情報「${name}」を購読`,
   IssueUnfollowed: ({ name }) => `ネットワーク障害情報「${name}」の購読を解除`,
   FollowerAdded: () => "ゲストによるネットワーク状況の購読",

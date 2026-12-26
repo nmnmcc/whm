@@ -659,6 +659,12 @@ export const Activity = Schema.TaggedUnion({
   NameWatched: { domain: HostName },
   NameUnwatched: { domain: HostName },
   WatchedNameFree: { domain: HostName },
+  /** Somebody waits for a product that is sold out, and does no longer. */
+  StockAwaited: { name: Text, quantity: Schema.Int },
+  StockForgone: { name: Text },
+  /** What has arrived is kept for whoever has waited longest, and is for others again if they did not order it. */
+  StockKept: { name: Text, quantity: Schema.Int, until: Schema.DateTimeUtc },
+  StockReleased: { name: Text, quantity: Schema.Int },
   IssueFollowed: { issueId: NetworkIssueId, name: Text },
   IssueUnfollowed: { issueId: NetworkIssueId, name: Text },
   /** Somebody without an account gets mails about the network from now on. */

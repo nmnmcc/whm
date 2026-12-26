@@ -24,6 +24,7 @@ export const rule: Messages["rule"] = {
   services_panel: "产品与服务器的面板不同；已有服务时面板不可更改",
   product_upgrades_panel: "产品的面板或开通方式不同",
   products_in_stock: "产品已售罄",
+  services_address_taken: "该网址不可用",
   quantity_not_offered: "产品不提供此数量",
   options_quantities: "最大数量小于最小数量",
   promotions_code_taken: "优惠码已被使用",

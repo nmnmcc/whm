@@ -114,6 +114,7 @@ const home: Readonly<Record<Tag, { readonly area: Area; readonly of: Tag } | nul
   Announcement: { area: "support", of: "News" },
   Status: { area: "support", of: "Status" },
   ConfirmFollowing: { area: "support", of: "Status" },
+  ConfirmWait: null,
   NetworkIssue: { area: "support", of: "Status" },
   Account: { area: "account", of: "Account" },
   Members: { area: "account", of: "Members" },

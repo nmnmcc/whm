@@ -508,6 +508,14 @@ export const mail: Messages["mail"] = {
         "Pensez à sauvegarder d’ici là ce dont vous avez besoin. Si vous avez une question, écrivez-nous :\n{{link}}",
       ),
     },
+    LastDayAhead: {
+      subject: `Se termine le {{endsOn}} : ${service}`,
+      body: letter(
+        `Votre service ${service} fonctionne jusqu’au {{endsOn}}, puis il est supprimé avec toutes ses données.`,
+        given("change", "Pour le conserver, changez de formule d’ici là :\n{{change}}"),
+        "Pensez à sauvegarder d’ici là ce dont vous avez besoin. Votre service se trouve ici :\n{{link}}",
+      ),
+    },
     ServiceEnded: {
       subject: `Fin du service : ${service}`,
       body: letter(
@@ -681,6 +689,21 @@ export const mail: Messages["mail"] = {
         "L’incident est terminé. Voici ce qui s’est passé et ce que nous faisons pour y remédier :",
         "{{message}}",
         given("link", "Les mesures et tout le suivi se trouvent ici :\n{{link}}"),
+      ),
+    },
+    StockWaitInvited: {
+      subject: "Confirmation : liste d’attente pour {{product}}",
+      body: letter(
+        "Quelqu’un nous a demandé d’avertir cette adresse dès que {{product}} sera de nouveau disponible. Si c’était vous, ouvrez ce lien avant le {{validUntil}} :\n{{link}}",
+        "Sinon, ignorez ce message. Vous n’en recevrez pas d’autre.",
+      ),
+    },
+    StockArrived: {
+      subject: "{{product}} est disponible",
+      body: letter(
+        "{{product}} est de nouveau disponible et vous est réservé jusqu’au {{until}}.",
+        "Vous pouvez commander ici :\n{{link}}",
+        "Ensuite, la réservation passera à la personne suivante sur la liste d’attente.",
       ),
     },
     FollowerInvited: {
@@ -1086,6 +1109,7 @@ export const mail: Messages["mail"] = {
     see_dispute: "Ouvrir le litige",
     see_domain: "Voir le nom de domaine",
     order_domain: "Enregistrer le domaine",
+    order_product: "Commander",
     see_failures: "Voir les tâches en échec",
     see_invoice: "Voir la facture",
     see_credit: "Voir le crédit",

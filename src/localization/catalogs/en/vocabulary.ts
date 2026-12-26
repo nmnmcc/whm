@@ -537,6 +537,7 @@ export const vocabulary: Messages["vocabulary"] = {
     remind_quote: "Reminders of open quotes sent",
     late_fee: "Late fees added",
     give_up: "Long unpaid invoices cancelled",
+    remind_last_day: "Reminders of a last day sent",
     end: "Cancelled services ended",
     last_day: "Services ended on their last day",
     resume: "Suspended services resumed on their day",

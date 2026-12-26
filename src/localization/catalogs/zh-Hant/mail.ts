@@ -495,6 +495,14 @@ export const mail: Messages["mail"] = {
         "請在此之前儲存您需要的內容。如有疑問，請聯絡我們：\n{{link}}",
       ),
     },
+    LastDayAhead: {
+      subject: `{{endsOn}} 到期：${service}`,
+      body: letter(
+        `您的服務 ${service} 可使用至 {{endsOn}}，之後將連同所有資料一併刪除。`,
+        given("change", "如需繼續使用，請在此之前更換方案：\n{{change}}"),
+        "請在此之前儲存您需要的內容。您的服務在這裡：\n{{link}}",
+      ),
+    },
     ServiceEnded: {
       subject: `服務已終止：${service}`,
       body: letter(`您的服務 ${service} 已終止，不會再產生費用。`, "如需再次使用或有任何疑問，請聯絡我們。"),
@@ -652,6 +660,21 @@ export const mail: Messages["mail"] = {
         "該事件已經結束。以下是原因和我們採取的措施：",
         "{{message}}",
         given("link", "各項措施和全部進展請見：\n{{link}}"),
+      ),
+    },
+    StockWaitInvited: {
+      subject: "請確認：{{product}} 的到貨通知",
+      body: letter(
+        "有人請我們在 {{product}} 到貨時通知此地址。如果是您本人，請在 {{validUntil}} 前開啟此連結：\n{{link}}",
+        "如果不是您本人，請忽略此郵件，我們不會再傳送。",
+      ),
+    },
+    StockArrived: {
+      subject: "{{product}} 已到貨",
+      body: letter(
+        "{{product}} 已到貨，並為您保留至 {{until}}。",
+        "您可以在此訂購：\n{{link}}",
+        "逾期後將保留給下一位登記者。",
       ),
     },
     FollowerInvited: {
@@ -1017,6 +1040,7 @@ export const mail: Messages["mail"] = {
     see_dispute: "開啟爭議",
     see_domain: "查看網域",
     order_domain: "註冊網域",
+    order_product: "立即訂購",
     see_failures: "查看失敗的工作",
     see_invoice: "查看帳單",
     see_credit: "查看餘額",

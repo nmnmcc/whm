@@ -56,6 +56,10 @@ const monthly = (price: number) => ({
 
 const offer = (cycle: Cycle, price: number): Offer => ({ cycle, price: Amount.make(price), setupFee: zero });
 
+/** When the first product ends that somebody orders today. */
+const termFor = (visitor: Store.Visitor) =>
+  Effect.map(inquiry(Store.product(Slug.make("plan-1"), visitor)), Struct.get("term"));
+
 /** Puts a customer into a group that pays a fifth less. */
 const addReseller = Effect.gen(function* () {
   const { id: groupId } = yield* World.addGroup("Resellers", { discount: Rate.make(20_000) });
@@ -319,9 +323,50 @@ layer(World.layer, { buildPerTest: true })("The store", (test) => {
         assert.deepStrictEqual(yield* sources, ["register", "own"]);
         yield* operation(Extensions.remove(Extension.make(".com")));
         assert.deepStrictEqual(yield* sources, ["own"]);
+        yield* changed({ temporaryUnder: HostName.make("tokyo1.example.net") });
+        assert.deepStrictEqual(yield* sources, ["own", "temporary"]);
         yield* changed({ requireDomain: false });
+        assert.deepStrictEqual(yield* sources, ["temporary"]);
+        yield* changed({ kind: "server" });
         assert.deepStrictEqual(yield* sources, []);
       }),
+  );
+
+  test.effect("says when something ends that is ordered today, unless staff look at it before", () =>
+    Effect.gen(function* () {
+      const product = yield* World.addProduct({
+        prices: {},
+        setup: "accept",
+        values: { termDays: 14, payType: "free" },
+      });
+      const { id } = yield* World.addCustomer();
+      const term = { endsOn: "2025-01-29", remindedOn: "2025-01-26" };
+      World.isWith((yield* termFor(guest)) ?? undefined, term);
+      yield* World.setRules({ checkNewCustomers: true });
+      assert.isNull(yield* termFor(guest));
+      World.isWith((yield* termFor(as(id))) ?? undefined, term);
+      yield* World.setRules({ remindLastDay: null });
+      World.isWith((yield* termFor(guest)) ?? undefined, { ...term, remindedOn: null });
+      yield* World.setRules({ acceptPaidOrders: false });
+      assert.isNull(yield* termFor(guest));
+      // Whoever orders it reads that beside it.
+      const [ordered] = (yield* inquiry(
+        Store.quote(
+          {
+            products: [{ ...World.cartProduct(product), cycle: "free" }],
+            domains: [],
+            renewals: [],
+            renewedServices: [],
+            promotion: null,
+          },
+          { ...guest, currency: World.usd },
+        ),
+      )).products;
+      assert.deepStrictEqual(Array.flatMap(ordered?.lines ?? [], Struct.get("details")), [
+        "example.com",
+        "15–29 Jan 2025",
+      ]);
+    }),
   );
 
   test.effect("shows a hidden product to who knows its address, with what can still be chosen", () =>

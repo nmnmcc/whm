@@ -187,7 +187,8 @@ order before. Without the confirmation
 - wsctl writes to nobody else for them: no [payment link](billing.md#when-somebody-else-pays), no [quote](billing.md#a-quote-that-a-customer-makes) and no settings of a mailbox go to an
   address that they name. Otherwise anybody could have you ask strangers for money. They can copy a link and pass it on themselves,
 - they cannot have a [name watched](billing.md#what-the-search-shows) that somebody else has, as the mail about it would go to an
-  address that may be that of a stranger.
+  address that may be that of a stranger. For the same reason they cannot wait for a
+  [product that is sold out](billing.md#products-that-are-sold-out).
 
 If the holder of the mailbox comes later, with a [code from a mail](#signing-in) or a link for a new password, the account is
 theirs from that moment on: everybody else is signed out, whether or not the holder goes on, links and codes from before are void,

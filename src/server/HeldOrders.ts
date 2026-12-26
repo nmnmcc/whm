@@ -249,6 +249,7 @@ export const tell = Effect.fn("HeldOrders.tell")(function* ({
           : yield* RegistryFields.askedAt({ registrar: place.value.registrar, extension: place.value.tld });
         return {
           ...Struct.pick(domain, ["kind", "language", "name", "nameservers"]),
+          hasTransferCode: domain.kind === "transfer" ? Predicate.isNotNull(domain.authCode) : null,
           answers: answersIn(asked, answers),
         };
       }),

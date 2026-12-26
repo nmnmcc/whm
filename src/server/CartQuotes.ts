@@ -67,6 +67,11 @@ const serviceEntry = (
   const begins = period?.end ?? today;
   const isRenewed = Cycle.isRecurring(cycle) && product.periods !== 1;
   const last = product.periods === null ? null : product.periods - (period === undefined ? 0 : 1);
+  /** What is paid once or never says how long it lasts, if it ends by itself. */
+  const lasts =
+    product.termDays === null
+      ? messages.vocabulary.cycle[cycle]
+      : format.span({ from: today, until: CalendarDate.addDays(today, product.termDays) });
   return {
     lines: Array.flatMap(lines, ({ amount, kind }) =>
       kind === "promo"
@@ -80,7 +85,7 @@ const serviceEntry = (
                 name: counted(wording, name, quantity * count),
                 details: [
                   ...(isElsewhere ? [format.host(domain)] : []),
-                  period === undefined ? messages.vocabulary.cycle[cycle] : format.period(period),
+                  period === undefined ? lasts : format.period(period),
                   ...labels,
                 ],
                 amount: all(amount),

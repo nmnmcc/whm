@@ -34,12 +34,13 @@ export const OrderedWith = <M>(h: Html.H<M>, words: Wording, { buyer, order }: P
         about: domain === null ? "" : format.host(domain),
         filled: answered(answers),
       })),
-      ...Array.map(domains, ({ answers, language, name, nameservers }) => ({
+      ...Array.map(domains, ({ answers, hasTransferCode, language, name, nameservers }) => ({
         name: format.host(name),
         about: "",
         filled: [
           [registry.whois.nameservers, Array.map(nameservers, format.host)],
           [registry.nameLanguage, language === null ? [] : [format.language(language)]],
+          [own.transferCode, hasTransferCode === null ? [] : [hasTransferCode ? own.given : own.missing]],
           ...answered(answers),
         ] satisfies ReadonlyArray<Filled>,
       })),

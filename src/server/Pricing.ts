@@ -52,7 +52,9 @@ import * as Premiums from "./Premiums.ts";
 import { standing } from "./Promotions.ts";
 import * as Reach from "./Reach.ts";
 import * as Services from "./Services.ts";
+import * as Stock from "./Stock.ts";
 import * as Taxes from "./Taxes.ts";
+import * as TemporaryAddresses from "./TemporaryAddresses.ts";
 import { termsOf } from "./Terms.ts";
 import { type Wording, wordingFor } from "./Wording.ts";
 
@@ -574,7 +576,7 @@ export type PricedService = Effect.Success<ReturnType<typeof priced>>;
 const mostServices = 50;
 
 /** How many services a quantity of a product makes, and how many each of them has. */
-const split = ({ quantities }: Product, quantity: number) =>
+export const split = ({ quantities }: Pick<Product, "quantities">, quantity: number) =>
   quantities === "scaling"
     ? Effect.succeed({ services: 1, quantity })
     : quantity === 1 || (quantities === "several" && quantity <= mostServices)
@@ -893,11 +895,15 @@ interface WantedProduct extends CartProduct, Pick<Asked, "fees"> {
   readonly addons: ReadonlyArray<CartAddon & Pick<Asked, "fees">>;
 }
 
+/** What goes along with an entry of a cart to the order without changing its price. */
+const carried = [...saidLast, "waitId"] as const;
+
 /** Prices one entry of a cart. */
 const pricedItem = Effect.fn("Pricing.item")(function* (
   item: WantedProduct,
   found: ReadonlyArray<Product>,
-  wanted: (id: ProductId) => number,
+  countsOf: (id: ProductId) => { readonly wanted: number; readonly kept: number },
+  isNamable: (product: Product, domain: HostName) => boolean,
   buyer: Buyer,
   promotion: Promotion | undefined,
 ) {
@@ -907,7 +913,8 @@ const pricedItem = Effect.fn("Pricing.item")(function* (
     if (Option.isNone(product) || !isSold(product.value.status)) return yield* refuse("product_not_available");
     // The stock has the last word when the order is placed.
     const { stock } = product.value;
-    return Predicate.isNotNull(stock) && stock < wanted(id) ? yield* refuse("products_in_stock") : product.value;
+    const { kept, wanted } = countsOf(id);
+    return Predicate.isNotNull(stock) && stock + kept < wanted ? yield* refuse("products_in_stock") : product.value;
   });
   const product = yield* offered(item.productId);
   const { services, quantity } = yield* split(product, item.quantity);
@@ -930,9 +937,11 @@ const pricedItem = Effect.fn("Pricing.item")(function* (
       promotion,
     );
     const none: ReadonlyArray<PricedService> = [];
-    return { ...service, parentId: item.parentId, services, addons: none, ...Struct.pick(item, saidLast) };
+    return { ...service, parentId: item.parentId, services, addons: none, ...Struct.pick(item, carried) };
   }
   if (Predicate.isNull(product.groupId)) return yield* refuse("product_not_available");
+  if (Predicate.isNotNull(item.domain) && !isNamable(product, item.domain))
+    return yield* refuse("services_address_taken");
   const service = yield* priced(
     product,
     { ...item, quantity },
@@ -958,7 +967,7 @@ const pricedItem = Effect.fn("Pricing.item")(function* (
       return Array.replicate(one, share.services);
     }),
   );
-  return { ...service, parentId: null, services, addons: Array.flatten(addons), ...Struct.pick(item, saidLast) };
+  return { ...service, parentId: null, services, addons: Array.flatten(addons), ...Struct.pick(item, carried) };
 });
 /** What an entry of a cart comes to: so many services that are all alike, each with its add-ons. */
 export type PricedItem = Effect.Success<ReturnType<typeof pricedItem>>;
@@ -977,6 +986,15 @@ export interface WantedCart {
   readonly since?: CalendarDate.CalendarDate;
 }
 
+/** How many of a product there are among some. */
+const countIn = (items: ReadonlyArray<Stock.Counted>, id: ProductId) =>
+  Number.sumAll(
+    Array.map(
+      Array.filter(items, ({ productId }) => productId === id),
+      Struct.get("quantity"),
+    ),
+  );
+
 /**
  * Prices what is new in a cart, as far as it can be ordered, and sums it up with the lines for what is renewed. Whatever
  * cannot be ordered says why.
@@ -993,15 +1011,13 @@ export const quoted = Effect.fn("Pricing.quoted")(function* (
   const promotion = Result.getOrUndefined(usable);
   const all = Array.flatMap(given.products, (item) => [item, ...item.addons]);
   const found = yield* findProducts(Array.map(all, Struct.get("productId")), buyer.currency);
-  const wanted = (id: ProductId) =>
-    Number.sumAll(
-      Array.map(
-        Array.filter(all, ({ productId }) => productId === id),
-        Struct.get("quantity"),
-      ),
-    );
+  const kept = yield* Stock.keptBy(Array.flatMap(given.products, ({ waitId }) => Array.fromNullishOr(waitId)));
+  const countsOf = (id: ProductId) => ({ wanted: countIn(all, id), kept: countIn(kept, id) });
+  const isNamable = yield* TemporaryAddresses.among(
+    Array.flatMap(given.products, ({ domain }) => Array.fromNullishOr(domain)),
+  );
   const eachProduct = yield* Effect.forEach(given.products, (item, index) =>
-    pricedItem(item, found, wanted, buyer, promotion).pipe(judged(`products.${index}`)),
+    pricedItem(item, found, countsOf, isNamable, buyer, promotion).pipe(judged(`products.${index}`)),
   );
   const extensions = yield* findExtensions(
     buyer,

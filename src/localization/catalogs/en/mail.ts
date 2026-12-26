@@ -502,6 +502,14 @@ export const mail: Messages["mail"] = {
         "Please save what you need before that day. If you have a question, write to us:\n{{link}}",
       ),
     },
+    LastDayAhead: {
+      subject: `Ends on {{endsOn}}: ${service}`,
+      body: letter(
+        `Your service ${service} runs until {{endsOn}} and is then deleted with all its data.`,
+        given("change", "To go on with it, change to another plan by then:\n{{change}}"),
+        "Please save what you need before that day. Your service is here:\n{{link}}",
+      ),
+    },
     ServiceEnded: {
       subject: `Service ended: ${service}`,
       body: letter(
@@ -675,6 +683,21 @@ export const mail: Messages["mail"] = {
         "This is over. Here is what had happened, and what we do about it:",
         "{{message}}",
         given("link", "The measures and all updates are here:\n{{link}}"),
+      ),
+    },
+    StockWaitInvited: {
+      subject: "Please confirm: waiting list for {{product}}",
+      body: letter(
+        "Someone asked us to tell this address when {{product}} is available again. If that was you, please open this link by {{validUntil}}:\n{{link}}",
+        "If it was not you, ignore this message. No more will come.",
+      ),
+    },
+    StockArrived: {
+      subject: "{{product}} is available",
+      body: letter(
+        "{{product}} is available again, and reserved for you until {{until}}.",
+        "You can order it here:\n{{link}}",
+        "After that it goes to whoever is next on the waiting list.",
       ),
     },
     FollowerInvited: {
@@ -1080,6 +1103,7 @@ export const mail: Messages["mail"] = {
     see_dispute: "Open dispute",
     see_domain: "View domain",
     order_domain: "Register domain",
+    order_product: "Order now",
     see_failures: "View failed work",
     see_invoice: "View invoice",
     see_credit: "View credit",

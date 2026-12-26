@@ -5,6 +5,8 @@ import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 import { WantedDomain } from "../DomainIdeas.ts";
 import { ListedNames } from "../DomainList.ts";
 import { NotFound, Refused, TooMany } from "../Errors.ts";
+import { ProductId, StockWaitId } from "../Ids.ts";
+import { KeptStock, StrangerWait, WaitPlace } from "../StockWaits.ts";
 import {
   CartQuote,
   FoundDomains,
@@ -80,6 +82,30 @@ export class StoreApi extends HttpApiGroup.make("store")
     HttpApiEndpoint.get("whois", "/whois/:name", { params: { name: HostName }, success: DomainRecord, error: limited })
       .middleware(HumanCheck)
       .annotate(ProvenHuman, ["domainSearch"]),
+    /**
+     * Asks an address by mail whether somebody there wants to wait for a product that is sold out, without having an
+     * account. The answer does not tell whether somebody does already.
+     */
+    HttpApiEndpoint.post("awaitStock", "/products/:id/waits", {
+      params: { id: ProductId },
+      payload: StrangerWait,
+      error: limited,
+    }),
+    /** Has an address wait for the product, with the link that was sent there, and tells its place among all who wait. */
+    HttpApiEndpoint.post("confirmWait", "/waits/confirmation", {
+      payload: Schema.Struct({ token: Schema.Redacted(Schema.String.check(Schema.isMaxLength(4000))) }),
+      success: WaitPlace,
+      error,
+    }),
+    /**
+     * What is kept of a product for whoever has waited for it, and nothing once that is over. The ID is in the link of the
+     * mail about it.
+     */
+    HttpApiEndpoint.get("keptStock", "/waits/:id", {
+      params: { id: StockWaitId },
+      success: Schema.NullOr(KeptStock),
+      error,
+    }),
     /** What a cart costs, as far as it can be ordered. Whatever cannot says why. Nothing is ordered. */
     HttpApiEndpoint.post("quote", "/quotes", {
       query: Look,

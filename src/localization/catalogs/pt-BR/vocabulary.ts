@@ -536,6 +536,7 @@ export const vocabulary: Messages["vocabulary"] = {
     remind_quote: "Lembretes de orçamentos em aberto enviados",
     late_fee: "Multas por atraso adicionadas",
     give_up: "Faturas não pagas há muito tempo canceladas",
+    remind_last_day: "Lembretes do último dia enviados",
     end: "Serviços cancelados encerrados",
     last_day: "Serviços encerrados no último dia",
     resume: "Serviços suspensos reativados no dia previsto",

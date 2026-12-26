@@ -183,6 +183,9 @@ export const catalog: StaffTexts["catalog"] = {
     left: "剩余数量",
     stockHint: "立即生效；每个订单减少一份",
     changeStock: "修改库存",
+    arrivesOn: "到货日期",
+    arrivesHint: "产品售罄期间在商店中显示",
+    awaited: (waiting: string, kept: string): string => `${waiting} 人排队，${kept} 人已保留`,
     usage: {
       hint: "在价格之外按自然月收取；更改从下个月起生效",
       scheme: "计算方式",
@@ -228,6 +231,8 @@ export const catalog: StaffTexts["catalog"] = {
     anyServer: "任意服务器",
     when: "开通时间",
     requireDomain: "必须有域名",
+    temporaryUnder: "临时网址的上级域名",
+    temporaryUnderHint: "如 tokyo1.example.net",
     requireHostname: "必须有主机名",
     termDays: "删除前的天数",
     termDaysHint: "自开通起，与付款无关",

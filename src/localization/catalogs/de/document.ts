@@ -83,5 +83,8 @@ export const document: Messages["document"] = {
     title: "Angaben zur Bestellung",
     referrer: "Empfohlen von",
     notes: "Nachricht zur Bestellung",
+    transferCode: "Transfercode",
+    given: "Angegeben",
+    missing: "Fehlt noch",
   },
 };
