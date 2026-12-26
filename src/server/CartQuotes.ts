@@ -356,13 +356,12 @@ export const quoteOf = Effect.fn("CartQuotes.quoteOf")(function* (
       productId,
       cycle,
       ...Result.match(priced, {
-        onFailure: (refusal) => ({ refusal, lines: [], period: null, fields: [], hasRoot: false }),
+        onFailure: (refusal) => ({ refusal, lines: [], period: null, fields: [] }),
         onSuccess: ({ entries: own, fields, item }) => ({
           refusal: null,
           lines: linesOf(own),
           period: item.period ?? null,
           fields,
-          hasRoot: item.product.kind === "server",
         }),
       }),
     })),

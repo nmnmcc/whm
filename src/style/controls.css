@@ -330,7 +330,7 @@ textarea {
     --rows: 12;
   }
 }
-.code textarea {
+.code :is(textarea, input) {
   font: 400 var(--size-14) var(--mono);
 }
 :is(.box:focus-within, textarea:focus, .digit:focus) {
@@ -658,20 +658,33 @@ textarea {
   display: grid;
   gap: 0.5rem;
 
-  & > .check {
-    margin-inline-start: -2px;
+  & .check {
     padding-block: 0.875rem;
     padding-inline: 0.875rem 1rem;
-    border-inline-start: 4px solid var(--next);
-    background: var(--next);
   }
-  & > .check:has(> :checked) {
-    border-color: var(--ink);
+  & .check:has(> :checked) {
     font-weight: 700;
   }
-  & .field-hint {
+  & .check-text > .field-hint {
     display: block;
     font-weight: 400;
+  }
+}
+.radio-box {
+  margin-inline-start: -2px;
+  border-inline-start: 4px solid var(--next);
+  background: var(--next);
+
+  &:has(> .check > :checked) {
+    border-color: var(--ink);
+  }
+}
+.radio-needs {
+  padding-block-end: 1rem;
+  padding-inline: 2.875rem 1rem;
+
+  & .box {
+    background: var(--surface);
   }
 }
 @media (width >= 600px) {

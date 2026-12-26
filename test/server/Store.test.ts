@@ -315,8 +315,9 @@ layer(World.layer, { buildPerTest: true })("The store", (test) => {
           operation(
             Writer.use((writer) => writer.update(tables.products).set(values).where(eq(tables.products.id, product))),
           );
+        // A host name is written and not come by.
         yield* changed({ kind: "server" });
-        assert.deepStrictEqual(yield* sources, ["own"]);
+        assert.deepStrictEqual(yield* sources, []);
         yield* changed({ kind: "hosting" });
 
         yield* operation(Writer.use((writer) => writer.update(tables.tldPrices).set({ transfer: null })));

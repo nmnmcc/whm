@@ -751,7 +751,6 @@ export const setup: StaffTexts["setup"] = {
     builtIn: (kind) => `内置，${kind}`,
     domain: "域名",
     hostname: "主机名",
-    rootPassword: "root 密码",
     removeQuestion: (name) => `删除字段“${name}”`,
     removeConsequence: (values) => `已填写的 ${values.text} 份数据会一并删除`,
   },

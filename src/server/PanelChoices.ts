@@ -6,7 +6,7 @@ import type { AccountChoices } from "#domain/Services";
 import { Database } from "./database/Database.ts";
 import type * as tables from "./database/schema/index.ts";
 import { packageOf } from "./PanelPackages.ts";
-import { panelOf } from "./plugins/Registry.ts";
+import { panelOf, Registry } from "./plugins/Registry.ts";
 
 type Service = Pick<typeof tables.services.$inferSelect, "choices" | "language" | "packageName">;
 type Product = Pick<typeof tables.products.$inferSelect, "module" | "moduleSettings">;
@@ -48,6 +48,23 @@ export const options = Effect.fn("PanelChoices.options")(function* (service: Ser
   const { plan } = (yield* panelOf(module)).nature;
   return Predicate.isNull(plan) ? chosen : { ...chosen, [plan]: service.packageName };
 });
+
+/** Whether whoever orders a product can say which SSH key gets in. What staff set up by hand can have one as well. */
+export const takesKey = ({
+  kind,
+  module,
+  moduleSettings,
+}: Product & Pick<typeof tables.products.$inferSelect, "kind">) =>
+  Registry.useSync(
+    ({ panel }) =>
+      kind === "server" && (module === null || (panel.get(module)?.nature.takesKey(moduleSettings) ?? false)),
+  );
+
+/** Whether an account of a product gets an address of its own, which nobody knows before it is made. */
+export const hasOwnAddress = ({ module, moduleSettings }: Product) =>
+  Registry.useSync(
+    ({ panel }) => module !== null && (panel.get(module)?.nature.hasOwnAddress(moduleSettings) ?? false),
+  );
 
 /** What can be chosen of the account of a service, and what was. Without a panel there is nothing. */
 export const view = Effect.fn("PanelChoices.view")(function* (service: Service, product: Product | null) {

@@ -19,6 +19,7 @@ export const services: CustomerTexts["services"] = {
     server: "伺服器",
     ip: "IP 位址",
     username: "使用者名稱",
+    password: "密碼",
     nameservers: "名稱伺服器",
     reason: "原因",
     suspended: "暫停",

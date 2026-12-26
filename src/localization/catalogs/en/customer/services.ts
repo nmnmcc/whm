@@ -29,6 +29,7 @@ export const services = {
     server: "Server",
     ip: "IP address",
     username: "User name",
+    password: "Password",
     nameservers: "Name servers",
     reason: "Reason",
     suspended: "Suspended",

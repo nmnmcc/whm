@@ -47,6 +47,8 @@ export const store: CustomerTexts["store"] = {
   setup: (price: string): string => `${price} de frais d’installation`,
   plus: (name: string, added: string): string => `${name} (+ ${added})`,
   billed: "Périodicité",
+  /** How one gets into a server. */
+  signIn: { title: "Connexion", publicKey: "Clé publique", publicKeyHint: "ED25519 ou RSA", password: "Mot de passe" },
   lasts: "Durée",
   term: { begin: "Mise en service", reminder: "Rappel", end: "Suppression" },
   payments: (n: Count): string =>
@@ -100,8 +102,10 @@ export const store: CustomerTexts["store"] = {
     },
     name: "Nom de domaine",
     nameHint: "Par exemple example.com",
+    records: { type: "Enregistrement", now: "Actuel", target: "Cible" },
     hostname: "Nom d’hôte",
     hostnameHint: "Par exemple server1.example.com",
+    hostnamesHint: (most: string): string => `Un serveur par ligne, ${most} au maximum`,
     temporaryHint: (least: string, most: string): string =>
       `${least} à ${most} caractères : a–z, 0–9 et traits d’union`,
     wanted: "Nom ou mots",
@@ -249,8 +253,6 @@ export const store: CustomerTexts["store"] = {
   },
   checkout: {
     toCart: "Modifier le panier",
-    rootPassword: "Mot de passe root",
-    rootPasswordHint: "Vide pour un mot de passe aléatoire",
     details: "Coordonnées",
     invoice: "Facture",
     buyer: { title: "Achat par", person: "Particulier", company: "Entreprise" },

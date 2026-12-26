@@ -6,6 +6,7 @@ import { type Email, HostName, mailDomainOf } from "#domain/Text";
 
 import { beyond } from "../database/Changes.ts";
 import { recordsOf } from "../Hosted.ts";
+import { withoutDot } from "../modules/NameServers.ts";
 
 /** Somebody waits for the form, which does as well without an answer. */
 const patience = "3 seconds";
@@ -13,7 +14,7 @@ const patience = "3 seconds";
 const isWithin = (parent: string) => String.endsWith(`.${parent}`);
 
 /**
- * The server that a domain names for something (RFC 6186 and 8314). It says with a dot for a name that there is none,
+ * The server that a domain names for something (RFC 6186 and 8314). It says with nothing but a dot that there is none,
  * which is no name that could be read.
  */
 const serverFor = Effect.fnUntraced(function* (domain: HostName, service: string, encryption: Encryption) {
@@ -21,7 +22,11 @@ const serverFor = Effect.fnUntraced(function* (domain: HostName, service: string
   const best = Array.head(Array.sortWith(found, ({ priority }) => priority, Order.Number));
   return Option.getOrNull(
     Option.flatMap(best, ({ port, target }) =>
-      Option.map(Schema.decodeOption(HostName)(target), (hostname): MailServer => ({ hostname, port, encryption })),
+      Option.map(Schema.decodeOption(HostName)(withoutDot(target)), (hostname): MailServer => ({
+        hostname,
+        port,
+        encryption,
+      })),
     ),
   );
 });
@@ -29,7 +34,9 @@ const serverFor = Effect.fnUntraced(function* (domain: HostName, service: string
 const unknown: MailKeeper = { service: "Password", imap: null, smtp: null };
 
 const lookedUp = Effect.fnUntraced(function* (domain: HostName) {
-  const exchanges = Array.map(yield* recordsOf(domain, "MX"), ({ exchange }) => String.toLowerCase(exchange));
+  const exchanges = Array.map(yield* recordsOf(domain, "MX"), ({ exchange }) =>
+    String.toLowerCase(withoutDot(exchange)),
+  );
   const goesTo = (...parents: ReadonlyArray<string>) =>
     Array.some(exchanges, (exchange) => Array.some(parents, (parent) => isWithin(parent)(exchange)));
   if (goesTo("google.com", "googlemail.com")) return { ...unknown, service: "Google" } satisfies MailKeeper;

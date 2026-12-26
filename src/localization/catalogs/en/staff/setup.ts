@@ -779,7 +779,6 @@ export const setup = {
     builtIn: (kind: string) => `Built in, ${kind}`,
     domain: "Domain",
     hostname: "Host name",
-    rootPassword: "Root password",
     removeQuestion: (name: string) => `Delete field ${name}`,
     removeConsequence: (values: Count) =>
       plural(values, {

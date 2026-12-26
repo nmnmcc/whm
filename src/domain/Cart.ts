@@ -6,9 +6,9 @@ import { Answers } from "./CustomFields.ts";
 import { Cycle } from "./Cycle.ts";
 import { mostListed } from "./DomainList.ts";
 import { DomainId, ProductId, ServiceId, StockWaitId } from "./Ids.ts";
-import { NewPassword } from "./Password.ts";
 import { expects, fitting } from "./Problem.ts";
 import { PromotionCode } from "./Promotions.ts";
+import { SshKey } from "./SshKey.ts";
 import { HostName, isInternational, likelyLanguage, Line, NameLanguage } from "./Text.ts";
 import { DomainExtra, DomainKind } from "./Vocabulary.ts";
 
@@ -43,15 +43,12 @@ export const CartProduct = Schema.Struct({
   addons: extrasOf(CartAddon),
   /** The answers to the custom fields of the product. */
   answers: Schema.optionalKey(Answers),
-  /** The password for the root user of a server. Without one, wsctl chooses it. */
-  rootPassword: Schema.optionalKey(NewPassword),
+  /** The key that gets into a server. Without one there is only the password, which wsctl chooses. */
+  sshKey: Schema.optionalKey(SshKey),
   /** What was kept of it for whoever waited while it was sold out, by the ID in the link of the mail about that. */
   waitId: Schema.optionalKey(StockWaitId),
 });
 export type CartProduct = typeof CartProduct.Type;
-
-/** What of an ordered product is only said when the order is placed, so that no browser keeps a password in a cart. */
-export const saidLast = ["answers", "rootPassword"] as const;
 
 export const Years = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 10 }));
 

@@ -26,6 +26,7 @@ export const services: CustomerTexts["services"] = {
     server: "サーバー",
     ip: "IP アドレス",
     username: "ユーザー名",
+    password: "パスワード",
     nameservers: "ネームサーバー",
     reason: "理由",
     suspended: "停止日",

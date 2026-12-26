@@ -98,9 +98,10 @@ export const CartContents = Html.component({
               columns: [
                 {
                   name: store.year.item,
-                  cell: ({ lang, name, refusal }) =>
+                  cell: ({ address, lang, name, refusal }) =>
                     h.div.children(
                       (refusal === null ? h.span : h.del).attr("lang", lang).children(name),
+                      address !== null && h.div.class("faint small").children(address),
                       refusal !== null && h.div.class("small").children(refusal),
                     ),
                 },

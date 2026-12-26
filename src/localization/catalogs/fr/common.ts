@@ -77,6 +77,7 @@ const shape: Readonly<Record<Shape, string>> = {
   some_recipient: "Aucun destinataire choisi",
   some_report: "Aucun rapport ni export choisi",
   some_text: "Texte obligatoire",
+  ssh_key: "Format : ssh-ed25519 AAAA… ou ssh-rsa à partir de 2048 bits",
   statement_columns: "Colonnes de date et de montant obligatoires",
   termination_after_suspension: "Suppression avant la suspension",
   terms_accepted: "Conditions générales non acceptées",

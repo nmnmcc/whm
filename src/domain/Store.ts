@@ -215,6 +215,8 @@ export const StoreProduct = Schema.Struct({
   arrival: Schema.NullOr(Arrival),
   /** How customers can come by the domain for it, the usual way first. The store registers and transfers what it sells. */
   sources: Schema.Array(DomainSource),
+  /** Whether they can say which SSH key gets in, as it is a server. */
+  takesKey: Schema.Boolean,
   /** The name below which they choose a temporary address, if there are any. */
   temporaryUnder: Schema.NullOr(HostName),
   /** When it would end if it was ordered today. Nothing if it goes on, or if staff have to do something before it begins. */
@@ -231,6 +233,16 @@ export const StoreProduct = Schema.Struct({
   usage: Schema.Array(UsageOffer),
 });
 export type StoreProduct = typeof StoreProduct.Type;
+
+/** Records of the domain name system that have to change before a domain leads to a product. */
+export const DomainDirection = Schema.Struct({
+  type: Schema.Literals(["NS", "A"]),
+  /** What they say now. Nothing if nobody could tell. */
+  now: Schema.NullOr(Schema.Array(Schema.String)),
+  /** What they have to say once the product is set up. */
+  target: Schema.NonEmptyArray(Schema.String),
+});
+export type DomainDirection = typeof DomainDirection.Type;
 
 /** A domain extension on sale. */
 export const StoreExtension = Schema.Struct({
@@ -387,8 +399,6 @@ export const CartQuote = Schema.Struct({
       period: Schema.NullOr(Period),
       /** The custom fields of the product, which the order asks. */
       fields: Schema.Array(AskedField),
-      /** Whether whoever orders it can choose the password of its root user, as it is a server. */
-      hasRoot: Schema.Boolean,
     }),
   ),
   domains: Schema.Array(

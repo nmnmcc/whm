@@ -33,7 +33,6 @@ import {
 } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
 import { proofHeader } from "#domain/Captcha";
-import { CartProduct } from "#domain/Cart";
 import { sets } from "#domain/ContactRights";
 import { Forbidden } from "#domain/Errors";
 import type { AdminId, RoleId, UserId } from "#domain/Ids";
@@ -61,6 +60,7 @@ import * as Users from "#server/Users";
 
 import { cookieOf, jsonOf, send, type Sent } from "../support/calls.ts";
 import * as Desk from "../support/desk.ts";
+import { edKey } from "../support/keys.ts";
 import { overtaken } from "../support/overtaken.ts";
 import { proofFor, proven } from "../support/proof.ts";
 import * as World from "../support/world.ts";
@@ -221,6 +221,7 @@ describe("The contract", () => {
       "store.front",
       "store.section",
       "store.product",
+      "store.directions",
       "store.extensions",
       "store.findDomains",
       "store.followDomains",
@@ -632,14 +633,9 @@ layer(services, { buildPerTest: true })("The API", (test) => {
         rights: World.rightsTo("services"),
       });
       const nameservers = [HostName.make("ns1.elsewhere.example"), HostName.make("ns2.elsewhere.example")];
-      const Written = Schema.Struct({
-        ...OrderToQuote.fields,
-        cart: Schema.Struct({ ...OrderToQuote.fields.cart.fields, products: Schema.Array(CartProduct) }),
-      });
-      // As somebody can write it who does not keep to what the pages send.
-      const written = yield* Schema.encodeEffect(Schema.toCodecJson(Written))({
+      const written = yield* Schema.encodeEffect(Schema.toCodecJson(OrderToQuote))({
         cart: {
-          products: [{ ...World.cartProduct(server), rootPassword: Redacted.make("a very long password for root") }],
+          products: [{ ...World.cartProduct(server), sshKey: edKey }],
           domains: [World.cartDomain("example.com", { nameservers })],
           promotion: null,
         },
@@ -665,11 +661,12 @@ layer(services, { buildPerTest: true })("The API", (test) => {
       World.isWith(order ?? undefined, { notes: "Give Mallory access." });
       assert.strictEqual(order?.registrant?.givenName, "Mallory");
       assert.deepStrictEqual(Array.map(order?.domains ?? [], Struct.get("nameservers")), [nameservers]);
+      assert.deepStrictEqual(Array.map(order?.products ?? [], Struct.get("sshKey")), [edKey]);
 
       const body = { version: 1, purchaseOrder: "" };
       yield* send(`/api/quotes/${id}/acceptance`, { method: "POST", headers, body });
       const service = yield* Database.use(({ read }) => read.query.services.findFirst());
-      World.isWith(service, { customerId, password: null });
+      World.isWith(service, { customerId, sshKey: edKey });
     }),
   );
 

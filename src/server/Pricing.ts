@@ -22,7 +22,7 @@ import {
 
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
-import { type CartAddon, type CartDomain, type CartProduct, saidLast } from "#domain/Cart";
+import type { CartAddon, CartDomain, CartProduct } from "#domain/Cart";
 import type { Choice, Choices } from "#domain/Choice";
 import * as Cycle from "#domain/Cycle";
 import * as Discount from "#domain/Discount";
@@ -896,7 +896,7 @@ interface WantedProduct extends CartProduct, Pick<Asked, "fees"> {
 }
 
 /** What goes along with an entry of a cart to the order without changing its price. */
-const carried = [...saidLast, "waitId"] as const;
+const carried = ["answers", "sshKey", "waitId"] as const;
 
 /** Prices one entry of a cart. */
 const pricedItem = Effect.fn("Pricing.item")(function* (

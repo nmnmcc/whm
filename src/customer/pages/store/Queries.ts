@@ -96,6 +96,12 @@ export class SuggestDomains extends UiHttpApi.QueryService<SuggestDomains>()("cu
   group: "store",
   endpoint: "suggestDomains",
 }) {}
+/** Where a domain leads now, which is not in the database of wsctl. */
+export class FindDirections extends UiHttpApi.QueryService<FindDirections>()("customer/FindDirections", {
+  ...outside,
+  group: "store",
+  endpoint: "directions",
+}) {}
 export class LookUpDomain extends UiHttpApi.QueryService<LookUpDomain>()("customer/LookUpDomain", {
   ...outside,
   group: "store",

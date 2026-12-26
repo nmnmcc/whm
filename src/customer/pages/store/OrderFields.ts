@@ -13,6 +13,7 @@ import type { Question } from "#domain/CustomFields";
 import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
 
 import type { Contents, Item } from "../../Basket.ts";
+import { addressAmong } from "./Lines.ts";
 import type { OrderWay, OrderWritten } from "./Ordering.ts";
 import { OrderPart } from "./OrderPart.ts";
 import { domainIn, type Priced, productIn, type QuotedProduct } from "./Priced.ts";
@@ -29,11 +30,10 @@ export const PurchaseOrder = <M, Whole extends object>(
 export const ItemPart = <M, Whole extends object>(
   h: Html.H<M>,
   words: Wording,
-  { store: { checkout: own } }: CustomerTexts,
   fields: Fields<M, Whole>,
   order: Form.Cell<OrderWritten, Whole>,
-  { id, name }: Pick<Item, "id" | "name">,
-  { fields: asked, hasRoot }: Pick<QuotedProduct, "fields" | "hasRoot">,
+  { address, id, name }: Pick<Item, "id" | "name"> & { readonly address: string | null },
+  { fields: asked }: Pick<QuotedProduct, "fields">,
 ) => {
   const parts = Array.flatMap(["products", "passwords"] as const, (kind) =>
     Option.toArray(Form.entryOf(Form.at(order, kind), id)),
@@ -41,25 +41,15 @@ export const ItemPart = <M, Whole extends object>(
   const questions = Array.flatMap(parts, (part) =>
     Form.entriesOf<typeof Question.Encoded, Whole>(Form.at(part, "questions")),
   );
-  const root = hasRoot
-    ? Array.map(Option.toArray(Form.entryOf(Form.at(order, "passwords"), id)), (password) =>
-        fields.secret(Form.at(password, "rootPassword"), {
-          label: own.rootPassword,
-          hint: own.rootPasswordHint,
-          isStored: false,
-        }),
-      )
-    : [];
   const inOrder = Array.flatMap(asked, (field) =>
     Array.map(
       Array.filter(questions, ({ value }) => value.key === field.key),
       (question) => QuestionField(h, words, fields, question, field),
     ),
   );
-  const all = [...root, ...inOrder];
-  return Array.isReadonlyArrayEmpty(all)
+  return Array.isReadonlyArrayEmpty(inOrder)
     ? null
-    : OrderPart(h, { title: name.text, lang: foreign(words, name) }, ...all).key(id);
+    : OrderPart(h, { title: name.text, lang: foreign(words, name), about: address }, ...inOrder).key(id);
 };
 
 export const OrderFields = <
@@ -95,7 +85,9 @@ export const OrderFields = <
   return [
     ...Array.flatMap(contents.items, (item) =>
       Option.toArray(
-        Option.map(productIn(priced, item.id), (product) => ItemPart(h, words, texts, fields, order, item, product)),
+        Option.map(productIn(priced, item.id), (product) =>
+          ItemPart(h, words, fields, order, { ...item, address: addressAmong(words, contents.items, item) }, product),
+        ),
       ),
     ),
     domains,

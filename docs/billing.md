@@ -1158,10 +1158,17 @@ file. An address can look up 20 lists in an hour, as each of them asks registrar
 
 ### Domains from other providers
 
-Whoever configures a product with a domain that they have elsewhere, or presses **Transfer** in the search, sees at once whether
-it can move. wsctl asks the registry whether the domain is locked, when it was registered and transferred last, and when it
-expires. Generic extensions keep a domain where it is for 60 days after either of the two. As long as something is in the way,
-the page says what, and the order cannot go on. Where the registry does not tell, it goes on without the table.
+A domain can also stay where it is. Whoever configures a product with **Existing domain** reads which name servers and which
+address the domain has now, and which it needs for the product, each with a button that copies it. The name servers are those of
+the servers on which the product can be set up, or else those in **Settings → Domains**, and the address is that of the server.
+Either is left out if it is known only once the product is set up: where the servers of the group differ in it, and for the
+address also where each account gets one of its own. A name below a domain, such as `shop.example.com`, needs only an address.
+From one IP address, 60 domains can be looked at in a minute.
+
+Whoever chooses **Transfer** instead, or presses it in the search, sees at once whether the domain can move. wsctl asks the
+registry whether it is locked, when it was registered and transferred last, and when it expires. Generic extensions keep a
+domain where it is for 60 days after either of the two. As long as something is in the way, the page says what, and the order
+cannot go on. Where the registry does not tell, it goes on without the table.
 
 Most registries want a **transfer code**, also called auth code or EPP code, which the present provider gives. The order does
 not wait for it. If it is missing once everything else is settled, the customer gets a mail, and their order and the page of the domain
@@ -2295,8 +2302,8 @@ lines, as they can go to somebody outside. So the PDF has no lines for a signatu
   for it, nothing is ordered, and whoever accepts reads why. Whether the domains are free, the page says before that.
 - What costs something else on another day cannot be in such a quote: products and add-ons that are paid until a fixed day of the
   month, add-ons of a service that runs already, and premium domains.
-- It carries no passwords, as nobody could read them before they accept. The checkout does not ask for that of a server, and wsctl
-  chooses it. A product with a password among its required fields cannot be in such a quote.
+- It carries no passwords, as nobody could read them before they accept. A product with a password among its required fields
+  cannot be in such a quote. The SSH key of a server is on the page of the quote.
 - Neither you nor the customer can change or duplicate it. You can withdraw it, send it again and accept it.
 
 ## Affiliates

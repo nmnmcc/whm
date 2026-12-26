@@ -9,6 +9,7 @@ import { ProductId, StockWaitId } from "../Ids.ts";
 import { KeptStock, StrangerWait, WaitPlace } from "../StockWaits.ts";
 import {
   CartQuote,
+  DomainDirection,
   FoundDomains,
   FoundSoFar,
   ListLook,
@@ -36,6 +37,16 @@ export class StoreApi extends HttpApiGroup.make("store")
     HttpApiEndpoint.get("section", "/groups/:slug", { params, query: ListLook, success: StoreSection, error }),
     /** A product with its prices and everything that can be chosen. */
     HttpApiEndpoint.get("product", "/products/:slug", { params, query: Look, success: StoreProduct, error }),
+    /**
+     * What the records of a domain say that somebody has elsewhere, and what they have to say for a product. A kind is
+     * missing if that is known only once the product is set up, or if a name below a domain has no such records.
+     */
+    HttpApiEndpoint.get("directions", "/products/:id/directions", {
+      params: { id: ProductId },
+      query: { name: HostName },
+      success: Schema.Array(DomainDirection),
+      error: limited,
+    }),
     /** The extensions of domains that can be ordered, with their prices. */
     HttpApiEndpoint.get("extensions", "/extensions", { query: ListLook, success: StoreExtensions, error }),
     /** Whether a domain can be had, and the same name with other extensions, with what each costs. */

@@ -385,6 +385,7 @@ export const cpanel = Panel.make({
   usernameLength: 8,
   reservedPrefixes: ["test"],
   plan: "package",
+  hasOwnAddress: Struct.get("dedicatedIp"),
   languages: spoken,
   options: [
     "package",

@@ -75,6 +75,7 @@ const shape: Readonly<Record<Shape, string>> = {
   some_recipient: "宛先が選択されていません",
   some_report: "レポートもエクスポートも選択されていません",
   some_text: "本文が必要です",
+  ssh_key: "形式：ssh-ed25519 AAAA…、または 2048 ビット以上の ssh-rsa",
   statement_columns: "日付と金額の列が必要です",
   termination_after_suspension: "削除が停止より前です",
   terms_accepted: "利用規約に同意していません",
