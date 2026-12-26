@@ -1,8 +1,7 @@
 /** What machines do at the moment. Pages ask that every minute for as long as somebody looks at them. */
 import { Array, Cache, Context, DateTime, Effect, Exit, Layer, Predicate, String } from "effect";
 
-import type { MachineAddress, MachineRead } from "#domain/Machines";
-import type { MachineAction } from "#domain/Modules";
+import type { MachineAddress, MachineRead, ReverseName } from "#domain/Machines";
 
 import { beyond } from "./database/Changes.ts";
 import { refuse } from "./Ledger.ts";
@@ -60,9 +59,12 @@ export const view = Effect.fn("Machines.view")(function* (subject: Provisioning.
   return yield* Effect.flatMap(Known, (known) => Cache.get(known, subject));
 });
 
+const forget = (subject: Provisioning.Subject) => Known.use((known) => Cache.invalidate(known, subject));
+
 /** Does something to a machine, which is not as it was before then. */
-export const act = (subject: Provisioning.Subject, action: MachineAction) =>
-  Effect.ensuring(
-    Provisioning.act(subject, action),
-    Known.use((known) => Cache.invalidate(known, subject)),
-  );
+export const act = (...asked: Parameters<typeof Provisioning.act>) =>
+  Effect.ensuring(Provisioning.act(...asked), forget(asked[0]));
+
+/** Has one of its addresses lead back to a name. */
+export const nameAddress = (subject: Provisioning.Subject, wanted: ReverseName) =>
+  Effect.ensuring(Provisioning.nameAddress(subject, wanted), forget(subject));

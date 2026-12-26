@@ -23,6 +23,7 @@ import * as OwnServices from "../OwnServices.ts";
 import * as PasswordLinks from "../PasswordLinks.ts";
 import * as Provisioning from "../Provisioning.ts";
 import * as Reach from "../Reach.ts";
+import * as Reinstalling from "../Reinstalling.ts";
 import * as Renewals from "../Renewals.ts";
 import * as ServiceCourse from "../ServiceCourse.ts";
 import * as ServiceList from "../ServiceList.ts";
@@ -122,6 +123,11 @@ export const ServicesLive = HttpApiBuilder.group(Api, "services", (handlers) =>
       ),
     machine: ({ params: { id } }) => own((customerId) => Machines.view({ customerId, id })),
     act: ({ params: { action, id } }) => wished((customerId) => Machines.act({ customerId, id }, action)),
+    reinstallation: ({ params: { id } }) => readOwn(Effect.flatMap(Services.serviceOf(id), Reinstalling.offer)),
+    reinstall: ({ params: { id }, payload }) =>
+      wished((customerId) => Reinstalling.reinstall({ customerId, id }, payload)),
+    nameAddress: ({ params: { id }, payload }) =>
+      wished((customerId) => Machines.nameAddress({ customerId, id }, payload)),
 
     plans: ({ params }) => readOwn(Upgrades.plans(params.id)),
     quoteChange: ({ params, payload }) => readOwn(Upgrades.quote(params.id, payload)),

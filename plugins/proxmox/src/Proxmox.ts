@@ -456,6 +456,7 @@ export const proxmox = Panel.make({
     "cloudInit",
     "start",
   ],
+  systems: ["template", "clone"],
   actions: ["start", "shutdown", "reboot", "reinstall"],
   takesKey,
   driver: Effect.map(Http.Http, (http) => ({

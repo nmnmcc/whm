@@ -233,6 +233,8 @@ export const PanelAbilities = Schema.Struct({
   usage: Schema.Boolean,
   /** Whether it is a machine of which the panel tells what it does at the moment. */
   machine: Schema.Boolean,
+  /** Whether the names can be changed to which the addresses of a machine lead back. */
+  naming: Schema.Boolean,
   /** Who chooses a new password: the reader or the panel. Nothing if it cannot be changed there. */
   password: Schema.NullOr(Schema.Literals(["reader", "panel"])),
   /** What its module can do to a machine, and the reader may. */
@@ -444,6 +446,8 @@ export const OwnServiceView = Schema.Struct({
   location: Schema.String,
   ...Struct.pick(OwnServiceEntry.fields, ["isWebsite", "site", "prices", "paidOnce", "space"]),
   abilities: PanelAbilities,
+  /** The operating system that was chosen for it, which is not among the options then. */
+  system: Schema.NullOr(ChosenOption),
   /** Whether wsctl keeps its password and tells it to whoever asks, if they may get into its panel. */
   hasPassword: Schema.Boolean,
   /** Whether something of what it uses is paid for by how much that is. */

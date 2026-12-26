@@ -6,6 +6,7 @@ import { Html } from "effect/ui/html";
 
 import { LinkButton } from "#components/Button";
 import { keptFacts } from "#components/CustomFields";
+import { Front } from "#components/Front";
 import { Loaded } from "#components/Loaded";
 import { limitIn } from "#components/Metering";
 import { Page } from "#components/Page";
@@ -23,7 +24,7 @@ import { counted } from "#localization/Counted";
 import { choiceText } from "#localization/Measures";
 
 import { History } from "../../History.ts";
-import { CustomerRoute } from "../../routes.ts";
+import { CustomerRoute, ServiceDeeds } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { Charged } from "../billing/Charged.ts";
@@ -32,7 +33,7 @@ import { payLink } from "../billing/PayLink.ts";
 import { Prices } from "../products/Cells.ts";
 import { Access, addressOf, ShowPassword } from "./Access.ts";
 import { Addons } from "./Addons.ts";
-import { hrefOf } from "./Address.ts";
+import { deedOf, hrefOf } from "./Address.ts";
 import { Checks, checksOf } from "./Checks.ts";
 import { KeepButton, LookButton, ServiceMenu } from "./Deeds.ts";
 import { planOf, Tabs, titleOf } from "./Frame.ts";
@@ -40,16 +41,18 @@ import * as Machine from "./Machine.ts";
 import { OpenPanel } from "./OpenPanel.ts";
 import { Pieces } from "./Pieces.ts";
 import { GetMachine, GetMetering, GetUsage } from "./Queries.ts";
+import { ReinstallForm } from "./ReinstallForm.ts";
+import { ReverseForm } from "./ReverseForm.ts";
 import { partsOf, rightsOf } from "./Rights.ts";
 import { ServiceFiles } from "./ServiceFiles.ts";
 import { ServiceIssues } from "./ServiceIssues.ts";
 import { Meters } from "./Used.ts";
 
-const icons = { start: "play", shutdown: "suspend", reboot: "renew", reinstall: "undo" } as const;
+const icons = { start: "play", shutdown: "suspend", reboot: "renew" } as const;
 
 export const Summary = Html.component({
   name: "Summary",
-  props: Schema.Struct({ service: OwnServiceView }),
+  props: Schema.Struct({ service: OwnServiceView, deeds: ServiceDeeds }),
   model: Schema.Null,
   message: Schema.Never,
   reads: { words: Words, texts: Texts, visit: Visit },
@@ -82,7 +85,7 @@ export const Summary = Html.component({
       const { format, messages } = words;
       const { metering, vocabulary } = messages;
       const { list, pieces, service: own, times, usage: usageTexts } = texts.services;
-      const { service } = h.props;
+      const { deeds, service } = h.props;
       const { addons, cancellation, changes, completesOn, deletedOn, domain, endsOn, id, isWebsite, look } = service;
       const { options, order, outlook, owed, parent, planned, registration, renewsAs, server, status } = service;
       const { abilities, sshKey, suspendedOn, suspension } = service;
@@ -93,6 +96,11 @@ export const Summary = Html.component({
       const title = titleOf(words, service);
       const isLive = isLiveService(status);
       const machine = Option.getOrNull(AsyncResult.value(h.queries.machine));
+      /** The address that gets another name. */
+      const named = Array.findFirst(
+        rights.names ? (machine?.addresses ?? []) : [],
+        ({ address }) => address === deeds.reverse,
+      );
       const isEnding = isLive && cancellation !== null;
       /** The day of its end, unless that is under way already. */
       const lastDay = cancellation !== null && cancellation.endsOn > words.today ? cancellation.endsOn : null;
@@ -137,35 +145,28 @@ export const Summary = Html.component({
 
       /** What can be done to a machine as it is now, as far as that is known. */
       const actions = Array.filter(
-        ["reboot", "shutdown", "start", "reinstall"] as const,
+        ["reboot", "shutdown", "start"] as const,
         (action) =>
-          Array.contains(rights.actions, action) &&
-          (machine === null || action === "reinstall" || (action === "start") !== machine.isRunning),
+          Array.contains(rights.actions, action) && (machine === null || (action === "start") !== machine.isRunning),
       );
       const menu = ServiceMenu(h, {
         props: {
           subject: id,
           // What is done to a machine stands beside the menu, but not what deletes everything on it.
-          shown: Math.min(
-            2,
-            Array.countBy(actions, (action) => action !== "reinstall"),
-          ),
+          shown: actions.length,
           entries: [
             ...Array.map(actions, (action) => ({
               name: action,
               label: vocabulary.machineAction[action],
               icon: icons[action],
               success: vocabulary.machineActed[action],
-              ...(action === "reinstall"
-                ? {
-                    isBad: true,
-                    doubt: {
-                      question: messages.machine.reinstallQuestion(title),
-                      consequence: messages.machine.reinstallConsequence,
-                    },
-                  }
-                : {}),
             })),
+            Array.contains(rights.actions, "reinstall") && {
+              label: vocabulary.machineAction.reinstall,
+              icon: "undo",
+              href: deedOf(service, { do: "reinstall" }),
+              isBad: true,
+            },
             has("plan") && { label: pieces.changePlan, icon: "plan", href: hrefOf(service, "plan") },
             rights.renews && {
               label: texts.products.renew,
@@ -412,12 +413,37 @@ export const Summary = Html.component({
               .class("columns columns-l")
               .children(
                 ...(abilities.machine
-                  ? [Machine.System(h, words, texts, service, machine, has("plan")), details]
+                  ? [Machine.System(h, words, texts, service, machine, rights), details]
                   : [access, usage, History(h, { props: { about: id } }), details]),
               ),
             abilities.machine ? History(h, { props: { about: id } }) : null,
             !isWebsite && parent === null && Addons(h, { props: { id, addons, canAdd: rights.adds } }),
             status === "active" && ServiceFiles(h, { props: { id } }),
+            Front(h, {
+              key: "reinstall",
+              props: {
+                title:
+                  deeds.do === "reinstall" && Array.contains(rights.actions, "reinstall")
+                    ? messages.machine.reinstallQuestion(title)
+                    : null,
+                name: "do",
+              },
+              slots: { form: ReinstallForm(h, { props: { service, used: machine?.diskMegabytes ?? null } }) },
+            }),
+            Front(h, {
+              key: "reverse",
+              props: {
+                title: Option.isNone(named)
+                  ? null
+                  : texts.services.title(texts.services.machine.reverse, named.value.address),
+                name: "reverse",
+              },
+              slots: {
+                form:
+                  Option.isSome(named) &&
+                  ReverseForm(h, { key: named.value.address, props: { service, about: named.value } }),
+              },
+            }),
           ),
       });
     },

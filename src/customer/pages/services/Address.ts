@@ -20,6 +20,12 @@ export const hrefOf = ({ id, site }: Addressed, part?: ServicePart, search: Sear
       ? CustomerRoute.Site.href({ params: { domain: site } })
       : CustomerRoute.SitePart.href({ params: { domain: site, part }, search });
 
+type Deeds = Schema.Schema.Type<typeof CustomerRoute.cases.Service>["search"];
+
+/** The page of a machine with something in front of it. */
+export const deedOf = ({ id }: Pick<Addressed, "id">, search: Deeds): string =>
+  CustomerRoute.Service.href({ params: { id }, search });
+
 const pages = Router.navigable(CustomerRoute);
 
 /** Goes to one of them. */

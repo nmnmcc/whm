@@ -14,7 +14,7 @@ import type { NamedKey } from "#domain/SshKey";
 import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
 
 import { AccountPassword } from "./Access.ts";
-import { hrefOf } from "./Address.ts";
+import { deedOf, hrefOf } from "./Address.ts";
 import { planOf } from "./Frame.ts";
 import type { ServiceRights } from "./Rights.ts";
 import { nearlyAll, sizeOf, usedOf } from "./Used.ts";
@@ -26,7 +26,11 @@ const addressesOf = ({ ip }: OwnServiceView, machine: MachineRead | null): Reado
 };
 
 const isOfSix = String.includes(":");
-const isNetwork = String.includes("/");
+/** What the addresses in a network begin with. Nothing for an address. */
+export const networkIn = (address: string): string | null => {
+  const [beginning, size] = String.split(address, "/");
+  return size === undefined ? null : beginning;
+};
 
 /** What a program asks for that signs in to it. */
 export const SignIn = <M>(
@@ -40,7 +44,7 @@ export const SignIn = <M>(
   const { machine: own, pieces, service: its } = texts.services;
   const { domain, id, username } = service;
   const addresses = addressesOf(service, machine);
-  const entrance = Array.findFirst(addresses, (address) => !isNetwork(address));
+  const entrance = Array.findFirst(addresses, (address) => networkIn(address) === null);
   const copied = (text: string) => Copyable(h, { key: text, props: { text } });
   const several = (some: ReadonlyArray<string>) =>
     Array.isReadonlyArrayEmpty(some) ? null : h.div(...Array.map(some, copied));
@@ -169,14 +173,13 @@ export const System = <M>(
   texts: CustomerTexts,
   service: OwnServiceView,
   machine: MachineRead | null,
-  /** Whether it can have another plan. */
-  changesPlan: boolean,
+  { actions, changesPlan, names }: Pick<ServiceRights, "actions" | "changesPlan" | "names">,
 ) => {
   const { machine: own, pieces } = texts.services;
-  const { format } = words;
-  const names = Array.flatMap(machine?.addresses ?? [], ({ address, reverse }) =>
-    reverse === null ? [] : [{ address, reverse }],
-  );
+  const { format, messages, translate } = words;
+  const { system } = service;
+  // An address without a name is only there for whoever can give it one.
+  const addresses = Array.filter(machine?.addresses ?? [], ({ reverse }) => names || reverse !== null);
   const specs =
     machine === null || machine.cores === null || machine.memoryLimit === null || machine.diskLimit === null
       ? null
@@ -185,6 +188,20 @@ export const System = <M>(
     h,
     { title: own.system },
     Facts(h, [
+      [
+        system === null ? "" : translate(system.name),
+        system === null
+          ? null
+          : h.div
+              .class("row-apart")
+              .children(
+                h.span(translate(system.value)),
+                Array.contains(actions, "reinstall") &&
+                  h.a
+                    .attr("href", deedOf(service, { do: "reinstall" }))
+                    .children(messages.vocabulary.machineAction.reinstall),
+              ),
+      ],
       [
         texts.home.plan,
         h.div
@@ -196,11 +213,26 @@ export const System = <M>(
       ],
       [
         own.reverse,
-        Array.isReadonlyArrayEmpty(names)
+        Array.isReadonlyArrayEmpty(addresses)
           ? null
-          : h.div(
-              ...Array.map(names, ({ address, reverse }) =>
-                h.div.key(address).children(format.host(reverse), h.div.class("small faint").children(address)),
+          : h.div.class("stack").children(
+              ...Array.map(addresses, ({ address, reverse }) =>
+                h.div
+                  .key(address)
+                  .class("row-apart")
+                  .children(
+                    h.div(
+                      h.div(reverse === null ? "–" : format.host(reverse)),
+                      h.div.class("small faint").children(address),
+                    ),
+                    names &&
+                      h.a
+                        .attrs({
+                          href: deedOf(service, { reverse: address }),
+                          "aria-label": messages.common.about(messages.common.edit, address),
+                        })
+                        .children(messages.common.edit),
+                  ),
               ),
             ),
       ],

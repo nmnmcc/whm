@@ -1,5 +1,5 @@
 /** What the account of a service is to be like at its panel: what its customer chose, and what staff chose instead. */
-import { Array, Effect, pipe, Predicate, Record, String, Struct } from "effect";
+import { Array, Effect, HashSet, pipe, Predicate, Record, String, Struct } from "effect";
 
 import type { AccountChoices } from "#domain/Services";
 
@@ -59,6 +59,26 @@ export const takesKey = ({
     ({ panel }) =>
       kind === "server" && (module === null || (panel.get(module)?.nature.takesKey(moduleSettings) ?? false)),
   );
+
+/** The settings of the panel of a product that say which operating system a machine gets. */
+export const systemsOf = (
+  product: Pick<Product, "module"> | null,
+): Effect.Effect<ReadonlyArray<string>, never, Registry> =>
+  Registry.useSync(({ panel }) => (product?.module == null ? [] : (panel.get(product.module)?.nature.systems ?? [])));
+
+/** Which of some choices say that. */
+export const systemsAmong = Effect.fn("PanelChoices.systemsAmong")(function* (
+  choices: Service["choices"],
+  product: Pick<Product, "module"> | null,
+) {
+  const { read } = yield* Database;
+  const keys = yield* systemsOf(product);
+  const values = yield* read.query.optionValues.findMany({
+    where: { id: { in: Array.map(choices, Struct.get("value")) }, option: { moduleKey: { in: [...keys] } } },
+    columns: { id: true },
+  });
+  return HashSet.fromIterable(Array.map(values, Struct.get("id")));
+});
 
 /** Whether an account of a product gets an address of its own, which nobody knows before it is made. */
 export const hasOwnAddress = ({ module, moduleSettings }: Product) =>

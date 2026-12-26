@@ -354,7 +354,9 @@ account can have there, and what `options` of a product may set besides. Staff w
 languages, and `create` finds the choice in `account.owner.language`. Nobody has to choose, and then it is the language of
 the customer, which can also be one that the panel does not have. If a customer is one user at the panel, who gets into all that is theirs, it says
 `oneUser: true`, and wsctl gives no service there to another customer. If it makes machines that take an SSH key, `takesKey` says
-with which settings: only then customers are asked for one, and `create` finds it in `account.sshKey`. Machines have an address of
+with which settings: only then customers are asked for one, and `create` finds it in `account.sshKey`. `systems` names the
+settings that say which operating system a machine gets: customers who [make one anew](integrations.md#a-machine-made-anew)
+choose among the values that an option has for it, and `act.reinstall` finds the choice in `account.options`. Machines have an address of
 their own. If other accounts get one too, `hasOwnAddress` says with which settings, and nobody is told the address of the server
 before they order. The `driver` does the rest:
 
@@ -374,6 +376,7 @@ before they order. The `driver` does the rest:
 | `usage`                         | tells how much disk space and traffic it uses, if the panel can. Products [can have a price for that](billing.md#paying-by-use), so traffic is what a counter shows, and never what came since the last call            |
 | `machine`                       | tells what a machine does at the moment, if the panel can: whether it is on, its addresses, and what it uses of its processors, its memory and its disk. What it does not tell is `null`                                |
 | `backups`                       | lists the backups of an account, restores parts of one, and has one made, if the panel can. All of it only begins there: `restored` says later what has become of it                                                    |
+| `nameAddress`                   | has an address of a machine lead back to a name, or without one to that which it had at first, if the panel can. It refuses an address that is not one of the machine                                                   |
 | `login`, `mail`, `links`, `act` | what only some panels can: wsctl offers it where the panel has it                                                                                                                                                       |
 
 The [reference](#reference) says more of each. wsctl calls them again when an answer did not come, so what is done

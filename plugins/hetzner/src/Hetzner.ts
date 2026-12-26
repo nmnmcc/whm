@@ -285,6 +285,7 @@ export const hetzner = Panel.make({
   // Customers have no user there.
   usernameLength: 32,
   options: ["serverType", "image", "location"],
+  systems: ["image"],
   actions: ["start", "shutdown", "reboot", "reinstall"],
   takesKey: Function.constTrue,
   driver: Effect.map(Effect.context<Services>(), (services) => ({
@@ -391,6 +392,10 @@ export const hetzner = Panel.make({
           const { action, root_password } = yield* ask(on(machine, "reset_password"), Reset);
           yield* settle(action);
           return root_password;
+        }),
+        nameAddress: Effect.fn("Hetzner.nameAddress")(function* (account, address, name) {
+          const machine = yield* existing(account);
+          yield* perform(on(machine, "change_dns_ptr").pipe(bodyJsonUnsafe({ ip: address, dns_ptr: name })));
         }),
         act: {
           start,

@@ -123,6 +123,10 @@ export const services: CustomerTexts["services"] = {
     reverse: "反向解析",
     /** What tells SSH keys apart. */
     key: { name: "名称", type: "类型", fingerprint: "指纹" },
+    /** What is asked when a machine is made anew, and what becomes of it. */
+    reinstall: { otherKey: "其他密钥", confirm: "主机名确认", erased: "硬盘内容删除" },
+    /** That a name need not be given for an address. */
+    usualName: "留空：默认名称",
   },
   backups: {
     make: "立即备份",

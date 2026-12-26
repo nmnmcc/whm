@@ -32,6 +32,7 @@ export const rightsOf = (
     password: opens ? abilities.password : null,
     seesPassword: opens && hasPassword,
     actions: may("services.change") ? abilities.actions : [],
+    names: may("services.change") && abilities.naming,
     /** Only the domains of services that run are looked at. */
     isLooked: status === "active" && site.looksAtDomains,
     isAstray:

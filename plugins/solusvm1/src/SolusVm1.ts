@@ -212,6 +212,7 @@ export const solusvm1 = Panel.make({
   // SolusVM does not document how long the name of a client may be.
   usernameLength: 16,
   options: ["planName", "osTemplate"],
+  systems: ["osTemplate"],
   actions: ["start", "shutdown", "reboot", "reinstall"],
   driver: Effect.map(Http.Http, (http) => ({
     test: (server) => connect(http, server).order("listnodegroups", {}),

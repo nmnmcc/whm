@@ -292,6 +292,10 @@ export const activity: Messages["activity"] = (format) => ({
   SiteRestored: ({ madeAt, service }) => `已從 ${format.moment(madeAt)}的備份還原服務 ${service}`,
   SiteRestoreFailed: ({ madeAt, service }) => `從 ${format.moment(madeAt)}的備份還原服務 ${service} 失敗`,
   UnmatchedMailChanged: ({ service }) => `變更服務 ${service} 未符合地址郵件的處理方式`,
+  AddressNamed: ({ address, name, service }) =>
+    name === null
+      ? `恢復服務 ${service} 的 ${address} 的預設反向解析`
+      : `將服務 ${service} 的 ${address} 的反向解析設為 ${name}`,
   ServiceActed: ({ service, action }) =>
     ({
       create: `開通服務 ${service}`,

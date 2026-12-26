@@ -143,6 +143,10 @@ export const services = {
     reverse: "Reverse DNS",
     /** What tells SSH keys apart. */
     key: { name: "Name", type: "Type", fingerprint: "Fingerprint" },
+    /** What is asked when a machine is made anew, and what becomes of it. */
+    reinstall: { otherKey: "Another key", confirm: "Host name to confirm", erased: "Disk contents deleted" },
+    /** That a name need not be given for an address. */
+    usualName: "Empty: default name",
   },
   /** The backups of a website at its panel. */
   backups: {

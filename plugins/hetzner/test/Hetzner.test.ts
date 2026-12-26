@@ -172,6 +172,16 @@ const made: Reply = {
   },
 };
 
+/** An address gets a name. */
+const naming = (ip: string, name: string | null) => [
+  reading(),
+  turn(
+    "POST /servers/42/actions/change_dns_ptr",
+    { data: { action: action(7, "change_dns_ptr", "success") } },
+    { ip, dns_ptr: name },
+  ),
+];
+
 layer(database())("Hetzner Cloud", (it) => {
   it.effect("lets wsctl in with a token alone, at the address of its API", () =>
     Effect.gen(function* () {
@@ -490,6 +500,19 @@ layer(database())("A machine of Hetzner Cloud", (it) => {
       };
       assert.deepStrictEqual(yield* doing(account), running);
       assert.deepStrictEqual(yield* doing(account), { ...running, isRunning: false, load: null });
+      yield* assertHeard;
+    }),
+  );
+
+  it.effect("has its addresses lead back to a name, and again to that of Hetzner without one", () =>
+    Effect.gen(function* () {
+      const { assertHeard, hypervisor } = yield* converse([
+        ...naming("1.2.3.4", "mail.example.com"),
+        ...naming("2001:db8::1", null),
+      ]);
+      const name = hypervisor.nameAddress ?? (() => Effect.die("Hetzner gives names to addresses."));
+      yield* name(account, "1.2.3.4", Domain.HostName.make("mail.example.com"));
+      yield* name(account, "2001:db8::1", null);
       yield* assertHeard;
     }),
   );

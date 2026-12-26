@@ -464,7 +464,9 @@ const actingAt = (outside: Outer) => {
     start: acting("start"),
     shutdown: acting("shutdown"),
     reboot: acting("reboot"),
-    reinstall: acting("reinstall"),
+    // It is made anew with what it has now, and forgets the rest.
+    reinstall: (account: Panel.Account) =>
+      changeAccount(outside, "reinstall", account, { options: account.options, sshKey: account.sshKey }),
   };
 };
 
@@ -536,6 +538,8 @@ const cloud = (outside: Outer): Panel.PanelDriver => ({
           Redacted.make(chosenElsewhere),
         ),
       act: actingAt(outside),
+      machine: telling(outside, ({ machine }) => machine, idle),
+      nameAddress: ({ domain }, address, name) => called(outside, `name ${domain} ${address} ${name}`),
     });
   },
 });

@@ -797,6 +797,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
           hidden: false,
           values: [
             { id: null, name: { en: "Debian 13" }, moduleValue: "9013", hidden: false, prices: [] },
+            { id: null, name: { en: "Ubuntu 24.04" }, moduleValue: "9024", hidden: false, prices: [] },
             {
               id: null,
               name: { en: "Windows Server" },

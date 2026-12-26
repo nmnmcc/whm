@@ -79,6 +79,13 @@ const servicePart = {
 };
 export const ServicePartSearch = Schema.Struct(servicePart);
 
+/** What stands in front of the page of a machine: how it is made anew, or the name to which one of its addresses leads back. */
+const serviceDeeds = {
+  do: Schema.optionalKey(Schema.Literal("reinstall")),
+  reverse: Schema.optionalKey(Schema.String),
+};
+export const ServiceDeeds = Schema.Struct(serviceDeeds);
+
 /** The pages about a domain beside its first one. */
 const domainPart = {
   /** What is entered in front of the page. */
@@ -265,7 +272,7 @@ export const CustomerRoute = Route.union({
     params: { domain: HostName, part: ServicePart },
     search: servicePart,
   }),
-  Service: Route.make("/services/:id", { params: { id: ServiceId } }),
+  Service: Route.make("/services/:id", { params: { id: ServiceId }, search: serviceDeeds }),
   ServicePart: Route.make("/services/:id/:part", {
     params: { id: ServiceId, part: ServicePart },
     search: servicePart,

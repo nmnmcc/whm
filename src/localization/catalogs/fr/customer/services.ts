@@ -147,6 +147,10 @@ export const services: CustomerTexts["services"] = {
     reverse: "DNS inverse",
     /** What tells SSH keys apart. */
     key: { name: "Nom", type: "Type", fingerprint: "Empreinte" },
+    /** What is asked when a machine is made anew, and what becomes of it. */
+    reinstall: { otherKey: "Autre clé", confirm: "Nom d’hôte pour confirmer", erased: "Contenu du disque supprimé" },
+    /** That a name need not be given for an address. */
+    usualName: "Vide : nom par défaut",
   },
   backups: {
     make: "Sauvegarder maintenant",

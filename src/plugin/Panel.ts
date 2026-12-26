@@ -110,6 +110,7 @@ export const make = <
   reservedPrefixes = [],
   settings,
   shortcuts = [],
+  systems = [],
   takesKey = Function.constFalse,
   ...nature
 }: {
@@ -139,6 +140,11 @@ export const make = <
    * `account.sshKey`. Whoever orders one is only asked for a key where it can.
    */
   readonly takesKey?: (settings: S["Type"]) => boolean;
+  /**
+   * The settings that say which operating system a machine gets. If a product has an option for one of them, its
+   * customer chooses anew when the machine is reinstalled.
+   */
+  readonly systems?: ReadonlyArray<keyof S["fields"] & string>;
   /** The setting that names the plan of an account, if the operator sets up plans at the panel. */
   readonly plan?: keyof S["fields"] & string;
   /**
@@ -171,6 +177,7 @@ export const make = <
     reservedPrefixes,
     settings,
     shortcuts,
+    systems,
     hasOwnAddress: isSo(hasOwnAddress),
     takesKey: isSo(takesKey),
     driver: Effect.map(driver, ({ accounts, nameservers, open, packages, signIn, test }) =>

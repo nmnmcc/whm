@@ -7,7 +7,7 @@ import { DownloadEntry } from "../Downloads.ts";
 import { NotFound, Refused, TooMany } from "../Errors.ts";
 import { ServiceId } from "../Ids.ts";
 import { Language } from "../Language.ts";
-import { MachineRead } from "../Machines.ts";
+import { MachineRead, Reinstallation, ReinstallOffer, ReverseName } from "../Machines.ts";
 import { ServiceUse, UsageLimit } from "../Metering.ts";
 import { MachineAction } from "../Modules.ts";
 import { NetworkIssueView } from "../NetworkIssues.ts";
@@ -102,9 +102,27 @@ export class ServicesApi extends HttpApiGroup.make("services")
       success: Schema.NullOr(MachineRead),
       error,
     }),
-    /** Does to the machine what the operator lets customers do, such as restarting it. */
+    /** Starts, restarts or shuts down the machine, as far as the operator lets customers do that. */
     HttpApiEndpoint.post("act", "/services/:id/actions/:action", {
-      params: { ...params, action: MachineAction },
+      params: { ...params, action: MachineAction.pick(["start", "shutdown", "reboot"]) },
+      error: limited,
+    }).annotate(NeedsOfCustomer, "services.change"),
+    /** Which operating systems and which keys can be chosen when the machine is made anew. */
+    HttpApiEndpoint.get("reinstallation", "/services/:id/reinstallation", {
+      params,
+      success: ReinstallOffer,
+      error,
+    }).annotate(NeedsOfCustomer, "services.change"),
+    /** Makes the machine anew, if the operator lets customers do that. All that is on its disks is lost. */
+    HttpApiEndpoint.post("reinstall", "/services/:id/reinstallation", {
+      params,
+      payload: Reinstallation,
+      error: limited,
+    }).annotate(NeedsOfCustomer, "services.change"),
+    /** Has an address of the machine lead back to a name, where its panel can do that. */
+    HttpApiEndpoint.put("nameAddress", "/services/:id/reverse-names", {
+      params,
+      payload: ReverseName,
       error: limited,
     }).annotate(NeedsOfCustomer, "services.change"),
     /** How much of the service is used, as its panel told last, and how much it was in the last twelve months. */

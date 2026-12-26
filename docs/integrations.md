@@ -557,6 +557,29 @@ answer, the page shows what the machine has used last, without its state.
   addresses in it.
 - The names to which the addresses lead back are those at Hetzner. Proxmox VE does not know them.
 
+### A machine made anew
+
+If **Machine actions for customers** in **Settings → Orders and services** has **Reinstall**, customers make their
+machines anew themselves. They choose:
+
+- the operating system, if the product has an [option](#options-that-change-a-setting) for it that is chosen from a
+  list. They can have each value that costs the same as theirs. For any other, they change the plan first
+- the SSH key that gets in from then on: one that they have at another machine, or another one, or none. Only machines
+  that [can be made with a key](#panels) take one.
+
+They say that they mean it by typing the host name of the machine. All that is on its disks is lost, and nothing of it is
+kept. The service then has the new system and the new key, also if a change of its plan was ordered before that. If the
+panel does not do it, the service stays what it was. Staff reinstall a machine with what it has.
+
+Such an option sets the **Container template** or the **Virtual machine to clone** at Proxmox VE, the **Image** at
+Hetzner Cloud, and the template or the operating system at Virtualizor and SolusVM.
+
+### The names of addresses
+
+Mail servers ask for the name to which an address leads back. At Hetzner Cloud, customers who may change the service enter
+it on its page. Without a name, an address has that of Hetzner again. wsctl does not look whether the name leads to the
+address, which mail servers want as well. At the other panels, customers ask you for that.
+
 ### The backups of a website
 
 Customers go back to a backup themselves where a website runs on cPanel & WHM, Enhance or HestiaCP. The page **Backups**

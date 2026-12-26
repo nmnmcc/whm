@@ -1,13 +1,15 @@
 /** What customers do with what they have, and where a page leads that has nothing for them. */
 import { NodeHttpClient } from "@effect/platform-node";
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Layer, String } from "effect";
+import { Array, Deferred, Effect, Layer, Schema, String } from "effect";
 import { Digest } from "effect/crypto";
 import type { BrowserContextOptions, Locator, Page } from "playwright-core";
 
 import { open, password, signIn as enter } from "#demo/Browser";
 import { hanako, joao, lena } from "#demo/Sample";
+import { Reinstallation } from "#domain/Machines";
 
+import { edKey } from "../support/keys.ts";
 import { Installation, path } from "./installation.ts";
 import {
   asked,
@@ -435,6 +437,40 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
       assert.strictEqual(yield* asked(() => page.getByRole("button", { name: "Restart", exact: true }).count()), 0);
       assert.strictEqual(yield* asked(() => bars.count()), 0);
       yield* looksRightOn(page, problems);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("make their server anew only once they have typed its name, with another system and another key", () =>
+    Effect.gen(function* () {
+      const { page, problems } = yield* arriving(lena);
+      yield* asked(() => page.route("**/api/services/*/machine", (route) => route.fulfill({ json: null })));
+      const address = yield* serverOf();
+      yield* asked(() => page.goto(address));
+      yield* asked(() => page.locator("main").getByRole("link", { name: "Reinstall", exact: true }).first().click());
+      const inFront = page.locator("dialog[open]");
+      const send = inFront.getByRole("button", { name: "Reinstall", exact: true });
+      yield* asked(() => inFront.getByRole("combobox", { name: "Operating system" }).selectOption("Ubuntu 24.04"));
+      yield* asked(() => inFront.getByRole("combobox", { name: "SSH key" }).selectOption("Another key"));
+      yield* asked(() => inFront.getByRole("textbox", { name: "Public key" }).fill(edKey));
+      assert.isTrue(yield* asked(() => send.isDisabled()), "nobody has said that they mean it");
+      yield* asked(() => inFront.getByRole("textbox", { name: "Host name to confirm" }).fill("vps1.toechter.example"));
+      yield* looksRightOn(page, problems);
+
+      // The panel does not answer here, and whoever asks is told so. After that it is played to have done it.
+      yield* asked(() => send.click());
+      yield* asked(() => inFront.getByRole("alert").waitFor());
+      const sent = yield* Deferred.make<unknown>();
+      yield* asked(() =>
+        page.route("**/api/services/*/reinstallation", (route) => {
+          Deferred.doneUnsafe(sent, Effect.succeed(route.request().postDataJSON()));
+          return route.fulfill({ status: 204 });
+        }),
+      );
+      yield* asked(() => send.click());
+      const { sshKey, system } = yield* Schema.decodeUnknownEffect(Reinstallation)(yield* Deferred.await(sent));
+      assert.strictEqual(sshKey, edKey);
+      assert.isNotNull(system);
+      yield* asked(() => inFront.waitFor({ state: "detached" }));
     }).pipe(Effect.scoped),
   );
 
