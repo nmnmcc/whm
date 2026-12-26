@@ -166,48 +166,34 @@
   }
 }
 /* The sheet of a mail: its subject and its text on one ground, with what can be put in. */
-.letter {
+/* A field for a text in which something is filled in, with what can be. */
+.marked {
   position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  border-block-end: 1px solid var(--control-line);
-  background: var(--next);
+}
+.box-lines {
+  align-items: start;
+  block-size: auto;
+  padding: 0;
 
-  &:focus-within {
-    outline: 3px solid var(--focus);
-    outline-offset: -2px;
-  }
-  &:has([aria-invalid]) {
-    border-color: var(--bad);
-  }
-  & :is(input, textarea) {
-    inline-size: 100%;
+  & > textarea {
+    flex: 1;
+    min-inline-size: 0;
     border: 0;
     outline: none;
     background: none;
   }
-  & input {
-    min-block-size: 3rem;
-    font-weight: 700;
-  }
-}
-.letter-subject {
-  display: flex;
-  align-items: center;
-  gap: var(--gap-s);
-  padding-inline: 0.75rem;
-  border-block-end: 1px solid var(--line);
-  color: var(--dim);
-
-  & > input {
-    color: var(--ink);
+  & > .icon-button {
+    margin: 0;
   }
 }
 .offers {
   position: absolute;
   inset-block-start: calc(100% + 0.25rem);
-  inset-inline: 0;
+  inset-inline-end: 0;
   z-index: 2;
+  inline-size: max(100%, 18rem);
+  max-block-size: 20rem;
+  overflow-y: auto;
   border: 1px solid var(--edge);
   background: var(--surface);
 
@@ -219,15 +205,48 @@
     padding: 0.6875rem 1rem;
     cursor: pointer;
   }
+  & > li > * {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
   & > :is([aria-selected="true"], :hover) {
     background: var(--field);
   }
 }
-.offers-above {
-  inset-block-start: 3rem;
+/* The values of a mail, each with its name before it and with when it is there. */
+.mail-value {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) 7.5rem 2.5rem;
+  gap: var(--gap-s);
+  align-items: start;
 }
-.insertions {
-  color: var(--dim);
+.mail-value-head {
+  --grip: 1.75rem;
+
+  padding-inline-start: var(--grip);
+}
+.mail-value > .icon-button {
+  block-size: 3rem;
+}
+/* A value has the room of the button until somebody comes to it. */
+.mail-value .marked:not(:hover, :focus-within) .icon-button {
+  position: absolute;
+  inset-inline-end: 0;
+  opacity: 0;
+}
+@media (width < 600px) {
+  .mail-value {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) 2.5rem;
+
+    & > .box {
+      grid-column: 1 / 3;
+      grid-row: 2;
+    }
+    &.mail-value-head > :last-child {
+      display: none;
+    }
+  }
 }
 .arrived {
   display: grid;
@@ -243,9 +262,39 @@
     background: #fff;
   }
 }
+/* What is written, and as wide beside it how it arrives. */
+.mail-beside .form {
+  max-inline-size: none;
+}
+@media (width >= 1200px) {
+  .mail-beside {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.mail-text {
+  max-block-size: 40rem;
+  margin: 0;
+  padding: 1rem;
+  overflow: auto;
+  background: var(--next);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.mail-inbox {
+  display: grid;
+  gap: var(--gap-xs);
+  padding: 1rem;
+  background: var(--next);
+
+  & > * {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
 .mail-sample {
   inline-size: 100%;
-  block-size: 32rem;
+  block-size: 40rem;
   border: 1rem solid var(--next);
   background: #fff;
 }

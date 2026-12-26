@@ -168,8 +168,10 @@ that is switched off or that the settings leave out. **All** is a list of every 
 finds them in the name and in the text of each language. Tick some there to switch them off or on, or to restore their
 default text.
 
-Each mail has a text for each language, and beside it stands what the mail looks like, with made-up names and numbers.
-Until you change a text, it is the one that comes with wsctl. **Send test mail** sends what is in the form to your own
+Each mail has a text for each language, and beside it stands how it arrives: with **HTML**, as **Plain text**, and in the
+**Inbox**, where the subject and the first words are all that there is. Names and numbers are made up until you choose
+one of the last ten mails of its kind in the list above. Then they are those of that customer, as they are now. The list has only
+mails that your role may read, and none with a link or a code that let somebody in. Passwords are dots. Until you change a text, it is the one that comes with wsctl. **Send test mail** sends what is in the form to your own
 address. The menu at the top has **Restore default text**, and **Switch off**, which stops a mail for everyone, so think
 twice about those with a code to sign in or a link to choose a password. The mails with a link that lets somebody in, and
 those that warn of a changed sign-in, address or owner, are changed only by a role with **Everything**.
@@ -182,8 +184,20 @@ default text**. Look at them there and take over what you like. **Keep own text*
 The mails of wsctl are records. The subject says what has happened, and stands above the mail as its title. Then come the
 values, each with its name, and at the end a button to the page where the reader goes on. Nobody is greeted or thanked. A
 sentence is only there where a value is not enough, such as when the reader may have to act because somebody else has signed in.
-Your own texts can be letters all the same.
 
+That is also how you change them:
+
+- **Subject** is what a list of mails shows. **Title** stands above the mail. Leave it empty, and that is the subject.
+- **Values** has a row for each value, with its name and what it says. Drag a row by its grip to put it elsewhere, or press the
+  grip, choose a place with the arrow keys and press it again. **Shown** says whether the row is always there, or only if there is a
+  value: a service without a domain needs no row for one.
+- **Text** is for sentences, before or after the values, and **Button** leads to the page of the mail. Each can be added and
+  taken out.
+
+To have wsctl fill something in, type `{` in a field or press the plus at its end, and choose. Beside each name stands what
+it is in the mail that you see.
+
+A [template of your own](#custom-templates) is one text, which can be a letter all the same, and so is what stands under **Text**.
 Texts are plain, without HTML. Words in double braces are replaced. This is the whole of it:
 
 ```text
@@ -193,8 +207,7 @@ Due date: {{dueOn}}
 {{link}}
 ```
 
-- `{{product}}` becomes the name of the product. What else the mail knows is above the text: press it to insert it, or type `{`
-  in the text and choose.
+- `{{product}}` becomes the name of the product.
 - What stands between `{{#domain}}` and `{{/domain}}` is only sent if there is a domain, and between `{{^domain}}` and
   `{{/domain}}` only if there is none.
 - Every mail knows `{{greeting}}`, `{{name}}`, `{{company}}` and `{{signature}}`.

@@ -2,8 +2,9 @@
   "type": "diff",
   "version": "10",
   "dialect": "postgres",
-  "id": "d2e7995d-73cf-4ee1-b427-91690a44eb05",
+  "id": "2b034288-0e65-4e94-8fc9-ad3261e6d3f3",
   "prevIds": [
+    "8068bdb2-1f14-4b4b-a6e9-95ce877f29a6",
     "0710e9c0-dd63-45dd-96f0-7b07215613c2"
   ],
   "footprints": [
@@ -129,6 +130,7 @@
           "tax_rates",
           "exchange_rates",
           "costs",
+          "settlements",
           "reprice",
           "price_change",
           "change_plan",

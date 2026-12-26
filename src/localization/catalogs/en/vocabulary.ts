@@ -523,6 +523,7 @@ export const vocabulary: Messages["vocabulary"] = {
     tax_rates: "Published tax rates applied",
     exchange_rates: "Exchange rates taken from the European Central Bank",
     costs: "Costs of domain extensions read from the registrars",
+    settlements: "Payouts read from the payment providers",
     reprice: "Prices of premium domains updated",
     price_change: "New prices announced and put into the store",
     change_plan: "Plans changed with their renewal",

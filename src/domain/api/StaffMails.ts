@@ -7,16 +7,18 @@ import { CustomerId, EmailLogId, TemplateId } from "../Ids.ts";
 import { Language } from "../Language.ts";
 import { StaffMailEntry, StaffMailView } from "../Mail.ts";
 import { Belongings, MailAgain, Mailed, Mailing, MailPreview, Meant, Reach } from "../Mailings.ts";
-import { About, Draft, Topic } from "../Message.ts";
+import { About, Draft, Purpose, Topic } from "../Message.ts";
 import { Page } from "../Page.ts";
 import {
   Attempt,
   Beginning,
   DeliveryInput,
+  Known,
   OwnTemplateEdit,
   OwnTemplateInput,
   OwnTemplateView,
   Rendition,
+  Specimen,
   TemplateEntry,
   TemplateKey,
   TemplateName,
@@ -105,14 +107,35 @@ export class MailTemplatesApi extends HttpApiGroup.make("mailTemplates")
       NeedsOfStaff,
       "settings.delete",
     ),
-    /** Shows what words would look like, with made-up facts. */
+    /**
+     * The last mails that said what some words are for, with whose facts these can be tried. Only those are among them
+     * that you may read.
+     */
+    HttpApiEndpoint.get("specimens", "/mail-attempts/specimens", {
+      query: { purpose: Purpose },
+      success: Schema.Array(Specimen),
+      error,
+    }).annotate(NeedsOfStaff, "customers"),
+    /**
+     * What a mail can say, by the name that stands for it in a template, and what that would be: made up, or as it is in a
+     * mail that went out, for which you need `customers`.
+     */
+    HttpApiEndpoint.get("known", "/mail-attempts/known", {
+      query: { purpose: Purpose, language: Language, specimen: Schema.optionalKey(EmailLogId) },
+      success: Schema.Array(Known),
+      error: [...error, Forbidden],
+    }).annotate(NeedsOfStaff, "any"),
+    /** Shows what words would look like, with made-up facts or with those of a mail that went out. */
     HttpApiEndpoint.post("preview", "/mail-attempts/preview", {
       payload: Attempt,
       success: Rendition,
-      error,
+      error: [...error, Forbidden],
     }).annotate(NeedsOfStaff, "any"),
     /** Sends the same to whoever asks for it. */
-    HttpApiEndpoint.post("sendTest", "/mail-attempts/test", { payload: Attempt, error }).annotate(NeedsOfStaff, "any"),
+    HttpApiEndpoint.post("sendTest", "/mail-attempts/test", {
+      payload: Attempt,
+      error: [...error, Forbidden],
+    }).annotate(NeedsOfStaff, "any"),
   )
   .annotate(AreaOfStaff, "settings")
   .middleware(StaffAccess)

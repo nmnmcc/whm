@@ -298,7 +298,10 @@ export const billing = {
     notedBy: "Recorded by",
     /** The way of the money from the customer to the bank of the operator. */
     settlement: "Settlement",
-    steps: { paid: "Paid by the customer", arrival: "Received at the bank" },
+    steps: { paid: "Paid by the customer", settlement: "Paid out by the provider", arrival: "Received at the bank" },
+    /** What a provider calls what it sent, and how many payments are in it. */
+    settledWith: (reference: string, count: Count) =>
+      plural(count, { one: reference, other: `${reference}, ${count.text} payments` }),
     /** What a step is known by elsewhere, such as a card or an account. */
     document: "Document",
     startedBy: "Started by",

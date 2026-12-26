@@ -835,20 +835,32 @@ layer(services, {
   it.effect("offer what a mail can say to those who type a brace", () =>
     Effect.gen(function* () {
       const page = yield* opened(yield* Office);
-      const text = page.getByRole("textbox", { name: "Text" });
       const { keyboard } = page;
       yield* asked(() => page.goto(at("/admin/mail-templates/InvoiceCreated"), { waitUntil: "networkidle" }));
-      yield* asked(() => text.fill("Pay by "));
-      yield* asked(() => text.press("End"));
+      yield* asked(() => page.getByRole("button", { name: "Add value" }).click());
+      yield* asked(() => page.getByRole("textbox", { name: "Name", exact: true }).last().fill("Pay"));
+      const value = page.getByRole("textbox", { name: "Value", exact: true }).last();
+      yield* asked(() => value.fill("by "));
+      yield* asked(() => value.press("End"));
       yield* asked(() => keyboard.type("{due"));
       yield* asked(() => page.getByRole("option", { name: "Due date" }).waitFor());
       yield* asked(() => keyboard.press("Enter"));
       yield* asked(() => keyboard.type(", in all "));
-      yield* asked(() => page.getByRole("button", { name: "Total" }).click());
-      assert.strictEqual(yield* asked(() => text.inputValue()), "Pay by {{dueOn}}, in all {{total}}");
+      // Whoever does not know a name finds it in the list of all.
+      yield* asked(() => page.getByRole("button", { name: "Insert variable" }).last().click());
+      yield* asked(() => page.getByRole("option", { name: /^Total/u }).click());
+      assert.strictEqual(yield* asked(() => value.inputValue()), "by {{dueOn}}, in all {{total}}");
       // What has been typed is not lost between the keys, and shows at once how it arrives.
-      const arrived = page.frameLocator("iframe").locator("p");
-      yield* asked(() => arrived.filter({ hasText: /^Pay by [^{]+, in all [^{]+$/ }).waitFor());
+      const arrived = page.frameLocator("iframe").locator("tr");
+      yield* asked(() => arrived.filter({ hasText: /Pay\s*by [^{]+, in all [^{]+$/ }).waitFor());
+      // It can say so of a mail that went out.
+      const tried = page.getByRole("combobox", { name: "Preview with" });
+      yield* asked(() => tried.selectOption({ index: 1 }));
+      const chosen = yield* asked(() => tried.locator("option:checked").textContent());
+      const [number] = yield* Effect.fromOption(String.match(/INV-\d+/u)(chosen ?? ""));
+      yield* asked(() => page.getByRole("button", { name: "Inbox" }).click());
+      yield* asked(() => page.locator(".mail-inbox", { hasText: number }).waitFor());
+      assert.deepStrictEqual(yield* obstacles(page), []);
     }).pipe(Effect.scoped),
   );
 });

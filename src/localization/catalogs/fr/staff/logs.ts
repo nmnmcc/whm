@@ -150,6 +150,7 @@ export const logs: StaffTexts["logs"] = {
       tax_rates: "Reprendre les taux de taxe publiés",
       exchange_rates: "Reprendre les taux de change de la Banque centrale européenne",
       costs: "Lire les coûts des extensions de domaine auprès des bureaux d’enregistrement",
+      settlements: "Relever les versements des prestataires de paiement",
       reprice: "Mettre à jour les prix des domaines premium",
       price_change: "Annoncer les nouveaux prix et les mettre en boutique",
       change_plan: "Changer les formules au renouvellement",

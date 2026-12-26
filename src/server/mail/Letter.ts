@@ -2,6 +2,7 @@
 import { Array, Function, Option, Order, pipe, Predicate, Record, Schema, String } from "effect";
 
 import { addressesIn } from "#domain/Links";
+import { titled } from "#domain/MailText";
 import { type Draft, kinds, type Purpose } from "#domain/Message";
 import type { Settings } from "#domain/Settings";
 import { taggedNumber, ticketTag } from "#domain/Support";
@@ -14,7 +15,7 @@ import { concealed, each, type Facts, isAddress, isList, textOf } from "./Facts.
 import { button, codeOf, costsOf, framed, lookOf, saidOf, valuesOf } from "./Frame.ts";
 import { Block, layoutOf, previewOf, type Written } from "./Layout.ts";
 import { borderOf } from "./Quoted.ts";
-import { fillBoth, fillLine, type Texts, titled } from "./Template.ts";
+import { fillBoth, fillLine, type Texts } from "./Template.ts";
 
 /** The addresses to which the facts lead. What customers filled in never becomes a link. */
 const linksIn = (texts: Texts): ReadonlyArray<string> => [
@@ -136,7 +137,12 @@ export const compose = (
   settings: Settings,
   /** Where the installation is, from which mails get the logo. */
   url: URL,
-): { readonly rendition: Rendition; readonly record: Pick<Rendition, "subject" | "text"> } => {
+): {
+  readonly rendition: Rendition;
+  readonly record: Pick<Rendition, "subject" | "text">;
+  /** All that it could say. */
+  readonly facts: Facts;
+} => {
   const { language, messages, translate } = wording;
   const signature = translate(settings.mailSignature);
   const all: Facts = {
@@ -191,6 +197,7 @@ export const compose = (
       ),
   });
   return {
+    facts: all,
     record: {
       subject: withTag(fillLine(draft.subject, openTexts), ticket),
       // The log has the subject beside the text.

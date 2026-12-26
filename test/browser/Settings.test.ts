@@ -1,6 +1,6 @@
 /** The rules of the operator on the pages: they wait in a draft, are published as a version, and can be restored. */
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Option, Schema, String } from "effect";
+import { Array, Effect, Option, Schema } from "effect";
 import type { Page } from "playwright-core";
 
 import { password } from "#demo/Browser";
@@ -191,20 +191,19 @@ layer(services, {
       yield* asked(() => page.setViewportSize(wide));
       const press = (name: string) => asked(() => page.getByRole("button", { name, exact: true }).click());
       const saved = asked(() => page.getByText("Saved", { exact: true }).waitFor());
-      const text = page.getByRole("textbox", { name: "Text" });
-      const said = asked(() => text.inputValue());
+      const add = page.getByRole("button", { name: "Text", exact: true });
+      const text = page.getByRole("textbox", { name: "Text", exact: true });
 
       // The way that leads there is the one of an invoice.
       yield* asked(() => page.goto(at("/admin/mail-templates"), { waitUntil: "networkidle" }));
       yield* asked(() => page.getByRole("link", { name: "Payment reminder" }).click());
-      yield* asked(() => text.waitFor());
-      const before = yield* said;
-      yield* asked(() => text.fill(`${before}\n\nWe are closed on Sundays.`));
+      yield* asked(() => add.click());
+      yield* asked(() => text.fill("We are closed on Sundays."));
       yield* press("Save");
       yield* saved;
 
       // One passage of two goes back to what comes with wsctl.
-      yield* asked(() => text.fill(`Good day\n${before}\n\nWe are closed on Sundays.`));
+      yield* asked(() => page.getByRole("textbox", { name: "Title" }).fill("Good day"));
       yield* press("Save");
       yield* asked(() => page.getByRole("heading", { name: "Earlier texts" }).waitFor());
       yield* asked(() => page.getByRole("link", { name: "Compare with default text" }).click());
@@ -217,10 +216,8 @@ layer(services, {
       yield* asked(() => row("Sundays").getByRole("checkbox").check());
       yield* press("Save");
       yield* asked(() => page.waitForURL((url) => url.searchParams.get("form") === null));
-      yield* asked(() =>
-        page.waitForFunction(() => !/Sundays/.test(document.querySelector("textarea")?.value ?? "Sundays")),
-      );
-      assert.strictEqual(String.trim(yield* said), `Good day\n${before}`);
+      yield* asked(() => text.waitFor({ state: "detached" }));
+      assert.strictEqual(yield* asked(() => page.getByRole("textbox", { name: "Title" }).inputValue()), "Good day");
 
       // It is known by whom it was changed, and all of it can be taken back at once.
       yield* asked(() => page.goto(at("/admin/mail-templates?view=all&state=changed"), { waitUntil: "networkidle" }));
@@ -230,7 +227,7 @@ layer(services, {
       yield* asked(() => doubt.getByRole("button", { name: "Restore default text" }).click());
       yield* asked(() => row("Payment reminder").waitFor({ state: "detached" }));
       yield* asked(() => page.goto(at("/admin/mail-templates/InvoiceReminder"), { waitUntil: "networkidle" }));
-      assert.strictEqual(yield* said, before);
+      assert.strictEqual(yield* asked(() => page.getByRole("textbox", { name: "Title" }).inputValue()), "");
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );

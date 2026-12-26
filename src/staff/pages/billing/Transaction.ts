@@ -86,7 +86,7 @@ export const Transaction = Html.component({
       return LoadedPage(h, words, h.queries.transaction, (transaction) => {
         const { admin, amount, arrival, credit, customer, fee, gateway, id, invoices, kind, method, note } =
           transaction;
-        const { paidOn, reference, refundable, related, startedBy, taken } = transaction;
+        const { paidOn, reference, refundable, related, settlement, startedBy, taken } = transaction;
         const { currency } = amount;
         const money = (part: typeof amount.amount) => format.money({ amount: part, currency });
         const isWhole = kind === "payment" || kind === "payout";
@@ -131,6 +131,16 @@ export const Transaction = Html.component({
           ...(fee.amount === 0
             ? []
             : [{ name: billing.fee, on: paidOn, document: "", amount: money(Amount.negate(fee.amount)) }]),
+          ...(settlement === null
+            ? []
+            : [
+                {
+                  name: own.steps.settlement,
+                  on: settlement.day,
+                  document: own.settledWith(settlement.reference, format.count(settlement.payments)),
+                  amount: format.money(settlement.amount),
+                },
+              ]),
           ...(arrival === null
             ? []
             : [

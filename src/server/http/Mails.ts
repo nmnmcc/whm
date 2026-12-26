@@ -5,12 +5,14 @@ import { HttpApiBuilder } from "effect/http-api";
 import type { CustomerSession } from "#domain/Access";
 import { CurrentCustomer } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
+import type { EmailLogId } from "#domain/Ids";
 import { needOfTemplate, type TemplateKey } from "#domain/Templates";
 
 import * as Following from "../Following.ts";
 import * as Mails from "../Mails.ts";
 import { inquiry, operation } from "../Operation.ts";
 import * as OwnMails from "../OwnMails.ts";
+import * as Previews from "../Previews.ts";
 import { unsubscribePage } from "../Site.ts";
 import * as Templates from "../Templates.ts";
 import { permitted } from "./Access.ts";
@@ -20,6 +22,9 @@ import { explained } from "./Elsewhere.ts";
 import { keeping } from "./Files.ts";
 
 const mayWrite = (template: TemplateKey) => permitted(needOfTemplate(template));
+
+/** Words with the facts of a mail say what there is to know of a customer, also what that mail did not say. */
+const mayUse = (specimen: EmailLogId | null) => permitted(...(specimen === null ? [] : (["customers"] as const)));
 
 export const MailTemplatesLive = HttpApiBuilder.group(Api, "mailTemplates", (handlers) =>
   handlers.handleAll({
@@ -46,8 +51,11 @@ export const MailTemplatesLive = HttpApiBuilder.group(Api, "mailTemplates", (han
     add: ({ payload }) => operation(Templates.add(payload)),
     edit: ({ params, payload }) => operation(Templates.edit(params.id, payload)),
     remove: ({ params }) => operation(Templates.remove(params.id)),
-    preview: ({ payload }) => inquiry(Templates.preview(payload)),
-    sendTest: ({ payload }) => explained(inquiry(Templates.sendTest(payload))),
+    specimens: ({ query }) => inquiry(Previews.specimens(query.purpose)),
+    known: ({ query: { specimen = null, ...words } }) =>
+      Effect.andThen(mayUse(specimen), inquiry(Previews.known({ ...words, specimen }))),
+    preview: ({ payload }) => Effect.andThen(mayUse(payload.specimen), inquiry(Previews.preview(payload))),
+    sendTest: ({ payload }) => Effect.andThen(mayUse(payload.specimen), explained(inquiry(Previews.sendTest(payload)))),
   }),
 );
 
