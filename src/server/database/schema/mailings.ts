@@ -4,7 +4,7 @@ import { boolean, check, index, integer, pgEnum, primaryKey, snakeCase, text, un
 
 import { CampaignStatus } from "#domain/Campaigns";
 import { CustomerConditions } from "#domain/Conditions";
-import { FollowUpConditions } from "#domain/FollowUps";
+import { FollowUpConditions, PassedOver } from "#domain/FollowUps";
 import type { AdminId, CampaignId, CustomerId, FollowUpId, MailId } from "#domain/Ids";
 import { TranslatedDraft } from "#domain/Message";
 import { Halt } from "#domain/Trouble";
@@ -14,6 +14,7 @@ import { customers } from "./customers.ts";
 import { admins } from "./system.ts";
 
 export const campaignStatus = pgEnum("campaign_status", CampaignStatus.literals);
+export const passedOver = pgEnum("passed_over", PassedOver.literals);
 
 /** The ID of a mail is there before the mail is, so that what came of it is found in the log. */
 const mailId = () =>
@@ -118,7 +119,7 @@ export const followUps = snakeCase.table("follow_ups", {
   since: day().notNull(),
 });
 
-/** What has been sent, so that it is not sent again for the same event. */
+/** What has been sent, so that it is not sent again for the same event, and what is not to be sent for it. */
 export const followUpMails = snakeCase.table(
   "follow_up_mails",
   {
@@ -132,9 +133,17 @@ export const followUpMails = snakeCase.table(
       .references(() => customers.id, { onDelete: "cascade" }),
     /** What it was sent for: a customer, an order, a service, or a service on the day of a renewal. */
     event: text().notNull(),
+    /** The day on which it was to go out. */
+    dueOn: day().notNull(),
     mailId: mailId(),
-    /** Nothing was sent to whoever had had by then all the news that they wanted. */
-    sentAt: instant().default(sql`now()`),
+    /** Nothing was sent to whoever was left out by staff, or had had by then all the news that they wanted. */
+    sentAt: instant(),
+    passedOver: passedOver(),
   },
-  (t) => [primaryKey({ columns: [t.followUpId, t.event] }), index().on(t.customerId)],
+  (t) => [
+    primaryKey({ columns: [t.followUpId, t.event] }),
+    index().on(t.customerId),
+    unique().on(t.mailId),
+    check("follow_up_mails_sent", sql`(${t.sentAt} is null) = (${t.passedOver} is not null)`),
+  ],
 );

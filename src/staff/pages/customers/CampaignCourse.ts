@@ -16,10 +16,11 @@ import { nextOf, Table } from "#components/Table";
 import { Course, type Step } from "#components/Timeline";
 import { Views } from "#components/Views";
 import { Words, type Wording } from "#components/Words";
-import { CampaignResumption, CampaignView, ReceiptState } from "#domain/Campaigns";
+import { CampaignResumption, CampaignView, Reaction, ReceiptState } from "#domain/Campaigns";
 import { Choices } from "#domain/Conditions";
 import { CampaignId } from "#domain/Ids";
 import { endonyms } from "#domain/Language";
+import type { Receipt } from "#domain/Receipts";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { commands, queries } from "../../Client.ts";
@@ -99,7 +100,7 @@ export const CampaignCourse = Html.component({
       args: ({ props: { campaign, route } }) =>
         campaign.status === "scheduled"
           ? undefined
-          : { params: route.params, query: Struct.pick(route.search, ["before", "state"]) },
+          : { params: route.params, query: Struct.pick(route.search, ["before", "only", "state"]) },
     },
     /** Whom it is for is only settled when it begins. */
     readership: {
@@ -117,8 +118,8 @@ export const CampaignCourse = Html.component({
       const { campaigns: own, customers } = texts;
       const { format } = words;
       const { campaign, choices, route } = h.props;
-      const { before, state } = route.search;
-      const { id, progress, status } = campaign;
+      const { before, only, state } = route.search;
+      const { id, progress, reactions, status } = campaign;
       const isPlanned = status === "scheduled";
       const mayChange = visit.may("customers.change");
       const at = (search: typeof route.search) => StaffRoute.Campaign.href({ params: { id }, search });
@@ -134,8 +135,20 @@ export const CampaignCourse = Html.component({
               label: own.views.all,
               count: format.number(campaign.recipients),
               href: at({}),
-              isCurrent: state === undefined,
+              isCurrent: state === undefined && only === undefined,
             },
+            ...Array.flatMap(Reaction.literals, (each) =>
+              reactions[each] === 0 && each !== only
+                ? []
+                : [
+                    {
+                      label: own.reactions[each],
+                      count: format.number(reactions[each]),
+                      href: at({ only: each }),
+                      isCurrent: only === each,
+                    },
+                  ],
+            ),
             // Only what there is, and what one has come for.
             ...Array.flatMap(ReceiptState.literals, (each) =>
               progress[each] === 0 && each !== state
@@ -173,6 +186,30 @@ export const CampaignCourse = Html.component({
                             .children(ReceiptBadge(h, texts, reached)),
                   },
                   { name: own.error, cell: ({ error }) => error },
+                  // As long as nobody has done anything after it, there is nothing to say of that.
+                  ...(reactions.answered === 0
+                    ? []
+                    : [
+                        {
+                          name: own.answer,
+                          isShort: true,
+                          cell: ({ answer }: Receipt) =>
+                            answer === null
+                              ? null
+                              : h.a
+                                  .attr("href", StaffRoute.Ticket.href({ params: { id: answer.id } }))
+                                  .children(answer.number),
+                        },
+                      ]),
+                  ...(reactions.ended === 0
+                    ? []
+                    : [
+                        {
+                          name: own.reactions.ended,
+                          cell: ({ endedNewsAt }: Receipt) =>
+                            endedNewsAt === null ? null : Moment(h, words, endedNewsAt),
+                        },
+                      ]),
                   { name: own.language, isShort: true, cell: ({ language }) => endonyms[language] },
                   {
                     name: own.inPortion,
@@ -187,7 +224,11 @@ export const CampaignCourse = Html.component({
                 ],
               }),
               Pager(h, words, before, nextOf(page), (more) =>
-                at({ ...(state === undefined ? {} : { state }), ...more }),
+                at({
+                  ...(state === undefined ? {} : { state }),
+                  ...(only === undefined ? {} : { only }),
+                  ...more,
+                }),
               ),
             ),
           ),
@@ -258,6 +299,8 @@ export const CampaignCourse = Html.component({
                 : Figures(h, [
                     [own.recipients, format.number(campaign.recipients)],
                     [own.receipts.sent, format.number(progress.sent)],
+                    [own.reactions.answered, some(reactions.answered)],
+                    [own.reactions.ended, some(reactions.ended)],
                     [own.receipts.failed, some(progress.failed)],
                     [own.receipts.returned, some(progress.returned)],
                     [own.receipts.skipped, some(progress.skipped)],

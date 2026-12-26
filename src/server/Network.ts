@@ -28,7 +28,6 @@ import { type IssueStatus, LiveServiceStatus } from "#domain/Vocabulary";
 
 import { actingAdmin } from "./Actor.ts";
 import * as Announcements from "./Announcements.ts";
-import { outcomeOf } from "./Campaigns.ts";
 import { Database, Writer } from "./database/Database.ts";
 import { isAfter } from "./database/Paging.ts";
 import { emailLogs, issueSummaries, issueUpdates, networkIssues } from "./database/schema/index.ts";
@@ -38,6 +37,7 @@ import * as Following from "./Following.ts";
 import { refuse } from "./Ledger.ts";
 import { Account, asked, audit, first, known, Office, officeWording } from "./Operation.ts";
 import { admission, type Reader, reading } from "./Readers.ts";
+import * as Receipts from "./Receipts.ts";
 import { ofService, serviceName } from "./Reference.ts";
 import { health, healthOf } from "./Servers.ts";
 import { self } from "./Staff.ts";
@@ -316,7 +316,9 @@ const outcomes = Effect.fnUntraced(function* (names: ReadonlyArray<string>) {
   const mails = read
     .$with("mails")
     .as(read.selectDistinct({ id: emailLogs.mailId }).from(emailLogs).where(naming(emailLogs.names, names)));
-  const states = read.$with("states").as(read.select({ state: (yield* outcomeOf(mails.id)).as("state") }).from(mails));
+  const states = read
+    .$with("states")
+    .as(read.select({ state: (yield* Receipts.outcomeOf(mails.id)).as("state") }).from(mails));
   const counted = yield* read
     .with(mails, states)
     .select({ state: states.state, number: count() })

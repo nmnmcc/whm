@@ -70,7 +70,6 @@ import { OpenDomainStatus } from "#domain/Vocabulary";
 
 import { actingAdmin } from "./Actor.ts";
 import * as Announcements from "./Announcements.ts";
-import { outcomeOf } from "./Campaigns.ts";
 import * as Currencies from "./Currencies.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -80,6 +79,7 @@ import { refuse } from "./Ledger.ts";
 import { asked, audit, first, known, Office, officeWording } from "./Operation.ts";
 import * as Pricing from "./Pricing.ts";
 import * as Products from "./Products.ts";
+import * as Receipts from "./Receipts.ts";
 import { ofCustomer, ofPayer, ofProduct, ofService, serviceName } from "./Reference.ts";
 import { lastStart } from "./Renewals.ts";
 
@@ -782,7 +782,7 @@ const mailsOf = Effect.fnUntraced(function* (ids: ReadonlyArray<PriceChangeId>) 
   const { read } = yield* Database;
   const states = read.$with("states").as(
     read
-      .select({ changeId: priceNotices.changeId, state: (yield* outcomeOf(priceNotices.mailId)).as("state") })
+      .select({ changeId: priceNotices.changeId, state: (yield* Receipts.outcomeOf(priceNotices.mailId)).as("state") })
       .from(priceNotices)
       .where(inArray(priceNotices.changeId, [...ids])),
   );
@@ -964,7 +964,7 @@ export const entries = Effect.fn("PriceChanges.entries")(function* (
   const change = yield* asked(
     read.query.priceChanges.findFirst({ where: { id: changeId }, columns: { noticeOn: true, noticedAt: true } }),
   );
-  const outcome = yield* outcomeOf(priceNotices.mailId);
+  const outcome = yield* Receipts.outcomeOf(priceNotices.mailId);
   const mailed = (customerId: SQLWrapper) =>
     read
       .select({ one: sql`1` })

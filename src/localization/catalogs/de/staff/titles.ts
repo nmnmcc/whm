@@ -38,6 +38,7 @@ export const titles: StaffTexts["titles"] = {
   Campaign: "Kampagne",
   NewFollowUp: "Neue Folgemail",
   FollowUp: "Folgemail",
+  EditFollowUp: "Folgemail bearbeiten",
   Orders: "Bestellungen",
   Order: "Bestellung",
   Services: "Dienste",
