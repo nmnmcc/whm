@@ -39,8 +39,8 @@ export type StaffNoteInput = typeof StaffNoteInput.Type;
 export const PinnedNote = StaffNoteInput.mapFields(Struct.pick(["pinned"]));
 
 /**
- * What somebody may do with a note: only read it, change what it says as well, or everything. That is to decide who reads
- * it, what it is about and where it stands, and to delete it.
+ * What somebody may do with a note: only read what it says now, change that and see what it said before, or everything.
+ * That is to decide who reads it, what it is about and where it stands, and to delete it.
  */
 export const NoteRight = Schema.Literals(["read", "write", "all"]);
 export type NoteRight = typeof NoteRight.Type;
@@ -65,7 +65,7 @@ const Version = Schema.Struct({ id: StaffNoteVersionId, editor: Colleague, chang
 export const StaffNoteView = Schema.Struct({
   ...StaffNoteEntry.fields,
   text: Schema.String,
-  /** One for each time that it was saved, the latest first. */
+  /** One for each time that it was saved, the latest first. Whoever may only read the note gets none. */
   versions: Schema.Array(Version),
 });
 export type StaffNoteView = typeof StaffNoteView.Type;
