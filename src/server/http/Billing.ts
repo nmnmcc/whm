@@ -21,6 +21,7 @@ import * as Exports from "../Exports.ts";
 import * as Holds from "../Holds.ts";
 import * as InvoiceList from "../InvoiceList.ts";
 import * as Invoices from "../Invoices.ts";
+import * as MethodLinks from "../MethodLinks.ts";
 import * as Objections from "../Objections.ts";
 import { inquiry, ofAccount, operation } from "../Operation.ts";
 import * as OwnCharges from "../OwnCharges.ts";
@@ -136,9 +137,9 @@ export const BillingLive = HttpApiBuilder.group(Api, "billing", (handlers) =>
     removePayMethod: ({ params }) =>
       Effect.flatMap(CurrentCustomer, ({ session }) => Payments.forgetOwn(session.id, params.id)),
     payMethodKeepers: () => readOwn(Payments.keepersFor("customer")),
-    keepPayMethod: ({ payload }) =>
+    keepPayMethod: ({ payload: { gateway, ...wanted } }) =>
       Effect.flatMap(CurrentCustomer, ({ session }) =>
-        summarized(Payments.beginKeeping(session.id, payload.gateway, "customer", payload.wishes)),
+        summarized(Payments.beginKeeping(session.id, gateway, { side: "customer", ...wanted })),
       ).pipe(Effect.flatMap(({ begun, note }) => Effect.as(holdNote(note), begun))),
   }),
 );
@@ -243,8 +244,11 @@ export const StaffBillingLive = HttpApiBuilder.group(Api, "staffBilling", (handl
     payMethods: read(Payments.methods),
     waysToPay: read(Ways.tried),
     payMethodKeepers: read(Payments.keepersFor("staff")),
+    methodLink: read(MethodLinks.view),
+    sendMethodLink: (request) => change(MethodLinks.send(request.payload))(request),
+    withdrawMethodLink: change(MethodLinks.withdraw),
     keepPayMethod: ({ params, payload }) =>
-      explained(Payments.beginKeeping(params.id, payload.gateway, "staff")).pipe(
+      explained(Payments.beginKeeping(params.id, payload.gateway, { side: "staff" })).pipe(
         Effect.flatMap(({ begun, note }) => Effect.as(holdNote(note), begun)),
       ),
     arrangePayMethods: (request) => change(Payments.arrange(request.payload))(request),

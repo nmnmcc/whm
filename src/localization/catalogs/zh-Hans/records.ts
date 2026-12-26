@@ -242,6 +242,8 @@ export const activity: Messages["activity"] = (format) => ({
       : `已将 ${invoices} 的付款链接发送至 ${recipient}：${format.money(amount)}，有效期至 ${format.day(until)}`,
   PaymentLinkWithdrawn: ({ invoices, recipient }) =>
     recipient === null ? `撤销了 ${invoices} 的付款链接` : `撤销了发送至 ${recipient} 的 ${invoices} 付款链接`,
+  MethodLinkSent: ({ recipient, until }) => `已将添加付款方式的链接发送至 ${recipient}，有效期至 ${format.day(until)}`,
+  MethodLinkWithdrawn: ({ recipient }) => `撤销了发送至 ${recipient} 的付款方式链接`,
   PaymentReminded: ({ amount, invoices }) => `已提醒付款 ${invoices}：待付 ${format.money(amount)}`,
   PaymentMissing: ({ invoice: number }) => `账单 ${number} 的付款未按时到账`,
   CreditAdjusted: ({ amount, note }) => `调整余额 ${format.money(amount)}：${note}`,

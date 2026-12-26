@@ -152,6 +152,8 @@ export const billing: CustomerTexts["billing"] = {
     empty: "変動はありません",
   },
   payMethods: {
+    left: "お支払い方法を保存しました",
+    chargedNow: "すぐに決済される請求書",
     perInvoice: "請求書ごとに選択",
     empty: "お支払い方法はありません",
     settings: "設定",

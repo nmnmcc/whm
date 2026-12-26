@@ -298,6 +298,8 @@ export const hooks: StaffTexts["hooks"] = {
     InvoicesGathered: "多張帳單合併為一筆付款",
     PaymentLinkMade: "已建立付款連結",
     PaymentLinkWithdrawn: "已撤銷付款連結",
+    MethodLinkSent: "已寄送付款方式連結",
+    MethodLinkWithdrawn: "已撤銷付款方式連結",
     StatementSent: "已寄送對帳單",
     StatementSendingChosen: "已選擇定期寄送對帳單",
     DueDayMoved: "服務的到期日已變更",
