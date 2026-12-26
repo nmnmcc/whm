@@ -43,7 +43,6 @@ export const projects: StaffTexts["projects"] = {
     views: { Project: "Übersicht", ProjectTime: "Arbeitszeit", ProjectLog: "Verlauf" },
     costs: "Kosten",
     unseen: "Die Kundschaft sieht keine Projekte",
-    nextInvoice: "Nächste Rechnung",
     unreadable: "Nicht verständlich",
     billables: (count) =>
       plural(count, { one: `${count.text} Abrechnungsposten`, other: `${count.text} Abrechnungsposten` }),

@@ -712,6 +712,8 @@ export type OwnTaskView = typeof OwnTaskView.Type;
 /** A project as its customer sees it. Each part is there if the operator shows it to customers. */
 export const OwnProjectView = Schema.Struct({
   ...OwnProjectEntry.fields,
+  /** The day of the next invoice with anything that was billed for it, if one is still to come. */
+  invoicedOn: Schema.NullOr(CalendarDate),
   draft: Schema.NullOr(Schema.String),
   tasks: Schema.NullOr(Schema.Array(OwnTaskView)),
   /** Time that was worked, without timers that run. */

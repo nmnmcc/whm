@@ -15,6 +15,7 @@ import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { isPaying } from "#domain/Hold";
 import type { JointPaymentView } from "#domain/Invoices";
+import { owedOf } from "#localization/Sums";
 
 import { queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
@@ -114,7 +115,7 @@ export const JointPayment = Html.component({
               { name: document.dueOn, cell: ({ dueOn }) => Day(h, words, dueOn) },
               { name: document.balance, cell: ({ balance: left }) => format.money(left), isNumber: true },
             ],
-            sums: [{ label: document.balance, value: format.money(balance), isTotal: true }],
+            sums: owedOf(joint, words),
           }),
         );
         return Page(h, {

@@ -43,7 +43,6 @@ export const projects = {
     views: { Project: "Overview", ProjectTime: "Time", ProjectLog: "History" },
     costs: "Costs",
     unseen: "Customers do not see projects",
-    nextInvoice: "Next invoice",
     unreadable: "Not understood",
     billables: (count: Count): string =>
       `${count.text} ${plural(count, { one: "billable item", other: "billable items" })}`,
