@@ -137,7 +137,7 @@ export const services: CustomerTexts["services"] = {
     always: (parts: string) => `Immer wiederhergestellt: ${parts}`,
     passwords: { files: ["Panel", "FTP"], databases: ["Datenbanken"], mail: ["Postfächer"] },
     oldPasswords: (moment: string, which: string) => `Passwörter vom ${moment} gelten wieder: ${which}`,
-    newPasswords: "Nach einem Einbruch neue Passwörter nötig, sobald die Wiederherstellung beendet ist",
+    newPasswords: "Nach einem Angriff neue Passwörter nötig, sobald die Wiederherstellung beendet ist",
     savesFirst: "Vorher sichern",
     givesWay: "Eine neue Sicherung würde diese ersetzen",
     overwritten: "Werden überschrieben",
