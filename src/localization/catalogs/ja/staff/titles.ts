@@ -179,6 +179,7 @@ export const titles: StaffTexts["titles"] = {
   Admin: "管理者",
   LettingIn: "ログインの許可",
   FlowSimulation: "シミュレーション",
+  SitePages: "ページとメニュー",
   SettingsDraft: "下書き",
   SettingsVersions: "バージョン",
   Roles: "役割",

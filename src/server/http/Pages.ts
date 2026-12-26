@@ -38,6 +38,7 @@ import * as Customer from "#customer/routes";
 import * as CustomerTexts from "#customer/Texts";
 import type { Realm, StaffSession } from "#domain/Access";
 import { customerCookie, staffCookie } from "#domain/api/Access";
+import { ofInstant } from "#domain/CalendarDate";
 import { Language } from "#domain/Language";
 import { grants } from "#domain/Permission";
 import { Preview, type PreviewPage, previewPath } from "#domain/Preview";
@@ -439,7 +440,7 @@ const customers = Effect.flatMap(Effect.tap(inMemory(CustomerTexts.load), preloa
         const visit: CustomerVisit = {
           ...seen,
           closed: isClosedTo(seen, settings) ? closedIn(settings, language) : null,
-          frame: frameOf(settings, language),
+          frame: frameOf(settings, language, ofInstant(DateTime.setZone(yield* DateTime.now, settings.timeZone))),
           others: isShared(seen, route) ? yield* othersOf(seen.site.url, settings) : { scripts: [] },
           words: settings.ownWords[language] ?? {},
         };

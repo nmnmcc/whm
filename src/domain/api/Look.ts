@@ -4,6 +4,7 @@ import { Multipart } from "effect/http";
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 
 import { NotFound, Refused } from "../Errors.ts";
+import { StartContents } from "../Front.ts";
 import { LookFile, LookFileKind } from "../Look.ts";
 import { OwnTextInput, TextSearch, UsualText } from "../OwnWords.ts";
 import { expects } from "../Problem.ts";
@@ -29,6 +30,11 @@ export class LookApi extends HttpApiGroup.make("look")
       success: LookFile,
       error,
     }).annotate(NeedsOfStaff, "settings.change"),
+    /**
+     * How much there is on the first page of what is written elsewhere, as whoever is not signed in would find it. A part without
+     * anything is not on the page, whatever the rules say.
+     */
+    HttpApiEndpoint.get("startContents", "/look/start", { success: StartContents, error }),
     /** The texts of wsctl in one language, with what is said instead. */
     HttpApiEndpoint.get("texts", "/look/texts", {
       query: TextSearch,
