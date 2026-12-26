@@ -58,6 +58,7 @@ export const topicOf: Readonly<Record<DailyTask, TaskTopic>> = {
   statement: "billing",
   figures: "system",
   delete: "system",
+  close: "customers",
   erase: "customers",
   sweep: "system",
   move: "system",
@@ -149,8 +150,10 @@ export const conditionOf: Readonly<Record<DailyTask, (rules: Settings) => TaskCo
   statement: () => monthly,
   figures: () => daily,
   delete: ({ keepModuleLogs }) => after("entry", keepModuleLogs),
+  close: () => ownDay,
+  // Those that have closed can have a day of their own besides.
   erase: ({ eraseAccountsAfter }) =>
-    eraseAccountsAfter === null ? null : { _tag: "Months", months: eraseAccountsAfter },
+    eraseAccountsAfter === null ? ownDay : { _tag: "Months", months: eraseAccountsAfter },
   sweep: () => daily,
   move: () => daily,
   backup: () => daily,

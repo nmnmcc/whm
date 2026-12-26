@@ -6,11 +6,12 @@ import { Api } from "#domain/api/Api";
 import type { CustomerId } from "#domain/Ids";
 
 import * as Accounts from "../Accounts.ts";
+import * as Closure from "../Closure.ts";
+import { foreseen } from "../Consequences.ts";
 import * as Contacts from "../Contacts.ts";
 import * as CustomFields from "../CustomFields.ts";
 import * as Duplicates from "../Duplicates.ts";
 import * as EntryLinks from "../EntryLinks.ts";
-import * as Erasure from "../Erasure.ts";
 import * as Errands from "../Errands.ts";
 import * as Exports from "../Exports.ts";
 import * as Handovers from "../Handovers.ts";
@@ -72,14 +73,19 @@ export const CustomersLive = HttpApiBuilder.group(Api, "customers", (handlers) =
     agree: (request) => change(Accounts.agree(request.payload))(request),
     changeEmail: (request) => change(Accounts.correctAddress(request.payload.email))(request),
     mark: (request) => change(Standing.mark(request.payload.status))(request),
-    close: change(Erasure.close()),
+    closure: read(Closure.view),
+    close: (request) => change(Closure.plan(request.payload))(request),
+    foreseeClosure: ({ params, payload }) => foreseen([params.id], withAccount(params.id)(Closure.plan(payload))),
+    keepOpen: change(Closure.withdraw),
     compare: ({ params }) => inquiry(Merging.compare(params.id, params.otherId)),
     foreseeMerger: ({ params, payload }) => Merging.foresee(params.id, payload),
     merge: ({ params, payload }) =>
       Effect.andThen(permitted("customers.access"), operation(Merging.mergeAs(params.id, payload))),
     merger: read(Merging.view),
     split: change(Merging.split()),
-    erase: (request) => change(Erasure.erase(request.payload.withUsers))(request),
+    erasure: read(Closure.erasure),
+    eraseOn: (request) => change(Closure.eraseOn(request.payload))(request),
+    erase: (request) => change(Closure.erase(request.payload))(request),
     handOver: (request) => change(Handovers.giveNow(request.payload.contactId))(request),
     act: (request) =>
       Effect.gen(function* () {

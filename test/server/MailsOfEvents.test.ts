@@ -209,7 +209,9 @@ layer(Post.layer, { buildPerTest: true })("A customer gets a mail", (test) => {
   test.effect("about no month any more once the account is closed", () =>
     Effect.gen(function* () {
       yield* affiliate;
-      yield* operation(Writer.use((writer) => writer.update(tables.customers).set({ status: "closed" })));
+      yield* operation(
+        Writer.use((writer) => writer.update(tables.customers).set({ status: "closed", closing: World.closed })),
+      );
       yield* World.liveThrough("2025-02-01");
       assert.isEmpty(yield* about("Affiliate programme"));
     }),

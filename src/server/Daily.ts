@@ -64,6 +64,7 @@ import { Actor, adminId } from "./Actor.ts";
 import * as Affiliates from "./Affiliates.ts";
 import * as Backups from "./Backups.ts";
 import * as Billables from "./Billables.ts";
+import * as Closure from "./Closure.ts";
 import * as Comparison from "./Comparison.ts";
 import * as Connections from "./Connections.ts";
 import * as Content from "./Content.ts";
@@ -1175,6 +1176,13 @@ const mergers = part({
 });
 
 /** Accounts in which nobody has paid anything for as long as the operator keeps them. */
+const closures = part({
+  find: Closure.due(),
+  about: ({ id }) => ({ customerId: id }),
+  act: ({ id }) => withAccount(id)(Closure.carryOut),
+  made: Array.map(({ id }) => ({ customerId: id })),
+});
+
 const erasures = part({
   find: Erasure.forgettable(),
   about: ({ id }) => ({ customerId: id }),
@@ -1397,6 +1405,7 @@ const parts = {
   statement: statements,
   figures: monthlyFigures,
   delete: leftovers,
+  close: closures,
   erase: erasures,
   sweep: unusedFiles,
   move: strayFiles,

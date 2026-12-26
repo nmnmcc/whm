@@ -35,6 +35,7 @@ export const letters: LetterWords = {
     AccountOffered: "{{owner}} 様からの {{customer}} 様のアカウントの譲渡",
     OfferDeclined: "{{invited}} 様が {{customer}} 様のアカウントの譲受を辞退されました",
     AccountClosed: "{{customer}} 様のアカウントの閉鎖",
+    AccountCloses: "{{customer}} 様のアカウントは {{day}} に閉鎖されます",
     SignatureWanted: "署名待ちのファイル：{{file}}",
     OrderConfirmation: "注文 {{order}}、{{total}}",
     OrderCancelled: "注文 {{order}} の取り消し",
@@ -166,6 +167,8 @@ export const letters: LetterWords = {
   },
   label: {
     account: "アカウント",
+    closesOn: "閉鎖日",
+    erasedOn: "データの消去日",
     actor: "実行者",
     amount: "金額",
     answer: "回答",
@@ -277,6 +280,8 @@ export const letters: LetterWords = {
     blocked:
       "それまでは、このネットワークからパスワードでログインできません。ご自身や同僚によるものでない場合は、ネットワークをより長くブロックしてください。",
     closed: "このアカウントにはログインできなくなり、料金も発生しません。{{company}} が再開できます。",
+    closes:
+      "それまではログインして、請求書やファイルをダウンロードできます。閉鎖後は、このアカウントにはログインできません。",
     code_by_mail: "アカウントはそのままです。ログイン用のコードは、このアドレスにメールで届きます。",
     credit_back: "この金額は、アカウントで再びご利用になれます。",
     deleted: "サービスの終了時に、すべてのデータとともに削除されます。",

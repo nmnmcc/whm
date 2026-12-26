@@ -14,6 +14,7 @@ import { Beside, Figures, Part } from "#components/Record";
 import { Breaking, Day, Moment } from "#components/Show";
 import { DomainBadge, OrderBadge, ProjectBadge, QuoteBadge, ServiceBadge, TicketBadge } from "#components/Status";
 import { Table } from "#components/Table";
+import { Timeline } from "#components/Timeline";
 import { Words } from "#components/Words";
 import { moduleName } from "#localization/Cells";
 
@@ -32,7 +33,7 @@ import { Recurring } from "../sales/Recurring.ts";
 import { AboutCustomer } from "./About.ts";
 import { Calling } from "./Calling.ts";
 import { CustomerActions } from "./CustomerActions.ts";
-import { Erasing } from "./Erasing.ts";
+import { Erasing, ErasureOn } from "./Erasing.ts";
 import { ErrandForm } from "./ErrandForm.ts";
 import { type Customer as Found, CustomerPage, GetCustomer } from "./Frame.ts";
 import { mayCheckCallers } from "./PinCheck.ts";
@@ -136,7 +137,7 @@ export const Customer = Html.component({
       const { texts, visit, words } = h.reads;
       const { format, messages } = words;
       const { common } = messages;
-      const { call, customer: own, erase, fields: labels, notes: noted } = texts.customers;
+      const { call, closure, customer: own, erase, fields: labels, notes: noted } = texts.customers;
       const { billing, sales, titles } = texts;
       const { activities, billables, customer, domains, invoices, mails, notes, orders, projects, quotes } = h.queries;
       const { services, tickets } = h.queries;
@@ -144,6 +145,8 @@ export const Customer = Html.component({
       const ofCustomer = { customerId: params.id };
       const forThem = { customer: params.id };
       const merger = Option.getOrNull(AsyncResult.value(h.queries.merger));
+      // Nothing begins in an account that is closed, and what there never was needs no word any more.
+      const isClosed = Option.exists(AsyncResult.value(customer), ({ status }) => status === "closed");
 
       const faint = (text: string) => h.div.class("faint small").children(text);
 
@@ -163,6 +166,7 @@ export const Customer = Html.component({
         view: (entries: ReadonlyArray<A>) => View.Content<never, R>,
       ) =>
         visit.sees(page) &&
+        !(isClosed && isEmpty(found)) &&
         Part(
           h,
           {
@@ -170,7 +174,7 @@ export const Customer = Html.component({
             more: h.div
               .class("row")
               .children(
-                visit.sees(making) && h.a.attr("href", href).children(common.new),
+                !isClosed && visit.sees(making) && h.a.attr("href", href).children(common.new),
                 !isEmpty(found) && h.a.attr("href", all).children(common.all),
               ),
           },
@@ -375,7 +379,7 @@ export const Customer = Html.component({
             h,
             {
               title: own.about,
-              more: h.a.attr("href", StaffRoute.CustomerProfile.href({ params })).children(common.edit),
+              more: !isClosed && h.a.attr("href", StaffRoute.CustomerProfile.href({ params })).children(common.edit),
             },
             AboutCustomer(h, { props: { customer: found } }),
           ),
@@ -392,7 +396,7 @@ export const Customer = Html.component({
               state: () => null,
             }),
           NotesAbout(h, { props: { about: { _tag: "Customer", id: found.id } } }),
-          CustomerTerms(h, { props: { id: found.id, terms: found.terms, group: found.group } }),
+          !isClosed && CustomerTerms(h, { props: { id: found.id, terms: found.terms, group: found.group } }),
           visit.sees("Log") &&
             Part(
               h,
@@ -430,9 +434,20 @@ export const Customer = Html.component({
             }),
         ] as const;
 
-      const figures = ({ createdAt, gateway, lastLoginAt, money }: Found) => {
+      /** From the first day of the customer to the one on which nothing tells of them any more. */
+      const course = ({ closing, createdAt }: Found) =>
+        Timeline(h, words, words.messages.vocabulary.customerStatus.closed, [
+          [labels.since, format.dayOf(createdAt)],
+          [closure.closing, closing?.closesOn ?? null],
+          [closure.erased, closing?.erasesOn ?? null],
+        ]);
+
+      const figures = ({ closing, createdAt, gateway, lastLoginAt, money }: Found) => {
         const owed = money && h.span.class(money.overdue.amount > 0 && "late").children(format.money(money.unpaid));
+        const end = isClosed ? closing : null;
         return Figures(h, [
+          [closure.closed, end === null ? null : Day(h, words, end.closesOn)],
+          [closure.erased, end === null || end.erasesOn === null ? null : Day(h, words, end.erasesOn)],
           [
             labels.unpaid,
             owed !== undefined && visit.sees("Invoices")
@@ -454,12 +469,13 @@ export const Customer = Html.component({
       };
 
       /** What the form in front of the page is about, if the address asks for one that is allowed. */
-      const headlineOf = ({ name }: Found): string | null => {
+      const headlineOf = ({ name, status }: Found): string | null => {
         if (search.form === undefined) return null;
         if (search.form === "due") return visit.may("billing.change") ? billing.ahead.due : null;
         if (search.form === "call") return mayCheckCallers(visit) ? call.open : null;
-        if (search.form !== "erase") return visit.may("customers.act") ? own.act : null;
-        return visit.may("customers.delete") ? erase.title(name) : null;
+        if (search.form !== "erase" && search.form !== "erasing") return visit.may("customers.act") ? own.act : null;
+        if (status !== "closed" || !visit.may("customers.delete")) return null;
+        return search.form === "erase" ? erase.title(name) : erase.day;
       };
 
       return CustomerPage(
@@ -469,9 +485,10 @@ export const Customer = Html.component({
         "Customer",
         (found) =>
           h.div.class("stack-l stack").children(
-            found.status !== "active" && Standing(h, { props: { id: found.id, status: found.status } }),
+            (found.status === "inactive" || found.closing !== null) && Standing(h, { props: found }),
             merger !== null && Splitting(h, { props: { id: found.id, merger } }),
             figures(found),
+            isClosed && course(found),
             Beside(h, beside(found), ...holdings, Totals(h, { props: { id: params.id } })),
             Front(h, {
               props: { title: headlineOf(found), name: "form" },
@@ -484,14 +501,16 @@ export const Customer = Html.component({
                       : search.form === "call"
                         ? Calling(h, { props: { customer: found } })
                         : search.form === "erase"
-                          ? Erasing(h, { props: { id: params.id } })
-                          : ErrandForm(h, {
-                              props: {
-                                customer: found,
-                                as: search.as ?? null,
-                                mayChange: search.form === "act",
-                              },
-                            }),
+                          ? Erasing(h, { props: { id: params.id, name: found.name } })
+                          : search.form === "erasing"
+                            ? ErasureOn(h, { props: { id: params.id, day: found.closing?.erasesOn ?? null } })
+                            : ErrandForm(h, {
+                                props: {
+                                  customer: found,
+                                  as: search.as ?? null,
+                                  mayChange: search.form === "act",
+                                },
+                              }),
               },
             }),
           ),

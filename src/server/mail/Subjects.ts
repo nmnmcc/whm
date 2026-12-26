@@ -863,6 +863,15 @@ const nameOfAccount = Effect.fnUntraced(function* (id: CustomerId) {
   return name;
 });
 
+/** When an account closes or has closed, with its name. */
+const closingOf = Effect.fnUntraced(function* (id: CustomerId) {
+  const { read } = yield* Database;
+  const { closing, name: customer } = yield* asked(
+    read.query.customers.findFirst({ where: { id }, columns: { name: true, closing: true } }),
+  );
+  return { customer, ...(yield* asked(Effect.succeed(closing ?? undefined))) };
+});
+
 /** A code with which somebody goes on in the browser that has asked for it. */
 const aboutCode = ({
   code,
@@ -1018,9 +1027,22 @@ const abouts = {
     const customer = yield* nameOfAccount(customerId);
     return { facts: () => ({ customer, invited }) };
   }),
+  AccountCloses: Effect.fnUntraced(function* ({ customerId }) {
+    // Staff may have thought better of it before the mail is written.
+    const { closesOn, customer, erasesOn } = yield* closingOf(customerId);
+    const { href: link } = yield* Effect.provideService(Site.homePage, Site.Within, customerId);
+    return {
+      facts: ({ format }) => ({
+        customer,
+        day: format.day(closesOn),
+        until: erasesOn === null ? "" : format.day(erasesOn),
+        link,
+      }),
+    };
+  }),
   AccountClosed: Effect.fnUntraced(function* ({ customerId }) {
-    const customer = yield* nameOfAccount(customerId);
-    return { facts: () => ({ customer }) };
+    const { customer, erasesOn } = yield* closingOf(customerId);
+    return { facts: ({ format }) => ({ customer, until: erasesOn === null ? "" : format.day(erasesOn) }) };
   }),
   SignatureWanted: Effect.fnUntraced(function* ({ fileId: id }) {
     const { read } = yield* Database;

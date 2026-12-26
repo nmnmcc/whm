@@ -341,7 +341,7 @@ layer(World.layer, { buildPerTest: true })("An invitation", (test) => {
 
       yield* World.onAccount(customerId, Contacts.editAll(id, contact));
       const fourth = yield* World.lastLink;
-      yield* World.onAccount(customerId, Erasure.close());
+      yield* World.onAccount(customerId, Erasure.close(Erasure.wished));
       assert.strictEqual(yield* outcome(follow(fourth).pipe(asGuest)), "link_expired");
       assert.isNull(yield* view(fourth));
     }),
@@ -486,7 +486,7 @@ layer(World.layer, { buildPerTest: true })("Whoever is signed in", (test) => {
       const { id: other } = yield* World.addCustomer("Joan Clarke");
       yield* invite(other);
       assert.lengthOf(yield* own(userId), 1);
-      yield* World.onAccount(other, Erasure.close());
+      yield* World.onAccount(other, Erasure.close(Erasure.wished));
       assert.deepStrictEqual(yield* own(userId), []);
     }),
   );

@@ -529,6 +529,15 @@ export const activity: Messages["activity"] = (format) => ({
   TicketReopened: ({ ticket }) => `Anfrage ${ticket} wieder geöffnet`,
   AccountCreated: () => "Konto angelegt",
   AccountClosed: () => "Konto geschlossen",
+  ClosurePlanned: ({ closesOn, erasesOn }) =>
+    erasesOn === null
+      ? `Schließen des Kontos am ${format.day(closesOn)} festgelegt`
+      : `Schließen des Kontos am ${format.day(closesOn)} festgelegt; Löschen der Daten am ${format.day(erasesOn)}`,
+  ClosureWithdrawn: () => "Schließen des Kontos zurückgenommen",
+  ErasurePlanned: ({ day }) =>
+    day === null
+      ? "Tag für das Löschen der Kundendaten aufgehoben"
+      : `Löschen der Kundendaten am ${format.day(day)} festgelegt`,
   CustomerErased: () => "Kundendaten gelöscht; Buchungen bleiben",
   CustomersMerged: ({ from }) => `Konto ${from} mit diesem zusammengeführt`,
   CustomersSplit: ({ from }) => `Wieder von Konto ${from} getrennt`,
