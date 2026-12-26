@@ -188,7 +188,12 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
       yield* looksRight;
       yield* asked(() => each.first().click());
       yield* asked(() => inFront.getByText("Restored in any case: Files and Mail").waitFor());
+      // Whoever restores after a break-in learns before that the passwords of that day come back, and what to do then.
+      const passwords = inFront.getByRole("status");
+      yield* asked(() => passwords.getByText(/ valid again: Control panel, FTP and Mailboxes$/u).waitFor());
+      yield* asked(() => passwords.getByText(/^After a break-in, new passwords needed/u).waitFor());
       yield* asked(() => inFront.getByRole("checkbox", { name: "Databases" }).check());
+      yield* asked(() => passwords.getByText(/ valid again: Control panel, FTP, Databases and Mailboxes$/u).waitFor());
       yield* looksRight;
       yield* asked(() => inFront.getByRole("button", { name: "Restore" }).click());
       yield* asked(() => inFront.waitFor({ state: "detached" }));

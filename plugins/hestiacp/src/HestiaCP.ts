@@ -307,6 +307,8 @@ export const hestiacp = Panel.make({
           })),
         backups: {
           always: [],
+          // Users and databases that are there keep theirs, and only the list of the mailboxes is replaced.
+          passwords: ["mail"],
           all: Effect.fn("HestiaCP.backups")(function* ({ username }) {
             const [held, { BACKUPS }, zone] = yield* Effect.all(
               [backups(username), user(username), run("v-get-sys-timezone")],

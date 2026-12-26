@@ -68,8 +68,8 @@ export const view = Effect.fn("SiteBackups.view")(function* (subject: Subject) {
       }),
     ),
   );
-  const { always, make } = place.backups;
-  return { backups, most, makes: make !== undefined, always, run: run ?? null } satisfies SiteBackups;
+  const { always, make, passwords } = place.backups;
+  return { backups, most, makes: make !== undefined, always, passwords, run: run ?? null } satisfies SiteBackups;
 });
 
 /** Writes into the log of the account what is done at the backups of a service, and what became of it. */

@@ -541,11 +541,15 @@ backup is made first, unless they switch that off.
 
 wsctl keeps no backups. How often they are made and how long they are kept is set up in the panel.
 
-| Panel        | Has one made on demand | Comes back in any case | Restores                                                     |
-| ------------ | ---------------------- | ---------------------- | ------------------------------------------------------------ |
-| cPanel & WHM | no                     | files and mail         | daily backups on the disk of the server, not those elsewhere |
-| Enhance      | yes                    | databases              | every backup of the website that came to its end             |
-| HestiaCP     | yes                    | –                      | every backup of the user                                     |
+| Panel        | Has one made on demand | Comes back in any case | Passwords of that day come back                                             | Restores                                                     |
+| ------------ | ---------------------- | ---------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| cPanel & WHM | no                     | files and mail         | those of the account and the mailboxes always, those of databases with them | daily backups on the disk of the server, not those elsewhere |
+| Enhance      | yes                    | databases              | not known: the panel does not say so                                        | every backup of the website that came to its end             |
+| HestiaCP     | yes                    | –                      | those of the mailboxes, with the mail                                       | every backup of the user                                     |
+
+If somebody else knew a password on the day of the backup, it lets them in again once that is restored. The page says which
+passwords these are before anything is restored. After a break-in, customers have to choose new ones when it has ended: for
+the control panel on the page **Access** of the service, and for each mailbox on the page **Mailboxes**.
 
 - Only one thing goes on at a time for each service. The page says what, and the log of the account who ordered it and what
   came of it. If nothing has come of it after a day, wsctl gives it up and the log says so.
@@ -553,7 +557,7 @@ wsctl keeps no backups. How often they are made and how long they are kept is se
 - A customer can order ten backups and restorations a day for each service.
 - Contacts need the permission **Services: control panel, passwords, mailboxes, backups**, as whoever restores the mail or the files of a
   website changes everything in it.
-- cPanel restores an account as a whole, with the password that it had that day. The token has to be that of `root`: WHM lets
+- cPanel restores an account as a whole. The token has to be that of `root`: WHM lets
   no reseller restore the backups of the server.
 - HestiaCP leaves the DNS records and the cron jobs as they are. Its access key needs all permissions, or besides those that
   wsctl uses already `v-list-user-backups`, `v-schedule-user-backup`, `v-schedule-user-restore`, `v-list-user-log` and
