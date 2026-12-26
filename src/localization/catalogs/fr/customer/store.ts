@@ -198,7 +198,6 @@ export const store: CustomerTexts["store"] = {
       until: "Transféré au plus tard",
       expiry: "Nouvelle expiration",
     },
-    language: "Langue du nom",
     noLanguage: "Non indiquée",
     years: "Durée",
     yearsOf: (name: string): string => `Durée de ${name}`,
@@ -249,7 +248,6 @@ export const store: CustomerTexts["store"] = {
     replaceBy: (name: string): string => `Remplacer par ${name}`,
     confirmedOnly: "Uniquement avec une adresse e-mail confirmée",
     noAccount: "Aucun compte choisi",
-    notAllowed: "Aucun droit de commander pour ce compte",
     registrant: {
       title: "Titulaire des noms de domaine",
       above: "Comme ci-dessus",
@@ -260,5 +258,8 @@ export const store: CustomerTexts["store"] = {
     orderFree: "Commander",
     pay: (amount: string): string => `Commander et payer ${amount}`,
     sendLink: "Commander et envoyer le lien de paiement",
+    handOn: "Lien de paiement ou devis",
+    sendQuote: "Envoyer le devis",
+    quoteSent: "Devis envoyé",
   },
 };

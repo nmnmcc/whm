@@ -298,6 +298,14 @@ export interface DocumentWords {
   readonly files: (names: string) => string;
   /** A document by its kind and number. */
   readonly numbered: (kind: string, number: string) => string;
+  /** What a customer orders with a quote, as far as it is in none of its lines. */
+  readonly ordered: {
+    readonly title: string;
+    /** The affiliate who has brought the customer. */
+    readonly referrer: string;
+    /** What the customer has to say to staff. */
+    readonly notes: string;
+  };
 }
 
 /** The words of a statement of account, on paper and on the pages. */

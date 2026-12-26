@@ -8,6 +8,7 @@ import * as Form from "#components/Form";
 import { Front } from "#components/Front";
 import { LoadedPage } from "#components/Loaded";
 import * as More from "#components/More";
+import { OrderedWith } from "#components/OrderedWith";
 import { Page } from "#components/Page";
 import { Prose } from "#components/Prose";
 import { QuoteLines } from "#components/QuoteLines";
@@ -154,7 +155,7 @@ export const Quote = Html.component({
       const own = billing.quote;
       const { form: open } = h.props.route.search;
 
-      const actions = ({ id, isExpired, lines, recipient, stage, subject }: StaffQuoteView) => {
+      const actions = ({ id, isExpired, lines, order, recipient, stage, subject }: StaffQuoteView) => {
         const isOpen = stage !== "accepted";
         const isOut = stage === "delivered" || stage === "on_hold";
         return Deeds(h, {
@@ -170,11 +171,13 @@ export const Quote = Html.component({
                   isMain: stage === "draft",
                   success: own.sent,
                 },
-              isOpen && {
-                label: common.edit,
-                icon: "edit",
-                href: StaffRoute.Quote.href({ params: { id }, search: { form: "edit" } }),
-              },
+              // What a customer made of a cart is theirs, and is accepted as it stands.
+              isOpen &&
+                order === null && {
+                  label: common.edit,
+                  icon: "edit",
+                  href: StaffRoute.Quote.href({ params: { id }, search: { form: "edit" } }),
+                },
               isOpen &&
                 recipient._tag === "Customer" && {
                   label: own.accept,
@@ -187,11 +190,12 @@ export const Quote = Html.component({
                 isFile: true,
                 href: addressIn(visit.site, addresses.staffDocuments.quote({ params: { id } })),
               },
-              !Array.some(lines, ({ isChange }) => isChange === true) && {
-                name: "duplicate",
-                label: own.duplicate,
-                icon: "copy",
-              },
+              order === null &&
+                !Array.some(lines, ({ isChange }) => isChange === true) && {
+                  name: "duplicate",
+                  label: own.duplicate,
+                  icon: "copy",
+                },
               watchEntryOf(texts, h.queries.watched, id),
               stage === "delivered" && { name: "on_hold", label: own.putOnHold, icon: "schedule" },
               isOut && { name: "lost", label: own.giveUp, icon: "close" },
@@ -269,7 +273,7 @@ export const Quote = Html.component({
                   : QuoteBadge(h, words, stage),
               actions: [actions(quote)],
             };
-            const isEditing = isOpen && open === "edit";
+            const isEditing = isOpen && quote.order === null && open === "edit";
             const isAccepting = isOpen && open === "accept";
             return h.div.class("as-is").children(
               // It needs the whole page, and there is nothing to see beside it.
@@ -330,6 +334,7 @@ export const Quote = Html.component({
                     },
                     introduction !== "" && Prose(h, introduction),
                     QuoteLines(h, words, quote),
+                    OrderedWith(h, words, quote),
                     Array.isReadonlyArrayNonEmpty(quote.steps) &&
                       Part(h, { title: document.steps }, QuoteSteps(h, words, quote.steps)),
                     recipient._tag === "Customer" &&

@@ -3,12 +3,13 @@ import { Array, Option } from "effect";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
-import { QuestionFields } from "#components/CustomFields";
+import { QuestionField, QuestionFields } from "#components/CustomFields";
 import type { Fields } from "#components/Fields";
 import * as Form from "#components/Form";
 import { foreign } from "#components/Prose";
 import { RadioBoxes } from "#components/RadioBoxes";
 import type { Wording } from "#components/Words";
+import type { Question } from "#domain/CustomFields";
 import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
 
 import type { Contents } from "../../Basket.ts";
@@ -38,7 +39,7 @@ export const OrderFields = <
   {
     contents,
     domains,
-    payer,
+    handedOn,
     priced,
     ways,
   }: {
@@ -47,8 +48,8 @@ export const OrderFields = <
     /** The part about the domains, if there are any. */
     readonly domains: C;
     readonly ways: ReadonlyArray<OrderWay>;
-    /** Who pays instead, if somebody does. */
-    readonly payer: P | null;
+    /** To whom the order goes on, if it does. */
+    readonly handedOn: P | null;
   },
 ) => {
   const { cart, checkout: own } = store;
@@ -58,22 +59,31 @@ export const OrderFields = <
     ...Array.flatMap(contents.items, ({ id, name }) =>
       Option.match(Option.all([productIn(priced, id), Form.entryOf(Form.at(order, "products"), id)]), {
         onNone: () => [],
-        onSome: ([{ fields: asked, hasRoot }, product]) =>
-          Array.isReadonlyArrayEmpty(asked) && !hasRoot
+        onSome: ([{ fields: asked, hasRoot }, product]) => {
+          const passwords = Option.toArray(Form.entryOf(Form.at(order, "passwords"), id));
+          const questions = Array.flatMap([product, ...passwords], (part) =>
+            Form.entriesOf<typeof Question.Encoded, Whole>(Form.at(part, "questions")),
+          );
+          const root = hasRoot
+            ? Array.map(passwords, (password) =>
+                fields.secret(Form.at(password, "rootPassword"), {
+                  label: own.rootPassword,
+                  hint: own.rootPasswordHint,
+                  isStored: false,
+                }),
+              )
+            : [];
+          const inOrder = Array.flatMap(asked, (field) =>
+            Array.map(
+              Array.filter(questions, ({ value }) => value.key === field.key),
+              (question) => QuestionField(h, words, fields, question, field),
+            ),
+          );
+          const all = [...root, ...inOrder];
+          return Array.isReadonlyArrayEmpty(all)
             ? []
-            : [
-                OrderPart(
-                  h,
-                  { title: name.text, lang: foreign(words, name) },
-                  hasRoot &&
-                    fields.secret(Form.at(product, "rootPassword"), {
-                      label: own.rootPassword,
-                      hint: own.rootPasswordHint,
-                      isStored: false,
-                    }),
-                  ...QuestionFields(h, words, fields, Form.at(product, "questions"), asked),
-                ).key(id),
-              ],
+            : [OrderPart(h, { title: name.text, lang: foreign(words, name) }, ...all).key(id)];
+        },
       }),
     ),
     domains,
@@ -98,7 +108,7 @@ export const OrderFields = <
       { title: cart.code },
       h.div.class("unlabelled").children(Promotion(h, { props: { quote: priced.quote } })),
     ).key("promotion"),
-    payer ??
+    handedOn ??
       (way.value !== null &&
         OrderPart(
           h,

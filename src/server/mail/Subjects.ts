@@ -220,6 +220,7 @@ const aboutOpenQuote = Effect.fnUntraced(function* ({ quoteId: id }: { readonly 
   if (quote.stage !== "delivered") return yield* new NotFound();
   const { href } = yield* Site.quotePage(id);
   return {
+    quote,
     facts: (wording: Wording, { customerId }: Reader) => ({
       ...termsOf(quote, wording),
       validUntil: wording.format.day(quote.validUntil),
@@ -729,7 +730,7 @@ const aboutIssue = Effect.fnUntraced(function* (
 });
 
 /** What a quote says that its reader accepts or has accepted. */
-const termsOf = (quote: QuoteView, wording: Wording) => {
+const termsOf = (quote: Omit<QuoteView, "order">, wording: Wording) => {
   const lines = Array.map(quote.lines, ({ amount, description, quantity }) => ({
     description: counted(wording, description, quantity),
     amount,
@@ -1230,6 +1231,16 @@ const abouts = {
       facts: ({ format }) => ({ validUntil: format.instantWithZone(validUntil), link }),
     }),
   QuoteDelivered: aboutOpenQuote,
+  QuoteShared: Effect.fnUntraced(function* (which) {
+    const { facts, quote } = yield* aboutOpenQuote(which);
+    return {
+      facts: (wording, reader) => ({
+        ...facts(wording, reader),
+        customer: quote.buyer.name,
+        message: quote.notes,
+      }),
+    };
+  }),
   QuoteEnding: aboutOpenQuote,
   QuoteAccepted: Effect.fnUntraced(function* ({ quoteId: id }) {
     const { read } = yield* Database;

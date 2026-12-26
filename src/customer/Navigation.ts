@@ -174,14 +174,19 @@ const reach = (session: CustomerSession, site: SiteView, area: Area): ReadonlyAr
 
 /** A page of the menu that somebody in an account may not see, and what they lack for it. */
 export interface Lacking {
-  readonly tag: Entry["tag"];
+  readonly tag: Entry["tag"] | "Checkout";
   readonly needed: ContactPermission;
 }
 
-/** What keeps a member from a page, if anything does. Whoever has the link to a ticket reads that without being let in. */
+/**
+ * What keeps a member from a page, if anything does. Whoever has the link to a ticket reads that without being let in, and
+ * whoever may not order asks the owner to at the checkout, unless they get to one website only.
+ */
 export const lacking = (session: CustomerSession | null, route: CustomerRoute): Lacking | null => {
   const isByKey = route._tag === "Ticket" && route.search.key !== undefined;
   if (session === null || isByKey) return null;
+  if (route._tag === "Checkout" && !mayAccess(session, "orders") && !mayAccess(session, "whole"))
+    return { tag: "Checkout", needed: "orders" };
   return pipe(
     Array.flatten(Record.values(pages)),
     Array.findFirst(({ tag }) => tag === home[route._tag]?.of),

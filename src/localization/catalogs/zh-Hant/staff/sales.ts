@@ -125,7 +125,6 @@ export const sales: StaffTexts["sales"] = {
   order: {
     source: "來源",
     title: (number: string) => `訂單 ${number}`,
-    notes: "訂單留言",
     accept: "接受訂單",
     welcome: "傳送歡迎郵件",
     choose: "指定設定並接受",
@@ -593,7 +592,6 @@ export const sales: StaffTexts["sales"] = {
     mailed: "已以郵件寄給註冊人",
     editHint: "在註冊商處僅附加服務會變更",
     byHand: "無，手動管理",
-    language: "名稱的語言",
     noLanguage: "不指定",
     registry: {
       title: "註冊局",

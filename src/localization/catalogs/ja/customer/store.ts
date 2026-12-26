@@ -171,7 +171,6 @@ export const store: CustomerTexts["store"] = {
       until: "移管期限",
       expiry: "新しい有効期限",
     },
-    language: "名前の言語",
     noLanguage: "指定しない",
     years: "期間",
     yearsOf: (name: string): string => `${name} の期間`,
@@ -212,7 +211,6 @@ export const store: CustomerTexts["store"] = {
     replaceBy: (name: string): string => `${name} に変更`,
     confirmedOnly: "確認済みのメールアドレスが必要です",
     noAccount: "アカウントが選択されていません",
-    notAllowed: "このアカウントでの注文権限がありません",
     registrant: {
       title: "ドメインの登録者",
       above: "上記と同じ",
@@ -223,5 +221,8 @@ export const store: CustomerTexts["store"] = {
     orderFree: "注文を確定する",
     pay: (amount: string): string => `注文して ${amount} を支払う`,
     sendLink: "注文して支払いリンクを送信する",
+    handOn: "支払いリンクまたは見積書",
+    sendQuote: "見積書を送信する",
+    quoteSent: "見積書を送信しました",
   },
 };

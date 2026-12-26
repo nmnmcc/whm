@@ -24,6 +24,7 @@ import { allRights, isCopied, isOfWebsites, type Rights } from "#domain/ContactR
 import { Refused } from "#domain/Errors";
 import type { ContactId, CustomerId, ServiceId, UserId } from "#domain/Ids";
 import type { Message } from "#domain/Message";
+import { OrderToQuote } from "#domain/Orders";
 import { Email, HostName } from "#domain/Text";
 import { AccountMailKind, ContactPermission } from "#domain/Vocabulary";
 import { Actor } from "#server/Actor";
@@ -229,6 +230,36 @@ layer(services, { buildPerTest: true })("Somebody who gets to one website only",
       });
       assert.include(yield* renewing(theirs.domain), one);
       assert.notInclude(yield* renewing(other.domain), two);
+    }),
+  );
+
+  test.effect("asks for no order for the account, as others may who do not order", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const { read } = yield* Database;
+      const statusFor = Effect.fnUntraced(function* (email: string, scope: HostName | null) {
+        const permissions = ["services"] as const;
+        const { userId } = yield* Desk.addMember(customerId, {
+          email: Email.make(email),
+          rights: { ...allRights, permissions, website: scope },
+        });
+        const body = yield* Schema.encodeEffect(Schema.toCodecJson(OrderToQuote))({
+          cart: { products: [World.cartProduct(plan)], domains: [], promotion: null },
+          registrant: null,
+          notes: "",
+          referrer: null,
+          note: "",
+          days: 14,
+          language: "en",
+          recipient: null,
+        });
+        const headers = { cookie: cookieOf("customer", yield* enter(userId)) };
+        return (yield* send("/api/quotes", { method: "POST", headers, body })).status;
+      });
+      assert.strictEqual(yield* statusFor("limited@example.org", one), 403);
+      assert.deepStrictEqual(yield* read.query.quotes.findMany(), []);
+      assert.strictEqual(yield* statusFor("technical@example.org", null), 200);
     }),
   );
 

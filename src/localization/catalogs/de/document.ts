@@ -79,4 +79,9 @@ export const document: Messages["document"] = {
   closedAt: "Geschlossen",
   files: (names) => `Anhänge: ${names}`,
   numbered: (kind, number) => `${kind} ${number}`,
+  ordered: {
+    title: "Angaben zur Bestellung",
+    referrer: "Empfohlen von",
+    notes: "Nachricht zur Bestellung",
+  },
 };

@@ -41,13 +41,13 @@ more. In **Members** it is shown as **Invitation expired**.
 
 The owner chooses **All permissions**, **Billing and payments**, **Technical**, **View only**, or one by one:
 
-| Part of the account  | Looking and using                          | Going further                                                                                        |
-| -------------------- | ------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
-| Services             | See them, with their use and their price   | Upgrade, cancel, restart. By itself: sign in to the control panel and set its passwords              |
-| Domains              | See them and when they end                 | Name servers, lock and renewal. By itself: change who holds one, see its transfer code, give it away |
-| Billing and orders   | See and pay invoices, use the stored cards | By themselves: accept and decline quotes, and place orders                                           |
-| Support and projects | Read and write tickets, work on projects   | By itself: the affiliate programme, and having its commission paid out                               |
-| Account              | Read the mails that were sent              | By themselves: the details of the account, and members and contacts                                  |
+| Part of the account  | Looking and using                          | Going further                                                                                                                                                                                               |
+| -------------------- | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Services             | See them, with their use and their price   | Upgrade, cancel, restart. By itself: sign in to the control panel and set its passwords                                                                                                                     |
+| Domains              | See them and when they end                 | Name servers, lock and renewal. By itself: change who holds one, see its transfer code, give it away                                                                                                        |
+| Billing and orders   | See and pay invoices, use the stored cards | By themselves: accept and decline quotes, and place orders. Who may not order can send a quote to the owner, who [reads all that it orders](billing.md#a-quote-that-a-customer-makes) before they accept it |
+| Support and projects | Read and write tickets, work on projects   | By itself: the affiliate programme, and having its commission paid out                                                                                                                                      |
+| Account              | Read the mails that were sent              | By themselves: the details of the account, and members and contacts                                                                                                                                         |
 
 Whoever may change something of the services or domains sees them as well. What a service or a domain costs and when it is
 due is told with it. The invoice on which that stands, and the card or account that it is charged to, are told only with the
@@ -184,7 +184,7 @@ order before. Without the confirmation
 - they set up nothing that would let anybody in later or have mails go elsewhere: no passkey and no authenticator, no other service
   and no application, no PIN for the phone, no contact and no other owner, and no other address for the account. They
   follow no invitation that went to another address either. Codes from mails and the mails about their sign-in stay on,
-- wsctl writes to nobody else for them: no [payment link](billing.md#when-somebody-else-pays) and no settings of a mailbox go to an
+- wsctl writes to nobody else for them: no [payment link](billing.md#when-somebody-else-pays), no [quote](billing.md#a-quote-that-a-customer-makes) and no settings of a mailbox go to an
   address that they name. Otherwise anybody could have you ask strangers for money. They can copy a link and pass it on themselves,
 - they cannot have a [name watched](billing.md#what-the-search-shows) that somebody else has, as the mail about it would go to an
   address that may be that of a stranger.

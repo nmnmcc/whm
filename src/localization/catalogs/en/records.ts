@@ -352,6 +352,10 @@ export const activity: Messages["activity"] = (format) => ({
   CommissionSettled: ({ amount, reference }) =>
     `Recorded the payout of ${format.money(amount)} of commission (${reference})`,
   QuoteDelivered: ({ quote }) => `Sent quote ${quote}`,
+  QuoteMade: ({ quote, recipient, until }) =>
+    recipient === null
+      ? `Made quote ${quote} for the account owner, valid until ${format.day(until)}`
+      : `Sent quote ${quote} to ${recipient}, valid until ${format.day(until)}`,
   QuoteMessaged: ({ quote }) => `Wrote about quote ${quote}`,
   QuoteChangeRequested: ({ quote }) => `Requested a change of quote ${quote}`,
   QuoteRenewalRequested: ({ quote }) => `Requested quote ${quote} again`,

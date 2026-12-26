@@ -104,6 +104,15 @@ describe("The menu of a member", () => {
     assert.deepStrictEqual(lacking(limited, invoices), { tag: "Invoices", needed: "billing" });
   });
 
+  it("leaves the checkout to whoever may order, or ask the owner to", () => {
+    const checkout: CustomerRoute = { _tag: "Checkout", params: {}, search: {} };
+    const limited = { ...member, permissions: ["services"] as const, website: HostName.make("shop.example") };
+    assert.isNull(lacking(null, checkout));
+    assert.isNull(lacking(session, checkout));
+    assert.isNull(lacking(member, checkout));
+    assert.deepStrictEqual(lacking(limited, checkout), { tag: "Checkout", needed: "orders" });
+  });
+
   it("keeps nobody from a ticket of which they have the link", () => {
     const params = { number: TicketNumber.make("TCK-8") };
     assert.isNotNull(lacking(member, { _tag: "Ticket", params, search: {} }));

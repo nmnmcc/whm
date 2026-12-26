@@ -4,7 +4,7 @@ import { Schema, Struct } from "effect";
 import { FirstAccount } from "./Accounts.ts";
 import { Amount } from "./Amount.ts";
 import { CalendarDate } from "./CalendarDate.ts";
-import { Cart } from "./Cart.ts";
+import { Cart, CartProduct, isOrderable } from "./Cart.ts";
 import { Cycle, Period } from "./Cycle.ts";
 import { Discount } from "./Discount.ts";
 import { Doer } from "./History.ts";
@@ -16,7 +16,7 @@ import { GatewayName, PanelName, RegistrarName, Secret } from "./Modules.ts";
 import { Money } from "./Money.ts";
 import { Network } from "./Network.ts";
 import { ordering } from "./Page.ts";
-import { OtherPayer } from "./PaymentLinks.ts";
+import { LinkDays, LinkNote, OtherPayer } from "./PaymentLinks.ts";
 import { PaidBy } from "./Payments.ts";
 import { Purchase, Purchases } from "./Purchases.ts";
 import { CustomerName, InvoiceName, OrderName, ServiceName } from "./Reference.ts";
@@ -53,6 +53,28 @@ export const Placement = Schema.Struct({
   payer: Schema.optionalKey(OtherPayer),
 });
 export type Placement = typeof Placement.Type;
+
+/**
+ * What a customer would order, for somebody who decides about it first. It costs then what it costs today, until the last
+ * day of the quote.
+ */
+export const OrderToQuote = Schema.Struct({
+  ...Struct.pick(Placement.fields, ["notes", "referrer", "registrant", "total"]),
+  cart: Schema.Struct({
+    ...Struct.pick(Cart.fields, ["domains", "promotion"]),
+    /** Without passwords, which nobody could read before they accept. wsctl chooses those of servers. */
+    products: Schema.Array(Schema.Struct(Struct.omit(CartProduct.fields, ["rootPassword"]))),
+  }).check(...isOrderable),
+  /** Who gets the quote in a mail. Without anybody it is the owner of the account. */
+  recipient: Schema.NullOr(Email),
+  /** What the customer has to say to them. It stands in the mail and on the quote. */
+  note: LinkNote,
+  /** For how many days it can be accepted. */
+  days: LinkDays,
+  /** The language of the mail. */
+  language: Language,
+});
+export type OrderToQuote = typeof OrderToQuote.Type;
 
 /** What a customer renews where it stands, without a cart. */
 export const RenewalOrder = Schema.Struct({

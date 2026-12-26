@@ -262,6 +262,8 @@ export const Message = Schema.TaggedUnion({
   /** Asks whether an address belongs to whoever wants mails about the network without having an account. */
   FollowerInvited: { language: Language, validUntil: Schema.DateTimeUtc, link: Link },
   QuoteDelivered: { quoteId: QuoteId },
+  /** What a customer would order, for whoever they have chosen to decide about it. */
+  QuoteShared: { quoteId: QuoteId },
   /** It can be accepted for a few more days. */
   QuoteEnding: { quoteId: QuoteId },
   /** Says what was agreed on, and when which part of it is to be paid. */
@@ -526,6 +528,7 @@ const mails = {
   IssueSummary: ["network", "content"],
   FollowerInvited: ["network", "content"],
   QuoteDelivered: ["invoice", "billing"],
+  QuoteShared: ["invoice", "billing"],
   QuoteEnding: ["invoice", "billing"],
   QuoteAccepted: ["invoice", "billing"],
   QuoteMessage: ["invoice", "billing"],

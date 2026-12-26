@@ -1,10 +1,10 @@
 /** What an order says besides what is in the cart, as the form of the checkout holds it, and the order that comes of it. */
-import { Array, Option, Record, Schema, Struct } from "effect";
+import { Array, Option, Record, Result, Schema, Struct } from "effect";
 
 import type { Wording } from "#components/Words";
 import { Amount } from "#domain/Amount";
 import { Cart, CartProduct } from "#domain/Cart";
-import { answersOf, questionOf } from "#domain/CustomFields";
+import { answersOf, type AskedField, questionOf } from "#domain/CustomFields";
 import { PayMethodId } from "#domain/Ids";
 import { GatewayName } from "#domain/Modules";
 import { type FirstOrder, Placement } from "#domain/Orders";
@@ -26,7 +26,12 @@ export const OrderInput = Schema.Struct({
   /** The value of the way by which it is paid. There is none for what costs nothing. */
   way: Schema.NullOr(Schema.String),
   /** What is asked of each product, by its ID in the basket. */
-  products: Schema.Record(
+  products: Schema.Record(Schema.String, Schema.Struct({ questions: Questions })),
+  /**
+   * The passwords among it. Nobody is asked for them where somebody else decides about the order, who could not read
+   * them.
+   */
+  passwords: Schema.Record(
     Schema.String,
     Schema.Struct({ questions: Questions, ...Struct.pick(CartProduct.fields, ["rootPassword"]) }),
   ),
@@ -80,12 +85,14 @@ export const orderWays = (
 export const wayIn = (ways: ReadonlyArray<OrderWay>, chosen: string | null): OrderWay | null =>
   Option.getOrNull(Array.findFirst(ways, ({ value }) => value === chosen));
 
-const saidOf = <A>(all: Readonly<Record<string, A>>, key: string | undefined): Option.Option<A> =>
-  key === undefined ? Option.none() : Record.get(all, key);
+const nothing = { questions: [] };
+
+const saidOf = <A>(all: Readonly<Record<string, A>>, key: string | undefined) =>
+  Option.getOrElse(key === undefined ? Option.none<A>() : Record.get(all, key), () => nothing);
 
 /** The order as it is placed, with every answer at what it is about. A code that does not count is not a part of it. */
 export const placementOf = (
-  { domains, notes, products, purchaseOrder, way }: typeof OrderInput.Type,
+  { domains, notes, passwords, products, purchaseOrder, way }: typeof OrderInput.Type,
   { cart, ids, referrer, registrant, total, ways }: typeof Ordering.Type,
 ): FirstOrder["order"] => ({
   registrant,
@@ -96,49 +103,59 @@ export const placementOf = (
   total,
   cart: {
     ...cart,
-    products: Array.map(cart.products, (product, index) =>
-      Option.match(saidOf(products, ids[index]), {
-        onNone: () => product,
-        onSome: ({ questions, ...said }) => ({ ...product, ...said, answers: answersOf(questions) }),
-      }),
-    ),
-    domains: Array.map(cart.domains, (domain) =>
-      Option.match(saidOf(domains, domain.name), {
-        onNone: () => domain,
-        onSome: ({ questions }) => ({ ...domain, answers: answersOf(questions) }),
-      }),
-    ),
+    products: Array.map(cart.products, (product, index) => {
+      const { questions, ...root } = saidOf(passwords, ids[index]);
+      return { ...product, ...root, answers: answersOf([...saidOf(products, ids[index]).questions, ...questions]) };
+    }),
+    domains: Array.map(cart.domains, (domain) => ({
+      ...domain,
+      answers: answersOf(saidOf(domains, domain.name).questions),
+    })),
   },
 });
 
 /** What costs nothing today can still cost something later, such as after a trial. */
 export const isPaidFor = ({ later, total }: CartQuote): boolean => total > 0 || Array.isReadonlyArrayNonEmpty(later);
 
+const asking = (fields: ReadonlyArray<AskedField>) => ({
+  questions: Array.map(fields, (field) => questionOf(field)),
+});
+
 /** What an order begins with. They pay as they did the last time, or in the way that stands first. */
 export const beginningOrder = (
   { ids, quote }: Priced,
   ways: ReadonlyArray<OrderWay>,
-  { gateway = null, site }: { readonly gateway?: GatewayName | null | undefined; readonly site: SiteView },
-): OrderWritten => ({
-  way: isPaidFor(quote)
-    ? Array.findFirst(ways, (way) => way.gateway === gateway).pipe(
-        Option.orElse(() => Array.head(ways)),
-        Option.match({ onNone: () => null, onSome: ({ value }) => value }),
-      )
-    : null,
-  notes: "",
-  purchaseOrder: "",
-  products: Record.fromEntries(
-    Array.zipWith(ids, quote.products, (id, { fields }) => [
-      id,
-      { questions: Array.map(fields, (field) => questionOf(field)) },
-    ]),
-  ),
-  domains: Record.fromEntries(
-    Array.map(quote.domains, ({ fields, name }) => [
-      name,
-      { questions: Array.map(fields, (field) => questionOf(field)) },
-    ]),
-  ),
-  isAgreed: site.termsUrl === null,
-});
+  {
+    gateway = null,
+    isForQuote = false,
+    site,
+  }: {
+    readonly gateway?: GatewayName | null | undefined;
+    /** The rules are accepted with the quote then, and not when it is made. */
+    readonly isForQuote?: boolean;
+    readonly site: SiteView;
+  },
+): OrderWritten => {
+  const products = Array.zipWith(ids, quote.products, (id, { fields }) => {
+    const [others, passwords] = Array.partition(fields, (field) =>
+      field.shape._tag === "Password" ? Result.succeed(field) : Result.fail(field),
+    );
+    return { id, others, passwords };
+  });
+  return {
+    way: isPaidFor(quote)
+      ? Array.findFirst(ways, (way) => way.gateway === gateway).pipe(
+          Option.orElse(() => Array.head(ways)),
+          Option.match({ onNone: () => null, onSome: ({ value }) => value }),
+        )
+      : null,
+    notes: "",
+    purchaseOrder: "",
+    products: Record.fromEntries(Array.map(products, ({ id, others }) => [id, asking(others)])),
+    passwords: isForQuote
+      ? {}
+      : Record.fromEntries(Array.map(products, ({ id, passwords }) => [id, asking(passwords)])),
+    domains: Record.fromEntries(Array.map(quote.domains, ({ fields, name }) => [name, asking(fields)])),
+    isAgreed: isForQuote || site.termsUrl === null,
+  };
+};

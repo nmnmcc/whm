@@ -130,11 +130,12 @@ provider. Then they are on the page of their order, which shows what is left to 
 - **Once it is paid**, it has the receipt, how each thing in the order is getting on, and when what is paid next.
   Somebody new, who has neither a password nor a passkey yet, finds there how to get one.
 
-Somebody else can pay an order as well, such as the accounts department of the customer. **Payment link** at the checkout
-asks for their address, and they get a mail with [a link](#when-somebody-else-pays) once the order is placed. The invoice is
+Somebody else can pay an order as well, such as the accounts department of the customer. **Payment link or quote** at the
+checkout asks for their address, and they get a mail with [a link](#when-somebody-else-pays) once the order is placed. The invoice is
 then due on the last day of the link, so what they pay stays as it was ordered until then. Whoever is new, or has
 [not confirmed their address](security.md#whose-an-address-is), makes the link on the page of their order instead, and passes it
-on themselves. If they have chosen a transfer, they press **Change payment method** there first.
+on themselves. If they have chosen a transfer, they press **Change payment method** there first. If somebody has to decide
+first, the same form makes [a quote](#a-quote-that-a-customer-makes) instead, and nothing is ordered yet.
 
 **Mail the first invoice** says whether the invoice of an order also comes by mail.
 
@@ -2210,6 +2211,31 @@ before you send it. Nothing is ordered before the quote is accepted, and the ser
   the same reason nobody can accept it once the service has another plan, quantity, price or due date than on the day of the
   quote. Write a new one then.
 - It stays with the customer of the service, has no deposit, and cannot be duplicated.
+
+### A quote that a customer makes
+
+A customer who has filled the cart can have a quote made of it at the [checkout](#what-customers-see-after-ordering), for a
+supervisor or a client who decides. They name an address and for how many days it holds, and can add a message, which
+stands in the mail and below the quote. The mail has the PDF, and no link, as the quote is accepted in the account. A member of
+the account who may not order can send the quote to nobody but its owner, who gets a link to it. Members who get to
+[one website only](security.md#how-far-a-member-gets) make no quote, as it is about the whole account.
+
+Accepting it places the order, with everything as it was filled in, which is kept sealed until then. Only somebody accepts it
+who may order, and they can read all of it before. Besides the lines the page of the quote says, below **Order details**, for
+whom the domains are registered, the name servers that they get, what was answered to registries and to the
+[fields of your products](fields.md), the message for you, and the code of the affiliate who gets a commission. The mail and the
+PDF say no more than the lines, as they can go to somebody outside. So the PDF has no lines for a signature either, only the
+address of the page.
+
+- The prices hold as long as the quote, whatever the products and domains cost by then. So do the discount of the
+  customer's group and a promotion code that ends meanwhile. If the code was withdrawn or used up, the quote cannot be accepted.
+- Nothing is reserved. If a product is sold out by then, if somebody else has registered a domain or its registry wants more
+  for it, nothing is ordered, and whoever accepts reads why. Whether the domains are free, the page says before that.
+- What costs something else on another day cannot be in such a quote: products and add-ons that are paid until a fixed day of the
+  month, add-ons of a service that runs already, and premium domains.
+- It carries no passwords, as nobody could read them before they accept. The checkout does not ask for that of a server, and wsctl
+  chooses it. A product with a password among its required fields cannot be in such a quote.
+- Neither you nor the customer can change or duplicate it. You can withdraw it, send it again and accept it.
 
 ## Affiliates
 

@@ -125,7 +125,6 @@ export const sales: StaffTexts["sales"] = {
   order: {
     source: "申し込み元",
     title: (number: string) => `注文 ${number}`,
-    notes: "ご注文時のメッセージ",
     accept: "注文を承認する",
     welcome: "開設のお知らせメールを送る",
     choose: "設定を指定して承認",
@@ -593,7 +592,6 @@ export const sales: StaffTexts["sales"] = {
     mailed: "登録者にメールで送信",
     editHint: "レジストラ側の変更は追加オプションのみ",
     byHand: "なし（手動）",
-    language: "名前の言語",
     noLanguage: "指定しない",
     registry: {
       title: "レジストリ",

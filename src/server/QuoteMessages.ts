@@ -86,6 +86,7 @@ export const askForChange = Effect.fn("QuoteMessages.askForChange")(function* (
 ) {
   const writer = yield* Writer;
   const quote = yield* Quotes.acceptable(id, { version });
+  yield* Quotes.unlessOrder(id);
   const items = yield* writer
     .select({ description: quoteItems.description })
     .from(quoteItems)
@@ -103,6 +104,7 @@ export const askAgain = Effect.fn("QuoteMessages.askAgain")(function* (id: Quote
   const { today } = yield* Office;
   const quote = yield* Quotes.received(id);
   yield* Quotes.unlessAccepted(quote);
+  yield* Quotes.unlessOrder(id);
   const isOpen = quote.stage === "delivered" && !CalendarDate.isBefore(quote.validUntil, today);
   // Asking twice does not bring it sooner.
   if (isOpen || quote.askedAt !== null) return yield* Ledger.refuse(isOpen ? "quote_open" : "quote_asked");

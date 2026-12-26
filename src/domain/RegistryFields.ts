@@ -5,9 +5,18 @@
  * in is kept with the domain. They are custom fields, so the same rules hold
  * in every form and at the server.
  */
-import { Array, Record, Redacted, Schema } from "effect";
+import { Array, Option, Record, Redacted, Schema } from "effect";
 
-import { AskedField, FieldKey, type Kept, type Question, questionOf, Shape } from "./CustomFields.ts";
+import {
+  AskedField,
+  FieldKey,
+  type Kept,
+  type Printed,
+  printedOf,
+  type Question,
+  questionOf,
+  Shape,
+} from "./CustomFields.ts";
 
 /** What a registry may ask. None of it is a secret, as registries publish much of what they are given. */
 export const RegistryShape = Schema.Union([
@@ -59,6 +68,17 @@ export const valuesOf = (questions: ReadonlyArray<Question>): RegistryValues =>
       question._tag === "Secret" || question.value === "" ? [] : [[question.key, question.value]],
     ),
   );
+
+/** What people read of answers that are not kept with anything yet. A password is not among it. */
+export const answersIn = (
+  fields: ReadonlyArray<AskedField>,
+  given: Readonly<Record<string, Given>> = {},
+): ReadonlyArray<Printed> => {
+  const values = valuesOf(questionsWith(fields, given));
+  return Array.getSomes(
+    Array.map(fields, (field) => Option.flatMap(Record.get(values, field.key), (value) => printedOf(field, value))),
+  );
+};
 
 /** The fields with the values of a domain. */
 export const filledWith = (

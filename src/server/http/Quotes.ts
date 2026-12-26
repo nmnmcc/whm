@@ -1,20 +1,41 @@
 import { Effect } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
+import { CurrentCustomer } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
 
 import { inquiry, operation } from "../Operation.ts";
 import * as QuoteMessages from "../QuoteMessages.ts";
 import * as Quotes from "../Quotes.ts";
+import * as Store from "../Store.ts";
+import { admitted } from "./Access.ts";
 import { changeOwn, readOwn } from "./Account.ts";
 import { download, keeping } from "./Files.ts";
 
 export const QuotesLive = HttpApiBuilder.group(Api, "quotes", (handlers) =>
   handlers.handleAll({
     list: ({ query }) => readOwn(Quotes.list(query)),
+    make: ({ payload }) =>
+      Effect.gen(function* () {
+        const { session } = yield* CurrentCustomer;
+        // Whoever may not order asks the owner, and sends nothing of the account to anybody else.
+        if (payload.recipient !== null) {
+          yield* admitted(session, "orders");
+          yield* admitted(session, "quotes");
+        }
+        yield* Store.confirm(payload.cart);
+        return yield* Quotes.quoteOrder(session.id, payload);
+      }),
     summary: () => readOwn(Quotes.summary),
     get: ({ params }) => readOwn(Quotes.view(params.id)),
-    accept: ({ params, payload }) => changeOwn(Quotes.accept(params.id, payload)),
+    accept: ({ params, payload }) =>
+      Effect.gen(function* () {
+        const { session } = yield* CurrentCustomer;
+        const { order } = yield* readOwn(Quotes.view(params.id));
+        // Since the quote was made somebody else may have got a name, or its registry may want more for it.
+        yield* Store.confirm({ domains: order?.domains ?? [] });
+        return yield* changeOwn(Quotes.accept(params.id, payload, admitted(session, "orders")));
+      }),
     decline: ({ params }) => changeOwn(Quotes.decline(params.id)),
     write: ({ params, payload }) => changeOwn(QuoteMessages.post(params.id, payload)),
     askForChange: ({ params, payload }) =>

@@ -11,6 +11,7 @@ import type { FieldInput } from "#domain/CustomFields";
 import type { InvoiceId, ServiceId } from "#domain/Ids";
 import * as Rate from "#domain/Rate";
 import { CountryCode, CurrencyCode } from "#domain/Text";
+import { Actor } from "#server/Actor";
 import * as Billing from "#server/Billing";
 import * as CustomFields from "#server/CustomFields";
 import { Writer } from "#server/database/Database";
@@ -489,10 +490,32 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
       );
       World.isWith(yield* sheetOf(quotePdf(quote)), { mark: "Draft", schedule: null, signing: null });
       yield* operation(Quotes.send(quote));
-      const { mark, signing } = yield* sheetOf(quotePdf(quote));
+      const { acceptAt, mark, signing } = yield* sheetOf(quotePdf(quote));
       assert.strictEqual(mark, "");
-      World.isWith(yield* known(Effect.succeed(signing ?? undefined)), { place: "Place, date", name: "Signature" });
-      assert.include(signing?.address, quote);
+      assert.deepStrictEqual(signing, { place: "Place, date", name: "Signature" });
+      assert.include(acceptAt, quote);
+    }),
+  );
+
+  test.effect("a quote of a cart has no room for a signature, as it does not say all that is ordered", () =>
+    Effect.gen(function* () {
+      yield* office;
+      const { id } = yield* World.addCustomer("Ada");
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const { id: owner } = yield* World.ownerOf(id);
+      const quote = yield* Quotes.quoteOrder(id, {
+        cart: { products: [World.cartProduct(plan)], domains: [], promotion: null },
+        registrant: null,
+        notes: "",
+        referrer: null,
+        recipient: World.registrant.email,
+        note: "",
+        days: 14,
+        language: "en",
+      }).pipe(Effect.provideService(Actor, { _tag: "User", id: owner, contactId: null, ip: "192.0.2.1" }));
+      const { acceptAt, signing } = yield* sheetOf(quotePdf(quote));
+      assert.isNull(signing);
+      assert.include(acceptAt, quote);
     }),
   );
 
@@ -640,6 +663,7 @@ const sample: Sheet = {
   schedule: null,
   further: null,
   notes: null,
+  acceptAt: "",
   signing: null,
   talk: [],
 };
@@ -788,7 +812,8 @@ layer(printer, { timeout: "60 seconds" })("The printer", (test) => {
           buyer: { name: long, lines: strange },
           facts: [{ label: long, value: long }],
           schedule: { title: long, rows: [{ label: long, value: long }] },
-          signing: { address: long, place: long, name: long },
+          acceptAt: long,
+          signing: { place: long, name: long },
           notes: { title: long, text: Array.join(strange, "\n") },
         }),
       );

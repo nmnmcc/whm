@@ -1,23 +1,28 @@
 /** The form in front of a quote that accepts it, with the invoices that come of that. */
-import { Array, Schema } from "effect";
+import { Array, Option, Schema } from "effect";
+import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Effects } from "#components/Effects";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
-import { Day } from "#components/Show";
+import { Day, Status } from "#components/Show";
+import { Finish, Wrong } from "#components/Submission";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import * as CalendarDate from "#domain/CalendarDate";
 import { InvoiceId } from "#domain/Ids";
 import { OwnQuoteAcceptance, QuoteView } from "#domain/Quotes";
 import { Rate, whole } from "#domain/Rate";
+import type { HostName } from "#domain/Text";
 
 import { Agreed, Agreement } from "../../Agreement.ts";
 import { commands } from "../../Client.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { canOrder, StateOf } from "../store/Domains.ts";
+import { FollowNames, lookOf } from "../store/Queries.ts";
 
 class Accept extends UiHttpApi.CommandService<Accept>()("customer/AcceptQuote", {
   ...commands,
@@ -26,6 +31,13 @@ class Accept extends UiHttpApi.CommandService<Accept>()("customer/AcceptQuote", 
 }) {}
 
 const { id, version } = QuoteView.fields;
+
+/** The names that it registers, which somebody else can take as long as nobody has accepted it. */
+const registeredWith = ({ order }: QuoteView): ReadonlyArray<HostName> =>
+  Array.map(
+    Array.filter(order?.domains ?? [], ({ kind }) => kind === "register"),
+    ({ name }) => name,
+  );
 
 const Body = Form.about("AcceptQuoteForm", Schema.Struct({ id, version }), {
   input: Schema.Struct({ purchaseOrder: OwnQuoteAcceptance.fields.purchaseOrder, isAgreed: Agreed }),
@@ -51,6 +63,16 @@ export const AcceptQuote = Html.component({
   message: Message,
   events: Events,
   reads: { words: Words, texts: Texts, visit: Visit },
+  queries: {
+    /** Somebody may have registered a domain since the quote was made. */
+    found: {
+      query: FollowNames,
+      args: ({ props: { quote }, reads: { visit } }) => {
+        const names = registeredWith(quote);
+        return Array.isReadonlyArrayEmpty(names) ? undefined : { ...lookOf(visit.reading), names };
+      },
+    },
+  },
 })
   .make({
     init: () => null,
@@ -64,6 +86,7 @@ export const AcceptQuote = Html.component({
       const { format, messages, today } = words;
       const { document } = messages;
       const { invoice, quotes: own } = texts.billing;
+      const { domain } = texts.store;
       const { back, quote } = h.props;
       const { currency, deposit, total } = quote;
       const invoices =
@@ -78,6 +101,9 @@ export const AcceptQuote = Html.component({
                 amount: deposit.rest,
               },
             ];
+      const found = Option.getOrNull(AsyncResult.value(h.queries.found));
+      const isAwaited = (name: HostName) => found !== null && Array.contains(found.awaited, name);
+      const isGone = found !== null && Array.some(found.domains, (one) => !isAwaited(one.name) && !canOrder(one));
       return Body(h, {
         props: {
           success: null,
@@ -100,6 +126,20 @@ export const AcceptQuote = Html.component({
               ],
               sums: [{ label: document.total, value: format.money({ amount: total, currency }), isTotal: true }],
             }),
+            found !== null &&
+              Table(h, words, {
+                rows: found.domains,
+                key: ({ name }) => name,
+                empty: { add: null },
+                columns: [
+                  { name: domain.name, cell: ({ name }) => format.host(name) },
+                  {
+                    name: domain.state,
+                    cell: ({ name, state }) =>
+                      isAwaited(name) ? Status(h, "quiet", domain.asking) : StateOf(h, texts.store, state),
+                  },
+                ],
+              }),
             fields.text(fields.cell("purchaseOrder"), { label: document.purchaseOrder }),
             Agreement(texts, fields, fields.cell("isAgreed"), site),
             Effects(h, words, [
@@ -110,10 +150,14 @@ export const AcceptQuote = Html.component({
               })),
               ...(session === null ? [] : [{ icon: "mail" as const, name: invoice.receipt, end: session.email }]),
             ]),
-            fields.finish(own.accept, back),
+            isGone
+              ? h.div
+                  .class("stack")
+                  .children(Wrong(h, messages.rule.domain_not_available), Finish(h, words, back, null))
+              : fields.finish(own.accept, back),
           );
         },
       });
     },
   })
-  .pipe(Component.provide(Accept.layer));
+  .pipe(Component.provide([Accept.layer, FollowNames.layer]));

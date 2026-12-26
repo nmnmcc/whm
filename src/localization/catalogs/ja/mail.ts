@@ -685,6 +685,16 @@ export const mail: Messages["mail"] = {
         given("link", "ご確認とご承諾はこちらからお願いします。\n{{link}}"),
       ),
     },
+    QuoteShared: {
+      subject: "{{customer}} の見積書 {{quote}}：{{subject}}",
+      body: letter(
+        "{{customer}} のご注文内容について、ご判断をお願いします：{{subject}}",
+        given("message", "{{message}}"),
+        "{{items}}",
+        "合計：{{total}}\n有効期限：{{validUntil}}",
+        given("link", "ご確認とご承諾はこちらからお願いします。\n{{link}}"),
+      ),
+    },
     QuoteEnding: {
       subject: "見積書 {{quote}} の有効期限は {{validUntil}} です：{{subject}}",
       body: letter(

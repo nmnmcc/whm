@@ -126,6 +126,7 @@ export const hooks: StaffTexts["hooks"] = {
     DraftEdited: "請求書の下書きの編集",
     DraftCancelled: "請求書の下書きの取消",
     QuoteDelivered: "見積書の送付",
+    QuoteMade: "顧客による見積書の作成",
     QuoteMessaged: "見積書についてのメッセージ",
     QuoteChangeRequested: "見積書の変更の依頼",
     QuoteRenewalRequested: "見積書の再依頼",

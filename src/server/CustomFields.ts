@@ -32,9 +32,9 @@ import {
   type Kept,
   type NewField,
   type Printed,
+  printedOf,
   type Question,
   questionOf,
-  shownOf,
 } from "#domain/CustomFields";
 import { Refused } from "#domain/Errors";
 import type { CustomerId, DepartmentId, FieldId, ProductId, ServiceId, TicketId } from "#domain/Ids";
@@ -493,18 +493,13 @@ export const printed = Effect.fn("CustomFields.printed")(function* (
       ),
     )
     .orderBy(...order);
-  const printedOf = (id: ServiceId | null): ReadonlyArray<Printed> =>
+  const ofOne = (id: ServiceId | null): ReadonlyArray<Printed> =>
     pipe(
       Array.filter(rows, ({ serviceId }) => serviceId === id),
-      Array.map(({ name, shape, value }) =>
-        Option.map(
-          Option.flatMap(Option.fromNullOr(value), (kept) => shownOf(shape, kept)),
-          (shown) => ({ name, value: shown }),
-        ),
-      ),
+      Array.map(({ value, ...field }) => Option.flatMap(Option.fromNullOr(value), (kept) => printedOf(field, kept))),
       Array.getSomes,
     );
-  return { ofCustomer: printedOf(null), ofService: (id: ServiceId) => printedOf(id) };
+  return { ofCustomer: ofOne(null), ofService: (id: ServiceId) => ofOne(id) };
 });
 
 /** A value as text, as placeholders and modules read it. A field that is ticked says so in the words of modules. */

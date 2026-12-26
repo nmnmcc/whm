@@ -125,7 +125,6 @@ export const sales: StaffTexts["sales"] = {
   order: {
     source: "来源",
     title: (number: string) => `订单 ${number}`,
-    notes: "订单留言",
     accept: "接受订单",
     welcome: "发送欢迎邮件",
     choose: "指定设置并接受",
@@ -593,7 +592,6 @@ export const sales: StaffTexts["sales"] = {
     mailed: "已通过邮件发送给注册人",
     editHint: "在注册商处仅附加服务会更改",
     byHand: "无，手动管理",
-    language: "名称的语言",
     noLanguage: "不指定",
     registry: {
       title: "注册局",

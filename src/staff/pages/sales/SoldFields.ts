@@ -286,7 +286,7 @@ export const SoldDomainFields = <M, Whole extends object>(
     Option.exists(Schema.decodeOption(HostName)(domain.value.name), isInternational) &&
       domain.value.kind === "register" &&
       fields.optionalSelect(Form.at(domain, "language"), {
-        label: sales.domain.language,
+        label: messages.registry.nameLanguage,
         none: sales.domain.noLanguage,
         options: nameLanguages(words),
       }),

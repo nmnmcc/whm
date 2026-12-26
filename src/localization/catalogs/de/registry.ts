@@ -1,6 +1,7 @@
 import type { RegistryWords } from "../en/registry.ts";
 
 export const registry: RegistryWords = {
+  nameLanguage: "Sprache des Namens",
   person: {
     givenName: "Vorname",
     givenNameHint: "Auch ein einzelner Name",

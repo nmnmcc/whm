@@ -126,6 +126,7 @@ export const hooks: StaffTexts["hooks"] = {
     DraftEdited: "已修改账单草稿",
     DraftCancelled: "已取消账单草稿",
     QuoteDelivered: "已发送报价单",
+    QuoteMade: "客户已生成报价单",
     QuoteMessaged: "报价单有新消息",
     QuoteChangeRequested: "申请修改报价单",
     QuoteRenewalRequested: "重新申请报价单",

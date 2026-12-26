@@ -32,6 +32,7 @@ export type Purpose =
   | "follower"
   | "job"
   | "mail"
+  | "order"
   | "passkey"
   | "payment"
   | "phonePin"

@@ -339,7 +339,7 @@ export const TermFields = <M, Whole extends object>(
                       fields.optionalSelect(
                         { ...language, value: languageFor(kind, host.value, language.value) },
                         {
-                          label: domain.language,
+                          label: words.messages.registry.nameLanguage,
                           none: domain.noLanguage,
                           options: nameLanguages(words),
                         },

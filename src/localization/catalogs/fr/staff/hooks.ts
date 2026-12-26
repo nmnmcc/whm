@@ -141,6 +141,7 @@ export const hooks: StaffTexts["hooks"] = {
     DraftEdited: "Brouillon de facture modifié",
     DraftCancelled: "Brouillon de facture annulé",
     QuoteDelivered: "Devis envoyé",
+    QuoteMade: "Devis établi par un client",
     QuoteMessaged: "Message au sujet d’un devis",
     QuoteChangeRequested: "Modification d’un devis demandée",
     QuoteRenewalRequested: "Devis demandé à nouveau",

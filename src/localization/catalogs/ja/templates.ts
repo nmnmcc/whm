@@ -89,6 +89,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     IssueSummary: "ネットワーク障害の総括",
     FollowerInvited: "ネットワーク状況を受け取るアドレスの確認",
     QuoteDelivered: "見積書",
+    QuoteShared: "顧客が注文内容から作成した見積書",
     QuoteEnding: "有効期限が近い見積書",
     QuoteAccepted: "見積書の承諾",
     QuoteMessage: "見積書についての回答",

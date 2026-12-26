@@ -194,7 +194,6 @@ export const store = {
       until: "Transferred by",
       expiry: "New expiry",
     },
-    language: "Language of the name",
     noLanguage: "Not given",
     years: "Term",
     yearsOf: (name: string): string => `Term of ${name}`,
@@ -239,7 +238,6 @@ export const store = {
     replaceBy: (name: string): string => `Replace by ${name}`,
     confirmedOnly: "Only with a confirmed e-mail address",
     noAccount: "No account selected",
-    notAllowed: "No permission to order for this account",
     registrant: {
       title: "Registrant of the domains",
       above: "As above",
@@ -250,5 +248,8 @@ export const store = {
     orderFree: "Order",
     pay: (amount: string): string => `Order and pay ${amount}`,
     sendLink: "Order and send payment link",
+    handOn: "Payment link or quote",
+    sendQuote: "Send quote",
+    quoteSent: "Quote sent",
   },
 };

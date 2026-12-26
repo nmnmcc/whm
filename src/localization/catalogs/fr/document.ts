@@ -80,4 +80,9 @@ export const document: Messages["document"] = {
   closedAt: "Fermée",
   files: (names) => `Pièces jointes : ${names}`,
   numbered: (kind, number) => `${kind} ${number}`,
+  ordered: {
+    title: "Détails de la commande",
+    referrer: "Recommandé par",
+    notes: "Message joint à la commande",
+  },
 };
