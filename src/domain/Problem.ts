@@ -12,6 +12,7 @@ const shapes = {
   affiliate_code: "3 to 20 characters, only a to z and digits",
   area_with_country: "a country for the area",
   cart_filled: "something to order",
+  erased_after: "a day that is not before the account closes",
   cart_small: "at most 200 domains, and 50 other things",
   clock_time: "a time written HH:MM",
   confirmed: "a confirmation",

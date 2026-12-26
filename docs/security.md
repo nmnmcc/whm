@@ -412,7 +412,8 @@ This is so for
   who change many domains at once,
 - **staff** who have another kept password or their iCal address shown, who change administrators, roles, API keys,
   applications and web hooks, how a customer gets in, or whose a service or a domain is, who
-  [merge](billing.md#two-accounts-of-one-customer) or [erase](#erasing-a-customer) accounts or delete a person, who set
+  [merge](billing.md#two-accounts-of-one-customer), [close](billing.md#closing-an-account) or
+  [erase](#erasing-a-customer) accounts or delete a person, who set
   up what wsctl gets into (servers, registrars, payment, mail and storage), who switch [plugins](plugins.md) on or off
   or have wsctl forget what they left, who publish changes of **Sign-in and security**, **Search, statistics,
   scripts** and **Data retention**, and who take a copy of the database or of all that is kept about a customer.
@@ -966,7 +967,7 @@ If a customer asks for their data or for its deletion, you have to know this:
   log, each part as you choose. Passwords, the secrets of two-step sign-in, sealed secrets such as the PIN for the phone,
   and the tokens of payment providers are never in it, nor are the files of tickets and of the account, only their names. It needs the
   permission to close accounts, and each download is in the activity log of the customer, with the parts that it had.
-- **Erase account** on the page of a customer forgets them, and keeps the books. [Below](#erasing-a-customer) is what
+- **Erase account** in the menu of a customer whose account has closed forgets them, and keeps the books. [Below](#erasing-a-customer) is what
   goes and what stays.
 - The activity log, the sent mails, the tickets and their attachments are kept until you say otherwise: **Settings →
   Data retention** has an age for each, at which the daily work deletes it. Tickets and attachments go only when the
@@ -988,6 +989,11 @@ Two duties meet when a customer wants to be forgotten. Article 17 of the GDPR gi
 your invoices for years. The same article settles it: the right ends where a law obliges you to keep something (paragraph 3
 (b)). So wsctl erases the person and keeps the books, as they were issued. It needs the permission to **Delete** customers,
 wsctl [asks who is there](#before-what-weighs-much), and it cannot be undone.
+
+The account has to be [closed](billing.md#closing-an-account) before, so that nobody is erased whose services still run. The
+form then says how much there is of each kind and what becomes of it, until when copies of it are in
+[backups](operating.md#backups-by-wsctl), and who could no longer sign in anywhere. The button works once you have written
+the name of the account. If you chose a day for that when the account closed, the daily work does it by itself.
 
 | What                                                                                                              | What becomes of it                                                  | Why                                                            |
 | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- | -------------------------------------------------------------- |
@@ -1018,14 +1024,15 @@ The activity log then has one entry: that the customer was erased, when and by w
 Two things have to be settled first, and wsctl refuses to erase until then. Credit that the account holds is the money of the
 customer, so pay it out. A dispute that is open needs what is known of the payment, as evidence (paragraph 3 (e)).
 
-**Settings → Data retention** can do it by itself: **Erase inactive and closed accounts** erases those in which no
+**Settings → Data retention** can do it by itself for every account: **Erase inactive and closed accounts** erases those in which no
 invoice was paid and no payment was made for as many months as you choose. An account in which nobody ever paid goes in
 the next night. One that holds credit, or in which something runs or is unpaid, stays. It is off until you choose a
-number, and **Erase people who are in no other account** is off as well.
+number, and **Erase people who are in no other account** is off as well. The latter also counts for accounts that you gave a
+day of their own.
 
 ### What erasing does not do
 
-- **It ends nothing on servers and at registrars.** End services and domains first if they shall not go on. What
+- **It ends nothing on servers and at registrars.** That has happened when the account closed. What
   panels, registrars, payment providers, tax authorities, your mail server and other programs keep, you have to delete there.
 - **It does not reach into backups.** A customer who was erased is back if you restore one from before. Choose how long
   [backups](operating.md#backups) are kept, and erase again after you had to restore one.

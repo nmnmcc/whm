@@ -24,6 +24,7 @@ import {
   Regrouping,
   StaffContactView,
 } from "../Accounts.ts";
+import { Closure, ClosureView, ErasureDay, ErasureView } from "../Closing.ts";
 import { Consequences } from "../Consequences.ts";
 import { EmailChange } from "../Credentials.ts";
 import { AskedField, FieldKey } from "../CustomFields.ts";
@@ -144,8 +145,33 @@ export class CustomersApi extends HttpApiGroup.make("customers")
       payload: Schema.Struct({ status: OpenCustomerStatus }),
       error,
     }).annotate(NeedsOfStaff, "customers.change"),
-    /** Closes the account: what it owes is cancelled, and what it has ends here. Nothing on servers is ended. */
-    HttpApiEndpoint.post("close", "/customers/:id/closure", { params, error }).annotate(
+    /** What is still open in the account, and the first day on which it can close. */
+    HttpApiEndpoint.get("closure", "/customers/:id/closure", { params, success: ClosureView, error }).annotate(
+      NeedsOfStaff,
+      "customers.close",
+    ),
+    /**
+     * Has the account close on a day, or changes that. If nothing runs in it and the day is today, it closes at once.
+     * Until the day, its services end when what is paid for them ends, and its domains are not renewed any more, for
+     * which `services.change` is needed. What is unpaid by then is cancelled. With `erasesOn`, for which
+     * `customers.delete` is needed, the customer is erased on that day by itself.
+     */
+    HttpApiEndpoint.put("close", "/customers/:id/closure", {
+      params,
+      payload: Closure,
+      error,
+    })
+      .annotate(NeedsOfStaff, "customers.close")
+      .middleware(Confirmed),
+    /** Changes nothing. It says what would come of closing the account like this, or why it would be refused. */
+    HttpApiEndpoint.post("foreseeClosure", "/customers/:id/closure/consequences", {
+      params,
+      payload: Closure,
+      success: Consequences,
+      error,
+    }).annotate(NeedsOfStaff, "customers.close"),
+    /** Lets an account go on that was to close. The services and domains that got an end by that still end. */
+    HttpApiEndpoint.delete("keepOpen", "/customers/:id/closure", { params, error }).annotate(
       NeedsOfStaff,
       "customers.close",
     ),
@@ -190,7 +216,19 @@ export class CustomersApi extends HttpApiGroup.make("customers")
     HttpApiEndpoint.delete("split", "/customers/:id/merger", { params, success: CustomerId, error })
       .annotate(NeedsOfStaff, "customers.delete")
       .middleware(Confirmed),
-    /** Erases the customer. The books keep the invoices and payments as they were issued. It cannot be undone. */
+    /** How much is erased with the customer, and how much stays in the books. */
+    HttpApiEndpoint.get("erasure", "/customers/:id/erasure", { params, success: ErasureView, error }).annotate(
+      NeedsOfStaff,
+      "customers.delete",
+    ),
+    /** Says on which day the customer of an account that has closed is erased by itself, or that nobody is. */
+    HttpApiEndpoint.put("eraseOn", "/customers/:id/erasure", { params, payload: ErasureDay, error })
+      .annotate(NeedsOfStaff, "customers.delete")
+      .middleware(Confirmed),
+    /**
+     * Erases the customer of an account that has closed. The books keep the invoices and payments as they were issued.
+     * It cannot be undone.
+     */
     HttpApiEndpoint.post("erase", "/customers/:id/erasure", { params, payload: AccountErasure, error })
       .annotate(NeedsOfStaff, "customers.delete")
       .middleware(Confirmed),

@@ -16,6 +16,7 @@ const shape: Readonly<Record<Shape, string>> = {
   whole_account: "Alles, da einige Rechte das ganze Konto betreffen",
   whole_member_state: "Steuersätze nur für ganze Mitgliedstaaten der Europäischen Union veröffentlicht",
   cart_filled: "Nichts zu bestellen",
+  erased_after: "Vor dem Schließen des Kontos",
   cart_small: "Mehr, als eine Bestellung fassen kann",
   clock_time: "Format: 14:30",
   confirmed: "Bestätigung erforderlich",

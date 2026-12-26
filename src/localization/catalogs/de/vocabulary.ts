@@ -521,6 +521,7 @@ export const vocabulary: Messages["vocabulary"] = {
     notice: "Ablaufhinweis senden",
     renew: "Verlängerung erneut beauftragen",
     follow_up: "Folgemail senden",
+    close: "Konto schließen",
     erase: "Konto löschen",
   },
   dailyTask: {
@@ -569,7 +570,8 @@ export const vocabulary: Messages["vocabulary"] = {
     figures: "Kennzahlen des Monats festgehalten",
     merge: "Kontozusammenführungen abgeschlossen",
     delete: "Alte Einträge gelöscht",
-    erase: "Inaktive Kundenkonten gelöscht",
+    close: "Kundenkonten geschlossen",
+    erase: "Kundenkonten gelöscht",
     sweep: "Nicht mehr verwendete Dateien gelöscht",
     move: "Verschieben von Dateien fortgesetzt",
     backup: "Sicherungen beauftragt",
