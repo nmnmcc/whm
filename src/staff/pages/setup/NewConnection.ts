@@ -107,6 +107,13 @@ export const NewConnection = Html.component({
             existing: countOf(({ _tag }) => _tag === "SignIn"),
             href: StaffRoute.NewIdentityProvider.href(),
           },
+          {
+            kind: "signIn",
+            name: own.application,
+            needed: [setup.applications.address, setup.applications.returnAddresses],
+            existing: countOf(({ _tag }) => _tag === "Application"),
+            href: StaffRoute.NewApplication.href(),
+          },
           ...modules("accessPoint", views.accessPoint),
           ...modules("authority", views.authority),
         ];

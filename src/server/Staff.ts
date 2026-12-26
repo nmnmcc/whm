@@ -12,11 +12,11 @@ import { Forbidden, NotFound, Unauthorized } from "#domain/Errors";
 import type { AdminId, ApiKeyId, DepartmentId, LetInId, RoleId, SessionId } from "#domain/Ids";
 import { common, covers, grants, type Permission } from "#domain/Permission";
 import type { Person } from "#domain/Person";
+import type { Replacement } from "#domain/Secrets";
 import {
   type AdminInput,
   type ApiKeyInput,
   type Invitations,
-  type KeyReplacement,
   keyStateAt,
   type OwnProfile,
   type RoleInput,
@@ -466,7 +466,7 @@ export const addKey = Effect.fn("Staff.addKey")(function* (adminId: AdminId, { d
 export const replaceKey = Effect.fn("Staff.replaceKey")(function* (
   adminId: AdminId,
   id: ApiKeyId,
-  { days }: KeyReplacement,
+  { days }: Replacement,
 ) {
   const writer = yield* Writer;
   const { now, settings } = yield* Office;

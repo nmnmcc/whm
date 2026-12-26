@@ -302,6 +302,9 @@ export type ReferralId = typeof ReferralId.Type;
 export const RoleId = id().pipe(Schema.brand("RoleId"));
 export type RoleId = typeof RoleId.Type;
 
+export const SecretId = id().pipe(Schema.brand("SecretId"));
+export type SecretId = typeof SecretId.Type;
+
 export const ServerId = id().pipe(Schema.brand("ServerId"));
 export type ServerId = typeof ServerId.Type;
 

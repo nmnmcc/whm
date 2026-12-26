@@ -181,5 +181,6 @@ const isFromWsctl = (secret, headers, body) => {
 
 ### Change the secret
 
-Press **New secret** and give it to your program. Until you press **Remove old secret**, wsctl signs each event with
-both, so nothing is refused in between.
+Press **Replace** beside the signing secret, choose for how long the former one is used as well, and give the new one to
+your program. Until then, wsctl signs each event with both, so nothing is refused in between. Once your program knows the
+new one, **End now** ends the former one before its time.

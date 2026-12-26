@@ -1,11 +1,10 @@
 /** What is in the cart, line by line, with what all of it comes to and the way on. */
-import { Array, Match, Option, Result, Schema } from "effect";
+import { Array, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Button, IconButton, LinkButton } from "#components/Button";
-import { explain } from "#components/Failure";
 import { Arriving } from "#components/Loaded";
 import { Wrong } from "#components/Submission";
 import { Rows } from "#components/Table";
@@ -20,9 +19,9 @@ import { Visit } from "../../Visit.ts";
 import { Empty } from "./Empty.ts";
 import { type Line, linesIn, Removal } from "./Lines.ts";
 import { Changes, Due } from "./OrderSum.ts";
-import { inquiryOf, PriceBasket } from "./Priced.ts";
+import { inquiryOf, PriceBasket, problemOf } from "./Priced.ts";
 import { Promotion } from "./Promotion.ts";
-import { cartOf, Entry } from "./Quoted.ts";
+import { Entry } from "./Quoted.ts";
 
 const Message = UiSchema.TaggedEnum({ Removed: { removal: Removal }, TookBack: { removal: Removal }, Left: {} });
 
@@ -89,11 +88,7 @@ export const CartContents = Html.component({
 
       const full = (lines: Array.NonEmptyReadonlyArray<Line>) => {
         const quote = Option.getOrNull(Option.map(AsyncResult.value(priced), (known) => known.quote));
-        const problem = Result.match(cartOf(contents), {
-          onFailure: (found) => Match.valueTags(found, common.problem(format)),
-          onSuccess: () =>
-            Option.getOrNull(Option.map(AsyncResult.error(priced), (failure) => explain(failure, words))),
-        });
+        const problem = problemOf(words, contents, priced);
         return h.div.class("stack stack-l").children(
           h.div.class("cart-lines").children(
             Rows(h, words, {

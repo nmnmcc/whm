@@ -6,31 +6,47 @@
  * more. Of the secrets of programs, of codes and of tokens only digests are
  * kept. A code is good once, and only for the program that asked for it.
  */
-import { and, count, eq, gt } from "drizzle-orm";
-import { Array, DateTime, Duration, Effect, Option, Record, Redacted, Result, Schema, String, Struct } from "effect";
+import { and, count, desc, eq, gt, gte, inArray, isNotNull, max, sql, sum } from "drizzle-orm";
+import { Array, DateTime, Duration, Effect, Number, Option, Record, Redacted, Result, Schema, String } from "effect";
 import { Digest } from "effect/crypto";
 import { Base64, Base64Url } from "effect/encoding";
 import { Jwt } from "effect/jose";
 
 import type { UserSession } from "#domain/Access";
-import { type ApplicationInput, Claims, type ConsentView, Scope } from "#domain/Applications";
+import {
+  type ApplicationInput,
+  type ApplicationView,
+  Claims,
+  type ConsentView,
+  Scope,
+  type SignInEnd,
+  SignInFailure,
+  type SignInsThere,
+} from "#domain/Applications";
+import * as CalendarDate from "#domain/CalendarDate";
 import { NotFound } from "#domain/Errors";
-import { ApplicationId, type UserId } from "#domain/Ids";
+import { ApplicationId, type SecretId, type UserId } from "#domain/Ids";
+import { grants } from "#domain/Permission";
 import type { Person } from "#domain/Person";
+import type { Replacement } from "#domain/Secrets";
 
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { refuse } from "./Ledger.ts";
 import * as Logins from "./Logins.ts";
+import { Links } from "./modules/Links.ts";
 import { asked, audit, auditPerson, first, known, Office, operation } from "./Operation.ts";
 import * as SecondSteps from "./SecondSteps.ts";
+import * as Secrets from "./Secrets.ts";
 import { isSame } from "./security/Sameness.ts";
 import * as Tokens from "./security/Tokens.ts";
 import { Vault } from "./security/Vault.ts";
 import * as SigningKeys from "./SigningKeys.ts";
 import { consentPage, Site } from "./Site.ts";
+import { self } from "./Staff.ts";
+import { Tallies } from "./Tallies.ts";
 
-const { accessTokens, applications, authorizationCodes, consents, users } = tables;
+const { accessTokens, applicationDays, applications, authorizationCodes, consents, users } = tables;
 
 /** A program changes a code at once. The standard allows ten minutes at most. */
 const lifeOfCode = Duration.minutes(2);
@@ -41,8 +57,6 @@ const lifeOfCode = Duration.minutes(2);
 const lifeOfToken = Duration.hours(1);
 /** Long enough to sign in first, and to read what a program wants. */
 const lifeOfQuestion = Duration.minutes(30);
-
-/** What every program understands. */
 
 // Who wsctl is to programs, and where they find it.
 
@@ -86,20 +100,97 @@ export const discovery = Effect.gen(function* () {
 
 // The programs, as staff set them up.
 
-export const list = Effect.gen(function* () {
+const views = Effect.fnUntraced(function* (id?: ApplicationId) {
   const { read } = yield* Database;
   const found = yield* read
     .select({ application: applications, people: count(consents.userId) })
     .from(applications)
     .leftJoin(consents, eq(consents.applicationId, applications.id))
+    .where(id === undefined ? undefined : eq(applications.id, id))
     .groupBy(applications.id)
     .orderBy(applications.name);
-  return Array.map(found, ({ application, people }) => ({
-    ...Struct.omit(application, ["digest"]),
+  return Array.map(found, ({ application, people }): ApplicationView => ({
+    ...application,
     address: new URL(application.address),
     people,
   }));
-}).pipe(Effect.withSpan("Applications.list"));
+});
+
+export const list = views().pipe(Effect.withSpan("Applications.list"));
+
+export const view = Effect.fn("Applications.view")((id: ApplicationId) => asked(first(views(id))));
+
+/** When somebody signed in at each program the last time. */
+export const lastSignIns = Effect.gen(function* () {
+  const { read } = yield* Database;
+  return yield* read
+    .select({ of: consents.applicationId, at: max(consents.lastUsedAt) })
+    .from(consents)
+    .groupBy(consents.applicationId);
+});
+
+/** How many of those who signed in last are named. */
+const named = 10;
+
+/** How sign-ins at a program went in some days up to today, and whom it knows. */
+export const signIns = Effect.fn("Applications.signIns")(function* (id: ApplicationId, days: number) {
+  const { read } = yield* Database;
+  const { today } = yield* Office;
+  const { permissions } = yield* self;
+  const { count: times, day, end, lastAt } = applicationDays;
+  const isTheirs = eq(applicationDays.applicationId, id);
+  const now = yield* read
+    .select({ end, times })
+    .from(applicationDays)
+    .where(and(isTheirs, eq(day, today)));
+  const wrong = yield* read
+    .select({ why: end, count: sql`sum(${times})`.mapWith(globalThis.Number), lastAt: max(lastAt) })
+    .from(applicationDays)
+    .where(and(isTheirs, inArray(end, SignInFailure.literals), gte(day, CalendarDate.addDays(today, 1 - days))))
+    .groupBy(end)
+    .orderBy(desc(sum(times)));
+  const lately = yield* read
+    .select({ id: users.id, name: users.name, at: consents.lastUsedAt })
+    .from(consents)
+    .innerJoin(users, eq(users.id, consents.userId))
+    .where(and(eq(consents.applicationId, id), isNotNull(consents.lastUsedAt)))
+    .orderBy(desc(consents.lastUsedAt))
+    .limit(named);
+  const often = (isOne: (one: SignInEnd) => boolean) =>
+    Number.sumAll(
+      Array.map(
+        Array.filter(now, (one) => isOne(one.end)),
+        ({ times: some }) => some,
+      ),
+    );
+  return {
+    today: { done: often((one) => one === "done"), failed: often(Schema.is(SignInFailure)) },
+    failures: Array.flatMap(wrong, ({ lastAt: at, why, ...rest }) =>
+      at === null || !Schema.is(SignInFailure)(why) ? [] : [{ ...rest, why, lastAt: at }],
+    ),
+    lately: grants(permissions, "customers")
+      ? Array.flatMap(lately, ({ at, ...person }) => (at === null ? [] : [{ ...person, at }]))
+      : null,
+    secrets: yield* Secrets.list({ applicationId: id }),
+  } satisfies SignInsThere;
+});
+
+/**
+ * Looks whether the addresses to which people are sent back can be reached, and show a certificate that is valid.
+ * What they answer without a code says nothing. Answers whether there was any to look at.
+ */
+export const check = Effect.fn("Applications.check")(function* (id: ApplicationId) {
+  const { returnAddresses } = yield* asked(applicationOf(id));
+  const { ask } = yield* Links;
+  const addresses = Array.map(returnAddresses, (address) => new URL(address));
+  // Without encryption it is on the computer of the browser, where only that can go.
+  const away = Array.filter(addresses, ({ protocol }) => protocol === "https:");
+  yield* Effect.forEach(away, ask, { discard: true });
+  return Array.isReadonlyArrayNonEmpty(away);
+});
+
+/** Counts how it ended that a program sent somebody here. */
+const ended = (id: ApplicationId, end: SignInEnd) => Tallies.use(({ signIn }) => signIn(id, end));
 
 const stored = (input: ApplicationInput) => ({ ...input, address: input.address.href });
 
@@ -108,13 +199,9 @@ export const add = Effect.fn("Applications.add")(function* (input: ApplicationIn
   yield* SigningKeys.prepare;
   const { digest, token } = yield* Tokens.make;
   const { id } = yield* known(
-    first(
-      writer
-        .insert(applications)
-        .values({ ...stored(input), digest })
-        .returning({ id: applications.id }),
-    ),
+    first(writer.insert(applications).values(stored(input)).returning({ id: applications.id })),
   );
+  yield* Secrets.keep({ applicationId: id }, digest);
   yield* audit({ _tag: "RecordSaved", record: "application", name: input.name });
   return { clientId: id, secret: token };
 });
@@ -125,15 +212,28 @@ export const edit = Effect.fn("Applications.edit")(function* (id: ApplicationId,
   yield* audit({ _tag: "RecordSaved", record: "application", name: input.name });
 });
 
-/** Gives a program a new secret. The one from before does not work any more. */
-export const renew = Effect.fn("Applications.renew")(function* (id: ApplicationId) {
+/** A program whose secrets are to change, held so that nobody else changes them meanwhile. */
+const held = Effect.fnUntraced(function* (id: ApplicationId) {
   const writer = yield* Writer;
+  return yield* asked(first(writer.select().from(applications).where(eq(applications.id, id)).for("update")));
+});
+
+/** Gives a program a new secret. */
+export const replaceSecret = Effect.fn("Applications.replaceSecret")(function* (
+  id: ApplicationId,
+  replacement: Replacement,
+) {
+  const { name } = yield* held(id);
   const { digest, token } = yield* Tokens.make;
-  const { name } = yield* asked(
-    first(writer.update(applications).set({ digest }).where(eq(applications.id, id)).returning()),
-  );
+  yield* Secrets.replace({ applicationId: id }, digest, replacement);
   yield* audit({ _tag: "ApplicationSecretRenewed", name });
   return { clientId: id, secret: token };
+});
+
+export const endSecret = Effect.fn("Applications.endSecret")(function* (id: ApplicationId, secret: SecretId) {
+  const { name } = yield* held(id);
+  yield* Secrets.end({ applicationId: id }, secret);
+  yield* audit({ _tag: "RecordSaved", record: "application", name });
 });
 
 /** Forgets a program, and what people had allowed it. */
@@ -257,22 +357,26 @@ export const authorize = Effect.fn("Applications.authorize")(function* (
   if (asking === undefined) return yield* unknown;
   const id = Option.getOrUndefined(Schema.decodeOption(ApplicationId)(asking.client_id));
   const application = id === undefined ? undefined : yield* applicationOf(id);
-  if (application === undefined || !Array.contains(application.returnAddresses, asking.redirect_uri))
+  if (application === undefined) return yield* unknown;
+  if (!Array.contains(application.returnAddresses, asking.redirect_uri)) {
+    yield* ended(application.id, "address");
     return yield* unknown;
+  }
 
   const back = (error: string) =>
     Effect.map(backTo(asking.redirect_uri, { error, state: asking.state ?? null }), (url): Authorization => ({
       _tag: "Back",
       url,
     }));
+  const wrong = (error: string) => Effect.andThen(ended(application.id, "request"), back(error));
   const scopes = Array.filter(Scope.literals, (scope) => Array.contains(wordsOf(asking.scope), scope));
   const prompts = wordsOf(asking.prompt);
   const isSilent = Array.contains(prompts, "none");
   const challenge = asking.code_challenge ?? null;
-  if (asking.request !== undefined) return yield* back("request_not_supported");
-  if (asking.request_uri !== undefined) return yield* back("request_uri_not_supported");
-  if (asking.response_type !== "code") return yield* back("unsupported_response_type");
-  if (!Array.contains(scopes, "openid")) return yield* back("invalid_scope");
+  if (asking.request !== undefined) return yield* wrong("request_not_supported");
+  if (asking.request_uri !== undefined) return yield* wrong("request_uri_not_supported");
+  if (asking.response_type !== "code") return yield* wrong("unsupported_response_type");
+  if (!Array.contains(scopes, "openid")) return yield* wrong("invalid_scope");
   const isWellFormed =
     (challenge === null
       ? asking.code_challenge_method === undefined
@@ -280,7 +384,7 @@ export const authorize = Effect.fn("Applications.authorize")(function* (
     (!isSilent || prompts.length === 1) &&
     isShort(asking.state) &&
     isShort(asking.nonce);
-  if (!isWellFormed) return yield* back("invalid_request");
+  if (!isWellFormed) return yield* wrong("invalid_request");
 
   const pending: Pending = {
     applicationId: application.id,
@@ -372,7 +476,8 @@ export const allow = Effect.fn("Applications.allow")(function* (request: string,
 
 /** Sends someone back to the program, which learns that they did not want it. */
 export const deny = Effect.fn("Applications.deny")(function* (request: string) {
-  const { returnAddress, state } = (yield* opened(request)).pending;
+  const { applicationId, returnAddress, state } = (yield* opened(request)).pending;
+  yield* ended(applicationId, "denied");
   return { url: (yield* backTo(returnAddress, { error: "access_denied", state })).href };
 });
 
@@ -429,13 +534,18 @@ const credentialsOf = (form: typeof Exchange.Type, authorization: string | undef
     : { id: String.slice(0, colon)(text), secret: String.slice(colon + 1)(text) };
 };
 
-/** The program that has shown its secret. */
+/** The program that has shown one of its secrets, and which of them that was. */
 const clientOf = Effect.fnUntraced(function* (credentials: { readonly id: string; readonly secret: string }) {
   const id = Option.getOrUndefined(Schema.decodeOption(ApplicationId)(credentials.id));
   const application = id === undefined ? undefined : yield* applicationOf(id);
   if (application === undefined) return undefined;
   const shown = yield* Tokens.digestOf(Redacted.make(credentials.secret));
-  return isSame(shown, application.digest) ? application : undefined;
+  const secret = Option.getOrUndefined(
+    Array.findFirst(yield* Secrets.keptFor({ applicationId: application.id }), ({ kept }) => isSame(shown, kept)),
+  );
+  if (secret !== undefined) return { application, secretId: secret.id };
+  yield* ended(application.id, "secret");
+  return undefined;
 });
 
 const fail = (error: TokenError) => Effect.succeed(Result.fail(error));
@@ -456,15 +566,17 @@ export const exchange = Effect.fn("Applications.exchange")(function* (
   const form = Option.getOrUndefined(Schema.decodeOption(Exchange)(fields));
   const credentials = form === undefined ? undefined : credentialsOf(form, authorization);
   if (form === undefined || credentials === undefined) return yield* fail("invalid_request");
-  const application = yield* clientOf(credentials);
-  if (application === undefined) return yield* fail("invalid_client");
+  const client = yield* clientOf(credentials);
+  if (client === undefined) return yield* fail("invalid_client");
+  const { application, secretId } = client;
   if (form.grant_type !== "authorization_code") return yield* fail("unsupported_grant_type");
   if (form.code === undefined || form.redirect_uri === undefined) return yield* fail("invalid_request");
   const code = form.code;
-  return yield* operation(
+  const outcome = yield* operation(
     Effect.gen(function* () {
       const writer = yield* Writer;
       const now = yield* DateTime.now;
+      yield* Secrets.used(secretId);
       const digest = yield* Tokens.digestOf(Redacted.make(code));
       // Deleted on the first try, so that nobody else gets anything with it.
       const used = yield* first(
@@ -512,6 +624,8 @@ export const exchange = Effect.fn("Applications.exchange")(function* (
       });
     }),
   );
+  yield* ended(application.id, Result.isSuccess(outcome) ? "done" : "code");
+  return outcome;
 });
 
 /** What a program learns with a token that has not run out. */

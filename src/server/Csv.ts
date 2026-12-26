@@ -1,10 +1,5 @@
-/**
- * Tables as files. They are for people with a spreadsheet, so they are
- * written as the spreadsheets of their readers expect it: where a comma
- * separates decimals, a semicolon separates fields, or else each row would
- * end up in one cell. Programs have the API.
- */
-import { Array, Effect, Match, Option, pipe, Stream, String } from "effect";
+/** Tables of what wsctl knows, as files for spreadsheets, and tables for wsctl to read again. */
+import { Array, Effect, Match, Stream, String } from "effect";
 import { Csv } from "effect/encoding";
 
 import * as Amount from "#domain/Amount";
@@ -12,22 +7,9 @@ import type { NamedModules } from "#domain/Modules";
 import * as Rate from "#domain/Rate";
 import type { Cell } from "#domain/Reports";
 import { cellText } from "#localization/Cells";
+import { decimalOf, mark, written } from "#localization/Sheets";
 
 import type { Wording } from "./Wording.ts";
-
-/**
- * Without this mark Excel takes the file for one in the old encoding of its
- * country and shows garbage for everything but English. Other programs
- * ignore it.
- */
-const mark = Uint8Array.of(0xef, 0xbb, 0xbf);
-
-const decimalOf = (locale: string): string =>
-  pipe(
-    new Intl.NumberFormat(locale).formatToParts(0.5),
-    Array.findFirst(({ type }) => type === "decimal"),
-    Option.match({ onNone: () => ".", onSome: ({ value }) => value }),
-  );
 
 /** Spreadsheets take a text that begins like this for a formula. East Asian ones take the wide signs, too. */
 const isFormula = /^[-+=@\t\r\n＝＋－＠]/u;
@@ -75,9 +57,8 @@ export const encode = <E, R>(
   modules: NamedModules,
 ): Stream.Stream<Uint8Array, E, R> => {
   const decimal = decimalOf(wording.format.locale);
-  return Stream.succeed(titles).pipe(
-    Stream.concat(Stream.map(rows, Array.map(fieldOf(wording, modules, decimal)))),
-    Stream.pipeThroughChannel(Csv.encode({ delimiter: decimal === "," ? ";" : "," })),
-    (lines) => Stream.concat(Stream.succeed(mark), lines),
+  return written(
+    Stream.concat(Stream.succeed(titles), Stream.map(rows, Array.map(fieldOf(wording, modules, decimal)))),
+    decimal,
   );
 };

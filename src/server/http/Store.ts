@@ -1,4 +1,4 @@
-import { Effect, Struct } from "effect";
+import { Effect, Stream, Struct } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
 import { CurrentVisitor } from "#domain/api/Access";
@@ -25,6 +25,14 @@ export const StoreLive = HttpApiBuilder.group(Api, "store", (handlers) =>
       Effect.flatMap(visitorWith(query), (visitor) => inquiry(Store.product(params.slug, visitor))),
     extensions: ({ query }) => Effect.flatMap(visitorWith(query), (visitor) => inquiry(Store.extensions(visitor))),
     findDomains: ({ query }) => Effect.flatMap(visitorWith(query), (visitor) => Store.findDomains(query, visitor)),
+    followDomains: Effect.fnUntraced(function* ({ query }) {
+      const services = yield* Effect.context<Effect.Services<ReturnType<typeof Store.findDomains>>>();
+      return Stream.provideContext(yield* Store.followDomains(query, yield* visitorWith(query)), services);
+    }),
+    followNames: Effect.fnUntraced(function* ({ payload: { names }, query }) {
+      const services = yield* Effect.context<Effect.Services<ReturnType<typeof Store.findDomains>>>();
+      return Stream.provideContext(yield* Store.followNames(names, yield* visitorWith(query)), services);
+    }),
     suggestDomains: ({ query }) =>
       Effect.flatMap(visitorWith(query), (visitor) => Store.suggestDomains(query, visitor)),
     whois: ({ params }) => Store.whois(params.name),

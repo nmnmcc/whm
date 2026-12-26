@@ -1276,6 +1276,67 @@
 }
 
 /* Customers: a domain is looked for in the largest field that there is, and the button is a part of it. */
+/* The three choices about a name stand in one line on any screen. */
+@container filter (width < 38rem) {
+  .form-beside .filter-fields {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+
+    & > .field:not(.filter-text) {
+      grid-column: auto;
+    }
+  }
+}
+/* The prices of all extensions stay beside each other on a narrow screen, with their terms in a line below. */
+@container list (width < 40em) {
+  .extension-list .list {
+    &,
+    & :is(thead, tbody) {
+      display: block;
+    }
+    & tr {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 0.25rem 0;
+      padding: 0.75rem 1rem;
+    }
+    & :is(th, td) {
+      flex: 0 0 19%;
+      min-inline-size: 0;
+      padding: 0;
+      font-size: 0.875rem;
+      white-space: normal;
+    }
+    & :is(th, td):first-child {
+      flex-basis: 24%;
+    }
+    & :is(th, td):nth-child(n + 6) {
+      flex: none;
+      padding-inline-end: 1rem;
+      color: var(--dim);
+    }
+    & thead tr {
+      align-items: end;
+    }
+    & thead th {
+      padding-inline-start: 0.375rem;
+      font: 700 var(--size-12) var(--face);
+      background: none;
+      hyphens: auto;
+      overflow-wrap: anywhere;
+    }
+    & thead th:first-child {
+      padding-inline-start: 0;
+    }
+    & thead th:nth-child(n + 6) {
+      display: none;
+    }
+    & td:is(:nth-child(6), :nth-child(8))::before {
+      content: attr(data-name) " ";
+    }
+  }
+}
 .finding-line {
   display: flex;
   margin-inline: calc(-1 * var(--bleed));
@@ -1292,6 +1353,15 @@
     min-inline-size: 6rem;
     border-start-start-radius: 0;
     border-end-start-radius: 0;
+    background: var(--main);
+    color: var(--on-main);
+
+    &:hover {
+      background: var(--main-hover);
+    }
+    &:active {
+      background: var(--main-press);
+    }
   }
   @media (width < 600px) {
     & > .box {

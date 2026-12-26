@@ -739,9 +739,6 @@ export const hooks = snakeCase.table(
     language: text().$type<Language>().notNull(),
     /** Sealed as a whole, for the address of a channel is a secret too. */
     destination: bytes().notNull(),
-    /** What events are signed with, and what they were signed with before as long as receivers may still know only that. */
-    secret: bytes().notNull(),
-    formerSecret: bytes(),
     failingSince: instant(),
   },
   (t) => [unique("hooks_name_taken").on(t.name)],

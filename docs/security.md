@@ -566,10 +566,10 @@ Staff do not sign in with other services.
 Your forum, your status page or any other application of yours can let customers sign in with their sign-in here, if it
 speaks [OpenID Connect](https://openid.net/developers/how-connect-works/). wsctl is then its provider:
 
-1. In **Settings → Applications**, add it with its name, its address, and the return addresses that it names, one per
-   line. They have to begin with `https://`, or with `http://localhost` while you try it on your own computer.
-2. wsctl shows the **client ID** and the **secret** once. Enter them in the application, together with the **discovery
-   address**, which is your address followed by `/.well-known/openid-configuration`. Most applications find everything else
+1. In **Settings → All connections**, press **New connection**, choose **Application**, and enter its name, its address, and the return addresses
+   that it names, one per line. They have to begin with `https://`, or with `http://localhost` while you try it on your own computer.
+2. wsctl shows the **client secret** only once. Enter it in the application, together with the **client ID** and the
+   **discovery address**, which is your address followed by `/.well-known/openid-configuration`. Most applications find everything else
    there. If one asks for each address on its own: `/oauth/authorize`, `/oauth/token`, `/oauth/userinfo` and `/oauth/keys`.
 3. The application asks for the scope `openid`, and `profile` and `email` if it wants them.
 
@@ -583,7 +583,26 @@ tokens then stop working, and the application has to ask again.
 
 wsctl sends nobody to an address that the application has not named, or names no more when they answer. PKCE with `S256` is used if the application sends a
 challenge, and `prompt=none` and `prompt=consent` are understood. The subject is the same for every application, and the log
-says who allowed or withdrew what. **New secret** gives an application a new secret, and the old one stops working at once.
+says who allowed or withdrew what.
+
+An application stands among all [connections](integrations.md#whether-a-connection-works). Its page has how many people
+have allowed it, how often somebody signed in there on each of the last 30 days, who did so last, and why others did not
+get in:
+
+| What it says            | What to do                                                                                      |
+| ----------------------- | ----------------------------------------------------------------------------------------------- |
+| Unknown return address  | Enter the address with which the application sends people here among its return addresses       |
+| Unsupported request     | The application asks for something that wsctl does not do as a provider, which is written below |
+| Wrong client secret     | Enter the secret in the application once more, or replace it                                    |
+| Invalid or expired code | The application was too slow, or somebody has opened an old address once more                   |
+
+Who decides against it is not among them. **Test** looks whether the return addresses can be reached and have a valid
+certificate.
+
+To replace the secret, press **Replace** on that page, and choose for how long the former one works on: for 7 days,
+unless you say otherwise. Enter the new one in the application within that time, and nobody notices. **Last used** says
+with which secret the application still comes, and **End now** ends the former one before its time. If somebody else may
+have the secret, choose **Ends now** when you replace it.
 
 Some things wsctl does not do as a provider: no refresh tokens, no logout that reaches the applications, no applications
 without a secret such as a page that runs only in the browser, no registration of applications by themselves, and no new
@@ -696,6 +715,7 @@ stays with them. The last administrator who may do everything can neither be loc
 | Orders, and attempts to pay                 | 30 each in an hour for a customer                              |
 | Questions about VAT numbers                 | 10 in an hour for an account, and for a visitor who orders     |
 | Search for domains                          | 60 in a minute for a visitor                                   |
+| Lists of up to 200 domains                  | 20 in an hour for a visitor                                    |
 | Tickets of people without an account        | 10 in an hour for a visitor                                    |
 | New links to such tickets                   | 20 in a day for an address, 10 of them for one stranger        |
 | Messages and files                          | 60 in an hour for a visitor, and for a person who is signed in |

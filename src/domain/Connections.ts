@@ -1,9 +1,10 @@
 /** Everything outside that wsctl works with, as one list: what it is, whether it works, and how that went lately. */
 import { Schema, Struct } from "effect";
 
+import { ApplicationView, SignInsThere } from "./Applications.ts";
 import { CalendarDate } from "./CalendarDate.ts";
 import { Channel } from "./Hooks.ts";
-import { HookId, IdentityProviderId, MailAccountId } from "./Ids.ts";
+import { ApplicationId, HookId, IdentityProviderId, MailAccountId } from "./Ids.ts";
 import { MailServiceName } from "./MailAccounts.ts";
 import { AccountKind, AccountView, ModuleName, Words } from "./Modules.ts";
 import { ProviderKind } from "./Vocabulary.ts";
@@ -17,6 +18,8 @@ export const Connection = Schema.TaggedUnion({
   Hook: { id: HookId },
   /** A service with whose accounts people sign in. */
   SignIn: { id: IdentityProviderId },
+  /** A program of the operator in which people sign in with their sign-in here. */
+  Application: { id: ApplicationId },
 });
 export type Connection = typeof Connection.Type;
 
@@ -36,7 +39,7 @@ export const ConnectionKind = Schema.Literals([
 ] satisfies ReadonlyArray<AccountKind | "mail" | "hook" | "signIn">);
 export type ConnectionKind = typeof ConnectionKind.Type;
 
-const kinds = { Mail: "mail", Hook: "hook", SignIn: "signIn" } as const;
+const kinds = { Mail: "mail", Hook: "hook", SignIn: "signIn", Application: "signIn" } as const;
 
 export const kindOf = (connection: Connection): ConnectionKind =>
   connection._tag === "Module" ? connection.kind : kinds[connection._tag];
@@ -76,6 +79,7 @@ export const ConnectionView = Schema.Struct({
     },
     Hook: { ...Connection.cases.Hook.fields, name: Schema.String, channel: Channel },
     SignIn: { ...Connection.cases.SignIn.fields, name: Schema.String, kind: ProviderKind },
+    Application: { ...Connection.cases.Application.fields, name: Schema.String },
   }),
   state: ConnectionState,
   /** Why it does not work, in the words of the other system, if that is known. */
@@ -89,7 +93,7 @@ export const ConnectionView = Schema.Struct({
 export type ConnectionView = typeof ConnectionView.Type;
 
 /** A secret that is stored of an account, without the secret. */
-export const SecretView = Schema.Struct({
+export const AccountSecret = Schema.Struct({
   /** The setting that it is. */
   name: Schema.String,
   /** When it was entered, if that is known. */
@@ -97,10 +101,10 @@ export const SecretView = Schema.Struct({
   /** Who has entered it, unless a program did. */
   changedBy: Schema.NullOr(Schema.String),
 });
-export type SecretView = typeof SecretView.Type;
+export type AccountSecret = typeof AccountSecret.Type;
 
-/** How the connection to an account does, and what is known of its secrets. */
-export const AccountStanding = Schema.Struct({
+/** How a connection does, as its page tells it. */
+const Standing = Schema.Struct({
   ...Struct.omit(ConnectionView.fields, ["what", "answered"]),
   /** The last test. */
   test: Schema.NullOr(
@@ -112,11 +116,16 @@ export const AccountStanding = Schema.Struct({
       took: Schema.Int,
     }),
   ),
+});
+
+/** How the connection to an account does, and what is known of its secrets. */
+export const AccountStanding = Schema.Struct({
+  ...Standing.fields,
   /** How often the other system was asked today, and how often it did not answer. */
   today: Schema.Struct({ calls: Schema.Int, unanswered: Schema.Int }),
   /** How many milliseconds an answer took on average in the days that are shown. */
   took: Schema.NullOr(Schema.Int),
-  secrets: Schema.Array(SecretView),
+  secrets: Schema.Array(AccountSecret),
   /** Until when notices are taken that were signed with a secret that was replaced. */
   formerUntil: Schema.NullOr(Schema.DateTimeUtc),
 });
@@ -125,6 +134,14 @@ export type AccountStanding = typeof AccountStanding.Type;
 /** An account at a module of a plugin: what it is told, and how it does once it is set up. */
 export const AccountConnection = Schema.Struct({ account: AccountView, standing: Schema.NullOr(AccountStanding) });
 export type AccountConnection = typeof AccountConnection.Type;
+
+/** A program in which people sign in with their sign-in here: what it is told, how it does, and who signs in there. */
+export const ApplicationConnection = Schema.Struct({
+  application: ApplicationView,
+  standing: Standing,
+  signIns: SignInsThere,
+});
+export type ApplicationConnection = typeof ApplicationConnection.Type;
 
 /** Whether somebody has to do something about it. */
 export const needsSomebody = ({ state }: Pick<ConnectionView, "state">): boolean =>

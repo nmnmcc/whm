@@ -77,6 +77,18 @@ export const connections: StaffTexts["connections"] = {
   replace: "Substituir",
   replacing: (secret: string) => `Substituir: ${secret}`,
   newSecret: "Novo valor",
+  shared: {
+    signing: "Segredo de assinatura",
+    client: "Segredo do cliente",
+    createdBy: "Criado por",
+    replacing: "Substituir o segredo",
+    former: "Segredo anterior",
+    end: "Encerrar agora",
+    ending: "Encerrar o segredo anterior",
+    onlyOnce: "Mostrado só uma vez",
+    kept: "Concluído",
+  },
+  application: "Aplicativo",
   former: {
     label: "Valor anterior",
     now: "Inválido imediatamente",

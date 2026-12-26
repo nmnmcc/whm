@@ -1,26 +1,37 @@
 /**
- * How often somebody was turned away by a block, and how often people were asked to show that they are there. Programs
- * bring this about by the thousand, so it is counted here and written down together every few seconds: being refused makes
- * the database work for nobody.
+ * How often somebody was turned away by a block, how often people were asked to show that they are there, and how it
+ * ended that other programs sent them here to sign in. Programs bring this about by the thousand, so it is counted here
+ * and written down together every few seconds: being refused makes the database work for nobody.
  */
 import { inArray, lt, sql } from "drizzle-orm";
-import { Array, Context, DateTime, Effect, Layer, MutableHashMap, Option, Schedule } from "effect";
+import { Array, Context, Data, DateTime, Effect, Layer, MutableHashMap, Option, Schedule } from "effect";
 
+import type { SignInEnd } from "#domain/Applications";
 import { toldDays } from "#domain/Blocks";
 import { addDays, ofInstant } from "#domain/CalendarDate";
 import type { CaptchaPlace } from "#domain/Captcha";
-import type { BlockId } from "#domain/Ids";
+import type { ApplicationId, BlockId } from "#domain/Ids";
 
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { office, onItsOwn } from "./Operation.ts";
 
-const { blockDays, blocks, captchaDays } = tables;
+const { applicationDays, applications, blockDays, blocks, captchaDays } = tables;
 
 interface Hits {
   readonly hits: number;
   readonly lastAt: DateTime.Utc;
 }
+
+/** The hits of the past with one more, now. */
+const oneMore = <Key>(all: MutableHashMap.MutableHashMap<Key, Hits>, key: Key) =>
+  Effect.map(DateTime.now, (lastAt) => {
+    const hits = Option.match(MutableHashMap.get(all, key), { onNone: () => 0, onSome: (before) => before.hits });
+    MutableHashMap.set(all, key, { hits: hits + 1, lastAt });
+  });
+
+/** That a program sent somebody here, and how it ended. */
+class SignIns extends Data.Class<{ readonly applicationId: ApplicationId; readonly end: SignInEnd }> {}
 
 interface Checks {
   readonly asked: number;
@@ -73,6 +84,31 @@ const writeChecks = Effect.fnUntraced(function* (counted: ReadonlyArray<readonly
     });
 });
 
+const writeSignIns = Effect.fnUntraced(function* (counted: ReadonlyArray<readonly [SignIns, Hits]>) {
+  const writer = yield* Writer;
+  const { settings } = yield* office;
+  const ids = Array.map(counted, ([{ applicationId }]) => applicationId);
+  // Staff may delete a program meanwhile.
+  const there = yield* writer
+    .select({ id: applications.id })
+    .from(applications)
+    .where(inArray(applications.id, ids))
+    .for("key share");
+  const rows = Array.flatMap(counted, ([{ applicationId, end }, { hits, lastAt }]) =>
+    Array.some(there, ({ id }) => id === applicationId)
+      ? [{ applicationId, end, day: ofInstant(DateTime.setZone(lastAt, settings.timeZone)), count: hits, lastAt }]
+      : [],
+  );
+  if (!Array.isReadonlyArrayNonEmpty(rows)) return;
+  yield* writer
+    .insert(applicationDays)
+    .values(rows)
+    .onConflictDoUpdate({
+      target: [applicationDays.applicationId, applicationDays.day, applicationDays.end],
+      set: { count: sql`${applicationDays.count} + excluded.count`, lastAt: sql`excluded.last_at` },
+    });
+});
+
 /** Older days are not shown. */
 const forgetOld = Effect.gen(function* () {
   const writer = yield* Writer;
@@ -80,6 +116,7 @@ const forgetOld = Effect.gen(function* () {
   const first = addDays(ofInstant(DateTime.setZone(yield* DateTime.now, settings.timeZone)), 1 - toldDays);
   yield* writer.delete(blockDays).where(lt(blockDays.day, first));
   yield* writer.delete(captchaDays).where(lt(captchaDays.day, first));
+  yield* writer.delete(applicationDays).where(lt(applicationDays.day, first));
 });
 
 export class Tallies extends Context.Service<
@@ -89,6 +126,8 @@ export class Tallies extends Context.Service<
     readonly hit: (id: BlockId) => Effect.Effect<void>;
     /** Counts that somebody was asked to show that they are there, or has shown it. */
     readonly check: (place: CaptchaPlace, how: keyof Checks) => Effect.Effect<void>;
+    /** Counts how it ended that a program sent somebody here. */
+    readonly signIn: (applicationId: ApplicationId, end: SignInEnd) => Effect.Effect<void>;
     /** Writes down what was counted. */
     readonly write: Effect.Effect<void>;
   }
@@ -99,13 +138,17 @@ export class Tallies extends Context.Service<
       const services = yield* Effect.context<Database>();
       const blocked = MutableHashMap.empty<BlockId, Hits>();
       const checked = MutableHashMap.empty<CaptchaPlace, Checks>();
+      const sent = MutableHashMap.empty<SignIns, Hits>();
 
       const write = Effect.gen(function* () {
         const hits = yield* taken(blocked);
         const checks = yield* taken(checked);
-        if (Array.isReadonlyArrayEmpty(hits) && Array.isReadonlyArrayEmpty(checks)) return;
+        const signIns = yield* taken(sent);
+        if (hits.length + checks.length + signIns.length === 0) return;
         const { transaction } = yield* Database;
-        yield* transaction(Effect.all([writeHits(hits), writeChecks(checks), forgetOld], { discard: true }));
+        yield* transaction(
+          Effect.all([writeHits(hits), writeChecks(checks), writeSignIns(signIns), forgetOld], { discard: true }),
+        );
       }).pipe(
         (effect) => onItsOwn(effect, "How often somebody was turned away was not written down"),
         Effect.provideContext(services),
@@ -113,14 +156,8 @@ export class Tallies extends Context.Service<
       yield* Effect.addFinalizer(() => write);
 
       return Tallies.of({
-        hit: (id) =>
-          Effect.map(DateTime.now, (lastAt) => {
-            const before = Option.match(MutableHashMap.get(blocked, id), {
-              onNone: () => 0,
-              onSome: ({ hits }) => hits,
-            });
-            MutableHashMap.set(blocked, id, { hits: before + 1, lastAt });
-          }),
+        hit: (id) => oneMore(blocked, id),
+        signIn: (applicationId, end) => oneMore(sent, new SignIns({ applicationId, end })),
         check: (place, how) =>
           Effect.sync(() => {
             const before = Option.getOrElse(MutableHashMap.get(checked, place), () => ({ asked: 0, passed: 0 }));

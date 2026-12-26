@@ -2,6 +2,7 @@
 import { Array, Option, Schema, Struct } from "effect";
 import { Route } from "effect/ui";
 
+import { Years } from "#domain/Cart";
 import { AnnouncementFilter, FindingKind } from "#domain/Content";
 import { OwnCorrectionFilter } from "#domain/Corrections";
 import { SignInPart } from "#domain/Credentials";
@@ -47,9 +48,9 @@ import { OwnQuoteFilter } from "#domain/Quotes";
 import { letsIn } from "#domain/SecretAddress";
 import { ServicePart } from "#domain/Services";
 import { SpanFilter } from "#domain/Spans";
-import { DomainSource, Narrowing } from "#domain/Store";
+import { DomainSource, DomainState, Narrowing } from "#domain/Store";
 import { OwnTicketFilter, TicketNumber } from "#domain/Support";
-import { HostName, Line, OptionalLine, Slug } from "#domain/Text";
+import { HostName, NameLanguage, Line, OptionalLine, Slug } from "#domain/Text";
 import { RecordKind, RecordUse } from "#domain/Zone";
 
 const text = Schema.optional(Schema.String);
@@ -120,8 +121,19 @@ export const CustomerRoute = Route.union({
   DomainSearch: Route.make("/domain-search", {
     search: {
       name: text,
-      transfer: Schema.optional(HostName),
       ...Narrowing.fields,
+      /** Only names in it are shown. */
+      state: Schema.optionalKey(DomainState),
+      /** A whole list of names, one in each line, of which those without an extension get the one that is looked for. */
+      names: Schema.optionalKey(Schema.String),
+      /** For how long the domains of a list shall be had. */
+      years: Schema.optionalKey(Schema.FiniteFromString.pipe(Schema.decodeTo(Years))),
+      /** The language of a name in other letters than a to z, if it is not the one that is likely. */
+      language: Schema.optionalKey(NameLanguage),
+      /** What stands in front of the search. */
+      form: Schema.optionalKey(Schema.Literals(["transfer", "record"])),
+      /** The domain that is to come here, also in front of it. */
+      transfer: Schema.optionalKey(HostName),
     },
   }),
   /** What the registry says of a name, such as who has it. */

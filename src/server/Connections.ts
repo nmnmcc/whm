@@ -6,6 +6,7 @@ import { Array, DateTime, Effect, Option, Order, Result, Schema, Struct } from "
 import * as CalendarDate from "#domain/CalendarDate";
 import {
   type AccountConnection,
+  type ApplicationConnection,
   Connection,
   type ConnectionDay,
   type ConnectionState,
@@ -15,8 +16,10 @@ import {
   keyOf,
   needsSomebody,
 } from "#domain/Connections";
+import type { ApplicationId } from "#domain/Ids";
 import type { AccountKind, ModuleInput, ModuleName, ModuleView } from "#domain/Modules";
 
+import * as Applications from "./Applications.ts";
 import { dayIn } from "./Books.ts";
 import * as ConnectionTests from "./ConnectionTests.ts";
 import { beyond } from "./database/Changes.ts";
@@ -27,10 +30,10 @@ import * as Identities from "./Identities.ts";
 import * as MailAccounts from "./MailAccounts.ts";
 import * as Modules from "./Modules.ts";
 import { ModuleError } from "./modules/ModuleError.ts";
-import { inquiry, Office, operation } from "./Operation.ts";
+import { asked, inquiry, Office, operation } from "./Operation.ts";
 import * as Payments from "./Payments.ts";
 
-const { connectionTests, hookDeliveries, identities, moduleLogs } = tables;
+const { applicationDays, connectionTests, hookDeliveries, identities, moduleLogs } = tables;
 
 /** A connection as it is now. What its days were like is counted only for the list. */
 type Standing = Omit<ConnectionView, "days">;
@@ -205,6 +208,24 @@ const signIns = Effect.fnUntraced(function* (tested: Tested) {
   });
 });
 
+/** The programs in which people sign in from here. Nothing turns one off but deleting it. */
+const applications = Effect.fnUntraced(function* (tested: Tested) {
+  const used = yield* Applications.lastSignIns;
+  return Array.map(yield* Applications.list, ({ id, name }): Standing => {
+    const connection = { _tag: "Application", id } as const;
+    const { passedAt, test } = tested(connection);
+    const usedAt = momentOf(used, id);
+    const { answered, trouble } = toldBy([test, usedAt === null ? null : { at: usedAt, trouble: null, took: null }]);
+    return {
+      what: { ...connection, name },
+      state: trouble === null ? "good" : "failing",
+      trouble,
+      answered,
+      succeededAt: latest([passedAt, usedAt]),
+    };
+  });
+});
+
 /** Those that need somebody come first, and the others in the order of their kinds. */
 const urgency: Readonly<Record<ConnectionState, number>> = { failing: 0, waits: 1, good: 2, off: 2 };
 
@@ -217,6 +238,7 @@ export const standing = Effect.gen(function* () {
     ...(yield* mails(tested)),
     ...(yield* hooks),
     ...(yield* signIns(tested)),
+    ...(yield* applications(tested)),
     ...(yield* modules("accessPoint", Modules.accessPointList, tested)),
     ...(yield* modules("authority", Modules.authorityList, tested)),
   ];
@@ -227,7 +249,11 @@ export const standing = Effect.gen(function* () {
 export const broken = Effect.map(standing, Array.countBy(needsSomebody));
 
 /** How often it was so. */
-export const often = (condition: ReturnType<typeof sql>) => sql`count(*) filter (where ${condition})`.mapWith(Number);
+export const often = (condition: SQL) => sql`count(*) filter (where ${condition})`.mapWith(Number);
+
+/** The same of what is counted already. */
+const oftenOf = (counts: AnyPgColumn, condition: SQL) =>
+  sql`coalesce(sum(${counts}) filter (where ${condition}), 0)`.mapWith(Number);
 
 /** A moment before some days up to today, wherever they begin. */
 const before = (days: number) => Effect.map(Office, ({ now }) => DateTime.subtract(now, { days: days + 1 }));
@@ -294,6 +320,7 @@ export const happened = Effect.fnUntraced(function* <When>(
 
 /** How each of the last days went. */
 const counted = Effect.fnUntraced(function* (count: number) {
+  const { read } = yield* Database;
   const { settings, today } = yield* Office;
   const zone = DateTime.zoneToString(settings.timeZone);
   const of = yield* happened(
@@ -301,8 +328,21 @@ const counted = Effect.fnUntraced(function* (count: number) {
     (createdAt) => sql<CalendarDate.CalendarDate>`${dayIn(createdAt, zone)}`,
   );
   const days = Array.makeBy(count, (index) => CalendarDate.addDays(today, index + 1 - count));
+  const signedIn = yield* read
+    .select({
+      of: applicationDays.applicationId,
+      when: applicationDays.day,
+      worked: oftenOf(applicationDays.count, sql`${applicationDays.end} = 'done'`),
+      failed: oftenOf(applicationDays.count, sql`${applicationDays.end} not in ('done', 'denied')`),
+    })
+    .from(applicationDays)
+    .where(gte(applicationDays.day, CalendarDate.addDays(today, 1 - count)))
+    .groupBy(applicationDays.applicationId, applicationDays.day);
   return (what: Connection): ReadonlyArray<ConnectionDay> => {
-    const own = of(what);
+    const own = [
+      ...of(what),
+      ...(what._tag === "Application" ? Array.filter(signedIn, ({ of: id }) => id === what.id) : []),
+    ];
     return Array.map(days, (day) => {
       const then = Array.filter(own, ({ when }) => when === day);
       return {
@@ -323,7 +363,7 @@ export const list = Effect.gen(function* () {
 }).pipe(Effect.withSpan("Connections.list"));
 
 /** How often an account was asked today, and how long it took to answer in the last days. */
-const asked = Effect.fnUntraced(function* (module: ModuleName) {
+const calledLately = Effect.fnUntraced(function* (module: ModuleName) {
   const { read } = yield* Database;
   const { settings, today } = yield* Office;
   const isToday = sql`${dayIn(moduleLogs.createdAt, DateTime.zoneToString(settings.timeZone))} = ${today}`;
@@ -354,7 +394,7 @@ export const account = Effect.fn("Connections.account")(function* (kind: Account
     account: view,
     standing: {
       ...Struct.omit(yield* standingOf(kind, view, tested), ["what", "answered"]),
-      ...(yield* asked(name)),
+      ...(yield* calledLately(name)),
       days: daysOf(connection),
       test: test === null ? null : Struct.pick(test, ["at", "trouble", "took"]),
       secrets: Array.map(view.secrets, (secret) => {
@@ -368,6 +408,32 @@ export const account = Effect.fn("Connections.account")(function* (kind: Account
       formerUntil: yield* Modules.formerUntil(kind, name),
     },
   } satisfies AccountConnection;
+});
+
+/** A program in which people sign in from here. */
+export const application = Effect.fn("Connections.application")(function* (id: ApplicationId) {
+  // The days that are shown go on by themselves.
+  yield* beyond;
+  const connection = { _tag: "Application", id } as const;
+  const tested = yield* tests;
+  const daysOf = yield* counted(daysShown.onPage);
+  const { test } = tested(connection);
+  const { state, succeededAt, trouble } = yield* asked(
+    Effect.map(applications(tested), (all) =>
+      Option.getOrUndefined(Array.findFirst(all, ({ what }) => keyOf(what) === keyOf(connection))),
+    ),
+  );
+  return {
+    application: yield* Applications.view(id),
+    standing: {
+      state,
+      trouble,
+      succeededAt,
+      days: daysOf(connection),
+      test: test === null ? null : Struct.pick(test, ["at", "trouble", "took"]),
+    },
+    signIns: yield* Applications.signIns(id, daysShown.onPage),
+  } satisfies ApplicationConnection;
 });
 
 const saves = {
@@ -402,6 +468,7 @@ export const test = Effect.fn("Connections.test")((connection: Connection) =>
     Mail: ({ id }) => kept(connection, Effect.as(inquiry(MailAccounts.test(id)), true)),
     Hook: ({ id }) => Effect.as(operation(Hooks.test(id)), { _tag: "Sent" } satisfies ConnectionTrial),
     SignIn: ({ id }) => kept(connection, Effect.as(inquiry(Identities.check(id)), true)),
+    Application: ({ id }) => kept(connection, inquiry(Applications.check(id))),
   }),
 );
 

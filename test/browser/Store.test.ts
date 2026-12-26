@@ -1,6 +1,6 @@
 /** What visitors do in the store, from the first look to an order. */
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Record, String } from "effect";
+import { Array, Effect, Function, Record, String } from "effect";
 import type { Locator } from "playwright-core";
 
 import { password } from "#demo/Browser";
@@ -227,11 +227,15 @@ layer(services, {
         page.route("**/api/store/quotes*", (route) => {
           const asks = String.includes("FR00123456789")(route.request().postData() ?? "");
           const taxId = asks ? { state: "confirmed", ...found } : null;
-          return route
-            .fetch()
-            .then((response) =>
-              response.json().then((quote) => route.fulfill({ response, json: { ...quote, taxId } })),
-            );
+          return (
+            route
+              .fetch()
+              .then((response) =>
+                response.json().then((quote) => route.fulfill({ response, json: { ...quote, taxId } })),
+              )
+              // A page that was closed meanwhile wants no answer any more.
+              .catch(Function.constVoid)
+          );
         }),
       );
       const field = (name: string) => page.locator(`main form [name="${name}"]`);
@@ -485,6 +489,121 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("gather names beside what was found, and take them to the checkout", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const page = yield* opened(yield* visitor(yield* browsers, { baseURL: url, locale: "en-GB" }));
+      yield* asked(() => page.goto(at("/domain-search?name=tokyo-ramen"), { waitUntil: "networkidle" }));
+      const add = page.getByRole("button", { name: /^Add tokyo-ramen\./u });
+      const order = page.getByRole("region", { name: "Order" });
+      const chosen = yield* asked(() => add.first().getAttribute("aria-label"));
+      const name = String.replace("Add ", "")(chosen ?? "");
+
+      yield* asked(() => add.first().click());
+      yield* asked(() => page.getByRole("button", { name: "Added", exact: true }).waitFor());
+      yield* asked(() => order.getByText(name, { exact: true }).waitFor());
+      yield* asked(() => order.getByRole("button", { name: `Remove ${name}` }).click());
+      yield* asked(() => page.getByRole("button", { name: `Add ${name}` }).click());
+      yield* asked(() => order.getByRole("button", { name: "Checkout" }).click());
+      yield* asked(() => page.waitForURL("**/checkout"));
+      yield* asked(() => page.getByRole("region", { name: "Order" }).getByText(name, { exact: true }).waitFor());
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("look up a whole list, and order what can be had of it together", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const page = yield* opened(yield* visitor(yield* browsers, { baseURL: url, locale: "en-GB" }));
+      const problems = listenTo(page);
+      const sold = yield* asked(() =>
+        page.request.get(at("/api/store/extensions?language=en")).then((response) => response.json()),
+      );
+      const com = { extension: sold.extensions.find((one: { extension: string }) => one.extension === ".com") };
+      const domains = [
+        { ...com, name: "weber-physio.com", state: "available", premium: null },
+        { ...com, name: "weber-praxis.com", state: "available", premium: null },
+        { ...com, name: "weber-berlin.com", state: "taken", premium: null },
+        { extension: null, name: "ada.example", state: "not_offered", premium: null },
+      ];
+      yield* asked(() =>
+        page.route("**/api/store/domains/answers?*", (route) =>
+          route.fulfill({
+            contentType: "application/x-ndjson",
+            json: {
+              currency: sold.currency,
+              domains: Array.filter(domains, ({ name }) => String.includes(name)(route.request().postData() ?? "")),
+              awaited: [],
+            },
+          }),
+        ),
+      );
+      const order = page.getByRole("region", { name: "Order" });
+      const box = (name: string) => page.getByRole("checkbox", { name: `Select ${name}`, exact: true });
+
+      yield* asked(() => page.goto(at("/domain-search"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.getByRole("link", { name: "Bulk search" }).click());
+      yield* asked(() =>
+        page
+          .getByRole("textbox", { name: "Domains" })
+          .fill("weber-physio\nweber-praxis\nweber-berlin\nada.example\n!?"),
+      );
+      yield* asked(() => page.getByRole("button", { name: "Search", exact: true }).click());
+      yield* asked(() => page.getByText("No domain names: !?").waitFor());
+      yield* asked(() => order.getByText("Registration, 2 domains").waitFor());
+      yield* asked(() => order.getByText("Transfer, 1 domain").waitFor());
+      assert.isTrue(yield* asked(() => box("weber-berlin.com").isChecked()));
+      assert.isTrue(yield* asked(() => box("ada.example").isDisabled()), "nobody can have it here");
+
+      const [file] = yield* asked(() =>
+        Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "CSV" }).click()]),
+      );
+      const stream = yield* asked(() => file.createReadStream());
+      const lines = yield* asked(() => stream.setEncoding("utf8").toArray());
+      assert.match(
+        Array.join(lines, ""),
+        /^\uFEFF?Domain name,Action,Status,Price\r\nweber-physio\.com,Registration,/u,
+      );
+
+      const bar = page.getByRole("group", { name: "Selection" });
+      yield* asked(() => bar.getByRole("button", { name: "Transfer 1" }).click());
+      yield* asked(() => bar.getByText("1 selected").waitFor());
+      yield* asked(() => bar.getByRole("button", { name: "Remove" }).click());
+      yield* asked(() => box("weber-berlin.com").waitFor({ state: "detached" }));
+      yield* asked(() => box("weber-physio.com").check());
+      yield* asked(() => order.getByText("Registration, 1 domain").waitFor());
+      yield* asked(() => order.getByRole("button", { name: "Checkout" }).click());
+      yield* asked(() => page.waitForURL("**/checkout"));
+      yield* asked(() =>
+        page.getByRole("region", { name: "Order" }).getByText("weber-physio.com", { exact: true }).waitFor(),
+      );
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("say of a name that it is being checked until its registry has answered", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const page = yield* opened(yield* visitor(yield* browsers, { baseURL: url, locale: "en" }));
+      const currency = { code: "EUR", decimals: 2 };
+      const found = { name: "ada.org", state: "unknown", extension: null, premium: null };
+      yield* asked(() =>
+        page.route("**/api/store/domains/answers?*", (route) =>
+          route.fulfill({
+            contentType: "application/x-ndjson",
+            json: { currency, domains: [found], awaited: [found.name] },
+          }),
+        ),
+      );
+      yield* asked(() => page.goto(at("/domain-search?name=ada"), { waitUntil: "networkidle" }));
+      yield* asked(() =>
+        page
+          .getByRole("row", { name: /ada\.org/u })
+          .getByText("Being checked")
+          .waitFor(),
+      );
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("propose no name that the search rules out, while new proposals are still on their way", () =>
     Effect.gen(function* () {
       const { url } = yield* Installation;
@@ -493,7 +612,9 @@ layer(services, {
       const long = "tokyoramenshoponline.org";
       // What the registries would say is put in here, and proposals under a length are never answered.
       yield* asked(() =>
-        page.route("**/api/store/domains?*", (route) => route.fulfill({ json: { currency, domains: [] } })),
+        page.route("**/api/store/domains/answers?*", (route) =>
+          route.fulfill({ contentType: "application/x-ndjson", json: { currency, domains: [], awaited: [] } }),
+        ),
       );
       yield* asked(() =>
         page.route("**/api/store/suggestions?*", (route) =>

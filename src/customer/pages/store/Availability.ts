@@ -5,7 +5,7 @@ import { Html } from "effect/ui/html";
 import { WantedDomain } from "#domain/DomainIdeas";
 import { Look } from "#domain/Store";
 
-import { FindDomains } from "./Queries.ts";
+import { FollowDomains } from "./Queries.ts";
 
 export const Availability = Html.component({
   name: "Availability",
@@ -14,11 +14,9 @@ export const Availability = Html.component({
   message: Schema.Never,
   queries: {
     found: {
-      query: FindDomains,
+      query: FollowDomains,
       args: ({ props: { look, name } }) =>
-        Option.getOrUndefined(
-          Option.map(Schema.decodeOption(WantedDomain)(name), (wanted) => ({ query: { ...look, wanted } })),
-        ),
+        Option.getOrUndefined(Option.map(Schema.decodeOption(WantedDomain)(name), (wanted) => ({ ...look, wanted }))),
       // Each question goes to the registrars, which answer only so many.
       debounce: "1 second",
     },

@@ -195,7 +195,7 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it
       const page = yield* opened(yield* visitor(yield* browsers, { locale: "en", viewport: wide }));
       const problems = listenTo(page);
       const shop = page.frameLocator("iframe[title=Customer]");
-      const names = shop.locator("main table").first().locator("tbody th");
+      const names = shop.locator("main tbody th");
       const found = (name: string) => names.getByText(name, { exact: true });
       const listed = asked(() => names.allInnerTexts()).pipe(
         Effect.map(Array.map((text) => Array.headNonEmpty(String.split(text, "\n")))),

@@ -6,6 +6,7 @@ import { StaffSession } from "../Access.ts";
 import { NotFound, Refused, TooMany } from "../Errors.ts";
 import { AdminId, ApiKeyId, DepartmentId, LetInId, PortraitId, RoleId, SessionId } from "../Ids.ts";
 import { ColleagueLetIn, LetInAnswer, LetInVerdict } from "../LettingIn.ts";
+import { Replacement } from "../Secrets.ts";
 import { SessionView } from "../Sessions.ts";
 import { Surroundings } from "../Site.ts";
 import {
@@ -16,7 +17,6 @@ import {
   ApiKeySecret,
   ApiKeyView,
   Invitations,
-  KeyReplacement,
   Leaving,
   OwnProfile,
   RoleInput,
@@ -79,7 +79,7 @@ export class StaffSignInApi extends HttpApiGroup.make("staffSignIn")
      */
     HttpApiEndpoint.post("replaceKey", "/keys/:id/replacement", {
       params: { id: ApiKeyId },
-      payload: KeyReplacement,
+      payload: Replacement,
       success: ApiKeySecret,
       error,
     })

@@ -1877,6 +1877,11 @@ div.empty {
     text-underline-offset: 0.25em;
   }
 }
+/* Where the rows are chosen already as they come, it is the first thing to see of them. */
+.chosen-above {
+  inset-block: var(--bar) auto;
+  margin-block-start: 0;
+}
 @container chosen (width < 38rem) {
   .chosen-all {
     display: block;
