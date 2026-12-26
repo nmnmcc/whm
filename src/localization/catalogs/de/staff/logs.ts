@@ -184,6 +184,7 @@ export const logs: StaffTexts["logs"] = {
       announce_work: "Geplante Arbeiten ankündigen",
       follow_up: "Folgemails verschicken",
       affiliate_month: "Monatszahlen an Partner senden",
+      figures: "Kennzahlen des Monats festhalten",
       merge: "Kontozusammenführungen abschließen",
       delete: "Alte Einträge löschen",
       erase: "Inaktive Kundenkonten löschen",

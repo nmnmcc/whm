@@ -1,0 +1,590 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "c9f41db2-09b1-4ecf-a7db-034d91f02ee5",
+  "prevIds": [
+    "582e07b3-ca5f-4171-bf18-6b78e66f9537"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "connection_secrets"
+      ],
+      "writes": [
+        "s|tbl|public.connection_secrets",
+        "n|tbl|public.connection_secrets",
+        "e|tbl|public.connection_secrets",
+        "n|rel|public.connection_secrets",
+        "n|type|public.connection_secrets",
+        "n|rel|public.connection_secrets_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "mail_account_days"
+      ],
+      "writes": [
+        "s|tbl|public.mail_account_days",
+        "n|tbl|public.mail_account_days",
+        "e|tbl|public.mail_account_days",
+        "n|rel|public.mail_account_days",
+        "n|type|public.mail_account_days",
+        "n|rel|public.mail_account_days_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "module_secrets"
+      ],
+      "writes": [
+        "s|tbl|public.module_secrets",
+        "n|tbl|public.module_secrets",
+        "e|tbl|public.module_secrets",
+        "n|rel|public.module_secrets",
+        "n|type|public.module_secrets"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "email_logs",
+        "account_id"
+      ],
+      "writes": [
+        "s|col|public.email_logs.account_id",
+        "n|col|public.email_logs.account_id",
+        "e|col|public.email_logs.account_id"
+      ],
+      "reads": [
+        "n|tbl|public.email_logs",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "incoming_mails",
+        "account_id"
+      ],
+      "writes": [
+        "s|col|public.incoming_mails.account_id",
+        "n|col|public.incoming_mails.account_id",
+        "e|col|public.incoming_mails.account_id"
+      ],
+      "reads": [
+        "n|tbl|public.incoming_mails",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "email_logs",
+        "email_logs_account_id_id_index"
+      ],
+      "writes": [
+        "s|idx|public.email_logs_account_id_id_index",
+        "n|idx|public.email_logs_account_id_id_index",
+        "e|idx|public.email_logs_account_id_id_index",
+        "n|rel|public.email_logs_account_id_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.email_logs",
+        "n|sch|public",
+        "n|col|public.email_logs.account_id",
+        "n|col|public.email_logs.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "incoming_mails",
+        "incoming_mails_account_id_created_at_index"
+      ],
+      "writes": [
+        "s|idx|public.incoming_mails_account_id_created_at_index",
+        "n|idx|public.incoming_mails_account_id_created_at_index",
+        "e|idx|public.incoming_mails_account_id_created_at_index",
+        "n|rel|public.incoming_mails_account_id_created_at_index"
+      ],
+      "reads": [
+        "n|tbl|public.incoming_mails",
+        "n|sch|public",
+        "n|col|public.incoming_mails.account_id",
+        "n|col|public.incoming_mails.created_at"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "connection_secrets"
+      ],
+      "writes": [
+        "s|fk|public.connection_secrets.connection_secrets_admin_id_admins_id_fkey",
+        "n|fk|public.connection_secrets.connection_secrets_admin_id_admins_id_fkey",
+        "e|fk|public.connection_secrets.connection_secrets_admin_id_admins_id_fkey",
+        "n|con|public.connection_secrets.connection_secrets_admin_id_admins_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.connection_secrets",
+        "n|sch|public",
+        "n|tbl|public.admins",
+        "n|sch|public",
+        "n|col|public.connection_secrets.admin_id",
+        "n|col|public.admins.id",
+        "e|uniqueness|public.admins.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "mail_account_days"
+      ],
+      "writes": [
+        "s|fk|public.mail_account_days.mail_account_days_account_id_mail_accounts_id_fkey",
+        "n|fk|public.mail_account_days.mail_account_days_account_id_mail_accounts_id_fkey",
+        "e|fk|public.mail_account_days.mail_account_days_account_id_mail_accounts_id_fkey",
+        "n|con|public.mail_account_days.mail_account_days_account_id_mail_accounts_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.mail_account_days",
+        "n|sch|public",
+        "n|tbl|public.mail_accounts",
+        "n|sch|public",
+        "n|col|public.mail_account_days.account_id",
+        "n|col|public.mail_accounts.id",
+        "e|uniqueness|public.mail_accounts.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "incoming_mails"
+      ],
+      "writes": [
+        "s|fk|public.incoming_mails.incoming_mails_account_id_mail_accounts_id_fkey",
+        "n|fk|public.incoming_mails.incoming_mails_account_id_mail_accounts_id_fkey",
+        "e|fk|public.incoming_mails.incoming_mails_account_id_mail_accounts_id_fkey",
+        "n|con|public.incoming_mails.incoming_mails_account_id_mail_accounts_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.incoming_mails",
+        "n|sch|public",
+        "n|tbl|public.mail_accounts",
+        "n|sch|public",
+        "n|col|public.incoming_mails.account_id",
+        "n|col|public.mail_accounts.id",
+        "e|uniqueness|public.mail_accounts.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "connection_secrets",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "mail_account_days",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "connection_secrets",
+        "name": "connection",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "connection_secrets",
+        "name": "setting",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "connection_secrets",
+        "name": "changed_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "connection_secrets",
+        "name": "admin_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "connection_secrets",
+        "name": "ends_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mail_account_days",
+        "name": "account_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mail_account_days",
+        "name": "day",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mail_account_days",
+        "name": "worked",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mail_account_days",
+        "name": "failed",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "email_logs",
+        "name": "account_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "incoming_mails",
+        "name": "account_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "email_logs",
+        "name": "email_logs_account_id_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "account_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "incoming_mails",
+        "name": "incoming_mails_account_id_created_at_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "account_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "created_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "connection_secrets",
+        "name": "connection_secrets_admin_id_admins_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "admin_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "admins",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mail_account_days",
+        "name": "mail_account_days_account_id_mail_accounts_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "account_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "mail_accounts",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "incoming_mails",
+        "name": "incoming_mails_account_id_mail_accounts_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "account_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "mail_accounts",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "connection_secrets",
+        "name": "connection_secrets_pkey",
+        "columns": [
+          "connection",
+          "setting"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mail_account_days",
+        "name": "mail_account_days_pkey",
+        "columns": [
+          "account_id",
+          "day"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"module_secrets\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"module_secrets\",\"account\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"module_secrets\",\"setting\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"module_secrets\",\"changed_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"module_secrets\",\"admin_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"module_secrets\",\"module_secrets_account_settings_key_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"module_secrets\",\"module_secrets_admin_id_admins_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"module_secrets\",\"module_secrets_pkey\"]"
+    }
+  ]
+}

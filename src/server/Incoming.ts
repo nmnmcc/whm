@@ -2,7 +2,14 @@
 import { and, eq, getTableColumns, gt, inArray, sql } from "drizzle-orm";
 import { Array, DateTime, Duration, Effect, pipe, String, Struct } from "effect";
 
-import { type DepartmentId, IncomingMailId, type MailFilterId, type TicketId, type TicketReplyId } from "#domain/Ids";
+import {
+  type DepartmentId,
+  IncomingMailId,
+  type MailAccountId,
+  type MailFilterId,
+  type TicketId,
+  type TicketReplyId,
+} from "#domain/Ids";
 import type { IncomingEntry } from "#domain/Incoming";
 import type { TimelineFilter } from "#domain/Logs";
 import type { LogFilter, RecordId } from "#domain/Matter";
@@ -44,11 +51,17 @@ export type Verdict =
   | { readonly outcome: "ignored"; readonly reason: IgnoredMail; readonly filter: string | null }
   | { readonly outcome: "refused"; readonly reason: RefusedMail; readonly ticketId: TicketId | null };
 
-/** Enters a mail in the log. */
-export const record = Effect.fn("Incoming.record")(function* (arrival: Arrival, verdict: Verdict) {
+/** Enters a mail in the log, with the mailbox that it was read from, if no program has brought it. */
+export const record = Effect.fn("Incoming.record")(function* (
+  arrival: Arrival,
+  verdict: Verdict,
+  accountId: MailAccountId | null,
+) {
   const writer = yield* Writer;
   const { now } = yield* Office;
-  yield* writer.insert(incomingMails).values({ ...arrival, ...verdict, createdAt: now, occasion: yield* Occasion });
+  yield* writer
+    .insert(incomingMails)
+    .values({ ...arrival, ...verdict, accountId, createdAt: now, occasion: yield* Occasion });
 });
 
 /** How many mails of one sender are read, and in which time. Nobody writes more, but a program that answers itself does. */
@@ -126,17 +139,20 @@ const entryOf = <Mail extends Found>({ ticket, ...mail }: Mail) => ({
 });
 
 /** What became of the mails that nobody gets to read. */
-const unread = ["ignored", "refused"] as const satisfies ReadonlyArray<MailOutcome>;
+export const unread = ["ignored", "refused"] as const satisfies ReadonlyArray<MailOutcome>;
 
 /** The mails that came in, the latest first. */
-export const list = Effect.fn("Incoming.list")(function* (filter: LogFilter & Pick<TimelineFilter, "before" | "only">) {
+export const list = Effect.fn("Incoming.list")(function* (
+  filter: LogFilter & Pick<TimelineFilter, "before" | "mailAccountId" | "only">,
+) {
   const { read } = yield* Database;
-  const { before, only } = filter;
+  const { before, mailAccountId, only } = filter;
   const isAsked = yield* inLog(filter);
   const isTheirs = yield* Sight.ofArrivals;
   const found = yield* read.query.incomingMails.findMany({
     where: {
       id: since(IncomingMailId, before),
+      accountId: given(mailAccountId),
       outcome: given(only === undefined ? undefined : { in: [...unread] }),
       RAW: (kept) =>
         given(

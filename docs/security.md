@@ -520,8 +520,8 @@ Customers can sign in with an account that they have at Google, Microsoft, GitHu
 [OpenID Connect](https://openid.net/developers/how-connect-works/). You set each one up in **Settings →
 Sign-in**:
 
-1. Press **New connection** and choose the service. The page shows its **return address**, which ends with what you enter under **Name in the return
-   address**.
+1. In **Settings → All connections**, press **New connection** and choose the service. The form shows its **return address**, which
+   ends with what you enter under **Name in the return address**.
 2. Register wsctl at the service with that return address:
    - At Google, in the Google Cloud console among the _Credentials_ of _APIs & Services_, as an OAuth client ID of the type _Web
      application_, with the return address as an _authorised redirect URI_.
@@ -536,7 +536,9 @@ Sign-in**:
      describes one of its own addresses without HTTPS is refused.
 3. Enter the client ID and the secret that the service gives you. wsctl keeps the secret sealed.
 
-Buttons for the services then stand on the pages to sign in and to make an account. Whoever comes back from one with
+4. Press **Test**, and then **Offer**. Until then nobody sees it.
+
+Buttons for the services that are offered stand on the pages to sign in and to make an account. Whoever comes back from one with
 an account there that nobody has connected yet chooses:
 
 - **Existing account** connects it with the account that they have with you. They show first that it is theirs, with a
@@ -556,7 +558,16 @@ belongs. Whoever changes their mind at the service is back where they went from.
 A second step is asked for as after a password. The browser goes to the service with a random state, a nonce and a PKCE
 challenge, and the note that binds them to it lives for 15 minutes in a cookie that no other site gets. wsctl keeps who
 somebody is at the service, the issuer and the address it told, and nothing else. A mail goes to the person when a service is
-connected or disconnected. If you remove a service, everybody who signed in with it signs in otherwise from then on. Whoever has
+connected or disconnected.
+
+The page of a service says how often people signed in with it today, how often that failed because of the service, and who
+has connected an account there, with their other ways to sign in. If it failed the last time, for example because the client secret
+is over, the page and the list of connections say so in the words of the service. **Only by code** lists those who have set up nothing else. **Stop offering**
+takes the button away. What people have connected stays, so that it works again once you press **Offer**. With **Tell them by
+mail**, those who have nothing else get a mail that says how they sign in from then on. Its text is the
+[template](mail.md#change-a-text) **Service for signing in ended**.
+
+If you remove a service, everybody who signed in with it signs in otherwise from then on. Whoever has
 nothing else gets in with a [code from a mail](#signing-in), also if they had switched those off. The same holds once you
 make a connection one to another service or another issuer: the accounts that people connected were accounts there, so they
 are forgotten, and people connect the ones that they have at the new place.

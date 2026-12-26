@@ -132,6 +132,7 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
     task: messages.vocabulary.task.create,
     taxId: "DE123456789",
     ticket: ticketNumber,
+    signInService: "Google",
     time: messages.vocabulary.permissionTime.day,
     todo: `${messages.vocabulary.task.register}: ${domain}`,
     total: money(32),

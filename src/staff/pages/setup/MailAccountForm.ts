@@ -6,7 +6,7 @@ import type { Html } from "effect/ui/html";
 import { Copyable } from "#components/Copyable";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
-import { Status } from "#components/Show";
+import { Facts } from "#components/Show";
 import type { Wording } from "#components/Words";
 import { gathered } from "#domain/Completed";
 import { MailAccountId } from "#domain/Ids";
@@ -16,11 +16,14 @@ import {
   MailAccountEdit,
   MailAccountInput,
   type MailAccountView,
+  type MailKeeper,
   type MailServer,
+  type MailService,
   type MailServiceName,
 } from "#domain/MailAccounts";
 import { addressIn, type SiteView } from "#domain/Site";
 import type { DepartmentView } from "#domain/Support";
+import { mailDomainOf } from "#domain/Text";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { commands } from "../../Client.ts";
@@ -54,9 +57,16 @@ export const EditForm = Form.about("EditForm", MailAccountId, {
   forget: (values) => Struct.omit(values, ["secret"]),
 });
 
+/** The same with another secret, and nothing else asked. */
+export const SecretForm = Form.about("SecretForm", MailAccountId, {
+  input: gathered(MailAccountEdit, MailAccountInput),
+  command: EditMailAccount,
+  args: (payload, id) => ({ params: { id }, payload }),
+});
+
 const encoded = Form.filled(MailAccountEdit);
 export const filled = (account: MailAccountView): Values =>
-  encoded(Struct.pick(account, ["address", "service", "departmentId", "sends"]));
+  encoded(Struct.pick(account, ["address", "service", "departmentId", "sends", "secretEndsOn"]));
 
 const noServers = { username: "", imap: null, smtp: null };
 const noServer: Server = { hostname: "", port: null, encryption: "implicit" };
@@ -72,7 +82,24 @@ const blanks: { readonly [Name in MailServiceName]: Extract<Service, { readonly 
   SparkPost: { _tag: "SparkPost", region: "us" },
 };
 
-export const blank: Values = { address: "", service: blanks.Password, departmentId: null, sends: false };
+const blank: Values = {
+  address: "",
+  service: blanks.Password,
+  departmentId: null,
+  sends: false,
+  secretEndsOn: null,
+};
+
+/** What can be known of an account from its address, and from who keeps its mailbox. */
+export const blankFor = (address: string, { imap, service, smtp }: MailKeeper): Values => ({
+  ...blank,
+  address,
+  service: {
+    Google: blanks.Google,
+    Microsoft: { ...blanks.Microsoft, tenant: mailDomainOf(address) },
+    Password: { ...blanks.Password, imap, smtp },
+  }[service],
+});
 
 /** The same for an account that is there to send. */
 const sending = (name: MailServiceName): Service => {
@@ -82,7 +109,7 @@ const sending = (name: MailServiceName): Service => {
 export const blankSender: Values = { ...blank, service: sending("Password"), sends: true };
 
 /** Whether somebody has to let wsctl in at the provider before the account does anything. */
-export const wantsConsent = (service: Service): boolean => "clientId" in service;
+export const wantsConsent = (service: Service | MailService): boolean => "clientId" in service;
 
 /** What a service is called. Names are the same in every language. */
 export const serviceLabel = ({ setup }: Pick<StaffTexts, "setup">, name: MailServiceName): string =>
@@ -96,44 +123,40 @@ export const serviceLabel = ({ setup }: Pick<StaffTexts, "setup">, name: MailSer
     SparkPost: "SparkPost",
   })[name];
 
-/** Whether an account does its work. */
-export const AccountState = <M>(
-  h: Html.H<M>,
-  { setup: { mailAccounts: own } }: StaffTexts,
-  { departmentId, isOpen, sends, trouble }: MailAccountView,
-) =>
-  trouble !== null
-    ? Status(h, "bad", own.failing)
-    : !isOpen
-      ? Status(h, "warn", own.waits)
-      : departmentId !== null || sends
-        ? Status(h, "good", own.working)
-        : Status(h, "quiet", own.unused);
+/** What the provider calls the secret. */
+export const secretLabel = (
+  { setup: { mailAccounts: own } }: Pick<StaffTexts, "setup">,
+  service: Service | MailService,
+): string =>
+  wantsConsent(service)
+    ? own.clientSecret
+    : service._tag === "SendGrid" || service._tag === "SparkPost"
+      ? own.key
+      : own.password;
 
 export const MailAccountInputs = <M>(
   h: Html.H<M>,
   words: Wording,
-  { setup }: StaffTexts,
+  { connections, setup }: StaffTexts,
   form: Fields.Parts<Values>,
   {
     back,
     departments,
-    isWaiting = false,
+    isStored = false,
     site,
   }: {
     /** Who may get its mails as tickets, or nothing if the account is only there to send. */
     readonly departments: ReadonlyArray<DepartmentView> | null;
     readonly site: Pick<SiteView, "url">;
-    /** Whether the provider is asked first, which matters more than what stands here. */
-    readonly isWaiting?: boolean;
-    /** Where the page is without the form for a new account. One that is there already has nothing. */
-    readonly back?: string;
+    /** Whether the account is there already. */
+    readonly isStored?: boolean;
+    /** Where the page is without the form. */
+    readonly back: string;
   },
 ) => {
   const fields = Fields.of(h, words, form);
   const own = setup.mailAccounts;
   const { service } = form.whole.value;
-  const isNew = back !== undefined;
 
   /** A part of what is asked about a service, by the form that this service has. */
   const about = <S extends Service, K extends keyof S & string>(known: S, key: K) =>
@@ -187,11 +210,11 @@ export const MailAccountInputs = <M>(
   });
 
   const hasConsent = wantsConsent(service);
-  const isKnownByKey = service._tag === "SendGrid" || service._tag === "SparkPost";
-  const onlySends = isKnownByKey || service._tag === "Mailgun";
+  const onlySends = service._tag === "SendGrid" || service._tag === "SparkPost" || service._tag === "Mailgun";
 
   const account = [
-    isNew &&
+    fields.text(fields.cell("address"), { label: own.address, type: "email" }),
+    !isStored &&
       fields.select(
         {
           path: "service",
@@ -208,19 +231,15 @@ export const MailAccountInputs = <M>(
           options: Array.map(Struct.keys(blanks), (value) => ({ value, label: serviceLabel({ setup }, value) })),
         },
       ),
-    fields.text(fields.cell("address"), { label: own.address, type: "email" }),
-    hasConsent &&
-      h.div
-        .class("notice stack")
-        .children(h.p(own.register), h.p(Copyable(h, { props: { text: addressIn(site, consentPath) } }))),
+    hasConsent && Facts(h, [[own.register, Copyable(h, { props: { text: addressIn(site, consentPath) } })]]),
     ...asked,
     fields.secret(fields.cell("secret"), {
-      label: hasConsent ? own.clientSecret : isKnownByKey ? own.key : own.password,
-      isStored: !isNew,
+      label: secretLabel({ setup }, service),
+      isStored,
     }),
+    fields.optionalDay(fields.cell("secretEndsOn"), { label: connections.endsOn }),
   ] as const;
-  const save =
-    back === undefined ? fields.save(isWaiting ? "side" : "main") : fields.finish(words.messages.common.save, back);
+  const save = fields.finish(words.messages.common.save, back);
   if (departments === null) return fields.form(...account, save);
 
   return fields.sheet(

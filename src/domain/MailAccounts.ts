@@ -1,6 +1,7 @@
 /** Accounts at mail servers: the mailboxes that wsctl reads for the departments, and the one from which it sends. */
 import { Predicate, Schema, Struct } from "effect";
 
+import { CalendarDate } from "./CalendarDate.ts";
 import { DepartmentId, MailAccountId } from "./Ids.ts";
 import { Secret } from "./Modules.ts";
 import { expects, fitting } from "./Problem.ts";
@@ -103,6 +104,8 @@ const account = {
   departmentId: Schema.NullOr(DepartmentId),
   /** Whether wsctl sends its mails from here. Only one account does so. */
   sends: Schema.Boolean,
+  /** The last day on which the service takes the secret, if it ends some day. wsctl says so two weeks before. */
+  secretEndsOn: Schema.NullOr(CalendarDate),
 };
 
 type Used = Pick<Schema.Struct.Type<typeof account>, "departmentId" | "sends" | "service">;
@@ -141,6 +144,47 @@ export const MailAccountView = Schema.Struct({
   trouble: Schema.NullOr(Schema.String),
 });
 export type MailAccountView = typeof MailAccountView.Type;
+
+/** Who keeps the mailbox of an address, as far as the DNS tells it: Google, Microsoft, or somebody with servers of their own. */
+export const MailKeeper = Schema.Struct({
+  service: Schema.Literals(["Google", "Microsoft", "Password"]),
+  /** The servers of the mailbox, if they are not known by the service and the DNS names them. */
+  imap: Schema.NullOr(MailServer),
+  smtp: Schema.NullOr(MailServer),
+});
+export type MailKeeper = typeof MailKeeper.Type;
+
+/** What a domain has in its DNS by which mail servers tell its own mails from forged ones. */
+export const SenderProof = Schema.Literals(["SPF", "DMARC"]);
+export type SenderProof = typeof SenderProof.Type;
+
+/** One of them, with the name in the DNS and its text, or without one if there is none. */
+export const SenderRecord = Schema.Struct({
+  proof: SenderProof,
+  name: Schema.String,
+  text: Schema.NullOr(Schema.String),
+});
+export type SenderRecord = typeof SenderRecord.Type;
+
+/** What the services say in their manuals that the domain has to name for them. */
+const senders: Partial<Readonly<Record<MailServiceName, string>>> = {
+  Google: "_spf.google.com",
+  Microsoft: "spf.protection.outlook.com",
+  Mailgun: "mailgun.org",
+};
+
+/**
+ * The text with which an account would do where its domain has none. From where an own server sends only its keeper
+ * knows, so there is nothing to propose.
+ */
+export const recordFor = (
+  proof: SenderProof,
+  { address, service }: Pick<MailAccountView, "address" | "service">,
+): string | null => {
+  if (proof === "DMARC") return `v=DMARC1; p=none; rua=mailto:${address}`;
+  const sender = senders[service._tag];
+  return sender === undefined ? null : `v=spf1 include:${sender} ~all`;
+};
 
 /** The way that the mails of wsctl take. A mail account goes before the mail server that the environment names. */
 export const MailWay = Schema.TaggedUnion({

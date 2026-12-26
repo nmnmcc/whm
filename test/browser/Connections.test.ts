@@ -87,6 +87,67 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The connec
     }).pipe(Effect.scoped),
   );
 
+  it.effect("are services to sign in with too, which nobody is offered before the staff say so", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* go(page, "/admin/connections/new?kind=signIn");
+      yield* asked(() => page.getByRole("link", { name: "Set up: GitHub", exact: true }).click());
+      // The service asks for it before it gives a client ID.
+      yield* asked(() => page.getByText(/\/login\/with\/github$/u).waitFor());
+      yield* asked(() => page.getByLabel("Client ID").fill("Iv1.example"));
+      yield* asked(() => page.getByLabel("Client secret").fill("a secret"));
+      yield* asked(() => page.getByRole("button", { name: "Save", exact: true }).click());
+      yield* asked(() => page.getByRole("heading", { name: "GitHub", level: 1 }).waitFor());
+
+      const offers = Effect.gen(function* () {
+        yield* settled(page);
+        const response = yield* asked(() => page.request.get(at("/login")));
+        return yield* asked(() => response.text());
+      });
+      assert.notInclude(yield* offers, "GitHub");
+      yield* asked(() => page.getByRole("button", { name: "Offer", exact: true }).click());
+      yield* asked(() => page.getByRole("link", { name: "Stop offering", exact: true }).waitFor());
+      assert.include(yield* offers, "GitHub");
+
+      yield* asked(() => page.getByRole("link", { name: "Stop offering", exact: true }).click());
+      const front = page.locator("dialog[open]");
+      yield* asked(() => front.getByRole("button", { name: "Stop offering", exact: true }).click());
+      yield* asked(() => front.waitFor({ state: "detached" }));
+      yield* asked(() => page.getByRole("button", { name: "Offer", exact: true }).waitFor());
+      assert.notInclude(yield* offers, "GitHub");
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("are mailboxes too, whose address comes first, and whose key says until when it is good", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* go(page, "/admin/mail-accounts/new");
+      yield* asked(() => page.getByLabel("E-mail address").fill("letters@nowhere.example"));
+      yield* asked(() => page.getByRole("button", { name: "Continue", exact: true }).click());
+      // Nobody can tell who keeps it, so somebody has to say so.
+      yield* asked(() => page.getByLabel("Provider").selectOption({ label: "SendGrid" }));
+      assert.strictEqual(yield* asked(() => page.getByLabel("E-mail address").inputValue()), "letters@nowhere.example");
+      yield* asked(() => page.getByLabel("API key").fill("first"));
+      yield* asked(() => page.getByRole("button", { name: "Save", exact: true }).click());
+      yield* asked(() => page.getByRole("heading", { name: "letters@nowhere.example", level: 1 }).waitFor());
+
+      const row = page.getByRole("row").filter({ hasText: "API key" });
+      yield* asked(() => row.getByRole("link", { name: "Replace", exact: true }).click());
+      const front = page.locator("dialog[open]");
+      yield* asked(() => front.getByLabel("New value").fill("second"));
+      yield* asked(() => front.getByLabel("Valid until").fill("2031-05-04"));
+      yield* asked(() => front.getByRole("button", { name: "Replace", exact: true }).click());
+      yield* asked(() => front.waitFor({ state: "detached" }));
+      yield* asked(() => row.getByText(/2031/u).waitFor());
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("send what has not arrived again, and show a message before it is ever sent", () =>
     Effect.gen(function* () {
       const page = yield* opened(yield* Office);

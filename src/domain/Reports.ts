@@ -43,6 +43,14 @@ export type LeavingCause = typeof LeavingCause.Type;
 export const Expiring = Schema.Literals(["domain", "card"]);
 export type Expiring = typeof Expiring.Type;
 
+/** What changed what customers pay again and again. */
+export const Movement = Schema.Literals(["new", "changed", "ended"]);
+export type Movement = typeof Movement.Type;
+
+/** For what a change of that is waiting: a payment, staff, its setup, the next renewal, or the end that was asked for. */
+export const Awaited = Schema.Literals(["payment", "review", "setup", "renewal", "end"]);
+export type Awaited = typeof Awaited.Type;
+
 /** What a customer answered to the custom field that asks where they found the operator, if anything. */
 export const Origin = Schema.Union([Shown, Schema.TaggedStruct("None", {})]);
 export type Origin = typeof Origin.Type;
@@ -79,6 +87,8 @@ export const Cell = Schema.TaggedUnion({
   Cause: { value: LeavingCause },
   Source: { value: Source },
   Expiring: { value: Expiring },
+  Movement: { value: Movement },
+  Awaited: { value: Awaited },
   Answer: { value: Schema.Boolean },
   NewsChoice: { value: NewsChoice },
   CustomerStatus: { value: CustomerStatus },
@@ -154,9 +164,39 @@ export const reports = {
     currency: "Text",
     active: "Count",
     monthly: "Money",
+    /** Of all that is in the same currency. */
+    share: "Rate",
+  }),
+  /** The same at the end of each month, as the daily work found it then. */
+  recurring_months: about("twelve_months", { month: "Month", currency: "Text", monthly: "Money" }),
+  /** What began, what ended, and which plans changed. What ended counts below zero. */
+  recurring_changes: about("this_month", {
+    movement: "Movement",
+    source: "Source",
+    product: "Text",
+    currency: "Text",
+    items: "Count",
+    difference: "Money",
+  }),
+  /** What will change it, as far as that is known: orders that are not set up, plans that change, and ends that were asked for. */
+  recurring_planned: about(null, {
+    customer: "Record",
+    item: "Record",
+    awaited: "Awaited",
+    ending: "Day",
+    currency: "Text",
+    difference: "Money",
   }),
   /** The next twelve months, this one included, by the days on which what renews is due. What is to end is not in it. */
   forecast: about(null, { month: "Month", currency: "Text", renewals: "Count", expected: "Money" }),
+  /** What was expected of each month before it began, and what of the renewals that were due in it has been paid by now. */
+  renewals_received: about("twelve_months", {
+    month: "Month",
+    currency: "Text",
+    expected: "Money",
+    received: "Money",
+    share: "Rate",
+  }),
   /** Each month beside the same month a year before. Customers and their orders count in the currency of the customer. */
   year_on_year: about("this_year", {
     month: "Month",
@@ -224,9 +264,12 @@ export const reports = {
     dueOn: "Day",
     daysLate: "Count",
     notices: "Count",
+    remindedOn: "Day",
     currency: "Text",
     outstanding: "Money",
   }),
+  /** What was overdue at the end of each month, as the daily work found it then. */
+  overdue_months: about("twelve_months", { month: "Month", currency: "Text", overdue: "Money" }),
   /** Months in which nobody came are in it too. */
   customers: about("this_month", { month: "Month", newCustomers: "Count", withService: "Count", orders: "Count" }),
   /** Accounts that are not closed, by the country of their address, with the services that run. Add-ons are none. */
@@ -357,6 +400,19 @@ export const reports = {
     income: "Money",
     cost: "Money",
     margin: "Money",
+    /** Of the income. */
+    marginShare: "Rate",
+    /** From how many services on its cost is earned, if they bring as much as those that it has. */
+    breakEven: "Count",
+    /** What would be left if it had as many as it takes. */
+    marginFull: "Money",
+  }),
+  server_products: about(null, {
+    server: "Record",
+    product: "Text",
+    active: "Count",
+    suspended: "Count",
+    income: "Money",
   }),
   /** Sizes are in megabytes, as panels tell them; the shares are of the limits. */
   usage: about(null, {
@@ -377,6 +433,7 @@ export const reports = {
     firstReplyHours: "Decimal",
     /** How many of the answers that somebody has said something about were useful. */
     useful: "Rate",
+    rating: "Decimal",
   }),
   /** How long customers wait for the first reply, by the day of the week on which they have written. */
   reply_days: about("this_quarter", { weekday: "Weekday", tickets: "Count", firstReplyHours: "Decimal" }),
@@ -395,6 +452,7 @@ export const reports = {
   low_scores: about("this_quarter", {
     givenOn: "Day",
     ticket: "Record",
+    customer: "Record",
     administrator: "Text",
     score: "Count",
     comment: "Text",
@@ -444,7 +502,11 @@ export const totals: Readonly<Record<ReportName, ReadonlyArray<ColumnName>>> = {
   payments: ["received", "fees", "net"],
   products: ["sold", "invoiced"],
   recurring: ["monthly", "active"],
+  recurring_months: [],
+  recurring_changes: ["difference"],
+  recurring_planned: ["difference"],
   forecast: ["expected", "renewals"],
+  renewals_received: ["expected", "received"],
   year_on_year: ["net", "newCustomers", "orders"],
   taxes: ["charged", "base"],
   tax_by_country: ["charged", "base"],
@@ -453,6 +515,7 @@ export const totals: Readonly<Record<ReportName, ReadonlyArray<ColumnName>>> = {
   aging: ["outstanding", "invoices"],
   debtors: ["outstanding"],
   unpaid_invoices: ["outstanding"],
+  overdue_months: [],
   customers: ["newCustomers", "withService", "orders"],
   countries: ["customers", "withService", "services"],
   origins: ["customers"],
@@ -472,6 +535,7 @@ export const totals: Readonly<Record<ReportName, ReadonlyArray<ColumnName>>> = {
   hosted_domains: [],
   daily: ["newOrders", "invoicesIssued", "invoicesPaid", "ticketsOpened", "cancellations"],
   servers: ["income", "cost", "margin", "active"],
+  server_products: ["income", "active"],
   usage: [],
   support: ["tickets", "stillOpen"],
   reply_days: ["tickets"],

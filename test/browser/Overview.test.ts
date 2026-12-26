@@ -742,7 +742,7 @@ layer(services, {
       yield* asked(() => months.nth(10).click());
       yield* asked(() => page.waitForURL(/\/admin\/reports\/income\?from=\d{4}-\d{2}-01&until=/u));
       // Nothing was paid then, as the installation is of today.
-      yield* asked(() => main.getByText("No data in this period").first().waitFor());
+      yield* asked(() => main.getByText("No data").first().waitFor());
       yield* asked(() => page.goBack());
       yield* asked(() => main.getByRole("link", { name: /^INV-/u }).first().click());
       yield* asked(() => page.waitForURL("**/admin/invoices/*"));

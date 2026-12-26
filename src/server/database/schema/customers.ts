@@ -39,6 +39,7 @@ import type {
   ErrandId,
   IdentityProviderId,
   LetInId,
+  MailAccountId,
   MailId,
   MergerId,
   PasskeyId,
@@ -1050,6 +1051,8 @@ export const emailLogs = snakeCase.table(
     /** Whether it went to someone of the account, where they find it, and not to somebody else about the account. */
     isOwn: boolean().notNull(),
     mailId: uuid().$type<MailId>().notNull(),
+    /** The mail account through which it left or was to leave, if it was one. A migration refers it to that. */
+    accountId: uuid().$type<MailAccountId>(),
     /**
      * The project or the ticket that it is about, and the message of the ticket that it repeats. A migration refers it to
      * them, as they refer to the customers: if one of them is deleted, so is this.
@@ -1088,6 +1091,7 @@ export const emailLogs = snakeCase.table(
     index().on(t.occasion),
     index("email_logs_searchable").using("gin", sql`${searchable.mail(t)} gin_trgm_ops`),
     unique("email_logs_once").on(t.mailId, t.recipient),
+    index().on(t.accountId, t.id),
     index().on(t.customerId, t.id),
     index("email_logs_names").using("gin", t.names),
     index().on(t.projectId),

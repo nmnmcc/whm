@@ -5,11 +5,12 @@
  */
 import { Schema, SchemaIssue } from "effect";
 
-import { IdentityProviderId } from "./Ids.ts";
+import { CalendarDate } from "./CalendarDate.ts";
+import { IdentityProviderId, UserId } from "./Ids.ts";
 import { Secret } from "./Modules.ts";
 import { expects } from "./Problem.ts";
 import { Email, Line, Slug, WebAddress } from "./Text.ts";
-import { ProviderKind } from "./Vocabulary.ts";
+import { ProviderKind, SignInWay } from "./Vocabulary.ts";
 
 /** Where a service of OpenID Connect says who it is. Nothing is said to it that others could read on the way. */
 export const Issuer = WebAddress.check(Schema.makeFilter((url) => url.protocol === "https:", expects("web_address")));
@@ -23,7 +24,8 @@ const provider = {
   /** Of any other service, and of a Microsoft directory that lets in only its own people. */
   issuer: Schema.NullOr(Issuer),
   clientId: Line,
-  enabled: Schema.Boolean,
+  /** The last day on which the service takes the secret, if it ends some day. wsctl says so two weeks before. */
+  secretEndsOn: Schema.NullOr(CalendarDate),
 };
 
 /** Any other service has to say where it is. */
@@ -45,6 +47,8 @@ export type ProviderEdit = typeof ProviderEdit.Type;
 
 export const ProviderView = Schema.Struct({
   ...provider,
+  /** Whether people are offered to sign in with it. */
+  enabled: Schema.Boolean,
   id: IdentityProviderId,
   /** Where the service sends people back to. */
   returnUrl: Schema.String,
@@ -52,6 +56,33 @@ export const ProviderView = Schema.Struct({
   people: Schema.Int,
 });
 export type ProviderView = typeof ProviderView.Type;
+
+/** Somebody who has connected an account at a service, and how they get in without it. */
+export const ProviderPerson = Schema.Struct({
+  id: UserId,
+  name: Schema.String,
+  /** Which of their accounts there it is. */
+  email: Schema.NullOr(Email),
+  connectedAt: Schema.DateTimeUtc,
+  lastUsedAt: Schema.NullOr(Schema.DateTimeUtc),
+  /** With what else they get in: a password, a passkey, another service, or a code by mail, which is there if nothing else is. */
+  others: Schema.Array(SignInWay.pick(["password", "passkey", "service", "mail"])),
+});
+export type ProviderPerson = typeof ProviderPerson.Type;
+
+export const ProviderPeopleFilter = Schema.Struct({
+  /** Only those who have set up nothing else, so that they need a code by mail once the service is gone. */
+  only: Schema.optionalKey(Schema.Literal("alone")),
+  before: Schema.optionalKey(UserId),
+});
+export type ProviderPeopleFilter = typeof ProviderPeopleFilter.Type;
+
+/** How a service is no longer offered. */
+export const ProviderEnding = Schema.Struct({
+  /** Whether those who have set up nothing else hear by mail how they sign in from then on. */
+  tells: Schema.Boolean,
+});
+export type ProviderEnding = typeof ProviderEnding.Type;
 
 /** A service with which people sign in, as the pages offer it. */
 export const OtherSignIn = Schema.Struct({ slug: Slug, name: Line });

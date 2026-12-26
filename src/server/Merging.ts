@@ -18,17 +18,17 @@ import {
   sql,
 } from "drizzle-orm";
 import { alias, getTableConfig, type PgColumn, type PgTable } from "drizzle-orm/pg-core";
-import { Array, Effect, HashMap, Option, Result, Struct } from "effect";
+import { Array, Effect, Equal, HashMap, Option, Result, Schema, Struct } from "effect";
 
 import * as CalendarDate from "#domain/CalendarDate";
 import type { Consequence } from "#domain/Consequences";
-import { allRights } from "#domain/ContactRights";
+import { allRights, common, isCopied, Rights } from "#domain/ContactRights";
 import type { FieldKey } from "#domain/CustomFields";
-import type { ContactId, CustomerId, MergerId, UserId } from "#domain/Ids";
+import { type ContactId, type CustomerId, type MergerId, UserId } from "#domain/Ids";
 import { type AccountMerger, MergerFact, type MergerSide, splittableFor } from "#domain/Mergers";
 import type { OpenMessage } from "#domain/Message";
-import type { Email } from "#domain/Text";
-import type { NewsChoice } from "#domain/Vocabulary";
+import { Email } from "#domain/Text";
+import { AccountMailKind, type NewsChoice } from "#domain/Vocabulary";
 
 import * as Accounts from "./Accounts.ts";
 import * as Authors from "./Authors.ts";
@@ -110,10 +110,18 @@ const note = Effect.fnUntraced(function* (
   );
 });
 
-/** Takes rows out of their table, for which there is no room, and keeps them for whoever splits the two again. */
-const putAside = Effect.fnUntraced(function* (mergerId: MergerId, table: PgTable, which: SQL | undefined) {
+/**
+ * Takes rows out of their table, for which there is no room, and keeps them for whoever splits the two again, together
+ * with whatever has to be known of them then.
+ */
+const putAside = Effect.fnUntraced(function* (
+  mergerId: MergerId,
+  table: PgTable,
+  which: SQL | undefined,
+  besides: SQL = sql`'{}'::jsonb`,
+) {
   const writer = yield* Writer;
-  yield* note(mergerId, table, "aside", sql`to_jsonb(${table})`, which);
+  yield* note(mergerId, table, "aside", sql`to_jsonb(${table}) || ${besides}`, which);
   yield* writer.delete(table).where(which);
 });
 
@@ -280,6 +288,87 @@ const forgetGone = Effect.fnUntraced(function* (mergerId: MergerId, { id, ownerI
     );
 });
 
+/** What was noted of a contact who was put aside, of whom a place stayed in the other account. */
+const Paired = Schema.fromJsonString(
+  Schema.Struct({
+    user_id: Schema.NullOr(UserId),
+    email: Email,
+    rights: Schema.NullOr(Rights),
+    beside: Schema.NullOr(Rights),
+    copies: Schema.Array(AccountMailKind),
+  }),
+);
+
+/** What such a contact says instead, who comes back with less. What was let for a while or asked for is over then. */
+const Narrowed = Schema.fromJsonString(
+  Schema.Struct({
+    rights: Rights,
+    copies: Schema.Array(AccountMailKind),
+    grants: Schema.Tuple([]),
+    request: Schema.Null,
+  }),
+);
+
+/**
+ * Whoever had a place in both has one since they are one. If something was taken from them there, they come back to the
+ * other one with no more than that place still lets them do, and not at all if that is nothing.
+ */
+const takeAlong = Effect.fnUntraced(function* (mergerId: MergerId, { id }: Customer) {
+  const { read } = yield* Database;
+  const writer = yield* Writer;
+  const { holder, key, kind, row } = mergerRecords;
+  const paired = yield* writer
+    .select({ key: sql<string>`${key}::text`, row: sql<string>`${row}::text` })
+    .from(mergerRecords)
+    .where(
+      and(
+        eq(mergerRecords.mergerId, mergerId),
+        eq(kind, "aside"),
+        eq(holder, getTableName(contacts)),
+        sql`${row} ? 'beside'`,
+      ),
+    );
+  yield* Effect.forEach(
+    paired,
+    Effect.fnUntraced(function* (noted) {
+      const { beside, copies, email, rights, user_id } = yield* Effect.orDie(Schema.decodeEffect(Paired)(noted.row));
+      if (beside === null || rights === null) return;
+      const places = yield* read.query.contacts.findMany({
+        where: { customerId: id, OR: [{ email }, ...(user_id === null ? [] : [{ userId: user_id }])] },
+        columns: { rights: true },
+      });
+      // Whoever has no place at all any more has been forgotten before.
+      const now = Array.head(places).pipe(Option.flatMapNullishOr((place) => place.rights));
+      const still = (held: Rights) => Option.flatMap(now, (current) => common(held, current));
+      if (Equal.equals(still(beside), Option.some(beside))) return;
+      const isIt = and(
+        eq(mergerRecords.mergerId, mergerId),
+        eq(holder, getTableName(contacts)),
+        eq(kind, "aside"),
+        sql`${key} = ${noted.key}::jsonb`,
+      );
+      const left = still(rights);
+      if (Option.isNone(left)) {
+        yield* writer.delete(mergerRecords).where(isIt);
+      } else {
+        const instead = yield* Effect.orDie(
+          Schema.encodeEffect(Narrowed)({
+            rights: left.value,
+            copies: Array.filter(copies, isCopied(left.value)),
+            grants: [],
+            request: null,
+          }),
+        );
+        yield* writer
+          .update(mergerRecords)
+          .set({ row: sql`${row} || ${instead}::jsonb` })
+          .where(isIt);
+      }
+    }),
+    { discard: true },
+  );
+});
+
 /** Tells of a person whether they belong to the account that came to this one, and not to this one, or nothing if that is open. */
 const belonging = Effect.fnUntraced(function* (mergerId: MergerId, theirOwner: UserId, { id, ownerId }: Customer) {
   const { read } = yield* Database;
@@ -353,6 +442,7 @@ export const split = Effect.fn("Merging.split")(function* () {
   const { former, formerId, id, news, ownerId } = yield* asked(Mergers.openOf(customer.id));
   if (Option.isSome(yield* Mergers.hindranceOf(id))) return yield* Ledger.refuse("accounts_grown_together");
   yield* forgetGone(id, customer);
+  yield* takeAlong(id, customer);
   yield* shareMethods(id, ownerId, customer);
   // Whoever it was offered to may be in the other one from now on.
   yield* writer.delete(handovers).where(eq(handovers.customerId, customer.id));
@@ -520,7 +610,12 @@ const bringPeople = Effect.fnUntraced(function* (mergerId: MergerId, merged: Cus
       const contactId = isOwner || place === undefined ? null : place.id;
       yield* writer.select({ passed: sql`true` }).from(sql`pass_on(${mergerId}, 'contacts', ${id}, ${contactId})`);
       yield* putAside(mergerId, invitations, eq(invitations.contactId, id));
-      yield* putAside(mergerId, contacts, eq(contacts.id, id));
+      // What the place that stays lets them do now tells later whether something was taken from them there.
+      const beside =
+        contactId === null
+          ? undefined
+          : sql`jsonb_build_object('beside', ${writer.select({ rights: contacts.rights }).from(contacts).where(eq(contacts.id, contactId))})`;
+      yield* putAside(mergerId, contacts, eq(contacts.id, id), beside);
     }),
     { discard: true },
   );

@@ -416,6 +416,7 @@ export const hooks: StaffTexts["hooks"] = {
     AccessDeclined: "Demande de droits d’un compte d’administration refusée",
     LookedAsRole: "Administration affichée selon un rôle",
     EntryLinksAllowed: "Liens d’accès aux comptes autorisés ou interdits",
+    SignInServiceSwitched: "Service de connexion proposé ou arrêté",
     MailsSwitched: "Envoi des e-mails suspendu ou repris",
     NumberAdvanced: "Prochain numéro de document modifié",
     TextReworded: "Texte personnalisé enregistré",

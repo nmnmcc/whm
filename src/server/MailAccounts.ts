@@ -7,6 +7,7 @@ import { and, eq, ne } from "drizzle-orm";
 import { Array, DateTime, Duration, Effect, Equal, Option, Predicate, Redacted, Result, Schema, Struct } from "effect";
 import { Base64Url } from "effect/encoding";
 
+import { keyOf } from "#domain/Connections";
 import { AdminId, type DepartmentId, MailAccountId } from "#domain/Ids";
 import {
   type ByConsent,
@@ -20,6 +21,7 @@ import {
 } from "#domain/MailAccounts";
 import type { Email } from "#domain/Text";
 
+import * as ConnectionSecrets from "./ConnectionSecrets.ts";
 import * as ConnectionTests from "./ConnectionTests.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -49,21 +51,34 @@ type Proof = NonNullable<Login["as"]>["proof"];
 export const isOpen = ({ grant, service }: Pick<Account, "grant" | "service">): boolean =>
   !isByConsent(service) || Predicate.isNotNull(grant);
 
-const viewOf = (account: Account) => ({
-  ...Struct.pick(account, ["id", "address", "service", "departmentId", "sends", "readAt", "trouble"]),
-  isOpen: isOpen(account),
-});
+/** The names by which `ConnectionSecrets` knows what lets wsctl in. */
+const secretNames = { secret: "secret", grant: "grant" } as const;
+
+const connectionOf = (id: MailAccountId) => ({ _tag: "Mail", id }) as const;
+
+const viewed = (accounts: ReadonlyArray<Account>) =>
+  Effect.map(ConnectionSecrets.endings, (endings) =>
+    Array.map(accounts, (account) => ({
+      ...Struct.pick(account, ["id", "address", "service", "departmentId", "sends", "readAt", "trouble"]),
+      isOpen: isOpen(account),
+      secretEndsOn: endings.get(keyOf(connectionOf(account.id))) ?? null,
+    })),
+  );
 
 const find = (id: MailAccountId) =>
   Database.use(({ read }) => asked(read.query.mailAccounts.findFirst({ where: { id } })));
 
 export const list = Effect.gen(function* () {
   const { read } = yield* Database;
-  const found = yield* read.query.mailAccounts.findMany({ orderBy: { address: "asc", id: "asc" } });
-  return Array.map(found, viewOf);
+  return yield* viewed(yield* read.query.mailAccounts.findMany({ orderBy: { address: "asc", id: "asc" } }));
 }).pipe(Effect.withSpan("MailAccounts.list"));
 
-export const view = Effect.fn("MailAccounts.view")((id: MailAccountId) => Effect.map(find(id), viewOf));
+/** One of them, and when its mailbox is read again, if it is read. */
+export const view = Effect.fn("MailAccounts.view")(function* (id: MailAccountId) {
+  const found = yield* find(id);
+  const [account] = yield* viewed([found]);
+  return { account: yield* asked(Effect.succeed(account)), dueAt: found.departmentId === null ? null : found.dueAt };
+});
 
 const Sealed = Schema.fromJsonString(Consent.Grant);
 
@@ -156,14 +171,15 @@ export const mailboxOf = Effect.fn("MailAccounts.mailboxOf")(function* (account:
   return loginOf(account, "imap", imap, yield* proofOf(account));
 });
 
-/** The route of the account from which wsctl sends, if there is one. */
-export const outgoing = Effect.gen(function* () {
-  const { read } = yield* Database;
-  const account = yield* read.query.mailAccounts.findFirst({ where: { sends: true } });
+/** The account from which wsctl sends, if there is one. */
+export const sending = Database.use(({ read }) => read.query.mailAccounts.findFirst({ where: { sends: true } }));
+
+/** The route on which mails leave from it. */
+export const routeFrom = Effect.fn("MailAccounts.routeFrom")(function* (account: Effect.Success<typeof sending>) {
   const smtp = account === undefined ? null : serversOf(account.service).smtp;
-  if (account === undefined || Predicate.isNull(smtp)) return null;
-  return routeOf(account, smtp, yield* proofOf(account));
-}).pipe(Effect.withSpan("MailAccounts.outgoing"));
+  return account === undefined || Predicate.isNull(smtp) ? null : routeOf(account, smtp, yield* proofOf(account));
+});
+export const outgoing = Effect.flatMap(sending, routeFrom);
 
 /** The address from which mails come, if any leave. */
 export const sender = Effect.gen(function* () {
@@ -197,7 +213,7 @@ const reachable = Effect.fnUntraced(function* (address: Email, id: DepartmentId)
 /** How long something took. */
 const timed = <A, E, R>(trial: Effect.Effect<A, E, R>) => Effect.map(Effect.timed(trial), ([took]) => took);
 
-/** What follows when an account has been saved. */
+/** What follows when an account has been saved, or opened by a consent. */
 const saved = Effect.fnUntraced(function* (
   id: MailAccountId,
   { address, departmentId, sends }: Plain,
@@ -210,12 +226,12 @@ const saved = Effect.fnUntraced(function* (
   }
   // One that neither reads nor sends has not been asked for anything.
   if (took !== null && (sends || Predicate.isNotNull(departmentId))) {
-    yield* ConnectionTests.keep({ _tag: "Mail", id }, null, took);
+    yield* ConnectionTests.keep(connectionOf(id), null, took);
   }
   yield* audit({ _tag: "RecordSaved", record: "mailAccount", name: address });
 });
 
-export const add = Effect.fn("MailAccounts.add")(function* ({ secret, ...input }: MailAccountInput) {
+export const add = Effect.fn("MailAccounts.add")(function* ({ secret, secretEndsOn, ...input }: MailAccountInput) {
   const took = isByConsent(input.service) ? null : yield* timed(tried(input, { _tag: "Password", secret }));
   const sealed = yield* Vault.use((vault) => vault.seal("mail", secret));
   return yield* operation(
@@ -230,6 +246,7 @@ export const add = Effect.fn("MailAccounts.add")(function* ({ secret, ...input }
             .returning({ id: mailAccounts.id }),
         ),
       );
+      yield* ConnectionSecrets.entered(connectionOf(id), [secretNames.secret], secretEndsOn);
       yield* saved(id, input, took);
       return id;
     }),
@@ -247,7 +264,7 @@ const isSameMailbox = (one: Plain, other: Plain): boolean =>
 
 export const edit = Effect.fn("MailAccounts.edit")(function* (
   id: MailAccountId,
-  { secret, ...input }: MailAccountEdit,
+  { secret, secretEndsOn, ...input }: MailAccountEdit,
 ) {
   const before = yield* inquiry(find(id));
   const changed = yield* changedSecret("mail", secret, Equal.equals(before.service, input.service));
@@ -269,6 +286,11 @@ export const edit = Effect.fn("MailAccounts.edit")(function* (
             .returning({ id: mailAccounts.id }),
         ),
       );
+      const connection = connectionOf(id);
+      yield* secret === undefined
+        ? ConnectionSecrets.lasts(connection, secretNames.secret, secretEndsOn)
+        : ConnectionSecrets.entered(connection, [secretNames.secret], secretEndsOn);
+      if (!isGranted) yield* ConnectionSecrets.forget(connection, secretNames.grant);
       // The numbers of its mails mean others in another mailbox.
       if (!isSameMailbox(before, input)) yield* writer.delete(takenMails).where(eq(takenMails.accountId, id));
       yield* saved(id, input, took);
@@ -281,6 +303,7 @@ export const remove = Effect.fn("MailAccounts.remove")(function* (id: MailAccoun
   const { address } = yield* asked(
     first(writer.delete(mailAccounts).where(eq(mailAccounts.id, id)).returning({ address: mailAccounts.address })),
   );
+  yield* ConnectionSecrets.forget(connectionOf(id));
   yield* audit({ _tag: "RecordDeleted", record: "mailAccount", name: address });
 });
 
@@ -371,6 +394,7 @@ export const consented = Effect.fn("MailAccounts.consented")(function* (
           .update(mailAccounts)
           .set({ grant: sealed, trouble: null, failures: 0, dueAt })
           .where(eq(mailAccounts.id, id));
+        yield* ConnectionSecrets.entered(connectionOf(id), [secretNames.grant], null);
         yield* saved(id, account, took);
       }),
     );

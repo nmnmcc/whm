@@ -1,6 +1,7 @@
 /** What the daily work has done. */
 import { sql } from "drizzle-orm";
 import {
+  bigint,
   check,
   index,
   integer,
@@ -14,6 +15,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
+import type { Amount } from "#domain/Amount";
 import { DailyTask, SomeTasks } from "#domain/DailyWork";
 import type {
   AdminId,
@@ -26,9 +28,11 @@ import type {
   PostponementId,
   ServiceId,
 } from "#domain/Ids";
+import type { CurrencyCode } from "#domain/Text";
 import { Trouble } from "#domain/Trouble";
 
 import { day, id, instant, json } from "../columns.ts";
+import { currencies } from "./catalog.ts";
 import { customers } from "./customers.ts";
 import { domains, invoices, orders, services } from "./sales.ts";
 import { admins } from "./system.ts";
@@ -159,4 +163,26 @@ export const postponements = snakeCase.table(
       check("postponements_one_subject", sql`num_nonnulls(${sql.join([...subjects], sql`, `)}) = 1`),
     ];
   },
+);
+
+/**
+ * Figures of which nobody can tell later how they were at the time, one for each month and currency. The daily work
+ * writes them anew every day, so what stands there once a month is over is from its end.
+ */
+export const monthlyFigures = snakeCase.table(
+  "monthly_figures",
+  {
+    /** Its first day. */
+    month: day().notNull(),
+    currency: text()
+      .$type<CurrencyCode>()
+      .notNull()
+      .references(() => currencies.code, { onDelete: "cascade" }),
+    /** What customers pay again and again, for a month. There is none before the month has begun. */
+    recurring: bigint({ mode: "number" }).$type<Amount>(),
+    overdue: bigint({ mode: "number" }).$type<Amount>(),
+    /** What renews in it, as it was expected on the last day before. There is none of the month in which wsctl began. */
+    expected: bigint({ mode: "number" }).$type<Amount>(),
+  },
+  (t) => [primaryKey({ columns: [t.month, t.currency] })],
 );

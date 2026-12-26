@@ -11,7 +11,7 @@ import { Loaded, LoadedPage } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { Figures, Head } from "#components/Record";
-import { Day, Facts, Moment, Status } from "#components/Show";
+import { Facts, Moment, Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { type Wording, Words } from "#components/Words";
 import { gathered } from "#domain/Completed";
@@ -39,6 +39,7 @@ import { ListTimeline } from "../logs/LogParts.ts";
 import { AccountForm } from "./AccountForm.ts";
 import { LastDays, LastTest, State } from "./ConnectionParts.ts";
 import { ConnectionTest } from "./ConnectionTest.ts";
+import { Credentials } from "./Credentials.ts";
 
 class GetAccount extends UiHttpApi.QueryService<GetAccount>()("staff/GetAccount", {
   ...queries,
@@ -102,7 +103,7 @@ export const Connection = Html.component({
     update: { Saved: ($) => $.run(address.push({ params: $.props.route.params }).pipe(Command.asNoop)) },
     view: (h) => {
       const { texts, visit, words } = h.reads;
-      const { connections: own, logs, setup } = texts;
+      const { connections: own, logs } = texts;
       const { format, messages, translate } = words;
       const { params, search } = h.props.route;
       const { kind, name } = params;
@@ -166,34 +167,12 @@ export const Connection = Html.component({
 
       const credentials = (account: AccountView, { formerUntil, secrets }: AccountStanding) =>
         Array.isReadonlyArrayNonEmpty(secrets) &&
-        h.section.class("stack").children(
-          h.h2(own.secrets),
+        h.div.class("stack").children(
           formerUntil !== null && h.p.class("notice").children(own.formerUntil(format.instant(formerUntil))),
-          Table(h, words, {
-            rows: secrets,
-            key: (secret) => secret.name,
-            empty: { add: null },
-            columns: [
-              { name: setup.name, cell: (secret) => labelOf(account, secret.name) },
-              {
-                name: own.changedAt,
-                cell: ({ changedAt }) => (changedAt === null ? "–" : Day(h, words, format.dayOf(changedAt))),
-              },
-              { name: own.changedBy, cell: ({ changedBy }) => changedBy ?? "–" },
-              {
-                name: null,
-                isShort: true,
-                cell: (secret) =>
-                  Opening(h, {
-                    key: secret.name,
-                    props: {
-                      label: own.replace,
-                      href: StaffRoute.Connection.href({ params, search: { secret: secret.name } }),
-                      look: "text",
-                    },
-                  }),
-              },
-            ],
+          Credentials(h, words, texts, {
+            secrets,
+            labelOf: (secret) => labelOf(account, secret),
+            replacing: (secret) => StaffRoute.Connection.href({ params, search: { secret } }),
           }),
         );
 
@@ -242,7 +221,7 @@ export const Connection = Html.component({
       const exchange = (account: AccountView, setting: string) =>
         SecretForm(h, {
           key: setting,
-          props: { subject: { ...params, setting }, initial: { former: "now" } },
+          props: { subject: { ...params, setting }, initial: { former: "now", endsOn: null } },
           onEmit: { Sent: () => Message.Saved() },
           view: (sent) => {
             const fields = Fields.of(h, words, sent);
@@ -255,6 +234,7 @@ export const Connection = Html.component({
                 label: own.newSecret,
                 isStored: false,
               }),
+              fields.optionalDay(fields.cell("endsOn"), { label: own.endsOn }),
               // Only what a provider signs by itself can still be under way.
               account.notifications !== null &&
                 fields.select(fields.cell("former"), {
@@ -283,7 +263,7 @@ export const Connection = Html.component({
                   .children(
                     Head(h, {
                       title: page.title(h.h1),
-                      state: State(h, texts, standing),
+                      state: State(h, words, texts, standing),
                       actions: [
                         ConnectionTest(h, { props: { connection: which, name: label, look: "main" } }),
                         Opening(h, {

@@ -1,15 +1,16 @@
 /** Whether wsctl is well, and whether customers can come. */
 import { count, gt, ne, type SQL, sql, sum } from "drizzle-orm";
-import { Array, DateTime, Effect, Option, Schema, Stream, String, Struct } from "effect";
+import { Array, DateTime, Effect, Option, Schema, Stream, Struct } from "effect";
 
 import { LimitedTask } from "#domain/DailyWork";
 import { type CheckName, checks, type Finding, type Health, type Program, Step, type StepState } from "#domain/Health";
 import { grants } from "#domain/Permission";
 import { keyStateAt } from "#domain/Staff";
-import type { Email } from "#domain/Text";
+import { mailDomainOf } from "#domain/Text";
 
 import packageJson from "../../package.json" with { type: "json" };
 import * as Backups from "./Backups.ts";
+import * as Connections from "./Connections.ts";
 import * as DailyHistory from "./DailyHistory.ts";
 import { beyond } from "./database/Changes.ts";
 import { Database } from "./database/Database.ts";
@@ -95,12 +96,10 @@ const silentServers = Effect.gen(function* () {
   });
 });
 
-const domainOf = (address: Email): string => Array.lastNonEmpty(String.split(address, "@"));
-
 /** The mail server of the environment, if mails go there, and what the domains lack that mails come from. */
 const post = Effect.gen(function* () {
   const { read } = yield* Database;
-  const { lacking, mailServer } = yield* Footing;
+  const { mailServer, records } = yield* Footing;
   const way = yield* MailSending.way;
   const server = way._tag === "Server" ? yield* mailServer : null;
   if (way._tag === "Nowhere") return { server, senders: [] };
@@ -111,11 +110,14 @@ const post = Effect.gen(function* () {
   });
   const own = Array.flatMap(templates, ({ delivery }) => Array.fromNullishOr(delivery.senderAddress));
   const senders = yield* Effect.forEach(
-    Array.dedupe(Array.map([from, ...own], domainOf)),
+    Array.dedupe(Array.map([from, ...own], mailDomainOf)),
     (domain) =>
       Effect.map(
-        lacking(domain),
-        Option.map((lacks) => ({ domain, lacks })),
+        records(domain),
+        Option.map((found) => ({
+          domain,
+          lacks: Array.flatMap(found, ({ proof, text }) => (text === null ? [proof] : [])),
+        })),
       ),
     { concurrency: 5 },
   );
@@ -196,6 +198,7 @@ const looked = Effect.gen(function* () {
       failingSince === null ? [] : [{ _tag: "HookFailing", id, name, since: failingSince }],
     ),
     KeyEnding: Array.map(keys, (key) => ({ _tag: "KeyEnding", ...key })),
+    SecretEnding: Array.map(yield* Connections.ending, (secret) => ({ _tag: "SecretEnding", ...secret })),
     ProxyUnknown: footing.isProxyKnown === null ? null : footing.isProxyKnown ? [] : [{ _tag: "ProxyUnknown" }],
     ClocksApart: lead < mostApart ? [] : [{ _tag: "ClocksApart", seconds: lead }],
     TestMode: Array.map(tests, (module) => ({ _tag: "TestMode", module })),

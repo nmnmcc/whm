@@ -100,13 +100,13 @@ export const NewConnection = Html.component({
           hook(chats, [own.address]),
           hook(["Telegram"], [hooks.token, hooks.chat]),
           hook(["Mail"], [hooks.addresses]),
-          {
+          ...Array.map(ProviderKind.literals, (service): Offer => ({
             kind: "signIn",
-            name: format.list(Array.map(ProviderKind.literals, (name) => messages.vocabulary.providerKind[name])),
+            name: messages.vocabulary.providerKind[service],
             needed: [setup.identityProviders.clientId, setup.identityProviders.secret],
-            existing: countOf(({ _tag }) => _tag === "SignIn"),
-            href: StaffRoute.NewIdentityProvider.href(),
-          },
+            existing: countOf((what) => what._tag === "SignIn" && what.kind === service),
+            href: StaffRoute.NewIdentityProvider.href({ params: { kind: service } }),
+          })),
           {
             kind: "signIn",
             name: own.application,

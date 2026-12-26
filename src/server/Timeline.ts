@@ -73,16 +73,17 @@ const partOf = Effect.fnUntraced(function* (
   } satisfies Page<TimelineEntry>;
 });
 
-/** What only one of the logs knows. */
+/** What not every log knows, and which do. */
 const known = {
-  actor: "Activity",
-  adminId: "Activity",
-  program: "Activity",
-  area: "Activity",
-  event: "Activity",
-  network: "Activity",
-  module: "Call",
-} as const satisfies Partial<Record<keyof TimelineFilter, TimelineKind>>;
+  actor: ["Activity"],
+  adminId: ["Activity"],
+  program: ["Activity"],
+  area: ["Activity"],
+  event: ["Activity"],
+  network: ["Activity"],
+  module: ["Call"],
+  mailAccountId: ["Mail", "Incoming"],
+} as const satisfies Partial<Record<keyof TimelineFilter, ReadonlyArray<TimelineKind>>>;
 
 /** The logs that know of all that is asked. What was done went well. */
 const kindsFor = (filter: TimelineFilter): ReadonlyArray<TimelineKind> =>
@@ -91,7 +92,7 @@ const kindsFor = (filter: TimelineFilter): ReadonlyArray<TimelineKind> =>
     (kind) =>
       (filter.kind === undefined || filter.kind === kind) &&
       (filter.only === undefined || kind !== "Activity") &&
-      Array.every(Struct.keys(known), (name) => filter[name] === undefined || known[name] === kind),
+      Array.every(Struct.keys(known), (name) => filter[name] === undefined || Array.contains(known[name], kind)),
   );
 
 /** What happened to anything at all, the latest first. */

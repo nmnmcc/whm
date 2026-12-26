@@ -14,6 +14,8 @@ import type {
   ConnectionTestId,
   CustomerId,
   HookId,
+  IdentityProviderId,
+  MailAccountId,
   MistakeId,
   ModuleLogId,
   SecretId,
@@ -24,7 +26,8 @@ import { Device } from "#domain/Sessions";
 
 import { bytes, day, id, instant, json, occasion } from "../columns.ts";
 import { searchable } from "../Search.ts";
-import { applications, customers } from "./customers.ts";
+import { applications, customers, identityProviders } from "./customers.ts";
+import { mailAccounts } from "./post.ts";
 import { admins, hooks, settings } from "./system.ts";
 
 /** A call to a panel, registrar or gateway, without its secrets. */
@@ -85,19 +88,26 @@ const account = () =>
     .notNull()
     .references(() => settings.key, { onDelete: "cascade" });
 
-/** Who has entered a secret of a module, and when. The secret itself is sealed among the settings. */
-export const moduleSecrets = snakeCase.table(
-  "module_secrets",
+/**
+ * The secrets by which other systems know wsctl, such as the password of a mailbox: when each was entered, and until when
+ * it is good. The secrets themselves are sealed, with the connections.
+ */
+export const connectionSecrets = snakeCase.table(
+  "connection_secrets",
   {
-    account: account(),
+    /** `keyOf` a connection. */
+    connection: text().notNull(),
     setting: text().notNull(),
-    changedAt: instant().notNull(),
+    /** Nothing if nobody has noted it. */
+    changedAt: instant(),
     /** Nobody if a program did, or whoever did is gone. */
     adminId: uuid()
       .$type<AdminId>()
       .references(() => admins.id, { onDelete: "set null" }),
+    /** The last day on which the other system takes it, if staff have said so. */
+    endsOn: day(),
   },
-  (t) => [primaryKey({ columns: [t.account, t.setting] })],
+  (t) => [primaryKey({ columns: [t.connection, t.setting] })],
 );
 
 /** The settings of a module before one of its secrets was replaced, for what was signed with that one. */
@@ -161,6 +171,40 @@ export const applicationDays = snakeCase.table(
     lastAt: instant().notNull(),
   },
   (t) => [primaryKey({ columns: [t.applicationId, t.day, t.end] })],
+);
+
+/** How often a mailbox was read on a day, and how often that failed. */
+export const mailAccountDays = snakeCase.table(
+  "mail_account_days",
+  {
+    accountId: uuid()
+      .$type<MailAccountId>()
+      .notNull()
+      .references(() => mailAccounts.id, { onDelete: "cascade" }),
+    day: day().notNull(),
+    worked: integer().notNull(),
+    failed: integer().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.accountId, t.day] })],
+);
+
+/** How often a service with which people sign in said on a day who somebody is, and how often it did not do its part. */
+export const identityProviderDays = snakeCase.table(
+  "identity_provider_days",
+  {
+    providerId: uuid()
+      .$type<IdentityProviderId>()
+      .notNull()
+      .references(() => identityProviders.id, { onDelete: "cascade" }),
+    day: day().notNull(),
+    worked: integer().notNull(),
+    workedAt: instant(),
+    failed: integer().notNull(),
+    failedAt: instant(),
+    /** What the service said when it failed for the last time. */
+    trouble: text(),
+  },
+  (t) => [primaryKey({ columns: [t.providerId, t.day] })],
 );
 
 /**

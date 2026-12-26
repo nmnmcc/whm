@@ -74,10 +74,23 @@ layer(Layer.merge(TestDatabase.layer, NodeServices.layer))("The ground that wsct
 
   test.effect("has domains with records, of which those above count for DMARC and not for SPF", () =>
     Effect.gen(function* () {
-      const { lacking } = yield* footing({}, {});
-      assert.deepStrictEqual(yield* lacking("example.com"), Option.some([]));
-      assert.deepStrictEqual(yield* lacking("mail.example.com"), Option.some(["SPF" as const]));
-      assert.deepStrictEqual(yield* lacking("example.net"), Option.some(["SPF" as const, "DMARC" as const]));
+      const { records } = yield* footing({}, {});
+      const dmarc = { proof: "DMARC", name: "_dmarc.example.com", text: "v=DMARC1; p=reject" } as const;
+      assert.deepStrictEqual(
+        yield* records("example.com"),
+        Option.some([{ proof: "SPF", name: "example.com", text: "V=SPF1 include:mail.example -all" } as const, dmarc]),
+      );
+      assert.deepStrictEqual(
+        yield* records("mail.example.com"),
+        Option.some([{ proof: "SPF", name: "mail.example.com", text: null } as const, dmarc]),
+      );
+      assert.deepStrictEqual(
+        yield* records("example.net"),
+        Option.some([
+          { proof: "SPF", name: "example.net", text: null } as const,
+          { proof: "DMARC", name: "_dmarc.example.net", text: null } as const,
+        ]),
+      );
     }),
   );
 

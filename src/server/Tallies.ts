@@ -1,6 +1,6 @@
 /**
- * How often somebody was turned away by a block, how often people were asked to show that they are there, and how it
- * ended that other programs sent them here to sign in. Programs bring this about by the thousand, so it is counted here
+ * How often somebody was turned away by a block, how often people were asked to show that they are there, how it ended
+ * that other programs sent them here to sign in, and how other services did with which they sign in. Programs bring this about by the thousand, so it is counted here
  * and written down together every few seconds: being refused makes the database work for nobody.
  */
 import { inArray, lt, sql } from "drizzle-orm";
@@ -10,13 +10,14 @@ import type { SignInEnd } from "#domain/Applications";
 import { toldDays } from "#domain/Blocks";
 import { addDays, ofInstant } from "#domain/CalendarDate";
 import type { CaptchaPlace } from "#domain/Captcha";
-import type { ApplicationId, BlockId } from "#domain/Ids";
+import type { ApplicationId, BlockId, IdentityProviderId } from "#domain/Ids";
 
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { office, onItsOwn } from "./Operation.ts";
 
-const { applicationDays, applications, blockDays, blocks, captchaDays } = tables;
+const { applicationDays, applications, blockDays, blocks, captchaDays, identityProviderDays, identityProviders } =
+  tables;
 
 interface Hits {
   readonly hits: number;
@@ -37,6 +38,28 @@ interface Checks {
   readonly asked: number;
   readonly passed: number;
 }
+
+/** What a service was asked: whether it did its part, and what it said the last time that it did not. */
+interface Answers {
+  readonly worked: number;
+  readonly workedAt: DateTime.Utc | null;
+  readonly failed: number;
+  readonly failedAt: DateTime.Utc | null;
+  readonly trouble: string | null;
+}
+
+const unanswered: Answers = { worked: 0, workedAt: null, failed: 0, failedAt: null, trouble: null };
+
+/** What was counted of a key, with one more. */
+const another = <Key, Count>(
+  all: MutableHashMap.MutableHashMap<Key, Count>,
+  key: Key,
+  none: Count,
+  more: (before: Count) => Count,
+) =>
+  Effect.sync(() => {
+    MutableHashMap.set(all, key, more(Option.getOrElse(MutableHashMap.get(all, key), () => none)));
+  });
 
 /** Takes out all that was counted so far. */
 const taken = <Key, Count>(all: MutableHashMap.MutableHashMap<Key, Count>) =>
@@ -109,6 +132,36 @@ const writeSignIns = Effect.fnUntraced(function* (counted: ReadonlyArray<readonl
     });
 });
 
+const writeAnswers = Effect.fnUntraced(function* (counted: ReadonlyArray<readonly [IdentityProviderId, Answers]>) {
+  const writer = yield* Writer;
+  const { settings } = yield* office;
+  const day = ofInstant(DateTime.setZone(yield* DateTime.now, settings.timeZone));
+  const ids = Array.map(counted, ([id]) => id);
+  // Staff may delete a service meanwhile.
+  const there = yield* writer
+    .select({ id: identityProviders.id })
+    .from(identityProviders)
+    .where(inArray(identityProviders.id, ids))
+    .for("key share");
+  const rows = Array.flatMap(counted, ([providerId, answers]) =>
+    Array.some(there, ({ id }) => id === providerId) ? [{ providerId, day, ...answers }] : [],
+  );
+  if (!Array.isReadonlyArrayNonEmpty(rows)) return;
+  yield* writer
+    .insert(identityProviderDays)
+    .values(rows)
+    .onConflictDoUpdate({
+      target: [identityProviderDays.providerId, identityProviderDays.day],
+      set: {
+        worked: sql`${identityProviderDays.worked} + excluded.worked`,
+        workedAt: sql`coalesce(excluded.worked_at, ${identityProviderDays.workedAt})`,
+        failed: sql`${identityProviderDays.failed} + excluded.failed`,
+        failedAt: sql`coalesce(excluded.failed_at, ${identityProviderDays.failedAt})`,
+        trouble: sql`coalesce(excluded.trouble, ${identityProviderDays.trouble})`,
+      },
+    });
+});
+
 /** Older days are not shown. */
 const forgetOld = Effect.gen(function* () {
   const writer = yield* Writer;
@@ -117,6 +170,7 @@ const forgetOld = Effect.gen(function* () {
   yield* writer.delete(blockDays).where(lt(blockDays.day, first));
   yield* writer.delete(captchaDays).where(lt(captchaDays.day, first));
   yield* writer.delete(applicationDays).where(lt(applicationDays.day, first));
+  yield* writer.delete(identityProviderDays).where(lt(identityProviderDays.day, first));
 });
 
 export class Tallies extends Context.Service<
@@ -128,6 +182,8 @@ export class Tallies extends Context.Service<
     readonly check: (place: CaptchaPlace, how: keyof Checks) => Effect.Effect<void>;
     /** Counts how it ended that a program sent somebody here. */
     readonly signIn: (applicationId: ApplicationId, end: SignInEnd) => Effect.Effect<void>;
+    /** Counts that a service with which people sign in has said who somebody is, with `null`, or what it said instead. */
+    readonly answer: (providerId: IdentityProviderId, trouble: string | null) => Effect.Effect<void>;
     /** Writes down what was counted. */
     readonly write: Effect.Effect<void>;
   }
@@ -139,15 +195,19 @@ export class Tallies extends Context.Service<
       const blocked = MutableHashMap.empty<BlockId, Hits>();
       const checked = MutableHashMap.empty<CaptchaPlace, Checks>();
       const sent = MutableHashMap.empty<SignIns, Hits>();
+      const answered = MutableHashMap.empty<IdentityProviderId, Answers>();
 
       const write = Effect.gen(function* () {
         const hits = yield* taken(blocked);
         const checks = yield* taken(checked);
         const signIns = yield* taken(sent);
-        if (hits.length + checks.length + signIns.length === 0) return;
+        const answers = yield* taken(answered);
+        if (hits.length + checks.length + signIns.length + answers.length === 0) return;
         const { transaction } = yield* Database;
         yield* transaction(
-          Effect.all([writeHits(hits), writeChecks(checks), writeSignIns(signIns), forgetOld], { discard: true }),
+          Effect.all([writeHits(hits), writeChecks(checks), writeSignIns(signIns), writeAnswers(answers), forgetOld], {
+            discard: true,
+          }),
         );
       }).pipe(
         (effect) => onItsOwn(effect, "How often somebody was turned away was not written down"),
@@ -159,10 +219,15 @@ export class Tallies extends Context.Service<
         hit: (id) => oneMore(blocked, id),
         signIn: (applicationId, end) => oneMore(sent, new SignIns({ applicationId, end })),
         check: (place, how) =>
-          Effect.sync(() => {
-            const before = Option.getOrElse(MutableHashMap.get(checked, place), () => ({ asked: 0, passed: 0 }));
-            MutableHashMap.set(checked, place, { ...before, [how]: before[how] + 1 });
-          }),
+          another(checked, place, { asked: 0, passed: 0 }, (before) => ({ ...before, [how]: before[how] + 1 })),
+        answer: (providerId, trouble) =>
+          Effect.flatMap(DateTime.now, (at) =>
+            another(answered, providerId, unanswered, (before) =>
+              trouble === null
+                ? { ...before, worked: before.worked + 1, workedAt: at }
+                : { ...before, failed: before.failed + 1, failedAt: at, trouble },
+            ),
+          ),
         write,
       });
     }),

@@ -20,6 +20,7 @@ export const health: StaffTexts["health"] = {
       FilesUnavailable: "ダウンロード",
       HookFailing: "通知",
       KeyEnding: "API キー",
+      SecretEnding: "接続の認証情報",
       TestMode: "決済サービスとレジストラ",
       BackupLate: "バックアップ",
       DiskFull: "ディスクの空き",
@@ -56,6 +57,10 @@ export const health: StaffTexts["health"] = {
         `${owner} さんの API キー「${name}」は ${moment} に期限が切れます`,
       over: (name: string, owner: string, moment: string) =>
         `${owner} さんの API キー「${name}」は ${moment} に期限が切れました`,
+    },
+    SecretEnding: {
+      soon: (name: string, day: string) => `${name} の認証情報は ${day} に期限が切れます`,
+      over: (name: string, day: string) => `${name} の認証情報は ${day} に期限が切れました`,
     },
     TestMode: (name: string) => `${name} はテストモードです`,
     BackupLate: {

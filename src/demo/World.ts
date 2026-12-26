@@ -33,7 +33,6 @@ import {
 } from "effect/http";
 import { RateLimiter } from "effect/persistence";
 
-import { Refused } from "#domain/Errors";
 import * as Captcha from "#server/Captcha";
 import { Changes } from "#server/database/Changes";
 import { Database, Queries } from "#server/database/Database";
@@ -76,11 +75,13 @@ const leaks = Layer.succeed(
   Leaks.of({ isKnown: () => Effect.succeed(false), isReported: () => Effect.succeed(false) }),
 );
 
+/** What everything says that would ask somebody else. */
+const unreached = unreachable("Nothing outside of the demo can be reached.");
+
 /** The demo speaks to no other service, so nobody signs in with one. */
-const elsewhere = Effect.fail(new Refused({ rule: "elsewhere_failed" }));
 const openId = Layer.succeed(
   OpenId,
-  OpenId.of({ depart: () => elsewhere, redeem: () => elsewhere, check: () => elsewhere }),
+  OpenId.of({ depart: () => unreached, redeem: () => unreached, check: () => unreached }),
 );
 
 /** Nor can it reach hCaptcha or Turnstile, if somebody chooses one. */
@@ -92,9 +93,6 @@ const offline = HttpClient.make((request) =>
   ),
 );
 const http = Layer.succeed(Http, Http.of({ verifying: offline, pinned: () => offline, outward: offline }));
-
-/** Nor any object store. */
-const unreached = unreachable("Nothing outside of the demo can be reached.");
 
 const nowhere: Place = {
   write: () => unreached,

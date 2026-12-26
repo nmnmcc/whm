@@ -35,8 +35,10 @@ export const ServerDay = <M>(h: Html.H<M>, words: Wording, texts: StaffTexts, sy
         {
           name: texts.setup.state,
           isShort: true,
-          cell: ({ state, trouble }) =>
-            state === null ? Status(h, "quiet", health.unasked) : State(h, texts, { state, trouble }),
+          cell: ({ secretEndsOn, state, trouble }) =>
+            state === null
+              ? Status(h, "quiet", health.unasked)
+              : State(h, words, texts, { state, trouble, secretEndsOn }),
         },
         { name: own.responses, cell: ({ slots }) => Slots(h, words, texts, slots) },
         {

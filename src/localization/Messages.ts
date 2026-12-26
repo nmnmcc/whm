@@ -41,7 +41,7 @@ import type { DeliveryState } from "#domain/Peppol";
 import type { ProjectTerms } from "#domain/Projects";
 import type { PursuitStep } from "#domain/Pursuit";
 import type { QuoteWish } from "#domain/Quotes";
-import type { Age, ColumnName, Expiring, ReportName, Source } from "#domain/Reports";
+import type { Age, Awaited, ColumnName, Expiring, Movement, ReportName, Source } from "#domain/Reports";
 import type { Device } from "#domain/Sessions";
 import type { Section } from "#domain/Settings";
 import type { RuleName } from "#domain/SettingsVersions";
@@ -524,6 +524,8 @@ export interface ReportWords {
   readonly age: Names<Age>;
   readonly source: Names<Source>;
   readonly expiring: Names<Expiring>;
+  readonly movement: Names<Movement>;
+  readonly awaited: Names<Awaited>;
   readonly answer: Names<"no" | "yes">;
   /** What a customer is counted as who did not say where they found the operator. */
   readonly unanswered: string;

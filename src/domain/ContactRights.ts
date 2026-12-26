@@ -16,7 +16,7 @@ import {
 } from "effect";
 
 import { includesAll } from "./Access.ts";
-import { CalendarDate } from "./CalendarDate.ts";
+import { CalendarDate, isBefore } from "./CalendarDate.ts";
 import { fitting } from "./Problem.ts";
 import { HostName, Notes } from "./Text.ts";
 import {
@@ -168,6 +168,25 @@ export const isOver = (rights: Rights | null, today: CalendarDate): boolean =>
 export const isWithin = (own: Rights, given: Rights): boolean =>
   (own.until === null || (given.until !== null && given.until <= own.until)) &&
   (!own.needsSecondStep || given.needsSecondStep);
+
+/** What both of two rights let somebody do, within the limits of both, if that is anything. */
+export const common = (one: Rights, other: Rights): Option.Option<Rights> => {
+  const website = one.website ?? other.website;
+  const permissions = Array.filter(
+    one.permissions,
+    (each) => Array.contains(other.permissions, each) && (website === null || isOfWebsites(each)),
+  );
+  const isElsewhere = other.website !== null && other.website !== website;
+  const endsSooner = one.until === null || (other.until !== null && isBefore(other.until, one.until));
+  return isElsewhere || Array.isReadonlyArrayEmpty(permissions)
+    ? Option.none()
+    : Option.some({
+        permissions,
+        website,
+        until: endsSooner ? other.until : one.until,
+        needsSecondStep: one.needsSecondStep || other.needsSecondStep,
+      });
+};
 
 /** What a member asks for who may not do something in the account, for how long, and why. */
 export const PermissionRequest = Schema.Struct({

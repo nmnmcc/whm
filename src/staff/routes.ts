@@ -33,6 +33,7 @@ import { RequiredStep } from "#domain/Health";
 import { HoldingsDeed } from "#domain/Holdings";
 import { EventArea } from "#domain/Hooks";
 import { HostedFilter } from "#domain/Hosted";
+import { ProviderPeopleFilter } from "#domain/Identities";
 import {
   ActivityId,
   AdminId,
@@ -140,7 +141,7 @@ import { TicketStatusId } from "#domain/TicketStatus";
 import { TodoFilter } from "#domain/Todos";
 import { TransitionFilter } from "#domain/Transitions";
 import { UserFilter } from "#domain/Users";
-import { DocumentKind, MailKind, PayType, ProductStatus, Setup } from "#domain/Vocabulary";
+import { DocumentKind, MailKind, PayType, ProductStatus, ProviderKind, Setup } from "#domain/Vocabulary";
 import { DoneFilter, ListedKind, QueueFilter } from "#domain/Workbench";
 
 const text = Schema.optional(Schema.String);
@@ -834,7 +835,11 @@ export const StaffRoute = Route.union({
     },
   }),
   NewMailAccount: Route.make("/admin/mail-accounts/new"),
-  MailAccount: Route.make("/admin/mail-accounts/:id", { params: { id: MailAccountId } }),
+  MailAccount: Route.make("/admin/mail-accounts/:id", {
+    params: { id: MailAccountId },
+    /** The form in front of it: how it is set up, or another password. */
+    search: { do: Schema.optionalKey(Schema.Literals(["edit", "secret"])) },
+  }),
   Connections: Route.make("/admin/connections", {
     search: {
       /** Only those that need somebody, or that are off. */
@@ -881,8 +886,15 @@ export const StaffRoute = Route.union({
     },
   }),
   Captcha: Route.make("/admin/captcha"),
-  NewIdentityProvider: Route.make("/admin/sign-in-services/new"),
-  IdentityProvider: Route.make("/admin/sign-in-services/:id", { params: { id: IdentityProviderId } }),
+  NewIdentityProvider: Route.make("/admin/sign-in-services/new/:kind", { params: { kind: ProviderKind } }),
+  IdentityProvider: Route.make("/admin/sign-in-services/:id", {
+    params: { id: IdentityProviderId },
+    search: {
+      ...ProviderPeopleFilter.fields,
+      /** The form in front of it: how it is set up, another secret, or that it is not offered any more. */
+      do: Schema.optionalKey(Schema.Literals(["edit", "secret", "off"])),
+    },
+  }),
   NewApplication: Route.make("/admin/applications/new"),
   Application: Route.make("/admin/applications/:id", {
     params: { id: ApplicationId },

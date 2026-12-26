@@ -7,6 +7,7 @@
  */
 import { Array, Match, Option, pipe, Record, Schema, SchemaAST, String, Struct } from "effect";
 
+import { CalendarDate } from "./CalendarDate.ts";
 import { secretly } from "./Problem.ts";
 import { CurrencyCode } from "./Text.ts";
 import { inEach, TranslatedNotes } from "./Translated.ts";
@@ -428,5 +429,7 @@ export type FormerFor = typeof FormerFor.Type;
 export const SecretInput = Schema.Struct({
   value: Secret,
   former: FormerFor,
+  /** The last day on which the system takes it, if it ends some day. wsctl says so two weeks before. */
+  endsOn: Schema.NullOr(CalendarDate),
 });
 export type SecretInput = typeof SecretInput.Type;

@@ -7,6 +7,7 @@ import { TestClock } from "effect/testing";
 import type { MailAccountId } from "#domain/Ids";
 import { Email, HostName } from "#domain/Text";
 import * as Collecting from "#server/Collecting";
+import * as Connections from "#server/Connections";
 import { Database } from "#server/database/Database";
 import * as Failures from "#server/Failures";
 import * as Inbound from "#server/Inbound";
@@ -15,6 +16,7 @@ import { maxAttempts } from "#server/Jobs";
 import * as MailAccounts from "#server/MailAccounts";
 import { inquiry, known, operation } from "#server/Operation";
 import * as Support from "#server/Support";
+import * as Timeline from "#server/Timeline";
 
 import { addAdmin, addDepartment, telling } from "../support/desk.ts";
 import { letters } from "../support/mail.ts";
@@ -61,19 +63,25 @@ const account = Effect.gen(function* () {
     },
     departmentId,
     sends: false,
+    secretEndsOn: null,
     secret: Redacted.make("password"),
   });
   yield* World.work;
   return { id, departmentId };
 });
 
-const view = (id: MailAccountId) => inquiry(MailAccounts.view(id));
+const view = (id: MailAccountId) => Effect.map(inquiry(MailAccounts.view(id)), (found) => found.account);
 const subjects = Database.use(({ read }) => read.query.tickets.findMany({ orderBy: { id: "asc" } })).pipe(
   Effect.map(Array.map(({ subject }) => subject)),
 );
 const outcomes = Effect.map(inquiry(Incoming.list({})), ({ entries }) =>
   Array.map(entries, ({ outcome, reason }) => reason ?? outcome),
 );
+
+const page = (id: MailAccountId) => inquiry(Connections.mail(id));
+/** How many of the logged mails came in through an account. */
+const listed = (mailAccountId: MailAccountId) =>
+  Effect.map(inquiry(Timeline.list({ kind: "Incoming", mailAccountId })), ({ entries }) => entries.length);
 
 /** What a minute brings. */
 const tick = Effect.andThen(Collecting.order, World.work);
@@ -96,6 +104,38 @@ layer(World.layer, { buildPerTest: true })("A mailbox", (test) => {
       const ticket = yield* known(read.query.tickets.findFirst());
       assert.strictEqual(ticket.departmentId, departmentId);
       assert.isNotNull((yield* view(id)).readAt);
+    }),
+  );
+
+  test.effect("has a page that says what came today and how the reading goes", () =>
+    Effect.gen(function* () {
+      const { id } = yield* account;
+      const other = yield* MailAccounts.add({
+        address: Email.make("hello@host.example"),
+        service: { _tag: "SendGrid" },
+        departmentId: null,
+        sends: false,
+        secretEndsOn: null,
+        secret: Redacted.make("key"),
+      });
+      const before = yield* page(id);
+      const today = { received: 0, unread: 0, sent: 0 };
+      World.isWith(before, { today, records: null, returned: 0 });
+      assert.isNotNull(before.dueAt);
+      assert.isNull((yield* page(other)).dueAt, "nobody reads it");
+
+      yield* arrive(mail("One"), mail("", ""));
+      yield* Collecting.collect(id);
+      yield* fail(true);
+      yield* Effect.exit(Collecting.collect(id));
+      const { standing, today: seen } = yield* page(id);
+      // Before it was saved the account was tried, and then its mailbox was read for the first time.
+      World.isWith(yield* Effect.fromOption(Array.last(standing.days)), { worked: 3, failed: 1 });
+      assert.strictEqual(standing.state, "failing");
+      assert.deepStrictEqual(seen, { received: 2, unread: 1, sent: 0 });
+      assert.deepStrictEqual((yield* page(other)).today, today);
+
+      assert.deepStrictEqual([yield* listed(id), yield* listed(other)], [2, 0]);
     }),
   );
 
@@ -228,7 +268,8 @@ layer(World.layer, { buildPerTest: true })("A mailbox", (test) => {
       yield* keep(true);
       yield* arrive(mail("One"));
       yield* Effect.flip(Collecting.collect(id));
-      const edit = (address: Email) => MailAccounts.edit(id, { address, service, departmentId, sends: false });
+      const edit = (address: Email) =>
+        MailAccounts.edit(id, { address, service, departmentId, sends: false, secretEndsOn: null });
       yield* edit(desk);
       yield* Effect.flip(Collecting.collect(id));
       assert.deepStrictEqual(yield* subjects, ["One"], "it is the same mailbox");

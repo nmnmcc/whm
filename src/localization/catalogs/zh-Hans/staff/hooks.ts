@@ -401,6 +401,7 @@ export const hooks: StaffTexts["hooks"] = {
     AccessDeclined: "已拒绝管理员的权限申请",
     LookedAsRole: "以角色查看后台",
     EntryLinksAllowed: "已允许或禁止进入账户的链接",
+    SignInServiceSwitched: "已启用或停用登录服务",
     MailsSwitched: "已停止或恢复发送邮件",
     NumberAdvanced: "下一个单据编号已更改",
     TextReworded: "自定义文字已保存",

@@ -64,7 +64,7 @@ import type { Permission } from "./Permission.ts";
 import { Device } from "./Sessions.ts";
 import { Span } from "./Spans.ts";
 import { Body, HostName, Line } from "./Text.ts";
-import { inEach, inSomeLanguage } from "./Translated.ts";
+import { inEach, inSomeLanguage, MaybeLine } from "./Translated.ts";
 import { Halt } from "./Trouble.ts";
 import {
   LockableField,
@@ -100,6 +100,9 @@ const Returned = Schema.Struct({ invoiceId: InvoiceId, amount: Money, correction
 export type Returned = typeof Returned.Type;
 const Holdings = { services: Schema.Array(ServiceId), domains: Schema.Array(DomainId) };
 
+/** What a service was called when it was given away, as whoever had it knew it. */
+export const GivenService = Schema.Struct({ product: MaybeLine, domain: Schema.NullOr(HostName) });
+
 export const Message = Schema.TaggedUnion({
   Welcome: {},
   VerifyEmail: { link: Link },
@@ -112,6 +115,8 @@ export const Message = Schema.TaggedUnion({
   PhoneCode: { code: Schema.RedactedFromValue(Schema.String) },
   /** They asked for a code, but have switched off that they get in with one. */
   MailCodesOff: { device: Device, ip: Schema.String },
+  /** The service with which alone they signed in is not offered any more, so they get in with a code by mail. */
+  SignInServiceOff: { service: Schema.String },
   /** Somebody has tried too many wrong passwords for their address. */
   PasswordLocked: { until: Schema.DateTimeUtc, device: Device, ip: Schema.String },
   /** Somebody got past the first step of signing in as them, and has tried too many wrong codes for the second. */
@@ -220,7 +225,7 @@ export const Message = Schema.TaggedUnion({
   ServiceEnding: { requestId: CancelRequestId },
   ServiceEnded: { serviceId: ServiceId },
   /** Another customer has taken over what is named, and those who have it now hear of it too. */
-  HoldingsGiven: Holdings,
+  HoldingsGiven: { ...Holdings, named: Schema.Array(GivenService) },
   HoldingsTaken: Holdings,
   DomainRegistered: { domainId: DomainId },
   /** Its order is accepted, and only the code of the transfer is missing. */
@@ -442,6 +447,7 @@ const mails = {
   AccountCode: ["signIn", "customers"],
   PhoneCode: ["signIn", "customers"],
   MailCodesOff: ["signIn", "customers"],
+  SignInServiceOff: ["signIn", "customers"],
   PasswordLocked: ["signIn", "customers"],
   SecondStepLocked: ["signIn", "customers"],
   SecondStepsEnding: ["signIn", "customers"],

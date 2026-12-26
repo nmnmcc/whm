@@ -5,8 +5,10 @@ import { Api } from "#domain/api/Api";
 
 import * as Blocks from "../Blocks.ts";
 import * as Captcha from "../Captcha.ts";
+import * as Connections from "../Connections.ts";
 import * as Currencies from "../Currencies.ts";
 import * as Failures from "../Failures.ts";
+import { keeperOf } from "../mail/Keeper.ts";
 import * as MailAccounts from "../MailAccounts.ts";
 import * as MailSending from "../MailSending.ts";
 import * as Modules from "../Modules.ts";
@@ -65,11 +67,11 @@ export const SetupLive = HttpApiBuilder.group(Api, "setup", (handlers) =>
 
     mailAccounts: () => inquiry(MailAccounts.list),
     addMailAccount: ({ payload }) => explained(MailAccounts.add(payload)),
-    mailAccount: ({ params }) => inquiry(MailAccounts.view(params.id)),
+    mailKeeper: ({ query }) => inquiry(keeperOf(query.address)),
+    mailAccount: ({ params }) => inquiry(Connections.mail(params.id)),
     editMailAccount: ({ params, payload }) => explained(MailAccounts.edit(params.id, payload)),
     removeMailAccount: ({ params }) => operation(MailAccounts.remove(params.id)),
     askConsent: ({ params }) => explained(inquiry(MailAccounts.ask(params.id))),
-    testMailAccount: ({ params }) => explained(inquiry(MailAccounts.test(params.id))),
     mailSending: () => inquiry(MailSending.state),
     switchMails: ({ payload }) => operation(MailSending.switchTo(payload.on)),
     testMails: () => explained(inquiry(MailSending.test)),

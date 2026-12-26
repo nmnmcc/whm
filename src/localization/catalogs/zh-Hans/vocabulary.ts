@@ -541,6 +541,7 @@ export const vocabulary: Messages["vocabulary"] = {
     announce_work: "预告计划维护",
     follow_up: "发送跟进邮件",
     affiliate_month: "发送推广月报",
+    figures: "记录当月数据",
     merge: "完成账户合并",
     delete: "删除旧记录",
     erase: "清除不活跃的账户",

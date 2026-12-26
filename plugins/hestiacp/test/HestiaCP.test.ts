@@ -454,6 +454,7 @@ layer(database())("HestiaCP", (it) => {
         "v-schedule-user-restore": done,
       });
       const backups = yield* backupsOf(panel);
+      assert.deepStrictEqual(backups.passwords, ["mail"]);
       yield* backups.make?.(account) ?? Effect.die("No backup can be made.");
       yield* backups.restore(account, archive, ["files"]);
       yield* backups.restore(account, archive, ["databases", "mail"]);
