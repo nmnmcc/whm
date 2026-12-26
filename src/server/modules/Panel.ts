@@ -138,6 +138,11 @@ export interface PanelMail {
 export interface PanelBackups {
   /** What comes back with every restoration, as the panel does not bring back the rest without it. */
   readonly always: ReadonlyArray<BackupPart>;
+  /**
+   * With what the passwords of that day come back: with the files those of the account, with the databases those of their
+   * users, and with the mail those of the mailboxes. The customer is told before, as others may know them.
+   */
+  readonly passwords: ReadonlyArray<BackupPart>;
   /** Those that something can be brought back from, in any order, and how many the panel keeps, as far as it tells. */
   readonly all: (
     account: Held,
