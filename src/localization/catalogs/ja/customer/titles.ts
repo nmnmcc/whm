@@ -17,6 +17,7 @@ export const titles: CustomerTexts["titles"] = {
   KeepSecondStep: "2 段階認証の維持",
   ChoosePassword: "新しいパスワード",
   ServicePassword: "新しいパスワード",
+  GuestPanel: "コントロールパネル",
   VerifyEmail: "メールアドレスの確認",
   RestoreEmail: "メールアドレスの変更を取り消す",
   Invitation: "アカウントへの参加",

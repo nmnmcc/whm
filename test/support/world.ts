@@ -5,7 +5,7 @@
  */
 import { NodeCrypto, NodeServices } from "@effect/platform-node";
 import { assert } from "@effect/vitest";
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import {
   Array,
   Config,
@@ -583,6 +583,8 @@ const panel = (outside: Outer): Panel.PanelDriver => ({
   open: (_, settings) =>
     Effect.succeed({
       ...played(outside, settingIn(settings, "package")),
+      login: ({ username }, to) =>
+        Effect.as(called(outside, `login ${username} ${to}`), new URL(`https://panel.example/${username}`)),
       links: (account, links) => changeAccount(outside, "links", account, { links }),
     }),
 });
@@ -1670,6 +1672,26 @@ export const running = (customerId: CustomerId, productId: ProductId, cart: Part
     assert.strictEqual(service.status, "active");
     return service;
   });
+
+/** Moves a service to a panel where a customer is one user, who gets into everything that is theirs there. */
+export const atPanelOfOneUser = Effect.fnUntraced(function* (id: ServiceId) {
+  const productId = yield* addProduct({
+    prices: { monthly: 0 },
+    values: { module: "enhance", moduleSettings: { plan: "starter" } },
+  });
+  yield* operation(
+    Effect.gen(function* () {
+      const writer = yield* Writer;
+      const secret = yield* Vault.use((vault) => vault.seal("server", Redacted.make("token")));
+      const hostname = HostName.make("enhance.example.net");
+      const server = { name: "Websites", module: "enhance", username: "org", secret, nameservers: [], hostname };
+      const { id: serverId } = yield* known(
+        first(writer.insert(tables.servers).values(server).returning({ id: tables.servers.id })),
+      );
+      yield* writer.update(tables.services).set({ productId, serverId }).where(eq(tables.services.id, id));
+    }),
+  );
+});
 
 /** What a product says of its panel and of the accounts there. */
 interface PlanOfPanel {

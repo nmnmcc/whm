@@ -8,7 +8,7 @@ import { and, eq, inArray, isNotNull } from "drizzle-orm";
 import { Array, Effect, Option, Redacted, Schema } from "effect";
 
 import { CustomerRoute } from "#customer/routes";
-import type { ServiceId } from "#domain/Ids";
+import type { CustomerId, ServiceId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import type { PanelLink, PanelPage } from "#domain/PanelLinks";
 import type { Settings } from "#domain/Settings";
@@ -19,7 +19,7 @@ import * as tables from "./database/schema/index.ts";
 import * as EntryLinks from "./EntryLinks.ts";
 import { provision } from "./Jobs.ts";
 import type { Link, LinkKind } from "./modules/Panel.ts";
-import { operation, withAccount } from "./Operation.ts";
+import { Office, operation, withAccount } from "./Operation.ts";
 import * as Tokens from "./security/Tokens.ts";
 import { customerPage, panelEntrance, Within } from "./Site.ts";
 import { wordingFor } from "./Wording.ts";
@@ -75,6 +75,15 @@ export const make = Effect.fn("PanelLinks.make")(function* (settings: Settings, 
       return { link, digest, page };
     }),
   );
+});
+
+/** Whether whoever is in the panel of a service of a customer comes in here as the owner, by one of the links there. */
+export const letIn = Effect.fn("PanelLinks.letIn")(function* (id: CustomerId) {
+  const { read } = yield* Database;
+  const { settings } = yield* Office;
+  if (Array.isReadonlyArrayEmpty(settings.panelLinks)) return false;
+  const customer = yield* read.query.customers.findFirst({ where: { id }, columns: { entryLinks: true } });
+  return customer !== undefined && (yield* EntryLinks.areAllowed(customer));
 });
 
 /** Keeps the tokens of the links that the panel of a service shows now. Those from before work no more. */

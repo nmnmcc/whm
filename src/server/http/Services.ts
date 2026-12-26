@@ -1,7 +1,7 @@
 import { Array, Effect } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
-import { type CustomerSession, mayAccess } from "#domain/Access";
+import { type CustomerSession, mayAccess, personIn } from "#domain/Access";
 import { CurrentCustomer, CurrentStaff } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
 import { NotFound } from "#domain/Errors";
@@ -20,6 +20,7 @@ import * as Metering from "../Metering.ts";
 import * as Network from "../Network.ts";
 import { Account, inquiry, ofAccount, Office, operation, withAccount } from "../Operation.ts";
 import * as OwnServices from "../OwnServices.ts";
+import * as Passes from "../Passes.ts";
 import * as PasswordLinks from "../PasswordLinks.ts";
 import * as Provisioning from "../Provisioning.ts";
 import * as Reach from "../Reach.ts";
@@ -35,7 +36,7 @@ import * as Upgrades from "../Upgrades.ts";
 import * as Usage from "../Usage.ts";
 import { permitted } from "./Access.ts";
 import { changeOwn, own, readOwn } from "./Account.ts";
-import { explained, wished } from "./Elsewhere.ts";
+import { explained, summarized, wished } from "./Elsewhere.ts";
 import { asStranger } from "./Entrance.ts";
 import { send } from "./Reports.ts";
 
@@ -110,6 +111,10 @@ export const ServicesLive = HttpApiBuilder.group(Api, "services", (handlers) =>
       wished((customerId) => SiteBackups.restore({ customerId, id }, backup, payload)),
     signIn: ({ params: { id }, query }) =>
       wished((customerId) => Provisioning.login({ customerId, id }, query.to ?? null)),
+    passes: ({ params }) => readOwn(Passes.list(params.id)),
+    givePass: ({ params, payload }) =>
+      Effect.flatMap(CurrentCustomer, ({ session }) => changeOwn(Passes.give(personIn(session), params.id, payload))),
+    withdrawPass: ({ params }) => changeOwn(Passes.withdraw(params.id, params.pass)),
     showPassword: ({ params: { id } }) =>
       Effect.map(changeOwn(Provisioning.password(id)), (password) => ({ password })),
     setPassword: ({ params: { id }, payload }) =>
@@ -134,6 +139,13 @@ export const ServicesLive = HttpApiBuilder.group(Api, "services", (handlers) =>
     change: ({ params, payload }) =>
       Effect.map(changeOwn(Upgrades.order(params.id, payload)), (invoice) => invoice ?? null),
     addons: ({ params }) => readOwn(Upgrades.addonOffers(params.id)),
+  }),
+);
+
+export const PassesLive = HttpApiBuilder.group(Api, "passes", (handlers) =>
+  handlers.handleAll({
+    view: ({ params }) => inquiry(Passes.view(params.token)),
+    signIn: ({ params, query }) => summarized(Passes.signIn(params.token, query.to ?? null)),
   }),
 );
 

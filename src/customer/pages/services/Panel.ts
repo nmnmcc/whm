@@ -8,7 +8,6 @@ import * as Form from "#components/Form";
 import { Page } from "#components/Page";
 import { Head, Part } from "#components/Record";
 import * as Revealed from "#components/Revealed";
-import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { ServiceId } from "#domain/Ids";
 import { minimumLength, NewPassword } from "#domain/Password";
@@ -16,10 +15,13 @@ import { OwnServiceView } from "#domain/Services";
 
 import { commands } from "../../Client.ts";
 import { Texts } from "../../Texts.ts";
+import { hasUnconfirmedAddress } from "../../UnconfirmedAddress.ts";
 import { Visit } from "../../Visit.ts";
 import { Access, ShowPassword } from "./Access.ts";
+import { Entrances } from "./Entrances.ts";
 import { Tabs, titleOf } from "./Frame.ts";
 import { OpenPanel } from "./OpenPanel.ts";
+import { Passes } from "./Passes.ts";
 import { rightsOf } from "./Rights.ts";
 
 class SetPanelPassword extends UiHttpApi.CommandService<SetPanelPassword>()("customer/SetPanelPassword", {
@@ -73,30 +75,15 @@ export const Panel = Html.component({
           h.article.class("stack stack-l").children(
             Head(h, {
               title: page.title(h.h1),
-              actions: [rights.signsIn && OpenPanel(h, { props: { id, to: null, label: own.open, look: "main" } })],
+              actions: [
+                rights.signsIn &&
+                  OpenPanel(h, { props: { entrance: { id }, to: null, label: own.open, look: "main" } }),
+              ],
             }),
             service.isWebsite && Tabs(h, words, texts, rights, service, "access"),
             h.div.class("columns columns-l").children(
               Array.isReadonlyArrayNonEmpty(rights.shortcuts) &&
-                Part(
-                  h,
-                  { title: own.title },
-                  Table(h, words, {
-                    rows: rights.shortcuts,
-                    key: (shortcut) => shortcut,
-                    columns: [
-                      { name: texts.services.pieces.piece, cell: (shortcut) => own.shortcut[shortcut] },
-                      {
-                        name: null,
-                        cell: (to) =>
-                          OpenPanel(h, {
-                            key: to,
-                            props: { id, to, label: texts.services.pieces.open, look: "text" },
-                          }),
-                      },
-                    ],
-                  }),
-                ),
+                Entrances(h, { props: { entrance: { id }, shortcuts: rights.shortcuts } }),
               Part(
                 h,
                 { title: own.access },
@@ -126,6 +113,9 @@ export const Panel = Html.component({
                   }),
               ),
             ),
+            rights.passes &&
+              // Until their own address is confirmed, nobody can have mails sent from here.
+              Passes(h, { props: { id, gives: rights.givesPasses && !hasUnconfirmedAddress(visit) } }),
           ),
       });
     },

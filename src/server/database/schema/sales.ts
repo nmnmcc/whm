@@ -63,6 +63,7 @@ import type {
   PayableId,
   PayoutId,
   PayoutRequestId,
+  PassId,
   ProductId,
   PromotionId,
   QuoteFileId,
@@ -978,6 +979,38 @@ export const domainOffers = snakeCase.table(
     until: day().notNull(),
   },
   (t) => [index().on(t.email)],
+);
+
+/**
+ * A pass with which somebody else gets into the panel of a website for a while. Only the digest of what is in its link is
+ * kept.
+ */
+export const passes = snakeCase.table(
+  "passes",
+  {
+    id: id<PassId>(),
+    serviceId: uuid()
+      .$type<ServiceId>()
+      .notNull()
+      .references(() => services.id, { onDelete: "cascade" }),
+    /** Who gave it. It goes with them, as it lets in only while they could let somebody in. */
+    giverId: uuid()
+      .$type<UserId>()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    email: text().$type<Email>().notNull(),
+    digest: bytes().notNull(),
+    createdAt: instant().notNull(),
+    until: instant().notNull(),
+    uses: integer().notNull().default(0),
+  },
+  (t) => [
+    uniqueIndex().on(t.digest),
+    index().on(t.serviceId),
+    index().on(t.giverId),
+    index().on(t.email),
+    index().on(t.until),
+  ],
 );
 
 /** To which website a domain goes on that was ordered for that, until it is there and does so. */

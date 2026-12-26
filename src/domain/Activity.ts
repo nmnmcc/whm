@@ -338,6 +338,11 @@ export const Activity = Schema.TaggedUnion({
   /** Staff looked up a password that was filled in for a custom field of a service, a ticket or, further below, an account. */
   ServiceFieldPasswordShown: { ...Service, field: Text },
   ServiceActed: { ...Service, action: ServiceAction },
+  /** Somebody else gets into the panel of a website for a while, by a link that was mailed to them. */
+  PassGiven: { ...Service, to: Text, until: Schema.DateTimeUtc },
+  PassWithdrawn: { ...Service, to: Text },
+  /** Somebody signed in to the panel with the link that was mailed to this address. */
+  PassUsed: { ...Service, by: Text },
   /** A mailbox was made at the panel of a service. */
   MailboxMade: { ...Service, address: Text },
   /** A mailbox got another password, or more or less space. */

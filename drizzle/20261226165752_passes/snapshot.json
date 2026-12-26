@@ -1,0 +1,485 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "eaf0ba00-cdea-40a7-ab66-a66a026414c6",
+  "prevIds": [
+    "773ad41f-5e46-4103-b230-a867ddb94964",
+    "7f970b05-1967-4fab-9e9c-67685fd963ed",
+    "8eecf506-3b98-4b61-810d-0fccb4d957bf"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "passes"
+      ],
+      "writes": [
+        "s|tbl|public.passes",
+        "n|tbl|public.passes",
+        "e|tbl|public.passes",
+        "n|rel|public.passes",
+        "n|type|public.passes",
+        "n|rel|public.passes_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "passes",
+        "passes_digest_index"
+      ],
+      "writes": [
+        "s|idx|public.passes_digest_index",
+        "n|idx|public.passes_digest_index",
+        "e|idx|public.passes_digest_index",
+        "n|rel|public.passes_digest_index"
+      ],
+      "reads": [
+        "n|tbl|public.passes",
+        "n|sch|public",
+        "n|col|public.passes.digest"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "passes",
+        "passes_service_id_index"
+      ],
+      "writes": [
+        "s|idx|public.passes_service_id_index",
+        "n|idx|public.passes_service_id_index",
+        "e|idx|public.passes_service_id_index",
+        "n|rel|public.passes_service_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.passes",
+        "n|sch|public",
+        "n|col|public.passes.service_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "passes",
+        "passes_giver_id_index"
+      ],
+      "writes": [
+        "s|idx|public.passes_giver_id_index",
+        "n|idx|public.passes_giver_id_index",
+        "e|idx|public.passes_giver_id_index",
+        "n|rel|public.passes_giver_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.passes",
+        "n|sch|public",
+        "n|col|public.passes.giver_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "passes",
+        "passes_email_index"
+      ],
+      "writes": [
+        "s|idx|public.passes_email_index",
+        "n|idx|public.passes_email_index",
+        "e|idx|public.passes_email_index",
+        "n|rel|public.passes_email_index"
+      ],
+      "reads": [
+        "n|tbl|public.passes",
+        "n|sch|public",
+        "n|col|public.passes.email"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "passes",
+        "passes_until_index"
+      ],
+      "writes": [
+        "s|idx|public.passes_until_index",
+        "n|idx|public.passes_until_index",
+        "e|idx|public.passes_until_index",
+        "n|rel|public.passes_until_index"
+      ],
+      "reads": [
+        "n|tbl|public.passes",
+        "n|sch|public",
+        "n|col|public.passes.until"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "passes"
+      ],
+      "writes": [
+        "s|fk|public.passes.passes_service_id_services_id_fkey",
+        "n|fk|public.passes.passes_service_id_services_id_fkey",
+        "e|fk|public.passes.passes_service_id_services_id_fkey",
+        "n|con|public.passes.passes_service_id_services_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.passes",
+        "n|sch|public",
+        "n|tbl|public.services",
+        "n|sch|public",
+        "n|col|public.passes.service_id",
+        "n|col|public.services.id",
+        "e|uniqueness|public.services.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "passes"
+      ],
+      "writes": [
+        "s|fk|public.passes.passes_giver_id_users_id_fkey",
+        "n|fk|public.passes.passes_giver_id_users_id_fkey",
+        "e|fk|public.passes.passes_giver_id_users_id_fkey",
+        "n|con|public.passes.passes_giver_id_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.passes",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.passes.giver_id",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "passes",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "passes",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "passes",
+        "name": "service_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "passes",
+        "name": "giver_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "passes",
+        "name": "email",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "passes",
+        "name": "digest",
+        "type": "bytea",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "passes",
+        "name": "created_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "passes",
+        "name": "until",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "passes",
+        "name": "uses",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "passes",
+        "name": "passes_digest_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "digest",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "passes",
+        "name": "passes_service_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "service_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "passes",
+        "name": "passes_giver_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "giver_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "passes",
+        "name": "passes_email_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "email",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "passes",
+        "name": "passes_until_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "until",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "passes",
+        "name": "passes_service_id_services_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "service_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "services",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "passes",
+        "name": "passes_giver_id_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "giver_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "passes",
+        "name": "passes_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}
