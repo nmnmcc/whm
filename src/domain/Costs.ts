@@ -3,7 +3,8 @@ import { Array, BigDecimal, HashMap, Option, Order, pipe, Predicate, Schema, Str
 
 import * as Amount from "./Amount.ts";
 import { Years } from "./Cart.ts";
-import { convert, type Quoted } from "./Money.ts";
+import type { Quoted } from "./Money.ts";
+import { OwnAmount, worth } from "./OwnAmount.ts";
 import * as Rate from "./Rate.ts";
 import * as Tax from "./Tax.ts";
 import { CurrencyCode } from "./Text.ts";
@@ -28,7 +29,7 @@ export const inCurrency = ({ amount }: Pick<Cost, "amount">, from: Quoted, to: Q
 /** What comes on top of a cost: a share of it, or an amount in the operator's currency. */
 export const Markup = Schema.TaggedUnion({
   Share: { rate: Rate.Rate },
-  Fixed: { amount: Amount.Price },
+  Fixed: { amount: OwnAmount },
 });
 export type Markup = typeof Markup.Type;
 
@@ -39,7 +40,7 @@ export type PremiumCosts = typeof PremiumCosts.Type;
 /** What comes on top of the costs of premium names, which may be less the more they cost. */
 export const PremiumPricing = Schema.Struct({
   /** For names that cost less than an amount in the operator's currency. */
-  ranges: Schema.Array(Schema.Struct({ below: Amount.Price, markup: Markup })).check(Schema.isMaxLength(20)),
+  ranges: Schema.Array(Schema.Struct({ below: OwnAmount, markup: Markup })).check(Schema.isMaxLength(20)),
   /** For all that cost more. */
   beyond: Markup,
 });
@@ -118,7 +119,7 @@ export const stepsOf = (
 ): PriceSteps => {
   const added = Markup.match(markup, {
     Share: ({ rate }) => Rate.of(cost, rate),
-    Fixed: ({ amount }) => convert(amount, own, to),
+    Fixed: ({ amount }) => worth(amount, own, to),
   });
   const left = Amount.sum(cost, added);
   const whole = Predicate.isNull(contained) ? left : Tax.gross(contained, left);

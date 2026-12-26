@@ -19,6 +19,7 @@ import {
   type OwnCreditFilter,
   reasonsOf,
 } from "#domain/Credit";
+import type { OwnAmount } from "#domain/OwnAmount";
 import { pageOf, size } from "#domain/Page";
 import type { Cell } from "#domain/Reports";
 import { creditContents } from "#localization/Cells";
@@ -112,11 +113,11 @@ export const list = Effect.fn("OwnCredit.list")(function* (filter: OwnCreditFilt
   return pageOf(yield* find(filter, size + 1));
 });
 
-const localized = Effect.fnUntraced(function* (amount: Amount.Amount) {
+const localized = Effect.fnUntraced(function* (amount: OwnAmount) {
   const { currency } = yield* Account;
   return yield* Currencies.local(amount, currency);
 });
-const perhaps = (amount: Amount.Amount | null) => (Predicate.isNull(amount) ? Effect.succeed(null) : localized(amount));
+const perhaps = (amount: OwnAmount | null) => (Predicate.isNull(amount) ? Effect.succeed(null) : localized(amount));
 
 /** What of an amount the customer may buy now. What they have ordered and not paid yet counts as if it were there. */
 const allowed = Effect.gen(function* () {

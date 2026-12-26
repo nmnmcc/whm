@@ -19,6 +19,7 @@ import * as Numbers from "#server/Numbers";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as OwnCorrections from "#server/OwnCorrections";
 import * as Payments from "#server/Payments";
+import * as Sequences from "#server/Sequences";
 
 import { answerOf, telling } from "../support/desk.ts";
 import * as World from "../support/world.ts";
@@ -125,7 +126,8 @@ const listed = (who: CustomerId) =>
   );
 
 const numbered = (id: CustomerId) => Effect.map(raise(id, [1000]), ({ number }) => number);
-const advance = (next: number) => operation(Numbers.advance("invoice", { next }));
+const advance = (next: number) =>
+  operation(Sequences.edit("invoice", { format: "INV-{NUMBER}", restarts: "never", next }));
 
 layer(World.layer, { buildPerTest: true })("What an issued invoice says", (test) => {
   test.effect("is refused any change by the database", () =>
@@ -598,7 +600,40 @@ layer(World.layer, { buildPerTest: true })("The numbers of documents", (test) =>
       yield* advance(501);
       const numbers = yield* inquiry(Numbers.list());
       assert.deepStrictEqual(Array.map(numbers, Struct.get("written")), ["INV-501", "CN-1", "DN-1"]);
-      assert.strictEqual(yield* answerOf(operation(Numbers.advance("proforma", { next: 5 }))), "NotFound");
+    }),
+  );
+
+  test.effect("have their format, what they begin anew with and how they go on in one change", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const first = yield* raise(id, [1000]);
+      yield* credit(first.id, [100]);
+      const counting = Effect.map(inquiry(Sequences.all()), (all) =>
+        Array.map(all, ({ document, isOwn, issued, next, series }) => [document, isOwn, series.format, next, issued]),
+      );
+      assert.sameDeepMembers(yield* counting, [
+        ["invoice", true, "INV-{NUMBER}", 2, 1],
+        ["credit_note", true, "CN-{NUMBER}", 2, 1],
+        ["debit_note", true, "DN-{NUMBER}", 1, 0],
+        ["proforma", false, "PF-{NUMBER}", 1, 0],
+      ]);
+
+      const yearly = { format: "{YEAR}-{NUMBER}", restarts: "yearly" } as const;
+      // Nothing of a change holds if the number has been given.
+      assert.strictEqual(yield* answerOf(operation(Sequences.edit("invoice", { ...yearly, next: 1 }))), "number_given");
+      yield* operation(Sequences.edit("invoice", { ...yearly, next: 40 }));
+      yield* operation(Sequences.edit("proforma", { format: "P{NUMBER}", restarts: "never", next: 5 }));
+      yield* operation(Sequences.stop("credit_note"));
+      assert.strictEqual(
+        yield* answerOf(operation(Sequences.edit("debit_note", { ...yearly, next: 1 }))),
+        "numbers_alike",
+      );
+      assert.sameDeepMembers(yield* counting, [
+        ["invoice", true, "{YEAR}-{NUMBER}", 40, 1],
+        ["credit_note", false, "CN-{NUMBER}", 2, 1],
+        ["debit_note", true, "DN-{NUMBER}", 1, 0],
+        ["proforma", true, "P{NUMBER}", 5, 0],
+      ]);
     }),
   );
 

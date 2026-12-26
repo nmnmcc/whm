@@ -23,6 +23,7 @@ import type {
 import { type ExtensionStarts, overYears, type WantedExtensions } from "#domain/Extensions";
 import type { RegistrarName } from "#domain/Modules";
 import { convert } from "#domain/Money";
+import { type OwnAmount, worth } from "#domain/OwnAmount";
 import { pageOf, size } from "#domain/Page";
 import type { CurrencyCode, Extension } from "#domain/Text";
 import { type DomainExtra, LiveDomainStatus } from "#domain/Vocabulary";
@@ -63,7 +64,7 @@ interface Subject {
   /** What its registrar asks. */
   readonly asked: { readonly costs: Asked } | null;
   /** What staff have entered for it. */
-  readonly cost: Amount.Amount | null;
+  readonly cost: OwnAmount | null;
   readonly prices: ReadonlyArray<
     Pick<typeof tldPrices.$inferSelect, "currency" | "register" | "renew" | "transfer" | "years">
   >;
@@ -73,7 +74,7 @@ interface Subject {
 /** What a year costs the operator. The registrar knows it better than staff do. */
 const costsIn = ({ exchange, own }: Books, { asked, cost }: Pick<Subject, "asked" | "cost">, to: Currency): Yearly => {
   if (Predicate.isNotNull(asked)) return each((kind) => exchange(asked.costs[kind], to));
-  const year = Predicate.isNull(cost) ? null : convert(cost, own, to);
+  const year = Predicate.isNull(cost) ? null : worth(cost, own, to);
   return { register: year, transfer: year, renew: year, redemption: null };
 };
 

@@ -17,6 +17,7 @@ import {
 import { InvoiceContent } from "./InvoiceContents.ts";
 import { GatewayName, Words } from "./Modules.ts";
 import { Currency, Money } from "./Money.ts";
+import { PositiveOwnAmount } from "./OwnAmount.ts";
 import { expects, fitting } from "./Problem.ts";
 import { CustomerName, InvoiceName } from "./Reference.ts";
 import { SettlementOfPayment } from "./Settlements.ts";
@@ -173,9 +174,9 @@ const ofWay = {
   /** The groups whose customers can pay with it. If there are none, everybody can. */
   groups: Schema.UniqueArray(CustomerGroupId).check(Schema.isMaxLength(200)),
   /** The least that it takes, in the default currency. */
-  minimum: Schema.NullOr(Positive),
+  minimum: Schema.NullOr(PositiveOwnAmount),
   /** The most that it takes, in the default currency. */
-  maximum: Schema.NullOr(Positive),
+  maximum: Schema.NullOr(PositiveOwnAmount),
 };
 
 /** What the operator decides about a way to pay, apart from the processor. */

@@ -11,6 +11,8 @@ export const settings: Messages["settings"] = {
     maintenance: "维护",
     flow: "账单流程",
     invoices: "账单",
+    numbers: "单据编号",
+    currencies: "货币",
     services: "订单与服务",
     domains: "域名",
     taxes: "税费",

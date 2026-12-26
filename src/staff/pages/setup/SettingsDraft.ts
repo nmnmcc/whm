@@ -20,6 +20,7 @@ import { misfits, sectionOf } from "#domain/Settings";
 import { RuleName, VersionNumber } from "#domain/SettingsVersions";
 
 import { commands } from "../../Client.ts";
+import { addressOfRules } from "../../Navigation.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { ValueLines } from "../../Values.ts";
@@ -204,9 +205,7 @@ export const SettingsDraft = Html.component({
                         {
                           name: own.rule,
                           cell: (rule) =>
-                            h.a
-                              .attr("href", StaffRoute.Settings.href({ params: { section: sectionOf[rule] } }))
-                              .children(settings.setting[rule].label),
+                            h.a.attr("href", addressOfRules(sectionOf[rule])).children(settings.setting[rule].label),
                         },
                         { name: own.place, cell: (rule) => placeOf(texts, rule) },
                         { name: texts.permissions.before, cell: (rule) => ValueLines(h, compare(rule, now, next)[0]) },

@@ -801,15 +801,15 @@ layer(services, {
         Effect.gen(function* () {
           const page = yield* opened(session);
           yield* asked(() => page.setViewportSize(viewport));
-          yield* asked(() => page.goto(at("/admin/settings/invoices"), { waitUntil: "networkidle" }));
-          const format = page.getByRole("textbox", { name: "Format" }).first();
-          const before = yield* asked(() => format.inputValue());
-          yield* asked(() => format.fill("7-{NUMBER}"));
+          yield* asked(() => page.goto(at("/admin/settings/company"), { waitUntil: "networkidle" }));
+          const name = page.getByRole("textbox", { name: "Company name" });
+          const before = yield* asked(() => name.inputValue());
+          yield* asked(() => name.fill("Midori Hosting"));
           yield* asked(() => page.getByText("1 change", { exact: true }).waitFor());
           const box = yield* asked(() => page.getByRole("button", { name: "Save", exact: true }).boundingBox());
           assert.isTrue(box !== null && box.y > 0 && box.y + box.height <= viewport.height);
           yield* asked(() => page.getByRole("button", { name: "Undo" }).click());
-          assert.strictEqual(yield* asked(() => format.inputValue()), before);
+          assert.strictEqual(yield* asked(() => name.inputValue()), before);
         }),
       );
     }).pipe(Effect.scoped),

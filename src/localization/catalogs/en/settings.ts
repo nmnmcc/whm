@@ -11,6 +11,8 @@ export const settings: Messages["settings"] = {
     maintenance: "Maintenance",
     flow: "Billing flow",
     invoices: "Invoices",
+    numbers: "Numbers of documents",
+    currencies: "Currencies",
     services: "Orders and services",
     domains: "Domains",
     taxes: "Taxes",

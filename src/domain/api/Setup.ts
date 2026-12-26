@@ -13,13 +13,13 @@ import {
 } from "../Blocks.ts";
 import { CaptchaFigures, CaptchaInput, CaptchaView } from "../Captcha.ts";
 import { MailConnection } from "../Connections.ts";
-import { CurrencyEdit, CurrencyInput, CurrencyView } from "../Currencies.ts";
+import { CurrencyEdit, CurrencyInput, CurrencyView, ExchangeView, OwnAmountCounts } from "../Currencies.ts";
 import { NotFound, Refused } from "../Errors.ts";
 import { BlockId, MailAccountId, ServerId, TaxRuleId, TrustedNetworkId } from "../Ids.ts";
 import { MailAccountEdit, MailAccountInput, MailAccountView, MailKeeper, MailSending } from "../MailAccounts.ts";
 import { GatewayName, GatewayView, ModuleView, PanelView, ModuleName } from "../Modules.ts";
 import { Network } from "../Network.ts";
-import { NextNumber, NumberChange } from "../Numbering.ts";
+import { Optional as NumberingOptional, SeriesInput, SeriesView } from "../Numbering.ts";
 import { Page } from "../Page.ts";
 import { WaySettings, WayView } from "../Payments.ts";
 import { PluginsView, Remains } from "../Plugins.ts";
@@ -120,12 +120,20 @@ export class SetupApi extends HttpApiGroup.make("setup")
       error,
     }),
 
-    /** The next number of each kind of document that has numbers of its own. */
-    HttpApiEndpoint.get("numbers", "/numbers", { success: Schema.Array(NextNumber), error }),
-    /** Lets the numbers go on from a higher one. */
-    HttpApiEndpoint.put("advanceNumber", "/numbers/:document", {
+    /** How each kind of document is numbered, and how it goes on. */
+    HttpApiEndpoint.get("numbers", "/numbers", { success: Schema.Array(SeriesView), error }),
+    /**
+     * Says how a kind of document is numbered from now on. What counted with the invoices has numbers of its own then.
+     * They go on from the same number as before or from a higher one, so that none is given twice.
+     */
+    HttpApiEndpoint.put("editNumbers", "/numbers/:document", {
       params: { document: DocumentKind },
-      payload: NumberChange,
+      payload: SeriesInput,
+      error,
+    }).annotate(NeedsOfStaff, "settings.change"),
+    /** Lets corrections count on with the invoices, or makes no proformas any more. */
+    HttpApiEndpoint.delete("stopNumbers", "/numbers/:document", {
+      params: { document: NumberingOptional },
       error,
     }).annotate(NeedsOfStaff, "settings.change"),
 
@@ -338,17 +346,35 @@ export class SetupApi extends HttpApiGroup.make("setup")
       NeedsOfStaff,
       "settings.delete",
     ),
-    /** Makes it the default one, to which all rates refer. */
+    /**
+     * What the currencies are worth now, and by the rates that the European Central Bank had when it was asked last: with
+     * the products that would cost something else by those, if prices follow the rates.
+     */
+    HttpApiEndpoint.get("exchange", "/currencies/exchange", { success: ExchangeView, error }),
+    /** Asks the European Central Bank for its latest rates. They are only noted, and change nothing until they are taken. */
+    HttpApiEndpoint.post("lookUpRates", "/currencies/rates/latest", { error }).annotate(
+      NeedsOfStaff,
+      "settings.change",
+    ),
+    /**
+     * How many records have amounts in the default currency. They are converted with the amounts in the settings when
+     * another one takes its place.
+     */
+    HttpApiEndpoint.get("ownAmounts", "/currencies/own-amounts", { success: OwnAmountCounts, error }),
+    /**
+     * Makes it the default one, to which all rates refer. All amounts that the operator has set once for everybody, such
+     * as fees, limits and costs, are converted. Prices, invoices and what was agreed stay as they are.
+     */
     HttpApiEndpoint.post("makeStandard", "/currencies/:code/default", { params: currency, error }).annotate(
       NeedsOfStaff,
       "settings.change",
     ),
-    /** Takes the latest rates of the European Central Bank, and makes the prices anew if they follow them. */
+    /** Takes the rates that the European Central Bank had when it was asked last, and makes the prices anew if they follow them. */
     HttpApiEndpoint.post("takeRates", "/currencies/rates", { error }).annotate(NeedsOfStaff, "settings.change"),
 
     /** The taxes, and for which places they are. */
     HttpApiEndpoint.get("taxRules", "/tax-rules", { success: Schema.Array(TaxRuleView), error }),
-    /** Adds a tax. */
+    /** Adds a tax. The rate of one that follows a state is asked for before, so that the answer may take a moment. */
     HttpApiEndpoint.post("addTaxRule", "/tax-rules", { payload: TaxRuleInput, success: TaxRuleId, error }).annotate(
       NeedsOfStaff,
       "settings.change",
@@ -419,9 +445,9 @@ export class SetupApi extends HttpApiGroup.make("setup")
     HttpApiEndpoint.put("saveCaptcha", "/captcha", { payload: CaptchaInput, error })
       .annotate(NeedsOfStaff, "settings.change")
       .middleware(Confirmed),
-    /** The member states of the European Union for which there is no rule yet, and a name for them in every language. */
+    /** The states of the European Union and the untaxed parts of them for which there is no rule yet, and a name for it. */
     HttpApiEndpoint.get("unionTaxRules", "/tax-rules/european-union", { success: UnionProposal, error }),
-    /** Adds a rule for each of them with the rate that it publishes, which it follows from then on. */
+    /** Adds a rule for each of them with a published rate, its own or that of one state for all, which it follows from then on. */
     HttpApiEndpoint.post("addUnionTaxRules", "/tax-rules/european-union", { payload: UnionRules, error }).annotate(
       NeedsOfStaff,
       "settings.change",

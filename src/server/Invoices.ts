@@ -435,7 +435,9 @@ const lateFeeOf = Effect.fnUntraced(function* (
   const { currency } = yield* Account;
   const { settings } = yield* Office;
   const amount = yield* Currencies.charge(fee, invoice.payable, currency);
-  if (fee._tag === "Share") return Amount.max(amount, yield* Currencies.local(minimum ?? Amount.zero, currency));
+  if (fee._tag === "Share") {
+    return minimum === null ? amount : Amount.max(amount, yield* Currencies.local(minimum, currency));
+  }
   const { reliefFor } = yield* Taxes.now;
   const terms = { discount: Rate.zero, relief: reliefFor(Corrections.policyOf(invoice)) };
   return charged(amount, terms, { taxable: settings.taxLateFees });

@@ -123,7 +123,7 @@ layer(services, {
       yield* asked(() => page.setViewportSize(wide));
 
       // From any page of the settings.
-      yield* asked(() => page.goto(at("/admin/settings/taxes"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.goto(at("/admin/settings/company"), { waitUntil: "networkidle" }));
       yield* find("network status");
       yield* asked(() => page.getByRole("link", { name: "1 setting", exact: true }).click());
       yield* asked(() =>
@@ -180,6 +180,68 @@ layer(services, {
 
       yield* asked(() => page.goto(at("/admin/settings/flow"), { waitUntil: "networkidle" }));
       assert.strictEqual(yield* asked(() => notices.count()), before + 1);
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("number documents, and say before that a number would be given twice", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => page.goto(at("/admin/numbers"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.getByRole("link", { name: "Debit note", exact: true }).click());
+      const form = page.getByRole("dialog");
+      yield* asked(() => form.getByLabel("Begins anew").selectOption({ label: "From 1 each year" }));
+      yield* asked(() => form.getByText("Given twice").first().waitFor());
+      yield* asked(() => form.getByLabel("Format").fill("D-{NUMBER}-"));
+      yield* asked(() => form.getByRole("button", { name: "{YEAR}" }).click());
+      yield* asked(() => form.getByText("Given twice").first().waitFor({ state: "detached" }));
+      yield* asked(() => form.getByRole("button", { name: "Save", exact: true }).click());
+      yield* asked(() => page.getByRole("row").filter({ hasText: "D-{NUMBER}-{YEAR}" }).waitFor());
+
+      // What has no numbers of its own counts with the invoices, and stands in the list all the same.
+      const own = page.getByRole("switch", { name: "Own numbers: Credit note" });
+      yield* asked(() => own.click());
+      yield* asked(() => page.getByText("Counted with the invoices").waitFor());
+      yield* asked(() => own.click());
+      yield* asked(() => page.getByText("Counted with the invoices").waitFor({ state: "detached" }));
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("show what another default currency converts, and ask for its code", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => page.goto(at("/admin/currencies"), { waitUntil: "networkidle" }));
+      const row = (name: string) => page.getByRole("row").filter({ hasText: name });
+      yield* asked(() => row("USD").getByRole("link", { name: "Make default" }).click());
+      const form = page.getByRole("dialog");
+      yield* asked(() => form.getByRole("row").filter({ hasText: "Rate per hour" }).waitFor());
+      yield* asked(() => form.getByLabel("Type USD to confirm").fill("eur"));
+      yield* asked(() => form.getByRole("button", { name: "Make default" }).click());
+      yield* asked(() => form.getByText("Confirmation required").waitFor());
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => page.keyboard.press("Escape"));
+      yield* asked(() => row("EUR").getByText("Default", { exact: true }).waitFor());
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("say who pays which tax for a product, by the country that is chosen", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => page.goto(at("/admin/tax-rules"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.locator("main").getByLabel("Country").selectOption({ label: "Germany" }));
+      const row = (name: string) => page.getByRole("row").filter({ hasText: name });
+      yield* asked(() => row("Germany, private person").getByText("VAT 19%").waitFor());
+      yield* asked(() => row("Germany, company, number confirmed").getByText("Reverse charge").waitFor());
+      assert.deepStrictEqual(yield* obstacles(page), []);
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );

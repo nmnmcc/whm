@@ -6,7 +6,7 @@
 import { Array, Redacted, Schema, String, Struct } from "effect";
 
 import { Activity } from "./Activity.ts";
-import { type Amount, Positive } from "./Amount.ts";
+import type { Amount } from "./Amount.ts";
 import { CalendarDate } from "./CalendarDate.ts";
 import {
   ActivityId,
@@ -26,6 +26,7 @@ import {
 import { Language } from "./Language.ts";
 import { Secret } from "./Modules.ts";
 import { Currency, Money } from "./Money.ts";
+import { PositiveOwnAmount } from "./OwnAmount.ts";
 import type { Permission } from "./Permission.ts";
 import { expects, secretly } from "./Problem.ts";
 import { ProductName } from "./Reference.ts";
@@ -557,7 +558,7 @@ export const HookConditions = Schema.Struct({
   serviceStatuses: some(ServiceStatus),
   domainStatuses: some(DomainStatus),
   /** In the currency of the operator. Amounts in others are converted. */
-  atLeast: Schema.NullOr(Positive),
+  atLeast: Schema.NullOr(PositiveOwnAmount),
 });
 export type HookConditions = typeof HookConditions.Type;
 

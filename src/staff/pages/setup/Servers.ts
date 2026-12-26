@@ -9,6 +9,7 @@ import { Page } from "#components/Page";
 import { Part } from "#components/Record";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
+import { inDefault } from "#domain/OwnAmount";
 import type { ServerView } from "#domain/Servers";
 import { moduleName } from "#localization/Cells";
 
@@ -154,7 +155,7 @@ export const Servers = Html.component({
                         cell: ({ monthlyCost }) =>
                           monthlyCost === null || currency === undefined
                             ? "–"
-                            : format.money({ amount: monthlyCost, currency }),
+                            : format.money({ amount: inDefault(monthlyCost), currency }),
                       },
                     ],
                   }),

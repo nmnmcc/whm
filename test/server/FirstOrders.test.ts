@@ -7,7 +7,6 @@ import { allRights } from "#domain/ContactRights";
 import { Refused } from "#domain/Errors";
 import { FirstOrder, type Placement } from "#domain/Orders";
 import type { Person } from "#domain/Person";
-import { Rate } from "#domain/Rate";
 import { CountryCode, Email } from "#domain/Text";
 import * as Accounts from "#server/Accounts";
 import { Actor } from "#server/Actor";
@@ -26,7 +25,6 @@ import * as SecondSteps from "#server/SecondSteps";
 import * as Sessions from "#server/Sessions";
 import * as Store from "#server/Store";
 import * as TaxIds from "#server/TaxIds";
-import * as TaxRules from "#server/TaxRules";
 
 import * as Desk from "../support/desk.ts";
 import { addressIn } from "../support/places.ts";
@@ -99,23 +97,11 @@ const quoted = (order: Placement, values: Partial<Pick<FirstAccount, "address" |
     return yield* inquiry(Store.quote(order.cart, { customerId: null, language: "en", currency: World.usd, ...vouch }));
   }).pipe(here);
 
-const addRule = (country: string, rate: number) =>
-  operation(
-    TaxRules.add({
-      level: 1,
-      name: { en: "VAT" },
-      country: CountryCode.make(country),
-      area: null,
-      rate: Rate.make(rate),
-      follows: false,
-    }),
-  );
-
 /** A shop in Germany that adds taxes to its prices, and asks an authority about numbers. */
 const shop = Effect.gen(function* () {
   yield* World.setRules({ companyAddress: addressIn("DE"), companyTaxId: "DE111111111", taxes: true });
-  yield* addRule("DE", 19_000);
-  yield* addRule("AT", 20_000);
+  yield* World.addTax("DE", 19_000);
+  yield* World.addTax("AT", 20_000);
   yield* Modules.saveAuthority({ name: "vies", enabled: true, settings: {} });
 });
 

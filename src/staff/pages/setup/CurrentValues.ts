@@ -90,11 +90,13 @@ export const currentValues = (
     Website: number(rules.websites.length),
 
     flow: now.around(number(firstDay(rules)), number(lastDay(rules))),
-    invoices: rules.invoiceNumbers.format,
+
     Numbers: list(state.numbers),
     Currencies: list(state.currencies),
-    taxes: !rules.taxes ? now.untaxed : rules.taxInclusive ? now.included : now.added,
-    TaxRules: number(state.taxRules),
+    TaxRules: together(
+      !rules.taxes ? now.untaxed : rules.taxInclusive ? now.included : now.added,
+      now.entries(format.count(state.taxRules)),
+    ),
     einvoicing: vocabulary.einvoiceFormat[rules.invoiceFormat],
     affiliates: onOff(rules.affiliates),
     books: onOff(rules.bookAccounts !== null),

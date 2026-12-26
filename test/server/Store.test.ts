@@ -33,7 +33,6 @@ import * as Options from "#server/Options";
 import * as ProductGroups from "#server/ProductGroups";
 import * as Promotions from "#server/Promotions";
 import * as Store from "#server/Store";
-import * as TaxRules from "#server/TaxRules";
 
 import * as World from "../support/world.ts";
 
@@ -184,8 +183,7 @@ layer(World.layer, { buildPerTest: true })("The store", (test) => {
   test.effect("lists prices with the taxes of the place that somebody looks from, or without them", () =>
     Effect.gen(function* () {
       yield* World.setRules({ taxes: true, taxDomains: true });
-      const vat = { level: 1, name: { en: "VAT", fr: "TVA" }, area: null, follows: false } as const;
-      yield* operation(TaxRules.add({ ...vat, country: CountryCode.make("FR"), rate: Rate.make(20_000) }));
+      yield* World.addTax("FR", 20_000, { en: "VAT", fr: "TVA" });
       yield* World.addProduct({ prices: { monthly: 1000 } });
       const listed = Effect.fnUntraced(function* (look: Partial<Store.Visitor>) {
         const { groups, taxes } = yield* inquiry(Store.front({ ...guest, ...look }));
@@ -418,16 +416,7 @@ layer(World.layer, { buildPerTest: true })("A quote for a cart", (test) => {
   test.effect("is what the order bills, line for line", () =>
     Effect.gen(function* () {
       yield* World.setRules({ taxes: true, taxDomains: true });
-      yield* operation(
-        TaxRules.add({
-          level: 1,
-          name: { en: "VAT" },
-          country: null,
-          area: null,
-          rate: Rate.make(19_000),
-          follows: false,
-        }),
-      );
+      yield* World.addTax(null, 19_000);
       const { id } = yield* addReseller;
       const product = yield* World.addProduct({ prices: { monthly: 1099 }, values: { billingDay: 1 } });
       const addon = yield* World.addAddon(product, 333, 100);
@@ -482,16 +471,7 @@ layer(World.layer, { buildPerTest: true })("A quote for a cart", (test) => {
   test.effect("tells what is paid in the first year, which is what its invoices come to", () =>
     Effect.gen(function* () {
       yield* World.setRules({ taxes: true, taxDomains: true });
-      yield* operation(
-        TaxRules.add({
-          level: 1,
-          name: { en: "VAT" },
-          country: null,
-          area: null,
-          rate: Rate.make(19_000),
-          follows: false,
-        }),
-      );
+      yield* World.addTax(null, 19_000);
       const { id } = yield* addReseller;
       const product = yield* World.addProduct({ prices: { monthly: 1099 } });
       const addon = yield* World.addAddon(product, 333, 100);
