@@ -24,6 +24,7 @@ export const rule: Messages["rule"] = {
   services_panel: "商品とサーバーのパネルが不一致。サービスがある場合、パネルは変更不可",
   product_upgrades_panel: "パネルまたは開設方法が異なる商品",
   products_in_stock: "商品は在庫切れです",
+  services_address_taken: "このアドレスは利用できません",
   quantity_not_offered: "商品はこの数量では注文できません",
   options_quantities: "最大数量が最小数量より小さくなっています",
   promotions_code_taken: "コードは別のプロモーションで使われています",

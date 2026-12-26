@@ -30,7 +30,6 @@ import type { Newcomer } from "#domain/Identities";
 import { QuoteId } from "#domain/Ids";
 import { Placed } from "#domain/Orders";
 import { type Known, nameOf, ownRegistrant, Registrant } from "#domain/Registrant";
-import type { CustomerVisit } from "#domain/Site";
 import { HostName } from "#domain/Text";
 import { GetBegun } from "#entrance/Begun";
 import { PasswordStep } from "#entrance/PasswordStep";
@@ -53,7 +52,7 @@ import { Empty } from "./Empty.ts";
 import { AccountParts, FirstOrderForm, PlaceFirstOrder, Said, Saying } from "./FirstOrder.ts";
 import { forOwner, HandedOn, HandedOnPart, HandOnForm, titleOf, waysOn } from "./HandOn.ts";
 import { type Line, linesIn, Removal } from "./Lines.ts";
-import { Onward, PayOrder } from "./Onward.ts";
+import { arriving, Onward, PayOrder } from "./Onward.ts";
 import { OrderFields, PurchaseOrder } from "./OrderFields.ts";
 import { beginningOrder, Ordering, OrderInput, OrderWay, orderWays, placementOf, wayIn } from "./Ordering.ts";
 import { OrderPart, OrderStages } from "./OrderPart.ts";
@@ -151,24 +150,6 @@ const back = Here.Checkout.push({}).pipe(Command.asNoop);
 
 /** What was taken out of the order, and can be put back from where that is told. */
 const removal = "removal";
-
-/**
- * Shows what came of the order in the place of the checkout, so that whoever comes back from a processor without having
- * paid finds it there. Somebody new is a customer from now on, which only a page learns that is loaded anew.
- */
-const arriving = ({ session }: CustomerVisit, { id, invoice }: Placed, onward: Onward) => {
-  const payment = onward._tag === "Order" ? (onward.payment ?? undefined) : undefined;
-  const order = { params: { id }, search: { payment } };
-  const [shown, address] =
-    onward._tag === "Transfer"
-      ? ([
-          Here.BankTransfer.replace({ params: { id: invoice.id, gateway: onward.gateway } }),
-          CustomerRoute.BankTransfer.href({ params: { id: invoice.id, gateway: onward.gateway } }),
-        ] as const)
-      : ([Here.Order.replace(order), CustomerRoute.Order.href(order)] as const);
-  const away = onward._tag === "Processor" ? onward.url : session === null ? address : null;
-  return [Command.asNoop(shown), ...(away === null ? [] : [Leave.make({ to: away }).pipe(Command.asNoop)])] as const;
-};
 
 /** The same page for whoever they are from now on. The way back does not lead to the sign-in in front of it. */
 const again = [Here.Checkout.replace({}).pipe(Command.asNoop), Leave.make({ to: here }).pipe(Command.asNoop)] as const;
@@ -542,7 +523,7 @@ export const Checkout = Html.component({
                       link: mayKnow ? { label: common.edit, href: CustomerRoute.Account.href() } : null,
                     },
                     Facts(h, [
-                      [titles.Account, reader.name],
+                      [common.account, reader.name],
                       [entrance.signIn.email, reader.email],
                       [profile.taxId, taxId === null ? null : profile.taxIdState[taxId.state]],
                     ]),

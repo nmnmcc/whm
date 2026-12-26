@@ -494,6 +494,14 @@ export const mail: Messages["mail"] = {
         "Bitte sichern Sie bis dahin, was Sie brauchen. Wenn Sie Fragen haben, schreiben Sie uns:\n{{link}}",
       ),
     },
+    LastDayAhead: {
+      subject: `Endet am {{endsOn}}: ${service}`,
+      body: letter(
+        `Ihr Dienst ${service} läuft bis zum {{endsOn}} und wird dann mit allen Daten gelöscht.`,
+        given("change", "Wenn Sie ihn weiter nutzen möchten, wechseln Sie bis dahin den Tarif:\n{{change}}"),
+        "Bitte sichern Sie bis dahin, was Sie brauchen. Hier ist Ihr Dienst:\n{{link}}",
+      ),
+    },
     ServiceEnded: {
       subject: `Dienst beendet: ${service}`,
       body: letter(

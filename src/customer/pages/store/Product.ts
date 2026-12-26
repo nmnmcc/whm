@@ -24,6 +24,7 @@ import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { Configuration, Subject, usual, wantedOf } from "./Configuration.ts";
 import { ConfigurationFields } from "./ConfigurationFields.ts";
+import { FreeOrder, isOrderedAtOnce } from "./FreeOrder.ts";
 import { OrderStages } from "./OrderPart.ts";
 import {
   FollowDomains,
@@ -148,6 +149,8 @@ export const Product = Html.component({
         const isOver = search.kept !== undefined && kept === null && !isAwaited;
         const canOrder = (!isSoldOut || kept !== null) && !isAwaited;
         const waitId = kept?.id ?? null;
+        const isAtOnce = isOrderedAtOnce(visit, product);
+        const initial = usual(product, search, kept ?? undefined);
         return Page(h, {
           props: {
             title: name.text,
@@ -166,7 +169,7 @@ export const Product = Html.component({
                   title: page.title(h.h1.attr("lang", foreign(words, name))),
                   state: canOrder || isAwaited ? null : Status(h, "warn", store.soldOut),
                 }),
-                canOrder && OrderStages(h, store, "configure"),
+                canOrder && !isAtOnce && OrderStages(h, store, "configure"),
               ),
               kept !== null &&
                 h.p
@@ -177,12 +180,24 @@ export const Product = Html.component({
               canOrder ? Told(h, words, store, product) : Described(h, words, product),
               isAwaited ? Arriving(h, words) : !canOrder && SoldOut(h, words, store, product),
               canOrder &&
+                isAtOnce &&
+                FreeOrder(h, {
+                  key: waitId ?? id,
+                  props: {
+                    product,
+                    waitId,
+                    configuration: initial,
+                    here: CustomerRoute.Product.href({ params: route.params, search }),
+                  },
+                }),
+              canOrder &&
+                !isAtOnce &&
                 ConfigurationForm(h, {
                   key: waitId ?? id,
                   props: {
                     success: null,
                     subject: { productId: id, waitId, shelf: { group: group.slug, product: slug }, name, look },
-                    initial: usual(product, search, kept ?? undefined),
+                    initial,
                   },
                   onEmit: {
                     Sent: ({ result, values }) => Message.Configured({ wanted: result, leadsTo: values.leadsTo }),

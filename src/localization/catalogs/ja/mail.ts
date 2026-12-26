@@ -494,6 +494,14 @@ export const mail: Messages["mail"] = {
         "必要なデータは、それまでに保存してください。ご不明な点は、こちらからお問い合わせください。\n{{link}}",
       ),
     },
+    LastDayAhead: {
+      subject: `{{endsOn}}に終了します：${service}`,
+      body: letter(
+        `${service} は{{endsOn}}までご利用いただけます。その後、すべてのデータとともに削除されます。`,
+        given("change", "継続してご利用になる場合は、それまでにプランを変更してください。\n{{change}}"),
+        "必要なデータは、それまでに保存してください。サービスはこちらです。\n{{link}}",
+      ),
+    },
     ServiceEnded: {
       subject: `サービスが終了しました：${service}`,
       body: letter(

@@ -198,7 +198,7 @@ const StoreAddon = Schema.Struct({
 });
 
 /** Whether a domain is registered or brought here together with what it is for, or is there already. */
-export const DomainSource = Schema.Literals(["register", "transfer", "own"]);
+export const DomainSource = Schema.Literals(["register", "transfer", "own", "temporary"]);
 export type DomainSource = typeof DomainSource.Type;
 
 /** A product with everything that can be chosen for it. What the choices come to is told by a quote. */
@@ -215,6 +215,16 @@ export const StoreProduct = Schema.Struct({
   arrival: Schema.NullOr(Arrival),
   /** How customers can come by the domain for it, the usual way first. The store registers and transfers what it sells. */
   sources: Schema.Array(DomainSource),
+  /** The name below which they choose a temporary address, if there are any. */
+  temporaryUnder: Schema.NullOr(HostName),
+  /** When it would end if it was ordered today. Nothing if it goes on, or if staff have to do something before it begins. */
+  term: Schema.NullOr(
+    Schema.Struct({
+      /** The day on which a mail reminds of that, if one does. */
+      remindedOn: Schema.NullOr(CalendarDate),
+      endsOn: CalendarDate,
+    }),
+  ),
   options: Schema.Array(StoreOption),
   addons: Schema.Array(StoreAddon),
   /** What it costs by how much of it is used, on top of its price. It is invoiced after the end of each month. */

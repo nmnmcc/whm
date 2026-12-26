@@ -132,8 +132,10 @@ const productOf = (
 });
 
 const domainsOf = (domain: Configuration["domain"]): ReadonlyArray<KeptDomain> => {
-  if (domain === null || domain.source === "own") return [];
+  if (domain === null) return [];
   const { source: kind, wanted: _, ...terms } = domain;
+  // Any other name is there already, or is one of the operator's.
+  if (kind !== "register" && kind !== "transfer") return [];
   return [{ ...terms, kind, nameservers: [], language: languageFor(kind, terms.name, terms.language) }];
 };
 
@@ -148,18 +150,23 @@ export const wantedOf = (configuration: Configuration, { name: called, shelf, ..
   domains: domainsOf(configuration.domain),
 });
 
+/** A cart with what is configured and nothing else. */
+export const cartWith = (configuration: Configuration, which: Pick<Subject, "productId" | "waitId">): Cart => ({
+  products: [productOf(configuration, which, configuration.domain?.name ?? null)],
+  domains: domainsOf(configuration.domain),
+  renewals: [],
+  renewedServices: [],
+  promotion: null,
+});
+
 /** As much of a configuration as a price can be asked for while it is written. */
 export const pricedOf = (written: Written, which: Pick<Subject, "productId" | "waitId">): Option.Option<Cart> =>
   pipe(
     Schema.decodeOption(Configuration)({ ...written, domain: null }),
-    Option.map((configuration) => {
-      const domain = Option.getOrNull(Schema.decodeUnknownOption(Domain)(written.domain));
-      return {
-        products: [productOf(configuration, which, domain?.name ?? null)],
-        domains: domainsOf(domain),
-        renewals: [],
-        renewedServices: [],
-        promotion: null,
-      };
-    }),
+    Option.map((configuration) =>
+      cartWith(
+        { ...configuration, domain: Option.getOrNull(Schema.decodeUnknownOption(Domain)(written.domain)) },
+        which,
+      ),
+    ),
   );

@@ -118,7 +118,8 @@ Without a server, staff set up services by hand and note it in wsctl. With a **D
      **Read again** asks the servers which ones they have.
    - **Time of setup**: **When ordered**, **When paid**, **When the order is accepted** or **By staff**. **When paid**
      is right for most. With **When ordered**, people get the account before you have their money.
-   - **Domain required**. Panels of hosting accounts cannot make one without it.
+   - **Domain required**. Panels of hosting accounts cannot make one without it. Whoever has none can be given a
+     [temporary address](billing.md#temporary-addresses).
 
    **Test setup**, on the page **Setup**, [has the panel set up an account](billing.md#testing-the-setup-of-a-product) as the
    product says, before a customer orders one.

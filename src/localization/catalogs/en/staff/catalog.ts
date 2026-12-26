@@ -235,6 +235,8 @@ export const catalog = {
     anyServer: "Any server",
     when: "Time of setup",
     requireDomain: "Domain required",
+    temporaryUnder: "Temporary addresses below",
+    temporaryUnderHint: "Such as tokyo1.example.net",
     requireHostname: "Host name required",
     termDays: "Deletion after (days)",
     termDaysHint: "From setup, whatever was paid",

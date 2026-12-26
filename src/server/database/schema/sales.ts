@@ -407,6 +407,8 @@ export const services = snakeCase.table(
       .references(() => promotions.id),
     status: serviceStatus().notNull().default("pending"),
     domain: text().$type<HostName>(),
+    /** Whether that is an address below a name of the operator, as the database notes with it. Only one service has it. */
+    isTemporaryDomain: boolean().notNull().default(false),
     username: text().notNull().default(""),
     password: bytes(),
     ip: text().notNull().default(""),
@@ -425,6 +427,8 @@ export const services = snakeCase.table(
     completesOn: day(),
     /** The day on which it ends by itself, whatever was paid. */
     endsOn: day(),
+    /** The day of that kind of which its customer was reminded. If it moves, they are reminded again. */
+    remindedOf: day(),
     /** The day on which it stopped running. One that never ran has none. */
     terminatedOn: day(),
     /** Why it is suspended, if it is, and since when. */
@@ -488,6 +492,9 @@ export const services = snakeCase.table(
       .on(t.nextDue)
       .where(sql`${t.status} in ('active', 'suspended')`),
     index("services_ends_on").on(t.endsOn),
+    uniqueIndex("services_address_taken")
+      .on(t.domain)
+      .where(sql`${t.isTemporaryDomain} and ${t.status} not in ('cancelled', 'terminated')`),
     check("services_item", sql`num_nonnulls(${t.productId}, ${t.custom}) = 1`),
     check("services_quantity", sql`${t.quantity} >= 1`),
     // What belongs to a suspension is gone with it.

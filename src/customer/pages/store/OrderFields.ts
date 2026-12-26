@@ -12,10 +12,10 @@ import type { Wording } from "#components/Words";
 import type { Question } from "#domain/CustomFields";
 import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
 
-import type { Contents } from "../../Basket.ts";
+import type { Contents, Item } from "../../Basket.ts";
 import type { OrderWay, OrderWritten } from "./Ordering.ts";
 import { OrderPart } from "./OrderPart.ts";
-import { domainIn, type Priced, productIn } from "./Priced.ts";
+import { domainIn, type Priced, productIn, type QuotedProduct } from "./Priced.ts";
 import { Promotion } from "./Promotion.ts";
 
 /** The number that the order has with whoever buys, for its invoice. */
@@ -25,6 +25,43 @@ export const PurchaseOrder = <M, Whole extends object>(
   order: Form.Cell<OrderWritten, Whole>,
 ) => fields.text(Form.at(order, "purchaseOrder"), { label: document.purchaseOrder });
 
+/** What has to be known of a product before it is ordered, or nothing if there is nothing to ask. */
+export const ItemPart = <M, Whole extends object>(
+  h: Html.H<M>,
+  words: Wording,
+  { store: { checkout: own } }: CustomerTexts,
+  fields: Fields<M, Whole>,
+  order: Form.Cell<OrderWritten, Whole>,
+  { id, name }: Pick<Item, "id" | "name">,
+  { fields: asked, hasRoot }: Pick<QuotedProduct, "fields" | "hasRoot">,
+) => {
+  const parts = Array.flatMap(["products", "passwords"] as const, (kind) =>
+    Option.toArray(Form.entryOf(Form.at(order, kind), id)),
+  );
+  const questions = Array.flatMap(parts, (part) =>
+    Form.entriesOf<typeof Question.Encoded, Whole>(Form.at(part, "questions")),
+  );
+  const root = hasRoot
+    ? Array.map(Option.toArray(Form.entryOf(Form.at(order, "passwords"), id)), (password) =>
+        fields.secret(Form.at(password, "rootPassword"), {
+          label: own.rootPassword,
+          hint: own.rootPasswordHint,
+          isStored: false,
+        }),
+      )
+    : [];
+  const inOrder = Array.flatMap(asked, (field) =>
+    Array.map(
+      Array.filter(questions, ({ value }) => value.key === field.key),
+      (question) => QuestionField(h, words, fields, question, field),
+    ),
+  );
+  const all = [...root, ...inOrder];
+  return Array.isReadonlyArrayEmpty(all)
+    ? null
+    : OrderPart(h, { title: name.text, lang: foreign(words, name) }, ...all).key(id);
+};
+
 export const OrderFields = <
   M,
   Whole extends object,
@@ -33,7 +70,7 @@ export const OrderFields = <
 >(
   h: Html.H<M>,
   words: Wording,
-  { store }: CustomerTexts,
+  texts: CustomerTexts,
   fields: Fields<M, Whole>,
   order: Form.Cell<OrderWritten, Whole>,
   {
@@ -52,39 +89,14 @@ export const OrderFields = <
     readonly handedOn: P | null;
   },
 ) => {
-  const { cart, checkout: own } = store;
+  const { cart, checkout: own } = texts.store;
   const { common, registry } = words.messages;
   const way = Form.at(order, "way");
   return [
-    ...Array.flatMap(contents.items, ({ id, name }) =>
-      Option.match(Option.all([productIn(priced, id), Form.entryOf(Form.at(order, "products"), id)]), {
-        onNone: () => [],
-        onSome: ([{ fields: asked, hasRoot }, product]) => {
-          const passwords = Option.toArray(Form.entryOf(Form.at(order, "passwords"), id));
-          const questions = Array.flatMap([product, ...passwords], (part) =>
-            Form.entriesOf<typeof Question.Encoded, Whole>(Form.at(part, "questions")),
-          );
-          const root = hasRoot
-            ? Array.map(passwords, (password) =>
-                fields.secret(Form.at(password, "rootPassword"), {
-                  label: own.rootPassword,
-                  hint: own.rootPasswordHint,
-                  isStored: false,
-                }),
-              )
-            : [];
-          const inOrder = Array.flatMap(asked, (field) =>
-            Array.map(
-              Array.filter(questions, ({ value }) => value.key === field.key),
-              (question) => QuestionField(h, words, fields, question, field),
-            ),
-          );
-          const all = [...root, ...inOrder];
-          return Array.isReadonlyArrayEmpty(all)
-            ? []
-            : [OrderPart(h, { title: name.text, lang: foreign(words, name) }, ...all).key(id)];
-        },
-      }),
+    ...Array.flatMap(contents.items, (item) =>
+      Option.toArray(
+        Option.map(productIn(priced, item.id), (product) => ItemPart(h, words, texts, fields, order, item, product)),
+      ),
     ),
     domains,
     ...Array.flatMap(contents.domains, ({ name }) =>

@@ -103,6 +103,7 @@ export const settings: Messages["settings"] = {
     unsuspendWhenPaid: { label: "Nach Zahlung entsperren" },
     terminateAfter: { label: "Unbezahlte Dienste löschen", help: "Mit allen Daten" },
     cancelOrdersAfter: { label: "Unbezahlte Bestellungen stornieren" },
+    remindLastDay: { label: "An den letzten Tag eines Dienstes erinnern" },
     restAfter: { label: "Kundenkonten als inaktiv kennzeichnen", help: "Tage nach der letzten Anmeldung" },
     creditDowngrades: { label: "Guthaben bei kleinerem Tarif" },
     customerActions: { label: "Aktionen an Maschinen für Kundenkonten" },

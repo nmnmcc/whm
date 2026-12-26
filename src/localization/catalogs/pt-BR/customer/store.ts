@@ -48,6 +48,7 @@ export const store: CustomerTexts["store"] = {
   plus: (name: string, added: string): string => `${name} (+ ${added})`,
   billed: "Prazo",
   lasts: "Duração",
+  term: { begin: "Ativação", reminder: "Lembrete", end: "Exclusão" },
   payments: (n: Count): string =>
     plural(n, {
       one: `${n.text} pagamento, depois quitado`,
@@ -95,11 +96,13 @@ export const store: CustomerTexts["store"] = {
       register: "Registro",
       transfer: "Transferência",
       own: "Domínio existente",
+      temporary: "Endereço temporário",
     },
     name: "Nome do domínio",
     nameHint: "Como example.com",
     hostname: "Nome do host",
     hostnameHint: "Como server1.example.com",
+    temporaryHint: (least: string, most: string): string => `${least} a ${most} caracteres: a–z, 0–9 e hifens`,
     wanted: "Nome ou palavras",
     state: "Situação",
     asking: "Em verificação",

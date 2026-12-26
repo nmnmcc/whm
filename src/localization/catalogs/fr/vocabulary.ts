@@ -540,6 +540,7 @@ export const vocabulary: Messages["vocabulary"] = {
     remind_quote: "Rappels de devis en attente envoyés",
     late_fee: "Frais de retard ajoutés",
     give_up: "Factures impayées depuis longtemps annulées",
+    remind_last_day: "Rappels du dernier jour envoyés",
     end: "Services résiliés arrêtés",
     last_day: "Services arrêtés à leur dernier jour",
     resume: "Services suspendus rétablis au jour prévu",

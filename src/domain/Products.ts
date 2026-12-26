@@ -11,7 +11,7 @@ import { OnetimePrices, PaidCycle, Prices, RecurringPrices } from "./Prices.ts";
 import { expects } from "./Problem.ts";
 import { DaysAhead } from "./Renewals.ts";
 import { SearchTexts } from "./SearchTexts.ts";
-import { Line, OptionalLine, Slug } from "./Text.ts";
+import { HostName, Line, OptionalLine, Slug } from "./Text.ts";
 import { TranslatedLine, TranslatedNotes } from "./Translated.ts";
 import {
   ExchangeBy,
@@ -108,6 +108,11 @@ const parts = {
   quantities: Quantities,
   setup: Setup,
   requireDomain: Schema.Boolean,
+  /**
+   * The name below which its customers can choose a temporary address, such as `tokyo1.example.net`. Every name below it has
+   * to lead to the server. If it needs no domain, it is ordered with such an address only. A server never has one.
+   */
+  temporaryUnder: Schema.NullOr(HostName),
   taxable: Schema.Boolean,
   /** What welcomes the customer to it, if not the usual message. */
   welcomeTemplateId: Schema.NullOr(TemplateId),

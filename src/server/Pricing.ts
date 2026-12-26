@@ -54,6 +54,7 @@ import * as Reach from "./Reach.ts";
 import * as Services from "./Services.ts";
 import * as Stock from "./Stock.ts";
 import * as Taxes from "./Taxes.ts";
+import * as TemporaryAddresses from "./TemporaryAddresses.ts";
 import { termsOf } from "./Terms.ts";
 import { type Wording, wordingFor } from "./Wording.ts";
 
@@ -902,6 +903,7 @@ const pricedItem = Effect.fn("Pricing.item")(function* (
   item: WantedProduct,
   found: ReadonlyArray<Product>,
   countsOf: (id: ProductId) => { readonly wanted: number; readonly kept: number },
+  isNamable: (product: Product, domain: HostName) => boolean,
   buyer: Buyer,
   promotion: Promotion | undefined,
 ) {
@@ -938,6 +940,8 @@ const pricedItem = Effect.fn("Pricing.item")(function* (
     return { ...service, parentId: item.parentId, services, addons: none, ...Struct.pick(item, carried) };
   }
   if (Predicate.isNull(product.groupId)) return yield* refuse("product_not_available");
+  if (Predicate.isNotNull(item.domain) && !isNamable(product, item.domain))
+    return yield* refuse("services_address_taken");
   const service = yield* priced(
     product,
     { ...item, quantity },
@@ -1009,8 +1013,11 @@ export const quoted = Effect.fn("Pricing.quoted")(function* (
   const found = yield* findProducts(Array.map(all, Struct.get("productId")), buyer.currency);
   const kept = yield* Stock.keptBy(Array.flatMap(given.products, ({ waitId }) => Array.fromNullishOr(waitId)));
   const countsOf = (id: ProductId) => ({ wanted: countIn(all, id), kept: countIn(kept, id) });
+  const isNamable = yield* TemporaryAddresses.among(
+    Array.flatMap(given.products, ({ domain }) => Array.fromNullishOr(domain)),
+  );
   const eachProduct = yield* Effect.forEach(given.products, (item, index) =>
-    pricedItem(item, found, countsOf, buyer, promotion).pipe(judged(`products.${index}`)),
+    pricedItem(item, found, countsOf, isNamable, buyer, promotion).pipe(judged(`products.${index}`)),
   );
   const extensions = yield* findExtensions(
     buyer,

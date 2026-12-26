@@ -64,6 +64,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     UsageLimitReached: "已達到用量上限",
     CancellationReceived: "已收到取消申請",
     ServiceEnding: "服務即將終止",
+    LastDayAhead: "服務的最後一天將至",
     ServiceEnded: "服務已終止",
     HoldingsGiven: "轉移，寄給原客戶",
     HoldingsTaken: "轉移，寄給新客戶",

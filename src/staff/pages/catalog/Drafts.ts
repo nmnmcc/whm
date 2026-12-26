@@ -41,6 +41,7 @@ export const partsOn = {
   ProductDelivery: [
     "kind",
     "requireDomain",
+    "temporaryUnder",
     "delivery",
     "setup",
     "welcomeTemplateId",
@@ -91,6 +92,7 @@ export const partNames = ({ catalog, titles }: StaffTexts): { readonly [Part in 
     taxable: catalog.taxable,
     kind: own.kind,
     requireDomain: own.requireDomain,
+    temporaryUnder: own.temporaryUnder,
     delivery: own.panel,
     setup: own.when,
     welcomeTemplateId: own.welcome,

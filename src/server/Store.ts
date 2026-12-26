@@ -45,6 +45,7 @@ import {
 } from "#domain/Store";
 import * as Tax from "#domain/Tax";
 import type { Taxed } from "#domain/TaxRules";
+import { givenUnder, needsName } from "#domain/TemporaryAddress";
 import {
   type CurrencyCode,
   type Extension,
@@ -476,6 +477,18 @@ const standing = Effect.fn("Store.standing")(function* (slug: Slug) {
   );
 });
 
+/** When something would end that somebody orders today, as far as it begins without anybody looking at it. */
+const termOf = Effect.fnUntraced(function* ({ setup, termDays }: Pricing.Product, isNewcomer: boolean) {
+  const { settings, today } = yield* Office;
+  const { acceptPaidOrders, checkNewCustomers, remindLastDay } = settings;
+  const isLeftToStaff =
+    setup === "never" || (setup === "accept" && !acceptPaidOrders) || (isNewcomer && checkNewCustomers);
+  if (Predicate.isNull(termDays) || isLeftToStaff) return null;
+  const endsOn = CalendarDate.addDays(today, termDays);
+  const remindedOn = Predicate.isNull(remindLastDay) ? null : CalendarDate.addDays(endsOn, -remindLastDay);
+  return { endsOn, remindedOn: remindedOn !== null && CalendarDate.isAfter(remindedOn, today) ? remindedOn : null };
+});
+
 /** A product by its address, also one that is not listed, with everything that can be chosen for it. */
 export const product = Effect.fn("Store.product")(function* (slug: Slug, visitor: Visitor) {
   const { buyer, currency } = yield* shopperOf(visitor);
@@ -489,7 +502,8 @@ export const product = Effect.fn("Store.product")(function* (slug: Slug, visitor
   const extensions = yield* extensionsFor(buyer);
   const sells = (kind: "register" | "transfer") =>
     Array.some(extensions, ({ prices }) => Array.some(prices, (price) => price[kind] !== null));
-  const naming = found.requireDomain ? (found.kind === "server" ? "hostname" : "domain") : null;
+  const temporaryUnder = givenUnder(found);
+  const naming = needsName(found) ? (found.kind === "server" ? "hostname" : "domain") : null;
   return {
     ...entry,
     currency,
@@ -509,11 +523,16 @@ export const product = Effect.fn("Store.product")(function* (slug: Slug, visitor
           waiting: (yield* StockWaits.countsFor(id)).waiting,
         },
     sources: {
-      domain: [...Array.filter(["register", "transfer"] as const, sells), "own" as const],
+      domain: [
+        ...(found.requireDomain ? [...Array.filter(["register", "transfer"] as const, sells), "own" as const] : []),
+        ...(temporaryUnder === null ? [] : ["temporary" as const]),
+      ],
       // The host name of a server is under a domain that is there already.
       hostname: ["own" as const],
       none: [],
     }[naming ?? "none"],
+    temporaryUnder,
+    term: yield* termOf(found, Predicate.isNull(buyer.id)),
     options: pipe(
       optionsOf(found),
       Array.map((option) => optionOf(option, entry.offers, found, buyer)),

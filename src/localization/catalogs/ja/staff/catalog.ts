@@ -231,6 +231,8 @@ export const catalog: StaffTexts["catalog"] = {
     anyServer: "すべてのサーバー",
     when: "開設の時期",
     requireDomain: "ドメインが必須",
+    temporaryUnder: "仮アドレスの上位ドメイン",
+    temporaryUnderHint: "例：tokyo1.example.net",
     requireHostname: "ホスト名が必須",
     termDays: "削除までの日数",
     termDaysHint: "開設日から、支払いに関係なく",

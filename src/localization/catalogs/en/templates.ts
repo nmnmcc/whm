@@ -64,6 +64,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     UsageLimitReached: "Limit of use reached",
     CancellationReceived: "Cancellation received",
     ServiceEnding: "Service about to end",
+    LastDayAhead: "Service with a last day ahead",
     ServiceEnded: "Service ended",
     HoldingsGiven: "Moved to another customer, to the old one",
     HoldingsTaken: "Moved to another customer, to the new one",

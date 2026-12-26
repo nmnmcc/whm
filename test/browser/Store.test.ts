@@ -291,6 +291,46 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("give a stranger and a customer what costs nothing on its own page", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const browser = yield* browsers;
+      const stranger = yield* opened(yield* visitor(browser, { baseURL: url, locale: "en-GB" }));
+      const strangerProblems = listenTo(stranger);
+      const card = stranger.locator("main .order-sum");
+      yield* asked(() => stranger.goto(at("/store/web-hosting/trial")));
+      yield* asked(() => stranger.locator("main [name='configuration.domain.name']").fill("www"));
+      yield* asked(() => card.getByText("Address not available").waitFor());
+      yield* asked(() => stranger.locator("main [name='configuration.domain.name']").fill("Camille"));
+      yield* asked(() => card.getByText("Address not available").waitFor({ state: "detached" }));
+      yield* asked(() => stranger.locator("main").getByText("Reminder").waitFor());
+      yield* looks(stranger, strangerProblems);
+      yield* send(
+        stranger,
+        { "newcomer.email": "moreau@example.com", "newcomer.account.name": "Camille Moreau" },
+        "**/orders/*",
+      );
+      yield* asked(() => stranger.getByText("camille.tokyo1.example.net").first().waitFor());
+
+      const context = yield* visitor(browser, { baseURL: url, locale: "en" });
+      yield* signIn(context, url, "customer", lena);
+      const page = yield* opened(context);
+      const problems = listenTo(page);
+      yield* asked(() => page.goto(at("/store/web-hosting/trial")));
+      const name = page.locator("main [name='configuration.domain.name']");
+      yield* asked(() => name.fill("camille"));
+      yield* asked(() => page.locator("main .order-sum").getByText("Adresse nicht verfügbar").waitFor());
+      yield* asked(() => name.fill("toechter"));
+      yield* asked(() =>
+        page.locator("main .order-sum").getByText("Adresse nicht verfügbar").waitFor({ state: "detached" }),
+      );
+      yield* looks(page, problems);
+      yield* send(page, {}, "**/orders/*");
+      yield* asked(() => page.getByText("toechter.tokyo1.example.net").first().waitFor());
+      yield* looks(page, problems);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("go on with another name if somebody was faster, with all that was filled in", () =>
     Effect.gen(function* () {
       const { url } = yield* Installation;

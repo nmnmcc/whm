@@ -524,6 +524,7 @@ export const vocabulary: Messages["vocabulary"] = {
     remind_quote: "未回答の見積書のお知らせの送信",
     late_fee: "延滞料の追加",
     give_up: "長期未払いの請求書のキャンセル",
+    remind_last_day: "最終日のお知らせの送信",
     end: "解約されたサービスの終了",
     last_day: "最終日を迎えたサービスの終了",
     resume: "再開日を迎えたサービスの再開",

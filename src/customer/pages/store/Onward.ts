@@ -1,12 +1,14 @@
 /** How it goes on once an order is placed: it is paid in the way that was chosen for it, and then its own page follows. */
 import { Effect, Schema } from "effect";
-import { Command } from "effect/ui";
+import { Command, Router } from "effect/ui";
 
+import { Leave } from "#components/Leave";
 import { GatewayName } from "#domain/Modules";
 import { Placed } from "#domain/Orders";
+import type { CustomerVisit } from "#domain/Site";
 
 import { CustomerClient } from "../../Client.ts";
-import { OrderPayment } from "../../routes.ts";
+import { CustomerRoute, OrderPayment } from "../../routes.ts";
 import { payNow } from "../billing/PayNow.ts";
 import { OrderWay } from "./Ordering.ts";
 
@@ -21,6 +23,26 @@ export const Onward = Schema.TaggedUnion({
 export type Onward = typeof Onward.Type;
 
 const { Order, Processor, Transfer } = Onward.cases;
+
+const Here = Router.navigable(CustomerRoute);
+
+/**
+ * Shows what came of the order in the place of the page where it was placed, so that whoever comes back from a processor
+ * without having paid finds it there. Somebody new is a customer from now on, which only a page learns that is loaded anew.
+ */
+export const arriving = ({ session }: CustomerVisit, { id, invoice }: Placed, onward: Onward) => {
+  const payment = onward._tag === "Order" ? (onward.payment ?? undefined) : undefined;
+  const order = { params: { id }, search: { payment } };
+  const [shown, address] =
+    onward._tag === "Transfer"
+      ? ([
+          Here.BankTransfer.replace({ params: { id: invoice.id, gateway: onward.gateway } }),
+          CustomerRoute.BankTransfer.href({ params: { id: invoice.id, gateway: onward.gateway } }),
+        ] as const)
+      : ([Here.Order.replace(order), CustomerRoute.Order.href(order)] as const);
+  const away = onward._tag === "Processor" ? onward.url : session === null ? address : null;
+  return [Command.asNoop(shown), ...(away === null ? [] : [Leave.make({ to: away }).pipe(Command.asNoop)])] as const;
+};
 
 /** Pays for an order. It stays placed whatever comes of that, and then they can pay on its page. */
 export class PayOrder extends Command.Service<PayOrder>()("customer/PayOrder", {

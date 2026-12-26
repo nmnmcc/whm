@@ -251,6 +251,8 @@ export const catalog: StaffTexts["catalog"] = {
     anyServer: "N’importe quel serveur",
     when: "Moment de la mise en service",
     requireDomain: "Domaine obligatoire",
+    temporaryUnder: "Adresses temporaires sous",
+    temporaryUnderHint: "Par exemple tokyo1.example.net",
     requireHostname: "Nom d’hôte obligatoire",
     termDays: "Suppression après (jours)",
     termDaysHint: "Dès la mise en service, quels que soient les paiements",

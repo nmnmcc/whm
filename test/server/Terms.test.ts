@@ -5,6 +5,7 @@ import type { CustomerId, ProductId, ServiceId } from "#domain/Ids";
 import { ServiceEdit } from "#domain/Services";
 import { Database } from "#server/database/Database";
 import type * as tables from "#server/database/schema/index";
+import * as Endings from "#server/Endings";
 import { inquiry } from "#server/Operation";
 import * as Orders from "#server/Orders";
 import * as Payments from "#server/Payments";
@@ -162,6 +163,31 @@ layer(World.layer, { buildPerTest: true })("A service with a last day", (test) =
       // It says nothing of its own.
       assert.strictEqual(yield* World.mailsOf("ServiceEnded"), 1);
       assert.deepStrictEqual(yield* linesOf(id), []);
+    }),
+  );
+
+  test.effect("reminds of itself once before that, and again if staff move the day", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const trial = yield* World.addProduct({ prices: { monthly: 0 }, values: { termDays: 14 } });
+      const service = yield* World.running(id, trial);
+      const cancelled = yield* World.running(id, trial);
+      yield* World.onAccount(
+        id,
+        Endings.request(cancelled.id, { kind: "end_of_period", reason: "", stopDomain: false }),
+      );
+      // Whoever gets something for two days has just read when it ends.
+      yield* World.running(id, yield* World.addProduct({ prices: { monthly: 0 }, values: { termDays: 2 } }));
+      yield* World.liveThrough("2025-01-25");
+      assert.strictEqual(yield* World.mailsOf("LastDayAhead"), 0);
+      yield* World.liveThrough("2025-01-26");
+      assert.strictEqual(yield* World.mailsOf("LastDayAhead"), 1);
+      yield* World.liveThrough("2025-01-27");
+      yield* edit(id, service.id, () => ({ endsOn: "2025-02-10" }));
+      yield* World.liveThrough("2025-02-06");
+      assert.strictEqual(yield* World.mailsOf("LastDayAhead"), 1);
+      yield* World.liveThrough("2025-02-07");
+      assert.strictEqual(yield* World.mailsOf("LastDayAhead"), 2);
     }),
   );
 

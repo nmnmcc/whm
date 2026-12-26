@@ -231,6 +231,8 @@ export const catalog: StaffTexts["catalog"] = {
     anyServer: "任意服务器",
     when: "开通时间",
     requireDomain: "必须有域名",
+    temporaryUnder: "临时网址的上级域名",
+    temporaryUnderHint: "如 tokyo1.example.net",
     requireHostname: "必须有主机名",
     termDays: "删除前的天数",
     termDaysHint: "自开通起，与付款无关",

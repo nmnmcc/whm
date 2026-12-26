@@ -49,6 +49,8 @@ export const store = {
   plus: (name: string, added: string): string => `${name} (+ ${added})`,
   billed: "Term",
   lasts: "Duration",
+  /** What happens to something that lasts some days only. */
+  term: { begin: "Setup", reminder: "Reminder", end: "Deletion" },
   payments: (n: Count): string =>
     plural(n, {
       one: `${n.text} payment, then paid in full`,
@@ -91,11 +93,13 @@ export const store = {
       register: "Registration",
       transfer: "Transfer",
       own: "Existing domain",
+      temporary: "Temporary address",
     },
     name: "Domain name",
     nameHint: "Such as example.com",
     hostname: "Host name",
     hostnameHint: "Such as server1.example.com",
+    temporaryHint: (least: string, most: string): string => `${least} to ${most} characters: a–z, 0–9 and hyphens`,
     wanted: "Name or words",
     state: "Status",
     /** While its registry has not answered yet. */

@@ -44,6 +44,7 @@ export const StoredRule = Schema.Literals([
   "tlds_pkey",
   "categories_tree",
   "departments_email_taken",
+  "services_address_taken",
   "services_depth",
   "services_account_taken",
   "services_panel",

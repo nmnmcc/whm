@@ -64,6 +64,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     UsageLimitReached: "Limite de consommation atteinte",
     CancellationReceived: "Résiliation reçue",
     ServiceEnding: "Fin prochaine d’un service",
+    LastDayAhead: "Dernier jour d’un service à venir",
     ServiceEnded: "Fin d’un service",
     HoldingsGiven: "Transfert, à l’ancien client",
     HoldingsTaken: "Transfert, au nouveau client",

@@ -1139,6 +1139,19 @@ const abouts = {
     if (!isAhead) return yield* new NotFound();
     return { facts };
   }),
+  LastDayAhead: Effect.fnUntraced(function* ({ serviceId }) {
+    const { read } = yield* Database;
+    const { service, factsOf } = yield* aboutService(...LiveServiceStatus.literals)(serviceId);
+    const { endsOn, productId } = service;
+    // Staff may have taken the day away meanwhile.
+    if (endsOn === null) return yield* new NotFound();
+    const other =
+      productId === null
+        ? undefined
+        : yield* read.query.productUpgrades.findFirst({ where: { productId, by: "customer" }, columns: { by: true } });
+    const change = other === undefined ? "" : (yield* Site.planPage(serviceId)).href;
+    return { facts: (wording) => ({ ...factsOf(wording), endsOn: wording.format.day(endsOn), change }) };
+  }),
   // A product can have a farewell of its own, which is written with the same words as its welcome.
   ServiceEnded: Effect.fnUntraced(function* ({ serviceId }) {
     const { service, facts } = yield* aboutAccess("terminated", "cancelled")(serviceId);

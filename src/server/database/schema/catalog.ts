@@ -306,6 +306,8 @@ export const products = snakeCase.table(
     quantities: quantities().notNull().default("one"),
     setup: setup().notNull(),
     requireDomain: boolean().notNull().default(false),
+    /** The name below which its customers can choose a temporary address. */
+    temporaryUnder: text().$type<HostName>(),
     /** How many are left; no limit if there is no number. */
     stock: integer(),
     /** The day on which there will be more of it, once it is sold out. */

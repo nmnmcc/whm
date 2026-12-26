@@ -489,6 +489,14 @@ export const mail: Messages["mail"] = {
         "Salve até lá o que você precisa. Se tiver alguma dúvida, escreva para nós:\n{{link}}",
       ),
     },
+    LastDayAhead: {
+      subject: `Termina em {{endsOn}}: ${service}`,
+      body: letter(
+        `O seu serviço ${service} funciona até {{endsOn}} e depois é excluído com todos os dados.`,
+        given("change", "Para continuar com ele, mude de plano até lá:\n{{change}}"),
+        "Salve até lá o que você precisa. O seu serviço está aqui:\n{{link}}",
+      ),
+    },
     ServiceEnded: {
       subject: `Serviço encerrado: ${service}`,
       body: letter(

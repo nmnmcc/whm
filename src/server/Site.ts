@@ -166,6 +166,9 @@ export const memberPage = (id: ContactId) => linkWithin(() => CustomerRoute.Memb
 export const homePage = linkWithin(() => CustomerRoute.Home.href());
 export const servicesPage = linkWithin(() => CustomerRoute.Services.href());
 export const servicePage = (id: ServiceId) => linkWithin(() => CustomerRoute.Service.href({ params: { id } }));
+/** Where its customer chooses another plan for a service. */
+export const planPage = (id: ServiceId) =>
+  linkWithin(() => CustomerRoute.ServicePart.href({ params: { id, part: "plan" } }));
 export const domainPage = (name: HostName) => linkWithin(() => CustomerRoute.Domain.href({ params: { name } }));
 /** What the store has of a name, for whoever wants to register it. */
 export const searchPage = (name: HostName) => linkWithin(() => CustomerRoute.DomainSearch.href({ search: { name } }));

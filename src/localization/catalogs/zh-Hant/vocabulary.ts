@@ -518,6 +518,7 @@ export const vocabulary: Messages["vocabulary"] = {
     remind_quote: "傳送報價單到期提醒",
     late_fee: "加收逾期費用",
     give_up: "取消長期未付款的帳單",
+    remind_last_day: "傳送最後一天提醒",
     end: "終止已取消的服務",
     last_day: "終止已到最後一天的服務",
     resume: "恢復已到恢復日期的服務",

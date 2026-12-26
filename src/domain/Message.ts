@@ -225,6 +225,8 @@ export const Message = Schema.TaggedUnion({
   CancellationReceived: { requestId: CancelRequestId },
   /** Staff have decided on the end, and nobody has asked for it. */
   ServiceEnding: { requestId: CancelRequestId },
+  /** A service ends by itself soon, such as a trial. */
+  LastDayAhead: { serviceId: ServiceId },
   ServiceEnded: { serviceId: ServiceId },
   /** Another customer has taken over what is named, and those who have it now hear of it too. */
   HoldingsGiven: { ...Holdings, named: Schema.Array(GivenService) },
@@ -509,6 +511,7 @@ const mails = {
   UsageLimitReached: ["product", "services"],
   CancellationReceived: ["product", "services"],
   ServiceEnding: ["product", "services"],
+  LastDayAhead: ["product", "services"],
   ServiceEnded: ["product", "services"],
   HoldingsGiven: ["product", "services"],
   HoldingsTaken: ["product", "services"],

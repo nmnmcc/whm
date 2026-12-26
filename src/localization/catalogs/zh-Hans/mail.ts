@@ -479,6 +479,14 @@ export const mail: Messages["mail"] = {
         "请在此之前保存您需要的内容。如有疑问，请联系我们：\n{{link}}",
       ),
     },
+    LastDayAhead: {
+      subject: `{{endsOn}} 到期：${service}`,
+      body: letter(
+        `您的服务 ${service} 可使用至 {{endsOn}}，之后将连同所有数据一并删除。`,
+        given("change", "如需继续使用，请在此之前更换套餐：\n{{change}}"),
+        "请在此之前保存您需要的内容。您的服务在这里：\n{{link}}",
+      ),
+    },
     ServiceEnded: {
       subject: `服务已终止：${service}`,
       body: letter(`您的服务 ${service} 已终止，不会再产生费用。`, "如需再次使用或有任何疑问，请联系我们。"),
