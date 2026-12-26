@@ -1554,11 +1554,11 @@
   & .figures {
     grid-column: 1 / -1;
   }
-  /* An amount is short, and the names beside it are not. */
-  & .cell-field {
-    max-inline-size: 9rem;
-    margin-inline-start: auto;
-  }
+}
+/* What an invoice gets of some money. An amount is short, and the names beside it are not. */
+.cell-share {
+  max-inline-size: 9rem;
+  margin-inline-start: auto;
 }
 
 /* Pictures beside each other. What each is and what can be done with it stand below it, at the same height in a row. */

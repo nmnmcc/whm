@@ -367,8 +367,9 @@ layer(World.layer, { buildPerTest: true })("The books", (test) => {
           ...noted,
           amount: Amount.Positive.make(6000),
           reference: "t1",
-          invoices: [firstOfTwo.id, secondOfTwo.id],
+          invoices: World.sharing([firstOfTwo.id, secondOfTwo.id]),
           asCredit: true,
+          notify: false,
         }),
       );
       yield* World.onAccount(
@@ -379,11 +380,18 @@ layer(World.layer, { buildPerTest: true })("The books", (test) => {
           reference: "t2",
           invoices: [],
           asCredit: false,
+          notify: false,
         }),
       );
       yield* World.onAccount(
         id,
-        Transactions.payOut({ ...noted, amount: Amount.Positive.make(300), reference: "t3", fromCredit: true }),
+        Transactions.payOut({
+          ...noted,
+          amount: Amount.Positive.make(300),
+          reference: "t3",
+          fromCredit: true,
+          notify: false,
+        }),
       );
       const { read } = yield* Database;
       const payment = yield* known(read.query.transactions.findFirst({ where: { reference: "pi_1" } }));

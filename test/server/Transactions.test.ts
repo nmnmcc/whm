@@ -6,6 +6,7 @@ import { CalendarDate } from "#domain/CalendarDate";
 import type { CustomerId, InvoiceId, TransactionId } from "#domain/Ids";
 import {
   type MoneyIn,
+  type MoneyOut,
   type Refund,
   type TransactionEdit,
   type TransactionFilter,
@@ -24,6 +25,7 @@ import * as Reports from "#server/Reports";
 import * as Transactions from "#server/Transactions";
 
 import { addAdmin, answerOf, asAdmin } from "../support/desk.ts";
+import * as Mail from "../support/mail.ts";
 import * as World from "../support/world.ts";
 
 const on = (day: string) => CalendarDate.make(day);
@@ -63,16 +65,26 @@ const receive = (
       ...transfer,
       reference,
       amount: Amount.Positive.make(amount),
-      invoices,
+      invoices: World.sharing(invoices),
       asCredit: true,
+      notify: false,
       ...values,
     }),
   ).pipe(asStaff);
 
-const payOut = (customerId: CustomerId, reference: string, amount: number, fromCredit = true) =>
+const named = (id: InvoiceId, amount: number) => ({ id, amount: Amount.Positive.make(amount) });
+
+const payOut = (customerId: CustomerId, reference: string, amount: number, values: Partial<MoneyOut> = {}) =>
   World.onAccount(
     customerId,
-    Transactions.payOut({ ...transfer, reference, amount: Amount.Positive.make(amount), fromCredit }),
+    Transactions.payOut({
+      ...transfer,
+      reference,
+      amount: Amount.Positive.make(amount),
+      fromCredit: true,
+      notify: false,
+      ...values,
+    }),
   ).pipe(asStaff);
 
 const refund = (id: TransactionId, amount: number, values: Partial<Refund> = {}) =>
@@ -116,6 +128,25 @@ layer(World.layer, { buildPerTest: true })("A payment", (test) => {
           ["T-2", 500],
         ],
       );
+    }),
+  );
+
+  test.effect("gives an invoice what is named for it, and the others what is left", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      const ids = yield* Effect.forEach([1000, 2000, 3000], (amount) => invoiceFor(customerId, amount));
+      const [one, two, three] = ids;
+      assert(one !== undefined && two !== undefined && three !== undefined);
+      const over = { invoices: [named(one, 1001)] };
+      assert.strictEqual(yield* answerOf(receive(customerId, "T-1", 5000, [], over)), "amount_exceeds_balance");
+      const many = { invoices: [named(two, 1500), named(three, 1501)] };
+      assert.strictEqual(yield* answerOf(receive(customerId, "T-1", 3000, [], many)), "shares_exceed_money");
+
+      const invoices = [...World.sharing([one, two]), named(three, 1500)];
+      const id = yield* receive(customerId, "T-1", 3100, [], { invoices });
+      assert.deepStrictEqual(sharesOf(yield* viewOf(id)), [1000, 600, 1500]);
+      assert.deepStrictEqual(yield* Effect.forEach(ids, statusOf), ["paid", "unpaid", "unpaid"]);
+      assert.strictEqual(yield* World.creditOf(customerId), 0);
     }),
   );
 
@@ -177,7 +208,7 @@ layer(World.layer, { buildPerTest: true })("A payment", (test) => {
       const missing = "payment_without_reference";
       assert.strictEqual(yield* answerOf(receive(customerId, "", 1000, [])), missing);
       assert.strictEqual(yield* answerOf(receive(customerId, "", 1000, [], { gateway: "stripe" })), missing);
-      assert.strictEqual(yield* answerOf(payOut(customerId, "", 1000, false)), missing);
+      assert.strictEqual(yield* answerOf(payOut(customerId, "", 1000, { fromCredit: false })), missing);
 
       const cash = yield* viewOf(yield* receive(customerId, "", 1000, [], { gateway: "Cash" }));
       const wrong = { paidOn: cash.paidOn, gateway: "stripe", fee: Amount.zero, reference: "", note: "" };
@@ -314,10 +345,53 @@ layer(World.layer, { buildPerTest: true })("A payout", (test) => {
       assert.strictEqual(yield* answerOf(refund(id, 100)), "transactions_refund_limit");
       yield* Payments.strike(id);
       assert.strictEqual(yield* World.creditOf(customerId), 1000);
-      yield* payOut(customerId, "O-1", 5000, false);
+      yield* payOut(customerId, "O-1", 5000, { fromCredit: false });
       assert.strictEqual(yield* World.creditOf(customerId), 1000);
       const { total } = yield* inquiry(Reports.income);
       World.isWith(total.month.now, { amount: -4000 });
+    }),
+  );
+});
+
+layer(Mail.layer, { buildPerTest: true })("The mail about money that staff enter", (test) => {
+  test.effect("says once what has arrived, which invoices it has paid, and what the credit is now", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      const invoices = [yield* invoiceFor(customerId, 1000), yield* invoiceFor(customerId, 2000)];
+      yield* Mail.send;
+      yield* Mail.clear;
+      yield* receive(customerId, "T-1", 3500, invoices, { notify: true });
+      yield* Mail.send;
+      const { subject, text } = yield* Mail.onlyLetter;
+      const [first, second] = yield* Effect.forEach(invoices, World.invoiceNow);
+      const paid = `${first?.number} and ${second?.number}`;
+      assert.strictEqual(subject, `Payment received: US$35.00 for ${paid}`);
+      for (const said of [`Invoices: ${paid}`, "Reference: T-1", "Credit now: US$5.00"]) assert.include(text, said);
+    }),
+  );
+
+  test.effect("goes to nobody if staff do not want it, or have struck out what they entered", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      const invoice = yield* invoiceFor(customerId, 1000);
+      yield* Mail.send;
+      yield* Mail.clear;
+      yield* receive(customerId, "T-1", 1000, [invoice]);
+      yield* Payments.strike(yield* receive(customerId, "T-2", 500, [], { notify: true }));
+      yield* Mail.send;
+      assert.deepStrictEqual(yield* Mail.letters, []);
+    }),
+  );
+
+  test.effect("says what was paid to the customer", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      yield* receive(customerId, "T-1", 1000, []);
+      yield* payOut(customerId, "O-1", 600, { notify: true });
+      yield* Mail.send;
+      const { subject, text } = yield* Mail.onlyLetter;
+      assert.strictEqual(subject, "Payment to you: US$6.00");
+      assert.include(text, "Credit now: US$4.00");
     }),
   );
 });

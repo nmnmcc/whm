@@ -3,7 +3,7 @@ import { Array, Schema, Struct } from "effect";
 
 import { Amount, Positive } from "./Amount.ts";
 import { CalendarDate, Year } from "./CalendarDate.ts";
-import { CreditEntryId, InvoiceId, PayMethodId } from "./Ids.ts";
+import { CreditEntryId, CustomerId, InvoiceId, PayMethodId } from "./Ids.ts";
 import { GatewayName } from "./Modules.ts";
 import { Money } from "./Money.ts";
 import { ordering } from "./Page.ts";
@@ -245,6 +245,7 @@ export const CreditOrder = ordering({
 
 export const CreditHoldingFilter = Schema.Struct({
   ...narrowing,
+  customerId: Schema.optionalKey(CustomerId),
   kind: Schema.optionalKey(CreditSource),
   ...CreditOrder.fields,
 });

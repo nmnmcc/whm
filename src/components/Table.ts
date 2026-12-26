@@ -106,6 +106,8 @@ interface Shown<M, A, Cells> {
   readonly sums?: ReadonlyArray<Sum>;
   /** What all of it comes to, such as time and amounts. */
   readonly total?: Array.NonEmptyReadonlyArray<string>;
+  /** What the sum is called where "Total" does not say it. */
+  readonly totalName?: string;
 }
 
 /** Rows that are always there. */
@@ -124,6 +126,7 @@ export const Rows = <M, A, const Cells extends ReadonlyArray<Cell<M>>>(
     sorting,
     sums = [],
     total,
+    totalName = common.total,
   }: Shown<M, A, Cells> & { readonly rows: Array.NonEmptyReadonlyArray<A> },
 ) => {
   const all: ReadonlyArray<Column<A, Cells[number]>> = columns;
@@ -205,7 +208,7 @@ export const Rows = <M, A, const Cells extends ReadonlyArray<Cell<M>>>(
               ),
           ),
         ),
-      total !== undefined && TotalRow(h, all.length + (choosing === undefined ? 0 : 1), common.total, total),
+      total !== undefined && TotalRow(h, all.length + (choosing === undefined ? 0 : 1), totalName, total),
     ),
   );
 };

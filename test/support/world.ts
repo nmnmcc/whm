@@ -72,6 +72,7 @@ import type { Money } from "#domain/Money";
 import { Kept, MoneyMoved } from "#domain/MoneyMoved";
 import type { Placement } from "#domain/Orders";
 import type { PanelPackage } from "#domain/Packages";
+import type { MoneyIn } from "#domain/Payments";
 import type { Person } from "#domain/Person";
 import { Phone } from "#domain/Phone";
 import { PaidCycle } from "#domain/Prices";
@@ -1548,6 +1549,10 @@ export const liveThrough = (day: string) =>
     yield* Registration.orderSyncs;
     yield* work;
   });
+
+/** Invoices of which each gets what it needs of some money, one after the other. */
+export const sharing = (ids: ReadonlyArray<InvoiceId>): MoneyIn["invoices"] =>
+  Array.map(ids, (id) => ({ id, amount: null }));
 
 export const mailsOf = (tag: Message["_tag"]) =>
   Outside.use(({ mails }) => Effect.map(Ref.get(mails), (all) => Array.filter(all, ({ _tag }) => _tag === tag).length));

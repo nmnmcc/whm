@@ -377,6 +377,22 @@ export const mail: Messages["mail"] = {
         "請求書はこちらでご確認いただけます。\n{{link}}",
       ),
     },
+    PaymentRecorded: {
+      subject: "ご入金を確認しました：{{amount}}{{#invoice}}（請求書 {{invoice}}）{{/invoice}}",
+      body: letter(
+        "お支払いいただき、ありがとうございます。{{amount}} のご入金を確認しました。",
+        "日付：{{day}}\n取引番号：{{reference}}{{#invoice}}\n請求書：{{invoice}}{{/invoice}}{{#credit}}\n現在の残高：{{credit}}{{/credit}}",
+        "この月のお取引はこちらでご確認いただけます。\n{{link}}",
+      ),
+    },
+    PayoutRecorded: {
+      subject: "お支払いのお知らせ：{{amount}}",
+      body: letter(
+        "{{amount}} をお支払いしました。",
+        "日付：{{day}}\n取引番号：{{reference}}{{#credit}}\n現在の残高：{{credit}}{{/credit}}",
+        "この月のお取引はこちらでご確認いただけます。\n{{link}}",
+      ),
+    },
     CreditChanged: {
       subject: "残高変更のお知らせ：{{amount}}",
       body: letter(

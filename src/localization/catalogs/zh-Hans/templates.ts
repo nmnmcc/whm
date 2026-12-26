@@ -50,6 +50,8 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     SharedPaid: "给通过链接付款者的收据",
     PaymentRefunded: "付款已退还",
     PaymentCredited: "付款已转为余额",
+    PaymentRecorded: "已登记付款",
+    PayoutRecorded: "已登记支出",
     CreditChanged: "余额已变更",
     CreditNoteIssued: "贷项通知单",
     DebitNoteIssued: "借项通知单",

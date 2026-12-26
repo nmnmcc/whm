@@ -372,6 +372,22 @@ export const mail: Messages["mail"] = {
         "Você pode consultar a fatura aqui:\n{{link}}",
       ),
     },
+    PaymentRecorded: {
+      subject: "Pagamento recebido: {{amount}}{{#invoice}} para {{invoice}}{{/invoice}}",
+      body: letter(
+        "Agradecemos pelo pagamento. Recebemos {{amount}}.",
+        "Data: {{day}}\nReferência: {{reference}}{{#invoice}}\nFaturas: {{invoice}}{{/invoice}}{{#credit}}\nCrédito atual: {{credit}}{{/credit}}",
+        "Você pode consultar todos os pagamentos do mês aqui:\n{{link}}",
+      ),
+    },
+    PayoutRecorded: {
+      subject: "Repasse para você: {{amount}}",
+      body: letter(
+        "Pagamos {{amount}} a você.",
+        "Data: {{day}}\nReferência: {{reference}}{{#credit}}\nCrédito atual: {{credit}}{{/credit}}",
+        "Você pode consultar todos os pagamentos do mês aqui:\n{{link}}",
+      ),
+    },
     CreditChanged: {
       subject: "Seu crédito mudou: {{amount}}",
       body: letter(

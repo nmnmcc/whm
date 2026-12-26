@@ -26,7 +26,15 @@ import type { Period } from "#domain/Cycle";
 import { type InvoicesInFile, mostInFile, type OwnInvoicesInFile } from "#domain/Documents";
 import type { Description, Syntax } from "#domain/Electronic";
 import { NotFound } from "#domain/Errors";
-import type { CorrectionId, CustomerId, InvoiceId, JointPaymentId, QuoteId, TicketId } from "#domain/Ids";
+import type {
+  CorrectionId,
+  CustomerId,
+  InvoiceId,
+  JointPaymentId,
+  QuoteId,
+  TicketId,
+  TransactionId,
+} from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import { paperLogoOf } from "#domain/Look";
 import { plainOf } from "#domain/Markdown";
@@ -916,6 +924,24 @@ const filesOfLink = Effect.fnUntraced(function* (id: JointPaymentId) {
   return Array.flatten(yield* Effect.forEach(invoices, (invoice) => invoiceFiles(invoice.id)));
 });
 
+/** The files of the invoices that some money has paid. */
+const filesOfMoney = Effect.fnUntraced(function* (id: TransactionId) {
+  const { read } = yield* Database;
+  const { allocations } = yield* asked(
+    read.query.transactions.findFirst({
+      where: { id, isStruck: false },
+      with: {
+        allocations: {
+          where: { invoice: { status: "paid" } },
+          columns: { invoiceId: true },
+          orderBy: { invoiceId: "asc" },
+        },
+      },
+    }),
+  );
+  return Array.flatten(yield* Effect.forEach(allocations, ({ invoiceId }) => invoiceFiles(invoiceId)));
+});
+
 /** Sends a document with the messages about it, unless the operator wants mails without files. */
 export const enclosures = Layer.effect(
   Enclosures,
@@ -960,6 +986,7 @@ export const enclosures = Layer.effect(
           SharedPaid: ({ linkId }) => some(filesOfLink(linkId)),
           // What staff write about an invoice takes it along as the mails of wsctl do.
           Custom: ({ about }) => (about._tag === "Invoice" ? invoiceOf({ invoiceId: about.id }) : Effect.succeed([])),
+          PaymentRecorded: ({ transactionId }) => some(filesOfMoney(transactionId)),
           PaymentRefunded: noteOf,
           PaymentCredited: noteOf,
           CreditNoteIssued: noteOf,

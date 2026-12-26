@@ -2,11 +2,14 @@
 import { assert, layer } from "@effect/vitest";
 import { Clock, DateTime, Effect } from "effect";
 
-import { lena } from "#demo/Sample";
+import { open, signIn } from "#demo/Browser";
+import { lena, staffEmail } from "#demo/Sample";
+import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 
+import { Installation } from "./installation.ts";
 import { asked, entryIn, listenTo, obstacles, opened, wide } from "./person.ts";
-import { at, firstOf, Office, services } from "./walk.ts";
+import { at, Office, services } from "./walk.ts";
 
 layer(services, {
   timeout: "2 minutes",
@@ -14,31 +17,33 @@ layer(services, {
 })("The books", (it) => {
   it.effect("of a month are handed over, and later entries of it by themselves", () =>
     Effect.gen(function* () {
-      const staff = yield* Office;
-      const page = yield* opened(staff);
+      const office = yield* Office;
+      const page = yield* opened(office);
       const problems = listenTo(page);
       const inFront = page.locator("dialog[open]");
       const today = CalendarDate.fromMidnight(DateTime.makeUnsafe(yield* Clock.currentTimeMillis));
       // No other test has money so long ago.
       const paidOn = CalendarDate.addMonths(today, -5, 15);
       const month = CalendarDate.monthOf(paidOn);
-      const { id } = yield* firstOf(staff, `customers?search=${lena}`);
+      const { url } = yield* Installation;
+      const { staff } = yield* open(url).pipe(Effect.tap((api) => signIn(api, "staff", staffEmail)));
+      const [customer] = yield* staff.customers.cards({ query: { search: lena } });
+      const { id } = yield* Effect.fromNullishOr(customer);
       const receive = (reference: string) =>
-        asked(() =>
-          staff.request.post(at(`/api/staff/customers/${id}/payments`), {
-            headers: { "sec-fetch-site": "same-origin" },
-            data: {
-              paidOn,
-              gateway: "Bank",
-              reference,
-              fee: 0,
-              note: "",
-              amount: 700,
-              invoices: [],
-              asCredit: false,
-            },
-          }),
-        );
+        staff.staffBilling.receiveMoney({
+          params: { id },
+          payload: {
+            paidOn,
+            gateway: "Bank",
+            reference,
+            fee: Amount.zero,
+            note: "",
+            amount: Amount.Positive.make(700),
+            invoices: [],
+            asCredit: false,
+            notify: false,
+          },
+        });
       const file = (name: string) => page.locator("main tr", { hasText: name }).getByRole("link", { name: "Journal" });
 
       yield* receive("transfer-one");
@@ -54,7 +59,7 @@ layer(services, {
       assert.deepStrictEqual(yield* obstacles(page), []);
       yield* asked(() => page.setViewportSize(wide));
       const address = yield* asked(() => file("Not handed over").getAttribute("href"));
-      const answer = yield* asked(() => staff.request.get(address ?? ""));
+      const answer = yield* asked(() => office.request.get(address ?? ""));
       const text = yield* asked(() => answer.text());
       assert.include(text, "transfer-two");
       assert.notInclude(text, "transfer-one");

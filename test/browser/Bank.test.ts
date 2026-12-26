@@ -1,54 +1,19 @@
 /** What staff do with what the bank of the operator tells. */
 import { assert, layer } from "@effect/vitest";
-import { Array, DateTime, Effect } from "effect";
+import { Array, Effect } from "effect";
 
 import { statement } from "#demo/Bank";
-import { given, open, signIn } from "#demo/Browser";
-import { staffEmail } from "#demo/Sample";
-import { NewCustomer } from "#domain/Accounts";
-import * as CalendarDate from "#domain/CalendarDate";
-import { InvoiceInput } from "#domain/Invoices";
 
-import { Installation } from "./installation.ts";
+import { owing } from "./owing.ts";
 import { asked, listenTo, obstacles, opened, wide } from "./person.ts";
 import { at, Office, services } from "./walk.ts";
 
 layer(services, { timeout: "2 minutes", excludeTestServices: true })("The bank of the operator", (it) => {
   it.effect("tells who has paid, and staff say what for", () =>
     Effect.gen(function* () {
-      const { url } = yield* Installation;
-      const api = yield* open(url);
-      yield* signIn(api, "staff", staffEmail);
-      const { customers, staffBilling } = api.staff;
-      const today = yield* DateTime.withCurrentZoneOffset(CalendarDate.today, 0);
-      const id = yield* customers.add({
-        payload: yield* given(NewCustomer, {
-          name: "Elif Aydın",
-          company: "",
-          address: null,
-          phone: null,
-          taxId: "",
-          timeZone: null,
-          marketing: "none",
-          email: "elif@example.com",
-          language: "de",
-          currency: "EUR",
-        }),
-      });
-      const invoiceOf = Effect.fnUntraced(function* (amount: number) {
-        const invoiceId = yield* staffBilling.addInvoice({
-          params: { id },
-          payload: yield* given(InvoiceInput, {
-            due: today,
-            notes: "",
-            lines: [{ description: "Beratung", amount, taxable: false }],
-          }),
-        });
-        yield* staffBilling.issueInvoice({ params: { id: invoiceId }, payload: { announce: false } });
-        return yield* staffBilling.invoice({ params: { id: invoiceId } });
-      });
-      const one = yield* invoiceOf(2000);
-      const two = yield* invoiceOf(1500);
+      const { invoices, staff, today } = yield* owing({ name: "Elif Aydın", email: "elif@example.com" }, [2000, 1500]);
+      const [one, two] = invoices;
+      assert(one !== undefined && two !== undefined);
 
       const page = yield* opened(yield* Office);
       const problems = listenTo(page);
@@ -100,7 +65,9 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The bank o
       yield* asked(() => main.getByText(`Invoice ${two.number} reduced`).waitFor());
       yield* asked(() => main.getByRole("button", { name: "Match €34.46" }).click());
       yield* asked(() => row("KANZLEI AYDIN").getByRole("link").waitFor());
-      const paid = yield* Effect.forEach([one, two], (invoice) => staffBilling.invoice({ params: { id: invoice.id } }));
+      const paid = yield* Effect.forEach([one, two], (invoice) =>
+        staff.staffBilling.invoice({ params: { id: invoice.id } }),
+      );
       assert.deepStrictEqual(
         Array.map(paid, ({ status }) => status),
         ["paid", "paid"],

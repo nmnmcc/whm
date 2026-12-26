@@ -372,6 +372,22 @@ export const mail: Messages["mail"] = {
         "You can see the invoice here:\n{{link}}",
       ),
     },
+    PaymentRecorded: {
+      subject: "Payment received: {{amount}}{{#invoice}} for {{invoice}}{{/invoice}}",
+      body: letter(
+        "Thank you for your payment. We have received {{amount}}.",
+        "Date: {{day}}\nReference: {{reference}}{{#invoice}}\nInvoices: {{invoice}}{{/invoice}}{{#credit}}\nCredit now: {{credit}}{{/credit}}",
+        "You can see all payments of the month here:\n{{link}}",
+      ),
+    },
+    PayoutRecorded: {
+      subject: "Payment to you: {{amount}}",
+      body: letter(
+        "We have paid you {{amount}}.",
+        "Date: {{day}}\nReference: {{reference}}{{#credit}}\nCredit now: {{credit}}{{/credit}}",
+        "You can see all payments of the month here:\n{{link}}",
+      ),
+    },
     CreditChanged: {
       subject: "Your credit has changed: {{amount}}",
       body: letter(
