@@ -11,5 +11,6 @@ export type { ServiceId } from "#domain/Ids";
 export { Language } from "#domain/Language";
 export * as Phone from "#domain/Phone";
 export { nameOf, namesOf } from "#domain/Registrant";
+export { SshKey } from "#domain/SshKey";
 export { CountryCode, CurrencyCode, Email, HostName } from "#domain/Text";
 export type { InEach, Translated } from "#domain/Translated";

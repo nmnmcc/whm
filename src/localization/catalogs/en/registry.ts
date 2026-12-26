@@ -1,5 +1,7 @@
 /** What customers and staff alike manage of a domain at its registrar. */
 export const registry = {
+  /** In which language a name in other letters than a to z is. */
+  nameLanguage: "Language of the name",
   /** What registries want to know of someone. */
   person: {
     givenName: "Given name",

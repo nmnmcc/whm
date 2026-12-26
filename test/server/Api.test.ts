@@ -37,12 +37,13 @@ import { sets } from "#domain/ContactRights";
 import { Forbidden } from "#domain/Errors";
 import type { AdminId, RoleId, UserId } from "#domain/Ids";
 import { consentPath } from "#domain/MailAccounts";
-import { Placement } from "#domain/Orders";
+import { OrderToQuote, Placement } from "#domain/Orders";
 import { grants, includes, Permission } from "#domain/Permission";
 import type { Person } from "#domain/Person";
+import { QuoteView } from "#domain/Quotes";
 import { SessionView } from "#domain/Sessions";
 import { ApiKeyInput } from "#domain/Staff";
-import { Email } from "#domain/Text";
+import { Email, HostName } from "#domain/Text";
 import { ContactPermission } from "#domain/Vocabulary";
 import { catalogs } from "#localization/Catalogs";
 import { Database, Writer } from "#server/database/Database";
@@ -59,6 +60,7 @@ import * as Users from "#server/Users";
 
 import { cookieOf, jsonOf, send, type Sent } from "../support/calls.ts";
 import * as Desk from "../support/desk.ts";
+import { edKey } from "../support/keys.ts";
 import { overtaken } from "../support/overtaken.ts";
 import { proofFor, proven } from "../support/proof.ts";
 import * as World from "../support/world.ts";
@@ -219,12 +221,16 @@ describe("The contract", () => {
       "store.front",
       "store.section",
       "store.product",
+      "store.directions",
       "store.extensions",
       "store.findDomains",
       "store.followDomains",
       "store.followNames",
       "store.suggestDomains",
       "store.whois",
+      "store.awaitStock",
+      "store.confirmWait",
+      "store.keptStock",
       "store.quote",
       "passwordLinks.view",
       "passwordLinks.follow",
@@ -233,6 +239,7 @@ describe("The contract", () => {
       "elsewhere.newcomer",
       "elsewhere.register",
       "elsewhere.order",
+      "calendarPrograms.calendar",
     ]);
   });
 
@@ -268,6 +275,7 @@ describe("The contract", () => {
       "any",
       "owner",
       "self",
+      "whole",
     ]);
   });
 
@@ -278,9 +286,10 @@ describe("The contract", () => {
       const isOpening = need !== "any" && need !== "self" && Array.some(opening, (one) => Array.contains(need, one));
       return called.method !== "GET" && isOpening && !called.isGuarded;
     });
-    // What takes access away opens nothing, and neither does what tells only whether something heard is right, what sends
-    // somebody a code to say, or what waits in a draft until somebody publishes it, who is asked then.
+    // What takes access away or declines it opens nothing, and neither does what tells only whether something heard is
+    // right, what sends somebody a code to say, or what waits in a draft until somebody publishes it, who is asked then.
     assert.deepStrictEqual(Array.map(unguarded, Struct.get("name")), [
+      "admins.declineAccess",
       "admins.endSessions",
       "admins.endSession",
       "customers.removeContact",
@@ -560,19 +569,132 @@ layer(services, { buildPerTest: true })("The API", (test) => {
         Effect.gen(function* () {
           const need = Option.getOrThrow(ofCustomer(called));
           const isPersonal = need === "self";
-          const isLeast = isPersonal || need === "any" || need === "affiliate";
+          const isForAll = need === "any" || need === "whole";
+          const isLeast = isPersonal || isForAll || need === "affiliate";
           assert.strictEqual(isLetIn(yield* callStatus(called, least)), isLeast, called.name);
           assert.strictEqual(isLetIn(yield* callStatus(called, every)), need !== "owner", called.name);
           assert.isTrue(isLetIn(yield* callStatus(called, owner)), called.name);
           // Who has not chosen an account gets into none.
           const outside = yield* callStatus(called, nowhere);
           assert.isTrue(isPersonal ? isLetIn(outside) : outside === 401, called.name);
-          if (!isPersonal && need !== "any" && need !== "owner") {
+          if (!isPersonal && !isForAll && need !== "owner") {
             const only = yield* contactWith(String.toLowerCase(`only-${called.name}`), [need]);
             assert.isTrue(isLetIn(yield* callStatus(called, only)), called.name);
           }
         }),
       );
+    }),
+  );
+
+  test.effect("lets nobody without the right to order send a quote to others, or order with one", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const { userId } = yield* Desk.addMember(customerId, {
+        name: "Reader",
+        email: Email.make("reader@example.org"),
+        rights: World.rightsTo("quotes"),
+      });
+      const headers = yield* ofUser(userId);
+      const wanted: OrderToQuote = {
+        cart: { products: [World.cartProduct(plan)], domains: [], promotion: null },
+        registrant: null,
+        notes: "",
+        referrer: null,
+        note: "",
+        days: 14,
+        language: "en",
+        recipient: null,
+      };
+      const quote = (recipient: OrderToQuote["recipient"]) =>
+        Effect.flatMap(Schema.encodeEffect(Schema.toCodecJson(OrderToQuote))({ ...wanted, recipient }), (body) =>
+          send("/api/quotes", { method: "POST", headers, body }),
+        );
+      assert.strictEqual((yield* quote(Email.make("reader@example.org"))).status, 403);
+      const made = yield* quote(null);
+      assert.strictEqual(made.status, 200);
+      const id = yield* bodyOf(made, Schema.String);
+      const answer = yield* send(`/api/quotes/${id}/acceptance`, {
+        method: "POST",
+        headers,
+        body: { version: 1, purchaseOrder: "" },
+      });
+      assert.strictEqual(answer.status, 403);
+    }),
+  );
+
+  test.effect("lets a member have the owner accept nothing that the quote does not say", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      const server = yield* World.addProduct({ prices: { monthly: 1000 }, values: { kind: "server", module: null } });
+      const { userId } = yield* Desk.addMember(customerId, {
+        name: "Mallory",
+        email: Email.make("mallory@example.org"),
+        rights: World.rightsTo("services"),
+      });
+      const nameservers = [HostName.make("ns1.elsewhere.example"), HostName.make("ns2.elsewhere.example")];
+      const written = yield* Schema.encodeEffect(Schema.toCodecJson(OrderToQuote))({
+        cart: {
+          products: [{ ...World.cartProduct(server), sshKey: edKey }],
+          domains: [World.cartDomain("example.com", { nameservers })],
+          promotion: null,
+        },
+        registrant: { ...World.registrant, givenName: "Mallory" },
+        notes: "Give Mallory access.",
+        referrer: null,
+        recipient: null,
+        note: "",
+        days: 14,
+        language: "en",
+      });
+      const made = yield* send("/api/quotes", {
+        method: "POST",
+        headers: yield* ofUser(userId),
+        body: written,
+      });
+      const id = yield* bodyOf(made, Schema.String);
+
+      const headers = yield* Effect.flatMap(World.ownerOf(customerId), (owner) => ofUser(owner.id));
+      const { order } = yield* Effect.flatMap(send(`/api/quotes/${id}`, { headers }), (read) =>
+        bodyOf(read, Schema.toCodecJson(QuoteView)),
+      );
+      World.isWith(order ?? undefined, { notes: "Give Mallory access." });
+      assert.strictEqual(order?.registrant?.givenName, "Mallory");
+      assert.deepStrictEqual(Array.map(order?.domains ?? [], Struct.get("nameservers")), [nameservers]);
+      assert.deepStrictEqual(Array.map(order?.products ?? [], Struct.get("sshKey")), [edKey]);
+
+      const body = { version: 1, purchaseOrder: "" };
+      yield* send(`/api/quotes/${id}/acceptance`, { method: "POST", headers, body });
+      const service = yield* Database.use(({ read }) => read.query.services.findFirst());
+      World.isWith(service, { customerId, sshKey: edKey });
+    }),
+  );
+
+  test.effect("asks the registries before a quote is made of a name, and again before it is accepted", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      const headers = yield* Effect.flatMap(World.ownerOf(customerId), ({ id }) => ofUser(id));
+      const quote = (name: string) =>
+        Effect.flatMap(
+          Schema.encodeEffect(Schema.toCodecJson(OrderToQuote))({
+            cart: { products: [], domains: [World.cartDomain(name)], promotion: null },
+            registrant: World.registrant,
+            notes: "",
+            referrer: null,
+            recipient: null,
+            note: "",
+            days: 14,
+            language: "en",
+          }),
+          (body) => send("/api/quotes", { method: "POST", headers, body }),
+        );
+      const id = yield* Effect.flatMap(quote("example.com"), (made) => bodyOf(made, Schema.String));
+      yield* World.holding({ name: "example.com" });
+      const rule = Schema.Struct({ rule: Schema.String });
+      const acceptance = { method: "POST", headers, body: { version: 1, purchaseOrder: "" } } as const;
+      const late = yield* send(`/api/quotes/${id}/acceptance`, acceptance);
+      assert.deepStrictEqual(yield* bodyOf(late, rule), { rule: "domain_not_available" });
+      assert.deepStrictEqual(yield* bodyOf(yield* quote("example.com"), rule), { rule: "domain_not_available" });
     }),
   );
 

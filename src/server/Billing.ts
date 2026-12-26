@@ -19,7 +19,7 @@ import type {
 import type { GatewayName } from "#domain/Modules";
 import type { Money } from "#domain/Money";
 import { pageOf, size } from "#domain/Page";
-import { kindOf, type OfferedWay, type ReceivedPayment, type WaysToPay } from "#domain/Payments";
+import { kindOf, type OfferedWay, type WaysToPay } from "#domain/Payments";
 import * as Tax from "#domain/Tax";
 import { resolve, type Translated } from "#domain/Translated";
 import { shown } from "#localization/Sums";
@@ -463,16 +463,6 @@ export const debit = Effect.fn("Billing.debit")(function* (
   yield* Invoices.payFromCredit(open);
   if (notify) yield* Invoices.announce("DebitNoteIssued", correctionId);
   return correctionId;
-});
-
-/** Books money that has arrived without a processor telling so. */
-export const notePayment = Effect.fn("Billing.notePayment")(function* (id: InvoiceId, payment: ReceivedPayment) {
-  const invoice = yield* Ledger.invoiceOf(id);
-  // Nobody pays for what they have not seen.
-  if (Predicate.isNull(invoice.number)) return yield* Ledger.refuse("invoice_not_unpaid");
-  yield* Ledger.checkReference(payment);
-  const isNew = yield* Ledger.receive(invoice, payment);
-  return isNew ? undefined : yield* Ledger.refuse("transactions_reference_taken");
 });
 
 /** Pays something with so much of the credit of its customer as it can take, but no more than an amount, and tells how much. */

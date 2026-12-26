@@ -1,8 +1,8 @@
 /** How customers pay, and how money goes back to them. */
-import { Schema, String, Struct } from "effect";
+import { Array, Schema, String, Struct } from "effect";
 
 import { Address } from "./Address.ts";
-import { Amount, Positive, Price } from "./Amount.ts";
+import { Amount, max, min, Positive, Price, subtract, sumAll, zero } from "./Amount.ts";
 import { CalendarDate } from "./CalendarDate.ts";
 import { ActivityId, CorrectionId, CustomerGroupId, CustomerId, InvoiceId, PayMethodId, TransactionId } from "./Ids.ts";
 import { GatewayName, Words } from "./Modules.ts";
@@ -405,6 +405,10 @@ export const TransactionView = Schema.Struct({
    * The note can always change.
    */
   isEditable: Schema.Boolean,
+  /**
+   * Whether its amount can be put right, and what it is for. Staff have noted it then, and nothing of it was paid back.
+   */
+  isCorrectable: Schema.Boolean,
   createdAt: Schema.DateTimeUtc,
   /** What was paid back of it, what took it out of the books or put it back, or what it is about itself. */
   related: Schema.Array(PaymentView),
@@ -426,6 +430,8 @@ export const TransactionSumsFilter = Schema.Struct({
   until: Schema.optionalKey(CalendarDate),
   /** One of the processors, or another way in the words of the staff. */
   gateway: Schema.optionalKey(Line),
+  /** What it is called there, and not only a part of it. */
+  reference: Schema.optionalKey(Line),
   direction: Schema.optionalKey(Direction),
   customerId: Schema.optionalKey(CustomerId),
   invoiceId: Schema.optionalKey(InvoiceId),
@@ -454,17 +460,47 @@ const noted = {
 
 const received = { ...noted, amount: Positive };
 
-/** Money that has arrived for an invoice. */
-export const ReceivedPayment = Schema.Struct(received);
+/** Money that has arrived for an invoice. What is more than is left to pay becomes credit of the customer. */
+export const ReceivedPayment = Schema.Struct({
+  ...received,
+  /** Whether the customer gets a mail that says what has arrived and what it has paid. */
+  notify: Schema.Boolean,
+});
 export type ReceivedPayment = typeof ReceivedPayment.Type;
+
+/** What an invoice gets of some money. */
+export const MoneyShare = Schema.Struct({
+  id: InvoiceId,
+  /** Without an amount, it gets what is left to pay of it, as far as the money goes that is named for no other one. */
+  amount: Schema.NullOr(Positive),
+});
+export type MoneyShare = typeof MoneyShare.Type;
+
+/**
+ * What is left of some money, and how much of it each invoice gets. Where no amount is named, one gets what it needs
+ * after the other. Less than nothing is left if more is named than there is.
+ */
+export const sharedOut = (
+  money: Amount,
+  shares: ReadonlyArray<{ readonly amount: Amount | null; readonly balance: Amount }>,
+): readonly [Amount, ReadonlyArray<Amount>] => {
+  const named = sumAll(Array.map(shares, ({ amount }) => amount ?? zero));
+  return Array.mapAccum(shares, subtract(money, named), (left, { amount, balance }) => {
+    if (amount !== null) return [left, amount];
+    const part = max(min(left, balance), zero);
+    return [subtract(left, part), part];
+  });
+};
 
 /** Money that has arrived from a customer. */
 export const MoneyIn = Schema.Struct({
   ...received,
-  /** The unpaid invoices that it pays, one after the other until it is used up. */
-  invoices: Schema.Array(InvoiceId).check(Schema.isUnique()),
+  /** The unpaid invoices that it pays. */
+  invoices: Schema.Array(MoneyShare),
   /** Whether what is left becomes credit of the customer. Otherwise it is only noted. */
   asCredit: Schema.Boolean,
+  /** Whether the customer gets a mail that says what has arrived and what it has paid. */
+  notify: Schema.Boolean,
 });
 export type MoneyIn = typeof MoneyIn.Type;
 
@@ -473,12 +509,29 @@ export const MoneyOut = Schema.Struct({
   ...received,
   /** Whether it is taken from the credit of the customer. Otherwise it is only noted. */
   fromCredit: Schema.Boolean,
+  /** Whether the customer gets a mail about it. */
+  notify: Schema.Boolean,
 });
 export type MoneyOut = typeof MoneyOut.Type;
 
-/** What staff can put right about money that moved. The amount is final: what is wrong is taken out and noted again. */
+/** What staff can put right about money that moved, which stays the same money for the same invoices. */
 export const TransactionEdit = Schema.Struct(noted);
 export type TransactionEdit = typeof TransactionEdit.Type;
+
+/** How money really moved that staff have noted in another way. */
+export const TransactionCorrection = Schema.Struct({
+  ...received,
+  /**
+   * The invoices that a payment is for, one after the other. Each gets what is left to pay of it, until the money is used
+   * up. What was paid to the customer is for none.
+   */
+  invoices: Schema.UniqueArray(InvoiceId),
+  /** Whether what no invoice gets becomes credit of the customer, or is taken from it if it was paid to them. */
+  asCredit: Schema.Boolean,
+  /** Whether the customer gets a mail that says what is noted now. */
+  notify: Schema.Boolean,
+});
+export type TransactionCorrection = typeof TransactionCorrection.Type;
 
 /** How money goes back to a customer. */
 export const Way = Schema.TaggedUnion({

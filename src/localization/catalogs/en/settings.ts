@@ -108,6 +108,7 @@ export const settings: Messages["settings"] = {
     unsuspendWhenPaid: { label: "Resume after payment" },
     terminateAfter: { label: "Terminate unpaid services", help: "With all their data" },
     cancelOrdersAfter: { label: "Cancel unpaid orders" },
+    remindLastDay: { label: "Remind of the last day of a service" },
     restAfter: { label: "Mark customers as inactive", help: "Days after the last sign-in" },
     creditDowngrades: { label: "Credit for downgrades" },
     customerActions: { label: "Machine actions for customers" },

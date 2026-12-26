@@ -201,7 +201,8 @@ export const StaffBillingLive = HttpApiBuilder.group(Api, "staffBilling", (handl
     cancelSeveral: ({ payload: { invoices, ...withdrawal } }) =>
       Billing.onEach(invoices, (id) => Billing.cancel(id, withdrawal)),
     addPayment: ({ params, payload }) =>
-      operation(Billing.withOwnerOf(params.id)(Billing.notePayment(params.id, payload))),
+      operation(Billing.withOwnerOf(params.id)(Transactions.pay(params.id, payload))),
+    foreseePayment: ({ params, payload }) => Transactions.foreseePayment(params.id, payload),
     charge: ({ params, payload }) => Effect.map(explained(Payments.collect(params.id, payload.payMethodId)), outcome),
     payFromCredit: ({ params }) => operation(Billing.withOwnerOf(params.id)(Billing.payFromCredit(params.id))),
     transactions: ({ query }) => inquiry(Transactions.list(query)),
@@ -209,6 +210,8 @@ export const StaffBillingLive = HttpApiBuilder.group(Api, "staffBilling", (handl
     transaction: ({ params }) => inquiry(Transactions.view(params.id)),
     editTransaction: ({ params, payload }) =>
       operation(Transactions.withOwnerOf(params.id)(Transactions.edit(params.id, payload))),
+    correctTransaction: ({ params, payload }) => explained(Transactions.correct(params.id, payload)),
+    foreseeCorrection: ({ params, payload }) => Transactions.foreseeCorrection(params.id, payload),
     receiveMoney: (request) => change(Transactions.receive(request.payload))(request),
     payMoneyOut: (request) => change(Transactions.payOut(request.payload))(request),
     refund: ({ params, payload }) => explained(Payments.refund(params.id, payload)),

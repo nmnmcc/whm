@@ -465,18 +465,22 @@ const drawSheet = (doc: PDFKit.PDFDocument, sheet: Sheet, { logo }: Stationery, 
 
   const further = sheet.further === null ? [] : table(sheet.further.table, titled(sheet.further.title));
 
-  /** The lines on which somebody signs, and the page on which they can agree without a pen. */
-  const signing = ({ address, name: signature, place }: NonNullable<Sheet["signing"]>): Block => {
+  /** The page on which somebody can agree without a pen. */
+  const acceptAt = (address: string): Block =>
+    joined([space(18), ...beside([{ x: margin, width, entries: write(address, body, width, element("P")) }])]);
+
+  /** A line for a pen, and below it what is written there. */
+  const penned = (x: number, room: number, label: string) => [
+    rule(ink, x, x + room, 0, 4),
+    ...beside([{ x, width: room, entries: write(label, small, room, element("P")) }]),
+  ];
+
+  /** The lines on which they sign. */
+  const signing = ({ name: signature, place }: NonNullable<Sheet["signing"]>): Block => {
     const wide = (width - 24) / 2.4;
-    const column = (x: number, room: number, label: string) => [
-      rule(ink, x, x + room, 0, 4),
-      ...beside([{ x, width: room, entries: write(label, small, room, element("P")) }]),
-    ];
     return joined([
-      space(18),
-      ...beside([{ x: margin, width, entries: write(address, body, width, element("P")) }]),
       space(44),
-      abreast([column(margin, wide, place), column(margin + wide + 24, width - wide - 24, signature)]),
+      abreast([penned(margin, wide, place), penned(margin + wide + 24, width - wide - 24, signature)]),
     ]);
   };
 
@@ -521,6 +525,7 @@ const drawSheet = (doc: PDFKit.PDFDocument, sheet: Sheet, { logo }: Stationery, 
       ...summed,
       ...further,
       ...each(sheet.notes === null ? [] : told(sheet.notes.text, titled(sheet.notes.title))),
+      ...each(sheet.acceptAt === "" ? [] : [acceptAt(sheet.acceptAt)]),
       ...each(sheet.signing === null ? [] : [signing(sheet.signing)]),
       ...each(talk),
     ],

@@ -352,6 +352,10 @@ export const activity: Messages["activity"] = (format) => ({
   CommissionSettled: ({ amount, reference }) =>
     `Recorded the payout of ${format.money(amount)} of commission (${reference})`,
   QuoteDelivered: ({ quote }) => `Sent quote ${quote}`,
+  QuoteMade: ({ quote, recipient, until }) =>
+    recipient === null
+      ? `Made quote ${quote} for the account owner, valid until ${format.day(until)}`
+      : `Sent quote ${quote} to ${recipient}, valid until ${format.day(until)}`,
   QuoteMessaged: ({ quote }) => `Wrote about quote ${quote}`,
   QuoteChangeRequested: ({ quote }) => `Requested a change of quote ${quote}`,
   QuoteRenewalRequested: ({ quote }) => `Requested quote ${quote} again`,
@@ -505,10 +509,14 @@ export const activity: Messages["activity"] = (format) => ({
   ApiKeyReplaced: ({ name, until }) => `Replaced API key ${name}; the one before works until ${format.day(until)}`,
   SecretReplaced: ({ name, secret }) => `Replaced “${secret}” of ${name}`,
   SigningKeyReplaced: () => "Replaced the signing key for applications",
+  CalendarShared: () => "Made an iCal address for the calendar",
+  CalendarUnshared: () => "Revoked the iCal address of the calendar",
   ColleagueLeft: ({ name }) => `Locked the account of ${name}`,
   ColleagueLeaving: ({ at, name }) => `Planned to lock the account of ${name} on ${format.instant(at)}`,
   ColleagueStays: ({ name }) => `Called off locking the account of ${name}`,
   ColleagueReturned: ({ name }) => `Unlocked the account of ${name}`,
+  AccessRequested: () => "Requested further permissions",
+  AccessDeclined: ({ name }) => `Declined the permission request of ${name}`,
   LookedAsRole: ({ name }) => `Looked at everything as the role ${name}`,
   PhonePinCompared: ({ isRight }) => (isRight ? "Telephone PIN correct" : "Telephone PIN wrong"),
   PhoneCodeSent: () => "Code for a call sent",
@@ -541,6 +549,11 @@ export const activity: Messages["activity"] = (format) => ({
   NameWatched: ({ domain }) => `Watched the domain ${format.host(domain)}`,
   NameUnwatched: ({ domain }) => `Stopped watching the domain ${format.host(domain)}`,
   WatchedNameFree: ({ domain }) => `The watched domain ${format.host(domain)} is available`,
+  StockAwaited: ({ name, quantity }) => `Joined the waiting list: ${format.number(quantity)} × ${name}`,
+  StockForgone: ({ name }) => `Left the waiting list: ${name}`,
+  StockKept: ({ name, quantity, until }) =>
+    `Reserved for the waiting list until ${format.instant(until)}: ${format.number(quantity)} × ${name}`,
+  StockReleased: ({ name, quantity }) => `Reservation for the waiting list ended: ${format.number(quantity)} × ${name}`,
   IssueFollowed: ({ name }) => `Subscribed to the network issue “${name}”`,
   IssueUnfollowed: ({ name }) => `Unsubscribed from the network issue “${name}”`,
   FollowerAdded: () => "Network status followed by a visitor",

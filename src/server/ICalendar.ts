@@ -1,7 +1,19 @@
 /** Events for calendar programs, as RFC 5545 describes them. */
 import { Array, DateTime, Effect, pipe, String } from "effect";
 
+import { addDays, type CalendarDate } from "#domain/CalendarDate";
+
 import { Office } from "./Operation.ts";
+
+/** When something takes place: from one moment to another, or on whole days, wherever one is. */
+type Time =
+  | {
+      readonly _tag: "Moments";
+      readonly from: DateTime.Utc;
+      /** Is missing if nobody knows how long it takes. */
+      readonly until: DateTime.Utc | null;
+    }
+  | { readonly _tag: "Days"; readonly from: CalendarDate; readonly to: CalendarDate };
 
 export interface Event {
   /** By it a program knows an event again that has moved. */
@@ -10,9 +22,7 @@ export interface Event {
   readonly description: string;
   readonly location: string | null;
   readonly page: URL;
-  readonly startsAt: DateTime.Utc;
-  /** Is missing if nobody knows how long it takes. */
-  readonly endsAt: DateTime.Utc | null;
+  readonly time: Time;
   readonly updatedAt: DateTime.Utc;
 }
 
@@ -27,6 +37,14 @@ const text = (value: string) =>
 
 const moment = (at: DateTime.Utc) =>
   pipe(DateTime.formatIso(at), String.replaceAll(/\.\d+/g, ""), String.replaceAll(/[-:]/g, ""));
+
+const day = String.replaceAll("-", "");
+
+/** The end is the first day or moment at which it is over. */
+const linesOf = (time: Time): ReadonlyArray<string> =>
+  time._tag === "Days"
+    ? [`DTSTART;VALUE=DATE:${day(time.from)}`, `DTEND;VALUE=DATE:${day(addDays(time.to, 1))}`]
+    : [`DTSTART:${moment(time.from)}`, ...(time.until === null ? [] : [`DTEND:${moment(time.until)}`])];
 
 const encoder = new TextEncoder();
 /** In bytes, without the space that a continued line begins with. */
@@ -51,12 +69,11 @@ export const write = Effect.fn("ICalendar.write")(function* (name: string, event
     "VERSION:2.0",
     `PRODID:-//${text(settings.companyName)}//wsctl//EN`,
     `X-WR-CALNAME:${text(name)}`,
-    ...Array.flatMap(events, ({ description, endsAt, id, location, page, startsAt, title, updatedAt }) => [
+    ...Array.flatMap(events, ({ description, id, location, page, time, title, updatedAt }) => [
       "BEGIN:VEVENT",
       `UID:${id}`,
       `DTSTAMP:${moment(updatedAt)}`,
-      `DTSTART:${moment(startsAt)}`,
-      ...(endsAt === null ? [] : [`DTEND:${moment(endsAt)}`]),
+      ...linesOf(time),
       `SUMMARY:${text(title)}`,
       `DESCRIPTION:${text(description)}`,
       ...(location === null ? [] : [`LOCATION:${text(location)}`]),

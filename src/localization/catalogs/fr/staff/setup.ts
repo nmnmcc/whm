@@ -828,7 +828,6 @@ export const setup: StaffTexts["setup"] = {
     builtIn: (kind) => `Intégré, ${kind}`,
     domain: "Domaine",
     hostname: "Nom d’hôte",
-    rootPassword: "Mot de passe root",
     removeQuestion: (name) => `Supprimer le champ ${name}`,
     removeConsequence: (values) =>
       plural(values, {
@@ -1170,6 +1169,10 @@ export const setup: StaffTexts["setup"] = {
     usualAddress: "Adresse du compte de messagerie",
   },
   admins: {
+    asked: "Demande de droits",
+    asks: "Demandé",
+    askedAt: "Demandé le",
+    decline: "Refuser",
     add: "Nouveau compte d’administration",
     edit: "Modifier le compte d’administration",
     email: "Adresse e-mail",

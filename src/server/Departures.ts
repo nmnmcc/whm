@@ -116,7 +116,10 @@ const shutOut = Effect.fnUntraced(function* (
   { heirs, removesKeys }: Departure,
 ) {
   const writer = yield* Writer;
-  yield* writer.update(admins).set({ disabled: true, leavesAt: null, departure: null }).where(eq(admins.id, id));
+  yield* writer
+    .update(admins)
+    .set({ disabled: true, leavesAt: null, departure: null, request: null })
+    .where(eq(admins.id, id));
   yield* Credentials.shutOut({ _tag: "Admin", id });
   yield* Staff.voidInvitations(id);
   if (removesKeys) yield* removeKeys(id);

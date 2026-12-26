@@ -10,6 +10,7 @@ import { type Due, type QueueEntry, Waiting } from "#domain/Workbench";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { HitBadge, holderOf, shown } from "../../Hits.ts";
+import { neededNames } from "../../Permissions.ts";
 import { StaffRoute } from "../../routes.ts";
 import { workName } from "../logs/TroubleText.ts";
 
@@ -43,6 +44,7 @@ export const placeOf = (
       href: StaffRoute.PayoutRequest.href({ params: { id: PayoutRequestId.make(id) } }),
     }),
     Quote: () => found,
+    Permission: ({ asker }) => ({ name: asker.name, href: StaffRoute.Admin.href({ params: { id: asker.id } }) }),
     Todo: ({ title }) => ({ name: title, href: StaffRoute.Todo.href({ params: { id: TodoId.make(id) } }) }),
     Failure: ({ subject, task }) => ({
       name: workName(reads, { subject, task }),
@@ -52,14 +54,16 @@ export const placeOf = (
 };
 
 /** What there is to know of it besides its name, such as what is owed, why a payment is disputed or what a to-do is about. */
-export const aboutOf = ({ words }: Reads, { record, what }: QueueEntry): string =>
+export const aboutOf = ({ texts, words }: Reads, { record, what }: QueueEntry): string =>
   Waiting.guards.Invoices(what)
     ? words.format.money(what.total)
     : Waiting.guards.Dispute(what)
       ? what.reason
-      : Waiting.isAnyOf(["Todo", "Failure"])(what) && record !== null
-        ? shown(words)(record).name
-        : "";
+      : Waiting.guards.Permission(what)
+        ? neededNames(texts, words, what.needs)
+        : Waiting.isAnyOf(["Todo", "Failure"])(what) && record !== null
+          ? shown(words)(record).name
+          : "";
 
 /** Whose it is. */
 export const customerOf = ({ texts, words }: Reads, { record, what }: QueueEntry): string | null =>
@@ -84,16 +88,18 @@ export const stateOf = <M>(h: Html.H<M>, { texts, words }: Reads, { record, what
     Dispute: () => DisputeBadge(h, words, "answer"),
     Payout: ({ source }) => words.messages.vocabulary.payoutSource[source],
     Quote: ({ wish }) => (wish === null ? null : words.messages.vocabulary.quoteWish[wish]),
+    Permission: () => null,
     Todo: () => texts.planning.todos.open,
     Failure: () => Status(h, "bad", words.messages.vocabulary.queueKind.Failure),
   });
 };
 
+/** Whether it should have been done. */
+export const isLate = ({ openedAt, today }: Wording, due: Due): boolean =>
+  due._tag === "Day" ? due.day < today : DateTime.isLessThan(due.at, openedAt);
+
 /** Until when, in red once that is over. */
-export const DueText = <M>(h: Html.H<M>, words: Wording, due: Due) => {
-  const [isLate, text] =
-    due._tag === "Day"
-      ? [due.day < words.today, Day(h, words, due.day)]
-      : [DateTime.isLessThan(due.at, words.openedAt), Moment(h, words, due.at)];
-  return h.span.class(isLate && "late").children(text);
-};
+export const DueText = <M>(h: Html.H<M>, words: Wording, due: Due) =>
+  h.span
+    .class(isLate(words, due) && "late")
+    .children(due._tag === "Day" ? Day(h, words, due.day) : Moment(h, words, due.at));

@@ -141,8 +141,14 @@ export const DeliveryInputs = <M, Stock extends View.Children<M>[number]>(
         fields.checkbox(fields.cell("requireDomain"), {
           label: kind === "server" ? own.requireHostname : own.requireDomain,
         }),
+      place !== null &&
+        kind !== "server" &&
+        fields.optionalText(fields.cell("temporaryUnder"), {
+          label: own.temporaryUnder,
+          hint: own.temporaryUnderHint,
+        }),
       stock,
-      marks(["kind", "requireDomain"]),
+      marks(["kind", "requireDomain", "temporaryUnder"]),
     ),
     fields.group(
       "setUp",

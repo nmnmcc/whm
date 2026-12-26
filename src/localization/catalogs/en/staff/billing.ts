@@ -276,11 +276,21 @@ export const billing = {
   money: {
     edit: "Edit payment",
     paidOn: "Payment date",
-    payOut: "Record payout",
-    invoices: "Invoices paid",
+    /** The day on which money came, or went to a customer. */
+    days: { in: "Received on", out: "Paid on" },
+    record: (amount: string) => `Record ${amount}`,
+    /** A payment that is in the books under the same number. */
+    known: "Already recorded",
+    /** What it was before it is put right. */
+    before: (amount: string) => `Previously ${amount}`,
+    /** What is left to pay of an invoice, below what is paid of it. */
+    owing: (amount: string) => `Balance due ${amount}`,
+    /** It pays no invoice and is no credit. */
+    notedOnly: "Recorded only",
+    /** What a customer has, below what is paid to them. */
+    creditNow: (amount: string) => `Credit ${amount}`,
+    mailTo: (email: string) => `Send mail to ${email}`,
     owed: (number: string, amount: string, due: string) => `${number}: ${amount}, due on ${due}`,
-    rest: "Remainder",
-    asCredit: "Remainder as credit",
     fromCredit: "Deduct from credit",
     taken: "Taken by the payment provider",
     takenAt: (amount: string, rate: string) => `${amount} at ${rate}`,
@@ -289,7 +299,6 @@ export const billing = {
     notedOn: "Recorded on",
     processor: "Payment provider",
     struck: "Taken out of the books",
-    again: "Record again",
     strikeQuestion: (reference: string) => `Take ${reference} out of the books`,
     strikeConsequence: "Its invoices are unpaid again, its credit is taken back; no money moves",
   },

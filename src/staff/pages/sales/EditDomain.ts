@@ -152,7 +152,7 @@ export const EditDomain = Html.component({
                           }),
                     },
                     shared.years !== false && { name: own.years, field: shared.years },
-                    shared.language !== false && { name: own.language, field: shared.language },
+                    shared.language !== false && { name: words.messages.registry.nameLanguage, field: shared.language },
                   ),
                 ),
                 h.div

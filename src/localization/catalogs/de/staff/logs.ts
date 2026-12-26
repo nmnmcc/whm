@@ -164,6 +164,7 @@ export const logs: StaffTexts["logs"] = {
       remind_quote: "Erinnerungen an offene Angebote senden",
       late_fee: "Verzugsgebühren berechnen",
       give_up: "Lange unbezahlte Rechnungen stornieren",
+      remind_last_day: "Erinnerungen an einen letzten Tag senden",
       end: "Gekündigte Dienste beenden",
       last_day: "Dienste an ihrem letzten Tag beenden",
       resume: "Gesperrte Dienste am vorgesehenen Tag entsperren",

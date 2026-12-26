@@ -60,8 +60,9 @@ const recordOf = (address: string) =>
       Result.flatMap(NetAddress.ipv6FromString(address), (ipv6) => Dns.makeRecord("AAAA", { address: ipv6 })),
   });
 
+/** Names in records are complete, which the dot at their end says. */
 const nameserver = (name: string) =>
-  Result.flatMap(Host.domainNameFromString(name), (host) => Dns.makeRecord("NS", { host }));
+  Result.flatMap(Host.domainNameFromString(`${name}.`), (host) => Dns.makeRecord("NS", { host }));
 
 const notFound = (hostname: string) => new Dns.DnsError({ reason: "NotFound", method: "resolve", hostname });
 

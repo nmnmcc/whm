@@ -12,7 +12,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import { Array, Effect, Equal, HashSet, Option, pipe, Predicate, Record, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
-import * as CalendarDate from "#domain/CalendarDate";
+import type * as CalendarDate from "#domain/CalendarDate";
 import type { Choices } from "#domain/Choice";
 import * as Cycle from "#domain/Cycle";
 import { agree, type Agreed, charged, due } from "#domain/Discount";
@@ -491,8 +491,7 @@ const limits = Effect.fnUntraced(function* (
   if (isSame) return { completesOn };
   // A day that staff have chosen stays.
   const isFree = Predicate.isNotNullish(old?.termDays) || Predicate.isNull(service.endsOn);
-  const endsOn = Predicate.isNull(termDays) ? null : CalendarDate.addDays(begun.on, termDays);
-  return { completesOn, ...(isFree ? { endsOn } : {}) };
+  return { completesOn, ...(isFree ? yield* Services.lasting(begun.on, termDays) : {}) };
 });
 
 /** The same for one that comes with the renewal on a day, whose first period is the one that begins then. */

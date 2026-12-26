@@ -4,11 +4,9 @@ import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { ToastProvider } from "effect/ui/kit";
 
-import * as Fields from "#components/Fields";
-import * as Form from "#components/Form";
+import { LinkButton } from "#components/Button";
 import { Front } from "#components/Front";
 import { LoadedPage } from "#components/Loaded";
-import * as More from "#components/More";
 import { Page } from "#components/Page";
 import { Detail, Figures, Part } from "#components/Record";
 import { Day, Facts, Moment, Status } from "#components/Show";
@@ -16,49 +14,25 @@ import { Table } from "#components/Table";
 import { told } from "#components/Toasts";
 import { Words } from "#components/Words";
 import { TransactionId } from "#domain/Ids";
-import { TransactionEdit } from "#domain/Payments";
 import { moduleName } from "#localization/Cells";
 
-import { commands, queries } from "../../Client.ts";
+import { queries } from "../../Client.ts";
 import { CustomerBeside } from "../../CustomerBar.ts";
 import { CustomerLink, InvoiceLink } from "../../Links.ts";
 import { NotesAbout } from "../../NotesAbout.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { MoneyFields } from "./MoneyFields.ts";
 import { RefundForm } from "./RefundForm.ts";
+import { TransactionForm } from "./TransactionForm.ts";
 
 class GetTransaction extends UiHttpApi.QueryService<GetTransaction>()("staff/GetTransaction", {
   ...queries,
   group: "staffBilling",
   endpoint: "transaction",
 }) {}
-class EditTransaction extends UiHttpApi.CommandService<EditTransaction>()("staff/EditTransaction", {
-  ...commands,
-  group: "staffBilling",
-  endpoint: "editTransaction",
-}) {}
-class StrikeTransaction extends UiHttpApi.CommandService<StrikeTransaction>()("staff/StrikeTransaction", {
-  ...commands,
-  group: "staffBilling",
-  endpoint: "strikePayment",
-}) {}
 
-const EditForm = Form.about("TransactionForm", TransactionId, {
-  input: TransactionEdit,
-  command: EditTransaction,
-  args: (payload, id) => ({ params: { id }, payload }),
-});
-const Deeds = More.make("TransactionDeeds", TransactionId, {
-  strike: More.doing({
-    command: StrikeTransaction,
-    needs: "billing.refunds",
-    args: (id: TransactionId) => ({ params: { id } }),
-  }),
-});
-
-const Message = UiSchema.TaggedEnum({ Finished: {}, Refunded: {} });
+const Message = UiSchema.TaggedEnum({ Saved: { id: TransactionId }, Refunded: {} });
 
 const { Transaction: address } = Router.navigable(StaffRoute);
 
@@ -72,12 +46,14 @@ export const Transaction = Html.component({
 })
   .make({
     init: () => null,
-    update: ($, message) => {
-      const next = $.run(address.push({ params: $.props.route.params }).pipe(Command.asNoop));
-      return Message.match(message, {
-        Finished: () => next,
-        Refunded: () => next.send(ToastProvider, told($.reads.words.messages.common.saved)),
-      });
+    update: {
+      // What was put right may be another entry from now on.
+      Saved: ($, { id }) => $.run(address.push({ params: { id } }).pipe(Command.asNoop)),
+      Refunded: ($) =>
+        $.run(address.push({ params: $.props.route.params }).pipe(Command.asNoop)).send(
+          ToastProvider,
+          told($.reads.words.messages.common.saved),
+        ),
     },
     view: (h) => {
       const { texts, visit, words } = h.reads;
@@ -87,7 +63,6 @@ export const Transaction = Html.component({
       const own = billing.money;
       const { params, search } = h.props.route;
       const back = StaffRoute.Transaction.href({ params });
-      const onEmit = { Sent: () => Message.Finished() };
 
       return LoadedPage(h, words, h.queries.transaction, (transaction) => {
         const { admin, amount, credit, customer, fee, gateway, id, invoices, kind, note, reference, related } =
@@ -97,77 +72,16 @@ export const Transaction = Html.component({
         const isWhole = kind === "payment" || kind === "payout";
         const canMove = visit.may("billing.refunds");
 
-        const editing = () =>
-          EditForm(h, {
-            props: {
-              subject: id,
-              initial: { paidOn: transaction.paidOn, gateway, reference, fee: fee.amount, note },
-            },
-            onEmit,
-            view: (form) => {
-              const fields = Fields.of(h, words, form);
-              return fields.form(
-                !transaction.isEditable
-                  ? fields.text(fields.cell("note"), { label: billing.internalNote })
-                  : MoneyFields(
-                      h,
-                      { texts, words },
-                      fields,
-                      {
-                        paidOn: fields.cell("paidOn"),
-                        gateway: fields.cell("gateway"),
-                        reference: fields.cell("reference"),
-                        fee: fields.cell("fee"),
-                        note: fields.cell("note"),
-                      },
-                      currency,
-                    ),
-                fields.finish(common.save, back),
-              );
-            },
-          });
-
         const refunding = () =>
           RefundForm(h, {
             props: { id, gateway, refundable: transaction.refundable, currency, invoiceId: null, back },
             onEmit: { Sent: () => Message.Refunded() },
           });
 
-        const entries: ReadonlyArray<More.Entry | false> = isWhole
-          ? [
-              transaction.refundable > 0 &&
-                canMove && {
-                  label: billing.refunding.title,
-                  icon: "refund",
-                  href: StaffRoute.Transaction.href({ params, search: { form: "refund" } }),
-                },
-              !transaction.isStruck && {
-                label: common.edit,
-                icon: "edit",
-                href: StaffRoute.Transaction.href({ params, search: { form: "edit" } }),
-              },
-              transaction.isStruck &&
-                admin !== null && {
-                  label: own.again,
-                  icon: "copy",
-                  href: StaffRoute.NewTransaction.href({
-                    params: { id: customer.id },
-                    search: { from: id, ...(kind === "payout" ? { kind } : {}) },
-                  }),
-                },
-              !transaction.isStruck &&
-                canMove && {
-                  name: "strike",
-                  label: billing.refunding.strike,
-                  icon: "undo",
-                  isBad: true,
-                  doubt: { question: own.strikeQuestion(reference), consequence: own.strikeConsequence },
-                },
-            ]
-          : [];
-
-        const isEditing = search.form === "edit" && isWhole && !transaction.isStruck;
-        const isRefunding = search.form === "refund" && transaction.refundable > 0 && canMove;
+        const isRefundable = transaction.refundable > 0 && canMove;
+        const isRight = isWhole && !transaction.isStruck;
+        const isEditing = search.form === "edit" && isRight;
+        const isRefunding = search.form === "refund" && isRefundable;
         return Page(h, {
           props: { title: document.moved(vocabulary.transactionKind[kind], reference) },
           view: (page) =>
@@ -177,7 +91,19 @@ export const Transaction = Html.component({
                 {
                   title: page.title(h.h1),
                   state: transaction.isStruck && Status(h, "quiet", own.struck),
-                  actions: [Deeds(h, { props: { subject: id, entries, shown: 2 } })],
+                  actions: [
+                    isRefundable &&
+                      LinkButton(h, {
+                        label: billing.refunding.title,
+                        href: StaffRoute.Transaction.href({ params, search: { form: "refund" } }),
+                      }),
+                    isRight &&
+                      (canMove || visit.may("billing.change")) &&
+                      LinkButton(h, {
+                        label: common.edit,
+                        href: StaffRoute.Transaction.href({ params, search: { form: "edit" } }),
+                      }),
+                  ],
                   figures: Figures(h, [
                     [titles.Customer, CustomerLink(h, words, visit, customer)],
                     [document.amount, format.money(amount)],
@@ -261,11 +187,20 @@ export const Transaction = Html.component({
                   name: "form",
                   title: isEditing ? own.edit : isRefunding ? billing.refunding.title : null,
                 },
-                slots: { form: isEditing ? editing() : isRefunding ? refunding() : null },
+                slots: {
+                  form: isEditing
+                    ? TransactionForm(h, {
+                        props: { transaction },
+                        onEmit: { Saved: (saved) => Message.Saved({ id: saved.id }) },
+                      })
+                    : isRefunding
+                      ? refunding()
+                      : null,
+                },
               }),
             ),
         });
       });
     },
   })
-  .pipe(Component.provide([GetTransaction.layer, EditTransaction.layer, StrikeTransaction.layer]));
+  .pipe(Component.provide(GetTransaction.layer));

@@ -89,6 +89,12 @@ export class Delivery extends Context.Service<
   }
 >()("wsctl/server/Delivery") {}
 
+/**
+ * Whether the customer is told of each invoice that is paid. Whoever enters money for several says in one mail what became
+ * of it, or says nothing.
+ */
+export const TellsOfPaid = Context.Reference<boolean>("wsctl/server/Ledger/TellsOfPaid", { defaultValue: () => true });
+
 export const refuse = (rule: Rule) => Effect.fail(new Refused({ rule }));
 
 /** What an invoice is called before and after it has a number. */
@@ -639,7 +645,7 @@ const writeOff = Effect.fnUntraced(function* (amount: Amount.Amount, { reference
 });
 
 /** Whether what no invoice got of some money has become credit, or was taken from it. */
-const isCredited = ({ id }: Transaction) =>
+export const isCredited = ({ id }: Transaction) =>
   Writer.use((writer) =>
     Effect.map(writer.$count(tables.creditEntries, eq(tables.creditEntries.transactionId, id)), (count) => count > 0),
   );

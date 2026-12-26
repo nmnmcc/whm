@@ -352,6 +352,7 @@ layer(services, {
             amount: bought.total.amount,
             fee: 0,
             note: "",
+            notify: false,
           }),
         });
       }

@@ -80,4 +80,12 @@ export const document: Messages["document"] = {
   closedAt: "关闭时间",
   files: (names) => `附件：${names}`,
   numbered: (kind, number) => `${kind} ${number}`,
+  ordered: {
+    title: "订单信息",
+    referrer: "推广来源",
+    notes: "订单留言",
+    transferCode: "转移码",
+    given: "已提供",
+    missing: "尚未提供",
+  },
 };

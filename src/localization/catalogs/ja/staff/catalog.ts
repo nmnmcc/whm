@@ -183,6 +183,9 @@ export const catalog: StaffTexts["catalog"] = {
     left: "残数",
     stockHint: "すぐに反映されます。注文ごとに 1 つ減ります",
     changeStock: "在庫を変更",
+    arrivesOn: "入荷予定日",
+    arrivesHint: "売り切れの間、ストアに表示されます",
+    awaited: (waiting: string, kept: string): string => `待ち ${waiting} 件、取り置き ${kept} 件`,
     usage: {
       hint: "価格に加えて暦月ごとに請求。変更は翌月から適用されます",
       scheme: "計算方法",
@@ -228,6 +231,8 @@ export const catalog: StaffTexts["catalog"] = {
     anyServer: "すべてのサーバー",
     when: "開設の時期",
     requireDomain: "ドメインが必須",
+    temporaryUnder: "仮アドレスの上位ドメイン",
+    temporaryUnderHint: "例：tokyo1.example.net",
     requireHostname: "ホスト名が必須",
     termDays: "削除までの日数",
     termDaysHint: "開設日から、支払いに関係なく",

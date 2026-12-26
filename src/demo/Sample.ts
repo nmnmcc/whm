@@ -351,6 +351,8 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       endsAt: "10:45",
       repeats: "weekly",
       until: null,
+      serverId: null,
+      publish: null,
     }),
   });
   yield* staff.planning.addNote({
@@ -411,25 +413,46 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       days: 365,
     }),
   });
+  // Hosting is on the one, and machines run on the other.
+  const place = {
+    port: null,
+    verified: true,
+    disabled: false,
+    location: "Tokyo",
+    secret: Redacted.make("not a token"),
+  } as const;
   yield* setup.addServer({
     payload: yield* given(ServerInput, {
+      ...place,
       name: "Tokyo 1",
       hostname: "tokyo1.example.net",
       ip: "203.0.113.10",
-      port: null,
-      verified: true,
       username: "root",
       nameservers: ["ns1.example.net", "ns2.example.net"],
       maxAccounts: 200,
-      disabled: false,
       groupName: "shared",
-      location: "Tokyo",
       monthlyCost: 12_000,
       publicName: "Tokyo 1",
       checks: ["web", "mail", "ftp"],
       statusUrl: "https://tokyo1.example.net/status.json",
       module: "cpanel",
-      secret: Redacted.make("not a token"),
+    }),
+  });
+  yield* setup.addServer({
+    payload: yield* given(ServerInput, {
+      ...place,
+      name: "Osaka 1",
+      hostname: "osaka1.example.net",
+      ip: "203.0.113.11",
+      username: "root@pam!billing",
+      nameservers: [],
+      maxAccounts: 80,
+      groupName: "vps",
+      monthlyCost: 9000,
+      publicName: "Osaka 1",
+      checks: ["web"],
+      statusUrl: null,
+      module: "proxmox",
     }),
   });
   // It waits until somebody signs in at Google, which nobody does here.
@@ -534,6 +557,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
     quantities: "one",
     setup: "payment",
     requireDomain: false,
+    temporaryUnder: null,
     taxable: true,
     status: "listed",
     welcomeTemplateId: null,
@@ -594,6 +618,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
         ja: "スターターを 14 日間無料で",
       },
       kind: "hosting",
+      temporaryUnder: "tokyo1.example.net",
       payment: { _tag: "Free" },
       termDays: 14,
       upgrades: [{ id: starter, by: "customer" }],
@@ -683,6 +708,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       status: "draft",
     }),
   });
+  const withHosting = Array.map([starter, business], (id) => ({ id, atOrder: true }));
   const migration = yield* catalog.addProduct({
     payload: yield* given(ProductInput, {
       ...product,
@@ -690,6 +716,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       name: { en: "Site migration", de: "Umzug Ihrer Website" },
       description: { en: "We move your site from another provider to us." },
       kind: "other",
+      parents: withHosting,
       payment: { _tag: "Onetime", prices: [{ currency: "EUR", cycle: "onetime", price: 4900, setupFee: 0 }] },
       stock: 3,
     }),
@@ -704,19 +731,22 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       delivery: {
         _tag: "Account",
         plan: {
-          name: "cpanel",
+          name: "proxmox",
           settings: {
-            package: "vps-s",
-            dedicatedIp: true,
-            reseller: false,
-            resellerAccounts: null,
-            resellerDiskGigabytes: null,
-            resellerTrafficGigabytes: null,
-            oversell: false,
-            keepDns: false,
+            node: "pve1",
+            guest: "qemu",
+            template: "",
+            clone: 9013,
+            cores: 2,
+            memoryMegabytes: 4096,
+            diskGigabytes: null,
+            storage: "local-zfs",
+            bridge: "",
+            cloudInit: true,
+            start: true,
           },
         },
-        serverGroup: "shared",
+        serverGroup: "vps",
       },
       quantities: "several",
       requireDomain: true,
@@ -763,14 +793,14 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
           id: null,
           kind: "select",
           name: { en: "Operating system", de: "Betriebssystem", ja: "OS" },
-          moduleKey: "os",
+          moduleKey: "clone",
           hidden: false,
           values: [
-            { id: null, name: { en: "Debian 13" }, moduleValue: "debian-13", hidden: false, prices: [] },
+            { id: null, name: { en: "Debian 13" }, moduleValue: "9013", hidden: false, prices: [] },
             {
               id: null,
               name: { en: "Windows Server" },
-              moduleValue: "windows",
+              moduleValue: "9022",
               hidden: false,
               prices: inEuros(1500),
             },
@@ -780,8 +810,8 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
           id: null,
           kind: "toggle",
           name: { en: "Snapshots", de: "Schnappschüsse" },
-          moduleKey: "snapshots",
-          moduleValue: "1",
+          moduleKey: "",
+          moduleValue: "",
           hidden: false,
           prices: inEuros(200),
         },
@@ -789,7 +819,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
           id: null,
           kind: "quantity",
           name: { en: "More IPv4 addresses", de: "Weitere IPv4-Adressen" },
-          moduleKey: "ips",
+          moduleKey: "",
           hidden: false,
           minimum: 0,
           maximum: 8,
@@ -805,7 +835,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
     ...product,
     place: null,
     kind: "other",
-    parents: Array.map([starter, business], (id) => ({ id, atOrder: true })),
+    parents: withHosting,
   } as const;
   yield* catalog.addProduct({
     payload: yield* given(ProductInput, {

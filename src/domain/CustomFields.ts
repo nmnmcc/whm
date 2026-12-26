@@ -237,6 +237,10 @@ export const shownOf = (shape: Shape, value: string | boolean): Option.Option<Sh
   return Option.some({ _tag: "Written", text: value });
 };
 
+/** A field as it is printed with a value of it, if there is anything to read of that. */
+export const printedOf = ({ name, shape }: Pick<AskedField, "name" | "shape">, value: string | boolean) =>
+  Option.map(shownOf(shape, value), (shown): Printed => ({ name, value: shown }));
+
 /** What a form asks of a field, with what is kept of it already. */
 export const questionOf = ({ key, required, shape }: AskedField, kept?: Kept): Question => {
   if (shape._tag === "Tick") return { _tag: "Tick", key, required, value: kept === true };

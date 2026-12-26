@@ -21,6 +21,7 @@ export const overview: StaffTexts["overview"] = {
       }),
     byCustomer: "Factures en retard par client",
     byOrder: "Vérifier les commandes une à une",
+    permissions: "Demandes de droits",
     assign: "Attribuer",
     plan: "Modifier l’échéance",
     planHint: "Sans date : échéance propre à chaque élément",

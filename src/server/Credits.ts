@@ -172,10 +172,11 @@ const usesOf = Effect.fnUntraced(function* (
 export const list = Effect.fn("Credits.list")(function* (filter: CreditHoldingFilter) {
   const { read } = yield* Database;
   const { settings } = yield* Office;
-  const { currency, kind, search = "" } = filter;
+  const { currency, customerId, kind, search = "" } = filter;
   const { change, source } = yield* lately;
   const meant = and(
     gt(customers.credit, Amount.zero),
+    customerId === undefined ? undefined : eq(customers.id, customerId),
     currency === undefined ? undefined : eq(customers.currency, currency),
     ofKind(source.reason, kind),
     search === "" ? undefined : or(matching(search, searchable.customer(customers)), saying(source.reason, search)),

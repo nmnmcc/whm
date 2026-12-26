@@ -264,7 +264,9 @@ export const Extensions = Html.component({
               name: ({ extension }) => format.host(extension),
               title: ({ extension }) => format.host(extension),
               href: ({ extension }) =>
-                StaffRoute.ExtensionPrices.href({ search: { extensions: [extension], registrar: name } }),
+                mayChange
+                  ? StaffRoute.ExtensionPrices.href({ search: { extensions: [extension], registrar: name } })
+                  : null,
               empty: own.nothing,
               first: { name: own.extension },
               columns: [cost("register"), cost("renew"), cost("transfer"), cost("redemption")],

@@ -163,7 +163,9 @@ export const ExtensionCosts = Html.component({
                     href: ({ extension, isSold, registrar }) =>
                       isSold
                         ? StaffRoute.Extension.href({ params: { extension } })
-                        : StaffRoute.ExtensionPrices.href({ search: { extensions: [extension], registrar } }),
+                        : visit.may("catalog.change")
+                          ? StaffRoute.ExtensionPrices.href({ search: { extensions: [extension], registrar } })
+                          : null,
                     empty: ask.nothing,
                     first: { name: own.extension },
                     about: (row, { kind }) => [

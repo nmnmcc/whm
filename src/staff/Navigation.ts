@@ -625,9 +625,38 @@ export interface Here {
   readonly page: Page;
 }
 
+/** The list that something will be in which is made for a customer. */
+const listOf = (route: StaffRoute) => {
+  switch (route._tag) {
+    case "NewOrder":
+      return StaffRoute.Orders;
+    case "NewService":
+      return StaffRoute.Services;
+    case "NewDomain":
+      return StaffRoute.Domains;
+    case "NewInvoice":
+      return StaffRoute.Invoices;
+    case "NewBillable":
+      return StaffRoute.Billables;
+    case "NewTransaction":
+      return StaffRoute.Transactions;
+    default:
+      return null;
+  }
+};
+
+/**
+ * The address by which a page has its place in the menu. What is made for a customer has one below that of the
+ * customer, and belongs to the list that it will be in.
+ */
+const placed = (route: StaffRoute): string => {
+  const list = listOf(route);
+  return list === null ? StaffRoute.printPath(route) : `${list.href()}/new`;
+};
+
 /** Where a page is in the menu, if it is there. */
 export const hereIn = (sections: ReadonlyArray<Section>, route: StaffRoute): Here | null => {
-  const path = StaffRoute.printPath(route);
+  const path = placed(route);
   const isAt = (one: Page) =>
     Array.some(allOf(one), (each) => currentFor(each, path) !== undefined) ||
     (one.tag === "Setup" && Option.isSome(setupOf(route)));
@@ -642,9 +671,47 @@ export const hereIn = (sections: ReadonlyArray<Section>, route: StaffRoute): Her
 /** Whether a page has a link in the menu, or beside one that has. */
 const isListed = ({ page: one }: Here, path: string) => Array.some([one, ...one.beside], ({ href }) => href() === path);
 
+/** The way through the menu to a page, with the entry of the page itself if it is asked for. */
+const wayTo = (
+  texts: StaffTexts,
+  { area, page: one }: Here,
+  route: StaffRoute,
+  hasItself: boolean,
+): ReadonlyArray<Step> => {
+  const path = placed(route);
+  // The address of one can begin like that of another, so the longest is the nearest.
+  const near = Array.reduce<Entry, Entry>(
+    Array.filter(one.beside, (each) => currentFor(each, path) !== undefined),
+    one,
+    (nearest, each) => (each.href().length > nearest.href().length ? each : nearest),
+  );
+  const under = Array.findFirst(
+    one.below,
+    (each) => (hasItself || each.href() !== path) && currentFor(each, path) !== undefined,
+  );
+  const group = area === "setup" ? setupOf(route) : Option.none();
+  const steps = [
+    ...(area === "setup" ? [] : [{ label: texts.frame.areas[area], href: one.href() }]),
+    { label: texts.titles[near.tag], href: near.href() },
+    ...Array.map(Option.toArray(under), ({ href, tag }) => ({ label: texts.titles[tag], href: href() })),
+    ...Array.flatMap(Option.toArray(group), ({ group: name, place: at }) => [
+      { label: texts.setup.hub.groups[name], href: `${StaffRoute.Setup.href()}#${name}` },
+      ...(at.tag === route._tag && !hasItself ? [] : [{ label: placeName(texts, at), href: at.href() }]),
+    ]),
+  ];
+  // An area is often called like its first page.
+  return Array.dedupeWith(steps, (first, second) => first.label === second.label);
+};
+
+/** Where a page is that is not for whoever is signed in. Their menu does not have it, and nothing there is a way for them. */
+export const placeOf = (texts: StaffTexts, route: StaffRoute): ReadonlyArray<Step> => {
+  const there = hereIn(all, route);
+  return there === null ? [] : Array.map(wayTo(texts, there, route, true), ({ label }) => ({ label, href: null }));
+};
+
 /** The pages above one that is not in the menu itself. */
 export const above = (texts: StaffTexts, here: Here | null, route: StaffRoute): ReadonlyArray<Step> => {
-  const path = StaffRoute.printPath(route);
+  const path = placed(route);
   // The menu has nothing about whoever is signed in. That is beside it, below their name.
   if (here === null) {
     return pipe(
@@ -653,27 +720,7 @@ export const above = (texts: StaffTexts, here: Here | null, route: StaffRoute): 
       Array.map(({ href, tag }) => ({ label: texts.titles[tag], href: href() })),
     );
   }
-  if (isListed(here, path)) return [];
-  const { area, page: one } = here;
-  // The address of one can begin like that of another, so the longest is the nearest.
-  const near = Array.reduce<Entry, Entry>(
-    Array.filter(one.beside, (each) => currentFor(each, path) !== undefined),
-    one,
-    (nearest, each) => (each.href().length > nearest.href().length ? each : nearest),
-  );
-  const under = Array.findFirst(one.below, (each) => each.href() !== path && currentFor(each, path) !== undefined);
-  const group = area === "setup" ? setupOf(route) : Option.none();
-  const parents = [
-    ...(area === "setup" ? [] : [{ label: texts.frame.areas[area], href: one.href() }]),
-    { label: texts.titles[near.tag], href: near.href() },
-    ...Array.map(Option.toArray(under), ({ href, tag }) => ({ label: texts.titles[tag], href: href() })),
-    ...Array.flatMap(Option.toArray(group), ({ group: name, place: at }) => [
-      { label: texts.setup.hub.groups[name], href: `${StaffRoute.Setup.href()}#${name}` },
-      ...(at.tag === route._tag ? [] : [{ label: placeName(texts, at), href: at.href() }]),
-    ]),
-  ];
-  // An area is often called like its first page.
-  return Array.dedupeWith(parents, (first, second) => first.label === second.label);
+  return isListed(here, path) ? [] : wayTo(texts, here, route, false);
 };
 
 /** The place that a page shares with others: one of the menu, or that of whoever is signed in. */
@@ -683,7 +730,7 @@ export const sharedBy = (
   route: StaffRoute,
   session: Pick<StaffSession, "name" | keyof Session>,
 ): Shared | null => {
-  const path = StaffRoute.printPath(route);
+  const path = placed(route);
   const together = Array.map(here === null ? ownFor(session) : here.page.beside, ({ href, tag }) => ({
     label: texts.titles[tag],
     href: href(),

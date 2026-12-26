@@ -127,7 +127,6 @@ export const sales = {
   order: {
     source: "Source",
     title: (number: string) => `Order ${number}`,
-    notes: "Message with the order",
     accept: "Accept order",
     welcome: "Send welcome mail",
     /** The entry of the menu that opens the form with all choices. */
@@ -615,7 +614,6 @@ export const sales = {
     mailed: "Mailed to the registrant",
     editHint: "At the registrar, only the extras change",
     byHand: "None, by hand",
-    language: "Language of the name",
     noLanguage: "Not given",
     registry: {
       title: "Registry",

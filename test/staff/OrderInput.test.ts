@@ -16,7 +16,7 @@ const product = (id: string, values: Partial<SellableProduct> = {}): SellablePro
   isHidden: false,
   payType: "recurring",
   quantities: "one",
-  requireDomain: false,
+  needsName: false,
   offers: [],
   ...values,
 });
@@ -26,7 +26,7 @@ const named = (name: string) => ({ ...blankDomain, name });
 
 const free = { offers: [], payType: "free" } as const;
 const machine = product("1", free);
-const hosting = product("2", { ...free, requireDomain: true });
+const hosting = product("2", { ...free, needsName: true });
 const unpriced = product("3");
 
 const nothing: Written = {

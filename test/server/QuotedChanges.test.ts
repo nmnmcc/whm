@@ -41,7 +41,7 @@ const inputOf = (view: StaffQuoteView, customerId: CustomerId): QuoteInput => ({
 });
 
 const accept = (customerId: CustomerId, id: QuoteId, version = 1) =>
-  World.onAccount(customerId, Quotes.accept(id, { version, purchaseOrder: "" }));
+  World.onAccount(customerId, Quotes.accept(id, { version, purchaseOrder: "" }, Effect.void));
 
 /** The only one that there is. */
 const only = <A>(all: ReadonlyArray<A>) => {

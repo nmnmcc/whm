@@ -11,6 +11,7 @@ import * as Holds from "#server/Holds";
 import * as Invoices from "#server/Invoices";
 import { inquiry } from "#server/Operation";
 import * as Payments from "#server/Payments";
+import * as Transactions from "#server/Transactions";
 
 import * as World from "../support/world.ts";
 
@@ -107,13 +108,14 @@ const paidInvoice = Effect.gen(function* () {
   const id = yield* invoiceFor(customerId, 5000);
   yield* World.onAccount(
     customerId,
-    Billing.notePayment(id, {
+    Transactions.pay(id, {
       gateway: "Cash",
       reference: "",
       amount: Positive.make(5000),
       fee: Amount.make(0),
       paidOn: World.begin,
       note: "",
+      notify: false,
     }),
   );
   const { payments } = yield* inquiry(Billing.staffView(id));

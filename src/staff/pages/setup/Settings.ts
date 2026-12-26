@@ -184,6 +184,7 @@ export const Settings = Html.component({
             | "deleteTicketsAfter"
             | "eraseAccountsAfter"
             | "postponeDays"
+            | "remindLastDay"
             | "remindQuotes"
             | "transferDays",
           start: number,
@@ -306,6 +307,7 @@ export const Settings = Html.component({
             group(
               "customers",
               fields.checkbox(cell("cancellation"), said("cancellation")),
+              possibly("remindLastDay", 3, "days", "beforeLast"),
               fields.checkbox(cell("creditDowngrades"), said("creditDowngrades")),
               fields.checks(cell("customerActions"), {
                 ...said("customerActions"),

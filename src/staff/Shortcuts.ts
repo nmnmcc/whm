@@ -78,6 +78,9 @@ export const KeyList = <M>(
               Row(h, keys.ends, ["Home"], ["End"]),
               Row(h, keys.open, ["Enter"]),
               Row(h, keys.tick, ["X"]),
+              Row(h, keys.range, ["⇧", "X"]),
+              Row(h, texts.overview.queue.assign, ["A"]),
+              Row(h, common.undo, ["Z"]),
             ),
           ),
           h.section.children(

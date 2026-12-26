@@ -105,6 +105,7 @@ export const settings: Messages["settings"] = {
     unsuspendWhenPaid: { label: "支払い後に再開する" },
     terminateAfter: { label: "未払いのサービスを削除する", help: "すべてのデータを含む" },
     cancelOrdersAfter: { label: "未払いの注文を取り消す" },
+    remindLastDay: { label: "サービスの最終日をお知らせする" },
     restAfter: { label: "顧客を未利用とする", help: "最後のログインからの日数" },
     creditDowngrades: { label: "下位プランへの変更時に残高へ戻す" },
     customerActions: { label: "顧客によるマシンの操作" },

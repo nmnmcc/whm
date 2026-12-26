@@ -11,7 +11,7 @@ import { OnetimePrices, PaidCycle, Prices, RecurringPrices } from "./Prices.ts";
 import { expects } from "./Problem.ts";
 import { DaysAhead } from "./Renewals.ts";
 import { SearchTexts } from "./SearchTexts.ts";
-import { Line, OptionalLine, Slug } from "./Text.ts";
+import { HostName, Line, OptionalLine, Slug } from "./Text.ts";
 import { TranslatedLine, TranslatedNotes } from "./Translated.ts";
 import {
   ExchangeBy,
@@ -108,6 +108,11 @@ const parts = {
   quantities: Quantities,
   setup: Setup,
   requireDomain: Schema.Boolean,
+  /**
+   * The name below which its customers can choose a temporary address, such as `tokyo1.example.net`. Every name below it has
+   * to lead to the server. If it needs no domain, it is ordered with such an address only. A server never has one.
+   */
+  temporaryUnder: Schema.NullOr(HostName),
   taxable: Schema.Boolean,
   /** What welcomes the customer to it, if not the usual message. */
   welcomeTemplateId: Schema.NullOr(TemplateId),
@@ -224,13 +229,24 @@ export const Retirement = Schema.Struct({
 });
 export type Retirement = typeof Retirement.Type;
 
+/** How much there is of a product. */
+export const Supply = Schema.Struct({
+  /** How many are left. There is no limit without a number. */
+  stock: Schema.NullOr(Stock),
+  /** The day on which there will be more of it, which the store tells once it is sold out. */
+  arrivesOn: Schema.NullOr(CalendarDate),
+});
+export type Supply = typeof Supply.Type;
+
 export const ProductView = Schema.Struct({
   ...published,
   id: ProductId,
   status: ProductStatus,
   /** When its sale ends, or has ended, if somebody said so. */
   retirement: Schema.NullOr(Retirement),
-  stock: Schema.NullOr(Stock),
+  ...Supply.fields,
+  /** How many wait for it, and for how many something is kept, which is off the stock already. */
+  waits: Schema.Struct({ waiting: Schema.Int, kept: Schema.Int }),
 });
 export type ProductView = typeof ProductView.Type;
 

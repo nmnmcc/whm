@@ -824,7 +824,6 @@ export const setup = {
     builtIn: (kind: string) => `Built in, ${kind}`,
     domain: "Domain",
     hostname: "Host name",
-    rootPassword: "Root password",
     removeQuestion: (name: string) => `Delete field ${name}`,
     removeConsequence: (values: Count) =>
       plural(values, {
@@ -1171,6 +1170,10 @@ export const setup = {
     usualAddress: "Address of the mail account",
   },
   admins: {
+    asked: "Permission request",
+    asks: "Requested",
+    askedAt: "Requested at",
+    decline: "Decline",
     add: "New administrator",
     edit: "Edit administrator",
     email: "E-mail address",

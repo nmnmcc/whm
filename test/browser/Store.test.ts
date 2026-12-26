@@ -1,14 +1,15 @@
 /** What visitors do in the store, from the first look to an order. */
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Function, Record, String } from "effect";
+import { Array, Effect, Function, Record, Schedule, String } from "effect";
 import type { Locator } from "playwright-core";
 
 import { password } from "#demo/Browser";
 import { lena, staffEmail } from "#demo/Sample";
 
+import { edKey } from "../support/keys.ts";
 import { Installation, path } from "./installation.ts";
 import { asked, browsers, isInSight, listenTo, opened, settled, signIn, visitor, wide } from "./person.ts";
-import { at, affiliateOf, checkOut, fillCart, send, services } from "./walk.ts";
+import { at, affiliateOf, checkOut, fillCart, looks, send, services } from "./walk.ts";
 
 /** What a registry says of a name that another registrar has. */
 const registered = (name: string, ...statuses: ReadonlyArray<string>) => ({
@@ -124,7 +125,7 @@ layer(services, {
       const kept = asked(() => page.evaluate(() => localStorage.getItem("wsctl-cart")));
       const cart = yield* kept;
       // Nobody else is asked to pay for somebody whom nobody knows.
-      assert.strictEqual(yield* asked(() => page.locator("main a[href*='form=payer']").count()), 0);
+      assert.strictEqual(yield* asked(() => page.locator("main a[href*='form=handOn']").count()), 0);
       // Whoever has an account and forgot about it signs in where they are, with the address that they typed.
       yield* send(
         page,
@@ -146,7 +147,7 @@ layer(services, {
       // Somebody else is asked to pay, and then not. What was filled in stays all the while.
       const sum = page.locator("main .order-sum");
       const usual = yield* asked(() => sum.locator(".button-main").innerText());
-      yield* asked(() => sum.locator("a[href*='form=payer']").click());
+      yield* asked(() => sum.locator("a[href*='form=handOn']").click());
       const payer = page.getByRole("dialog");
       yield* asked(() => payer.locator("[name=recipient]").fill("books@example.net"));
       yield* asked(() => payer.locator("button[type=submit]").click());
@@ -164,6 +165,174 @@ layer(services, {
       yield* asked(() => page.getByRole("button", { name: "Zahlungsart ändern" }).click());
       yield* asked(() => page.getByRole("button", { name: /bezahlen$/u }).waitFor());
       yield* asked(() => page.locator("main .payee").waitFor({ state: "detached" }));
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("make a quote of a cart for whoever decides, with which somebody orders who may do that", () =>
+    Effect.gen(function* () {
+      const { invitationTo, url } = yield* Installation;
+      const theirs = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
+      yield* signIn(theirs, url, "customer", lena);
+      const page = yield* opened(theirs);
+      const problems = listenTo(page);
+      const inFront = page.locator("dialog[open]");
+      const sum = page.locator("main .order-sum");
+      yield* asked(() => page.goto(at("/store")));
+      yield* fillCart(page);
+      yield* asked(() => page.goto(at("/store/virtual-servers/vps-s"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.locator("main [name=hosts]").fill("box.flow.example\nmail.flow.example"));
+      yield* asked(() => page.locator("main [name=sshKey]").fill("ssh-ed25519 AAAA"));
+      yield* asked(() => page.locator("main .order-ways button[type=button]").click());
+      yield* looks(page, problems);
+      yield* asked(() => page.locator("main [name=sshKey]").fill(edKey));
+      yield* asked(() => page.locator("main .order-ways button[type=button]").click());
+      yield* checkOut(page);
+      yield* asked(() => page.locator("[name='order.notes']").fill("Vor Montag, bitte."));
+      yield* asked(() => sum.locator("a[href*='form=handOn']").click());
+      yield* asked(() => inFront.getByRole("radio", { name: "Angebot" }).check());
+      yield* asked(() => inFront.locator("[name=recipient]").fill("books@example.net"));
+      yield* looks(page, problems);
+      yield* asked(() => inFront.locator("button[type=submit]").click());
+      yield* asked(() => page.locator("main").getByText("books@example.net").waitFor());
+      // Whoever accepts it says what number the order has with them.
+      assert.strictEqual(yield* asked(() => page.locator("[name='order.purchaseOrder']").count()), 0);
+      yield* looks(page, problems);
+      yield* asked(() => sum.getByRole("button", { name: "Angebot senden" }).click());
+      yield* asked(() => page.waitForURL("**/quotes/*"));
+      yield* asked(() => page.locator("main").getByText("Vor Montag, bitte.").waitFor());
+      assert.strictEqual(yield* asked(() => page.locator("main").getByText(edKey).count()), 2);
+      yield* looks(page, problems);
+      yield* asked(() => page.getByRole("link", { name: "Annehmen" }).click());
+      yield* asked(() => inFront.locator("[name=purchaseOrder]").fill("PO-7"));
+      yield* looks(page, problems);
+      yield* asked(() => inFront.getByRole("button", { name: "Annehmen" }).click());
+      yield* asked(() => page.waitForURL("**/invoices/*"));
+      yield* asked(() => page.goto(at("/products")));
+      yield* asked(() => page.locator("main").getByText("flow.example").first().waitFor());
+
+      // One of the family may see what is ordered, and has the owner of the account order it.
+      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "de" });
+      const other = yield* opened(context);
+      const wrong = listenTo(other);
+      const link = yield* invitationTo("jonas@example.com");
+      yield* asked(() => other.goto(link, { waitUntil: "networkidle" }));
+      yield* asked(() => other.getByRole("radio", { name: "Passwort" }).check());
+      yield* asked(() => other.locator("main [name=password]").fill(password));
+      yield* asked(() => other.getByRole("button", { name: "Annehmen" }).click());
+      yield* asked(() => other.waitForURL((address) => !String.includes("/invitation/")(address.pathname)));
+      yield* asked(() => other.goto(at("/store"), { waitUntil: "networkidle" }));
+      yield* fillCart(other);
+      yield* checkOut(other);
+      yield* asked(() => other.locator("main").getByText("Inhaberschaft").waitFor());
+      assert.strictEqual(yield* asked(() => other.locator("main input[name=way]").count()), 0);
+      yield* looks(other, wrong);
+      yield* asked(() => other.getByRole("button", { name: "Angebot senden" }).click());
+      yield* asked(() => other.waitForURL("**/quotes/*"));
+      yield* asked(() => other.getByRole("button", { name: "Ablehnen" }).waitFor());
+      assert.strictEqual(yield* asked(() => other.getByRole("link", { name: "Annehmen" }).count()), 0);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("have a visitor and a customer wait for what is sold out, and keep it for them once it is there", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const browser = yield* browsers;
+      const staff = yield* visitor(browser, { baseURL: url, locale: "en" });
+      yield* signIn(staff, url, "staff", staffEmail);
+      const desk = yield* opened(staff);
+      const ownProblems = listenTo(desk);
+      const setStock = Effect.fnUntraced(function* (stock: string, arrivesOn: string) {
+        yield* asked(() => desk.getByRole("link", { name: "Change stock" }).click());
+        const form = desk.locator("dialog[open]");
+        yield* asked(() => form.locator("[name=stock]").fill(stock));
+        yield* asked(() => form.locator("[name=arrivesOn]").fill(arrivesOn));
+        yield* looks(desk, ownProblems);
+        yield* asked(() => form.locator("button[type=submit]").click());
+        yield* asked(() => form.waitFor({ state: "detached" }));
+      });
+      yield* asked(() => desk.goto(at("/admin/products")));
+      yield* asked(() => desk.getByRole("link", { name: "VPS S", exact: true }).click());
+      yield* asked(() => desk.getByRole("link", { name: "Setup" }).click());
+      yield* setStock("0", "2099-01-08");
+
+      const stranger = yield* opened(yield* visitor(browser, { baseURL: url, locale: "en-GB" }));
+      const strangerProblems = listenTo(stranger);
+      yield* asked(() => stranger.goto(at("/store/virtual-servers/vps-s")));
+      yield* asked(() => stranger.locator("main").getByText("8 Jan 2099").waitFor());
+      yield* looks(stranger, strangerProblems);
+      yield* asked(() => stranger.locator("main [name=email]").fill("rafael@example.com"));
+      yield* asked(() => stranger.getByRole("button", { name: "Join waiting list" }).click());
+      yield* asked(() => stranger.getByText("Confirmation link sent to rafael@example.com").waitFor());
+
+      const context = yield* visitor(browser, { baseURL: url, locale: "en" });
+      yield* signIn(context, url, "customer", lena);
+      const page = yield* opened(context);
+      const problems = listenTo(page);
+      yield* asked(() => page.goto(at("/store/virtual-servers/vps-s")));
+      yield* asked(() => page.locator("main [name=quantity]").fill("2"));
+      yield* asked(() => page.getByRole("button", { name: "Auf Warteliste setzen" }).click());
+      yield* asked(() => page.getByText("Auf der Warteliste").waitFor());
+      yield* looks(page, problems);
+
+      yield* setStock("3", "");
+      // It is kept for them by itself after some seconds, and the page is asked for anew.
+      const isKept = Effect.andThen(
+        asked(() => page.reload({ waitUntil: "networkidle" })),
+        asked(() => page.getByText("Reserviert bis").isVisible()),
+      );
+      yield* Effect.repeat(isKept, { until: (is) => is, schedule: Schedule.spaced("1 second"), times: 20 });
+      // Every one of them has a name of its own.
+      const names = page.locator("main [name=hosts]");
+      assert.strictEqual(yield* asked(() => names.inputValue()), "\n");
+      yield* asked(() => names.fill("shop.example.com\nmail.example.com"));
+      yield* asked(() => page.getByRole("radio", { name: "Passwort" }).check());
+      yield* looks(page, problems);
+      yield* asked(() => page.locator("main .order-ways button[type=button]").click());
+      yield* asked(() => page.getByRole("dialog", { name: "Warenkorb" }).getByText("VPS S").first().waitFor());
+      // Somebody else has only an old link.
+      yield* asked(() => stranger.goto(at("/store/virtual-servers/vps-s?kept=01a2ae5f-2521-76bc-82ba-3beabf7b4473")));
+      yield* asked(() => stranger.getByText("Reservation ended").waitFor());
+      yield* looks(stranger, strangerProblems);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("give a stranger and a customer what costs nothing on its own page", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const browser = yield* browsers;
+      const stranger = yield* opened(yield* visitor(browser, { baseURL: url, locale: "en-GB" }));
+      const strangerProblems = listenTo(stranger);
+      const card = stranger.locator("main .order-sum");
+      yield* asked(() => stranger.goto(at("/store/web-hosting/trial")));
+      yield* asked(() => stranger.locator("main [name='configuration.domain.name']").fill("www"));
+      yield* asked(() => card.getByText("Address not available").waitFor());
+      yield* asked(() => stranger.locator("main [name='configuration.domain.name']").fill("Camille"));
+      yield* asked(() => card.getByText("Address not available").waitFor({ state: "detached" }));
+      yield* asked(() => stranger.locator("main").getByText("Reminder").waitFor());
+      yield* looks(stranger, strangerProblems);
+      yield* send(
+        stranger,
+        { "newcomer.email": "moreau@example.com", "newcomer.account.name": "Camille Moreau" },
+        "**/orders/*",
+      );
+      yield* asked(() => stranger.getByText("camille.tokyo1.example.net").first().waitFor());
+
+      const context = yield* visitor(browser, { baseURL: url, locale: "en" });
+      yield* signIn(context, url, "customer", lena);
+      const page = yield* opened(context);
+      const problems = listenTo(page);
+      yield* asked(() => page.goto(at("/store/web-hosting/trial")));
+      const name = page.locator("main [name='configuration.domain.name']");
+      yield* asked(() => name.fill("camille"));
+      yield* asked(() => page.locator("main .order-sum").getByText("Adresse nicht verfügbar").waitFor());
+      yield* asked(() => name.fill("toechter"));
+      yield* asked(() =>
+        page.locator("main .order-sum").getByText("Adresse nicht verfügbar").waitFor({ state: "detached" }),
+      );
+      yield* looks(page, problems);
+      yield* send(page, {}, "**/orders/*");
+      yield* asked(() => page.getByText("toechter.tokyo1.example.net").first().waitFor());
+      yield* looks(page, problems);
     }).pipe(Effect.scoped),
   );
 
@@ -210,6 +379,27 @@ layer(services, {
       assert.strictEqual(yield* asked(() => field("account.name").inputValue()), "Camille Moreau");
       yield* asked(() => place.click());
       yield* asked(() => page.waitForURL("**/orders/*"));
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("say what a domain needs that stays where it is", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const page = yield* opened(yield* visitor(yield* browsers, { baseURL: url, locale: "en" }));
+      const problems = listenTo(page);
+      // The installation has no domain that anybody has somewhere else, so what it has now is put into the answer.
+      const answer = [
+        { type: "NS", now: ["ns1.other.example", "ns2.other.example"], target: ["ns1.example.net", "ns2.example.net"] },
+        { type: "A", now: null, target: ["203.0.113.10"] },
+      ];
+      yield* asked(() => page.route("**/api/store/products/*/directions*", (route) => route.fulfill({ json: answer })));
+      yield* asked(() => page.goto(at("/store/web-hosting/starter?domain=own")));
+      yield* asked(() => page.locator('main form [name="domain.name"]').fill("flow.example"));
+      const rows = page.locator("main form table", { hasText: "Target" }).locator("tbody tr");
+      yield* asked(() => rows.nth(2).waitFor());
+      assert.deepStrictEqual(yield* asked(() => rows.getByRole("rowheader").allTextContents()), ["NS", "NS", "A"]);
+      yield* asked(() => rows.nth(2).getByText("203.0.113.10").waitFor());
+      yield* looks(page, problems);
     }).pipe(Effect.scoped),
   );
 

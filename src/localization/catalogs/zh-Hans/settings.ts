@@ -105,6 +105,7 @@ export const settings: Messages["settings"] = {
     unsuspendWhenPaid: { label: "付款后恢复服务" },
     terminateAfter: { label: "删除未付费的服务", help: "连同全部数据" },
     cancelOrdersAfter: { label: "取消未付款的订单" },
+    remindLastDay: { label: "提醒服务的最后一天" },
     restAfter: { label: "将客户标记为未使用", help: "距上次登录的天数" },
     creditDowngrades: { label: "降级时退回余额" },
     customerActions: { label: "客户的机器操作" },

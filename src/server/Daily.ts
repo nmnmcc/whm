@@ -114,6 +114,7 @@ import * as Premiums from "./Premiums.ts";
 import * as PriceChanges from "./PriceChanges.ts";
 import * as Quotes from "./Quotes.ts";
 import * as Renewals from "./Renewals.ts";
+import * as Services from "./Services.ts";
 import * as Standing from "./Standing.ts";
 import * as Stores from "./stores/Stores.ts";
 import * as TaxIds from "./TaxIds.ts";
@@ -782,6 +783,33 @@ const endings = part({
   act: ({ id }) => provision(id, "terminateOnDay"),
 });
 
+/** Services that end by themselves soon. Whoever has cancelled one knows its last day. */
+const lastDays = part({
+  find: Effect.gen(function* () {
+    const { read } = yield* Database;
+    const { today } = yield* Office;
+    const until = yield* Services.reminding;
+    if (until === null) return [];
+    return yield* read.query.services.findMany({
+      columns: { id: true, customerId: true, endsOn: true },
+      where: {
+        status: { in: [...LiveServiceStatus.literals] },
+        endsOn: { gt: today, lte: until },
+        NOT: { cancelRequests: { done: false } },
+        RAW: ({ endsOn, remindedOf }) => sql`${remindedOf} is distinct from ${endsOn}`,
+      },
+    });
+  }),
+  about: ({ id }) => ({ serviceId: id }),
+  act: ({ customerId, endsOn, id }) =>
+    withAccount(customerId)(
+      Effect.andThen(
+        Services.update(id, { remindedOf: endsOn }),
+        mailCustomer(customerId, { _tag: "LastDayAhead", serviceId: id }),
+      ),
+    ),
+});
+
 const resumptions = part({
   find: Effect.gen(function* () {
     const { read } = yield* Database;
@@ -1310,6 +1338,7 @@ const parts = {
   remind_quote: quoteReminders,
   late_fee: lateFees,
   give_up: unpaidInvoices,
+  remind_last_day: lastDays,
   end: cancellations,
   last_day: endings,
   resume: resumptions,

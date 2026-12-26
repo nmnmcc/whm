@@ -47,6 +47,10 @@ export const neededName = (texts: Told, needed: Need): string => {
   return Array.join(Array.filter([area === null ? "" : areas[area], name], String.isNonEmpty), " · ");
 };
 
+/** All that one needs, or asks for. */
+export const neededNames = (texts: Told, { format }: Wording, needs: ReadonlyArray<Need>): string =>
+  format.list(Array.map(needs, (needed) => neededName(texts, needed)));
+
 /** Those of them that lie in an area, which is what stands before the dot. */
 const within = (area: PermissionArea, permissions: Permissions): Permissions =>
   Array.filter(permissions, (each) => each === area || String.startsWith(`${area}.`)(each));

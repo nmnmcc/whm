@@ -911,7 +911,12 @@ layer(services, {
       yield* asked(() => page.goto(at("/account/mails?kind=invoice"), { waitUntil: "networkidle" }));
       const invoiceOf = (name: string) =>
         Effect.gen(function* () {
-          yield* asked(() => main.getByRole("link", { name, exact: true }).first().click());
+          yield* asked(() =>
+            main
+              .getByRole("link", { name: new RegExp(`^${name}, .*, fällig am`, "u") })
+              .first()
+              .click(),
+          );
           yield* asked(() => entry.getByRole("heading", { name }).waitFor());
           yield* asked(() => page.waitForURL("**/account/mails?kind=invoice&open=*"));
           // What the mail led to is a link again, and so is what it is about.

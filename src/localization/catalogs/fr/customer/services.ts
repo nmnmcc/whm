@@ -28,6 +28,7 @@ export const services: CustomerTexts["services"] = {
     server: "Serveur",
     ip: "Adresse IP",
     username: "Nom d’utilisateur",
+    password: "Mot de passe",
     nameservers: "Serveurs de noms",
     reason: "Motif",
     suspended: "Suspendu",

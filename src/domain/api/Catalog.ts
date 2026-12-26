@@ -48,7 +48,7 @@ import {
   ProductVersion,
   ProductView,
   Retirement,
-  Stock,
+  Supply,
 } from "../Products.ts";
 import {
   PromotionBatch,
@@ -166,10 +166,13 @@ export class CatalogApi extends HttpApiGroup.make("catalog")
       NeedsOfStaff,
       "catalog.change",
     ),
-    /** Says how many of a product are left, or with `null` that there is no limit. Each order takes one away. */
+    /**
+     * Says how many of a product are left, or with `null` that there is no limit, and when there will be more. Each order
+     * takes one away. What arrives is kept for a day for those who wait for it, who are told at once.
+     */
     HttpApiEndpoint.put("setProductStock", "/products/:id/stock", {
       params: product,
-      payload: Schema.Struct({ stock: Schema.NullOr(Stock) }),
+      payload: Supply,
       error,
     }).annotate(NeedsOfStaff, "catalog.change"),
     /**

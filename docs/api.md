@@ -112,9 +112,13 @@ Enter a bank transfer that has arrived:
 ```bash
 curl "$WSCTL/api/staff/invoices/$INVOICE/payments" --header "Authorization: Bearer $KEY" --json '{
   "gateway": "banktransfer", "reference": "2027-01-14/0042", "paidOn": "2027-01-14",
-  "amount": 18000, "fee": 0, "note": ""
+  "amount": 18000, "fee": 0, "note": "", "notify": true
 }'
 ```
+
+With `notify`, the customer gets a mail about it. The answer is the ID of the payment. The same call at
+`/payments/consequences` books nothing, and says what would come of it: whether the invoice is paid, which charge is
+called off, and what becomes credit.
 
 Or read what your bank tells, as CAMT.052, CAMT.053, CAMT.054 or MT940. A payment that is in several files is entered
 once, and what your bank paid out is not kept. With `isAutomatic`, a payment whose text names unpaid invoices, whose payer

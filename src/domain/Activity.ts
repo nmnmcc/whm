@@ -38,6 +38,7 @@ import { Money } from "./Money.ts";
 import { FailureCause } from "./Payments.ts";
 import { AccountEnding, PayoutSource } from "./Payouts.ts";
 import { DeliveryState } from "./Peppol.ts";
+import { Need } from "./Permission.ts";
 import { Rate } from "./Rate.ts";
 import { Device } from "./Sessions.ts";
 import { BackupTime } from "./SiteBackups.ts";
@@ -316,7 +317,7 @@ export const Activity = Schema.TaggedUnion({
   OrderCredited: { ...Invoice, order: Text, amount: Money },
 
   ServiceEdited: Service,
-  /** Staff looked up its password. */
+  /** Somebody looked up its password: staff, or whoever has it. */
   ServicePasswordShown: Service,
   /** Staff looked up a password that was filled in for a custom field of a service, a ticket or, further below, an account. */
   ServiceFieldPasswordShown: { ...Service, field: Text },
@@ -388,6 +389,8 @@ export const Activity = Schema.TaggedUnion({
   PayoutDeclined: { amount: Money, reason: Text },
 
   QuoteDelivered: { quoteId: QuoteId, quote: Text },
+  /** The customer has made it of their cart, for somebody at an address or for the owner of the account. */
+  QuoteMade: { quoteId: QuoteId, quote: Text, recipient: Schema.NullOr(Text), until: CalendarDate },
   /** A customer or staff have written to the other side about it. */
   QuoteMessaged: { quoteId: QuoteId, quote: Text },
   QuoteChangeRequested: { quoteId: QuoteId, quote: Text },
@@ -597,6 +600,9 @@ export const Activity = Schema.TaggedUnion({
   ApiKeyReplaced: { name: Text, until: CalendarDate },
   /** Staff put a new key into the place of all with which wsctl signs for other programs. */
   SigningKeyReplaced: {},
+  /** An administrator has made an address at which calendar programs read their calendar, or ended it. */
+  CalendarShared: {},
+  CalendarUnshared: {},
   PhonePinMade: {},
   /** Staff compared what somebody said on the phone with the PIN of this person. */
   PhonePinCompared: { isRight: Schema.Boolean },
@@ -625,6 +631,10 @@ export const Activity = Schema.TaggedUnion({
   /** A colleague whose departure was planned stays after all. */
   ColleagueStays: { name: Text },
   ColleagueReturned: { name: Text },
+  /** An administrator asked for what their role does not let them do. */
+  AccessRequested: { needs: Schema.Array(Need) },
+  /** What a colleague asked for was declined. */
+  AccessDeclined: { name: Text },
   /** An administrator has begun to look at everything as a role does. */
   LookedAsRole: { name: Text },
   /** Something that waits for the staff was given to an administrator, or taken from one. */
@@ -649,6 +659,12 @@ export const Activity = Schema.TaggedUnion({
   NameWatched: { domain: HostName },
   NameUnwatched: { domain: HostName },
   WatchedNameFree: { domain: HostName },
+  /** Somebody waits for a product that is sold out, and does no longer. */
+  StockAwaited: { name: Text, quantity: Schema.Int },
+  StockForgone: { name: Text },
+  /** What has arrived is kept for whoever has waited longest, and is for others again if they did not order it. */
+  StockKept: { name: Text, quantity: Schema.Int, until: Schema.DateTimeUtc },
+  StockReleased: { name: Text, quantity: Schema.Int },
   IssueFollowed: { issueId: NetworkIssueId, name: Text },
   IssueUnfollowed: { issueId: NetworkIssueId, name: Text },
   /** Somebody without an account gets mails about the network from now on. */

@@ -10,7 +10,7 @@ import * as ZoneFile from "#domain/ZoneFile";
 
 import * as Limits from "./Limits.ts";
 import * as Management from "./Management.ts";
-import { NameServers } from "./modules/NameServers.ts";
+import { NameServers, withoutDot } from "./modules/NameServers.ts";
 import { domainAt, type Subject } from "./Registrars.ts";
 
 /** Each comparison asks for up to as many records as a domain can have. */
@@ -31,10 +31,10 @@ const saidBy = Match.type<Dns.DnsRecord>().pipe(
   Match.tags({
     A: ({ address }) => ({ _tag: "A", address: NetAddress.formatIp(address) }),
     AAAA: ({ address }) => ({ _tag: "AAAA", address: NetAddress.formatIp(address) }),
-    CNAME: ({ target }) => ({ _tag: "CNAME", target }),
-    MX: ({ exchange, priority }) => ({ _tag: "MX", priority, target: exchange }),
+    CNAME: ({ target }) => ({ _tag: "CNAME", target: withoutDot(target) }),
+    MX: ({ exchange, priority }) => ({ _tag: "MX", priority, target: withoutDot(exchange) }),
     TXT: ({ chunks }) => ({ _tag: "TXT", text: Array.join(chunks, "") }),
-    SRV: ({ port, priority, target, weight }) => ({ _tag: "SRV", priority, weight, port, target }),
+    SRV: ({ port, priority, target, weight }) => ({ _tag: "SRV", priority, weight, port, target: withoutDot(target) }),
   }),
   Match.orElse(() => null),
 );

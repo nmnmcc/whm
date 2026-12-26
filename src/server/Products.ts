@@ -26,6 +26,7 @@ import {
   type ProductStart,
   type ProductView,
   type Retirement,
+  type Supply,
   Shelf,
 } from "#domain/Products";
 import { resolve } from "#domain/Translated";
@@ -54,6 +55,7 @@ import { asked, audit, first, inquiry, known, Office, officeWording, operation }
 import * as ProductDrafts from "./ProductDrafts.ts";
 import * as ProductGroups from "./ProductGroups.ts";
 import * as ProductVersions from "./ProductVersions.ts";
+import * as StockWaits from "./StockWaits.ts";
 import { ownTemplate } from "./Templates.ts";
 import * as Traits from "./Traits.ts";
 import * as UsagePrices from "./UsagePrices.ts";
@@ -262,13 +264,16 @@ export const view = Effect.fn("Products.view")(function* (id: ProductId) {
       "quantities",
       "setup",
       "requireDomain",
+      "temporaryUnder",
       "stock",
+      "arrivesOn",
       "taxable",
       "status",
       "welcomeTemplateId",
       "termDays",
       "farewellTemplateId",
     ]),
+    waits: yield* StockWaits.countsFor(id),
     retirement: Predicate.isNull(product.retiresOn)
       ? null
       : { on: product.retiresOn, replacementId: product.replacementId },
@@ -367,6 +372,7 @@ export const addPlain = Effect.fn("Products.addPlain")(function* ({ groupId, par
     suspendsParent: false,
     quantities: "one",
     setup: "payment",
+    temporaryUnder: null,
     stock: null,
     taxable: true,
     welcomeTemplateId: null,
@@ -580,11 +586,11 @@ export const retireDue = Effect.gen(function* () {
   yield* Effect.forEach(due, ({ id }) => operation(sell(id, () => ({ status: "retired" }))), { discard: true });
 }).pipe(Effect.provideService(Actor, system), Effect.withSpan("Products.retireDue"));
 
-/** Says how many are left. */
-export const setStock = Effect.fn("Products.setStock")(function* (id: ProductId, stock: number | null) {
+/** Says how many are left, and when there will be more. */
+export const setStock = Effect.fn("Products.setStock")(function* (id: ProductId, supply: Supply) {
   const writer = yield* Writer;
   const { name } = yield* asked(
-    first(writer.update(products).set({ stock }).where(eq(products.id, id)).returning({ name: products.name })),
+    first(writer.update(products).set(supply).where(eq(products.id, id)).returning({ name: products.name })),
   );
   yield* logged("RecordSaved", "product", name);
 });

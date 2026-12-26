@@ -105,6 +105,7 @@ export const settings: Messages["settings"] = {
     unsuspendWhenPaid: { label: "Reativar após o pagamento" },
     terminateAfter: { label: "Excluir serviços não pagos", help: "Com todos os dados" },
     cancelOrdersAfter: { label: "Cancelar pedidos não pagos" },
+    remindLastDay: { label: "Lembrar do último dia de um serviço" },
     restAfter: { label: "Marcar clientes como inativos", help: "Dias após o último acesso" },
     creditDowngrades: { label: "Crédito na troca por um plano menor" },
     customerActions: { label: "Ações dos clientes nas máquinas" },

@@ -208,7 +208,11 @@ export const lived = Effect.gen(function* () {
       yield* Failures.record({ _tag: "TaxId", customerId: id, number: "XI123456789" }, "Zenobia Quill", {
         _tag: "Fault",
       });
-      yield* writer.insert(tables.followers).values({ email, language: "en", since: yield* DateTime.now });
+      const since = yield* DateTime.now;
+      yield* writer.insert(tables.followers).values({ email, language: "en", since });
+      yield* writer
+        .insert(tables.stockWaits)
+        .values({ productId: plan, email, language: "en", quantity: 1, choices: [], since });
       yield* writer.insert(tables.incomingMails).values({
         sender: contactEmail,
         senderName: "Barnaby Quill",
